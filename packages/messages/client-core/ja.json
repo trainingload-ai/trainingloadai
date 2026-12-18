@@ -5312,7 +5312,13 @@
       "zoneColumn": "ゾーン",
       "zoneDistributionColumn": "分布",
       "zoneTimeColumn": "時間",
-      "zoneRangeColumn": "範囲"
+      "zoneRangeColumn": "範囲",
+      "viewChart": "グラフ",
+      "viewTable": "表",
+      "currentMeasured": "実測値",
+      "marathonShort": "フル",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}"
     }
   },
   "V2PlanPage": {

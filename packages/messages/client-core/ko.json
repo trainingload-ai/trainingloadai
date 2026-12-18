@@ -5312,7 +5312,13 @@
       "zoneColumn": "존",
       "zoneDistributionColumn": "분포",
       "zoneTimeColumn": "시간",
-      "zoneRangeColumn": "범위"
+      "zoneRangeColumn": "범위",
+      "viewChart": "차트",
+      "viewTable": "표",
+      "currentMeasured": "현재 측정",
+      "marathonShort": "풀코스",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}"
     }
   },
   "PlanActivationDialog": {

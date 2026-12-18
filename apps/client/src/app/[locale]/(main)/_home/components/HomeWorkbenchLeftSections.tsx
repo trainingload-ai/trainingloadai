@@ -229,7 +229,10 @@ function StaticWorkbenchSection({
   deferWidgets: boolean;
   applyContentVisibility: boolean;
   onBecomeVisible?: () => void;
-  renderWidget: (widget: HomeWidgetItem) => React.ReactNode;
+  renderWidget: (
+    widget: HomeWidgetItem,
+    resolvedSpan?: HomeWidgetSpan,
+  ) => React.ReactNode;
 }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(!deferWidgets);
@@ -315,7 +318,10 @@ function StaticWorkbenchSection({
                 )}
               >
                 {visible ? (
-                  renderWidget(widget)
+                  renderWidget(
+                    widget,
+                    column === "right" ? 1 : normalizedSpan,
+                  )
                 ) : column === "right" ? (
                   <MetricMiniCardSkeleton />
                 ) : (
@@ -412,8 +418,15 @@ export function HomeWorkbenchSections({
   const titleForWidget = (widget: HomeWidgetItem) =>
     resolveHomeWidgetTitle(widget, tWidgets, zh);
 
-  const renderWidget = (widget: HomeWidgetItem) => {
+  const renderWidget = (
+    widget: HomeWidgetItem,
+    resolvedSpan?: HomeWidgetSpan,
+  ) => {
     const widgetTitle = titleForWidget(widget);
+    const effectiveWidgetSpan: HomeWidgetSpan =
+      column === "right"
+        ? 1
+        : (resolvedSpan ?? normalizeHomeWidgetSpan(widget.span));
     switch (widget.type) {
       case "preset_weekly_load":
         return renderWeeklyLoad?.() ?? null;
@@ -509,6 +522,7 @@ export function HomeWorkbenchSections({
             metricKey={widget.metricKey}
             sportType={widget.sportType}
             title={widgetTitle}
+            span={effectiveWidgetSpan}
             initialRange={isDeepLinkMatch ? metricDeepLink?.range : undefined}
             initialFrom={isDeepLinkMatch ? metricDeepLink?.from : undefined}
             initialTo={isDeepLinkMatch ? metricDeepLink?.to : undefined}

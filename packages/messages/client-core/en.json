@@ -5727,7 +5727,13 @@
       "zoneColumn": "Zone",
       "zoneDistributionColumn": "Distribution",
       "zoneTimeColumn": "Time",
-      "zoneRangeColumn": "Range"
+      "zoneRangeColumn": "Range",
+      "viewChart": "Chart",
+      "viewTable": "Table",
+      "currentMeasured": "Current",
+      "marathonShort": "Full",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}"
     }
   },
   "PlanActivationDialog": {

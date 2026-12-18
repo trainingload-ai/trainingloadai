@@ -142,8 +142,8 @@ describe("power-profile-model Coggan 9-tier & rider archetype logic", () => {
 });
 
 describe("PowerProfileWidget", () => {
-  it("renders tier + rider type badge, 4 range options including All, and expandable 9-tier reference table", () => {
-    render(
+  it("renders tier + rider type badge, 4 range options including All, inline anchor callouts, and chart/table dual-mode toggle", () => {
+    const { container } = render(
       <NextIntlClientProvider locale="zh" messages={zhMessages}>
         <PowerProfileWidget title="骑行 功率画像" sportType="CYCLING" />
       </NextIntlClientProvider>,
@@ -154,6 +154,9 @@ describe("PowerProfileWidget", () => {
       /良好 · 全能型|一般 · 全能型/,
     );
     expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-power-profile-callout]")).toHaveLength(4);
+    expect(screen.getByText(/14\.57 W\/kg/)).toBeInTheDocument();
+    expect(screen.getByText("1020 W")).toBeInTheDocument();
 
     // 4 range buttons: 30天 / 90天 / 今年 / 全部
     const allBtn = screen.getByRole("button", { name: "全部" });
@@ -170,15 +173,26 @@ describe("PowerProfileWidget", () => {
       "CYCLING",
     );
 
-    // 9-tier reference collapsed by default, opens on click and highlights matched cells
+    // Mutually exclusive Chart | Table toggle
+    const chartBtn = screen.getByRole("button", { name: "图表" });
+    const tableBtn = screen.getByRole("button", { name: "表格" });
+    expect(chartBtn).toHaveAttribute("aria-pressed", "true");
+    expect(tableBtn).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByTestId("power-profile-reference-table")).toBeNull();
-    const refBtn = screen.getByRole("button", { name: "9档参考" });
-    expect(refBtn).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(refBtn);
-    expect(refBtn).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(tableBtn);
+    expect(tableBtn).toHaveAttribute("aria-pressed", "true");
+    expect(chartBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByTestId("power-profile-band-chart")).toBeNull();
     const refTable = screen.getByTestId("power-profile-reference-table");
     expect(refTable).toBeInTheDocument();
+    expect(screen.getByText("当前实测")).toBeInTheDocument();
     expect(refTable.querySelectorAll('[data-matched-cell="true"]')).toHaveLength(4);
+
+    // Switching back to Chart hides table and restores chart
+    fireEvent.click(chartBtn);
+    expect(screen.queryByTestId("power-profile-reference-table")).toBeNull();
+    expect(screen.getByTestId("power-profile-band-chart")).toBeInTheDocument();
   });
 
   it("gracefully falls back to watts with weight setup prompt when user weight is missing", () => {

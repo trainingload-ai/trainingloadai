@@ -5313,7 +5313,13 @@
       "zoneColumn": "Zona",
       "zoneDistributionColumn": "Distribuição",
       "zoneTimeColumn": "Tempo",
-      "zoneRangeColumn": "Faixa"
+      "zoneRangeColumn": "Faixa",
+      "viewChart": "Gráfico",
+      "viewTable": "Tabela",
+      "currentMeasured": "Atual",
+      "marathonShort": "Maratona",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}"
     }
   },
   "PlanActivationDialog": {

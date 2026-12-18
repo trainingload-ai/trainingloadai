@@ -10,7 +10,7 @@ import { isCalendarDate } from "@shared/plan-calendar";
 import { SimpleUplotChart } from "@/components/charts/uplot/SimpleUplotChart";
 import { useStore, type SportType } from "@/lib/store";
 import type { Time } from "@/components/DateSelector/types";
-import type { HomeWidgetSportFilter } from "@shared/home-workbench";
+import type { HomeWidgetSpan, HomeWidgetSportFilter } from "@shared/home-workbench";
 import { usePMCData } from "@/api/usePMC";
 import {
   usePowerDurationCurve,
@@ -22,7 +22,10 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { useChartPalette } from "@/hooks/useChartPalette";
 import { MinimalTooltipCard } from "@/components/metric-cards/MetricCardShell";
 import { PurePmcDualPanelChart } from "@/components/metric-cards/PurePmcDualPanelChart";
-import { PureCurveProfileChart } from "@/components/metric-cards/PureCurveProfileChart";
+import {
+  PureCurveProfileChart,
+  type CurveInlineAnnotation,
+} from "@/components/metric-cards/PureCurveProfileChart";
 import {
   formatMetricValue,
   getMetricDisplayName,
@@ -440,78 +443,6 @@ function ComparePbToggle({
   );
 }
 
-interface CurveNodeKpi {
-  key: string;
-  label: string;
-  value: string;
-  subValue?: string | null;
-}
-
-function CurveNodeKpiStrip({
-  nodes,
-  activeKey,
-  pinnedKey,
-  onHover,
-  onSelect,
-}: {
-  nodes: readonly CurveNodeKpi[];
-  activeKey: string | null;
-  pinnedKey: string | null;
-  onHover: (key: string | null) => void;
-  onSelect: (key: string) => void;
-}) {
-  if (nodes.length === 0) return null;
-  const colsClass =
-    nodes.length === 3
-      ? "grid-cols-3"
-      : nodes.length === 4
-        ? "grid-cols-2 @min-[380px]:grid-cols-4"
-        : "grid-cols-2 @min-[420px]:grid-cols-5";
-
-  return (
-    <div
-      data-testid="curve-kpi-strip"
-      className={cn("mt-3 grid gap-2", colsClass)}
-    >
-      {nodes.map((node) => {
-        const isHighlighted = activeKey === node.key;
-        const isPinned = pinnedKey === node.key;
-        return (
-          <button
-            key={node.key}
-            type="button"
-            data-kpi-node={node.key}
-            aria-pressed={isPinned}
-            onMouseEnter={() => onHover(node.key)}
-            onMouseLeave={() => onHover(null)}
-            onFocus={() => onHover(node.key)}
-            onBlur={() => onHover(null)}
-            onClick={() => onSelect(node.key)}
-            className={cn(
-              "flex min-w-0 flex-col gap-1 rounded-control px-2 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isHighlighted || isPinned
-                ? "bg-muted ring-1 ring-inset ring-brand/35"
-                : "bg-surface/75 hover:bg-muted",
-            )}
-          >
-            <span className="truncate text-caption text-muted-foreground">
-              {node.label}
-            </span>
-            <span className="truncate text-xs font-semibold tabular-nums text-foreground">
-              {node.value}
-            </span>
-            {node.subValue ? (
-              <span className="truncate text-caption tabular-nums text-muted-foreground">
-                {node.subValue}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 interface SummaryItem {
   label: string;
   value: string;
@@ -826,8 +757,6 @@ function PowerCurveWidget({
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const [comparePb, setComparePb] = useState(false);
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
-  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
 
   const timeRanges = useMemo(
     () => [buildTimeForRange(range, customRange)],
@@ -875,25 +804,22 @@ function PowerCurveWidget({
     isLoading && rawChartData.length === 0,
   );
 
-  const kpiNodes = useMemo<CurveNodeKpi[]>(() => {
+  const annotations = useMemo<CurveInlineAnnotation[]>(() => {
     const byKey = new Map<string, (typeof chartData)[number]>(
       chartData.map((d) => [d.key, d]),
     );
-    const nodes: CurveNodeKpi[] = [];
+    const items: CurveInlineAnnotation[] = [];
     for (const key of POWER_KPI_KEYS) {
       const pt = byKey.get(key);
       if (!pt) continue;
-      nodes.push({
+      items.push({
         key: pt.key,
-        label: pt.label,
-        value: `${pt.watts} W`,
-        subValue: weight ? `${(pt.watts / weight).toFixed(2)} W/kg` : null,
+        label: `${pt.watts} W`,
+        compactLabel: `${pt.watts}W`,
       });
     }
-    return nodes;
-  }, [chartData, weight]);
-
-  const activeKey = hoverKey ?? pinnedKey;
+    return items;
+  }, [chartData]);
 
   return (
     <AnalyticsCardShell
@@ -916,23 +842,11 @@ function PowerCurveWidget({
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="min-h-[288px]"
-      footer={
-        <CurveNodeKpiStrip
-          nodes={kpiNodes}
-          activeKey={activeKey}
-          pinnedKey={pinnedKey}
-          onHover={setHoverKey}
-          onSelect={(key) =>
-            setPinnedKey((prev) => (prev === key ? null : key))
-          }
-        />
-      }
     >
       <PureCurveProfileChart
         density="page"
-        heightPx={192}
-        highlightedKey={activeKey}
-        onHoverKeyChange={setHoverKey}
+        heightPx={218}
+        annotations={annotations}
         body={{
           curveVariant: "area",
           valueUnit: "W",
@@ -943,7 +857,9 @@ function PowerCurveWidget({
             label: d.label,
             value: d.watts,
             comparisonValue: d.pbWatts,
-            displayValue: `${d.watts} W`,
+            displayValue: weight
+              ? `${d.watts} W (${(d.watts / weight).toFixed(2)} W/kg)`
+              : `${d.watts} W`,
             colorToken: "power",
           })),
         }}
@@ -1084,8 +1000,6 @@ function PaceCurveWidget({
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const [comparePb, setComparePb] = useState(false);
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
-  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
 
   const timeRanges = useMemo(
     () => [buildTimeForRange(range, customRange)],
@@ -1193,26 +1107,21 @@ function PaceCurveWidget({
     [resolvedSport, systemUnit],
   );
 
-  const kpiNodes = useMemo<CurveNodeKpi[]>(() => {
+  const annotations = useMemo<CurveInlineAnnotation[]>(() => {
     const byKey = new Map<string, (typeof chartData)[number]>(
       chartData.map((d) => [d.key, d]),
     );
-    const nodes: CurveNodeKpi[] = [];
+    const items: CurveInlineAnnotation[] = [];
     for (const key of kpiKeys) {
       const pt = byKey.get(key);
       if (!pt) continue;
-      nodes.push({
+      items.push({
         key: pt.key,
-        label: pt.label,
-        value: `${formatPaceSec(pt.paceSec)}${unit}`,
-        subValue:
-          pt.pbPaceSec != null ? `PB ${formatPaceSec(pt.pbPaceSec)}` : null,
+        label: formatPaceSec(pt.paceSec),
       });
     }
-    return nodes;
-  }, [chartData, kpiKeys, unit]);
-
-  const activeKey = hoverKey ?? pinnedKey;
+    return items;
+  }, [chartData, kpiKeys]);
 
   return (
     <AnalyticsCardShell
@@ -1235,23 +1144,11 @@ function PaceCurveWidget({
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="min-h-[288px]"
-      footer={
-        <CurveNodeKpiStrip
-          nodes={kpiNodes}
-          activeKey={activeKey}
-          pinnedKey={pinnedKey}
-          onHover={setHoverKey}
-          onSelect={(key) =>
-            setPinnedKey((prev) => (prev === key ? null : key))
-          }
-        />
-      }
     >
       <PureCurveProfileChart
         density="page"
-        heightPx={192}
-        highlightedKey={activeKey}
-        onHoverKeyChange={setHoverKey}
+        heightPx={218}
+        annotations={annotations}
         body={{
           curveVariant: "area",
           yAxisReversed: true,
@@ -1312,8 +1209,6 @@ function HeartRateCurveWidget({
   const { range, setRange, customRange, customRangeLabel } =
     useAnalyticsDateRange("90d", initialFrom, initialTo);
   const [comparePb, setComparePb] = useState(false);
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
-  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
 
   const timeRanges = useMemo(
     () => [buildTimeForRange(range, customRange)],
@@ -1354,25 +1249,22 @@ function HeartRateCurveWidget({
     isLoading && rawChartData.length === 0,
   );
 
-  const kpiNodes = useMemo<CurveNodeKpi[]>(() => {
+  const annotations = useMemo<CurveInlineAnnotation[]>(() => {
     const byKey = new Map<string, (typeof chartData)[number]>(
       chartData.map((d) => [d.key, d]),
     );
-    const nodes: CurveNodeKpi[] = [];
+    const items: CurveInlineAnnotation[] = [];
     for (const key of HR_KPI_KEYS) {
       const pt = byKey.get(key);
       if (!pt) continue;
-      nodes.push({
+      items.push({
         key: pt.key,
-        label: pt.label,
-        value: `${pt.bpm} bpm`,
-        subValue: pt.pbBpm != null ? `PB ${pt.pbBpm}` : null,
+        label: `${pt.bpm} bpm`,
+        compactLabel: `${pt.bpm}`,
       });
     }
-    return nodes;
+    return items;
   }, [chartData]);
-
-  const activeKey = hoverKey ?? pinnedKey;
 
   return (
     <AnalyticsCardShell
@@ -1395,23 +1287,11 @@ function HeartRateCurveWidget({
       hasLoadedOnce={chartData.length > 0}
       isEmpty={!isLoading && rawChartData.length === 0}
       containerHeightClassName="min-h-[288px]"
-      footer={
-        <CurveNodeKpiStrip
-          nodes={kpiNodes}
-          activeKey={activeKey}
-          pinnedKey={pinnedKey}
-          onHover={setHoverKey}
-          onSelect={(key) =>
-            setPinnedKey((prev) => (prev === key ? null : key))
-          }
-        />
-      }
     >
       <PureCurveProfileChart
         density="page"
-        heightPx={192}
-        highlightedKey={activeKey}
-        onHoverKeyChange={setHoverKey}
+        heightPx={218}
+        annotations={annotations}
         body={{
           curveVariant: "area",
           valueUnit: "bpm",
@@ -1443,6 +1323,7 @@ export function DeepAnalyticsWidget({
   metricKey,
   sportType,
   title,
+  span = 1,
   initialRange,
   initialFrom,
   initialTo,
@@ -1453,6 +1334,7 @@ export function DeepAnalyticsWidget({
   metricKey: string;
   sportType?: HomeWidgetSportFilter;
   title: string;
+  span?: HomeWidgetSpan;
   initialRange?: string;
   initialFrom?: string;
   initialTo?: string;
@@ -1512,7 +1394,13 @@ export function DeepAnalyticsWidget({
         />
       );
     case "bestDistance":
-      return <BestDistanceWidget title={title} sportType={resolvedSport} />;
+      return (
+        <BestDistanceWidget
+          title={title}
+          sportType={resolvedSport}
+          span={span}
+        />
+      );
     case "heartRateCurve":
       return (
         <HeartRateCurveWidget

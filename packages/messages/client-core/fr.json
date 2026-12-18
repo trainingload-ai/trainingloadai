@@ -5313,7 +5313,13 @@
       "zoneColumn": "Zone",
       "zoneDistributionColumn": "Répartition",
       "zoneTimeColumn": "Durée",
-      "zoneRangeColumn": "Plage"
+      "zoneRangeColumn": "Plage",
+      "viewChart": "Graphique",
+      "viewTable": "Tableau",
+      "currentMeasured": "Actuel",
+      "marathonShort": "Marathon",
+      "prFasterDelta": "↑ -{delta}",
+      "prSlowerDelta": "↓ +{delta}"
     }
   },
   "PlanActivationDialog": {

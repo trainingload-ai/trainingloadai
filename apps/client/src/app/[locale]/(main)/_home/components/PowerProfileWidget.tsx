@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useTranslations } from "next-intl";
-import { ArrowDown01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Link } from "@/i18n/navigation";
 import type { SportType } from "@/lib/store";
@@ -26,6 +26,7 @@ import {
 } from "./power-profile-model";
 
 export type PowerProfileRange = "30d" | "90d" | "ytd" | "all";
+export type PowerProfileViewMode = "chart" | "table";
 
 const PROFILE_RANGE_OPTIONS: ReadonlyArray<{
   readonly id: PowerProfileRange;
@@ -86,13 +87,12 @@ export function PowerProfileWidget({
   const tError = useTranslations("ErrorBoundary");
 
   const [range, setRange] = useState<PowerProfileRange>("90d");
-  const [showReference, setShowReference] = useState(false);
+  const [viewMode, setViewMode] = useState<PowerProfileViewMode>("chart");
   const [activeKey, setActiveKey] = useState<PowerProfileDurationKey | null>(
     null,
   );
   const uid = useId().replace(/:/g, "");
   const gradId = `powerProfileFill-${uid}`;
-  const refPanelId = `power-profile-tiers-${uid}`;
 
   const timeRanges = useMemo(() => [buildProfileTime(range)], [range]);
   const { data, isLoading, isError, refetch } = usePowerDurationCurve(
@@ -137,7 +137,7 @@ export function PowerProfileWidget({
       ? `${tierLabel} · ${riderTypeLabel}`
       : tierLabel ?? null;
 
-  const chartHeight = 148;
+  const chartHeight = 196;
   const [svgHostEl, setSvgHostEl] = useState<HTMLDivElement | null>(null);
   const [svgWidth, setSvgWidth] = useState(480);
 
@@ -155,19 +155,21 @@ export function PowerProfileWidget({
   }, [svgHostEl]);
 
   const padX = 12;
-  const padY = 10;
+  const padY = 14;
   const plotW = Math.max(1, svgWidth - padX * 2);
   const plotH = Math.max(1, chartHeight - padY * 2);
   const bandCount = POWER_PROFILE_TIER_KEYS.length;
   const bandH = plotH / bandCount;
+  const isNarrowSvg = svgWidth < 400;
 
   const anchorPoints = useMemo(() => {
     return analysis.dimensions.map((dim, idx) => {
-      const x = padX + ((idx + 0.5) / POWER_PROFILE_DURATION_ORDER.length) * plotW;
+      const x =
+        padX + ((idx + 0.5) / POWER_PROFILE_DURATION_ORDER.length) * plotW;
       if (dim.score == null) {
         return { key: dim.key, x, y: null, dim };
       }
-      const clampedScore = Math.max(0.15, Math.min(bandCount - 0.15, dim.score));
+      const clampedScore = Math.max(0.25, Math.min(bandCount - 0.25, dim.score));
       const y = padY + (clampedScore / bandCount) * plotH;
       return { key: dim.key, x, y, dim };
     });
@@ -178,7 +180,11 @@ export function PowerProfileWidget({
   );
   const polylinePath =
     validPoints.length >= 2
-      ? validPoints.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")
+      ? validPoints
+          .map(
+            (p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`,
+          )
+          .join(" ")
       : "";
   const areaPath =
     validPoints.length >= 2
@@ -224,30 +230,29 @@ export function PowerProfileWidget({
           </div>
 
           {analysis.hasAnyData ? (
-            <button
-              type="button"
-              aria-expanded={showReference}
-              aria-controls={refPanelId}
-              onClick={() => setShowReference((prev) => !prev)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                showReference
-                  ? "bg-brand-soft text-brand-text"
-                  : "bg-muted text-muted-foreground hover:text-foreground",
-              )}
+            <div
+              role="group"
+              aria-label={title}
+              data-testid="power-profile-mode-toggle"
+              className="inline-flex shrink-0 items-center rounded-control bg-muted p-1 text-caption"
             >
-              <span>
-                {showReference ? t("hideReferenceTiers") : t("referenceTiers")}
-              </span>
-              <HugeIcon
-                icon={ArrowDown01Icon}
-                className={cn(
-                  "size-3.5 transition-transform duration-150",
-                  showReference && "rotate-180",
-                )}
-                aria-hidden="true"
-              />
-            </button>
+              {(["chart", "table"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={viewMode === mode}
+                  onClick={() => setViewMode(mode)}
+                  className={cn(
+                    "rounded-control px-2 py-1 transition-all",
+                    viewMode === mode
+                      ? "bg-card font-medium text-foreground shadow-card"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {mode === "chart" ? t("viewChart") : t("viewTable")}
+                </button>
+              ))}
+            </div>
           ) : null}
         </div>
       </header>
@@ -257,7 +262,10 @@ export function PowerProfileWidget({
         <SmoothChartFrame
           isInitialLoading={isInitialLoading}
           isRefetching={isRefetching}
-          isEmpty={isInitialError || (!isLoading && !hasRawData && !analysis.hasAnyData)}
+          isEmpty={
+            isInitialError ||
+            (!isLoading && !hasRawData && !analysis.hasAnyData)
+          }
           skeleton={<ChartSkeleton variant="zones" rowCount={4} />}
           empty={
             isInitialError ? (
@@ -281,10 +289,133 @@ export function PowerProfileWidget({
             )
           }
         >
-          {analysis.hasWeight ? (
-            <div className="flex flex-col gap-3">
-              {/* Top dimension header labels aligned with SVG columns */}
-              <div className="grid grid-cols-4 gap-2 px-2">
+          {viewMode === "table" ? (
+            /* Table Mode: Borderless 9-tier Coggan reference matrix with current athlete measurements */
+            <div
+              data-testid="power-profile-reference-table"
+              className="flex flex-col gap-2"
+            >
+              {/* Athlete current 4-dimension readout strip */}
+              <div className="grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 rounded-control bg-surface px-2 py-2 text-caption tabular-nums">
+                <span className="truncate font-medium text-muted-foreground">
+                  {t("currentMeasured")}
+                </span>
+                {analysis.dimensions.map((dim) => (
+                  <div key={dim.key} className="text-right">
+                    <div className="font-semibold text-foreground">
+                      {dim.wkg != null
+                        ? `${dim.wkg.toFixed(2)}`
+                        : dim.watts != null
+                          ? `${dim.watts}W`
+                          : "—"}
+                    </div>
+                    {dim.wkg != null && dim.watts != null ? (
+                      <div className="text-caption text-muted-foreground">
+                        {dim.watts}W
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-control bg-surface/60 p-2">
+                <div className="grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 px-2 py-1 text-caption font-medium text-muted-foreground">
+                  <span className="truncate">
+                    {analysis.standard === "female"
+                      ? t("femaleStandard")
+                      : t("maleStandard")}
+                  </span>
+                  {POWER_PROFILE_DURATION_ORDER.map((k) => (
+                    <span key={k} className="text-right tabular-nums">
+                      {k}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex flex-col gap-1">
+                  {analysis.grid.map((row, rowIndex) => {
+                    const tierKey = POWER_PROFILE_TIER_KEYS[rowIndex]!;
+                    const isOverallRow = analysis.overallTierIndex === rowIndex;
+                    return (
+                      <div
+                        key={tierKey}
+                        className={cn(
+                          "grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 rounded-control px-2 py-1 text-caption tabular-nums",
+                          isOverallRow
+                            ? "bg-card font-medium text-foreground shadow-card"
+                            : rowIndex % 2 === 0
+                              ? "bg-card/45 text-muted-foreground"
+                              : "text-muted-foreground",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "truncate",
+                            isOverallRow && "font-semibold text-foreground",
+                          )}
+                        >
+                          {tProfile(`levels.${tierKey}`)}
+                        </span>
+                        {POWER_PROFILE_DURATION_ORDER.map((k) => {
+                          const dim = analysis.dimensions.find(
+                            (d) => d.key === k,
+                          );
+                          const isMatchedCell =
+                            analysis.hasWeight && dim?.tierIndex === rowIndex;
+                          return (
+                            <span
+                              key={k}
+                              data-matched-cell={
+                                isMatchedCell ? "true" : undefined
+                              }
+                              className="flex justify-end"
+                            >
+                              <span
+                                className={cn(
+                                  "rounded-badge px-2",
+                                  isMatchedCell
+                                    ? "bg-brand-soft font-semibold text-brand-text"
+                                    : "",
+                                )}
+                              >
+                                {row[k].toFixed(2)}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {!analysis.hasWeight ? (
+                <div
+                  data-testid="power-profile-missing-weight-hint"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-3 py-2 text-caption text-muted-foreground"
+                >
+                  <span>{t("missingWeightHint")}</span>
+                  <Link
+                    href="/account"
+                    className="inline-flex shrink-0 items-center gap-1 font-medium text-brand-text hover:underline"
+                  >
+                    <span>{t("goToAccount")}</span>
+                    <HugeIcon
+                      icon={ArrowRight01Icon}
+                      className="size-3.5"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </div>
+              ) : analysis.isDefaultMaleFallback ? (
+                <p className="text-caption text-muted-foreground">
+                  {t("defaultMaleStandardNote")}
+                </p>
+              ) : null}
+            </div>
+          ) : analysis.hasWeight ? (
+            /* Chart Mode (default): Compact stepped capability band with direct anchor annotations */
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-4 gap-2 px-3">
                 {analysis.dimensions.map((dim) => {
                   const isActive = activeKey === dim.key;
                   return (
@@ -306,7 +437,6 @@ export function PowerProfileWidget({
                 })}
               </div>
 
-              {/* Stepped capability band + 4-point polyline anchor chart */}
               <div
                 ref={setSvgHostEl}
                 data-testid="power-profile-band-chart"
@@ -324,16 +454,24 @@ export function PowerProfileWidget({
                 >
                   <defs>
                     <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={powerColor} stopOpacity={0.22} />
-                      <stop offset="100%" stopColor={powerColor} stopOpacity={0.02} />
+                      <stop
+                        offset="0%"
+                        stopColor={powerColor}
+                        stopOpacity={0.22}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={powerColor}
+                        stopOpacity={0.02}
+                      />
                     </linearGradient>
                   </defs>
 
                   {/* 9 soft borderless stepped capability bands */}
                   {POWER_PROFILE_TIER_KEYS.map((tierKey, idx) => {
                     const y = padY + idx * bandH;
-                    // Subtle stepped tone from top (World Class) to bottom (Untrained)
-                    const opacity = idx % 2 === 0 ? 0.055 - idx * 0.004 : 0.025;
+                    const opacity =
+                      idx % 2 === 0 ? 0.055 - idx * 0.004 : 0.025;
                     return (
                       <rect
                         key={tierKey}
@@ -348,36 +486,36 @@ export function PowerProfileWidget({
                     );
                   })}
 
-                  {/* Edge scale labels for quick vertical orientation */}
+                  {/* Edge scale markers */}
                   <text
                     x={padX + 6}
-                    y={padY + bandH * 0.7}
-                    fontSize={10}
+                    y={padY + bandH * 0.72}
+                    fontSize={9.5}
                     fill="currentColor"
-                    fillOpacity={0.42}
+                    fillOpacity={0.4}
                   >
                     {tProfile("levels.worldClass")}
                   </text>
                   <text
                     x={padX + 6}
-                    y={padY + bandH * 4.7}
-                    fontSize={10}
+                    y={padY + bandH * 4.72}
+                    fontSize={9.5}
                     fill="currentColor"
-                    fillOpacity={0.42}
+                    fillOpacity={0.4}
                   >
                     {tProfile("levels.good")}
                   </text>
                   <text
                     x={padX + 6}
-                    y={padY + bandH * 8.7}
-                    fontSize={10}
+                    y={padY + bandH * 8.72}
+                    fontSize={9.5}
                     fill="currentColor"
-                    fillOpacity={0.42}
+                    fillOpacity={0.4}
                   >
                     {tProfile("levels.untrained")}
                   </text>
 
-                  {/* Vertical subtle column guides */}
+                  {/* Vertical column guides */}
                   {anchorPoints.map((pt) => {
                     const isActive = activeKey === pt.key;
                     return (
@@ -395,8 +533,10 @@ export function PowerProfileWidget({
                     );
                   })}
 
-                  {/* Gradient area + brand polyline */}
-                  {areaPath ? <path d={areaPath} fill={`url(#${gradId})`} /> : null}
+                  {/* Gradient area + polyline */}
+                  {areaPath ? (
+                    <path d={areaPath} fill={`url(#${gradId})`} />
+                  ) : null}
                   {polylinePath ? (
                     <path
                       d={polylinePath}
@@ -408,10 +548,31 @@ export function PowerProfileWidget({
                     />
                   ) : null}
 
-                  {/* 4 solid anchor dots + hit columns */}
+                  {/* 4 anchor dots + direct callout annotations (W/kg, tier, W) */}
                   {anchorPoints.map((pt) => {
                     const isActive = activeKey === pt.key;
                     const colW = plotW / POWER_PROFILE_DURATION_ORDER.length;
+                    const dimTierText = pt.dim.tierKey
+                      ? tProfile(`levels.${pt.dim.tierKey}`)
+                      : "";
+                    const placeBelow = pt.y != null && pt.y < 54;
+                    const primaryY =
+                      pt.y != null ? (placeBelow ? pt.y + 20 : pt.y - 25) : 0;
+                    const secondaryY =
+                      pt.y != null ? (placeBelow ? pt.y + 33 : pt.y - 11) : 0;
+                    const primaryText =
+                      pt.dim.wkg != null
+                        ? isNarrowSvg
+                          ? `${pt.dim.wkg.toFixed(2)}`
+                          : `${pt.dim.wkg.toFixed(2)} W/kg · ${dimTierText}`
+                        : "—";
+                    const secondaryText =
+                      pt.dim.watts != null
+                        ? isNarrowSvg
+                          ? `${pt.dim.watts}W · ${dimTierText}`
+                          : `${pt.dim.watts} W`
+                        : "";
+
                     return (
                       <g key={`anchor-${pt.key}`}>
                         {pt.y != null ? (
@@ -433,6 +594,43 @@ export function PowerProfileWidget({
                               stroke="var(--card)"
                               strokeWidth={2.5}
                             />
+                            <g
+                              data-power-profile-callout={pt.key}
+                              className="pointer-events-none"
+                            >
+                              <text
+                                x={pt.x}
+                                y={primaryY}
+                                textAnchor="middle"
+                                fontSize={isNarrowSvg ? 10.5 : 11}
+                                fontWeight={600}
+                                fill="currentColor"
+                                fillOpacity={0.94}
+                                stroke="var(--card)"
+                                strokeWidth={3.5}
+                                strokeLinejoin="round"
+                                style={{ paintOrder: "stroke" }}
+                              >
+                                {primaryText}
+                              </text>
+                              {secondaryText ? (
+                                <text
+                                  x={pt.x}
+                                  y={secondaryY}
+                                  textAnchor="middle"
+                                  fontSize={10}
+                                  fontWeight={500}
+                                  fill="currentColor"
+                                  fillOpacity={0.58}
+                                  stroke="var(--card)"
+                                  strokeWidth={3}
+                                  strokeLinejoin="round"
+                                  style={{ paintOrder: "stroke" }}
+                                >
+                                  {secondaryText}
+                                </text>
+                              ) : null}
+                            </g>
                           </>
                         ) : null}
                         <rect
@@ -449,58 +647,6 @@ export function PowerProfileWidget({
                 </svg>
               </div>
 
-              {/* 4-column readout metrics */}
-              <div className="grid grid-cols-2 gap-2 @min-[420px]:grid-cols-4">
-                {analysis.dimensions.map((dim) => {
-                  const isActive = activeKey === dim.key;
-                  const dimTierText = dim.tierKey
-                    ? tProfile(`levels.${dim.tierKey}`)
-                    : "—";
-                  return (
-                    <button
-                      key={dim.key}
-                      type="button"
-                      onMouseEnter={() => setActiveKey(dim.key)}
-                      onMouseLeave={() => setActiveKey(null)}
-                      onFocus={() => setActiveKey(dim.key)}
-                      onBlur={() => setActiveKey(null)}
-                      onClick={() =>
-                        setActiveKey((prev) => (prev === dim.key ? null : dim.key))
-                      }
-                      aria-pressed={isActive}
-                      className={cn(
-                        "flex min-w-0 flex-col gap-1 rounded-control px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        isActive
-                          ? "bg-muted ring-1 ring-inset ring-brand/35"
-                          : "bg-surface/75 hover:bg-muted",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-caption font-medium text-muted-foreground">
-                          {dim.key}
-                        </span>
-                        <span className="truncate rounded-badge bg-card px-2 py-0 text-caption font-medium text-foreground">
-                          {dimTierText}
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-sm font-semibold tabular-nums text-foreground">
-                          {dim.wkg != null ? dim.wkg.toFixed(2) : "—"}
-                        </span>
-                        {dim.wkg != null ? (
-                          <span className="text-caption text-muted-foreground">
-                            W/kg
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="text-caption tabular-nums text-muted-foreground">
-                        {dim.watts != null ? `${dim.watts} W` : "—"}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
               {analysis.isDefaultMaleFallback ? (
                 <p className="text-caption text-muted-foreground">
                   {t("defaultMaleStandardNote")}
@@ -508,7 +654,7 @@ export function PowerProfileWidget({
               ) : null}
             </div>
           ) : (
-            /* Missing weight graceful fallback: show W values + gentle prompt to add weight */
+            /* Missing weight graceful fallback: show W values + weight setup prompt */
             <div className="flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-2 @min-[420px]:grid-cols-4">
                 {analysis.dimensions.map((dim) => {
@@ -571,75 +717,6 @@ export function PowerProfileWidget({
               </div>
             </div>
           )}
-
-          {/* Collapsible borderless 9-tier Coggan W/kg reference matrix */}
-          {showReference ? (
-            <div
-              id={refPanelId}
-              data-testid="power-profile-reference-table"
-              className="mt-3 rounded-control bg-surface/70 p-2"
-            >
-              <div className="grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 px-2 py-1 text-caption font-medium text-muted-foreground">
-                <span className="truncate">
-                  {analysis.standard === "female"
-                    ? t("femaleStandard")
-                    : t("maleStandard")}
-                </span>
-                {POWER_PROFILE_DURATION_ORDER.map((k) => (
-                  <span key={k} className="text-right tabular-nums">
-                    {k}
-                  </span>
-                ))}
-              </div>
-              <div className="flex flex-col gap-1">
-                {analysis.grid.map((row, rowIndex) => {
-                  const tierKey = POWER_PROFILE_TIER_KEYS[rowIndex]!;
-                  const isOverallRow = analysis.overallTierIndex === rowIndex;
-                  return (
-                    <div
-                      key={tierKey}
-                      className={cn(
-                        "grid grid-cols-[minmax(76px,1.25fr)_repeat(4,minmax(0,1fr))] items-center gap-1 rounded-control px-2 py-1 text-caption tabular-nums",
-                        isOverallRow
-                          ? "bg-card font-medium text-foreground shadow-card"
-                          : rowIndex % 2 === 0
-                            ? "bg-card/45 text-muted-foreground"
-                            : "text-muted-foreground",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "truncate",
-                          isOverallRow && "font-semibold text-foreground",
-                        )}
-                      >
-                        {tProfile(`levels.${tierKey}`)}
-                      </span>
-                      {POWER_PROFILE_DURATION_ORDER.map((k) => {
-                        const dim = analysis.dimensions.find((d) => d.key === k);
-                        const isMatchedCell =
-                          analysis.hasWeight && dim?.tierIndex === rowIndex;
-                        return (
-                          <span
-                            key={k}
-                            data-matched-cell={isMatchedCell ? "true" : undefined}
-                            className={cn(
-                              "rounded-badge px-1 text-right",
-                              isMatchedCell
-                                ? "bg-brand-soft font-semibold text-brand-text"
-                                : "",
-                            )}
-                          >
-                            {row[k].toFixed(2)}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
         </SmoothChartFrame>
       </div>
     </article>

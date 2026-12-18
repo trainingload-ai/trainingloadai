@@ -5708,7 +5708,13 @@
       "zoneColumn": "区间",
       "zoneDistributionColumn": "占比分布",
       "zoneTimeColumn": "时长",
-      "zoneRangeColumn": "范围"
+      "zoneRangeColumn": "范围",
+      "viewChart": "图表",
+      "viewTable": "表格",
+      "currentMeasured": "当前实测",
+      "marathonShort": "全马",
+      "prFasterDelta": "↑ 快 {delta}",
+      "prSlowerDelta": "↓ 慢 {delta}"
     }
   },
   "PlanActivationDialog": {

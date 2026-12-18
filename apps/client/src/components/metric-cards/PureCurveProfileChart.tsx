@@ -53,10 +53,17 @@ export function formatCurveComparisonDeltaPct(deltaPct: number): string {
   return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}%`;
 }
 
+export interface CurveInlineAnnotation {
+  key: string;
+  label: string;
+  compactLabel?: string;
+}
+
 export function PureCurveProfileChart({
   body,
   density = "page",
   heightPx,
+  annotations,
   highlightedKey = null,
   onHoverKeyChange,
   labels,
@@ -64,6 +71,7 @@ export function PureCurveProfileChart({
   body: CurveProfileBody;
   density?: "page" | "embedded";
   heightPx?: number;
+  annotations?: readonly CurveInlineAnnotation[];
   highlightedKey?: string | null;
   onHoverKeyChange?: (key: string | null) => void;
   labels: {
@@ -168,7 +176,13 @@ export function PureCurveProfileChart({
     );
   }
 
-  const margin = { top: 14, right: 12, bottom: 22, left: 10 };
+  const hasAnnotations = Boolean(annotations && annotations.length > 0);
+  const margin = {
+    top: hasAnnotations ? 28 : 14,
+    right: hasAnnotations ? 16 : 12,
+    bottom: 22,
+    left: hasAnnotations ? 12 : 10,
+  };
   const plotW = Math.max(1, size.width - margin.left - margin.right);
   const plotH = Math.max(1, resolvedHeight - margin.top - margin.bottom);
 
@@ -241,6 +255,77 @@ export function PureCurveProfileChart({
       )
     : null;
 
+  const annotationNodes = useMemo(() => {
+    if (!annotations || annotations.length === 0) return [];
+    const byKey = new Map(annotations.map((item) => [item.key, item]));
+    const isNarrow = size.width < 430;
+    const rawNodes: Array<{
+      idx: number;
+      key: string;
+      text: string;
+      x: number;
+      y: number;
+      textX: number;
+      textY: number;
+      textAnchor: "start" | "middle" | "end";
+    }> = [];
+
+    chartData.forEach((pt, idx) => {
+      const ann = byKey.get(pt.key);
+      const svgPt = primaryPoints[idx];
+      if (!ann || !svgPt) return;
+      const text = isNarrow && ann.compactLabel ? ann.compactLabel : ann.label;
+      let textAnchor: "start" | "middle" | "end" = "middle";
+      let textX = svgPt.x;
+      if (svgPt.x <= margin.left + 34) {
+        textAnchor = "start";
+        textX = margin.left + 4;
+      } else if (svgPt.x >= size.width - margin.right - 34) {
+        textAnchor = "end";
+        textX = size.width - margin.right - 4;
+      }
+      // Prefer placing label cleanly above the point; flip below if near top edge.
+      let textY = svgPt.y - 10;
+      if (textY < 13) {
+        textY = Math.min(margin.top + plotH - 6, svgPt.y + 18);
+      }
+      rawNodes.push({
+        idx,
+        key: pt.key,
+        text,
+        x: svgPt.x,
+        y: svgPt.y,
+        textX,
+        textY,
+        textAnchor,
+      });
+    });
+
+    // Guard against adjacent label collisions on narrower screens by staggering Y.
+    const minHorizontalGap = isNarrow ? 44 : 54;
+    for (let i = 1; i < rawNodes.length; i++) {
+      const prev = rawNodes[i - 1]!;
+      const curr = rawNodes[i]!;
+      if (
+        Math.abs(curr.textX - prev.textX) < minHorizontalGap &&
+        Math.abs(curr.textY - prev.textY) < 14
+      ) {
+        const belowY = curr.y + 18;
+        if (belowY <= margin.top + plotH - 4) {
+          curr.textY = belowY;
+        } else {
+          curr.textY = Math.max(12, prev.textY - 14);
+        }
+      }
+    }
+
+    return rawNodes;
+  }, [annotations, chartData, margin.left, margin.right, margin.top, plotH, primaryPoints, size.width]);
+
+  const leftEdgeAnnotationY = annotationNodes.find(
+    (node) => node.textAnchor === "start",
+  )?.textY;
+
   return (
     <div
       ref={ref}
@@ -271,6 +356,9 @@ export function PureCurveProfileChart({
         {/* Horizontal grid lines + inner Y axis labels */}
         {yTicks.map((tick) => {
           const y = yPos(tick);
+          const collidesWithLeftAnnotation =
+            leftEdgeAnnotationY != null &&
+            Math.abs(y - 4 - leftEdgeAnnotationY) < 14;
           return (
             <g key={tick}>
               <line
@@ -281,18 +369,20 @@ export function PureCurveProfileChart({
                 stroke="currentColor"
                 strokeOpacity={0.05}
               />
-              <text
-                x={margin.left + 4}
-                y={y - 4}
-                textAnchor="start"
-                fontSize={10}
-                fill="currentColor"
-                fillOpacity={0.45}
-              >
-                {body.valueFormat === "pace_sec"
-                  ? formatPaceSec(tick)
-                  : String(Math.round(tick))}
-              </text>
+              {!collidesWithLeftAnnotation ? (
+                <text
+                  x={margin.left + 4}
+                  y={y - 4}
+                  textAnchor="start"
+                  fontSize={10}
+                  fill="currentColor"
+                  fillOpacity={0.45}
+                >
+                  {body.valueFormat === "pace_sec"
+                    ? formatPaceSec(tick)
+                    : String(Math.round(tick))}
+                </text>
+              ) : null}
             </g>
           );
         })}
@@ -320,8 +410,47 @@ export function PureCurveProfileChart({
           />
         ) : null}
 
+        {/* Inline annotated anchor dots & compact value labels */}
+        {annotationNodes.map((node) => {
+          const isHoveredNode = effectiveIdx === node.idx;
+          const dimOtherLabels = effectiveIdx != null && !isHoveredNode;
+          return (
+            <g
+              key={`ann-${node.key}`}
+              data-curve-annotation={node.key}
+              className="pointer-events-none"
+            >
+              <circle
+                cx={node.x}
+                cy={node.y}
+                r={isHoveredNode ? 4.5 : 3.5}
+                fill={strokeColor}
+                stroke="var(--card)"
+                strokeWidth={2}
+              />
+              {!isHoveredNode ? (
+                <text
+                  x={node.textX}
+                  y={node.textY}
+                  textAnchor={node.textAnchor}
+                  fontSize={10.5}
+                  fontWeight={600}
+                  fill="currentColor"
+                  fillOpacity={dimOtherLabels ? 0.35 : 0.88}
+                  stroke="var(--card)"
+                  strokeWidth={3.5}
+                  strokeLinejoin="round"
+                  style={{ paintOrder: "stroke" }}
+                >
+                  {node.text}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+
         {/* Single-point marker */}
-        {chartData.length === 1 && primaryPoints[0] ? (
+        {chartData.length === 1 && primaryPoints[0] && annotationNodes.length === 0 ? (
           <circle
             cx={primaryPoints[0].x}
             cy={primaryPoints[0].y}

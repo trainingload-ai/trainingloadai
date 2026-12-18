@@ -5406,7 +5406,13 @@
       "zoneColumn": "區間",
       "zoneDistributionColumn": "佔比分布",
       "zoneTimeColumn": "時長",
-      "zoneRangeColumn": "範圍"
+      "zoneRangeColumn": "範圍",
+      "viewChart": "圖表",
+      "viewTable": "表格",
+      "currentMeasured": "目前實測",
+      "marathonShort": "全馬",
+      "prFasterDelta": "↑ 快 {delta}",
+      "prSlowerDelta": "↓ 慢 {delta}"
     }
   },
   "V2PlanPage": {

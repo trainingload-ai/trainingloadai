@@ -444,8 +444,8 @@ describe("Item 283: PMC curve 7d / 14d / 30d time range alignment", () => {
   });
 });
 
-describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () => {
-  it("PowerCurveWidget skips all-time PB query until toggled, shows W + W/kg KPI strip, and links clicked node to chart", () => {
+describe("Curve widgets PB comparison overlay and inline chart node annotations", () => {
+  it("PowerCurveWidget skips all-time PB query until toggled, annotates 5s/1m/5m/20m/60m directly on chart without bottom KPI cards, and shows PB delta in hover tooltip", () => {
     dataMocks.usePowerDurationCurve.mockImplementation((ranges: unknown) => {
       if (ranges == null) {
         return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
@@ -477,30 +477,26 @@ describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () =
 
     // Off by default -> second hook receives null (zero extra all-time fetch)
     expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(null, "CYCLING");
-    expect(screen.getByText("285 W")).toBeInTheDocument();
-    expect(screen.getByText("4.07 W/kg")).toBeInTheDocument();
+    expect(screen.queryByTestId("curve-kpi-strip")).toBeNull();
+    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(5);
+    expect(screen.getByText("1050W")).toBeInTheDocument();
+    expect(screen.getByText("285W")).toBeInTheDocument();
 
-    // Click 20m KPI node -> chart highlights 20m point
-    const node20m = container.querySelector('[data-kpi-node="20m"]') as HTMLElement;
-    expect(node20m).not.toBeNull();
-    fireEvent.click(node20m);
-    expect(node20m).toHaveAttribute("aria-pressed", "true");
-    expect(container.querySelector('[data-chart-kind="curve-profile"]')).toHaveAttribute(
-      "data-active-key",
-      "20m",
-    );
-
-    // Toggle PB comparison ON -> fetches all-time and displays PB + delta % in tooltip
+    // Toggle PB comparison ON -> fetches all-time and shows PB + delta % on chart hover
     fireEvent.click(screen.getByTestId("compare-pb-toggle"));
     expect(dataMocks.usePowerDurationCurve).toHaveBeenCalledWith(
       [{ mode: "all-time" }],
       "CYCLING",
     );
+    const hitRects = container.querySelectorAll('rect[fill="transparent"]');
+    // Index 5 corresponds to 20m (5s, 30s, 1m, 3m, 5m, 20m, 60m)
+    fireEvent.mouseEnter(hitRects[5]!);
+    expect(screen.getByText("285 W (4.07 W/kg)")).toBeInTheDocument();
     expect(screen.getByText("300 W")).toBeInTheDocument();
     expect(screen.getByText("-5.0%")).toBeInTheDocument();
   });
 
-  it("HeartRateCurveWidget renders 1m/5m/20m/60m KPI nodes and supports PB toggle", () => {
+  it("HeartRateCurveWidget annotates 1m/5m/20m/60m directly on chart and supports PB toggle", () => {
     dataMocks.useHeartRateDurationCurve.mockImplementation((ranges: unknown) => {
       if (ranges == null) return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
       const isAllTime =
@@ -529,23 +525,21 @@ describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () =
     );
 
     expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(null, "RUN");
-    expect(screen.getByText("180 bpm")).toBeInTheDocument();
-    expect(screen.getByText("162 bpm")).toBeInTheDocument();
-    fireEvent.click(container.querySelector('[data-kpi-node="20m"]') as HTMLElement);
-    expect(container.querySelector('[data-chart-kind="curve-profile"]')).toHaveAttribute(
-      "data-active-key",
-      "20m",
-    );
+    expect(screen.queryByTestId("curve-kpi-strip")).toBeNull();
+    const annotations = Array.from(container.querySelectorAll("[data-curve-annotation]"));
+    expect(annotations).toHaveLength(4);
+    const annotationTexts = annotations.map((el) => el.textContent);
+    expect(annotationTexts).toContain("180");
+    expect(annotationTexts).toContain("162");
 
     fireEvent.click(screen.getByTestId("compare-pb-toggle"));
     expect(dataMocks.useHeartRateDurationCurve).toHaveBeenCalledWith(
       [{ mode: "all-time" }],
       "RUN",
     );
-    expect(screen.getByText("PB 176")).toBeInTheDocument();
   });
 
-  it("PaceCurveWidget renders 1k/5k/10k/Half for RUN (respecting imperial) and 100m/400m/1500m for SWIM", () => {
+  it("PaceCurveWidget annotates 1k/5k/10k/Half for RUN and 100m/400m/1500m for SWIM directly on chart", () => {
     dataMocks.usePaceDistanceCurve.mockImplementation((ranges: unknown, sport: string) => {
       if (ranges == null) return { data: null, isLoading: false, isError: false, refetch: vi.fn() };
       if (sport === "SWIM") {
@@ -564,7 +558,7 @@ describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () =
       };
     });
 
-    const { unmount } = render(
+    const { container, unmount } = render(
       <NextIntlClientProvider locale="zh" messages={zhMessages}>
         <DeepAnalyticsWidget
           metricKey="paceCurve"
@@ -574,13 +568,15 @@ describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () =
       </NextIntlClientProvider>,
     );
 
-    expect(screen.getByText("3:38/km")).toBeInTheDocument();
-    expect(screen.getByText("4:00/km")).toBeInTheDocument();
-    expect(screen.getByText("4:12/km")).toBeInTheDocument();
-    expect(screen.getByText("4:25/km")).toBeInTheDocument();
+    expect(screen.queryByTestId("curve-kpi-strip")).toBeNull();
+    expect(container.querySelectorAll("[data-curve-annotation]")).toHaveLength(4);
+    expect(screen.getByText("3:38")).toBeInTheDocument();
+    expect(screen.getByText("4:00")).toBeInTheDocument();
+    expect(screen.getByText("4:12")).toBeInTheDocument();
+    expect(screen.getByText("4:25")).toBeInTheDocument();
     unmount();
 
-    render(
+    const swimRendered = render(
       <NextIntlClientProvider locale="zh" messages={zhMessages}>
         <DeepAnalyticsWidget
           metricKey="paceCurve"
@@ -589,8 +585,9 @@ describe("Curve widgets PB comparison overlay and bottom KPI node linkage", () =
         />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByText("1:28/100m")).toBeInTheDocument();
-    expect(screen.getByText("1:38/100m")).toBeInTheDocument();
-    expect(screen.getByText("1:48/100m")).toBeInTheDocument();
+    expect(swimRendered.container.querySelectorAll("[data-curve-annotation]")).toHaveLength(3);
+    expect(screen.getByText("1:28")).toBeInTheDocument();
+    expect(screen.getByText("1:38")).toBeInTheDocument();
+    expect(screen.getByText("1:48")).toBeInTheDocument();
   });
 });
