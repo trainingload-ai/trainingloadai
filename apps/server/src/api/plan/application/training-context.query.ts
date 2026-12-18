@@ -113,6 +113,7 @@ export async function readCalendar(
             plannedDurationSeconds: true,
             revision: true,
             origin: true,
+            sourceProvider: true,
             poolLength: true,
             poolLengthUnit: true,
             ...(id

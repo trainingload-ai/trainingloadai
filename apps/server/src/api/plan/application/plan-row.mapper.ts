@@ -45,6 +45,7 @@ export type PlanWorkoutRowLike = {
   scheduledDate?: Date | string | null;
   revision?: number;
   origin?: WorkoutOrigin | string | null;
+  sourceProvider?: string | null;
   sportType: string;
   sportDefinitionCode?: string | null;
   name?: string | null;
@@ -247,6 +248,7 @@ export function normalizePlanWorkoutRow(
     scheduledDate: normalizePlanDate(row.scheduledDate),
     revision: row.revision,
     origin: normalizeWorkoutOrigin(row.origin),
+    sourceProvider: row.sourceProvider ?? null,
     sportType: row.sportType,
     sportDefinitionCode:
       row.sportDefinitionCode ??

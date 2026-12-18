@@ -1748,8 +1748,8 @@
       "syncSportSettingsHelp": "将 intervals.icu 中的运动员资料、功率区间、心率区间等同步到 trainingload.ai。",
       "exportSportSettings": "上传运动员资料和区间",
       "exportSportSettingsHelp": "将 trainingload.ai 中的运动员资料、功率区间、心率区间等同步到 intervals.icu。",
-      "syncPlannedWorkouts": "从 Intervals.icu 导入计划训练",
-      "syncPlannedWorkoutsHelp": "将 Intervals.icu 中的计划课导入 Trainingload.ai。",
+      "syncPlannedWorkouts": "同步计划课表（只读）",
+      "syncPlannedWorkoutsHelp": "将 Intervals.icu 过去 7 天与未来 7 天的计划课表以只读形式同步到 Trainingload.ai，不会回推至其他平台。",
       "exportPlannedWorkouts": "将计划训练发送到 Intervals.icu",
       "exportPlannedWorkoutsHelp": "将 Trainingload.ai 中未来的计划课发送到 Intervals.icu。",
       "connectWithApiKey": "保存 API Key",
@@ -1786,7 +1786,11 @@
         "PARTIAL_FAILED": "部分失败",
         "FAILED": "失败",
         "CANCELLED": "已取消"
-      }
+      },
+      "syncPlannedWorkoutsNow": "立即同步计划课表",
+      "syncPlannedWorkoutsSuccess": "计划课表已同步",
+      "inboundPermissionMissingHint": "当前授权缺少日历读取权限，请重新授权 Intervals.icu 后再同步计划课表。",
+      "syncPlannedWorkoutsPartialFailure": "部分计划课表同步失败，请稍后重试。"
     }
   },
   "UserProfile": {
@@ -4156,7 +4160,10 @@
       "externalAi": "外部 AI",
       "thirdParty": "第三方同步",
       "externalAiReadOnlyHint": "由外部 AI 创建 · 站内仅支持查看与删除",
-      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站内仅支持查看与删除"
+      "thirdPartyReadOnlyHint": "由第三方平台同步 · 站内仅支持查看与删除",
+      "thirdPartyReadOnlyFromProvider": "由 {provider} 同步 · 站内仅支持查看与删除",
+      "thirdPartyDeleteDescription": "仅从 Trainingload.ai 日历删除，不会删除 {provider} 上的课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。",
+      "thirdPartyDeleteDescriptionGeneric": "仅从 Trainingload.ai 日历删除，不会删除源平台课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。"
     }
   },
   "NewUserDialog": {
@@ -8521,7 +8528,8 @@
         "failed": "同步失败，可点击重试。",
         "targetRangeInvalid": "目标区间配置异常，请检查账户中的配速/心率/功率区间设置后重试。",
         "swimPoolRequired": "缺少泳池长度配置，请补充泳池长度后重试。",
-        "stepLimitExceeded": "训练步骤超出平台上限。"
+        "stepLimitExceeded": "训练步骤超出平台上限。",
+        "readOnlyOrigin": "外部来源课表不支持从 Trainingload.ai 同步，请在来源平台管理推送。"
       },
       "actions": {
         "clickSync": "点击立即同步",

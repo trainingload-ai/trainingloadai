@@ -838,6 +838,7 @@ export class PlanQueryService {
         workouts: {
           where: {
             ...(workoutIdSet ? { id: { in: workoutIdSet } } : {}),
+            origin: { not: 'THIRD_PARTY' },
             scheduledDate: { gte: args.today },
             status: { in: ['PLANNED', 'IN_PROGRESS'] },
           },

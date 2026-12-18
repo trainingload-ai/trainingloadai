@@ -335,7 +335,12 @@
       "id": "0067_plan_workout_origin_trainingloadai",
       "file": "0067_plan_workout_origin_trainingloadai/migration.sql",
       "sha256": "e5ce6d15b7f405d215f8fe33d5a3debe7b02a287cb38aaaf779baa4886ca39a6"
+    },
+    {
+      "id": "0068_plan_workout_source_provider_and_third_party_revision_guard",
+      "file": "0068_plan_workout_source_provider_and_third_party_revision_guard/migration.sql",
+      "sha256": "e33adf23695f1471813149a082050b9d1a3d38cf5f67f638d80b3f45d034bc94"
     }
   ],
-  "schemaChecksum": "5953023546baaa6ded765c89cab42ba9bc220f5723b049cf5db87444f25481d7"
+  "schemaChecksum": "b30e85d6c2468e2dd0ca8b1f700576a934451f9fb8d8ae3b18d75aea3a92dce2"
 }

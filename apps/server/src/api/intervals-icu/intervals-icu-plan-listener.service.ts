@@ -86,7 +86,8 @@ export class IntervalsIcuPlanListener {
     if (
       !event.userId ||
       event.reason === 'external_import' ||
-      event.reason === 'garmin_schedule_import'
+      event.reason === 'garmin_schedule_import' ||
+      event.reason === 'third_party_plan_import'
     ) {
       return;
     }

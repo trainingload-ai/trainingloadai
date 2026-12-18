@@ -54,7 +54,10 @@ export function thirdPartySettingsFromStatus(
         status.syncScheduledActivities ??
         defaults.importActivitiesAutomatically,
       exportActivitiesAutomatically: false,
-      importPlannedWorkouts: false,
+      importPlannedWorkouts:
+        status.settings?.importPlannedWorkouts ??
+        status.syncPlannedWorkouts ??
+        defaults.importPlannedWorkouts,
       exportPlannedWorkouts:
         status.settings?.exportPlannedWorkouts ??
         status.exportPlannedWorkouts ??

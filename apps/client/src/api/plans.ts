@@ -235,6 +235,7 @@ export type PlanWorkoutLink = {
 export type PlanWorkout = {
   revision?: number;
   origin?: PlanWorkoutOrigin;
+  sourceProvider?: string | null;
   id: string;
   planId: string | null;
   dayOffset: number;

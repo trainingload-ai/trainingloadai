@@ -210,6 +210,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0067_plan_workout_origin_trainingloadai",
         source: "baseline",
       },
+      {
+        id: "0068_plan_workout_source_provider_and_third_party_revision_guard",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -266,6 +270,91 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
     assert.equal(originColumn.rows.length, 1);
     assert.equal(originColumn.rows[0]?.is_nullable, "NO");
     assert.match(String(originColumn.rows[0]?.column_default ?? ""), /TRAININGLOADAI/);
+    const sourceProviderColumn = await query(
+      databaseUrl,
+      `SELECT "udt_name", "is_nullable" FROM information_schema.columns WHERE "table_schema" = 'public' AND "table_name" = 't_plan_workout' AND "column_name" = 'source_provider'`,
+    );
+    assert.equal(sourceProviderColumn.rows.length, 1);
+    assert.equal(sourceProviderColumn.rows[0]?.is_nullable, "YES");
+    assert.equal(sourceProviderColumn.rows[0]?.udt_name, "enum_third_party_provider");
+  });
+});
+
+test("0068 blocks outbound_revision bumps for THIRD_PARTY workouts and third-party import sources while preserving TRAININGLOADAI and EXTERNAL_AI", async () => {
+  await withPglite(async (databaseUrl) => {
+    await runCoreMigrations({ databaseUrl, dialect: "pglite" });
+    await query(
+      databaseUrl,
+      `INSERT INTO t_user(id,name,email,email_verified,created_at,updated_at) VALUES
+        ('u-rev','Rev','rev@example.test',true,now(),now());
+       INSERT INTO t_plan(id,created_at,updated_at,user_id,title,source_type,status,planning_mode,start_date,activated_at) VALUES
+        ('p-rev',now(),now(),'u-rev','Primary','AI','ACTIVE','ROLLING','2026-12-01'::date,now());`,
+    );
+
+    const readRev = async () => {
+      const res = await query(
+        databaseUrl,
+        `SELECT revision::int AS revision, outbound_revision::int AS outbound_revision FROM t_plan_workout_change_revision WHERE user_id = 'u-rev'`,
+      );
+      return res.rows[0] ?? { revision: 0, outbound_revision: 0 };
+    };
+
+    const baseline = await readRev();
+
+    // 1. Insert THIRD_PARTY workout (even without explicit change_source): revision++, outbound_revision unchanged.
+    await query(
+      databaseUrl,
+      `INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status,origin,source_provider)
+       VALUES ('w-tp',now(),now(),'u-rev','p-rev',1,1,'2026-12-02'::date,'RUN','Easy 30m','PLANNED','THIRD_PARTY','intervals_icu')`,
+    );
+    const afterTpInsert = await readRev();
+    assert.equal(afterTpInsert.outbound_revision, baseline.outbound_revision);
+    assert.ok(afterTpInsert.revision > baseline.revision);
+
+    // 2. Update & delete THIRD_PARTY workout: revision++, outbound_revision still unchanged.
+    await query(
+      databaseUrl,
+      `UPDATE t_plan_workout SET name = 'Updated TP' WHERE id = 'w-tp'`,
+    );
+    await query(databaseUrl, `DELETE FROM t_plan_workout WHERE id = 'w-tp'`);
+    const afterTpDelete = await readRev();
+    assert.equal(afterTpDelete.outbound_revision, baseline.outbound_revision);
+    assert.ok(afterTpDelete.revision > afterTpInsert.revision);
+
+    // 3. Insert TRAININGLOADAI workout under third_party_plan_import / external_import source: outbound_revision stays unchanged.
+    await query(
+      databaseUrl,
+      `BEGIN;
+       SELECT set_config('trainingload.plan_workout_change_source', 'third_party_plan_import', true);
+       INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status,origin)
+       VALUES ('w-imp',now(),now(),'u-rev','p-rev',2,1,'2026-12-03'::date,'RUN','Imported','PLANNED','TRAININGLOADAI');
+       COMMIT;`,
+    );
+    assert.equal((await readRev()).outbound_revision, baseline.outbound_revision);
+
+    await query(
+      databaseUrl,
+      `BEGIN;
+       SELECT set_config('trainingload.plan_workout_change_source', 'external_import', true);
+       UPDATE t_plan_workout SET name = 'Imp 2' WHERE id = 'w-imp';
+       COMMIT;`,
+    );
+    assert.equal((await readRev()).outbound_revision, baseline.outbound_revision);
+
+    // 4. Normal TRAININGLOADAI and EXTERNAL_AI inserts MUST still increment outbound_revision.
+    await query(
+      databaseUrl,
+      `INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status,origin)
+       VALUES ('w-tl',now(),now(),'u-rev','p-rev',3,1,'2026-12-04'::date,'RUN','Tempo','PLANNED','TRAININGLOADAI')`,
+    );
+    assert.equal((await readRev()).outbound_revision, baseline.outbound_revision + 1);
+
+    await query(
+      databaseUrl,
+      `INSERT INTO t_plan_workout(id,created_at,updated_at,user_id,plan_id,day_offset,session_index,scheduled_date,sport_type,text,status,origin)
+       VALUES ('w-ai',now(),now(),'u-rev','p-rev',4,1,'2026-12-05'::date,'RUN','AI Easy','PLANNED','EXTERNAL_AI')`,
+    );
+    assert.equal((await readRev()).outbound_revision, baseline.outbound_revision + 2);
   });
 });
 

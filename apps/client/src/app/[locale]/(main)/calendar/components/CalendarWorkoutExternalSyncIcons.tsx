@@ -144,6 +144,8 @@ export function resolveExternalSyncErrorReasonKey(
     case "HTTP_429":
     case "429":
       return "reasons.rateLimited";
+    case "WORKOUT_READ_ONLY_ORIGIN":
+      return "reasons.readOnlyOrigin";
     case "EMPTY_STEPS":
     case "EMPTY_REPEAT":
     case "INVALID_REPEAT_COUNT":
@@ -175,6 +177,9 @@ function resolveReasonText(
 
   const normalizedCode = normalizeErrorCode(item.errorCode, item.errorMessage);
   const mappedKey = resolveExternalSyncErrorReasonKey(normalizedCode);
+  if (normalizedCode === "WORKOUT_READ_ONLY_ORIGIN" && mappedKey) {
+    return t(mappedKey);
+  }
   const trimmedErrorMessage = item.errorMessage?.trim() ?? "";
   const hasReadableErrorMessage =
     trimmedErrorMessage.length > 0 && isHumanReadableMessage(item.errorMessage);

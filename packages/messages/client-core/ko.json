@@ -1519,8 +1519,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "계획된 워크아웃 동기화(읽기 전용)",
+      "syncPlannedWorkoutsHelp": "Intervals.icu의 지난 7일 및 향후 7일 계획 워크아웃을 읽기 전용으로 Trainingload.ai에 동기화합니다.",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "API 키 저장",
@@ -1556,7 +1556,11 @@
         "PARTIAL_FAILED": "일부 실패",
         "FAILED": "실패",
         "CANCELLED": "취소됨"
-      }
+      },
+      "syncPlannedWorkoutsNow": "지금 계획 워크아웃 동기화",
+      "syncPlannedWorkoutsSuccess": "계획 워크아웃이 동기화되었습니다",
+      "inboundPermissionMissingHint": "계획 워크아웃을 동기화하려면 Intervals.icu를 다시 인증하여 캘린더 읽기 권한을 부여하세요.",
+      "syncPlannedWorkoutsPartialFailure": "일부 계획 워크아웃을 동기화하지 못했습니다. 잠시 후 다시 시도해 주세요."
     }
   },
   "UserProfile": {
@@ -3812,7 +3816,10 @@
       "externalAi": "외부 AI",
       "thirdParty": "타사 동기화",
       "externalAiReadOnlyHint": "외부 AI가 생성함 · Trainingload.ai에서는 보기 및 삭제만 가능합니다",
-      "thirdPartyReadOnlyHint": "타사 플랫폼에서 동기화됨 · Trainingload.ai에서는 보기 및 삭제만 가능합니다"
+      "thirdPartyReadOnlyHint": "타사 플랫폼에서 동기화됨 · Trainingload.ai에서는 보기 및 삭제만 가능합니다",
+      "thirdPartyReadOnlyFromProvider": "{provider}에서 동기화됨 · Trainingload.ai에서는 보기 및 삭제만 가능",
+      "thirdPartyDeleteDescription": "Trainingload.ai 캘린더에서만 삭제되며 {provider}의 원본 워크아웃은 삭제되지 않습니다. {provider}에서 수정하지 않는 한 다시 동기화되지 않으며, 원본이 수정되면 다시 동기화됩니다.",
+      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai 캘린더에서만 삭제되며 원본 플랫폼에서는 삭제되지 않습니다. 원본 플랫폼에서 수정하지 않는 한 다시 동기화되지 않으며, 원본이 수정되면 다시 동기화됩니다."
     }
   },
   "NewUserDialog": {
@@ -7903,7 +7910,8 @@
         "failed": "동기화에 실패했습니다. 클릭하여 다시 시도하세요.",
         "targetRangeInvalid": "목표 구간 설정에 오류가 있습니다. 계정 설정에서 페이스·심박·파워 구간을 확인한 후 다시 시도하세요.",
         "swimPoolRequired": "수영장 길이 설정이 필요합니다. 수영장 길이를 입력한 후 다시 시도하세요.",
-        "stepLimitExceeded": "워크아웃 단계 수가 플랫폼 한도를 초과했습니다."
+        "stepLimitExceeded": "워크아웃 단계 수가 플랫폼 한도를 초과했습니다.",
+        "readOnlyOrigin": "외부 출처 워크아웃은 Trainingload.ai에서 동기화할 수 없습니다. 원본 플랫폼에서 전송을 관리하세요."
       },
       "actions": {
         "clickSync": "클릭하여 지금 동기화",

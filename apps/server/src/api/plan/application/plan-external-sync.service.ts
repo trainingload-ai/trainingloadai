@@ -30,7 +30,13 @@ import {
 } from '../persistence/plan.repository';
 import { PlanWorkoutRepository } from '../persistence/plan-workout.repository';
 import { PlanActivityLinkRepository } from '../persistence/plan-activity-link.repository';
-import { Prisma, SportType, type PlanWorkoutStatus } from '@prisma/client';
+import {
+  Prisma,
+  SportType,
+  type PlanWorkoutOrigin,
+  type PlanWorkoutStatus,
+  type ThirdPartyProvider,
+} from '@prisma/client';
 import type { PlanDb } from '../persistence/plan-db';
 import { PlanWorkoutMutabilityPolicy } from './plan-workout-mutability.policy';
 import { UserService } from '@/api/user/user.service';
@@ -162,6 +168,7 @@ export class PlanExternalSyncService {
     const rows = await this.workouts.findMany({
       where: {
         userId: args.userId,
+        origin: { not: 'THIRD_PARTY' },
         scheduledDate: {
           gte: args.start,
           lte: args.end,
@@ -202,6 +209,7 @@ export class PlanExternalSyncService {
       orderBy: [{ scheduledDate: 'asc' }, { sessionIndex: 'asc' }, { id: 'asc' }],
     });
     const visible = rows.filter((workout) => {
+      if (workout.origin === 'THIRD_PARTY') return false;
       if (workout.status && workout.status !== 'PLANNED') return false;
       if (Array.isArray(workout.links) && workout.links.length > 0) return false;
       if (!workout.plan) return true;
@@ -234,6 +242,7 @@ export class PlanExternalSyncService {
     workoutId: string;
     updatedAt?: Date;
     revision?: number;
+    expectedOrigin?: PlanWorkoutOrigin;
     changeSource?: PlanWorkoutChangeSource;
   }): Promise<'deleted' | 'missing' | 'changed' | 'protected'> {
     return this.runTransaction(async (tx) => {
@@ -243,6 +252,9 @@ export class PlanExternalSyncService {
         tx,
       );
       if (!current) return 'missing';
+      if (args.expectedOrigin && current.origin !== args.expectedOrigin) {
+        return 'protected';
+      }
       if (
         (args.updatedAt &&
           current.updatedAt.getTime() !== args.updatedAt.getTime()) ||
@@ -528,6 +540,9 @@ export class PlanExternalSyncService {
       blocks: PlanBlock[];
       structureKind?: 'ENDURANCE' | 'FREEFORM';
       plannedDurationSeconds?: number | null;
+      origin?: PlanWorkoutOrigin;
+      sourceProvider?: ThirdPartyProvider | null;
+      reviveMapping?: boolean;
       changeSource?: PlanWorkoutChangeSource;
     },
     initializeMapping?: (
@@ -566,6 +581,8 @@ export class PlanExternalSyncService {
             notes: args.notes,
             structureKind: args.structureKind ?? 'ENDURANCE',
             plannedDurationSeconds: args.plannedDurationSeconds ?? null,
+            origin: args.origin ?? 'TRAININGLOADAI',
+            sourceProvider: args.sourceProvider ?? null,
             status: 'PLANNED',
           },
         },
@@ -573,7 +590,13 @@ export class PlanExternalSyncService {
       );
       await this.replaceWorkoutSteps(tx, created.id, args.blocks);
       await this.estimateWorkoutLoad(created.id, tx);
-      await this.calendarValidation.assertStored(args.userId, [created.id], tx);
+      if ((args.origin ?? 'TRAININGLOADAI') !== 'THIRD_PARTY') {
+        await this.calendarValidation.assertStored(
+          args.userId,
+          [created.id],
+          tx,
+        );
+      }
       // Load estimation also writes the workout. Return the final transaction
       // snapshot so its own updatedAt change is not mistaken for a later edit.
       const stored = await this.workouts.findFirst(
@@ -589,18 +612,25 @@ export class PlanExternalSyncService {
         if (mappingId) {
           const updated = await this.links.updateManyMappings(
             {
-              where: {
-                id: mappingId,
-                userId: args.userId,
-                provider: data.provider,
-                planWorkoutId: null,
-                syncState: 'FAILED',
-                localDeletedAt: null,
-                remoteDeletedAt: null,
-                lastLocalChecksum: null,
-                lastRemoteChecksum: null,
-                lastSyncedChecksum: null,
-              },
+              where: args.reviveMapping
+                ? {
+                    id: mappingId,
+                    userId: args.userId,
+                    provider: data.provider,
+                    planWorkoutId: null,
+                  }
+                : {
+                    id: mappingId,
+                    userId: args.userId,
+                    provider: data.provider,
+                    planWorkoutId: null,
+                    syncState: 'FAILED',
+                    localDeletedAt: null,
+                    remoteDeletedAt: null,
+                    lastLocalChecksum: null,
+                    lastRemoteChecksum: null,
+                    lastSyncedChecksum: null,
+                  },
               data,
             },
             tx,
@@ -632,6 +662,7 @@ export class PlanExternalSyncService {
       blocks: PlanBlock[];
       structureKind?: 'ENDURANCE' | 'FREEFORM';
       plannedDurationSeconds?: number | null;
+      sourceProvider?: ThirdPartyProvider | null;
       dayOffset: number;
       expectedUpdatedAt?: Date;
       changeSource?: PlanWorkoutChangeSource;
@@ -649,6 +680,7 @@ export class PlanExternalSyncService {
           where: { id: args.workoutId },
           select: {
             userId: true,
+            origin: true,
             status: true,
             updatedAt: true,
             planId: true,
@@ -664,13 +696,23 @@ export class PlanExternalSyncService {
         throw new Error('Imported workout not found');
       }
       if (
+        args.changeSource === 'third_party_plan_import' &&
+        current.origin !== 'THIRD_PARTY'
+      ) {
+        throw new Error('PLAN_IMPORT_ORIGIN_MISMATCH');
+      }
+      if (
         args.expectedUpdatedAt &&
         current.updatedAt.getTime() !== args.expectedUpdatedAt.getTime()
       ) {
         throw new Error('INTERVALS_PLAN_LOCAL_REVISION_CHANGED');
       }
+      const isThirdPartyImport =
+        args.changeSource === 'third_party_plan_import';
       if (
-        (!current.plan || args.changeSource === 'garmin_schedule_import') &&
+        (!current.plan ||
+          args.changeSource === 'garmin_schedule_import' ||
+          isThirdPartyImport) &&
         (current.status !== 'PLANNED' || current.links.length > 0)
       ) {
         throw new Error('PLAN_IMPORT_HISTORY_PROTECTED');
@@ -707,7 +749,7 @@ export class PlanExternalSyncService {
                 86_400_000,
             )
           : args.dayOffset;
-      if (current.plan || targetPlan) {
+      if (!isThirdPartyImport && (current.plan || targetPlan)) {
         const timezone = await this.users.getPreferredTimezone(args.userId, tx);
         const now = new Date();
         const athleteTodayYmd =
@@ -770,6 +812,9 @@ export class PlanExternalSyncService {
             structureKind: args.structureKind ?? 'ENDURANCE',
             plannedDurationSeconds: args.plannedDurationSeconds ?? null,
             plannedSessionRpe: null,
+            ...(args.sourceProvider !== undefined
+              ? { sourceProvider: args.sourceProvider }
+              : {}),
             status: args.status as PlanWorkoutStatus,
             revision: { increment: 1 },
           },
@@ -784,7 +829,7 @@ export class PlanExternalSyncService {
         );
       }
       await this.estimateWorkoutLoad(updated.id, tx);
-      if (targetPlan) {
+      if (!isThirdPartyImport && targetPlan) {
         const plan = targetPlan;
         const metadata = plan.generationMetadata as Record<
           string,
@@ -827,7 +872,13 @@ export class PlanExternalSyncService {
           );
         }
       }
-      await this.calendarValidation.assertStored(args.userId, [updated.id], tx);
+      if (!isThirdPartyImport) {
+        await this.calendarValidation.assertStored(
+          args.userId,
+          [updated.id],
+          tx,
+        );
+      }
       const stored = await this.workouts.findFirst(
         {
           where: { id: updated.id, userId: args.userId },
@@ -837,28 +888,43 @@ export class PlanExternalSyncService {
       );
       if (!stored) throw new Error('Imported workout readback failed');
       if (persistMapping) {
-        const data = persistMapping(stored);
+        const { id: mappingId, ...data } = persistMapping(stored);
         if (
           data.userId !== args.userId ||
           data.planWorkoutId !== stored.id ||
-          !data.externalSourceKey ||
-          data.id
+          !data.externalSourceKey
         )
           throw new Error('PLAN_IMPORT_MAPPING_INVALID');
-        await this.links.upsertMapping(
-          {
-            where: {
-              userId_provider_externalSourceKey: {
+        if (mappingId) {
+          const updatedMapping = await this.links.updateManyMappings(
+            {
+              where: {
+                id: mappingId,
                 userId: args.userId,
                 provider: data.provider,
-                externalSourceKey: data.externalSourceKey,
               },
+              data,
             },
-            create: data,
-            update: data,
-          },
-          tx,
-        );
+            tx,
+          );
+          if (updatedMapping.count !== 1)
+            throw new Error('PLAN_IMPORT_MAPPING_INVALID');
+        } else {
+          await this.links.upsertMapping(
+            {
+              where: {
+                userId_provider_externalSourceKey: {
+                  userId: args.userId,
+                  provider: data.provider,
+                  externalSourceKey: data.externalSourceKey,
+                },
+              },
+              create: data,
+              update: data,
+            },
+            tx,
+          );
+        }
       }
       return stored;
     }, args.changeSource);
@@ -882,6 +948,10 @@ export class PlanExternalSyncService {
             parentId,
             orderIndex: draft.orderIndex,
             stepType: draft.stepType,
+            stepAnnotations:
+              draft.stepAnnotations == null
+                ? Prisma.DbNull
+                : (draft.stepAnnotations as Prisma.InputJsonValue),
             name: draft.name ?? null,
             notes: draft.notes ?? null,
             intensity: draft.intensity ?? null,

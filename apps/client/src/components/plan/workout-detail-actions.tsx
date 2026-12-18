@@ -35,6 +35,7 @@ export function WorkoutDetailActions({
   onMove,
   onDelete,
   confirmDelete = true,
+  deleteDescription,
   contextTrigger,
   onContextOpenChange,
   extraContextItems,
@@ -49,6 +50,7 @@ export function WorkoutDetailActions({
   onMove?: (trigger?: HTMLElement | null) => void;
   onDelete?: () => void | Promise<boolean | void>;
   confirmDelete?: boolean;
+  deleteDescription?: string;
   contextTrigger?: ReactElement;
   onContextOpenChange?: (open: boolean) => void;
   extraContextItems?: React.ReactNode;
@@ -168,7 +170,7 @@ export function WorkoutDetailActions({
           if (!open && !busy) setAction(null);
         }}
         title={t("confirmDelete.title")}
-        description={t("deleteWorkoutDescription")}
+        description={deleteDescription ?? t("deleteWorkoutDescription")}
         cancelLabel={t("confirmDelete.cancel")}
         confirmLabel={busy ? t("actionPending") : action ? labels[action] : ""}
         pending={busy}

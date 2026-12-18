@@ -1519,8 +1519,8 @@
       "syncSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Intervals.icu to Trainingload.ai.",
       "exportSportSettings": "Upload athlete profile and zones",
       "exportSportSettingsHelp": "Sync athlete profile, power zones, heart-rate zones, and related sport settings from Trainingload.ai to Intervals.icu.",
-      "syncPlannedWorkouts": "Sync planned workouts",
-      "syncPlannedWorkoutsHelp": "Sync planned workouts from Intervals.icu to Trainingload.ai.",
+      "syncPlannedWorkouts": "予定ワークアウトを同期（読み取り専用）",
+      "syncPlannedWorkoutsHelp": "Intervals.icu の過去7日間・今後7日間の予定ワークアウトを読み取り専用で Trainingload.ai に同期します。",
       "exportPlannedWorkouts": "Upload planned workouts",
       "exportPlannedWorkoutsHelp": "Sync planned workouts from Trainingload.ai to Intervals.icu.",
       "connectWithApiKey": "API Key を保存",
@@ -1556,7 +1556,11 @@
         "PARTIAL_FAILED": "一部失敗",
         "FAILED": "失敗",
         "CANCELLED": "キャンセル済み"
-      }
+      },
+      "syncPlannedWorkoutsNow": "予定ワークアウトを今すぐ同期",
+      "syncPlannedWorkoutsSuccess": "予定ワークアウトを同期しました",
+      "inboundPermissionMissingHint": "予定ワークアウトを同期するには、Intervals.icu を再認可してカレンダー読み取り権限を付与してください。",
+      "syncPlannedWorkoutsPartialFailure": "一部の予定ワークアウトを同期できませんでした。しばらくしてからもう一度お試しください。"
     }
   },
   "UserProfile": {
@@ -3812,7 +3816,10 @@
       "externalAi": "外部 AI",
       "thirdParty": "外部プラットフォーム",
       "externalAiReadOnlyHint": "外部 AI により作成 · Trainingload.ai では閲覧と削除のみ可能です",
-      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です"
+      "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です",
+      "thirdPartyReadOnlyFromProvider": "{provider} から同期 · Trainingload.ai 内では閲覧と削除のみ可能です",
+      "thirdPartyDeleteDescription": "Trainingload.ai のカレンダーからのみ削除され、{provider} 側のワークアウトは削除されません。{provider} 側で変更されない限り再同期されず、変更された場合のみ再度同期されます。",
+      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai のカレンダーからのみ削除され、元のプラットフォームからは削除されません。元のプラットフォームで変更されない限り再同期されず、変更された場合のみ再度同期されます。"
     }
   },
   "NewUserDialog": {
@@ -7903,7 +7910,8 @@
         "failed": "同期に失敗しました。クリックして再試行できます。",
         "targetRangeInvalid": "ターゲットゾーンの設定に問題があります。アカウント設定でペース・心拍・パワーゾーンを確認して再試行してください。",
         "swimPoolRequired": "プール長の設定が必要です。プール長を設定して再試行してください。",
-        "stepLimitExceeded": "ワークアウトのステップ数がプラットフォームの上限を超えています。"
+        "stepLimitExceeded": "ワークアウトのステップ数がプラットフォームの上限を超えています。",
+        "readOnlyOrigin": "外部ソースのワークアウトは Trainingload.ai から同期できません。元のプラットフォームから配信を管理してください。"
       },
       "actions": {
         "clickSync": "クリックして今すぐ同期",

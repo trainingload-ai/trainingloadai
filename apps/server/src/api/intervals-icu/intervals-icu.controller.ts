@@ -93,4 +93,13 @@ export class IntervalsIcuController {
   ) {
     return this.intervalsIcuService.syncLatest(userId, body);
   }
+
+  /** Manually sync planned workouts now (inbound [-7d, +7d] and/or outbound 7d). */
+  @Post('plan-sync')
+  async syncPlannedWorkouts(
+    @CurrentUserId() userId: string,
+    @Body() body: SyncIntervalsIcuDto,
+  ) {
+    return this.intervalsIcuService.syncPlannedWorkoutsNow(userId, body);
+  }
 }
