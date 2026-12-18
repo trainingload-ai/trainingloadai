@@ -4171,7 +4171,10 @@
       "thirdPartyReadOnlyHint": "由第三方平台同步 · 站内仅支持查看与删除",
       "thirdPartyReadOnlyFromProvider": "由 {provider} 同步 · 站内仅支持查看与删除",
       "thirdPartyDeleteDescription": "仅从 Trainingload.ai 日历删除，不会删除 {provider} 上的课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。",
-      "thirdPartyDeleteDescriptionGeneric": "仅从 Trainingload.ai 日历删除，不会删除源平台课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。"
+      "thirdPartyDeleteDescriptionGeneric": "仅从 Trainingload.ai 日历删除，不会删除源平台课表；源平台未修改时不再同步回来，若源平台修改了该课会重新同步。",
+      "externalAiTooltip": "来自外部 AI · 外部创建（只读）",
+      "thirdPartyTooltip": "来自外部平台 · 外部同步（只读）",
+      "thirdPartyTooltipFromProvider": "来自 {provider} · 外部同步（只读）"
     }
   },
   "NewUserDialog": {

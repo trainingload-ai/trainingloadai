@@ -4190,7 +4190,10 @@
       "thirdPartyReadOnlyHint": "Synced from a third-party platform · View and delete only in Trainingload.ai",
       "thirdPartyReadOnlyFromProvider": "Synced from {provider} · View and delete only in Trainingload.ai",
       "thirdPartyDeleteDescription": "This only removes the workout from your Trainingload.ai calendar and will not delete it on {provider}. It will not sync back unless it is modified on {provider}.",
-      "thirdPartyDeleteDescriptionGeneric": "This only removes the workout from your Trainingload.ai calendar and will not delete it on the source platform. It will not sync back unless it is modified on the source platform."
+      "thirdPartyDeleteDescriptionGeneric": "This only removes the workout from your Trainingload.ai calendar and will not delete it on the source platform. It will not sync back unless it is modified on the source platform.",
+      "externalAiTooltip": "Created by External AI · Read-only",
+      "thirdPartyTooltip": "Synced from third-party · Read-only",
+      "thirdPartyTooltipFromProvider": "Synced from {provider} · Read-only"
     }
   },
   "NewUserDialog": {

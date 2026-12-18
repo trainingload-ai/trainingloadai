@@ -3828,7 +3828,10 @@
       "thirdPartyReadOnlyHint": "Von einer Drittanbieter-Plattform synchronisiert · In Trainingload.ai nur ansehen und löschen",
       "thirdPartyReadOnlyFromProvider": "Synchronisiert von {provider} · In Trainingload.ai nur ansehen und löschen",
       "thirdPartyDeleteDescription": "Entfernt das Training nur aus deinem Trainingload.ai-Kalender und löscht es nicht auf {provider}. Es wird erst wieder synchronisiert, wenn es auf {provider} geändert wird.",
-      "thirdPartyDeleteDescriptionGeneric": "Entfernt das Training nur aus deinem Trainingload.ai-Kalender und löscht es nicht auf der Quellplattform. Es wird erst wieder synchronisiert, wenn es dort geändert wird."
+      "thirdPartyDeleteDescriptionGeneric": "Entfernt das Training nur aus deinem Trainingload.ai-Kalender und löscht es nicht auf der Quellplattform. Es wird erst wieder synchronisiert, wenn es dort geändert wird.",
+      "externalAiTooltip": "Von externer KI erstellt · Schreibgeschützt",
+      "thirdPartyTooltip": "Von Drittanbieter synchronisiert · Schreibgeschützt",
+      "thirdPartyTooltipFromProvider": "Synchronisiert von {provider} · Schreibgeschützt"
     }
   },
   "NewUserDialog": {

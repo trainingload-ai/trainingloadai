@@ -3828,7 +3828,10 @@
       "thirdPartyReadOnlyHint": "Sincronizzato da piattaforma esterna · Solo visualizzazione ed eliminazione in Trainingload.ai",
       "thirdPartyReadOnlyFromProvider": "Sincronizzato da {provider} · Solo visualizzazione ed eliminazione in Trainingload.ai",
       "thirdPartyDeleteDescription": "Rimuove l'allenamento solo dal calendario di Trainingload.ai e non lo elimina su {provider}. Non verrà risincronizzato a meno che non venga modificato su {provider}.",
-      "thirdPartyDeleteDescriptionGeneric": "Rimuove l'allenamento solo dal calendario di Trainingload.ai e non lo elimina dalla piattaforma di origine. Non verrà risincronizzato a meno che non venga modificato sulla piattaforma di origine."
+      "thirdPartyDeleteDescriptionGeneric": "Rimuove l'allenamento solo dal calendario di Trainingload.ai e non lo elimina dalla piattaforma di origine. Non verrà risincronizzato a meno che non venga modificato sulla piattaforma di origine.",
+      "externalAiTooltip": "Creato da IA esterna · Sola lettura",
+      "thirdPartyTooltip": "Sincronizzato da piattaforma esterna · Sola lettura",
+      "thirdPartyTooltipFromProvider": "Sincronizzato da {provider} · Sola lettura"
     }
   },
   "NewUserDialog": {

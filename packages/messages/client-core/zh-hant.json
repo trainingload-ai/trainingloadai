@@ -3920,7 +3920,10 @@
       "thirdPartyReadOnlyHint": "由第三方平台同步 · 站內僅支援檢視與刪除",
       "thirdPartyReadOnlyFromProvider": "由 {provider} 同步 · 站內僅支援檢視與刪除",
       "thirdPartyDeleteDescription": "僅從 Trainingload.ai 行事曆刪除，不會刪除 {provider} 上的課表；來源平台未修改時不再同步回來，若來源平台修改了該課會重新同步。",
-      "thirdPartyDeleteDescriptionGeneric": "僅從 Trainingload.ai 行事曆刪除，不會刪除來源平台課表；來源平台未修改時不再同步回來，若來源平台修改了該課會重新同步。"
+      "thirdPartyDeleteDescriptionGeneric": "僅從 Trainingload.ai 行事曆刪除，不會刪除來源平台課表；來源平台未修改時不再同步回來，若來源平台修改了該課會重新同步。",
+      "externalAiTooltip": "來自外部 AI · 外部建立（唯讀）",
+      "thirdPartyTooltip": "來自外部平台 · 外部同步（唯讀）",
+      "thirdPartyTooltipFromProvider": "來自 {provider} · 外部同步（唯讀）"
     }
   },
   "NewUserDialog": {

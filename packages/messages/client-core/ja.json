@@ -3827,7 +3827,10 @@
       "thirdPartyReadOnlyHint": "外部プラットフォームから同期 · Trainingload.ai では閲覧と削除のみ可能です",
       "thirdPartyReadOnlyFromProvider": "{provider} から同期 · Trainingload.ai 内では閲覧と削除のみ可能です",
       "thirdPartyDeleteDescription": "Trainingload.ai のカレンダーからのみ削除され、{provider} 側のワークアウトは削除されません。{provider} 側で変更されない限り再同期されず、変更された場合のみ再度同期されます。",
-      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai のカレンダーからのみ削除され、元のプラットフォームからは削除されません。元のプラットフォームで変更されない限り再同期されず、変更された場合のみ再度同期されます。"
+      "thirdPartyDeleteDescriptionGeneric": "Trainingload.ai のカレンダーからのみ削除され、元のプラットフォームからは削除されません。元のプラットフォームで変更されない限り再同期されず、変更された場合のみ再度同期されます。",
+      "externalAiTooltip": "外部 AI により作成 · 読み取り専用",
+      "thirdPartyTooltip": "外部プラットフォームから同期 · 読み取り専用",
+      "thirdPartyTooltipFromProvider": "{provider} から同期 · 読み取り専用"
     }
   },
   "NewUserDialog": {

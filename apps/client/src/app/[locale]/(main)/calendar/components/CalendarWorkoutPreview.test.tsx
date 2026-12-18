@@ -153,7 +153,7 @@ describe("calendar card density", () => {
     expect(container.querySelector(".cursor-grab")).toBeNull();
   });
 
-  it("renders specific provider name and logo for THIRD_PARTY workouts with sourceProvider", () => {
+  it("renders compact top-right provider badge inside the header row with tooltip label for THIRD_PARTY workouts", () => {
     const intervalsWorkout = {
       ...workout,
       origin: "THIRD_PARTY",
@@ -163,15 +163,21 @@ describe("calendar card density", () => {
       <CalendarWorkoutPreview
         workout={intervalsWorkout}
         title="Intervals Sweetspot"
-        density="expanded"
+        density="compact"
         draggable
       />,
     );
+    const titleEl = container.querySelector("[data-calendar-workout-title]");
     const badge = container.querySelector(
       '[data-workout-origin="THIRD_PARTY"][data-workout-source-provider="intervals_icu"]',
     );
     expect(badge).toBeTruthy();
+    // Badge sits inline in the same header row as the title (not a separate middle row)
+    expect(badge?.parentElement).toBe(titleEl?.parentElement);
     expect(badge?.textContent).toContain("Intervals.icu");
+    expect(badge?.getAttribute("aria-label")).toBe(
+      "workoutOrigin.thirdPartyTooltipFromProvider",
+    );
     expect(badge?.querySelector('[data-provider-logo="intervals_icu"]')).toBeTruthy();
     expect(container.querySelector(".cursor-grab")).toBeNull();
   });
