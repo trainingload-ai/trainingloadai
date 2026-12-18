@@ -6537,7 +6537,7 @@
     "platforms": {
       "title": "익숙한 기기와 플랫폼을 연결하세요",
       "eyebrow": "훈련 데이터 연결",
-      "subtitle": "Strava, Polar, Intervals.icu, Suunto, Wahoo를 연결해 활동을 계속 동기화하세요. Garmin 기록을 가져오거나 FIT, GPX, TCX 파일을 업로드할 수도 있습니다. COROS 연결은 곧 제공됩니다.",
+      "subtitle": "Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto, Polar와 연동하거나 FIT, GPX, TCX 파일을 직접 업로드할 수 있습니다.",
       "comingSoonLabel": "곧 제공",
       "note": "가장 중요한 입력부터 시작하세요. 플랫폼 동기화와 파일 업로드는 명확하고 안정적이며 추적 가능해야 합니다.",
       "cards": {
@@ -7009,13 +7009,13 @@
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
       "title": "훈련 데이터를 Trainingload.ai 안에만 둘 필요는 없습니다.",
-      "description": "한 번만 연결하면 ChatGPT, Codex, Claude, Cursor, VS Code에서 Trainingload.ai의 계획, 활동, 부하, 대회 정보를 조회할 수 있습니다. AI는 읽기만 가능하며 데이터를 수정할 수 없고, 모든 도구 호출과 응답이 투명하게 표시됩니다.",
+      "description": "https://api.trainingload.ai/mcp 에 한 번만 연결하면 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에서 훈련 계획, 활동, 부하, 대회 정보를 조회할 수 있습니다. 기본값은 읽기 전용이며 쓰기는 대화 확인이 필요합니다.",
       "primary": "MCP 알아보기",
       "secondary": "연결 가이드",
       "points": [
-        "24개 읽기 전용 도구",
-        "도구 호출 과정 공개",
-        "언제든 권한 해제 가능"
+        "23개 MCP 도구",
+        "11개 세분화된 OAuth 권한",
+        "기본 읽기 전용 · 쓰기는 대화 확인 필수"
       ]
     }
   },

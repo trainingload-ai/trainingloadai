@@ -281,6 +281,20 @@
       ]
     },
     {
+      "host": "api.trainingload.ai",
+      "url": "https://api.trainingload.ai/mcp",
+      "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeMcpStage.tsx",
+          "line": 11
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.${normalizeddomainbase",
       "url": "https://app.${normalizedDomainBase",
       "references": [
@@ -380,7 +394,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 170
+          "line": 184
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -519,34 +533,6 @@
       ]
     },
     {
-      "host": "appalist.com",
-      "url": "https://appalist.com/ai/trainingload",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 31
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "appalist.com",
-      "url": "https://appalist.com/assets/images/badge.png",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 32
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "apps.apple.com",
       "url": "https://apps.apple.com/us/app/trainingload-ai/id6801523660",
       "references": [
@@ -584,34 +570,6 @@
         }
       ],
       "capability": "product-internal",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "builtbyindies.com",
-      "url": "https://builtbyindies.com/badge/15768eea-7092-42d3-a7f5-e73680315535.svg",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 41
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "builtbyindies.com",
-      "url": "https://builtbyindies.com/products/trainingload-ai?utm_source=badge&utm_medium=embed&utm_campaign=live",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 40
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -1078,34 +1036,6 @@
       ]
     },
     {
-      "host": "fazier.com",
-      "url": "https://fazier.com",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 22
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "fazier.com",
-      "url": "https://fazier.com/api/v1/public/badges/launch_badges.svg?badge_type=launched&theme=neutral",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 23
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "fellrnr.com",
       "url": "https://fellrnr.com/wiki/TRIMP#TRIMPexp_Exponential_Heart_Rate_Scaling",
       "references": [
@@ -1299,11 +1229,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeOpenSourceSection.tsx",
-          "line": 18
+          "line": 17
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 252
+          "line": 265
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -1878,20 +1808,6 @@
         }
       ],
       "capability": "third-party-sync",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "mcpshelf.co",
-      "url": "https://mcpshelf.co/?utm_source=badge&utm_medium=referral",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 56
-        }
-      ],
-      "capability": "web-asset-or-tooling",
       "owners": [
         "apps"
       ]
@@ -2682,76 +2598,6 @@
       ]
     },
     {
-      "host": "startupfa.me",
-      "url": "https://startupfa.me/badge?t=small&theme=dark",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 14
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "startupfa.me",
-      "url": "https://startupfa.me/badge?t=small&theme=light",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 13
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "startupfa.me",
-      "url": "https://startupfa.me/s/trainingloadai?utm_source=www.trainingload.ai",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 12
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "startuptrusted.com",
-      "url": "https://startuptrusted.com?ref=trainingload.ai",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 62
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "startuptrusted.com",
-      "url": "https://startuptrusted.com/api/badge?type=top&style=light",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 63
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "stats.g.doubleclick.net",
       "url": "https://stats.g.doubleclick.net",
       "references": [
@@ -2935,34 +2781,6 @@
       "capability": "auth",
       "owners": [
         "scripts"
-      ]
-    },
-    {
-      "host": "tools.launchllama.co",
-      "url": "https://tools.launchllama.co/featured-badge-white.jpg?v=5",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 50
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "tools.launchllama.co",
-      "url": "https://tools.launchllama.co/products/trainingload-ai",
-      "references": [
-        {
-          "file": "apps/docs/src/components/DirectoryBadgesMarquee.tsx",
-          "line": 49
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
       ]
     },
     {
@@ -3936,11 +3754,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 115
+          "line": 129
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 166
+          "line": 180
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",

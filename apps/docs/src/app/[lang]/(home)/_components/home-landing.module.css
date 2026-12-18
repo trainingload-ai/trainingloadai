@@ -1,0 +1,372 @@
+.page {
+  background: var(--background);
+  color: var(--foreground);
+  overflow-x: clip;
+}
+
+.shell {
+  max-width: 1180px;
+  inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: var(--tl-space-four);
+}
+
+@media (min-width: 768px) {
+  .shell {
+    padding-inline: var(--tl-space-six);
+  }
+}
+
+.bleed {
+  inline-size: 100%;
+}
+
+/* Uniform generous vertical rhythm across all homepage sections:
+ * Desktop (1440px): ~80px top + ~80px bottom = 160px clear open space (within 148-176px)
+ * Mobile (390px):   ~46px top + ~46px bottom = 92px clear open space (within 84-104px)
+ * No content-visibility:auto so full-page captures and rapid scrolling never blank out.
+ */
+.section {
+  scroll-margin-top: 5.5rem;
+  padding-block: clamp(2.875rem, 5.5vw, 5rem);
+}
+
+/* Feathered contour hero aligned with /features (zero hard edge or gray band) */
+.heroHeader {
+  position: relative;
+  overflow: visible;
+  padding-block: 0 clamp(2.875rem, 5.5vw, 5rem);
+}
+
+.heroBanner {
+  position: relative;
+  overflow: visible;
+}
+
+.atmosphere {
+  pointer-events: none;
+  position: absolute;
+  inset: -1.5rem 0 -6rem 0;
+  overflow: clip;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 54%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 54%,
+    transparent 100%
+  );
+}
+
+.atmosphereGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 68% at 50% 18%,
+    color-mix(in oklab, var(--brand) 7%, transparent),
+    transparent 72%
+  );
+}
+
+.heroTitle {
+  margin-inline: auto;
+  max-width: 56rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(2.25rem, 1.5rem + 2.6vw, 4rem);
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.heroTitleSecondary {
+  color: color-mix(in oklab, var(--foreground) 68%, var(--muted-foreground));
+}
+
+.heroSubtitle {
+  margin-inline: auto;
+  margin-top: 1.25rem;
+  max-width: 52ch;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (min-width: 640px) {
+  .heroSubtitle {
+    font-size: 1.0625rem;
+    line-height: 1.72;
+  }
+}
+
+.sectionTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.sectionCopy {
+  margin-top: 0.875rem;
+  max-width: 52ch;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (min-width: 768px) {
+  .sectionCopy {
+    font-size: 1.03125rem;
+    line-height: 1.72;
+  }
+}
+
+.bigStatValue {
+  font-family: var(--tl-font-display);
+  font-size: clamp(2rem, 1.65rem + 1.4vw, 2.75rem);
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+/* Monochrome primary & borderless secondary buttons (Scheme A) */
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--tl-radius-control);
+  border: 0;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.primaryButton:hover {
+  opacity: 0.88;
+}
+
+.primaryButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--tl-radius-control);
+  border: 0;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  transition: background-color 150ms ease;
+}
+
+.secondaryButton:hover {
+  background: var(--muted);
+}
+
+.secondaryButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.inlineActionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+  text-underline-offset: 4px;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+.inlineActionLink:hover {
+  text-decoration-color: var(--foreground);
+}
+
+.inlineActionLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: var(--tl-radius-xs);
+}
+
+/* Calm centered narrow FAQ using native <details> (borderless, hairline dividers only) */
+.faqList {
+  border-top: 1px solid var(--divider);
+}
+
+.faqList details {
+  border-bottom: 1px solid var(--divider);
+  padding-block: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .faqList details {
+    padding-block: 1.5rem;
+  }
+}
+
+.faqList summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+
+.faqList summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqList summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: var(--tl-radius-xs);
+}
+
+.faqList summary svg {
+  color: var(--muted-foreground);
+  transition: color 150ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqList summary svg {
+    transition:
+      transform 200ms ease,
+      color 150ms ease;
+  }
+}
+
+.faqList details[open] summary svg {
+  transform: rotate(45deg);
+  color: var(--foreground);
+}
+
+.faqAnswer {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.faqList details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.faqList details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqList details::details-content {
+    transition:
+      block-size 0.25s ease,
+      content-visibility 0.25s allow-discrete;
+  }
+}
+
+/* Feathered closing CTA band aligned with /features */
+.closingSection {
+  position: relative;
+  overflow: clip;
+  padding-block: clamp(2.875rem, 5.5vw, 5rem) clamp(3.5rem, 6vw, 5.5rem);
+}
+
+.closingAtmosphere {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 68% 62% at 50% 30%,
+    color-mix(in oklab, var(--brand) 9%, transparent),
+    transparent 74%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 18%,
+    black 86%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 18%,
+    black 86%,
+    transparent 100%
+  );
+}
+
+.closingStage {
+  position: relative;
+  margin-inline: auto;
+  margin-top: clamp(2.25rem, 4.5vw, 3.25rem);
+  max-width: 980px;
+  min-inline-size: 0;
+}
+
+.closingStage::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: auto -0.5rem -1px -0.5rem;
+  height: clamp(2.5rem, 6vw, 5.5rem);
+  z-index: 2;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--background) 78%, transparent) 62%,
+    var(--background) 100%
+  );
+}
+
+@media (forced-colors: active) {
+  .primaryButton,
+  .secondaryButton {
+    outline: 1px solid CanvasText;
+  }
+}

@@ -6256,7 +6256,7 @@
     "platforms": {
       "title": "連接熟悉的裝置與平台",
       "eyebrow": "訓練資料連接",
-      "subtitle": "連接 Strava、Polar、Intervals.icu、Suunto 和 Wahoo，持續同步活動；匯入 Garmin 歷史資料，或上傳 FIT、GPX、TCX 檔案。COROS 連接即將開放。",
+      "subtitle": "支援連線 Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto 與 Polar，也可直接上傳 FIT、GPX 與 TCX 檔案。",
       "comingSoonLabel": "即將開放",
       "note": "先把最常用的資料入口做好：平台同步和檔案上傳都應該清楚、可靠、可追溯。",
       "cards": {
@@ -6728,13 +6728,13 @@
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
       "title": "訓練資料，不必只留在 Trainingload.ai 裡",
-      "description": "連線一次後，就能在 ChatGPT、Codex、Claude、Cursor 或 VS Code 中查詢 Trainingload.ai 裡的計畫、活動、負荷與比賽資訊。AI 只能讀取，不能替你修改；每次查詢了什麼、回傳了什麼都清楚可見。",
+      "description": "連線一次 https://api.trainingload.ai/mcp，即可在 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 中讀取你的訓練計畫、活動、負荷與比賽資訊。預設唯讀，寫入須對話確認。",
       "primary": "了解 MCP",
       "secondary": "查看連線指南",
       "points": [
-        "24 個唯讀工具",
-        "工具呼叫全程可見",
-        "授權隨時可撤銷"
+        "23 個 MCP 工具",
+        "11 項細粒度 OAuth 權限",
+        "預設唯讀，寫入須對話確認"
       ]
     }
   },

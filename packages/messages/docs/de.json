@@ -6537,7 +6537,7 @@
     "platforms": {
       "title": "Nutze deine gewohnten Geräte und Plattformen weiter",
       "eyebrow": "Trainingsdaten verbinden",
-      "subtitle": "Verbinde Strava, Polar, Intervals.icu, Suunto oder Wahoo für die laufende Synchronisierung. Importiere deinen Garmin-Verlauf oder lade FIT-, GPX- und TCX-Dateien hoch. Die COROS-Anbindung folgt in Kürze.",
+      "subtitle": "Synchronisiere Daten von Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto und Polar oder lade FIT-, GPX- und TCX-Dateien direkt hoch.",
       "comingSoonLabel": "Demnächst",
       "note": "Beginne mit den wichtigsten Quellen: Plattform-Synchronisierung und Datei-Uploads sollen klar, zuverlässig und nachvollziehbar sein.",
       "cards": {
@@ -7009,13 +7009,13 @@
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
       "title": "Deine Trainingsdaten müssen nicht in Trainingload.ai bleiben.",
-      "description": "Verbinde dich einmal und frage deine Pläne, Aktivitäten, Belastung und Wettkämpfe aus Trainingload.ai direkt in ChatGPT, Codex, Claude, Cursor oder VS Code ab. Die KI kann nur lesen, nichts ändern, und jeder Aufruf samt Antwort bleibt sichtbar.",
+      "description": "Einmal über https://api.trainingload.ai/mcp verbinden und Pläne, Aktivitäten, Belastung und Wettkämpfe in Gemini, Grok, Codex, Claude, ChatGPT, DSH oder WorkBuddy abfragen. Standardmäßig schreibgeschützt; Änderungen erfordern Bestätigung im Chat.",
       "primary": "MCP entdecken",
       "secondary": "Verbindungsanleitung",
       "points": [
-        "24 schreibgeschützte Tools",
-        "Sichtbare Tool-Aufrufe",
-        "Jederzeit widerrufbar"
+        "23 MCP-Tools",
+        "11 feingranulare OAuth-Scopes",
+        "Standardmäßig schreibgeschützt, Schreiben nur mit Bestätigung"
       ]
     }
   },

@@ -6252,7 +6252,7 @@
     "platforms": {
       "title": "使い慣れたデバイスやプラットフォームと連携",
       "eyebrow": "トレーニングデータ連携",
-      "subtitle": "Strava、Polar、Intervals.icu、Suunto、Wahoo と連携してアクティビティを継続的に同期。Garmin の履歴データをインポートしたり、FIT、GPX、TCX ファイルをアップロードしたりできます。COROS 連携はまもなく提供予定です。",
+      "subtitle": "Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto、Polarと連携し、FIT・GPX・TCXファイルの直接アップロードにも対応します。",
       "comingSoonLabel": "まもなく提供",
       "note": "まず大事な入力を整えます。プラットフォーム同期とファイルアップロードは、わかりやすく、信頼でき、あとから確認できる形であるべきです。",
       "cards": {
@@ -6724,13 +6724,13 @@
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
       "title": "トレーニングデータを、Trainingload.ai の中だけに閉じ込めません。",
-      "description": "一度連携すれば、ChatGPT、Codex、Claude、Cursor、VS Code から Trainingload.ai のプラン、アクティビティ、負荷、レース情報を照会できます。AI は読み取り専用で変更はできず、すべてのツール呼び出しと結果を確認できます。",
+      "description": "https://api.trainingload.ai/mcp に一度接続すれば、Gemini、Grok、Codex、Claude、ChatGPT、DSH、WorkBuddy からプラン・アクティビティ・負荷・レース情報を照会できます。既定は読み取り専用で、書き込みは会話での確認が必要です。",
       "primary": "MCP を見る",
       "secondary": "接続ガイド",
       "points": [
-        "24個の読み取り専用ツール",
-        "ツール呼び出しを可視化",
-        "権限はいつでも解除可能"
+        "23個のMCPツール",
+        "11項目のきめ細かなOAuth権限",
+        "既定は読み取り専用・書き込みは確認必須"
       ]
     }
   },

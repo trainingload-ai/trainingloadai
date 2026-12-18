@@ -11,11 +11,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowRight, Check, Pause, Play } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { ProductBrowserWindow } from "@/components/ProductBrowserChrome";
 import { TrackedLink } from "@/components/TrackedLink";
 import { publicDemoDestination } from "@/lib/public-demo-url";
 import styles from "./home-product-showcase.module.css";
+import landingStyles from "./home-landing.module.css";
 
 type PreviewLocale = "en" | "zh" | "zh-hant" | "ja";
 type PreviewSurface = "home" | "plan" | "calendar" | "analysis" | "coach";
@@ -123,7 +124,9 @@ function previewAssets(
   const suffix = theme === "dark" ? "-dark" : "";
 
   return {
-    web: productScreenshotUrl(`/5k-training-plan/web-${surface}${suffix}-v2-${locale}.png`),
+    web: productScreenshotUrl(
+      `/5k-training-plan/web-${surface}${suffix}-v2-${locale}.png`,
+    ),
     mobile: `/5k-training-plan/mobile-${surface}${suffix}-v2-${locale}.png`,
   };
 }
@@ -205,7 +208,7 @@ function ProductScreens({
         "relative mx-auto w-full",
         wide
           ? "max-w-[1080px] pb-[7%] pr-[7.5%]"
-          : "max-w-[860px] pb-[7%] pr-[7%]",
+          : "max-w-[820px] pb-[6.5%] pr-[6.5%]",
       ].join(" ")}
       aria-label={`${copy.webAlt}${altSeparator}${copy.mobileAlt}`}
     >
@@ -214,12 +217,8 @@ function ProductScreens({
         addressHref={destination.href}
         addressAriaLabel={`${copy.webAlt}: ${destination.address}`}
         compact
-        className={[
-          "bg-card",
-          wide
-            ? "rounded-[4px] shadow-[0_38px_90px_-58px_rgba(15,23,42,0.65)] dark:shadow-black/70"
-            : "rounded-compact shadow-[0_24px_65px_-42px_rgba(15,23,42,0.58)] dark:shadow-black/55",
-        ].join(" ")}
+        chromeClassName="border-b-0 bg-card dark:bg-[#141418]"
+        className="rounded-card border-0 bg-card shadow-[0_24px_65px_-40px_rgba(9,9,11,0.38)] dark:bg-[#141418] dark:shadow-[0_24px_65px_-36px_rgba(0,0,0,0.72)]"
       >
         <ProductImagePair
           alt={copy.webAlt}
@@ -230,10 +229,10 @@ function ProductScreens({
       </ProductBrowserWindow>
       <div
         className={[
-          "absolute bottom-0 right-0 z-20 min-w-[82px] overflow-hidden border border-border bg-card shadow-[0_28px_70px_-34px_rgba(15,23,42,0.68)] dark:shadow-black/70",
+          "absolute bottom-0 right-0 z-20 min-w-[82px] overflow-hidden border-0 bg-card shadow-[0_24px_60px_-24px_rgba(9,9,11,0.5)] dark:bg-[#141418] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)]",
           wide
-            ? "w-[31%] max-w-[220px] rounded-[1.05rem] sm:w-[28%] sm:min-w-[96px] sm:rounded-[1.4rem] lg:w-[25%]"
-            : "w-[24%] max-w-[190px] rounded-[1.15rem] sm:rounded-[1.55rem]",
+            ? "w-[30%] max-w-[216px] rounded-[1.05rem] sm:w-[27%] sm:min-w-[96px] sm:rounded-[1.35rem] lg:w-[24%]"
+            : "w-[23%] max-w-[184px] rounded-[1.1rem] sm:rounded-[1.45rem]",
         ].join(" ")}
       >
         <ProductImagePair
@@ -254,6 +253,14 @@ export function HomeHeroProductPreview({ lang }: { lang: string }) {
       <div className="relative z-10">
         <ProductScreens lang={lang} priority surface="home" wide />
       </div>
+    </div>
+  );
+}
+
+export function HomeClosingProductPreview({ lang }: { lang: string }) {
+  return (
+    <div className="relative">
+      <ProductScreens lang={lang} surface="home" wide />
     </div>
   );
 }
@@ -365,8 +372,6 @@ export function HomeProductShowcase({
     !userPaused;
 
   useEffect(() => {
-    // A resumed carousel always gets a full viewing interval. Carrying over a
-    // nearly completed timer makes the next transition feel unpredictable.
     resetProgress();
   }, [canRotate, resetProgress]);
 
@@ -436,47 +441,45 @@ export function HomeProductShowcase({
 
   return (
     <section
+      id="workflow"
       ref={rootRef}
-      className="marketing-section relative overflow-hidden bg-background text-foreground"
+      className={landingStyles.section}
       onPointerEnter={() => setPointerPaused(true)}
       onPointerLeave={() => setPointerPaused(false)}
       onFocusCapture={() => setFocusPaused(true)}
       onBlurCapture={handleFocusLeave}
     >
-      <div className="relative mx-auto max-w-7xl">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,0.62fr)] lg:items-end lg:gap-12">
-          <div>
-            <div className="marketing-eyebrow">{copy.eyebrow}</div>
-            <h2 className="marketing-title max-w-xl leading-[1.06]">
-              {copy.title}
-            </h2>
+      <div className={landingStyles.shell}>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <h2 className={landingStyles.sectionTitle}>{copy.title}</h2>
+            <p className={landingStyles.sectionCopy}>{copy.subtitle}</p>
           </div>
-          <p className="max-w-2xl text-[15px] leading-7 text-muted-foreground md:text-base lg:justify-self-end">
-            {copy.subtitle}
-          </p>
+          {modules.length > 1 && !reduceMotion ? (
+            <button
+              type="button"
+              onClick={() => setUserPaused((current) => !current)}
+              className="inline-flex min-h-9 w-fit shrink-0 items-center gap-2 rounded-control bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {userPaused ? (
+                <Play aria-hidden="true" className="size-3.5" />
+              ) : (
+                <Pause aria-hidden="true" className="size-3.5" />
+              )}
+              {tAccessibility(
+                userPaused ? "resumeAnimation" : "pauseAnimation",
+              )}
+            </button>
+          ) : null}
         </div>
 
-        {modules.length > 1 && !reduceMotion ? (
-          <button
-            type="button"
-            onClick={() => setUserPaused((current) => !current)}
-            className="mt-5 inline-flex min-h-9 items-center gap-2 rounded-control px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {userPaused ? (
-              <Play aria-hidden="true" className="size-4" />
-            ) : (
-              <Pause aria-hidden="true" className="size-4" />
-            )}
-            {tAccessibility(userPaused ? "resumeAnimation" : "pauseAnimation")}
-          </button>
-        ) : null}
-
-        <div className="mt-9 grid overflow-hidden rounded-overlay bg-card shadow-xs ring-1 ring-border/70 md:mt-10 lg:grid-cols-[minmax(17rem,0.36fr)_minmax(0,0.64fr)]">
+        {/* Tailark Dusk Expandable Feature Stage: borderless left rows + spacious right product stage */}
+        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(16.5rem,0.34fr)_minmax(0,0.66fr)] lg:items-center lg:gap-12">
           <div
             role="tablist"
             aria-label={copy.title}
             aria-orientation="vertical"
-            className="order-2 grid bg-card sm:grid-cols-2 lg:order-1 lg:grid-cols-1 lg:grid-rows-4"
+            className="order-2 flex flex-col gap-2 lg:order-1"
           >
             {modules.map((module, index) => {
               const active = index === activeIndex;
@@ -493,48 +496,41 @@ export function HomeProductShowcase({
                   aria-controls="home-product-panel"
                   tabIndex={active ? 0 : -1}
                   className={[
-                    "group relative min-h-[7rem] border-b border-border/80 px-5 py-4 text-left outline-none transition-colors last:border-b-0 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-r-0",
+                    "group relative overflow-hidden rounded-card border-0 px-5 py-4 text-left outline-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     active
-                      ? "bg-brand-soft before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-full before:bg-brand"
-                      : "bg-card hover:bg-secondary",
+                      ? "bg-surface"
+                      : "bg-transparent hover:bg-surface/60",
                   ].join(" ")}
                   onClick={() => activate(index)}
                   onKeyDown={(event) => handleTabKey(event, index)}
                 >
-                  <div className="flex items-center justify-between gap-4">
+                  {active ? (
                     <span
-                      className={[
-                        "text-xs font-black tabular-nums",
-                        active ? "text-foreground" : "text-muted-foreground",
-                      ].join(" ")}
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={[
-                        "text-[10px] font-black uppercase tracking-[0.16em]",
-                        active ? "text-foreground" : "text-muted-foreground",
-                      ].join(" ")}
-                    >
-                      {module.name}
-                    </span>
+                      aria-hidden="true"
+                      className="absolute inset-y-3.5 left-0 w-[3px] rounded-full bg-brand"
+                    />
+                  ) : null}
+                  <div className="text-xs font-medium text-muted-foreground">
+                    {module.name}
                   </div>
-                  <h3 className="mt-2.5 text-base font-bold leading-tight text-foreground">
+                  <h3 className="mt-1 text-base font-semibold leading-snug text-foreground">
                     {module.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-5 text-muted-foreground">
-                    {module.description}
-                  </p>
+                  {active ? (
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      {module.description}
+                    </p>
+                  ) : null}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-5 bottom-0 h-px overflow-hidden bg-border"
+                    className="absolute inset-x-5 bottom-0 h-[2px] overflow-hidden"
                   >
                     <span
                       ref={(node) => {
                         progressRefs.current[index] = node;
                       }}
                       className={[
-                        "block h-full origin-left bg-brand",
+                        "block h-full origin-left bg-brand/70",
                         active ? "opacity-100" : "opacity-0",
                       ].join(" ")}
                       style={{ transform: "scaleX(0)" }}
@@ -549,7 +545,8 @@ export function HomeProductShowcase({
             id="home-product-panel"
             role="tabpanel"
             aria-labelledby={`home-product-tab-${activeIndex}`}
-            className="order-1 flex min-w-0 flex-col bg-secondary p-4 sm:p-6 lg:order-2 lg:p-8"
+            data-home-card="true"
+            className="order-1 flex min-w-0 flex-col rounded-overlay border-0 bg-surface p-5 sm:p-7 lg:order-2 lg:p-8"
           >
             <div
               className={`${styles.previewStage} grid min-h-0 flex-1 items-center`}
@@ -561,7 +558,7 @@ export function HomeProductShowcase({
                   aria-hidden="true"
                   inert
                 >
-                  <div className="mx-auto w-full max-w-[850px] py-5 sm:py-7">
+                  <div className="mx-auto w-full max-w-[820px] py-2 sm:py-3">
                     <ProductScreens
                       lang={lang}
                       surface={outgoingPreview.surface}
@@ -573,20 +570,19 @@ export function HomeProductShowcase({
                 key={`${activeModule.sourceIndex}-${cycle}`}
                 className={`${styles.previewLayer} ${styles.previewEnter}`}
               >
-                <div className="mx-auto w-full max-w-[850px] py-5 sm:py-7">
+                <div className="mx-auto w-full max-w-[820px] py-2 sm:py-3">
                   <ProductScreens lang={lang} surface={activeSurface} />
                 </div>
               </div>
             </div>
 
-            <div className="mt-auto flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4">
+              <div className="flex flex-wrap gap-2">
                 {activeModule.points.map((point) => (
                   <span
                     key={point}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"
+                    className="rounded-badge bg-background/80 px-2.5 py-1 text-xs font-medium text-muted-foreground dark:bg-card/80"
                   >
-                    <Check className="size-3.5 text-success" />
                     {point}
                   </span>
                 ))}
@@ -595,10 +591,10 @@ export function HomeProductShowcase({
                 href={activeModule.href}
                 eventName={activeModule.eventName}
                 eventProperties={{ placement: "product_showcase" }}
-                className="inline-flex shrink-0 items-center gap-2 text-sm font-black text-foreground transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={landingStyles.inlineActionLink}
               >
-                {activeModule.cta}
-                <ArrowRight className="size-4" />
+                <span>{activeModule.cta}</span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
               </TrackedLink>
             </div>
           </div>
