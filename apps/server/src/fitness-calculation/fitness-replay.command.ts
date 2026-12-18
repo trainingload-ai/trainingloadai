@@ -80,7 +80,7 @@ if (flag < 0) {
     daily: [{ date: '2026-09-25', value: 52, provider: 'TEST' }],
   };
   const previews: Array<[PreviewRecipe, number]> = [
-    ['DISTANCE_TIME', 4],
+    ['DISTANCE_TIME', 4.1],
     ['PACE_5K', 260],
     ['PERFORMANCE_VDOT', 49.81],
     ['ACTIVITY_VO2', 50],

@@ -1,4 +1,8 @@
-import { computeCriticalSpeed } from './cs';
+import {
+  estimateCriticalSpeedFromPeaks,
+  type CriticalSpeedPeakRow,
+  type CriticalSpeedSport,
+} from './cs';
 import { calculateTimeDecay } from './time-decay';
 import { getVdotFromRace } from './vo2max';
 import type {
@@ -12,6 +16,11 @@ export type FitnessPreviewEvidence = {
   performances: Array<{
     activityHashId: string;
     distanceM: number;
+    speedMps: number;
+  }>;
+  timePerformances?: Array<{
+    activityHashId: string;
+    seconds: number;
     speedMps: number;
   }>;
   heartRatePeaks: Array<{
@@ -63,58 +72,73 @@ const handlers: Record<
   ) => FitnessPreviewOutput
 > = {
   DISTANCE_TIME(e, sport) {
-    const r = base(),
-      best = new Map<number, FitnessPreviewEvidence['performances'][number]>();
-    for (const p of e.performances) {
-      const time = p.distanceM / p.speedMps;
-      if (
-        !finite(p.speedMps) ||
-        !finite(p.distanceM) ||
-        (sport === 'RUN' && (time < 120 || time > 900))
-      )
-        continue;
-      if (
-        !best.has(p.distanceM) ||
-        best.get(p.distanceM)!.speedMps < p.speedMps
-      )
-        best.set(p.distanceM, p);
+    const r = base();
+    if (sport !== 'RUN' && sport !== 'CYCLING' && sport !== 'SWIM') {
+      return { ...r, reason: 'MISSING_SIGNAL' };
     }
-    const points = [...best.values()];
-    const independent = new Set(points.map((p) => p.activityHashId)).size;
+    const peaks: CriticalSpeedPeakRow[] = [];
+    for (const p of e.performances) {
+      if (!finite(p.speedMps) || !finite(p.distanceM)) continue;
+      peaks.push({
+        activityId: p.activityHashId,
+        scaleType: 'DISTANCE',
+        scaleValue: p.distanceM,
+        speedMps: p.speedMps,
+      });
+    }
+    for (const p of e.timePerformances ?? []) {
+      if (!finite(p.speedMps) || !finite(p.seconds)) continue;
+      peaks.push({
+        activityId: p.activityHashId,
+        scaleType: 'TIME',
+        scaleValue: p.seconds,
+        speedMps: p.speedMps,
+      });
+    }
+
+    const estimate = estimateCriticalSpeedFromPeaks({
+      sport: sport as CriticalSpeedSport,
+      peaks,
+    });
     r.checks.push({
       code: 'INDEPENDENT_ACTIVITIES',
-      passed: independent >= 3,
-      observed: independent,
+      passed: estimate.acts90d >= 3,
+      observed: estimate.acts90d,
       required: 3,
     });
-    if (points.length < 3 || independent < 3)
-      return { ...r, reason: 'MISSING_SIGNAL' };
-    const fit = computeCriticalSpeed(
-      points.map((p) => ({
-        distance_m: p.distanceM,
-        time_s: p.distanceM / p.speedMps,
-      })),
-    );
-    const valid =
-      fit.cs !== null &&
-      finite(fit.cs) &&
-      fit.dPrimeM !== null &&
-      finite(fit.dPrimeM) &&
-      fit.r2 !== null &&
-      fit.r2 >= 0.95 &&
-      (sport !== 'RUN' || fit.cs >= 1.8);
+
+    if (!estimate.ok) {
+      const isMissingSignal =
+        estimate.reasonCode === 'INSUFFICIENT_ACTIVITIES' ||
+        estimate.reasonCode === 'INSUFFICIENT_POINTS' ||
+        estimate.reasonCode === 'INSUFFICIENT_SPAN';
+      if (!isMissingSignal) {
+        r.checks.push({
+          code: 'FIT_R_SQUARED',
+          passed: false,
+          observed: estimate.r2 ?? 0,
+          required: 0.95,
+        });
+      }
+      return {
+        ...r,
+        reason: isMissingSignal ? 'MISSING_SIGNAL' : 'QUALITY_REJECTED',
+      };
+    }
+
     r.checks.push({
       code: 'FIT_R_SQUARED',
-      passed: valid,
-      observed: fit.r2 ?? 0,
+      passed: true,
+      observed: round(estimate.r2),
       required: 0.95,
     });
-    if (!valid) return { ...r, reason: 'QUALITY_REJECTED' };
-    r.candidates = [{ metric: 'CS', value: round(fit.cs!), unit: 'm/s' }];
+    r.candidates = [{ metric: 'CS', value: round(estimate.cs), unit: 'm/s' }];
     r.observations = [
-      { metric: 'dPrime', value: round(fit.dPrimeM!), unit: 'm' },
+      { metric: 'dPrime', value: round(estimate.dPrimeM), unit: 'm' },
     ];
-    r.activityHashIds = [...new Set(points.map((p) => p.activityHashId))];
+    r.activityHashIds = [
+      ...new Set(estimate.points.map((p) => String(p.activityId))),
+    ];
     r.limitations.push(
       'RECORDED_PERFORMANCE_NOT_MAXIMAL_CAPACITY',
       'DERIVED_ACTIVITY_PEAKS',

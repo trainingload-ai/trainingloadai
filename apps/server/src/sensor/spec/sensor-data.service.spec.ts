@@ -472,3 +472,32 @@ describe('SensorDataService missing Parquet log level', () => {
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('SensorDataService getLengthSeriesAsDistance', () => {
+  it('prepends the (startTime_0, distance=0) anchor before the first valid pool length', async () => {
+    const { service } = createService();
+    const internal = service as unknown as Record<string, unknown>;
+    internal.getActivityParquetInfo = jest.fn(async () => ({
+      parquetPath: 'activity/701/length.parquet',
+    }));
+    internal.ensureLocalParquetFiles = jest.fn(async () => [
+      '/tmp/activity-701-length.parquet',
+    ]);
+    internal.executeQuery = jest.fn(async () => [
+      // Rest length (0 speed) before active swimming must not create an early anchor
+      ['2026-12-01T07:00:00.000Z', 15, 0, 0],
+      // First active 25m length: 25s @ 1.0 m/s
+      ['2026-12-01T07:00:15.000Z', 25, 1.0, 1],
+      // Second active 25m length: 25s @ 1.0 m/s
+      ['2026-12-01T07:00:40.000Z', 25, 1.0, 2],
+    ]);
+
+    const series = await service.getLengthSeriesAsDistance(701);
+
+    expect(series).toEqual([
+      { time: '2026-12-01T07:00:15.000Z', distance: '0' },
+      { time: '2026-12-01T07:00:40.000Z', distance: '25' },
+      { time: '2026-12-01T07:01:05.000Z', distance: '50' },
+    ]);
+  });
+});

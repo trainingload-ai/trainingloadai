@@ -1095,17 +1095,27 @@ export class SensorDataService implements OnModuleDestroy {
         const avgSpeed = r?.[2] ?? duckField(r, 'avgSpeed');
         if (startTimeStr == null || elapsedS == null) continue;
         const startMs = new Date(String(startTimeStr)).getTime();
-        if (!isFinite(startMs)) continue;
+        const elapsedNum = Number(elapsedS);
+        if (!isFinite(startMs) || !isFinite(elapsedNum) || elapsedNum <= 0) {
+          continue;
+        }
         const dist =
-          avgSpeed != null &&
-          isFinite(Number(avgSpeed)) &&
-          isFinite(Number(elapsedS))
-            ? Number(avgSpeed) * Number(elapsedS)
+          avgSpeed != null && isFinite(Number(avgSpeed))
+            ? Number(avgSpeed) * elapsedNum
             : 0;
         if (dist <= 0) continue;
 
+        // Prepend the initial (startTime_0, distance=0) anchor before the first
+        // valid length so the first pool length's distance is not lost.
+        if (result.length === 0) {
+          result.push({
+            time: new Date(startMs).toISOString(),
+            distance: '0',
+          });
+        }
+
         cumulativeDistance += dist;
-        const endMs = startMs + Number(elapsedS) * 1000;
+        const endMs = startMs + elapsedNum * 1000;
         result.push({
           time: new Date(endMs).toISOString(),
           distance: String(cumulativeDistance),

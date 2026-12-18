@@ -489,6 +489,7 @@ export class FitnessCalculationService {
       } else {
         input.preview = {
           performances: [],
+          timePerformances: [],
           heartRatePeaks: [],
           vo2: [],
           daily: [],
@@ -512,6 +513,18 @@ export class FitnessCalculationService {
               input.preview.performances.push({
                 activityHashId: a.hashId,
                 distanceM: p.scaleValue,
+                speedMps: p.value,
+              });
+            if (
+              allowPace &&
+              p.type === 'pace' &&
+              p.scaleType === 'TIME' &&
+              p.scaleValue > 0 &&
+              p.scaleValue <= (a.elapsedTime ?? 0) + 1
+            )
+              input.preview.timePerformances!.push({
+                activityHashId: a.hashId,
+                seconds: p.scaleValue,
                 speedMps: p.value,
               });
             if (

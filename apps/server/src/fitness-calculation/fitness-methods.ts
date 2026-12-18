@@ -143,8 +143,8 @@ const METHODS: readonly FitnessMethod[] = [
       "Compare with the same-sport CS/CSS reference in consistent units: higher speed means faster, while lower seconds per distance means faster. The difference informs a possible reference update even without maximal effort; adoption remains the athlete's decision.",
     ],
     requirements: [
-      'At least three independent activities and distances',
-      'Running efforts 120–900 seconds, CS >=1.8 m/s; positive D-prime and R-squared >=0.95',
+      'At least three valid non-walking activities in the 90-day window and at least three Pareto-frontier pace durations with span >= 2.0x',
+      'Running/cycling efforts 120–1800 seconds (swimming 60–1800 seconds), constrained upper-envelope fit with GPS spike isolation and sport-specific D-prime bounds',
       'Exclude walking/hiking from RUN',
     ],
     sources: [],

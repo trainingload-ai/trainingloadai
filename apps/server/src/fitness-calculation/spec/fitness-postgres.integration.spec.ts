@@ -971,7 +971,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
       },
     });
     for (const [methodId, metric, value] of [
-      ['critical-speed', 'CS', 4],
+      ['critical-speed', 'CS', 4.1],
       ['running-5k-threshold-pace', 'TP', 260],
       ['running-performance-vdot', 'VO2_MAX', 49.81],
       ['running-effective-vo2max', 'VO2_MAX', 50],
@@ -1178,7 +1178,7 @@ suite('fitness PostgreSQL transactions (isolated database only)', () => {
     });
   }
   it.each([
-    ['critical-speed', 'CS', 4],
+    ['critical-speed', 'CS', 4.1],
     ['running-5k-threshold-pace', 'TP', 1000 / 260],
     ['running-performance-vdot', 'VO2_MAX', 49.81],
     ['running-effective-vo2max', 'VO2_MAX', 50],

@@ -42,7 +42,7 @@ export function validateFitnessMetricCandidate(
     if (!Number.isFinite(candidate.value2)) {
       return invalid('value2_not_finite');
     }
-    const secondary = intrinsicSecondaryBounds(type);
+    const secondary = intrinsicSecondaryBounds(type, candidate.sport);
     if (
       secondary &&
       (candidate.value2 < secondary.min || candidate.value2 > secondary.max)
@@ -173,13 +173,20 @@ function intrinsicBounds(
 
 function intrinsicSecondaryBounds(
   type: UserFitnessMetricType,
+  sport?: SportType | null,
 ): { min: number; max: number } | null {
   switch (type) {
     case UserFitnessMetricType.CP:
       // W' in Joules
       return { min: 500, max: 100_000 };
     case UserFitnessMetricType.CS:
-      // D' in meters
+      // D' in meters, bounded per sport
+      if (sport === SportType.RUN) {
+        return { min: 10, max: 450 };
+      }
+      if (sport === SportType.SWIM) {
+        return { min: 0, max: 150 };
+      }
       return { min: 10, max: 2000 };
     default:
       return null;

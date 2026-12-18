@@ -109,10 +109,24 @@ export class PeakPaceTask implements MetricsTask {
       `[配速] 开始计算活动 ${activityId} 的配速表现，运动类型：${sport}`,
     );
 
-    // 尽量复用 recordsBootstrap 的 canonicalRecords；游泳仍走 length 序列
+    // Reuse canonicalRecords from recordsBootstrap when available; SWIM prefers
+    // pool length series and falls back to canonicalRecords / record Parquet for
+    // open-water swims without length data.
     let raw: Array<{ time: string; distance: string | number }>;
     if (sport === SportType.SWIM) {
       raw = await this.sensorDataService.getLengthSeriesAsDistance(activityId);
+      if (!raw || raw.length < 2) {
+        if (canonicalRecords !== undefined) {
+          raw = canonicalRecords.map((r) => ({
+            time: r.time,
+            distance: r.distance ?? '',
+          }));
+        } else {
+          raw = await this.sensorDataService.getRecordSeriesMulti(activityId, [
+            'speed',
+          ]);
+        }
+      }
     } else if (canonicalRecords !== undefined) {
       raw = canonicalRecords.map((r) => ({
         time: r.time,
@@ -125,6 +139,9 @@ export class PeakPaceTask implements MetricsTask {
     }
 
     const series = normalizePeakPaceSeries(raw ?? []);
+    // Pool swim length series have 25-53s intervals between length endpoints;
+    // use a 180s gap tolerance for SWIM so continuous pool sets are not broken.
+    const maxGapSeconds = sport === SportType.SWIM ? 180 : 10;
 
     if (series.length < 2) {
       this.logger.warn(
@@ -152,7 +169,11 @@ export class PeakPaceTask implements MetricsTask {
     const distTargets = this.getStandardDistancesBySport(sport);
     if (distTargets.length > 0) {
       for (const target of distTargets) {
-        const window = findBestTimeWindowForDistance(series, target);
+        const window = findBestTimeWindowForDistance(
+          series,
+          target,
+          maxGapSeconds,
+        );
         if (window && Number.isFinite(window.value) && window.value > 0) {
           const bestTimeS = window.value;
           const speedMps = target / window.value;
@@ -170,7 +191,7 @@ export class PeakPaceTask implements MetricsTask {
             parameters: {
               targetDistanceM: target,
               boundaryInterpolation: 'LINEAR',
-              maxGapSeconds: 10,
+              maxGapSeconds,
             },
           };
         }
@@ -180,7 +201,11 @@ export class PeakPaceTask implements MetricsTask {
     const timeTargets = this.getStandardTimesBySport(sport);
     if (timeTargets.length > 0) {
       for (const targetSec of timeTargets) {
-        const window = findBestDistanceWindowForTime(series, targetSec);
+        const window = findBestDistanceWindowForTime(
+          series,
+          targetSec,
+          maxGapSeconds,
+        );
         if (window && Number.isFinite(window.value) && window.value > 0) {
           const bestDistM = window.value;
           const speedMps = bestDistM / targetSec;
@@ -199,7 +224,7 @@ export class PeakPaceTask implements MetricsTask {
             parameters: {
               targetDurationSec: targetSec,
               boundaryInterpolation: 'LINEAR',
-              maxGapSeconds: 10,
+              maxGapSeconds,
             },
           };
         }

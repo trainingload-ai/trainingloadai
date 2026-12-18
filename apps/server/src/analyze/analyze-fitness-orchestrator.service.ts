@@ -13,7 +13,11 @@ import {
 } from '@prisma/client';
 import dayjs = require('dayjs');
 import { round } from 'lodash';
-import { computeCriticalSpeed, CSPoint } from '../algorithm/cs';
+import {
+  estimateCriticalSpeedFromPeaks,
+  type CriticalSpeedPeakRow,
+  type CriticalSpeedSport,
+} from '../algorithm/cs';
 import { calculateCp } from '../algorithm/fitness-cp';
 import { TimeDecayEstimator } from '../algorithm/time-decay';
 import { BusinessException } from '../filters/business-exception/business.exception';
@@ -40,11 +44,7 @@ export type UserFitnessRefreshFailure = {
   error: unknown;
 };
 
-const RUN_CS_MIN_TRIAL_SECONDS = 120;
-const RUN_CS_MAX_TRIAL_SECONDS = 900;
-const RUN_CS_MIN_POINTS = 3;
-const RUN_CS_MIN_SPEED_METERS_PER_SECOND = 1.8;
-const RUN_CS_MIN_R_SQUARED = 0.95;
+const CS_MIN_POINTS = 3;
 
 export class UserFitnessRefreshError extends Error {
   constructor(
@@ -749,9 +749,17 @@ export class AnalyzeFitnessOrchestratorService {
     sport: PrismaSportType,
     calculationDate: Date = dayjs().endOf('day').toDate(),
     windowDays: number = 90,
-    minPoints: number = RUN_CS_MIN_POINTS,
+    minPoints: number = CS_MIN_POINTS,
     scope: ActivityFitnessRefreshScope = {},
   ) {
+    if (
+      sport !== PrismaSportType.RUN &&
+      sport !== PrismaSportType.CYCLING &&
+      sport !== PrismaSportType.SWIM
+    ) {
+      return;
+    }
+
     const normalEndDate = dayjs(calculationDate).endOf('day').toDate();
     const since = dayjs(calculationDate)
       .subtract(windowDays, 'day')
@@ -760,7 +768,7 @@ export class AnalyzeFitnessOrchestratorService {
     const perfRows = await this.prisma.activityPeakMetric.findMany({
       where: {
         sport,
-        scaleType: ScaleType.DISTANCE,
+        scaleType: { in: [ScaleType.DISTANCE, ScaleType.TIME] },
         type: PeakType.pace,
         activity: readyOrScopedActivityWhere(
           {
@@ -782,103 +790,82 @@ export class AnalyzeFitnessOrchestratorService {
           scope.includeActivityIds,
         ),
       },
-      select: { activityId: true, scaleValue: true, value: true },
-      orderBy: [{ scaleValue: 'asc' }, { value: 'desc' }],
+      select: {
+        activityId: true,
+        scaleType: true,
+        scaleValue: true,
+        value: true,
+      },
+      orderBy: [{ scaleType: 'asc' }, { scaleValue: 'asc' }, { value: 'desc' }],
     });
 
-    const bestByDistance = new Map<
-      number,
-      { activityId: number; scaleValue: number; value: number }
-    >();
+    const peaks: CriticalSpeedPeakRow[] = [];
     for (const row of perfRows) {
       if (!row.value || row.value <= 0) continue;
-      const current = bestByDistance.get(row.scaleValue);
-      if (!current || row.value > current.value) {
-        bestByDistance.set(row.scaleValue, {
-          activityId: row.activityId,
-          scaleValue: row.scaleValue,
-          value: row.value,
-        });
-      }
+      peaks.push({
+        activityId: row.activityId,
+        scaleType: row.scaleType === ScaleType.TIME ? 'TIME' : 'DISTANCE',
+        scaleValue: row.scaleValue,
+        speedMps: row.value,
+      });
     }
 
-    const appliesTrialWindowAndQualityGate =
-      sport === PrismaSportType.RUN || sport === PrismaSportType.CYCLING;
-    const pointCandidates = [...bestByDistance.values()]
-      .map((row) => {
-        const distance_m = row.scaleValue;
-        const speedMps = row.value;
-        const time_s = speedMps > 0 ? distance_m / speedMps : 0;
-        if (!distance_m || !time_s || distance_m <= 0 || time_s <= 0)
-          return null;
-        return {
-          activityId: row.activityId,
-          distance_m,
-          time_s,
-          weight: 1,
-        };
-      })
-      .filter(Boolean)
-      .filter((point) => {
-        if (!appliesTrialWindowAndQualityGate) return true;
-        return (
-          point!.time_s >= RUN_CS_MIN_TRIAL_SECONDS &&
-          point!.time_s <= RUN_CS_MAX_TRIAL_SECONDS
-        );
-      }) as Array<CSPoint & { activityId: number }>;
-
-    const points: CSPoint[] = pointCandidates;
-
-    const requiredPoints = appliesTrialWindowAndQualityGate
-      ? Math.max(RUN_CS_MIN_POINTS, minPoints)
-      : minPoints;
-    if (!points || points.length < requiredPoints) {
+    const estimate = estimateCriticalSpeedFromPeaks({
+      sport: sport as CriticalSpeedSport,
+      peaks,
+      minPoints,
+    });
+    if (!estimate.ok) {
       this.logger.debug(
-        `[CS] Skipping estimation userId=${userId} sport=${sport} qualifiedPoints=${points.length}/${requiredPoints}`,
-      );
-      return;
-    }
-    if (
-      appliesTrialWindowAndQualityGate &&
-      new Set(pointCandidates.map((point) => point.activityId)).size <
-        RUN_CS_MIN_POINTS
-    ) {
-      this.logger.debug(
-        `[CS] Skipping single/under-sampled CS fit userId=${userId} sport=${sport} independentActivities<${RUN_CS_MIN_POINTS}`,
+        JSON.stringify({
+          event: 'cs_estimation_skipped',
+          caller: 'recalculateUserCS',
+          sportType: sport,
+          reasonCode: estimate.reasonCode,
+          acts90d: estimate.acts90d,
+          candidateCount: estimate.candidateCount,
+          frontierCount: estimate.frontierCount,
+          spikeFilteredActivities: estimate.spikeFilteredActivities,
+          aerobicAnchorFilteredPoints: estimate.aerobicAnchorFilteredPoints,
+        }),
       );
       return;
     }
 
-    const { cs, dPrimeM, r2 } = computeCriticalSpeed(points);
     this.logger.log(
-      `[CS] Estimated CS userId=${userId} sport=${sport} cs=${cs} dPrimeM=${dPrimeM} date=${dayjs(calculationDate).format('YYYY-MM-DD')}`,
+      JSON.stringify({
+        event: 'cs_estimated',
+        caller: 'recalculateUserCS',
+        sportType: sport,
+        cs: estimate.cs,
+        dPrimeM: estimate.dPrimeM,
+        relRmse: estimate.relRmse,
+        acts90d: estimate.acts90d,
+        pointsUsed: estimate.pointsUsed,
+        date: dayjs(calculationDate).format('YYYY-MM-DD'),
+      }),
     );
-    if (!cs || cs <= 0) return;
-    if (
-      appliesTrialWindowAndQualityGate &&
-      ((sport === PrismaSportType.RUN &&
-        cs < RUN_CS_MIN_SPEED_METERS_PER_SECOND) ||
-        !(dPrimeM && dPrimeM > 0) ||
-        !r2 ||
-        r2 < RUN_CS_MIN_R_SQUARED)
-    ) {
-      this.logger.debug(
-        `[CS] Skipping low-quality CS fit userId=${userId} sport=${sport} cs=${cs} dPrimeM=${dPrimeM ?? 'invalid'} r2=${r2 ?? 'invalid'} points=${points.length}`,
-      );
-      return;
-    }
 
     const validation = validateFitnessMetricCandidate({
       type: UserFitnessMetricType.CS,
-      value: cs,
-      value2: dPrimeM,
+      value: estimate.cs,
+      value2: estimate.dPrimeM,
       sport,
       source: MetricSource.AUTO,
     });
     if (!validation.valid) {
       const reason = 'reason' in validation ? validation.reason : 'invalid';
       this.logger.debug(
-        `[CS] Skipping out-of-range CS candidate userId=${userId} sport=${sport} cs=${cs} dPrimeM=${dPrimeM ?? 'null'} reason=${reason}`,
+        JSON.stringify({
+          event: 'cs_candidate_rejected',
+          caller: 'recalculateUserCS',
+          sportType: sport,
+          reasonCode: reason,
+          cs: estimate.cs,
+          dPrimeM: estimate.dPrimeM,
+          acts90d: estimate.acts90d,
+          candidateCount: estimate.candidateCount,
+        }),
       );
       return;
     }
@@ -886,9 +873,9 @@ export class AnalyzeFitnessOrchestratorService {
     await this.userService.upsertFitnessMetric(
       userId,
       UserFitnessMetricType.CS,
-      cs,
+      estimate.cs,
       sport,
-      dPrimeM,
+      estimate.dPrimeM,
       MetricSource.AUTO,
       calculationDate,
     );

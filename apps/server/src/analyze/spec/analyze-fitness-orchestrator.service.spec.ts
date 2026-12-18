@@ -595,20 +595,45 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
     expect(upsertFitnessMetric).not.toHaveBeenCalled();
   });
 
-  it('applies 120-900s window, independent activity gate, and pre-validation to CYCLING CS', async () => {
+  it('enforces Plan 3 CYCLING CS gates: rejects single-ride, accepts steady and single-winner >=3-ride curves', async () => {
     const calculationDate = new Date('2026-12-17T00:00:00.000Z');
 
-    // 1. Single 100km ride rejected (not 3 independent activities in 120-900s)
+    // 1. Single 100km ride rejected (acts90d = 1 < 3)
     const upsertSingle = jest.fn(async () => undefined);
     const singleService = new AnalyzeFitnessOrchestratorService(
       {
         activityPeakMetric: {
           findMany: jest.fn(async () => [
-            { activityId: 401, scaleValue: 1000, value: 45 / 3.6 },
-            { activityId: 401, scaleValue: 2000, value: 42 / 3.6 },
-            { activityId: 401, scaleValue: 3000, value: 40 / 3.6 },
-            { activityId: 401, scaleValue: 5000, value: 38 / 3.6 },
-            { activityId: 401, scaleValue: 100000, value: 25 / 3.6 },
+            {
+              activityId: 401,
+              scaleType: 'DISTANCE',
+              scaleValue: 1000,
+              value: 45 / 3.6,
+            },
+            {
+              activityId: 401,
+              scaleType: 'DISTANCE',
+              scaleValue: 2000,
+              value: 42 / 3.6,
+            },
+            {
+              activityId: 401,
+              scaleType: 'DISTANCE',
+              scaleValue: 3000,
+              value: 40 / 3.6,
+            },
+            {
+              activityId: 401,
+              scaleType: 'DISTANCE',
+              scaleValue: 5000,
+              value: 38 / 3.6,
+            },
+            {
+              activityId: 401,
+              scaleType: 'DISTANCE',
+              scaleValue: 100000,
+              value: 25 / 3.6,
+            },
           ]),
         },
       } as never,
@@ -623,15 +648,30 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
     );
     expect(upsertSingle).not.toHaveBeenCalled();
 
-    // 2. Steady 5km rides across 3 activities with D' < 10m rejected by pre-validation
+    // 2. Steady 30km/h rides across 3 activities produce a valid constrained upper-envelope CS (D' >= 10m)
     const upsertSteady = jest.fn(async () => undefined);
     const steadyService = new AnalyzeFitnessOrchestratorService(
       {
         activityPeakMetric: {
           findMany: jest.fn(async () => [
-            { activityId: 501, scaleValue: 2000, value: 30.02 / 3.6 },
-            { activityId: 502, scaleValue: 3000, value: 30.0 / 3.6 },
-            { activityId: 503, scaleValue: 5000, value: 29.98 / 3.6 },
+            {
+              activityId: 501,
+              scaleType: 'DISTANCE',
+              scaleValue: 2000,
+              value: 30.02 / 3.6,
+            },
+            {
+              activityId: 502,
+              scaleType: 'DISTANCE',
+              scaleValue: 3000,
+              value: 30.0 / 3.6,
+            },
+            {
+              activityId: 503,
+              scaleType: 'DISTANCE',
+              scaleValue: 5000,
+              value: 29.98 / 3.6,
+            },
           ]),
         },
       } as never,
@@ -644,18 +684,56 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
       SportType.CYCLING,
       calculationDate,
     );
-    expect(upsertSteady).not.toHaveBeenCalled();
+    expect(upsertSteady).toHaveBeenCalledTimes(1);
+    const [, steadyMetric, steadyCsVal, steadySport, steadyDPrimeVal] =
+      upsertSteady.mock.calls[0] as unknown[];
+    expect(steadyMetric).toBe('CS');
+    expect(steadySport).toBe(SportType.CYCLING);
+    expect(steadyCsVal).toBeCloseTo(8.31, 1);
+    expect(steadyDPrimeVal).toBeGreaterThanOrEqual(10);
 
-    // 3. Valid 3-activity cycling curve within 120-900s (with 100km outlier filtered out) succeeds
+    // 3. Defused CYCLING trap: 3 rides where 1 fast ride sweeps all winning buckets succeeds
     const upsertValid = jest.fn(async () => undefined);
     const validService = new AnalyzeFitnessOrchestratorService(
       {
         activityPeakMetric: {
           findMany: jest.fn(async () => [
-            { activityId: 601, scaleValue: 2000, value: 42 / 3.6 },
-            { activityId: 602, scaleValue: 3000, value: 40 / 3.6 },
-            { activityId: 603, scaleValue: 5000, value: 38 / 3.6 },
-            { activityId: 604, scaleValue: 100000, value: 25 / 3.6 },
+            {
+              activityId: 601,
+              scaleType: 'DISTANCE',
+              scaleValue: 2000,
+              value: 42 / 3.6,
+            },
+            {
+              activityId: 601,
+              scaleType: 'DISTANCE',
+              scaleValue: 3000,
+              value: 40 / 3.6,
+            },
+            {
+              activityId: 601,
+              scaleType: 'DISTANCE',
+              scaleValue: 5000,
+              value: 38 / 3.6,
+            },
+            {
+              activityId: 602,
+              scaleType: 'DISTANCE',
+              scaleValue: 3000,
+              value: 28 / 3.6,
+            },
+            {
+              activityId: 603,
+              scaleType: 'DISTANCE',
+              scaleValue: 3000,
+              value: 27 / 3.6,
+            },
+            {
+              activityId: 604,
+              scaleType: 'DISTANCE',
+              scaleValue: 100000,
+              value: 25 / 3.6,
+            },
           ]),
         },
       } as never,

@@ -181,4 +181,107 @@ describe('validateFitnessMetricCandidate', () => {
       });
     },
   );
+
+  describe('sport-specific CS D-prime (value2) bounds', () => {
+    it('enforces RUN D-prime in [10, 450]m', () => {
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 3.8,
+          value2: 10,
+          sport: SportType.RUN,
+        }),
+      ).toEqual({ valid: true });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 3.8,
+          value2: 450,
+          sport: SportType.RUN,
+        }),
+      ).toEqual({ valid: true });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 3.8,
+          value2: 9,
+          sport: SportType.RUN,
+        }),
+      ).toEqual({
+        valid: false,
+        reason: 'value2_outside_intrinsic_range:10-450',
+      });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 3.8,
+          value2: 909,
+          sport: SportType.RUN,
+        }),
+      ).toEqual({
+        valid: false,
+        reason: 'value2_outside_intrinsic_range:10-450',
+      });
+    });
+
+    it('enforces SWIM D-prime in [0, 150]m', () => {
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 1.35,
+          value2: 0,
+          sport: SportType.SWIM,
+        }),
+      ).toEqual({ valid: true });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 1.35,
+          value2: 22,
+          sport: SportType.SWIM,
+        }),
+      ).toEqual({ valid: true });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 1.35,
+          value2: 150,
+          sport: SportType.SWIM,
+        }),
+      ).toEqual({ valid: true });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 1.35,
+          value2: 151,
+          sport: SportType.SWIM,
+        }),
+      ).toEqual({
+        valid: false,
+        reason: 'value2_outside_intrinsic_range:0-150',
+      });
+    });
+
+    it('keeps CYCLING D-prime in [10, 2000]m', () => {
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 10.2,
+          value2: 1200,
+          sport: SportType.CYCLING,
+        }),
+      ).toEqual({ valid: true });
+      expect(
+        validateFitnessMetricCandidate({
+          type: UserFitnessMetricType.CS,
+          value: 10.2,
+          value2: 2001,
+          sport: SportType.CYCLING,
+        }),
+      ).toEqual({
+        valid: false,
+        reason: 'value2_outside_intrinsic_range:10-2000',
+      });
+    });
+  });
 });
