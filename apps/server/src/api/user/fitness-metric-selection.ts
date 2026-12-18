@@ -51,13 +51,21 @@ export function selectEffectiveFitnessMetric<
     }
     return true;
   });
-  const sportSpecific = preferredSport
-    ? matchingType.filter((candidate) => candidate.sport === preferredSport)
-    : [];
-  const pool =
-    sportSpecific.length > 0
+  const isAccountWide = type === UserFitnessMetricType.VO2_MAX;
+  const unknownPool = matchingType.filter(
+    (candidate) => candidate.sport === SportType.UNKNOWN,
+  );
+  const sportSpecific =
+    !isAccountWide && preferredSport
+      ? matchingType.filter((candidate) => candidate.sport === preferredSport)
+      : [];
+  const pool = isAccountWide
+    ? unknownPool.length > 0
+      ? unknownPool
+      : matchingType
+    : sportSpecific.length > 0
       ? sportSpecific
-      : matchingType.filter((candidate) => candidate.sport === 'UNKNOWN');
+      : unknownPool;
 
   return [...pool].sort((left, right) => {
     const timeDifference =

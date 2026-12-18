@@ -82,9 +82,7 @@ export function describeCoachZoneBasis(
         ? 'CUSTOM_ABSOLUTE'
         : derived
           ? 'DERIVED_FOR_CALCULATION'
-          : key === 'VO2MAX'
-            ? 'ESTIMATED_ONLY'
-            : 'LATEST_MANUAL_OR_AUTO',
+          : 'LATEST_MANUAL_OR_AUTO',
     autoUpdateEnabled:
       key === 'CUSTOM' || derived ? null : (state?.autoUpdateEnabled ?? null),
     effectiveRecordedAt: derived ? null : (state?.effectiveRecordedAt ?? null),

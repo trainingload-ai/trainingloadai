@@ -22,19 +22,23 @@ type Output = {
   estimatedOnly: boolean;
   manualCurrent: {
     value: number;
+    displayPace?: string;
     recordedAt: string | null;
   } | null;
   estimatedCurrent: {
     value: number;
+    displayPace?: string;
     recordedAt: string | null;
   } | null;
   automaticCurrent: {
     value: number;
+    displayPace?: string;
     recordedAt: string | null;
   } | null;
   delta: number | null;
   deltaPct: number | null;
   effectiveCurrent: number | null;
+  displayPace?: string;
   effectiveSource: 'MANUAL' | 'AUTO' | 'ESTIMATED' | null;
   effectiveRecordedAt: string | null;
   autoUpdate: {

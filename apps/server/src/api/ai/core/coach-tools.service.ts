@@ -28,6 +28,15 @@ import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
 import { formatPaceSeconds } from '@shared/vdot';
+import {
+  PACE_ZONE_CONVERSION_RULE,
+  PACE_ZONE_SEMANTICS,
+  enrichPaceZoneItem,
+  formatPaceFromBaseSeconds,
+  formatPaceFromSpeedMps,
+  type PaceUnitSystem,
+  type PaceZoneItem,
+} from './pace-zone-formatting';
 import { isResolvedPaceZonesPhysiologicallyValid } from '@shared/zone-validation';
 import {
   resolveUserDefaultSwimPool,
@@ -234,7 +243,11 @@ type WorkoutIntensityStrategyOutput = {
   thresholds: {
     pace: {
       tp?: number | null;
+      tpUnit: 'm/s';
+      tpDisplayPace?: string | null;
       cs?: number | null;
+      csUnit: 'm/s';
+      csDisplayPace?: string | null;
       vo2max?: number | null;
     };
     heartRate: {
@@ -256,12 +269,17 @@ type WorkoutIntensityStrategyOutput = {
     metric: ZoneFocusMetric;
     benchmark?: string | null;
     unit: 'sec_per_meter' | 'bpm' | 'watt';
-    zones: Array<{
-      order: number;
-      name?: string;
-      min?: number;
-      max?: number;
-    }>;
+    paceSemantics?: typeof PACE_ZONE_SEMANTICS;
+    preferredUnitSystem?: PaceUnitSystem;
+    conversionRule?: typeof PACE_ZONE_CONVERSION_RULE;
+    zones: Array<
+      PaceZoneItem & {
+        order: number;
+        name?: string;
+        min?: number;
+        max?: number;
+      }
+    >;
   } | null;
   candidates: WorkoutIntensityCandidate[];
   recommendation: {
@@ -946,7 +964,7 @@ export class CoachToolsService {
           category: 'fitness' as const,
           fitnessType: UserFitnessMetricType.VO2_MAX,
           source: 'auto' as const,
-          sourceLocked: true,
+          sourceLocked: false,
           unit: 'ml/kg/min',
           decimals: 1,
           requiresSportType: false,
@@ -1318,7 +1336,7 @@ export class CoachToolsService {
 
     const sportType =
       this.normalizeSportType(input?.sportType) ?? SportType.RUN;
-    const [profile, pairs, autoUpdateConfigs] = await Promise.all([
+    const [profile, pairs, autoUpdateConfigs, unitSystem] = await Promise.all([
       ctx.userService.getComposedUserProfile(userId, sportType),
       ctx.userService.getFitnessMetricPairs({
         userId,
@@ -1326,6 +1344,9 @@ export class CoachToolsService {
         paceRepresentation: 'speed',
       }),
       ctx.userService.listAutoUpdateConfigs(userId),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(userId)
+        : Promise.resolve<PaceUnitSystem>('METRIC'),
     ]);
     const autoUpdateEnabled = new Map(
       autoUpdateConfigs.map((config) => [config.metric, config.enabled]),
@@ -1413,8 +1434,19 @@ export class CoachToolsService {
           automatic: readValue(automatic),
           effectiveCurrent: effectiveValue,
           effectiveSource: effectiveValue !== null ? effectiveSource : null,
-          ...(isSpeed && effectiveValue !== null && sportType === SportType.RUN
-            ? { displayPace: formatPaceSeconds(1_000 / effectiveValue) }
+          ...(isSpeed &&
+          effectiveValue !== null &&
+          (sportType === SportType.RUN || sportType === SportType.SWIM)
+            ? {
+                displayPace:
+                  sportType === SportType.RUN && unitSystem === 'METRIC'
+                    ? formatPaceSeconds(1_000 / effectiveValue)
+                    : formatPaceFromSpeedMps(
+                        effectiveValue,
+                        sportType,
+                        unitSystem,
+                      ),
+              }
             : {}),
           ...(isSpeed && effective !== null && effectiveValue === null
             ? { dataIssue: 'SPEED_OUT_OF_RANGE' as const }
@@ -1497,6 +1529,7 @@ export class CoachToolsService {
       automaticMetric,
       effectiveMetric,
       autoUpdateEnabled,
+      unitSystem,
     ] = await Promise.all([
       ctx.userService.getUserFitnessMetric(
         userId,
@@ -1528,6 +1561,9 @@ export class CoachToolsService {
       autoUpdateSupported
         ? ctx.userService.checkAutoUpdatePermission(userId, spec.fitnessType)
         : Promise.resolve(null),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(userId)
+        : Promise.resolve<PaceUnitSystem>('METRIC'),
     ]);
 
     const manualValue =
@@ -1548,6 +1584,22 @@ export class CoachToolsService {
       : typeof effectiveMetric?.value === 'number'
         ? round(effectiveMetric.value, spec.decimals)
         : null;
+    const isSpeedMetric =
+      spec.fitnessType === UserFitnessMetricType.TP ||
+      spec.fitnessType === UserFitnessMetricType.CS;
+    const formatCompareDisplayPace = (value: number | null) =>
+      isSpeedMetric &&
+      value !== null &&
+      value > 0 &&
+      (sportType === SportType.RUN || sportType === SportType.SWIM) &&
+      validateFitnessMetricCandidate({
+        type: spec.fitnessType,
+        value,
+        sport: sportType,
+      }).valid
+        ? formatPaceFromSpeedMps(value, sportType, unitSystem)
+        : undefined;
+    const effectiveDisplayPace = formatCompareDisplayPace(effectiveValue);
 
     const delta =
       manualValue !== null && estimatedValue !== null
@@ -1564,6 +1616,9 @@ export class CoachToolsService {
         manualValue !== null
           ? {
               value: manualValue,
+              ...(formatCompareDisplayPace(manualValue)
+                ? { displayPace: formatCompareDisplayPace(manualValue) }
+                : {}),
               recordedAt: manualMetric?.recordedAt
                 ? dayjs(manualMetric.recordedAt).format('YYYY-MM-DD')
                 : null,
@@ -1573,6 +1628,9 @@ export class CoachToolsService {
         estimatedValue !== null
           ? {
               value: estimatedValue,
+              ...(formatCompareDisplayPace(estimatedValue)
+                ? { displayPace: formatCompareDisplayPace(estimatedValue) }
+                : {}),
               recordedAt: estimatedMetric?.recordedAt
                 ? dayjs(estimatedMetric.recordedAt).format('YYYY-MM-DD')
                 : null,
@@ -1582,6 +1640,9 @@ export class CoachToolsService {
         automaticValue !== null
           ? {
               value: automaticValue,
+              ...(formatCompareDisplayPace(automaticValue)
+                ? { displayPace: formatCompareDisplayPace(automaticValue) }
+                : {}),
               recordedAt: automaticMetric?.recordedAt
                 ? dayjs(automaticMetric.recordedAt).format('YYYY-MM-DD')
                 : null,
@@ -1593,6 +1654,7 @@ export class CoachToolsService {
           ? round((delta / manualValue) * 100, 1)
           : null,
       effectiveCurrent: effectiveValue,
+      ...(effectiveDisplayPace ? { displayPace: effectiveDisplayPace } : {}),
       effectiveSource: estimatedOnly
         ? estimatedValue !== null
           ? MetricSource.ESTIMATED
@@ -1725,13 +1787,10 @@ export class CoachToolsService {
       basis?: CoachZoneBasis;
       configured: boolean;
       benchmark?: string | null;
-      zones: Array<{
-        order: number;
-        name?: string;
-        min?: number;
-        max?: number;
-        color?: string;
-      }>;
+      paceSemantics: typeof PACE_ZONE_SEMANTICS;
+      preferredUnitSystem: PaceUnitSystem;
+      conversionRule: typeof PACE_ZONE_CONVERSION_RULE;
+      zones: PaceZoneItem[];
     };
     heartRate: {
       basis?: CoachZoneBasis;
@@ -1780,38 +1839,42 @@ export class CoachToolsService {
       sportType,
     );
 
-    const [pace, heartRate, power, metricSnapshot] = await Promise.all([
-      ctx.userService.getPaceZoneSettingResolved(userId, sportType, {
-        vo2max: profile?.vo2max,
-        tp: profile?.tp,
-        cs: profile?.cs,
-        paceZoneModel: profile?.paceZoneModel,
-      }),
-      ctx.userService.getHeartRateZoneSetting(userId, sportType, {
-        maxHeartRate: profile?.maxHeartRate,
-        restingHeartRate: profile?.restingHeartRate,
-        lthr: profile?.lthr,
-        heartRateZoneModel: profile?.heartRateZoneModel,
-      }),
-      ctx.userService.getPowerZoneSettingResolved(userId, sportType, {
-        FTP: profile?.ftp,
-        CP: profile?.cp,
-        powerZoneModel: profile?.powerZoneModel,
-      }),
-      this.metricCurrent(ctx, {
-        sportType,
-        metrics: [
-          'ftp',
-          'cp',
-          'tp',
-          'cs',
-          'vo2Max',
-          'lthr',
-          'maxHr',
-          'restingHr',
-        ],
-      }),
-    ]);
+    const [pace, heartRate, power, metricSnapshot, unitSystem] =
+      await Promise.all([
+        ctx.userService.getPaceZoneSettingResolved(userId, sportType, {
+          vo2max: profile?.vo2max,
+          tp: profile?.tp,
+          cs: profile?.cs,
+          paceZoneModel: profile?.paceZoneModel,
+        }),
+        ctx.userService.getHeartRateZoneSetting(userId, sportType, {
+          maxHeartRate: profile?.maxHeartRate,
+          restingHeartRate: profile?.restingHeartRate,
+          lthr: profile?.lthr,
+          heartRateZoneModel: profile?.heartRateZoneModel,
+        }),
+        ctx.userService.getPowerZoneSettingResolved(userId, sportType, {
+          FTP: profile?.ftp,
+          CP: profile?.cp,
+          powerZoneModel: profile?.powerZoneModel,
+        }),
+        this.metricCurrent(ctx, {
+          sportType,
+          metrics: [
+            'ftp',
+            'cp',
+            'tp',
+            'cs',
+            'vo2Max',
+            'lthr',
+            'maxHr',
+            'restingHr',
+          ],
+        }),
+        typeof ctx.userService?.getUnitSystem === 'function'
+          ? ctx.userService.getUnitSystem(userId)
+          : Promise.resolve<PaceUnitSystem>('METRIC'),
+      ]);
 
     const normalize = (setting?: UserZoneSetting | null) => {
       const zones = Array.isArray(setting?.zones)
@@ -1845,8 +1908,17 @@ export class CoachToolsService {
       };
     };
 
+    const normalizedPaceBase = normalize(pace);
     const normalized = {
-      pace: normalize(pace),
+      pace: {
+        ...normalizedPaceBase,
+        paceSemantics: PACE_ZONE_SEMANTICS,
+        preferredUnitSystem: unitSystem,
+        conversionRule: PACE_ZONE_CONVERSION_RULE,
+        zones: normalizedPaceBase.zones.map((zone) =>
+          enrichPaceZoneItem(zone, { sportType, unitSystem }),
+        ),
+      },
       heartRate: normalize(heartRate),
       power: normalize(power),
     };
@@ -1995,10 +2067,34 @@ export class CoachToolsService {
       ...zoneHintsByGoal.hard,
     ].filter((item, index, arr) => arr.indexOf(item) === index);
 
+    const paceDisplayUnitSystem: PaceUnitSystem =
+      sportType === SportType.SWIM
+        ? defaultSwimPool.poolLengthUnit === 'YARD'
+          ? 'IMPERIAL'
+          : 'METRIC'
+        : unitSystem;
     const thresholds = {
       pace: {
         tp: typeof profile?.tp === 'number' ? profile.tp : null,
+        tpUnit: 'm/s' as const,
+        tpDisplayPace:
+          typeof profile?.tp === 'number' && profile.tp > 0
+            ? (formatPaceFromSpeedMps(
+                profile.tp,
+                sportType,
+                paceDisplayUnitSystem,
+              ) ?? null)
+            : null,
         cs: typeof profile?.cs === 'number' ? profile.cs : null,
+        csUnit: 'm/s' as const,
+        csDisplayPace:
+          typeof profile?.cs === 'number' && profile.cs > 0
+            ? (formatPaceFromSpeedMps(
+                profile.cs,
+                sportType,
+                paceDisplayUnitSystem,
+              ) ?? null)
+            : null,
         vo2max: typeof profile?.vo2max === 'number' ? profile.vo2max : null,
       },
       heartRate: {
@@ -2188,12 +2284,31 @@ export class CoachToolsService {
                 : primaryMetric === 'heartRate'
                   ? ('bpm' as const)
                   : ('watt' as const),
-            zones: zoneRanges[primaryMetric].zones.map((zone) => ({
-              order: zone.order,
-              ...(zone.name ? { name: zone.name } : {}),
-              ...(zone.min != null ? { min: zone.min } : {}),
-              ...(zone.max != null ? { max: zone.max } : {}),
-            })),
+            ...(primaryMetric === 'pace'
+              ? {
+                  paceSemantics: PACE_ZONE_SEMANTICS,
+                  preferredUnitSystem: unitSystem,
+                  conversionRule: PACE_ZONE_CONVERSION_RULE,
+                }
+              : {}),
+            zones: zoneRanges[primaryMetric].zones.map((zone) => {
+              const baseZone = {
+                order: zone.order,
+                ...(zone.name ? { name: zone.name } : {}),
+                ...(zone.min != null ? { min: zone.min } : {}),
+                ...(zone.max != null ? { max: zone.max } : {}),
+              };
+              return primaryMetric === 'pace'
+                ? enrichPaceZoneItem(baseZone, {
+                    sportType,
+                    unitSystem,
+                    swimPoolLengthUnit:
+                      sportType === SportType.SWIM
+                        ? defaultSwimPool.poolLengthUnit
+                        : undefined,
+                  })
+                : baseZone;
+            }),
           }
         : null;
 
@@ -2528,37 +2643,61 @@ export class CoachToolsService {
     const source =
       desiredSource === 'manual' ? MetricSource.MANUAL : MetricSource.ESTIMATED;
 
-    const rows = await this.users(ctx)
-      .fitnessMetrics()
-      .findMany({
-        where: {
-          userId,
-          type: spec.fitnessType,
-          source,
-          sport: sportType,
-          ...(from || to
-            ? {
-                recordedAt: {
-                  ...(from ? { gte: from.toDate() } : {}),
-                  ...(to ? { lte: to.toDate() } : {}),
-                },
-              }
-            : {}),
-        },
-        orderBy: { recordedAt: 'desc' },
-        take: limit + 1,
-        select: { id: true, recordedAt: true, value: true },
-      });
+    const [rows, unitSystem] = await Promise.all([
+      this.users(ctx)
+        .fitnessMetrics()
+        .findMany({
+          where: {
+            userId,
+            type: spec.fitnessType,
+            source,
+            sport: sportType,
+            ...(from || to
+              ? {
+                  recordedAt: {
+                    ...(from ? { gte: from.toDate() } : {}),
+                    ...(to ? { lte: to.toDate() } : {}),
+                  },
+                }
+              : {}),
+          },
+          orderBy: { recordedAt: 'desc' },
+          take: limit + 1,
+          select: { id: true, recordedAt: true, value: true },
+        }),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(userId)
+        : Promise.resolve<PaceUnitSystem>('METRIC'),
+    ]);
+
+    const isSpeedMetric =
+      spec.fitnessType === UserFitnessMetricType.TP ||
+      spec.fitnessType === UserFitnessMetricType.CS;
+    const formatHistoryDisplayPace = (value: number) =>
+      isSpeedMetric &&
+      (sportType === SportType.RUN || sportType === SportType.SWIM) &&
+      validateFitnessMetricCandidate({
+        type: spec.fitnessType,
+        value,
+        sport: sportType,
+      }).valid
+        ? formatPaceFromSpeedMps(value, sportType, unitSystem)
+        : undefined;
 
     const truncated = rows.length > limit;
     const points = rows
       .slice(0, limit)
       .reverse()
-      .map((row) => ({
-        id: row.id,
-        date: dayjs(row.recordedAt).format('YYYY-MM-DD'),
-        value: round(row.value, spec.decimals),
-      }));
+      .map((row) => {
+        const rounded = round(row.value, spec.decimals);
+        const displayPace = formatHistoryDisplayPace(rounded);
+        return {
+          id: row.id,
+          date: dayjs(row.recordedAt).format('YYYY-MM-DD'),
+          value: rounded,
+          ...(displayPace ? { displayPace } : {}),
+        };
+      });
 
     const normalizedSource: 'auto' | 'manual' =
       source === MetricSource.MANUAL ? 'manual' : 'auto';
@@ -3434,40 +3573,65 @@ export class CoachToolsService {
       to: input?.to,
     });
 
-    const result = await this.paceService.getDistancePerformanceByRanges(
-      userId,
-      sportType,
-      [
-        {
-          start: from?.format('YYYY-MM-DD'),
-          end: to?.format('YYYY-MM-DD'),
-        },
-      ],
-      input?.targets?.length ? input.targets : undefined,
-      mode,
-      limitPerTarget,
-    );
+    const [result, unitSystem] = await Promise.all([
+      this.paceService.getDistancePerformanceByRanges(
+        userId,
+        sportType,
+        [
+          {
+            start: from?.format('YYYY-MM-DD'),
+            end: to?.format('YYYY-MM-DD'),
+          },
+        ],
+        input?.targets?.length ? input.targets : undefined,
+        mode,
+        limitPerTarget,
+      ),
+      typeof ctx.userService?.getUnitSystem === 'function'
+        ? ctx.userService.getUnitSystem(userId)
+        : Promise.resolve<PaceUnitSystem>('METRIC'),
+    ]);
 
     const firstRange = result[0];
     const entries = Object.entries(firstRange?.values ?? {})
       .map(([key, value]) => {
         if (!value) return null;
+        const paceBaseM =
+          value.paceBaseM ?? (sportType === SportType.SWIM ? 100 : 1000);
+        const paceSec = round(value.paceSec, 1);
+        const displayPace = formatPaceFromBaseSeconds(
+          paceSec,
+          paceBaseM,
+          sportType,
+          unitSystem,
+        );
         return {
           key,
-          paceSec: round(value.paceSec, 1),
+          paceSec,
           timeSec: round(value.timeSec, 1),
-          paceBaseM:
-            value.paceBaseM ?? (sportType === SportType.SWIM ? 100 : 1000),
+          paceBaseM,
+          ...(displayPace ? { displayPace } : {}),
           activityId: value.activityId ?? undefined,
           activityTime: value.activityTime ?? undefined,
-          topResults: (firstRange?.topValues?.[key] ?? []).map((item) => ({
-            paceSec: round(item.paceSec, 1),
-            timeSec: round(item.timeSec, 1),
-            paceBaseM:
-              item.paceBaseM ?? (sportType === SportType.SWIM ? 100 : 1000),
-            activityId: item.activityId ?? undefined,
-            activityTime: item.activityTime ?? undefined,
-          })),
+          topResults: (firstRange?.topValues?.[key] ?? []).map((item) => {
+            const topPaceBaseM =
+              item.paceBaseM ?? (sportType === SportType.SWIM ? 100 : 1000);
+            const topPaceSec = round(item.paceSec, 1);
+            const topDisplayPace = formatPaceFromBaseSeconds(
+              topPaceSec,
+              topPaceBaseM,
+              sportType,
+              unitSystem,
+            );
+            return {
+              paceSec: topPaceSec,
+              timeSec: round(item.timeSec, 1),
+              paceBaseM: topPaceBaseM,
+              ...(topDisplayPace ? { displayPace: topDisplayPace } : {}),
+              activityId: item.activityId ?? undefined,
+              activityTime: item.activityTime ?? undefined,
+            };
+          }),
         };
       })
       .filter(Boolean);
@@ -3475,6 +3639,7 @@ export class CoachToolsService {
     return {
       sportType,
       mode,
+      unitSystem,
       range: {
         from: from?.format('YYYY-MM-DD'),
         to: to?.format('YYYY-MM-DD'),

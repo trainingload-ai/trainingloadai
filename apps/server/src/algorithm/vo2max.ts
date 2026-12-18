@@ -1,5 +1,6 @@
 import { SensorData } from '@/analyze/analyze.interface';
 import { findBestDistanceForTime } from '@/algorithm/window-analysis.util';
+import { VDOT_MAX, VDOT_MIN } from '@shared/vdot';
 import { clamp, mean, round } from 'lodash';
 
 // =============================================================================
@@ -246,12 +247,12 @@ export function estimateVo2maxRunByHeartRate({
   // 即：如果当前以 maxHrPercent 的强度跑了 speedMmin，那么全速 (100%) 能跑多快？
   const speedEstimateAt100Percent = speedMmin / percentageEstimateByHR; // m/min
 
-  // 3. 将该理论最大速度转换为 VO2max 值 (基于 Daniels' Oxygen Cost 公式)
+  // 3. Convert the estimated vVO2max speed into VO2max (clamped to VDOT_MIN..VDOT_MAX = 20..85).
   const vo2max = round(
     oxygenCostFormula(speedEstimateAt100Percent) * correctionFactor,
     2,
   );
-  return clamp(vo2max, 10, 85);
+  return clamp(vo2max, VDOT_MIN, VDOT_MAX);
 }
 
 /**

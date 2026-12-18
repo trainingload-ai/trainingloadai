@@ -513,6 +513,244 @@ describe('CoachToolsService zone range priorities', () => {
     });
   });
 
+  it('honors manual VO2_MAX in metric.current, metric.compare, and supports manual metric.history', async () => {
+    const manualVo2 = {
+      source: 'MANUAL',
+      value: 36,
+      recordedAt: new Date('2026-12-18T00:00:00.000Z'),
+    };
+    const estimatedVo2 = {
+      source: 'ESTIMATED',
+      value: 21.85,
+      recordedAt: new Date('2026-12-10T00:00:00.000Z'),
+    };
+    const autoVo2 = {
+      source: 'AUTO',
+      value: 21.85,
+      recordedAt: new Date('2026-12-10T00:00:00.000Z'),
+    };
+
+    const currentRes = await createService().metricCurrent(
+      {
+        session: { user: { id: 'user-1' } },
+        userService: {
+          getComposedUserProfile: async () => ({ vo2max: 36 }),
+          getFitnessMetricPairs: async () => ({
+            manual: { VO2_MAX: 36 },
+            estimated: { VO2_MAX: 21.85 },
+            automatic: { VO2_MAX: 21.85 },
+            effective: { VO2_MAX: 36 },
+            effectiveDetails: { VO2_MAX: manualVo2 },
+          }),
+          listAutoUpdateConfigs: async () => [],
+          isAutoUpdateMetricSupported: () => true,
+        },
+      } as never,
+      { sportType: 'RUN', metrics: ['vo2Max'] },
+    );
+    expect(currentRes.items[0]).toMatchObject({
+      metric: 'vo2Max',
+      manual: 36,
+      estimated: 21.9,
+      effectiveCurrent: 36,
+      effectiveSource: 'MANUAL',
+      estimatedOnly: false,
+    });
+
+    const compareRes = await createService().metricCompare(
+      {
+        session: { user: { id: 'user-1' } },
+        i18n: { t: (key: string) => key },
+        userService: {
+          isAutoUpdateMetricSupported: () => true,
+          checkAutoUpdatePermission: async () => true,
+          getUserFitnessMetric: async (
+            _uid: string,
+            _t: string,
+            _at: Date | undefined,
+            _s: string,
+            source: 'MANUAL' | 'ESTIMATED' | 'AUTO',
+          ) =>
+            ({ MANUAL: manualVo2, ESTIMATED: estimatedVo2, AUTO: autoVo2 })[
+              source
+            ],
+          getEffectiveUserFitnessMetric: async () => manualVo2,
+        },
+      } as never,
+      { metric: 'vo2Max' },
+    );
+    expect(compareRes).toMatchObject({
+      metric: 'vo2Max',
+      estimatedOnly: false,
+      effectiveCurrent: 36,
+      effectiveSource: 'MANUAL',
+      manualCurrent: { value: 36, recordedAt: '2026-12-18' },
+      estimatedCurrent: { value: 21.9, recordedAt: '2026-12-10' },
+    });
+
+    const findMany = jest.fn(async () => [
+      { id: 'm1', recordedAt: new Date('2026-12-18T00:00:00Z'), value: 36 },
+    ]);
+    const histCtx = {
+      session: { user: { id: 'user-1' } },
+      i18n: { t: (key: string) => key },
+      users: { fitnessMetrics: () => ({ findMany }) },
+      userService: {},
+    } as never;
+    const defaultHist = await createService().metricHistory(histCtx, {
+      metric: 'vo2Max',
+    });
+    expect(defaultHist.source).toBe('auto');
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ source: 'ESTIMATED' }),
+      }),
+    );
+
+    const manualHist = await createService().metricHistory(histCtx, {
+      metric: 'vo2Max',
+      source: 'manual',
+    });
+    expect(manualHist.source).toBe('manual');
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ source: 'MANUAL' }),
+      }),
+    );
+  });
+
+  it('adds displayPace to SWIM CS in metric.current, metric.compare, and metric.history', async () => {
+    const swimCurrent = await createService().metricCurrent(
+      {
+        session: { user: { id: 'user-1' } },
+        userService: {
+          getComposedUserProfile: async () => ({}),
+          getFitnessMetricPairs: async () => ({
+            effective: { CS: 1.0 },
+            effectiveDetails: { CS: { source: 'MANUAL' } },
+          }),
+          listAutoUpdateConfigs: async () => [],
+          isAutoUpdateMetricSupported: () => true,
+        },
+      } as never,
+      { sportType: 'SWIM', metrics: ['cs'] },
+    );
+    expect(swimCurrent.items[0]).toMatchObject({
+      metric: 'cs',
+      effectiveCurrent: 1,
+      displayPace: '1:40/100m',
+    });
+
+    const swimCompare = await createService().metricCompare(
+      {
+        session: { user: { id: 'user-1' } },
+        i18n: { t: (key: string) => key },
+        userService: {
+          isAutoUpdateMetricSupported: () => true,
+          checkAutoUpdatePermission: async () => true,
+          getUserFitnessMetric: async (
+            _uid: string,
+            _t: string,
+            _at: Date | undefined,
+            _s: string,
+            source: string,
+          ) =>
+            source === 'MANUAL'
+              ? {
+                  source: 'MANUAL',
+                  value: 1.0,
+                  recordedAt: new Date('2026-12-18T00:00:00Z'),
+                }
+              : null,
+          getEffectiveUserFitnessMetric: async () => ({
+            source: 'MANUAL',
+            value: 1.0,
+            recordedAt: new Date('2026-12-18T00:00:00Z'),
+          }),
+        },
+      } as never,
+      { metric: 'cs', sportType: 'SWIM' },
+    );
+    expect(swimCompare).toMatchObject({
+      effectiveCurrent: 1,
+      displayPace: '1:40/100m',
+      manualCurrent: { value: 1, displayPace: '1:40/100m' },
+    });
+
+    const runHist = await createService().metricHistory(
+      {
+        session: { user: { id: 'user-1' } },
+        i18n: { t: (key: string) => key },
+        users: {
+          fitnessMetrics: () => ({
+            findMany: async () => [
+              {
+                id: 'tp1',
+                recordedAt: new Date('2026-12-18T00:00:00Z'),
+                value: 4.0,
+              },
+            ],
+          }),
+        },
+        userService: {},
+      } as never,
+      { metric: 'tp', sportType: 'RUN' },
+    );
+    expect(runHist.points[0]).toMatchObject({
+      value: 4,
+      displayPace: '4:10/km',
+    });
+  });
+
+  it('passes user unitSystem into bests.summary so imperial RUN and SWIM displayPace use /mi and /100yd', async () => {
+    const getDistancePerformanceByRanges = jest.fn(
+      async (_uid: string, sportType: string) => [
+        {
+          values:
+            sportType === 'SWIM'
+              ? { '400': { paceSec: 100, timeSec: 400, paceBaseM: 100 } }
+              : { '5000': { paceSec: 250, timeSec: 1250, paceBaseM: 1000 } },
+          topValues:
+            sportType === 'SWIM'
+              ? { '400': [{ paceSec: 100, timeSec: 400, paceBaseM: 100 }] }
+              : { '5000': [{ paceSec: 250, timeSec: 1250, paceBaseM: 1000 }] },
+        },
+      ],
+    );
+    const service = new CoachToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { getDistancePerformanceByRanges } as never,
+      {} as never,
+      {} as never,
+    );
+    const ctx = {
+      session: { user: { id: 'user-1' } },
+      i18n: { t: (key: string) => key },
+      userService: {
+        getUnitSystem: jest.fn(async () => 'IMPERIAL'),
+      },
+    } as never;
+
+    const runBests = await service.bestsSummary(ctx, { sportType: 'RUN' });
+    expect(runBests.unitSystem).toBe('IMPERIAL');
+    expect(runBests.items[0]).toMatchObject({
+      paceBaseM: 1000,
+      displayPace: '6:42/mi',
+      topResults: [expect.objectContaining({ displayPace: '6:42/mi' })],
+    });
+
+    const swimBests = await service.bestsSummary(ctx, { sportType: 'SWIM' });
+    expect(swimBests.unitSystem).toBe('IMPERIAL');
+    expect(swimBests.items[0]).toMatchObject({
+      paceBaseM: 100,
+      displayPace: '1:31/100yd',
+      topResults: [expect.objectContaining({ displayPace: '1:31/100yd' })],
+    });
+  });
+
   it('recommends power zones first for cycling when power zones exist', async () => {
     const result = await createService().zoneRangesProfile(
       createCtx({

@@ -116,4 +116,31 @@ describe('selectEffectiveFitnessMetric', () => {
 
     expect(selected?.value).toBe(1.5);
   });
+
+  it('prevents legacy RUN VO2_MAX rows from shadowing UNKNOWN manual VO2_MAX records', () => {
+    const selected = selectEffectiveFitnessMetric(
+      [
+        metric({
+          type: 'VO2_MAX',
+          sport: 'RUN',
+          source: 'AUTO',
+          recordedAt: new Date('2025-12-01T00:00:00.000Z'),
+          value: 21.85,
+        }),
+        metric({
+          type: 'VO2_MAX',
+          sport: 'UNKNOWN',
+          source: 'MANUAL',
+          recordedAt: new Date('2026-12-18T00:00:00.000Z'),
+          value: 36,
+        }),
+      ],
+      'VO2_MAX',
+      'RUN',
+    );
+
+    expect(selected?.sport).toBe('UNKNOWN');
+    expect(selected?.source).toBe('MANUAL');
+    expect(selected?.value).toBe(36);
+  });
 });

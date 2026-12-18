@@ -2,14 +2,43 @@ import { describe, expect, it } from '@jest/globals';
 import { describeCoachZoneBasis } from '../coach-zone-basis';
 
 describe('authoritative coach zone basis', () => {
-  it('reports VO2max as estimated-only', () => {
+  it('reports VO2max using LATEST_MANUAL_OR_AUTO and surfaces MANUAL benchmark source', () => {
     expect(
       describeCoachZoneBasis(
         { benchmark: 'VO2MAX', zones: [] },
         { vo2max: 42 },
         [],
       ),
-    ).toMatchObject({ benchmarkValue: 42, effectiveMode: 'ESTIMATED_ONLY' });
+    ).toMatchObject({
+      benchmarkValue: 42,
+      effectiveMode: 'LATEST_MANUAL_OR_AUTO',
+    });
+    expect(
+      describeCoachZoneBasis(
+        {
+          benchmark: 'VO2MAX',
+          configurationSource: 'generated',
+          model: 'DANIELS',
+          zones: [],
+        },
+        { vo2max: 36 },
+        [
+          {
+            metric: 'vo2Max',
+            effectiveCurrent: 36,
+            effectiveSource: 'MANUAL',
+            autoUpdateEnabled: true,
+          },
+        ],
+      ),
+    ).toMatchObject({
+      model: 'DANIELS',
+      benchmarkMetric: 'VO2MAX',
+      benchmarkValue: 36,
+      benchmarkSource: 'MANUAL',
+      effectiveMode: 'LATEST_MANUAL_OR_AUTO',
+      autoUpdateEnabled: true,
+    });
   });
   it('reports an AUTO FTP even when a larger manual value exists', () => {
     expect(

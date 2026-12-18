@@ -1336,7 +1336,7 @@
       "references": [
         {
           "file": "apps/server/src/algorithm/vo2max.ts",
-          "line": 13
+          "line": 14
         }
       ],
       "capability": "auth",
@@ -2366,7 +2366,7 @@
       "references": [
         {
           "file": "apps/server/src/algorithm/vo2max.ts",
-          "line": 265
+          "line": 266
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3405,7 +3405,7 @@
       "references": [
         {
           "file": "apps/server/src/algorithm/vo2max.ts",
-          "line": 40
+          "line": 41
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3419,15 +3419,15 @@
       "references": [
         {
           "file": "apps/server/src/algorithm/vo2max.ts",
-          "line": 24
+          "line": 25
         },
         {
           "file": "apps/server/src/algorithm/vo2max.ts",
-          "line": 98
+          "line": 99
         },
         {
           "file": "apps/server/src/algorithm/vo2max.ts",
-          "line": 107
+          "line": 108
         }
       ],
       "capability": "web-asset-or-tooling",

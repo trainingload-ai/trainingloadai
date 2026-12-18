@@ -27,6 +27,7 @@ import {
   formatNumericZoneRange,
 } from "./user-pace-zone-table-model";
 import { DEFAULT_ZONE_COLORS } from "./zone-editor-model";
+import { useStore } from "@/lib/store";
 
 type Props =
   | { sport: "RUN" | "SWIM"; zoneType: "PACE"; model: PaceZoneModel }
@@ -43,6 +44,7 @@ type Props =
 
 export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
   const t = useTranslations("UserProfile");
+  const systemUnit = useStore((state) => state.systemUnit);
   const query = useZoneModelPreviews(sport, zoneType);
   const preview = query.data?.models[model];
   const table = (key: string) => t(`zonePreview.${key}`);
@@ -78,8 +80,12 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
       : zoneType === "POWER"
         ? "W"
         : sport === "SWIM"
-          ? "min/100m"
-          : "min/km";
+          ? systemUnit === "imperial"
+            ? "min/100yd"
+            : "min/100m"
+          : systemUnit === "imperial"
+            ? "min/mi"
+            : "min/km";
   const rangeKeys: Record<ZonePreviewType, string> = {
     HEART_RATE: "heartRateRange",
     POWER: "powerRange",
@@ -182,7 +188,7 @@ export function UserZonePreviewTable({ sport, model, zoneType }: Props) {
                       </TableCell>
                       <TableCell className="py-2 text-right font-medium tabular-nums text-muted-foreground">
                         {zoneType === "PACE"
-                          ? formatZonePaceRange(zone, sport)
+                          ? formatZonePaceRange(zone, sport, systemUnit)
                           : formatNumericZoneRange(
                               zone,
                               index > 0 ? zones[index - 1] : undefined,

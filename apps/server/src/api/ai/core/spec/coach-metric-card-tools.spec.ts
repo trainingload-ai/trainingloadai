@@ -14,6 +14,14 @@ import { metricForecastTool } from '../tools/metricForecast.tool';
 import { trainingWeekSummaryTool } from '../tools/trainingWeekSummary.tool';
 import { trainingReadinessTool } from '../tools/trainingReadiness.tool';
 import { zonesProfileTool } from '../tools/zonesProfile.tool';
+import { PaceZoneModel, SportType } from '@prisma/client';
+import { generatePaceZonesFromProfile } from '@/api/pace/pace.utils';
+import { projectProfileZoneRangesCard } from '../coach-metric-card-projector';
+import {
+  formatPaceFromBaseSeconds,
+  formatPaceZoneBoundary,
+} from '../pace-zone-formatting';
+import { workoutIntensityStrategyTool } from '../tools/workoutIntensityStrategy.tool';
 import { zoneRangesProfileTool } from '../tools/zoneRangesProfile.tool';
 import type { AiToolContext } from '../tool.types';
 
@@ -551,5 +559,427 @@ describe('strength.summary & P1 metric card tools', () => {
     const pzr = await zoneRangesProfileTool.execute(ctx, { presentCard: true });
     expect(isCoachMetricCardPayload(pzr.metricCard)).toBe(true);
     expect(pzr.metricCard?.archetype).toBe('zone_distribution');
+  });
+
+  it('V1: keeps sec_per_meter in UI output, strips raw min/max in summarizeForModel, and formats VO2max 21.85 and 36 monotonically', async () => {
+    const service = new CoachToolsService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const runCase = async (
+      vo2max: number,
+      unitSystem: 'METRIC' | 'IMPERIAL',
+    ) => {
+      const setting = generatePaceZonesFromProfile(
+        { vo2max, paceZoneModel: PaceZoneModel.DANIELS },
+        SportType.RUN,
+      )!;
+      const ctx = {
+        session: { user: { id: 'athlete-1' } },
+        lang: 'en',
+        currentTurnStartedAt: new Date('2026-12-18T00:00:00Z'),
+        i18n: { t: (key: string) => key },
+        coachTools: service,
+        userService: {
+          getComposedUserProfile: async () => ({
+            vo2max,
+            paceZoneModel: PaceZoneModel.DANIELS,
+          }),
+          getPaceZoneSettingResolved: async () => ({
+            ...setting,
+            model: PaceZoneModel.DANIELS,
+            configurationSource: 'generated',
+          }),
+          getHeartRateZoneSetting: async () => ({
+            benchmark: 'LTHR',
+            zones: [{ order: 1, name: 'Z1', min: 110, max: 130 }],
+          }),
+          getPowerZoneSettingResolved: async () => ({
+            benchmark: 'FTP',
+            zones: [],
+          }),
+          getFitnessMetricPairs: async () => ({
+            manual: { VO2_MAX: vo2max },
+            estimated: { VO2_MAX: 21.85 },
+            automatic: { VO2_MAX: 21.85 },
+            effective: { VO2_MAX: vo2max },
+            effectiveDetails: {
+              VO2_MAX: {
+                value: vo2max,
+                source: vo2max === 36 ? 'MANUAL' : 'AUTO',
+                recordedAt: new Date('2026-12-18T00:00:00Z'),
+              },
+            },
+          }),
+          listAutoUpdateConfigs: async () => [],
+          isAutoUpdateMetricSupported: () => true,
+          getUnitSystem: async () => unitSystem,
+        },
+      } as unknown as AiToolContext;
+
+      const output = await zoneRangesProfileTool.execute(ctx, {
+        sportType: 'RUN',
+        presentCard: true,
+      });
+      const summary = (await zoneRangesProfileTool.summarizeForModel!({
+        input: { sportType: 'RUN', presentCard: true },
+        output,
+        ctx,
+        maxChars: 8000,
+      })) as any;
+      return { output, summary };
+    };
+
+    const metric21 = await runCase(21.85, 'METRIC');
+    expect(metric21.output.unitHints.pace).toBe('sec_per_meter');
+    expect(metric21.output.pace.zones[0].min).toBeCloseTo(0.5997, 3);
+    expect(metric21.output.pace.zones[0].max).toBeCloseTo(0.75217, 3);
+    expect(metric21.output.pace.paceSemantics).toBe('LOWER_VALUE_IS_FASTER');
+    expect(metric21.output.pace.preferredUnitSystem).toBe('METRIC');
+    expect(metric21.output.pace.conversionRule).toContain('DO NOT invert');
+
+    // Model summary strips raw min/max on pace zones while keeping heartRate min/max.
+    expect(metric21.summary.pace.zones[0]).not.toHaveProperty('min');
+    expect(metric21.summary.pace.zones[0]).not.toHaveProperty('max');
+    expect(metric21.summary.pace.zones[0]).toMatchObject({
+      order: 1,
+      displayRange: '10:00–12:32/km',
+      paceRangePerKm: '10:00–12:32/km',
+      paceRangePerMi: '16:05–20:11/mi',
+      fasterBoundFormatted: '10:00/km',
+      slowerBoundFormatted: '12:32/km',
+      fasterSecPerKm: 600,
+      slowerSecPerKm: 752,
+    });
+    expect(metric21.summary.pace.zones[4]).toMatchObject({
+      order: 5,
+      displayRange: '6:43–7:03/km',
+      paceRangePerKm: '6:43–7:03/km',
+      paceRangePerMi: '10:49–11:20/mi',
+    });
+    expect(metric21.summary.heartRate.zones[0]).toMatchObject({
+      min: 110,
+      max: 130,
+    });
+    // Z1 is strictly slower than Z5 (fasterSecPerKm strictly decreases).
+    const secPerKmList = metric21.summary.pace.zones.map(
+      (z: any) => z.fasterSecPerKm,
+    );
+    for (let i = 1; i < secPerKmList.length; i++) {
+      expect(secPerKmList[i]).toBeLessThan(secPerKmList[i - 1]);
+    }
+
+    const metric36 = await runCase(36, 'METRIC');
+    expect(metric36.output.pace.basis).toMatchObject({
+      benchmarkMetric: 'VO2MAX',
+      benchmarkValue: 36,
+      benchmarkSource: 'MANUAL',
+      effectiveMode: 'LATEST_MANUAL_OR_AUTO',
+    });
+    expect(metric36.summary.pace.zones[0].displayRange).toBe('6:46–8:29/km');
+    expect(metric36.summary.pace.zones[4].displayRange).toBe('4:33–4:46/km');
+
+    const imperial21 = await runCase(21.85, 'IMPERIAL');
+    expect(imperial21.summary.pace.preferredUnitSystem).toBe('IMPERIAL');
+    expect(imperial21.summary.pace.zones[0]).toMatchObject({
+      displayRange: '16:05–20:11/mi',
+      fasterBoundFormatted: '16:05/mi',
+      slowerBoundFormatted: '20:11/mi',
+    });
+    expect(imperial21.output.metricCard?.unitSystem).toBe('imperial');
+    const cardBody = imperial21.output.metricCard?.body as {
+      segments?: Array<{ rangeLabel: string }>;
+    };
+    expect(cardBody.segments?.[0]?.rangeLabel).toBe('16:05–20:11/mi');
+  });
+
+  it('V2 & V9: formats workout.intensity_strategy, bests.summary, and projectProfileZoneRangesCard in imperial/swim/cycling', async () => {
+    const strategySummary = (await workoutIntensityStrategyTool.summarizeForModel!({
+      input: { sportType: 'RUN' },
+      output: {
+        kind: 'workout_intensity_strategy',
+        sportType: 'RUN',
+        workoutGoal: 'tempo',
+        unitSystem: 'IMPERIAL',
+        preferredPaceUnit: 'sec/mi',
+        defaultSwimPoolLength: 25,
+        defaultSwimPoolLengthUnit: 'YARD',
+        swimPoolConfigured: false,
+        anchorDate: '2026-12-18',
+        range: { from: '2026-10-23', to: '2026-12-18', weeks: 8 },
+        recentData: {
+          activityCount: 4,
+          metrics: {
+            pace: { activityCount: 4, ratio: 1, status: 'strong' },
+            heartRate: { activityCount: 4, ratio: 1, status: 'strong' },
+            power: { activityCount: 0, ratio: 0, status: 'none' },
+          },
+        },
+        thresholds: {
+          pace: {
+            tp: 4,
+            tpUnit: 'm/s',
+            tpDisplayPace: '6:42/mi',
+            cs: null,
+            csUnit: 'm/s',
+            csDisplayPace: null,
+            vo2max: 36,
+          },
+          heartRate: { lthr: 170, maxHeartRate: 190, restingHeartRate: 50 },
+          power: { ftp: null, cp: null },
+        },
+        zoneHintsByGoal: { easy: ['z1'], moderate: ['z2'], hard: ['z4'] },
+        selectedZoneRanges: {
+          metric: 'pace',
+          benchmark: 'VO2MAX',
+          unit: 'sec_per_meter',
+          zones: [{ order: 1, name: 'Z1 Easy', min: 0.5997, max: 0.75217 }],
+        },
+        candidates: [],
+        recommendation: {
+          primaryMetric: 'pace',
+          expression: 'zone',
+          fallbackOrder: ['pace'],
+          dslExamples: ['work 30m pace z2'],
+          reasons: [],
+          notesGuidance: [],
+        },
+        decisionRubric: [],
+      },
+      ctx: {} as AiToolContext,
+      maxChars: 7000,
+    })) as any;
+
+    expect(strategySummary.selectedZoneRanges.zones[0]).not.toHaveProperty('min');
+    expect(strategySummary.selectedZoneRanges.zones[0]).not.toHaveProperty('max');
+    expect(strategySummary.selectedZoneRanges.zones[0]).toMatchObject({
+      displayRange: '16:05–20:11/mi',
+      paceRangePerKm: '10:00–12:32/km',
+      paceRangePerMi: '16:05–20:11/mi',
+    });
+    expect(strategySummary.thresholds.pace).toMatchObject({
+      tpUnit: 'm/s',
+      tpDisplayPace: '6:42/mi',
+    });
+
+    const bestsSummary = (await bestsSummaryTool.summarizeForModel!({
+      input: { sportType: 'RUN' },
+      output: {
+        sportType: 'RUN',
+        mode: 'distance',
+        range: { from: '2026-01-01', to: '2026-12-18' },
+        itemCount: 1,
+        items: [
+          {
+            key: '5000',
+            paceSec: 250,
+            timeSec: 1250,
+            paceBaseM: 1000,
+            topResults: [{ paceSec: 250, timeSec: 1250, paceBaseM: 1000 }],
+          },
+        ],
+      },
+      ctx: {} as AiToolContext,
+      maxChars: 3000,
+    })) as any;
+    expect(bestsSummary.items[0]).toMatchObject({
+      paceBaseM: 1000,
+      displayPace: '4:10/km',
+      topResult: { paceBaseM: 1000, displayPace: '4:10/km' },
+    });
+
+    // V9: projectProfileZoneRangesCard imperial RUN, SWIM, and CYCLING
+    const imperialRunCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'RUN',
+        pace: {
+          configured: true,
+          benchmark: 'VO2MAX',
+          zones: [{ order: 1, name: 'Z1', min: 0.5997, max: 0.75217 }],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'imperial',
+    });
+    expect(
+      (imperialRunCard?.body as { segments: Array<{ rangeLabel: string }> })
+        .segments[0].rangeLabel,
+    ).toBe('16:05–20:11/mi');
+
+    const imperialSwimCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'SWIM',
+        pace: {
+          configured: true,
+          benchmark: 'CS',
+          zones: [{ order: 1, name: 'Z1', min: 1.0, max: 1.2 }],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'imperial',
+    });
+    expect(
+      (imperialSwimCard?.body as { segments: Array<{ rangeLabel: string }> })
+        .segments[0].rangeLabel,
+    ).toBe('1:31–1:50/100yd');
+
+    const metricCyclingCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'CYCLING',
+        focusMetric: 'pace',
+        pace: {
+          configured: true,
+          benchmark: 'CUSTOM',
+          zones: [{ order: 1, name: 'Z1', min: 0.12, max: 0.15 }],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'metric',
+    });
+    expect(
+      (metricCyclingCard?.body as { segments: Array<{ rangeLabel: string }> })
+        .segments[0].rangeLabel,
+    ).toBe('24.0–30.0 km/h');
+  });
+
+  it('formats imperial bests.summary displayPace (/mi and /100yd) and handles open/zero pace zone bounds cleanly', async () => {
+    expect(formatPaceFromBaseSeconds(250, 1000, 'RUN', 'IMPERIAL')).toBe(
+      '6:42/mi',
+    );
+    expect(formatPaceFromBaseSeconds(100, 100, 'SWIM', 'IMPERIAL')).toBe(
+      '1:31/100yd',
+    );
+    expect(formatPaceFromBaseSeconds(250, 1000, 'RUN', 'METRIC')).toBe(
+      '4:10/km',
+    );
+
+    const imperialBestsSummary = (await bestsSummaryTool.summarizeForModel!({
+      input: { sportType: 'RUN' },
+      output: {
+        sportType: 'RUN',
+        mode: 'distance',
+        unitSystem: 'IMPERIAL',
+        range: { from: '2026-01-01', to: '2026-12-18' },
+        itemCount: 1,
+        items: [
+          {
+            key: '5000',
+            paceSec: 250,
+            timeSec: 1250,
+            paceBaseM: 1000,
+            topResults: [{ paceSec: 250, timeSec: 1250, paceBaseM: 1000 }],
+          },
+        ],
+      },
+      ctx: {} as AiToolContext,
+      maxChars: 3000,
+    })) as any;
+    expect(imperialBestsSummary.items[0]).toMatchObject({
+      paceBaseM: 1000,
+      displayPace: '6:42/mi',
+      topResult: { paceBaseM: 1000, displayPace: '6:42/mi' },
+    });
+
+    // Single-sided open pace bounds & zero bounds in formatPaceZoneBoundary
+    expect(
+      formatPaceZoneBoundary(0.36, undefined, { sportType: 'RUN' }),
+    ).toMatchObject({
+      fasterBoundFormatted: '6:00/km',
+      displayRange: '≥ 6:00/km',
+      paceRangePerKm: '≥ 6:00/km',
+      paceRangePerMi: '≥ 9:39/mi',
+    });
+    expect(
+      formatPaceZoneBoundary(undefined, 0.42, { sportType: 'RUN' }),
+    ).toMatchObject({
+      slowerBoundFormatted: '7:00/km',
+      displayRange: '≤ 7:00/km',
+      paceRangePerKm: '≤ 7:00/km',
+    });
+    expect(
+      formatPaceZoneBoundary(0, 0, { sportType: 'RUN' }).displayRange,
+    ).toBeUndefined();
+    expect(
+      formatPaceZoneBoundary(0.12, 0, { sportType: 'CYCLING' }),
+    ).toMatchObject({
+      fasterBoundFormatted: '30.0 km/h',
+      displayRange: '≤ 30.0 km/h',
+    });
+    expect(
+      formatPaceZoneBoundary(0, 0.15, { sportType: 'CYCLING' }),
+    ).toMatchObject({
+      slowerBoundFormatted: '24.0 km/h',
+      displayRange: '≥ 24.0 km/h',
+    });
+    expect(
+      formatPaceZoneBoundary(0, 0, { sportType: 'CYCLING' }).displayRange,
+    ).toBeUndefined();
+
+    // Open & zero bounds in projectProfileZoneRangesCard (no orphaned '/km' or ' km/h')
+    const runEdgeCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'RUN',
+        pace: {
+          configured: true,
+          benchmark: 'CUSTOM',
+          zones: [
+            { order: 1, name: 'Z1', min: 0.36, max: undefined },
+            { order: 2, name: 'Z2', min: undefined, max: 0.42 },
+            { order: 3, name: 'Z3', min: 0, max: 0 },
+          ],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'metric',
+    });
+    expect(
+      (runEdgeCard?.body as { segments: Array<{ rangeLabel: string }> }).segments.map(
+        (s) => s.rangeLabel,
+      ),
+    ).toEqual(['≥ 6:00/km', '≤ 7:00/km', '—']);
+
+    const cyclingEdgeCard = projectProfileZoneRangesCard({
+      output: {
+        sportType: 'CYCLING',
+        focusMetric: 'pace',
+        pace: {
+          configured: true,
+          benchmark: 'CUSTOM',
+          zones: [
+            { order: 1, name: 'Z1', min: 0.12, max: 0 },
+            { order: 2, name: 'Z2', min: 0, max: 0.15 },
+            { order: 3, name: 'Z3', min: 0, max: 0 },
+          ],
+        },
+        heartRate: { configured: false, zones: [] },
+        power: { configured: false, zones: [] },
+      },
+      lang: 'en',
+      observedAt: '2026-12-18T00:00:00Z',
+      unitSystem: 'metric',
+    });
+    expect(
+      (
+        cyclingEdgeCard?.body as { segments: Array<{ rangeLabel: string }> }
+      ).segments.map((s) => s.rangeLabel),
+    ).toEqual(['≤ 30.0 km/h', '≥ 24.0 km/h', '—']);
   });
 });

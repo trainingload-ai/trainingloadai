@@ -4,6 +4,13 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import {
+  PACE_ZONE_CONVERSION_RULE,
+  PACE_ZONE_SEMANTICS,
+  summarizePaceZoneForModel,
+  type PaceUnitSystem,
+  type PaceZoneItem,
+} from '../pace-zone-formatting';
 
 type Input = {
   sportType?: string;
@@ -52,7 +59,11 @@ type Output = {
   thresholds: {
     pace: {
       tp?: number | null;
+      tpUnit?: 'm/s';
+      tpDisplayPace?: string | null;
       cs?: number | null;
+      csUnit?: 'm/s';
+      csDisplayPace?: string | null;
       vo2max?: number | null;
     };
     heartRate: {
@@ -74,12 +85,17 @@ type Output = {
     metric: FocusMetric;
     benchmark?: string | null;
     unit: 'sec_per_meter' | 'bpm' | 'watt';
-    zones: Array<{
-      order: number;
-      name?: string;
-      min?: number;
-      max?: number;
-    }>;
+    paceSemantics?: typeof PACE_ZONE_SEMANTICS;
+    preferredUnitSystem?: PaceUnitSystem;
+    conversionRule?: typeof PACE_ZONE_CONVERSION_RULE;
+    zones: Array<
+      PaceZoneItem & {
+        order: number;
+        name?: string;
+        min?: number;
+        max?: number;
+      }
+    >;
   } | null;
   candidates: Array<{
     metric: FocusMetric;
@@ -189,7 +205,30 @@ export const workoutIntensityStrategyTool: AiToolDef<Input, Output> =
       })),
       recommendation: output.recommendation,
       zoneHintsByGoal: output.zoneHintsByGoal,
-      selectedZoneRanges: output.selectedZoneRanges,
+      selectedZoneRanges:
+        output.selectedZoneRanges?.metric === 'pace'
+          ? {
+              ...output.selectedZoneRanges,
+              paceSemantics:
+                output.selectedZoneRanges.paceSemantics ?? PACE_ZONE_SEMANTICS,
+              preferredUnitSystem:
+                output.selectedZoneRanges.preferredUnitSystem ??
+                output.unitSystem,
+              conversionRule:
+                output.selectedZoneRanges.conversionRule ??
+                PACE_ZONE_CONVERSION_RULE,
+              zones: output.selectedZoneRanges.zones.map((zone) =>
+                summarizePaceZoneForModel(zone, {
+                  sportType: output.sportType,
+                  unitSystem: output.unitSystem,
+                  swimPoolLengthUnit:
+                    output.sportType === 'SWIM'
+                      ? output.defaultSwimPoolLengthUnit
+                      : undefined,
+                }),
+              ),
+            }
+          : output.selectedZoneRanges,
       decisionRubric: output.decisionRubric,
     }),
     execute: async (ctx, input) =>

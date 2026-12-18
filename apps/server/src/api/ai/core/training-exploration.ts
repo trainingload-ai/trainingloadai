@@ -17,6 +17,7 @@ import type { AiToolContext } from './tool.types';
 import { assertExplorationQuery } from './training-exploration-validation';
 import { bucketForDate, stableFingerprint } from './training-analytics';
 import { buildZoneDistribution } from './training-zone-distribution';
+import type { PaceUnitSystem } from './pace-zone-formatting';
 import type { TrainingMetricMeasure } from '@shared/training-visualization';
 
 dayjs.extend(utc);
@@ -281,7 +282,11 @@ export async function queryTrainingExploration(
     matchedCount = selected.length;
     truncated = rows.length > cap;
     if (query.source === 'ZONE_DISTRIBUTION') {
-      const result = buildZoneDistribution(selected, query, tz);
+      const unitSystem: PaceUnitSystem =
+        typeof ctx.userService?.getUnitSystem === 'function'
+          ? await ctx.userService.getUnitSystem(userId)
+          : 'METRIC';
+      const result = buildZoneDistribution(selected, query, tz, unitSystem);
       panels = result.panels;
       missingCount = result.missing;
       truncated ||= result.truncated;

@@ -51,6 +51,29 @@ describe('resolveEffectiveActivityVo2Max', () => {
     expect(normalizeVo2MaxSourcePreference('HEARTRATE')).toBe('FACTOR');
   });
 
+  it('does not silently fall back to RACE in default FACTOR mode when HR estimate is missing', () => {
+    expect(
+      resolveEffectiveActivityVo2Max(
+        {
+          vo2maxVdotByHr: 0,
+          vo2maxVdotByFactor: 0,
+          vo2maxVdotByRace: 21.85,
+        },
+        'FACTOR',
+      ),
+    ).toBeUndefined();
+    expect(
+      resolveEffectiveActivityVo2Max(
+        {
+          vo2maxVdotByHr: 0,
+          vo2maxVdotByFactor: 0,
+          vo2maxVdotByRace: 21.85,
+        },
+        'STANDARD',
+      ),
+    ).toEqual({ value: 21.85, source: 'RACE' });
+  });
+
   it('ignores invalid values and normalizes unknown preferences', () => {
     expect(
       resolveEffectiveActivityVo2Max({

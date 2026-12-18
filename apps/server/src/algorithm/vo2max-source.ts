@@ -14,7 +14,8 @@ const SOURCE_ORDER: Record<
   Vo2MaxSourcePreference,
   readonly Vo2MaxResolvedSource[]
 > = {
-  FACTOR: ['FACTOR', 'RACE'],
+  // Default FACTOR mode requires an HR-based estimate and must not silently fall back to RACE.
+  FACTOR: ['FACTOR'],
   STANDARD: ['RACE', 'FACTOR'],
 };
 

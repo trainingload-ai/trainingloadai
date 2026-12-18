@@ -545,10 +545,12 @@ export const metricProposeMutationTool: AiToolDef<
             input.value2,
             unit2,
           );
+    const sportPrefix = sport === SportType.UNKNOWN ? '' : `${sport} `;
+    const sportSuffix = sport === SportType.UNKNOWN ? '' : ` (${sport})`;
     const valueDisplay =
       action === 'DELETE'
-        ? `Delete ${metricType} (${sport}) on ${effectiveDate}`
-        : `${sport} ${metricType}: ${prevText}${nextText} (${effectiveDate})`;
+        ? `Delete ${metricType}${sportSuffix} on ${effectiveDate}`
+        : `${sportPrefix}${metricType}: ${prevText}${nextText} (${effectiveDate})`;
 
     const proposal = await ctx.pendingProposals!.createProposal({
       userId,

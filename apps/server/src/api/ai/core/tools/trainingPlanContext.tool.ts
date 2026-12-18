@@ -7,6 +7,11 @@ import {
 } from '../tool.types';
 import type { CoachToolsService } from '../coach-tools.service';
 import type { PlanService } from '@/api/plan/plan.service';
+import {
+  PACE_ZONE_CONVERSION_RULE,
+  PACE_ZONE_SEMANTICS,
+  summarizePaceZoneForModel,
+} from '../pace-zone-formatting';
 
 type Input = {
   asOf?: string;
@@ -129,6 +134,8 @@ function compactBests(result: BestsResult) {
       ? result.items.slice(0, 6).map((item) => ({
           key: item?.key,
           paceSec: item?.paceSec,
+          paceBaseM: item?.paceBaseM,
+          ...(item?.displayPace ? { displayPace: item.displayPace } : {}),
           timeSec: item?.timeSec,
           activityTime: item?.activityTime,
         }))
@@ -137,12 +144,35 @@ function compactBests(result: BestsResult) {
 }
 
 function compactIntensityStrategy(result: IntensityResult) {
+  const selectedZoneRanges =
+    result?.selectedZoneRanges?.metric === 'pace'
+      ? {
+          ...result.selectedZoneRanges,
+          paceSemantics:
+            result.selectedZoneRanges.paceSemantics ?? PACE_ZONE_SEMANTICS,
+          preferredUnitSystem:
+            result.selectedZoneRanges.preferredUnitSystem ?? result.unitSystem,
+          conversionRule:
+            result.selectedZoneRanges.conversionRule ??
+            PACE_ZONE_CONVERSION_RULE,
+          zones: result.selectedZoneRanges.zones.map((zone) =>
+            summarizePaceZoneForModel(zone, {
+              sportType: result.sportType,
+              unitSystem: result.unitSystem,
+              swimPoolLengthUnit:
+                result.sportType === 'SWIM'
+                  ? result.defaultSwimPoolLengthUnit
+                  : undefined,
+            }),
+          ),
+        }
+      : result?.selectedZoneRanges;
   return {
     anchorDate: result?.anchorDate,
     range: result?.range,
     recentData: result?.recentData,
     thresholds: result?.thresholds,
-    selectedZoneRanges: result?.selectedZoneRanges,
+    selectedZoneRanges,
     recommendation: result?.recommendation,
     decisionRubric: result?.decisionRubric,
   };

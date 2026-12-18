@@ -2,13 +2,17 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../../../packages/messages/client-core/zh.json";
-import { HeartRateZoneModel, PowerZoneModel } from "@/api/settings";
+import { HeartRateZoneModel, PaceZoneModel, PowerZoneModel } from "@/api/settings";
+import { useStore } from "@/lib/store";
 import { UserZonePreviewTable } from "./UserZonePreviewTable";
 import { formatNumericZoneRange } from "./user-pace-zone-table-model";
 
 const mock = vi.hoisted(() => ({ useZoneModelPreviews: vi.fn() }));
 vi.mock("@/api/use-zone-model-previews", () => mock);
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useStore.setState({ systemUnit: "metric" });
+});
 function view(children: React.ReactNode) {
   return (
     <NextIntlClientProvider locale="zh" messages={messages}>
@@ -165,5 +169,55 @@ describe("heart rate and power live previews", () => {
     expect(formatNumericZoneRange({ min: 302.6 })).toBe("≥ 303");
     expect(formatNumericZoneRange({ max: 160 })).toBe("≤ 160");
     expect(formatNumericZoneRange({ min: -1, max: NaN })).toBe("—");
+  });
+
+  it("renders imperial pace units (/mi for RUN and /100yd for SWIM) when systemUnit is imperial", () => {
+    useStore.setState({ systemUnit: "imperial" });
+    mock.useZoneModelPreviews.mockReturnValue({
+      data: {
+        models: {
+          DANIELS: {
+            benchmark: "VO2MAX",
+            zones: [
+              { name: "Z1 Easy (E)", order: 1, min: 0.5997, max: 0.75217 },
+            ],
+          },
+        },
+      },
+    });
+    const runResult = render(
+      view(
+        <UserZonePreviewTable
+          sport="RUN"
+          zoneType="PACE"
+          model={PaceZoneModel.DANIELS}
+        />,
+      ),
+    );
+    expect(screen.getByText(/min\/mi/)).toBeInTheDocument();
+    expect(screen.getByText("16:05–20:11")).toBeInTheDocument();
+    runResult.unmount();
+
+    mock.useZoneModelPreviews.mockReturnValue({
+      data: {
+        models: {
+          DANIELS: {
+            benchmark: "CS",
+            zones: [{ name: "Z1", order: 1, min: 1.0, max: 1.2 }],
+          },
+        },
+      },
+    });
+    render(
+      view(
+        <UserZonePreviewTable
+          sport="SWIM"
+          zoneType="PACE"
+          model={PaceZoneModel.DANIELS}
+        />,
+      ),
+    );
+    expect(screen.getByText(/min\/100yd/)).toBeInTheDocument();
+    expect(screen.getByText("1:31–1:50")).toBeInTheDocument();
   });
 });

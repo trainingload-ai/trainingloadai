@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { round } from 'lodash';
+import { clamp, round } from 'lodash';
+import { VDOT_MAX, VDOT_MIN } from '@shared/vdot';
 import type { SensorData } from '../analyze.interface';
 import {
   estimateVo2maxCycling,
@@ -8,20 +9,17 @@ import {
   getVdotFromRecords,
 } from '@/algorithm/vo2max';
 
+export const MIN_RUN_VO2MAX_DURATION_SEC = 600;
+export const MIN_RUN_VO2MAX_AVG_SPEED_MPS = 1.67;
+export const MIN_RUN_VO2MAX_HR_RATIO = 0.65;
+export const MAX_RUN_VO2MAX_HR_RATIO = 0.95;
+
 @Injectable()
 export class Vo2MaxEngineService {
   private readonly logger = new Logger(Vo2MaxEngineService.name);
 
   /**
-   * 跑步 VO2Max 估算入口。
-   *
-   * 输出字段：
-   * - vo2maxVdotByHr：基于平均速度 + 平均心率比例（相对 MHR）的估算
-   * - vo2maxVdotByRace：基于表现（records 或 distance+time）的 VDOT
-   * - vo2maxVdotByFactor：对 HR 估算乘以个体修正因子后的结果（用于收敛个体差异）
-   *
-   * 约束：
-   * - 该方法是纯计算，不落库；落库由 activity metrics task/post 阶段完成。
+   * Running VO2max estimation entry point (pure calculation; persistence happens in task/post).
    */
   calculateRunActivityVo2Max(
     effectiveDistance: number,
@@ -38,6 +36,7 @@ export class Vo2MaxEngineService {
       avgSpeed,
       context?.MHR,
       avgHeartRate,
+      durationSec,
     );
 
     const vdotFromRecords =
@@ -46,9 +45,11 @@ export class Vo2MaxEngineService {
         : getVdotFromRace(effectiveDistance, durationSec);
     const correctionFactor = context?.vo2maxCorrectionFactor ?? 1.0;
     const vo2maxVdotByFactor =
-      vo2maxVdotByHr > 0 ? round(vo2maxVdotByHr * correctionFactor, 2) : 0;
+      vo2maxVdotByHr > 0
+        ? clamp(round(vo2maxVdotByHr * correctionFactor, 2), VDOT_MIN, VDOT_MAX)
+        : 0;
     this.logger.log(
-      `[vo2max]：估算结果为 hr: ${vo2maxVdotByHr} race: ${vdotFromRecords} factor: ${vo2maxVdotByFactor}`,
+      `[vo2max] estimated hr=${vo2maxVdotByHr} race=${vdotFromRecords} factor=${vo2maxVdotByFactor}`,
     );
     return {
       vo2maxVdotByHr,
@@ -59,32 +60,51 @@ export class Vo2MaxEngineService {
   }
 
   /**
-   * 骑行 VO2Max 估算入口（基于 MAP 与体重）。
-   *
-   * 注意：
-   * - MAP 一般由活动 MMP5 推导（在 metrics 管道中保证取“当前活动”的 MMP5）。
+   * Cycling VO2max estimation entry point (based on MAP derived from MMP5 and body weight).
    */
   calculateCyclingActivityVo2Max(map?: number, weight?: number) {
     return map && weight ? estimateVo2maxCycling(map, weight) : 0;
   }
 
   /**
-   * 内部 helper：根据心率比例估算 VO2Max（跑步）。
-   * - 需要 MHR 与 avgHR；缺失时返回 0（表示不可用）
+   * Estimate running VO2max from average speed and steady-state %HRmax.
+   * Enforces minimum duration (>=10 min), minimum running speed (>=1.67 m/s),
+   * and valid steady-state HR ratio (0.65..0.95) to avoid walk/stop-and-go pollution.
    */
   private estimateVo2MaxByHeartRate(
     avgSpeed: number,
     maxHr?: number,
     avgHr?: number,
+    durationSec?: number,
   ): number {
-    if (maxHr && avgHr && avgSpeed > 0) {
-      const speedMmin = avgSpeed * 60;
-      const vo2max = estimateVo2maxRunByHeartRate({
-        speedMmin,
-        maxHrPercent: round(avgHr / maxHr, 2),
-      });
-      return vo2max || 0;
+    if (
+      !maxHr ||
+      !Number.isFinite(maxHr) ||
+      maxHr <= 0 ||
+      !avgHr ||
+      !Number.isFinite(avgHr) ||
+      avgHr <= 0 ||
+      !Number.isFinite(avgSpeed) ||
+      avgSpeed < MIN_RUN_VO2MAX_AVG_SPEED_MPS ||
+      !Number.isFinite(durationSec) ||
+      (durationSec ?? 0) < MIN_RUN_VO2MAX_DURATION_SEC
+    ) {
+      return 0;
     }
-    return 0;
+
+    const hrRatio = avgHr / maxHr;
+    if (
+      hrRatio < MIN_RUN_VO2MAX_HR_RATIO ||
+      hrRatio > MAX_RUN_VO2MAX_HR_RATIO
+    ) {
+      return 0;
+    }
+
+    const speedMmin = avgSpeed * 60;
+    const vo2max = estimateVo2maxRunByHeartRate({
+      speedMmin,
+      maxHrPercent: round(hrRatio, 2),
+    });
+    return vo2max || 0;
   }
 }
