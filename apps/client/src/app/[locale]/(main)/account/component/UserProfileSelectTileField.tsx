@@ -16,12 +16,6 @@ import {
   adaptiveDialogFooterActionButtonClassName,
   adaptiveDialogFooterActionsClassName,
 } from "@/components/ui/adaptive-dialog";
-import {
-  Command,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { MetricTileButton } from "./MetricTileButton";
@@ -81,34 +75,71 @@ export function UserProfileSelectTileField<T extends string>({
           ) : null}
         </AdaptiveDialogHeader>
         <div className="space-y-4 px-4 md:px-0">
-          <Command className="h-auto rounded-card bg-surface p-1">
-            <CommandList>
-              <CommandGroup className="p-0">
-                {options.map((option) => {
-                  const selected = draft === option.value;
-                  return (
-                    <CommandItem
-                      key={option.value}
-                      value={option.value}
-                      className={cn(
-                        "rounded-control px-3 py-2 text-body transition-colors data-[selected=true]:bg-card/85 data-[selected=true]:text-foreground",
-                        selected && "bg-card font-medium text-foreground shadow-card ring-1 ring-ring/50",
-                      )}
-                      onSelect={() => setDraft(option.value)}
-                    >
-                      <HugeIcon icon={Tick02Icon}
-                        className={cn(
-                          "mr-2 h-4 w-4 shrink-0",
-                          selected ? "opacity-100" : "opacity-0",
-                        )}
-                      />
-                      {option.label}
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-            </CommandList>
-          </Command>
+          <div
+            role="radiogroup"
+            aria-label={title}
+            className="flex flex-col gap-1 rounded-card bg-surface p-1"
+          >
+            {options.map((option, index) => {
+              const selected = draft === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  data-selected={selected ? "true" : "false"}
+                  data-option-value={option.value}
+                  onClick={() => setDraft(option.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key !== "ArrowDown" &&
+                      event.key !== "ArrowUp" &&
+                      event.key !== "Home" &&
+                      event.key !== "End"
+                    ) {
+                      return;
+                    }
+                    event.preventDefault();
+                    const nextIndex =
+                      event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? options.length - 1
+                          : event.key === "ArrowDown"
+                            ? (index + 1) % options.length
+                            : (index - 1 + options.length) % options.length;
+                    const nextOption = options[nextIndex];
+                    if (nextOption) {
+                      setDraft(nextOption.value);
+                      const group = event.currentTarget.parentElement;
+                      const radios = group?.querySelectorAll<HTMLButtonElement>(
+                        '[role="radio"]',
+                      );
+                      radios?.[nextIndex]?.focus();
+                    }
+                  }}
+                  className={cn(
+                    "flex h-10 w-full items-center justify-between gap-3 rounded-control px-3 text-left text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selected
+                      ? "bg-card font-medium text-foreground shadow-card"
+                      : "bg-transparent text-muted-foreground hover:bg-card/50 hover:text-foreground",
+                  )}
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {option.label}
+                  </span>
+                  {selected ? (
+                    <HugeIcon
+                      icon={Tick02Icon}
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-foreground"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
           {open
             ? typeof content === "function"
               ? content(draft)

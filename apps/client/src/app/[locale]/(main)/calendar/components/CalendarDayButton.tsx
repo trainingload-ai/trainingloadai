@@ -74,9 +74,11 @@ import {
 import { CalendarWorkoutPreview } from "./CalendarWorkoutPreview";
 import {
   calendarActivityClassName,
+  calendarExternalWorkoutStatusClassName,
   calendarMarkerColors,
   calendarWorkoutStatusClassName,
 } from "./calendar-colors";
+import { resolveExternalWorkoutOriginVisual } from "./external-workout-origin";
 import { calendarMonthFirstDayLabel } from "./calendar-weekday-labels";
 
 const CalendarWorkoutDialog = dynamic(
@@ -588,6 +590,7 @@ export function CalendarDayButton({
     const mark = presentation?.mark;
     const pendingChange = pendingByWorkoutId.get(workout.id);
     const source = getMoveWorkout ? getMoveWorkout(workout) : workout;
+    const externalOriginVisual = resolveExternalWorkoutOriginVisual(workout);
     const draggable = Boolean(
       !presentation?.readOnly && workoutDrag && canMoveCalendarWorkout(source),
     );
@@ -627,11 +630,15 @@ export function CalendarDayButton({
           mark ? undefined : getPlanWorkoutStatusLabel(tPlan, status)
         }
         className={cn(
-          "group/workout pointer-events-auto flex min-w-0 flex-col gap-1 overflow-hidden rounded-control text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
+          "group/workout pointer-events-auto relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-control text-start transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-110",
           cardDensity === "compact"
             ? "p-1 @min-[100px]/calendar-cell:px-2 @min-[100px]/calendar-cell:py-1"
             : "p-1 @min-[100px]/calendar-cell:p-2",
-          !mark && calendarWorkoutStatusClassName(status),
+          externalOriginVisual && "pl-3 @min-[100px]/calendar-cell:pl-3",
+          !mark &&
+            (externalOriginVisual
+              ? calendarExternalWorkoutStatusClassName(status)
+              : calendarWorkoutStatusClassName(status)),
           presentation?.revealed &&
             "ring-2 ring-primary ring-offset-1 ring-offset-background",
           pendingChange?.action === "remove" && "bg-rose-500/[0.10] opacity-85",
@@ -639,6 +646,16 @@ export function CalendarDayButton({
           dragClass,
         )}
       >
+        {externalOriginVisual ? (
+          <span
+            aria-hidden="true"
+            data-workout-origin-rail={externalOriginVisual.id}
+            className={cn(
+              "pointer-events-none absolute inset-y-1 left-1 w-[3px] rounded-full",
+              externalOriginVisual.railClassName,
+            )}
+          />
+        ) : null}
         <CalendarWorkoutPreview
           workout={workout}
           activity={activity}

@@ -60,6 +60,24 @@ export function calendarWorkoutStatusClassName(kind: PlanWorkoutDisplayKind) {
   }
 }
 
+export function calendarExternalWorkoutStatusClassName(
+  kind: PlanWorkoutDisplayKind,
+) {
+  switch (kind) {
+    case "done":
+      return "calendar-workout-external-surface bg-palette-emerald-500/10 text-foreground hover:bg-palette-emerald-500/15 dark:bg-palette-emerald-400/14 dark:hover:bg-palette-emerald-400/20";
+    case "incomplete":
+      return "calendar-workout-external-surface bg-palette-amber-500/10 text-foreground hover:bg-palette-amber-500/15 dark:bg-palette-amber-400/14 dark:hover:bg-palette-amber-400/20";
+    case "inProgress":
+      return "calendar-workout-external-surface bg-palette-sky-500/10 text-foreground hover:bg-palette-sky-500/15 dark:bg-palette-sky-400/14 dark:hover:bg-palette-sky-400/20";
+    case "moved":
+    case "skipped":
+      return "calendar-workout-external-surface bg-muted/30 text-muted-foreground opacity-55";
+    default:
+      return "calendar-workout-external-surface bg-neutral-100/70 text-foreground hover:bg-neutral-200/60 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]";
+  }
+}
+
 export const calendarIndicatorColors = {
   activity: palette["indigo-500"],
   competition: palette["fuchsia-500"],

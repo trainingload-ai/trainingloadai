@@ -16,6 +16,8 @@ import {
   CalendarWorkoutPreview,
   calendarWorkoutStatusClassName,
 } from "../calendar/components/CalendarWorkoutPreview";
+import { calendarExternalWorkoutStatusClassName } from "../calendar/components/calendar-colors";
+import { resolveExternalWorkoutOriginVisual } from "../calendar/components/external-workout-origin";
 import { startOfCalendarWeek } from "../calendar/components/utils";
 import { useCalendarWorkingDraftQuery } from "../calendar/components/use-calendar-working-draft";
 import { CoachPreviewCard } from "./cards/coach-preview-card";
@@ -179,31 +181,48 @@ export function CoachPublishedCalendarCard({
                           : "bg-transparent",
                       )}
                     />
-                    {primaryWorkout ? (
-                      <div className="hidden min-w-0 space-y-1 @min-[35rem]:block">
-                        <div
-                          className={cn(
-                            "flex min-w-0 flex-col gap-1 rounded-xs p-1",
-                            calendarWorkoutStatusClassName(
-                              getPlanWorkoutDisplayKind(primaryWorkout),
-                            ),
-                          )}
-                        >
-                          <CalendarWorkoutPreview
-                            workout={primaryWorkout}
-                            title={title}
-                          />
+                    {primaryWorkout ? (() => {
+                      const externalVisual =
+                        resolveExternalWorkoutOriginVisual(primaryWorkout);
+                      const statusKind =
+                        getPlanWorkoutDisplayKind(primaryWorkout);
+                      return (
+                        <div className="hidden min-w-0 space-y-1 @min-[35rem]:block">
+                          <div
+                            className={cn(
+                              "relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xs p-1",
+                              externalVisual && "pl-3",
+                              externalVisual
+                                ? calendarExternalWorkoutStatusClassName(statusKind)
+                                : calendarWorkoutStatusClassName(statusKind),
+                            )}
+                          >
+                            {externalVisual ? (
+                              <span
+                                aria-hidden="true"
+                                data-workout-origin-rail={externalVisual.id}
+                                className={cn(
+                                  "pointer-events-none absolute inset-y-1 left-1 w-[3px] rounded-full",
+                                  externalVisual.railClassName,
+                                )}
+                              />
+                            ) : null}
+                            <CalendarWorkoutPreview
+                              workout={primaryWorkout}
+                              title={title}
+                            />
+                          </div>
+                          {dayWorkouts.length > 1 ? (
+                            <p className="text-caption text-muted-foreground">
+                              +
+                              {t("CalendarExperience.planWorkoutCount", {
+                                count: dayWorkouts.length - 1,
+                              })}
+                            </p>
+                          ) : null}
                         </div>
-                        {dayWorkouts.length > 1 ? (
-                          <p className="text-caption text-muted-foreground">
-                            +
-                            {t("CalendarExperience.planWorkoutCount", {
-                              count: dayWorkouts.length - 1,
-                            })}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : null}
+                      );
+                    })() : null}
                   </div>
                 </button>
               </li>
