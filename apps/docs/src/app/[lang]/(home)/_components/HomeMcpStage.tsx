@@ -27,8 +27,7 @@ type StageLocaleCopy = {
   copyLabel: string;
   copiedLabel: string;
   clientsLabel: string;
-  stageCaptionTitle: string;
-  stageCaptionBody: string;
+  tablistLabel: string;
   scenarios: readonly ScenarioItem[];
 };
 
@@ -39,8 +38,7 @@ function getStageCopy(lang: string): StageLocaleCopy {
       copyLabel: "複製端點",
       copiedLabel: "已複製",
       clientsLabel: "支援的 MCP 客戶端",
-      stageCaptionTitle: "即時工具軌跡與對話寫入閘門",
-      stageCaptionBody: "23 個工具預設唯讀，寫入動作須在對話中確認。",
+      tablistLabel: "MCP 工具場景",
       scenarios: [
         {
           id: "fatigue",
@@ -86,8 +84,7 @@ function getStageCopy(lang: string): StageLocaleCopy {
       copyLabel: "复制端点",
       copiedLabel: "已复制",
       clientsLabel: "兼容的 MCP 客户端",
-      stageCaptionTitle: "实时工具轨迹与写入确认闸门",
-      stageCaptionBody: "23 个工具默认只读，任何写入须先在对话中确认。",
+      tablistLabel: "MCP 工具场景",
       scenarios: [
         {
           id: "fatigue",
@@ -133,8 +130,7 @@ function getStageCopy(lang: string): StageLocaleCopy {
       copyLabel: "URLをコピー",
       copiedLabel: "コピー済み",
       clientsLabel: "対応 MCP クライアント",
-      stageCaptionTitle: "ツール実行ログと書き込み承認ゲート",
-      stageCaptionBody: "23ツールは既定で読み取り専用。書き込みは会話で確認。",
+      tablistLabel: "MCP ツールシナリオ",
       scenarios: [
         {
           id: "fatigue",
@@ -179,9 +175,7 @@ function getStageCopy(lang: string): StageLocaleCopy {
     copyLabel: "Copy endpoint",
     copiedLabel: "Copied",
     clientsLabel: "Compatible MCP clients",
-    stageCaptionTitle: "Live tool trace & approval gate",
-    stageCaptionBody:
-      "23 tools read-only by default; writes require chat confirmation.",
+    tablistLabel: "MCP tool scenarios",
     scenarios: [
       {
         id: "fatigue",
@@ -247,136 +241,135 @@ export function HomeMcpStage({ lang }: { lang: string }) {
   return (
     <div
       data-home-card="true"
-      className="flex min-w-0 flex-col rounded-overlay border-0 bg-surface p-4 sm:p-6"
+      className="min-w-0 overflow-hidden rounded-surface border-0 bg-card p-5 text-foreground shadow-card dark:bg-[#141417] dark:shadow-none sm:p-6"
     >
-      {/* 85% Miniature Interactive Agent Stage (affectUI style, always visible at opacity: 1) */}
-      <div className="min-w-0 overflow-hidden rounded-card border-0 bg-[#111114] p-4 text-[#FAFAFA] sm:p-5">
-        {/* Floating Agent Island Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-[#1A1A20] px-3 py-2">
-          <div className="flex min-w-0 max-w-full flex-1 items-center gap-1.5 font-mono text-xs">
-            <Terminal className="size-3.5 shrink-0 text-[#3AD98E]" aria-hidden="true" />
-            <span className="shrink-0 font-semibold text-[#FAFAFA]">
-              {MCP_SERVER_ID}
-            </span>
-            <span className="shrink-0 text-[#52525B]" aria-hidden="true">
-              /
-            </span>
-            <code className="min-w-0 truncate text-[11px] text-[#A8A8B3]">
-              {MCP_ENDPOINT}
-            </code>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-compact bg-[#27272E] px-2.5 text-[11px] font-medium text-[#FAFAFA] transition-colors hover:bg-[#35353E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      {/* Flat Endpoint Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-divider pb-4">
+        <div className="flex min-w-0 max-w-full flex-1 items-center gap-1.5 font-mono text-xs">
+          <Terminal
+            className="size-3.5 shrink-0 text-brand-text"
+            aria-hidden="true"
+          />
+          <span className="shrink-0 font-semibold text-foreground">
+            {MCP_SERVER_ID}
+          </span>
+          <span
+            className="shrink-0 text-muted-foreground/60"
+            aria-hidden="true"
           >
-            {copied ? (
-              <Check className="size-3 text-[#3AD98E]" aria-hidden="true" />
-            ) : (
-              <Copy className="size-3 text-[#A8A8B3]" aria-hidden="true" />
-            )}
-            <span>{copied ? copy.copiedLabel : copy.copyLabel}</span>
-          </button>
+            /
+          </span>
+          <code className="min-w-0 truncate text-[11px] text-muted-foreground">
+            {MCP_ENDPOINT}
+          </code>
         </div>
-
-        {/* Scenario Switcher Pills */}
-        <div
-          role="tablist"
-          aria-label={copy.stageCaptionTitle}
-          className="mt-4 flex flex-wrap gap-1.5"
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-compact bg-secondary px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {copy.scenarios.map((scenario) => {
-            const isSelected = scenario.id === activeScenario.id;
-            return (
-              <button
-                key={scenario.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setActiveId(scenario.id)}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-badge border-0 px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  isSelected
-                    ? "bg-[#FAFAFA] text-[#09090B]"
-                    : "bg-[#1C1C22] text-[#A8A8B3] hover:text-[#FAFAFA]",
-                )}
-              >
-                <span>{scenario.tabLabel}</span>
-              </button>
-            );
-          })}
+          {copied ? (
+            <Check className="size-3 text-brand-text" aria-hidden="true" />
+          ) : (
+            <Copy
+              className="size-3 text-muted-foreground"
+              aria-hidden="true"
+            />
+          )}
+          <span>{copied ? copy.copiedLabel : copy.copyLabel}</span>
+        </button>
+      </div>
+
+      {/* Scenario Switcher Pills */}
+      <div
+        role="tablist"
+        aria-label={copy.tablistLabel}
+        className="mt-4 flex flex-wrap gap-1.5"
+      >
+        {copy.scenarios.map((scenario) => {
+          const isSelected = scenario.id === activeScenario.id;
+          return (
+            <button
+              key={scenario.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setActiveId(scenario.id)}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-badge border-0 px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                isSelected
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <span>{scenario.tabLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Prompt + Flat Divided Tool Trace Rows */}
+      <div className="mt-5 font-mono">
+        <div className="flex items-start justify-between gap-3 pb-3">
+          <p className="font-sans text-sm font-medium leading-6 text-foreground">
+            “{activeScenario.prompt}”
+          </p>
+          <span className="shrink-0 rounded-badge bg-secondary px-2.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground">
+            {activeScenario.modeLabel}
+          </span>
         </div>
 
-        {/* Active Prompt + Tool Calls + Human Approval Gate */}
-        <div className="mt-4 space-y-3 font-mono">
-          <div className="flex items-start justify-between gap-3">
-            <p className="font-sans text-sm font-medium leading-6 text-[#FAFAFA]">
-              “{activeScenario.prompt}”
-            </p>
-            <span className="shrink-0 rounded-badge bg-[#1E1E26] px-2.5 py-0.5 font-sans text-[11px] font-medium text-[#A8A8B3]">
-              {activeScenario.modeLabel}
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            {activeScenario.calls.map((call) => (
-              <div
-                key={call.tool}
-                className="flex flex-col gap-0.5 rounded-control bg-[#18181E] px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-              >
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#3AD98E]">
-                  <Check className="size-3.5 shrink-0" aria-hidden="true" />
-                  {call.tool}
-                </span>
-                <span className="font-sans text-xs text-[#A8A8B3] tabular-nums">
-                  {call.summary}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="divide-y divide-divider border-y border-divider">
+          {activeScenario.calls.map((call) => (
+            <div
+              key={call.tool}
+              className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+            >
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-brand-text">
+                <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                {call.tool}
+              </span>
+              <span className="font-sans text-xs text-muted-foreground tabular-nums">
+                {call.summary}
+              </span>
+            </div>
+          ))}
 
           {activeScenario.requiresApproval ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-[#13291E] px-3 py-2">
-              <span className="inline-flex items-center gap-2 font-sans text-xs font-semibold text-[#3AD98E]">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <span className="inline-flex items-center gap-2 font-sans text-xs font-semibold text-brand-text">
                 <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                 {activeScenario.approvalLabel}
               </span>
-              <span className="text-[11px] text-[#D2F8E0]">
+              <span className="text-[11px] text-foreground/85">
                 {activeScenario.approvalDetail}
               </span>
             </div>
           ) : null}
-
-          <p className="rounded-control bg-[#16161B] px-3.5 py-2.5 font-sans text-xs leading-6 text-[#E4E4E7]">
-            {activeScenario.result}
-          </p>
         </div>
 
-        {/* Official AI Client Icon Dock */}
-        <div className="mt-4 pt-3 border-t border-white/[0.08]">
-          <p className="sr-only">{copy.clientsLabel}</p>
-          <ul className="flex flex-wrap items-center gap-2">
-            {HOME_MCP_CLIENTS.map((client) => (
-              <li
-                key={client.id}
-                className="inline-flex items-center gap-1.5 rounded-badge bg-[#1A1A20] px-2.5 py-1 text-[11px] font-medium text-[#E4E4E7]"
-              >
-                <HomeMcpClientGlyph id={client.id} className="size-3.5" />
-                <span>{client.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p className="pt-3.5 font-sans text-xs leading-6 text-muted-foreground">
+          {activeScenario.result}
+        </p>
       </div>
 
-      {/* 15% Minimal Caption (strictly 1 title + 1 single-line description) */}
-      <div className="mt-4 px-1">
-        <p className="text-sm font-semibold text-foreground">
-          {copy.stageCaptionTitle}
-        </p>
-        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-          {copy.stageCaptionBody}
-        </p>
+      {/* Inline AI Client Logo Row */}
+      <div className="mt-4 border-t border-divider pt-3.5">
+        <p className="sr-only">{copy.clientsLabel}</p>
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {HOME_MCP_CLIENTS.map((client) => (
+            <li
+              key={client.id}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"
+            >
+              <HomeMcpClientGlyph
+                id={client.id}
+                className="size-3.5 text-foreground"
+              />
+              <span>{client.label}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

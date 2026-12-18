@@ -101,4 +101,31 @@ describe("homepage visual and factual upgrade contract", () => {
     expect(demoPreview).not.toContain("right={");
     expect(demoPreview).not.toContain("backdrop-blur-md");
   });
+
+  it("removes the pause autoplay button and outer gray stage wrapper boxes from product and MCP showcases", () => {
+    const productShowcase = readFileSync(
+      new URL(
+        "../app/[lang]/(home)/_components/HomeProductShowcase.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const mcpStage = readFileSync(
+      new URL(
+        "../app/[lang]/(home)/_components/HomeMcpStage.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+
+    expect(productShowcase).not.toContain("pauseAnimation");
+    expect(productShowcase).not.toContain("resumeAnimation");
+    expect(productShowcase).toContain("bg-transparent p-0");
+    expect(productShowcase).not.toContain("rounded-overlay border-0 bg-surface");
+
+    expect(mcpStage).not.toContain("rounded-overlay border-0 bg-surface");
+    expect(mcpStage).not.toContain("实时工具轨迹与写入确认闸门");
+    expect(mcpStage).not.toContain("bg-[#111114]");
+    expect(mcpStage).toContain("divide-y divide-divider");
+  });
 });

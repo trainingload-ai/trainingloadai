@@ -1,7 +1,6 @@
 "use client";
 
 import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
-import { useTranslations } from "next-intl";
 import Image from "next/image";
 import {
   type FocusEvent,
@@ -11,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ProductBrowserWindow } from "@/components/ProductBrowserChrome";
 import { TrackedLink } from "@/components/TrackedLink";
 import { publicDemoDestination } from "@/lib/public-demo-url";
@@ -274,8 +273,6 @@ export function HomeProductShowcase({
   lang: string;
   modules: HomeProductShowcaseModule[];
 }) {
-  const tAccessibility = useTranslations("accessibility");
-  const [userPaused, setUserPaused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycle, setCycle] = useState(0);
   const [inView, setInView] = useState(false);
@@ -368,8 +365,7 @@ export function HomeProductShowcase({
     !pointerPaused &&
     !focusPaused &&
     !documentHidden &&
-    !reduceMotion &&
-    !userPaused;
+    !reduceMotion;
 
   useEffect(() => {
     resetProgress();
@@ -450,30 +446,12 @@ export function HomeProductShowcase({
       onBlurCapture={handleFocusLeave}
     >
       <div className={landingStyles.shell}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <h2 className={landingStyles.sectionTitle}>{copy.title}</h2>
-            <p className={landingStyles.sectionCopy}>{copy.subtitle}</p>
-          </div>
-          {modules.length > 1 && !reduceMotion ? (
-            <button
-              type="button"
-              onClick={() => setUserPaused((current) => !current)}
-              className="inline-flex min-h-9 w-fit shrink-0 items-center gap-2 rounded-control bg-surface px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {userPaused ? (
-                <Play aria-hidden="true" className="size-3.5" />
-              ) : (
-                <Pause aria-hidden="true" className="size-3.5" />
-              )}
-              {tAccessibility(
-                userPaused ? "resumeAnimation" : "pauseAnimation",
-              )}
-            </button>
-          ) : null}
+        <div className="max-w-2xl">
+          <h2 className={landingStyles.sectionTitle}>{copy.title}</h2>
+          <p className={landingStyles.sectionCopy}>{copy.subtitle}</p>
         </div>
 
-        {/* Tailark Dusk Expandable Feature Stage: borderless left rows + spacious right product stage */}
+        {/* Borderless left rows + frameless right product screens directly on --background */}
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(16.5rem,0.34fr)_minmax(0,0.66fr)] lg:items-center lg:gap-12">
           <div
             role="tablist"
@@ -545,8 +523,7 @@ export function HomeProductShowcase({
             id="home-product-panel"
             role="tabpanel"
             aria-labelledby={`home-product-tab-${activeIndex}`}
-            data-home-card="true"
-            className="order-1 flex min-w-0 flex-col rounded-overlay border-0 bg-surface p-5 sm:p-7 lg:order-2 lg:p-8"
+            className="order-1 flex min-w-0 flex-col bg-transparent p-0 lg:order-2"
           >
             <div
               className={`${styles.previewStage} grid min-h-0 flex-1 items-center`}
@@ -558,7 +535,7 @@ export function HomeProductShowcase({
                   aria-hidden="true"
                   inert
                 >
-                  <div className="mx-auto w-full max-w-[820px] py-2 sm:py-3">
+                  <div className="mx-auto w-full max-w-[820px]">
                     <ProductScreens
                       lang={lang}
                       surface={outgoingPreview.surface}
@@ -570,18 +547,18 @@ export function HomeProductShowcase({
                 key={`${activeModule.sourceIndex}-${cycle}`}
                 className={`${styles.previewLayer} ${styles.previewEnter}`}
               >
-                <div className="mx-auto w-full max-w-[820px] py-2 sm:py-3">
+                <div className="mx-auto w-full max-w-[820px]">
                   <ProductScreens lang={lang} surface={activeSurface} />
                 </div>
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
                 {activeModule.points.map((point) => (
                   <span
                     key={point}
-                    className="rounded-badge bg-background/80 px-2.5 py-1 text-xs font-medium text-muted-foreground dark:bg-card/80"
+                    className="rounded-badge bg-surface px-2.5 py-1 text-xs font-medium text-muted-foreground"
                   >
                     {point}
                   </span>
