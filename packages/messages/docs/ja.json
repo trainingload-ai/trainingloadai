@@ -4170,256 +4170,393 @@
       }
     },
     "metadata": {
-      "title": "Trainingload.ai の機能 | 計画、負荷、AI コーチ",
-      "description": "Trainingload.ai のトレーニング分析フローをご覧ください。適応型トレーニング計画、カレンダー、実績、PMC と effective VO2max シグナル、AI コーチレビュー、確認後に反映する調整を扱います。",
+      "title": "TrainingLoad.ai の機能｜計画・負荷・リカバリー・AIコーチ・MCP",
+      "description": "ランニング・サイクリング・トライアスロン向けの統合トレーニングハブ。連続カレンダー、5プラットフォーム双方向同期＆自動ワークアウト送信、PMC負荷・24時間リカバリー、確認制AIコーチ、開放MCP対応。",
       "keywords": [
-        "アダプティブトレーニング計画",
-        "トレーニング計画アプリ",
-        "トレーニング分析アプリ",
-        "endurance training analysis",
-        "AI 持久系コーチ",
-        "計画カレンダー",
-        "トレーニング負荷",
-        "フィットネス 疲労 フォーム",
-        "PMC",
-        "effective VO2max",
-        "AI ワークアウトレビュー",
-        "ワークアウト調整",
-        "トレーニングカレンダー",
-        "ワークアウト分析",
-        "プライバシー重視",
-        "Trainingload.ai"
+        "TrainingLoad.ai 機能",
+        "エンデュランストレーニングハブ",
+        "Garmin COROS Wahoo Suunto 双方向同期 ワークアウト自動送信",
+        "連続トレーニングカレンダー",
+        "PMC フィットネス 疲労 フォーム",
+        "24時間 HRV 睡眠リカバリー",
+        "TrainingLoad.ai AIコーチ",
+        "TrainingLoad.ai MCP",
+        "無料 FIT GPX TCX ツール",
+        "セルフホスト トレーニングアプリ"
       ],
       "openGraph": {
-        "title": "Trainingload.ai の機能 | 計画、負荷、AI コーチ",
-        "description": "計画、完了したワークアウト、トレーニング負荷、AI コーチレビュー、確認後に反映される調整を Trainingload.ai がどうつなげるかを紹介します。"
-      }
+        "title": "TrainingLoad.ai の機能｜計画・負荷・リカバリー・AIコーチ・MCP",
+        "description": "ランニング・サイクリング・トライアスロン向けの統合トレーニングハブ。連続カレンダー、5プラットフォーム双方向同期＆自動ワークアウト送信、PMC負荷・24時間リカバリー、確認制AIコーチ、開放MCP対応。"
+      },
+      "featureList": [
+        "単一の連続プライマリ計画と無限スクロール週間カレンダー",
+        "Garmin・Intervals.icu・Wahoo・COROS・Suunto の双方向アクティビティ同期＆7日間自動ワークアウト送信",
+        "統一 7d/14d/30d PMC 負荷分析と trackswap FIT 詳細解析",
+        "24時間 睡眠ステージ・HRV ベースライン・安静時心拍・Body Battery リカバリー管理",
+        "実データに基づく提案・自動レビュー・確認バー・制御可能なメモリを備えた TrainingLoad.ai AI コーチ",
+        "23ツール・6リソース・5プロンプト・11 OAuth 2.1 スコープの開放 MCP ハブ",
+        "57以上の無料エンデュランスツールと12の公式無料トレーニング計画",
+        "Web・モバイルWeb・iPhoneアプリ・macOS Personal・セルフホスト対応"
+      ]
     },
     "page": {
-      "mcpShowcase": {
-        "eyebrow": "Trainingload.ai MCP",
-        "title": "AI にトレーニングを読み込ませ、すべての結論を検証可能に。",
-        "text": "24 の読み取り専用トレーニングツールとネイティブのリソース・プロンプトで、現在の状態、期間比較、アクティビティ詳細、計画の実行状況、レース、同期診断を網羅します。",
-        "cta": "MCP を見る"
+      "breadcrumbs": {
+        "ariaLabel": "パンくずリスト",
+        "home": "ホーム",
+        "features": "機能一覧"
       },
       "hero": {
-        "title": "トレーニングを軌道に乗せ続ける主要ページ",
-        "subtitle": "今日の内容から始め、計画を確認し、カレンダーを見て、負荷を理解し、次のワークアウトに変更が必要なときは AI コーチレビューを使います。"
-      },
-      "sections": {
-        "insights": {
-          "title": "今日の概要と現在の計画",
-          "description": "毎日まず見るべきものをまとめます。何を行うか、計画がどこまで進んでいるか、最近のワークアウトが何を示しているか。",
-          "bullets": [
-            "今日の概要",
-            "現在の計画ページ",
-            "今日のワークアウト",
-            "最近のフィードバック"
-          ],
-          "preview": "概要とプランのプレビュー"
-        },
-        "context": {
-          "title": "カレンダー、負荷、AI レビュー",
-          "description": "カレンダー、トレーニング負荷、AI ワークアウトレビューを使い、何が起きたか、次に何を変えるべきかを理解します。",
-          "bullets": [
-            "計画カレンダー",
-            "トレーニング負荷シグナル",
-            "AI ワークアウトレビュー",
-            "調整の根拠"
-          ],
-          "preview": "カレンダーとレビューのプレビュー"
-        },
-        "trust": {
-          "title": "計画に反映する前に変更を確認",
-          "description": "AI はワークアウト変更案を作成できますが、計画が更新されるのはあなたが確認して承認した後です。",
-          "cards": [
-            "変更前後",
-            "内容チェック",
-            "あなたが確認",
-            "計画履歴"
-          ],
-          "preview": "ワークアウト調整プレビュー"
+        "badge": "エンデュランス・トレーニングハブ",
+        "h1": "計画・負荷・リカバリー・AIをつなぐ統合エンデュランスハブ",
+        "subtitle": "ランニング・サイクリング・トライアスロンの連続カレンダー、5プラットフォーム双方向同期＆自動送信、PMC負荷と24時間リカバリー、TrainingLoad.ai AIコーチ、開放MCPハブを1つに統合。",
+        "primaryCta": "無料で始める（PLUS 30日間 + 1,000 AIクレジット）",
+        "secondaryCta": "公開デモを試す",
+        "docsLink": "ドキュメントを読む",
+        "anchorsAriaLabel": "主要機能セクションへ移動",
+        "anchors": {
+          "planning-push": "計画と双方向同期",
+          "load-recovery": "負荷と24時間リカバリー",
+          "ai-mcp": "制御AIとMCP",
+          "analytics-ecosystem": "詳細分析とAIコーチ"
         }
       },
-      "cta": {
-        "title": "トレーニングの流れ全体をつなげる",
-        "subtitle": "計画、完了したワークアウト、負荷変化、AI の提案は、同じ文脈にあるときに最も役立ちます。",
-        "button": "無料で始める"
+      "planningPush": {
+        "eyebrow": "01 · 計画と自動送信",
+        "title": "1つの連続カレンダーで実績を取り込み、7日分のワークアウトを自動送信",
+        "subtitle": "ラン・バイク・スイム・筋トレ・日々のコンディションを1枚の週間カレンダーで管理し、主要プラットフォームと双方向に自動連携します。",
+        "calendarTitle": "単一の連続プライマリ計画と無限スクロール週間カレンダー",
+        "calendarBody": "分断された個別プランを卒業し、今日を起点とした連続カレンダーへ統合。ラン、バイク（パワー＋ケイデンス）、スイム（プール長）、筋トレ・モビリティを直接編集でき、標準筋トレ種目ライブラリとカスタム種目に対応します。",
+        "statusTagsLabel": "日々のコンディションタグ",
+        "statusTags": [
+          "Rest 休養",
+          "Sick 体調不良",
+          "Injured 故障",
+          "Vacation 休暇",
+          "Note メモ"
+        ],
+        "autoPushTitle": "5プラットフォーム双方向アクティビティ同期 ＋ 7日間自動ワークアウト送信",
+        "autoPushBody": "一度連携するだけで双方向に自動同期。Garmin・Intervals.icu・Wahoo・COROS・Suunto の完了アクティビティと生理指標を自動で取り込みながら、向こう7日間の予定ワークアウトをウォッチへ自動送信します（Garmin 標準筋トレ種目マッピング・一部非対応時のステータス表示対応）。",
+        "previewHeader": "7日間ローリングカレンダー",
+        "previewBadge": "双方向同期オン",
+        "previewDays": [
+          {
+            "day": "月",
+            "title": "イージー有酸素ラン",
+            "meta": "45分 · Z2 · ラン"
+          },
+          {
+            "day": "火",
+            "title": "閾値クルーズ 4×8分",
+            "meta": "62分 · 265 W · バイク"
+          },
+          {
+            "day": "水",
+            "title": "ランナー筋力 A",
+            "meta": "35分 · 標準種目ライブラリ"
+          },
+          {
+            "day": "木",
+            "title": "スイム持久 2,400 m",
+            "meta": "25 m プール · スイム"
+          },
+          {
+            "day": "金",
+            "title": "コンディションタグ",
+            "meta": "Rest · アクティブリカバリー"
+          }
+        ],
+        "pushPlatformsLabel": "双方向アクティビティ同期 ＋ 7日間自動ワークアウト送信",
+        "pushPlatformsNote": "下記5プラットフォームはすべて双方向対応：完了アクティビティと健康データを自動取り込みし、向こう7日間のワークアウトをデバイスへ自動送信します。",
+        "pushPlatformBadges": {
+          "garmin": "双方向 · 筋トレ対応",
+          "intervals": "双方向 · 7日送信",
+          "wahoo": "双方向 · 7日送信",
+          "coros": "双方向 · 7日送信",
+          "suunto": "双方向 · 7日送信"
+        },
+        "importSourcesLabel": "その他のアクティビティ・健康同期＆ファイル取り込み",
+        "importSourcesNote": "上記5プラットフォームからの自動同期に加え、Strava・Apple Health や .FIT / .GPX / .TCX ファイルの直接取り込みにも対応します。"
       },
-      "ui": {
-        "badge": "プロダクトツアー",
-        "headline": "計画、記録、レビューを分断しない",
-        "intro": "ひとつの場所で、今日何を練るか、今週どう進んでいるか、負荷が急に増えていないかを確認できます。AI コーチもその文脈から提案します。",
-        "primary": "はじめる",
-        "docs": "ドキュメントを読む",
-        "workflow": "中核の流れ",
-        "workflowTitle": "少数のページでトレーニング分析と日次判断をつなぐ",
-        "workflowText": "ページを増やすためではなく、計画、実行、レビュー、調整が途切れないようにするためです。",
-        "intentEyebrow": "よく使う場面から選ぶ",
-        "intentTitle": "いまの課題に合う機能ページを選ぶ",
-        "intentSubtitle": "「今日はどう練るか」「負荷を下げるべきか」「来週どう調整するか」に、そのまま答えるページです。",
-        "ctaTitle": "毎日使う流れをまず固める。",
-        "ctaText": "Beta で大事なのは機能を増やすことではありません。開いた瞬間に、今日何を練るか、最近どうだったか、次にどう調整するかがわかることです。",
-        "viewPage": "ページを見る",
-        "moduleEyebrow": "目的から機能を選ぶ",
-        "moduleTitle": "今の課題に合う機能ページへすぐ入る",
-        "moduleSubtitle": "負荷確認、進捗確認、ゾーン調整など、必要なページにそのまま進めます。",
-        "expandDemoLabel": "デモを拡大"
+      "loadRecovery": {
+        "eyebrow": "02 · 負荷とリカバリー",
+        "title": "科学的トレーニング負荷（PMC）と24時間ヘルスリカバリー",
+        "subtitle": "単なる予定表にとどまらず、FIT詳細データと日々の回復指標を統合した生理データ基盤でコンディションを可視化します。",
+        "loadCard": {
+          "eyebrow": "トレーニング負荷とFIT詳細解析",
+          "title": "PMC 曲線・閾値推定・trackswap FIT エンジン",
+          "viewsLabel": "統一ビュー",
+          "views": [
+            "7d",
+            "14d",
+            "30d"
+          ],
+          "metrics": [
+            {
+              "label": "フィットネス (CTL)",
+              "value": "68",
+              "delta": "+4.2"
+            },
+            {
+              "label": "疲労 (ATL)",
+              "value": "74",
+              "delta": "負荷"
+            },
+            {
+              "label": "フォーム (TSB)",
+              "value": "-6",
+              "delta": "適正"
+            }
+          ],
+          "points": [
+            {
+              "title": "PMC パフォーマンス管理チャート",
+              "body": "統一された 7d / 14d / 30d ビューでフィットネス（CTL）、疲労（ATL）、フォーム（TSB）、トレーニング負荷を追跡。"
+            },
+            {
+              "title": "多軸閾値推定と負荷優先度カスタマイズ",
+              "body": "CP / FTP / LTHR 推定、カスタムパワー・ペース・心拍ゾーン、1〜4項目の負荷優先順位設定、実効 VO₂max トレンドとベストエフォートに対応。"
+            },
+            {
+              "title": "trackswap による FIT ファイル詳細解析",
+              "body": "有酸素・無酸素トレーニング効果、回復心拍、5段階 RPE、気温、センサーメタデータを抽出し、AI レビューの根拠データとして活用。"
+            }
+          ]
+        },
+        "recoveryCard": {
+          "eyebrow": "24時間ヘルス＆リカバリーパネル",
+          "title": "睡眠ステージ・HRVベースライン・月次自動キャリブレーション",
+          "sleepLabel": "睡眠ステージ · 7日間トレンド",
+          "sleepValue": "7h 48m",
+          "sleepStages": [
+            {
+              "label": "深い睡眠",
+              "value": "1h 32m"
+            },
+            {
+              "label": "コア睡眠",
+              "value": "4h 18m"
+            },
+            {
+              "label": "REM",
+              "value": "1h 58m"
+            }
+          ],
+          "signals": [
+            {
+              "label": "HRV ベースライン",
+              "value": "64 ms",
+              "status": "バランス"
+            },
+            {
+              "label": "安静時心拍（90日下限）",
+              "value": "46 bpm",
+              "status": "自動校正済"
+            },
+            {
+              "label": "Body Battery",
+              "value": "88 / 100",
+              "status": "良好"
+            },
+            {
+              "label": "SpO₂・ストレス",
+              "value": "98% · 低",
+              "status": "24時間"
+            }
+          ],
+          "points": [
+            {
+              "title": "オーバービュー統合リカバリーパネル",
+              "body": "主睡眠・仮眠ステージ（3日/7日トレンド）、個人 HRV ベースライン、安静時・睡眠時心拍、ストレス、Body Battery、SpO₂、重複排除済み歩数を一画面で確認。"
+            },
+            {
+              "title": "安静時心拍・体重の月次自動キャリブレーション",
+              "body": "90日間の履歴下限ガードを備えた安静時心拍と体重ベースラインを毎月自動更新し、回復シグナルの精度を保ちます。"
+            }
+          ]
+        }
       },
-      "visual": {
-        "hero": "機能ページのメインビジュアル",
-        "placeholderSubtitle": "計画し、実行し、負荷を振り返り、必要な時に AI で調整します"
+      "aiMcp": {
+        "eyebrow": "03 · 制御可能な AI と開放 MCP",
+        "title": "アプリ内の安全なガードレールと、外部 AI をつなぐ開放 MCP ハブ",
+        "subtitle": "内蔵の TrainingLoad.ai AI コーチでも、MCP 経由の外部 AI クライアントでも、カレンダー変更は必ずあなたの確認を経て反映されます。",
+        "guardrailsCard": {
+          "eyebrow": "汎用チャットボットとの決定的な違い",
+          "title": "実測テレメトリ直結、確認制ガード、無断書き換えゼロ",
+          "description": "スクショを手動で貼り付ける汎用チャットとは異なり、TrainingLoad.ai は構造化された PMC・回復・FIT データを直接参照し、すべての変更を承認制で管理します。",
+          "confirmPreviewBadge": "確認制ガードレール（Confirmable Changes）",
+          "confirmPreviewTitle": "下書き：木曜テンポ走 → イージー45分へ調整（HRV -12%）",
+          "confirmPreviewMeta": "無断書き換えゼロ · 10言語対応の監査レシート",
+          "confirmPreviewAction": "変更を確定",
+          "points": [
+            {
+              "title": "スクショ貼り付け・CSV 書き出し不要",
+              "body": "内蔵 AI コーチも外部 MCP クライアントも、最新の PMC 負荷・睡眠/HRV 回復・FIT ラップデータを直接参照します。"
+            },
+            {
+              "title": "統一確認バーによる人間主導の承認",
+              "body": "ワークアウト調整や閾値・メモリ変更はすべて下書き差分で提示され、確定クリック後のみ反映されます。"
+            },
+            {
+              "title": "きめ細かな権限とワンクリック取り消し",
+              "body": "アプリ内 AI メモリはいつでもオン/オフ可能。外部 MCP も 11 の OAuth 2.1 スコープで最小権限管理できます。"
+            }
+          ],
+          "coachJumpCta": "TrainingLoad.ai AI コーチを詳しく見る"
+        },
+        "mcpCard": {
+          "eyebrow": "開放 MCP ハブ",
+          "title": "普段使う AI クライアントをトレーニングハブへ安全に接続",
+          "description": "Garmin・COROS・Strava・Intervals.icu のデータを TrainingLoad.ai に集約し、標準 OAuth 2.1 で外部 AI クライアントへ安全に連携します。",
+          "stats": {
+            "tools": "MCPツール",
+            "resources": "リソース",
+            "prompts": "プロンプト",
+            "scopes": "OAuth 2.1権限"
+          },
+          "serverLabel": "統一サーバー名",
+          "endpointLabel": "エンドポイント",
+          "setupGuideLabel": "ワンクリック接続ガイド",
+          "writeGuardNote": "デフォルトは読み取り専用。制御付き書き込みツール（apply_calendar_change・apply_memory_change・apply_delivery）はチャット内での明示的確認が必須です。",
+          "clientsLabel": "10の主要 AI クライアントに対応",
+          "cta": "TrainingLoad.ai MCP を見る"
+        }
       },
-      "stats": [
-        "計画",
-        "実行",
-        "負荷",
-        "AI レビュー"
-      ],
-      "intentPages": [
-        {
-          "title": "トレーニング分析ページ",
-          "summary": "計画と実績の比較、負荷解釈、次の調整を一つの判断フローで扱います。",
-          "href": "/training-analysis",
-          "cta": "分析フローを使う"
-        },
-        {
-          "title": "AI マラソン計画ページ",
-          "summary": "実績、PMC シグナル、確認可能な AI 調整を使ったマラソン向け適応計画フローです。",
-          "href": "/ai-marathon-training-plan",
-          "cta": "AI マラソン計画フローを使う"
-        },
-        {
-          "title": "AIハーフマラソン計画ページ",
-          "summary": "完了した練習、PMC信号、確認可能なAI調整を使う適応型ハーフマラソン計画フロー。",
-          "href": "/ai-half-marathon-training-plan",
-          "cta": "AIハーフマラソン計画フローを使う"
+      "analyticsIndex": {
+        "eyebrow": "04 · 詳細アナリティクス",
+        "title": "本格的なトレーニング期を支える8つの専用分析ページ",
+        "subtitle": "生理モデル・曲線・自己ベストへワンクリックでアクセス。すべての指標がカレンダーとアクティビティに連動します。",
+        "items": {
+          "pmc": {
+            "title": "PMC フィットネスチャート",
+            "summary": "長期フィットネスの積み上げ、短期疲労、レース前のテーパリングを一望。"
+          },
+          "ctlAtlTsb": {
+            "title": "フィットネス・疲労・フォーム",
+            "summary": "CTL・ATL・TSB のバランスから適切な過負荷と回復のタイミングを判断。"
+          },
+          "thresholds": {
+            "title": "CP / FTP / LTHR 閾値推定",
+            "summary": "実戦レースや高強度練習から持続可能パワーと乳酸閾値心拍を推定。"
+          },
+          "zones": {
+            "title": "カスタムゾーン（心拍・ペース・パワー）",
+            "summary": "ラン・バイク・スイムごとに強度ゾーンを設定し、狙い通りの刺激を管理。"
+          },
+          "powerCurve": {
+            "title": "パワーカーブ",
+            "summary": "5秒スプリントから長時間の登坂まで、時間別の最大平均パワーを比較。"
+          },
+          "powerRankings": {
+            "title": "パワーランキング",
+            "summary": "主要持続時間ごとの W/kg を評価し、スプリント・閾値・持久の強みを把握。"
+          },
+          "vo2max": {
+            "title": "実効 VO₂max トレンド",
+            "summary": "日々の屋外ランニングから有酸素効率の週間・シーズン推移を追跡。"
+          },
+          "bestEfforts": {
+            "title": "ベストエフォート",
+            "summary": "主要距離の生涯ベスト・シーズンベストを自動抽出し成長を可視化。"
+          }
         }
-      ],
-      "featurePages": [
-        {
-          "title": "Today Overview",
-          "href": "APP:/",
-          "icon": "Home",
-          "summary": "今日何を練るか、計画の進み具合、最近のワークアウトから見えることを確認します。",
-          "bullets": [
-            "今日のワークアウト",
-            "計画の進捗",
-            "最近のフィードバック"
-          ],
-          "cta": "今日のトレーニング負荷コンテキストを確認する"
-        },
-        {
-          "title": "Training Plan",
-          "href": "APP:/plan",
-          "icon": "LayoutList",
-          "summary": "実際に続けられる計画を作成、保存、有効化、調整します。",
-          "bullets": [
-            "サイクル目標",
-            "週構成",
-            "実行できるワークアウト"
-          ],
-          "cta": "トレーニング負荷ベースの週次計画を作成する"
-        },
-        {
-          "title": "Plan Calendar",
-          "href": "APP:/calendar",
-          "icon": "CalendarDays",
-          "summary": "予定と実際のワークアウトを並べ、抜け、密度の高い週、回復の隙間を見つけます。",
-          "bullets": [
-            "計画と実績",
-            "週のリズム",
-            "回復の隙間"
-          ],
-          "cta": "計画と実績のトレーニング負荷を比較する"
-        },
-        {
-          "title": "Training Load",
-          "href": "/training-load",
-          "icon": "BarChart3",
-          "summary": "CTL、ATL、TSB を使い、トレーニングストレスを進歩の根拠に変えます。",
-          "bullets": [
-            "フィットネス傾向",
-            "最近の疲労",
-            "フォームと新鮮さ"
-          ],
-          "cta": "計画の中でトレーニング負荷を管理する"
-        },
-        {
-          "title": "AI Workout Review",
-          "href": "/ai-training-plan",
-          "icon": "Bot",
-          "summary": "AI が計画、実際のワークアウト、負荷、準備状態を読み、何を変えるべきか説明します。",
-          "bullets": [
-            "ワークアウト詳細分析",
-            "週次トレンドチェック",
-            "根拠の説明"
-          ],
-          "cta": "AI でトレーニング負荷を調整する"
-        },
-        {
-          "title": "Workout Adjustments",
-          "href": "/ai-training-plan",
-          "icon": "ClipboardCheck",
-          "summary": "調整は変更前後の草案として表示され、検証後、確認してから反映されます。",
-          "bullets": [
-            "変更前後",
-            "項目検証",
-            "ユーザー確認"
-          ],
-          "cta": "AI レビュー後に負荷調整案を確認する"
+      },
+      "aiCoachShowcase": {
+        "eyebrow": "05 · TrainingLoad.ai フラッグシップ AI コーチ",
+        "title": "実データに基づき、毎回の練習を伴走する内蔵 AI コーチ",
+        "subtitle": "概要・カレンダー・アクティビティ・モバイルからワンクリックで呼び出し。朝のコンディション判断から自動レビュー、確認制のスケジュール調整まで一貫支援します。",
+        "screenshotAlt": "デスクトップとモバイルで週間 PMC 負荷レビューと確認制の変更バーを表示する TrainingLoad.ai AI コーチ画面",
+        "primaryCta": "TrainingLoad.ai AI コーチを見る",
+        "secondaryCta": "無料 AI ワークアウトレビューを試す",
+        "pillars": {
+          "dailyGuidance": {
+            "title": "実データに基づく今日のおすすめ",
+            "body": "CTL/ATL/TSB、24時間の睡眠・HRV・Body Battery、FIT テレメトリを統合し、一般論ではない具体的な判断を提示。"
+          },
+          "workoutReview": {
+            "title": "自動ポストワークアウトレビュー",
+            "body": "毎回の練習後にペース・パワーのドリフト、心拍ゾーン、有酸素・無酸素効果、5段階 RPE を自動で深掘り。",
+            "linkLabel": "無料ワークアウトレビューを試す"
+          },
+          "confirmableEdits": {
+            "title": "統一確認バーによる適応型プラン編集",
+            "body": "メニュー変更・ボリューム調整・休養日の追加をカレンダー上で下書き提案。承認するまで書き換えず、10言語レシートを記録。"
+          },
+          "controllableMemory": {
+            "title": "透明で制御可能なトレーニングメモリ",
+            "body": "AI の記憶内容やデータ参照権限をいつでも閲覧・編集・オフにでき、変更は即座に反映されます。",
+            "linkLabel": "AI コーチの仕組みを見る"
+          }
         }
-      ],
-      "modulePages": [
-        {
-          "title": "パワーカーブ",
-          "summary": "時間別の出力特性を分析し、CP/FTPと負荷判断につなげます。",
-          "href": "/features/power-curve",
-          "cta": "パワーカーブページを開く"
+      },
+      "ecosystem": {
+        "toolsTitle": "57+ 無料エンデュランスツール＆12の公式無料計画",
+        "toolsNote": "ログイン不要のブラウザ計算ツール、3D地形FITスタジオ、コース変換。",
+        "spotlights": {
+          "fitViewer": "3D地形 FIT ビューア",
+          "tcxToFit": "TCX → FIT",
+          "gpxToFit": "GPX → FIT",
+          "runningPace": "ランニングペース",
+          "racePredictor": "レースタイム予測",
+          "lactateThreshold": "乳酸閾値計算機"
         },
-        {
-          "title": "パワーランキング",
-          "summary": "時間帯ごとの強み・弱みを比較し、次ブロックの優先課題を明確化します。",
-          "href": "/features/power-rankings",
-          "cta": "パワーランキングページを開く"
+        "allToolsCta": "57以上の無料ツール",
+        "plansCta": "12の公式無料計画",
+        "platformsTitle": "あらゆる端末で利用可能（クラウド＋セルフホスト）",
+        "platformsNote": "デスクトップ・モバイル・セルフホストで同一のデータモデルを共有。",
+        "surfaces": {
+          "web": {
+            "title": "Web 3タブ画面",
+            "body": "概要・カレンダー・アクティビティ"
+          },
+          "mobileWeb": {
+            "title": "モバイルWeb",
+            "body": "ズーム不要入力＆ルーラー操作"
+          },
+          "iphone": {
+            "title": "iPhone アプリ",
+            "body": "App Store 公式コンパニオン"
+          },
+          "macosSelfHost": {
+            "title": "macOS＆セルフホスト",
+            "body": "プライバシー重視・ローカル＆Docker"
+          }
         },
-        {
-          "title": "カスタムゾーン",
-          "summary": "パワー・心拍・ペースのゾーンを個人化し、実行可能な強度管理を作ります。",
-          "href": "/features/custom-zones",
-          "cta": "カスタムゾーンページを開く"
-        },
-        {
-          "title": "CP / FTP / LTHR 推定",
-          "summary": "閾値推定を一つの流れで行い、ゾーンと課表更新に接続します。",
-          "href": "/features/cp-ftp-lthr-estimator",
-          "cta": "閾値推定ページを開く"
-        },
-        {
-          "title": "effective VO2max トレンド",
-          "summary": "VO2max推移を負荷文脈で読み、刺激と回復の配分を調整します。",
-          "href": "/features/effective-vo2max-trend",
-          "cta": "VO2maxトレンドページを開く"
-        },
-        {
-          "title": "ベストパフォーマンス",
-          "summary": "時間帯別ベスト更新を追跡し、進捗の再現性を確認します。",
-          "href": "/features/best-efforts",
-          "cta": "ベストパフォーマンスページを開く"
-        },
-        {
-          "title": "フィットネス / 疲労 / フォーム",
-          "summary": "CTL/ATL/TSBで週次の負荷と回復バランスを判断します。",
-          "href": "/features/fitness-fatigue-form",
-          "cta": "フィットネス/疲労/フォームページを開く"
-        },
-        {
-          "title": "PMC フィットネスチャート",
-          "summary": "PMCチャートで負荷推移を読み、次週の実行判断に変換します。",
-          "href": "/features/pmc-fitness-chart",
-          "cta": "PMCチャートページを開く"
-        }
-      ]
+        "selfHostCta": "セルフホスト手順"
+      },
+      "faq": {
+        "eyebrow": "よくある質問",
+        "title": "TrainingLoad.ai の機能に関するよくある質問",
+        "mcpLinkLabel": "TrainingLoad.ai MCP 接続ガイドを詳しく見る",
+        "items": [
+          {
+            "question": "どのウォッチやプラットフォームがデータ同期やワークアウト自動送信に対応していますか？",
+            "answer": "Garmin（標準筋トレ種目マッピング含む）、Intervals.icu、Wahoo、COROS、Suunto の5プラットフォームは双方向自動同期に対応しており、完了アクティビティの取り込みと向こう7日間のワークアウト自動送信の両方を行います。さらに Strava・Apple Health からの同期や .FIT / .GPX / .TCX ファイルの直接取り込みも可能です。"
+          },
+          {
+            "question": "Runna、TrainingPeaks、Intervals.icu との違いは何ですか？",
+            "answer": "TrainingLoad.ai は単一連続カレンダー、5プラットフォーム双方向同期＆自動ワークアウト送信、科学的な PMC 負荷・24時間リカバリー分析、確認制の内蔵 AI コーチ、そして開放 MCP ハブを1つの洗練された画面に統合しています。複雑なメニューに埋もれずに深い生理分析を活用できます。"
+          },
+          {
+            "question": "AI コーチや外部 AI が許可なくトレーニングカレンダーを変更することはありますか？",
+            "answer": "ありません。内蔵 AI コーチの提案はすべて統一確認バーに下書き表示され、あなたが確認をクリックしたときのみ書き込まれ、10言語対応の監査レシートが残ります。TrainingLoad.ai MCP もデフォルトは読み取り専用で、書き込み権限はオプトイン制かつ毎回のチャット確認が必須です。"
+          },
+          {
+            "question": "Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy を自分のデータに接続するには？",
+            "answer": "まずウォッチや各プラットフォームを TrainingLoad.ai ハブに同期し、TrainingLoad.ai MCP の統一サーバー識別子 trainingloadai、エンドポイント https://api.trainingload.ai/mcp、内蔵ワンクリック接続ガイド https://api.trainingload.ai/mcp/setup.md を使って OAuth 2.1 で接続します。"
+          },
+          {
+            "question": "有料プラン契約前にツールやアプリを試せますか？",
+            "answer": "はい。57以上のエンデュランスツールと12の公式無料トレーニング計画はアカウント不要で使えます。公開デモも登録なしで体験でき、新規登録時には PLUS 30日間と 1,000 AI クレジットが付与されます。セルフホスト運用も可能です。"
+          }
+        ]
+      },
+      "closing": {
+        "title": "次のトレーニングブロックを、1つの統合ハブで始めよう",
+        "description": "新規登録で PLUS 30日間＋1,000 AI クレジットを無料で利用可能。双方向ウォッチ連携と確認制 AI コーチをデスクトップから iPhone まで今すぐ体験できます。",
+        "primaryCta": "無料で始める",
+        "secondaryCta": "料金プランを見る",
+        "screenshotAlt": "AIコーチの今日のおすすめ、週間負荷、CTL/ATL/TSB状態を表示するTrainingLoad.aiデスクトップ概要画面とiPhoneアプリ"
+      }
     }
   },
   "contact": {
