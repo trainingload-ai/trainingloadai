@@ -461,24 +461,13 @@
 }
 
 .roundingNote {
-  position: relative;
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--surface);
-  padding: 0.95rem 1.15rem 0.95rem 1.35rem;
+  padding: 1rem 1.2rem;
   font-size: 0.88rem;
   line-height: 1.58;
   color: var(--foreground);
-}
-
-.roundingNote::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.75rem;
-  inset-inline-start: 0.45rem;
-  width: 3px;
-  border-radius: var(--tl-radius-full);
-  background: var(--brand);
 }
 
 .roundingNoteTitle {
@@ -527,14 +516,9 @@
   }
 
   .roundingNote {
-    padding: 0.82rem 0.95rem 0.82rem 1.15rem;
+    padding: 0.85rem 1rem;
     font-size: 0.84rem;
     line-height: 1.5;
-  }
-
-  .roundingNote::before {
-    inset-block: 0.65rem;
-    inset-inline-start: 0.35rem;
   }
 }
 

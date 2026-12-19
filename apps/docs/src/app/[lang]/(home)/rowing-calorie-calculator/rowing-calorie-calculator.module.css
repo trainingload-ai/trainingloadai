@@ -367,10 +367,10 @@
   color: var(--primary-foreground);
 }
 
-/* Dual-focus Bento result cards */
+/* Single-layer flat result canvas: zero nested sub-boxes, separated purely by typography and hairline dividers */
 .dualFocusGrid {
   display: grid;
-  gap: 0.75rem;
+  gap: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -379,43 +379,30 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   align-content: start;
-  gap: 0.35rem;
-  padding: 0.95rem 1.05rem;
+  gap: 0.3rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--tl-radius-card);
-  background: var(--surface);
+  border-radius: 0;
+  background: transparent;
   min-width: 0;
 }
 
 .primaryStatCard {
-  position: relative;
-  padding-inline-start: 1.25rem;
+  padding-inline-end: 1.15rem;
 }
 
-.primaryStatCard::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.75rem;
-  inset-inline-start: 0.4rem;
-  width: 3px;
-  border-radius: var(--tl-radius-full);
-  background: var(--brand);
+.secondaryStatCard {
+  padding-inline-start: 1.15rem;
+  border-inline-start: 1px solid var(--divider);
 }
 
 @media (max-width: 640px) {
-  .primaryStatCard,
-  .secondaryStatCard {
-    padding: 0.7rem 0.78rem;
-    gap: 0.22rem;
-  }
-
   .primaryStatCard {
-    padding-inline-start: 1.05rem;
+    padding-inline-end: 0.7rem;
   }
 
-  .primaryStatCard::before {
-    inset-block: 0.65rem;
-    inset-inline-start: 0.32rem;
+  .secondaryStatCard {
+    padding-inline-start: 0.7rem;
   }
 }
 
@@ -434,17 +421,26 @@
 
 .statValue {
   font-family: var(--tl-font-display);
-  font-size: clamp(1.85rem, 1.5rem + 1.2vw, 2.4rem);
+  font-size: clamp(2rem, 1.6rem + 1.3vw, 2.6rem);
   font-weight: 700;
   line-height: 1.08;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.028em;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
 }
 
+.secondaryStatCard .statValue {
+  font-size: clamp(1.65rem, 1.35rem + 1vw, 2.1rem);
+  font-weight: 650;
+}
+
 @media (max-width: 640px) {
   .statValue {
-    font-size: clamp(1.45rem, 5.4vw, 1.85rem);
+    font-size: clamp(1.55rem, 5.6vw, 1.9rem);
+  }
+
+  .secondaryStatCard .statValue {
+    font-size: clamp(1.4rem, 5vw, 1.7rem);
   }
 }
 
@@ -477,17 +473,19 @@
 .microBar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.65rem;
-  padding: 0.85rem 1rem;
+  gap: 0.65rem 1rem;
+  padding: 1rem 0 0;
   border: 0;
-  border-radius: var(--tl-radius-control);
-  background: var(--surface);
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
 }
 
 @media (max-width: 480px) {
   .microBar {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.75rem;
+    padding-top: 0.75rem;
   }
 }
 
@@ -515,6 +513,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--divider);
 }
 
 .primaryActionBtn {
