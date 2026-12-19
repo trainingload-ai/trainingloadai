@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import {
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -198,7 +199,11 @@ export default async function RowingCalorieCalculatorPage({
             </span>
           </nav>
           <h1 className={styles.heroTitle}>{h1}</h1>
-          <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+          <div className={styles.heroSubtitleWrap}>
+            <ToolIntroToggle align="center" className={styles.heroSubtitle}>
+              {tPage("subtitle")}
+            </ToolIntroToggle>
+          </div>
         </div>
       </header>
 

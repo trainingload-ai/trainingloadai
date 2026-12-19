@@ -366,9 +366,11 @@ export function MarathonTargetClient({
           </div>
         </dl>
 
-        <div className="mt-4 rounded-surface bg-secondary p-4 text-sm leading-6 text-foreground">
-          <p className="font-semibold">{targetCopy.roundingNoteTitle}</p>
-          <p className="mt-1 text-muted-foreground">
+        <div className={styles.roundingNote}>
+          <p className={styles.roundingNoteTitle}>
+            {targetCopy.roundingNoteTitle}
+          </p>
+          <p className={styles.roundingNoteBody}>
             {targetCopy.roundingNoteBody}
           </p>
         </div>
@@ -454,39 +456,40 @@ export function MarathonTargetClient({
               {targetCopy.shortLabel}: {metrics.finishClock} — {avgPaceLabel} ·{" "}
               {strategyLabel}
             </span>
-            <PaceBandExporter
-              raceLabel={targetCopy.shortLabel}
-              finishTime={metrics.finishClock}
-              avgPaceLabel={avgPaceLabel}
-              strategyLabel={strategyLabel}
-              rows={rows}
-              fileSlug={`marathon-${config.slug}-${strategy}-${unit}`}
-              labels={bandLabels}
-            />
-          </div>
-          {ui.paceBand.customizeBand ? (
-            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-              <Button
-                variant="default"
-                size="sm"
-                nativeButton={false}
-                render={
-                  <Link
-                    href={buildMarathonPaceBandHref({
-                      finishClock: metrics.finishClock,
-                      unit,
-                      strategy,
-                    })}
-                  />
-                }
-              >
-                {interpolate(ui.paceBand.customizeBand, {
-                  shortLabel: targetCopy.shortLabel,
-                })}
-                <ArrowRight className="size-4 shrink-0" aria-hidden />
-              </Button>
+            <div className={styles.paceBandActions}>
+              <PaceBandExporter
+                raceLabel={targetCopy.shortLabel}
+                finishTime={metrics.finishClock}
+                avgPaceLabel={avgPaceLabel}
+                strategyLabel={strategyLabel}
+                rows={rows}
+                fileSlug={`marathon-${config.slug}-${strategy}-${unit}`}
+                labels={bandLabels}
+              />
+              {ui.paceBand.customizeBand ? (
+                <Button
+                  variant="default"
+                  size="default"
+                  className="border-0"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      href={buildMarathonPaceBandHref({
+                        finishClock: metrics.finishClock,
+                        unit,
+                        strategy,
+                      })}
+                    />
+                  }
+                >
+                  {interpolate(ui.paceBand.customizeBand, {
+                    shortLabel: targetCopy.shortLabel,
+                  })}
+                  <ArrowRight className="size-4 shrink-0" aria-hidden />
+                </Button>
+              ) : null}
             </div>
-          ) : null}
+          </div>
         </div>
         <div className={`${styles.singleChart} mt-5`}>
           <figure className={styles.pngCard}>
@@ -507,8 +510,9 @@ export function MarathonTargetClient({
                 })}
               </figcaption>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
+                className="border-0"
                 nativeButton={false}
                 render={
                   <a
@@ -740,11 +744,11 @@ export function HalfMarathonTargetClient({
           </div>
         </dl>
 
-        <div className="mt-4 rounded-surface bg-secondary p-4 text-sm leading-6 text-foreground">
-          <p className="font-semibold">{content.roundingNoteTitle}</p>
-          <p className="mt-1 text-muted-foreground">
-            {content.roundingNoteBody}
+        <div className={styles.roundingNote}>
+          <p className={styles.roundingNoteTitle}>
+            {content.roundingNoteTitle}
           </p>
+          <p className={styles.roundingNoteBody}>{content.roundingNoteBody}</p>
         </div>
 
         <div
