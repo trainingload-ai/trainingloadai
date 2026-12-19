@@ -140,6 +140,8 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/fit-file-repair" &&
         pathname !== "/cycling-calorie-calculator" &&
         pathname !== "/stationary-bike-calorie-calculator" &&
+        pathname !== "/rowing-calorie-calculator" &&
+        pathname !== "/track-split-calculator" &&
         pathname !== "/swimming-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
         pathname !== "/grade-adjusted-pace-calculator" &&
@@ -155,6 +157,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/pace-charts/half-marathon/2-00" &&
         pathname !== "/pace-charts/marathon/2-55" &&
         pathname !== "/pace-charts/marathon/3-00" &&
+        pathname !== "/pace-charts/marathon/3-25" &&
         pathname !== "/pace-charts/marathon/3-30" &&
         pathname !== "/pace-charts/marathon/3-45" &&
         pathname !== "/pace-charts/marathon/4-00" &&

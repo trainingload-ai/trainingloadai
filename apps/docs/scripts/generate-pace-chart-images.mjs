@@ -2596,6 +2596,11 @@ if (process.argv.includes("--marathon-targets")) {
       title: "SUB-3 MARATHON",
     },
     {
+      slug: "3-25",
+      file: "3-25-marathon-pace-chart-quick.png",
+      title: "3:25 MARATHON",
+    },
+    {
       slug: "3-30",
       file: "3-30-marathon-pace-chart-quick.png",
       title: "3:30 MARATHON",

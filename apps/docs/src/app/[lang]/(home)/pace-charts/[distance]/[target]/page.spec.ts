@@ -75,15 +75,17 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     "utf8",
   );
 
-  it("registers 2-55, 3-45 and 4-00 in static target slugs and English-only indexed paths", () => {
+  it("registers 2-55, 3-25, 3-45 and 4-00 in static target slugs and English-only indexed paths", () => {
     expect(MARATHON_TARGET_SLUGS).toEqual([
       "2-55",
       "3-00",
+      "3-25",
       "3-30",
       "3-45",
       "4-00",
     ]);
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/2-55");
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-25");
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-45");
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/4-00");
   });
@@ -273,6 +275,69 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain('href="/marathon-training-plan"');
     expect(html).toContain('href="/blog/running-electrolytes"');
     expect(html).toContain('href="/pace-band-generator"');
+  });
+
+  it("renders /pace-charts/marathon/3-25 with exact SEO metadata, 1:42:30 halfway, 3:25:21 rounding note, non-EN 404, and required links", async () => {
+    const targetCopy = enMessages.marathonTargetPace.targets["3-25"];
+    const meta = await generateMetadata({
+      params: Promise.resolve({
+        lang: "en",
+        distance: "marathon",
+        target: "3-25",
+      }),
+    });
+
+    expect(meta.title).toBe(
+      "3:25 Marathon Pace Chart – Mile & KM Splits and Pace Band",
+    );
+    expect(meta.description).toBe(
+      "Run 3:25 with exact mile and kilometer splits, a 1:42:30 halfway target and a printable pace band. See how a 30-second buffer changes each split.",
+    );
+    expect(meta.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/pace-charts/marathon/3-25",
+    );
+    expect(meta.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon/3-25",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon/3-25",
+    });
+
+    for (const nonEn of ["zh", "ja", "de"]) {
+      const props = {
+        params: Promise.resolve({
+          lang: nonEn,
+          distance: "marathon",
+          target: "3-25",
+        }),
+      };
+      await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+      await expect(generateMetadata(props)).resolves.toEqual({});
+    }
+
+    const html = renderToStaticMarkup(
+      await Page({
+        params: Promise.resolve({
+          lang: "en",
+          distance: "marathon",
+          target: "3-25",
+        }),
+      }),
+    );
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain(">3:25 Marathon Pace Chart</h1>");
+    expect(html).toContain("4:51.5/km");
+    expect(html).toContain("7:49.1/mi");
+    expect(html).toContain("1:42:30");
+    expect(html).toContain("3:25:21");
+    expect(html).toContain(
+      'href="/pace-band-generator?distance=marathon&amp;time=3%3A25%3A00',
+    );
+    expect(html).toContain('href="/race-time-predictor"');
+    expect(html).toContain('href="/marathon-training-plan"');
+    expect(html).toContain('href="/pace-charts/marathon/3-00"');
+    expect(html).toContain('href="/pace-charts/marathon/3-30"');
+    expect(html).toContain('href="/pace-charts/marathon/3-45"');
+    expect(html).toContain('href="/pace-charts/marathon"');
+    expect(targetCopy.faqs).toHaveLength(5);
   });
 
   it("renders /pace-charts/marathon/3-45 with canonical EN-only metadata, full mile & km SSR splits, single @graph JSON-LD, and bidirectional links", async () => {

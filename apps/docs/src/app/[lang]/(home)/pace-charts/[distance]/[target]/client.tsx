@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { Download } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Download } from "lucide-react";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { PaceBandExporter } from "@/components/calculators/pace-band-exporter";
 import { Button } from "@/components/ui/button";
@@ -94,8 +95,54 @@ export type MarathonTargetClientUi = {
     cardAlt: string;
     cardCaption: string;
     pngButton: string;
+    customizeBand?: string;
   };
 };
+
+export function parseMarathonTargetSearch(search: string): {
+  unit: DistanceUnit;
+  strategy: MarathonPacingStrategy;
+} {
+  const params = new URLSearchParams(search);
+  const unitParam = params.get("unit")?.trim().toLowerCase();
+  const unit: DistanceUnit =
+    unitParam === "km" || unitParam === "kilometers" ? "km" : "mi";
+
+  const strategyParam = params.get("strategy")?.trim().toLowerCase();
+  const bufferParam = params.get("buffer")?.trim().toLowerCase();
+  let strategy: MarathonPacingStrategy = "even";
+  if (
+    strategyParam === "buffer" ||
+    bufferParam === "1" ||
+    bufferParam === "true" ||
+    bufferParam === "30"
+  ) {
+    strategy = "buffer";
+  } else if (strategyParam === "negative") {
+    strategy = "negative";
+  }
+
+  return { unit, strategy };
+}
+
+export function buildMarathonPaceBandHref({
+  finishClock,
+  unit,
+  strategy,
+}: {
+  finishClock: string;
+  unit: DistanceUnit;
+  strategy: MarathonPacingStrategy;
+}): string {
+  const params = new URLSearchParams({
+    distance: "marathon",
+    time: finishClock,
+    unit,
+    strategy: strategy === "negative" ? "negative" : "even",
+    cushion: "0",
+  });
+  return `/pace-band-generator?${params.toString()}`;
+}
 
 function interpolate(
   template: string,
@@ -205,6 +252,15 @@ export function MarathonTargetClient({
 }) {
   const [unit, setUnit] = useState<DistanceUnit>("mi");
   const [strategy, setStrategy] = useState<MarathonPacingStrategy>("even");
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.search) return;
+    const parsed = parseMarathonTargetSearch(window.location.search);
+    /* eslint-disable react-hooks/set-state-in-effect -- restore shared URL query after SSR */
+    setUnit(parsed.unit);
+    setStrategy(parsed.strategy);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   const negativeTotalSec = getMarathonTargetTotalSeconds(config, "negative");
   const activeTotalSec = getMarathonTargetTotalSeconds(config, strategy);
@@ -408,6 +464,29 @@ export function MarathonTargetClient({
               labels={bandLabels}
             />
           </div>
+          {ui.paceBand.customizeBand ? (
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                nativeButton={false}
+                render={
+                  <Link
+                    href={buildMarathonPaceBandHref({
+                      finishClock: metrics.finishClock,
+                      unit,
+                      strategy,
+                    })}
+                  />
+                }
+              >
+                {interpolate(ui.paceBand.customizeBand, {
+                  shortLabel: targetCopy.shortLabel,
+                })}
+                <ArrowRight className="size-4 shrink-0" aria-hidden />
+              </Button>
+            </div>
+          ) : null}
         </div>
         <div className={`${styles.singleChart} mt-5`}>
           <figure className={styles.pngCard}>
@@ -556,6 +635,15 @@ export function HalfMarathonTargetClient({
 }) {
   const [unit, setUnit] = useState<DistanceUnit>("mi");
   const [strategy, setStrategy] = useState<MarathonPacingStrategy>("even");
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.search) return;
+    const parsed = parseMarathonTargetSearch(window.location.search);
+    /* eslint-disable react-hooks/set-state-in-effect -- restore shared URL query after SSR */
+    setUnit(parsed.unit);
+    setStrategy(parsed.strategy);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   const metrics = useMemo(
     () => getHalfMarathonActiveMetrics(spec, strategy),

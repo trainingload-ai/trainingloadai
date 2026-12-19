@@ -18601,7 +18601,8 @@
         "cutLine": "Cut along dashed line",
         "cardAlt": "{shortLabel} pace chart showing 5K, 10K, halfway, 30K, 40K, and finish splits",
         "cardCaption": "{shortLabel} Checkpoint Card — Save to Phone or Share (PNG)",
-        "pngButton": "PNG"
+        "pngButton": "PNG",
+        "customizeBand": "Customize {shortLabel} Pace Band"
       },
       "readiness": {
         "title": "Are You Ready for {shortLabel}? Equivalent Race Times & VDOT Training Paces",
@@ -18883,6 +18884,125 @@
         "siblingLabels": {
           "2-55": "← 2:55 Marathon Pace Chart",
           "3-30": "3:30 Marathon Pace Chart →"
+        }
+      },
+      "3-25": {
+        "shortLabel": "3:25 Marathon",
+        "breadcrumbLabel": "3:25 Marathon",
+        "roundingNoteTitle": "Why holding 4:52/km finishes in 3:25:21 (21 seconds slow)",
+        "roundingNoteBody": "A 3:25:00 marathon requires exactly 4:51.5/km (291.50 s/km) or 7:49.1/mi. Rounding up to 4:52/km (292 s/km) adds 0.50 s per kilometer—292 × 42.195 = 12,320.94 s, or 3:25:21 (21 seconds over target). Use the exact cumulative splits below or toggle the 30-second GPS buffer (3:24:30 · 4:50.8/km · 7:48.0/mi) to protect your finish time.",
+        "metadata": {
+          "title": "3:25 Marathon Pace Chart – Mile & KM Splits and Pace Band",
+          "description": "Run 3:25 with exact mile and kilometer splits, a 1:42:30 halfway target and a printable pace band. See how a 30-second buffer changes each split.",
+          "keywords": [
+            "3:25 marathon pace",
+            "3 25 marathon pace",
+            "3:25 marathon pace chart",
+            "3 hour 25 minute marathon pace",
+            "3:25 marathon splits"
+          ]
+        },
+        "h1": "3:25 Marathon Pace Chart",
+        "subtitle": "To run a 3:25:00 marathon (42.195 km / 26.22 mi), average 4:51.5/km (7:49.1/mi) and hit halfway in 1:42:30. Holding a rounded 4:52/km actually finishes in 3:25:21—21 seconds slow.",
+        "benchmarks": [
+          {
+            "distance": "5K",
+            "targetRange": "21:05 – 21:25",
+            "note": "Speed reserve benchmark (~4:15/km or 6:50/mi)"
+          },
+          {
+            "distance": "10K",
+            "targetRange": "43:45 – 44:15",
+            "note": "Aerobic threshold indicator (~4:24/km or 7:05/mi)"
+          },
+          {
+            "distance": "Half Marathon",
+            "targetRange": "1:37:00 – 1:38:30",
+            "note": "Strongest 3:25 predictor alongside steady marathon-specific volume"
+          }
+        ],
+        "trainingPaces": [
+          {
+            "zone": "Easy / Recovery",
+            "pacePerMile": "8:50 – 9:30 /mi",
+            "pacePerKm": "5:29 – 5:54 /km",
+            "purpose": "Build aerobic durability and recover between key sessions"
+          },
+          {
+            "zone": "Marathon Pace (MP)",
+            "pacePerMile": "7:48 – 7:49 /mi",
+            "pacePerKm": "4:51 – 4:52 /km",
+            "purpose": "Rehearse 3:25 race rhythm, cadence, and carb intake"
+          },
+          {
+            "zone": "Lactate Threshold (T)",
+            "pacePerMile": "7:16 – 7:22 /mi",
+            "pacePerKm": "4:31 – 4:35 /km",
+            "purpose": "Cruise intervals and 20–35 minute sustained tempo efforts"
+          },
+          {
+            "zone": "VO2max Intervals (I)",
+            "pacePerMile": "6:42 – 6:50 /mi",
+            "pacePerKm": "4:10 – 4:15 /km",
+            "purpose": "800m–1200m repeats to raise aerobic ceiling and economy"
+          }
+        ],
+        "tips": [
+          {
+            "title": "Respect the 1:42:30 halfway checkpoint",
+            "body": "At exact 3:25:00 pace, cross 5K in 24:18, 10K in 48:35, Halfway in 1:42:30, 30K in 2:25:45, and 40K in 3:14:20. If you prefer a controlled finish, try the 1:43:15 / 1:41:45 negative split toggle above."
+          },
+          {
+            "title": "Check if you're ready for 3:25",
+            "body": "A 3:25 marathon sits near VDOT 45.9—typically backed by a ~1:37–1:38 half marathon or ~44:00 10K. Because Boston Marathon qualifying standards vary by age group and gender, always check the current season's official cutoffs if you are targeting a BQ.",
+            "link": {
+              "label": "Check if you're ready for 3:25",
+              "href": "/race-time-predictor"
+            }
+          },
+          {
+            "title": "Build a 30-second GPS buffer into your band",
+            "body": "Running wide around aid stations and corners often adds 200–350 meters on race day. Switching to the 3:24:30 buffer preset (5K 24:14, 10K 48:28, Half 1:42:15, 30K 2:25:24, 40K 3:13:52) keeps your finish safely on target.",
+            "link": {
+              "label": "Follow a structured marathon training plan",
+              "href": "/marathon-training-plan"
+            }
+          }
+        ],
+        "faqs": [
+          {
+            "question": "What pace per mile and per km is a 3:25 marathon?",
+            "answer": "A 3:25:00 marathon (42.195 km / 26.22 miles) requires an exact average pace of 4:51.5 per kilometer (7:49.1 per mile), which equals 12.35 km/h or 7.67 mph. Rounded to whole seconds, that displays as 4:52/km or 7:49/mi."
+          },
+          {
+            "question": "Why does running 4:52 per km finish in 3:25:21 instead of 3:25:00?",
+            "answer": "4:52/km equals 292 seconds per kilometer, which is 0.50 seconds slower than the exact 291.50 s/km needed for 3:25:00. Multiplied across 42.195 km, 292 × 42.195 = 12,320.94 seconds—finishing in 3:25:21, or 21 seconds slow."
+          },
+          {
+            "question": "What should my halfway split be for a 3:25 marathon?",
+            "answer": "On even splits, your halfway (21.0975 km / 13.11 mi) target is 1:42:30. With the 30-second GPS buffer (3:24:30 target), cross halfway in 1:42:15; on a gentle negative split, aim for 1:43:15 first half and 1:41:45 second half."
+          },
+          {
+            "question": "What 10K or half marathon time predicts a 3:25 marathon?",
+            "answer": "A 3:25:00 marathon aligns roughly with VDOT 45.9—typically corresponding to a 1:37:00–1:38:30 half marathon or a ~44:00 10K when paired with consistent marathon endurance mileage.",
+            "link": {
+              "label": "Test your race times in the Race Time Predictor",
+              "href": "/race-time-predictor"
+            }
+          },
+          {
+            "question": "How much GPS cushion should I build into a 3:25 marathon pace band?",
+            "answer": "A 30-second cushion (3:24:30 target, averaging 4:50.8/km or 7:48.0/mi) absorbs minor watch drift, aid-station slowdowns, and slightly wide turns without forcing an overly aggressive start. Always verify elapsed time against official course mile or kilometer markers.",
+            "link": {
+              "label": "Customize your 3:25 marathon pace band",
+              "href": "/pace-band-generator?distance=marathon&time=3%3A25%3A00&unit=mi&strategy=even&cushion=0"
+            }
+          }
+        ],
+        "siblingLabels": {
+          "3-00": "← Sub-3 Marathon Pace Chart",
+          "3-30": "3:30 Marathon Pace Chart →",
+          "3-45": "3:45 Marathon Pace Chart →"
         }
       },
       "3-30": {
@@ -27844,6 +27964,454 @@
       "fidelity": {
         "title": "Full sensor preservation & instant 3D preview",
         "body": "Preserves GPS, elevation, heart rate, cadence, power, and laps — cleans malformed exports and hands off directly to the 3D FIT Viewer."
+      }
+    }
+  },
+  "rowingCalorieCalculator": {
+    "metadata": {
+      "title": "Rowing Calorie Calculator — 500m Split, Watts & Cal/hr",
+      "description": "Estimate indoor rowing calories from your 500m split, average watts, or monitor Cal/hr. Compare the Concept2 machine readout with body-weight adjustment.",
+      "keywords": [
+        "rowing calorie calculator",
+        "rowing machine calorie calculator",
+        "concept2 calorie calculator",
+        "500m split to calories",
+        "watts to calories rowing",
+        "erg calories burned by weight"
+      ],
+      "openGraph": {
+        "title": "Rowing Calorie Calculator — 500m Split, Watts & Cal/hr",
+        "description": "Estimate indoor rowing calories from your 500m split, average watts, or monitor Cal/hr. Compare the Concept2 machine readout with body-weight adjustment.",
+        "imageAlt": "Rowing Calorie Calculator converting 500m split, watts, and Concept2 Cal/hr to body-weight-adjusted calories"
+      }
+    },
+    "og": {
+      "kicker": "INDOOR ROWING TOOL",
+      "title": ["Rowing Calorie", "Calculator"],
+      "description": "500m split, average watts & Concept2 Cal/hr weight adjustment",
+      "screenTitle": "2:05.0 / 500m · 30:00 · 70 kg",
+      "metric": "441",
+      "unit": "KCAL ADJUSTED",
+      "detail": "458 kcal Concept2 monitor (175 lb ref) · 179 W · 917 Cal/hr",
+      "tabs": ["500M SPLIT", "WATTS", "MONITOR CAL/HR"]
+    },
+    "hub": {
+      "title": "Rowing Calorie Calculator",
+      "description": "Convert 500m split, average watts, or Concept2 monitor Cal/hr into body-weight-adjusted rowing calories.",
+      "signal": "Concept2",
+      "bestFor": "Indoor rowers adjusting the 175 lb Concept2 monitor readout for body weight",
+      "output": "Weight-adjusted kcal, 175 lb monitor kcal, avg watts, and 500m split reference table",
+      "question": "How many calories did I actually burn rowing at my split and body weight?",
+      "docsLabel": "Training Load Calculator"
+    },
+    "jsonLd": {
+      "description": "Estimate indoor rowing calories from your 500m split, average watts, or monitor Cal/hr. Compare the Concept2 machine readout with body-weight adjustment.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Convert 500m rowing split to average watts and calories",
+        "Convert average watts or Concept2 monitor Cal/hr to total kcal",
+        "Official Concept2 175 lb reference vs. body-weight-adjusted estimate",
+        "Interactive 500m split quick reference chart (1:45–3:00)"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Rowing Calorie Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Rowing Calorie Calculator",
+      "subtitle": "Convert your 500m split, average watts, or monitor Cal/hr into estimated indoor rowing calories—and see how your body weight changes the standard 175 lb Concept2 readout.",
+      "explanation": {
+        "title": "Why Your Concept2 Monitor Calorie Readout Differs From Your Actual Burn",
+        "lead": "Concept2 Performance Monitors (PM3, PM4, PM5) calculate calories from mechanical power using a single 175 lb (~79.4 kg) reference rower so machine scores stay standardized across gyms and leaderboards.",
+        "cards": [
+          {
+            "id": "referenceWeight",
+            "title": "The 175 lb (79.4 kg) Calibration Baseline",
+            "body": "The Concept2 monitor formula adds a fixed 300 Cal/hr resting baseline for a 175 lb athlete on top of work energy (3.4416 × watts). Lighter rowers burn fewer resting calories per hour than the monitor displays, while heavier rowers burn more."
+          },
+          {
+            "id": "cubicPower",
+            "title": "Steady Split vs. High-Intensity Intervals (HIIT)",
+            "body": "Because rowing power scales with the cube of speed (W = 2.8 / (s / 500)³), entering an average 500m split across hard intervals and slow recovery underestimates true average watts and calories. For interval sessions, enter session average Watts or session average Cal/hr directly."
+          },
+          {
+            "id": "scope",
+            "title": "Scope & Practical Boundaries",
+            "body": "These equations apply to indoor rowing ergometers using the Concept2/PM power and calorie model. They do not model on-water boat drag, wind, or current, and should be used as training fuel estimates rather than medical weight-loss prescriptions."
+          }
+        ],
+        "formulaLabel": "Concept2 equations used",
+        "formulaPower": "Watts = 2.8 / (split_sec / 500)³",
+        "formulaMonitor": "Monitor Cal/hr = 300 + 3.4416 × Watts",
+        "formulaPersonal": "Weight-Adjusted Cal/hr = max(0, Monitor Cal/hr − 300 + 1.714 × weight_lb)"
+      },
+      "related": {
+        "title": "Related Calorie & Endurance Tools",
+        "items": [
+          {
+            "href": "/stationary-bike-calorie-calculator",
+            "label": "Stationary Bike Calorie Calculator"
+          },
+          {
+            "href": "/swimming-calorie-calculator",
+            "label": "Swimming Calorie Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/rpe-scale",
+            "label": "RPE Scale & Session Effort Guide"
+          },
+          {
+            "href": "/training-load-calculator",
+            "label": "Training Load Calculator (CTL / ATL / TSB)"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Rowing Calorie Calculator FAQ",
+        "items": [
+          {
+            "question": "How accurate is the Concept2 rowing machine calorie counter?",
+            "answer": "For steady indoor rowing near 175 lb (79.4 kg), the Concept2 monitor is one of the more consistent gym calorie estimates because it measures flywheel work directly. If you weigh noticeably less or more than 175 lb, applying the official Concept2 weight adjustment narrows the gap."
+          },
+          {
+            "question": "How do I convert a 500m rowing split to watts and calories?",
+            "answer": "Convert your 500m split into total seconds, divide by 500 to get pace in seconds per meter, and compute Watts = 2.8 / (pace)³. Multiply watts by 3.4416 and add 300 to get Concept2 monitor Cal/hr, then scale by your session duration in hours."
+          },
+          {
+            "question": "Why does body weight change rowing calories burned?",
+            "answer": "Every rower expends the same mechanical energy to spin the flywheel at a given wattage, but resting and postural metabolic cost scales with body mass. Concept2 replaces the fixed 300 Cal/hr baseline with 1.714 × weight (lb) to reflect that difference."
+          },
+          {
+            "question": "Should I enter total calories or average Cal/hr in monitor mode?",
+            "answer": "Always enter your session average Cal/hr rate—never total calories burned or your last stroke readout. Entering total calories instead of an hourly rate will understate your burn on short workouts and overstate it on sessions longer than one hour."
+          },
+          {
+            "question": "Do rowing calories equal endurance training load (TSS)?",
+            "answer": "No. Calories measure total metabolic energy expenditure, whereas training load (like TSS or session RPE) weights intensity relative to your threshold. A 60-minute easy Zone 2 row and a hard 2K-pace interval session can burn similar calories while creating very different recovery demands."
+          }
+        ]
+      }
+    },
+    "client": {
+      "workbenchAria": "Rowing calorie calculator inputs and live results",
+      "modeLabel": "Input method",
+      "modes": {
+        "split": "500m Split",
+        "watts": "Average Watts",
+        "monitor": "Monitor Cal/hr"
+      },
+      "fields": {
+        "splitLabel": "Average 500m split",
+        "splitFormat": "min:sec.tenths",
+        "splitPlaceholder": "2:05.0",
+        "wattsLabel": "Average power",
+        "wattsUnit": "W",
+        "wattsPlaceholder": "179.2",
+        "monitorLabel": "Monitor average Cal/hr",
+        "monitorUnit": "Cal/hr",
+        "monitorPlaceholder": "917",
+        "monitorHint": "Enter your session average Cal/hr—not total calories or last stroke.",
+        "durationLabel": "Duration",
+        "durationFormat": "min:sec",
+        "durationPlaceholder": "30:00",
+        "quickDurationsAria": "Quick duration presets",
+        "weightLabel": "Body weight",
+        "weightOptional": "Optional",
+        "weightUnitAria": "Body weight unit",
+        "unitKg": "kg",
+        "unitLb": "lb",
+        "weightPlaceholderKg": "70",
+        "weightPlaceholderLb": "154",
+        "privacyNote": "Body weight stays in this browser only and is never added to URLs."
+      },
+      "errors": {
+        "splitEmpty": "Enter a 500m split like 2:05.0.",
+        "splitInvalidFormat": "Use min:sec format such as 2:05.0 or 2:15.",
+        "splitInvalidSeconds": "Seconds in your 500m split must be below 60.",
+        "splitNonPositive": "500m split must be greater than 0:00.",
+        "splitOutOfRange": "Enter a realistic 500m split between 0:45 and 10:00.",
+        "wattsEmpty": "Enter average power in watts (e.g., 179.2).",
+        "wattsInvalid": "Enter a positive wattage between 1 and 2,500 W.",
+        "monitorEmpty": "Enter your session average Cal/hr (e.g., 917).",
+        "monitorInvalid": "Enter a positive hourly rate between 50 and 10,000 Cal/hr.",
+        "durationEmpty": "Enter session duration like 30:00.",
+        "durationInvalidFormat": "Use min:sec format (e.g., 30:00) or minutes.",
+        "durationInvalidSeconds": "Seconds in duration must be below 60.",
+        "durationNonPositive": "Duration must be greater than zero.",
+        "durationOutOfRange": "Enter a duration between 0:10 and 12:00:00.",
+        "weightInvalidKg": "Enter a valid body weight between 25 and 250 kg, or leave blank.",
+        "weightInvalidLb": "Enter a valid body weight between 55 and 551 lb, or leave blank."
+      },
+      "results": {
+        "regionAria": "Estimated rowing calories burned",
+        "personalLabel": "Weight-Adjusted Estimate",
+        "personalEmptyTitle": "Add body weight for personalized burn",
+        "personalEmptyBody": "Enter your weight in kg or lb to adjust the 175 lb Concept2 monitor baseline.",
+        "monitorLabel": "Standard Monitor Estimate (175 lb ref)",
+        "kcalUnit": "kcal",
+        "perHourTemplate": "{rate} kcal/hr",
+        "monitorPerHourTemplate": "{rate} Cal/hr",
+        "metrics": {
+          "avgWatts": "Avg Watts",
+          "wattsValue": "{watts} W",
+          "split500m": "500m Split",
+          "splitUnavailable": "—",
+          "difference": "Difference",
+          "diffValue": "{signed} kcal vs 175 lb monitor",
+          "diffUnavailable": "Add weight to compare"
+        },
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyFailed": "Copy failed",
+        "summaryTemplateWithWeight": "Rowing ({duration}): {personalKcal} kcal weight-adjusted ({personalRate} kcal/hr) vs {monitorKcal} kcal Concept2 monitor ({monitorRate} Cal/hr) | Avg {watts} W ({split} / 500m)",
+        "summaryTemplateMonitorOnly": "Rowing ({duration}): {monitorKcal} kcal Concept2 monitor ({monitorRate} Cal/hr) | Avg {watts} W ({split} / 500m)",
+        "loadBridgeBefore": "Log session duration & effort with our ",
+        "loadBridgeRpe": "RPE Scale",
+        "loadBridgeOr": " or ",
+        "loadBridgeLoad": "Training Load Calculator",
+        "loadBridgeAfter": " — calories measure energy, not training stress."
+      },
+      "chart": {
+        "title": "Indoor Rowing Calories by 500m Split (Quick Reference Chart)",
+        "lead": "Standard Concept2 monitor estimates (175 lb reference) across common steady-state splits. Click any row to load that split into the calculator above.",
+        "caption": "Concept2 monitor indoor rowing calories burned by 500m split for 20 and 30 minutes",
+        "colSplit": "500m Split",
+        "colWatts": "Avg Watts",
+        "colCalHr": "Monitor Cal/hr",
+        "col20Min": "20 min (Monitor)",
+        "col30Min": "30 min (Monitor)",
+        "loadRowAria": "Load {split} per 500m split into calculator",
+        "wattsCell": "{watts} W",
+        "kcalCell": "{kcal} kcal",
+        "calHrCell": "{calHr} Cal/hr"
+      }
+    }
+  },
+  "trackSplitCalculator": {
+    "metadata": {
+      "title": "Track Split Calculator — 400m Lap Splits & Lane 1–8 Times",
+      "description": "Convert any running distance and target time or pace into exact 400m track lap splits, 200m checkpoints, and World Athletics Lane 1–8 equivalent lap times.",
+      "keywords": [
+        "track split calculator",
+        "400m track split calculator",
+        "400m lap split calculator",
+        "running track lane distance calculator",
+        "track interval split calculator",
+        "1600m 400m splits",
+        "5000m track splits"
+      ],
+      "openGraph": {
+        "title": "Track Split Calculator — 400m Lap Splits & Lane 1–8 Times",
+        "description": "Convert any running distance and target time or pace into exact 400m track lap splits, 200m checkpoints, and World Athletics Lane 1–8 equivalent lap times.",
+        "imageAlt": "Track Split Calculator converting race distance or pace into 400m lap splits and World Athletics Lane 1–8 lap times"
+      }
+    },
+    "og": {
+      "kicker": "400M TRACK TOOL",
+      "title": ["Track Split", "Calculator"],
+      "description": "Exact 400m lap splits, 200m checkpoints & Lane 1–8 times",
+      "screenTitle": "5000m · 20:00 · Lane 1 (400m)",
+      "metric": "1:36.0",
+      "unit": "400M LAP",
+      "detail": "200m 48.0s · 100m 24.0s · 12.50 laps · Lane 4 = 1:41.4",
+      "tabs": ["TARGET TIME", "TARGET PACE", "LANES 1–8"]
+    },
+    "hub": {
+      "title": "Track Split Calculator",
+      "description": "Convert any race distance or interval pace into exact 400m track lap splits, 200m checkpoints, and Lane 1–8 equivalent times.",
+      "signal": "400m Track",
+      "bestFor": "Track runners calculating 400m/200m lap splits and outer-lane equivalent times",
+      "output": "400m/200m/100m splits, cumulative lap table, and World Athletics Lane 1–8 distances",
+      "question": "What 400m lap split do I need for my goal time—and how much longer is Lane 4?",
+      "docsLabel": "VDOT Calculator"
+    },
+    "jsonLd": {
+      "description": "Convert any running distance and target time or pace into exact 400m track lap splits, 200m checkpoints, and World Athletics Lane 1–8 equivalent lap times.",
+      "applicationCategory": "SportsApplication",
+      "featureList": [
+        "Convert target race time or min/km and min/mi pace into 400m, 200m, and 100m splits",
+        "World Athletics standard 400m outdoor track Lane 1–8 equivalent lap distances and times",
+        "Cumulative lap split table with 400m and 200m checkpoints, copy, share, and print",
+        "Common 400m track lap splits reference chart from 3:00/km to 6:30/km"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Track Split Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Track Split Calculator",
+      "subtitle": "Turn any race distance or interval pace into exact 400m lap splits, 200m checkpoints, and official Lane 1–8 equivalent times for standard outdoor tracks.",
+      "related": {
+        "title": "Next Steps for Track Workouts & Race Pacing",
+        "items": [
+          {
+            "href": "/vdot-calculator",
+            "label": "VDOT Calculator (T / I / R Interval Paces)"
+          },
+          {
+            "href": "/running-pace-calculator",
+            "label": "Running Pace Calculator"
+          },
+          {
+            "href": "/pace-band-generator",
+            "label": "Custom Race Pace Band Generator"
+          },
+          {
+            "href": "/workout-editor",
+            "label": "Structured Workout Editor (Send 400m/800m Repeats to Watch)"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Track Split Calculator FAQ",
+        "items": [
+          {
+            "question": "How many laps is 1 mile, 1500m, or 5K on a standard 400m track?",
+            "answer": "In Lane 1 (400.00 m per lap), 1500m is 3.75 laps, 1600m is 4.00 laps, 1 full mile (1609.344 m) is 4.023 laps, 3000m is 7.50 laps, 5000m is 12.50 laps, and 10,000m is 25.00 laps."
+          },
+          {
+            "question": "How much longer is each outer lane (Lanes 2–8) on a 400m running track?",
+            "answer": "Using World Athletics standard geometry (1.22 m lane width, 0.30 m Lane 1 measurement offset, 0.20 m outer-lane offset), Lane 2 is 407.04 m (+7.04 m), and each subsequent lane adds 7.67 m—reaching 422.37 m in Lane 4 and 453.03 m in Lane 8 (+53.03 m per lap)."
+          },
+          {
+            "question": "How do I convert min/km or min/mile pace into 400m lap splits?",
+            "answer": "Multiply your pace in seconds per kilometer by 0.4 to get your exact 400m lap time (for example, 4:00/km = 240 s × 0.4 = 96.0 s, or 1:36.0 per lap). From min/mile, divide seconds per mile by 4.02336."
+          },
+          {
+            "question": "Where do you start a 1500m or 5000m race on a 400m track?",
+            "answer": "A 1500m race starts on the curved line 300 m before the finish line (so you run 300 m plus three full 400 m laps). A 5000m or 3000m race starts at the 200 m start line at the top of the backstretch, running 200 m plus 12 or 7 full laps."
+          },
+          {
+            "question": "How do I turn my 400m track splits into a structured interval workout for my watch?",
+            "answer": "Once you find your target 400m or 200m rep pace here (or pull Threshold/Interval/Repetition paces from the VDOT Calculator), open the Workout Editor to build warm-up, repeat intervals, recovery jogs, and pace alerts, then export or sync directly to your watch."
+          }
+        ]
+      }
+    },
+    "client": {
+      "workbenchAria": "Track split calculator inputs and live lap splits",
+      "modeLabel": "Input method",
+      "modes": {
+        "time": "By Target Time",
+        "pace": "By Target Pace"
+      },
+      "distanceLabel": "Track distance",
+      "presets": {
+        "800m": "800m",
+        "1500m": "1500m",
+        "1600m": "1600m",
+        "1mile": "1 Mile",
+        "3000m": "3000m",
+        "3200m": "3200m",
+        "5000m": "5000m",
+        "10000m": "10,000m",
+        "custom": "Custom (m)"
+      },
+      "customDistanceLabel": "Custom distance (meters)",
+      "customDistancePlaceholder": "5000",
+      "targetTimeLabel": "Target finish time",
+      "targetTimeFormat": "min:sec or h:mm:ss",
+      "targetTimePlaceholder": "20:00",
+      "targetPaceLabel": "Target pace",
+      "paceUnitAria": "Pace unit",
+      "pacePerKm": "min/km",
+      "pacePerMi": "min/mi",
+      "targetPacePlaceholderKm": "4:00",
+      "targetPacePlaceholderMi": "6:26",
+      "laneLabel": "Track lane (World Athletics 400m)",
+      "laneMeta": "Lane {lane} · {meters} m / lap",
+      "laneShort": "L{lane}",
+      "laneAria": "Lane {lane}, {meters} meters per lap",
+      "errors": {
+        "distanceEmpty": "Enter a distance in meters (e.g., 1500 or 5000).",
+        "distanceInvalid": "Enter a valid distance between 100 m and 50,000 m.",
+        "timeEmpty": "Enter a target finish time like 20:00 or 4:30.",
+        "timeInvalidFormat": "Use min:sec (e.g., 20:00) or h:mm:ss format.",
+        "timeInvalidSeconds": "Minutes and seconds must be below 60.",
+        "timeOutOfRange": "Enter a realistic time between 10 seconds and 6 hours.",
+        "paceEmpty": "Enter a target pace like 4:00.",
+        "paceInvalidFormat": "Use min:sec format such as 4:00 or 6:26.",
+        "paceInvalidSeconds": "Seconds in pace must be below 60.",
+        "paceOutOfRangeKm": "Enter a running pace between 2:00 and 15:00 /km.",
+        "paceOutOfRangeMi": "Enter a running pace between 3:13 and 24:08 /mi."
+      },
+      "results": {
+        "regionAria": "Calculated track lap splits",
+        "primaryLabelLane1": "400m Lap Split",
+        "primaryLabelOuter": "Lane {lane} Lap ({meters}m)",
+        "outerEquivNote": "Equivalent 400m (Lane 1): {lap400} (+{delta}s per lap in Lane {lane})",
+        "lane1SubNote": "Finish {distance} in {finishTime}",
+        "split200Label": "200m Split",
+        "split100Label": "100m Split",
+        "totalLapsLabel": "Total Laps",
+        "totalLapsValue": "{laps}",
+        "paceKmTemplate": "{pace}/km",
+        "paceMiTemplate": "{pace}/mi",
+        "speedKphTemplate": "{kph} km/h",
+        "startNote1500": "1500m starts at the 300m curved line (300m + 3 full laps).",
+        "startNote200": "Starts at the 200m backstretch line (200m + full laps).",
+        "startNoteMile": "1 Mile (1609.34m) starts 9.34m behind the finish line (waterfall start).",
+        "startNoteRemainder": "Includes a {remainder}m partial segment to close exactly at {finishTime}.",
+        "workoutBridgeBefore": "Ready to run these splits? Check your exact intervals in the ",
+        "workoutBridgeVdot": "VDOT Calculator",
+        "workoutBridgeOr": " or build watch-ready 400m/800m repeats in the ",
+        "workoutBridgeEditor": "Workout Editor",
+        "workoutBridgeAfter": "."
+      },
+      "splitsTable": {
+        "title": "Cumulative Track Lap Splits",
+        "stepAria": "Split checkpoint interval",
+        "stepFull": "400m / Lap",
+        "stepHalf": "200m / Half-Lap",
+        "copySplits": "Copy Splits",
+        "copyLink": "Copy Share Link",
+        "print": "Print",
+        "copiedSplits": "Splits copied",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Copy failed",
+        "caption": "Cumulative track lap splits for {distance} in Lane {lane}",
+        "colLap": "Lap #",
+        "colDistance": "Cumulative Distance",
+        "colLapTime": "Lap Time",
+        "colCumulative": "Cumulative Time",
+        "finishBadge": "Finish",
+        "lapLabel": "Lap {lap}",
+        "partialLapLabel": "Finish (+{meters}m)"
+      },
+      "paceChart": {
+        "title": "Common 400m Track Lap Splits Reference Chart (3:00/km – 6:30/km)",
+        "lead": "Standard Lane 1 (400m) split times across common training and race paces. Click any row to load that pace into the calculator above.",
+        "caption": "400m track lap splits from 3:00/km to 6:30/km",
+        "colPace": "Pace (/km & /mi)",
+        "col200": "200m",
+        "col400": "400m",
+        "col800": "800m",
+        "col1000": "1000m",
+        "col1600": "1600m",
+        "col5000": "5000m",
+        "loadRowAria": "Load {pace}/km pace into track split calculator"
+      },
+      "laneChart": {
+        "title": "Standard 400m Track Lane Distances (Lanes 1–8)",
+        "lead": "Official World Athletics single-lap distances (1.22 m lane width) and equivalent lap times at 4:00/km pace. Click any lane to apply it above.",
+        "caption": "World Athletics standard 400m track lane distances for Lanes 1 through 8",
+        "colLane": "Lane",
+        "colLapDistance": "Lap Distance",
+        "colExtraDistance": "Extra / Lap",
+        "colLapAt400": "Lap Time @ 4:00/km",
+        "colDeltaAt400": "Time Diff vs Lane 1",
+        "laneName": "Lane {lane}",
+        "baseline": "Baseline"
       }
     }
   }

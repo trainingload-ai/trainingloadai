@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
+import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -455,26 +456,29 @@ export default async function RaceTargetPacePage({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
+        <header className={styles.targetHeroHeader}>
+          <TopographicContourBackdrop />
+          <div className={styles.targetHeroInner}>
+            <nav
+              aria-label={t("ui.breadcrumb.ariaLabel")}
+              className={styles.targetBreadcrumb}
+            >
+              <Link href="/">{t("ui.breadcrumb.home")}</Link>
+              <span aria-hidden>/</span>
+              <Link href="/pace-charts">{t("ui.breadcrumb.paceCharts")}</Link>
+              <span aria-hidden>/</span>
+              <Link href="/pace-charts/marathon">
+                {t("ui.breadcrumb.marathonPaceChart")}
+              </Link>
+              <span aria-hidden>/</span>
+              <span>{targetCopy.breadcrumbLabel}</span>
+            </nav>
+            <h1 className={styles.heroTitle}>{targetCopy.h1}</h1>
+            <p className={styles.targetHeroSubtitle}>{targetCopy.subtitle}</p>
+          </div>
+        </header>
         <div className={styles.shell}>
           <div className={styles.stack}>
-            <header className={styles.header}>
-              <nav
-                aria-label={t("ui.breadcrumb.ariaLabel")}
-                className={styles.breadcrumb}
-              >
-                <Link href="/">{t("ui.breadcrumb.home")}</Link>
-                <span aria-hidden>/</span>
-                <Link href="/pace-charts">{t("ui.breadcrumb.paceCharts")}</Link>
-                <span aria-hidden>/</span>
-                <Link href="/pace-charts/marathon">
-                  {t("ui.breadcrumb.marathonPaceChart")}
-                </Link>
-                <span aria-hidden>/</span>
-                <span>{targetCopy.breadcrumbLabel}</span>
-              </nav>
-              <h1 className={styles.heroTitle}>{targetCopy.h1}</h1>
-              <p className={styles.heroSubtitle}>{targetCopy.subtitle}</p>
-            </header>
 
             <MarathonTargetClient
               config={cfg}

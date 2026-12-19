@@ -435,6 +435,17 @@ const assets = {
     preview: "pace",
     tabs: ["EVEN", "NEG SPLIT", "BAND"],
   },
+  "3-25-marathon-pace-chart": {
+    kicker: "MARATHON GOAL",
+    title: ["3:25 Marathon", "Pace Chart"],
+    description: "3:25:00 exact mile & km splits, 1:42:30 half & pace band",
+    screenTitle: "3:25 marathon splits",
+    metric: "7:49.1",
+    unit: "/MILE",
+    detail: "4:51.5 /km · Half 1:42:30 · 30s buffer 3:24:30",
+    preview: "pace",
+    tabs: ["EVEN", "NEG SPLIT", "30S BUFFER"],
+  },
   "3-30-marathon-pace-chart": {
     kicker: "MARATHON GOAL",
     title: ["3:30 Marathon", "Pace Chart"],
@@ -559,6 +570,14 @@ const assets = {
     detail: "343 net kcal · 536 kcal/hr · 160 W = 432 kJ",
     preview: "power",
     tabs: ["SPIN / PELOTON", "RECUMBENT", "WATTS (KJ)"],
+  },
+  "rowing-calorie-calculator": {
+    ...enMessages.rowingCalorieCalculator.og,
+    preview: "power",
+  },
+  "track-split-calculator": {
+    ...enMessages.trackSplitCalculator.og,
+    preview: "pace",
   },
   "altitude-pace-calculator": {
     kicker: "RUNNING TOOL",
