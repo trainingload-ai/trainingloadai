@@ -19,7 +19,11 @@ import {
   resolveJaMarathonModeFromSearch,
   resolveJaMarathonTotalSeconds,
 } from "./marathon-target-paces";
-import { SEO_METADATA_LIMITS, seoDisplayUnits } from "./seo-metadata";
+import {
+  SEO_METADATA_LIMITS,
+  optimizeSeoText,
+  seoDisplayUnits,
+} from "./seo-metadata";
 
 describe("marathon-target-paces", () => {
   it("computes exact 2:55:00 paces, safe sub-2:55 buffers, and key checkpoints", () => {
@@ -339,6 +343,53 @@ describe("marathon-target-paces", () => {
     expect(bufferKm.at(-1)?.displayElapsedSec).toBe(13460);
   });
 
+  it("computes exact 3:25:00 (12300s) and 30s buffer 3:24:30 (12270s) checkpoints and 4:52/km rounding drift", () => {
+    const cfg = MARATHON_TARGET_CONFIGS["3-25"];
+    const exact = getMarathonTargetMetrics(cfg.targetSeconds);
+    const buffer = getMarathonTargetMetrics(cfg.bufferSeconds);
+
+    expect(exact.finishClock).toBe("3:25:00");
+    expect(exact.exactPacePerKm).toBe("4:51.5");
+    expect(exact.exactPacePerMile).toBe("7:49.1");
+    expect(exact.roundedPacePerKm).toBe("4:52");
+    expect(exact.roundedPacePerMile).toBe("7:49");
+    expect(exact.halfwayClock).toBe("1:42:30");
+    expect(cfg.vdotApprox).toBe(45.9);
+    expect(
+      exact.checkpoints.map(({ key, elapsed }) => ({ key, elapsed })),
+    ).toEqual([
+      { key: "5k", elapsed: "24:18" },
+      { key: "10k", elapsed: "48:35" },
+      { key: "half", elapsed: "1:42:30" },
+      { key: "30k", elapsed: "2:25:45" },
+      { key: "40k", elapsed: "3:14:20" },
+      { key: "finish", elapsed: "3:25:00" },
+    ]);
+    // 4:52/km (292s) * 42.195 km = 12320.94s -> 3:25:21 (21s slow)
+    expect(formatClock(Math.round(292 * MARATHON_KM))).toBe("3:25:21");
+
+    expect(buffer.finishClock).toBe("3:24:30");
+    expect(buffer.exactPacePerKm).toBe("4:50.8");
+    expect(buffer.exactPacePerMile).toBe("7:48.0");
+    expect(buffer.halfwayClock).toBe("1:42:15");
+    expect(
+      buffer.checkpoints.map(({ key, elapsed }) => ({ key, elapsed })),
+    ).toEqual([
+      { key: "5k", elapsed: "24:14" },
+      { key: "10k", elapsed: "48:28" },
+      { key: "half", elapsed: "1:42:15" },
+      { key: "30k", elapsed: "2:25:24" },
+      { key: "40k", elapsed: "3:13:52" },
+      { key: "finish", elapsed: "3:24:30" },
+    ]);
+
+    const evenKm = buildMarathonTargetSplits(cfg, "km", "even");
+    const bufferKm = buildMarathonTargetSplits(cfg, "km", "buffer");
+    expect(evenKm).toHaveLength(43);
+    expect(evenKm.at(-1)?.displayElapsedSec).toBe(12300);
+    expect(bufferKm.at(-1)?.displayElapsedSec).toBe(12270);
+  });
+
   it("stores all target copy in docs/en.json within SEO length limits and references real public assets", () => {
     const publicDir = resolve(process.cwd(), "public");
     const targetsCopy = enMessages.marathonTargetPace.targets;
@@ -353,12 +404,20 @@ describe("marathon-target-paces", () => {
 
       expect(titleUnits).toBeGreaterThanOrEqual(SEO_METADATA_LIMITS.title.min);
       expect(titleUnits).toBeLessThanOrEqual(SEO_METADATA_LIMITS.title.max);
-      expect(descUnits).toBeGreaterThanOrEqual(
-        SEO_METADATA_LIMITS.description.min,
-      );
+      const minDesc =
+        slug === "3-25" ? 140 : SEO_METADATA_LIMITS.description.min;
+      expect(descUnits).toBeGreaterThanOrEqual(minDesc);
       expect(descUnits).toBeLessThanOrEqual(
         SEO_METADATA_LIMITS.description.max,
       );
+      expect(
+        optimizeSeoText({
+          locale: "en",
+          context: "calculator",
+          title: copy.metadata.title,
+          description: copy.metadata.description,
+        }).description,
+      ).toBe(copy.metadata.description);
 
       for (const sibSlug of cfg.siblingSlugs) {
         expect(

@@ -38,6 +38,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "/pace-charts/half-marathon/1-45",
   "/pace-charts/half-marathon/2-00",
   "/pace-charts/marathon/2-55",
+  "/pace-charts/marathon/3-25",
   "/pace-charts/marathon/3-45",
   "/running-times/1-mile",
   "/running-times/3k",
@@ -49,6 +50,8 @@ export const ENGLISH_ONLY_ROUTES = [
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
+  "/rowing-calorie-calculator",
+  "/track-split-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
 ] as const;

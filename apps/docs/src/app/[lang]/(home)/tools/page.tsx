@@ -187,6 +187,20 @@ export default async function ToolsPage({
           namespace: "stationaryBikeCalorieCalculator.hub",
         })
       : null;
+  const tRowingCalorie =
+    lang === "en" && isEnglishOnlyIndexedPath("/rowing-calorie-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "rowingCalorieCalculator.hub",
+        })
+      : null;
+  const tTrackSplit =
+    lang === "en" && isEnglishOnlyIndexedPath("/track-split-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "trackSplitCalculator.hub",
+        })
+      : null;
   const tGradePace =
     lang === "en" && isEnglishOnlyIndexedPath("/grade-adjusted-pace-calculator")
       ? await getTranslations({ locale: lang, namespace: "gradeAdjustedPaceCalculator.hub" })
@@ -512,6 +526,46 @@ export default async function ToolsPage({
             question: tStationaryBikeCalorie("question"),
             docsHref: "/cycling-calorie-calculator",
             docsLabel: tStationaryBikeCalorie("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tRowingCalorie
+      ? [
+          {
+            key: "rowingCalorieCalculator",
+            title: tRowingCalorie("title"),
+            description: tRowingCalorie("description"),
+            href: "/rowing-calorie-calculator",
+            icon: Waves,
+            tone: toolTones.load,
+            signal: tRowingCalorie("signal"),
+            type: ui.training,
+            bestFor: tRowingCalorie("bestFor"),
+            output: tRowingCalorie("output"),
+            question: tRowingCalorie("question"),
+            docsHref: "/training-load-calculator",
+            docsLabel: tRowingCalorie("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tTrackSplit
+      ? [
+          {
+            key: "trackSplitCalculator",
+            title: tTrackSplit("title"),
+            description: tTrackSplit("description"),
+            href: "/track-split-calculator",
+            icon: CircleGauge,
+            tone: toolTones.running,
+            signal: tTrackSplit("signal"),
+            type: ui.training,
+            bestFor: tTrackSplit("bestFor"),
+            output: tTrackSplit("output"),
+            question: tTrackSplit("question"),
+            docsHref: "/vdot-calculator",
+            docsLabel: tTrackSplit("docsLabel"),
             featured: false,
           },
         ]

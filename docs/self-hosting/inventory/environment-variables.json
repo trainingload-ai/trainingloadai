@@ -3852,11 +3852,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 164
+          "line": 166
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 415
+          "line": 417
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
@@ -3933,6 +3933,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
           "line": 95
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/rowing-calorie-calculator/page.tsx",
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -4013,6 +4017,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
           "line": 138
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/track-split-calculator/page.tsx",
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",

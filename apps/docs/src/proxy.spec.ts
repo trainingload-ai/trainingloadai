@@ -277,6 +277,29 @@ describe("locale proxy", () => {
     }
   });
 
+  it.each([
+    "/rowing-calorie-calculator",
+    "/pace-charts/marathon/3-25",
+    "/track-split-calculator",
+  ])(
+    "serves %s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
+    (routePath) => {
+      for (const locale of ["zh", "ja", "de"]) {
+        const response = proxy(
+          new NextRequest(`https://www.trainingload.ai${routePath}`, {
+            headers: { cookie: `NEXT_LOCALE=${locale}` },
+          }),
+          event,
+        ) as Response;
+        expect(response.status).toBe(200);
+        expect(response.headers.get("location")).toBeNull();
+        expect(response.headers.get("x-middleware-rewrite")).toBe(
+          `https://www.trainingload.ai/en${routePath}`,
+        );
+      }
+    },
+  );
+
   it("keeps shared hill pace links in English despite a locale cookie", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/grade-adjusted-pace-calculator?unit=mi", {

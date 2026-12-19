@@ -9,7 +9,13 @@ import {
   type SplitRow,
 } from "./running-pace.ts";
 
-export type MarathonTargetSlug = "2-55" | "3-00" | "3-30" | "3-45" | "4-00";
+export type MarathonTargetSlug =
+  | "2-55"
+  | "3-00"
+  | "3-25"
+  | "3-30"
+  | "3-45"
+  | "4-00";
 
 export type MarathonPacingStrategy = "even" | "negative" | "buffer";
 
@@ -243,6 +249,16 @@ export const MARATHON_TARGET_CONFIGS: Record<
     quickChartPng: "/images/charts/sub-3-marathon-pace-chart-quick.png",
     ogImage: "/og/sub-3-marathon-pace-chart.png",
     siblingSlugs: ["2-55", "3-30"],
+  },
+  "3-25": {
+    slug: "3-25",
+    targetSeconds: 12300, // 3:25:00
+    bufferSeconds: 12270, // 3:24:30 (30-second GPS cushion)
+    negativeFirstHalfSec: 6195, // 1:43:15 -> second half 1:41:45 (3:25:00)
+    vdotApprox: 45.9,
+    quickChartPng: "/images/charts/3-25-marathon-pace-chart-quick.png",
+    ogImage: "/og/3-25-marathon-pace-chart.png",
+    siblingSlugs: ["3-00", "3-30", "3-45"],
   },
   "3-30": {
     slug: "3-30",

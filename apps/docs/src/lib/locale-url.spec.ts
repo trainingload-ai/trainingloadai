@@ -174,6 +174,19 @@ describe("locale URL SEO helpers", () => {
     },
   );
 
+  it("keeps /pace-charts/marathon/3-25 strictly English-only (rejects ja)", () => {
+    expect(BILINGUAL_EN_JA_PATHS).not.toContain("/pace-charts/marathon/3-25");
+    expect(isLocaleAllowedForPath("en", "/pace-charts/marathon/3-25")).toBe(
+      true,
+    );
+    expect(isLocaleAllowedForPath("ja", "/pace-charts/marathon/3-25")).toBe(
+      false,
+    );
+    expect(seoIndexedLanguagesForPath("/pace-charts/marathon/3-25")).toEqual([
+      "en",
+    ]);
+  });
+
   it("supports content-specific locale sets and x-default locales", () => {
     expect(
       absoluteAlternatesForLocales(

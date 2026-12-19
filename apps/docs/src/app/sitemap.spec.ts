@@ -648,5 +648,23 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/stationary-bike-calorie-calculator"),
       ),
     ).toBe(false);
+
+    for (const path of [
+      "/rowing-calorie-calculator",
+      "/pace-charts/marathon/3-25",
+      "/track-split-calculator",
+    ]) {
+      const fullUrl = `https://www.trainingload.ai${path}`;
+      const found = entries.find((entry) => entry.url === fullUrl);
+      expect(found).toBeDefined();
+      expect(found?.priority).toBe(0.8);
+      expect(found?.alternates?.languages).toEqual({
+        en: fullUrl,
+        "x-default": fullUrl,
+      });
+      expect(entries.some((entry) => entry.url.endsWith(`/zh${path}`))).toBe(
+        false,
+      );
+    }
   });
 });

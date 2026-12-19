@@ -84,6 +84,8 @@ describe("pace chart route validation", () => {
     expect(enHtml).toContain('href="/running-times/marathon"');
     expect(enHtml).toContain("Average Marathon Time by Age");
     expect(enHtml).toContain('href="/pace-charts/marathon/2-55"');
+    expect(enHtml).toContain('href="/pace-charts/marathon/3-25"');
+    expect(enHtml).toContain(">3:25:00</a>");
     expect(enHtml).toContain('href="/pace-charts/marathon/3-45"');
 
     // EN /pace-charts/marathon keeps its original TDK untouched and emits 3-entry hreflang
@@ -153,6 +155,8 @@ describe("pace chart route validation", () => {
     expect(html).not.toContain('href="/ja/pace-charts"');
     expect(html).not.toContain("https://www.trainingload.ai/ja/pace-charts\"");
     expect(html).not.toContain("/ja/pace-charts/marathon/2-55");
+    expect(html).not.toContain("/ja/pace-charts/marathon/3-25");
+    expect(html).not.toContain('href="/pace-charts/marathon/3-25"');
     expect(html).not.toContain("/ja/pace-charts/marathon/3-45");
     expect(html).not.toContain("/ja/running-times/marathon");
     expect(html).not.toContain("/ja/pace-band-generator");

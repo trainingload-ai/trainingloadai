@@ -17,6 +17,8 @@ import {
   HalfMarathonTargetClient,
   JaMarathonTargetClient,
   MarathonTargetClient,
+  buildMarathonPaceBandHref,
+  parseMarathonTargetSearch,
   type JaMarathonTargetClientUi,
   type MarathonTargetClientUi,
 } from "./client";
@@ -109,6 +111,64 @@ describe("MarathonTargetClient interaction (3-45)", () => {
     expect(regions[0].hasAttribute("hidden")).toBe(true);
     expect(regions[1].hasAttribute("hidden")).toBe(false);
     expect(regions[1].textContent).toContain("2:54:50");
+  });
+
+  it("opens 3-25 shared buffer URL (?strategy=buffer&unit=km) at 3:24:30 without double-subtracting 30s and passes cushion=0 to pace-band-generator", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/pace-charts/marathon/3-25?strategy=buffer&unit=km",
+    );
+    const targetCopy = enMessages.marathonTargetPace.targets["3-25"];
+    const ui: MarathonTargetClientUi = {
+      summary: enMessages.marathonTargetPace.ui.summary,
+      splits: enMessages.marathonTargetPace.ui.splits,
+      paceBand: enMessages.marathonTargetPace.ui.paceBand,
+    };
+
+    expect(parseMarathonTargetSearch("?strategy=buffer&unit=km")).toEqual({
+      unit: "km",
+      strategy: "buffer",
+    });
+
+    await act(async () => {
+      root.render(
+        <MarathonTargetClient
+          config={MARATHON_TARGET_CONFIGS["3-25"]}
+          targetCopy={{
+            shortLabel: targetCopy.shortLabel,
+            roundingNoteTitle: targetCopy.roundingNoteTitle,
+            roundingNoteBody: targetCopy.roundingNoteBody,
+          }}
+          ui={ui}
+        />,
+      );
+    });
+
+    const summary = container.querySelector("dl")!;
+    expect(summary.textContent).toContain("1:42:15");
+    expect(summary.textContent).not.toContain("1:42:00");
+
+    const kmRegion = container.querySelectorAll('[role="region"]')[1];
+    expect(kmRegion.hasAttribute("hidden")).toBe(false);
+    expect(kmRegion.textContent).toContain("3:24:30");
+    expect(kmRegion.textContent).not.toContain("3:24:00");
+
+    const customizeLink = container.querySelector<HTMLAnchorElement>(
+      'a[href^="/pace-band-generator?"]',
+    );
+    expect(customizeLink).not.toBeNull();
+    expect(customizeLink?.getAttribute("href")).toBe(
+      buildMarathonPaceBandHref({
+        finishClock: "3:24:30",
+        unit: "km",
+        strategy: "buffer",
+      }),
+    );
+    expect(customizeLink?.getAttribute("href")).toContain("time=3%3A24%3A30");
+    expect(customizeLink?.getAttribute("href")).toContain("cushion=0");
+
+    window.history.replaceState(null, "", "/");
   });
 
   it("displays 1:53:30 halfway time when Negative Split is selected and toggles mile/km tables", async () => {
