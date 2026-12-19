@@ -527,6 +527,387 @@
   background: var(--muted);
 }
 
+/* Feathered contour hero aligned with /tcx-to-fit (0 green dots, 0 heavy boxes) */
+.jaHeroBanner {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+  padding-top: clamp(1.25rem, 2.8vw, 2.25rem);
+  padding-bottom: clamp(1rem, 2vw, 1.5rem);
+}
+
+.jaHeroAtmosphere {
+  position: absolute;
+  top: -1.5rem;
+  right: 0;
+  bottom: -4.5rem;
+  left: 0;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 58%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 16%,
+    black 58%,
+    transparent 100%
+  );
+}
+
+.jaHeroGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 68% at 50% 18%,
+    color-mix(in oklab, var(--brand) 6%, transparent),
+    transparent 72%
+  );
+}
+
+.jaHeroContours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
+.jaHeroInner {
+  position: relative;
+  z-index: 10;
+  width: min(100%, 960px);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.9rem;
+}
+
+.jaHeroBreadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
+.jaHeroBreadcrumb a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.jaHeroBreadcrumb a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.jaHeroBreadcrumb a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.jaHeroTitle {
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.65rem, 1.25rem + 2vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+
+.jaHeroSubtitle {
+  max-width: 46rem;
+  color: var(--muted-foreground);
+  font-size: clamp(0.92rem, 0.88rem + 0.2vw, 1rem);
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
+.jaShell {
+  position: relative;
+  z-index: 10;
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: 0.75rem 1rem 4.5rem;
+}
+
+@media (min-width: 1024px) {
+  .jaShell {
+    padding-inline: 1.5rem;
+  }
+}
+
+.jaDirectGrid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 768px) {
+  .jaDirectGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.jaDirectCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.jaDirectCard:hover {
+  background: var(--secondary);
+  border-color: var(--foreground);
+}
+
+.jaDirectCard:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.jaDirectCardTitle {
+  font-family: var(--tl-font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.jaDirectCardPace {
+  font-size: 0.92rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.jaDirectCardMeta {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+
+.jaDirectCardAction {
+  margin-top: auto;
+  padding-top: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.jaKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .jaKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .jaKpiGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.jaKpiCard {
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+}
+
+.jaKpiCard dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.jaKpiCard dd {
+  margin: 0.35rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  line-height: 1.25;
+}
+
+.jaKpiSub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.jaRoundingBox {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+}
+
+.jaRoundingChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.jaRoundingCheck {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: var(--tl-radius-control);
+  background: var(--secondary);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.jaStatusSafe,
+.jaStatusOver {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--tl-radius-compact);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.jaStatusSafe {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.jaStatusOver {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+}
+
+.jaControlBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.15rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+}
+
+.jaControlGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.jaPrimaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 2.35rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--foreground);
+  border-radius: var(--tl-radius-control);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.jaPrimaryAction:hover {
+  opacity: 0.88;
+}
+
+.jaPrimaryAction:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.jaBandPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+}
+
+.jaTableWrap {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+  -webkit-overflow-scrolling: touch;
+}
+
+.jaTableWrap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.jaTableWrap .table th,
+.jaTableWrap .table td {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+@media (max-width: 640px) {
+  .jaTableWrap .table {
+    font-size: 0.84rem;
+  }
+
+  .jaTableWrap .table thead th,
+  .jaTableWrap .table tbody th,
+  .jaTableWrap .table tbody td {
+    padding: 0.62rem 0.72rem;
+  }
+}
+
+.jaTipCard {
+  padding: 1.15rem 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+  border-radius: var(--tl-radius-surface);
+  background: var(--card);
+}
+
 @media print {
   @page fifteen-k-chart {
     size: A4 portrait;

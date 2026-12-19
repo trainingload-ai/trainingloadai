@@ -2,16 +2,22 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import enMessages from "@trainingloadai/messages/docs/en.json";
+import jaMessages from "@trainingloadai/messages/docs/ja.json";
 import { formatClock } from "./running-pace";
 import {
+  JA_MARATHON_TARGET_CONFIGS,
+  JA_MARATHON_TARGET_SLUGS,
   MARATHON_KM,
   MARATHON_MILES,
   MARATHON_TARGET_CONFIGS,
   MARATHON_TARGET_SLUGS,
+  buildJaMarathon5kSplits,
   buildMarathonTargetSplits,
   getMarathonTargetHalfwaySeconds,
   getMarathonTargetMetrics,
   getMarathonTargetTotalSeconds,
+  resolveJaMarathonModeFromSearch,
+  resolveJaMarathonTotalSeconds,
 } from "./marathon-target-paces";
 import { SEO_METADATA_LIMITS, seoDisplayUnits } from "./seo-metadata";
 
@@ -380,5 +386,155 @@ describe("marathon-target-paces", () => {
       "4-00",
     ]);
     expect(MARATHON_TARGET_CONFIGS["4-00"].siblingSlugs).toEqual(["3-45"]);
+  });
+
+  it("matches exact JA math truth tables for 4-00, 3-30, and 3-00 (exact & 30s margin) with zero double subtraction", () => {
+    const labels = jaMessages.marathonTargetPace.ui.splits.checkpoints5k;
+
+    const checkTruthTable = (
+      slug: (typeof JA_MARATHON_TARGET_SLUGS)[number],
+      expectedExactPace: string,
+      expectedMarginPace: string,
+      expectedExact: readonly string[],
+      expectedMargin: readonly string[],
+    ) => {
+      const cfg = JA_MARATHON_TARGET_CONFIGS[slug];
+      expect(getMarathonTargetMetrics(cfg.exactSeconds).exactPacePerKm).toBe(
+        expectedExactPace,
+      );
+      expect(getMarathonTargetMetrics(cfg.marginSeconds).exactPacePerKm).toBe(
+        expectedMarginPace,
+      );
+
+      const exactRows = buildJaMarathon5kSplits(cfg, "exact", "even", labels);
+      const marginRows = buildJaMarathon5kSplits(
+        cfg,
+        "margin30",
+        "even",
+        labels,
+      );
+      expect(exactRows.map((r) => formatClock(r.displayElapsedSec))).toEqual(
+        expectedExact,
+      );
+      expect(marginRows.map((r) => formatClock(r.displayElapsedSec))).toEqual(
+        expectedMargin,
+      );
+    };
+
+    // Sub-4: 4:00:00 (5:41.3/km) & 3:59:30 (5:40.6/km)
+    checkTruthTable(
+      "4-00",
+      "5:41.3",
+      "5:40.6",
+      [
+        "28:26",
+        "56:53",
+        "1:25:19",
+        "1:53:45",
+        "2:00:00",
+        "2:22:12",
+        "2:50:38",
+        "3:19:05",
+        "3:47:31",
+        "4:00:00",
+      ],
+      [
+        "28:23",
+        "56:46",
+        "1:25:08",
+        "1:53:31",
+        "1:59:45",
+        "2:21:54",
+        "2:50:17",
+        "3:18:40",
+        "3:47:02",
+        "3:59:30",
+      ],
+    );
+    expect(formatClock(Math.round(341 * MARATHON_KM))).toBe("3:59:48");
+    expect(formatClock(Math.round(342 * MARATHON_KM))).toBe("4:00:31");
+
+    // Sub-3.5: 3:30:00 (4:58.6/km) & 3:29:30 (4:57.9/km)
+    checkTruthTable(
+      "3-30",
+      "4:58.6",
+      "4:57.9",
+      [
+        "24:53",
+        "49:46",
+        "1:14:39",
+        "1:39:32",
+        "1:45:00",
+        "2:04:25",
+        "2:29:18",
+        "2:54:11",
+        "3:19:05",
+        "3:30:00",
+      ],
+      [
+        "24:50",
+        "49:39",
+        "1:14:29",
+        "1:39:18",
+        "1:44:45",
+        "2:04:08",
+        "2:28:57",
+        "2:53:47",
+        "3:18:36",
+        "3:29:30",
+      ],
+    );
+    expect(formatClock(Math.round(298 * MARATHON_KM))).toBe("3:29:34");
+    expect(formatClock(Math.round(299 * MARATHON_KM))).toBe("3:30:16");
+    expect(formatClock(Math.round(300 * MARATHON_KM))).toBe("3:30:59");
+
+    // Sub-3: 3:00:00 (4:16.0/km) & 2:59:30 (4:15.2/km)
+    checkTruthTable(
+      "3-00",
+      "4:16.0",
+      "4:15.2",
+      [
+        "21:20",
+        "42:40",
+        "1:03:59",
+        "1:25:19",
+        "1:30:00",
+        "1:46:39",
+        "2:07:59",
+        "2:29:18",
+        "2:50:38",
+        "3:00:00",
+      ],
+      [
+        "21:16",
+        "42:32",
+        "1:03:49",
+        "1:25:05",
+        "1:29:45",
+        "1:46:21",
+        "2:07:37",
+        "2:28:54",
+        "2:50:10",
+        "2:59:30",
+      ],
+    );
+    expect(formatClock(Math.round(255 * MARATHON_KM))).toBe("2:59:20");
+    expect(formatClock(Math.round(256 * MARATHON_KM))).toBe("3:00:02");
+
+    // Shared URL params never double-subtract the 30s margin
+    const parsed = resolveJaMarathonModeFromSearch(
+      "?margin=30&pacing=negative&interval=1km",
+    );
+    expect(parsed).toEqual({
+      marginMode: "margin30",
+      pacingMode: "negative",
+      intervalView: "1km",
+    });
+    expect(
+      resolveJaMarathonTotalSeconds(
+        JA_MARATHON_TARGET_CONFIGS["4-00"],
+        parsed.marginMode,
+      ),
+    ).toBe(14370);
   });
 });

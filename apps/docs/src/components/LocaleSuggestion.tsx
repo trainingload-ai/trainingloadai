@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
+  buildLocalePathname,
   canSwitchLocale,
   LOCALE_OPTIONS,
   usesBlogIndexForLocaleSwitch,
@@ -43,7 +44,11 @@ export function LocaleSuggestion() {
               : [navigator.language],
             locale,
           );
-      setSuggestion(preferred ? { locale: preferred, pathname } : null);
+      setSuggestion(
+        preferred && buildLocalePathname(pathname, preferred)
+          ? { locale: preferred, pathname }
+          : null,
+      );
     }, 800);
 
     return () => window.clearTimeout(timer);

@@ -29,6 +29,16 @@ export const ZONE_2_GUIDE_PATH = "/blog/zone-2-training-guide";
 
 // These routes reject non-English requests. Other noindex translations can still render.
 export const ENGLISH_ONLY_ROUTES = [
+  "/pace-charts",
+  "/pace-charts/5k",
+  "/pace-charts/10k",
+  "/pace-charts/15k",
+  "/pace-charts/10-miles",
+  "/pace-charts/half-marathon",
+  "/pace-charts/half-marathon/1-45",
+  "/pace-charts/half-marathon/2-00",
+  "/pace-charts/marathon/2-55",
+  "/pace-charts/marathon/3-45",
   "/running-times/1-mile",
   "/running-times/3k",
   "/running-times/3-mile",
@@ -42,6 +52,20 @@ export const ENGLISH_ONLY_ROUTES = [
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
 ] as const;
+
+/** Bilingual EN + JA pilot routes; all other 8 locales return HTTP 404. */
+export const BILINGUAL_EN_JA_PATHS = [
+  "/pace-charts/marathon",
+  "/pace-charts/marathon/3-00",
+  "/pace-charts/marathon/3-30",
+  "/pace-charts/marathon/4-00",
+] as const;
+
+export const ROUTE_ALLOWED_LOCALES: Readonly<
+  Record<string, readonly string[]>
+> = Object.fromEntries(
+  BILINGUAL_EN_JA_PATHS.map((path) => [path, ["en", "ja"] as const]),
+);
 
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [
@@ -58,20 +82,6 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/treadmill-calorie-calculator",
   "/walking-calorie-calculator",
   "/running-calorie-calculator",
-  "/pace-charts",
-  "/pace-charts/5k",
-  "/pace-charts/10k",
-  "/pace-charts/15k",
-  "/pace-charts/10-miles",
-  "/pace-charts/half-marathon",
-  "/pace-charts/half-marathon/1-45",
-  "/pace-charts/half-marathon/2-00",
-  "/pace-charts/marathon",
-  "/pace-charts/marathon/2-55",
-  "/pace-charts/marathon/3-00",
-  "/pace-charts/marathon/3-30",
-  "/pace-charts/marathon/3-45",
-  "/pace-charts/marathon/4-00",
   ...ENGLISH_ONLY_ROUTES,
   "/docs/guide/garmin-connect-alternative-for-training-load",
   "/docs/guide/strava-alternative-for-training-load",
@@ -85,14 +95,35 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   ZONE_2_GUIDE_PATH,
 ] as const;
 
+const englishOnlyRoutes = new Set<string>(ENGLISH_ONLY_ROUTES);
 const englishOnlyIndexedPaths = new Set<string>(ENGLISH_ONLY_INDEXED_PATHS);
 
 export function isEnglishOnlyIndexedPath(path: string): boolean {
   return englishOnlyIndexedPaths.has(normalizeSitePath(path));
 }
 
+export function allowedLocalesForPath(path: string): readonly string[] | null {
+  const normalized = normalizeSitePath(path);
+  if (Object.hasOwn(ROUTE_ALLOWED_LOCALES, normalized)) {
+    return ROUTE_ALLOWED_LOCALES[normalized];
+  }
+  if (englishOnlyRoutes.has(normalized)) {
+    return [i18n.defaultLanguage];
+  }
+  return null;
+}
+
+export function isLocaleAllowedForPath(locale: string, path: string): boolean {
+  const allowed = allowedLocalesForPath(path);
+  return allowed ? allowed.includes(locale) : true;
+}
+
 export function seoIndexedLanguagesForPath(path: string): readonly string[] {
-  if (isEnglishOnlyIndexedPath(path)) {
+  const normalized = normalizeSitePath(path);
+  if (Object.hasOwn(ROUTE_ALLOWED_LOCALES, normalized)) {
+    return ROUTE_ALLOWED_LOCALES[normalized];
+  }
+  if (isEnglishOnlyIndexedPath(normalized)) {
     return [i18n.defaultLanguage];
   }
   return SEO_INDEXED_LANGUAGES;

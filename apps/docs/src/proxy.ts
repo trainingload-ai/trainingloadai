@@ -3,6 +3,7 @@ import { i18n } from "@/lib/i18n";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { LOCALE_COOKIE_NAME } from "@/lib/locale-preference";
+import { isLocaleAllowedForPath } from "@/lib/locale-url";
 import {
   isMachineReadableMarkdownPath,
   publicHtmlPathFromMarkdown,
@@ -134,6 +135,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
       if (
         preferredLocale &&
         preferredLocale !== DEFAULT_LOCALE &&
+        isLocaleAllowedForPath(preferredLocale, pathname) &&
         pathname !== "/fit-to-csv" &&
         pathname !== "/combine-fit-files" &&
         pathname !== "/combine-gpx-files" &&
@@ -149,15 +151,6 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/walking-calorie-calculator" &&
         pathname !== "/running-calorie-calculator" &&
         pathname !== "/pace-band-generator" &&
-        pathname !== "/pace-charts/15k" &&
-        pathname !== "/pace-charts/10-miles" &&
-        pathname !== "/pace-charts/half-marathon/1-45" &&
-        pathname !== "/pace-charts/half-marathon/2-00" &&
-        pathname !== "/pace-charts/marathon/2-55" &&
-        pathname !== "/pace-charts/marathon/3-00" &&
-        pathname !== "/pace-charts/marathon/3-30" &&
-        pathname !== "/pace-charts/marathon/3-45" &&
-        pathname !== "/pace-charts/marathon/4-00" &&
         pathname !== "/running-times/1-mile" &&
         pathname !== "/running-times/3k" &&
         pathname !== "/running-times/3-mile" &&

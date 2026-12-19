@@ -8,11 +8,16 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {
+  JA_MARATHON_TARGET_CONFIGS,
   MARATHON_TARGET_CONFIGS,
+  isJaMarathonTargetSlug,
   isMarathonTargetSlug,
+  type JaMarathonTargetSlug,
   type MarathonTargetSlug,
 } from "@/lib/marathon-target-paces";
 import {
@@ -31,14 +36,20 @@ import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   breadcrumbSchema,
   faqPageSchema,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
   schemaGraph,
   schemaId,
   webApplicationSchema,
   webPageSchema,
 } from "@/lib/seo-schema";
+import { JaPaceChartHero } from "../../ja-hero";
 import {
   HalfMarathonTargetClient,
+  JaMarathonTargetClient,
   MarathonTargetClient,
+  type JaMarathonRoundingCheck,
+  type JaMarathonTargetClientUi,
   type MarathonTargetClientUi,
 } from "./client";
 import styles from "../../pace-charts.module.css";
@@ -92,6 +103,32 @@ type MarathonTargetCopy = {
   siblingLabels: Partial<Record<MarathonTargetSlug, string>>;
 };
 
+type JaMarathonTrainingPaceCopy = {
+  zone: string;
+  pacePerKm: string;
+  purpose: string;
+};
+
+type JaMarathonTargetCopy = {
+  shortLabel: string;
+  breadcrumbLabel: string;
+  roundingNoteTitle: string;
+  roundingNoteBody: string;
+  roundingChecks: JaMarathonRoundingCheck[];
+  metadata: {
+    title: string;
+    description: string;
+    keywords: string[];
+  };
+  h1: string;
+  subtitle: string;
+  benchmarks: TargetBenchmarkCopy[];
+  trainingPaces: JaMarathonTrainingPaceCopy[];
+  tips: TargetTipCopy[];
+  faqs: TargetFaqCopy[];
+  siblingLabels: Partial<Record<JaMarathonTargetSlug, string>>;
+};
+
 const HALF_CHECKPOINT_IDS: readonly HalfMarathonCheckpointId[] = [
   "5k",
   "10k",
@@ -120,11 +157,50 @@ export async function generateMetadata({
   params: Promise<{ lang: string; distance: string; target: string }>;
 }): Promise<Metadata> {
   const { lang, distance, target } = await params;
-  if (lang !== "en") return {};
+  const routePath = `/pace-charts/${distance}/${target}`;
+  if (!isLocaleAllowedForPath(lang, routePath)) return {};
 
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
+
+  if (lang === "ja" && distance === "marathon" && isJaMarathonTargetSlug(target)) {
+    const cfg = JA_MARATHON_TARGET_CONFIGS[target];
+    const t = await getTranslations({
+      locale: "ja",
+      namespace: "marathonTargetPace",
+    });
+    const targetCopy = t.raw(`targets.${cfg.slug}`) as JaMarathonTargetCopy;
+    const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
+    const ogImageUrl = `${siteUrl}${cfg.ogImage}`;
+
+    return {
+      title: targetCopy.metadata.title,
+      description: targetCopy.metadata.description,
+      keywords: targetCopy.metadata.keywords,
+      robots: robotsForPublicPath("ja", routePath),
+      alternates: {
+        canonical: pageUrl,
+        languages: absoluteAlternatesForPath(siteUrl, routePath),
+      },
+      openGraph: {
+        title: targetCopy.metadata.title,
+        description: targetCopy.metadata.description,
+        type: "website",
+        locale: openGraphLocale("ja"),
+        url: pageUrl,
+        images: [{ url: ogImageUrl }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: targetCopy.metadata.title,
+        description: targetCopy.metadata.description,
+        images: [ogImageUrl],
+      },
+    };
+  }
+
+  if (lang !== "en") return {};
 
   if (distance === "marathon" && isMarathonTargetSlug(target)) {
     const cfg = MARATHON_TARGET_CONFIGS[target];
@@ -324,13 +400,332 @@ export default async function RaceTargetPacePage({
   params: Promise<{ lang: string; distance: string; target: string }>;
 }) {
   const { lang, distance, target } = await params;
-  if (lang !== "en") {
+  const routePath = `/pace-charts/${distance}/${target}`;
+  if (!isLocaleAllowedForPath(lang, routePath)) {
     notFound();
   }
 
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
+
+  if (lang === "ja" && distance === "marathon" && isJaMarathonTargetSlug(target)) {
+    const cfg = JA_MARATHON_TARGET_CONFIGS[target];
+    const t = await getTranslations({
+      locale: "ja",
+      namespace: "marathonTargetPace",
+    });
+    const targetCopy = t.raw(`targets.${cfg.slug}`) as JaMarathonTargetCopy;
+    const clientUi: JaMarathonTargetClientUi = {
+      summary: t.raw("ui.summary") as JaMarathonTargetClientUi["summary"],
+      rounding: t.raw("ui.rounding") as JaMarathonTargetClientUi["rounding"],
+      splits: t.raw("ui.splits") as JaMarathonTargetClientUi["splits"],
+      paceBand: t.raw("ui.paceBand") as JaMarathonTargetClientUi["paceBand"],
+    };
+    const vdotDisplay = `~${cfg.vdotApprox.toFixed(1)}`;
+    const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
+    const parentUrl = absoluteLocalizedUrl(siteUrl, "ja", "/pace-charts/marathon");
+
+    const jsonLd = schemaGraph([
+      webPageSchema({
+        id: schemaId(pageUrl, "webpage"),
+        url: pageUrl,
+        name: targetCopy.h1,
+        description: targetCopy.metadata.description,
+        lang: "ja",
+        primaryImageUrl: `${siteUrl}${cfg.ogImage}`,
+      }),
+      breadcrumbSchema({
+        id: schemaId(pageUrl, "breadcrumb"),
+        items: [
+          { name: t("ui.breadcrumb.home"), item: `${siteUrl}/ja` },
+          { name: t("ui.breadcrumb.marathonPaceChart"), item: parentUrl },
+          { name: targetCopy.breadcrumbLabel, item: pageUrl },
+        ],
+      }),
+      webApplicationSchema({
+        id: schemaId(pageUrl, "calculator"),
+        url: pageUrl,
+        name: t("ui.schema.appName", { shortLabel: targetCopy.shortLabel }),
+        description: targetCopy.metadata.description,
+        applicationCategory: "SportsApplication",
+        featureList: [
+          t("ui.schema.featureExactSplits", {
+            shortLabel: targetCopy.shortLabel,
+          }),
+          t("ui.schema.featureStrategies"),
+          t("ui.schema.featurePaceBand"),
+        ],
+      }),
+      faqPageSchema({
+        id: schemaId(pageUrl, "faq"),
+        mainEntity: normalizeSchemaFaqItems(targetCopy.faqs),
+      }),
+    ]);
+
+    const relatedLinks: Array<readonly [string, string]> = [
+      [
+        "/ja/pace-charts/marathon",
+        t("ui.relatedSection.links.marathonChart"),
+      ],
+      ...cfg.siblingSlugs.flatMap(
+        (sibSlug): Array<readonly [string, string]> => {
+          const label = targetCopy.siblingLabels[sibSlug];
+          return label
+            ? [[`/ja/pace-charts/marathon/${sibSlug}`, label] as const]
+            : [];
+        },
+      ),
+      [
+        "/ja/running-pace-calculator",
+        t("ui.relatedSection.links.runningPaceCalculator"),
+      ],
+      [
+        "/ja/race-time-predictor",
+        t("ui.relatedSection.links.raceTimePredictor"),
+      ],
+      [
+        "/ja/marathon-training-plan",
+        t("ui.relatedSection.links.marathonTrainingPlan"),
+      ],
+      ["/ja/vdot-calculator", t("ui.relatedSection.links.vdotCalculator")],
+      [
+        `/pace-band-generator?distance=marathon&time=${encodeURIComponent(
+          formatClock(cfg.exactSeconds),
+        )}&unit=km`,
+        t("ui.relatedSection.links.paceBandGenerator"),
+      ],
+    ];
+
+    return (
+      <div className={styles.page}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        <JaPaceChartHero
+          breadcrumbAriaLabel={t("ui.breadcrumb.ariaLabel")}
+          breadcrumbs={[
+            { label: t("ui.breadcrumb.home"), href: "/ja" },
+            {
+              label: t("ui.breadcrumb.marathonPaceChart"),
+              href: "/ja/pace-charts/marathon",
+            },
+            { label: targetCopy.breadcrumbLabel },
+          ]}
+          title={targetCopy.h1}
+          subtitle={targetCopy.subtitle}
+        />
+
+        <div className={styles.jaShell}>
+          <div className={styles.stack}>
+            <JaMarathonTargetClient
+              config={cfg}
+              targetCopy={{
+                shortLabel: targetCopy.shortLabel,
+                roundingNoteTitle: targetCopy.roundingNoteTitle,
+                roundingNoteBody: targetCopy.roundingNoteBody,
+                roundingChecks: targetCopy.roundingChecks,
+              }}
+              ui={clientUi}
+            />
+
+            <section id="readiness" className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {t("ui.readiness.title", { shortLabel: targetCopy.shortLabel })}
+              </h2>
+              <p className={styles.sectionLead}>
+                {t("ui.readiness.leadBeforePredictor", {
+                  shortLabel: targetCopy.shortLabel,
+                  vdot: vdotDisplay,
+                })}
+                <Link href="/ja/race-time-predictor">
+                  {t("ui.readiness.predictorLinkLabel")}
+                </Link>
+                {t("ui.readiness.leadBetweenLinks")}
+                <Link href="/ja/marathon-training-plan">
+                  {t("ui.readiness.planLinkLabel")}
+                </Link>
+                {t("ui.readiness.leadAfterPlan")}
+              </p>
+
+              <div
+                className={styles.jaTableWrap}
+                role="region"
+                tabIndex={0}
+                aria-label={t("ui.readiness.benchmarksRegionAria", {
+                  shortLabel: targetCopy.shortLabel,
+                })}
+              >
+                <table className={styles.table}>
+                  <caption className="sr-only">
+                    {t("ui.readiness.benchmarksCaption", {
+                      shortLabel: targetCopy.shortLabel,
+                    })}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t("ui.readiness.colRaceDistance")}</th>
+                      <th scope="col">{t("ui.readiness.colBenchmarkRange")}</th>
+                      <th scope="col">{t("ui.readiness.colWhatItSignals")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {targetCopy.benchmarks.map((item) => (
+                      <tr key={item.distance}>
+                        <th scope="row">{item.distance}</th>
+                        <td>{item.targetRange}</td>
+                        <td>{item.note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div
+                className={`${styles.jaTableWrap} mt-4`}
+                role="region"
+                tabIndex={0}
+                aria-label={t("ui.readiness.trainingPacesRegionAria", {
+                  shortLabel: targetCopy.shortLabel,
+                })}
+              >
+                <table className={styles.table}>
+                  <caption className="sr-only">
+                    {t("ui.readiness.trainingPacesCaption", {
+                      shortLabel: targetCopy.shortLabel,
+                      vdot: vdotDisplay,
+                    })}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t("ui.readiness.colTrainingZone")}</th>
+                      <th scope="col">{t("ui.readiness.colPaceKm")}</th>
+                      <th scope="col">
+                        {t("ui.readiness.colTrainingPurpose")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {targetCopy.trainingPaces.map((item) => (
+                      <tr key={item.zone}>
+                        <th scope="row">{item.zone}</th>
+                        <td>{item.pacePerKm}</td>
+                        <td>{item.purpose}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section id="strategy" className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {t("ui.strategySection.title", {
+                  shortLabel: targetCopy.shortLabel,
+                })}
+              </h2>
+              <div className="grid gap-4 md:grid-cols-3">
+                {targetCopy.tips.map((tip) => (
+                  <div key={tip.title} className={styles.jaTipCard}>
+                    <h3 className="text-base font-semibold text-foreground">
+                      {tip.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      {tip.body}
+                    </p>
+                    {tip.link ? (
+                      <p className="mt-3 text-sm font-medium">
+                        <Link
+                          href={tip.link.href}
+                          className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                        >
+                          {tip.link.label} →
+                        </Link>
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section id="faq" className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {t("ui.faqSection.title", {
+                  shortLabel: targetCopy.shortLabel,
+                })}
+              </h2>
+              <div className={styles.faqTwoCol}>
+                {targetCopy.faqs.map((item) => (
+                  <ToolFaqItem
+                    key={item.question}
+                    question={
+                      <span className={styles.faqQuestionHeading}>
+                        {item.question}
+                      </span>
+                    }
+                  >
+                    <p>{item.answer}</p>
+                    {item.link ? (
+                      <p className={styles.faqInlineCta}>
+                        <TrackedLink
+                          href={item.link.href}
+                          eventName="related_tool_clicked"
+                          eventProperties={{
+                            href: item.link.href,
+                            label: item.link.label,
+                            location: "marathon_target_ja_faq",
+                          }}
+                        >
+                          {item.link.label} →
+                        </TrackedLink>
+                      </p>
+                    ) : null}
+                  </ToolFaqItem>
+                ))}
+              </div>
+            </section>
+
+            <section id="related" className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {t("ui.relatedSection.title")}
+              </h2>
+              <div className={styles.relatedGrid}>
+                {relatedLinks.map(([href, label]) => (
+                  <TrackedLink
+                    key={href}
+                    href={href}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href,
+                      label,
+                      location: "marathon_target_ja_related",
+                    }}
+                    className={styles.relatedCard}
+                  >
+                    <span>{label}</span>
+                    <span aria-hidden="true">→</span>
+                  </TrackedLink>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+        <CalculatorPromo
+          lang="ja"
+          toolId="running_pace_calculator"
+          namespace="runningPaceCalculator.page.promo"
+          variant="plan"
+        />
+      </div>
+    );
+  }
+
+  if (lang !== "en") {
+    notFound();
+  }
 
   if (distance === "marathon" && isMarathonTargetSlug(target)) {
     const cfg = MARATHON_TARGET_CONFIGS[target];
@@ -388,10 +783,7 @@ export default async function RaceTargetPacePage({
       }),
       faqPageSchema({
         id: schemaId(pageUrl, "faq"),
-        mainEntity: targetCopy.faqs.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
+        mainEntity: normalizeSchemaFaqItems(targetCopy.faqs),
       }),
     ]);
 
@@ -781,10 +1173,7 @@ export default async function RaceTargetPacePage({
       }),
       faqPageSchema({
         id: schemaId(pageUrl, "faq"),
-        mainEntity: faqs.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
+        mainEntity: normalizeSchemaFaqItems(faqs),
       }),
     ]);
 

@@ -1,8 +1,9 @@
 import { LOCALE_NATIVE_LABELS } from "@shared/locale-display-names";
 import {
-  ENGLISH_ONLY_ROUTES,
+  allowedLocalesForPath,
   isDefaultLocale,
   isEnglishOnlyIndexedPath,
+  isLocaleAllowedForPath,
   withLocalePath,
 } from "@/lib/locale-url";
 import type { DocsLocale } from "@/lib/locale-preference";
@@ -32,8 +33,6 @@ export function isDocsLocale(value: string): value is DocsLocale {
   return localeKeys.has(value);
 }
 
-const englishOnlyRoutes = new Set<string>(ENGLISH_ONLY_ROUTES);
-
 function pathWithoutLocale(pathname: string) {
   const segments = pathname.split(/[?#]/, 1)[0].split("/").filter(Boolean);
   const restSegments =
@@ -42,7 +41,8 @@ function pathWithoutLocale(pathname: string) {
 }
 
 export function canSwitchLocale(pathname: string) {
-  return !englishOnlyRoutes.has(pathWithoutLocale(pathname));
+  const allowed = allowedLocalesForPath(pathWithoutLocale(pathname));
+  return allowed === null || allowed.length > 1;
 }
 
 // English-only articles have no translated slug. Offer the localized blog index.
@@ -53,7 +53,7 @@ export function usesBlogIndexForLocaleSwitch(pathname: string) {
 
 export function buildLocalePathname(pathname: string, target: DocsLocale) {
   const restPath = pathWithoutLocale(pathname);
-  if (!isDefaultLocale(target) && englishOnlyRoutes.has(restPath)) return null;
+  if (!isLocaleAllowedForPath(target, restPath)) return null;
   if (!isDefaultLocale(target) && usesBlogIndexForLocaleSwitch(restPath)) {
     return withLocalePath(target, "/blog");
   }

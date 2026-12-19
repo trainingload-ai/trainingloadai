@@ -282,6 +282,259 @@ export const MARATHON_TARGET_SLUGS = Object.keys(
   MARATHON_TARGET_CONFIGS,
 ) as MarathonTargetSlug[];
 
+export const JA_MARATHON_TARGET_SLUGS = ["3-00", "3-30", "4-00"] as const;
+export type JaMarathonTargetSlug = (typeof JA_MARATHON_TARGET_SLUGS)[number];
+
+export type MarathonMarginMode = "exact" | "margin30";
+export type MarathonPacingMode = "even" | "negative";
+export type MarathonSplitIntervalView = "5km" | "1km" | "mi";
+
+export type Marathon5kCheckpointKey =
+  | "5k"
+  | "10k"
+  | "15k"
+  | "20k"
+  | "half"
+  | "25k"
+  | "30k"
+  | "35k"
+  | "40k"
+  | "finish";
+
+export const MARATHON_5K_CHECKPOINTS: ReadonlyArray<{
+  key: Marathon5kCheckpointKey;
+  km: number;
+  isHighlight: boolean;
+}> = [
+  { key: "5k", km: 5, isHighlight: false },
+  { key: "10k", km: 10, isHighlight: false },
+  { key: "15k", km: 15, isHighlight: false },
+  { key: "20k", km: 20, isHighlight: false },
+  { key: "half", km: MARATHON_KM / 2, isHighlight: true },
+  { key: "25k", km: 25, isHighlight: false },
+  { key: "30k", km: 30, isHighlight: true },
+  { key: "35k", km: 35, isHighlight: false },
+  { key: "40k", km: 40, isHighlight: false },
+  { key: "finish", km: MARATHON_KM, isHighlight: true },
+];
+
+export type JaMarathonTargetConfig = {
+  slug: JaMarathonTargetSlug;
+  /** Exact finish time in seconds: 10800 (3:00:00), 12600 (3:30:00), 14400 (4:00:00). */
+  exactSeconds: number;
+  /** Single 30-second GPS/aid-station buffer: exactSeconds - 30. */
+  marginSeconds: number;
+  /** First-half negative split offset in seconds (+30s / +45s / +60s). */
+  negativeHalfOffsetSec: number;
+  /** Approximate Jack Daniels VDOT. */
+  vdotApprox: number;
+  /** Integer-second safe & trap pace checks (sec/km). */
+  safePaceSecPerKm: number;
+  trapPaceSecPerKm: readonly number[];
+  /** ASCII-safe band label for Canvas PNG export. */
+  bandAsciiLabel: string;
+  ogImage: string;
+  siblingSlugs: readonly JaMarathonTargetSlug[];
+};
+
+export const JA_MARATHON_TARGET_CONFIGS: Record<
+  JaMarathonTargetSlug,
+  JaMarathonTargetConfig
+> = {
+  "3-00": {
+    slug: "3-00",
+    exactSeconds: 10800, // 3:00:00 (4:16.0/km)
+    marginSeconds: 10770, // 2:59:30 (4:15.2/km)
+    negativeHalfOffsetSec: 30, // +30s first half / -30s second half
+    vdotApprox: 53.5,
+    safePaceSecPerKm: 255, // 4:15/km -> 2:59:20
+    trapPaceSecPerKm: [256], // 4:16/km -> 3:00:02 (+2s)
+    bandAsciiLabel: "Sub-3",
+    ogImage: "/og/sub-3-marathon-pace-chart.png",
+    siblingSlugs: ["3-30", "4-00"],
+  },
+  "3-30": {
+    slug: "3-30",
+    exactSeconds: 12600, // 3:30:00 (4:58.6/km)
+    marginSeconds: 12570, // 3:29:30 (4:57.9/km)
+    negativeHalfOffsetSec: 45, // +45s first half / -45s second half
+    vdotApprox: 44.7,
+    safePaceSecPerKm: 298, // 4:58/km -> 3:29:34
+    trapPaceSecPerKm: [299, 300], // 4:59/km -> 3:30:16, 5:00/km -> 3:30:59
+    bandAsciiLabel: "Sub-3.5",
+    ogImage: "/og/3-30-marathon-pace-chart.png",
+    siblingSlugs: ["3-00", "4-00"],
+  },
+  "4-00": {
+    slug: "4-00",
+    exactSeconds: 14400, // 4:00:00 (5:41.3/km)
+    marginSeconds: 14370, // 3:59:30 (5:40.6/km)
+    negativeHalfOffsetSec: 60, // +60s first half / -60s second half
+    vdotApprox: 38.0,
+    safePaceSecPerKm: 341, // 5:41/km -> 3:59:48
+    trapPaceSecPerKm: [342], // 5:42/km -> 4:00:31 (+31s)
+    bandAsciiLabel: "Sub-4",
+    ogImage: "/og/4-hour-marathon-pace-chart.png",
+    siblingSlugs: ["3-30", "3-00"],
+  },
+};
+
+export function isJaMarathonTargetSlug(
+  value: string,
+): value is JaMarathonTargetSlug {
+  return Object.hasOwn(JA_MARATHON_TARGET_CONFIGS, value);
+}
+
+/**
+ * Derive total finish seconds directly from immutable config without ever
+ * subtracting the 30-second margin more than once.
+ */
+export function resolveJaMarathonTotalSeconds(
+  config: JaMarathonTargetConfig,
+  marginMode: MarathonMarginMode,
+): number {
+  return marginMode === "margin30" ? config.marginSeconds : config.exactSeconds;
+}
+
+export function resolveJaMarathonHalfwaySeconds(
+  config: JaMarathonTargetConfig,
+  marginMode: MarathonMarginMode,
+  pacingMode: MarathonPacingMode,
+): number {
+  const totalSeconds = resolveJaMarathonTotalSeconds(config, marginMode);
+  const evenHalf = totalSeconds / 2;
+  return pacingMode === "negative"
+    ? evenHalf + config.negativeHalfOffsetSec
+    : evenHalf;
+}
+
+export function resolveJaMarathonModeFromSearch(search: string): {
+  marginMode: MarathonMarginMode;
+  pacingMode: MarathonPacingMode;
+  intervalView: MarathonSplitIntervalView;
+} {
+  const params = new URLSearchParams(search);
+  const rawMargin = params.get("margin") ?? params.get("buffer");
+  const marginMode: MarathonMarginMode =
+    rawMargin === "30" || rawMargin === "margin30" || rawMargin === "true"
+      ? "margin30"
+      : "exact";
+  const rawPacing = params.get("pacing") ?? params.get("strategy");
+  const pacingMode: MarathonPacingMode =
+    rawPacing === "negative" ? "negative" : "even";
+  const rawInterval = params.get("interval") ?? params.get("unit");
+  const intervalView: MarathonSplitIntervalView =
+    rawInterval === "1km" || rawInterval === "km"
+      ? "1km"
+      : rawInterval === "mi"
+        ? "mi"
+        : "5km";
+  return { marginMode, pacingMode, intervalView };
+}
+
+export type Marathon5kSplitRow = DisplaySplitRow & {
+  checkpointKey: Marathon5kCheckpointKey;
+  isHighlight: boolean;
+  segmentPaceSecPerKm: number;
+};
+
+/**
+ * Build 5km checkpoint splits (5k..40k + Half 21.0975km + Finish 42.195km)
+ * directly from exact totalSeconds so finish time never drifts.
+ */
+export function buildJaMarathon5kSplits(
+  config: JaMarathonTargetConfig,
+  marginMode: MarathonMarginMode,
+  pacingMode: MarathonPacingMode,
+  checkpointLabels: Record<Marathon5kCheckpointKey, string>,
+): Marathon5kSplitRow[] {
+  const totalSeconds = resolveJaMarathonTotalSeconds(config, marginMode);
+  const halfKm = MARATHON_KM / 2;
+  const firstHalfSec = resolveJaMarathonHalfwaySeconds(
+    config,
+    marginMode,
+    pacingMode,
+  );
+  const secondHalfSec = totalSeconds - firstHalfSec;
+  const firstHalfPaceKm = firstHalfSec / halfKm;
+  const secondHalfPaceKm = secondHalfSec / halfKm;
+
+  const elapsedAtKm = (km: number): number => {
+    if (km <= halfKm) return km * firstHalfPaceKm;
+    return firstHalfSec + (km - halfKm) * secondHalfPaceKm;
+  };
+
+  let prevKm = 0;
+  let prevElapsed = 0;
+  const rawRows: SplitRow[] = MARATHON_5K_CHECKPOINTS.map((cp) => {
+    const elapsedSec =
+      cp.key === "finish"
+        ? totalSeconds
+        : cp.key === "half"
+          ? firstHalfSec
+          : elapsedAtKm(cp.km);
+    const splitSec = elapsedSec - prevElapsed;
+    prevElapsed = elapsedSec;
+    prevKm = cp.km;
+    return {
+      label: checkpointLabels[cp.key],
+      distanceKm: cp.km,
+      elapsedSec,
+      splitSec,
+      isFinish: cp.key === "finish",
+    };
+  });
+  void prevKm;
+
+  const formatted = formatSplitTable(rawRows);
+  return formatted.map((row, index) => {
+    const cp = MARATHON_5K_CHECKPOINTS[index];
+    const priorKm = index === 0 ? 0 : MARATHON_5K_CHECKPOINTS[index - 1].km;
+    const segKm = cp.km - priorKm;
+    return {
+      ...row,
+      checkpointKey: cp.key,
+      isHighlight: cp.isHighlight,
+      segmentPaceSecPerKm: row.splitSec / segKm,
+    };
+  });
+}
+
+/**
+ * Build full 1km or 1-mile splits for JA target config with exact margin & pacing.
+ */
+export function buildJaMarathonUnitSplits(
+  config: JaMarathonTargetConfig,
+  unit: DistanceUnit,
+  marginMode: MarathonMarginMode,
+  pacingMode: MarathonPacingMode,
+  labels: MarathonSplitRowLabels = DEFAULT_SPLIT_ROW_LABELS,
+): MarathonTargetSplitRow[] {
+  const totalSeconds = resolveJaMarathonTotalSeconds(config, marginMode);
+  const firstHalfSec = resolveJaMarathonHalfwaySeconds(
+    config,
+    marginMode,
+    pacingMode,
+  );
+  const synthetic: MarathonTargetConfig = {
+    slug: config.slug,
+    targetSeconds: totalSeconds,
+    bufferSeconds: config.marginSeconds,
+    negativeFirstHalfSec: firstHalfSec,
+    negativeTargetSeconds: totalSeconds,
+    vdotApprox: config.vdotApprox,
+    quickChartPng: "",
+    ogImage: config.ogImage,
+    siblingSlugs: config.siblingSlugs,
+  };
+  return buildMarathonTargetSplits(
+    synthetic,
+    unit,
+    pacingMode === "negative" ? "negative" : "even",
+    labels,
+  );
+}
+
 export function isMarathonTargetSlug(
   value: string,
 ): value is MarathonTargetSlug {

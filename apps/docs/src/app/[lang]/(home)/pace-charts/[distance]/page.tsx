@@ -1,5 +1,6 @@
 import { paceBandLink } from "@/lib/pace-band-link";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -15,7 +16,9 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
   isEnglishOnlyIndexedPath,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {
@@ -24,17 +27,46 @@ import {
   buildRaceChartRows,
   isPaceChartSlug,
 } from "@/lib/pace-charts";
+import { RACE_DISTANCES_KM, formatClock } from "@/lib/running-pace";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   breadcrumbSchema,
   faqPageSchema,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
   schemaGraph,
   schemaId,
   webPageSchema,
   webApplicationSchema,
 } from "@/lib/seo-schema";
-import { RacePaceChartClient } from "./client";
+import { JaPaceChartHero } from "../ja-hero";
+import {
+  JaMarathonPaceChartClient,
+  RacePaceChartClient,
+  type JaMarathonOverviewRow,
+  type JaMarathonOverviewTableCopy,
+} from "./client";
 import styles from "../pace-charts.module.css";
+
+type JaMarathonDirectCard = {
+  slug: string;
+  href: string;
+  title: string;
+  pace: string;
+  checkpoint: string;
+  action: string;
+};
+
+type JaMarathonFaq = {
+  question: string;
+  answer: string;
+  links?: Array<{ label: string; href: string }>;
+};
+
+type JaRelatedLink = {
+  href: string;
+  label: string;
+};
 
 export function generateStaticParams() {
   return PACE_CHART_SLUGS.map((distance) => ({ distance }));
@@ -47,13 +79,54 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang, distance } = await params;
   if (!isPaceChartSlug(distance)) return {};
-  if ((distance === "15k" || distance === "10-miles") && lang !== "en")
-    notFound();
+  const routePath = `/pace-charts/${distance}`;
+  if (!isLocaleAllowedForPath(lang, routePath)) return {};
+
   const cfg = PACE_CHART_CONFIGS[distance];
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
-  const routePath = `/pace-charts/${cfg.slug}`;
+
+  if (lang === "ja" && distance === "marathon") {
+    const t = await getTranslations({
+      locale: "ja",
+      namespace: "marathonPaceChart",
+    });
+    const title = t("metadata.title");
+    const description = t("metadata.description");
+    const keywordsRaw = t.raw("metadata.keywords");
+    const keywords = Array.isArray(keywordsRaw)
+      ? (keywordsRaw as string[])
+      : undefined;
+    const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
+    const ogImageUrl = `${siteUrl}${cfg.pngQuick}`;
+
+    return {
+      title,
+      description,
+      keywords,
+      robots: robotsForPublicPath("ja", routePath),
+      alternates: {
+        canonical: pageUrl,
+        languages: absoluteAlternatesForPath(siteUrl, routePath),
+      },
+      openGraph: {
+        title,
+        description,
+        type: "website",
+        locale: openGraphLocale("ja"),
+        url: pageUrl,
+        images: [{ url: ogImageUrl }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [ogImageUrl],
+      },
+    };
+  }
+
   const pageUrl = `${siteUrl}${routePath}`;
   const ogImageUrl = `${siteUrl}${
     distance === "15k"
@@ -101,16 +174,206 @@ export default async function RacePaceChartPage({
 }) {
   const { lang, distance } = await params;
   if (!isPaceChartSlug(distance)) notFound();
-  if ((distance === "15k" || distance === "10-miles") && lang !== "en")
-    notFound();
-  const isExtendedChart = distance === "15k" || distance === "10-miles";
+  const routePath = `/pace-charts/${distance}`;
+  if (!isLocaleAllowedForPath(lang, routePath)) notFound();
+
   const cfg = PACE_CHART_CONFIGS[distance];
-  const rows = buildRaceChartRows(cfg.slug);
-  const prefix = "";
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
-  const routePath = `/pace-charts/${cfg.slug}`;
+
+  if (lang === "ja" && distance === "marathon") {
+    const t = await getTranslations({
+      locale: "ja",
+      namespace: "marathonPaceChart",
+    });
+    const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
+    const directCards = t.raw("directCards") as JaMarathonDirectCard[];
+    const faqs = t.raw("faqs") as JaMarathonFaq[];
+    const relatedLinks = t.raw("relatedLinks") as JaRelatedLink[];
+    const tableCopy = t.raw("table") as JaMarathonOverviewTableCopy & {
+      badges: Record<string, string>;
+    };
+    const jaRows: JaMarathonOverviewRow[] = buildRaceChartRows("marathon")
+      .filter((row) => row.timeSec >= 150 * 60 && row.timeSec <= 330 * 60)
+      .map((row) => {
+        const badge = tableCopy.badges[String(row.timeSec)];
+        return {
+          id: row.id,
+          timeSec: row.timeSec,
+          finishTime: row.finishTime,
+          secPerKm: row.secPerKm,
+          pacePerKm: row.pacePerKm,
+          pacePerMile: row.pacePerMile,
+          split5k: formatClock(row.secPerKm * 5),
+          split10k: formatClock(row.secPerKm * 10),
+          splitHalf: formatClock(row.secPerKm * RACE_DISTANCES_KM.half),
+          split30k: formatClock(row.secPerKm * 30),
+          split40k: formatClock(row.secPerKm * 40),
+          badge,
+          isHighlight: Boolean(badge),
+        };
+      });
+
+    const jsonLd = schemaGraph([
+      webPageSchema({
+        id: schemaId(pageUrl, "webpage"),
+        url: pageUrl,
+        name: t("h1"),
+        description: t("metadata.description"),
+        lang: "ja",
+        primaryImageUrl: `${siteUrl}${cfg.pngQuick}`,
+      }),
+      breadcrumbSchema({
+        id: schemaId(pageUrl, "breadcrumb"),
+        items: [
+          { name: t("breadcrumb.home"), item: `${siteUrl}/ja` },
+          { name: t("breadcrumb.tools"), item: `${siteUrl}/ja/tools` },
+          { name: t("breadcrumb.current"), item: pageUrl },
+        ],
+      }),
+      webApplicationSchema({
+        id: schemaId(pageUrl, "calculator"),
+        url: pageUrl,
+        name: t("schema.appName"),
+        description: t("metadata.description"),
+        applicationCategory: "SportsApplication",
+        featureList: [
+          t("schema.featureOverview"),
+          t("schema.featureTargets"),
+          t("schema.featurePaceBand"),
+        ],
+      }),
+      faqPageSchema({
+        id: schemaId(pageUrl, "faq"),
+        mainEntity: normalizeSchemaFaqItems(faqs),
+      }),
+    ]);
+
+    return (
+      <div className={styles.page}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        <JaPaceChartHero
+          breadcrumbAriaLabel={t("breadcrumb.ariaLabel")}
+          breadcrumbs={[
+            { label: t("breadcrumb.home"), href: "/ja" },
+            { label: t("breadcrumb.tools"), href: "/ja/tools" },
+            { label: t("breadcrumb.current") },
+          ]}
+          title={t("h1")}
+          subtitle={t("subtitle")}
+        />
+
+        <div className={styles.jaShell}>
+          <div className={styles.stack}>
+            <section
+              aria-labelledby="ja-marathon-direct-heading"
+              className={styles.section}
+            >
+              <h2
+                id="ja-marathon-direct-heading"
+                className={styles.sectionTitle}
+              >
+                {t("directSectionTitle")}
+              </h2>
+              <div className={styles.jaDirectGrid}>
+                {directCards.map((card) => (
+                  <Link
+                    key={card.slug}
+                    href={card.href}
+                    className={styles.jaDirectCard}
+                  >
+                    <h3 className={styles.jaDirectCardTitle}>{card.title}</h3>
+                    <p className={styles.jaDirectCardPace}>{card.pace}</p>
+                    <p className={styles.jaDirectCardMeta}>{card.checkpoint}</p>
+                    <span className={styles.jaDirectCardAction}>
+                      {card.action} <span aria-hidden="true">→</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            <JaMarathonPaceChartClient
+              distanceKm={cfg.distanceKm}
+              rows={jaRows}
+              copy={tableCopy}
+            />
+
+            <section id="faq" className={styles.section}>
+              <h2 className={styles.sectionTitle}>{t("faqTitle")}</h2>
+              <div className={styles.faqTwoCol}>
+                {faqs.map((item) => (
+                  <ToolFaqItem
+                    key={item.question}
+                    question={
+                      <span className={styles.faqQuestionHeading}>
+                        {item.question}
+                      </span>
+                    }
+                  >
+                    <p>{item.answer}</p>
+                    {item.links?.map((link) => (
+                      <p key={link.href} className={styles.faqInlineCta}>
+                        <TrackedLink
+                          href={link.href}
+                          eventName="related_tool_clicked"
+                          eventProperties={{
+                            href: link.href,
+                            label: link.label,
+                            location: "pace_chart_ja_faq",
+                          }}
+                        >
+                          {link.label} →
+                        </TrackedLink>
+                      </p>
+                    ))}
+                  </ToolFaqItem>
+                ))}
+              </div>
+            </section>
+
+            <section id="related" className={styles.section}>
+              <h2 className={styles.sectionTitle}>{t("relatedTitle")}</h2>
+              <div className={styles.relatedGrid}>
+                {relatedLinks.map((item) => (
+                  <TrackedLink
+                    key={item.href}
+                    href={item.href}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href: item.href,
+                      label: item.label,
+                      location: "pace_chart_ja_related",
+                    }}
+                    className={styles.relatedCard}
+                  >
+                    <span>{item.label}</span>
+                    <span aria-hidden="true">→</span>
+                  </TrackedLink>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+        <CalculatorPromo
+          lang="ja"
+          toolId="running_pace_calculator"
+          namespace="runningPaceCalculator.page.promo"
+          variant="plan"
+        />
+      </div>
+    );
+  }
+
+  const isExtendedChart = distance === "15k" || distance === "10-miles";
+  const rows = buildRaceChartRows(cfg.slug);
+  const prefix = "";
   const pageUrl = `${siteUrl}${routePath}`;
 
   const jsonLd = schemaGraph([
@@ -153,12 +416,14 @@ export default async function RacePaceChartPage({
       ? [
           faqPageSchema({
             id: schemaId(pageUrl, "faq"),
-            mainEntity: cfg.faqs.map((item) => ({
-              question: item.question,
-              answer: item.bullets?.length
-                ? `${item.answer} ${item.bullets.join(" ")}`
-                : item.answer,
-            })),
+            mainEntity: normalizeSchemaFaqItems(
+              cfg.faqs.map((item) => ({
+                question: item.question,
+                answer: item.bullets?.length
+                  ? `${item.answer} ${item.bullets.join(" ")}`
+                  : item.answer,
+              })),
+            ),
           }),
         ]
       : []),

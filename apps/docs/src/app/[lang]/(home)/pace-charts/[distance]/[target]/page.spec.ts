@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import enMessages from "@trainingloadai/messages/docs/en.json";
+import jaMessages from "@trainingloadai/messages/docs/ja.json";
 import {
+  BILINGUAL_EN_JA_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -29,16 +31,20 @@ function lookup(root: unknown, dottedPath: string): unknown {
 
 vi.mock("next-intl/server", () => ({
   getTranslations: async ({
+    locale,
     namespace,
   }: {
     locale: string;
     namespace: string;
   }) => {
-    const scope = lookup(enMessages, namespace);
+    const root = locale === "ja" ? jaMessages : enMessages;
+    const scope = lookup(root, namespace);
     const t = (key: string, values?: Record<string, string | number>) => {
       const value = lookup(scope, key);
       if (typeof value !== "string") {
-        throw new Error(`Missing test translation: ${namespace}.${key}`);
+        throw new Error(
+          `Missing test translation (${locale}): ${namespace}.${key}`,
+        );
       }
       if (!values) return value;
       return Object.entries(values).reduce(
@@ -75,7 +81,7 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     "utf8",
   );
 
-  it("registers 2-55, 3-45 and 4-00 in static target slugs and English-only indexed paths", () => {
+  it("registers 2-55 and 3-45 in English-only paths and 3-00, 3-30, 4-00 in bilingual EN+JA paths", () => {
     expect(MARATHON_TARGET_SLUGS).toEqual([
       "2-55",
       "3-00",
@@ -85,7 +91,9 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     ]);
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/2-55");
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-45");
-    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/4-00");
+    expect(BILINGUAL_EN_JA_PATHS).toContain("/pace-charts/marathon/3-00");
+    expect(BILINGUAL_EN_JA_PATHS).toContain("/pace-charts/marathon/3-30");
+    expect(BILINGUAL_EN_JA_PATHS).toContain("/pace-charts/marathon/4-00");
   });
 
   it("keeps display copy in packages/messages/docs/en.json and lib strictly numeric/math", () => {
@@ -133,12 +141,17 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
       index: true,
       follow: true,
     });
+    expect(robotsForPublicPath("ja", routePath)).toMatchObject({
+      index: true,
+      follow: true,
+    });
     expect(robotsForPublicPath("zh", routePath)).toMatchObject({
       index: false,
       follow: true,
     });
     expect(absoluteAlternatesForPath(siteUrl, routePath)).toEqual({
       en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
+      ja: "https://www.trainingload.ai/ja/pace-charts/marathon/4-00",
       "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
     });
   });
@@ -643,4 +656,197 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     expect(html).toContain('href="/pace-charts/marathon/2-55"');
     expect(html).toContain('href="/pace-charts/marathon/3-30"');
   });
+
+  it.each([
+    {
+      slug: "4-00" as const,
+      expectedTitle:
+        "サブ4（4時間切り）ペース表｜キロ5分41秒の5km通過タイム・配分",
+      expectedDesc:
+        "フルマラソンでサブ4（4時間切り）を達成するための1km・5km通過タイム早見表。正確な必要ペースは5:41.3/km。5:42/kmで走ると31秒オーバーする落とし穴や、30秒マージン（3:59:30）のラップ配分・保存用ペース表を収録。",
+      expectedH1: "サブ4 ペース表（4時間切り・5km＆1km通過タイム）",
+      expectedBreadcrumb: "サブ4（4時間切り）",
+      expectedNumbers: [
+        "5:41.3",
+        "5:40.6",
+        "28:26",
+        "28:23",
+        "2:00:00",
+        "1:59:45",
+        "2:50:38",
+        "2:50:17",
+        "4:00:00",
+        "3:59:30",
+        "4:00:31",
+      ],
+    },
+    {
+      slug: "3-30" as const,
+      expectedTitle:
+        "サブ3.5 ペース表｜キロ4分58秒の5km通過タイム・ペース配分",
+      expectedDesc:
+        "フルマラソンでサブ3.5（3時間30分切り）を狙うための1km・5km通過タイム早見表。キロ5分ちょうどでは3:30:59と59秒オーバーするため、正確な4:58.6/kmと30秒マージン（3:29:30）のラップ配分・印刷用ペース表を確認できます。",
+      expectedH1: "サブ3.5 ペース表（3時間30分切り・5km＆1km通過タイム）",
+      expectedBreadcrumb: "サブ3.5",
+      expectedNumbers: [
+        "4:58.6",
+        "4:57.9",
+        "24:53",
+        "24:50",
+        "1:45:00",
+        "1:44:45",
+        "2:29:18",
+        "2:28:57",
+        "3:30:00",
+        "3:29:30",
+        "3:30:59",
+        "3:30:16",
+      ],
+    },
+    {
+      slug: "3-00" as const,
+      expectedTitle:
+        "サブ3（サブスリー）ペース表｜キロ4分15秒の5km通過タイム・配分",
+      expectedDesc:
+        "フルマラソンでサブ3（3時間切り）を達成するための1km・5km通過タイム早見表。正確な平均ペースは4:16.0/km（4:16/km固定では2秒オーバー）。4:15/km基準・30秒マージン（2:59:30）のラップ表とペース配分を収録。",
+      expectedH1: "サブ3 ペース表（3時間切り・5km＆1km通過タイム）",
+      expectedBreadcrumb: "サブ3",
+      expectedNumbers: [
+        "4:16.0",
+        "4:15.2",
+        "21:20",
+        "21:16",
+        "1:30:00",
+        "1:29:45",
+        "2:07:59",
+        "2:07:37",
+        "3:00:00",
+        "2:59:30",
+        "3:00:02",
+      ],
+    },
+  ])(
+    "renders /ja/pace-charts/marathon/$slug with strict bilingual isolation, exact JA TDK, anti-cannibalization guard, standard FAQPage JSON-LD, math truth table, and zero 404 links",
+    async ({
+      slug,
+      expectedTitle,
+      expectedDesc,
+      expectedH1,
+      expectedBreadcrumb,
+      expectedNumbers,
+    }) => {
+      const forbidden = /(?:計算機?|ラップ計算|タイム予測|予想タイム|換算)/;
+      const meta = await generateMetadata({
+        params: Promise.resolve({ lang: "ja", distance: "marathon", target: slug }),
+      });
+
+      expect(meta.title).toBe(expectedTitle);
+      expect(meta.description).toBe(expectedDesc);
+      expect(String(meta.title)).not.toMatch(forbidden);
+      expect(meta.alternates?.canonical).toBe(
+        `https://www.trainingload.ai/ja/pace-charts/marathon/${slug}`,
+      );
+      expect(meta.alternates?.languages).toEqual({
+        en: `https://www.trainingload.ai/pace-charts/marathon/${slug}`,
+        ja: `https://www.trainingload.ai/ja/pace-charts/marathon/${slug}`,
+        "x-default": `https://www.trainingload.ai/pace-charts/marathon/${slug}`,
+      });
+      expect(meta.robots).toMatchObject({ index: true, follow: true });
+
+      // All 8 other locales return 404
+      for (const blocked of [
+        "zh",
+        "zh-hant",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        const props = {
+          params: Promise.resolve({
+            lang: blocked,
+            distance: "marathon",
+            target: slug,
+          }),
+        };
+        await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+        await expect(generateMetadata(props)).resolves.toEqual({});
+      }
+
+      const element = await Page({
+        params: Promise.resolve({ lang: "ja", distance: "marathon", target: slug }),
+      });
+      const html = renderToStaticMarkup(element);
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+      expect(h1).toBe(expectedH1.replace(/&/g, "&amp;"));
+      expect(h1).not.toMatch(forbidden);
+      expect(html).not.toContain("<select");
+
+      for (const token of expectedNumbers) {
+        expect(html).toContain(token);
+      }
+
+      // Zero 404 links
+      expect(html).not.toContain('href="/ja/pace-charts"');
+      expect(html).not.toContain("/ja/pace-charts/marathon/2-55");
+      expect(html).not.toContain("/ja/pace-charts/marathon/3-45");
+      expect(html).not.toContain("/ja/pace-band-generator");
+
+      // Valid live links
+      expect(html).toContain('href="/ja"');
+      expect(html).toContain('href="/ja/pace-charts/marathon"');
+      expect(html).toContain('href="/ja/running-pace-calculator"');
+      expect(html).toContain('href="/ja/race-time-predictor"');
+      expect(html).toContain('href="/ja/marathon-training-plan"');
+
+      // Standard Schema.org FAQPage + BreadcrumbList JSON-LD
+      const jsonLdMatches = [
+        ...html.matchAll(
+          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+        ),
+      ];
+      expect(jsonLdMatches).toHaveLength(1);
+      const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+        Record<string, unknown>
+      >;
+      const faqNode = graph.find((node) => node["@type"] === "FAQPage");
+      const mainEntity = faqNode?.mainEntity as Array<Record<string, unknown>>;
+      expect(mainEntity).toHaveLength(5);
+      for (const q of mainEntity) {
+        expect(q["@type"]).toBe("Question");
+        expect(typeof q.name).toBe("string");
+        expect(q).not.toHaveProperty("question");
+        expect(q.acceptedAnswer).toMatchObject({ "@type": "Answer" });
+        expect(
+          typeof (q.acceptedAnswer as Record<string, unknown>).text,
+        ).toBe("string");
+      }
+      const breadcrumbNode = graph.find(
+        (node) => node["@type"] === "BreadcrumbList",
+      );
+      expect(breadcrumbNode?.itemListElement).toEqual([
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "ホーム",
+          item: "https://www.trainingload.ai/ja",
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "フルマラソン ペース表",
+          item: "https://www.trainingload.ai/ja/pace-charts/marathon",
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: expectedBreadcrumb,
+          item: `https://www.trainingload.ai/ja/pace-charts/marathon/${slug}`,
+        },
+      ]);
+    },
+  );
 });

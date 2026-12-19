@@ -11,6 +11,7 @@ import {
 } from "@/lib/blog-source";
 import { getConverterDirectionSlugs } from "@/lib/converter-directions";
 import {
+  BILINGUAL_EN_JA_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
@@ -413,6 +414,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/training-load-calculator",
     "/brick-workout",
     ...getConverterDirectionSlugs().map((slug) => `/${slug}`),
+    ...BILINGUAL_EN_JA_PATHS,
     ...ENGLISH_ONLY_INDEXED_PATHS,
   ];
 
