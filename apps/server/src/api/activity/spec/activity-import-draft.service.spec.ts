@@ -1679,4 +1679,44 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     ]);
     expect(harness.getDraft().status).toBe('READY');
   });
+
+  it.each([
+    'ACTIVITY_DATASET_REPAIR_ITEM_FENCED',
+    'IMPORT_ITEM_LEASE_LOST',
+    'Canonical primary changed while staging activity 42',
+  ])(
+    'maps expected lease/fencing conflict error (%s) to ConflictException (HTTP 409) after cleanup',
+    async (conflictMessage) => {
+      const harness = createRealFenceHarness();
+      jest
+        .spyOn(harness.materializer, 'commitStagedDataset')
+        .mockRejectedValueOnce(new Error(conflictMessage));
+
+      let thrown: unknown;
+      try {
+        await harness.service.commitDraft({
+          draftId: 'draft_real_1',
+          sessionRpe: 6,
+          userId,
+        });
+      } catch (err) {
+        thrown = err;
+      }
+
+      expect(thrown).toBeInstanceOf(ConflictException);
+      expect((thrown as ConflictException).getStatus()).toBe(409);
+      expect((thrown as ConflictException).message).toBe(conflictMessage);
+      expect(harness.itemStatusHistory.get('item_1')).toEqual([
+        'MATERIALIZING',
+        'PARQUET_BUILDING',
+        'DEAD',
+      ]);
+      expect(harness.cleanupTimeline).toEqual([
+        'activity.deleteMany:COMMITTING',
+        'draft.release:READY',
+      ]);
+      expect(harness.activities.size).toBe(0);
+      expect(harness.getDraft().status).toBe('READY');
+    },
+  );
 });

@@ -33,7 +33,7 @@ Only the source USER message supplies new evidence. Recent turns only resolve re
 Write the document title, headings and automatically maintained prose in English regardless of the source message or interface language. Use the title '# Athlete memory' and four sections: '## Training background', '## Preferences and regular constraints', '## Current goals', and '## Recent context'. Under '## Current goals', also capture concise long-term periodization phase anchors when stated by the athlete (target race or multi-month/multi-year goal with dates, current training phase such as base/build/peak/taper, monthly load direction, and verified injury or high-risk load redlines) and update them in place as phases progress without keeping a changelog. Translate existing non-English prose when updating the document without changing its meaning, uncertainty, dates or proper names. Preserve explicit user edits and their meaning. Do not duplicate authoritative Profile, Plan, Activity or HealthData. One-time scheduling commands and acceptance of a specific proposal belong to the plan, not memory. Only retain facts with future cross-conversation value. Hypotheticals, quotations and third-party claims do not become athlete facts.
 Preserve uncertainty. No inferred diagnoses. Relative dates use the source assertion time and supplied IANA timezone. Recent conditions include the report date in the visible text. Explicit dated goals and constraints include their applicability period. Remove resolved or expired context. An unresolved injury becomes 'needs confirmation' after review, never automatically recovered.
 Return operation IGNORE when the source adds no useful new information. Otherwise UPDATE returns the COMPLETE replacement markdown and COMPLETE timing array, preserving unmodified timing rules. Each timing rule references exactly one COMPLETE non-heading Markdown line via text and has validUntil and/or reviewAfter as an absolute ISO timestamp with explicit offset. Current context remains in the document until validUntil; reviewAfter marks it for confirmation. Temporary schedule/travel constraints must have validUntil when the end is known; acute sleep/fatigue observations normally expire within 72 hours; unresolved pain normally has reviewAfter within 14 days rather than an assumed recovery date. Stable preferences do not expire. All time limits appear in the visible line too.
-Keep the document concise, deduplicated and within the supplied document.maxLength characters. Do not drop unrelated information merely to fit new text. Return no history or changelog. One independent assertion per Markdown line. Preserve unrelated existing English lines verbatim. For every new or rewritten nonempty line, lineage includes its exact text, previousLines (only the existing document lines whose evidence it actually depends on), and usesSourceMessage (whether this line asserts information supplied by the new message). New independent facts have previousLines: []. Pure rewording or translation of an existing fact has usesSourceMessage: false and references the original line in previousLines; it must not become dependent on an unrelated new message. Copy each translated line's timing rules to its new exact text. New section headings may have no previousLines and usesSourceMessage: false. Do not combine unrelated facts into one line. If validationFeedback is provided, correct the same evidence decision without inventing new facts.`;
+Keep the document concise, deduplicated and within the supplied document.maxLength characters. Do not drop unrelated information merely to fit new text. Return no history or changelog. One independent assertion per Markdown line. Preserve unrelated existing English lines verbatim. For every new or rewritten nonempty line, lineage includes its exact text, previousLines (only the existing document lines whose evidence it actually depends on), and usesSourceMessage (whether this line asserts information supplied by the new message). Lineage must list ONLY new or rewritten nonempty lines; never include unchanged existing lines or deleted lines. Copy both text and previousLines verbatim as exact complete single lines, including any leading "- " Markdown list prefix. previousLines may ONLY reference complete lines that exist in the input document.markdown; never quote chat history, partial substrings, or empty strings. New independent facts have previousLines: []. Pure rewording or translation of an existing fact has usesSourceMessage: false and references the original line in previousLines; it must not become dependent on an unrelated new message. Copy each translated line's timing rules to its new exact text. New section headings may have no previousLines and usesSourceMessage: false. Do not combine unrelated facts into one line. If validationFeedback is provided, correct the same evidence decision without inventing new facts.`;
 
 @Injectable()
 export class MemoryJudgeService {
@@ -85,30 +85,56 @@ export class MemoryJudgeService {
                 },
                 lineage: {
                   type: 'array',
+                  description:
+                    'Lineage entries for new or rewritten nonempty lines in markdown only. Omit unchanged existing lines and deleted lines.',
                   items: {
                     type: 'object',
                     additionalProperties: false,
                     required: ['text', 'previousLines', 'usesSourceMessage'],
                     properties: {
-                      text: { type: 'string' },
+                      text: {
+                        type: 'string',
+                        description:
+                          'Exact complete single line copied verbatim from the returned markdown, including any leading "- " Markdown list prefix.',
+                      },
                       previousLines: {
                         type: 'array',
+                        description:
+                          'Exact complete lines copied verbatim from input document.markdown (including any leading "- ") that this line derives from; use [] for new independent facts. Never quote chat history, partial substrings, or empty strings.',
                         items: { type: 'string' },
                       },
-                      usesSourceMessage: { type: 'boolean' },
+                      usesSourceMessage: {
+                        type: 'boolean',
+                        description:
+                          'True when this line asserts information supplied by the source USER message; false for pure rewording, translation, or new headings.',
+                      },
                     },
                   },
                 },
                 timing: {
                   type: 'array',
+                  description:
+                    'Complete timing metadata for time-bounded non-heading lines in the returned markdown.',
                   items: {
                     type: 'object',
                     additionalProperties: false,
                     required: ['text'],
                     properties: {
-                      text: { type: 'string' },
-                      validUntil: { type: 'string' },
-                      reviewAfter: { type: 'string' },
+                      text: {
+                        type: 'string',
+                        description:
+                          'Exact complete non-heading line copied verbatim from the returned markdown, including any leading "- " Markdown list prefix.',
+                      },
+                      validUntil: {
+                        type: 'string',
+                        description:
+                          'Absolute ISO-8601 timestamp with an explicit timezone offset after which this line expires and is removed.',
+                      },
+                      reviewAfter: {
+                        type: 'string',
+                        description:
+                          'Absolute ISO-8601 timestamp with an explicit timezone offset after which this line is marked for confirmation.',
+                      },
                     },
                   },
                 },
