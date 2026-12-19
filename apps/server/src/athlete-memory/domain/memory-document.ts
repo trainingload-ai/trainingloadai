@@ -50,10 +50,9 @@ function createLineResolver(
   return {
     resolve(rawLine: string): string | null {
       const normalized = normalizeLineEndings(rawLine);
-      if (normalized.includes('\n')) return null;
       if (exact.has(normalized)) return normalized;
       const trimmed = normalized.trim();
-      if (!trimmed) return null;
+      if (!trimmed || trimmed.includes('\n')) return null;
       if (byTrimmed.has(trimmed)) {
         return byTrimmed.get(trimmed) ?? null;
       }
@@ -337,6 +336,7 @@ export function validateMemoryDocument(
     const trimmedRuleText = normalizedRuleText.trim();
     if (
       !trimmedRuleText ||
+      trimmedRuleText.includes('\n') ||
       !lines.has(trimmedRuleText) ||
       seen.has(trimmedRuleText)
     )
@@ -356,7 +356,7 @@ export function validateMemoryDocument(
         );
     }
     normalizedTiming.push({
-      text: normalizedRuleText,
+      text: trimmedRuleText,
       ...(rule.validUntil
         ? { validUntil: new Date(rule.validUntil).toISOString() }
         : {}),

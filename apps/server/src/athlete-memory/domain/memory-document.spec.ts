@@ -119,6 +119,13 @@ describe('Current document lifecycle', () => {
     expect(result.markdown).toBe(
       '# Athlete memory\n\n- Prefers evening runs\n- Left calf tight\n- Target race: Autumn Marathon',
     );
+    expect(result.timing).toEqual([
+      {
+        text: '- Left calf tight',
+        reviewAfter: '2026-12-19T16:00:00.000Z',
+      },
+    ]);
+    expect(result.timing[0]?.text).not.toMatch(/[\r\n]/);
     expect(result.lineage).toEqual([
       {
         text: '- Prefers evening runs',
@@ -131,6 +138,86 @@ describe('Current document lifecycle', () => {
         usesSourceMessage: true,
       },
     ]);
+  });
+
+  it('accepts trailing CR/CRLF on single-line lineage entries while still rejecting multi-line text with internal newlines', () => {
+    const previous =
+      '# Athlete memory\n\n- Prefers morning runs\n- Runs 5 days per week';
+    const result = validateMemoryDocumentUpdate(
+      {
+        markdown:
+          '# Athlete memory\n\n- Prefers evening runs\n- Runs 5 days per week',
+        timing: [],
+        lineage: [
+          {
+            text: '- Prefers evening runs\r\n',
+            previousLines: ['- Prefers morning runs\r'],
+            usesSourceMessage: true,
+          },
+        ],
+      },
+      previous,
+    );
+
+    expect(result.lineage).toEqual([
+      {
+        text: '- Prefers evening runs',
+        previousLines: ['- Prefers morning runs'],
+        usesSourceMessage: true,
+      },
+    ]);
+
+    let targetErr: unknown;
+    try {
+      validateMemoryDocumentUpdate(
+        {
+          markdown:
+            '# Athlete memory\n\n- Prefers evening runs\n- Runs 5 days per week',
+          timing: [],
+          lineage: [
+            {
+              text: '- Prefers evening runs\n- Runs 5 days per week',
+              previousLines: ['- Prefers morning runs'],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        previous,
+      );
+    } catch (err) {
+      targetErr = err;
+    }
+    expect(targetErr).toBeInstanceOf(MemoryValidationError);
+    expect((targetErr as MemoryValidationError).code).toBe(
+      'UNKNOWN_TARGET_LINE',
+    );
+
+    let previousErr: unknown;
+    try {
+      validateMemoryDocumentUpdate(
+        {
+          markdown:
+            '# Athlete memory\n\n- Prefers evening runs\n- Runs 5 days per week',
+          timing: [],
+          lineage: [
+            {
+              text: '- Prefers evening runs',
+              previousLines: [
+                '- Prefers morning runs\r\n- Runs 5 days per week',
+              ],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        previous,
+      );
+    } catch (err) {
+      previousErr = err;
+    }
+    expect(previousErr).toBeInstanceOf(MemoryValidationError);
+    expect((previousErr as MemoryValidationError).code).toBe(
+      'UNKNOWN_PREVIOUS_LINE',
+    );
   });
 
   it('ignores harmless unchanged lines, deleted lines, blank previousLines, and idempotently merges duplicate target entries', () => {

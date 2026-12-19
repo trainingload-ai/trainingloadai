@@ -156,6 +156,10 @@ export async function retractMemoryDocumentSources(
   return removed.size;
 }
 
+function normalizeStoredLineText(text: string): string {
+  return text.replace(/(?:\r\n|\r)+$/, '');
+}
+
 function refreshedProvenance(
   current: MemoryDocumentRecord,
   markdown: string,
@@ -163,15 +167,22 @@ function refreshedProvenance(
   return markdown
     .split('\n')
     .filter((line) => line.trim())
-    .map((text) => ({
-      text,
-      sourceMessageIds:
-        current.provenance.find(
-          (line) =>
-            line.text === text ||
-            text.startsWith(line.text + ' _(status needs confirmation'),
-        )?.sourceMessageIds ?? [],
-    }));
+    .map((text) => {
+      const normalizedText = normalizeStoredLineText(text);
+      return {
+        text,
+        sourceMessageIds:
+          current.provenance.find((line) => {
+            const normalizedLine = normalizeStoredLineText(line.text);
+            return (
+              normalizedLine === normalizedText ||
+              normalizedText.startsWith(
+                normalizedLine + ' _(status needs confirmation',
+              )
+            );
+          })?.sourceMessageIds ?? [],
+      };
+    });
 }
 
 function applyReadRefresh(
@@ -552,6 +563,17 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
       const currentNormalizedLines = new Set(
         current.markdown.replace(/\r\n?/g, '\n').split('\n'),
       );
+      const currentProvenanceByLine = new Map<string, string[]>();
+      for (const entry of current.provenance) {
+        const normalizedText = normalizeStoredLineText(entry.text);
+        const existing = currentProvenanceByLine.get(normalizedText);
+        currentProvenanceByLine.set(
+          normalizedText,
+          existing
+            ? [...new Set([...existing, ...entry.sourceMessageIds])]
+            : [...entry.sourceMessageIds],
+        );
+      }
       const obsolete =
         current.userEditedAt && source.createdAt <= current.userEditedAt;
       const changed =
@@ -614,18 +636,12 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                 return {
                   text,
                   sourceMessageIds: currentNormalizedLines.has(text)
-                    ? (current.provenance.find(
-                        (line) => line.text.replace(/\r\n?/g, '\n') === text,
-                      )?.sourceMessageIds ?? [])
+                    ? (currentProvenanceByLine.get(text) ?? [])
                     : [
                         ...new Set([
                           ...(lineageItem?.previousLines ?? []).flatMap(
                             (previousLine) =>
-                              current.provenance.find(
-                                (line) =>
-                                  line.text.replace(/\r\n?/g, '\n') ===
-                                  previousLine,
-                              )?.sourceMessageIds ?? [],
+                              currentProvenanceByLine.get(previousLine) ?? [],
                           ),
                           ...(lineageItem?.usesSourceMessage
                             ? [source.id]
