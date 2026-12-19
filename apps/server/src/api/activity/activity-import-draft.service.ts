@@ -772,39 +772,92 @@ export class ActivityImportDraftService {
       const itemId = item?.id;
       const batchId = batch?.id;
       let canCleanupCreatedOrphan = false;
-      await this.prisma.$transaction(async (tx) => {
-        const completedAt = new Date();
-        let canRetireBatch = !itemId;
-        if (itemId) {
-          const stopped = await this.importJobs.itemJobs(tx).updateMany({
-            where: {
-              id: itemId,
-              userId: args.userId,
-              status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
-              lockToken: itemLockToken,
-            },
-            data: {
-              status: 'DEAD',
-              completedAt,
-              lockToken: null,
-              leaseExpiresAt: null,
-              lastError: error instanceof Error ? error.message : String(error),
-            },
-          });
-          canRetireBatch = stopped.count === 1;
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          const completedAt = new Date();
+          let canRetireBatch = !itemId;
+          if (itemId) {
+            const stopped = await this.importJobs.itemJobs(tx).updateMany({
+              where: {
+                id: itemId,
+                userId: args.userId,
+                status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
+                lockToken: itemLockToken,
+              },
+              data: {
+                status: 'DEAD',
+                completedAt,
+                lockToken: null,
+                leaseExpiresAt: null,
+                lastError:
+                  error instanceof Error ? error.message : String(error),
+              },
+            });
+            canRetireBatch = stopped.count === 1;
+          }
+          if (batchId && canRetireBatch) {
+            // Retrying the draft creates a new batch. Retire this attempt before releasing the draft.
+            await this.importJobs.batchJobs(tx).update({
+              where: { id: batchId },
+              data: {
+                status: 'CANCELLED',
+                failedCount: itemId ? 1 : 0,
+                completedAt,
+              },
+            });
+          }
+          if (createdActivityId != null && batchId && canRetireBatch) {
+            // Confirm this attempt still holds the COMMITTING claim before orphan cleanup.
+            const ownedDraft = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "t_activity_import_draft"
+                WHERE "id" = ${row.id}
+                  AND "user_id" = ${args.userId}
+                  AND "status" = ${'COMMITTING'}
+                  AND "updated_at" = (${claimedAt}::timestamptz AT TIME ZONE 'UTC')
+                LIMIT 1
+              `,
+            );
+            canCleanupCreatedOrphan = ownedDraft.length === 1;
+          }
+        });
+        if (canCleanupCreatedOrphan && createdActivityId != null && batchId) {
+          // Best-effort cleanup of an uncommitted PADDING/MATERIALIZED activity created
+          // by this failed draft commit while this attempt still holds the COMMITTING claim.
+          // Never delete if Parquet files, plan links, or another provider source were attached.
+          await this.prisma.activity
+            .deleteMany({
+              where: {
+                id: createdActivityId,
+                userId: args.userId,
+                createdByBatchJobId: batchId,
+                status: $Enums.ActivityStatus.PADDING,
+                processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
+                parquetFiles: { none: {} },
+                planWorkoutLinks: { none: {} },
+                activitySources: {
+                  every: {
+                    sourceKind: $Enums.ImportSourceKind.FILE,
+                    sourceUid: row.sourceUid,
+                  },
+                },
+              },
+            })
+            .catch((cleanupError: unknown) => {
+              this.logger.warn(
+                `[ActivityDraft] Uncommitted orphan cleanup skipped draft=${row.id} activity=${createdActivityId}: ${
+                  cleanupError instanceof Error
+                    ? cleanupError.message
+                    : String(cleanupError)
+                }`,
+              );
+            });
         }
-        if (batchId && canRetireBatch) {
-          // Retrying the draft creates a new batch. Retire this attempt before releasing the draft.
-          await this.importJobs.batchJobs(tx).update({
-            where: { id: batchId },
-            data: {
-              status: 'CANCELLED',
-              failedCount: itemId ? 1 : 0,
-              completedAt,
-            },
-          });
-        }
-        await tx.$executeRaw(Prisma.sql`
+      } finally {
+        // Release COMMITTING back to READY only after orphan cleanup settles so a retry
+        // cannot reclaim the draft and race with deleteMany.
+        await this.prisma.$executeRaw(Prisma.sql`
           UPDATE "t_activity_import_draft"
           SET "status" = ${'READY'}, "updated_at" = NOW()
           WHERE "id" = ${row.id}
@@ -812,41 +865,6 @@ export class ActivityImportDraftService {
             AND "status" = ${'COMMITTING'}
             AND "updated_at" = (${claimedAt}::timestamptz AT TIME ZONE 'UTC')
         `);
-        canCleanupCreatedOrphan = Boolean(
-          createdActivityId != null && batchId && canRetireBatch,
-        );
-      });
-      if (canCleanupCreatedOrphan && createdActivityId != null && batchId) {
-        // Best-effort cleanup of an uncommitted PADDING/MATERIALIZED activity created
-        // by this failed draft commit; never delete if Parquet files, plan links, or
-        // another provider source were attached.
-        await this.prisma.activity
-          .deleteMany({
-            where: {
-              id: createdActivityId,
-              userId: args.userId,
-              createdByBatchJobId: batchId,
-              status: $Enums.ActivityStatus.PADDING,
-              processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
-              parquetFiles: { none: {} },
-              planWorkoutLinks: { none: {} },
-              activitySources: {
-                every: {
-                  sourceKind: $Enums.ImportSourceKind.FILE,
-                  sourceUid: row.sourceUid,
-                },
-              },
-            },
-          })
-          .catch((cleanupError: unknown) => {
-            this.logger.warn(
-              `[ActivityDraft] Uncommitted orphan cleanup skipped draft=${row.id} activity=${createdActivityId}: ${
-                cleanupError instanceof Error
-                  ? cleanupError.message
-                  : String(cleanupError)
-              }`,
-            );
-          });
       }
       throw error;
     }

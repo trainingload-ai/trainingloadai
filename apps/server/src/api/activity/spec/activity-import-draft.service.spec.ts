@@ -424,6 +424,7 @@ function createRealFenceHarness(options?: {
   >();
   const planWorkoutLinks = new Map<number, number>();
   const committedStatusesObserved: string[] = [];
+  const cleanupTimeline: string[] = [];
 
   if (options?.existingActivity) {
     const existing: InMemoryActivity = {
@@ -789,6 +790,7 @@ function createRealFenceHarness(options?: {
         },
       ),
       deleteMany: jest.fn(async ({ where }: { where: Record<string, any> }) => {
+        cleanupTimeline.push(`activity.deleteMany:${draft.status}`);
         let count = 0;
         for (const [id, act] of Array.from(activities.entries())) {
           if (where.id !== undefined && act.id !== where.id) continue;
@@ -1120,12 +1122,20 @@ function createRealFenceHarness(options?: {
             return 1;
           }
           if (targetStatus === 'READY') {
+            const expectedClaimedAt = values[4];
             if (draft.status !== 'COMMITTING') return 0;
+            if (
+              expectedClaimedAt instanceof Date &&
+              draft.updatedAt.getTime() !== expectedClaimedAt.getTime()
+            ) {
+              return 0;
+            }
             draft = {
               ...draft,
               status: 'READY',
               updatedAt: new Date(),
             };
+            cleanupTimeline.push('draft.release:READY');
             return 1;
           }
         }
@@ -1137,6 +1147,16 @@ function createRealFenceHarness(options?: {
       async (sqlObj: { strings?: readonly string[]; values?: unknown[] }) => {
         const text = (sqlObj?.strings ?? []).join(' ');
         if (text.includes('FROM "t_activity_import_draft"')) {
+          if (text.includes('AND "updated_at" =')) {
+            const values = sqlObj.values ?? [];
+            const expectedStatus = values[2];
+            const expectedClaimedAt = values[3];
+            const matchesStatus = draft.status === expectedStatus;
+            const matchesClaimedAt =
+              expectedClaimedAt instanceof Date &&
+              draft.updatedAt.getTime() === expectedClaimedAt.getTime();
+            return matchesStatus && matchesClaimedAt ? [{ id: draft.id }] : [];
+          }
           return [{ ...draft }];
         }
         if (text.includes('UPDATE "t_activity_import_draft"')) {
@@ -1228,11 +1248,15 @@ function createRealFenceHarness(options?: {
   return {
     activities,
     batches,
+    cleanupTimeline,
     committedStatusesObserved,
     getDraft: () => draft,
     itemStatusHistory,
     items,
     materializer,
+    mutateDraft: (patch: Partial<typeof draft>) => {
+      draft = { ...draft, ...patch };
+    },
     parquetFiles,
     prisma,
     retireStagedParquetFiles,
@@ -1579,5 +1603,80 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     expect(harness.getDraft().status).toBe('READY');
     expect(harness.activities.size).toBe(1);
     expect(harness.sources.has('asrc_concurrent_garmin')).toBe(true);
+  });
+
+  it('never calls activity.deleteMany when another request took over the draft claim (claimedAt mismatch)', async () => {
+    const harness = createRealFenceHarness();
+    const takeoverAt = new Date('2026-08-20T08:40:00.000Z');
+    harness.stageParquetFilesByCanonicalPayload.mockImplementationOnce(
+      async () => {
+        // Simulate another request reclaiming the draft after the 10-minute stale window.
+        harness.mutateDraft({ status: 'COMMITTING', updatedAt: takeoverAt });
+        throw new Error('late storage failure after draft takeover');
+      },
+    );
+
+    await expect(
+      harness.service.commitDraft({
+        draftId: 'draft_real_1',
+        sessionRpe: 6,
+        userId,
+      }),
+    ).rejects.toThrow('late storage failure after draft takeover');
+
+    expect(harness.prisma.activity.deleteMany).not.toHaveBeenCalled();
+    expect(harness.activities.size).toBe(1);
+    expect(harness.getDraft().status).toBe('COMMITTING');
+    expect(harness.getDraft().updatedAt).toEqual(takeoverAt);
+    expect(harness.cleanupTimeline).toEqual([]);
+  });
+
+  it('runs orphan activity.deleteMany strictly before releasing the draft from COMMITTING to READY', async () => {
+    const harness = createRealFenceHarness();
+    harness.stageParquetFilesByCanonicalPayload.mockRejectedValueOnce(
+      new Error('storage timeout during staging'),
+    );
+
+    await expect(
+      harness.service.commitDraft({
+        draftId: 'draft_real_1',
+        sessionRpe: 6,
+        userId,
+      }),
+    ).rejects.toThrow('storage timeout during staging');
+
+    expect(harness.cleanupTimeline).toEqual([
+      'activity.deleteMany:COMMITTING',
+      'draft.release:READY',
+    ]);
+    expect(harness.activities.size).toBe(0);
+    expect(harness.getDraft().status).toBe('READY');
+  });
+
+  it('still releases the draft back to READY in finally even if activity.deleteMany throws', async () => {
+    const harness = createRealFenceHarness();
+    harness.stageParquetFilesByCanonicalPayload.mockRejectedValueOnce(
+      new Error('primary staging failure'),
+    );
+    harness.prisma.activity.deleteMany.mockImplementationOnce(async () => {
+      harness.cleanupTimeline.push(
+        `activity.deleteMany:${harness.getDraft().status}`,
+      );
+      throw new Error('transient cleanup db error');
+    });
+
+    await expect(
+      harness.service.commitDraft({
+        draftId: 'draft_real_1',
+        sessionRpe: 6,
+        userId,
+      }),
+    ).rejects.toThrow('primary staging failure');
+
+    expect(harness.cleanupTimeline).toEqual([
+      'activity.deleteMany:COMMITTING',
+      'draft.release:READY',
+    ]);
+    expect(harness.getDraft().status).toBe('READY');
   });
 });
