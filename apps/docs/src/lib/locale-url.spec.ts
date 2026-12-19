@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  BILINGUAL_EN_JA_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
   absoluteLocalizedUrl,
   alternatesLanguagesForPath,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
   seoHreflangCodeForLocale,
   seoIndexedLanguagesForPath,
@@ -137,6 +139,52 @@ describe("locale URL SEO helpers", () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
       "/docs/guide/chatgpt-and-claude-alternative-for-training-load",
     );
+  });
+
+  it.each(BILINGUAL_EN_JA_PATHS)(
+    "enforces strict EN + JA bilingual whitelist on %s",
+    (path) => {
+      expect(seoIndexedLanguagesForPath(path)).toEqual(["en", "ja"]);
+      expect(Object.keys(alternatesLanguagesForPath(path))).toEqual([
+        "en",
+        "ja",
+        "x-default",
+      ]);
+      expect(
+        absoluteAlternatesForPath("https://www.trainingload.ai", path),
+      ).toEqual({
+        en: `https://www.trainingload.ai${path}`,
+        ja: `https://www.trainingload.ai/ja${path}`,
+        "x-default": `https://www.trainingload.ai${path}`,
+      });
+      expect(isLocaleAllowedForPath("en", path)).toBe(true);
+      expect(isLocaleAllowedForPath("ja", path)).toBe(true);
+      expect(robotsForPublicPath("en", path)).toMatchObject({ index: true });
+      expect(robotsForPublicPath("ja", path)).toMatchObject({ index: true });
+      for (const blocked of [
+        "zh",
+        "zh-hant",
+        ...SECONDARY_NOINDEX_LOCALES,
+      ]) {
+        expect(isLocaleAllowedForPath(blocked, path)).toBe(false);
+        expect(robotsForPublicPath(blocked, path)).toMatchObject({
+          index: false,
+        });
+      }
+    },
+  );
+
+  it("keeps /pace-charts/marathon/3-25 strictly English-only (rejects ja)", () => {
+    expect(BILINGUAL_EN_JA_PATHS).not.toContain("/pace-charts/marathon/3-25");
+    expect(isLocaleAllowedForPath("en", "/pace-charts/marathon/3-25")).toBe(
+      true,
+    );
+    expect(isLocaleAllowedForPath("ja", "/pace-charts/marathon/3-25")).toBe(
+      false,
+    );
+    expect(seoIndexedLanguagesForPath("/pace-charts/marathon/3-25")).toEqual([
+      "en",
+    ]);
   });
 
   it("supports content-specific locale sets and x-default locales", () => {

@@ -52,6 +52,12 @@ it.each([
 });
 
 it.each([
+  "/pace-charts",
+  "/pace-charts/5k",
+  "/pace-charts/10k",
+  "/pace-charts/half-marathon",
+  "/pace-charts/marathon/2-55",
+  "/pace-charts/marathon/3-45",
   "/running-times/1-mile",
   "/running-times/3k",
   "/running-times/3-mile",
@@ -73,11 +79,35 @@ it.each([
 
 it.each([
   "/blog/what-is-training-load",
-  "/pace-charts/5k",
   "/fit-to-csv",
   "/docs/metrics/pace/grade-adjusted-pace",
 ])("keeps available translations reachable for %s", (path) => {
   expect(canSwitchLocale(path)).toBe(true);
   expect(usesBlogIndexForLocaleSwitch(path)).toBe(false);
   expect(buildLocalePathname(path, "zh")).toBe(`/zh${path}`);
+});
+
+it.each([
+  "/pace-charts/marathon",
+  "/pace-charts/marathon/3-00",
+  "/pace-charts/marathon/3-30",
+  "/pace-charts/marathon/4-00",
+])("restricts locale switching to EN and JA on %s", (path) => {
+  expect(canSwitchLocale(path)).toBe(true);
+  expect(buildLocalePathname(path, "en")).toBe(path);
+  expect(buildLocalePathname(path, "ja")).toBe(`/ja${path}`);
+  expect(buildLocalePathname(`/ja${path}`, "en")).toBe(path);
+  for (const blocked of [
+    "zh",
+    "zh-hant",
+    "de",
+    "fr",
+    "es",
+    "it",
+    "ko",
+    "pt-BR",
+  ] as const) {
+    expect(buildLocalePathname(path, blocked)).toBeNull();
+    expect(buildLocalePathname(`/ja${path}`, blocked)).toBeNull();
+  }
 });

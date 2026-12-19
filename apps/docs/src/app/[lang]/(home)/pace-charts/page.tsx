@@ -1,6 +1,6 @@
 import { paceBandLink } from "@/lib/pace-band-link";
 import type { Metadata } from "next";
-import { i18n } from "@/lib/i18n";
+import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -143,7 +143,7 @@ const HUB_COPY = {
 } as const;
 
 export function generateStaticParams() {
-  return i18n.languages.map((lang) => ({ lang }));
+  return [{ lang: "en" }];
 }
 
 export async function generateMetadata({
@@ -152,6 +152,7 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  if (lang !== "en") return {};
   const copy = HUB_COPY.en;
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
@@ -188,6 +189,7 @@ export default async function PaceChartsIndexPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  if (lang !== "en") notFound();
   setRequestLocale(lang);
   const copy = HUB_COPY.en;
   const prefix = "";

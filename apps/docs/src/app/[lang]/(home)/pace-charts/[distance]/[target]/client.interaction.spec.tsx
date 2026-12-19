@@ -4,16 +4,22 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "@trainingloadai/messages/docs/en.json";
-import { MARATHON_TARGET_CONFIGS } from "@/lib/marathon-target-paces";
+import jaMessages from "@trainingloadai/messages/docs/ja.json";
+import {
+  JA_MARATHON_TARGET_CONFIGS,
+  MARATHON_TARGET_CONFIGS,
+} from "@/lib/marathon-target-paces";
 import {
   getHalfMarathonTargetPageSpec,
   type HalfMarathonTargetUiCopy,
 } from "@/lib/race-target-paces";
 import {
   HalfMarathonTargetClient,
+  JaMarathonTargetClient,
   MarathonTargetClient,
   buildMarathonPaceBandHref,
   parseMarathonTargetSearch,
+  type JaMarathonTargetClientUi,
   type MarathonTargetClientUi,
 } from "./client";
 
@@ -362,5 +368,85 @@ describe("MarathonTargetClient interaction (3-45)", () => {
     expect(regions[2].hasAttribute("hidden")).toBe(false);
     expect(regions[2].textContent).toContain("50:15");
     expect(regions[2].textContent).toContain("1:44:50");
+  });
+
+  it("renders JaMarathonTargetClient (4-00) in metric 5km default, toggles 30s margin & 1km without double subtraction, and has zero select elements", async () => {
+    const targetCopy = jaMessages.marathonTargetPace.targets["4-00"];
+    const ui: JaMarathonTargetClientUi = {
+      summary: jaMessages.marathonTargetPace.ui.summary,
+      rounding: jaMessages.marathonTargetPace.ui.rounding,
+      splits: jaMessages.marathonTargetPace.ui.splits,
+      paceBand: jaMessages.marathonTargetPace.ui.paceBand,
+    };
+
+    window.history.replaceState(
+      null,
+      "",
+      "/ja/pace-charts/marathon/4-00?margin=30",
+    );
+
+    await act(async () => {
+      root.render(
+        <JaMarathonTargetClient
+          config={JA_MARATHON_TARGET_CONFIGS["4-00"]}
+          targetCopy={{
+            shortLabel: targetCopy.shortLabel,
+            roundingNoteTitle: targetCopy.roundingNoteTitle,
+            roundingNoteBody: targetCopy.roundingNoteBody,
+            roundingChecks: targetCopy.roundingChecks as Array<{
+              pace: string;
+              finish: string;
+              status: "safe" | "over";
+              note: string;
+            }>,
+          }}
+          ui={ui}
+        />,
+      );
+    });
+
+    // Zero native <select> elements
+    expect(container.querySelectorAll("select")).toHaveLength(0);
+
+    // Opened with ?margin=30 -> 3:59:30 (NEVER double-subtracted to 3:59:00)
+    const summary = container.querySelector("dl")!;
+    expect(summary.textContent).toContain("3:59:30");
+    expect(summary.textContent).toContain("5:40.6/km");
+    expect(summary.textContent).toContain("1:59:45");
+    expect(summary.textContent).toContain("2:50:17");
+    expect(summary.textContent).not.toContain("3:59:00");
+
+    // 4 table regions: comparison + 5km (visible) + 1km (hidden) + mi (hidden)
+    const regions = [...container.querySelectorAll('[role="region"]')];
+    expect(regions).toHaveLength(4);
+    expect(regions[1].hasAttribute("hidden")).toBe(false);
+    expect(regions[2].hasAttribute("hidden")).toBe(true);
+
+    // Toggle back to Exact (4:00:00)
+    const buttons = [...container.querySelectorAll("button")];
+    const exactBtn = buttons.find((b) =>
+      b.textContent?.includes("ジャスト（4:00:00）"),
+    );
+    expect(exactBtn).toBeDefined();
+    await act(async () => {
+      exactBtn!.click();
+    });
+    expect(summary.textContent).toContain("4:00:00");
+    expect(summary.textContent).toContain("5:41.3/km");
+    expect(summary.textContent).toContain("2:00:00");
+
+    // Toggle to 1km毎
+    const oneKmBtn = buttons.find((b) =>
+      b.textContent?.includes("1km毎（全42.195km）"),
+    );
+    expect(oneKmBtn).toBeDefined();
+    await act(async () => {
+      oneKmBtn!.click();
+    });
+    expect(regions[1].hasAttribute("hidden")).toBe(true);
+    expect(regions[2].hasAttribute("hidden")).toBe(false);
+    expect(regions[2].textContent).toContain("42.195km（フィニッシュ）");
+
+    window.history.replaceState(null, "", "/");
   });
 });

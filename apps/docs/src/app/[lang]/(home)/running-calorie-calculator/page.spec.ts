@@ -214,11 +214,17 @@ describe("/running-calorie-calculator SEO, i18n, asset, and link-guard contract"
     const enMarathonHrefs = collectTrackedLinkHrefs(enMarathonChart);
     expect(enMarathonHrefs).toContain(RUNNING_CALORIE_PATH);
 
-    const zhMarathonChart = await RacePaceChartPage({
-      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
+    await expect(
+      RacePaceChartPage({
+        params: Promise.resolve({ lang: "zh", distance: "marathon" }),
+      }),
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+
+    const jaMarathonChart = await RacePaceChartPage({
+      params: Promise.resolve({ lang: "ja", distance: "marathon" }),
     });
-    const zhMarathonHrefs = collectTrackedLinkHrefs(zhMarathonChart);
-    expect(zhMarathonHrefs).not.toContain(`/zh${RUNNING_CALORIE_PATH}`);
-    expect(zhMarathonHrefs).not.toContain(RUNNING_CALORIE_PATH);
+    const jaMarathonHrefs = collectTrackedLinkHrefs(jaMarathonChart);
+    expect(jaMarathonHrefs).not.toContain(`/ja${RUNNING_CALORIE_PATH}`);
+    expect(jaMarathonHrefs).not.toContain(RUNNING_CALORIE_PATH);
   });
 });

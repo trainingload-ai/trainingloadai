@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
-import { ENGLISH_ONLY_INDEXED_PATHS } from "@/lib/locale-url";
+import {
+  BILINGUAL_EN_JA_PATHS,
+  ENGLISH_ONLY_INDEXED_PATHS,
+} from "@/lib/locale-url";
 import { isIndexableSitemapUrl } from "@/lib/public-html-url";
 
 vi.mock("@/lib/source", () => ({
@@ -242,15 +245,55 @@ describe("sitemap", () => {
       ),
     ).toBe(false);
 
-    const marathon4h = entries.find(
-      (entry) =>
-        entry.url === "https://www.trainingload.ai/pace-charts/marathon/4-00",
-    );
-    expect(marathon4h?.priority).toBe(0.8);
-    expect(marathon4h?.alternates?.languages).toEqual({
-      en: "https://www.trainingload.ai/pace-charts/marathon/4-00",
-      "x-default": "https://www.trainingload.ai/pace-charts/marathon/4-00",
-    });
+    expect(BILINGUAL_EN_JA_PATHS).toEqual([
+      "/pace-charts/marathon",
+      "/pace-charts/marathon/3-00",
+      "/pace-charts/marathon/3-30",
+      "/pace-charts/marathon/4-00",
+    ]);
+
+    for (const path of BILINGUAL_EN_JA_PATHS) {
+      const enUrl = `https://www.trainingload.ai${path}`;
+      const jaUrl = `https://www.trainingload.ai/ja${path}`;
+      const expectedAlternates = {
+        en: enUrl,
+        ja: jaUrl,
+        "x-default": enUrl,
+      };
+      const enEntry = entries.find((entry) => entry.url === enUrl);
+      const jaEntry = entries.find((entry) => entry.url === jaUrl);
+      expect(enEntry).toBeDefined();
+      expect(jaEntry).toBeDefined();
+      expect(enEntry?.priority).toBe(0.8);
+      expect(jaEntry?.priority).toBe(0.8);
+      expect(enEntry?.alternates?.languages).toEqual(expectedAlternates);
+      expect(jaEntry?.alternates?.languages).toEqual(expectedAlternates);
+      for (const blocked of [
+        "zh",
+        "zh-hant",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        expect(urls).not.toContain(
+          `https://www.trainingload.ai/${blocked}${path}`,
+        );
+      }
+    }
+
+    // Only the 4 marathon pilot URLs have /ja/pace-charts/* entries in sitemap.
+    const jaPaceChartUrls = urls
+      .filter((url) => url.includes("/ja/pace-charts"))
+      .sort();
+    expect(jaPaceChartUrls).toEqual([
+      "https://www.trainingload.ai/ja/pace-charts/marathon",
+      "https://www.trainingload.ai/ja/pace-charts/marathon/3-00",
+      "https://www.trainingload.ai/ja/pace-charts/marathon/3-30",
+      "https://www.trainingload.ai/ja/pace-charts/marathon/4-00",
+    ]);
 
     const walkingEntry = entries.find(
       (entry) =>

@@ -82,20 +82,45 @@ describe("locale proxy", () => {
     }
   });
 
-  it("serves the English 4-hour marathon pace chart despite a saved non-EN locale preference", () => {
-    const response = proxy(
-      new NextRequest(
-        "https://www.trainingload.ai/pace-charts/marathon/4-00",
-        {
-          headers: { cookie: "NEXT_LOCALE=zh" },
-        },
-      ),
+  it("serves the English 4-hour marathon pace chart despite a saved non-EN/non-JA locale preference and redirects JA preference to /ja", () => {
+    for (const blocked of ["zh", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
+      const response = proxy(
+        new NextRequest(
+          "https://www.trainingload.ai/pace-charts/marathon/4-00",
+          {
+            headers: { cookie: `NEXT_LOCALE=${blocked}` },
+          },
+        ),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/pace-charts/marathon/4-00",
+      );
+    }
+
+    const jaResponse = proxy(
+      new NextRequest("https://www.trainingload.ai/pace-charts/marathon/4-00", {
+        headers: { cookie: "NEXT_LOCALE=ja" },
+      }),
       event,
     ) as Response;
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-    expect(response.headers.get("x-middleware-rewrite")).toBe(
-      "https://www.trainingload.ai/en/pace-charts/marathon/4-00",
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/pace-charts/marathon/4-00",
+    );
+
+    const fiveKJa = proxy(
+      new NextRequest("https://www.trainingload.ai/pace-charts/5k", {
+        headers: { cookie: "NEXT_LOCALE=ja" },
+      }),
+      event,
+    ) as Response;
+    expect(fiveKJa.status).toBe(200);
+    expect(fiveKJa.headers.get("location")).toBeNull();
+    expect(fiveKJa.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/pace-charts/5k",
     );
   });
 

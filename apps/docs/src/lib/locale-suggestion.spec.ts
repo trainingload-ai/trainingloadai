@@ -81,7 +81,6 @@ describe("browser language suggestions", () => {
   });
 
   it.each([
-    "/pace-charts/5k",
     "/fit-to-csv",
     "/running-pace-calculator",
     "/docs/metrics",
@@ -89,5 +88,15 @@ describe("browser language suggestions", () => {
     expect(buildLocaleSuggestionHref(path, "zh", "?q=1", "#faq")).toBe(
       `/zh${path}?q=1#faq`,
     );
+  });
+
+  it("only suggests JA or EN on bilingual marathon pace chart routes", () => {
+    expect(
+      buildLocaleSuggestionHref("/pace-charts/marathon/4-00", "ja"),
+    ).toBe("/ja/pace-charts/marathon/4-00");
+    expect(
+      buildLocaleSuggestionHref("/pace-charts/marathon/4-00", "zh"),
+    ).toBeNull();
+    expect(buildLocaleSuggestionHref("/pace-charts/5k", "ja")).toBeNull();
   });
 });

@@ -33,7 +33,7 @@ describe("pace chart route validation", () => {
     expect(html).toContain(">2:00:00</a>");
   });
 
-  it("links the 1:45:00 half marathon row to /pace-charts/half-marathon/1-45 on English only and never emits non-EN /pace-charts/half-marathon/1-45 links", async () => {
+  it("links the 1:45:00 half marathon row on English only and returns 404 for non-EN half-marathon", async () => {
     const enElement = await Page({
       params: Promise.resolve({ lang: "en", distance: "half-marathon" }),
     });
@@ -41,15 +41,16 @@ describe("pace chart route validation", () => {
     expect(enHtml).toContain('href="/pace-charts/half-marathon/1-45"');
     expect(enHtml).toContain(">1:45:00</a>");
 
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "half-marathon" }),
-    });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/pace-charts/half-marathon/1-45");
-    expect(zhHtml).not.toContain('href="/pace-charts/half-marathon/1-45"');
+    for (const blocked of ["zh", "ja", "de"]) {
+      const props = {
+        params: Promise.resolve({ lang: blocked, distance: "half-marathon" }),
+      };
+      await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+      await expect(generateMetadata(props)).resolves.toEqual({});
+    }
   });
 
-  it("renders a reciprocal link to /running-times/5k on English /pace-charts/5k and never emits non-EN prefixed /running-times/5k links", async () => {
+  it("renders a reciprocal link to /running-times/5k on English /pace-charts/5k and returns 404 for non-EN 5k", async () => {
     const enElement = await Page({
       params: Promise.resolve({ lang: "en", distance: "5k" }),
     });
@@ -57,63 +58,37 @@ describe("pace chart route validation", () => {
     expect(enHtml).toContain('href="/running-times/5k"');
     expect(enHtml).toContain("Average 5K Time by Age");
 
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "5k" }),
-    });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/running-times/5k");
-    expect(zhHtml).not.toContain("/running-times/5k");
+    for (const blocked of ["zh", "ja", "de"]) {
+      const props = {
+        params: Promise.resolve({ lang: blocked, distance: "5k" }),
+      };
+      await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+      await expect(generateMetadata(props)).resolves.toEqual({});
+    }
   });
 
-  it("renders a reciprocal link to /running-times/half-marathon on English /pace-charts/half-marathon and never emits non-EN links", async () => {
+  it("renders a reciprocal link to /running-times/half-marathon on English /pace-charts/half-marathon", async () => {
     const enElement = await Page({
       params: Promise.resolve({ lang: "en", distance: "half-marathon" }),
     });
     const enHtml = renderToStaticMarkup(enElement);
     expect(enHtml).toContain('href="/running-times/half-marathon"');
     expect(enHtml).toContain("Average Half Marathon Time by Age");
-
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "half-marathon" }),
-    });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/running-times/half-marathon");
-    expect(zhHtml).not.toContain("/running-times/half-marathon");
   });
 
-  it("renders a reciprocal link to /running-times/marathon on English /pace-charts/marathon and never emits non-EN prefixed /running-times/marathon links", async () => {
+  it("renders a reciprocal link to /running-times/marathon on English /pace-charts/marathon and rejects all 8 non-EN/non-JA locales with 404", async () => {
     const enElement = await Page({
       params: Promise.resolve({ lang: "en", distance: "marathon" }),
     });
     const enHtml = renderToStaticMarkup(enElement);
     expect(enHtml).toContain('href="/running-times/marathon"');
     expect(enHtml).toContain("Average Marathon Time by Age");
-
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
-    });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/running-times/marathon");
-    expect(zhHtml).not.toContain("/running-times/marathon");
-  });
-
-  it("links the 2:55:00 marathon row to /pace-charts/marathon/2-55 on English only and never emits non-EN /pace-charts/marathon/2-55 links", async () => {
-    const enElement = await Page({
-      params: Promise.resolve({ lang: "en", distance: "marathon" }),
-    });
-    const enHtml = renderToStaticMarkup(enElement);
     expect(enHtml).toContain('href="/pace-charts/marathon/2-55"');
-    expect(enHtml).toContain(">2:55:00</a>");
+    expect(enHtml).toContain('href="/pace-charts/marathon/3-25"');
+    expect(enHtml).toContain(">3:25:00</a>");
+    expect(enHtml).toContain('href="/pace-charts/marathon/3-45"');
 
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
-    });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/pace-charts/marathon/2-55");
-    expect(zhHtml).not.toContain('href="/pace-charts/marathon/2-55"');
-  });
-
-  it("links the 3:25:00 marathon row to /pace-charts/marathon/3-25 on English only without altering parent metadata", async () => {
+    // EN /pace-charts/marathon keeps its original TDK untouched and emits 3-entry hreflang
     const enMeta = await generateMetadata({
       params: Promise.resolve({ lang: "en", distance: "marathon" }),
     });
@@ -121,36 +96,127 @@ describe("pace chart route validation", () => {
     expect(enMeta.description).toBe(
       PACE_CHART_CONFIGS.marathon.metadata.description,
     );
-
-    const enElement = await Page({
-      params: Promise.resolve({ lang: "en", distance: "marathon" }),
+    expect(enMeta.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon",
+      ja: "https://www.trainingload.ai/ja/pace-charts/marathon",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon",
     });
-    const enHtml = renderToStaticMarkup(enElement);
-    expect(enHtml).toContain('href="/pace-charts/marathon/3-25"');
-    expect(enHtml).toContain(">3:25:00</a>");
 
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
-    });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/pace-charts/marathon/3-25");
-    expect(zhHtml).not.toContain('href="/pace-charts/marathon/3-25"');
+    for (const blocked of [
+      "zh",
+      "zh-hant",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
+      const props = {
+        params: Promise.resolve({ lang: blocked, distance: "marathon" }),
+      };
+      await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+      await expect(generateMetadata(props)).resolves.toEqual({});
+    }
   });
 
-  it("links the 3:45:00 marathon row to /pace-charts/marathon/3-45 on English only and never emits non-EN /pace-charts/marathon/3-45 links", async () => {
-    const enElement = await Page({
-      params: Promise.resolve({ lang: "en", distance: "marathon" }),
+  it("renders /ja/pace-charts/marathon with exact JA TDK, anti-cannibalization guard, standard FAQPage JSON-LD, and zero 404 links", async () => {
+    const meta = await generateMetadata({
+      params: Promise.resolve({ lang: "ja", distance: "marathon" }),
     });
-    const enHtml = renderToStaticMarkup(enElement);
-    expect(enHtml).toContain('href="/pace-charts/marathon/3-45"');
-    expect(enHtml).toContain(">3:45:00</a>");
+    const forbidden = /(?:計算機?|ラップ計算|タイム予測|予想タイム|換算)/;
+    expect(meta.title).toBe(
+      "フルマラソン ペース表・ラップ早見表｜サブ3〜サブ5の5km通過タイム",
+    );
+    expect(meta.description).toBe(
+      "フルマラソン（42.195km）の目標タイム別ペース表・ラップ早見表。サブ3（4:15/km）、サブ3.5（4:58/km）、サブ4（5:41/km）からサブ5までの1kmペースと5km・ハーフ・30km通過タイムを一覧表示。",
+    );
+    expect(String(meta.title)).not.toMatch(forbidden);
+    expect(meta.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/ja/pace-charts/marathon",
+    );
+    expect(meta.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/pace-charts/marathon",
+      ja: "https://www.trainingload.ai/ja/pace-charts/marathon",
+      "x-default": "https://www.trainingload.ai/pace-charts/marathon",
+    });
+    expect(meta.robots).toMatchObject({ index: true, follow: true });
 
-    const zhElement = await Page({
-      params: Promise.resolve({ lang: "zh", distance: "marathon" }),
+    const element = await Page({
+      params: Promise.resolve({ lang: "ja", distance: "marathon" }),
     });
-    const zhHtml = renderToStaticMarkup(zhElement);
-    expect(zhHtml).not.toContain("/zh/pace-charts/marathon/3-45");
-    expect(zhHtml).not.toContain('href="/pace-charts/marathon/3-45"');
+    const html = renderToStaticMarkup(element);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+    expect(h1).toBe("フルマラソン ペース表（目標タイム別・5km通過タイム早見表）");
+    expect(h1).not.toMatch(forbidden);
+
+    // Zero 404 links on JA page
+    expect(html).not.toContain('href="/ja/pace-charts"');
+    expect(html).not.toContain("https://www.trainingload.ai/ja/pace-charts\"");
+    expect(html).not.toContain("/ja/pace-charts/marathon/2-55");
+    expect(html).not.toContain("/ja/pace-charts/marathon/3-25");
+    expect(html).not.toContain('href="/pace-charts/marathon/3-25"');
+    expect(html).not.toContain("/ja/pace-charts/marathon/3-45");
+    expect(html).not.toContain("/ja/running-times/marathon");
+    expect(html).not.toContain("/ja/pace-band-generator");
+
+    // Live 200 OK JA links + explicit EN pace-band-generator
+    expect(html).toContain('href="/ja"');
+    expect(html).toContain('href="/ja/tools"');
+    expect(html).toContain('href="/ja/pace-charts/marathon/3-00"');
+    expect(html).toContain('href="/ja/pace-charts/marathon/3-30"');
+    expect(html).toContain('href="/ja/pace-charts/marathon/4-00"');
+    expect(html).toContain('href="/ja/running-pace-calculator"');
+    expect(html).toContain('href="/ja/race-time-predictor"');
+    expect(html).toContain('href="/ja/marathon-training-plan"');
+    expect(html).toContain('href="/pace-band-generator?distance=marathon&amp;unit=km"');
+
+    // Standard Schema.org FAQPage + BreadcrumbList JSON-LD
+    const jsonLdMatches = [
+      ...html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jsonLdMatches).toHaveLength(1);
+    const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    const faqNode = graph.find((node) => node["@type"] === "FAQPage");
+    const mainEntity = faqNode?.mainEntity as Array<Record<string, unknown>>;
+    expect(mainEntity).toHaveLength(5);
+    for (const q of mainEntity) {
+      expect(q["@type"]).toBe("Question");
+      expect(typeof q.name).toBe("string");
+      expect(q).not.toHaveProperty("question");
+      expect(q.acceptedAnswer).toMatchObject({ "@type": "Answer" });
+      expect(
+        typeof (q.acceptedAnswer as Record<string, unknown>).text,
+      ).toBe("string");
+    }
+    const breadcrumbNode = graph.find(
+      (node) => node["@type"] === "BreadcrumbList",
+    );
+    expect(breadcrumbNode?.itemListElement).toEqual([
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "ホーム",
+        item: "https://www.trainingload.ai/ja",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "ツール",
+        item: "https://www.trainingload.ai/ja/tools",
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: "フルマラソン ペース表",
+        item: "https://www.trainingload.ai/ja/pace-charts/marathon",
+      },
+    ]);
   });
 
   it.each([

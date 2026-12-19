@@ -3792,27 +3792,27 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 129
+          "line": 166
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 335
+          "line": 417
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 54
+          "line": 87
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 111
+          "line": 188
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 157
+          "line": 158
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 199
+          "line": 201
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -4080,7 +4080,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 31
+          "line": 32
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",
