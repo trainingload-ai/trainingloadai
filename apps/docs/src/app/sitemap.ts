@@ -173,6 +173,8 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/race-pace-conversion-chart" ||
     pathname === "/cycling-calorie-calculator" ||
     pathname === "/stationary-bike-calorie-calculator" ||
+    pathname === "/rowing-calorie-calculator" ||
+    pathname === "/track-split-calculator" ||
     pathname === "/swimming-calorie-calculator" ||
     pathname === "/steps-to-miles-calculator" ||
     pathname === "/treadmill-pace-calculator" ||
@@ -191,6 +193,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/pace-charts/marathon" ||
     pathname === "/pace-charts/marathon/2-55" ||
     pathname === "/pace-charts/marathon/3-00" ||
+    pathname === "/pace-charts/marathon/3-25" ||
     pathname === "/pace-charts/marathon/3-30" ||
     pathname === "/pace-charts/marathon/3-45" ||
     pathname === "/pace-charts/marathon/4-00" ||
@@ -262,6 +265,8 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/race-pace-conversion-chart": "2026-12-05",
   "/cycling-calorie-calculator": "2026-12-09",
   "/stationary-bike-calorie-calculator": "2026-12-15",
+  "/rowing-calorie-calculator": "2026-12-19",
+  "/track-split-calculator": "2026-12-19",
   "/swimming-calorie-calculator": "2026-12-15",
   "/treadmill-pace-calculator": "2026-12-04",
   "/treadmill-calorie-calculator": "2026-12-09",
@@ -276,6 +281,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/pace-charts/half-marathon/2-00": "2026-12-09",
   "/pace-charts/marathon": "2026-12-04",
   "/pace-charts/marathon/2-55": "2026-12-15",
+  "/pace-charts/marathon/3-25": "2026-12-19",
   "/pace-charts/marathon/3-45": "2026-12-12",
   "/fit-to-csv": "2026-12-09",
   "/combine-fit-files": "2026-12-09",

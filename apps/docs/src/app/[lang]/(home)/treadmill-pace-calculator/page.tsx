@@ -26,7 +26,7 @@ const COPY_BY_LOCALE = {
   en: {
     title: "Treadmill Pace Chart & Calculator — mph/kph & Incline",
     description:
-      "Convert treadmill mph or km/h and incline (0–12%) to equivalent outdoor min/mile and min/km pace. Includes full treadmill speed and incline charts + PNG.",
+      "At 7.5 mph, treadmill pace is 8:00/mi (4:58/km). Free treadmill speed calculator for mph to km/h, 0–12% incline road pace, and printable charts.",
     h1: "Treadmill Pace Chart & Calculator",
     subtitle:
       "Convert treadmill speed (mph or km/h) and incline into equivalent flat road pace, or find the exact treadmill setting for your goal race pace.",

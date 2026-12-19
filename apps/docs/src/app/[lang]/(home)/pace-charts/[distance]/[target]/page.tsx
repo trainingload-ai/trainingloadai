@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
+import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -31,6 +33,7 @@ import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   breadcrumbSchema,
   faqPageSchema,
+  normalizeSchemaFaqItems,
   schemaGraph,
   schemaId,
   webApplicationSchema,
@@ -388,10 +391,7 @@ export default async function RaceTargetPacePage({
       }),
       faqPageSchema({
         id: schemaId(pageUrl, "faq"),
-        mainEntity: targetCopy.faqs.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
+        mainEntity: normalizeSchemaFaqItems(targetCopy.faqs),
       }),
     ]);
 
@@ -455,26 +455,36 @@ export default async function RaceTargetPacePage({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
-        <div className={styles.shell}>
-          <div className={styles.stack}>
-            <header className={styles.header}>
-              <nav
-                aria-label={t("ui.breadcrumb.ariaLabel")}
-                className={styles.breadcrumb}
+        <header className={styles.targetHeroHeader}>
+          <TopographicContourBackdrop />
+          <div className={styles.targetHeroInner}>
+            <nav
+              aria-label={t("ui.breadcrumb.ariaLabel")}
+              className={styles.targetBreadcrumb}
+            >
+              <Link href="/">{t("ui.breadcrumb.home")}</Link>
+              <span aria-hidden>/</span>
+              <Link href="/pace-charts">{t("ui.breadcrumb.paceCharts")}</Link>
+              <span aria-hidden>/</span>
+              <Link href="/pace-charts/marathon">
+                {t("ui.breadcrumb.marathonPaceChart")}
+              </Link>
+              <span aria-hidden>/</span>
+              <span>{targetCopy.breadcrumbLabel}</span>
+            </nav>
+            <h1 className={styles.heroTitle}>{targetCopy.h1}</h1>
+            <div className={styles.targetHeroSubtitleWrap}>
+              <ToolIntroToggle
+                align="center"
+                className={styles.targetHeroSubtitle}
               >
-                <Link href="/">{t("ui.breadcrumb.home")}</Link>
-                <span aria-hidden>/</span>
-                <Link href="/pace-charts">{t("ui.breadcrumb.paceCharts")}</Link>
-                <span aria-hidden>/</span>
-                <Link href="/pace-charts/marathon">
-                  {t("ui.breadcrumb.marathonPaceChart")}
-                </Link>
-                <span aria-hidden>/</span>
-                <span>{targetCopy.breadcrumbLabel}</span>
-              </nav>
-              <h1 className={styles.heroTitle}>{targetCopy.h1}</h1>
-              <p className={styles.heroSubtitle}>{targetCopy.subtitle}</p>
-            </header>
+                {targetCopy.subtitle}
+              </ToolIntroToggle>
+            </div>
+          </div>
+        </header>
+        <div className={`${styles.shell} ${styles.targetShell}`}>
+          <div className={styles.stack}>
 
             <MarathonTargetClient
               config={cfg}
@@ -587,7 +597,7 @@ export default async function RaceTargetPacePage({
                 {targetCopy.tips.map((tip) => (
                   <div
                     key={tip.title}
-                    className="rounded-surface bg-secondary p-5"
+                    className="rounded-surface bg-surface p-5"
                   >
                     <h3 className="text-base font-semibold text-foreground">
                       {tip.title}
@@ -599,7 +609,7 @@ export default async function RaceTargetPacePage({
                       <p className="mt-3 text-sm font-medium">
                         <Link
                           href={tip.link.href}
-                          className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                          className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                         >
                           {tip.link.label} →
                         </Link>
@@ -781,10 +791,7 @@ export default async function RaceTargetPacePage({
       }),
       faqPageSchema({
         id: schemaId(pageUrl, "faq"),
-        mainEntity: faqs.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
+        mainEntity: normalizeSchemaFaqItems(faqs),
       }),
     ]);
 
@@ -910,7 +917,7 @@ export default async function RaceTargetPacePage({
                 {tips.map((tip) => (
                   <div
                     key={tip.title}
-                    className="rounded-surface bg-secondary p-5"
+                    className="rounded-surface bg-surface p-5"
                   >
                     <h3 className="text-base font-semibold text-foreground">
                       {tip.title}
@@ -922,7 +929,7 @@ export default async function RaceTargetPacePage({
                       <p className="mt-3 text-sm font-medium">
                         <Link
                           href={tip.link.href}
-                          className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                          className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                         >
                           {tip.link.label} →
                         </Link>

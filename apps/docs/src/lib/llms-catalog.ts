@@ -523,6 +523,12 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Exact 2:55 marathon pace chart (6:40.5/mile or 4:08.8/km; 4:08/km for a 2:54:24 36s buffer; Men 18–34 BQ standard) with full 26.2-mile and 42.2-km splits, a 1:28:15 / 1:26:35 negative split strategy, VDOT ~55.4 training paces, and a printable race wristband.",
   },
   {
+    title: "3:25 Marathon Pace Chart",
+    path: "/pace-charts/marathon/3-25",
+    description:
+      "Exact 3:25 marathon pace chart (4:51.5/km or 7:49.1/mi; 1:42:30 halfway; 30-second buffer 3:24:30) with full 26.2-mile and 42.2-km splits, 4:52/km rounding drift analysis, and a printable pace band.",
+  },
+  {
     title: "3:45 Marathon Pace Chart (Mile & KM Splits)",
     path: "/pace-charts/marathon/3-45",
     description:
@@ -625,6 +631,16 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/stationary-bike-calorie-calculator",
     description:
       "Calculate calories burned on a stationary, exercise, spin, Peloton, recumbent, or air/assault bike using 12 2024 Compendium MET tiers or direct power meter watts (kJ with 18%–28% efficiency, default 23.9% where 1 kJ ≈ 1 kcal). Includes 20/30/45/60-min class presets, gross vs. net calories, fat vs. carb substrate split, and a 30/45/60-min weight chart.",
+  },
+  {
+    title: en.rowingCalorieCalculator.hub.title,
+    path: "/rowing-calorie-calculator",
+    description: en.rowingCalorieCalculator.metadata.description,
+  },
+  {
+    title: en.trackSplitCalculator.hub.title,
+    path: "/track-split-calculator",
+    description: en.trackSplitCalculator.metadata.description,
   },
   {
     title: "Cycling Power Zone Calculator",
