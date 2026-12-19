@@ -1,7 +1,29 @@
+export type MemoryValidationErrorCode =
+  | 'MISSING_LINEAGE'
+  | 'INVALID_LINEAGE_ITEM'
+  | 'INVALID_TARGET_TEXT'
+  | 'UNKNOWN_TARGET_LINE'
+  | 'INVALID_USES_SOURCE_MESSAGE'
+  | 'INVALID_PREVIOUS_LINES_TYPE'
+  | 'UNKNOWN_PREVIOUS_LINE'
+  | 'UNGROUNDED_NEW_LINE'
+  | 'MISSING_LINEAGE_FOR_CHANGED_LINE';
+
+export type MemoryValidationErrorOptions = {
+  code?: MemoryValidationErrorCode;
+  /** In-memory corrective hint for LLM retries; never logged or persisted. */
+  validationFeedback?: string;
+};
+
 export class MemoryValidationError extends Error {
-  constructor(message: string) {
+  readonly code?: MemoryValidationErrorCode;
+  readonly validationFeedback?: string;
+
+  constructor(message: string, options?: MemoryValidationErrorOptions) {
     super(message);
     this.name = 'MemoryValidationError';
+    this.code = options?.code;
+    this.validationFeedback = options?.validationFeedback;
   }
 }
 

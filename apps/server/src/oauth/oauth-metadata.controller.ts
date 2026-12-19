@@ -1,7 +1,7 @@
 import { Controller, Get, Req, Res } from '@nestjs/common';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import type { Request, Response } from 'express';
-import { auth } from '@/auth';
+import { getAuthConfig } from '@/auth';
 import { getDeploymentOAuthMetadataHandlers } from '@/auth/deployment-oauth-metadata';
 import { OAuthBearerService } from './oauth-bearer.service';
 import { MCP_ACTIVITY_IMPORT_SCOPE, MCP_DEFAULT_SCOPES, MCP_PLAN_WRITE_SCOPES, MCP_READ_SCOPES } from './oauth-scopes';
@@ -42,7 +42,7 @@ export class OAuthMetadataController {
   @Get('oauth-authorization-server')
   @AllowAnonymous()
   async authorizationServer(@Req() req: Request, @Res() res: Response) {
-    const handlers = getDeploymentOAuthMetadataHandlers(auth);
+    const handlers = getDeploymentOAuthMetadataHandlers(getAuthConfig());
     return sendWebResponse(
       res,
       await handlers.authorizationServer(toWebRequest(req)),
@@ -55,7 +55,7 @@ export class OAuthMetadataController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const handlers = getDeploymentOAuthMetadataHandlers(auth);
+    const handlers = getDeploymentOAuthMetadataHandlers(getAuthConfig());
     return sendWebResponse(
       res,
       await handlers.authorizationServer(toWebRequest(req)),
@@ -65,7 +65,7 @@ export class OAuthMetadataController {
   @Get('openid-configuration')
   @AllowAnonymous()
   async openIdConfiguration(@Req() req: Request, @Res() res: Response) {
-    const handlers = getDeploymentOAuthMetadataHandlers(auth);
+    const handlers = getDeploymentOAuthMetadataHandlers(getAuthConfig());
     return sendWebResponse(
       res,
       await handlers.openIdConfiguration(toWebRequest(req)),

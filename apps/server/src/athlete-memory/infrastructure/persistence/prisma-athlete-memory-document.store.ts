@@ -549,21 +549,24 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         throw new MemoryValidationError('Memory document version conflict');
       const current = applyReadRefresh(record(currentRow));
       const content = validateMemoryDocumentUpdate(input, current);
+      const currentNormalizedLines = new Set(
+        current.markdown.replace(/\r\n?/g, '\n').split('\n'),
+      );
       const obsolete =
         current.userEditedAt && source.createdAt <= current.userEditedAt;
       const changed =
         !obsolete &&
-        (current.markdown !== input.markdown ||
+        (current.markdown !== content.markdown ||
           JSON.stringify(current.timing) !== JSON.stringify(content.timing));
       const snapshot: MemoryBackgroundUpdateSnapshot | undefined = changed
         ? {
             beforeVersion: current.version,
             afterVersion: current.version + 1,
             beforeMarkdown: current.markdown,
-            afterMarkdown: input.markdown,
+            afterMarkdown: content.markdown,
             beforeTiming: current.timing,
             beforeProvenance: current.provenance,
-            ...computeMemoryLineDiff(current.markdown, input.markdown),
+            ...computeMemoryLineDiff(current.markdown, content.markdown),
             sourceMessageId: source.id,
           }
         : undefined;
@@ -597,37 +600,40 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
       await tx.athleteMemoryDocument.update({
         where: { userId: input.userId },
         data: {
-          markdown: input.markdown,
+          markdown: content.markdown,
           timing: json(content.timing),
           version: { increment: 1 },
           provenance: json(
-            input.markdown
+            content.markdown
               .split('\n')
               .filter((line) => line.trim())
-              .map((text) => ({
-                text,
-                sourceMessageIds: current.markdown.split('\n').includes(text)
-                  ? (current.provenance.find(
-                      (line) => line.text === text,
-                    )?.sourceMessageIds ?? [])
-                  : [
-                      ...new Set([
-                        ...(
-                          content.lineage.find((item) => item.text === text)
-                            ?.previousLines ?? []
-                        ).flatMap(
-                          (previousLine) =>
-                            current.provenance.find(
-                              (line) => line.text === previousLine,
-                            )?.sourceMessageIds ?? [],
-                        ),
-                        ...(content.lineage.find((item) => item.text === text)
-                          ?.usesSourceMessage
-                          ? [source.id]
-                          : []),
-                      ]),
-                    ],
-              })),
+              .map((text) => {
+                const lineageItem = content.lineage.find(
+                  (item) => item.text === text,
+                );
+                return {
+                  text,
+                  sourceMessageIds: currentNormalizedLines.has(text)
+                    ? (current.provenance.find(
+                        (line) => line.text.replace(/\r\n?/g, '\n') === text,
+                      )?.sourceMessageIds ?? [])
+                    : [
+                        ...new Set([
+                          ...(lineageItem?.previousLines ?? []).flatMap(
+                            (previousLine) =>
+                              current.provenance.find(
+                                (line) =>
+                                  line.text.replace(/\r\n?/g, '\n') ===
+                                  previousLine,
+                              )?.sourceMessageIds ?? [],
+                          ),
+                          ...(lineageItem?.usesSourceMessage
+                            ? [source.id]
+                            : []),
+                        ]),
+                      ],
+                };
+              }),
           ),
         },
       });

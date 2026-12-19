@@ -89,6 +89,32 @@ describe('athlete.md merge contract', () => {
     expect(request.messages[0].content).toContain(
       'high-risk load redlines',
     );
+    expect(request.messages[0].content).toContain(
+      'Lineage must list ONLY new or rewritten nonempty lines; never include unchanged existing lines or deleted lines.',
+    );
+    expect(request.messages[0].content).toContain(
+      'Copy both text and previousLines verbatim as exact complete single lines, including any leading "- " Markdown list prefix.',
+    );
+    expect(request.messages[0].content).toContain(
+      'previousLines may ONLY reference complete lines that exist in the input document.markdown; never quote chat history, partial substrings, or empty strings.',
+    );
+    const submitTool = request.tools[0].function.parameters.properties;
+    expect(submitTool.lineage.description).toBeTruthy();
+    expect(submitTool.lineage.items.properties.text.description).toBeTruthy();
+    expect(
+      submitTool.lineage.items.properties.previousLines.description,
+    ).toBeTruthy();
+    expect(
+      submitTool.lineage.items.properties.usesSourceMessage.description,
+    ).toBeTruthy();
+    expect(submitTool.timing.description).toBeTruthy();
+    expect(submitTool.timing.items.properties.text.description).toBeTruthy();
+    expect(
+      submitTool.timing.items.properties.validUntil.description,
+    ).toBeTruthy();
+    expect(
+      submitTool.timing.items.properties.reviewAfter.description,
+    ).toBeTruthy();
   });
   it('accepts ignoring a turn with no future value', async () => {
     respond({ operation: 'IGNORE' });

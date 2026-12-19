@@ -1,8 +1,94 @@
-import { MemoryValidationError } from './memory-time';
+import {
+  MemoryValidationError,
+  type MemoryValidationErrorCode,
+} from './memory-time';
 
 export const MEMORY_POLICY_VERSION = 'athlete-document-v1';
 
 export const MEMORY_DOCUMENT_MAX_LENGTH = 32_000;
+
+const READ_REFRESH_SUFFIX_RE =
+  / _\(status needs confirmation(?: as of \d{4}-\d{2}-\d{2})?\)_$/;
+
+function normalizeLineEndings(value: string): string {
+  return value.replace(/\r\n?/g, '\n');
+}
+
+function registerUniqueLine(
+  map: Map<string, string | null>,
+  key: string,
+  line: string,
+) {
+  if (!key) return;
+  if (!map.has(key)) {
+    map.set(key, line);
+    return;
+  }
+  if (map.get(key) !== line) {
+    map.set(key, null);
+  }
+}
+
+function createLineResolver(
+  lines: string[],
+  options: { allowReadRefreshSuffix: boolean },
+) {
+  const exact = new Set(lines);
+  const byTrimmed = new Map<string, string | null>();
+  const byRefreshBase = new Map<string, string | null>();
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    registerUniqueLine(byTrimmed, trimmed, line);
+    if (options.allowReadRefreshSuffix && READ_REFRESH_SUFFIX_RE.test(trimmed)) {
+      const base = trimmed.replace(READ_REFRESH_SUFFIX_RE, '').trim();
+      registerUniqueLine(byRefreshBase, base, line);
+    }
+  }
+
+  return {
+    resolve(rawLine: string): string | null {
+      const normalized = normalizeLineEndings(rawLine);
+      if (normalized.includes('\n')) return null;
+      if (exact.has(normalized)) return normalized;
+      const trimmed = normalized.trim();
+      if (!trimmed) return null;
+      if (byTrimmed.has(trimmed)) {
+        return byTrimmed.get(trimmed) ?? null;
+      }
+      if (!trimmed.startsWith('- ')) {
+        const bulletKey = `- ${trimmed}`;
+        if (byTrimmed.has(bulletKey)) {
+          return byTrimmed.get(bulletKey) ?? null;
+        }
+      }
+      if (options.allowReadRefreshSuffix) {
+        if (byRefreshBase.has(trimmed)) {
+          return byRefreshBase.get(trimmed) ?? null;
+        }
+        if (!trimmed.startsWith('- ')) {
+          const bulletKey = `- ${trimmed}`;
+          if (byRefreshBase.has(bulletKey)) {
+            return byRefreshBase.get(bulletKey) ?? null;
+          }
+        }
+      }
+      return null;
+    },
+  };
+}
+
+function lineageError(
+  code: MemoryValidationErrorCode,
+  details: string,
+  validationFeedback: string,
+): MemoryValidationError {
+  return new MemoryValidationError(
+    `Memory document lineage validation failed [code=${code}${details ? `, ${details}` : ''}]`,
+    { code, validationFeedback },
+  );
+}
 
 export type MemoryDocumentTiming = {
   text: string;
@@ -27,46 +113,166 @@ export function validateMemoryDocumentUpdate(
   raw: unknown,
   previousDocument: MemoryDocumentContent | string,
 ): MemoryDocumentUpdate {
-  const previousMarkdown =
+  const previousMarkdown = normalizeLineEndings(
     typeof previousDocument === 'string'
       ? previousDocument
-      : previousDocument.markdown;
+      : previousDocument.markdown,
+  );
   const content = validateMemoryDocument(raw, previousMarkdown.length);
   const lineage = (raw as Partial<MemoryDocumentUpdate>).lineage;
   if (!Array.isArray(lineage))
-    throw new MemoryValidationError('Memory document lineage is missing');
-  const previous = new Set(previousMarkdown.split('\n'));
-  const current = new Set(
-    content.markdown.split('\n').filter((line) => line.trim()),
-  );
-  const mapped = new Set<string>();
-  for (const item of lineage) {
+    throw lineageError(
+      'MISSING_LINEAGE',
+      '',
+      'lineage must be an array describing every new or rewritten nonempty line in markdown.',
+    );
+
+  const previousLines = previousMarkdown
+    .split('\n')
+    .filter((line) => line.trim());
+  const currentLinesList = content.markdown
+    .split('\n')
+    .filter((line) => line.trim());
+  const previous = new Set(previousLines);
+  const current = new Set(currentLinesList);
+  const previousResolver = createLineResolver(previousLines, {
+    allowReadRefreshSuffix: true,
+  });
+  const currentResolver = createLineResolver(currentLinesList, {
+    allowReadRefreshSuffix: false,
+  });
+
+  const mergedByTarget = new Map<
+    string,
+    {
+      text: string;
+      previousLines: string[];
+      usesSourceMessage: boolean;
+      firstIndex: number;
+    }
+  >();
+
+  for (let index = 0; index < lineage.length; index++) {
+    const item = lineage[index];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw lineageError(
+        'INVALID_LINEAGE_ITEM',
+        `index=${index}`,
+        `lineage[${index}] must be an object with text, previousLines, and usesSourceMessage.`,
+      );
+    }
+    if (typeof item.text !== 'string' || !item.text.trim()) {
+      throw lineageError(
+        'INVALID_TARGET_TEXT',
+        `index=${index}`,
+        `lineage[${index}].text must be a non-empty string copied verbatim from the returned markdown.`,
+      );
+    }
+    if (typeof item.usesSourceMessage !== 'boolean') {
+      throw lineageError(
+        'INVALID_USES_SOURCE_MESSAGE',
+        `index=${index}`,
+        `lineage[${index}].usesSourceMessage must be a boolean.`,
+      );
+    }
+    if (!Array.isArray(item.previousLines)) {
+      throw lineageError(
+        'INVALID_PREVIOUS_LINES_TYPE',
+        `index=${index}`,
+        `lineage[${index}].previousLines must be an array of complete line strings from input document.markdown.`,
+      );
+    }
+    for (let prevIndex = 0; prevIndex < item.previousLines.length; prevIndex++) {
+      if (typeof item.previousLines[prevIndex] !== 'string') {
+        throw lineageError(
+          'INVALID_PREVIOUS_LINES_TYPE',
+          `index=${index}, previousIndex=${prevIndex}`,
+          `lineage[${index}].previousLines[${prevIndex}] must be a string referencing a complete line in input document.markdown.`,
+        );
+      }
+    }
+
+    const resolvedTarget = currentResolver.resolve(item.text);
+    if (!resolvedTarget) {
+      const deletedPrevious = previousResolver.resolve(item.text);
+      if (deletedPrevious && !current.has(deletedPrevious)) {
+        // Ignore harmless redundant lineage entries referencing removed old lines.
+        continue;
+      }
+      throw lineageError(
+        'UNKNOWN_TARGET_LINE',
+        `index=${index}`,
+        `lineage[${index}].text does not uniquely match any complete line in the returned markdown. Copy the exact complete single line (including any leading "- "), and omit deleted lines from lineage.`,
+      );
+    }
+
+    if (previous.has(resolvedTarget)) {
+      // Unchanged lines preserve their existing provenance in store.apply().
+      continue;
+    }
+
+    const normalizedPreviousLines: string[] = [];
+    for (let prevIndex = 0; prevIndex < item.previousLines.length; prevIndex++) {
+      const rawPrevious = item.previousLines[prevIndex];
+      if (!rawPrevious.trim()) continue;
+      const resolvedPrevious = previousResolver.resolve(rawPrevious);
+      if (!resolvedPrevious) {
+        throw lineageError(
+          'UNKNOWN_PREVIOUS_LINE',
+          `index=${index}, previousIndex=${prevIndex}`,
+          `lineage[${index}].previousLines[${prevIndex}] does not uniquely match any complete line in input document.markdown. Copy exact complete lines from input document.markdown (including any leading "- "); never quote chat history, substrings, or invented text.`,
+        );
+      }
+      normalizedPreviousLines.push(resolvedPrevious);
+    }
+
+    const existing = mergedByTarget.get(resolvedTarget);
+    if (existing) {
+      existing.usesSourceMessage =
+        existing.usesSourceMessage || item.usesSourceMessage;
+      for (const prevLine of normalizedPreviousLines) {
+        if (!existing.previousLines.includes(prevLine)) {
+          existing.previousLines.push(prevLine);
+        }
+      }
+    } else {
+      mergedByTarget.set(resolvedTarget, {
+        text: resolvedTarget,
+        previousLines: [...new Set(normalizedPreviousLines)],
+        usesSourceMessage: item.usesSourceMessage,
+        firstIndex: index,
+      });
+    }
+  }
+
+  for (const entry of mergedByTarget.values()) {
     if (
-      !item ||
-      typeof item.text !== 'string' ||
-      !current.has(item.text) ||
-      mapped.has(item.text) ||
-      typeof item.usesSourceMessage !== 'boolean' ||
-      (!item.usesSourceMessage &&
-        item.previousLines?.length === 0 &&
-        !/^#{1,6} /.test(item.text)) ||
-      !Array.isArray(item.previousLines) ||
-      item.previousLines.some(
-        (line) =>
-          typeof line !== 'string' || !line.trim() || !previous.has(line),
-      )
-    )
-      throw new MemoryValidationError(
-        'Memory document lineage must reference existing complete lines',
+      !entry.usesSourceMessage &&
+      entry.previousLines.length === 0 &&
+      !/^#{1,6} /.test(entry.text)
+    ) {
+      throw lineageError(
+        'UNGROUNDED_NEW_LINE',
+        `index=${entry.firstIndex}`,
+        `lineage[${entry.firstIndex}] adds or rewrites a non-heading line with usesSourceMessage: false and no previousLines. Set usesSourceMessage: true when supported by the source user message, or reference the exact source line(s) from input document.markdown in previousLines.`,
       );
-    mapped.add(item.text);
+    }
   }
+
+  let missingCount = 0;
   for (const line of current) {
-    if (!previous.has(line) && !mapped.has(line))
-      throw new MemoryValidationError(
-        'Every changed memory line requires lineage',
-      );
+    if (!previous.has(line) && !mergedByTarget.has(line)) {
+      missingCount += 1;
+    }
   }
+  if (missingCount > 0) {
+    throw lineageError(
+      'MISSING_LINEAGE_FOR_CHANGED_LINE',
+      `missingCount=${missingCount}`,
+      `${missingCount} new or rewritten nonempty line(s) in markdown are missing from lineage. Add a lineage entry for every new or rewritten line in markdown using its exact complete line text (including any leading "- ").`,
+    );
+  }
+
   const providedTiming = new Set(
     content.timing.map((rule) => rule.text.trim()),
   );
@@ -86,11 +292,13 @@ export function validateMemoryDocumentUpdate(
       { ...content, timing: [...content.timing, ...retainedTiming] },
       previousMarkdown.length,
     ),
-    lineage: lineage.map(({ text, previousLines, usesSourceMessage }) => ({
-      text,
-      previousLines,
-      usesSourceMessage,
-    })),
+    lineage: [...mergedByTarget.values()].map(
+      ({ text, previousLines: prevLines, usesSourceMessage }) => ({
+        text,
+        previousLines: prevLines,
+        usesSourceMessage,
+      }),
+    ),
   };
 }
 
@@ -105,28 +313,37 @@ export function validateMemoryDocument(
     !Array.isArray(value.timing)
   )
     throw new MemoryValidationError('Invalid memory document');
+  const normalizedMarkdown = normalizeLineEndings(value.markdown);
   if (
-    value.markdown.length >
+    normalizedMarkdown.length >
       Math.max(MEMORY_DOCUMENT_MAX_LENGTH, previousLength) ||
-    value.markdown.includes('\u0000')
+    normalizedMarkdown.includes('\u0000')
   )
     throw new MemoryValidationError(
       'Memory document exceeds the length limit or contains invalid characters',
     );
-  const lines = new Set(value.markdown.split('\n').map((line) => line.trim()));
+  const lines = new Set(
+    normalizedMarkdown.split('\n').map((line) => line.trim()),
+  );
   const seen = new Set<string>();
+  const normalizedTiming: MemoryDocumentTiming[] = [];
   for (const rule of value.timing) {
+    if (!rule || typeof rule.text !== 'string') {
+      throw new MemoryValidationError(
+        'Memory timing must reference a unique complete document line',
+      );
+    }
+    const normalizedRuleText = normalizeLineEndings(rule.text);
+    const trimmedRuleText = normalizedRuleText.trim();
     if (
-      !rule ||
-      typeof rule.text !== 'string' ||
-      !rule.text.trim() ||
-      !lines.has(rule.text.trim()) ||
-      seen.has(rule.text.trim())
+      !trimmedRuleText ||
+      !lines.has(trimmedRuleText) ||
+      seen.has(trimmedRuleText)
     )
       throw new MemoryValidationError(
         'Memory timing must reference a unique complete document line',
       );
-    seen.add(rule.text.trim());
+    seen.add(trimmedRuleText);
     for (const date of [rule.validUntil, rule.reviewAfter]) {
       if (
         date !== undefined &&
@@ -138,18 +355,19 @@ export function validateMemoryDocument(
           'Memory timing requires an ISO date with an explicit offset',
         );
     }
-  }
-  return {
-    markdown: value.markdown,
-    timing: value.timing.map((rule) => ({
-      text: rule.text,
+    normalizedTiming.push({
+      text: normalizedRuleText,
       ...(rule.validUntil
         ? { validUntil: new Date(rule.validUntil).toISOString() }
         : {}),
       ...(rule.reviewAfter
         ? { reviewAfter: new Date(rule.reviewAfter).toISOString() }
         : {}),
-    })),
+    });
+  }
+  return {
+    markdown: normalizedMarkdown,
+    timing: normalizedTiming,
   };
 }
 

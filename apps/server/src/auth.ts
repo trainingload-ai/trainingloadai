@@ -294,12 +294,23 @@ type AuthPluginApi = {
   getOpenIdConfig: (...args: unknown[]) => unknown;
 };
 
-type AuthInstance = Auth & { api: AuthPluginApi };
+export type AuthInstance = Auth & { api: AuthPluginApi };
 
-// 创建一个函数来获取 auth 配置，确保环境变量已加载
+let cachedAuthInstance: AuthInstance | null = null;
+
+/** Test-only helper to clear the memoized Better Auth singleton between cases. */
+export const resetAuthConfigForTests = (): void => {
+  cachedAuthInstance = null;
+};
+
+// Lazily build and memoize Better Auth once per process so dotenv/config and
+// deployment plugins register first and plugin init (such as OAuth resource
+// seeding) runs only once.
 export const getAuthConfig = (): AuthInstance => {
+  if (cachedAuthInstance) {
+    return cachedAuthInstance;
+  }
   const authSecurity = readAuthSecurityConfig();
-  // 延迟构建配置，确保 dotenv/config 已经完成加载。
   const baseUrl = getBaseUrl();
   const appBaseUrl = getAppBaseUrl();
   const authIssuer = `${String(baseUrl).replace(/\/+$/, '')}/auth`;
@@ -314,7 +325,7 @@ export const getAuthConfig = (): AuthInstance => {
     managedDomainBase: domainBase,
   });
   const deploymentAuthContext = getDeploymentAuthContext();
-  return betterAuth({
+  cachedAuthInstance = betterAuth({
     basePath: '/auth',
     rateLimit: {
       enabled: authSecurity.betterAuthRateLimit.enabled,
@@ -592,7 +603,5 @@ export const getAuthConfig = (): AuthInstance => {
       }),
     },
   }) as unknown as AuthInstance;
+  return cachedAuthInstance;
 };
-
-// 导出 auth 实例
-export const auth: AuthInstance = getAuthConfig();

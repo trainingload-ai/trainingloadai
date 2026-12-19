@@ -160,6 +160,15 @@ function normalizeSessionRpe(raw: number | null | undefined) {
   return value;
 }
 
+function isDraftCommitConflictError(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  return (
+    error.message === 'ACTIVITY_DATASET_REPAIR_ITEM_FENCED' ||
+    error.message === 'IMPORT_ITEM_LEASE_LOST' ||
+    error.message.startsWith('Canonical primary changed while staging activity')
+  );
+}
+
 function routeCoordinatesFromPayload(
   payload: CanonicalActivityPayload,
   maxPoints = 600,
@@ -865,6 +874,9 @@ export class ActivityImportDraftService {
             AND "status" = ${'COMMITTING'}
             AND "updated_at" = (${claimedAt}::timestamptz AT TIME ZONE 'UTC')
         `);
+      }
+      if (isDraftCommitConflictError(error)) {
+        throw new ConflictException(error.message);
       }
       throw error;
     }
