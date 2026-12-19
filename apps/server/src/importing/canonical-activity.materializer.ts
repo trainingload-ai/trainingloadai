@@ -1441,12 +1441,22 @@ export class CanonicalActivityMaterializer {
       );
 
       const primaryChanged = promote;
-      // Activity/primary source 会先于 Parquet 落库。若 Parquet 或 LIGHT
-      // 分析失败，重试时 checksum 与 primary 都不会变化，必须根据活动处理
-      // 状态恢复；否则会把失败重试误判为 secondary 关联并直接标记 DONE。
+      const previousOwner = currentPrimary?.canonicalSnapshot?.itemJob;
+      const previousInputSuperseded = Boolean(
+        previousOwner &&
+        (['SKIPPED', 'DEAD'].includes(previousOwner.status) ||
+          previousOwner.sourceObject.importRevokedAt ||
+          (previousOwner.sourceObject.importRevision &&
+            previousOwner.sourceObject.importRevision !==
+              previousOwner.sourceRevision)),
+      );
+      // Activity/primary source are persisted before Parquet/LIGHT metrics finish.
+      // Recover both same-item retries and replacement retries whose prior owner died
+      // while the activity was still PARQUET_READY/ANALYZING.
       const recoveringCommittedItem = Boolean(
         existingSource?.isPrimary &&
-        existingSource.canonicalSnapshotId === snapshot.id &&
+        (existingSource.canonicalSnapshotId === snapshot.id ||
+          (sameChecksum && previousOwner?.status === 'DEAD')) &&
         (activity.processingStatus === ActivityProcessingStatus.PARQUET_READY ||
           activity.processingStatus === ActivityProcessingStatus.ANALYZING),
       );
@@ -1471,15 +1481,6 @@ export class CanonicalActivityMaterializer {
           Boolean(args.repair && !repairCommitted));
       const isPrimary = Boolean(existingSource?.isPrimary || promote);
 
-      const previousOwner = currentPrimary?.canonicalSnapshot?.itemJob;
-      const previousInputSuperseded = Boolean(
-        previousOwner &&
-        (['SKIPPED', 'DEAD'].includes(previousOwner.status) ||
-          previousOwner.sourceObject.importRevokedAt ||
-          (previousOwner.sourceObject.importRevision &&
-            previousOwner.sourceObject.importRevision !==
-              previousOwner.sourceRevision)),
-      );
       if (
         shouldRebuild &&
         !recoveringCommittedItem &&

@@ -600,6 +600,7 @@ export class ActivityImportDraftService {
     const itemLockToken = `draft-inline:${randomUUID()}`;
     let batch: { id: string } | null = null;
     let item: { id: string } | null = null;
+    let createdActivityId: number | null = null;
     try {
       const payload = parsePayload(row.payload);
       // 批次和导入项也属于提交过程；任何一步失败都必须释放草稿锁。
@@ -647,6 +648,30 @@ export class ActivityImportDraftService {
         sourceObjectId: row.sourceObjectId,
         payload,
       });
+      if (materialized.created) {
+        createdActivityId = materialized.activity.id;
+      }
+      if (materialized.shouldRebuild) {
+        // Advance the leased item to PARQUET_BUILDING so CanonicalActivityMaterializer.commitStagedDataset
+        // fencing passes and background workers cannot race on Parquet writes.
+        const advanced = await this.importJobs.itemJobs().updateMany({
+          where: {
+            id: item.id,
+            userId: args.userId,
+            lockToken: itemLockToken,
+            status: 'MATERIALIZING',
+          },
+          data: {
+            status: 'PARQUET_BUILDING',
+            leaseExpiresAt: new Date(Date.now() + 15 * 60 * 1_000),
+          },
+        });
+        if (advanced.count !== 1) {
+          throw new ConflictException(
+            'Activity draft import item lease lost before parquet build',
+          );
+        }
+      }
       const activity = await this.prepareCommittedActivity({
         materialized,
         payload,
@@ -665,7 +690,8 @@ export class ActivityImportDraftService {
           const completed = await this.importJobs.itemJobs(tx).updateMany({
             where: {
               id: itemId,
-              status: 'MATERIALIZING',
+              userId: args.userId,
+              status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
               lockToken: itemLockToken,
             },
             data: {
@@ -745,38 +771,93 @@ export class ActivityImportDraftService {
       );
       const itemId = item?.id;
       const batchId = batch?.id;
-      await this.prisma.$transaction(async (tx) => {
-        const completedAt = new Date();
-        let canRetireBatch = !itemId;
-        if (itemId) {
-          const stopped = await this.importJobs.itemJobs(tx).updateMany({
-            where: {
-              id: itemId,
-              status: 'MATERIALIZING',
-              lockToken: itemLockToken,
-            },
-            data: {
-              status: 'DEAD',
-              completedAt,
-              lockToken: null,
-              leaseExpiresAt: null,
-              lastError: error instanceof Error ? error.message : String(error),
-            },
-          });
-          canRetireBatch = stopped.count === 1;
+      let canCleanupCreatedOrphan = false;
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          const completedAt = new Date();
+          let canRetireBatch = !itemId;
+          if (itemId) {
+            const stopped = await this.importJobs.itemJobs(tx).updateMany({
+              where: {
+                id: itemId,
+                userId: args.userId,
+                status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
+                lockToken: itemLockToken,
+              },
+              data: {
+                status: 'DEAD',
+                completedAt,
+                lockToken: null,
+                leaseExpiresAt: null,
+                lastError:
+                  error instanceof Error ? error.message : String(error),
+              },
+            });
+            canRetireBatch = stopped.count === 1;
+          }
+          if (batchId && canRetireBatch) {
+            // Retrying the draft creates a new batch. Retire this attempt before releasing the draft.
+            await this.importJobs.batchJobs(tx).update({
+              where: { id: batchId },
+              data: {
+                status: 'CANCELLED',
+                failedCount: itemId ? 1 : 0,
+                completedAt,
+              },
+            });
+          }
+          if (createdActivityId != null && batchId && canRetireBatch) {
+            // Confirm this attempt still holds the COMMITTING claim before orphan cleanup.
+            const ownedDraft = await tx.$queryRaw<Array<{ id: string }>>(
+              Prisma.sql`
+                SELECT "id"
+                FROM "t_activity_import_draft"
+                WHERE "id" = ${row.id}
+                  AND "user_id" = ${args.userId}
+                  AND "status" = ${'COMMITTING'}
+                  AND "updated_at" = (${claimedAt}::timestamptz AT TIME ZONE 'UTC')
+                LIMIT 1
+              `,
+            );
+            canCleanupCreatedOrphan = ownedDraft.length === 1;
+          }
+        });
+        if (canCleanupCreatedOrphan && createdActivityId != null && batchId) {
+          // Best-effort cleanup of an uncommitted PADDING/MATERIALIZED activity created
+          // by this failed draft commit while this attempt still holds the COMMITTING claim.
+          // Never delete if Parquet files, plan links, or another provider source were attached.
+          await this.prisma.activity
+            .deleteMany({
+              where: {
+                id: createdActivityId,
+                userId: args.userId,
+                createdByBatchJobId: batchId,
+                status: $Enums.ActivityStatus.PADDING,
+                processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
+                parquetFiles: { none: {} },
+                planWorkoutLinks: { none: {} },
+                activitySources: {
+                  every: {
+                    sourceKind: $Enums.ImportSourceKind.FILE,
+                    sourceUid: row.sourceUid,
+                  },
+                },
+              },
+            })
+            .catch((cleanupError: unknown) => {
+              this.logger.warn(
+                `[ActivityDraft] Uncommitted orphan cleanup skipped draft=${row.id} activity=${createdActivityId}: ${
+                  cleanupError instanceof Error
+                    ? cleanupError.message
+                    : String(cleanupError)
+                }`,
+              );
+            });
         }
-        if (batchId && canRetireBatch) {
-          // Retrying the draft creates a new batch. Retire this attempt before releasing the draft.
-          await this.importJobs.batchJobs(tx).update({
-            where: { id: batchId },
-            data: {
-              status: 'CANCELLED',
-              failedCount: itemId ? 1 : 0,
-              completedAt,
-            },
-          });
-        }
-        await tx.$executeRaw(Prisma.sql`
+      } finally {
+        // Release COMMITTING back to READY only after orphan cleanup settles so a retry
+        // cannot reclaim the draft and race with deleteMany.
+        await this.prisma.$executeRaw(Prisma.sql`
           UPDATE "t_activity_import_draft"
           SET "status" = ${'READY'}, "updated_at" = NOW()
           WHERE "id" = ${row.id}
@@ -784,7 +865,7 @@ export class ActivityImportDraftService {
             AND "status" = ${'COMMITTING'}
             AND "updated_at" = (${claimedAt}::timestamptz AT TIME ZONE 'UTC')
         `);
-      });
+      }
       throw error;
     }
   }
@@ -894,6 +975,7 @@ export class ActivityImportDraftService {
       where: { id: commitOutcome.activity.id },
       data: {
         ...(shouldBackfillRpe ? { sessionRpe: args.sessionRpe } : {}),
+        status: $Enums.ActivityStatus.FINISHED,
         processingStatus: 'ANALYZING',
         processingUpdatedAt: new Date(),
         readyAt: null,
