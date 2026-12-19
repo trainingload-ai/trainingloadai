@@ -1476,4 +1476,82 @@ describe('CanonicalActivityMaterializer provider identity reuse', () => {
     expect(prisma.thirdPartyActivity.update).not.toHaveBeenCalled();
     expect(prisma.activityThirdPartyMapping.upsert).not.toHaveBeenCalled();
   });
+
+  it('recovers an ANALYZING primary activity when the prior owner item is DEAD', async () => {
+    const payload = {
+      ...intervalsPayload(),
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:draft-retry-source',
+        sourceChecksum: 'dead-owner-checksum',
+        fileName: 'run.fit',
+        fileKey: 'activities/run.fit',
+      },
+      identity: {
+        dedupeKey: 'dedupe-dead-owner',
+        datasetChecksum: 'dead-owner-checksum',
+      },
+      records: [],
+    } as never;
+    const existingActivity = {
+      ...legacyActivity(),
+      id: 77,
+      status: 'PADDING',
+      processingStatus: 'ANALYZING',
+    };
+    const { prisma, materializer } = createMaterializerPrisma();
+    const existingSource = {
+      id: 'source-primary-dead',
+      activityId: existingActivity.id,
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      sourceUid: 'file:draft-retry-source',
+      sourceChecksum: 'dead-owner-checksum',
+      canonicalSnapshotId: 'snapshot-dead-attempt',
+      isPrimary: true,
+      isActive: true,
+      metadata: {},
+      activity: existingActivity,
+    };
+    prisma.activitySource.findUnique.mockResolvedValue(existingSource);
+    prisma.activitySource.findFirst.mockResolvedValue({
+      ...existingSource,
+      canonicalSnapshot: {
+        payload,
+        itemJob: {
+          status: 'DEAD',
+          sourceRevision: null,
+          sourceObject: {
+            importRevision: null,
+            importRevokedAt: null,
+          },
+        },
+      },
+    });
+    prisma.canonicalActivitySnapshot.upsert.mockResolvedValue({
+      id: 'snapshot-retry-attempt',
+    });
+
+    const result = await materializer.materialize({
+      itemJobId: 'item-retry',
+      itemLockToken: 'draft-inline:retry',
+      batchJobId: 'batch-retry',
+      sourceObjectId: 'source-object-1',
+      userId: 'user-1',
+      payload,
+    });
+
+    expect(result).toMatchObject({
+      activity: { id: 77 },
+      created: false,
+      shouldRebuild: true,
+      outcome: 'PRIMARY_REBUILT',
+      selection: { reason: 'recovery' },
+      pendingCommit: {
+        activityId: 77,
+        expectedPrimarySourceId: 'source-primary-dead',
+        canonicalSnapshotId: 'snapshot-retry-attempt',
+      },
+    });
+  });
 });

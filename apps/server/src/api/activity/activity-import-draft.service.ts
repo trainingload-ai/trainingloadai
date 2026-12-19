@@ -600,6 +600,7 @@ export class ActivityImportDraftService {
     const itemLockToken = `draft-inline:${randomUUID()}`;
     let batch: { id: string } | null = null;
     let item: { id: string } | null = null;
+    let createdActivityId: number | null = null;
     try {
       const payload = parsePayload(row.payload);
       // 批次和导入项也属于提交过程；任何一步失败都必须释放草稿锁。
@@ -647,6 +648,30 @@ export class ActivityImportDraftService {
         sourceObjectId: row.sourceObjectId,
         payload,
       });
+      if (materialized.created) {
+        createdActivityId = materialized.activity.id;
+      }
+      if (materialized.shouldRebuild) {
+        // Advance the leased item to PARQUET_BUILDING so CanonicalActivityMaterializer.commitStagedDataset
+        // fencing passes and background workers cannot race on Parquet writes.
+        const advanced = await this.importJobs.itemJobs().updateMany({
+          where: {
+            id: item.id,
+            userId: args.userId,
+            lockToken: itemLockToken,
+            status: 'MATERIALIZING',
+          },
+          data: {
+            status: 'PARQUET_BUILDING',
+            leaseExpiresAt: new Date(Date.now() + 15 * 60 * 1_000),
+          },
+        });
+        if (advanced.count !== 1) {
+          throw new ConflictException(
+            'Activity draft import item lease lost before parquet build',
+          );
+        }
+      }
       const activity = await this.prepareCommittedActivity({
         materialized,
         payload,
@@ -665,7 +690,8 @@ export class ActivityImportDraftService {
           const completed = await this.importJobs.itemJobs(tx).updateMany({
             where: {
               id: itemId,
-              status: 'MATERIALIZING',
+              userId: args.userId,
+              status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
               lockToken: itemLockToken,
             },
             data: {
@@ -745,6 +771,7 @@ export class ActivityImportDraftService {
       );
       const itemId = item?.id;
       const batchId = batch?.id;
+      let canCleanupCreatedOrphan = false;
       await this.prisma.$transaction(async (tx) => {
         const completedAt = new Date();
         let canRetireBatch = !itemId;
@@ -752,7 +779,8 @@ export class ActivityImportDraftService {
           const stopped = await this.importJobs.itemJobs(tx).updateMany({
             where: {
               id: itemId,
-              status: 'MATERIALIZING',
+              userId: args.userId,
+              status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
               lockToken: itemLockToken,
             },
             data: {
@@ -784,7 +812,42 @@ export class ActivityImportDraftService {
             AND "status" = ${'COMMITTING'}
             AND "updated_at" = (${claimedAt}::timestamptz AT TIME ZONE 'UTC')
         `);
+        canCleanupCreatedOrphan = Boolean(
+          createdActivityId != null && batchId && canRetireBatch,
+        );
       });
+      if (canCleanupCreatedOrphan && createdActivityId != null && batchId) {
+        // Best-effort cleanup of an uncommitted PADDING/MATERIALIZED activity created
+        // by this failed draft commit; never delete if Parquet files, plan links, or
+        // another provider source were attached.
+        await this.prisma.activity
+          .deleteMany({
+            where: {
+              id: createdActivityId,
+              userId: args.userId,
+              createdByBatchJobId: batchId,
+              status: $Enums.ActivityStatus.PADDING,
+              processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
+              parquetFiles: { none: {} },
+              planWorkoutLinks: { none: {} },
+              activitySources: {
+                every: {
+                  sourceKind: $Enums.ImportSourceKind.FILE,
+                  sourceUid: row.sourceUid,
+                },
+              },
+            },
+          })
+          .catch((cleanupError: unknown) => {
+            this.logger.warn(
+              `[ActivityDraft] Uncommitted orphan cleanup skipped draft=${row.id} activity=${createdActivityId}: ${
+                cleanupError instanceof Error
+                  ? cleanupError.message
+                  : String(cleanupError)
+              }`,
+            );
+          });
+      }
       throw error;
     }
   }
@@ -894,6 +957,7 @@ export class ActivityImportDraftService {
       where: { id: commitOutcome.activity.id },
       data: {
         ...(shouldBackfillRpe ? { sessionRpe: args.sessionRpe } : {}),
+        status: $Enums.ActivityStatus.FINISHED,
         processingStatus: 'ANALYZING',
         processingUpdatedAt: new Date(),
         readyAt: null,

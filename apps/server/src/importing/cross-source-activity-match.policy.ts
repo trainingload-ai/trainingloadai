@@ -8,6 +8,9 @@ export const CROSS_SOURCE_ACTIVITY_MATCH_POLICY = {
   durationRelativeTolerance: 0.03,
   distanceAbsoluteToleranceMeters: 150,
   distanceRelativeTolerance: 0.03,
+  // Transition scoring band for short/medium dual-device runs whose GPS distance
+  // diverges slightly (3%-5%) while still within the 150m hard tolerance.
+  distanceTransitionRelativeTolerance: 0.05,
   minimumConfidence: 0.8,
   runnerUpConfidenceMargin: 0.05,
   matcherVersion: 'cross-source-v2',
@@ -177,7 +180,22 @@ export function evaluateCrossSourceActivityMatch(args: {
     score += durationRatio <= 0.01 ? 30 : durationRatio <= 0.03 ? 20 : 0;
   }
   if (distanceRatio != null) {
-    score += distanceRatio <= 0.01 ? 20 : distanceRatio <= 0.03 ? 10 : 0;
+    if (distanceRatio <= 0.01) {
+      score += 20;
+    } else if (
+      distanceRatio <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceRelativeTolerance
+    ) {
+      score += 15;
+    } else if (
+      distanceDiff != null &&
+      distanceDiff <=
+        CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceAbsoluteToleranceMeters &&
+      distanceRatio <=
+        CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceTransitionRelativeTolerance
+    ) {
+      score += 10;
+    }
   }
   if (args.endpointsNear) score += 15;
   if (args.subSportMatches) score += 5;
@@ -221,7 +239,9 @@ export function rankUniqueCrossSourceMatch<T extends { confidence: number }>(
   const best = ranked[0] ?? null;
   const runnerUp = ranked[1] ?? null;
   const confidenceMargin =
-    best && runnerUp ? best.confidence - runnerUp.confidence : null;
+    best && runnerUp
+      ? Math.round((best.confidence - runnerUp.confidence) * 1e6) / 1e6
+      : null;
   return {
     best,
     runnerUp,
