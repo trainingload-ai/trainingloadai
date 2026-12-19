@@ -338,6 +338,32 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain('href="/pace-charts/marathon/3-45"');
     expect(html).toContain('href="/pace-charts/marathon"');
     expect(targetCopy.faqs).toHaveLength(5);
+
+    const jsonLdMatches = [
+      ...html.matchAll(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jsonLdMatches).toHaveLength(1);
+    const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    const faqNode = graph.find((node) => node["@type"] === "FAQPage");
+    const mainEntity = faqNode?.mainEntity as Array<Record<string, unknown>>;
+    expect(mainEntity).toHaveLength(5);
+    for (const [index, expectedFaq] of targetCopy.faqs.entries()) {
+      const entry = mainEntity[index];
+      expect(entry).toEqual({
+        "@type": "Question",
+        name: expectedFaq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: expectedFaq.answer,
+        },
+      });
+      expect(entry).not.toHaveProperty("question");
+      expect(entry).not.toHaveProperty("answer");
+    }
   });
 
   it("renders /pace-charts/marathon/3-45 with canonical EN-only metadata, full mile & km SSR splits, single @graph JSON-LD, and bidirectional links", async () => {
@@ -663,6 +689,13 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     ]);
     const faqNode = graph.find((node) => node["@type"] === "FAQPage");
     expect(faqNode?.mainEntity).toHaveLength(5);
+    for (const entry of faqNode?.mainEntity as Array<Record<string, unknown>>) {
+      expect(entry["@type"]).toBe("Question");
+      expect(typeof entry.name).toBe("string");
+      expect(entry.acceptedAnswer).toMatchObject({ "@type": "Answer" });
+      expect(entry).not.toHaveProperty("question");
+      expect(entry).not.toHaveProperty("answer");
+    }
 
     // Full 13.11 mi & 21.10 km splits, checkpoints, negative split, GPS buffer, and 1:45 Half pace band
     expect(html).toContain("13.11 mi (Finish)");

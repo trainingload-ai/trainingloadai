@@ -32,6 +32,7 @@ import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   breadcrumbSchema,
   faqPageSchema,
+  normalizeSchemaFaqItems,
   schemaGraph,
   schemaId,
   webApplicationSchema,
@@ -389,10 +390,7 @@ export default async function RaceTargetPacePage({
       }),
       faqPageSchema({
         id: schemaId(pageUrl, "faq"),
-        mainEntity: targetCopy.faqs.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
+        mainEntity: normalizeSchemaFaqItems(targetCopy.faqs),
       }),
     ]);
 
@@ -785,10 +783,7 @@ export default async function RaceTargetPacePage({
       }),
       faqPageSchema({
         id: schemaId(pageUrl, "faq"),
-        mainEntity: faqs.map((item) => ({
-          question: item.question,
-          answer: item.answer,
-        })),
+        mainEntity: normalizeSchemaFaqItems(faqs),
       }),
     ]);
 
