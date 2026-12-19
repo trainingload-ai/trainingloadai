@@ -3856,7 +3856,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 409
+          "line": 415
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
@@ -3864,7 +3864,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 182
+          "line": 188
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",

@@ -1177,10 +1177,10 @@ export function JaMarathonTargetClient({
 
         <div className={styles.jaRoundingBox}>
           <div>
-            <p className="text-sm font-semibold text-foreground">
+            <p className={styles.roundingNoteTitle}>
               {targetCopy.roundingNoteTitle}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            <p className={styles.roundingNoteBody}>
               {targetCopy.roundingNoteBody}
             </p>
           </div>
@@ -1327,6 +1327,7 @@ export function JaMarathonTargetClient({
                 setModeOverride((prev) => ({ ...prev, intervalView: view }));
                 syncUrlParams(marginMode, pacingMode, view);
               }}
+              presentation="chips"
               options={[
                 { value: "5km", label: ui.splits.interval5km },
                 { value: "1km", label: ui.splits.interval1km },
@@ -1339,6 +1340,7 @@ export function JaMarathonTargetClient({
             type="button"
             variant="outline"
             size="sm"
+            className="border-0 whitespace-nowrap"
             onClick={onCopyShareUrl}
           >
             {copiedShare ? (

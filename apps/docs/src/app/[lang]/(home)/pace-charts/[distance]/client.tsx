@@ -891,7 +891,7 @@ export function JaMarathonPaceChartClient({
                         {jaDetailHref ? (
                           <Link
                             href={jaDetailHref}
-                            className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                            className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                           >
                             {row.finishTime}
                           </Link>
@@ -915,7 +915,7 @@ export function JaMarathonPaceChartClient({
                         {jaDetailHref ? (
                           <Link
                             href={jaDetailHref}
-                            className="text-xs font-semibold underline decoration-border underline-offset-4 hover:decoration-foreground"
+                            className="text-xs font-semibold underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                           >
                             {copy.detailLinkLabel}
                           </Link>

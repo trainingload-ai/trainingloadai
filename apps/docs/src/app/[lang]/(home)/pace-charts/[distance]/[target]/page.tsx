@@ -166,10 +166,16 @@ export async function generateMetadata({
 
   if (lang === "ja" && distance === "marathon" && isJaMarathonTargetSlug(target)) {
     const cfg = JA_MARATHON_TARGET_CONFIGS[target];
-    const t = await getTranslations({
-      locale: "ja",
-      namespace: "marathonTargetPace",
-    });
+    const [t, tIntro] = await Promise.all([
+      getTranslations({
+        locale: "ja",
+        namespace: "marathonTargetPace",
+      }),
+      getTranslations({
+        locale: "ja",
+        namespace: "toolIntro",
+      }),
+    ]);
     const targetCopy = t.raw(`targets.${cfg.slug}`) as JaMarathonTargetCopy;
     const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
     const ogImageUrl = `${siteUrl}${cfg.ogImage}`;
@@ -411,10 +417,16 @@ export default async function RaceTargetPacePage({
 
   if (lang === "ja" && distance === "marathon" && isJaMarathonTargetSlug(target)) {
     const cfg = JA_MARATHON_TARGET_CONFIGS[target];
-    const t = await getTranslations({
-      locale: "ja",
-      namespace: "marathonTargetPace",
-    });
+    const [t, tIntro] = await Promise.all([
+      getTranslations({
+        locale: "ja",
+        namespace: "marathonTargetPace",
+      }),
+      getTranslations({
+        locale: "ja",
+        namespace: "toolIntro",
+      }),
+    ]);
     const targetCopy = t.raw(`targets.${cfg.slug}`) as JaMarathonTargetCopy;
     const clientUi: JaMarathonTargetClientUi = {
       summary: t.raw("ui.summary") as JaMarathonTargetClientUi["summary"],
@@ -517,6 +529,8 @@ export default async function RaceTargetPacePage({
           ]}
           title={targetCopy.h1}
           subtitle={targetCopy.subtitle}
+          expandLabel={tIntro("expand")}
+          collapseLabel={tIntro("collapse")}
         />
 
         <div className={styles.jaShell}>
@@ -640,7 +654,7 @@ export default async function RaceTargetPacePage({
                       <p className="mt-3 text-sm font-medium">
                         <Link
                           href={tip.link.href}
-                          className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                          className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                         >
                           {tip.link.label} →
                         </Link>
@@ -991,7 +1005,7 @@ export default async function RaceTargetPacePage({
                       <p className="mt-3 text-sm font-medium">
                         <Link
                           href={tip.link.href}
-                          className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                          className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                         >
                           {tip.link.label} →
                         </Link>
@@ -1311,7 +1325,7 @@ export default async function RaceTargetPacePage({
                       <p className="mt-3 text-sm font-medium">
                         <Link
                           href={tip.link.href}
-                          className="underline decoration-border underline-offset-4 hover:decoration-foreground"
+                          className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-foreground"
                         >
                           {tip.link.label} →
                         </Link>

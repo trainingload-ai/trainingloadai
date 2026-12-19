@@ -11,6 +11,10 @@
   padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
 }
 
+.targetShell {
+  padding-top: clamp(0.65rem, 1.4vw, 1.1rem);
+}
+
 @media (min-width: 1024px) {
   .shell {
     padding-inline: 1.5rem;
@@ -65,6 +69,82 @@
   color: var(--muted-foreground);
   font-size: 0.98rem;
   line-height: 1.68;
+  text-wrap: pretty;
+}
+
+.targetHeroHeader {
+  position: relative;
+  overflow: visible;
+}
+
+.targetHeroInner {
+  position: relative;
+  z-index: 10;
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(1.15rem, 2.4vw, 2.1rem) 1rem clamp(0.5rem, 1.2vw, 0.9rem);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.45rem;
+}
+
+@media (min-width: 1024px) {
+  .targetHeroInner {
+    padding-inline: 1.5rem;
+  }
+}
+
+.targetHeroSubtitleWrap {
+  margin-top: 0.7rem;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .targetHeroInner {
+    padding: 0.65rem 1rem 0.35rem;
+    gap: 0.3rem;
+  }
+
+  .targetHeroSubtitleWrap {
+    margin-top: 0.35rem;
+  }
+}
+
+.targetBreadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.45rem;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.targetBreadcrumb a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.targetBreadcrumb a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.targetBreadcrumb a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.targetHeroSubtitle {
+  max-width: 46rem;
+  margin-inline: auto;
+  color: var(--muted-foreground);
+  font-size: 0.94rem;
+  line-height: 1.54;
   text-wrap: pretty;
 }
 
@@ -135,11 +215,11 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem 1.25rem;
-  padding: 1rem 1.2rem;
+  gap: 0.75rem 1rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  border-radius: 0;
+  background: transparent;
 }
 
 .customGoalForm {
@@ -173,6 +253,8 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
+  -webkit-overflow-scrolling: touch;
 }
 
 .table {
@@ -189,25 +271,27 @@
   z-index: 1;
   background: var(--secondary);
   padding: 0.78rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  border-bottom: 1px solid var(--divider);
   text-align: left;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--foreground);
   white-space: nowrap;
-  text-wrap: balance;
+  word-break: keep-all;
 }
 
 .table thead th:first-child {
   position: sticky;
   inset-inline-start: 0;
-  z-index: 2;
+  z-index: 3;
+  background: var(--secondary);
+  box-shadow: inset -1px 0 0 var(--divider);
 }
 
 .table tbody th,
 .table tbody td {
   padding: 0.68rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+  border-bottom: 1px solid var(--divider);
   text-align: left;
   white-space: nowrap;
   background: var(--card);
@@ -215,12 +299,12 @@
 
 .table tbody tr:nth-child(even):not(.expandedRow) th,
 .table tbody tr:nth-child(even):not(.expandedRow) td {
-  background: color-mix(in srgb, var(--secondary) 42%, var(--card));
+  background: color-mix(in oklab, var(--surface) 72%, var(--card));
 }
 
 .table tbody tr:not(.expandedRow):hover th,
 .table tbody tr:not(.expandedRow):hover td {
-  background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+  background: var(--surface);
 }
 
 .table tbody tr:last-child th,
@@ -231,14 +315,16 @@
 .table tbody th {
   position: sticky;
   inset-inline-start: 0;
+  z-index: 2;
   font-weight: 650;
   color: var(--foreground);
+  box-shadow: inset -1px 0 0 var(--divider);
 }
 
 .highlightRow th,
 .highlightRow td {
   font-weight: 700;
-  background: color-mix(in srgb, var(--brand) 9%, var(--card)) !important;
+  background: color-mix(in oklab, var(--brand) 10%, var(--card)) !important;
 }
 
 .finishCell {
@@ -269,6 +355,7 @@
   color: var(--foreground);
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 150ms ease;
 }
@@ -294,6 +381,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.expandedHead button {
+  border-width: 0;
+  white-space: nowrap;
 }
 
 .expandedMeta {
@@ -332,63 +424,133 @@
   min-width: 0;
   scroll-margin-top: 8rem;
 }
+
+.section > * {
+  min-width: 0;
+}
+
 .sectionLead a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
 .quickAnswer {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 1.25rem;
+  gap: 0.85rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  border-radius: 0;
+  background: transparent;
 }
 
 .quickAnswer > div {
-  padding: 0.9rem 1rem;
-  border-radius: var(--tl-radius-control);
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-card);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
+
 .quickAnswer dt {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--muted-foreground);
 }
+
 .quickAnswer dd {
-  margin: 0.4rem 0 0;
-  font-size: 1.15rem;
-  font-weight: 650;
+  margin: 0.35rem 0 0;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.45rem, 1.15rem + 0.9vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
+  color: var(--foreground);
 }
+
 .quickAnswer dd span {
   display: block;
-  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  font-family: var(--tl-font-ui);
+  font-size: 0.84rem;
   font-weight: 500;
+  letter-spacing: 0;
   color: var(--muted-foreground);
 }
+
+.roundingNote {
+  border: 0;
+  border-radius: var(--tl-radius-card);
+  background: var(--surface);
+  padding: 1rem 1.2rem;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--foreground);
+}
+
+.roundingNoteTitle {
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.roundingNoteBody {
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+}
+
+.paceBandActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .singleChart {
   display: grid;
   justify-items: center;
 }
+
 .singleChart > figure {
   width: min(100%, 600px);
 }
+
 .printSheet {
   display: none;
 }
+
 @media (max-width: 600px) {
   .quickAnswer {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .quickAnswer > div {
+    padding: 0.82rem 0.9rem;
+  }
+
+  .quickAnswer > div:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .quickAnswer dd {
+    font-size: 1.4rem;
+  }
+
+  .roundingNote {
+    padding: 0.85rem 1rem;
+    font-size: 0.84rem;
+    line-height: 1.5;
   }
 }
 
 .sectionTitle {
   font-family: var(--tl-font-display);
-  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-size: clamp(1.38rem, 2.3vw, 1.9rem);
   font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.18;
+  letter-spacing: -0.024em;
+  line-height: 1.24;
+  word-break: auto-phrase;
   text-wrap: balance;
 }
 
@@ -411,7 +573,7 @@
   padding: 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
 }
 
 .pngImg {
@@ -446,7 +608,7 @@
 .faqTwoCol [data-slot="tool-faq-item"] {
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  background: var(--surface);
   padding: 0.9rem 1.15rem;
 }
 
@@ -468,14 +630,14 @@
   margin: 0;
   font-size: 0.96rem;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.48;
   color: var(--foreground);
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] p {
   margin-top: 0.4rem;
   font-size: 0.9rem;
-  line-height: 1.65;
+  line-height: 1.72;
   color: var(--muted-foreground);
 }
 
@@ -504,7 +666,7 @@
 .relatedGrid {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
 
 .relatedCard {
@@ -515,7 +677,7 @@
   padding: 1rem 1.15rem;
   border: 0;
   border-radius: var(--tl-radius-control);
-  background: var(--secondary);
+  background: var(--surface);
   color: var(--foreground);
   font-size: 0.9rem;
   font-weight: 600;
@@ -524,113 +686,28 @@
 }
 
 .relatedCard:hover {
-  background: var(--muted);
+  background: var(--secondary);
 }
 
-/* Feathered contour hero aligned with /tcx-to-fit (0 green dots, 0 heavy boxes) */
-.jaHeroBanner {
-  position: relative;
-  width: 100%;
-  overflow: visible;
-  padding-top: clamp(1.25rem, 2.8vw, 2.25rem);
-  padding-bottom: clamp(1rem, 2vw, 1.5rem);
-}
-
-.jaHeroAtmosphere {
-  position: absolute;
-  top: -1.5rem;
-  right: 0;
-  bottom: -4.5rem;
-  left: 0;
-  pointer-events: none;
-  overflow: hidden;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 16%,
-    black 58%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 16%,
-    black 58%,
-    transparent 100%
-  );
-}
-
-.jaHeroGlow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 58% 68% at 50% 18%,
-    color-mix(in oklab, var(--brand) 6%, transparent),
-    transparent 72%
-  );
-}
-
-.jaHeroContours {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: color-mix(in oklab, var(--foreground) 5%, transparent);
-}
-
-.jaHeroInner {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 960px);
-  margin-inline: auto;
-  padding-inline: 1rem;
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 0.9rem;
-}
-
-.jaHeroBreadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.jaHeroBreadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.jaHeroBreadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.jaHeroBreadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 0.25rem;
-}
-
+/* Japanese CJK hero typography & Scheme A single-layer flat surfaces */
 .jaHeroTitle {
+  max-width: 58rem;
   font-family: var(--tl-font-display);
-  font-size: clamp(1.65rem, 1.25rem + 2vw, 2.65rem);
+  font-size: clamp(1.52rem, 1.12rem + 1.65vw, 2.38rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.24;
+  word-break: auto-phrase;
   text-wrap: balance;
   color: var(--foreground);
 }
 
 .jaHeroSubtitle {
   max-width: 46rem;
+  margin-inline: auto;
   color: var(--muted-foreground);
-  font-size: clamp(0.92rem, 0.88rem + 0.2vw, 1rem);
-  line-height: 1.78;
+  font-size: 0.94rem;
+  line-height: 1.72;
   text-wrap: pretty;
 }
 
@@ -639,7 +716,7 @@
   z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: 0.75rem 1rem 4.5rem;
+  padding: clamp(0.65rem, 1.4vw, 1.1rem) 1rem 4.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -657,6 +734,7 @@
 @media (max-width: 768px) {
   .jaDirectGrid {
     grid-template-columns: 1fr;
+    gap: 0.65rem;
   }
 }
 
@@ -665,17 +743,18 @@
   flex-direction: column;
   gap: 0.45rem;
   padding: 1.15rem 1.25rem;
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-  border-radius: var(--tl-radius-surface);
+  border: 0;
+  border-radius: var(--tl-radius-card);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   color: var(--foreground);
   text-decoration: none;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .jaDirectCard:hover {
-  background: var(--secondary);
-  border-color: var(--foreground);
+  background: var(--surface);
+  transform: translateY(-1px);
 }
 
 .jaDirectCard:focus-visible {
@@ -685,30 +764,36 @@
 
 .jaDirectCardTitle {
   font-family: var(--tl-font-display);
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   line-height: 1.35;
+  color: var(--foreground);
 }
 
 .jaDirectCardPace {
-  font-size: 0.92rem;
-  font-weight: 650;
+  font-family: var(--tl-font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
 }
 
 .jaDirectCardMeta {
-  font-size: 0.8rem;
-  line-height: 1.55;
+  font-size: 0.82rem;
+  line-height: 1.58;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
 
 .jaDirectCardAction {
   margin-top: auto;
-  padding-top: 0.45rem;
-  display: inline-flex;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--divider);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.35rem;
   font-size: 0.84rem;
   font-weight: 650;
@@ -724,58 +809,66 @@
 @media (max-width: 900px) {
   .jaKpiGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .jaKpiGrid {
-    grid-template-columns: 1fr;
+    gap: 0.65rem;
   }
 }
 
 .jaKpiCard {
-  padding: 1rem 1.1rem;
-  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
-  border-radius: var(--tl-radius-surface);
+  min-width: 0;
+  padding: 1rem 1.15rem;
+  border: 0;
+  border-radius: var(--tl-radius-card);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
 }
 
 .jaKpiCard dt {
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--muted-foreground);
 }
 
 .jaKpiCard dd {
   margin: 0.35rem 0 0;
-  font-size: 1.3rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.32rem, 1.08rem + 0.75vw, 1.72rem);
   font-weight: 700;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
-  line-height: 1.25;
+  line-height: 1.15;
 }
 
 .jaKpiSub {
   display: block;
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
+  font-family: var(--tl-font-ui);
   font-size: 0.8rem;
   font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
   color: var(--muted-foreground);
 }
 
 .jaRoundingBox {
   display: grid;
-  gap: 0.85rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-  border-radius: var(--tl-radius-surface);
-  background: var(--card);
+  gap: 0.8rem;
+  padding: 1.05rem 1.2rem;
+  border: 0;
+  border-radius: var(--tl-radius-card);
+  background: var(--surface);
+  font-size: 0.88rem;
+  line-height: 1.62;
+  color: var(--foreground);
 }
 
 .jaRoundingChecks {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.65rem 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--divider);
 }
 
 .jaRoundingCheck {
@@ -783,11 +876,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-  border-radius: var(--tl-radius-control);
-  background: var(--secondary);
-  font-size: 0.84rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.85rem;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
 }
@@ -796,21 +890,23 @@
 .jaStatusOver {
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.45rem;
+  padding: 0.14rem 0.5rem;
+  border: 0;
   border-radius: var(--tl-radius-compact);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .jaStatusSafe {
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .jaStatusOver {
-  background: transparent;
+  background: var(--card);
   color: var(--foreground);
-  border: 1px solid var(--foreground);
 }
 
 .jaControlBar {
@@ -818,38 +914,54 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem 1.15rem;
-  padding: 0.9rem 0;
-  border-top: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
-  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+  gap: 0.75rem 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  max-inline-size: 100%;
 }
 
 .jaControlGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.25rem;
+  gap: 0.6rem 0.9rem;
+  min-width: 0;
+  max-inline-size: 100%;
+}
+
+.jaControlBar [data-slot="tool-choice-group"] {
+  max-inline-size: 100%;
+}
+
+.jaControlBar button,
+.jaBandPanel button {
+  border-width: 0;
+  white-space: nowrap;
 }
 
 .jaPrimaryAction {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
-  min-block-size: 2.35rem;
+  min-block-size: 2.25rem;
   padding: 0.45rem 0.95rem;
-  border: 1px solid var(--foreground);
+  border: 0;
   border-radius: var(--tl-radius-control);
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition: opacity 150ms ease;
 }
 
 .jaPrimaryAction:hover {
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .jaPrimaryAction:focus-visible {
@@ -863,18 +975,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem 1.25rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-  border-radius: var(--tl-radius-surface);
-  background: var(--card);
+  padding: 1.05rem 1.2rem;
+  border: 0;
+  border-radius: var(--tl-radius-card);
+  background: var(--surface);
 }
 
 .jaTableWrap {
   overflow-x: auto;
   max-inline-size: 100%;
-  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -890,6 +1003,29 @@
 }
 
 @media (max-width: 640px) {
+  .jaDirectCard {
+    padding: 0.95rem 1.05rem;
+    gap: 0.35rem;
+  }
+
+  .jaKpiCard {
+    padding: 0.85rem 0.92rem;
+  }
+
+  .jaKpiCard dd {
+    font-size: 1.28rem;
+  }
+
+  .jaKpiSub {
+    font-size: 0.75rem;
+  }
+
+  .jaRoundingBox {
+    padding: 0.9rem 1rem;
+    font-size: 0.84rem;
+    line-height: 1.56;
+  }
+
   .jaTableWrap .table {
     font-size: 0.84rem;
   }
@@ -901,11 +1037,47 @@
   }
 }
 
+@media (max-width: 480px) {
+  .jaControlBar [data-slot="tool-choice-group"] button {
+    font-size: 0.74rem;
+    padding: 0.32rem 0.56rem;
+    gap: 0.25rem;
+    white-space: nowrap;
+  }
+}
+
 .jaTipCard {
   padding: 1.15rem 1.25rem;
-  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
-  border-radius: var(--tl-radius-surface);
-  background: var(--card);
+  border: 0;
+  border-radius: var(--tl-radius-card);
+  background: var(--surface);
+}
+
+@media (forced-colors: active) {
+  .jaDirectCard,
+  .jaKpiCard,
+  .jaRoundingBox,
+  .jaBandPanel,
+  .jaTableWrap,
+  .jaTipCard,
+  .jaStatusSafe,
+  .jaStatusOver {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hubCard,
+  .expandBtn,
+  .relatedCard,
+  .jaDirectCard,
+  .jaPrimaryAction {
+    transition: none;
+  }
+
+  .jaDirectCard:hover {
+    transform: none;
+  }
 }
 
 @media print {

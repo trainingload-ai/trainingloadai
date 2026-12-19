@@ -88,10 +88,16 @@ export async function generateMetadata({
   ).replace(/\/+$/, "");
 
   if (lang === "ja" && distance === "marathon") {
-    const t = await getTranslations({
-      locale: "ja",
-      namespace: "marathonPaceChart",
-    });
+    const [t, tIntro] = await Promise.all([
+      getTranslations({
+        locale: "ja",
+        namespace: "marathonPaceChart",
+      }),
+      getTranslations({
+        locale: "ja",
+        namespace: "toolIntro",
+      }),
+    ]);
     const title = t("metadata.title");
     const description = t("metadata.description");
     const keywordsRaw = t.raw("metadata.keywords");
@@ -183,10 +189,16 @@ export default async function RacePaceChartPage({
   ).replace(/\/+$/, "");
 
   if (lang === "ja" && distance === "marathon") {
-    const t = await getTranslations({
-      locale: "ja",
-      namespace: "marathonPaceChart",
-    });
+    const [t, tIntro] = await Promise.all([
+      getTranslations({
+        locale: "ja",
+        namespace: "marathonPaceChart",
+      }),
+      getTranslations({
+        locale: "ja",
+        namespace: "toolIntro",
+      }),
+    ]);
     const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
     const directCards = t.raw("directCards") as JaMarathonDirectCard[];
     const faqs = t.raw("faqs") as JaMarathonFaq[];
@@ -267,6 +279,8 @@ export default async function RacePaceChartPage({
           ]}
           title={t("h1")}
           subtitle={t("subtitle")}
+          expandLabel={tIntro("expand")}
+          collapseLabel={tIntro("collapse")}
         />
 
         <div className={styles.jaShell}>
