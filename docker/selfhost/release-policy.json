@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.3",
+  "releaseVersion": "1.4.4",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -11,7 +11,8 @@
       "1.3.4",
       "1.4.0",
       "1.4.1",
-      "1.4.2"
+      "1.4.2",
+      "1.4.3"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -281,19 +282,19 @@
       },
       "0065_athlete_domain_change_log": {
         "phase": "expand",
-        "releaseVersion": "1.4.3"
+        "releaseVersion": "1.4.4"
       },
       "0066_plan_workout_origin": {
         "phase": "expand",
-        "releaseVersion": "1.4.3"
+        "releaseVersion": "1.4.4"
       },
       "0067_plan_workout_origin_trainingloadai": {
         "phase": "expand",
-        "releaseVersion": "1.4.3"
+        "releaseVersion": "1.4.4"
       },
       "0068_plan_workout_source_provider_and_third_party_revision_guard": {
         "phase": "expand",
-        "releaseVersion": "1.4.3"
+        "releaseVersion": "1.4.4"
       }
     }
   }

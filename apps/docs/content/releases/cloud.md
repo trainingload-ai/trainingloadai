@@ -7,6 +7,32 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-19
+
+### en
+
+Version 1.4.4.
+
+- **MCP v4 & external AI integration**: Launched MCP v4 with 23 tools and ChatGPT Actions support, unified the MCP client configuration key to `trainingloadai` across all 10 documentation languages, and added workout origin ownership protection to clearly separate Trainingload.ai, external AI, and third-party workout permissions.
+- **Intervals.icu inbound workout sync & third-party protection**: Added automatic inbound sync of planned workouts from **Intervals.icu** into **Calendar**, introduced read-only protection and anti-overwrite guards for third-party workouts, and added clear external-source markers on **Calendar**.
+- **Overview analytics cards & borderless UI polish**: Upgraded four core deep-analytics card groups on **Overview** (Power Profile, Peak Curves PB comparison, Intensity Zones polarization, and Best Distance deltas) with shared charts, inline tables, and explanation popovers reused in AI Coach, and refined borderless controls on **Account**.
+- **AI Coach pace/VO2max accuracy & streaming stability**: Fixed pace zone formatting and metric/imperial unit conversions in AI Coach, corrected pace distribution ordering, honored manual VO2max values with stricter auto-estimation gating, and hardened streaming keepalive, disconnect persistence, and background task validation.
+- **Unified Critical Speed (CS) model & swim peak pace fix**: Unified constrained upper-envelope Critical Speed estimation across running, cycling, and swimming, fixed pool swimming peak pace extraction, and added sport-specific anaerobic distance capacity (`D'`) bounds.
+- **Website landing page upgrades**: Upgraded the visual design and content across the homepage and core product pages including `/features`, `/features/mcp`, `/ai-coach`, `/training-load`, and `/plan`.
+- **China-region Garmin sync & connection reliability**: Improved **Garmin** sync reliability in China and hardened gateway connection timeout protection to reduce peak-hour sync failures.
+
+### zh-Hans
+
+1.4.4 版本更新。
+
+- **MCP v4 与外部 AI 接入升级**：推出 MCP v4（支持 23 项工具与 ChatGPT Actions），将全部 10 语种文档中的 MCP 客户端配置键统一为 `trainingloadai`，并引入训练课程来源归属保护，清晰区分站内课程、外部 AI 课程与第三方课表的读写权限。
+- **Intervals.icu 计划课表入站同步与第三方课表保护**：支持从 **Intervals.icu** 自动拉取计划课表至**日历**，新增第三方来源课表的只读保护与防反向覆盖机制，并在**日历**中清晰标注外部来源课表标记。
+- **概览分析卡片与无边框界面升级**：升级**概览**页 4 组核心深度分析卡片（功率档案、峰值曲线 PB 对比、强度区间分布与最佳距离对比），统一图表、内联数据表与说明浮层交互并在智能教练中复用同一套视图，同时精修**账户**页无边框控件样式。
+- **AI 教练配速/VO2max 准确度与长连接稳定性修复**：修复 AI 教练配速区间展示与公英制单位换算，修正配速分布排序倒置问题，优先尊重手动设置的 VO2max 并收紧自动估算门控；同时加固对话断连持久化、流式保活与后台任务校验稳定性。
+- **临界配速（CS）算法统一与游泳配速修复**：统一跑步、骑行与游泳的有约束上包络临界配速（CS）估算算法，修复泳池游泳峰值配速提取异常，并为各运动类型增加更合理的无氧速度储备（D'）边界校验。
+- **官网核心产品落地页升级**：升级官网首页以及 `/features`、`/features/mcp`、`/ai-coach`、`/training-load`、`/plan` 等核心产品页的视觉系统与内容呈现。
+- **中国区 Garmin 同步稳定性与连接加固**：优化中国区 **Garmin** 同步链路可靠性并加固网关连接超时保护，降低高峰期同步失败率。
+
 ## 2026-12-17
 
 ### en
