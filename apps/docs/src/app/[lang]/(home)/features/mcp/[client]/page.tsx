@@ -412,10 +412,10 @@ export default async function McpClientLandingPage({
       <header className={styles.heroHeader}>
         <div className={`${styles.bleed} ${styles.heroBanner}`}>
           <HeroContourBackdrop />
-          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-5 pb-4 text-center sm:px-6 sm:pt-9 sm:pb-6">
+          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-3 pb-2 text-center sm:px-6 sm:pt-7 sm:pb-3">
             <nav
               aria-label={common.breadcrumbAria}
-              className="mb-3 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-4"
+              className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
             >
               <Link
                 href="/"
@@ -434,12 +434,15 @@ export default async function McpClientLandingPage({
               <span className="text-foreground">{copy.breadcrumbLabel}</span>
             </nav>
 
-            <div className="mb-4 flex justify-center">
+            <div className="mb-2.5 flex justify-center sm:mb-3.5">
               <span
                 className={styles.clientMarkPill}
                 data-testid="mcp-client-mark"
               >
-                <McpClientBrandBadge id={config.iconId} className="size-6" />
+                <McpClientBrandBadge
+                  id={config.iconId}
+                  className="size-5 sm:size-6"
+                />
                 <span>
                   {common.brandPrefix} · {copy.clientName}
                 </span>
@@ -452,7 +455,7 @@ export default async function McpClientLandingPage({
 
             {/* 3 crisp inline marketing benefit callouts (0 green dots, 0 bordered pills) */}
             <ul
-              className="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-foreground sm:text-[13px]"
+              className="mx-auto mt-3.5 flex max-w-3xl flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-[11.5px] font-medium text-foreground sm:mt-4 sm:gap-x-6 sm:text-[13px]"
               data-testid="mcp-hero-highlights"
             >
               <li className="inline-flex items-center gap-1.5">
@@ -477,56 +480,12 @@ export default async function McpClientLandingPage({
                 <span>{common.heroHighlights.safe}</span>
               </li>
             </ul>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href={appHref}
-                rel="noopener noreferrer"
-                data-testid="mcp-client-primary-cta"
-                className={styles.primaryButton}
-              >
-                <span>{common.primaryCta}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </a>
-              <Link
-                href="/features/mcp"
-                data-testid="mcp-client-secondary-cta"
-                className={styles.secondaryButton}
-              >
-                <span>{common.secondaryCta}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
           </div>
         </div>
 
-        {/* Single Centered Breathable Quick-Connect Stage (NO twin dark dev boxes!) */}
-        <div className={`${styles.shell} relative z-10 mt-8 sm:mt-10`}>
+        {/* Single Centered Breathable Quick-Connect Stage (above fold on 1440x900 & 390x844, NO twin dark dev boxes!) */}
+        <div className={`${styles.shell} relative z-10 mt-4 sm:mt-6`}>
           <div className="mx-auto max-w-3xl">
-            <ol
-              className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
-              data-testid="mcp-quick-steps"
-            >
-              {common.quickSteps.map((item) => (
-                <li
-                  key={item.step}
-                  className="flex items-start gap-2.5 sm:justify-center"
-                >
-                  <span className="mt-0.5 font-mono text-xs font-bold text-brand-text tabular-nums">
-                    0{item.step}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-foreground sm:text-[13px]">
-                      {item.title}
-                    </div>
-                    <div className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                      {item.detail}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-
             <McpClientHeroSetup
               snippets={config.manualSnippets}
               setupGuideUrl={config.setupGuideUrl}
@@ -555,6 +514,50 @@ export default async function McpClientLandingPage({
                 manualEndpointCaption: common.manual.endpointCaption,
               }}
             />
+
+            <ol
+              className="mt-6 grid grid-cols-1 gap-3 sm:mt-7 sm:grid-cols-3 sm:gap-4"
+              data-testid="mcp-quick-steps"
+            >
+              {common.quickSteps.map((item) => (
+                <li
+                  key={item.step}
+                  className="flex items-start gap-2.5 sm:justify-center"
+                >
+                  <span className="mt-0.5 font-mono text-xs font-bold text-brand-text tabular-nums">
+                    0{item.step}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground sm:text-[13px]">
+                      {item.title}
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
+                      {item.detail}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:mt-6">
+              <a
+                href={appHref}
+                rel="noopener noreferrer"
+                data-testid="mcp-client-primary-cta"
+                className={styles.primaryButton}
+              >
+                <span>{common.primaryCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </a>
+              <Link
+                href="/features/mcp"
+                data-testid="mcp-client-secondary-cta"
+                className={styles.secondaryButton}
+              >
+                <span>{common.secondaryCta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </header>

@@ -194,7 +194,7 @@ export function McpClientLiveDemo({
           {scenario.metrics && scenario.metrics.length > 0 ? (
             <div
               className={cn(
-                "grid grid-cols-2 gap-y-4 border-y border-divider py-4 sm:divide-x sm:divide-divider",
+                "grid grid-cols-2 gap-x-4 gap-y-4 border-y border-divider py-4 sm:gap-x-0 sm:divide-x sm:divide-divider",
                 scenario.metrics.length === 4
                   ? "sm:grid-cols-4"
                   : "sm:grid-cols-3",
@@ -271,7 +271,7 @@ export function McpClientLiveDemo({
                       type="button"
                       onClick={() => setIsConfirmed(true)}
                       data-testid="mcp-confirm-write-button"
-                      className={styles.primaryButton}
+                      className={cn(styles.primaryButton, "w-full sm:w-auto")}
                     >
                       <Check className="size-4 shrink-0" aria-hidden="true" />
                       <span>{copy.confirmButton}</span>
@@ -281,7 +281,7 @@ export function McpClientLiveDemo({
                       type="button"
                       onClick={() => setIsConfirmed(false)}
                       data-testid="mcp-reset-confirm-button"
-                      className={styles.secondaryButton}
+                      className={cn(styles.secondaryButton, "w-full sm:w-auto")}
                     >
                       <RotateCcw
                         className="size-3.5 shrink-0"

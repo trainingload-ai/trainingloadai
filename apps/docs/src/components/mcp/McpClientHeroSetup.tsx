@@ -169,10 +169,10 @@ export function McpClientHeroSetup({
     <div
       id="quick-connect"
       data-testid="mcp-hero-setup"
-      className={cn(styles.bentoSurface, "p-5 sm:p-7")}
+      className={cn(styles.bentoSurface, "p-4 sm:p-7")}
     >
       {/* Top control bar: mode switcher + setup.md link */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <div
           role="tablist"
           aria-label={copy.tabsAriaLabel}
@@ -224,14 +224,14 @@ export function McpClientHeroSetup({
         aria-labelledby={`${baseId}-setup-tab-oneClick`}
         hidden={activeTab !== "oneClick"}
         data-testid="mcp-hero-setup-panel-oneClick"
-        className="mt-6"
+        className="mt-4 sm:mt-5"
       >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-text">
               {copy.oneClickFreeBadge}
             </div>
-            <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
+            <h2 className="mt-1 font-display text-[17px] font-bold leading-snug tracking-tight text-foreground sm:text-xl">
               {copy.oneClickHeading}
             </h2>
           </div>
@@ -242,13 +242,13 @@ export function McpClientHeroSetup({
             copiedLabel={copy.oneClickCopiedButton}
             failedLabel={copy.manualCopyFailed}
             variant="primary"
-            className="w-full shrink-0 sm:w-auto"
+            className={cn(styles.heroCopyButton, "w-full shrink-0 sm:w-auto")}
             testId="mcp-one-click-copy-button"
           />
         </div>
 
         {/* Concise 2-line readable preview + native <details> disclosure for full setup.md prompt */}
-        <div className="mt-5 border-t border-divider pt-4">
+        <div className="mt-4 border-t border-divider pt-3.5 sm:mt-5 sm:pt-4">
           <p className="text-sm leading-6 text-pretty text-muted-foreground">
             {copy.oneClickPreviewText}
           </p>
