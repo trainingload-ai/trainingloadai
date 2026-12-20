@@ -1243,7 +1243,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 758
+          "line": 762
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1437,7 +1437,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 759
+          "line": 763
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1588,7 +1588,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 760
+          "line": 764
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -2454,11 +2454,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 754
+          "line": 758
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 841
+          "line": 845
         },
         {
           "file": "apps/server/src/app.module.ts",

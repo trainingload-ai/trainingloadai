@@ -803,3 +803,105 @@ describe('ChartsService Batch 4A timezone, nullable sensors, and rolling7d', () 
     expect(rolling.weekDistance).toEqual({ current: 8000, previous: 0 });
   });
 });
+
+describe('ChartsService canonical average speed alignment', () => {
+  it('uses canonical distance/timerTime average for speed chart metadata instead of positive-only GPS sample mean', async () => {
+    const sensorDataService = {
+      getRecordSeriesWithStats: jest.fn(async () => ({
+        rows: [
+          { time: '2026-08-01 08:00:00', speed: 0 },
+          { time: '2026-08-01 08:00:01', speed: 3.6 },
+          { time: '2026-08-01 08:00:02', speed: 3.6 },
+        ],
+        stats: {
+          count: 3,
+          average: 3.6,
+          min: 0,
+          max: 3.6,
+          sum: 7.2,
+        },
+      })),
+    };
+    const activityService = {
+      getActivityMetricContext: jest.fn(async () => ({
+        id: 42,
+        userId: 'user-1',
+        startTime: new Date('2026-08-01T08:00:00Z'),
+        sportType: $Enums.SportType.RUN,
+        timezone: 'UTC',
+        distance: 5000,
+        timerTime: 1500, // 3.3333 m/s (5:00/km)
+        elapsedTime: 1620,
+        avgSpeed: 3.1,
+      })),
+    };
+    const service = new ChartsService(
+      sensorDataService as never,
+      {} as never,
+      activityService as never,
+      {} as never,
+      {} as never,
+      { t: jest.fn(() => 'not found') } as never,
+      {} as never,
+      {} as never,
+    );
+
+    const chart = await service.executeChartForActivity(
+      'run-1',
+      'speed',
+      'user-1',
+    );
+
+    expect(chart.metadata.avg).toBe(3.33);
+    expect(chart.metadata.max).toBe(3.6);
+  });
+
+  it('falls back to sample average when activity summary lacks distance, duration, and avgSpeed', async () => {
+    const sensorDataService = {
+      getRecordSeriesWithStats: jest.fn(async () => ({
+        rows: [
+          { time: '2026-08-01 08:00:00', speed: 3.0 },
+          { time: '2026-08-01 08:00:01', speed: 4.0 },
+        ],
+        stats: {
+          count: 2,
+          average: 3.5,
+          min: 3.0,
+          max: 4.0,
+          sum: 7.0,
+        },
+      })),
+    };
+    const activityService = {
+      getActivityMetricContext: jest.fn(async () => ({
+        id: 42,
+        userId: 'user-1',
+        startTime: new Date('2026-08-01T08:00:00Z'),
+        sportType: $Enums.SportType.RUN,
+        timezone: 'UTC',
+        distance: null,
+        timerTime: null,
+        elapsedTime: null,
+        avgSpeed: null,
+      })),
+    };
+    const service = new ChartsService(
+      sensorDataService as never,
+      {} as never,
+      activityService as never,
+      {} as never,
+      {} as never,
+      { t: jest.fn(() => 'not found') } as never,
+      {} as never,
+      {} as never,
+    );
+
+    const chart = await service.executeChartForActivity(
+      'run-2',
+      'speed',
+      'user-1',
+    );
+
+    expect(chart.metadata.avg).toBe(3.5);
+  });
+});

@@ -114,7 +114,10 @@ import {
   TRACK_FILE_REQUEST_ERROR,
   trackFileBadRequest,
 } from '@/importing/track-file-request-error';
-import type { MetricsTaskOutcome } from './metrics/context';
+import type {
+  CanonicalActivityRecord,
+  MetricsTaskOutcome,
+} from './metrics/context';
 import { ActivityAnalyzeMode } from './metrics/activity-analyze-mode';
 import { ActivityMetricsPipelineService } from './metrics/activity-metrics-pipeline.service';
 import { ActivityMapDerivationService } from './activity-map-derivation.service';
@@ -126,6 +129,46 @@ import { TimezoneInferenceService } from '@/timezone/timezone-inference.service'
 import { ActivityWeatherService } from '@/weather/activity-weather.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
+
+function finiteRecordNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
+function sensorRecordsToCanonicalRecords(
+  records: readonly SensorRecord[],
+): CanonicalActivityRecord[] | undefined {
+  const canonical: CanonicalActivityRecord[] = [];
+  for (const record of records) {
+    if (!record.timestamp) continue;
+    const date =
+      record.timestamp instanceof Date
+        ? record.timestamp
+        : new Date(record.timestamp);
+    const tMs = date.getTime();
+    if (!Number.isFinite(tMs)) continue;
+    canonical.push({
+      time: date.toISOString(),
+      tMs,
+      distance: finiteRecordNumber(record.distance),
+      speed: finiteRecordNumber(record.speed),
+      enhancedSpeed: finiteRecordNumber(
+        (record as SensorRecord & { enhancedSpeed?: number }).enhancedSpeed,
+      ),
+      heartRate: finiteRecordNumber(record.heartRate),
+      power: finiteRecordNumber(record.power),
+      calculatedPower: finiteRecordNumber(record.calculatedPower),
+      cadence: finiteRecordNumber(record.cadence),
+      grade: finiteRecordNumber(record.grade),
+      altitude: finiteRecordNumber(record.altitude),
+      enhancedAltitude: finiteRecordNumber(record.enhancedAltitude),
+      gap: finiteRecordNumber(record.gap),
+      aePace: finiteRecordNumber(record.aePace),
+    });
+  }
+  return canonical.length > 0 ? canonical : undefined;
+}
 
 /** preprocessComputedFields 入参（避免位置参数混用体重与海拔阈值） */
 interface PreprocessComputedFieldsOptions {
@@ -464,9 +507,12 @@ export class ActivityService {
         // 提取传感器数据 生成 Parquet 文件
         name: 'extractAndPersistSensor',
         run: async (ctx) => {
-          await this.extractSensorDataFromSubActivity(
+          const extracted = await this.extractSensorDataFromSubActivity(
             ctx.activity,
             ctx.activityFile,
+          );
+          ctx.canonicalRecords = sensorRecordsToCanonicalRecords(
+            extracted.sensorRecords,
           );
           this.logger.log(
             `[提取 record] 文件生成完毕，开始分析 ${ctx.activity.id}`,
@@ -477,7 +523,12 @@ export class ActivityService {
       {
         name: 'analyzeAndPersistCore',
         run: async (ctx) => {
-          await this.analyzeAndPersistCore(ctx.activity, ctx.userId, mode);
+          await this.analyzeAndPersistCore(
+            ctx.activity,
+            ctx.userId,
+            mode,
+            ctx.canonicalRecords,
+          );
         },
       },
     ];
@@ -1870,6 +1921,9 @@ export class ActivityService {
   async stageParquetFilesByCanonicalPayload(
     activity: Activity,
     payload: CanonicalActivityPayload,
+    options?: {
+      onCanonicalRecords?: (records: CanonicalActivityRecord[]) => void;
+    },
   ): Promise<StagedActivityParquetFile[]> {
     const normalized = mapCanonicalPayloadToTrackSwapActivity(payload);
     const stagingActivity = {
@@ -1920,6 +1974,10 @@ export class ActivityService {
             sensorLengths,
           ),
         );
+      }
+      const canonicalRecords = sensorRecordsToCanonicalRecords(sensorRecords);
+      if (canonicalRecords) {
+        options?.onCanonicalRecords?.(canonicalRecords);
       }
       return staged;
     } catch (error) {
@@ -2287,9 +2345,10 @@ export class ActivityService {
     activityId: number,
     userId: string,
     options?: {
-      publish: (
+      publish?: (
         work: (tx: Prisma.TransactionClient) => Promise<void>,
       ) => Promise<void>;
+      canonicalRecords?: CanonicalActivityRecord[];
     },
   ): Promise<void> {
     const activity = await this.prisma.activity.findUnique({
@@ -2300,6 +2359,7 @@ export class ActivityService {
       const computed = await this.metricsPipeline.computeLight(
         activity,
         userId,
+        options.canonicalRecords,
       );
       await options.publish(async (tx) => {
         await this.metricsPipeline.commitComputedLight(computed, tx);
@@ -2309,6 +2369,7 @@ export class ActivityService {
         activity,
         userId,
         mode: ActivityAnalyzeMode.LIGHT,
+        canonicalRecords: options?.canonicalRecords,
       });
     }
     await this.planLinkMatcher
@@ -2345,6 +2406,7 @@ export class ActivityService {
             activity: ctx.activity,
             userId: ctx.userId,
             mode,
+            canonicalRecords: ctx.canonicalRecords,
           });
         },
       },
@@ -2359,12 +2421,17 @@ export class ActivityService {
     activity: Activity,
     userId?: string,
     mode: ActivityAnalyzeMode = ActivityAnalyzeMode.LIGHT,
+    canonicalRecords?: CanonicalActivityRecord[],
   ): Promise<void> {
     // 设置 activity 状态为 PARSING，防止并发分析
     await this.setActivityStatus(activity.id, $Enums.ActivityStatus.PARSING);
 
     try {
-      const context: ActivityAnalyzePipelineContext = { activity, userId };
+      const context: ActivityAnalyzePipelineContext = {
+        activity,
+        userId,
+        canonicalRecords,
+      };
       // 执行 子管道，根据 sensor records 来分析 activity 活动
       await runPipeline(
         context,

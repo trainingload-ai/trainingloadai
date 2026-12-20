@@ -1068,4 +1068,56 @@ describe('TodaySuggestionOrchestratorService', () => {
       expect(engagement.rollover).not.toHaveBeenCalled();
     });
   });
+
+  describe('handlePlanWorkoutsChanged cache invalidation', () => {
+    it('deletes cached suggestions for affected workout dates when a workout is linked or marked DONE', async () => {
+      const deleteMany = jest.fn(async () => ({ count: 2 }));
+      const service = new TodaySuggestionOrchestratorService(
+        { aiTodaySuggestion: { deleteMany } } as never,
+        {} as never,
+        {} as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        {} as never,
+        {} as never,
+      );
+
+      await service.handlePlanWorkoutsChanged({
+        userId: 'user-1',
+        reason: 'link_workout_activity',
+        affectedDays: ['2026-12-20', 'invalid-date'],
+      });
+
+      expect(deleteMany).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-1',
+          date: { in: ['2026-12-20'] },
+        },
+      });
+    });
+
+    it('deletes unexpired cached suggestions when affectedDays is empty', async () => {
+      const deleteMany = jest.fn(async () => ({ count: 1 }));
+      const service = new TodaySuggestionOrchestratorService(
+        { aiTodaySuggestion: { deleteMany } } as never,
+        {} as never,
+        {} as never,
+        new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+        {} as never,
+        {} as never,
+      );
+
+      await service.handlePlanWorkoutsChanged({
+        userId: 'user-2',
+        reason: 'auto_link_activity',
+        affectedDays: [],
+      });
+
+      expect(deleteMany).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-2',
+          validUntil: { gt: expect.any(Date) },
+        },
+      });
+    });
+  });
 });

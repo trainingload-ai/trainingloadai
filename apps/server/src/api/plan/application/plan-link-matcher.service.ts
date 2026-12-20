@@ -145,7 +145,7 @@ export class PlanLinkMatcherService {
   }
 
   /**
-   * Matchable activities include READY activities and in-flight FINISHED activities,
+   * Matchable activities include READY activities and in-flight FINISHED/ANALYZING activities,
    * while explicitly excluding activities whose initial post-processing terminally
    * failed (`processingStatus = 'FAILED'` and `readyAt = null`).
    */
@@ -153,6 +153,7 @@ export class PlanLinkMatcherService {
     return {
       OR: [
         { processingStatus: 'READY' },
+        { processingStatus: 'ANALYZING' },
         {
           status: 'FINISHED',
           NOT: { processingStatus: 'FAILED', readyAt: null },

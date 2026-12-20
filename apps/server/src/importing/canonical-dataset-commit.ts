@@ -1,4 +1,5 @@
 import type { Activity, Prisma } from '@prisma/client';
+import type { CanonicalActivityRecord } from '@/api/activity/metrics/context';
 import type { StagedActivityParquetFile } from '@/sensor/sensor-data.service';
 import type { CanonicalActivityPayload } from './canonical-activity.types';
 import type { CanonicalActivityMaterializer } from './canonical-activity.materializer';
@@ -13,6 +14,9 @@ export interface CanonicalDatasetCommitDeps {
     stageParquetFilesByCanonicalPayload: (
       activity: Activity,
       payload: CanonicalActivityPayload,
+      options?: {
+        onCanonicalRecords?: (records: CanonicalActivityRecord[]) => void;
+      },
     ) => Promise<StagedActivityParquetFile[]>;
     retireStagedParquetFiles: (
       files: StagedActivityParquetFile[],
@@ -22,9 +26,10 @@ export interface CanonicalDatasetCommitDeps {
       activityId: number,
       userId: string,
       options?: {
-        publish: (
+        publish?: (
           work: (tx: Prisma.TransactionClient) => Promise<void>,
         ) => Promise<void>;
+        canonicalRecords?: CanonicalActivityRecord[];
       },
     ) => Promise<unknown>;
     generateParquetFileByCanonicalPayload: (
@@ -87,10 +92,16 @@ export async function executeCanonicalDatasetCommit(
   }
 
   if (materialized.pendingCommit) {
+    let stagedCanonicalRecords: CanonicalActivityRecord[] | undefined;
     const stagedParquetFiles =
       await deps.activityService.stageParquetFilesByCanonicalPayload(
         materialized.activity,
         payload,
+        {
+          onCanonicalRecords: (records) => {
+            stagedCanonicalRecords = records;
+          },
+        },
       );
     let committedActivity = materialized.activity;
     try {
@@ -114,12 +125,21 @@ export async function executeCanonicalDatasetCommit(
       throw error;
     }
 
+    const lightOptions =
+      args.publishStagedLightMetrics || stagedCanonicalRecords
+        ? {
+            ...(args.publishStagedLightMetrics
+              ? { publish: args.publishStagedLightMetrics }
+              : {}),
+            ...(stagedCanonicalRecords
+              ? { canonicalRecords: stagedCanonicalRecords }
+              : {}),
+          }
+        : undefined;
     await deps.activityService.runLightMetricsPipeline(
       committedActivity.id,
       userId,
-      args.publishStagedLightMetrics
-        ? { publish: args.publishStagedLightMetrics }
-        : undefined,
+      lightOptions,
     );
     await deps.activityMapDerivation?.scheduleAfterCanonicalCommit(
       committedActivity.id,

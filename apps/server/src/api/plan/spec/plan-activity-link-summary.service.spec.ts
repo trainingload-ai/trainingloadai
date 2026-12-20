@@ -297,10 +297,26 @@ describe('PlanActivityLinkService activity link summary', () => {
 
     expect(findFirst).toHaveBeenCalledWith({
       where: {
-        hashId: 'activity-processing',
-        userId: 'user-1',
-        state: 1,
-        mergedIntoActivityId: null,
+        AND: [
+          {
+            hashId: 'activity-processing',
+            userId: 'user-1',
+          },
+          {
+            state: 1,
+            mergedIntoActivityId: null,
+          },
+          {
+            OR: [
+              {
+                processingStatus: {
+                  in: ['MATERIALIZED', 'PARQUET_READY', 'ANALYZING', 'READY'],
+                },
+              },
+              { readyAt: { not: null } },
+            ],
+          },
+        ],
       },
       select: { id: true, startTime: true, sportType: true, timezone: true },
     });

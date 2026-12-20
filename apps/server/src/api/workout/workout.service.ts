@@ -920,19 +920,29 @@ export class WorkoutService {
           unit: 'bpm',
         };
       } else if (row.targetType === 'SPEED') {
-        if (row.targetUnit === 'SECONDS' || unresolvedZone) {
+        if (row.targetUnit === 'PERCENT') {
           step.primaryTargetMeta = {
             kind: 'SPEED',
             value: row.targetValueLow ?? undefined,
             valueHigh: row.targetValueHigh ?? undefined,
             ...zoneMeta,
-            unit: speedUnit,
+            unit: '%',
           };
-          step.paceKmh = averageExpressionSpeedAsKmh(
-            row.targetValueLow ?? undefined,
-            row.targetValueHigh ?? undefined,
-            speedUnit,
-          );
+        } else if (row.targetUnit === 'SECONDS' || unresolvedZone) {
+          step.primaryTargetMeta = {
+            kind: 'SPEED',
+            value: row.targetValueLow ?? undefined,
+            valueHigh: row.targetValueHigh ?? undefined,
+            ...zoneMeta,
+            unit: unresolvedZone ? undefined : speedUnit,
+          };
+          if (!unresolvedZone) {
+            step.paceKmh = averageExpressionSpeedAsKmh(
+              row.targetValueLow ?? undefined,
+              row.targetValueHigh ?? undefined,
+              speedUnit,
+            );
+          }
         } else if (row.targetUnit === 'KMH') {
           step.paceKmh = row.targetValueLow ?? row.targetValueHigh ?? undefined;
           step.primaryTargetMeta = {

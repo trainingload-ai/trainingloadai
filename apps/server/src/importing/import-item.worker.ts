@@ -1,3 +1,5 @@
+import { OnEvent } from '@nestjs/event-emitter';
+import { IMPORT_ITEM_WAKE_EVENT } from './importing.events';
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
@@ -165,6 +167,12 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     const pollMs =
       this.configService.get<number>('importItemWorker.pollMs') ?? 1000;
     this.timer = startWorkerPolling(this.logger, pollMs, () => this.drain());
+  }
+
+  @OnEvent(IMPORT_ITEM_WAKE_EVENT, { suppressErrors: true })
+  handleImportItemWake() {
+    if (this.stopping || !this.enabled()) return;
+    void this.drain().catch(() => undefined);
   }
 
   async onModuleDestroy() {
