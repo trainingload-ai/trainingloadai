@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { prismaModel, type PrismaClientSlice } from '@/prisma/prisma-db';
 
+export function activityParquetFileDelegate(
+  client: PrismaClientSlice<'activityParquetFile'>,
+) {
+  return client.activityParquetFile;
+}
+
 @Injectable()
 export class SensorFileRepository {
   constructor(private readonly prisma: PrismaService) {}

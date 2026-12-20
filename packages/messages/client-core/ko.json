@@ -7971,5 +7971,260 @@
     "emptyDescription": "저장된 기억이 없습니다. 직접 내용을 추가하거나 향후 대화에서 코치가 정리하도록 할 수 있습니다.",
     "clearConfirmDescription": "athlete.md를 비우고 기억을 끕니다. 이 작업은 취소할 수 없습니다.",
     "back": "뒤로"
+  },
+  "McpHub": {
+    "pageTitle": "외부 AI 연결",
+    "heading": "외부 AI 연결",
+    "subheading": "권한을 선택하고 지시문을 복사해 AI 채팅에 붙여넣으세요. 직접 권한을 검토하고 승인하세요.",
+    "loading": "불러오는 중…",
+    "entry": {
+      "title": "외부 AI 연결",
+      "rowTitle": "ChatGPT, Claude, Gemini에서 내 훈련 데이터 활용하기",
+      "rowDescription": "연결 링크 복사, 3단계 가이드 확인, 개인 토큰 및 연결된 앱 관리를 한곳에서 하세요.",
+      "openAction": "설정하기"
+    },
+    "unavailable": {
+      "title": "외부 AI 연결을 사용할 수 없습니다",
+      "description": "현재 배포 환경에서는 외부 AI 연결이 비활성화되어 있습니다."
+    },
+    "tokens": {
+      "title": "개인 액세스 토큰",
+      "description": "DeepSeek 등 수동 키 입력이 필요한 클라이언트용입니다. 전체 토큰은 생성 시 한 번만 표시됩니다.",
+      "createAction": "새 토큰",
+      "empty": "아직 생성된 개인 액세스 토큰이 없습니다.",
+      "revealTitle": "새 토큰을 지금 저장하세요",
+      "revealWarning": "보안을 위해 이 창을 닫으면 전체 토큰을 다시 확인할 수 없습니다.",
+      "createdToast": "개인 액세스 토큰이 생성되었습니다.",
+      "revokedToast": "개인 액세스 토큰이 취소되었습니다.",
+      "meta": "최근 사용: {lastUsed} · 만료: {expires}",
+      "expiryDays": "{days}일",
+      "status": {
+        "active": "활성",
+        "expired": "만료됨",
+        "revoked": "취소됨"
+      },
+      "presets": {
+        "readonly": "읽기 전용 분석 (추천)",
+        "coach": "전체 코치 (건강·메모리 읽기 및 대화 확인 쓰기)",
+        "custom": "사용자 지정 권한"
+      },
+      "createDialog": {
+        "title": "새 개인 액세스 토큰",
+        "description": "토큰 이름, 만료 기간, 권한 수준을 설정하세요.",
+        "nameLabel": "토큰 이름",
+        "namePlaceholder": "예: MacBook DeepSeek",
+        "presetLabel": "권한 프리셋",
+        "expiryLabel": "만료 기간",
+        "scopesLabel": "권한",
+        "submit": "토큰 생성",
+        "creating": "생성 중…"
+      },
+      "errors": {
+        "nameRequired": "토큰 이름을 입력하세요.",
+        "scopeRequired": "권한을 하나 이상 선택하세요.",
+        "createFailed": "토큰을 생성하지 못했습니다.",
+        "revokeFailed": "토큰을 취소하지 못했습니다."
+      },
+      "neverExpires": "만료 없음(로컬 기기 전용 권장)",
+      "neverExpiresShort": "만료 없음"
+    },
+    "revokeDialog": {
+      "title": "접근 권한을 취소할까요?",
+      "description": "{name}은(는) 즉시 Trainingload.ai 데이터에 접근할 수 없게 됩니다."
+    },
+    "actions": {
+      "copyUrl": "링크 복사",
+      "copyConfig": "설정 복사",
+      "copyToken": "토큰 복사",
+      "copied": "복사됨",
+      "copyFailed": "복사 실패",
+      "dismiss": "완료",
+      "revoke": "취소",
+      "cancel": "취소",
+      "confirmRevoke": "권한 취소"
+    },
+    "activity": {
+      "loading": "최근 기록 불러오는 중…",
+      "empty": "기록된 외부 AI 호출이 아직 없습니다.",
+      "statuses": {
+        "success": "성공",
+        "denied": "거부됨",
+        "error": "실패"
+      },
+      "authTypes": {
+        "pat": "토큰 · {name} ({prefix})",
+        "patFallback": "개인 토큰",
+        "oauth": "앱 · {name}",
+        "oauthFallback": "연결된 앱",
+        "unknown": "알 수 없는 출처"
+      },
+      "title": "호출 기록",
+      "description": "현지 시간",
+      "more": "전체 {count}건 보기",
+      "less": "접기",
+      "invalid": "잘못된 입력",
+      "missing": "권한 부족",
+      "notFound": "기록을 찾을 수 없음"
+    },
+    "permissions": {
+      "title": "접근 권한",
+      "basic": "기본 분석",
+      "readOnly": "전체 읽기",
+      "all": "모든 권한",
+      "custom": "직접 설정",
+      "limited": "회색 항목은 요청되지 않았습니다. 유지할 권한과 함께 클라이언트에서 다시 요청하세요.",
+      "missing": "미요청",
+      "added": "추가",
+      "kept": "유지",
+      "selected": "{count}개 선택",
+      "sensitive": "건강, 수면, 부상 및 장기 기억과 같은 민감한 정보가 포함될 수 있습니다.",
+      "planWrite": "쓰기 권한은 기본 꺼짐이며, 허용 시 대화 확인 후 직접 적용됩니다. 캘린더 편집에는 계획 읽기, 전송·철회에는 프로필 읽기 권한도 필요합니다.",
+      "write": "쓰기 권한은 기본 꺼짐이며, 허용 시 대화 확인 후 직접 저장됩니다. 메모리 편집에는 메모리 읽기 권한도 필요합니다.",
+      "allWrite": "쓰기 권한은 기본적으로 꺼져 있습니다. 활성화하면 AI가 채팅에서 변경 내용을 확인한 뒤 캘린더, 메모리 또는 운동 전송을 수정할 수 있습니다.",
+      "instructions": "최종 권한은 브라우저 동의 화면에서 제가 직접 선택해 승인합니다. 희망 권한:",
+      "manage": "권한 관리",
+      "reduce": "권한 회수",
+      "connect": "추가 또는 재연결",
+      "impact": "선택한 권한은 즉시 회수됩니다. 나머지는 계속 사용할 수 있습니다. 모두 제거하려면 승인을 철회하세요.",
+      "confirm": "회수 확인",
+      "saved": "선택한 권한을 회수했습니다.",
+      "failed": "권한이 바뀌었거나 저장하지 못했습니다. 다시 열어 확인하세요.",
+      "details": "권한 세부 정보",
+      "read": "읽기 전용",
+      "writable": "쓰기 가능",
+      "renew": "접근 갱신 허용",
+      "sensitiveGroup": "건강 및 메모리",
+      "basicSummary": "선수 프로필, 훈련 부하, 활동, 계획 및 대회를 조회합니다.",
+      "moreSummary": "기본 분석, 건강 지표 및 선수 메모리를 포함합니다.",
+      "current": "현재 권한",
+      "removed": "회수 예정",
+      "review": "변경 검토",
+      "connectHint": "기존 권한은 유지됩니다. 원래 클라이언트에 지시문을 붙여넣고 다시 승인하면 변경이 적용됩니다.",
+      "additions": "추가 권한 요청",
+      "legacy": "일부 이전 연결은 원래 클라이언트에서 남은 권한으로 다시 연결해야 할 수 있습니다.",
+      "recovery": "철회한 경우 Gemini에서 맞춤 앱의 연결을 해제하고 기존 항목에서 추가 또는 연결을 선택한 뒤 URL을 확인하고 다시 승인하세요.",
+      "reconnectHelp": "Gemini 또는 Codex 다시 연결하기"
+    },
+    "loadFailed": "불러올 수 없습니다. 새로고침하세요.",
+    "scopes": {
+      "profile:read": {
+        "title": "운동선수 프로필 읽기",
+        "description": "Trainingload.ai 프로필 및 피트니스 설정에 액세스하세요."
+      },
+      "training:read": {
+        "title": "훈련 부하 및 성과 지표 읽기",
+        "description": "훈련 부하, 진행 상황 및 사용 가능한 성과 지표를 봅니다."
+      },
+      "activity:read": {
+        "title": "활동 데이터 읽기",
+        "description": "분석에 사용되는 운동 및 활동 기록에 액세스하세요."
+      },
+      "plan:read": {
+        "title": "훈련 계획 읽기",
+        "description": "훈련 계획과 예정된 운동을 확인하세요."
+      },
+      "competition:read": {
+        "title": "대회 읽기",
+        "description": "내 대회 일정을 봅니다."
+      },
+      "health:read": {
+        "title": "건강 지표 읽기",
+        "description": "사용 가능한 건강 요약을 봅니다."
+      },
+      "memory:read": {
+        "title": "선수 메모리 읽기",
+        "description": "athlete.md 기록과 캘린더 상태 표시를 확인합니다."
+      },
+      "memory:propose": {
+        "title": "운동선수 메모리 편집",
+        "description": "기본값은 꺼짐입니다. 활성화하면 AI가 대화에서 변경 사항을 확인받은 뒤 athlete.md를 직접 수정할 수 있습니다. 메모리 읽기 권한이 함께 필요합니다."
+      },
+      "plan:propose": {
+        "title": "훈련 캘린더 및 계획 편집",
+        "description": "기본값은 꺼짐입니다. 활성화하면 AI가 대화에서 변경 사항을 확인받은 뒤 운동을 직접 추가·이동·수정할 수 있습니다. 계획 읽기 권한이 함께 필요합니다."
+      },
+      "delivery:propose": {
+        "title": "외부 플랫폼 운동 전송 또는 철회",
+        "description": "기본값은 꺼짐입니다. 활성화하면 AI가 대화에서 대상을 확인받은 뒤 선택한 플랫폼으로 전송하거나 철회할 수 있습니다. 계획 및 프로필 읽기 권한이 필요합니다."
+      }
+    },
+    "groups": {
+      "connection": "계정 연결",
+      "plan": "훈련 계획"
+    },
+    "required": "필수",
+    "local": {
+      "statusReady": "실행 중",
+      "subheading": "개인 액세스 토큰(Authorization: Bearer)으로 로컬 AI 클라이언트를 이 TrainingLoad.ai 인스턴스에 직접 연결하세요.",
+      "urlLabel": "로컬 MCP 엔드포인트 URL",
+      "loopbackHint": "이 주소는 로컬 루프백(127.0.0.1 / localhost)에만 바인딩됩니다. 로컬 데스크톱/CLI AI 클라이언트는 바로 연결할 수 있지만 웹 AI(ChatGPT Web, Claude Web, Gemini Web)는 127.0.0.1에 접근할 수 없습니다.",
+      "lanHttpHint": "로컬 네트워크에서 일반 HTTP를 사용하면 Bearer 토큰이 암호화되지 않습니다. 기기 외부 노출 시 HTTPS 리버스 프록시를 권장합니다.",
+      "tokensDescription": "권한 체계는 TrainingLoad.ai 클라우드와 완전히 동일합니다. 전체 토큰은 한 번만 표시되므로 TRAININGLOADAI_MCP_TOKEN 환경 변수에 안전하게 보관하세요.",
+      "tokenAuthorizedMeta": "발급 시각: {created} · 만료: {expires}",
+      "revealEnvHint": "이 토큰은 로컬 TRAININGLOADAI_MCP_TOKEN 환경 변수나 클라이언트 보안 설정에 저장하고, AI 채팅에 원문 토큰을 붙여 넣지 마세요.",
+      "connectTitle": "AI 클라이언트 연결",
+      "connectDescription": "연결 지침을 복사해 AI가 자동으로 설정하게 하거나 아래에서 클라이언트별 수동 설정을 복사하세요.",
+      "autoSetupTitle": "AI가 자동으로 설정하도록 하기",
+      "autoSetupDescription": "사용 중인 로컬 AI 클라이언트에 이 지침을 붙여 넣으면 로컬 가이드를 읽고 TRAININGLOADAI_MCP_TOKEN 기반의 trainingloadai 설정을 구성합니다.",
+      "copySetupInstruction": "연결 지침 복사",
+      "copiedSetupInstruction": "지침 복사됨",
+      "manualFallbackHint": "클립보드를 사용할 수 없습니다. 아래 지침을 직접 선택해 복사하세요.",
+      "setupPromptLabel": "로컬 TrainingLoad.ai MCP 연결 지침",
+      "previewPromptToggle": "지침 미리보기",
+      "setupPromptTemplate": "현재 실행 중인 로컬 AI 클라이언트 자신만 내 로컬 TrainingLoad.ai MCP 서버에 연결해 주세요.\n먼저 {guideUrl}를 읽고 서버 이름 `trainingloadai`, 주소 {mcpUrl}, Streamable HTTP, `TRAININGLOADAI_MCP_TOKEN` 기반 Bearer 인증으로 설정하세요. 관련 없는 설정은 덮어쓰지 말고 채팅에 원문 토큰을 요구하지 마세요. 토큰 설정 후에는 `get_connection_status` 또는 `review_training`으로 읽기 전용 확인만 수행하세요.",
+      "manualConfigTitle": "수동 설정",
+      "tablistLabel": "로컬 AI 클라이언트",
+      "configSnippetLabel": "설정 스니펫",
+      "clients": {
+        "claudeCode": {
+          "label": "Claude Code",
+          "hint": "셸에서 TRAININGLOADAI_MCP_TOKEN을 내보낸 뒤 사용자 범위 HTTP MCP 서버를 추가하세요."
+        },
+        "codex": {
+          "label": "Codex CLI",
+          "hint": "~/.codex/config.toml에 추가하고 셸 환경에 TRAININGLOADAI_MCP_TOKEN을 설정하세요."
+        },
+        "cursor": {
+          "label": "Cursor",
+          "hint": "기존 항목을 유지한 채 ~/.cursor/mcp.json의 mcpServers에 추가하세요."
+        },
+        "gemini": {
+          "label": "Gemini CLI",
+          "hint": "기존 항목을 유지한 채 ~/.gemini/settings.json의 mcpServers에 추가하세요."
+        },
+        "workbuddy": {
+          "label": "WorkBuddy",
+          "hint": "기존 항목을 유지한 채 ~/.workbuddy/mcp.json의 mcpServers에 추가하세요."
+        },
+        "deepseek": {
+          "label": "DeepSeek (dsh)",
+          "hint": "@deepseek-ai/dsh-mcp-client가 이미 설치되어 있다고 가정합니다. 이 최소 YAML 블록을 로컬 dsh 설정에 추가하세요."
+        },
+        "cherryStudio": {
+          "label": "Cherry Studio / JSON",
+          "hint": "Streamable HTTP(streamableHttp)와 Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN} 헤더를 사용하세요."
+        }
+      },
+      "desktopPort": {
+        "label": "로컬 포트",
+        "fallbackBadge": "임시 포트 사용 중",
+        "changeAction": "포트 변경",
+        "restartNow": "지금 재시작",
+        "fallbackWarning": "설정한 포트 {configuredPort}이(가) 사용 중이어서 TrainingLoad.ai Desktop이 임시 포트 {activePort}로 시작되었습니다. {configuredPort}을(를) 비우거나 다른 포트를 선택하세요.",
+        "restartPendingHint": "포트 {port}이(가) 저장되었습니다. TrainingLoad.ai Desktop을 재시작하면 적용됩니다.",
+        "dialogTitle": "Desktop 로컬 포트 변경",
+        "dialogDescription": "재시작 후에도 로컬 AI 클라이언트의 MCP URL이 유지되도록 고정 루프백 포트(127.0.0.1)를 지정합니다.",
+        "inputLabel": "포트 번호 (1024–65535)",
+        "inputHint": "이 빌드의 기본 포트: {defaultPort}",
+        "invalidRange": "1024에서 65535 사이의 정수를 입력하세요.",
+        "resetDefault": "기본값 ({defaultPort})",
+        "cancel": "취소",
+        "save": "저장",
+        "saving": "저장 중…",
+        "savedToast": "로컬 포트가 {port}으로 유지됩니다.",
+        "savedRestartToast": "포트 {port} 저장됨. Desktop을 재시작해 적용하세요.",
+        "saveFailed": "로컬 포트를 저장하지 못했습니다."
+      }
+    }
   }
 }

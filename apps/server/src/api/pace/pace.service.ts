@@ -172,11 +172,11 @@ export class PaceService {
       return persistedZones ?? { zones: [] };
     }
 
-    // 如果 hashId 不存在，则获取用户配置的配速区间配置
+    // 如果 hashId 不存在，则获取用户配置的配速区间配置（缺省默认 RUN，避免传 undefined 触发 Prisma 500）
     return (
       (await this.userService.getPaceZoneSettingResolved(
         userId,
-        opts?.sportType,
+        opts?.sportType ?? SportType.RUN,
       )) ?? { zones: [] }
     );
   }

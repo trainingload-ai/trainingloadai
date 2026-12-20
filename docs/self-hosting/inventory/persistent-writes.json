@@ -10,6 +10,20 @@
       "expression": "RUNTIME_DATA_DIRS=/data/uploads:/data/cache/storage:/data/elevation:/data/operations \\"
     },
     {
+      "file": "apps/server/src/agent-capabilities/activity/activity-window-stats.service.ts",
+      "line": 493,
+      "owner": "apps",
+      "classification": "ephemeral",
+      "expression": "tmpdir(),"
+    },
+    {
+      "file": "apps/server/src/agent-capabilities/activity/activity-window-stats.service.ts",
+      "line": 511,
+      "owner": "apps",
+      "classification": "runtime-write",
+      "expression": "await fsp.rm(tempPath, { force: true }).catch(() => undefined);"
+    },
+    {
       "file": "apps/server/src/api/ai/audit/export-coach-conversations.command.ts",
       "line": 94,
       "owner": "apps",
@@ -88,7 +102,7 @@
     },
     {
       "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-      "line": 167,
+      "line": 169,
       "owner": "apps",
       "classification": "runtime-write",
       "expression": "resolve(process.env.LOCAL_STORAGE_PATH || '/data/uploads'),"
@@ -1124,147 +1138,147 @@
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1385,
+      "line": 1387,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.mkdir(path, { recursive: true, mode: 0o700 });"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1417,
+      "line": 1419,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await handle.writeFile(content, \"utf8\");"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1424,
+      "line": 1426,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.link(temporaryPath, path);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1425,
+      "line": 1427,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(temporaryPath);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1446,
+      "line": 1448,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await handle.writeFile(content, \"utf8\");"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1451,
+      "line": 1453,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.rename(temporaryPath, path);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1721,
+      "line": 1723,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(reclaimPath);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1730,
+      "line": 1732,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(reclaimPath);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1845,
+      "line": 1847,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.link(lock.path, released);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1858,
+      "line": 1860,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(lock.path);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1861,
+      "line": 1863,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(released);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1871,
+      "line": 1873,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.link(released, lock.path);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 1875,
+      "line": 1877,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(released);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 2680,
+      "line": 2682,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.mkdir(directory, { mode: 0o700 });"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 2762,
+      "line": 2764,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(file.path);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 7106,
+      "line": 7108,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "walk(\"/data/uploads\",0);process.stdout.write(\"SELF_HOST_UPLOAD_BYTES=\"+bytes);`,"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 7390,
+      "line": 7392,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(markerPath);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 7593,
+      "line": 7595,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await fs.unlink(paths.lock);"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 7699,
+      "line": 7701,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await lockHandle.writeFile(`${context.operationId}\\n`, \"utf8\");"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 7704,
+      "line": 7706,
       "owner": "scripts",
       "classification": "ephemeral",
       "expression": "await fs.mkdir(paths.staging, { mode: 0o700 });"
     },
     {
       "file": "scripts/selfhost/management-core.mjs",
-      "line": 7769,
+      "line": 7771,
       "owner": "scripts",
       "classification": "ephemeral",
       "expression": "await fs.rename(paths.staging, paths.destination);"

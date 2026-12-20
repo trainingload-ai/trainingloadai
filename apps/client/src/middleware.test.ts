@@ -120,4 +120,12 @@ describe("OAuth consent and auth redirects preserve loopback query strings", () 
     );
     expect(nextConfigSource).toMatch(/skipMiddlewareUrlNormalize\s*:\s*true/);
   });
+
+  it("excludes /mcp from locale middleware matcher while keeping /settings/mcp localized", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/middleware.ts"),
+      "utf8",
+    );
+    expect(source).toContain('matcher: ["/((?!api|mcp|_next|_vercel|.*\\\\..*).*)"]');
+  });
 });

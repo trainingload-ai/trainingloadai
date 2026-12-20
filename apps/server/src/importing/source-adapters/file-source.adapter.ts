@@ -5,7 +5,7 @@ import type {
   SourceNormalizeResult,
 } from './source-adapter.interface';
 import { mapTrackSwapActivityToCanonicalPayload } from './trackswap-canonical.mapper';
-import { decodeTrackFile } from '../trackswap-file';
+import { decodeTrackFile, TrackFileValidationError } from '../trackswap-file';
 
 export function selectPrimaryFileActivity(
   payloads: SourceNormalizeResult['payloads'],
@@ -36,7 +36,14 @@ export class FileSourceAdapter implements ImportSourceAdapter {
     const activities = parsed.activities ?? [];
 
     if (activities.length === 0) {
-      throw new Error('No activities found in file');
+      throw new TrackFileValidationError(
+        'ACTIVITY_NOT_FOUND',
+        'No activities found in file',
+        {
+          detectedFormat: decoded.detectedFormat,
+          filename: input.file.originalname,
+        },
+      );
     }
 
     return {

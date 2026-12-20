@@ -1235,6 +1235,13 @@ model T_user {
   athleteMemoryDocument             AthleteMemoryDocument?
   athleteChangeSequence             AthleteChangeSequence?
   athleteChangeLogs                 AthleteChangeLog[]
+  mcpWriteReceipts                  McpWriteReceipt[]
+  mcpMemoryChanges                  McpMemoryChange[]
+  mcpCalendarChanges                McpCalendarChange[]
+  mcpDeliveryChanges                McpDeliveryChange[]
+  workoutDeliveryIntents            WorkoutDeliveryIntent[]
+  mcpAccessTokens                   McpAccessToken[]
+  workoutDeliveryPolicies           WorkoutDeliveryPolicy[]
   aiCoachMemoryExtractionJobs       AiCoachMemoryExtractionJob[]
   athleteStateUpdates               AthleteStateUpdate?
   athleteStateAssessments           AthleteStateAssessment[]
@@ -6385,4 +6392,234 @@ model AthleteChangeLog {
   @@index([userId, domain, seq], map: "idx_athlete_change_log_user_domain_seq")
   @@index([userId, committedAt, seq], map: "idx_athlete_change_log_user_committed_seq")
   @@map("t_athlete_change_log")
+}
+
+model AgentCapabilityRateWindow {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("t_agent_capability_rate_window")
+}
+
+/// A null receipt means the outcome is still unknown. Never reclaim it by time alone.
+model McpWriteReceipt {
+  userId      String   @map("user_id")
+  user        T_user   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolName    String   @map("tool_name")
+  keyHash     String   @map("key_hash") @db.Char(64)
+  payloadHash String   @map("payload_hash") @db.Char(64)
+  receipt     Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([userId, toolName, keyHash])
+  @@map("t_mcp_write_receipt")
+}
+
+model AgentCapabilitySeat {
+  id        String   @id
+  userId    String   @map("user_id")
+  toolName  String   @map("tool_name")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("t_agent_capability_seat")
+}
+
+/// User-issued Personal MCP Access Tokens for Bearer-authenticated agent clients.
+/// Plaintext tokens are returned once at creation; lookup uses SHA-256 of the high-entropy random token.
+model McpAccessToken {
+  extendedCatalog Boolean   @default(false) @map("mcp_extended_catalog")
+  id              String    @id @default(cuid())
+  userId          String    @map("user_id")
+  user            T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  tokenPrefix     String    @map("token_prefix")
+  tokenHash       String    @unique @map("token_hash") @db.Char(64)
+  scopes          String[]
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt      DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, revokedAt, createdAt])
+  @@index([expiresAt])
+  @@map("t_mcp_access_token")
+}
+
+enum WorkoutDeliveryMode {
+  LOCAL
+  ONLY
+
+  @@map("enum_workout_delivery_mode")
+}
+
+/// Per-workout outbound delivery restriction.
+/// Absence of a row preserves legacy global toggle behavior for historical workouts.
+model WorkoutDeliveryPolicy {
+  id                      String              @id @default(cuid())
+  userId                  String              @map("user_id")
+  user                    T_user              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutId               String              @map("workout_id")
+  workoutRevision         Int                 @map("workout_revision")
+  mode                    WorkoutDeliveryMode
+  allowedTargets          Json                @default("[]") @map("allowed_targets")
+  explicitWithdrawTargets Json                @default("[]") @map("explicit_withdraw_targets")
+  suppressedTargets       Json                @default("[]") @map("suppressed_targets")
+  lossSummaryDigest       String?             @map("loss_summary_digest")
+  createdAt               DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, workoutId])
+  @@index([userId, updatedAt])
+  @@map("t_workout_delivery_policy")
+}
+
+// Only pending requests retain a line patch. Terminal rows are immutable receipts.
+model McpMemoryChange {
+  id                String    @id @default(uuid())
+  userId            String    @map("user_id")
+  user              T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId          String    @map("client_id")
+  authMethod        String    @map("auth_method")
+  credentialVersion String    @map("credential_version")
+  tokenId           String    @map("token_id")
+  source            String
+  sourceName        String    @map("source_name")
+  keyHash           String    @map("key_hash")
+  payloadHash       String    @map("payload_hash")
+  reviewHash        String    @map("review_hash")
+  baseVersion       Int       @map("base_version")
+  operation         String
+  edit              Json?
+  status            String    @default("pending")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  savedVersion      Int?      @map("saved_version")
+  receiptId         String?   @unique @map("receipt_id")
+
+  @@unique([userId, clientId, credentialVersion, keyHash], map: "mcp_memory_request_key")
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@map("t_mcp_memory_change")
+}
+
+// Pending calendar change proposals bound to user, grant instance, preview digest, and local date.
+// Payload is cleared once terminal; receipt remains immutable for crash recovery and audit.
+model McpCalendarChange {
+  id                String    @id @default(uuid())
+  userId            String    @map("user_id")
+  user              T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId          String    @map("client_id")
+  authMethod        String    @map("auth_method")
+  credentialVersion String    @map("credential_version")
+  tokenId           String    @map("token_id")
+  source            String
+  sourceName        String    @map("source_name")
+  keyHash           String    @map("key_hash")
+  payloadHash       String    @map("payload_hash")
+  reviewHash        String    @map("review_hash")
+  previewDigest     String    @map("preview_digest")
+  timezone          String
+  today             String
+  deliveryMode      String    @map("delivery_mode")
+  editCount         Int       @map("edit_count")
+  payload           Json?
+  summary           Json?
+  status            String    @default("pending")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  receiptId         String?   @unique @map("receipt_id")
+  receipt           Json?
+
+  @@unique([userId, clientId, credentialVersion, keyHash], map: "mcp_calendar_request_key")
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@map("t_mcp_calendar_change")
+}
+
+// Pending platform delivery/withdrawal proposals bound to user, grant instance, exact workout revisions, and target connection IDs.
+// Send and withdraw are strictly separated. Payload is cleared once terminal; receipt remains immutable for audit.
+model McpDeliveryChange {
+  id                String    @id @default(uuid())
+  userId            String    @map("user_id")
+  user              T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId          String    @map("client_id")
+  authMethod        String    @map("auth_method")
+  credentialVersion String    @map("credential_version")
+  tokenId           String    @map("token_id")
+  source            String
+  sourceName        String    @map("source_name")
+  keyHash           String    @map("key_hash")
+  payloadHash       String    @map("payload_hash")
+  reviewHash        String    @map("review_hash")
+  action            String
+  workoutCount      Int       @map("workout_count")
+  targetCount       Int       @map("target_count")
+  payload           Json?
+  summary           Json?
+  status            String    @default("pending")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  decidedAt         DateTime? @map("decided_at") @db.Timestamptz(3)
+  receiptId         String?   @unique @map("receipt_id")
+  receipt           Json?
+
+  @@unique([userId, clientId, credentialVersion, keyHash], map: "mcp_delivery_request_key")
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@map("t_mcp_delivery_change")
+}
+
+// Durable outbound delivery intent shared by calendar approvals and explicit delivery approvals.
+// Every outbound dispatch must atomically claim this row before calling any third-party platform.
+model WorkoutDeliveryIntent {
+  id                 String    @id @default(uuid())
+  userId             String    @map("user_id")
+  user               T_user    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  changeId           String    @map("change_id")
+  changeKind         String    @default("calendar") @map("change_kind")
+  receiptId          String    @map("receipt_id")
+  clientId           String?   @map("client_id")
+  authMethod         String?   @map("auth_method")
+  credentialVersion  String?   @map("credential_version")
+  tokenId            String?   @map("token_id")
+  workoutId          String    @map("workout_id")
+  workoutRevision    Int       @map("workout_revision")
+  connectionId       String    @map("connection_id")
+  provider           String
+  externalAthleteId  String?   @map("external_athlete_id")
+  authEpoch          String?   @map("auth_epoch")
+  action             String    @default("SEND")
+  operationKey       String    @unique @map("operation_key")
+  lossSummaryDigest  String?   @map("loss_summary_digest")
+  acceptDegraded     Boolean   @default(false) @map("accept_degraded")
+  confirmedLosses    Json?     @map("confirmed_losses")
+  status             String    @default("PENDING")
+  claimToken         String?   @map("claim_token")
+  claimExpiresAt     DateTime? @map("claim_expires_at") @db.Timestamptz(3)
+  attempts           Int       @default(0)
+  nextAttemptAt      DateTime? @map("next_attempt_at") @db.Timestamptz(3)
+  providerDeliveryId String?   @map("provider_delivery_id")
+  externalId         String?   @map("external_id")
+  errorCode          String?   @map("error_code")
+  errorCategory      String?   @map("error_category")
+  errorMessage       String?   @map("error_message")
+  retryable          Boolean   @default(false)
+  retryAfterSeconds  Int?      @map("retry_after_seconds")
+  reconciledAt       DateTime? @map("reconciled_at") @db.Timestamptz(3)
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, changeId])
+  @@index([userId, workoutId, status])
+  @@index([userId, connectionId, status])
+  @@index([userId, provider, status])
+  @@index([status, nextAttemptAt, claimExpiresAt])
+  @@map("t_workout_delivery_intent")
 }

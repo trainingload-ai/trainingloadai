@@ -127,6 +127,7 @@ export function resolveCorsOptionsForRequest(input: {
   domainBase?: string;
   trustedOrigins: readonly string[];
   trustedAllowedHeaders: readonly string[];
+  allowWildcardPublicMcpCors?: boolean;
 }): ResolvedRequestCorsOptions {
   if (
     isCorsOriginAllowed(input.origin, input.domainBase, input.trustedOrigins)
@@ -141,7 +142,11 @@ export function resolveCorsOptionsForRequest(input: {
     };
   }
 
-  if (input.origin && isPublicMcpCorsPath(input.pathname)) {
+  if (
+    input.allowWildcardPublicMcpCors !== false &&
+    input.origin &&
+    isPublicMcpCorsPath(input.pathname)
+  ) {
     return {
       origin: '*',
       credentials: false,

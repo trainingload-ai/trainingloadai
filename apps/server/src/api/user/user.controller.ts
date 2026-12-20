@@ -1040,6 +1040,13 @@ export class UsersController {
         );
       }
       normalizedValue = parsedUnit;
+    } else if (cat === 'UNIT_SYSTEM') {
+      const rawUnitSystem =
+        typeof body?.value === 'string' ? body.value.trim().toLowerCase() : '';
+      if (rawUnitSystem !== 'metric' && rawUnitSystem !== 'imperial') {
+        throw new BadRequestException('UNIT_SYSTEM must be metric or imperial');
+      }
+      normalizedValue = rawUnitSystem;
     } else if (!body?.value) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,

@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 277 |
-| External URL literals | 234 |
-| Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 213 |
+| Environment variables | 283 |
+| External URL literals | 243 |
+| Filesystem write sites | 230 |
+| Runtime variables missing from configuration docs | 218 |
 
 ## Undocumented runtime variables
 
@@ -101,7 +101,7 @@
 - `COACH_E2E` — apps
 - `COACH_REVIEW_RUNTIME_V4_ENABLED` — apps
 - `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` — apps
-- `CORE_MIGRATION_DIALECT` — packages
+- `CORE_MIGRATION_DIALECT` — apps, packages
 - `DATABASE_DATABASE` — apps
 - `DATABASE_HOST` — apps
 - `DATABASE_NAME` — apps
@@ -142,6 +142,11 @@
 - `JWT_EXPIRY_TIME` — apps
 - `MARKETING_CAPTURE` — apps
 - `MCP_AUDIT_SECRET` — apps
+- `MCP_CURSOR_SECRET` — apps
+- `MCP_DELIVERY_AUTO_DISPATCH` — apps
+- `MCP_DELIVERY_PAUSED_PROVIDERS` — apps
+- `MCP_DISABLED_TOOLS` — apps
+- `MCP_ENABLED` — apps
 - `MEMORY_EXTRACTION_BATCH_SIZE` — apps
 - `MEMORY_EXTRACTION_LEASE_MS` — apps
 - `MEMORY_EXTRACTION_MAX_ATTEMPTS` — apps

@@ -218,6 +218,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0069_intervals_icu_body_fat_and_calendar_external_refs",
         source: "baseline",
       },
+      {
+        id: "0070_local_mcp_core",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,

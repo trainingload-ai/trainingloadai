@@ -151,6 +151,19 @@ describe('Public MCP and OAuth CORS path policy', () => {
     expect(options.credentials).toBe(false);
   });
 
+  it('disables wildcard CORS on /mcp when local/self-host mode forbids wildcard MCP origins', () => {
+    const options = resolveCorsOptionsForRequest({
+      origin: 'https://evil.example.test',
+      pathname: '/mcp',
+      trustedOrigins: [],
+      trustedAllowedHeaders: ['Content-Type', 'Authorization'],
+      allowWildcardPublicMcpCors: false,
+    });
+
+    expect(options.origin).toBe(false);
+    expect(options.credentials).toBe(false);
+  });
+
   it('strips Access-Control-Allow-Credentials when Access-Control-Allow-Origin is wildcard', () => {
     const headers = new Map<string, string>([
       ['Access-Control-Allow-Origin', '*'],

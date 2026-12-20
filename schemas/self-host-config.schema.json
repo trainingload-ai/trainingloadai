@@ -259,6 +259,10 @@
     "THIRD_PARTY_SYNC_ENABLED": {
       "type": "boolean",
       "default": false
+    },
+    "AGENT_CAPABILITIES_ENABLED": {
+      "type": "boolean",
+      "default": true
     }
   },
   "allOf": [

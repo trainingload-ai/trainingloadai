@@ -26,6 +26,10 @@ function enabled(env: NodeJS.ProcessEnv, key: string): boolean {
   return ['1', 'true', 'yes', 'on'].includes(value(env, key).toLowerCase());
 }
 
+function explicitlyDisabled(env: NodeJS.ProcessEnv, key: string): boolean {
+  return ['0', 'false', 'no', 'off'].includes(value(env, key).toLowerCase());
+}
+
 function missing(env: NodeJS.ProcessEnv, keys: readonly string[]): string[] {
   return keys.filter((key) => !value(env, key));
 }
@@ -530,7 +534,7 @@ export function resolveRuntimeCapabilities(
     name: 'agent-api',
     provider: 'builtin',
     state:
-      !selfHost || enabled(env, 'AGENT_CAPABILITIES_ENABLED')
+      !selfHost || !explicitlyDisabled(env, 'AGENT_CAPABILITIES_ENABLED')
         ? 'enabled'
         : 'disabled',
   });
@@ -599,10 +603,9 @@ export function resolveRuntimeCapabilities(
           'telemetry',
           'weather',
           'third-party-sync',
-          'agent-api',
           'public-demo',
         ].includes(item.name) &&
-        (['third-party-sync', 'agent-api'].includes(item.name)
+        (item.name === 'third-party-sync'
           ? item.state === 'enabled'
           : item.provider !== 'none' || item.state === 'misconfigured')
       ) {

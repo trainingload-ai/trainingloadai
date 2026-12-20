@@ -37,7 +37,9 @@
     "@duckdb/node-api": "1.3.2-alpha.25",
     "@garmin/fitsdk": "^21.178.0",
     "@mapbox/polyline": "^1.2.1",
+    "@modelcontextprotocol/node": "2.1.1",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.3.1",
     "@nestjs/common": "^11.1.0",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.0",
@@ -1018,6 +1020,278 @@
     "./athlete-memory/domain/memory-document": {
       "types": "./src/athlete-memory/domain/memory-document.ts",
       "default": "./src/athlete-memory/domain/memory-document.ts"
+    },
+    "./agent-capabilities/activity/activity-window-stats.service": {
+      "types": "./src/agent-capabilities/activity/activity-window-stats.service.ts",
+      "default": "./src/agent-capabilities/activity/activity-window-stats.service.ts"
+    },
+    "./agent-capabilities/agent-capabilities-core.module": {
+      "types": "./src/agent-capabilities/agent-capabilities-core.module.ts",
+      "default": "./src/agent-capabilities/agent-capabilities-core.module.ts"
+    },
+    "./agent-capabilities/analysis/analysis.contract": {
+      "types": "./src/agent-capabilities/analysis/analysis.contract.ts",
+      "default": "./src/agent-capabilities/analysis/analysis.contract.ts"
+    },
+    "./agent-capabilities/analysis/training-analysis.service": {
+      "types": "./src/agent-capabilities/analysis/training-analysis.service.ts",
+      "default": "./src/agent-capabilities/analysis/training-analysis.service.ts"
+    },
+    "./agent-capabilities/auth/agent-bearer-auth.service": {
+      "types": "./src/agent-capabilities/auth/agent-bearer-auth.service.ts",
+      "default": "./src/agent-capabilities/auth/agent-bearer-auth.service.ts"
+    },
+    "./agent-capabilities/auth/mcp-access-token.constants": {
+      "types": "./src/agent-capabilities/auth/mcp-access-token.constants.ts",
+      "default": "./src/agent-capabilities/auth/mcp-access-token.constants.ts"
+    },
+    "./agent-capabilities/auth/mcp-access-token.controller": {
+      "types": "./src/agent-capabilities/auth/mcp-access-token.controller.ts",
+      "default": "./src/agent-capabilities/auth/mcp-access-token.controller.ts"
+    },
+    "./agent-capabilities/auth/mcp-access-token.service": {
+      "types": "./src/agent-capabilities/auth/mcp-access-token.service.ts",
+      "default": "./src/agent-capabilities/auth/mcp-access-token.service.ts"
+    },
+    "./agent-capabilities/auth/mcp-audit-log.controller": {
+      "types": "./src/agent-capabilities/auth/mcp-audit-log.controller.ts",
+      "default": "./src/agent-capabilities/auth/mcp-audit-log.controller.ts"
+    },
+    "./agent-capabilities/capability-audit.service": {
+      "types": "./src/agent-capabilities/capability-audit.service.ts",
+      "default": "./src/agent-capabilities/capability-audit.service.ts"
+    },
+    "./agent-capabilities/capability-catalog.service": {
+      "types": "./src/agent-capabilities/capability-catalog.service.ts",
+      "default": "./src/agent-capabilities/capability-catalog.service.ts"
+    },
+    "./agent-capabilities/capability-error-contract": {
+      "types": "./src/agent-capabilities/capability-error-contract.ts",
+      "default": "./src/agent-capabilities/capability-error-contract.ts"
+    },
+    "./agent-capabilities/capability-executor.service": {
+      "types": "./src/agent-capabilities/capability-executor.service.ts",
+      "default": "./src/agent-capabilities/capability-executor.service.ts"
+    },
+    "./agent-capabilities/capability-guard.service": {
+      "types": "./src/agent-capabilities/capability-guard.service.ts",
+      "default": "./src/agent-capabilities/capability-guard.service.ts"
+    },
+    "./agent-capabilities/capability-observability.service": {
+      "types": "./src/agent-capabilities/capability-observability.service.ts",
+      "default": "./src/agent-capabilities/capability-observability.service.ts"
+    },
+    "./agent-capabilities/capability-policy.service": {
+      "types": "./src/agent-capabilities/capability-policy.service.ts",
+      "default": "./src/agent-capabilities/capability-policy.service.ts"
+    },
+    "./agent-capabilities/capability-registry.service": {
+      "types": "./src/agent-capabilities/capability-registry.service.ts",
+      "default": "./src/agent-capabilities/capability-registry.service.ts"
+    },
+    "./agent-capabilities/capability-result.service": {
+      "types": "./src/agent-capabilities/capability-result.service.ts",
+      "default": "./src/agent-capabilities/capability-result.service.ts"
+    },
+    "./agent-capabilities/capability-sanitizer.service": {
+      "types": "./src/agent-capabilities/capability-sanitizer.service.ts",
+      "default": "./src/agent-capabilities/capability-sanitizer.service.ts"
+    },
+    "./agent-capabilities/capability.types": {
+      "types": "./src/agent-capabilities/capability.types.ts",
+      "default": "./src/agent-capabilities/capability.types.ts"
+    },
+    "./agent-capabilities/changes/calendar-change.contract": {
+      "types": "./src/agent-capabilities/changes/calendar-change.contract.ts",
+      "default": "./src/agent-capabilities/changes/calendar-change.contract.ts"
+    },
+    "./agent-capabilities/changes/calendar-changes.service": {
+      "types": "./src/agent-capabilities/changes/calendar-changes.service.ts",
+      "default": "./src/agent-capabilities/changes/calendar-changes.service.ts"
+    },
+    "./agent-capabilities/changes/delivery-changes.service": {
+      "types": "./src/agent-capabilities/changes/delivery-changes.service.ts",
+      "default": "./src/agent-capabilities/changes/delivery-changes.service.ts"
+    },
+    "./agent-capabilities/changes/delivery-execution.service": {
+      "types": "./src/agent-capabilities/changes/delivery-execution.service.ts",
+      "default": "./src/agent-capabilities/changes/delivery-execution.service.ts"
+    },
+    "./agent-capabilities/changes/memory-change.contract": {
+      "types": "./src/agent-capabilities/changes/memory-change.contract.ts",
+      "default": "./src/agent-capabilities/changes/memory-change.contract.ts"
+    },
+    "./agent-capabilities/changes/memory-changes.controller": {
+      "types": "./src/agent-capabilities/changes/memory-changes.controller.ts",
+      "default": "./src/agent-capabilities/changes/memory-changes.controller.ts"
+    },
+    "./agent-capabilities/changes/memory-changes.service": {
+      "types": "./src/agent-capabilities/changes/memory-changes.service.ts",
+      "default": "./src/agent-capabilities/changes/memory-changes.service.ts"
+    },
+    "./agent-capabilities/context/contract": {
+      "types": "./src/agent-capabilities/context/contract.ts",
+      "default": "./src/agent-capabilities/context/contract.ts"
+    },
+    "./agent-capabilities/context/evidence-page": {
+      "types": "./src/agent-capabilities/context/evidence-page.ts",
+      "default": "./src/agent-capabilities/context/evidence-page.ts"
+    },
+    "./agent-capabilities/context/inspection": {
+      "types": "./src/agent-capabilities/context/inspection.ts",
+      "default": "./src/agent-capabilities/context/inspection.ts"
+    },
+    "./agent-capabilities/context/training-context.service": {
+      "types": "./src/agent-capabilities/context/training-context.service.ts",
+      "default": "./src/agent-capabilities/context/training-context.service.ts"
+    },
+    "./agent-capabilities/launch-capabilities": {
+      "types": "./src/agent-capabilities/launch-capabilities.ts",
+      "default": "./src/agent-capabilities/launch-capabilities.ts"
+    },
+    "./agent-capabilities/mcp-agent-guide": {
+      "types": "./src/agent-capabilities/mcp-agent-guide.ts",
+      "default": "./src/agent-capabilities/mcp-agent-guide.ts"
+    },
+    "./agent-capabilities/mcp-catalog-version": {
+      "types": "./src/agent-capabilities/mcp-catalog-version.ts",
+      "default": "./src/agent-capabilities/mcp-catalog-version.ts"
+    },
+    "./agent-capabilities/mcp-content.catalog": {
+      "types": "./src/agent-capabilities/mcp-content.catalog.ts",
+      "default": "./src/agent-capabilities/mcp-content.catalog.ts"
+    },
+    "./agent-capabilities/mcp-cursor.service": {
+      "types": "./src/agent-capabilities/mcp-cursor.service.ts",
+      "default": "./src/agent-capabilities/mcp-cursor.service.ts"
+    },
+    "./agent-capabilities/mcp-request-source": {
+      "types": "./src/agent-capabilities/mcp-request-source.ts",
+      "default": "./src/agent-capabilities/mcp-request-source.ts"
+    },
+    "./agent-capabilities/mcp-server.service": {
+      "types": "./src/agent-capabilities/mcp-server.service.ts",
+      "default": "./src/agent-capabilities/mcp-server.service.ts"
+    },
+    "./agent-capabilities/mcp-tasks.json": {
+      "types": "./src/agent-capabilities/mcp-tasks.json",
+      "default": "./src/agent-capabilities/mcp-tasks.json"
+    },
+    "./agent-capabilities/mcp.controller": {
+      "types": "./src/agent-capabilities/mcp.controller.ts",
+      "default": "./src/agent-capabilities/mcp.controller.ts"
+    },
+    "./agent-capabilities/memory-page": {
+      "types": "./src/agent-capabilities/memory-page.ts",
+      "default": "./src/agent-capabilities/memory-page.ts"
+    },
+    "./agent-capabilities/plan-sync/plan-sync-capability.provider": {
+      "types": "./src/agent-capabilities/plan-sync/plan-sync-capability.provider.ts",
+      "default": "./src/agent-capabilities/plan-sync/plan-sync-capability.provider.ts"
+    },
+    "./agent-capabilities/plan-sync/plan-sync-error.mapper": {
+      "types": "./src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+      "default": "./src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts"
+    },
+    "./agent-capabilities/plan-sync/plan-sync-platform.registry": {
+      "types": "./src/agent-capabilities/plan-sync/plan-sync-platform.registry.ts",
+      "default": "./src/agent-capabilities/plan-sync/plan-sync-platform.registry.ts"
+    },
+    "./agent-capabilities/plan-sync/plan-sync.contract": {
+      "types": "./src/agent-capabilities/plan-sync/plan-sync.contract.ts",
+      "default": "./src/agent-capabilities/plan-sync/plan-sync.contract.ts"
+    },
+    "./agent-capabilities/plan-sync/plan-sync.service": {
+      "types": "./src/agent-capabilities/plan-sync/plan-sync.service.ts",
+      "default": "./src/agent-capabilities/plan-sync/plan-sync.service.ts"
+    },
+    "./agent-capabilities/ports/agent-capabilities-extensions.port": {
+      "types": "./src/agent-capabilities/ports/agent-capabilities-extensions.port.ts",
+      "default": "./src/agent-capabilities/ports/agent-capabilities-extensions.port.ts"
+    },
+    "./agent-capabilities/preview/contract": {
+      "types": "./src/agent-capabilities/preview/contract.ts",
+      "default": "./src/agent-capabilities/preview/contract.ts"
+    },
+    "./agent-capabilities/preview/conversion": {
+      "types": "./src/agent-capabilities/preview/conversion.ts",
+      "default": "./src/agent-capabilities/preview/conversion.ts"
+    },
+    "./agent-capabilities/preview/delivery-facts": {
+      "types": "./src/agent-capabilities/preview/delivery-facts.ts",
+      "default": "./src/agent-capabilities/preview/delivery-facts.ts"
+    },
+    "./agent-capabilities/preview/workout-preview.service": {
+      "types": "./src/agent-capabilities/preview/workout-preview.service.ts",
+      "default": "./src/agent-capabilities/preview/workout-preview.service.ts"
+    },
+    "./agent-capabilities/profile/athlete-readiness-check": {
+      "types": "./src/agent-capabilities/profile/athlete-readiness-check.ts",
+      "default": "./src/agent-capabilities/profile/athlete-readiness-check.ts"
+    },
+    "./agent-capabilities/providers/activity-capability.provider": {
+      "types": "./src/agent-capabilities/providers/activity-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/activity-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/athlete-memory-capability.provider": {
+      "types": "./src/agent-capabilities/providers/athlete-memory-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/athlete-memory-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/bridge-guide-capability.provider": {
+      "types": "./src/agent-capabilities/providers/bridge-guide-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/bridge-guide-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/competition-capability.provider": {
+      "types": "./src/agent-capabilities/providers/competition-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/competition-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/fitness-capability.provider": {
+      "types": "./src/agent-capabilities/providers/fitness-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/fitness-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/health-capability.provider": {
+      "types": "./src/agent-capabilities/providers/health-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/health-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/integration-capability.provider": {
+      "types": "./src/agent-capabilities/providers/integration-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/integration-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/plan-capability.provider": {
+      "types": "./src/agent-capabilities/providers/plan-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/plan-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/profile-capability.provider": {
+      "types": "./src/agent-capabilities/providers/profile-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/profile-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/training-analysis-capability.provider": {
+      "types": "./src/agent-capabilities/providers/training-analysis-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/training-analysis-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/training-capability.provider": {
+      "types": "./src/agent-capabilities/providers/training-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/training-capability.provider.ts"
+    },
+    "./agent-capabilities/providers/updates-capability.provider": {
+      "types": "./src/agent-capabilities/providers/updates-capability.provider.ts",
+      "default": "./src/agent-capabilities/providers/updates-capability.provider.ts"
+    },
+    "./agent-capabilities/retired-writes": {
+      "types": "./src/agent-capabilities/retired-writes.ts",
+      "default": "./src/agent-capabilities/retired-writes.ts"
+    },
+    "./agent-capabilities/training-review": {
+      "types": "./src/agent-capabilities/training-review.ts",
+      "default": "./src/agent-capabilities/training-review.ts"
+    },
+    "./agent-capabilities/updates/agent-updates-query.service": {
+      "types": "./src/agent-capabilities/updates/agent-updates-query.service.ts",
+      "default": "./src/agent-capabilities/updates/agent-updates-query.service.ts"
+    },
+    "./agent-capabilities/updates/updates.contract": {
+      "types": "./src/agent-capabilities/updates/updates.contract.ts",
+      "default": "./src/agent-capabilities/updates/updates.contract.ts"
     }
   }
 }

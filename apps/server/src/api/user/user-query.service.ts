@@ -43,8 +43,11 @@ export class UserQueryService {
     });
   }
 
-  async getPreferredCalendarWeekStart(userId: string): Promise<'monday' | 'sunday'> {
-    const setting = await this.settings().findUnique({
+  async getPreferredCalendarWeekStart(
+    userId: string,
+    tx?: Parameters<UserIdentityRepository['settings']>[0],
+  ): Promise<'monday' | 'sunday'> {
+    const setting = await this.settings(tx).findUnique({
       where: { userId_category: { userId, category: 'CALENDAR_WEEK_START' } },
       select: { value: true },
     });

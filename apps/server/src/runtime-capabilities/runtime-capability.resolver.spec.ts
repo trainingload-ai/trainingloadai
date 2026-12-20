@@ -465,4 +465,24 @@ describe('runtime capability resolver', () => {
       'SOCIAL_AUTH_ENABLED must be false when SELF_HOST_MODE=core-local',
     );
   });
+
+  it('defaults agent-api to enabled in Core Local unless explicitly disabled', () => {
+    const omitted = coreLocal();
+    delete omitted.AGENT_CAPABILITIES_ENABLED;
+    const enabledSnapshot = resolveRuntimeCapabilities(omitted);
+    expect(enabledSnapshot.ready).toBe(true);
+    expect(enabledSnapshot.capabilities['agent-api'].state).toBe('enabled');
+
+    const explicitTrue = resolveRuntimeCapabilities(
+      coreLocal({ AGENT_CAPABILITIES_ENABLED: 'true' }),
+    );
+    expect(explicitTrue.ready).toBe(true);
+    expect(explicitTrue.capabilities['agent-api'].state).toBe('enabled');
+
+    const explicitFalse = resolveRuntimeCapabilities(
+      coreLocal({ AGENT_CAPABILITIES_ENABLED: 'false' }),
+    );
+    expect(explicitFalse.ready).toBe(true);
+    expect(explicitFalse.capabilities['agent-api'].state).toBe('disabled');
+  });
 });

@@ -8553,5 +8553,260 @@
         "clickResync": "点击重新同步"
       }
     }
+  },
+  "McpHub": {
+    "pageTitle": "连接外部 AI",
+    "heading": "连接外部 AI",
+    "subheading": "复制指令并粘贴到 AI 对话中，再由你核对并确认授权。",
+    "loading": "加载中…",
+    "entry": {
+      "title": "连接外部 AI",
+      "rowTitle": "在 ChatGPT、Claude、Gemini 中使用你的训练数据",
+      "rowDescription": "复制专属连接地址，按 3 步完成授权，并随时管理访问令牌与应用权限。",
+      "openAction": "去配置"
+    },
+    "unavailable": {
+      "title": "外部 AI 连接未启用",
+      "description": "当前实例尚未开启外部 AI 连接服务。"
+    },
+    "tokens": {
+      "title": "个人访问令牌",
+      "description": "适用于 DeepSeek 等需要手动填入密钥的客户端，明文仅在创建时展示一次。",
+      "createAction": "新建令牌",
+      "empty": "还没有创建个人访问令牌。",
+      "revealTitle": "请立即保存新令牌",
+      "revealWarning": "出于安全考虑，关闭弹窗后将无法再次查看完整明文。",
+      "createdToast": "个人访问令牌已创建。",
+      "revokedToast": "个人访问令牌已撤销。",
+      "meta": "最近使用：{lastUsed} · 到期：{expires}",
+      "expiryDays": "{days} 天",
+      "status": {
+        "active": "生效中",
+        "expired": "已过期",
+        "revoked": "已撤销"
+      },
+      "presets": {
+        "readonly": "只读分析（推荐，可查看数据与计划）",
+        "coach": "完整教练（含健康、记忆读取及对话确认写入）",
+        "custom": "自定义权限"
+      },
+      "createDialog": {
+        "title": "新建个人访问令牌",
+        "description": "为你的客户端设置名称、有效期和权限范围。",
+        "nameLabel": "令牌名称",
+        "namePlaceholder": "例如：MacBook DeepSeek",
+        "presetLabel": "权限预设",
+        "expiryLabel": "有效期",
+        "scopesLabel": "精细权限",
+        "submit": "生成令牌",
+        "creating": "生成中…"
+      },
+      "errors": {
+        "nameRequired": "请输入令牌名称。",
+        "scopeRequired": "请至少选择一项权限。",
+        "createFailed": "创建访问令牌失败。",
+        "revokeFailed": "撤销访问令牌失败。"
+      },
+      "neverExpires": "永不过期（仅推荐本机）",
+      "neverExpiresShort": "永不过期"
+    },
+    "revokeDialog": {
+      "title": "确认撤销访问权限？",
+      "description": "撤销后，{name} 将立即无法读取或操作你的 Trainingload.ai 数据。"
+    },
+    "actions": {
+      "copyUrl": "复制链接",
+      "copyConfig": "复制配置",
+      "copyToken": "复制令牌",
+      "copied": "已复制",
+      "copyFailed": "复制失败",
+      "dismiss": "我已保存",
+      "revoke": "撤销",
+      "cancel": "取消",
+      "confirmRevoke": "确认撤销"
+    },
+    "activity": {
+      "loading": "正在加载调用记录…",
+      "empty": "暂时还没有外部 AI 调用记录。",
+      "statuses": {
+        "success": "成功",
+        "denied": "已拒绝",
+        "error": "失败"
+      },
+      "authTypes": {
+        "pat": "个人令牌 · {name} ({prefix})",
+        "patFallback": "个人令牌",
+        "oauth": "应用授权 · {name}",
+        "oauthFallback": "已授权应用",
+        "unknown": "未知来源"
+      },
+      "title": "调用记录",
+      "description": "本地时间",
+      "more": "查看全部 {count} 条",
+      "less": "收起记录",
+      "invalid": "参数有误",
+      "missing": "权限不足",
+      "notFound": "未找到记录"
+    },
+    "permissions": {
+      "title": "访问权限",
+      "basic": "基础分析",
+      "readOnly": "完整只读",
+      "all": "全部权限",
+      "custom": "自定义",
+      "limited": "未申请的权限无法开启。请在客户端重新申请，并包含要保留的权限。",
+      "missing": "未申请",
+      "added": "新增",
+      "kept": "保留",
+      "selected": "已选 {count} 项",
+      "sensitive": "敏感数据可能包括健康、睡眠、伤病和长期记忆。",
+      "planWrite": "写入权限默认关闭；勾选后 AI 在对话中向你确认即可直接修改日历或投递课表。修改需读取计划，投递或撤回还需读取档案。",
+      "write": "写入权限默认关闭；勾选后 AI 在对话中向你确认即可直接修改记忆。修改记忆还需读取记忆。",
+      "allWrite": "写入权限默认关闭；勾选后 AI 需在对话中向你确认，方可修改日历、记忆或投递课表。",
+      "instructions": "最终权限由我在浏览器授权页自行勾选确认。本次期望授权目标：",
+      "manage": "管理权限",
+      "reduce": "收回权限",
+      "connect": "增加或重新连接",
+      "impact": "确认后立即收回所列权限，其他权限仍可使用。要移除全部权限，请撤销授权。",
+      "confirm": "确认收回",
+      "saved": "已收回所选权限。",
+      "failed": "授权已变化或保存失败。请重新打开核对。",
+      "details": "权限详情",
+      "read": "只读",
+      "writable": "含写入权限",
+      "renew": "允许自动续期",
+      "sensitiveGroup": "健康与记忆",
+      "basicSummary": "可查看档案、训练负荷、活动、计划和赛事。",
+      "moreSummary": "包含基础分析、健康指标和运动员记忆。",
+      "current": "当前权限",
+      "removed": "将收回",
+      "review": "核对变更",
+      "connectHint": "现有权限会保留。将指令粘贴到原客户端，重新授权后才会生效。",
+      "additions": "申请新增",
+      "legacy": "部分旧版连接无法保留访问，请在原客户端用保留的权限重新连接。",
+      "recovery": "若授权已撤销，先在 Gemini 的自定义应用中解除关联，再在原条目选择添加或连接，核对地址并重新授权。",
+      "reconnectHelp": "如何重新关联 Gemini 或 Codex"
+    },
+    "loadFailed": "加载失败，请刷新重试。",
+    "scopes": {
+      "profile:read": {
+        "title": "读取运动员档案",
+        "description": "访问你的 Trainingload.ai 档案和体能设置。"
+      },
+      "training:read": {
+        "title": "读取训练负荷",
+        "description": "查看训练进展、负荷和可用的表现指标。"
+      },
+      "activity:read": {
+        "title": "读取活动数据",
+        "description": "访问用于分析的训练和活动记录。"
+      },
+      "plan:read": {
+        "title": "读取训练计划",
+        "description": "查看你的训练计划和已安排的训练。"
+      },
+      "competition:read": {
+        "title": "读取赛事",
+        "description": "查看你的赛事安排。"
+      },
+      "health:read": {
+        "title": "读取健康指标",
+        "description": "查看可用的健康数据摘要。"
+      },
+      "memory:read": {
+        "title": "读取运动员记忆",
+        "description": "查看 athlete.md 长期记忆与日历状态标记。"
+      },
+      "memory:propose": {
+        "title": "修改运动员记忆",
+        "description": "默认关闭。勾选后，AI 在对话中展示差异并经你确认即可直接局部更新 athlete.md。需同时勾选读取记忆。"
+      },
+      "plan:propose": {
+        "title": "修改训练日历与计划",
+        "description": "默认关闭。勾选后，AI 在对话中展示差异并经你确认即可直接新增、改期或调整课表。需同时勾选读取训练计划。"
+      },
+      "delivery:propose": {
+        "title": "向外部平台投递或撤回课表",
+        "description": "默认关闭。勾选后，AI 在对话中确认目标后即可直接向指定平台发送或撤回课表。需同时勾选读取训练计划与档案。"
+      }
+    },
+    "groups": {
+      "connection": "账号连接",
+      "plan": "训练计划"
+    },
+    "required": "必需",
+    "local": {
+      "statusReady": "运行中",
+      "subheading": "使用个人访问令牌（Authorization: Bearer）将本机 AI 客户端直连到当前 TrainingLoad.ai 实例。",
+      "urlLabel": "本地 MCP 服务地址",
+      "loopbackHint": "当前地址仅监听本机回环（127.0.0.1 / localhost）。本机桌面与 CLI AI 客户端可直接连接；网页版 ChatGPT / Claude Web / Gemini Web 无法直接访问 127.0.0.1。",
+      "lanHttpHint": "当前通过局域网明文 HTTP 传输 Bearer Token，建议仅在受信任内网使用，或在外层配置 HTTPS 反向代理。",
+      "tokensDescription": "权限体系与 TrainingLoad.ai 线上版完全一致。完整令牌仅展示一次，请妥善保存到环境变量 TRAININGLOADAI_MCP_TOKEN。",
+      "tokenAuthorizedMeta": "授权时间：{created} · 有效期：{expires}",
+      "revealEnvHint": "请将该令牌保存到本机环境变量 TRAININGLOADAI_MCP_TOKEN 或客户端本地配置中，切勿将明文令牌直接粘贴到 AI 对话框。",
+      "connectTitle": "连接 AI 客户端",
+      "connectDescription": "优先一键复制连接指令交给 AI 自动完成配置；也可以在下方选择客户端手动粘贴配置片段。",
+      "autoSetupTitle": "一键复制连接指令交给 AI",
+      "autoSetupDescription": "粘贴到你当前使用的本地 AI 客户端即可。AI 会先读取本地接入指南并配置 trainingloadai（使用 TRAININGLOADAI_MCP_TOKEN），不会向你索要明文令牌。",
+      "copySetupInstruction": "复制连接指令",
+      "copiedSetupInstruction": "已复制连接指令",
+      "manualFallbackHint": "无法自动写入剪贴板，请手动全选并复制下方连接指令。",
+      "setupPromptLabel": "本地 TrainingLoad.ai MCP 连接指令",
+      "previewPromptToggle": "查看指令内容",
+      "setupPromptTemplate": "请仅为你当前所在的本地 AI 客户端配置我的本地 TrainingLoad.ai MCP 服务。\n先阅读 {guideUrl}，新增名称为 `trainingloadai`、地址为 {mcpUrl} 的 Streamable HTTP MCP 服务，认证方式为 Bearer Token（读取环境变量 `TRAININGLOADAI_MCP_TOKEN`）。不要覆盖无关配置，也不要让我把明文令牌发到聊天里。我配置好令牌后，仅调用 `get_connection_status` 或 `review_training` 做只读验证。",
+      "manualConfigTitle": "手动配置",
+      "tablistLabel": "本地 AI 客户端",
+      "configSnippetLabel": "配置片段",
+      "clients": {
+        "claudeCode": {
+          "label": "Claude Code",
+          "hint": "先在终端导出 TRAININGLOADAI_MCP_TOKEN，再执行命令添加用户级 HTTP MCP 服务。"
+        },
+        "codex": {
+          "label": "Codex CLI",
+          "hint": "添加到 ~/.codex/config.toml，并在终端环境中设置 TRAININGLOADAI_MCP_TOKEN。"
+        },
+        "cursor": {
+          "label": "Cursor",
+          "hint": "添加到 ~/.cursor/mcp.json 的 mcpServers 字段（保留已有条目）。"
+        },
+        "gemini": {
+          "label": "Gemini CLI",
+          "hint": "添加到 ~/.gemini/settings.json 的 mcpServers 字段（保留已有条目）。"
+        },
+        "workbuddy": {
+          "label": "WorkBuddy",
+          "hint": "添加到 ~/.workbuddy/mcp.json 的 mcpServers 字段（保留已有条目）。"
+        },
+        "deepseek": {
+          "label": "DeepSeek (dsh)",
+          "hint": "默认已安装 @deepseek-ai/dsh-mcp-client，将以下极简配置加入本地 dsh 配置文件即可。"
+        },
+        "cherryStudio": {
+          "label": "Cherry Studio / 通用 JSON",
+          "hint": "选择 Streamable HTTP（streamableHttp），并在请求头中配置 Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}。"
+        }
+      },
+      "desktopPort": {
+        "label": "固定端口",
+        "fallbackBadge": "已自动回退",
+        "changeAction": "修改端口",
+        "restartNow": "立即重启生效",
+        "fallbackWarning": "已配置的端口 {configuredPort} 当前被占用，TrainingLoad.ai 桌面端已自动回退至临时端口 {activePort}。释放 {configuredPort} 或修改端口后重启即可恢复固定地址。",
+        "restartPendingHint": "已保存新端口 {port}，重启 TrainingLoad.ai 桌面端后生效。",
+        "dialogTitle": "修改桌面端本地端口",
+        "dialogDescription": "固定本机回环端口（127.0.0.1），避免每次重启桌面端后外部 AI 客户端地址失效。",
+        "inputLabel": "端口号（1024–65535）",
+        "inputHint": "当前版本默认端口：{defaultPort}",
+        "invalidRange": "请输入 1024 到 65535 之间的整数端口号。",
+        "resetDefault": "恢复默认（{defaultPort}）",
+        "cancel": "取消",
+        "save": "保存",
+        "saving": "保存中…",
+        "savedToast": "桌面端端口保持为 {port}。",
+        "savedRestartToast": "已保存端口 {port}，重启桌面端后生效。",
+        "saveFailed": "保存本地端口失败。"
+      }
+    }
   }
 }

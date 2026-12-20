@@ -33,9 +33,26 @@ function formatChartPeriodLabel({
   locale: string;
 }) {
   if (granularity === "month") {
-    return locale === "zh" ? date.format("M月") : date.format("MMM");
+    if (locale === "zh") return date.format("M月");
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        month: "short",
+        timeZone: "UTC",
+      }).format(new Date(Date.UTC(date.year(), date.month(), 1)));
+    } catch {
+      return date.locale("en").format("MMM");
+    }
   }
-  return locale === "zh" ? date.format("M/D") : date.format("MMM D");
+  if (locale === "zh") return date.format("M/D");
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(date.year(), date.month(), date.date())));
+  } catch {
+    return date.locale("en").format("MMM D");
+  }
 }
 
 function getChartBucketStart(date: dayjs.Dayjs, granularity: ChartGranularity) {

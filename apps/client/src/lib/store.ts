@@ -610,9 +610,13 @@ export const useStore = create<Store>((set) => ({
           saveCalendarWeekStart("monday");
         }
       }
+      const normalizedUnitSystem: "metric" | "imperial" =
+        typeof settings?.UNIT_SYSTEM === "string" &&
+        settings.UNIT_SYSTEM.trim().toLowerCase() === "imperial"
+          ? "imperial"
+          : "metric";
       set({
-        systemUnit:
-          (settings?.UNIT_SYSTEM as "metric" | "imperial") || "metric",
+        systemUnit: normalizedUnitSystem,
         swimPoolLength: parseSwimPoolLength(settings?.SWIM_POOL_LENGTH),
         swimPoolLengthUnit: normalizeSwimPoolLengthUnit(
           settings?.SWIM_POOL_LENGTH_UNIT,
@@ -649,7 +653,10 @@ export const useStore = create<Store>((set) => ({
       } else if (category === "theme") {
         set({ theme: value as Theme });
       } else if (category === "unit_system") {
-        set({ systemUnit: value as "metric" | "imperial" });
+        set({
+          systemUnit:
+            value.trim().toLowerCase() === "imperial" ? "imperial" : "metric",
+        });
       } else if (category === "chart_xaxis") {
         set({ chartXaxis: value as ChartXaxis });
       } else if (category === "time_format") {

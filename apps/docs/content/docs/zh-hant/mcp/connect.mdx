@@ -48,3 +48,10 @@ OAuth 2.1 自動發現會廣播全部 11 項受支援 MCP 權限，同時在瀏�
 在 Trainingload.ai 帳號的已授權應用頁面中，可查看每個用戶端的授權範圍與最近使用時間，並隨時撤銷存取。撤銷後，若用戶端介面仍殘留舊連線狀態，請在用戶端內斷開或清除該 MCP 服務的 OAuth 工作階段，再重新連接。
 
 連接或授權遇到問題時，請查看[MCP 故障排查](/zh-hant/docs/mcp/troubleshooting)。
+## 桌面端與 Docker Self-host 本機版（Bearer Token）
+
+TrainingLoad.ai 桌面端（預設 `http://127.0.0.1:43211/mcp`）與 Docker Self-host（預設 `http://localhost:43210/mcp`）同樣提供本機 Streamable HTTP MCP 端點，採用個人存取權杖驗證（`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`），權限預設與 TrainingLoad.ai 線上版完全一致。
+
+1. 在本機執行個體開啟「設定 → 連線外部 AI」（`/settings/mcp`），建立個人存取權杖（`tl_mcp_...`）。
+2. 將權杖儲存在本機環境變數 `TRAININGLOADAI_MCP_TOKEN` 或用戶端本機設定中（切勿將明文權杖貼到聊天中）。
+3. 優先一鍵複製連線指令（自動讀取本機 `/mcp/setup.md`）交給 AI 設定，或直接使用 Claude Code、Codex CLI、Cursor、Gemini CLI、WorkBuddy、DeepSeek（`dsh`）、Cherry Studio 手動設定片段。

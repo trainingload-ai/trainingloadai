@@ -9,8 +9,13 @@ export class SelfHostAccountDeletionLocalDataService
 {
   constructor(private readonly bootstrap: SelfHostBootstrapService) {}
 
-  async revokeLocalCredentials() {
-    // Self-host local-owner sessions are revoked by the Core deletion flow.
+  async revokeLocalCredentials(
+    args: Parameters<AccountDeletionLocalData['revokeLocalCredentials']>[0],
+  ) {
+    await args.tx.mcpAccessToken.updateMany({
+      where: { userId: args.userId, revokedAt: null },
+      data: { revokedAt: args.requestedAt },
+    });
   }
 
   async beforeUserDeletion(
