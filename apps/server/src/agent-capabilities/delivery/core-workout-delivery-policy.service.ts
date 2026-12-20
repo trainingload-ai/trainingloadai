@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ThirdPartyProvider, type Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { externalProviderConnectionDelegate } from '@/integrations/external-provider/persistence/external-provider-connection.repository';
 import {
   unrestrictedDeliveryDecision,
   type WorkoutDeliveryDecision,
@@ -451,7 +452,9 @@ export class CoreWorkoutDeliveryPolicyService
     if (!dbProviders.includes(bound.provider)) {
       return ['PROVIDER_DISABLED'];
     }
-    const connection = await this.prisma.externalProviderConnection.findFirst({
+    const connection = await externalProviderConnectionDelegate(
+      this.prisma,
+    ).findFirst({
       where: {
         id: connectionId,
         userId,

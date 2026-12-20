@@ -1073,6 +1073,45 @@ export class WorkoutService {
     return result;
   }
 
+  private normalizeFitWorkoutSport(
+    raw: string | undefined,
+    fitSportTable?: Record<string, string>,
+  ): string {
+    const trimmed = raw?.trim();
+    if (!trimmed) return 'running';
+    const upper = trimmed.replace(/[\s-]+/g, '_').toUpperCase();
+    const mapped: Record<string, string> = {
+      RUN: 'running',
+      RUNNING: 'running',
+      TRAIL_RUNNING: 'running',
+      TREADMILL: 'running',
+      CYCLING: 'cycling',
+      BIKE: 'cycling',
+      BIKING: 'cycling',
+      INDOOR_BIKE: 'cycling',
+      MTB: 'cycling',
+      SWIM: 'swimming',
+      SWIMMING: 'swimming',
+      STRENGTH: 'training',
+      STRENGTH_TRAINING: 'training',
+      STRETCHING: 'training',
+      YOGA: 'training',
+      TRAINING: 'training',
+      WALK: 'walking',
+      WALKING: 'walking',
+      HIKE: 'hiking',
+      HIKING: 'hiking',
+      UNKNOWN: 'generic',
+      GENERIC: 'generic',
+    };
+    const candidate = mapped[upper] ?? trimmed.toLowerCase();
+    if (fitSportTable) {
+      const validValues = new Set(Object.values(fitSportTable));
+      if (!validValues.has(candidate)) return 'generic';
+    }
+    return candidate;
+  }
+
   /**
    * Encode PlanBlock[] to FIT Workout file bytes
    * - Preserve repeat as FIT repeatUntilStepsCmplt steps
@@ -1099,7 +1138,10 @@ export class WorkoutService {
     const manufacturer = options?.manufacturer ?? 'development';
     const product = options?.product ?? 1;
     const timeCreated = new Date();
-    const sport = options?.sport ?? 'running';
+    const sport = this.normalizeFitWorkoutSport(
+      options?.sport,
+      (Profile as { types?: { sport?: Record<string, string> } })?.types?.sport,
+    );
     const subSport = options?.subSport;
     const name = options?.name ?? 'Trainingload.ai Workout';
 

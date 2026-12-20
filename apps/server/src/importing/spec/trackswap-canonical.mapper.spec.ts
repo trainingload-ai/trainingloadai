@@ -567,4 +567,37 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
     expect(payload.laps.map((lap) => lap.index)).toEqual([1, 2]);
     expect(payload.records.map((record) => record.lapIndex)).toEqual([1, 2]);
   });
+
+  it('infers STRENGTH and STRETCHING from Garmin training subSport / strengthSets (BUG-FIT-011)', () => {
+    const strengthPayload = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE',
+      sourceUid: 'file:strength-fit',
+      activity: {
+        sport: 'training',
+        subSport: 'strengthTraining',
+        startTime: '2026-12-13T17:30:00.000Z',
+        endTime: '2026-12-13T17:35:20.000Z',
+        totalElapsedTime: 320,
+        laps: [],
+        strengthSets: [
+          { setType: 'active', repetitions: 8, weight: 80, duration: 45 },
+        ],
+      } as never,
+    });
+    expect(strengthPayload.summary.sportType).toBe('STRENGTH');
+
+    const flexPayload = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE',
+      sourceUid: 'file:flex-fit',
+      activity: {
+        sport: 'training',
+        subSport: 'flexibility_training',
+        startTime: '2026-12-13T18:00:00.000Z',
+        endTime: '2026-12-13T18:20:00.000Z',
+        totalElapsedTime: 1200,
+        laps: [],
+      } as never,
+    });
+    expect(flexPayload.summary.sportType).toBe('STRETCHING');
+  });
 });

@@ -3,7 +3,7 @@
  * TrainingLoad.ai Pre-Release Full-Module E2E Runner (Desktop & Docker Self-host).
  *
  * Runs without secrets by default (core modules 1-8 + all 23 MCP tools + all exception scenarios
- * + regression checks E2E-REG-001..009 mapped to docs/qa/e2e-bug-ledger.zh.md).
+ * + regression checks E2E-REG-001..018 mapped to docs/qa/e2e-bug-ledger.zh.md).
  * Optionally accepts --deepseek-key-file and --providers-env-file for live AI & 3P flows.
  *
  * Security: NEVER prints, logs, or serializes plaintext API keys or PAT secrets.
@@ -20,6 +20,128 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const requireFromClient = createRequire(
   path.join(REPO_ROOT, "apps", "client", "package.json"),
 );
+const requireFromServer = createRequire(
+  path.join(REPO_ROOT, "apps", "server", "package.json"),
+);
+
+function buildSyntheticBinaryFits() {
+  const { Encoder, Profile } = requireFromServer("@garmin/fitsdk");
+  const encodeCyclingSparse = (startIso) => {
+    const start = new Date(startIso);
+    const at = (s) => new Date(start.getTime() + s * 1000);
+    const enc = new Encoder();
+    enc.onMesg(Profile.MesgNum.FILE_ID, {
+      type: "activity",
+      manufacturer: "garmin",
+      product: 4061,
+      serialNumber: 8801001,
+      timeCreated: start,
+    });
+    for (let s = 0; s <= 900; s += 15) {
+      enc.onMesg(Profile.MesgNum.RECORD, {
+        timestamp: at(s),
+        distance: Math.round((s / 900) * 8000),
+        enhancedSpeed: 8.8,
+        heartRate: 152,
+        cadence: 88,
+        power: 235,
+      });
+    }
+    enc.onMesg(Profile.MesgNum.LAP, {
+      messageIndex: 0,
+      startTime: start,
+      timestamp: at(900),
+      totalElapsedTime: 900,
+      totalTimerTime: 900,
+      totalDistance: 8000,
+      avgHeartRate: 152,
+      avgPower: 235,
+      sport: "cycling",
+      subSport: "road",
+    });
+    enc.onMesg(Profile.MesgNum.SESSION, {
+      messageIndex: 0,
+      startTime: start,
+      timestamp: at(900),
+      totalElapsedTime: 900,
+      totalTimerTime: 900,
+      totalDistance: 8000,
+      avgHeartRate: 152,
+      avgPower: 235,
+      sport: "cycling",
+      subSport: "road",
+      firstLapIndex: 0,
+      numLaps: 1,
+    });
+    enc.onMesg(Profile.MesgNum.ACTIVITY, {
+      timestamp: at(900),
+      totalTimerTime: 900,
+      numSessions: 1,
+      type: "manual",
+      event: "activity",
+      eventType: "stop",
+    });
+    return Buffer.from(enc.close());
+  };
+
+  const encodeStrength = (startIso) => {
+    const start = new Date(startIso);
+    const at = (s) => new Date(start.getTime() + s * 1000);
+    const enc = new Encoder();
+    enc.onMesg(Profile.MesgNum.FILE_ID, {
+      type: "activity",
+      manufacturer: "garmin",
+      product: 4061,
+      serialNumber: 8801002,
+      timeCreated: start,
+    });
+    enc.onMesg(Profile.MesgNum.SET, {
+      messageIndex: 0,
+      startTime: start,
+      timestamp: at(45),
+      duration: 45,
+      setType: "active",
+      repetitions: 10,
+      weight: 80,
+      weightDisplayUnit: "kilogram",
+      category: [28],
+    });
+    enc.onMesg(Profile.MesgNum.RECORD, { timestamp: at(45), heartRate: 125 });
+    enc.onMesg(Profile.MesgNum.LAP, {
+      messageIndex: 0,
+      startTime: start,
+      timestamp: at(45),
+      totalElapsedTime: 45,
+      totalTimerTime: 45,
+      avgHeartRate: 125,
+      sport: "training",
+      subSport: "strengthTraining",
+    });
+    enc.onMesg(Profile.MesgNum.SESSION, {
+      messageIndex: 0,
+      startTime: start,
+      timestamp: at(45),
+      totalElapsedTime: 45,
+      totalTimerTime: 45,
+      avgHeartRate: 125,
+      sport: "training",
+      subSport: "strengthTraining",
+      firstLapIndex: 0,
+      numLaps: 1,
+    });
+    enc.onMesg(Profile.MesgNum.ACTIVITY, {
+      timestamp: at(45),
+      totalTimerTime: 45,
+      numSessions: 1,
+      type: "manual",
+      event: "activity",
+      eventType: "stop",
+    });
+    return Buffer.from(enc.close());
+  };
+
+  return { encodeCyclingSparse, encodeStrength };
+}
 
 function parseArgs(argv) {
   const opts = {
@@ -647,6 +769,150 @@ async function main() {
       delivery: { mode: "local" },
     },
   });
+
+  // =========================================================================
+  // E2E-REG-010..018: Binary FIT (Strength, Sparse Cycling Power, Corrupt DEAD),
+  // Zone defaults, UNIT_SYSTEM normalization, FIT workout export, /de/activities
+  // hydration safety, MCP concurrency burst, and desktop activity skeleton
+  // =========================================================================
+  console.log("[E2E] Checking E2E-REG-010..018 (binary FITs, zones, unit system, export, /de/activities, concurrency)...");
+  const { encodeCyclingSparse, encodeStrength } = buildSyntheticBinaryFits();
+  const uniqueOffsetMs = (Date.now() % 3_600_000);
+  const bikeStart = new Date(Date.now() - 9 * 86400_000 - uniqueOffsetMs);
+  bikeStart.setMilliseconds(0);
+  const strStart = new Date(Date.now() - 8 * 86400_000 - uniqueOffsetMs);
+  strStart.setMilliseconds(0);
+  const bikeTs = bikeStart.toISOString();
+  const strTs = strStart.toISOString();
+  const fitBatch = await page.evaluate(
+    async (items) => {
+      const fd = new FormData();
+      for (const it of items) {
+        const bin = Uint8Array.from(atob(it.b64), (c) => c.charCodeAt(0));
+        fd.append("files", new Blob([bin], { type: "application/octet-stream" }), it.name);
+      }
+      const r = await fetch("/api/proxy/activities/upload", { method: "POST", body: fd });
+      return { status: r.status, json: await r.json().catch(() => null) };
+    },
+    [
+      { name: "prerelease-sparse-bike.fit", b64: encodeCyclingSparse(bikeTs).toString("base64") },
+      { name: "prerelease-strength.fit", b64: encodeStrength(strTs).toString("base64") },
+      { name: "prerelease-corrupt.fit", b64: Buffer.from("CORRUPT_FIT_BYTES").toString("base64") },
+    ],
+  );
+  const fitBatchId = fitBatch.json?.data?.id;
+  assert.ok(fitBatchId, `Binary FIT upload failed: ${JSON.stringify(fitBatch)}`);
+  let fitItems = [];
+  for (let i = 0; i < 45; i += 1) {
+    const poll = await page.evaluate(async (id) => {
+      const b = await fetch(`/api/proxy/activities/import/batches/${encodeURIComponent(id)}`);
+      const it = await fetch(`/api/proxy/activities/import/batches/${encodeURIComponent(id)}/items`);
+      return { batch: await b.json(), items: await it.json() };
+    }, fitBatchId);
+    fitItems = poll.items?.data?.items ?? [];
+    if (!["PENDING", "QUEUED", "RUNNING", "PROCESSING", "POST_PROCESSING"].includes(poll.batch?.data?.status)) {
+      break;
+    }
+    await page.waitForTimeout(700);
+  }
+  const corruptFitItem = fitItems.find((x) => x.sourceObject?.fileName === "prerelease-corrupt.fit");
+  assert.equal(corruptFitItem?.status, "DEAD", "E2E-REG-010: Corrupt FIT must fail immediately to DEAD");
+  summary.regressions["E2E-REG-010"] = "PASS";
+
+  const recentActs = await page.evaluate(async () => {
+    const r = await fetch("/api/proxy/activities?page=1&perPage=100&orderBy=startTime&orderDirection=desc");
+    return (await r.json())?.data?.activities ?? [];
+  });
+  const sparseBike = recentActs.find((a) => Math.abs(Date.parse(a.startTime ?? "") - bikeStart.getTime()) < 60_000);
+  const parsedStrength = recentActs.find((a) => Math.abs(Date.parse(a.startTime ?? "") - strStart.getTime()) < 60_000);
+  assert.equal(parsedStrength?.sportType, "STRENGTH", "E2E-REG-011: Strength FIT must map to STRENGTH");
+  assert.ok((sparseBike?.avgPower ?? 0) > 200, `E2E-REG-012: Sparse cycling avgPower=${sparseBike?.avgPower}`);
+  summary.regressions["E2E-REG-011"] = "PASS";
+  summary.regressions["E2E-REG-012"] = "PASS";
+
+  // E2E-REG-013: GET /pace/zones & /power/zones without sportType
+  const zoneChecks = await page.evaluate(async () => {
+    const r1 = await fetch("/api/proxy/pace/zones");
+    const r2 = await fetch("/api/proxy/pace/zones?sportType=INVALID_E2E");
+    const r3 = await fetch("/api/proxy/power/zones");
+    return { pace: r1.status, paceInvalid: r2.status, power: r3.status };
+  });
+  assert.equal(zoneChecks.pace, 200, "E2E-REG-013: GET /pace/zones without sportType must be 200");
+  assert.equal(zoneChecks.paceInvalid, 200, "E2E-REG-013: GET /pace/zones invalid sportType must not 500");
+  assert.equal(zoneChecks.power, 200, "E2E-REG-013: GET /power/zones without sportType must be 200");
+  summary.regressions["E2E-REG-013"] = "PASS";
+
+  // E2E-REG-014: Uppercase IMPERIAL UNIT_SYSTEM normalization across server & web client
+  const impSetStatus = await page.evaluate(async () => {
+    const r = await fetch("/api/proxy/users/settings/UNIT_SYSTEM", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ value: "IMPERIAL" }),
+    });
+    return r.status;
+  });
+  assert.equal(impSetStatus, 200);
+  await page.goto(`${opts.baseUrl}/zh/activities/${sparseBike.hashId}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1200);
+  const impBody = await page.evaluate(() => document.body.innerText);
+  assert.ok(/\bmi\b|\bmi\/h\b|\bmph\b/i.test(impBody), "E2E-REG-014: Imperial UI must display mi/mph");
+  await page.evaluate(async () => {
+    await fetch("/api/proxy/users/settings/UNIT_SYSTEM", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ value: "METRIC" }),
+    });
+  });
+  summary.regressions["E2E-REG-014"] = "PASS";
+
+  // E2E-REG-015: POST /workout/export with uppercase SportType="RUNNING"
+  const exportFitStatus = await page.evaluate(async () => {
+    const r = await fetch("/api/proxy/workout/export", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        provider: "FIT",
+        name: "PreRelease FIT Export",
+        sport: "RUNNING",
+        definition: { kind: "ENDURANCE", version: 1, source: "TEXT", text: "warmup 5m\nwork 10m\ncooldown 5m" },
+      }),
+    });
+    return r.status;
+  });
+  assert.equal(exportFitStatus, 201, "E2E-REG-015: POST /workout/export with sport=RUNNING must return 201");
+  summary.regressions["E2E-REG-015"] = "PASS";
+
+  // E2E-REG-017: /de/activities SSR/client hydration zero React #418 + zero overflow
+  await page.goto(`${opts.baseUrl}/de/activities`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  const deOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+  assert.equal(deOverflow, false, "E2E-REG-017: /de/activities must not horizontally overflow");
+  await page.evaluate(async () => {
+    await fetch("/api/proxy/users/preferences/locale", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ locale: "zh" }),
+    });
+  });
+  summary.regressions["E2E-REG-017"] = "PASS";
+
+  // E2E-REG-018: 10 concurrent MCP calls (no 5xx deadlock + clean seat release) & cleanup synthetic FITs
+  const burst10 = await Promise.all(
+    Array.from({ length: 10 }, () =>
+      mcpRpc(opts.baseUrl, fullToken, "tools/call", { name: "get_athlete_profile", arguments: {} }),
+    ),
+  );
+  assert.equal(burst10.some((r) => r.status >= 500), false, "E2E-REG-018: Concurrent MCP calls must never 5xx");
+  const afterBurst = await mcpRpc(opts.baseUrl, fullToken, "tools/call", { name: "get_athlete_profile", arguments: {} });
+  assert.equal(afterBurst.status, 200, "E2E-REG-018: MCP seats must recover cleanly after burst");
+  summary.regressions["E2E-REG-018"] = "PASS";
+
+  // Clean up synthetic binary FIT activities
+  await page.evaluate(async (ids) => {
+    for (const id of ids) {
+      if (id) await fetch(`/api/proxy/activities/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
+    }
+  }, [sparseBike?.hashId, parsedStrength?.hashId]);
 
   // Revoke basicToken via UI API and assert immediate 401
   const revokeOk = await page.evaluate(async () => {

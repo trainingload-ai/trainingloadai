@@ -64,21 +64,23 @@ export class PowerEngineService {
 
     const timeWeightedAverage = (
       selector: (record: SensorData) => number | null | undefined,
-    ) =>
-      averageKnownValues(
-        resampleObservedValues(
-          records.map((record) => {
-            const value = selector(record);
-            return {
-              tMs: record.tMs,
-              value:
-                typeof value === 'number' && Number.isFinite(value)
-                  ? value
-                  : null,
-            };
-          }),
-        ).values,
-      );
+    ) => {
+      const observed = records.map((record) => {
+        const value = selector(record);
+        return {
+          tMs: record.tMs,
+          value:
+            typeof value === 'number' && Number.isFinite(value) ? value : null,
+        };
+      });
+      const timeline = resampleObservedValues(observed);
+      if (timeline.coveredSeconds > 0) {
+        return averageKnownValues(timeline.values);
+      }
+      // Sparse (>10s) battery-saver recordings still carry valid discrete readings;
+      // fall back to sample mean instead of overwriting session avgPower with 0 W.
+      return averageKnownValues(observed.map((sample) => sample.value));
+    };
     const avgPower = timeWeightedAverage((record) => record.power);
     const avgHeartRate =
       reuse?.avgHeartRate != null && Number.isFinite(reuse.avgHeartRate)

@@ -24,6 +24,12 @@ module.exports = {
     '<rootDir>/api/user/spec/account-deletion-crypto.spec.ts',
     '<rootDir>/integrations/intervals-icu/spec/intervals-icu-credential.service.spec.ts',
     '<rootDir>/agent-capabilities/spec/**/*.spec.ts',
+    '<rootDir>/importing/spec/trackswap-canonical.mapper.spec.ts',
+    '<rootDir>/importing/spec/import-item.worker.track-file-error.spec.ts',
+    '<rootDir>/analyze/power/power-engine.service.spec.ts',
+    '<rootDir>/api/pace/pace.service.zones.spec.ts',
+    '<rootDir>/api/workout/spec/workout.service.fit-sport.spec.ts',
+    '<rootDir>/integrations/external-provider/spec/external-provider-connection-table-boundary.spec.ts',
   ],
   testPathIgnorePatterns: [
     '<rootDir>/self-host/self-host-bootstrap.migration.spec.ts',

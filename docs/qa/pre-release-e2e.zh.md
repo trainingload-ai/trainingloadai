@@ -49,13 +49,13 @@ pnpm e2e:prerelease -- --base-url http://127.0.0.1:43212 --mode desktop
 | 用例 / 模块 | 覆盖内容 | 对应台账 |
 | --- | --- | --- |
 | **模块 1：初始化与账户** | Owner 初始化/登录、档案与运动阈值校验、`get_athlete_profile` 实测、`/api/v2/home` 零 `sectionErrors` 与零「加载失败」横幅 | `BUG-DESKTOP-007` |
-| **模块 2：活动上传与 8 项分析工具** | 真实 `.tcx` 耐力活动上传 + 力量组次录入、列表/详情/PMC 渲染、`find_activities` / `inspect_activity`（零原始 GPS 泄漏）/ `analyze_intervals` / `compare_activities` / `get_strength_summary` / `get_personal_bests` / `get_fitness_trends` / `review_training` | — |
+| **模块 2：全格式活动上传与 8 项分析工具** | 真实二进制 `.fit`（含力量训练 `subSport=strengthTraining`、稀疏 >10s 省电骑行功率）+ `.tcx` 上传、力量组次录入、列表/详情/PMC 渲染、公英制 `UNIT_SYSTEM` 大小写联动、`/pace/zones` & `/power/zones` 缺省参数校验、`find_activities` / `inspect_activity`（零原始 GPS 泄漏）/ `analyze_intervals` / `compare_activities` / `get_strength_summary` / `get_personal_bests` / `get_fitness_trends` / `review_training` | `BUG-FIT-011`、`BUG-FIT-012`、`BUG-API-013`、`BUG-UNIT-014`、`UX-ACTIVITY-018` |
 | **模块 3：健康与恢复** | `get_health_summary`（含无 `health:read` 权限被 `INSUFFICIENT_SCOPE` 拒绝）与 `get_training_day` | — |
-| **模块 4：计划、日历与所有权守卫** | 原生 `TRAININGLOADAI` 课 + 比赛 + `project_training_load` + `preview_workouts` + `apply_calendar_change`（`EXTERNAL_AI`）+ `read_calendar` + `WORKOUT_READ_ONLY_ORIGIN` 拦截 | — |
-| **模块 5：第三方连接与异常容错** | Intervals.icu / Garmin Personal / COROS 弹窗渲染、无效凭据优雅返回 4xx（零 500）、`get_connection_status` 全平台 schema 校验；传入测试凭据时覆盖真实拉取与可选推送/撤回闭环 | `BUG-MCP-005` |
+| **模块 4：计划、日历、课表导出与所有权守卫** | 原生 `TRAININGLOADAI` 课 + 比赛 + `POST /workout/export`（`FIT` 枚举归一化）+ `project_training_load` + `preview_workouts` + `apply_calendar_change`（`EXTERNAL_AI`）+ `read_calendar` + `WORKOUT_READ_ONLY_ORIGIN` 拦截 | `BUG-WORKOUT-015` |
+| **模块 5：第三方连接与异常容错** | Intervals.icu / Garmin Personal / COROS 弹窗渲染、无效凭据优雅返回 4xx（零 500）、`get_connection_status` 全平台 schema 校验；传入测试凭据时覆盖真实拉取与可选推送/撤回闭环 | `BUG-MCP-005`、`BUG-ARCH-016` |
 | **模块 6：运动员记忆与增量事件** | `read_athlete_memory` / `apply_memory_change` / `get_change_status` / 过期 `baseVersion` 乐观锁冲突 / `get_updates` | — |
-| **模块 7：本地 MCP 安全、权限、UI 骨架屏与吊销** | `/mcp/setup.md`（本地 URL 与带 AI 品牌）、无 Bearer `401`、仅 Cookie `401`、恶意 `Origin`/`Host` `403`、基础分析越权 `INSUFFICIENT_SCOPE` + 本地 `settingsUrl`、700ms 慢网骨架屏不闪「未启用」、AI 教练侧栏打开状态下刷新 `/zh/account` 零 React #418、吊销即时 `401` | `BUG-MCP-001`、`BUG-MCP-002`、`BUG-CLIENT-008`、`UX-MCP-009` |
-| **模块 8：全异常边界场景** | 损坏 `.fit`、不支持 `.txt`、空文件上传优雅失败；无效第三方凭据 4xx；未配置 AI Key 时友好引导 | — |
+| **模块 7：本地 MCP 安全、并发、多语言水合、骨架屏与吊销** | `/mcp/setup.md`（本地 URL 与带 AI 品牌）、无 Bearer `401`、仅 Cookie `401`、恶意 `Origin`/`Host` `403`、基础分析越权 `INSUFFICIENT_SCOPE` + 本地 `settingsUrl`、10 并发 MCP 压测与席位回收、700ms 慢网骨架屏不闪「未启用」、AI 教练侧栏打开刷新 `/zh/account` 与德语 `/de/activities` 零 React #418、吊销即时 `401` | `BUG-MCP-001`、`BUG-MCP-002`、`BUG-CLIENT-008`、`UX-MCP-009`、`BUG-CLIENT-017` |
+| **模块 8：全异常边界场景** | 损坏 `.fit` 立即落 `DEAD`（无 10 分钟重试卡死）、不支持 `.txt`、空文件上传优雅失败；无效第三方凭据 4xx；未配置 AI Key 时友好引导 | `BUG-IMPORT-010` |
 | **可选模块 9：真实 AI 教练与计划闭环** | 传入 `--deepseek-key-file` 时验证 BYOK 脱敏保存、流式对话、`EXTERNAL_AI` 只读守卫与计划草稿审核确认（无 PGlite 死锁） | `BUG-MCP-006` |
 
 ---

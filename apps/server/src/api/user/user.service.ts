@@ -2005,7 +2005,7 @@ export class UserService {
    */
   async getPowerZoneSettingResolved(
     userId: string,
-    sportType: SportType,
+    sportType: SportType = SportType.CYCLING,
     userProfile?: {
       FTP?: number;
       CP?: number;
@@ -2013,14 +2013,17 @@ export class UserService {
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
+    const targetSport = Object.values(SportType).includes(sportType)
+      ? sportType
+      : SportType.CYCLING;
     const profile = userProfile
       ? undefined
-      : await this.getComposedUserProfile(userId, sportType, undefined, tx);
+      : await this.getComposedUserProfile(userId, targetSport, undefined, tx);
     const saved = await this.users.zoneSettings(tx).findUnique({
       where: {
         userId_sportType_zoneType: {
           userId,
-          sportType,
+          sportType: targetSport,
           zoneType: ZoneType.POWER,
         },
       },
@@ -2109,7 +2112,7 @@ export class UserService {
    */
   async getPaceZoneSettingResolved(
     userId: string,
-    sportType: SportType,
+    sportType: SportType = SportType.RUN,
     userProfile?: {
       vo2max?: number;
       tp?: number;
@@ -2118,14 +2121,17 @@ export class UserService {
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
+    const targetSport = Object.values(SportType).includes(sportType)
+      ? sportType
+      : SportType.RUN;
     const profile = userProfile
       ? undefined
-      : await this.getComposedUserProfile(userId, sportType, undefined, tx);
+      : await this.getComposedUserProfile(userId, targetSport, undefined, tx);
     const saved = await this.users.zoneSettings(tx).findUnique({
       where: {
         userId_sportType_zoneType: {
           userId,
-          sportType,
+          sportType: targetSport,
           zoneType: ZoneType.PACE,
         },
       },

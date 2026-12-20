@@ -121,7 +121,7 @@ export class powerService {
 
     return await this.userService.getPowerZoneSettingResolved(
       userId,
-      params.sportType,
+      params.sportType ?? SportType.CYCLING,
     );
   }
 

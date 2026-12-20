@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ThirdPartyProvider, type Prisma } from '@prisma/client';
+import { externalProviderConnectionDelegate } from '@/integrations/external-provider/persistence/external-provider-connection.repository';
 import type { ConfigService } from '@nestjs/config';
 import { isDeliveryProviderPaused as defaultIsProviderPaused } from '../delivery/delivery-kill-switch';
 import {
@@ -90,7 +91,7 @@ export async function deliveryFacts(
   );
 
   const connections: DeliveryFactsConnectionRow[] =
-    await tx.externalProviderConnection.findMany({
+    await externalProviderConnectionDelegate(tx).findMany({
       where: { userId, provider: { in: supportedDbProviders } },
       orderBy: { id: 'asc' },
       select: {
