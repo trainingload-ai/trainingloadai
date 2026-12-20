@@ -29,7 +29,7 @@ const metrics = {
     'BODY_BATTERY_LATEST',
     'SKIN_TEMPERATURE_DELTA_C',
   ],
-  body: ['BODY_MASS_KG', 'VO2_MAX'],
+  body: ['BODY_MASS_KG', 'BODY_FAT_PERCENT', 'VO2_MAX'],
   nutrition: [
     'DIETARY_ENERGY_KCAL',
     'DIETARY_CARBOHYDRATE_G',

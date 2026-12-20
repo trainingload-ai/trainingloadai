@@ -153,6 +153,10 @@ export interface IntervalsIcuWellness {
   avgSleepingHR?: number | null;
   steps?: number | null;
   vo2max?: number | null;
+  spO2?: number | null;
+  respiration?: number | null;
+  floorsClimbed?: number | null;
+  bodyFat?: number | null;
   fatigue?: number | null;
   stress?: number | null;
   mood?: number | null;

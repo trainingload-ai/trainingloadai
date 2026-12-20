@@ -33,22 +33,22 @@ function mapSportKey(value: unknown): SportType {
   return 'UNKNOWN';
 }
 
-/** 有效数值则 push 一条运动设置写入项。 */
+/** Pushes a validated sport-setting metric write and returns true when accepted. */
 function pushMetric(
   writes: IntervalsIcuSportSettingsMetricWrite[],
   type: UserFitnessMetricType,
   value: unknown,
   sport: SportType,
   value2?: unknown,
-) {
+): boolean {
   const parsed = numberValue(value);
-  if (parsed == null) return;
+  if (parsed == null) return false;
   const validation = validateFitnessMetricCandidate(
     { type, value: parsed, sport },
     {},
     { requireReferenceMetrics: false },
   );
-  if (!validation.valid) return;
+  if (!validation.valid) return false;
   const parsed2 = value2 == null ? undefined : numberValue(value2);
   writes.push({
     type,
@@ -56,6 +56,7 @@ function pushMetric(
     sport,
     ...(parsed2 != null ? { value2: parsed2 } : {}),
   });
+  return true;
 }
 
 function sportFromSettings(settings: IntervalsIcuSportSettings): SportType {
@@ -82,12 +83,21 @@ export function mapIntervalsIcuAthleteToSportSettingsMetrics(
   for (const settings of sportSettings) {
     if (!settings || typeof settings !== 'object') continue;
     const sport = sportFromSettings(settings);
-    pushMetric(writes, 'FTP', settings.ftp, sport);
-    pushMetric(writes, 'FTP', settings.indoor_ftp, sport);
+    // Prefer valid outdoor FTP; fall back to indoor_ftp only when outdoor FTP is missing or invalid.
+    if (!pushMetric(writes, 'FTP', settings.ftp, sport)) {
+      pushMetric(writes, 'FTP', settings.indoor_ftp, sport);
+    }
     pushMetric(writes, 'LTHR', settings.lthr, sport);
     pushMetric(writes, 'MAX_HR', settings.max_hr, sport);
     pushMetric(writes, 'RESTING_HR', settings.resting_hr, sport);
-    pushMetric(writes, 'CS', settings.threshold_pace, sport);
+    // Intervals.icu threshold_pace is in m/s (matching canonical storage units for TP and CS).
+    // Map RUN -> TP (primary running threshold pace benchmark) and SWIM -> CS (Critical Swim Speed,
+    // used by SwimScoreTask and swim pace zones).
+    if (sport === 'RUN') {
+      pushMetric(writes, 'TP', settings.threshold_pace, sport);
+    } else if (sport === 'SWIM') {
+      pushMetric(writes, 'CS', settings.threshold_pace, sport);
+    }
     pushMetric(writes, 'P_MAX', settings.p_max, sport);
     pushMetric(writes, 'W_PRIME', settings.w_prime, sport);
   }

@@ -10,12 +10,15 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
-import type {
-  ExternalProviderConnection,
-  Prisma,
-  SportType,
+import {
+  ThirdPartyProvider,
+  type ExternalProviderConnection,
+  type Prisma,
+  type SportType,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import {
   IntervalsIcuApiError,
   IntervalsIcuClient,
@@ -64,6 +67,13 @@ import {
   type IntervalsWorkoutMapperOptions,
 } from './intervals-icu-workout-builder.mapper';
 import { parseIntervalsIcuCalendarEvent } from './intervals-icu-workout-doc.mapper';
+import {
+  INTERVALS_ICU_CALENDAR_AUX_CATEGORIES,
+  classifyIntervalsCalendarCategory,
+  parseIntervalsDayMarkerEvent,
+  parseIntervalsRaceEvent,
+  type ParsedIntervalsDayMarkerEvent,
+} from './intervals-icu-calendar-event.mapper';
 import type { WorkoutStructure } from '@shared/workout-structure';
 import type {
   StrengthExerciseIrV1,
@@ -77,6 +87,8 @@ const PROVIDER = 'intervals_icu';
 const DEFAULT_WINDOW_DAYS = 7;
 const INBOUND_PAST_DAYS = 7;
 const INBOUND_FUTURE_DAYS = 7;
+const CALENDAR_AUX_PAST_DAYS = 30;
+const CALENDAR_AUX_FUTURE_DAYS = 730;
 const REMOTE_SOURCE_KEY_PREFIX = 'intervals-event:';
 
 /** Minimal connection shape required for Intervals.icu planned workout sync. */
@@ -540,6 +552,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     @Inject(WORKOUT_DELIVERY_POLICY)
     private readonly deliveryPolicy?: WorkoutDeliveryPolicyPort,
     @Optional() private readonly configService?: ConfigService,
+    @Optional() private readonly competitionEvents?: CompetitionEventService,
   ) {
     this.registerExternalSyncAdapter();
   }
@@ -893,6 +906,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
           connection,
           credential,
           window,
+          timezone,
           trigger: args.trigger,
           reconcileMissingInWindow: true,
         });
@@ -1026,19 +1040,20 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       let failed = 0;
       const touchedWorkoutIds: string[] = [];
 
-      // 1. Handle remote deletions first.
+      // 1. Handle remote deletions first (workouts, competitions, and day markers).
       const deletedIds = new Set<string>();
       for (const rawDeleted of args.deletedEvents ?? []) {
         const id = extractDeletedEventId(rawDeleted);
         if (id) deletedIds.add(id);
       }
       if (deletedIds.size > 0) {
+        const deletedIdList = [...deletedIds];
         const remoteMappings = (await this.planSync.findMappings({
           where: {
             userId: args.userId,
             provider: PROVIDER,
             origin: 'REMOTE',
-            externalEventId: { in: [...deletedIds] },
+            externalEventId: { in: deletedIdList },
           },
         })) as SyncMapping[];
         for (const mapping of remoteMappings) {
@@ -1055,14 +1070,73 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             failed += 1;
           }
         }
+        const auxDel = await this.deleteExternalCalendarAuxEvents(
+          args.userId,
+          deletedIdList,
+        );
+        deleted += auxDel.deleted;
+        failed += auxDel.failed;
       }
 
-      // 2. Filter our own echoes and find affected dates inside the [-7d, +7d] window.
+      // 2. Sync RACE_A/B/C and SICK/INJURED/HOLIDAY without [-7d, +7d] truncation,
+      // clean up stale records on category changes, and collect WORKOUT dates in [-7d, +7d].
       const affectedDates: string[] = [];
       for (const raw of args.calendarEvents ?? []) {
         const ev = raw as unknown as IntervalsIcuEvent;
-        const category = cleanString(ev.category);
-        if (category && category.toUpperCase() !== 'WORKOUT') continue;
+        const kind = classifyIntervalsCalendarCategory(ev.category);
+        const remoteId = eventId(ev);
+
+        if (kind === 'RACE') {
+          const parsedRace = parseIntervalsRaceEvent(ev, timezone);
+          if (parsedRace) {
+            const raceRes = await this.upsertExternalRaceEvent(
+              args.userId,
+              parsedRace,
+            );
+            imported += raceRes.imported;
+            failed += raceRes.failed;
+            const staleMarkerDel = await this.deleteExternalDayMarkers(
+              args.userId,
+              [parsedRace.externalEventId],
+            );
+            deleted += staleMarkerDel.deleted;
+            failed += staleMarkerDel.failed;
+          }
+          continue;
+        }
+
+        if (kind === 'DAY_MARKER') {
+          const parsedMarker = parseIntervalsDayMarkerEvent(ev);
+          if (parsedMarker) {
+            const markerRes = await this.syncExternalDayMarkerEvent(
+              args.userId,
+              parsedMarker,
+            );
+            imported += markerRes.imported;
+            deleted += markerRes.deleted;
+            failed += markerRes.failed;
+            const staleRaceDel = await this.deleteExternalRaceEvents(
+              args.userId,
+              [parsedMarker.externalEventId],
+            );
+            deleted += staleRaceDel.deleted;
+            failed += staleRaceDel.failed;
+          }
+          continue;
+        }
+
+        // Event is WORKOUT or IGNORE (e.g. TARGET / NOTE): remove any stale imported
+        // competition or day marker if this remote event was recategorized.
+        if (remoteId) {
+          const staleDel = await this.deleteExternalCalendarAuxEvents(
+            args.userId,
+            [remoteId],
+          );
+          deleted += staleDel.deleted;
+          failed += staleDel.failed;
+        }
+
+        if (kind !== 'WORKOUT') continue;
         if (isIntervalsManagedExternalId(cleanString(ev.external_id))) continue;
         if (
           appClientId &&
@@ -1214,6 +1288,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
             connection,
             credential,
             window: inboundWindow,
+            timezone: args.timezone,
             trigger: args.trigger,
             reconcileMissingInWindow: true,
           });
@@ -1404,6 +1479,7 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
     connection: IntervalsIcuPlanConnection;
     credential: IntervalsIcuApiCredential;
     window: WeekWindow;
+    timezone?: string | null;
     trigger: IntervalsPlanSyncTrigger;
     reconcileMissingInWindow: boolean;
   }): Promise<ImportCounters> {
@@ -1851,7 +1927,414 @@ export class IntervalsIcuPlanSyncService implements OnModuleInit {
       );
     }
 
+    // Pull races (RACE_A/B/C) and day markers (SICK/INJURED/HOLIDAY) on non-webhook full pulls
+    // across a wide future window so upcoming competitions are not truncated to [-7d, +7d].
+    if (args.trigger !== 'webhook' && this.canSyncExternalCalendarAux()) {
+      await this.importAuxiliaryCalendarEvents({
+        userId: args.userId,
+        credential: args.credential,
+        workoutWindow: args.window,
+        timezone: args.timezone,
+        reconcileMissingInWindow: args.reconcileMissingInWindow,
+        counters,
+      });
+    }
+
     return counters;
+  }
+
+  private canSyncExternalCalendarAux(): boolean {
+    return (
+      Boolean(this.competitionEvents) ||
+      typeof this.prisma?.calendarDayMarker?.findMany === 'function'
+    );
+  }
+
+  private resolveAuxiliaryCalendarWindow(workoutWindow: WeekWindow): WeekWindow {
+    // workoutWindow is [anchor - 7d, anchor + 7d]; derive anchor as oldest + 7d.
+    const anchor = addDays(parseYmd(workoutWindow.oldest), INBOUND_PAST_DAYS);
+    return {
+      oldest: ymd(addDays(anchor, -CALENDAR_AUX_PAST_DAYS)),
+      newest: ymd(addDays(anchor, CALENDAR_AUX_FUTURE_DAYS)),
+    };
+  }
+
+  private async importAuxiliaryCalendarEvents(args: {
+    userId: string;
+    credential: IntervalsIcuApiCredential;
+    workoutWindow: WeekWindow;
+    timezone?: string | null;
+    reconcileMissingInWindow: boolean;
+    counters: ImportCounters;
+  }): Promise<void> {
+    const auxWindow = this.resolveAuxiliaryCalendarWindow(args.workoutWindow);
+    let auxEvents: IntervalsIcuEvent[];
+    try {
+      this.syncLock.assertHeld();
+      auxEvents = await this.intervalsIcuClient.listEvents(args.credential, {
+        oldest: auxWindow.oldest,
+        newest: auxWindow.newest,
+        category: [...INTERVALS_ICU_CALENDAR_AUX_CATEGORIES],
+        resolve: false,
+      });
+    } catch (error) {
+      if (error instanceof IntervalsIcuApiError && error.status === 401) {
+        throw error;
+      }
+      const redacted = redactErrorMessage(error);
+      args.counters.failed += 1;
+      args.counters.errors.push(`aux-calendar-fetch: ${redacted}`);
+      this.logger.warn(
+        `[Intervals.icu][calendar-aux] failed to fetch races/day-markers userId=${args.userId}: ${redacted}`,
+      );
+      return;
+    }
+
+    const seenRaceIds = new Set<string>();
+    const seenMarkerIds = new Set<string>();
+
+    for (const ev of auxEvents) {
+      const kind = classifyIntervalsCalendarCategory(ev.category);
+      if (kind === 'RACE') {
+        const parsedRace = parseIntervalsRaceEvent(ev, args.timezone);
+        if (!parsedRace) continue;
+        seenRaceIds.add(parsedRace.externalEventId);
+        const res = await this.upsertExternalRaceEvent(args.userId, parsedRace);
+        args.counters.discovered += 1;
+        if (res.action === 'created') args.counters.created += 1;
+        else if (res.action === 'updated' || res.action === 'restored') {
+          args.counters.updated += 1;
+        } else if (res.action === 'unchanged') {
+          args.counters.unchanged += 1;
+        }
+        args.counters.failed += res.failed;
+        continue;
+      }
+
+      if (kind === 'DAY_MARKER') {
+        const parsedMarker = parseIntervalsDayMarkerEvent(ev);
+        if (!parsedMarker) continue;
+        seenMarkerIds.add(parsedMarker.externalEventId);
+        const res = await this.syncExternalDayMarkerEvent(
+          args.userId,
+          parsedMarker,
+        );
+        args.counters.discovered += 1;
+        if (res.created > 0) args.counters.created += 1;
+        else if (res.updated > 0 || res.deleted > 0) args.counters.updated += 1;
+        else if (res.failed === 0) args.counters.unchanged += 1;
+        args.counters.failed += res.failed;
+      }
+    }
+
+    if (args.reconcileMissingInWindow) {
+      if (this.competitionEvents) {
+        try {
+          const reconciled =
+            await this.competitionEvents.reconcileExternalEventsInRange({
+              userId: args.userId,
+              externalProvider: ThirdPartyProvider.intervals_icu,
+              oldest: auxWindow.oldest,
+              newest: auxWindow.newest,
+              seenExternalEventIds: seenRaceIds,
+              actorType: 'IMPORT',
+            });
+          args.counters.deleted += reconciled.deletedCount;
+        } catch (error) {
+          const redacted = redactErrorMessage(error);
+          args.counters.failed += 1;
+          args.counters.errors.push(`aux-race-reconcile: ${redacted}`);
+          this.logger.warn(
+            `[Intervals.icu][calendar-aux] race reconcile failed userId=${args.userId}: ${redacted}`,
+          );
+        }
+      }
+
+      const markerReconcile = await this.reconcileExternalDayMarkersInRange(
+        args.userId,
+        auxWindow.oldest,
+        auxWindow.newest,
+        seenMarkerIds,
+      );
+      args.counters.deleted += markerReconcile.deleted;
+      args.counters.failed += markerReconcile.failed;
+    }
+  }
+
+  private async upsertExternalRaceEvent(
+    userId: string,
+    parsed: {
+      externalEventId: string;
+      input: Parameters<CompetitionEventService['upsertExternalEvent']>[0]['input'];
+    },
+  ): Promise<{
+    action?: 'created' | 'updated' | 'restored' | 'unchanged' | 'skipped';
+    imported: number;
+    failed: number;
+  }> {
+    if (!this.competitionEvents) return { imported: 0, failed: 0 };
+    try {
+      const result = await this.competitionEvents.upsertExternalEvent({
+        userId,
+        externalProvider: ThirdPartyProvider.intervals_icu,
+        externalEventId: parsed.externalEventId,
+        input: parsed.input,
+        actorType: 'IMPORT',
+      });
+      const imported =
+        result.action === 'created' ||
+        result.action === 'updated' ||
+        result.action === 'restored'
+          ? 1
+          : 0;
+      return { action: result.action, imported, failed: 0 };
+    } catch (error) {
+      this.logger.warn(
+        `[Intervals.icu][calendar-aux] race upsert failed userId=${userId} externalEventId=${parsed.externalEventId}: ${redactErrorMessage(error)}`,
+      );
+      return { imported: 0, failed: 1 };
+    }
+  }
+
+  private async deleteExternalRaceEvents(
+    userId: string,
+    externalEventIds: string[],
+  ): Promise<{ deleted: number; failed: number }> {
+    if (!this.competitionEvents || externalEventIds.length === 0) {
+      return { deleted: 0, failed: 0 };
+    }
+    try {
+      const res = await this.competitionEvents.softDeleteExternalEvents({
+        userId,
+        externalProvider: ThirdPartyProvider.intervals_icu,
+        externalEventIds,
+        actorType: 'IMPORT',
+      });
+      return { deleted: res.deletedCount, failed: 0 };
+    } catch (error) {
+      this.logger.warn(
+        `[Intervals.icu][calendar-aux] race delete failed userId=${userId}: ${redactErrorMessage(error)}`,
+      );
+      return { deleted: 0, failed: 1 };
+    }
+  }
+
+  private async syncExternalDayMarkerEvent(
+    userId: string,
+    parsed: ParsedIntervalsDayMarkerEvent,
+  ): Promise<{
+    created: number;
+    updated: number;
+    imported: number;
+    deleted: number;
+    failed: number;
+  }> {
+    if (typeof this.prisma?.calendarDayMarker?.findMany !== 'function') {
+      return { created: 0, updated: 0, imported: 0, deleted: 0, failed: 0 };
+    }
+    const parsedDates = parsed.dates.map((d) => parseYmd(d));
+    const targetTimes = new Set(parsedDates.map((d) => d.getTime()));
+
+    try {
+      const run = async (tx: Prisma.TransactionClient) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+
+        const existingForEvent = await tx.calendarDayMarker.findMany({
+          where: {
+            userId,
+            externalProvider: ThirdPartyProvider.intervals_icu,
+            externalEventId: parsed.externalEventId,
+          },
+        });
+        const staleDates = existingForEvent
+          .filter((row) => !targetTimes.has(row.date.getTime()))
+          .map((row) => row.date);
+        const removed =
+          staleDates.length > 0
+            ? await tx.calendarDayMarker.deleteMany({
+                where: {
+                  userId,
+                  externalProvider: ThirdPartyProvider.intervals_icu,
+                  externalEventId: parsed.externalEventId,
+                  date: { in: staleDates },
+                },
+              })
+            : { count: 0 };
+
+        const existingOnDates = await tx.calendarDayMarker.findMany({
+          where: {
+            userId,
+            date: { in: parsedDates },
+          },
+        });
+        const byTime = new Map(
+          existingOnDates.map((row) => [row.date.getTime(), row]),
+        );
+
+        let created = 0;
+        let updated = 0;
+        for (const date of parsedDates) {
+          const existing = byTime.get(date.getTime());
+          if (!existing) {
+            await tx.calendarDayMarker.create({
+              data: {
+                userId,
+                date,
+                type: parsed.type,
+                note: parsed.note,
+                source: 'INTERVALS_ICU',
+                externalProvider: ThirdPartyProvider.intervals_icu,
+                externalEventId: parsed.externalEventId,
+              },
+            });
+            created += 1;
+            continue;
+          }
+          // Protect local MANUAL / AI_COACH markers and markers owned by other external events.
+          if (
+            existing.externalProvider !== ThirdPartyProvider.intervals_icu ||
+            existing.externalEventId !== parsed.externalEventId
+          ) {
+            continue;
+          }
+          if (
+            existing.type !== parsed.type ||
+            (existing.note ?? null) !== (parsed.note ?? null)
+          ) {
+            await tx.calendarDayMarker.update({
+              where: { id: existing.id },
+              data: {
+                type: parsed.type,
+                note: parsed.note,
+                source: 'INTERVALS_ICU',
+              },
+            });
+            updated += 1;
+          }
+        }
+
+        return {
+          created,
+          updated,
+          imported: created + updated,
+          deleted: removed.count,
+          failed: 0,
+        };
+      };
+
+      if (typeof this.prisma.$transaction === 'function') {
+        return await this.prisma.$transaction((tx) => run(tx));
+      }
+      return await run(this.prisma as unknown as Prisma.TransactionClient);
+    } catch (error) {
+      this.logger.warn(
+        `[Intervals.icu][calendar-aux] day marker sync failed userId=${userId} externalEventId=${parsed.externalEventId}: ${redactErrorMessage(error)}`,
+      );
+      return { created: 0, updated: 0, imported: 0, deleted: 0, failed: 1 };
+    }
+  }
+
+  private async deleteExternalDayMarkers(
+    userId: string,
+    externalEventIds: string[],
+  ): Promise<{ deleted: number; failed: number }> {
+    if (
+      externalEventIds.length === 0 ||
+      typeof this.prisma?.calendarDayMarker?.deleteMany !== 'function'
+    ) {
+      return { deleted: 0, failed: 0 };
+    }
+    try {
+      const run = async (tx: Prisma.TransactionClient) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        const result = await tx.calendarDayMarker.deleteMany({
+          where: {
+            userId,
+            externalProvider: ThirdPartyProvider.intervals_icu,
+            externalEventId: { in: externalEventIds },
+          },
+        });
+        return { deleted: result.count, failed: 0 };
+      };
+      if (typeof this.prisma.$transaction === 'function') {
+        return await this.prisma.$transaction((tx) => run(tx));
+      }
+      return await run(this.prisma as unknown as Prisma.TransactionClient);
+    } catch (error) {
+      this.logger.warn(
+        `[Intervals.icu][calendar-aux] day marker delete failed userId=${userId}: ${redactErrorMessage(error)}`,
+      );
+      return { deleted: 0, failed: 1 };
+    }
+  }
+
+  private async reconcileExternalDayMarkersInRange(
+    userId: string,
+    oldest: string,
+    newest: string,
+    seenExternalEventIds: Set<string>,
+  ): Promise<{ deleted: number; failed: number }> {
+    if (typeof this.prisma?.calendarDayMarker?.findMany !== 'function') {
+      return { deleted: 0, failed: 0 };
+    }
+    try {
+      const run = async (tx: Prisma.TransactionClient) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        const rows = await tx.calendarDayMarker.findMany({
+          where: {
+            userId,
+            externalProvider: ThirdPartyProvider.intervals_icu,
+            externalEventId: { not: null },
+            date: {
+              gte: parseYmd(oldest),
+              lte: parseYmd(newest),
+            },
+          },
+        });
+        const missingIds = Array.from(
+          new Set(
+            rows
+              .map((row) => row.externalEventId)
+              .filter(
+                (id): id is string =>
+                  Boolean(id) && !seenExternalEventIds.has(id!),
+              ),
+          ),
+        );
+        if (missingIds.length === 0) return { deleted: 0, failed: 0 };
+        const result = await tx.calendarDayMarker.deleteMany({
+          where: {
+            userId,
+            externalProvider: ThirdPartyProvider.intervals_icu,
+            externalEventId: { in: missingIds },
+          },
+        });
+        return { deleted: result.count, failed: 0 };
+      };
+      if (typeof this.prisma.$transaction === 'function') {
+        return await this.prisma.$transaction((tx) => run(tx));
+      }
+      return await run(this.prisma as unknown as Prisma.TransactionClient);
+    } catch (error) {
+      this.logger.warn(
+        `[Intervals.icu][calendar-aux] day marker reconcile failed userId=${userId}: ${redactErrorMessage(error)}`,
+      );
+      return { deleted: 0, failed: 1 };
+    }
+  }
+
+  private async deleteExternalCalendarAuxEvents(
+    userId: string,
+    externalEventIds: string[],
+  ): Promise<{ deleted: number; failed: number }> {
+    const [raceDel, markerDel] = await Promise.all([
+      this.deleteExternalRaceEvents(userId, externalEventIds),
+      this.deleteExternalDayMarkers(userId, externalEventIds),
+    ]);
+    return {
+      deleted: raceDel.deleted + markerDel.deleted,
+      failed: raceDel.failed + markerDel.failed,
+    };
   }
 
   private async handleRemoteDeletionForMapping(

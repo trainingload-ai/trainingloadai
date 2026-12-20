@@ -7822,7 +7822,8 @@
       "DIETARY_FAT_G": "摄入脂肪",
       "DIETARY_PROTEIN_G": "摄入蛋白质",
       "HYDRATION_ML": "饮水量",
-      "SKIN_TEMPERATURE_DELTA_C": "皮温变化"
+      "SKIN_TEMPERATURE_DELTA_C": "皮温变化",
+      "BODY_FAT_PERCENT": "体脂率"
     },
     "origins": {
       "DEVICE": "设备测量",
