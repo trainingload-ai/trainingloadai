@@ -139,14 +139,47 @@ export class TrainingContextService {
         input.sections ?? ['preferences', 'pool', 'thresholds', 'zones'],
         input.sport,
       );
+      const iso = (value: Date | string | null | undefined) =>
+        value instanceof Date ? value.toISOString() : (value ?? null);
       const items: unknown[] = [];
-      if (preferences) items.push({ section: 'preferences', ...preferences });
-      if (pool) items.push({ section: 'pool', ...pool });
+      if (preferences)
+        items.push({
+          section: 'preferences',
+          ...preferences,
+          updatedAt: iso(preferences.updatedAt),
+        });
+      if (pool)
+        items.push({
+          section: 'pool',
+          ...pool,
+          updatedAt: iso(pool.updatedAt),
+        });
       for (const status of fitness ?? [])
-        items.push({ section: 'thresholds', ...status });
-      for (const { zones: levels, ...group } of zones ?? [])
-        for (const zone of levels)
-          items.push({ section: 'zones', ...group, ...zone });
+        items.push({
+          section: 'thresholds',
+          ...status,
+          values: status.values.map((entry) => ({
+            ...entry,
+            recordedAt:
+              entry.recordedAt instanceof Date
+                ? entry.recordedAt.toISOString()
+                : entry.recordedAt,
+          })),
+        });
+      for (const { zones: levels, ...group } of zones ?? []) {
+        const serializedGroup = {
+          ...group,
+          updatedAt: iso(group.updatedAt),
+        };
+        for (const {
+          fasterBoundFormatted: _faster,
+          slowerBoundFormatted: _slower,
+          fasterSecPerKm: _fasterSec,
+          slowerSecPerKm: _slowerSec,
+          ...zone
+        } of levels)
+          items.push({ section: 'zones', ...serializedGroup, ...zone });
+      }
       return {
         items,
         limitations:
