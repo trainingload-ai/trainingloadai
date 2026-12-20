@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.4",
+  "releaseVersion": "1.4.5",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -12,7 +12,8 @@
       "1.4.0",
       "1.4.1",
       "1.4.2",
-      "1.4.3"
+      "1.4.3",
+      "1.4.4"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -298,7 +299,7 @@
       },
       "0069_intervals_icu_body_fat_and_calendar_external_refs": {
         "phase": "expand",
-        "releaseVersion": "1.4.4"
+        "releaseVersion": "1.4.5"
       }
     }
   }
