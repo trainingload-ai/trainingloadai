@@ -295,6 +295,10 @@
       "0068_plan_workout_source_provider_and_third_party_revision_guard": {
         "phase": "expand",
         "releaseVersion": "1.4.4"
+      },
+      "0069_intervals_icu_body_fat_and_calendar_external_refs": {
+        "phase": "expand",
+        "releaseVersion": "1.4.4"
       }
     }
   }

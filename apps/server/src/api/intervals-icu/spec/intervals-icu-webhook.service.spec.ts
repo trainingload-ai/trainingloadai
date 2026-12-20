@@ -182,6 +182,10 @@ describe('IntervalsIcuWebhookService', () => {
               weight: 70,
               hrv: 35,
               restingHR: 55,
+              spO2: 98,
+              respiration: 15,
+              floorsClimbed: 12,
+              bodyFat: 14.5,
             },
           ],
         },
@@ -205,8 +209,12 @@ describe('IntervalsIcuWebhookService', () => {
         localDate: new Date('2026-07-05T00:00:00.000Z'),
         managedMetricTypes: [
           'BODY_MASS_KG',
+          'BODY_FAT_PERCENT',
           'RESTING_HEART_RATE_BPM',
           'HRV_RMSSD_MS',
+          'SPO2_AVG_PERCENT',
+          'RESPIRATION_RATE_AVG_BPM',
+          'FLOORS_ASCENDED',
         ],
         candidates: expect.arrayContaining([
           expect.objectContaining({
@@ -215,6 +223,26 @@ describe('IntervalsIcuWebhookService', () => {
             timezone: 'Asia/Shanghai',
             startTime: new Date('2026-07-04T16:00:00.000Z'),
             endTime: new Date('2026-07-05T16:00:00.000Z'),
+          }),
+          expect.objectContaining({
+            metricType: 'BODY_FAT_PERCENT',
+            value: 14.5,
+            unit: 'percent',
+          }),
+          expect.objectContaining({
+            metricType: 'SPO2_AVG_PERCENT',
+            value: 98,
+            unit: 'percent',
+          }),
+          expect.objectContaining({
+            metricType: 'RESPIRATION_RATE_AVG_BPM',
+            value: 15,
+            unit: 'breaths/min',
+          }),
+          expect.objectContaining({
+            metricType: 'FLOORS_ASCENDED',
+            value: 12,
+            unit: 'count',
           }),
         ]),
       }),
@@ -370,7 +398,47 @@ describe('IntervalsIcuWebhookService', () => {
     );
   });
 
-  it('writes FITNESS_UPDATED metrics when syncSportSettings is enabled', async () => {
+  it('early-ignores FITNESS_UPDATED in enqueue without touching inbox or connection lookup', async () => {
+    const { inbox, prisma, service } = createService();
+    inbox.enqueue.mockResolvedValueOnce({
+      accepted: true,
+      enqueued: true,
+      eventId: 'event-1',
+    });
+
+    await expect(
+      service.enqueue({
+        secret: 'test-secret',
+        events: [
+          {
+            type: 'FITNESS_UPDATED',
+            athlete_id: '49291',
+            records: [{ id: '2026-07-05', vo2max: 51 }],
+          },
+          {
+            type: 'ACTIVITY_UPLOADED',
+            athlete_id: '49291',
+            activity: { id: 'activity-1' },
+          },
+        ],
+      }),
+    ).resolves.toEqual({
+      accepted: true,
+      receivedCount: 2,
+      acceptedCount: 1,
+      duplicateCount: 0,
+    });
+
+    expect(inbox.enqueue).toHaveBeenCalledTimes(1);
+    expect(inbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'ACTIVITY_UPLOADED' }),
+    );
+    expect(prisma.externalProviderConnection.findFirst).toHaveBeenCalledTimes(
+      1,
+    );
+  });
+
+  it('ignores legacy queued FITNESS_UPDATED events without writing fitness metrics', async () => {
     const { prisma, service, userService } = createService();
     prisma.externalProviderConnection.findFirst.mockResolvedValue({
       id: 'connection-1',
@@ -380,37 +448,21 @@ describe('IntervalsIcuWebhookService', () => {
       externalAthleteId: '49291',
       syncSportSettings: true,
     } as never);
-    userService.upsertImportedFitnessMetric.mockResolvedValue({
-      id: 'metric-1',
-    } as never);
 
-    await processEvents(service, {
-      secret: 'test-secret',
-      events: [
-        {
-          athlete_id: '49291',
-          type: 'FITNESS_UPDATED',
-          records: [
-            {
-              id: '2026-07-05',
-              vo2max: 51,
-              sportInfo: [{ type: 'Ride', eftp: 240 }],
-            },
-          ],
-        },
-      ],
+    const status = await service.processEvent({
+      authorization: {
+        connectionId: 'connection-1',
+        userId: 'user-1',
+        athleteId: '49291',
+        revision: 'generation-1',
+      },
+      athlete_id: '49291',
+      type: 'FITNESS_UPDATED',
+      records: [{ id: '2026-07-05', vo2max: 51 }],
     });
 
-    expect(userService.upsertImportedFitnessMetric).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'user-1',
-        provider: 'intervals_icu',
-        type: 'VO2_MAX',
-        value: 51,
-        sportType: 'UNKNOWN',
-      }),
-    );
-    expect(userService.upsertImportedFitnessMetric).toHaveBeenCalledTimes(1);
+    expect(status).toBe('IGNORED');
+    expect(userService.upsertImportedFitnessMetric).not.toHaveBeenCalled();
   });
 
   it('syncs SPORT_SETTINGS_UPDATED from athlete API when enabled', async () => {

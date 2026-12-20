@@ -29,7 +29,6 @@ import { IntervalsIcuCredentialService } from '@/integrations/intervals-icu/inte
 import { intervalsIcuMetadataOf } from '@/integrations/intervals-icu/intervals-icu-metadata';
 import { normalizeIanaTimezone } from '@/timezone/user-timezone-initializer.service';
 import { UserService } from '@/api/user/user.service';
-import { mapIntervalsIcuFitnessRecordsToMetricWrites } from './intervals-icu-fitness.mapper';
 import { mapIntervalsIcuWellnessRecordsToDailyPatches } from './intervals-icu-health.mapper';
 import { mapIntervalsIcuAthleteToSportSettingsMetrics } from './intervals-icu-sport-settings.mapper';
 import { IntervalsIcuPlanSyncService } from './intervals-icu-plan-sync.service';
@@ -152,9 +151,8 @@ export class IntervalsIcuWebhookService {
   }
 
   /**
-   * 验签并持久化后快速返回；实际业务由 worker 幂等处理。
-   * @param payload Intervals.icu webhook payload
-   * @returns
+   * Verifies the shared secret and persists actionable events to the durable inbox.
+   * FITNESS_UPDATED is ignored before enqueueing to avoid no-op queue churn.
    */
   async enqueue(payload: IntervalsIcuWebhookPayload) {
     this.verifyPayloadSecret(payload);
@@ -162,6 +160,10 @@ export class IntervalsIcuWebhookService {
     let acceptedCount = 0;
     let duplicateCount = 0;
     for (const event of events) {
+      const eventType = String(event?.type ?? '').trim();
+      if (eventType === IntervalsIcuEventType.FITNESS_UPDATED) {
+        continue;
+      }
       const queued = await this.inbox.enqueue(
         await this.buildInboxEvent(event),
       );
@@ -265,7 +267,7 @@ export class IntervalsIcuWebhookService {
       case IntervalsIcuEventType.ACTIVITY_DELETED:
         return this.handleActivityDeleted(connection, event);
       case IntervalsIcuEventType.FITNESS_UPDATED:
-        return this.handleFitnessUpdated(connection, event);
+        return 'IGNORED' as const;
       case IntervalsIcuEventType.CALENDAR_UPDATED:
         return this.handleCalendarUpdated(connection, event);
       case IntervalsIcuEventType.SPORT_SETTINGS_UPDATED:
@@ -465,68 +467,9 @@ export class IntervalsIcuWebhookService {
     });
   }
 
-  /** FITNESS_UPDATED → 写入 fitness metrics。 */
-  private async handleFitnessUpdated(
-    connection: ExternalProviderConnection,
-    event: IntervalsIcuWebhookEvent,
-  ) {
-    if (connection.syncSportSettings !== true) {
-      this.logger.log(
-        `[intervals_icu fitness] 用户未开启运动设置同步 userId=${connection.userId}`,
-      );
-      return 'IGNORED' as const;
-    }
-
-    const records = Array.isArray(event.records) ? event.records : [];
-    if (!records.length) {
-      this.logger.warn(
-        `[intervals_icu fitness] FITNESS_UPDATED 无 records userId=${connection.userId}`,
-      );
-      return 'IGNORED' as const;
-    }
-
-    // 4. 将 records 转换为 fitness 指标
-    const writes = mapIntervalsIcuFitnessRecordsToMetricWrites({
-      externalAthleteId: connection.externalAthleteId,
-      records,
-    });
-    if (!writes.length) {
-      this.logger.log(
-        `[intervals_icu fitness] 无可写入的 fitness 指标 userId=${connection.userId}`,
-      );
-      return 'IGNORED' as const;
-    }
-
-    // 写入 fitness 指标
-    let written = 0;
-    for (const write of writes) {
-      const saved = await this.userService.upsertImportedFitnessMetric({
-        userId: connection.userId,
-        provider: ThirdPartyProvider.intervals_icu,
-        type: write.type,
-        value: write.value,
-        sportType: write.sport,
-        value2: write.value2,
-        recordedAt: write.recordedAt,
-        externalId: write.externalId,
-        rawPayload: {
-          ...INTERVALS_ICU_WEBHOOK_ORIGIN,
-          eventType: IntervalsIcuEventType.FITNESS_UPDATED,
-          record: write,
-        },
-      });
-      if (saved) written += 1;
-    }
-
-    this.logger.log(
-      `[intervals_icu fitness] 已写入 fitness 指标 userId=${connection.userId} records=${records.length} metrics=${written}`,
-    );
-    return 'DONE' as const;
-  }
-
   /**
-   * SPORT_SETTINGS_UPDATED：再拉 athlete，映射正式运动设置并 upsert。
-   * 需开启 syncSportSettings。
+   * SPORT_SETTINGS_UPDATED: fetches athlete sport settings and upserts formal thresholds.
+   * Requires syncSportSettings to be enabled.
    */
   private async handleSportSettingsUpdated(
     connection: ExternalProviderConnection,

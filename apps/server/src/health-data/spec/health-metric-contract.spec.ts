@@ -34,4 +34,34 @@ describe('health metric contract', () => {
       }),
     ).toThrow('end before start');
   });
+
+  it('validates BODY_FAT_PERCENT unit and 2-75 percent bounds', () => {
+    expect(
+      assertHealthMetricCandidate({
+        ...base,
+        metricType: 'BODY_FAT_PERCENT',
+        unit: 'percent',
+        aggregation: 'LATEST',
+        value: 16.5,
+      }),
+    ).toEqual({ aggregation: 'LATEST' });
+    expect(() =>
+      assertHealthMetricCandidate({
+        ...base,
+        metricType: 'BODY_FAT_PERCENT',
+        unit: 'percent',
+        aggregation: 'LATEST',
+        value: 1.5,
+      }),
+    ).toThrow('below 2');
+    expect(() =>
+      assertHealthMetricCandidate({
+        ...base,
+        metricType: 'BODY_FAT_PERCENT',
+        unit: 'percent',
+        aggregation: 'LATEST',
+        value: 76,
+      }),
+    ).toThrow('above 75');
+  });
 });

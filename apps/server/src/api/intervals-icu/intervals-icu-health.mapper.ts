@@ -6,16 +6,29 @@ import type { IntervalsIcuWellness } from '@/integrations/intervals-icu/interval
 /** 统一健康管道中 Intervals.icu 的来源优先级。 */
 const INTERVALS_ICU_SOURCE_PRIORITY = 60;
 
-/** wellness 字段与指标类型的映射关系。 */
+/** Mapping between official Intervals.icu wellness fields and canonical health metric types. */
 // Official API units are metric; hrv is rMSSD, not an alias for hrvSDNN.
+// Subjective 1-4 scale fields (stress, hydration, mood, fatigue) and custom script fields
+// are intentionally excluded.
 // https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090
 // https://forum.intervals.icu/t/hrv-wellness-fields/2754
-const WELLNESS_FIELD_METRICS: Array<{
+type WellnessFieldMetricSpec = {
   field: keyof IntervalsIcuWellness;
   metricType: string;
   unit: string;
-}> = [
+  min?: number;
+  max?: number;
+};
+
+const WELLNESS_FIELD_METRICS: WellnessFieldMetricSpec[] = [
   { field: 'weight', metricType: 'BODY_MASS_KG', unit: 'kg' },
+  {
+    field: 'bodyFat',
+    metricType: 'BODY_FAT_PERCENT',
+    unit: 'percent',
+    min: 2,
+    max: 75,
+  },
   { field: 'restingHR', metricType: 'RESTING_HEART_RATE_BPM', unit: 'bpm' },
   { field: 'hrv', metricType: 'HRV_RMSSD_MS', unit: 'ms' },
   { field: 'hrvSDNN', metricType: 'HRV_SDNN_MS', unit: 'ms' },
@@ -28,7 +41,34 @@ const WELLNESS_FIELD_METRICS: Array<{
   },
   { field: 'steps', metricType: 'STEP_COUNT', unit: 'count' },
   { field: 'vo2max', metricType: 'VO2_MAX', unit: 'ml/kg/min' },
+  {
+    field: 'spO2',
+    metricType: 'SPO2_AVG_PERCENT',
+    unit: 'percent',
+    min: 50,
+    max: 100,
+  },
+  {
+    field: 'respiration',
+    metricType: 'RESPIRATION_RATE_AVG_BPM',
+    unit: 'breaths/min',
+    min: 4,
+    max: 60,
+  },
+  {
+    field: 'floorsClimbed',
+    metricType: 'FLOORS_ASCENDED',
+    unit: 'count',
+    min: 0,
+    max: 2000,
+  },
 ];
+
+function withinFieldBounds(spec: WellnessFieldMetricSpec, value: number) {
+  if (spec.min != null && value < spec.min) return false;
+  if (spec.max != null && value > spec.max) return false;
+  return true;
+}
 
 export const INTERVALS_ICU_WELLNESS_SYNC_FIELDS = [
   'id',
@@ -38,15 +78,29 @@ export const INTERVALS_ICU_WELLNESS_SYNC_FIELDS = [
   ...WELLNESS_FIELD_METRICS.map(({ field }) => field),
 ];
 
-/** Webhook wellness 是 field patch；只返回 payload 明确携带字段的管理范围。 */
+/** Webhook wellness is a field patch; scope management to explicitly supplied valid or null fields. */
 export function intervalsIcuWellnessPatchMetricTypes(
   record: IntervalsIcuWellness,
 ) {
-  return WELLNESS_FIELD_METRICS.filter(
-    ({ field }) =>
-      Object.prototype.hasOwnProperty.call(record, field) &&
-      record[field] !== undefined,
-  ).map(({ metricType }) => metricType);
+  const managed: string[] = [];
+  for (const spec of WELLNESS_FIELD_METRICS) {
+    if (
+      !Object.prototype.hasOwnProperty.call(record, spec.field) ||
+      record[spec.field] === undefined
+    ) {
+      continue;
+    }
+    const raw = record[spec.field];
+    if (raw === null) {
+      managed.push(spec.metricType);
+      continue;
+    }
+    const parsed = numberValue(raw);
+    if (parsed != null && withinFieldBounds(spec, parsed)) {
+      managed.push(spec.metricType);
+    }
+  }
+  return managed;
 }
 
 type IntervalsIcuHealthInput = {
@@ -175,10 +229,11 @@ export function mapIntervalsIcuWellnessToHealthCandidates(
   const sourceUpdatedAt = intervalsIcuWellnessRevision(record.updated);
 
   const candidates: ExternalHealthMetricCandidate[] = [];
-  for (const { metricType, field, unit } of WELLNESS_FIELD_METRICS) {
+  for (const spec of WELLNESS_FIELD_METRICS) {
+    const { metricType, field, unit } = spec;
     if (!Object.prototype.hasOwnProperty.call(record, field)) continue;
     const value = numberValue(record[field]);
-    if (value == null) continue;
+    if (value == null || !withinFieldBounds(spec, value)) continue;
     candidates.push(
       baseCandidate({
         input,

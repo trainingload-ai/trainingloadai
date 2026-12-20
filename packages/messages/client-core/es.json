@@ -7205,7 +7205,8 @@
       "DIETARY_FAT_G": "Fat intake",
       "DIETARY_PROTEIN_G": "Protein intake",
       "HYDRATION_ML": "Water intake",
-      "SKIN_TEMPERATURE_DELTA_C": "Skin temperature change"
+      "SKIN_TEMPERATURE_DELTA_C": "Skin temperature change",
+      "BODY_FAT_PERCENT": "Porcentaje de grasa corporal"
     },
     "origins": {
       "DEVICE": "Device measurement",

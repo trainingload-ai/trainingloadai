@@ -12,6 +12,7 @@ import {
   CompetitionStatus,
   Prisma,
   SportType,
+  ThirdPartyProvider,
 } from '@prisma/client';
 import { createHash } from 'crypto';
 import { CompetitionRepository } from './persistence/competition.repository';
@@ -301,6 +302,317 @@ export class CompetitionEventService {
       requestId: args.requestId,
       tx: args.tx,
     });
+  }
+
+  /**
+   * Idempotently upserts an imported competition event keyed by
+   * (userId, externalProvider, externalEventId). Never modifies local MANUAL/AI events.
+   */
+  async upsertExternalEvent(args: {
+    userId: string;
+    externalProvider: ThirdPartyProvider;
+    externalEventId: string;
+    input: CompetitionEventWriteInput;
+    actorType?: CompetitionEventMutationActor;
+    requestId?: string | null;
+    tx?: CompetitionDb;
+  }): Promise<{
+    action: 'created' | 'updated' | 'restored' | 'unchanged' | 'skipped';
+    event: ReturnType<CompetitionEventService['toResponse']>;
+  }> {
+    const externalEventId = normalizedString(args.externalEventId);
+    if (!externalEventId) {
+      throw new BadRequestException({
+        code: 'COMPETITION_EVENT_INVALID_EXTERNAL_ID',
+        message: 'externalEventId is required',
+      });
+    }
+    const actorType = args.actorType ?? 'IMPORT';
+
+    const resolvedSportCode = await this.resolveOptionalSportDefinitionCode(
+      args.input.sportType,
+      args.input.sportDefinitionCode,
+    );
+
+    const existing = await this.competitions.findEvent(
+      {
+        where: {
+          userId: args.userId,
+          externalProvider: args.externalProvider,
+          externalEventId,
+        },
+        include: eventInclude,
+      },
+      args.tx,
+    );
+
+    if (existing && existing.source !== CompetitionEventSource.IMPORTED) {
+      return { action: 'skipped', event: this.toResponse(existing) };
+    }
+
+    const mergedInput: CompetitionEventWriteInput = {
+      ...args.input,
+      sportDefinitionCode: resolvedSportCode,
+      // Preserve athlete-configured goal/target/location on updates when the remote provider lacks them.
+      goalType: existing ? existing.goalType : args.input.goalType,
+      targetTimeSeconds: existing
+        ? existing.targetTimeSeconds
+        : args.input.targetTimeSeconds,
+      location:
+        args.input.location !== undefined && args.input.location !== null
+          ? args.input.location
+          : (existing?.location ?? null),
+    };
+    const data = await this.normalizeWriteInput(mergedInput);
+
+    if (!existing) {
+      try {
+        const created = await this.competitions.runTransaction(async (tx) => {
+          const event = await this.competitions.createEvent(
+            {
+              data: {
+                userId: args.userId,
+                ...data,
+                source: CompetitionEventSource.IMPORTED,
+                externalProvider: args.externalProvider,
+                externalEventId,
+              },
+              include: eventInclude,
+            },
+            tx,
+          );
+          await this.competitions.createRevision(
+            {
+              data: {
+                eventId: event.id,
+                userId: args.userId,
+                eventVersion: event.version,
+                action: CompetitionRevisionAction.CREATED,
+                actorType,
+                requestId: normalizedString(args.requestId),
+                after: this.toSnapshot(event),
+              },
+            },
+            tx,
+          );
+          return event;
+        }, args.tx);
+        return { action: 'created', event: this.toResponse(created) };
+      } catch (error) {
+        if (this.isUniqueConstraint(error)) {
+          const raced = await this.competitions.findEvent(
+            {
+              where: {
+                userId: args.userId,
+                externalProvider: args.externalProvider,
+                externalEventId,
+              },
+              include: eventInclude,
+            },
+            args.tx,
+          );
+          if (raced) {
+            return { action: 'unchanged', event: this.toResponse(raced) };
+          }
+        }
+        throw error;
+      }
+    }
+
+    if (existing.deletedAt != null) {
+      const restored = await this.competitions.runTransaction(async (tx) => {
+        const updated = await this.competitions.updateEvents(
+          {
+            where: {
+              id: existing.id,
+              userId: args.userId,
+              version: existing.version,
+            },
+            data: {
+              ...data,
+              status: CompetitionStatus.PLANNED,
+              deletedAt: null,
+              version: { increment: 1 },
+            },
+          },
+          tx,
+        );
+        if (updated.count !== 1) {
+          const latest = await this.competitions.findEventUniqueOrThrow(
+            { where: { id: existing.id }, include: eventInclude },
+            tx,
+          );
+          return latest;
+        }
+        const event = await this.competitions.findEventUniqueOrThrow(
+          { where: { id: existing.id }, include: eventInclude },
+          tx,
+        );
+        await this.competitions.createRevision(
+          {
+            data: {
+              eventId: event.id,
+              userId: args.userId,
+              eventVersion: event.version,
+              action: CompetitionRevisionAction.RESTORED,
+              actorType,
+              requestId: normalizedString(args.requestId),
+              before: this.toSnapshot(existing),
+              after: this.toSnapshot(event),
+            },
+          },
+          tx,
+        );
+        return event;
+      }, args.tx);
+      return { action: 'restored', event: this.toResponse(restored) };
+    }
+
+    const unchanged =
+      existing.title === data.title &&
+      existing.sportType === data.sportType &&
+      (existing.sportDefinitionCode ?? null) ===
+        (data.sportDefinitionCode ?? null) &&
+      (existing.distanceMeters ?? null) === (data.distanceMeters ?? null) &&
+      competitionDateToYmd(existing.startDate) ===
+        competitionDateToYmd(data.startDate) &&
+      competitionDateToYmd(existing.endDate) ===
+        competitionDateToYmd(data.endDate) &&
+      (existing.startTimeMinute ?? null) === (data.startTimeMinute ?? null) &&
+      (existing.timezone ?? null) === (data.timezone ?? null) &&
+      existing.importance === data.importance &&
+      (existing.notes ?? null) === (data.notes ?? null);
+
+    if (unchanged) {
+      return { action: 'unchanged', event: this.toResponse(existing) };
+    }
+
+    const updated = await this.updateWithRevision({
+      userId: args.userId,
+      eventId: existing.id,
+      expectedVersion: existing.version,
+      before: existing,
+      data,
+      action: CompetitionRevisionAction.UPDATED,
+      actorType,
+      requestId: args.requestId,
+      tx: args.tx,
+    });
+    return { action: 'updated', event: updated };
+  }
+
+  /**
+   * Soft-deletes imported competition events belonging to a specific user and
+   * external provider/event IDs. Manual and AI-created events are never touched.
+   */
+  async softDeleteExternalEvents(args: {
+    userId: string;
+    externalProvider: ThirdPartyProvider;
+    externalEventIds: string[];
+    actorType?: CompetitionEventMutationActor;
+    requestId?: string | null;
+    tx?: CompetitionDb;
+  }): Promise<{ deletedCount: number }> {
+    const uniqueIds = Array.from(
+      new Set(
+        args.externalEventIds
+          .map((id) => normalizedString(id))
+          .filter((id): id is string => Boolean(id)),
+      ),
+    );
+    if (uniqueIds.length === 0) return { deletedCount: 0 };
+
+    const targets = await this.competitions.findEvents(
+      {
+        where: {
+          userId: args.userId,
+          externalProvider: args.externalProvider,
+          externalEventId: { in: uniqueIds },
+          source: CompetitionEventSource.IMPORTED,
+          deletedAt: null,
+        },
+        include: eventInclude,
+      },
+      args.tx,
+    );
+
+    let deletedCount = 0;
+    for (const target of targets) {
+      await this.updateWithRevision({
+        userId: args.userId,
+        eventId: target.id,
+        expectedVersion: target.version,
+        before: target,
+        data: { deletedAt: new Date() },
+        action: CompetitionRevisionAction.DELETED,
+        actorType: args.actorType ?? 'IMPORT',
+        requestId: args.requestId,
+        tx: args.tx,
+      });
+      deletedCount += 1;
+    }
+    return { deletedCount };
+  }
+
+  /**
+   * Soft-deletes imported competition events within [oldest, newest] that are no
+   * longer present in the remote provider snapshot.
+   */
+  async reconcileExternalEventsInRange(args: {
+    userId: string;
+    externalProvider: ThirdPartyProvider;
+    oldest: string;
+    newest: string;
+    seenExternalEventIds: Set<string>;
+    actorType?: CompetitionEventMutationActor;
+    requestId?: string | null;
+    tx?: CompetitionDb;
+  }): Promise<{ deletedCount: number }> {
+    const startDate = parseCompetitionYmd(args.oldest, 'startDate');
+    const endDate = parseCompetitionYmd(args.newest, 'endDate');
+    const rows = await this.competitions.findEvents(
+      {
+        where: {
+          userId: args.userId,
+          externalProvider: args.externalProvider,
+          source: CompetitionEventSource.IMPORTED,
+          externalEventId: { not: null },
+          deletedAt: null,
+          startDate: { gte: startDate, lte: endDate },
+        },
+        include: eventInclude,
+      },
+      args.tx,
+    );
+    const missingIds = rows
+      .map((row) => row.externalEventId)
+      .filter(
+        (id): id is string =>
+          Boolean(id) && !args.seenExternalEventIds.has(id!),
+      );
+    if (missingIds.length === 0) return { deletedCount: 0 };
+    return this.softDeleteExternalEvents({
+      userId: args.userId,
+      externalProvider: args.externalProvider,
+      externalEventIds: missingIds,
+      actorType: args.actorType ?? 'IMPORT',
+      requestId: args.requestId,
+      tx: args.tx,
+    });
+  }
+
+  private async resolveOptionalSportDefinitionCode(
+    sportType: SportType,
+    code?: string | null,
+  ): Promise<string | null> {
+    const normalized = normalizedString(code);
+    if (!normalized) return null;
+    try {
+      const sport = await this.sports.get(normalized);
+      return sport?.active && sport.family === sportType ? normalized : null;
+    } catch {
+      return null;
+    }
   }
 
   private async updateWithRevision(args: {

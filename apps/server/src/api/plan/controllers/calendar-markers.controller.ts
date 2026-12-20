@@ -139,6 +139,8 @@ export class CalendarMarkersController {
       type: body.type,
       note,
       source: body.source === 'AI_COACH' ? 'AI_COACH' : 'MANUAL',
+      externalProvider: null,
+      externalEventId: null,
     };
 
     const saved = await this.prisma.$transaction(async (tx) => {
@@ -297,6 +299,8 @@ export class CalendarMarkersController {
         type: body.type!,
         note: normalizedNote,
         source: body.source === 'AI_COACH' ? 'AI_COACH' : 'MANUAL',
+        externalProvider: null,
+        externalEventId: null,
       };
       const created = await tx.calendarDayMarker.createManyAndReturn({
         data: parsedNext.map((date) => ({ userId, date, ...values })),
