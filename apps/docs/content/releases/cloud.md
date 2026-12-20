@@ -7,6 +7,28 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-20
+
+### en
+
+Version 1.4.5.
+
+- **Real-time recording & workout planning polish**: Saving a recorded session now completes right away while detailed analysis finishes in the background, and newly recorded activities can be linked to planned workouts on **Calendar** (including automatic matching) without waiting for analysis to finish. Percentage-based pace and speed targets in structured workouts are now preserved accurately, walking and hiking recordings get proper default sport names, activity headers display the recording device and app source (mobile or watch app), average pace and speed charts stay consistent across views, and **Today's Suggestion** updates immediately after workout changes.
+- **Intervals.icu health, race, and calendar sync**: Expanded **Intervals.icu** sync to import body fat percentage, SpO2, respiration rate, and floors climbed, automatically sync A/B/C races and Sick / Injured / Holiday markers into **Calendar**, and map outdoor/indoor FTP and running/swimming threshold paces to the right sport benchmarks.
+- **Training history recomputation & stability**: Fixed activity re-analysis around date boundaries so training load and timelines stay aligned across consecutive days, and hardened athlete memory updates, sign-in session handling, and duplicate-save conflict handling.
+- **MCP client setup guides & training previews**: Launched dedicated setup pages with interactive training chart previews for **Claude Code**, **Codex**, and **Gemini**, and unified MCP setup steps, prompt examples, and visual previews across all supported languages on the MCP feature page.
+- **New endurance calculators, pace charts & running guides**: Added the **Track Split Calculator**, **Rowing Calorie Calculator**, **Hiking Calorie Calculator**, a **3:25 Marathon Pace Chart**, expanded 100K ultra distances in the **Race Pace Conversion Chart**, a **Running Form Drills** guide, and new Japanese marathon pace charts.
+
+### zh-Hans
+
+1.4.5 版本更新。
+
+- **实时记录与计划联动体验升级**：结束 App 实时记录后保存现在会立即返回，详细分析在后台继续完成；分析中的新活动可直接关联**日历**中的计划课表并更早参与自动匹配。同时修复结构化课表中百分比速度/配速目标被意外改写的问题，补齐步行与徒步活动的默认命名，在活动页头清晰展示记录设备与来源（手机或手表端），统一预览、活动摘要与曲线图中的平均配速/速度口径，并确保调整课表后**今日建议**立即刷新。
+- **Intervals.icu 健康指标、赛事与日程标记同步增强**：扩展 **Intervals.icu** 健康数据同步，新增体脂率、血氧（SpO2）、呼吸频率与爬楼层数；支持将 **Intervals.icu** 中的 A/B/C 级赛事与生病、受伤、休假日程标记自动同步至**日历**；并修正户外/室内 FTP 优先级与跑步、游泳阈值配速的对应关系。
+- **训练记录重算与整体稳定性修复**：修复跨日期边界活动重算时训练负荷与时间线可能不同步的问题，并加固运动员记忆更新、登录状态处理与重复保存时的冲突保护，减少异常报错。
+- **MCP 客户端接入指南与交互式图表预览**：新增 **Claude Code**、**Codex** 与 **Gemini** 专属 MCP 接入页面与交互式训练图表预览，并在 MCP 功能页统一各支持语言的接入步骤、提示词示例与图表展示。
+- **新增免费耐力计算器、配速表与跑步指南**：上线**田径分段计算器**、**划船机卡路里计算器**、**徒步卡路里计算器**与 **3:25 马拉松配速表**，扩展**比赛配速换算表**至 100 公里超马距离，新增**跑姿训练动作指南**，并面向日语跑者上线全新马拉松配速表页面。
+
 ## 2026-12-19
 
 ### en
