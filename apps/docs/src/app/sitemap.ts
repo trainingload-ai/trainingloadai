@@ -136,6 +136,8 @@ function getChangeFreqAndPriority(pathname: string) {
     return { changeFrequency: "weekly" as const, priority: 0.84 };
   if (pathname === "/features/mcp")
     return { changeFrequency: "weekly" as const, priority: 0.88 };
+  if (pathname.startsWith("/mcp/"))
+    return { changeFrequency: "weekly" as const, priority: 0.86 };
   if (pathname === "/features/fitness-fatigue-form")
     return { changeFrequency: "weekly" as const, priority: 0.86 };
   if (pathname.startsWith("/tools/"))
@@ -306,6 +308,9 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/blog/hrv-numbers-by-age": "2026-12-15",
   "/blog/running-electrolytes": "2026-12-12",
   "/blog/zone-2-training-guide": "2026-12-15",
+  "/mcp/claude-code": "2026-12-20",
+  "/mcp/codex": "2026-12-20",
+  "/mcp/gemini": "2026-12-20",
 };
 
 async function safeStatMtimeMs(filePath: string) {

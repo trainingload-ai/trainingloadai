@@ -530,6 +530,20 @@
     },
     {
       "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en?from=mcp-${slug",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-client-pages.ts",
+          "line": 337
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "app.trainingload.ai",
       "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer",
       "references": [
         {
@@ -3781,6 +3795,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
           "line": 141
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/mcp/[client]/page.tsx",
+          "line": 131
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/olympic-triathlon-training-plan/page.tsx",

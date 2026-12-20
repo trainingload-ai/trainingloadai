@@ -54,6 +54,9 @@ export const ENGLISH_ONLY_ROUTES = [
   "/track-split-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
+  "/mcp/claude-code",
+  "/mcp/codex",
+  "/mcp/gemini",
 ] as const;
 
 /** Bilingual EN + JA pilot routes; all other 8 locales return HTTP 404. */

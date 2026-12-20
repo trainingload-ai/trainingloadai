@@ -27,14 +27,13 @@ function collectAllClientSnippets(): McpClientSnippet[] {
 }
 
 /**
- * Pre-highlights all `/features/mcp` client configuration snippets on the server
- * using Fumadocs' bundled Shiki dual-theme highlighter so the client configurator
- * gets native syntax highlighting with zero client-side highlighter bundle cost.
+ * Pre-highlights a list of MCP client configuration snippets on the server
+ * using Fumadocs' bundled Shiki dual-theme highlighter so client components
+ * get native syntax highlighting with zero client-side highlighter bundle cost.
  */
-export async function highlightMcpClientSnippets(): Promise<
-  Record<string, ReactNode>
-> {
-  const snippets = collectAllClientSnippets();
+export async function highlightMcpSnippetList(
+  snippets: readonly McpClientSnippet[],
+): Promise<Record<string, ReactNode>> {
   const entries = await Promise.all(
     snippets.map(async (snippet) => {
       if (snippet.language === "url") {
@@ -75,4 +74,13 @@ export async function highlightMcpClientSnippets(): Promise<
   );
 
   return Object.fromEntries(entries);
+}
+
+/**
+ * Pre-highlights all `/features/mcp` client configuration snippets on the server.
+ */
+export async function highlightMcpClientSnippets(): Promise<
+  Record<string, ReactNode>
+> {
+  return highlightMcpSnippetList(collectAllClientSnippets());
 }

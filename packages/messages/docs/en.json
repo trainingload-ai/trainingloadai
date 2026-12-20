@@ -28414,5 +28414,437 @@
         "baseline": "Baseline"
       }
     }
+  },
+  "mcpClientPages": {
+    "common": {
+      "breadcrumbAria": "Breadcrumb",
+      "breadcrumbHome": "Home",
+      "breadcrumbHub": "MCP Hub",
+      "catalogSummary": "23 MCP tools · 6 resources · 5 prompts · 11 OAuth 2.1 scopes",
+      "copyCommand": "Copy command",
+      "copyConfig": "Copy",
+      "copyPrompt": "Copy prompt",
+      "copied": "Copied",
+      "copyFailed": "Copy failed",
+      "primaryCta": "Connect TrainingLoad.ai Hub",
+      "secondaryCta": "One-Click Setup Guide",
+      "hubFlowAria": "Three-layer endurance hub architecture",
+      "hubFlowStepOneTag": "01 · Sync Once",
+      "hubFlowStepOneTitle": "Garmin, COROS, Strava, Intervals.icu & FIT",
+      "hubFlowStepOneBody": "Connect your watches and accounts once instead of maintaining brittle local scripts.",
+      "hubFlowStepTwoTag": "02 · Endurance Hub",
+      "hubFlowStepTwoTitle": "TrainingLoad.ai Hub",
+      "hubFlowStepTwoBody": "Deterministic CTL/ATL/TSB engine, structured plans, and 11 OAuth 2.1 scopes.",
+      "hubFlowStepThreeTag": "03 · AI Client",
+      "setupModesAria": "Setup method",
+      "stepsHeading": "3-Step Setup",
+      "oauthNote": "OAuth 2.1 + PKCE opens in your browser. Read-only by default; writes require explicit confirmation.",
+      "setupMarkdownLabel": "AI-ready setup guide",
+      "fullGuideLink": "Open full client docs",
+      "promptsToolsPrefix": "Verified MCP tools:",
+      "optInScopeLabels": {
+        "health:read": "Requires health:read",
+        "plan:propose": "Confirmable write · plan:propose"
+      },
+      "comparisonHubColumn": "TrainingLoad.ai MCP Hub",
+      "comparisonLocalColumn": "Local Garmin / Strava Scripts",
+      "faqEyebrow": "FAQ",
+      "relatedHeading": "Explore the MCP Cluster",
+      "relatedLinks": {
+        "hub": {
+          "label": "MCP Hub Overview",
+          "description": "Compare all 10 supported AI clients and the endurance hub architecture."
+        },
+        "claude-code": {
+          "label": "Claude Code MCP",
+          "description": "Add trainingloadai via CLI or .mcp.json with OAuth 2.1."
+        },
+        "codex": {
+          "label": "OpenAI Codex CLI MCP",
+          "description": "Connect Codex via CLI or ~/.codex/config.toml."
+        },
+        "gemini": {
+          "label": "Gemini CLI & App MCP",
+          "description": "Connect Gemini CLI, settings.json, or Gemini Connectors."
+        },
+        "connectDocs": {
+          "label": "Client Connection Guide",
+          "description": "Step-by-step OAuth 2.1 scopes, verification checks, and revocation."
+        },
+        "toolsDocs": {
+          "label": "23 MCP Tools Reference",
+          "description": "Full input/output schemas for every read and confirmable write tool."
+        },
+        "securityDocs": {
+          "label": "MCP Security & Privacy",
+          "description": "Scope isolation, confirmation-gated writes, and one-click token revocation."
+        }
+      }
+    },
+    "clients": {
+      "claude-code": {
+        "clientName": "Claude Code",
+        "breadcrumbLabel": "Claude Code",
+        "metadata": {
+          "title": "Claude Code MCP Server for Garmin & Strava | TrainingLoad.ai",
+          "description": "Connect Claude Code to Garmin, COROS & Strava through the TrainingLoad.ai MCP hub. One CLI command, OAuth 2.1, 23 endurance tools, and confirmable plan edits.",
+          "keywords": [
+            "claude code mcp",
+            "garmin claude mcp",
+            "strava claude mcp",
+            "garmin claude code",
+            "endurance training mcp server",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "One-line Claude Code remote HTTP MCP setup with OAuth 2.1 and PKCE",
+            "Unified Garmin, COROS, Strava, Intervals.icu, Apple Health, and FIT sync",
+            "23 verified endurance MCP tools, 6 resources, 5 prompts, and 11 OAuth scopes",
+            "Read-only by default with confirmation-gated calendar and workout delivery writes"
+          ]
+        },
+        "hero": {
+          "h1": "Connect Claude Code to Your Endurance Training Hub via MCP",
+          "subtitle": "Sync Garmin, COROS, Strava, Intervals.icu, and FIT files once into TrainingLoad.ai, then query deterministic CTL/ATL/TSB load and confirmable plan edits directly inside Claude Code.",
+          "commandLabel": "Claude Code CLI · Remote HTTP MCP"
+        },
+        "hubFlow": {
+          "clientTitle": "Use in Claude Code",
+          "clientBody": "23 verified tools, 6 resources, and confirmation-gated workout writes in your terminal."
+        },
+        "setup": {
+          "title": "Connect Claude Code in 3 Steps",
+          "description": "Add the hosted remote HTTP endpoint with one command or share it in .mcp.json—no local Python environment or static API key required.",
+          "modes": {
+            "cli": {
+              "label": "CLI Command",
+              "steps": [
+                "Run `claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp` in your terminal.",
+                "Open Claude Code, run `/mcp`, select `trainingloadai`, and approve your OAuth 2.1 scopes in the browser.",
+                "Verify with `claude mcp list` and ask Claude Code to review your last 14 days of training load."
+              ]
+            },
+            "config": {
+              "label": ".mcp.json",
+              "steps": [
+                "Add the `trainingloadai` remote HTTP server entry to your project `.mcp.json` file.",
+                "Start Claude Code in that repository, run `/mcp`, and complete the browser OAuth 2.1 sign-in.",
+                "Keep read-only scopes enabled by default, and opt into `plan:propose` only when you want confirmable calendar edits."
+              ]
+            }
+          }
+        },
+        "prompts": {
+          "title": "4 Copyable Claude Code Training Prompts",
+          "description": "Run real endurance analysis and confirmable plan updates directly from Claude Code using verified MCP tools.",
+          "items": {
+            "weeklyLoadAudit": {
+              "title": "Weekly Load & Fatigue Audit",
+              "prompt": "Use trainingloadai to audit my last 4 weeks of CTL, ATL, TSB, and run vs. bike load split. Compare this week against the same elapsed part of last week and flag any sudden ramp spikes."
+            },
+            "postWorkoutBreakdown": {
+              "title": "Post-Workout Split & Zone Breakdown",
+              "prompt": "Find my most recent threshold or long run in trainingloadai, inspect its laps and zones, and analyze pace and heart rate drift between the first and second halves."
+            },
+            "raceWeekTaper": {
+              "title": "Race Week Taper Adjustment",
+              "prompt": "Read next week's planned workouts in trainingloadai and draft a race-week taper that reduces volume by 30% while keeping short race-pace strides. Preview the diff first and wait for my confirmation before calling apply_calendar_change."
+            },
+            "trainingBlockComparison": {
+              "title": "Training Block Comparison",
+              "prompt": "Compare my current 28-day build block against the previous 28-day cycle in trainingloadai. Summarize aerobic efficiency, plan completion rate, and threshold trends while separating facts from inference."
+            }
+          }
+        },
+        "comparison": {
+          "title": "Why TrainingLoad.ai Hub Beats Local Garmin Scripts",
+          "description": "Skip fragile local scrapers and keep one authoritative endurance engine across every AI session.",
+          "rows": [
+            {
+              "dimension": "Setup & Reliability",
+              "hub": "One hosted OAuth 2.1 endpoint—zero local Python/Node packages, cookies, or Garmin MFA breakages.",
+              "local": "Local scripts break on MFA prompts, token expiry, and undocumented API changes."
+            },
+            {
+              "dimension": "Training Load Engine",
+              "hub": "Deterministic CTL/ATL/TSB, threshold zones, and multi-device deduplication computed server-side.",
+              "local": "Raw JSON dumps force the LLM to approximate load metrics from incomplete files."
+            },
+            {
+              "dimension": "Write Safety & Control",
+              "hub": "Read-only by default; apply_calendar_change requires chat confirmation, plus one-click OAuth revoke.",
+              "local": "Plaintext credentials or broad personal tokens stored directly on your local disk."
+            }
+          ]
+        },
+        "faq": {
+          "title": "Claude Code MCP FAQ",
+          "items": [
+            {
+              "question": "How do I add TrainingLoad.ai MCP to Claude Code?",
+              "answer": "Run claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp in your terminal, or add trainingloadai with type \"http\" to .mcp.json. Then run /mcp inside Claude Code to sign in through browser OAuth 2.1."
+            },
+            {
+              "question": "Can Claude Code read my Garmin, COROS, and Strava data without a local script?",
+              "answer": "Yes. Connect Garmin, COROS, Strava, Intervals.icu, Apple Health, or upload FIT files once in TrainingLoad.ai. Your endurance hub normalizes every activity and serves structured summaries to Claude Code over remote HTTP MCP with zero local Python or Node scripts."
+            },
+            {
+              "question": "Does TrainingLoad.ai require an API key or my Garmin password in Claude Code?",
+              "answer": "No. Claude Code authenticates with TrainingLoad.ai via OAuth 2.1 with PKCE and rotating refresh tokens. You never paste a static API key, access token, or Garmin password into Claude Code or .mcp.json."
+            },
+            {
+              "question": "Can Claude Code modify my training calendar directly?",
+              "answer": "Connections are read-only by default. If you explicitly grant the opt-in plan:propose scope on the consent page, Claude Code can preview workout diffs and must obtain your clear confirmation in chat before calling apply_calendar_change—and only EXTERNAL_AI-origin workouts are writable."
+            },
+            {
+              "question": "How does Claude Code MCP stay in sync if I also use Gemini or Codex?",
+              "answer": "TrainingLoad.ai acts as your central endurance hub rather than a stateless forwarder. Your synced workouts, deterministic CTL/ATL/TSB metrics, athlete memory, and training calendar live in one hub, so Claude Code, Codex, and Gemini all see the exact same up-to-date state."
+            }
+          ]
+        }
+      },
+      "codex": {
+        "clientName": "Codex CLI",
+        "breadcrumbLabel": "Codex CLI",
+        "metadata": {
+          "title": "Codex MCP Server for Garmin & Training Load | TrainingLoad.ai",
+          "description": "Add the TrainingLoad.ai MCP server to OpenAI Codex CLI. Sync Garmin, COROS & Strava once, query CTL/ATL/TSB with 23 tools, and approve workout edits safely.",
+          "keywords": [
+            "codex mcp",
+            "openai codex mcp",
+            "garmin codex mcp",
+            "codex cli mcp server",
+            "strava codex mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Native OpenAI Codex CLI and ~/.codex/config.toml MCP server configuration",
+            "Single-sync endurance hub for Garmin, COROS, Strava, Intervals.icu, and FIT files",
+            "23 verified endurance MCP tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+            "Read-only by default with confirmation-gated calendar adjustments and load projections"
+          ]
+        },
+        "hero": {
+          "h1": "Connect Codex CLI to Your Endurance Training Hub via MCP",
+          "subtitle": "Link Garmin, COROS, Strava, and Intervals.icu once in TrainingLoad.ai, then query deterministic CTL/ATL/TSB and approve calendar edits straight from OpenAI Codex CLI.",
+          "commandLabel": "OpenAI Codex CLI · Remote HTTP MCP"
+        },
+        "hubFlow": {
+          "clientTitle": "Use in Codex CLI",
+          "clientBody": "Query CTL/ATL/TSB, analyze aerobic trends, and approve calendar updates in your shell."
+        },
+        "setup": {
+          "title": "Connect Codex CLI in 3 Steps",
+          "description": "Register trainingloadai with one Codex CLI command or declare [mcp_servers.trainingloadai] in ~/.codex/config.toml.",
+          "modes": {
+            "cli": {
+              "label": "CLI Command",
+              "steps": [
+                "Run `codex mcp add trainingloadai --url https://api.trainingload.ai/mcp` in your terminal.",
+                "Run `codex mcp login trainingloadai` to complete OAuth 2.1 + PKCE authorization in your browser.",
+                "Confirm the active server with `codex mcp list` and run your first readiness prompt in Codex."
+              ]
+            },
+            "config": {
+              "label": "config.toml",
+              "steps": [
+                "Add the `[mcp_servers.trainingloadai]` block with `url = \"https://api.trainingload.ai/mcp\"` to `~/.codex/config.toml`.",
+                "Run `codex mcp login trainingloadai`—never store a bearer token or API key inside TOML.",
+                "Verify with `codex mcp list` and choose read-only or opt-in write scopes on the consent screen."
+              ]
+            }
+          }
+        },
+        "prompts": {
+          "title": "4 Copyable Codex CLI Training Prompts",
+          "description": "Turn your terminal into an endurance cockpit backed by deterministic TrainingLoad.ai metrics and 23 verified MCP tools.",
+          "items": {
+            "morningReadiness": {
+              "title": "Terminal Morning Readiness & Today's Session",
+              "prompt": "Check today's planned workout and my 7-day load balance in trainingloadai. State the date and timezone used, compare today's TSB with recent load, and advise whether to keep or dial back intensity."
+            },
+            "aerobicEfficiency": {
+              "title": "30-Day Aerobic Efficiency & Threshold Trend",
+              "prompt": "Review my last 30 days of running and cycling in trainingloadai. Summarize pace or power versus heart rate decoupling and check my latest threshold trends."
+            },
+            "rescheduleMissed": {
+              "title": "Reschedule Missed Workout",
+              "prompt": "I missed Wednesday's key interval session. Read this week's calendar in trainingloadai, project load impact over the next 7 days, preview a safe reschedule without stacking fatigue, and wait for my approval before applying."
+            },
+            "blockRetrospective": {
+              "title": "Export-Free 8-Week Block Retrospective",
+              "prompt": "Summarize my completed 8-week training block in trainingloadai without requiring CSV or FIT exports. Include total duration, load progression, plan adherence, and notable personal bests."
+            }
+          }
+        },
+        "comparison": {
+          "title": "Why TrainingLoad.ai Hub Beats Local Garmin Scripts",
+          "description": "Replace brittle CLI scrapers with one managed endurance hub purpose-built for terminal AI workflows.",
+          "rows": [
+            {
+              "dimension": "Setup & Reliability",
+              "hub": "Zero local Python/Node runtimes or broken Garmin MFA logins—just one remote HTTPS MCP URL.",
+              "local": "Local scripts require manual token refreshes, scraping patches, and local cron jobs."
+            },
+            {
+              "dimension": "Training Load Engine",
+              "hub": "Server-computed CTL/ATL/TSB, interval drift, and 28-day load projections with exact citations.",
+              "local": "LLMs hallucinate math when asked to sum raw FIT or CSV dumps by hand."
+            },
+            {
+              "dimension": "Write Safety & Control",
+              "hub": "OAuth 2.1 + PKCE with read-only defaults, confirmable writes, and instant web revocation.",
+              "local": "Static secrets in dotfiles and unguarded write scripts risk corrupting your calendar."
+            }
+          ]
+        },
+        "faq": {
+          "title": "Codex CLI MCP FAQ",
+          "items": [
+            {
+              "question": "How do I configure TrainingLoad.ai MCP in OpenAI Codex CLI?",
+              "answer": "Run codex mcp add trainingloadai --url https://api.trainingload.ai/mcp, then run codex mcp login trainingloadai to authorize in your browser and codex mcp list to verify the connection."
+            },
+            {
+              "question": "Where do I put [mcp_servers.trainingloadai] in Codex config.toml?",
+              "answer": "Place [mcp_servers.trainingloadai] with url = \"https://api.trainingload.ai/mcp\" in ~/.codex/config.toml. Do not put access tokens or API keys in the TOML file—Codex manages OAuth tokens through codex mcp login trainingloadai."
+            },
+            {
+              "question": "How does Codex authenticate with TrainingLoad.ai MCP?",
+              "answer": "Codex uses standard OAuth 2.1 discovery with PKCE S256 and rotating refresh tokens. You grant granular permissions on the TrainingLoad.ai consent page and can revoke Codex anytime with one click."
+            },
+            {
+              "question": "Which wearables and fitness platforms flow into Codex through TrainingLoad.ai?",
+              "answer": "Sync Garmin, COROS, Strava, Intervals.icu, Apple Health, or upload FIT, TCX, and GPX files once into TrainingLoad.ai. Every connected source feeds the same unified load and calendar tools inside Codex."
+            },
+            {
+              "question": "Is Codex allowed to overwrite my training plan without asking?",
+              "answer": "No. Write scopes such as plan:propose are unchecked by default. Even when enabled, Codex must preview changes and get your explicit confirmation in chat before calling apply_calendar_change, and existing site or third-party workouts remain strictly read-only."
+            }
+          ]
+        }
+      },
+      "gemini": {
+        "clientName": "Gemini",
+        "breadcrumbLabel": "Gemini",
+        "metadata": {
+          "title": "Gemini MCP Server for Garmin, COROS & Strava | TrainingLoad.ai",
+          "description": "Connect Gemini CLI or Gemini App to Garmin, COROS & Strava via TrainingLoad.ai MCP. Manage training load, plans & OAuth 2.1 permissions from one endurance hub.",
+          "keywords": [
+            "gemini mcp",
+            "gemini cli mcp",
+            "garmin gemini",
+            "strava gemini mcp",
+            "coros gemini mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Supports both Gemini CLI (terminal & settings.json) and Gemini App custom MCP connectors",
+            "Unified Garmin, COROS, Strava, Intervals.icu, Apple Health, and FIT hub",
+            "23 verified endurance MCP tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+            "Opt-in health:read and confirmation-gated calendar edits without exposing raw home GPS"
+          ]
+        },
+        "hero": {
+          "h1": "Connect Gemini to Your Endurance Training Hub via MCP",
+          "subtitle": "Connect Garmin, COROS, Strava, and Intervals.icu once in TrainingLoad.ai, then use Gemini CLI or Gemini App to review training load, race readiness, and confirmable plan edits.",
+          "commandLabel": "Gemini CLI · Remote HTTP MCP"
+        },
+        "hubFlow": {
+          "clientTitle": "Use in Gemini",
+          "clientBody": "Connect Gemini CLI or Gemini Connectors to 23 verified endurance tools with OAuth 2.1."
+        },
+        "setup": {
+          "title": "Connect Gemini in 3 Steps",
+          "description": "Configure Gemini CLI via terminal or ~/.gemini/settings.json, or paste the same remote MCP URL directly into Gemini Connectors.",
+          "modes": {
+            "cli": {
+              "label": "Gemini CLI",
+              "steps": [
+                "Run `gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp` or add `httpUrl` to `~/.gemini/settings.json`.",
+                "Inside Gemini CLI, run `/mcp auth trainingloadai` to authorize via browser OAuth 2.1.",
+                "Keep basic read-only scopes enabled by default, or toggle `health:read` and `plan:propose` on the consent page."
+              ]
+            },
+            "app": {
+              "label": "Gemini App",
+              "steps": [
+                "Open Gemini Connectors and add a custom remote MCP server named `trainingloadai`.",
+                "Paste `https://api.trainingload.ai/mcp` as the server URL and start OAuth 2.1 sign-in.",
+                "Select your preferred permission preset on TrainingLoad.ai and ask Gemini for your weekly load summary."
+              ]
+            }
+          }
+        },
+        "prompts": {
+          "title": "4 Copyable Gemini Training Prompts",
+          "description": "Ask Gemini CLI or Gemini App grounded questions over your real Garmin, COROS, and Strava training data.",
+          "items": {
+            "weeklyLoadSummary": {
+              "title": "Garmin & COROS Weekly Load Summary",
+              "prompt": "Use trainingloadai to summarize my total training time, load change versus the prior week, and today's recovery readiness across my synced Garmin and COROS sessions."
+            },
+            "marathonReadiness": {
+              "title": "Marathon / Half-Marathon Pacing & Readiness Check",
+              "prompt": "Inspect my recent long runs in trainingloadai, check late-run pace and heart rate drift, and project my training load over the next 14 days to evaluate marathon pacing readiness."
+            },
+            "travelScheduleAdjust": {
+              "title": "Adjust Next Week's Schedule Around Travel",
+              "prompt": "I am traveling Tuesday through Thursday next week. Read my trainingloadai calendar, preview a restructured week that protects my key long run, and wait for my confirmation before calling apply_calendar_change."
+            },
+            "hrvSleepContext": {
+              "title": "Heart Rate & Sleep Context Review",
+              "prompt": "Using my opt-in health:read access in trainingloadai, compare my last 14 days of sleep and HRV trends against my training load and clearly state any missing measurement days."
+            }
+          }
+        },
+        "comparison": {
+          "title": "Why TrainingLoad.ai Hub Beats Local Garmin Scripts",
+          "description": "Give Gemini structured endurance context instead of pasting workout screenshots or fixing broken local scripts.",
+          "rows": [
+            {
+              "dimension": "Setup & Reliability",
+              "hub": "One remote MCP endpoint works across Gemini CLI, settings.json, and Gemini Connectors with zero local scripts.",
+              "local": "Manual FIT exports, pasted screenshots, or fragile scripts that break whenever MFA triggers."
+            },
+            {
+              "dimension": "Training Load Engine",
+              "hub": "Deterministic CTL/ATL/TSB, interval drift, and 28-day load projections computed accurately on the hub.",
+              "local": "Screenshots hide lap splits, missing coverage, and multi-week load progression."
+            },
+            {
+              "dimension": "Privacy & Write Safety",
+              "hub": "Opt-in health:read and plan:propose scopes, structured summaries without home GPS, and one-click revoke.",
+              "local": "Uploading raw FIT or GPX exports exposes full home coordinates and unredacted files."
+            }
+          ]
+        },
+        "faq": {
+          "title": "Gemini MCP FAQ",
+          "items": [
+            {
+              "question": "How do I connect Gemini CLI to TrainingLoad.ai MCP?",
+              "answer": "Run gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp (or add mcpServers.trainingloadai.httpUrl to ~/.gemini/settings.json), then run /mcp auth trainingloadai inside Gemini CLI to complete browser OAuth 2.1."
+            },
+            {
+              "question": "Can I connect Garmin Connect data to Gemini without exporting FIT files?",
+              "answer": "Yes. Link Garmin, COROS, Strava, or Intervals.icu once in TrainingLoad.ai. Your hub automatically syncs new workouts and calculates CTL/ATL/TSB so Gemini can query live structured data with zero manual FIT exports."
+            },
+            {
+              "question": "Does TrainingLoad.ai work with both Gemini CLI and Gemini connectors?",
+              "answer": "Yes. Both Gemini CLI and Gemini App custom MCP connectors point to the exact same remote Streamable HTTP endpoint (https://api.trainingload.ai/mcp) and share your unified TrainingLoad.ai OAuth 2.1 permissions."
+            },
+            {
+              "question": "Can Gemini access my sleep, HRV, or raw GPS routes by default?",
+              "answer": "No. Sensitive health:read access for sleep and HRV is unchecked by default and requires explicit opt-in on the consent screen. Furthermore, MCP tools return structured workout and interval summaries without exposing precise home GPS coordinates."
+            },
+            {
+              "question": "Why connect Gemini through TrainingLoad.ai instead of pasting workout screenshots?",
+              "answer": "Screenshots only show a single chart snapshot without multi-week load context or exact lap splits. TrainingLoad.ai gives Gemini 23 verified tools covering CTL/ATL/TSB history, interval decoupling, calendar status, and confirmable plan updates."
+            }
+          ]
+        }
+      }
+    }
   }
 }
