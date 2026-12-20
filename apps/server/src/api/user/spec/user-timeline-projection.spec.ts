@@ -859,4 +859,267 @@ describe('UserService.applyTimelineProjectionBatch', () => {
       [UserFitnessMetricType.LTHR, 170],
     ]);
   });
+
+  it.each([
+    {
+      label: 'effectiveAt after replaceTo (projection)',
+      method: 'applyTimelineProjectionBatch' as const,
+      effectiveAt: new Date('2026-01-02T01:00:00.000Z'),
+      value: 280,
+      expectedError: 'TIMELINE_PROJECTION_OUT_OF_RANGE',
+      expectedReason: 'EFFECTIVE_AT_AFTER_REPLACE_TO',
+      expectedEffectiveAt: '2026-01-02T01:00:00.000Z',
+    },
+    {
+      label: 'effectiveAt before replaceFrom (projection)',
+      method: 'applyTimelineProjectionBatch' as const,
+      effectiveAt: new Date('2025-12-31T23:59:59.000Z'),
+      value: 280,
+      expectedError: 'TIMELINE_PROJECTION_OUT_OF_RANGE',
+      expectedReason: 'EFFECTIVE_AT_BEFORE_REPLACE_FROM',
+      expectedEffectiveAt: '2025-12-31T23:59:59.000Z',
+    },
+    {
+      label: 'invalid effectiveAt date (projection)',
+      method: 'applyTimelineProjectionBatch' as const,
+      effectiveAt: new Date('invalid'),
+      value: 280,
+      expectedError: 'TIMELINE_PROJECTION_OUT_OF_RANGE',
+      expectedReason: 'INVALID_EFFECTIVE_AT',
+      expectedEffectiveAt: 'INVALID_DATE',
+    },
+    {
+      label: 'non-positive value (projection)',
+      method: 'applyTimelineProjectionBatch' as const,
+      effectiveAt: new Date('2026-01-01T12:00:00.000Z'),
+      value: 0,
+      expectedError: 'INVALID_TIMELINE_PROJECTION_VALUE',
+      expectedReason: 'NON_POSITIVE_VALUE',
+      expectedEffectiveAt: '2026-01-01T12:00:00.000Z',
+    },
+    {
+      label: 'NaN value (projection)',
+      method: 'applyTimelineProjectionBatch' as const,
+      effectiveAt: new Date('2026-01-01T12:00:00.000Z'),
+      value: Number.NaN,
+      expectedError: 'INVALID_TIMELINE_PROJECTION_VALUE',
+      expectedReason: 'NON_FINITE_VALUE',
+      expectedEffectiveAt: '2026-01-01T12:00:00.000Z',
+    },
+    {
+      label: 'effectiveAt after replaceTo (estimate)',
+      method: 'saveTimelineEstimatesBatch' as const,
+      effectiveAt: new Date('2026-01-02T01:00:00.000Z'),
+      value: 280,
+      expectedError: 'TIMELINE_ESTIMATE_OUT_OF_RANGE',
+      expectedReason: 'EFFECTIVE_AT_AFTER_REPLACE_TO',
+      expectedEffectiveAt: '2026-01-02T01:00:00.000Z',
+    },
+    {
+      label: 'effectiveAt before replaceFrom (estimate)',
+      method: 'saveTimelineEstimatesBatch' as const,
+      effectiveAt: new Date('2025-12-31T23:59:59.000Z'),
+      value: 280,
+      expectedError: 'TIMELINE_ESTIMATE_OUT_OF_RANGE',
+      expectedReason: 'EFFECTIVE_AT_BEFORE_REPLACE_FROM',
+      expectedEffectiveAt: '2025-12-31T23:59:59.000Z',
+    },
+    {
+      label: 'invalid effectiveAt date (estimate)',
+      method: 'saveTimelineEstimatesBatch' as const,
+      effectiveAt: new Date('invalid'),
+      value: 280,
+      expectedError: 'TIMELINE_ESTIMATE_OUT_OF_RANGE',
+      expectedReason: 'INVALID_EFFECTIVE_AT',
+      expectedEffectiveAt: 'INVALID_DATE',
+    },
+    {
+      label: 'non-positive value (estimate)',
+      method: 'saveTimelineEstimatesBatch' as const,
+      effectiveAt: new Date('2026-01-01T12:00:00.000Z'),
+      value: -10,
+      expectedError: 'INVALID_TIMELINE_ESTIMATE_VALUE',
+      expectedReason: 'NON_POSITIVE_VALUE',
+      expectedEffectiveAt: '2026-01-01T12:00:00.000Z',
+    },
+    {
+      label: 'NaN value (estimate)',
+      method: 'saveTimelineEstimatesBatch' as const,
+      effectiveAt: new Date('2026-01-01T12:00:00.000Z'),
+      value: Number.NaN,
+      expectedError: 'INVALID_TIMELINE_ESTIMATE_VALUE',
+      expectedReason: 'NON_FINITE_VALUE',
+      expectedEffectiveAt: '2026-01-01T12:00:00.000Z',
+    },
+  ])(
+    'separates value vs time-range errors with desensitized warn log: $label',
+    async ({
+      method,
+      effectiveAt,
+      value,
+      expectedError,
+      expectedReason,
+      expectedEffectiveAt,
+    }) => {
+      const { service, tx } = projectionService({});
+      const warn = jest.spyOn(
+        (
+          service as unknown as {
+            logger: { warn: (message: string) => void };
+          }
+        ).logger,
+        'warn',
+      );
+
+      await expect(
+        service[method](
+          {
+            userId: 'user-1',
+            projectionRunId: 'run-diag-1',
+            replacementReason: 'CHRONOLOGICAL_REPLAY',
+            replaceFrom,
+            replaceTo,
+            scopes: [
+              { type: UserFitnessMetricType.FTP, sport: SportType.CYCLING },
+            ],
+            projections: [
+              {
+                type: UserFitnessMetricType.FTP,
+                sport: SportType.CYCLING,
+                value,
+                value2: null,
+                effectiveAt,
+                projectionVersion: 1,
+                projectionFingerprint: 'fp-diag-1',
+                originPayload: { sourceActivityIds: [701, 702] },
+              },
+            ],
+          },
+          tx as never,
+        ),
+      ).rejects.toThrow(expectedError);
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0][0]);
+      const payload = JSON.parse(
+        message.slice(message.indexOf('{')),
+      ) as Record<string, unknown>;
+      expect(payload).toEqual({
+        userId: 'user-1',
+        projectionRunId: 'run-diag-1',
+        replacementReason: 'CHRONOLOGICAL_REPLAY',
+        metricType: UserFitnessMetricType.FTP,
+        sport: SportType.CYCLING,
+        reason: expectedReason,
+        effectiveAt: expectedEffectiveAt,
+        replaceFrom: replaceFrom.toISOString(),
+        replaceTo: replaceTo.toISOString(),
+        sourceActivityIds: [701, 702],
+      });
+    },
+  );
+});
+
+describe('UserService.upsertAppleHealthFitnessMetrics', () => {
+  it('skips non-positive, NaN, and out-of-range candidates with warn while persisting valid metrics in the same batch', async () => {
+    const upsert = jest.fn(async (_args?: unknown) => ({}));
+    const prisma = {
+      userFitnessMetric: { upsert },
+    };
+    const users = new UserQueryService(
+      new UserIdentityRepository(prisma as never),
+    );
+    const service = new UserService(
+      prisma as never,
+      {} as never,
+      { get: jest.fn() } as never,
+      {} as never,
+      { emitAsync: jest.fn(async () => []) } as never,
+      users,
+      analysisConfigs(prisma, users),
+      {
+        observe: async (
+          _userId: unknown,
+          _tx: unknown,
+          write: () => Promise<unknown>,
+        ) => write(),
+      } as never,
+    );
+    const warn = jest.spyOn(
+      (
+        service as unknown as {
+          logger: { warn: (message: string) => void };
+        }
+      ).logger,
+      'warn',
+    );
+    const date = new Date('2026-12-19T00:00:00.000Z');
+
+    await service.upsertAppleHealthFitnessMetrics({
+      userId: 'user-ah-1',
+      date,
+      restingHeartRateBpm: 0,
+      vo2Max: 52,
+    });
+    await service.upsertAppleHealthFitnessMetrics({
+      userId: 'user-ah-1',
+      date,
+      restingHeartRateBpm: Number.NaN,
+      vo2Max: 150,
+    });
+    await service.upsertAppleHealthFitnessMetrics({
+      userId: 'user-ah-1',
+      date,
+      restingHeartRateBpm: 54,
+      vo2Max: -3,
+    });
+
+    // Only the two valid writes (vo2Max=52 and restingHeartRateBpm=54) reach upsert,
+    // each writing both ESTIMATED and AUTO rows -> 4 upserts total.
+    expect(upsert).toHaveBeenCalledTimes(4);
+    const persisted = (
+      upsert.mock.calls as unknown as Array<
+        [
+          {
+            create: {
+              type: UserFitnessMetricType;
+              source: MetricSource;
+              value: number;
+            };
+          },
+        ]
+      >
+    ).map(([arg]) => [arg.create.type, arg.create.source, arg.create.value]);
+    expect(persisted).toEqual([
+      [UserFitnessMetricType.VO2_MAX, MetricSource.ESTIMATED, 52],
+      [UserFitnessMetricType.VO2_MAX, MetricSource.AUTO, 52],
+      [UserFitnessMetricType.RESTING_HR, MetricSource.ESTIMATED, 54],
+      [UserFitnessMetricType.RESTING_HR, MetricSource.AUTO, 54],
+    ]);
+
+    expect(warn).toHaveBeenCalledTimes(4);
+    const warnPayloads = warn.mock.calls.map(([msg]) => {
+      const text = String(msg);
+      return JSON.parse(text.slice(text.indexOf('{'))) as {
+        metricType: string;
+        reason: string;
+      };
+    });
+    expect(warnPayloads).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          metricType: UserFitnessMetricType.RESTING_HR,
+          reason: 'outside_intrinsic_range:25-120',
+        }),
+        expect.objectContaining({
+          metricType: UserFitnessMetricType.RESTING_HR,
+          reason: 'value_not_finite',
+        }),
+        expect.objectContaining({
+          metricType: UserFitnessMetricType.VO2_MAX,
+          reason: 'outside_intrinsic_range:10-100',
+        }),
+      ]),
+    );
+  });
 });

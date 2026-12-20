@@ -182,6 +182,21 @@ function checksumTrainingSettingPayload(value: unknown) {
   return createHash('sha256').update(stableStringify(value)).digest('hex');
 }
 
+function extractSourceActivityIds(
+  originPayload: Prisma.InputJsonValue | undefined,
+): number[] {
+  if (
+    !originPayload ||
+    typeof originPayload !== 'object' ||
+    Array.isArray(originPayload)
+  ) {
+    return [];
+  }
+  const raw = (originPayload as Record<string, unknown>).sourceActivityIds;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((id): id is number => Number.isSafeInteger(id));
+}
+
 function cleanOriginExternalId(value: unknown) {
   const text = String(value ?? '').trim();
   return text ? text : null;
@@ -500,15 +515,7 @@ export class UserService {
 
       const desiredByKey = new Map<string, TimelineFitnessProjection>();
       for (const projection of input.projections) {
-        if (
-          !Number.isFinite(projection.value) ||
-          projection.value <= 0 ||
-          !Number.isFinite(projection.effectiveAt.getTime()) ||
-          projection.effectiveAt < input.replaceFrom ||
-          (input.replaceTo != null && projection.effectiveAt > input.replaceTo)
-        ) {
-          throw new Error('INVALID_TIMELINE_PROJECTION_VALUE');
-        }
+        this.assertTimelineProjectionEntry('PROJECTION', input, projection);
         if (
           !isCausalTimelineFitnessMetric({
             source: MetricSource.AUTO,
@@ -724,15 +731,7 @@ export class UserService {
 
       const desiredByKey = new Map<string, TimelineFitnessProjection>();
       for (const estimate of input.projections) {
-        if (
-          !Number.isFinite(estimate.value) ||
-          estimate.value <= 0 ||
-          !Number.isFinite(estimate.effectiveAt.getTime()) ||
-          estimate.effectiveAt < input.replaceFrom ||
-          (input.replaceTo != null && estimate.effectiveAt > input.replaceTo)
-        ) {
-          throw new Error('INVALID_TIMELINE_ESTIMATE_VALUE');
-        }
+        this.assertTimelineProjectionEntry('ESTIMATE', input, estimate);
         const key = [
           estimate.type,
           estimate.sport,
@@ -4861,6 +4860,72 @@ export class UserService {
     );
   }
 
+  private assertTimelineProjectionEntry(
+    kind: 'PROJECTION' | 'ESTIMATE',
+    input: ApplyTimelineProjectionBatchInput,
+    item: TimelineFitnessProjection,
+  ) {
+    const label = kind === 'PROJECTION' ? 'projection' : 'estimate';
+    const logInvalid = (reason: string) => {
+      this.logger.warn(
+        `[fitness-timeline] Rejected invalid timeline ${label} ${JSON.stringify({
+          userId: input.userId,
+          projectionRunId: input.projectionRunId,
+          replacementReason: input.replacementReason,
+          metricType: item.type,
+          sport: item.sport,
+          reason,
+          effectiveAt: Number.isFinite(item.effectiveAt.getTime())
+            ? item.effectiveAt.toISOString()
+            : 'INVALID_DATE',
+          replaceFrom: input.replaceFrom.toISOString(),
+          replaceTo: input.replaceTo ? input.replaceTo.toISOString() : null,
+          sourceActivityIds: extractSourceActivityIds(item.originPayload),
+        })}`,
+      );
+    };
+
+    if (!Number.isFinite(item.value) || item.value <= 0) {
+      logInvalid(
+        !Number.isFinite(item.value)
+          ? 'NON_FINITE_VALUE'
+          : 'NON_POSITIVE_VALUE',
+      );
+      throw new Error(
+        kind === 'PROJECTION'
+          ? 'INVALID_TIMELINE_PROJECTION_VALUE'
+          : 'INVALID_TIMELINE_ESTIMATE_VALUE',
+      );
+    }
+
+    if (!Number.isFinite(item.effectiveAt.getTime())) {
+      logInvalid('INVALID_EFFECTIVE_AT');
+      throw new Error(
+        kind === 'PROJECTION'
+          ? 'TIMELINE_PROJECTION_OUT_OF_RANGE'
+          : 'TIMELINE_ESTIMATE_OUT_OF_RANGE',
+      );
+    }
+
+    if (item.effectiveAt < input.replaceFrom) {
+      logInvalid('EFFECTIVE_AT_BEFORE_REPLACE_FROM');
+      throw new Error(
+        kind === 'PROJECTION'
+          ? 'TIMELINE_PROJECTION_OUT_OF_RANGE'
+          : 'TIMELINE_ESTIMATE_OUT_OF_RANGE',
+      );
+    }
+
+    if (input.replaceTo != null && item.effectiveAt > input.replaceTo) {
+      logInvalid('EFFECTIVE_AT_AFTER_REPLACE_TO');
+      throw new Error(
+        kind === 'PROJECTION'
+          ? 'TIMELINE_PROJECTION_OUT_OF_RANGE'
+          : 'TIMELINE_ESTIMATE_OUT_OF_RANGE',
+      );
+    }
+  }
+
   async upsertAppleHealthFitnessMetrics(args: {
     userId: string;
     date: Date;
@@ -4869,6 +4934,26 @@ export class UserService {
   }) {
     const write = async (type: UserFitnessMetricType, value?: number) => {
       if (typeof value !== 'number') return;
+      const validation = validateFitnessMetricCandidate({
+        type,
+        value,
+        sport: SportType.UNKNOWN,
+      });
+      if (validation.valid === false) {
+        this.logger.warn(
+          `[apple-health] Skipping invalid fitness metric candidate ${JSON.stringify({
+            userId: args.userId,
+            metricType: type,
+            sport: SportType.UNKNOWN,
+            value: Number.isFinite(value) ? value : String(value),
+            reason: validation.reason,
+            recordedAt: Number.isFinite(args.date.getTime())
+              ? args.date.toISOString()
+              : 'INVALID_DATE',
+          })}`,
+        );
+        return;
+      }
       await Promise.all(
         [MetricSource.ESTIMATED, MetricSource.AUTO].map((source) =>
           this.users.fitnessMetrics().upsert({
