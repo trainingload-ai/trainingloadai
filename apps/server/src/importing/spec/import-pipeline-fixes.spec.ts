@@ -2,6 +2,8 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { ActivityImportDraftService } from '@/api/activity/activity-import-draft.service';
 import { ActivityService } from '@/api/activity/activity.service';
 import { ImportBatchService } from '@/importing/import-batch.service';
+import { executeCanonicalDatasetCommit } from '@/importing/canonical-dataset-commit';
+import { IMPORT_ITEM_WAKE_EVENT } from '@/importing/importing.events';
 import { selectFallbackActivitySource } from '@/sync/activity-source-lifecycle.service';
 import { ActivityRecomputeWorkerService } from '@/workers/workers/activity-recompute.worker';
 
@@ -64,6 +66,7 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
         $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
         activity: { update: activityUpdate },
       };
+      const itemUpdateMany = jest.fn(async () => ({ count: 1 }));
       const importJobs = {
         batchJobs: jest.fn(() => ({
           create: jest.fn(async () => ({ id: 'batch-1' })),
@@ -71,9 +74,10 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
         })),
         itemJobs: jest.fn(() => ({
           create: jest.fn(async () => ({ id: 'item-1' })),
-          updateMany: jest.fn(async () => ({ count: 1 })),
+          updateMany: itemUpdateMany,
         })),
       };
+      const eventsEmit = jest.fn();
       const service = new ActivityImportDraftService(
         prisma as never,
         {} as never,
@@ -93,10 +97,13 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
         { t: jest.fn((k: string) => k) } as never,
         importJobs as never,
         { scheduleAfterCanonicalCommit } as never,
+        { emit: eventsEmit } as never,
       );
       return {
         service,
         activityUpdate,
+        itemUpdateMany,
+        eventsEmit,
         stageParquetFilesByCanonicalPayload,
         retireStagedParquetFiles,
         runLightMetricsPipeline,
@@ -136,9 +143,9 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
       expect(harness.activityUpdate).not.toHaveBeenCalled();
     });
 
-    it('uses two-phase staged commit when pendingCommit is present and preserves existing user RPE', async () => {
+    it('queues async worker rebuild when pendingCommit is present, preserves existing user RPE, and uses two-phase staged commit in executeCanonicalDatasetCommit', async () => {
       const pendingCommit = { token: 'pc-1', activityId: 50 };
-      const harness = buildDraftService({
+      const materialized = {
         activity: {
           id: 50,
           hashId: 'act-50',
@@ -153,13 +160,67 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
         primaryDatasetChanged: true,
         outcome: 'PRIMARY_REBUILT',
         pendingCommit,
-      });
+      };
+      const harness = buildDraftService(materialized);
 
       await harness.service.commitDraft({
         draftId: 'draft-1',
         userId: 'user-1',
         sessionRpe: 5,
       });
+
+      // HTTP commit returns immediately after handing off canonical_payload to ImportItemWorkerService.
+      expect(harness.generateParquetFileByCanonicalPayload).not.toHaveBeenCalled();
+      expect(harness.stageParquetFilesByCanonicalPayload).not.toHaveBeenCalled();
+      expect(harness.itemUpdateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'QUEUED',
+            sourceRef: expect.objectContaining({
+              kind: 'canonical_payload',
+              compactOnCompletion: true,
+            }),
+          }),
+        }),
+      );
+      expect(harness.eventsEmit).toHaveBeenCalledWith(
+        IMPORT_ITEM_WAKE_EVENT,
+        expect.objectContaining({
+          itemJobId: 'item-1',
+          batchJobId: 'batch-1',
+          userId: 'user-1',
+        }),
+      );
+      // Existing user RPE (8) must not be overwritten with Watch's original RPE (5).
+      expect(harness.activityUpdate).not.toHaveBeenCalled();
+
+      // When ImportItemWorkerService consumes the queued item, executeCanonicalDatasetCommit
+      // performs the two-phase staged commit.
+      await executeCanonicalDatasetCommit(
+        {
+          materializer: { commitStagedDataset: harness.commitStagedDataset as never },
+          activityService: {
+            stageParquetFilesByCanonicalPayload:
+              harness.stageParquetFilesByCanonicalPayload as never,
+            retireStagedParquetFiles: harness.retireStagedParquetFiles as never,
+            runLightMetricsPipeline: harness.runLightMetricsPipeline as never,
+            generateParquetFileByCanonicalPayload:
+              harness.generateParquetFileByCanonicalPayload as never,
+          },
+          activityMapDerivation: {
+            scheduleAfterCanonicalCommit:
+              harness.scheduleAfterCanonicalCommit as never,
+          },
+        },
+        {
+          materialized: materialized as never,
+          payload: { summary: { sportType: 'RUN', distance: 3500 } } as never,
+          userId: 'user-1',
+          batchJobId: 'batch-1',
+          sourceObjectId: 'src-watch',
+          itemJobId: 'item-1',
+        },
+      );
 
       expect(harness.generateParquetFileByCanonicalPayload).not.toHaveBeenCalled();
       expect(harness.stageParquetFilesByCanonicalPayload).toHaveBeenCalledTimes(1);
@@ -174,13 +235,6 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
       expect(harness.scheduleAfterCanonicalCommit).toHaveBeenCalledWith(
         50,
         'user-1',
-      );
-      // Existing user RPE (8) must not be overwritten with Watch's original RPE (5).
-      expect(harness.activityUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 50 },
-          data: expect.not.objectContaining({ sessionRpe: 5 }),
-        }),
       );
     });
   });

@@ -120,4 +120,36 @@ describe("ActivityHeader sport type chip", () => {
     );
     expect(logo?.getAttribute("src")).toBe("/logo/providers/apple-health.svg");
   });
+
+  it("renders native app deviceName instead of manual upload when recordingSource is set", () => {
+    render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          thirdPartyProvider: "upload",
+          recordingSource: "mobile_app",
+          deviceName: "TrainingLoad",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("TrainingLoad")).toBeVisible();
+    expect(screen.queryByText("手动上传")).not.toBeInTheDocument();
+  });
+
+  it("falls back to Trainingload.ai when recordingSource is set without deviceName", () => {
+    render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          thirdPartyProvider: "upload",
+          recordingSource: "watch_app",
+          deviceName: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Trainingload.ai")).toBeVisible();
+    expect(screen.queryByText("手动上传")).not.toBeInTheDocument();
+  });
 });

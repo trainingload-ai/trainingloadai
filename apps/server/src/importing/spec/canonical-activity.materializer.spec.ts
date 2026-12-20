@@ -1554,4 +1554,89 @@ describe('CanonicalActivityMaterializer provider identity reuse', () => {
       },
     });
   });
+
+  it.each([
+    {
+      code: 'WALKING',
+      family: 'RUN',
+      startTime: '2026-07-20T14:30:00.000Z', // 22:30 Asia/Shanghai -> Night
+      timezone: 'Asia/Shanghai',
+      expectedName: 'Night Walk',
+    },
+    {
+      code: 'WALKING',
+      family: 'OTHER',
+      startTime: '2026-07-20T00:30:00.000Z', // 08:30 Asia/Shanghai -> Morning
+      timezone: 'Asia/Shanghai',
+      expectedName: 'Morning Walk',
+    },
+    {
+      code: 'HIKING',
+      family: 'OTHER',
+      startTime: '2026-07-20T01:00:00.000Z', // 09:00 Asia/Shanghai -> Morning
+      timezone: 'Asia/Shanghai',
+      expectedName: 'Morning Hike',
+    },
+    {
+      code: 'ROAD_RUNNING',
+      family: 'RUN',
+      startTime: '2026-07-20T01:00:00.000Z', // 09:00 Asia/Shanghai -> Morning
+      timezone: 'Asia/Shanghai',
+      expectedName: 'Morning Run',
+    },
+  ])(
+    'uses sport-specific default naming ($expectedName) for $code when payload name is absent',
+    async ({ code, family, startTime, timezone, expectedName }) => {
+      const { prisma, materializer } = createMaterializerPrisma();
+      prisma.activity.findFirst.mockResolvedValue(null);
+      jest
+        .spyOn(materializer, 'resolveSportDefinitionCode')
+        .mockResolvedValue(code);
+      (materializer as any).sportCatalog.get.mockResolvedValue({
+        code,
+        family,
+        active: true,
+      });
+
+      const payload: CanonicalActivityPayload = {
+        source: {
+          kind: 'FILE',
+          sourceUid: `file:walk-test-${code}-${startTime}`,
+          fileName: 'recording.fit',
+          fileKey: 'activities/recording.fit',
+        },
+        identity: { dedupeKey: `dedupe-${code}-${startTime}` },
+        summary: {
+          name: undefined,
+          sportType: family as any,
+          startTime,
+          endTime: '2026-07-20T15:00:00.000Z',
+          timezone,
+          distance: 5000,
+          timerTime: 1500,
+          elapsedTime: 1560,
+          avgSpeed: 3.1,
+        },
+        laps: [],
+        metadata: {},
+      } as never;
+
+      await materializer.materialize({
+        itemJobId: `item-${code}`,
+        userId: 'user-1',
+        payload,
+      });
+
+      expect(prisma.activity.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            activityName: expectedName,
+            sportDefinitionCode: code,
+            // Canonical average speed prefers distance / timerTime (5000 / 1500)
+            avgSpeed: 5000 / 1500,
+          }),
+        }),
+      );
+    },
+  );
 });

@@ -22,6 +22,7 @@ import { ActivityReadService } from '../activity/activity-read.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import {
   calendarDateInTimezone,
   normalizeIanaTimezone,
@@ -661,6 +662,21 @@ export class ChartsService {
           sum: null,
           count: rows.length.toString(),
         };
+    if (
+      (metric === 'speed' || metric === 'enhancedSpeed') &&
+      stats.count > 0
+    ) {
+      const canonicalAvgSpeed = resolveCanonicalAverageSpeed({
+        distance: activity.distance,
+        timerTime: activity.timerTime,
+        elapsedTime: activity.elapsedTime,
+        avgSpeed: activity.avgSpeed,
+        fallbackAvgSpeed: stats.average,
+      });
+      if (canonicalAvgSpeed != null) {
+        metadata.avg = round(canonicalAvgSpeed, 2);
+      }
+    }
     return { rows, metadata };
   }
 

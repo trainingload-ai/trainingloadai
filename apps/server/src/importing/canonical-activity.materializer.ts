@@ -38,6 +38,7 @@ import {
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { sanitizeActivityRecordSpeeds } from '@/algorithm/instantaneous-speed';
+import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import { providerFromSourceKind } from './external-provider-identity';
 import { replaceCanonicalStrengthRows } from './canonical-strength.materializer';
 import {
@@ -206,7 +207,15 @@ function periodLabelByHour(hour: number): string {
   return 'Night';
 }
 
-function sportLabel(sportType?: string | null): string {
+function sportLabel(
+  sportType?: string | null,
+  sportDefinitionCode?: string | null,
+): string {
+  const code = String(sportDefinitionCode ?? '')
+    .trim()
+    .toUpperCase();
+  if (code === 'WALKING') return 'Walk';
+  if (code === 'HIKING') return 'Hike';
   switch (sportType) {
     case 'RUN':
       return 'Run';
@@ -226,15 +235,17 @@ function sportLabel(sportType?: string | null): string {
 function buildFallbackActivityName(summary: {
   name?: string | null;
   sportType?: string | null;
+  subSportType?: string | null;
   startTime?: string | null;
   timestamp?: string | null;
   timezone?: string | null;
 }): string {
-  // 外部平台经常不给活动名；用本地时区下的时段 + 运动类型生成可读兜底名。
+  // External providers and local FIT recordings often omit an explicit name;
+  // generate a readable fallback from the local time period and resolved sport.
   const explicitName = normalizeActivityName(summary.name);
   if (explicitName) return explicitName;
 
-  const sport = sportLabel(summary.sportType);
+  const sport = sportLabel(summary.sportType, summary.subSportType);
   const whenRaw = summary.startTime ?? summary.timestamp;
   if (!whenRaw) return sport;
 
@@ -580,7 +591,13 @@ export class CanonicalActivityMaterializer {
       maxHeartRate: summary.maxHeartRate ?? null,
       avgPower: summary.avgPower ?? null,
       maxPower: summary.maxPower ?? null,
-      avgSpeed: summary.avgSpeed ?? null,
+      avgSpeed:
+        resolveCanonicalAverageSpeed({
+          distance: summary.distance,
+          timerTime: summary.timerTime,
+          elapsedTime: summary.elapsedTime,
+          avgSpeed: summary.avgSpeed,
+        }) ?? null,
       maxSpeed: resolvedMaxSpeed ?? null,
       avgCadence: summary.avgCadence ?? null,
       maxCadence: summary.maxCadence ?? null,
@@ -1720,7 +1737,13 @@ export class CanonicalActivityMaterializer {
             maxHeartRate: args.payload.summary.maxHeartRate ?? undefined,
             avgPower: args.payload.summary.avgPower ?? undefined,
             maxPower: args.payload.summary.maxPower ?? undefined,
-            avgSpeed: args.payload.summary.avgSpeed ?? undefined,
+            avgSpeed:
+              resolveCanonicalAverageSpeed({
+                distance: args.payload.summary.distance,
+                timerTime: args.payload.summary.timerTime,
+                elapsedTime: args.payload.summary.elapsedTime,
+                avgSpeed: args.payload.summary.avgSpeed,
+              }) ?? undefined,
             maxSpeed: resolvedMaxSpeeds.activity ?? undefined,
             avgCadence: args.payload.summary.avgCadence ?? undefined,
             maxCadence: args.payload.summary.maxCadence ?? undefined,
