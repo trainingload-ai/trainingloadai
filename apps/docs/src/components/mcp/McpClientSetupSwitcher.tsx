@@ -73,7 +73,7 @@ function renderInlineCodeText(text: string): ReactNode {
         <code
           key={index}
           translate="no"
-          className="rounded-[5px] bg-surface px-1.5 py-0.5 font-mono text-[12.5px] font-medium text-foreground [overflow-wrap:anywhere]"
+          className="rounded-[5px] bg-surface px-1.5 py-0.5 font-mono text-[12.5px] font-medium text-foreground break-words [overflow-wrap:anywhere]"
         >
           {part.slice(1, -1)}
         </code>
@@ -285,14 +285,14 @@ export function McpClientSetupSwitcher({
                 "my-0 overflow-hidden border-0 shadow-none",
               )}
             >
-              <CodeBlockTabsList className="items-center justify-between gap-2 border-b px-2.5 py-1">
+              <CodeBlockTabsList className="items-center justify-between gap-2 border-b border-divider bg-transparent px-2.5 py-1">
                 <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
                   {snippets.map((snippet) => (
                     <CodeBlockTabsTrigger
                       key={snippet.id}
                       value={snippet.id}
                       data-testid={`mcp-setup-snippet-tab-${snippet.id}`}
-                      className="h-8 gap-1.5 rounded-md px-2.5 text-xs font-medium"
+                      className="h-8 gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground data-[state=active]:text-foreground"
                     >
                       <SnippetLanguageIcon language={snippet.language} />
                       <span className="font-mono">

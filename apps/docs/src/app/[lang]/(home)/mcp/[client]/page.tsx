@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -287,10 +286,10 @@ export default async function McpClientSubpage({
       <header className={styles.heroHeader}>
         <div className={`${styles.bleed} ${styles.heroBanner}`}>
           <HeroContourBackdrop />
-          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-5 pb-4 text-center sm:px-6 sm:pt-10 sm:pb-6">
+          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
             <nav
               aria-label={common.breadcrumbAria}
-              className="mb-3 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-4"
+              className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
             >
               <Link
                 href="/"
@@ -383,7 +382,7 @@ export default async function McpClientSubpage({
         className={styles.section}
       >
         <div className={styles.shell}>
-          <div className="grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center md:gap-4">
+          <div className="grid items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4">
             {/* Step 1: Sync Once */}
             <div className={styles.flowStep} data-testid="mcp-hub-flow-sync">
               <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground tabular-nums">
@@ -416,7 +415,7 @@ export default async function McpClientSubpage({
                 {common.hubFlowStepTwoTag}
               </div>
               <div className="mt-3 flex items-center gap-2.5">
-                <Image
+                <img
                   src="/LOGO.png"
                   alt=""
                   aria-hidden="true"
@@ -498,7 +497,7 @@ export default async function McpClientSubpage({
           </div>
 
           <div
-            className="mt-8 grid gap-5 md:mt-10 md:grid-cols-2"
+            className="mt-8 grid gap-5 sm:gap-6 md:mt-10 md:grid-cols-2"
             data-testid="mcp-client-prompts-grid"
           >
             {config.prompts.map((promptConfig) => {
@@ -506,12 +505,12 @@ export default async function McpClientSubpage({
               return (
                 <article
                   key={promptConfig.id}
-                  className={`${styles.bentoSurface} flex flex-col justify-between gap-5 p-6`}
+                  className={`${styles.bentoSurface} flex flex-col justify-between gap-6 p-6 sm:p-7`}
                   data-testid={`mcp-prompt-card-${promptConfig.id}`}
                 >
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-start gap-2">
                           <Terminal
                             className="mt-0.5 size-4 shrink-0 text-brand-text"
@@ -522,12 +521,12 @@ export default async function McpClientSubpage({
                           </h3>
                         </div>
                         {promptConfig.optInScope ? (
-                          <span
+                          <div
                             translate="no"
-                            className="inline-block rounded-badge bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card"
+                            className="pl-6 font-mono text-[11.5px] font-medium text-muted-foreground"
                           >
                             {common.optInScopeLabels[promptConfig.optInScope]}
-                          </span>
+                          </div>
                         ) : null}
                       </div>
 
@@ -542,23 +541,29 @@ export default async function McpClientSubpage({
                       />
                     </div>
 
-                    <p className="border-l-2 border-brand pl-3.5 text-sm leading-relaxed text-pretty text-foreground">
+                    <p className="text-sm leading-[1.72] text-pretty text-foreground sm:text-[14.5px]">
                       {item.prompt}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-divider pt-3.5 font-mono text-[11.5px] text-muted-foreground">
                     <span className="sr-only">
                       {common.promptsToolsPrefix}{" "}
                     </span>
-                    {promptConfig.tools.map((tool) => (
-                      <code
+                    {promptConfig.tools.map((tool, index) => (
+                      <span
                         key={tool}
-                        translate="no"
-                        className="rounded-control bg-background px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card"
+                        className="inline-flex items-center gap-2"
                       >
-                        {tool}
-                      </code>
+                        {index > 0 ? (
+                          <span aria-hidden="true" className="opacity-45">
+                            ·
+                          </span>
+                        ) : null}
+                        <code translate="no" className="font-mono font-medium">
+                          {tool}
+                        </code>
+                      </span>
                     ))}
                   </div>
                 </article>
@@ -577,10 +582,10 @@ export default async function McpClientSubpage({
           </div>
 
           <div
-            className={`${styles.bentoSurface} mt-8 overflow-hidden md:mt-10`}
+            className="mt-8 border-t border-b border-divider md:mt-10"
             data-testid="mcp-client-comparison"
           >
-            <div className="hidden grid-cols-[minmax(0,0.72fr)_minmax(0,1.15fr)_minmax(0,1.13fr)] gap-4 border-b border-divider px-6 py-3.5 text-xs font-semibold sm:grid">
+            <div className="hidden grid-cols-[minmax(0,0.72fr)_minmax(0,1.15fr)_minmax(0,1.13fr)] gap-6 border-b border-divider py-3.5 text-xs font-semibold sm:grid">
               <span className="text-muted-foreground" />
               <span className="text-brand-text">
                 {common.comparisonHubColumn}
@@ -594,19 +599,19 @@ export default async function McpClientSubpage({
               {copy.comparison.rows.map((row) => (
                 <div
                   key={row.dimension}
-                  className="grid grid-cols-1 gap-3 px-6 py-4 text-sm sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.15fr)_minmax(0,1.13fr)] sm:items-center sm:gap-4"
+                  className="grid grid-cols-1 gap-3 py-5 text-sm sm:grid-cols-[minmax(0,0.72fr)_minmax(0,1.15fr)_minmax(0,1.13fr)] sm:items-center sm:gap-6"
                 >
                   <div className="font-display font-bold text-foreground">
                     {row.dimension}
                   </div>
-                  <div className="flex items-start gap-2 text-xs leading-relaxed text-foreground sm:text-[13px]">
+                  <div className="flex items-start gap-2.5 text-xs leading-relaxed text-foreground sm:text-[13.5px]">
                     <Check
                       className="mt-0.5 size-4 shrink-0 text-brand-text"
                       aria-hidden="true"
                     />
                     <span>{row.hub}</span>
                   </div>
-                  <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+                  <div className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground sm:text-[13.5px]">
                     <X
                       className="mt-0.5 size-4 shrink-0 opacity-60"
                       aria-hidden="true"
