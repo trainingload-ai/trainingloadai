@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { CalendarDayMarkerType, Prisma } from '@prisma/client';
+import type { CalendarDayMarkerType, Prisma, SportType } from '@prisma/client';
 import {
   PlanDeliveryReadService,
   type PlanDeliverySnapshot,
@@ -11,8 +11,19 @@ import {
   isWorkoutMutableByOrigin,
   normalizeWorkoutOrigin,
 } from '@/api/plan/application/plan-workout-mutability.policy';
+import {
+  resolveEffectiveZonesForSport,
+  type ResolvedZoneGroup,
+} from '@/api/training-evidence';
 import { WorkoutDefinitionService } from '@/api/workout/workout-definition.service';
 import { PrismaService } from '@/prisma/prisma.service';
+import type {
+  EndurancePlanBlock,
+  EnduranceWorkRestBlock,
+  EnduranceWorkRestStep,
+  EnduranceWorkoutIrV1,
+  EnduranceWorkoutStepTarget,
+} from '@shared/endurance-workout-ir';
 import type { AgentCapabilityExecutionContext as Context } from '../capability.types';
 import { readPermissions } from '../read-permissions';
 import { evidencePage } from '../context/evidence-page';
@@ -155,6 +166,192 @@ function nextStep(
   return 'Show this preview and any warnings in chat and confirm with the athlete before calling apply_calendar_change with explicit delivery ({ mode: "local" } or { mode: "only", targets: [...] }). No changes or deliveries were made.';
 }
 
+function needsDynamicZoneResolution(
+  target: EnduranceWorkoutStepTarget | null | undefined,
+): target is EnduranceWorkoutStepTarget & { zoneIndex: number } {
+  if (
+    !target ||
+    !Number.isInteger(target.zoneIndex) ||
+    Number(target.zoneIndex) <= 0
+  ) {
+    return false;
+  }
+  const unit = target.unit?.trim().toLowerCase() ?? '';
+  if (target.kind === 'HEART_RATE_ZONE') {
+    return unit !== 'bpm' || (target.value == null && target.valueHigh == null);
+  }
+  if (target.kind === 'POWER_ZONE') {
+    return (
+      !['w', 'watts'].includes(unit) ||
+      (target.value == null && target.valueHigh == null)
+    );
+  }
+  if (target.kind === 'SPEED') {
+    return target.value == null && target.valueHigh == null;
+  }
+  return false;
+}
+
+function hasUnresolvedDynamicZones(structure: EnduranceWorkoutIrV1): boolean {
+  const checkSteps = (steps: EnduranceWorkRestStep[]) =>
+    steps.some(
+      (step) =>
+        needsDynamicZoneResolution(step.primaryTargetMeta) ||
+        needsDynamicZoneResolution(step.secondaryTarget),
+    );
+  const checkBlocks = (blocks: EndurancePlanBlock[]): boolean =>
+    blocks.some((block) =>
+      block.type === 'repeat'
+        ? block.children.some((child) => checkSteps(child.steps))
+        : checkSteps(block.steps),
+    );
+  return checkBlocks(structure.blocks);
+}
+
+function resolveDynamicTargetFromZones(
+  target: EnduranceWorkoutStepTarget | null | undefined,
+  sportType: string,
+  groups: ResolvedZoneGroup[],
+): EnduranceWorkoutStepTarget | null | undefined {
+  if (!needsDynamicZoneResolution(target)) return target;
+  const zoneType =
+    target.kind === 'HEART_RATE_ZONE'
+      ? 'HEART_RATE'
+      : target.kind === 'POWER_ZONE'
+        ? 'POWER'
+        : 'PACE';
+  const group = groups.find((candidate) => candidate.zoneType === zoneType);
+  if (!group?.zones.length) return target;
+  const level =
+    group.zones.find((candidate) => candidate.order === target.zoneIndex) ??
+    group.zones[target.zoneIndex - 1];
+  if (!level) return target;
+
+  const positive = (value: number | null | undefined): number | undefined =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0
+      ? value
+      : undefined;
+  const nonNegative = (value: number | null | undefined): number | undefined =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0
+      ? value
+      : undefined;
+
+  if (zoneType === 'HEART_RATE') {
+    const low = nonNegative(level.min);
+    const high = positive(level.max);
+    if (low == null && high == null) return target;
+    return {
+      ...target,
+      value: low,
+      valueHigh: high,
+      unit: 'bpm',
+      zoneLabel: level.name ?? target.zoneLabel,
+      zoneSystem: group.benchmark ?? target.zoneSystem,
+      resolutionMode: 'DYNAMIC_ZONE',
+    };
+  }
+
+  if (zoneType === 'POWER') {
+    const low = nonNegative(level.min);
+    const high = positive(level.max);
+    if (low == null && high == null) return target;
+    return {
+      ...target,
+      value: low,
+      valueHigh: high,
+      unit: 'W',
+      zoneLabel: level.name ?? target.zoneLabel,
+      zoneSystem: group.benchmark ?? target.zoneSystem,
+      resolutionMode: 'DYNAMIC_ZONE',
+    };
+  }
+
+  const minSecPerMeter = positive(level.min);
+  const maxSecPerMeter = positive(level.max);
+  if (minSecPerMeter == null && maxSecPerMeter == null) return target;
+
+  if (sportType === 'CYCLING') {
+    const toKmh = (secPerMeter: number | undefined) =>
+      secPerMeter != null
+        ? Math.round((3.6 / secPerMeter) * 1_000_000) / 1_000_000
+        : undefined;
+    const slower = toKmh(maxSecPerMeter);
+    const faster = toKmh(minSecPerMeter);
+    const [low, high] =
+      slower != null && faster != null && slower > faster
+        ? [faster, slower]
+        : [slower, faster];
+    return {
+      ...target,
+      value: low,
+      valueHigh: high,
+      unit: 'km/h',
+      zoneLabel: level.name ?? target.zoneLabel,
+      zoneSystem: group.benchmark ?? target.zoneSystem,
+      resolutionMode: 'DYNAMIC_ZONE',
+    };
+  }
+
+  const scale = sportType === 'SWIM' ? 100 : 1000;
+  const project = (secPerMeter: number | undefined) =>
+    secPerMeter != null
+      ? Math.round(secPerMeter * scale * 1_000_000) / 1_000_000
+      : undefined;
+  return {
+    ...target,
+    value: project(minSecPerMeter),
+    valueHigh: project(maxSecPerMeter),
+    unit: sportType === 'SWIM' ? 'sec/100m' : 'sec/km',
+    zoneLabel: level.name ?? target.zoneLabel,
+    zoneSystem: group.benchmark ?? target.zoneSystem,
+    resolutionMode: 'DYNAMIC_ZONE',
+  };
+}
+
+function expandEnduranceDynamicZones(
+  structure: EnduranceWorkoutIrV1,
+  sportType: string,
+  groups: ResolvedZoneGroup[],
+): EnduranceWorkoutIrV1 {
+  const expandWorkRestBlock = (
+    block: EnduranceWorkRestBlock,
+  ): EnduranceWorkRestBlock => ({
+    ...block,
+    steps: block.steps.map((step) => ({
+      ...step,
+      ...(step.primaryTargetMeta
+        ? {
+            primaryTargetMeta: resolveDynamicTargetFromZones(
+              step.primaryTargetMeta,
+              sportType,
+              groups,
+            ),
+          }
+        : {}),
+      ...(step.secondaryTarget
+        ? {
+            secondaryTarget: resolveDynamicTargetFromZones(
+              step.secondaryTarget,
+              sportType,
+              groups,
+            ),
+          }
+        : {}),
+    })),
+  });
+  return {
+    ...structure,
+    blocks: structure.blocks.map((block) =>
+      block.type === 'repeat'
+        ? {
+            ...block,
+            children: block.children.map(expandWorkRestBlock),
+          }
+        : expandWorkRestBlock(block),
+    ),
+  };
+}
+
 @Injectable()
 export class WorkoutPreviewService {
   constructor(
@@ -196,10 +393,29 @@ export class WorkoutPreviewService {
     { before, after, index }: Calendar['edits'][number],
     edit: InputEdit,
     definition: Definition | null,
+    asOf: Date,
   ): Promise<PlanDeliverySnapshot | null> {
     if (!after) return null;
     if (definition && 'workout' in edit) {
       const options = edit.workout.options;
+      let structure = definition.structure;
+      if (
+        structure.kind === 'ENDURANCE' &&
+        hasUnresolvedDynamicZones(structure) &&
+        ['RUN', 'CYCLING', 'SWIM'].includes(after.sportType)
+      ) {
+        const groups = await resolveEffectiveZonesForSport(
+          tx,
+          userId,
+          after.sportType as SportType,
+          asOf,
+        );
+        structure = expandEnduranceDynamicZones(
+          structure,
+          after.sportType,
+          groups,
+        );
+      }
       return {
         id: before?.id ?? 'preview:' + index,
         revision: before?.revision ?? 1,
@@ -211,10 +427,10 @@ export class WorkoutPreviewService {
         scheduledDate: after.date,
         poolLength: options?.poolLength,
         poolLengthUnit: options?.poolLengthUnit,
-        structure: definition.structure,
+        structure,
         text: definition.text,
         checksum: createHash('sha256')
-          .update(JSON.stringify(definition.structure))
+          .update(JSON.stringify(structure))
           .digest('hex'),
       };
     }
@@ -381,7 +597,14 @@ export class WorkoutPreviewService {
         }
         const hasSelection = decision.platforms.some((t) => t.selected);
         const snapshot = hasSelection
-          ? await this.prescription(tx, userId, edits[index], edit, definition)
+          ? await this.prescription(
+              tx,
+              userId,
+              edits[index],
+              edit,
+              definition,
+              asOf,
+            )
           : null;
         if (!snapshot && hasSelection) {
           editBlockers.add('PRESCRIPTION_UNAVAILABLE');
