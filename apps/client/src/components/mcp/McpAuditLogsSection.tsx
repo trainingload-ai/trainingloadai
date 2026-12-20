@@ -37,11 +37,13 @@ export function McpAuditLogsSection({
   isLoading,
   isError,
   collapsible = false,
+  resolveOAuthClientLabel,
 }: {
   items: McpAuditLogEntry[];
   isLoading: boolean;
   isError: boolean;
   collapsible?: boolean;
+  resolveOAuthClientLabel?: (label: string | null) => string | null;
 }) {
   const t = useTranslations("McpHub");
   const [showAllLogs, setShowAllLogs] = useState(false);
@@ -58,8 +60,11 @@ export function McpAuditLogsSection({
       return t("activity.authTypes.patFallback");
     }
     if (item.authType === "oauth2") {
-      return item.clientLabel
-        ? t("activity.authTypes.oauth", { name: item.clientLabel })
+      const name = resolveOAuthClientLabel
+        ? resolveOAuthClientLabel(item.clientLabel)
+        : item.clientLabel;
+      return name
+        ? t("activity.authTypes.oauth", { name })
         : t("activity.authTypes.oauthFallback");
     }
     return t("activity.authTypes.unknown");

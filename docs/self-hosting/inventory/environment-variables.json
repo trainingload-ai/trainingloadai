@@ -4636,7 +4636,7 @@
         },
         {
           "file": "apps/client/src/components/mcp/McpHubClient.tsx",
-          "line": 81
+          "line": 82
         },
         {
           "file": "apps/client/src/components/mcp/McpSettingsEntryCard.tsx",

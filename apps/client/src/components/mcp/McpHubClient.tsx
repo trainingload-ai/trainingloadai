@@ -47,6 +47,7 @@ export type McpHubCloudExtension = {
   oauthAppsSection: ReactNode;
   manualConnectSection: ReactNode;
   scopeNamespace?: McpScopeNamespace;
+  resolveOAuthClientLabel?: (label: string | null) => string | null;
 };
 
 export type McpHubClientProps = {
@@ -210,6 +211,7 @@ export function McpHubClient({
           items={auditLogs}
           isLoading={auditLogsQuery.isLoading}
           isError={auditLogsQuery.isError}
+          resolveOAuthClientLabel={cloudExtension.resolveOAuthClientLabel}
         />
         <section className="min-w-0 border-t border-divider">
           <h2>
