@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { McpCursorService } from './mcp-cursor.service';
+import { mcpCursorCodec } from './mcp-cursor.service';
 import { CapabilityError } from './capability.types';
 import type { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import { z } from 'zod';
@@ -105,7 +105,7 @@ const groups = [
   'movedPlaceholder',
   'independent',
 ] as const;
-const cursorService = new McpCursorService();
+const cursorService = mcpCursorCodec;
 function reset() {
   return new CapabilityError(
     'RESET_REQUIRED',

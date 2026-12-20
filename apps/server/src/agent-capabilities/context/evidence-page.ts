@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { McpCursorService } from '../mcp-cursor.service';
+import { mcpCursorCodec } from '../mcp-cursor.service';
 import {
   CapabilityError,
   type AgentCapabilityExecutionContext,
 } from '../capability.types';
 
-const cursors = new McpCursorService();
+const cursors = mcpCursorCodec;
 const reset = () =>
   new CapabilityError(
     'RESET_REQUIRED',

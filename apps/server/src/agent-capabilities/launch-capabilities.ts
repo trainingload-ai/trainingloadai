@@ -1,4 +1,4 @@
-import { BridgeGuideCapabilityProvider } from "./providers/bridge-guide-capability.provider";
+import { bridgeGuideDefinitions } from "./providers/bridge-guide-capability.provider";
 import type { WorkoutPreviewService } from "./preview/workout-preview.service";
 import { previewInput, previewOutput } from "./preview/contract";
 import type { TrainingAnalysisService } from "./analysis/training-analysis.service";
@@ -70,7 +70,7 @@ export function launchCapabilities(
     AgentCapabilityDefinition,
     "requiredScopes" | "outputBudgetBytes"
   >[] = [
-    ...new BridgeGuideCapabilityProvider().definitions(),
+    ...bridgeGuideDefinitions(),
     {
       name: "review_training",
       title: "Review training and plan completion",

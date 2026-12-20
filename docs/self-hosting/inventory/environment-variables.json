@@ -1794,7 +1794,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
-          "line": 156
+          "line": 34
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
@@ -2034,7 +2034,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/capability-admission.store.ts",
-          "line": 270
+          "line": 268
         },
         {
           "file": "packages/prisma/core/runner/core-migration-runner.mjs",
@@ -3326,7 +3326,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
-          "line": 156
+          "line": 34
         }
       ]
     },
@@ -3351,11 +3351,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/changes/delivery-changes.service.ts",
-          "line": 679
+          "line": 680
         },
         {
           "file": "apps/server/src/agent-capabilities/changes/delivery-changes.service.ts",
-          "line": 1186
+          "line": 1187
         }
       ]
     },
@@ -4762,7 +4762,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
-          "line": 158
+          "line": 36
         },
         {
           "file": "apps/server/src/api/public/workout-review/public-review-config.ts",

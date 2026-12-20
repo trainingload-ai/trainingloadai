@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { activityParquetFileDelegate } from '@/sensor/persistence/sensor-file.repository';
 import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
 import {
   STORAGE_PORT,
@@ -478,7 +479,7 @@ export class ActivityWindowStatsService {
     activityId: number,
   ): Promise<ActivityStreamSample[] | null> {
     if (!this.prisma || !this.storage) return null;
-    const parquet = await this.prisma.activityParquetFile
+    const parquet = await activityParquetFileDelegate(this.prisma)
       ?.findFirst({
         where: { activityId, type: 'record' },
         select: { parquetPath: true, pointCount: true },

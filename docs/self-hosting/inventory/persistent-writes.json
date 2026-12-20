@@ -11,14 +11,14 @@
     },
     {
       "file": "apps/server/src/agent-capabilities/activity/activity-window-stats.service.ts",
-      "line": 492,
+      "line": 493,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "tmpdir(),"
     },
     {
       "file": "apps/server/src/agent-capabilities/activity/activity-window-stats.service.ts",
-      "line": 510,
+      "line": 511,
       "owner": "apps",
       "classification": "runtime-write",
       "expression": "await fsp.rm(tempPath, { force: true }).catch(() => undefined);"

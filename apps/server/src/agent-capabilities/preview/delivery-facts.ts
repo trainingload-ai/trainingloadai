@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { ThirdPartyProvider, type Prisma } from '@prisma/client';
 import { externalProviderConnectionDelegate } from '@/integrations/external-provider/persistence/external-provider-connection.repository';
+import { planWorkoutExternalMappingDelegate } from '@/api/plan/persistence/plan-db';
+import { userSettingDelegate } from '@/api/user/persistence/user-identity.repository';
 import type { ConfigService } from '@nestjs/config';
 import { isDeliveryProviderPaused as defaultIsProviderPaused } from '../delivery/delivery-kill-switch';
 import {
@@ -113,7 +115,7 @@ export async function deliveryFacts(
       },
     });
   const [mappings, units, providerCtx] = await Promise.all([
-    tx.planWorkoutExternalMapping.findMany({
+    planWorkoutExternalMappingDelegate(tx).findMany({
       where: {
         userId,
         planWorkoutId: { in: workoutIds },
@@ -132,7 +134,7 @@ export async function deliveryFacts(
         nextRetryAt: true,
       },
     }),
-    tx.userSetting.findUnique({
+    userSettingDelegate(tx).findUnique({
       where: { userId_category: { userId, category: 'UNIT_SYSTEM' } },
       select: { value: true },
     }),

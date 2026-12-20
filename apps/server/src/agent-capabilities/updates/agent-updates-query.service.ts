@@ -14,7 +14,7 @@ import {
   CapabilityInputError,
   type AgentCapabilityExecutionContext,
 } from '../capability.types';
-import { McpCursorService } from '../mcp-cursor.service';
+import { McpCursorService, mcpCursorCodec } from '../mcp-cursor.service';
 import { readPermissions } from '../read-permissions';
 import { MCP_BRIDGE_CATALOG_VERSION } from '../mcp-catalog-version';
 import { assessAthleteProfileReadiness } from '../profile/athlete-readiness-check';
@@ -92,7 +92,7 @@ export class AgentUpdatesQueryService {
     input: UpdatesLaunchInput,
   ): Promise<UpdatesLaunchOutput> {
     const asOf = new Date(Date.now());
-    const cursorService = this.cursors ?? new McpCursorService();
+    const cursorService = this.cursors ?? mcpCursorCodec;
     const { included, omitted } = updatesAccess(input, context.scopes);
     const limit = input.limit ?? DEFAULT_LAUNCH_LIMIT;
     const sectionsKey = input.sections

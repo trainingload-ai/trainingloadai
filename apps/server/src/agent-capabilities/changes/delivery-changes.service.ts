@@ -15,6 +15,7 @@ import {
 import { PrismaService } from '@/prisma/prisma.service';
 import { PlanDeliveryReadService } from '@/api/plan/application/plan-delivery-read.service';
 import { workoutOriginReadOnlyReason } from '@/api/plan/application/plan-workout-mutability.policy';
+import { planWorkoutDelegate } from '@/api/plan/persistence/plan-db';
 import {
   AGENT_OAUTH_ACCESS_LOCK,
   DELIVERY_KILL_SWITCH_PORT,
@@ -245,7 +246,7 @@ export class DeliveryChangesService {
     payload: DeliveryProposePayload,
   ) {
     const rawIds = payload.workoutIds.map(stripWorkoutPrefix);
-    const workouts = await tx.planWorkout.findMany({
+    const workouts = await planWorkoutDelegate(tx).findMany({
       where: { userId, id: { in: rawIds } },
       select: {
         id: true,

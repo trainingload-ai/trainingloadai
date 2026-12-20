@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CapabilityError } from './capability.types';
@@ -16,7 +16,6 @@ const SEAT_RENEWAL_MS = 10_000;
  * Shared PostgreSQL admission store used in multi-instance Cloud and Docker
  * PostgreSQL deployments. Uses advisory transaction lock + seat table.
  */
-@Injectable()
 export class PostgresCapabilityAdmissionStore
   implements CapabilityAdmissionStore
 {
@@ -158,7 +157,6 @@ export class PostgresCapabilityAdmissionStore
  * Avoids `pg_advisory_xact_lock` and background seat heartbeats competing
  * with Desktop's `connection_limit=1` PGlite bridge.
  */
-@Injectable()
 export class InMemoryCapabilityAdmissionStore
   implements CapabilityAdmissionStore
 {

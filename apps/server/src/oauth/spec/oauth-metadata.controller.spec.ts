@@ -25,6 +25,7 @@ const getDeploymentOAuthMetadataHandlersMock = jest.fn(() => ({
   authorizationServer: authorizationServerHandler,
   openIdConfiguration: openIdConfigurationHandler,
 }));
+const hasDeploymentOAuthMetadataFactoryMock = jest.fn(() => true);
 
 jest.mock('@thallesp/nestjs-better-auth', () => ({
   AllowAnonymous: () => () => undefined,
@@ -37,6 +38,7 @@ jest.mock('@/auth', () => ({
 }));
 jest.mock('@/auth/deployment-oauth-metadata', () => ({
   getDeploymentOAuthMetadataHandlers: getDeploymentOAuthMetadataHandlersMock,
+  hasDeploymentOAuthMetadataFactory: hasDeploymentOAuthMetadataFactoryMock,
 }));
 
 import { OAuthMetadataController } from '../oauth-metadata.controller';
@@ -130,5 +132,19 @@ describe('OAuthMetadataController', () => {
     expect(res1.status).toHaveBeenCalledWith(200);
     expect(res2.status).toHaveBeenCalledWith(200);
     expect(res3.status).toHaveBeenCalledWith(200);
+  });
+
+  it('returns 404 when no deployment OAuth metadata factory is registered', async () => {
+    hasDeploymentOAuthMetadataFactoryMock.mockReturnValueOnce(false);
+    const res = response();
+
+    expect(() =>
+      controller().protectedResource(request, res as never),
+    ).toThrow('OAuth metadata is not enabled in this deployment');
+
+    hasDeploymentOAuthMetadataFactoryMock.mockReturnValueOnce(false);
+    await expect(
+      controller().authorizationServer(request, res as never),
+    ).rejects.toThrow('OAuth metadata is not enabled in this deployment');
   });
 });

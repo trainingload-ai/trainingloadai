@@ -6,12 +6,12 @@ import {
 } from './memory-recovery';
 import { z } from 'zod';
 import type { MemoryDocumentContent } from '@/athlete-memory/domain/memory-document';
-import { CapabilitySanitizerService } from './capability-sanitizer.service';
+import { sanitizeCapabilityText } from './capability-sanitizer.service';
 import {
   CapabilityError,
   type AgentCapabilityExecutionContext,
 } from './capability.types';
-import { McpCursorService } from './mcp-cursor.service';
+import { mcpCursorCodec } from './mcp-cursor.service';
 
 export const memoryInput = z
   .object({
@@ -68,8 +68,7 @@ export function memoryPage(
   input: z.infer<typeof memoryInput>,
   doc: MemoryDocumentContent & { version: number; updatedAt: Date },
 ) {
-  const sanitizer = new CapabilitySanitizerService();
-  const clean = (s: string) => sanitizer.sanitizeText(s, s.length);
+  const clean = (s: string) => sanitizeCapabilityText(s, s.length);
   const noSection = !hasEditableSection(doc.markdown);
   if (noSection && input.section) throw missingSection();
   const markdown = selectSection(clean(doc.markdown), input.section);
@@ -89,7 +88,7 @@ export function memoryPage(
       });
     offset += line.length + 1;
   }
-  const cursor = new McpCursorService();
+  const cursor = mcpCursorCodec;
   const subject = JSON.stringify([
     context.userId,
     context.clientId,

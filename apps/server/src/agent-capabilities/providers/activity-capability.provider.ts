@@ -10,6 +10,7 @@ import {
 } from '@/api/activity/activity-query.service';
 import { StrengthActivityService } from '@/api/activity/strength-activity.service';
 import { PrismaService } from '@/prisma/prisma.service';
+import { activityParquetFileDelegate } from '@/sensor/persistence/sensor-file.repository';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { MCP_SCOPE } from '@/oauth/oauth-scopes';
@@ -663,7 +664,7 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
           },
         })
         .catch(() => []),
-      this.prisma.activityParquetFile
+      activityParquetFileDelegate(this.prisma)
         ?.findMany({
           where: { activityId: { in: activityIds }, type: 'record' },
           select: { activityId: true, pointCount: true },
