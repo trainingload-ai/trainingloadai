@@ -7,6 +7,7 @@ import {
   CompetitionRevisionAction,
   CompetitionStatus,
   SportType,
+  ThirdPartyProvider,
 } from '@prisma/client';
 import { CompetitionEventService } from '../competition-event.service';
 import { CompetitionRepository } from '../persistence/competition.repository';
@@ -294,5 +295,71 @@ describe('CompetitionEventService', () => {
         }),
       }),
     );
+  });
+
+  it('upserts and restores external imported events while skipping non-imported rows', async () => {
+    const existingSoftDeleted = eventRow({
+      source: CompetitionEventSource.IMPORTED,
+      externalProvider: ThirdPartyProvider.intervals_icu,
+      externalEventId: 'ext-race-1',
+      deletedAt: new Date('2026-09-01T00:00:00.000Z'),
+      version: 2,
+      goalType: CompetitionGoalType.TARGET_TIME,
+      targetTimeSeconds: 10800,
+    });
+    const restored = eventRow({
+      ...existingSoftDeleted,
+      title: 'Restored Marathon',
+      deletedAt: null,
+      status: CompetitionStatus.PLANNED,
+      version: 3,
+    });
+    const tx = {
+      competitionEvent: {
+        updateMany: asyncMock({ count: 1 }),
+        findUniqueOrThrow: asyncMock(restored),
+      },
+      competitionEventRevision: {
+        create: asyncMock({}),
+      },
+    };
+    const service = createService({
+      competitionEvent: {
+        findFirst: asyncMock(existingSoftDeleted),
+      },
+      $transaction: jest.fn(async (fn: any) => fn(tx)),
+    });
+
+    const result = await service.upsertExternalEvent({
+      userId: 'user-1',
+      externalProvider: ThirdPartyProvider.intervals_icu,
+      externalEventId: 'ext-race-1',
+      input: {
+        title: 'Restored Marathon',
+        sportType: SportType.RUN,
+        startDate: '2026-10-18',
+        importance: CompetitionImportance.CRITICAL,
+        goalType: CompetitionGoalType.FINISH,
+      },
+    });
+
+    expect(result.action).toBe('restored');
+    expect(tx.competitionEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          deletedAt: null,
+          status: CompetitionStatus.PLANNED,
+          // Preserves local goalType & targetTimeSeconds on restore/update
+          goalType: CompetitionGoalType.TARGET_TIME,
+          targetTimeSeconds: 10800,
+        }),
+      }),
+    );
+    expect(tx.competitionEventRevision.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: CompetitionRevisionAction.RESTORED,
+        actorType: 'IMPORT',
+      }),
+    });
   });
 });

@@ -279,6 +279,7 @@ describe("locale proxy", () => {
 
   it.each([
     "/rowing-calorie-calculator",
+    "/hiking-calorie-calculator",
     "/pace-charts/marathon/3-25",
     "/track-split-calculator",
   ])(
@@ -626,7 +627,12 @@ describe("locale proxy", () => {
     }
   });
 
-  it.each(["running-electrolytes", "zone-2-training-guide", "hrv-numbers-by-age"])(
+  it.each([
+    "running-electrolytes",
+    "running-form-drills",
+    "zone-2-training-guide",
+    "hrv-numbers-by-age",
+  ])(
     "serves /blog/%s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
     (slug) => {
       for (const locale of ["zh", "ja", "de", "pt-BR"]) {

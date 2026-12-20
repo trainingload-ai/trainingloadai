@@ -214,6 +214,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0068_plan_workout_source_provider_and_third_party_revision_guard",
         source: "baseline",
       },
+      {
+        id: "0069_intervals_icu_body_fat_and_calendar_external_refs",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -277,6 +281,46 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
     assert.equal(sourceProviderColumn.rows.length, 1);
     assert.equal(sourceProviderColumn.rows[0]?.is_nullable, "YES");
     assert.equal(sourceProviderColumn.rows[0]?.udt_name, "enum_third_party_provider");
+    const healthMetrics = await query(
+      databaseUrl,
+      'SELECT unnest(enum_range(NULL::"enum_health_metric_type"))::text AS metric',
+    );
+    assert.ok(healthMetrics.rows.some((row) => row.metric === "BODY_FAT_PERCENT"));
+    const externalRefColumns = await query(
+      databaseUrl,
+      `SELECT "table_name", "column_name", "udt_name", "is_nullable"
+       FROM information_schema.columns
+       WHERE "table_schema" = 'public'
+         AND "table_name" IN ('t_competition_event', 't_calendar_day_marker')
+         AND "column_name" IN ('external_provider', 'external_event_id')
+       ORDER BY "table_name", "column_name"`,
+    );
+    assert.deepEqual(externalRefColumns.rows, [
+      {
+        table_name: "t_calendar_day_marker",
+        column_name: "external_event_id",
+        udt_name: "text",
+        is_nullable: "YES",
+      },
+      {
+        table_name: "t_calendar_day_marker",
+        column_name: "external_provider",
+        udt_name: "enum_third_party_provider",
+        is_nullable: "YES",
+      },
+      {
+        table_name: "t_competition_event",
+        column_name: "external_event_id",
+        udt_name: "text",
+        is_nullable: "YES",
+      },
+      {
+        table_name: "t_competition_event",
+        column_name: "external_provider",
+        udt_name: "enum_third_party_provider",
+        is_nullable: "YES",
+      },
+    ]);
   });
 });
 

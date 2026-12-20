@@ -871,11 +871,15 @@ export class CoachPendingProposalService {
           type: markerType,
           note,
           source: 'AI_COACH',
+          externalProvider: null,
+          externalEventId: null,
         },
         update: {
           type: markerType,
           note,
           source: 'AI_COACH',
+          externalProvider: null,
+          externalEventId: null,
         },
       });
     }

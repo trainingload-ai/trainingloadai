@@ -11,6 +11,7 @@ import { UserQueryModule } from '@/api/user/user-query.module';
 import { ThirdPartyActivityExportModule } from '@/sync/third-party-activity-export.module';
 import { IntervalsIcuIntegrationModule } from '@/integrations/intervals-icu/intervals-icu-integration.module';
 import { NotificationDomainModule } from '@/notification/notification-domain.module';
+import { CompetitionModule } from '@/api/competition/competition.module';
 import { IntervalsIcuController } from './intervals-icu.controller';
 import { IntervalsIcuWebhookController } from './intervals-icu-webhook.controller';
 import { IntervalsIcuScheduledSyncTask } from './intervals-icu-scheduled-sync.task';
@@ -39,6 +40,7 @@ import { SyncModule } from '@/sync/sync.module';
     UserQueryModule,
     IntervalsIcuIntegrationModule,
     NotificationDomainModule,
+    CompetitionModule,
     SportCatalogModule,
     ExternalProviderIntegrationModule,
     SyncModule,

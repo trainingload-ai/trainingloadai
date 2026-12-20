@@ -170,6 +170,13 @@ export const canonicalizeSpeedTargetValues = (
   };
 };
 
+export const isRelativePercentSpeedUnit = (
+  unit: string | null | undefined,
+): boolean => {
+  const normalized = `${unit ?? ''}`.trim().toUpperCase();
+  return normalized === '%' || normalized === 'PERCENT';
+};
+
 export const isSwimExpressionSport = (sportType: WorkoutExpressionSportType) =>
   `${sportType ?? ''}`.toUpperCase() === 'SWIM';
 

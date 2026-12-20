@@ -26,6 +26,12 @@ register(['BODY_MASS_KG'], {
   aggregations: ['LATEST', 'AVG'],
   min: 0,
 });
+register(['BODY_FAT_PERCENT'], {
+  units: ['percent', '%'],
+  aggregations: ['LATEST', 'AVG'],
+  min: 2,
+  max: 75,
+});
 register(
   [
     'RESTING_HEART_RATE_BPM',

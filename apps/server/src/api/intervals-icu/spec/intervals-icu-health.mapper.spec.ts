@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  INTERVALS_ICU_WELLNESS_SYNC_FIELDS,
   dateKeyFromWellness,
   intervalsIcuWellnessPatchMetricTypes,
   mapIntervalsIcuWellnessRecordsToDailyPatches,
@@ -302,5 +303,172 @@ describe('intervals-icu-health.mapper', () => {
         record: { id: '2026-11-12', weight: 70 },
       }).map((candidate) => candidate.metricType),
     ).toEqual(['BODY_MASS_KG']);
+  });
+
+  it('maps spO2, respiration, floorsClimbed, and bodyFat and shares fields with pull sync', () => {
+    expect(INTERVALS_ICU_WELLNESS_SYNC_FIELDS).toEqual(
+      expect.arrayContaining([
+        'spO2',
+        'respiration',
+        'floorsClimbed',
+        'bodyFat',
+      ]),
+    );
+
+    const [patch] = mapIntervalsIcuWellnessRecordsToDailyPatches({
+      externalAthleteId: 'athlete-1',
+      connectionId: 'connection-1',
+      timezone: 'Asia/Shanghai',
+      records: [
+        {
+          id: '2026-12-19',
+          spO2: 97.5,
+          respiration: 14.2,
+          floorsClimbed: 18,
+          bodyFat: 15.4,
+        },
+      ],
+    });
+
+    expect(patch.managedMetricTypes).toEqual([
+      'BODY_FAT_PERCENT',
+      'SPO2_AVG_PERCENT',
+      'RESPIRATION_RATE_AVG_BPM',
+      'FLOORS_ASCENDED',
+    ]);
+    expect(patch.candidates).toEqual([
+      expect.objectContaining({
+        metricType: 'BODY_FAT_PERCENT',
+        value: 15.4,
+        unit: 'percent',
+        externalId: 'intervals-icu:wellness:athlete-1:2026-12-19:BODY_FAT_PERCENT',
+      }),
+      expect.objectContaining({
+        metricType: 'SPO2_AVG_PERCENT',
+        value: 97.5,
+        unit: 'percent',
+        externalId: 'intervals-icu:wellness:athlete-1:2026-12-19:SPO2_AVG_PERCENT',
+      }),
+      expect.objectContaining({
+        metricType: 'RESPIRATION_RATE_AVG_BPM',
+        value: 14.2,
+        unit: 'breaths/min',
+        externalId:
+          'intervals-icu:wellness:athlete-1:2026-12-19:RESPIRATION_RATE_AVG_BPM',
+      }),
+      expect.objectContaining({
+        metricType: 'FLOORS_ASCENDED',
+        value: 18,
+        unit: 'count',
+        externalId: 'intervals-icu:wellness:athlete-1:2026-12-19:FLOORS_ASCENDED',
+      }),
+    ]);
+    for (const candidate of patch.candidates) {
+      expect(() => assertHealthMetricCandidate(candidate)).not.toThrow();
+    }
+  });
+
+  it('rejects out-of-range values for spO2, respiration, floorsClimbed, and bodyFat without affecting sibling metrics', () => {
+    const [patch] = mapIntervalsIcuWellnessRecordsToDailyPatches({
+      externalAthleteId: 'athlete-1',
+      records: [
+        {
+          id: '2026-12-19',
+          weight: 68.2,
+          spO2: 49.9,
+          respiration: 3.9,
+          floorsClimbed: -1,
+          bodyFat: 1.9,
+        },
+      ],
+    });
+    expect(patch.managedMetricTypes).toEqual(['BODY_MASS_KG']);
+    expect(patch.candidates).toHaveLength(1);
+
+    const upperRejected = mapIntervalsIcuWellnessRecordsToDailyPatches({
+      externalAthleteId: 'athlete-1',
+      records: [
+        {
+          id: '2026-12-19',
+          spO2: 100.1,
+          respiration: 60.1,
+          floorsClimbed: 2001,
+          bodyFat: 75.1,
+        },
+      ],
+    });
+    expect(upperRejected).toEqual([]);
+
+    // Exact inclusive bounds are accepted (including floorsClimbed = 0).
+    const [boundsPatch] = mapIntervalsIcuWellnessRecordsToDailyPatches({
+      records: [
+        {
+          id: '2026-12-19',
+          spO2: 50,
+          respiration: 4,
+          floorsClimbed: 0,
+          bodyFat: 2,
+        },
+      ],
+    });
+    expect(boundsPatch.candidates).toHaveLength(4);
+  });
+
+  it('preserves explicit null withdrawal patches for all 4 new wellness fields', () => {
+    const [patch] = mapIntervalsIcuWellnessRecordsToDailyPatches({
+      externalAthleteId: 'athlete-1',
+      records: [
+        {
+          id: '2026-12-19',
+          spO2: null,
+          respiration: null,
+          floorsClimbed: null,
+          bodyFat: null,
+        },
+      ],
+    });
+
+    expect(patch.candidates).toEqual([]);
+    expect(patch.managedMetricTypes).toEqual([
+      'BODY_FAT_PERCENT',
+      'SPO2_AVG_PERCENT',
+      'RESPIRATION_RATE_AVG_BPM',
+      'FLOORS_ASCENDED',
+    ]);
+    expect(patch.withdrawals).toEqual([
+      {
+        metricType: 'BODY_FAT_PERCENT',
+        externalId: 'intervals-icu:wellness:athlete-1:2026-12-19:BODY_FAT_PERCENT',
+      },
+      {
+        metricType: 'SPO2_AVG_PERCENT',
+        externalId: 'intervals-icu:wellness:athlete-1:2026-12-19:SPO2_AVG_PERCENT',
+      },
+      {
+        metricType: 'RESPIRATION_RATE_AVG_BPM',
+        externalId:
+          'intervals-icu:wellness:athlete-1:2026-12-19:RESPIRATION_RATE_AVG_BPM',
+      },
+      {
+        metricType: 'FLOORS_ASCENDED',
+        externalId: 'intervals-icu:wellness:athlete-1:2026-12-19:FLOORS_ASCENDED',
+      },
+    ]);
+  });
+
+  it('never maps subjective 1-4 stress/hydration or third-party custom script fields', () => {
+    const patches = mapIntervalsIcuWellnessRecordsToDailyPatches({
+      records: [
+        {
+          id: '2026-12-19',
+          stress: 2,
+          hydration: 3,
+          GarminSleepScore: 85,
+          BodyBatteryMin: 22,
+          BodyBatteryMax: 91,
+        } as IntervalsIcuWellness,
+      ],
+    });
+    expect(patches).toEqual([]);
   });
 });

@@ -814,15 +814,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 774
+          "line": 801
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 792
+          "line": 819
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 830
+          "line": 857
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1121,7 +1121,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu-health.mapper.ts",
-          "line": 12
+          "line": 14
         }
       ],
       "capability": "third-party-sync",
@@ -1135,7 +1135,7 @@
       "references": [
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu-health.mapper.ts",
-          "line": 11
+          "line": 13
         }
       ],
       "capability": "third-party-sync",
@@ -1456,7 +1456,7 @@
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
-          "line": 319
+          "line": 323
         }
       ],
       "capability": "third-party-sync",
@@ -1474,7 +1474,7 @@
         },
         {
           "file": "apps/server/src/integrations/intervals-icu/intervals-icu.client.ts",
-          "line": 314
+          "line": 318
         }
       ],
       "capability": "third-party-sync",
@@ -2546,15 +2546,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 290
+          "line": 297
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 471
+          "line": 481
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 488
+          "line": 498
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -2989,7 +2989,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 289
+          "line": 337
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3556,7 +3556,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 810
+          "line": 837
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3769,6 +3769,10 @@
           "line": 42
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/hiking-calorie-calculator/page.tsx",
+          "line": 50
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
           "line": 14
         },
@@ -3882,7 +3886,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 40
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
@@ -4062,7 +4066,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 43
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
