@@ -93,6 +93,9 @@ export class AnalyzeContextBuilderService {
           ? vVo2MaxFromVDOT(userProfile?.vo2max) / 60
           : undefined;
       }
+    } else if (sportType === 'SWIM') {
+      context.CS = userProfile?.cs ?? undefined;
+      context.TP = userProfile?.tp ?? undefined;
     }
 
     return context;

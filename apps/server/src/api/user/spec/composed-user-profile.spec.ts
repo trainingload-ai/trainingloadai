@@ -3,10 +3,13 @@ import {
   BodyMetricType,
   HeartRateZoneModel,
   MetricSource,
+  PaceZoneModel,
+  PowerZoneModel,
   SportType,
   UserFitnessMetricType,
 } from '@prisma/client';
 import {
+  DEFAULT_ZONE_MODELS,
   composeUserProfile,
   composedFitnessMetricWhere,
   parseLoadSourcesCsv,
@@ -30,8 +33,10 @@ describe('composed user profile helpers', () => {
         fitnessMetrics: [],
       });
       expect(profile.heartRateZoneModel).toBe(
-        heartRateZoneModel ?? HeartRateZoneModel.MHR,
+        heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate,
       );
+      expect(profile.paceZoneModel).toBe(PaceZoneModel.DANIELS);
+      expect(profile.powerZoneModel).toBe(PowerZoneModel.FRIEL);
     },
   );
 

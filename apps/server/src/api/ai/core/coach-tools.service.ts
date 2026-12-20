@@ -47,6 +47,7 @@ import { ActivityQueryService } from '@/api/activity/activity-query.service';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { resolveActivityCalendarDayStr } from '@/api/plan/plan-link-calendar.util';
 import { UserQueryService } from '@/api/user/user-query.service';
+import { DEFAULT_ZONE_MODELS } from '@/api/user/composed-user-profile';
 import type { UserProfileResponse } from '@/api/user/user.interface';
 import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
 import type { UserZoneSetting } from '@/utils/zones';
@@ -1274,14 +1275,17 @@ export class CoachToolsService {
       },
       zones: {
         heartRateModel:
-          profile?.heartRateZoneModel ??
-          (zoneStatus.heartRate.configured ? 'CUSTOM' : null),
+          zoneStatus.heartRate.source === 'custom'
+            ? 'CUSTOM'
+            : (profile?.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate),
         paceModel:
-          profile?.paceZoneModel ??
-          (zoneStatus.pace.configured ? 'CUSTOM' : null),
+          zoneStatus.pace.source === 'custom'
+            ? 'CUSTOM'
+            : (profile?.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace),
         powerModel:
-          profile?.powerZoneModel ??
-          (zoneStatus.power.configured ? 'CUSTOM' : null),
+          zoneStatus.power.source === 'custom'
+            ? 'CUSTOM'
+            : (profile?.powerZoneModel ?? DEFAULT_ZONE_MODELS.power),
       },
       zoneAvailability: {
         hasHeartRateZones: zoneStatus.heartRate.configured,
@@ -1757,15 +1761,25 @@ export class CoachToolsService {
       sportType,
       timezone: profile?.timezone ?? null,
       heartRateZoneModel:
-        (zoneStatus.heartRate.source === 'custom'
+        zoneStatus.heartRate.source === 'custom'
           ? 'CUSTOM'
-          : profile?.heartRateZoneModel) ??
-        (zoneStatus.heartRate.configured ? 'CUSTOM' : null),
+          : (profile?.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate),
+      paceZoneModel:
+        zoneStatus.pace.source === 'custom'
+          ? 'CUSTOM'
+          : (profile?.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace),
+      powerZoneModel:
+        zoneStatus.power.source === 'custom'
+          ? 'CUSTOM'
+          : (profile?.powerZoneModel ?? DEFAULT_ZONE_MODELS.power),
       maxHeartRate: profile?.maxHeartRate ?? null,
       restingHeartRate: profile?.restingHeartRate ?? null,
       lthr: profile?.lthr ?? null,
       ftp: profile?.ftp ?? null,
       cp: profile?.cp ?? null,
+      vo2max: profile?.vo2max ?? null,
+      tp: profile?.tp ?? null,
+      cs: profile?.cs ?? null,
       weight: profile?.weight ?? null,
       zoneAvailability: {
         hasHeartRateZones: zoneStatus.heartRate.configured,

@@ -2,6 +2,12 @@ import { SportType, ZoneBase, PaceZoneModel } from '@prisma/client';
 import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
 import { UserZoneSetting } from '@/utils/zones';
 
+function positiveFinite(value: number | null | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+}
+
 export const generatePaceZonesFromProfile = (
   userProfile: {
     vo2max?: number;
@@ -11,35 +17,53 @@ export const generatePaceZonesFromProfile = (
   },
   sportType: SportType = SportType.RUN,
 ): UserZoneSetting | null => {
-  const model = userProfile.paceZoneModel || PaceZoneModel.DANIELS;
+  const requestedModel = userProfile.paceZoneModel || PaceZoneModel.DANIELS;
 
+  let effectiveModel: PaceZoneModel | 'CS' = requestedModel;
   let benchmark: ZoneBase | null = null;
   let baseSpeedMps: number | undefined;
-  if (model === PaceZoneModel.DANIELS) {
+
+  if (
+    sportType === SportType.SWIM &&
+    requestedModel === PaceZoneModel.DANIELS
+  ) {
+    // Swimming does not use running VDOT; fall back to CSS (CS) -> TP when available.
+    const csMps = positiveFinite(userProfile.cs);
+    const tpMps = positiveFinite(userProfile.tp);
+    if (csMps != null) {
+      effectiveModel = 'CS';
+      benchmark = ZoneBase.CS;
+      baseSpeedMps = csMps;
+    } else if (tpMps != null) {
+      effectiveModel = PaceZoneModel.FRIEL;
+      benchmark = ZoneBase.TP;
+      baseSpeedMps = tpMps;
+    } else {
+      const vdot = positiveFinite(userProfile.vo2max);
+      const speedMmin = vdot != null ? vVo2MaxFromVDOT(vdot) : undefined;
+      baseSpeedMps =
+        speedMmin != null && Number.isFinite(speedMmin) && speedMmin > 0
+          ? speedMmin / 60
+          : undefined;
+      benchmark = ZoneBase.VO2MAX;
+    }
+  } else if (requestedModel === PaceZoneModel.DANIELS) {
     // The model defines its benchmark; TP/CS must not replace Daniels' VDOT.
-    const vdot = userProfile.vo2max;
-    const speedMmin =
-      Number.isFinite(vdot) && (vdot || 0) > 0
-        ? vVo2MaxFromVDOT(vdot as number)
-        : undefined;
+    const vdot = positiveFinite(userProfile.vo2max);
+    const speedMmin = vdot != null ? vVo2MaxFromVDOT(vdot) : undefined;
     baseSpeedMps =
-      Number.isFinite(speedMmin) && (speedMmin || 0) > 0
-        ? (speedMmin as number) / 60
+      speedMmin != null && Number.isFinite(speedMmin) && speedMmin > 0
+        ? speedMmin / 60
         : undefined;
     benchmark = ZoneBase.VO2MAX;
-  } else if (model === PaceZoneModel.FRIEL) {
-    const tpMps = userProfile.tp;
-    baseSpeedMps =
-      Number.isFinite(tpMps) && (tpMps || 0) > 0
-        ? (tpMps as number)
-        : undefined;
+  } else if (requestedModel === PaceZoneModel.FRIEL) {
+    const tpMps = positiveFinite(userProfile.tp);
+    baseSpeedMps = tpMps;
     benchmark = ZoneBase.TP;
   } else {
-    const csMps = userProfile.cs;
-    baseSpeedMps =
-      Number.isFinite(csMps) && (csMps || 0) > 0
-        ? (csMps as number)
-        : undefined;
+    effectiveModel = 'CS';
+    const csMps = positiveFinite(userProfile.cs);
+    baseSpeedMps = csMps;
     benchmark = ZoneBase.CS;
   }
   if (
@@ -51,7 +75,7 @@ export const generatePaceZonesFromProfile = (
   }
 
   const percentages =
-    model === PaceZoneModel.DANIELS
+    effectiveModel === PaceZoneModel.DANIELS
       ? [
           { order: 1, name: 'Z1 Easy (E)', min: 59, max: 74 },
           { order: 2, name: 'Z2 Marathon (M)', min: 75, max: 84 },
@@ -59,7 +83,7 @@ export const generatePaceZonesFromProfile = (
           { order: 4, name: 'Z4 Interval (I)', min: 95, max: 100 },
           { order: 5, name: 'Z5 Repetition (R)', min: 105, max: 110 },
         ]
-      : model === PaceZoneModel.FRIEL
+      : effectiveModel === PaceZoneModel.FRIEL
         ? [
             { order: 1, name: 'Z1 Super Oxygen Run', min: 61, max: 64 },
             { order: 2, name: 'Z2 Slow Run', min: 65, max: 69 },
@@ -85,11 +109,11 @@ export const generatePaceZonesFromProfile = (
   const zones = percentages.map((z) => ({
     name: z.name,
     order: z.order,
-    // GAP（秒/米）左闭右开 [min,max)，须 min<max。% 越高速度越快、gap 越小，
-    // 故较快端（较小 gap）= toGap(max%)，较慢端（较大 gap，排他上界）= toGap(min%)。
+    // GAP (sec/m) uses half-open [min, max) with min < max. Higher % means faster speed
+    // and smaller GAP, so min = toGap(max%) and max = toGap(min%).
     min: toGap(z.max) as number,
     max: z.min != null ? (toGap(z.min) as number) : undefined,
   }));
 
-  return { zones, benchmark };
+  return { zones, benchmark, model: effectiveModel };
 };

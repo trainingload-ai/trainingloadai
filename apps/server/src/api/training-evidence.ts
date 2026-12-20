@@ -5,6 +5,17 @@ export {
   inspectActivity,
 } from './activity/activity-evidence.query';
 export { readProfileSections } from './user/profile-sections.query';
+export {
+  resolveEffectiveZonesForSport,
+  type PreloadedZoneProfile,
+  type ResolvedZoneBenchmarkSource,
+  type ResolvedZoneBenchmarkUnit,
+  type ResolvedZoneGroup,
+  type ResolvedZoneLevel,
+  type ResolvedZoneSource,
+  type ResolvedZoneUnit,
+  type SavedZoneSettingRow,
+} from './user/resolved-zones.query';
 export { readHealthSummary } from '@/health-data/health-summary.query';
 export { resolveReviewPeriod } from '@/timezone/training-period';
 export { analyzeIntervals } from './activity/interval-analysis';

@@ -13,11 +13,16 @@ type Output = {
   kind: 'profile_zones';
   timezone?: string | null;
   heartRateZoneModel?: string | null;
+  paceZoneModel?: string | null;
+  powerZoneModel?: string | null;
   maxHeartRate?: number | null;
   restingHeartRate?: number | null;
   lthr?: number | null;
   ftp?: number | null;
   cp?: number | null;
+  vo2max?: number | null;
+  tp?: number | null;
+  cs?: number | null;
   weight?: number | null;
   zoneAvailability?: {
     hasHeartRateZones: boolean;

@@ -20,14 +20,14 @@ describe('WorkoutPrescriptionService', () => {
       number,
       number,
       'SPEED' | 'HEART_RATE_ZONE' | 'POWER_ZONE',
-      'seconds' | 'bpm' | 'W',
+      'seconds' | 'km/h' | 'bpm' | 'W',
       number,
     ]
   > = [
     ['RUN', 'PACE', 0.3, 0.35, 'SPEED', 'seconds', 300],
     ['RUN', 'HEART_RATE', 120, 140, 'HEART_RATE_ZONE', 'bpm', 120],
     ['RUN', 'POWER', 180, 220, 'POWER_ZONE', 'W', 180],
-    ['CYCLING', 'PACE', 0.06, 0.07, 'SPEED', 'seconds', 60],
+    ['CYCLING', 'PACE', 0.06, 0.07, 'SPEED', 'km/h', 51.428571],
     ['CYCLING', 'HEART_RATE', 120, 140, 'HEART_RATE_ZONE', 'bpm', 120],
     ['CYCLING', 'POWER', 180, 220, 'POWER_ZONE', 'W', 180],
     ['SWIM', 'PACE', 1.05, 1.15, 'SPEED', 'seconds', 105],

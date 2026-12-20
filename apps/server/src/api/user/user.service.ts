@@ -70,6 +70,7 @@ import {
 import { selectEffectiveFitnessMetric } from './fitness-metric-selection';
 import {
   COMPOSED_BODY_METRIC_TYPES,
+  DEFAULT_ZONE_MODELS,
   composeUserProfile,
   composedFitnessMetricWhere,
   normalizeLoadSources,
@@ -1887,8 +1888,12 @@ export class UserService {
             sportType,
           ),
           model === $Enums.PaceZoneModel.DANIELS
-            ? ZoneBase.VO2MAX
-            : ZoneBase.TP,
+            ? sportType === SportType.SWIM
+              ? ZoneBase.CS
+              : ZoneBase.VO2MAX
+            : model === $Enums.PaceZoneModel.FRIEL
+              ? ZoneBase.TP
+              : ZoneBase.CS,
         );
       }
     }
@@ -1993,7 +1998,7 @@ export class UserService {
     return {
       ...generated,
       configurationSource: 'generated',
-      model: profile?.heartRateZoneModel ?? $Enums.HeartRateZoneModel.MHR,
+      model: profile?.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate,
     };
   }
 
@@ -2058,7 +2063,7 @@ export class UserService {
     return {
       ...generated,
       configurationSource: 'generated',
-      model: context.powerZoneModel ?? null,
+      model: context.powerZoneModel ?? DEFAULT_ZONE_MODELS.power,
     };
   }
   /**
@@ -2184,7 +2189,8 @@ export class UserService {
     return {
       ...generated,
       configurationSource: 'generated',
-      model: context.paceZoneModel ?? null,
+      model:
+        generated.model ?? context.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace,
     };
   }
 
