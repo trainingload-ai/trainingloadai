@@ -23,6 +23,7 @@ module.exports = {
     '<rootDir>/api/ai/ai-operations.controller.spec.ts',
     '<rootDir>/api/user/spec/account-deletion-crypto.spec.ts',
     '<rootDir>/integrations/intervals-icu/spec/intervals-icu-credential.service.spec.ts',
+    '<rootDir>/agent-capabilities/spec/**/*.spec.ts',
   ],
   testPathIgnorePatterns: [
     '<rootDir>/self-host/self-host-bootstrap.migration.spec.ts',

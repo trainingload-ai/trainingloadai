@@ -1,8 +1,11 @@
-import { Controller, Get, Req, Res } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Req, Res } from '@nestjs/common';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import type { Request, Response } from 'express';
 import { getAuthConfig } from '@/auth';
-import { getDeploymentOAuthMetadataHandlers } from '@/auth/deployment-oauth-metadata';
+import {
+  getDeploymentOAuthMetadataHandlers,
+  hasDeploymentOAuthMetadataFactory,
+} from '@/auth/deployment-oauth-metadata';
 import { OAuthBearerService } from './oauth-bearer.service';
 import { MCP_ACTIVITY_IMPORT_SCOPE, MCP_DEFAULT_SCOPES, MCP_PLAN_WRITE_SCOPES, MCP_READ_SCOPES } from './oauth-scopes';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
@@ -39,10 +42,19 @@ async function sendWebResponse(
 export class OAuthMetadataController {
   constructor(private readonly bearer: OAuthBearerService) {}
 
+  private requireOAuthMetadataHandlers() {
+    if (!hasDeploymentOAuthMetadataFactory()) {
+      throw new NotFoundException(
+        'OAuth metadata is not enabled in this deployment',
+      );
+    }
+    return getDeploymentOAuthMetadataHandlers(getAuthConfig());
+  }
+
   @Get('oauth-authorization-server')
   @AllowAnonymous()
   async authorizationServer(@Req() req: Request, @Res() res: Response) {
-    const handlers = getDeploymentOAuthMetadataHandlers(getAuthConfig());
+    const handlers = this.requireOAuthMetadataHandlers();
     return sendWebResponse(
       res,
       await handlers.authorizationServer(toWebRequest(req)),
@@ -55,7 +67,7 @@ export class OAuthMetadataController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const handlers = getDeploymentOAuthMetadataHandlers(getAuthConfig());
+    const handlers = this.requireOAuthMetadataHandlers();
     return sendWebResponse(
       res,
       await handlers.authorizationServer(toWebRequest(req)),
@@ -65,7 +77,7 @@ export class OAuthMetadataController {
   @Get('openid-configuration')
   @AllowAnonymous()
   async openIdConfiguration(@Req() req: Request, @Res() res: Response) {
-    const handlers = getDeploymentOAuthMetadataHandlers(getAuthConfig());
+    const handlers = this.requireOAuthMetadataHandlers();
     return sendWebResponse(
       res,
       await handlers.openIdConfiguration(toWebRequest(req)),
@@ -95,6 +107,11 @@ export class OAuthMetadataController {
     res: Response,
     resourcePath: '/oauth' | '/mcp',
   ) {
+    if (!hasDeploymentOAuthMetadataFactory()) {
+      throw new NotFoundException(
+        'OAuth metadata is not enabled in this deployment',
+      );
+    }
     const baseUrl = this.bearer.getBaseUrl(req);
     return res.json({
       resource: this.bearer.getResourceUrl(req, resourcePath),

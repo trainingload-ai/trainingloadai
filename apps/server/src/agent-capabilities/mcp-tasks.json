@@ -1,0 +1,413 @@
+[
+  {
+    "name": "review_training",
+    "catalog": "common",
+    "issue": "03",
+    "input": "period, compare?, sport?, cursor?",
+    "output": "用本地周或日期区间给出训练量、变化、完成证据和覆盖。只要能看活动即可开场。",
+    "permission": "A，按需 T/P",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_training_snapshot",
+      "get_activity_statistics",
+      "get_training_load",
+      "compare_training_periods",
+      "get_training_breakdown",
+      "get_training_consistency",
+      "get_plan_summary",
+      "get_plan_adherence"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_training_day",
+    "catalog": "common",
+    "issue": "05",
+    "input": "date?, sport?, include?, cursor?",
+    "output": "今天原定什么、最近训练信号和数据新鲜度。健康与约束只按需取。",
+    "permission": "A，按需 T/P/H/M",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_training_readiness"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "find_activities",
+    "catalog": "common",
+    "issue": "05",
+    "input": "day 或 range, sport?, query?, sort?, cursor?",
+    "output": "找到上一次跑步、同名训练或一段时间的候选活动。返回简表和下一页。",
+    "permission": "A",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "list_activities"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "inspect_activity",
+    "catalog": "common",
+    "issue": "05",
+    "input": "activityId, sections?, windows?, cursor?",
+    "output": "看单次表现、分圈、分区、力量逐组与指定时间或距离窗口，保留缺测说明。",
+    "permission": "A",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_activity",
+      "get_activity_zones",
+      "get_activity_splits",
+      "get_activity_window_stats"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "read_calendar",
+    "catalog": "common",
+    "issue": "05",
+    "input": "range 或 itemId, kinds?, cursor?",
+    "output": "读单主计划、独立课、单课步骤、比赛和日历标记。每一种记录有独立权限。",
+    "permission": "按所选 P/E/M，至少一种",
+    "requiredScopes": [],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "list_calendar_markers",
+      "get_primary_plan",
+      "list_planned_workouts",
+      "get_planned_workout",
+      "list_competitions",
+      "get_competition"
+    ],
+    "accepted": true,
+    "anyOfScopes": [
+      "plan:read",
+      "competition:read",
+      "memory:read"
+    ]
+  },
+  {
+    "name": "get_athlete_profile",
+    "catalog": "common",
+    "issue": "05",
+    "input": "sport?, sections?, cursor?",
+    "output": "查询偏好、分区、阈值与泳池设置。区分用户填写、推算和未知。",
+    "permission": "F",
+    "requiredScopes": [
+      "profile:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_athlete_profile",
+      "get_training_zones"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_health_summary",
+    "catalog": "common",
+    "issue": "05",
+    "input": "range, categories, cursor?",
+    "output": "只取所选睡眠、心率、恢复、营养等摘要，逐项返回来源与有效天数。",
+    "permission": "H",
+    "requiredScopes": [
+      "health:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_health_summary"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "read_athlete_memory",
+    "catalog": "common",
+    "issue": "02",
+    "input": "section?, cursor?, version?",
+    "output": "读记忆章节或固定版本的分页正文，含完整性和有效期。",
+    "permission": "M",
+    "requiredScopes": [
+      "memory:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_athlete_memory"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_connection_status",
+    "catalog": "common",
+    "issue": "02",
+    "input": "provider?",
+    "output": "看本连接有哪些授权、工具目录版本、缺项如何恢复。选平台时显示方向、自动开关、课型和损失限制。",
+    "permission": "本连接自身，平台详情 F",
+    "requiredScopes": [],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_integration_status"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_updates",
+    "catalog": "common",
+    "issue": "07",
+    "input": "cursor? 或 since, sections?, limit?",
+    "output": "按变更顺序读授权范围内的新增、改动、撤回和迟到记录。",
+    "permission": "按所选 A/T/P/H/M/E，投递另需 P+F",
+    "requiredScopes": [],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_updates"
+    ],
+    "accepted": true,
+    "anyOfScopes": [
+      "activity:read",
+      "training:read",
+      "plan:read",
+      "health:read",
+      "memory:read",
+      "competition:read"
+    ]
+  },
+  {
+    "name": "preview_workouts",
+    "catalog": "common",
+    "issue": "09",
+    "input": "edits, delivery?, baseline?, cursor?",
+    "output": "检查结构、改期冲突和目标平台转换损失。返回差异摘要，无持久业务写入。",
+    "permission": "P，涉及平台加 F",
+    "requiredScopes": [
+      "plan:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "validate_plan_sync"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "apply_calendar_change",
+    "catalog": "common",
+    "issue": "11",
+    "input": "edits, delivery, requestKey, previewDigest?",
+    "output": "在对话中向用户展示差异并确认后，直接保存日历调整（新增外部 AI 课、改/移/删外部 AI 课或标记，站内与其他来源课只读）并返回回执。",
+    "permission": "P+C，标记加 M，指定平台加 F+D",
+    "requiredScopes": [
+      "plan:read",
+      "plan:propose"
+    ],
+    "mutates": true,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "upsert_planned_workouts"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "apply_memory_change",
+    "catalog": "common",
+    "issue": "08",
+    "input": "baseVersion, sectionId, patch, requestKey",
+    "output": "在对话中向用户确认局部差异后，按版本校验直接更新 athlete.md 并返回新版本回执。",
+    "permission": "M+W",
+    "requiredScopes": [
+      "memory:read",
+      "memory:propose"
+    ],
+    "mutates": true,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "update_athlete_memory"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "apply_delivery",
+    "catalog": "common",
+    "issue": "12",
+    "input": "workoutIds, revisions, targets, action, requestKey",
+    "output": "在对话中向用户确认目标后，直接向指定外部平台发送或撤回外部 AI 创建的已保存课表（站内与其他来源课只读）并返回逐目标回执。",
+    "permission": "P+F+D",
+    "requiredScopes": [
+      "plan:read",
+      "profile:read",
+      "delivery:propose"
+    ],
+    "mutates": true,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "sync_workouts_to_platform",
+      "withdraw_synced_workouts"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_change_status",
+    "catalog": "common",
+    "issue": "08",
+    "input": "changeId",
+    "output": "查看本连接执行的记忆、日历或平台投递变更状态与回执。",
+    "permission": "同一授权及对应读取范围",
+    "requiredScopes": [],
+    "anyOfScopes": [
+      "memory:read",
+      "plan:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [],
+    "accepted": true
+  },
+  {
+    "name": "analyze_intervals",
+    "catalog": "extended",
+    "issue": "06",
+    "input": "activityId, metric, windows, rule?, cursor?",
+    "output": "在降采样前查连续事件、漂移、缺口和分段覆盖。",
+    "permission": "A",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [],
+    "accepted": true
+  },
+  {
+    "name": "compare_activities",
+    "catalog": "extended",
+    "issue": "06",
+    "input": "activityIds, alignment, distanceMeters?, exclusions?, cursor?",
+    "output": "按圈、步骤或距离比较两次或多次训练，列出无法对齐的组。",
+    "permission": "A，按目标步骤对齐另需 P",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [],
+    "accepted": true
+  },
+  {
+    "name": "get_strength_summary",
+    "catalog": "extended",
+    "issue": "06",
+    "input": "range, exercise?, groupBy?, cursor?",
+    "output": "按动作或周比较实际组次与训练量。缺重量时只报已知部分。",
+    "permission": "A",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [],
+    "accepted": true
+  },
+  {
+    "name": "get_fitness_trends",
+    "catalog": "extended",
+    "issue": "06",
+    "input": "range, sport, metric, source, cursor?",
+    "output": "按运动和来源追踪体能走势，分开手动、自动和估算值。",
+    "permission": "F",
+    "requiredScopes": [
+      "profile:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_fitness_trends"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_personal_bests",
+    "catalog": "extended",
+    "issue": "06",
+    "input": "range, sport, targets, cursor?",
+    "output": "按目标距离或时长比对已有最佳成绩，回到对应活动。",
+    "permission": "A",
+    "requiredScopes": [
+      "activity:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_personal_bests"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_bridge_guide",
+    "catalog": "extended",
+    "issue": "04",
+    "input": "topic",
+    "output": "给不能读资源的宿主提供课表写法、指标口径等静态指南。",
+    "permission": "已认证，无需档案",
+    "requiredScopes": [],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_bridge_guide"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "get_delivery_status",
+    "catalog": "extended",
+    "issue": "12",
+    "input": "workoutIds 或 deliveryIds, provider?",
+    "output": "跨批次对账，区分被队列接收、平台已接收及未证实送达。",
+    "permission": "P+F",
+    "requiredScopes": [
+      "plan:read",
+      "profile:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [
+      "get_plan_sync_status"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "project_training_load",
+    "catalog": "extended",
+    "issue": "06",
+    "input": "asOf, horizon, proposedSessions?, cursor?",
+    "output": "比较保留原课和候选排课的负荷走势，标明预测假设，不改计划。",
+    "permission": "P+T",
+    "requiredScopes": [
+      "plan:read",
+      "training:read"
+    ],
+    "mutates": false,
+    "outputBudgetBytes": 8192,
+    "previous": [],
+    "accepted": true
+  }
+]

@@ -10,6 +10,20 @@
       "expression": "RUNTIME_DATA_DIRS=/data/uploads:/data/cache/storage:/data/elevation:/data/operations \\"
     },
     {
+      "file": "apps/server/src/agent-capabilities/activity/activity-window-stats.service.ts",
+      "line": 492,
+      "owner": "apps",
+      "classification": "ephemeral",
+      "expression": "tmpdir(),"
+    },
+    {
+      "file": "apps/server/src/agent-capabilities/activity/activity-window-stats.service.ts",
+      "line": 510,
+      "owner": "apps",
+      "classification": "runtime-write",
+      "expression": "await fsp.rm(tempPath, { force: true }).catch(() => undefined);"
+    },
+    {
       "file": "apps/server/src/api/ai/audit/export-coach-conversations.command.ts",
       "line": 94,
       "owner": "apps",
@@ -88,7 +102,7 @@
     },
     {
       "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-      "line": 160,
+      "line": 162,
       "owner": "apps",
       "classification": "runtime-write",
       "expression": "resolve(process.env.LOCAL_STORAGE_PATH || '/data/uploads'),"

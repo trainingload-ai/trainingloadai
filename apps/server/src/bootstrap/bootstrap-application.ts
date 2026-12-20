@@ -11,6 +11,7 @@ import {
 } from '@/filters/http-exception/http-exception.filter';
 import { ResponseInterceptor } from '@/response.interceptor';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
+import { isSelfHostEnvironment } from '@/runtime-capabilities/runtime-capability.resolver';
 import { publicStoragePath } from '@/storage/storage-path';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import type { Request as ExpressRequest } from 'express';
@@ -110,6 +111,7 @@ export async function bootstrapApplication(
           domainBase,
           trustedOrigins,
           trustedAllowedHeaders: CORS_ALLOWED_HEADERS,
+          allowWildcardPublicMcpCors: !isSelfHostEnvironment(),
         }),
       );
     },

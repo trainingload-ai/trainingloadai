@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 277 |
-| External URL literals | 233 |
-| Filesystem write sites | 228 |
-| Runtime variables missing from configuration docs | 213 |
+| Environment variables | 283 |
+| External URL literals | 241 |
+| Filesystem write sites | 230 |
+| Runtime variables missing from configuration docs | 219 |
 
 ## Undocumented runtime variables
 
@@ -101,7 +101,7 @@
 - `COACH_E2E` — apps
 - `COACH_REVIEW_RUNTIME_V4_ENABLED` — apps
 - `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` — apps
-- `CORE_MIGRATION_DIALECT` — packages
+- `CORE_MIGRATION_DIALECT` — apps, packages
 - `DATABASE_DATABASE` — apps
 - `DATABASE_HOST` — apps
 - `DATABASE_NAME` — apps
@@ -142,6 +142,11 @@
 - `JWT_EXPIRY_TIME` — apps
 - `MARKETING_CAPTURE` — apps
 - `MCP_AUDIT_SECRET` — apps
+- `MCP_CURSOR_SECRET` — apps
+- `MCP_DELIVERY_AUTO_DISPATCH` — apps
+- `MCP_DELIVERY_PAUSED_PROVIDERS` — apps
+- `MCP_DISABLED_TOOLS` — apps
+- `MCP_ENABLED` — apps
 - `MEMORY_EXTRACTION_BATCH_SIZE` — apps
 - `MEMORY_EXTRACTION_LEASE_MS` — apps
 - `MEMORY_EXTRACTION_MAX_ATTEMPTS` — apps
@@ -196,6 +201,7 @@
 - `REVIEW_AI_MODEL` — apps
 - `REVIEW_MODEL_CALL_TIMEOUT_MS` — apps
 - `RUNTIME_DATA_DIRS` — scripts
+- `SELF_HOST_GATEWAY_ADDRESS` — apps
 - `SELF_HOST_PUBLIC_API_URL` — apps
 - `SELF_HOST_SOURCE_REVISION` — compose.build.yml
 - `SELF_HOST_SOURCE_URL` — compose.build.yml

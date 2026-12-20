@@ -273,6 +273,14 @@
         {
           "file": "apps/docs/security-headers.mjs",
           "line": 35
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 37
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 168
         }
       ],
       "capability": "product-internal",
@@ -313,6 +321,10 @@
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
           "line": 1
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 73
         }
       ],
       "capability": "product-internal",
@@ -389,6 +401,14 @@
         {
           "file": "apps/docs/src/lib/analytics.ts",
           "line": 175
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 38
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 40
         }
       ],
       "capability": "product-internal",
@@ -669,6 +689,20 @@
       ]
     },
     {
+      "host": "chatgpt.com",
+      "url": "https://chatgpt.com/plugins",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 314
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "claude.ai",
       "url": "https://claude.ai/new?${new",
       "references": [
@@ -831,6 +865,20 @@
       ]
     },
     {
+      "host": "developers.openai.com",
+      "url": "https://developers.openai.com/plugins/build/app-quickstart#connect-your-mcp-server-in-chatgpt",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 320
+        }
+      ],
+      "capability": "ai",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "discord.gg",
       "url": "https://discord.gg/m3asfGU7G",
       "references": [
@@ -977,6 +1025,20 @@
         {
           "file": "apps/docs/src/lib/lactate-method-context.ts",
           "line": 64
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "dynamic",
+      "url": "http://:80",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 70
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1340,6 +1402,20 @@
         }
       ],
       "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "help.openai.com",
+      "url": "https://help.openai.com/en/articles/12584461",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 320
+        }
+      ],
+      "capability": "ai",
       "owners": [
         "apps"
       ]
@@ -2688,6 +2764,20 @@
       ]
     },
     {
+      "host": "support.claude.com",
+      "url": "https://support.claude.com/en/articles/11176164",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 325
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "support.garmin.com",
       "url": "https://support.garmin.com/en-IE/?faq=lWqSVlq3w76z5WoihLy5f8",
       "references": [
@@ -2711,6 +2801,20 @@
         }
       ],
       "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "support.google.com",
+      "url": "https://support.google.com/gemini/answer/17209137?hl=en",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 332
+        }
+      ],
+      "capability": "auth",
       "owners": [
         "apps"
       ]
@@ -4113,6 +4217,14 @@
         {
           "file": "apps/docs/src/lib/rss.ts",
           "line": 7
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 30
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 19
         }
       ],
       "capability": "product-internal",
@@ -4171,6 +4283,34 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/components/ExternalActivityMirrorCard.tsx",
           "line": 173
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.trainingload.ai",
+      "url": "https://www.trainingload.ai/settings/integrations",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 23
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "www.trainingload.ai",
+      "url": "https://www.trainingload.ai/settings/mcp",
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 34
         }
       ],
       "capability": "product-internal",
