@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
@@ -74,15 +73,16 @@ function track(event: string, properties: Record<string, string> = {}) {
 
 export function PrintConversionChart() {
   return (
-    <Button
-      variant="outline"
+    <button
+      type="button"
+      className={styles.secondaryActionBtn}
       onClick={() => {
         track("tool_exported", { output_format: "print" });
         window.print();
       }}
     >
       Print / Save PDF
-    </Button>
+    </button>
   );
 }
 
@@ -195,6 +195,7 @@ export function PaceConversionClient() {
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={12}
+                className={styles.converterInput}
               />
             </Field>
           ))}
@@ -210,17 +211,23 @@ export function PaceConversionClient() {
         </p>
         <div className={styles.popular}>
           <p>Popular conversions</p>
-          <div className={styles.actions}>
-            {POPULAR_CONVERSIONS.map((preset) => (
-              <Button
-                key={preset.label}
-                variant="outline"
-                size="sm"
-                onClick={() => choosePreset(preset)}
-              >
-                {preset.label}
-              </Button>
-            ))}
+          <div className={styles.presetRow}>
+            {POPULAR_CONVERSIONS.map((preset) => {
+              const isActive =
+                source.unit === preset.unit &&
+                source.value.trim() === preset.value;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={styles.presetPill}
+                  onClick={() => choosePreset(preset)}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
         </div>
         <dl className={styles.raceStrip}>
@@ -238,7 +245,7 @@ export function PaceConversionClient() {
         <div className={styles.actions}>
           {result ? (
             <TrackedLink
-              className={buttonVariants({ size: "lg" })}
+              className={styles.primaryActionBtn}
               data-slot="button"
               href={conversionSplitsHref(result.secPerKm)}
               rel="nofollow"
@@ -299,6 +306,7 @@ export function PaceConversionClient() {
                 spellCheck={false}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                className={styles.filterInput}
               />
             </Field>
             <Field>
@@ -353,14 +361,14 @@ export function PaceConversionClient() {
               : `${visibleRows.length} of ${ROWS.length} rows`}{" "}
             · Scroll sideways for race times.
           </p>
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
+            className={styles.secondaryActionBtn}
             disabled={!nearest}
             onClick={showSelectedRow}
           >
             Find my pace in chart
-          </Button>
+          </button>
         </div>
         <div
           ref={tableRef}

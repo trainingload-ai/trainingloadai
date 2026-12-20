@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
+import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
+import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import {
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -15,10 +17,13 @@ import {
   PACE_CONVERSION_IMAGE,
   PACE_CONVERSION_PATH,
   buildPrintableConversionRows,
+  buildUltra100kPaceRows,
 } from "@/lib/pace-conversion";
 import { KM_PER_MILE } from "@/lib/running-pace";
 import {
   breadcrumbSchema,
+  faqPageSchema,
+  normalizeSchemaFaqItems,
   schemaGraph,
   schemaId,
   webApplicationSchema,
@@ -32,8 +37,6 @@ import {
 import styles from "./pace-conversion.module.css";
 
 const TITLE = "Race Pace Conversion Chart — min/km to min/mile & Speed (PDF)";
-const DESCRIPTION =
-  "Convert min/km to min/mile, km/h, and mph instantly. Compare 5K, 10K, half marathon and marathon times, download a pace chart PNG, or print an A4 PDF.";
 const H1 = "Race Pace Conversion Chart: min/km to min/mile";
 const SHARE_IMAGE = "/og/race-pace-conversion-chart.png";
 const siteUrl = (
@@ -41,6 +44,18 @@ const siteUrl = (
 ).replace(/\/+$/, "");
 const pageUrl = `${siteUrl}${PACE_CONVERSION_PATH}`;
 const printableRows = buildPrintableConversionRows();
+const ultra100kRows = buildUltra100kPaceRows();
+
+type UltraFaqItem = {
+  question: string;
+  answer: string;
+  link?: { href: string; label: string };
+};
+
+type UltraRelatedItem = {
+  href: string;
+  label: string;
+};
 
 export function generateStaticParams() {
   return [{ lang: "en" }];
@@ -54,9 +69,14 @@ export async function generateMetadata({
   const { lang } = await params;
   if (lang !== "en") notFound();
   setRequestLocale(lang);
+  const tMeta = await getTranslations({
+    locale: "en",
+    namespace: "racePaceConversionChart.metadata",
+  });
+  const description = tMeta("description");
   return {
     title: TITLE,
-    description: DESCRIPTION,
+    description,
     robots: robotsForPublicPath(lang, PACE_CONVERSION_PATH),
     alternates: {
       canonical: pageUrl,
@@ -64,7 +84,7 @@ export async function generateMetadata({
     },
     openGraph: {
       title: TITLE,
-      description: DESCRIPTION,
+      description,
       type: "website",
       url: pageUrl,
       images: [
@@ -79,7 +99,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       title: TITLE,
-      description: DESCRIPTION,
+      description,
       images: [`${siteUrl}${SHARE_IMAGE}`],
     },
   };
@@ -130,13 +150,29 @@ export default async function PaceConversionPage({
   const { lang } = await params;
   if (lang !== "en") notFound();
   setRequestLocale(lang);
+  const [tMeta, tUltra] = await Promise.all([
+    getTranslations({
+      locale: "en",
+      namespace: "racePaceConversionChart.metadata",
+    }),
+    getTranslations({
+      locale: "en",
+      namespace: "racePaceConversionChart",
+    }),
+  ]);
+  const description = tMeta("description");
+  const ultraFaqs = (tUltra.raw("ultraFaqs") as UltraFaqItem[]) ?? [];
+  const ultraRelated =
+    (tUltra.raw("ultraRelatedLinks") as UltraRelatedItem[]) ?? [];
+  const allFaqs: UltraFaqItem[] = [...faqs, ...ultraFaqs];
+
   const appId = schemaId(pageUrl, "app");
   const jsonLd = schemaGraph([
     webPageSchema({
       id: schemaId(pageUrl, "webpage"),
       url: pageUrl,
       name: H1,
-      description: DESCRIPTION,
+      description,
       lang,
       mainEntityId: appId,
     }),
@@ -144,12 +180,13 @@ export default async function PaceConversionPage({
       id: appId,
       url: pageUrl,
       name: H1,
-      description: DESCRIPTION,
+      description,
       applicationCategory: "SportsApplication",
       featureList: [
         "Convert min/km, min/mile, km/h and mph",
         "Compare constant-pace race finish times",
         "Search and filter the full pace conversion table",
+        "Convert ultra distances including 50K, 50 miles, 100K (62.14 mi), and 100 miles",
         "Download a PNG chart or print an A4 PDF",
       ],
     }),
@@ -161,33 +198,44 @@ export default async function PaceConversionPage({
         { name: "Race Pace Conversion Chart", item: pageUrl },
       ],
     }),
+    faqPageSchema({
+      id: schemaId(pageUrl, "faq"),
+      mainEntity: normalizeSchemaFaqItems(allFaqs),
+    }),
   ]);
   return (
     <div className={styles.page}>
       <JsonLd id="pace-conversion-structured-data" data={jsonLd} />
-      <div className={styles.shell}>
-        <header className={styles.header}>
+      <header className={styles.heroHeader}>
+        <TopographicContourBackdrop />
+        <div className={styles.heroInner}>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <Link href="/">Home</Link>
             <span aria-hidden="true">/</span>
             <Link href="/tools">Tools</Link>
             <span aria-hidden="true">/</span>
-            <span>Race Pace Conversion Chart</span>
+            <span aria-current="page" className={styles.breadcrumbCurrent}>
+              Race Pace Conversion Chart
+            </span>
           </nav>
-          <h1>{H1}</h1>
-          <p>
-            Convert your running pace between kilometers and miles, find the
-            equivalent speed, and compare race finish times. Save the chart for
-            your next run.
-          </p>
+          <h1 className={styles.heroTitle}>{H1}</h1>
+          <div className={styles.heroSubtitleWrap}>
+            <ToolIntroToggle align="center" className={styles.heroSubtitle}>
+              Convert your running pace between kilometers and miles, find the
+              equivalent speed, and compare race finish times. Save the chart
+              for your next run.
+            </ToolIntroToggle>
+          </div>
           <nav className={styles.jumpLinks} aria-label="On this page">
             <a href="#converter">Converter</a>
             <a href="#conversion-chart">Full chart</a>
             <a href="#printable-chart">PNG & PDF</a>
             <a href="#race-distances">Race distances</a>
+            <a href="#ultra-100k">{tUltra("ultra.jumpLabel")}</a>
           </nav>
-        </header>
-
+        </div>
+      </header>
+      <div className={styles.shell}>
         <PaceConversionClient />
 
         <section id="printable-chart" className={styles.section}>
@@ -293,6 +341,54 @@ export default async function PaceConversionPage({
           </p>
         </section>
 
+        <section id="ultra-100k" className={styles.section}>
+          <h2 id="ultra-100k-title">{tUltra("ultra.title")}</h2>
+          <p>{tUltra("ultra.directAnswer")}</p>
+          <div
+            className={styles.distanceScroll}
+            tabIndex={0}
+            role="region"
+            aria-labelledby="ultra-100k-title"
+          >
+            <table className={styles.table}>
+              <caption className="sr-only">{tUltra("ultra.tableCaption")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{tUltra("ultra.colGoalTime")}</th>
+                  <th scope="col">{tUltra("ultra.colPaceKm")}</th>
+                  <th scope="col">{tUltra("ultra.colPaceMi")}</th>
+                  <th scope="col">{tUltra("ultra.colSpeedKph")}</th>
+                  <th scope="col">{tUltra("ultra.colSpeedMph")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ultra100kRows.map((row) => (
+                  <tr key={row.hours}>
+                    <th scope="row">
+                      {tUltra("ultra.hoursLabel", { hours: row.hours })}
+                    </th>
+                    <td>{row.paceKm} /km</td>
+                    <td>{row.paceMi} /mi</td>
+                    <td>{row.speedKph} km/h</td>
+                    <td>{row.speedMph} mph</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className={styles.note}>
+            {tUltra("ultra.trailNoteBefore")}{" "}
+            <Link href="/grade-adjusted-pace-calculator">
+              {tUltra("ultra.gapLinkLabel")}
+            </Link>{" "}
+            {tUltra("ultra.trailNoteMiddle")}{" "}
+            <Link href="/hiking-calorie-calculator">
+              {tUltra("ultra.hikingLinkLabel")}
+            </Link>
+            {tUltra("ultra.trailNoteAfter")}
+          </p>
+        </section>
+
         <section id="formulas" className={styles.section}>
           <h2>How to convert min/km to min/mile</h2>
           <div className={styles.formulaGrid}>
@@ -341,7 +437,7 @@ export default async function PaceConversionPage({
         <section id="faq" className={styles.section}>
           <h2>Pace conversion FAQ</h2>
           <div className={styles.faqGrid}>
-            {faqs.map((faq) => (
+            {allFaqs.map((faq) => (
               <div key={faq.question}>
                 <h3>{faq.question}</h3>
                 <p>{faq.answer}</p>
@@ -367,6 +463,7 @@ export default async function PaceConversionPage({
               ["/pace-charts/half-marathon", "Half marathon pace chart"],
               ["/pace-charts/marathon", "Marathon pace chart"],
               ["/marathon-training-plan", "Marathon training plan"],
+              ...ultraRelated.map(({ href, label }) => [href, label] as const),
             ].map(([href, label]) => (
               <TrackedLink
                 key={href}

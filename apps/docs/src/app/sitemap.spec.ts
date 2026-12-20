@@ -651,6 +651,7 @@ describe("sitemap", () => {
 
     for (const path of [
       "/rowing-calorie-calculator",
+      "/hiking-calorie-calculator",
       "/pace-charts/marathon/3-25",
       "/track-split-calculator",
     ]) {
@@ -666,5 +667,22 @@ describe("sitemap", () => {
         false,
       );
     }
+
+    const runningFormDrillsUrl =
+      "https://www.trainingload.ai/blog/running-form-drills";
+    const runningFormDrillsEntry = entries.find(
+      (entry) => entry.url === runningFormDrillsUrl,
+    );
+    expect(runningFormDrillsEntry).toBeDefined();
+    expect(runningFormDrillsEntry?.priority).toBe(0.7);
+    expect(runningFormDrillsEntry?.alternates?.languages).toEqual({
+      en: runningFormDrillsUrl,
+      "x-default": runningFormDrillsUrl,
+    });
+    expect(
+      entries.some((entry) =>
+        entry.url.endsWith("/zh/blog/running-form-drills"),
+      ),
+    ).toBe(false);
   });
 });

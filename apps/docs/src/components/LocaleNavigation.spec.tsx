@@ -74,6 +74,7 @@ it.each([
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
   "/rowing-calorie-calculator",
+  "/hiking-calorie-calculator",
   "/track-split-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",

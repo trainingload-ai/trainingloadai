@@ -575,6 +575,14 @@ const assets = {
     ...enMessages.rowingCalorieCalculator.og,
     preview: "power",
   },
+  "hiking-calorie-calculator": {
+    ...enMessages.hikingCalorieCalculator.og,
+    preview: "pace",
+  },
+  "blog-running-form-drills": {
+    ...enMessages.blogRunningFormDrills.og,
+    preview: "pace",
+  },
   "track-split-calculator": {
     ...enMessages.trackSplitCalculator.og,
     preview: "pace",

@@ -586,6 +586,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Science-backed running electrolytes and hydration guide with an interactive Sweat & Sodium Loss Estimator (Quick Estimator and Exact Weigh-In Test in metric or imperial units), Duration x Heat decision table covering <60 min to marathon 2.5h+ with carb pairing, electrolyte formula criteria, and hyponatremia safety guidance.",
   },
   {
+    title: en.blogRunningFormDrills.post.seoTitle,
+    path: "/blog/running-form-drills",
+    description: en.blogRunningFormDrills.post.description,
+  },
+  {
     title: "Running Calorie Calculator",
     path: "/running-calorie-calculator",
     description:
@@ -636,6 +641,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     title: en.rowingCalorieCalculator.hub.title,
     path: "/rowing-calorie-calculator",
     description: en.rowingCalorieCalculator.metadata.description,
+  },
+  {
+    title: en.hikingCalorieCalculator.hub.title,
+    path: "/hiking-calorie-calculator",
+    description: en.hikingCalorieCalculator.metadata.description,
   },
   {
     title: en.trackSplitCalculator.hub.title,

@@ -51,6 +51,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
   "/rowing-calorie-calculator",
+  "/hiking-calorie-calculator",
   "/track-split-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
@@ -95,6 +96,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/triathlon-training-plan",
   "/blog/hrv-numbers-by-age",
   "/blog/running-electrolytes",
+  "/blog/running-form-drills",
   ZONE_2_GUIDE_PATH,
 ] as const;
 

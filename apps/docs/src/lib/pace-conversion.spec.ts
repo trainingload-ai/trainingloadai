@@ -3,13 +3,14 @@ import {
   COMMON_RACE_DISTANCES,
   buildConversionRows,
   buildPrintableConversionRows,
+  buildUltra100kPaceRows,
   conversionRow,
   conversionSplitsHref,
   readConversionPace,
   searchConversionRows,
   PACE_CONVERSION_RANGES,
 } from "./pace-conversion";
-import { parsePaceCalculatorQuery, calculatePace } from "./running-pace";
+import { KM_PER_MILE, parsePaceCalculatorQuery, calculatePace } from "./running-pace";
 
 describe("race pace conversion", () => {
   it("looks up exact paces and speeds in both unit systems or the selected one", () => {
@@ -112,7 +113,31 @@ describe("race pace conversion", () => {
       rows.every((row, i) => i === 0 || row.secPerKm > rows[i - 1].secPerKm),
     ).toBe(true);
     expect(buildPrintableConversionRows()).toHaveLength(35);
-    expect(COMMON_RACE_DISTANCES).toHaveLength(12);
+    expect(COMMON_RACE_DISTANCES).toHaveLength(16);
+    const byName = Object.fromEntries(
+      COMMON_RACE_DISTANCES.map((d) => [d.name, d.km]),
+    );
+    expect(byName["50K"]).toBe(50);
+    expect((byName["50K"] / KM_PER_MILE).toFixed(2)).toBe("31.07");
+    expect(byName["50 Miles"].toFixed(2)).toBe("80.47");
+    expect((byName["50 Miles"] / KM_PER_MILE).toFixed(2)).toBe("50.00");
+    expect(byName["100K"]).toBe(100);
+    expect((byName["100K"] / KM_PER_MILE).toFixed(2)).toBe("62.14");
+    expect(byName["100 Miles"].toFixed(2)).toBe("160.93");
+    expect((byName["100 Miles"] / KM_PER_MILE).toFixed(2)).toBe("100.00");
+  });
+
+  it("computes exact 100K finish-time paces across 8h to 24h targets", () => {
+    const ultraRows = buildUltra100kPaceRows();
+    expect(ultraRows).toHaveLength(6);
+    expect(ultraRows.map((row) => [row.hours, row.paceKm, row.paceMi])).toEqual([
+      [8, "4:48", "7:43"],
+      [10, "6:00", "9:39"],
+      [12, "7:12", "11:35"],
+      [15, "9:00", "14:29"],
+      [18, "10:48", "17:23"],
+      [24, "14:24", "23:10"],
+    ]);
   });
 
   it.each([300, 480 / 1.609344, 3600 / (7.46 * 1.609344)])(
