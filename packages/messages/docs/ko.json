@@ -4256,6 +4256,10 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "확인",
+          "scopes": "개 권한"
+        },
         "capabilitiesSection": {
           "eyebrow": "MCP 권한 경계 및 프라이버시",
           "title": "MCP 도구 23개 · 리소스 6개 · 프롬프트 5개 · OAuth 권한 11개",

@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import Image from "next/image";
+import { MCP_DIAGRAM_SUBPAGE_HREFS } from "@/lib/mcp-client-pages";
 import {
   MCP_DIAGRAM_CLIENTS,
   MCP_DIAGRAM_SOURCES,
   MCP_SELECT_CLIENT_EVENT,
   type McpClientId,
 } from "@/lib/mcp-landing";
-import { cn } from "@/lib/utils";
 import { McpClientBrandBadge, McpSourceBrandIcon } from "./McpBrandIcons";
 import styles from "./mcp-landing.module.css";
 
@@ -23,435 +22,119 @@ export type McpHubDiagramCopy = {
   capabilities: readonly [string, string, string, string, string];
 };
 
-// Fixed 8-row track: 8 × 44px pills + 7 × 10px gaps = 422px exact height.
-// Each row's vertical center is y = i * 54 + 22, converging cleanly to center y = 211.
-const TRACK_HEIGHT = 422;
-const ROW_STEP = 54;
-const ROW_OFFSET = 22;
-const CENTER_Y = TRACK_HEIGHT / 2;
-const SVG_WIDTH = 220;
-
-function rowCenterY(index: number): number {
-  return index * ROW_STEP + ROW_OFFSET;
-}
-
-function leftCurvePath(index: number): string {
-  const y = rowCenterY(index);
-  return `M 0 ${y} C 108 ${y}, 116 ${CENTER_Y}, ${SVG_WIDTH} ${CENTER_Y}`;
-}
-
-function rightCurvePath(index: number): string {
-  const y = rowCenterY(index);
-  return `M 0 ${CENTER_Y} C 104 ${CENTER_Y}, 112 ${y}, ${SVG_WIDTH} ${y}`;
-}
-
 function TrainingLoadBrandMark() {
   return (
-    <img
+    <Image
       src="/LOGO.png"
       alt=""
-      aria-hidden="true"
-      width={80}
-      height={80}
-      className="size-full rounded-[16px] object-cover"
+      width={56}
+      height={56}
+      className="rounded-2xl"
     />
   );
 }
 
-export function McpHubDiagram({ copy }: { copy: McpHubDiagramCopy }) {
-  const [activeSource, setActiveSource] = useState<number | null>(null);
-  const [activeClient, setActiveClient] = useState<number | null>(null);
-
-  const hubHighlighted = activeSource !== null || activeClient !== null;
-
-  function handleSelectClient(clientId?: McpClientId) {
-    if (typeof window === "undefined") return;
-    if (clientId) {
-      window.history.replaceState(null, "", `#client=${clientId}`);
-      window.dispatchEvent(
-        new CustomEvent(MCP_SELECT_CLIENT_EVENT, { detail: { clientId } }),
-      );
-    }
-    const target = document.getElementById("connect-client");
-    if (target) {
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      target.scrollIntoView({
-        behavior: reduced ? "auto" : "smooth",
-        block: "start",
-      });
-    }
-  }
-
+function Connections({ nodes }: { nodes: readonly { id: string }[] }) {
   return (
-    <div
+    <svg
+      className={styles.connections}
+      viewBox="0 0 200 100"
+      fill="none"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <g>
+        {nodes.map(({ id }, index) => {
+          const y = ((index + 0.5) * 100) / nodes.length;
+          return (
+            <path
+              key={id}
+              d={`M0 ${y} C96 ${y},104 50,200 50`}
+              vectorEffect="non-scaling-stroke"
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+function selectClient(clientId: McpClientId) {
+  window.history.replaceState(null, "", `#client=${clientId}`);
+  window.dispatchEvent(
+    new CustomEvent(MCP_SELECT_CLIENT_EVENT, { detail: { clientId } }),
+  );
+  document.getElementById("connect-client")?.scrollIntoView({ block: "start" });
+}
+
+export function McpHubDiagram({
+  copy,
+  lang,
+}: {
+  copy: McpHubDiagramCopy;
+  lang: string;
+}) {
+  return (
+    <figure
       aria-label={copy.ariaLabel}
       data-testid="mcp-architecture-strip"
       className={styles.hubDiagramCanvas}
     >
-      {/* Desktop (>= lg): Seamless transparent 5-column Hub-and-Spoke convergence */}
-      <div className="hidden lg:block">
-        <div className="mb-3.5 grid grid-cols-[208px_1fr_216px_1fr_208px] items-center">
-          <div className="pl-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {copy.sourcesHeading}
-          </div>
-          <div />
-          <div />
-          <div />
-          <div className="pr-1 text-right text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {copy.clientsHeading}
-          </div>
-        </div>
-
-        <div className="relative grid grid-cols-[208px_1fr_216px_1fr_208px] items-start">
-          {/* Column 1: Left Data Sources Stack (exact 8 × 44px + 7 × 10px = 422px) */}
-          <div
-            className="flex flex-col gap-[10px]"
-            data-testid="mcp-diagram-sources"
-          >
-            {MCP_DIAGRAM_SOURCES.map((source, index) => {
-              const label = source.fixedLabel ?? copy.fitFilesLabel;
-              const isActive = activeSource === index;
-              return (
-                <button
-                  key={source.id}
-                  type="button"
-                  onMouseEnter={() => setActiveSource(index)}
-                  onMouseLeave={() => setActiveSource(null)}
-                  onFocus={() => setActiveSource(index)}
-                  onBlur={() => setActiveSource(null)}
-                  data-active={isActive ? "true" : undefined}
-                  data-testid={`mcp-diagram-source-${source.id}`}
-                  className={cn(
-                    styles.hubNodePill,
-                    "h-11 w-full justify-start pr-3.5 pl-2 text-left",
-                  )}
-                >
-                  <McpSourceBrandIcon id={source.id} />
-                  <span className="truncate text-[13px] font-medium">
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Column 2: Left Cubic Bezier Convergence Bundle (extends 62px into center column to plug directly into squircle port) */}
-          <div
-            className="relative z-0 -mr-[62px] min-w-0"
-            style={{ height: `${TRACK_HEIGHT}px` }}
-            data-testid="mcp-diagram-left-svg"
-            aria-hidden="true"
-          >
-            <svg
-              viewBox={`0 0 ${SVG_WIDTH} ${TRACK_HEIGHT}`}
-              preserveAspectRatio="none"
-              className="block size-full overflow-visible"
-            >
-              {MCP_DIAGRAM_SOURCES.map((source, index) => {
-                const d = leftCurvePath(index);
-                const isActive = activeSource === index;
-                return (
-                  <g key={source.id}>
-                    <path
-                      d={d}
-                      fill="none"
-                      vectorEffect="non-scaling-stroke"
-                      className={cn(
-                        styles.hubCurveBase,
-                        isActive && styles.hubCurveActive,
-                      )}
-                    />
-                    <path
-                      d={d}
-                      fill="none"
-                      pathLength={100}
-                      vectorEffect="non-scaling-stroke"
-                      style={{ animationDelay: `${index * 0.42}s` }}
-                      className={cn(
-                        styles.hubCurvePulse,
-                        isActive && styles.hubCurvePulseActive,
-                      )}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-
-          {/* Column 3: Central TrainingLoad.ai Hub Squircle + Rings + Capability Chips */}
-          <div
-            data-testid="mcp-architecture-hub"
-            className="relative flex flex-col items-center"
-          >
-            {/* Subtle ambient glow centered on y = 211px */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2"
-              style={{ top: `${CENTER_Y}px` }}
-            >
-              <div
-                className={cn(
-                  styles.hubAmbientAura,
-                  hubHighlighted && styles.hubAmbientAuraActive,
-                )}
-              />
-            </div>
-
-            {/* Clean borderless official TrainingLoad.ai Logo tile centered dead-on y = 211px */}
-            <div
-              className="relative z-10 flex items-center justify-center"
-              style={{ marginTop: `${CENTER_Y - 46}px` }}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  styles.hubPortDot,
-                  "-left-1.5",
-                  activeSource !== null && styles.hubPortDotActive,
-                )}
-              />
-              <div
-                className={cn(
-                  styles.hubSquircle,
-                  hubHighlighted && styles.hubSquircleActive,
-                )}
-              >
-                <TrainingLoadBrandMark />
-              </div>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  styles.hubPortDot,
-                  "-right-1.5",
-                  activeClient !== null && styles.hubPortDotActive,
-                )}
-              />
-            </div>
-
-            {/* Hub Title & 5 Compact Capability Chips below squircle */}
-            <div className="relative z-10 mt-4 text-center">
-              <div className="font-display text-sm font-bold tracking-tight text-foreground">
-                {copy.hubTitle}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-                {copy.capabilities.map((chip) => (
-                  <span key={chip} className={styles.hubChip}>
-                    {chip}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Column 4: Right Cubic Bezier Fan-Out Bundle (extends 62px into center column to plug directly into squircle port) */}
-          <div
-            className="relative z-0 -ml-[62px] min-w-0"
-            style={{ height: `${TRACK_HEIGHT}px` }}
-            data-testid="mcp-diagram-right-svg"
-            aria-hidden="true"
-          >
-            <svg
-              viewBox={`0 0 ${SVG_WIDTH} ${TRACK_HEIGHT}`}
-              preserveAspectRatio="none"
-              className="block size-full overflow-visible"
-            >
-              {MCP_DIAGRAM_CLIENTS.map((client, index) => {
-                const d = rightCurvePath(index);
-                const isActive = activeClient === index;
-                return (
-                  <g key={client.id}>
-                    <path
-                      d={d}
-                      fill="none"
-                      vectorEffect="non-scaling-stroke"
-                      className={cn(
-                        styles.hubCurveBase,
-                        isActive && styles.hubCurveActive,
-                      )}
-                    />
-                    <path
-                      d={d}
-                      fill="none"
-                      pathLength={100}
-                      vectorEffect="non-scaling-stroke"
-                      style={{ animationDelay: `${index * 0.42 + 0.25}s` }}
-                      className={cn(
-                        styles.hubCurvePulse,
-                        isActive && styles.hubCurvePulseActive,
-                      )}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-
-          {/* Column 5: Right AI Clients Stack (clickable -> jumps to & activates tab in #connect-client) */}
-          <div
-            className="flex flex-col gap-[10px]"
-            data-testid="mcp-diagram-clients"
-          >
-            {MCP_DIAGRAM_CLIENTS.map((client, index) => {
-              const label = client.fixedLabel ?? copy.anyMcpLabel;
-              const isActive = activeClient === index;
-              return (
-                <button
-                  key={client.id}
-                  type="button"
-                  onMouseEnter={() => setActiveClient(index)}
-                  onMouseLeave={() => setActiveClient(null)}
-                  onFocus={() => setActiveClient(index)}
-                  onBlur={() => setActiveClient(null)}
-                  onClick={() => handleSelectClient(client.clientId)}
-                  data-active={isActive ? "true" : undefined}
-                  data-testid={`mcp-diagram-client-${client.id}`}
-                  className={cn(
-                    styles.hubNodePill,
-                    styles.hubNodePillInteractive,
-                    "group h-11 w-full justify-between pr-3 pl-2 text-left",
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <McpClientBrandBadge id={client.id} />
-                    <span className="truncate text-[13px] font-medium">
-                      {label}
-                    </span>
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground opacity-45 transition-[transform,color,opacity] group-hover:translate-x-0.5 group-hover:text-foreground group-hover:opacity-100"
-                  />
-                </button>
-              );
-            })}
-          </div>
+      <div className={styles.nodeGroup}>
+        <p>{copy.sourcesHeading}</p>
+        <ul role="list">
+          {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => (
+            <li key={id} className={styles.node}>
+              <McpSourceBrandIcon id={id} className="size-7" />
+              {fixedLabel ?? copy.fitFilesLabel}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Connections nodes={MCP_DIAGRAM_SOURCES} />
+      <div className={styles.archive}>
+        <TrainingLoadBrandMark />
+        <strong>{copy.hubTitle}</strong>
+        <div>
+          {copy.capabilities.map((label) => (
+            <span key={label}>{label}</span>
+          ))}
         </div>
       </div>
-
-      {/* Mobile & Tablet (< lg): Transparent vertical convergence flow with 0px overflow */}
-      <div className="lg:hidden">
-        <div className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          {copy.sourcesHeading}
-        </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MCP_DIAGRAM_SOURCES.map((source) => {
-            const label = source.fixedLabel ?? copy.fitFilesLabel;
+      <Connections nodes={MCP_DIAGRAM_CLIENTS} />
+      <div className={styles.nodeGroup}>
+        <p>{copy.clientsHeading}</p>
+        <ul role="list">
+          {MCP_DIAGRAM_CLIENTS.map(({ id, clientId, fixedLabel }) => {
+            const href =
+              lang === "en" ? MCP_DIAGRAM_SUBPAGE_HREFS[id] : undefined;
             return (
-              <div
-                key={source.id}
-                className={cn(
-                  styles.hubNodePill,
-                  "h-10 justify-start pr-2.5 pl-1.5 text-left",
-                )}
-              >
-                <McpSourceBrandIcon id={source.id} className="size-6" />
-                <span className="truncate text-xs font-medium">{label}</span>
-              </div>
+              <li key={id}>
+                <a
+                  className={styles.node}
+                  href={href ?? "#connect-client"}
+                  onClick={(event) => {
+                    if (
+                      href ||
+                      !clientId ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    event.preventDefault();
+                    selectClient(clientId);
+                  }}
+                >
+                  <McpClientBrandBadge id={id} className="size-7" />
+                  {fixedLabel ?? copy.anyMcpLabel}
+                </a>
+              </li>
             );
           })}
-        </div>
-
-        {/* Vertical converge SVG */}
-        <div className="mx-auto my-1.5 h-10 w-52" aria-hidden="true">
-          <svg viewBox="0 0 208 40" className="block size-full">
-            {[24, 76, 132, 184].map((x, idx) => {
-              const d = `M ${x} 0 C ${x} 22, 104 18, 104 40`;
-              return (
-                <g key={x}>
-                  <path d={d} fill="none" className={styles.hubCurveBase} />
-                  <path
-                    d={d}
-                    fill="none"
-                    pathLength={100}
-                    style={{ animationDelay: `${idx * 0.45}s` }}
-                    className={styles.hubCurvePulse}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Center Hub */}
-        <div className="relative flex flex-col items-center py-2 text-center">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 -translate-y-1/2"
-          >
-            <div className={styles.hubAmbientAura} />
-          </div>
-          <div className={cn(styles.hubSquircle, "relative z-10")}>
-            <TrainingLoadBrandMark />
-          </div>
-          <div className="relative z-10 mt-3 font-display text-sm font-bold text-foreground">
-            {copy.hubTitle}
-          </div>
-          <p className="relative z-10 mt-0.5 text-xs text-muted-foreground">
-            {copy.hubSubtitle}
-          </p>
-          <div className="relative z-10 mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-            {copy.capabilities.map((chip) => (
-              <span key={chip} className={styles.hubChip}>
-                {chip}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Vertical fan-out SVG */}
-        <div className="mx-auto my-1.5 h-10 w-52" aria-hidden="true">
-          <svg viewBox="0 0 208 40" className="block size-full">
-            {[24, 76, 132, 184].map((x, idx) => {
-              const d = `M 104 0 C 104 22, ${x} 18, ${x} 40`;
-              return (
-                <g key={x}>
-                  <path d={d} fill="none" className={styles.hubCurveBase} />
-                  <path
-                    d={d}
-                    fill="none"
-                    pathLength={100}
-                    style={{ animationDelay: `${idx * 0.45 + 0.2}s` }}
-                    className={styles.hubCurvePulse}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        <div className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          {copy.clientsHeading}
-        </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MCP_DIAGRAM_CLIENTS.map((client) => {
-            const label = client.fixedLabel ?? copy.anyMcpLabel;
-            return (
-              <button
-                key={client.id}
-                type="button"
-                onClick={() => handleSelectClient(client.clientId)}
-                data-testid={`mcp-diagram-mobile-client-${client.id}`}
-                className={cn(
-                  styles.hubNodePill,
-                  styles.hubNodePillInteractive,
-                  "h-10 justify-between pr-2 pl-1.5 text-left",
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <McpClientBrandBadge id={client.id} className="size-6" />
-                  <span className="truncate text-xs font-medium">{label}</span>
-                </span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="size-3 shrink-0 text-muted-foreground"
-                />
-              </button>
-            );
-          })}
-        </div>
+        </ul>
       </div>
-    </div>
+    </figure>
   );
 }

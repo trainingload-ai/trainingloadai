@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent } from "react";
-import { Terminal } from "lucide-react";
+import { McpTelemetry, type McpTelemetryLabels } from "./McpTelemetry";
 import {
   MCP_PROMPT_CARDS,
   type McpOptInScope,
@@ -25,7 +25,15 @@ export type McpPromptLibraryCopy = {
   items: Record<McpPromptCardId, McpPromptItemCopy>;
 };
 
-export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
+export function McpPromptLibrary({
+  copy,
+  lang,
+  labels,
+}: {
+  copy: McpPromptLibraryCopy;
+  lang: string;
+  labels: McpTelemetryLabels;
+}) {
   const baseId = useId();
   const [activeId, setActiveId] = useState<McpPromptCardId>(
     MCP_PROMPT_CARDS[0].id,
@@ -36,9 +44,9 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
     index: number,
   ) {
     let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       nextIndex = (index + 1) % MCP_PROMPT_CARDS.length;
-    } else if (event.key === "ArrowLeft") {
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       nextIndex =
         (index - 1 + MCP_PROMPT_CARDS.length) % MCP_PROMPT_CARDS.length;
     } else if (event.key === "Home") {
@@ -55,12 +63,15 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6" data-testid="mcp-prompt-library">
-      {/* Interactive Scenario Pill Switcher (replaces 6 static text cards) */}
+    <div
+      className={cn(styles.bentoSurface, styles.library)}
+      data-testid="mcp-prompt-library"
+    >
       <div
         role="tablist"
-        aria-label={copy.toolsPrefix}
-        className="flex flex-wrap items-center justify-center gap-2"
+        aria-labelledby="mcp-prompts-heading"
+        aria-orientation="vertical"
+        className={styles.promptList}
       >
         {MCP_PROMPT_CARDS.map((card, index) => {
           const item = copy.items[card.id];
@@ -77,12 +88,7 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
               onClick={() => setActiveId(card.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               data-testid={`mcp-prompt-tab-${card.id}`}
-              className={cn(
-                "min-h-9 rounded-badge px-4 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px]",
-                isSelected
-                  ? "bg-foreground text-background"
-                  : "bg-surface text-muted-foreground hover:text-foreground",
-              )}
+              className={styles.tabButton}
             >
               {item.title}
             </button>
@@ -101,30 +107,10 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
             role="tabpanel"
             aria-labelledby={`${baseId}-prompt-tab-${card.id}`}
             hidden={!isActive}
-            className={cn(
-              styles.bentoSurface,
-              "flex flex-col justify-between gap-6 p-6 sm:p-8",
-            )}
+            className={styles.promptPanel}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Terminal
-                  className="size-4 shrink-0 text-brand-text"
-                  aria-hidden="true"
-                />
-                <h3 className="font-display text-base font-bold text-foreground sm:text-lg">
-                  {item.title}
-                </h3>
-                {card.optInScope ? (
-                  <span
-                    translate="no"
-                    className="rounded-badge bg-background px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card"
-                  >
-                    {copy.optInScopeLabels[card.optInScope]}
-                  </span>
-                ) : null}
-              </div>
-
+            <div className="flex items-center justify-between gap-3">
+              <h3 className={cn(styles.cardTitle, "min-w-0")}>{item.title}</h3>
               <McpCopyAction
                 value={item.prompt}
                 copyLabel={copy.copyPrompt}
@@ -136,21 +122,20 @@ export function McpPromptLibrary({ copy }: { copy: McpPromptLibraryCopy }) {
               />
             </div>
 
-            <p className="border-l-2 border-brand pl-4 text-sm leading-[1.75] text-pretty text-foreground sm:text-base">
+            <p className="mt-4 text-base leading-[1.68] text-pretty">
               {item.prompt}
             </p>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="sr-only">{copy.toolsPrefix} </span>
-              {card.tools.map((tool) => (
-                <code
-                  key={tool}
-                  translate="no"
-                  className="rounded-control bg-background px-2.5 py-1 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card"
-                >
-                  {tool}
-                </code>
-              ))}
+            <div className="mt-auto pt-[22px]">
+              <div className="border-t border-divider pt-5">
+                <McpTelemetry id={card.id} lang={lang} labels={labels} />
+                <p className={styles.tools}>
+                  <span className="sr-only">{copy.toolsPrefix} </span>
+                  <span translate="no">{card.tools.join(" · ")}</span>
+                  {card.optInScope && (
+                    <> · {copy.optInScopeLabels[card.optInScope]}</>
+                  )}
+                </p>
+              </div>
             </div>
           </article>
         );

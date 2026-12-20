@@ -4256,6 +4256,10 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "Bestätigen",
+          "scopes": "Berechtigungen"
+        },
         "capabilitiesSection": {
           "eyebrow": "MCP-Grenzen & Datenschutz",
           "title": "23 MCP Tools. 6 Ressourcen. 5 Prompts. 11 OAuth-Scopes.",

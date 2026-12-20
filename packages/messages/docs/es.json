@@ -3976,8 +3976,8 @@
           },
           "architecture": {
             "ariaLabel": "Diagrama de flujo de TrainingLoad.ai MCP",
-            "sourcesHeading": "Tus Datos de Entreno",
-            "clientsHeading": "Tus Clientes de IA",
+            "sourcesHeading": "Tus datos de entreno",
+            "clientsHeading": "Tus clientes de IA",
             "hubTitle": "TrainingLoad.ai",
             "hubSubtitle": "Carga, planes, zonas y OAuth 2.1 en un solo lugar",
             "fitFilesLabel": "FIT / GPX / TCX",
@@ -4256,6 +4256,10 @@
               }
             }
           }
+        },
+        "telemetry": {
+          "confirm": "Confirmar",
+          "scopes": "permisos"
         },
         "capabilitiesSection": {
           "eyebrow": "Límites de MCP y privacidad",

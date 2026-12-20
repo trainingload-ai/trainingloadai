@@ -4040,6 +4040,10 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "確認",
+          "scopes": "スコープ"
+        },
         "capabilitiesSection": {
           "eyebrow": "MCP の能力境界とプライバシー",
           "title": "23 個の MCP ツール · 6 リソース · 5 プロンプト · 11 スコープ",

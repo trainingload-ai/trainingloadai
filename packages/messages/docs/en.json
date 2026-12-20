@@ -3924,8 +3924,8 @@
           },
           "architecture": {
             "ariaLabel": "TrainingLoad.ai MCP architecture flow diagram",
-            "sourcesHeading": "Your Training Data",
-            "clientsHeading": "Your AI Clients",
+            "sourcesHeading": "Your training data",
+            "clientsHeading": "Your AI clients",
             "hubTitle": "TrainingLoad.ai",
             "hubSubtitle": "Unified endurance load, plans, zones & OAuth 2.1",
             "fitFilesLabel": "FIT / GPX / TCX",
@@ -4204,6 +4204,10 @@
               }
             }
           }
+        },
+        "telemetry": {
+          "confirm": "Confirm",
+          "scopes": "scopes"
         },
         "capabilitiesSection": {
           "eyebrow": "MCP Capability Boundaries & Privacy",
