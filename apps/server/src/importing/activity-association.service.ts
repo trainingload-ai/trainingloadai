@@ -1,15 +1,22 @@
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
-import { Injectable } from '@nestjs/common';
-import type { Activity, MappingType, ThirdPartyProvider } from '@prisma/client';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import type { Activity, MappingType } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { PrismaTx } from '@/prisma/prisma-db';
+import { SensorDataService } from '@/sensor/sensor-data.service';
 import type { CanonicalActivityPayload } from './canonical-activity.types';
 import {
   CROSS_SOURCE_ACTIVITY_MATCH_POLICY,
+  TRUNCATED_GPS_PREFIX_MATCH_POLICY,
   evaluateCrossSourceActivityMatch,
+  evaluateTruncatedGpsPrefixActivityMatch,
+  extractValidGpsTrackPoints,
   isHealthKitWorkoutExternalId,
+  isTruncatedGpsPrefixMetadataEligible,
+  isValidGpsCoordinate,
   normalizeHealthKitWorkoutExternalId,
   rankUniqueCrossSourceMatch,
+  type GpsTrackPoint,
 } from './cross-source-activity-match.policy';
 import { providerFromSourceKind } from './external-provider-identity';
 
@@ -47,7 +54,86 @@ function coordinateNear(
 
 @Injectable()
 export class ActivityAssociationService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(ActivityAssociationService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly sensorData?: SensorDataService,
+  ) {}
+
+  private async loadCandidateGpsTrack(
+    activityId: number,
+    db: PrismaTx | PrismaService,
+  ): Promise<GpsTrackPoint[] | null> {
+    if (this.sensorData) {
+      try {
+        const timeline =
+          await this.sensorData.getActivityTimelineTrack(activityId);
+        if (timeline.status === 'available' && timeline.segments.length > 0) {
+          const points: GpsTrackPoint[] = [];
+          for (const segment of timeline.segments) {
+            for (const point of segment) {
+              // TimelineTrackPoint tuple order is [timestampMs, lon, lat].
+              const timestampMs = point[0];
+              const lng = point[1];
+              const lat = point[2];
+              if (isValidGpsCoordinate(lat, lng)) {
+                points.push({ lat, lng, timestampMs });
+              }
+            }
+          }
+          if (
+            points.length >= TRUNCATED_GPS_PREFIX_MATCH_POLICY.minValidGpsPoints
+          ) {
+            return points;
+          }
+        }
+      } catch (error) {
+        this.logger.warn(
+          `[activity-association] Failed to read Parquet GPS track for candidate activity=${activityId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    try {
+      const sourceModel = db.activitySource;
+      if (typeof sourceModel?.findFirst === 'function') {
+        const primarySource = await sourceModel.findFirst({
+          where: {
+            activityId,
+            isActive: true,
+            canonicalSnapshotId: { not: null },
+          },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: {
+            canonicalSnapshot: {
+              select: { payload: true },
+            },
+          },
+        });
+        const snapshotPayload = primarySource?.canonicalSnapshot?.payload as
+          | { records?: CanonicalActivityPayload['records'] }
+          | null
+          | undefined;
+        const points = extractValidGpsTrackPoints(snapshotPayload?.records);
+        if (
+          points.length >= TRUNCATED_GPS_PREFIX_MATCH_POLICY.minValidGpsPoints
+        ) {
+          return points;
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `[activity-association] Failed to read canonical snapshot GPS track for candidate activity=${activityId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+
+    return null;
+  }
 
   private async fuzzyMatch(args: {
     userId: string;
@@ -64,7 +150,8 @@ export class ActivityAssociationService {
     const startMs = new Date(start).getTime();
     if (!Number.isFinite(startMs)) return null;
 
-    const candidates = await (args.client ?? this.prisma).activity.findMany({
+    const db = args.client ?? this.prisma;
+    const candidates = await db.activity.findMany({
       where: {
         userId: args.userId,
         sportType: args.payload.summary.sportType,
@@ -90,6 +177,7 @@ export class ActivityAssociationService {
       orderBy: { createdAt: 'asc' },
     });
 
+    let incomingGpsTrack: GpsTrackPoint[] | null = null;
     const matches: ActivityAssociationDecision[] = [];
     for (const activity of candidates) {
       const startDiffSeconds =
@@ -108,7 +196,7 @@ export class ActivityAssociationService {
           activity.endLat,
           activity.endLng,
         );
-      const match = evaluateCrossSourceActivityMatch({
+      let match = evaluateCrossSourceActivityMatch({
         startDiffSeconds,
         leftElapsedTime: args.payload.summary.elapsedTime,
         rightElapsedTime: activity.elapsedTime,
@@ -121,6 +209,42 @@ export class ActivityAssociationService {
           args.payload.summary.subSportType != null &&
           args.payload.summary.subSportType === activity.sportDefinitionCode,
       });
+
+      if (!match && isValidGpsCoordinate(activity.startLat, activity.startLng)) {
+        const truncatedMetadata = {
+          startDiffSeconds,
+          leftElapsedTime: args.payload.summary.elapsedTime,
+          rightElapsedTime: activity.elapsedTime,
+          leftDistance: args.payload.summary.distance,
+          rightDistance: activity.distance,
+          leftStartLat: args.payload.summary.startLat,
+          leftStartLng: args.payload.summary.startLng,
+          rightStartLat: activity.startLat,
+          rightStartLng: activity.startLng,
+        };
+        if (isTruncatedGpsPrefixMetadataEligible(truncatedMetadata)) {
+          if (incomingGpsTrack === null) {
+            incomingGpsTrack = extractValidGpsTrackPoints(args.payload.records);
+          }
+          if (
+            incomingGpsTrack.length >=
+            TRUNCATED_GPS_PREFIX_MATCH_POLICY.minValidGpsPoints
+          ) {
+            const candidateGpsTrack = await this.loadCandidateGpsTrack(
+              activity.id,
+              db,
+            );
+            if (candidateGpsTrack) {
+              match = evaluateTruncatedGpsPrefixActivityMatch({
+                ...truncatedMetadata,
+                leftTrack: incomingGpsTrack,
+                rightTrack: candidateGpsTrack,
+              });
+            }
+          }
+        }
+      }
+
       if (!match) continue;
       matches.push({
         activity,
