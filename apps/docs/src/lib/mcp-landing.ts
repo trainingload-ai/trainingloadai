@@ -186,51 +186,6 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
     ],
   },
   {
-    id: "dsh",
-    name: "DSH",
-    badge: "DeepSeek Harness",
-    guideHref: "/docs/mcp/connect",
-    snippets: [
-      {
-        id: "dsh-yaml",
-        fileLabel: "~/.dsh/profiles/web/cordis.patch.yml",
-        language: "yaml",
-        code: [
-          "- id: mcp-trainingloadai",
-          "  name: '@deepseek-ai/dsh-mcp-client'",
-          "  config:",
-          "    serverName: trainingloadai",
-          "    transport: streamable-http",
-          `    url: ${MCP_ENDPOINT_URL}`,
-        ].join("\n"),
-      },
-    ],
-  },
-  {
-    id: "workbuddy",
-    name: "WorkBuddy",
-    guideHref: "/docs/mcp/connect",
-    snippets: [
-      {
-        id: "workbuddy-json",
-        fileLabel: "~/.workbuddy/mcp.json",
-        language: "json",
-        code: JSON.stringify(
-          {
-            mcpServers: {
-              trainingloadai: {
-                type: "http",
-                url: MCP_ENDPOINT_URL,
-              },
-            },
-          },
-          null,
-          2,
-        ),
-      },
-    ],
-  },
-  {
     id: "claude",
     name: "Claude",
     guideHref: "/docs/mcp/clients/claude-desktop",
@@ -356,6 +311,51 @@ export const MCP_CLIENTS: readonly McpClientConfig[] = [
           `opencode mcp add trainingloadai --url ${MCP_ENDPOINT_URL}`,
           "opencode mcp auth trainingloadai",
         ].join("\n"),
+      },
+    ],
+  },
+  {
+    id: "dsh",
+    name: "DSH",
+    badge: "DeepSeek Harness",
+    guideHref: "/docs/mcp/connect",
+    snippets: [
+      {
+        id: "dsh-yaml",
+        fileLabel: "~/.dsh/profiles/web/cordis.patch.yml",
+        language: "yaml",
+        code: [
+          "- id: mcp-trainingloadai",
+          "  name: '@deepseek-ai/dsh-mcp-client'",
+          "  config:",
+          "    serverName: trainingloadai",
+          "    transport: streamable-http",
+          `    url: ${MCP_ENDPOINT_URL}`,
+        ].join("\n"),
+      },
+    ],
+  },
+  {
+    id: "workbuddy",
+    name: "WorkBuddy",
+    guideHref: "/docs/mcp/connect",
+    snippets: [
+      {
+        id: "workbuddy-json",
+        fileLabel: "~/.workbuddy/mcp.json",
+        language: "json",
+        code: JSON.stringify(
+          {
+            mcpServers: {
+              trainingloadai: {
+                type: "http",
+                url: MCP_ENDPOINT_URL,
+              },
+            },
+          },
+          null,
+          2,
+        ),
       },
     ],
   },

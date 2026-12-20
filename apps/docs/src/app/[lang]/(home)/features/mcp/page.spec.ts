@@ -107,13 +107,13 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       "gemini",
       "grok",
       "codex",
-      "dsh",
-      "workbuddy",
       "claude",
       "chatgpt",
       "cursor",
       "vscode",
       "opencode",
+      "dsh",
+      "workbuddy",
     ]);
 
     const gemini = MCP_CLIENTS.find((c) => c.id === "gemini");
@@ -284,9 +284,11 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         createElement(McpHubDiagram, { lang, copy: landing.hero.architecture }),
       );
       const doc = new DOMParser().parseFromString(html, "text/html");
-      const hrefs = Array.from(doc.querySelectorAll("figure a"), (a) =>
-        a.getAttribute("href"),
+      const clients = Array.from(doc.querySelectorAll("figure a"));
+      expect(clients.slice(-3).map((link) => link.textContent?.trim())).toEqual(
+        ["DSH", "WorkBuddy", landing.hero.architecture.anyMcpLabel],
       );
+      const hrefs = clients.map((link) => link.getAttribute("href"));
       expect(hrefs).toHaveLength(8);
       expect(hrefs.filter((href) => href !== "#connect-client")).toEqual(
         lang === "en"

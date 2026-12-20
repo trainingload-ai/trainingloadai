@@ -1926,7 +1926,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 338
+          "line": 293
         }
       ],
       "capability": "web-asset-or-tooling",
