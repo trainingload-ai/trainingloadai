@@ -21,6 +21,7 @@ import {
 } from './cors-origin';
 import { CORS_ALLOWED_HEADERS } from './cors-options';
 import { desktopInternalCredentialMiddleware } from './desktop-internal-credential.middleware';
+import { applyDefaultDynamicApiCacheControl } from './dynamic-api-cache-control';
 import { createHttpCompressionMiddleware } from './http-compression.middleware';
 import { registerIntervalsIcuWebhookBodyParser } from './intervals-icu-webhook-body-parser';
 import { registerPersonalProviderBodyParser } from './personal-provider-body-parser';
@@ -72,11 +73,17 @@ export async function bootstrapApplication(
   applicationDuringBootstrap = app;
 
   app.disable('x-powered-by');
-  app.use((_request, response, next) => {
+  // Disable Express default weak ETag generation for dynamic API responses to
+  // avoid unexpected 304 Not Modified responses from native HTTP caches.
+  // Static assets under /uploads/ and explicit ETag routes (e.g. delivery-window)
+  // retain their own conditional caching semantics.
+  app.set('etag', false);
+  app.use((request, response, next) => {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow');
     const originalWriteHead = response.writeHead.bind(response);
     response.writeHead = ((...args: Parameters<typeof response.writeHead>) => {
       stripCredentialsForWildcardCors(response);
+      applyDefaultDynamicApiCacheControl(request, response, args);
       return originalWriteHead(...args);
     }) as typeof response.writeHead;
     next();
