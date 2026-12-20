@@ -16,6 +16,7 @@ import { ThirdPartyActivityProjectorService } from './third-party-activity-proje
 import { ActivityAssociationService } from './activity-association.service';
 import { ActivityDatasetSelectorService } from './activity-dataset-selector.service';
 import { ImportingJobModule } from './importing-job.module';
+import { SensorDataModule } from '@/sensor/sensor-data.module';
 import { SensorFileQueryModule } from '@/sensor/sensor-file-query.module';
 import { ActivityIngestModule } from '@/api/activity/activity-ingest.module';
 import { UserQueryModule } from '@/api/user/user-query.module';
@@ -33,6 +34,7 @@ import { PersonalFileSourceAdapter } from './source-adapters/personal-file-sourc
     SportCatalogModule,
     HealthDataModule,
     ImportingJobModule,
+    SensorDataModule,
     SensorFileQueryModule,
     ActivityIngestModule,
     UserQueryModule,

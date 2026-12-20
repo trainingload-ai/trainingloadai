@@ -32,19 +32,30 @@ export class ResponseInterceptor<T> implements NestInterceptor {
     if (rawResponse) return next.handle();
 
     const i18n = I18nContext.current(context);
+    const httpResponse =
+      typeof context.switchToHttp === 'function'
+        ? context.switchToHttp().getResponse<{
+            headersSent?: boolean;
+            writableEnded?: boolean;
+          }>()
+        : undefined;
     return next.handle().pipe(
       map((data) => {
         if (data instanceof Error) {
           throw data;
-        } else {
-          const translated =
-            i18n?.t('common.response.success') || 'Request succeeded';
-          return {
-            code: HttpStatus.OK,
-            message: translated,
-            data,
-          };
         }
+        // Controllers using @Res({ passthrough: true }) that already ended the
+        // response (e.g. conditional 304 Not Modified) must not be re-wrapped.
+        if (httpResponse?.headersSent || httpResponse?.writableEnded) {
+          return undefined as unknown as Data<T>;
+        }
+        const translated =
+          i18n?.t('common.response.success') || 'Request succeeded';
+        return {
+          code: HttpStatus.OK,
+          message: translated,
+          data,
+        };
       }),
     );
   }

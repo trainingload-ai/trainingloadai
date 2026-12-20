@@ -1174,4 +1174,242 @@ describe('UserPostProcessWorkerService', () => {
       expect.stringContaining('FITNESS_EVIDENCE_REVISION_DRIFT'),
     );
   });
+
+  describe('sendBatchNotification ASSOCIATED_NO_REBUILD suppression', () => {
+    async function runBatchNotificationCase(args: {
+      batch: {
+        sourceKind?: string;
+        status: string;
+        totalCount: number;
+        successCount: number;
+        failedCount: number;
+        skippedCount: number;
+        requestContext?: Record<string, unknown>;
+      };
+      items: Array<{ status: string; outcome: string | null }>;
+      exportOutcome?: { failedProviders: string[]; failedCount: number };
+      postProcessingFailed?: boolean;
+    }) {
+      const ensureNotification = jest.fn(async () => ({
+        notificationId: 'notification-1',
+        created: true,
+      }));
+      const ensureImportBatchFailureNotification = jest.fn(async () => ({
+        notificationId: 'notification-fail-1',
+        created: true,
+      }));
+      const updateBatch = jest.fn(async () => ({}));
+      const findManyItems = jest.fn(async () => args.items);
+      const prisma = {
+        importBatchJob: {
+          findUnique: jest.fn(async () => ({
+            sourceKind: 'APPLE_HEALTH',
+            requestContext: {},
+            ...args.batch,
+          })),
+          update: updateBatch,
+        },
+        importItemJob: {
+          findMany: findManyItems,
+        },
+      };
+      const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+      const service = new UserPostProcessWorkerService(
+        prisma as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {
+          ensureNotification,
+          ensureImportBatchFailureNotification,
+        } as never,
+        {} as never,
+        undefined,
+        undefined,
+        createImportingJobs(prisma),
+        userQueries(prisma) as never,
+      );
+      Object.assign(service as object, { logger });
+
+      await (
+        service as unknown as {
+          sendBatchNotification: (...params: unknown[]) => Promise<void>;
+        }
+      ).sendBatchNotification(
+        {
+          batchJobId: 'batch-assoc-test',
+          userId: 'user-1',
+          lang: 'en',
+          exportOutcome: args.exportOutcome,
+          postProcessingFailed: args.postProcessingFailed,
+        },
+        prisma,
+      );
+
+      return {
+        ensureNotification,
+        ensureImportBatchFailureNotification,
+        updateBatch,
+        findManyItems,
+        logger,
+      };
+    }
+
+    it('suppresses IMPORT_BATCH_COMPLETED and marks notificationSentAt for single, multi, and skipped-mixed ASSOCIATED_NO_REBUILD batches', async () => {
+      const cases = [
+        {
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [{ status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' }],
+        },
+        {
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 4,
+            successCount: 4,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+          ],
+        },
+        {
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 3,
+            successCount: 2,
+            failedCount: 0,
+            skippedCount: 1,
+          },
+          items: [
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+            { status: 'SKIPPED', outcome: 'DUPLICATE' },
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+          ],
+        },
+      ];
+
+      for (const testCase of cases) {
+        const result = await runBatchNotificationCase(testCase);
+        expect(result.ensureNotification).not.toHaveBeenCalled();
+        expect(
+          result.ensureImportBatchFailureNotification,
+        ).not.toHaveBeenCalled();
+        expect(result.updateBatch).toHaveBeenCalledWith({
+          where: { id: 'batch-assoc-test' },
+          data: { notificationSentAt: expect.any(Date) },
+        });
+        expect(result.logger.log).toHaveBeenCalledWith(
+          expect.stringContaining('Suppressed completion notification'),
+        );
+      }
+    });
+
+    it('still sends notifications for CREATED, PRIMARY_REBUILT, mixed, unknown-outcome, DEAD, or export-failed batches', async () => {
+      const notifyingCases = [
+        {
+          label: 'single CREATED',
+          expectedKind: 'IMPORT_BATCH_COMPLETED',
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [{ status: 'DONE', outcome: 'CREATED' }],
+        },
+        {
+          label: 'single PRIMARY_REBUILT',
+          expectedKind: 'IMPORT_BATCH_COMPLETED',
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [{ status: 'DONE', outcome: 'PRIMARY_REBUILT' }],
+        },
+        {
+          label: 'mixed ASSOCIATED_NO_REBUILD + CREATED',
+          expectedKind: 'IMPORT_BATCH_COMPLETED',
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 2,
+            successCount: 2,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+            { status: 'DONE', outcome: 'CREATED' },
+          ],
+        },
+        {
+          label: 'null outcome DONE',
+          expectedKind: 'IMPORT_BATCH_COMPLETED',
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [{ status: 'DONE', outcome: null }],
+        },
+        {
+          label: 'ASSOCIATED_NO_REBUILD with DEAD failure',
+          expectedKind: 'IMPORT_BATCH_PARTIAL_FAILED',
+          batch: {
+            status: 'PARTIAL_FAILED',
+            totalCount: 2,
+            successCount: 1,
+            failedCount: 1,
+            skippedCount: 0,
+          },
+          items: [
+            { status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' },
+            { status: 'DEAD', outcome: null },
+          ],
+        },
+        {
+          label: 'ASSOCIATED_NO_REBUILD with export failure',
+          expectedKind: 'IMPORT_BATCH_PARTIAL_FAILED',
+          batch: {
+            status: 'COMPLETED',
+            totalCount: 1,
+            successCount: 1,
+            failedCount: 0,
+            skippedCount: 0,
+          },
+          items: [{ status: 'DONE', outcome: 'ASSOCIATED_NO_REBUILD' }],
+          exportOutcome: { failedProviders: ['Strava'], failedCount: 1 },
+        },
+      ];
+
+      for (const testCase of notifyingCases) {
+        const result = await runBatchNotificationCase(testCase);
+        expect(result.ensureNotification).toHaveBeenCalledWith(
+          expect.objectContaining({
+            kind: testCase.expectedKind,
+          }),
+          expect.anything(),
+        );
+        expect(result.updateBatch).toHaveBeenCalledWith({
+          where: { id: 'batch-assoc-test' },
+          data: { notificationSentAt: expect.any(Date) },
+        });
+      }
+    });
+  });
 });

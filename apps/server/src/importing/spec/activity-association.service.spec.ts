@@ -1,4 +1,6 @@
 import { ActivityAssociationService } from '../activity-association.service';
+import { ActivityDatasetSelectorService } from '../activity-dataset-selector.service';
+import type { CanonicalActivityPayload } from '../canonical-activity.types';
 import { describe, expect, it, jest } from '@jest/globals';
 
 function payload(kind: string, checksum = 'a'.repeat(64)) {
@@ -182,5 +184,354 @@ describe('ActivityAssociationService', () => {
         payload: payload('FILE', 'd'.repeat(64)),
       }),
     ).resolves.toMatchObject({ activity: null, reason: 'new' });
+  });
+
+  describe('truncated GPS prefix auto-merge', () => {
+    const baseStartIso = '2026-08-05T10:00:00.000Z';
+    const baseStartMs = Date.parse(baseStartIso);
+    const metersPerDegLat = 111_320;
+    const baseLat = 40.0;
+    const baseLng = -105.0;
+
+    function buildRecords(args: {
+      startMs: number;
+      durationSeconds: number;
+      richMetrics: boolean;
+      stepSeconds?: number;
+    }): CanonicalActivityPayload['records'] {
+      const stepSeconds = args.stepSeconds ?? 2;
+      const records: CanonicalActivityPayload['records'] = [];
+      for (let sec = 0; sec <= args.durationSeconds; sec += stepSeconds) {
+        const travelMeters =
+          sec <= 388
+            ? (sec / 388) * 607
+            : 607 + ((sec - 388) / Math.max(1, args.durationSeconds - 388)) * 77;
+        records.push({
+          timestamp: new Date(args.startMs + sec * 1000).toISOString(),
+          positionLat: baseLat + travelMeters / metersPerDegLat,
+          positionLong: baseLng,
+          speed: 1.6,
+          ...(args.richMetrics
+            ? { heartRate: 152, cadence: 170, power: 230 }
+            : {}),
+        });
+      }
+      return records;
+    }
+
+    function buildShortPayload(): CanonicalActivityPayload {
+      const records = buildRecords({
+        startMs: baseStartMs,
+        durationSeconds: 388,
+        richMetrics: false,
+      });
+      return {
+        source: {
+          kind: 'FILE',
+          sourceUid: 'file:short-1',
+          sourceChecksum: '1'.repeat(64),
+        },
+        identity: {
+          sourceUid: 'file:short-1',
+          dedupeKey: 'dedupe-short',
+          datasetChecksum: '1'.repeat(64),
+        },
+        summary: {
+          sportType: 'RUN',
+          startTime: new Date(baseStartMs).toISOString(),
+          elapsedTime: 388,
+          distance: 607,
+          startLat: records[0]!.positionLat,
+          startLng: records[0]!.positionLong,
+          endLat: records[records.length - 1]!.positionLat,
+          endLng: records[records.length - 1]!.positionLong,
+        },
+        laps: [],
+        records,
+        lengths: [],
+      };
+    }
+
+    function buildLongPayload(): CanonicalActivityPayload {
+      const startMs = baseStartMs + 5_000;
+      const records = buildRecords({
+        startMs,
+        durationSeconds: 599,
+        richMetrics: true,
+      });
+      return {
+        source: {
+          kind: 'GARMIN',
+          sourceUid: 'garmin:long-1',
+          sourceChecksum: '2'.repeat(64),
+        },
+        identity: {
+          sourceUid: 'garmin:long-1',
+          dedupeKey: 'dedupe-long',
+          datasetChecksum: '2'.repeat(64),
+        },
+        summary: {
+          sportType: 'RUN',
+          startTime: new Date(startMs).toISOString(),
+          elapsedTime: 599,
+          distance: 684,
+          startLat: records[0]!.positionLat,
+          startLng: records[0]!.positionLong,
+          endLat: records[records.length - 1]!.positionLat,
+          endLng: records[records.length - 1]!.positionLong,
+        },
+        laps: [{ index: 0, elapsedTime: 599, distance: 684 }],
+        records,
+        lengths: [],
+      };
+    }
+
+    function toTimelineSegment(
+      records: CanonicalActivityPayload['records'],
+    ): [number, number, number][] {
+      return records.map((r) => [
+        Date.parse(r.timestamp!),
+        r.positionLong!,
+        r.positionLat!,
+      ]);
+    }
+
+    it('merges short-first then long-second via Parquet track and lets dataset selector promote the complete higher-score source', async () => {
+      const { prisma } = setup();
+      const shortPayload = buildShortPayload();
+      const longPayload = buildLongPayload();
+      const existingShortActivity = {
+        id: 101,
+        userId: 'user-1',
+        sportType: 'RUN',
+        startTime: new Date(shortPayload.summary.startTime!),
+        elapsedTime: shortPayload.summary.elapsedTime,
+        distance: shortPayload.summary.distance,
+        startLat: shortPayload.summary.startLat,
+        startLng: shortPayload.summary.startLng,
+        endLat: shortPayload.summary.endLat,
+        endLng: shortPayload.summary.endLng,
+      };
+      prisma.activity.findMany.mockResolvedValue([
+        existingShortActivity,
+      ] as never);
+
+      const getActivityTimelineTrack = jest.fn(async () => ({
+        status: 'available' as const,
+        segments: [toTimelineSegment(shortPayload.records)],
+      }));
+      const service = new ActivityAssociationService(
+        prisma as never,
+        { getActivityTimelineTrack } as never,
+      );
+
+      const decision = await service.resolve({
+        userId: 'user-1',
+        payload: longPayload,
+      });
+
+      expect(decision).toMatchObject({
+        activity: { id: 101 },
+        reason: 'fuzzy',
+        mappingType: 'FUZZY',
+        matchingFields: {
+          matchRule: 'truncated_gps_prefix_overlap',
+          gpsPrefixOverlap: {
+            shorterSide: 'right',
+            shorterElapsedSeconds: 388,
+            longerElapsedSeconds: 599,
+          },
+        },
+      });
+      expect(getActivityTimelineTrack).toHaveBeenCalledWith(101);
+
+      const selector = new ActivityDatasetSelectorService();
+      const shortQuality = selector.evaluate(shortPayload);
+      const longQuality = selector.evaluate(longPayload);
+      expect(longQuality.score).toBeGreaterThanOrEqual(shortQuality.score + 10);
+      expect(
+        selector.shouldPromote({
+          incoming: longQuality,
+          current: shortQuality,
+          sameChecksum: false,
+          incomingSourceKind: 'GARMIN',
+          currentSourceKind: 'FILE',
+        }),
+      ).toBe(true);
+    });
+
+    it('merges long-first then short-second symmetrically and keeps the complete higher-score source as primary', async () => {
+      const { prisma } = setup();
+      const shortPayload = buildShortPayload();
+      const longPayload = buildLongPayload();
+      const existingLongActivity = {
+        id: 202,
+        userId: 'user-1',
+        sportType: 'RUN',
+        startTime: new Date(longPayload.summary.startTime!),
+        elapsedTime: longPayload.summary.elapsedTime,
+        distance: longPayload.summary.distance,
+        startLat: longPayload.summary.startLat,
+        startLng: longPayload.summary.startLng,
+        endLat: longPayload.summary.endLat,
+        endLng: longPayload.summary.endLng,
+      };
+      prisma.activity.findMany.mockResolvedValue([
+        existingLongActivity,
+      ] as never);
+
+      const getActivityTimelineTrack = jest.fn(async () => ({
+        status: 'available' as const,
+        segments: [toTimelineSegment(longPayload.records)],
+      }));
+      const service = new ActivityAssociationService(
+        prisma as never,
+        { getActivityTimelineTrack } as never,
+      );
+
+      const decision = await service.resolve({
+        userId: 'user-1',
+        payload: shortPayload,
+      });
+
+      expect(decision).toMatchObject({
+        activity: { id: 202 },
+        reason: 'fuzzy',
+        mappingType: 'FUZZY',
+        matchingFields: {
+          matchRule: 'truncated_gps_prefix_overlap',
+          gpsPrefixOverlap: {
+            shorterSide: 'left',
+            shorterElapsedSeconds: 388,
+            longerElapsedSeconds: 599,
+          },
+        },
+      });
+
+      const selector = new ActivityDatasetSelectorService();
+      expect(
+        selector.shouldPromote({
+          incoming: selector.evaluate(shortPayload),
+          current: selector.evaluate(longPayload),
+          sameChecksum: false,
+          incomingSourceKind: 'FILE',
+          currentSourceKind: 'GARMIN',
+        }),
+      ).toBe(false);
+    });
+
+    it('falls back to primary canonicalSnapshot records when Parquet track is unavailable', async () => {
+      const { prisma } = setup();
+      const shortPayload = buildShortPayload();
+      const longPayload = buildLongPayload();
+      const existingShortActivity = {
+        id: 303,
+        userId: 'user-1',
+        sportType: 'RUN',
+        startTime: new Date(shortPayload.summary.startTime!),
+        elapsedTime: shortPayload.summary.elapsedTime,
+        distance: shortPayload.summary.distance,
+        startLat: shortPayload.summary.startLat,
+        startLng: shortPayload.summary.startLng,
+      };
+      prisma.activity.findMany.mockResolvedValue([
+        existingShortActivity,
+      ] as never);
+      prisma.activitySource.findFirst
+        .mockResolvedValueOnce(null as never) // checksum lookup
+        .mockResolvedValueOnce({
+          canonicalSnapshot: { payload: { records: shortPayload.records } },
+        } as never);
+
+      const getActivityTimelineTrack = jest.fn(async () => ({
+        status: 'unavailable' as const,
+        reason: 'NO_TRACK' as const,
+      }));
+      const service = new ActivityAssociationService(
+        prisma as never,
+        { getActivityTimelineTrack } as never,
+      );
+
+      await expect(
+        service.resolve({ userId: 'user-1', payload: longPayload }),
+      ).resolves.toMatchObject({
+        activity: { id: 303 },
+        reason: 'fuzzy',
+        matchingFields: { matchRule: 'truncated_gps_prefix_overlap' },
+      });
+    });
+
+    it('degrades safely without throwing when candidate Parquet track loading fails', async () => {
+      const { prisma } = setup();
+      const shortPayload = buildShortPayload();
+      const longPayload = buildLongPayload();
+      prisma.activity.findMany.mockResolvedValue([
+        {
+          id: 404,
+          userId: 'user-1',
+          sportType: 'RUN',
+          startTime: new Date(shortPayload.summary.startTime!),
+          elapsedTime: shortPayload.summary.elapsedTime,
+          distance: shortPayload.summary.distance,
+          startLat: shortPayload.summary.startLat,
+          startLng: shortPayload.summary.startLng,
+        },
+      ] as never);
+
+      const getActivityTimelineTrack = jest.fn(async () => {
+        throw new Error('storage read timeout');
+      });
+      const service = new ActivityAssociationService(
+        prisma as never,
+        { getActivityTimelineTrack } as never,
+      );
+
+      await expect(
+        service.resolve({ userId: 'user-1', payload: longPayload }),
+      ).resolves.toMatchObject({ activity: null, reason: 'new' });
+    });
+
+    it('skips trajectory I/O when metadata pre-gates fail (start diff > 10s or indoor activity)', async () => {
+      const { prisma } = setup();
+      const shortPayload = buildShortPayload();
+      const longPayload = buildLongPayload();
+      const getActivityTimelineTrack = jest.fn(async () => ({
+        status: 'available' as const,
+        segments: [toTimelineSegment(shortPayload.records)],
+      }));
+      const service = new ActivityAssociationService(
+        prisma as never,
+        { getActivityTimelineTrack } as never,
+      );
+
+      // Start diff = 15s (> 10s) and indoor candidate without startLat/startLng.
+      prisma.activity.findMany.mockResolvedValue([
+        {
+          id: 505,
+          userId: 'user-1',
+          sportType: 'RUN',
+          startTime: new Date(baseStartMs - 10_000),
+          elapsedTime: 388,
+          distance: 607,
+          startLat: shortPayload.summary.startLat,
+          startLng: shortPayload.summary.startLng,
+        },
+        {
+          id: 506,
+          userId: 'user-1',
+          sportType: 'RUN',
+          startTime: new Date(baseStartMs + 5_000),
+          elapsedTime: 388,
+          distance: 607,
+          startLat: null,
+          startLng: null,
+        },
+      ] as never);
+
+      await expect(
+        service.resolve({ userId: 'user-1', payload: longPayload }),
+      ).resolves.toMatchObject({ activity: null, reason: 'new' });
+      expect(getActivityTimelineTrack).not.toHaveBeenCalled();
+    });
   });
 });
