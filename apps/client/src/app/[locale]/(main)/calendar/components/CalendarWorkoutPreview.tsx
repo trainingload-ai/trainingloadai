@@ -3,7 +3,6 @@
 import {
   Activity01Icon,
   AiSparklesIcon,
-  ArrowUpRight01Icon,
   Bicycle01Icon,
   DragDropVerticalIcon,
   Dumbbell01Icon,
@@ -20,7 +19,10 @@ import { primaryWorkoutActivity } from "./calendar-workout-session";
 import { CalendarWorkoutComparison } from "./CalendarWorkoutComparison";
 import type { PlanWorkout } from "@/api/plans";
 import { isReadOnlyWorkoutOrigin } from "./calendar-move-model";
-import { resolveExternalWorkoutOriginVisual } from "./external-workout-origin";
+import {
+  resolveExternalWorkoutOriginVisual,
+  type ExternalWorkoutProviderVisual,
+} from "./external-workout-origin";
 import { ThirdPartyProviderLogo } from "@/components/icons/third-party-provider-logo";
 import {
   Tooltip,
@@ -85,6 +87,70 @@ function formatDistanceLabel(meters: number | null | undefined): string | null {
   return km >= 10 ? `${km.toFixed(1)}km` : `${km.toFixed(2)}km`;
 }
 
+function WorkoutOriginMarker({
+  workout,
+  visual,
+}: {
+  workout: PlanWorkout;
+  visual: ExternalWorkoutProviderVisual;
+}) {
+  const tCalendar = useTranslations("CalendarExperience");
+  const tooltipText = visual.isExternalAi
+    ? tCalendar("workoutOrigin.externalAiTooltip")
+    : visual.displayName
+      ? tCalendar("workoutOrigin.thirdPartyTooltipFromProvider", {
+          provider: visual.displayName,
+        })
+      : tCalendar("workoutOrigin.thirdPartyTooltip");
+
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            data-workout-origin={workout.origin}
+            data-workout-source-provider={workout.sourceProvider ?? undefined}
+            role="img"
+            aria-label={tooltipText}
+            title=""
+            className="ms-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.10] dark:hover:bg-foreground/[0.16]"
+          >
+            {visual.logoProvider ? (
+              <ThirdPartyProviderLogo
+                provider={visual.logoProvider}
+                size="xs"
+                className="size-3 rounded-xs"
+              />
+            ) : visual.monogram ? (
+              <span
+                aria-hidden="true"
+                className="inline-flex size-3 items-center justify-center rounded-xs bg-foreground/10 text-caption font-semibold leading-none text-foreground"
+              >
+                {visual.monogram.slice(0, 1)}
+              </span>
+            ) : (
+              <HugeIcon
+                icon={visual.isExternalAi ? AiSparklesIcon : Link01Icon}
+                aria-hidden="true"
+                className="size-3"
+              />
+            )}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent
+          side="top"
+          align="end"
+          sideOffset={6}
+          showArrow={false}
+          className="rounded-control bg-popover px-3 py-1 text-caption font-medium text-popover-foreground shadow-popover"
+        >
+          {tooltipText}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /**
  * Calendar workout card preview driven by user-selected `density`:
  * - expanded: title, description/strength exercises, mini-chart, and metrics.
@@ -116,11 +182,13 @@ export function CalendarWorkoutPreview({
   draggable?: boolean;
 }) {
   const locale = useLocale();
-  const tCalendar = useTranslations("CalendarExperience");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const zh = locale.startsWith("zh");
   const isReadOnlyOrigin = isReadOnlyWorkoutOrigin(workout);
   const externalOriginVisual = resolveExternalWorkoutOriginVisual(workout);
+  const originMarker = externalOriginVisual ? (
+    <WorkoutOriginMarker workout={workout} visual={externalOriginVisual} />
+  ) : null;
   const effectiveDraggable = draggable && !isReadOnlyOrigin;
   const sport = getSportVisualMeta(workout, zh);
 
@@ -199,7 +267,7 @@ export function CalendarWorkoutPreview({
         </span>
       ) : null}
 
-      {/* Header: Sport icon (swaps to drag handle on hover when draggable) + Title + Comment/External origin badge */}
+      {/* Header: Sport icon (swaps to drag handle on hover when draggable) + Title + Comment count */}
       <div
         className={cn(
           "flex min-w-0 gap-1 @min-[180px]/calendar-card:gap-2",
@@ -229,9 +297,11 @@ export function CalendarWorkoutPreview({
           data-calendar-workout-title
           className={cn(
             "min-w-0 flex-1 text-caption font-medium leading-snug text-foreground",
-            density === "compact"
-              ? "truncate"
-              : "line-clamp-2 break-words @max-[84px]/calendar-card:truncate",
+            externalOriginVisual
+              ? "line-clamp-2 break-words @max-[84px]/calendar-card:line-clamp-3"
+              : density === "compact"
+                ? "truncate"
+                : "line-clamp-2 break-words @max-[84px]/calendar-card:truncate",
             isRemoved && "line-through opacity-70",
           )}
           title={title}
@@ -244,77 +314,6 @@ export function CalendarWorkoutPreview({
             {commentCount}
           </span>
         ) : null}
-        {externalOriginVisual ? (() => {
-          const providerLabel = externalOriginVisual.isExternalAi
-            ? tCalendar("workoutOrigin.externalAi")
-            : (externalOriginVisual.displayName ??
-              tCalendar("workoutOrigin.thirdParty"));
-          const tooltipText = externalOriginVisual.isExternalAi
-            ? tCalendar("workoutOrigin.externalAiTooltip")
-            : externalOriginVisual.displayName
-              ? tCalendar("workoutOrigin.thirdPartyTooltipFromProvider", {
-                  provider: externalOriginVisual.displayName,
-                })
-              : tCalendar("workoutOrigin.thirdPartyTooltip");
-          return (
-            <TooltipProvider delayDuration={150}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span
-                    data-workout-origin={workout.origin}
-                    data-workout-source-provider={workout.sourceProvider ?? undefined}
-                    aria-label={tooltipText}
-                    className="inline-flex h-5 shrink-0 items-center gap-0 rounded-full bg-foreground/[0.06] px-1 text-caption font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.10] dark:bg-foreground/[0.10] dark:hover:bg-foreground/[0.16] @min-[220px]/calendar-card:gap-1 @min-[220px]/calendar-card:px-2"
-                  >
-                    {externalOriginVisual.logoProvider ? (
-                      <ThirdPartyProviderLogo
-                        provider={externalOriginVisual.logoProvider}
-                        size="xs"
-                        className="size-3 rounded-xs"
-                      />
-                    ) : externalOriginVisual.monogram ? (
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex size-3 items-center justify-center rounded-xs bg-foreground/10 text-caption font-semibold leading-none text-foreground"
-                      >
-                        {externalOriginVisual.monogram.slice(0, 1)}
-                      </span>
-                    ) : externalOriginVisual.isExternalAi ? (
-                      <HugeIcon
-                        icon={AiSparklesIcon}
-                        aria-hidden="true"
-                        className="size-3 shrink-0 text-muted-foreground"
-                      />
-                    ) : (
-                      <HugeIcon
-                        icon={Link01Icon}
-                        aria-hidden="true"
-                        className="size-3 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                    <span className="sr-only @min-[220px]/calendar-card:not-sr-only @min-[220px]/calendar-card:max-w-[100px] @min-[220px]/calendar-card:truncate">
-                      {providerLabel}
-                    </span>
-                    <HugeIcon
-                      icon={ArrowUpRight01Icon}
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 text-muted-foreground"
-                    />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="top"
-                  align="end"
-                  sideOffset={6}
-                  showArrow={false}
-                  className="rounded-control bg-popover px-3 py-1 text-caption font-medium text-popover-foreground shadow-popover"
-                >
-                  {tooltipText}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          );
-        })() : null}
       </div>
 
       {description && density === "expanded" ? (
@@ -350,19 +349,24 @@ export function CalendarWorkoutPreview({
 
       {/* Metrics: Actual/Planned comparison or planned-only summary */}
       {primaryWorkoutActivity(workout) ? (
-        <CalendarWorkoutComparison
-          workout={workout}
-          activity={activity}
-          compact
-          density={density}
-        />
+        <>
+          <CalendarWorkoutComparison
+            workout={workout}
+            activity={activity}
+            compact
+            density={density}
+          />
+          {originMarker}
+        </>
       ) : durationLabel || distanceLabel || loadLabel ? (
         <div
           className={cn(
             "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground",
-            density === "compact"
-              ? "flex items-center gap-x-2 overflow-hidden"
-              : "flex flex-wrap items-center gap-x-2 gap-y-1 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
+            externalOriginVisual
+              ? "flex flex-wrap items-center gap-x-2 gap-y-1"
+              : density === "compact"
+                ? "flex items-center gap-x-2 overflow-hidden"
+                : "flex flex-wrap items-center gap-x-2 gap-y-1 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
           )}
           title={[durationLabel, distanceLabel, loadLabel]
             .filter(Boolean)
@@ -383,8 +387,11 @@ export function CalendarWorkoutPreview({
               {loadLabel}
             </span>
           ) : null}
+          {originMarker}
         </div>
-      ) : null}
+      ) : (
+        originMarker
+      )}
     </div>
   );
 }
