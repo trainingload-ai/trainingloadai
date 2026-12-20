@@ -143,7 +143,10 @@ export function ZoneSettings() {
       {
         label: t("benchmark.maxHr"),
         value: BenchmarkType.MHR,
-        getValue: (p?: UserProfile) => p?.maxHeartRate || 200,
+        getValue: (p?: UserProfile) =>
+          p?.maxHeartRate && p.maxHeartRate > 0 ? p.maxHeartRate : undefined,
+        isDisabled: (p?: UserProfile) =>
+          !p?.maxHeartRate || p.maxHeartRate <= 0,
       },
       {
         label: t("benchmark.lthr"),

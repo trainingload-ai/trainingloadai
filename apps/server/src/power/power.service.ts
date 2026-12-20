@@ -590,6 +590,35 @@ export class powerService {
     const querySportType =
       sportType && sportType !== 'all' ? (sportType as SportType) : undefined;
 
+    let effectiveSetting: UserZoneSetting | null = null;
+    if (typeof this.userService?.getPowerZoneSettingResolved === 'function') {
+      const candidateSports = querySportType
+        ? [querySportType]
+        : [SportType.CYCLING, SportType.RUN];
+      for (const candidateSport of candidateSports) {
+        const resolved = await this.userService
+          .getPowerZoneSettingResolved(userId, candidateSport)
+          .catch(() => null);
+        if (resolved && (resolved.zones?.length ?? 0) > 0) {
+          effectiveSetting = resolved;
+          break;
+        }
+      }
+    }
+
+    const fallbackZeroZones: UserZoneValue[] = (
+      effectiveSetting?.zones ?? []
+    ).map((z, idx) => ({
+      order: typeof z.order === 'number' && z.order > 0 ? z.order : idx + 1,
+      name: z.name || `z${idx + 1}`,
+      color: z.color,
+      min: z.min,
+      max: z.max,
+      duration: 0,
+      percent: 0,
+      avg: undefined,
+    }));
+
     const results: {
       timeRange: { start?: string; end?: string };
       zones: UserZoneValue[];
@@ -684,29 +713,33 @@ export class powerService {
 
       const orders = Array.from(agg.keys()).sort((a, b) => a - b);
 
-      const zones: UserZoneValue[] = orders.map((order, idx) => {
-        const a = agg.get(order);
-        const duration = a?.duration ?? 0;
-        const percent =
-          totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
-        const avg = a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
+      const zones: UserZoneValue[] =
+        orders.length > 0
+          ? orders.map((order, idx) => {
+              const a = agg.get(order);
+              const duration = a?.duration ?? 0;
+              const percent =
+                totalDuration > 0 ? (duration / totalDuration) * 100 : 0;
+              const avg =
+                a && a.avgWeight > 0 ? a.avgSum / a.avgWeight : undefined;
 
-        return {
-          order,
-          name: a?.name || `z${idx + 1}`,
-          color: a?.color,
-          min: a?.min,
-          max: a?.max,
-          duration,
-          percent,
-          avg,
-        };
-      });
+              return {
+                order,
+                name: a?.name || `z${idx + 1}`,
+                color: a?.color,
+                min: a?.min,
+                max: a?.max,
+                duration,
+                percent,
+                avg,
+              };
+            })
+          : fallbackZeroZones.map((zone) => ({ ...zone }));
 
       results.push({
         timeRange: { start: range?.start, end: range?.end },
         zones,
-        benchmark: undefined,
+        benchmark: effectiveSetting?.benchmark ?? undefined,
       });
     }
 
