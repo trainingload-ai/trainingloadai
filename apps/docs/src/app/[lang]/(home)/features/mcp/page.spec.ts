@@ -224,8 +224,9 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(enLanding.metadata.description.length).toBeGreaterThanOrEqual(145);
     expect(enLanding.metadata.description.length).toBeLessThanOrEqual(165);
     expect(enLanding.hero.h1).toBe(
-      "Fitness MCP Server: One Endurance Hub for Every AI Client",
+      "Fitness MCP Server: Connect Every AI Client to TrainingLoad.ai",
     );
+    expect(enLanding.hero.architecture.hubTitle).toBe("TrainingLoad.ai");
     expect(enLanding.faqSection.items).toHaveLength(6);
 
     const stalePatterns = [
@@ -237,6 +238,10 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       /\bget_training_snapshot\b|\bcompare_training_periods\b|\blist_planned_workouts\b/,
       /\btrainingload\b(?!\.ai)/,
       /\bMCP[\s-]v4\b/i,
+      /\bTrainingLoad\.ai\s+Hub\b/i,
+      /\bMCP\s+Hub\b/i,
+      /\bHub\b/i,
+      /中枢|中樞|ハブ|허브/,
     ];
 
     for (const locale of ALL_LOCALES) {

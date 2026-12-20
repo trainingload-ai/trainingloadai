@@ -3897,7 +3897,7 @@
       "landing": {
         "metadata": {
           "title": "Servidor MCP Fitness: Garmin, Gemini, Grok y Codex | TrainingLoad.ai",
-          "description": "Usa TrainingLoad.ai como tu hub de entrenamiento de resistencia: sincroniza Garmin y COROS una vez, gestiona carga y planes, y conecta Gemini, Grok, Codex, Claude o ChatGPT por MCP.",
+          "description": "Sincroniza Garmin y COROS una vez en TrainingLoad.ai, gestiona carga y planes, y conecta Gemini, Grok, Codex, Claude o ChatGPT con TrainingLoad.ai MCP.",
           "keywords": [
             "fitness MCP server",
             "Garmin MCP",
@@ -3905,7 +3905,7 @@
             "Grok MCP",
             "Codex MCP",
             "Claude Code MCP",
-            "endurance training hub",
+            "endurance training mcp",
             "TrainingLoad.ai MCP"
           ],
           "featureList": [
@@ -3913,7 +3913,7 @@
             "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
             "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
             "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
-            "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
+            "Unified endurance training platform for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
             "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
           ],
           "breadcrumbs": {
@@ -3923,9 +3923,9 @@
           }
         },
         "hero": {
-          "eyebrow": "Hub de Resistencia · Servidor MCP",
-          "h1": "Servidor MCP de Fitness: Un Hub de Resistencia para Cada Cliente IA",
-          "subtitle": "Sincroniza Garmin, COROS, Strava o archivos FIT una vez en TrainingLoad.ai—tu hub central de carga, planes y 11 permisos OAuth—y conecta Gemini, Grok, Codex, Claude, ChatGPT, DSH o WorkBuddy con una única URL MCP.",
+          "eyebrow": "TrainingLoad.ai · Servidor MCP",
+          "h1": "Servidor MCP de Fitness: Conecta Cada Cliente IA a TrainingLoad.ai",
+          "subtitle": "Sincroniza Garmin, COROS, Strava o archivos FIT una vez en TrainingLoad.ai—para gestionar carga, planes y 11 permisos OAuth—y conecta Gemini, Grok, Codex, Claude, ChatGPT, DSH o WorkBuddy con una única URL MCP.",
           "primaryCta": "Conectar tu cuenta",
           "secondaryCta": "Elegir tu cliente IA",
           "endpointBar": {
@@ -3975,11 +3975,11 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "Diagrama de convergencia del hub de TrainingLoad.ai",
+            "ariaLabel": "Diagrama de flujo de TrainingLoad.ai MCP",
             "sourcesHeading": "Tus Datos de Entreno",
             "clientsHeading": "Tus Clientes de IA",
-            "hubTitle": "TrainingLoad.ai Hub",
-            "hubSubtitle": "Un hub central para carga, planes, zonas y OAuth 2.1",
+            "hubTitle": "TrainingLoad.ai",
+            "hubSubtitle": "Carga, planes, zonas y OAuth 2.1 en un solo lugar",
             "fitFilesLabel": "FIT / GPX / TCX",
             "anyMcpLabel": "Cualquier app MCP",
             "capabilities": [
@@ -4008,7 +4008,7 @@
             "fullGuideLink": "Leer la guía completa del cliente",
             "clients": {
               "gemini": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
+                "summary": "Connect TrainingLoad.ai MCP to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
                 "steps": [
                   "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
                   "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
@@ -4049,7 +4049,7 @@
                 "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
               },
               "codex": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
+                "summary": "Connect TrainingLoad.ai MCP to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
                 "steps": [
                   "Comprueba primero codex mcp list y luego ejecuta codex mcp add trainingloadai --url https://api.trainingload.ai/mcp (o añade [mcp_servers.trainingloadai] a ~/.codex/config.toml).",
                   "Al añadir la URL se inicia OAuth automáticamente; ejecuta codex mcp login trainingloadai solo si no inició sesión o cambiaste permisos.",
@@ -4159,7 +4159,7 @@
           }
         },
         "sourcesSection": {
-          "eyebrow": "Tus datos en un solo hub",
+          "eyebrow": "Tus datos en un solo lugar",
           "title": "Sincroniza tus dispositivos una vez, sin compartir contraseñas con la IA",
           "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
           "toolLabels": {
@@ -4173,8 +4173,8 @@
             "garmin": {
               "name": "Garmin",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
-              "hubRole": "Sincroniza actividades, salud diaria y sesiones de 7 días en un hub.",
+              "hubRoleLabel": "What TrainingLoad.ai does",
+              "hubRole": "Sincroniza actividades, salud diaria y sesiones de 7 días en TrainingLoad.ai.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Consulta carga y zonas desde cualquier IA sin compartir contraseñas.",
               "guideLabel": "Garmin connection guide"
@@ -4182,7 +4182,7 @@
             "coros": {
               "name": "COROS",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Sincroniza sesiones y envío de 7 días; self-host vía FIT o Intervals.icu.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Revisa tu forma y eficiencia aeróbica sin exportar archivos cada semana.",
@@ -4191,7 +4191,7 @@
             "strava": {
               "name": "Strava",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Importa actividades continuas en una sola línea de carga multideporte.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Compara bloques de carrera, bici y natación sin pegar archivos CSV.",
@@ -4200,7 +4200,7 @@
             "intervals": {
               "name": "Intervals.icu",
               "methodBadge": "OAuth / API Key",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Sincronización bidireccional de actividades, salud y planes en Cloud y self-host.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Audita progresión de carga y cumplimiento desde Codex o Cursor.",
@@ -4209,7 +4209,7 @@
             "files": {
               "name": ".FIT / .GPX / .TCX Files",
               "methodBadge": "Carga directa",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Sube archivos originales o inspecciónalos y conviértelos gratis en tu navegador.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Analiza vueltas, zonas y marcas manteniendo el GPS privado."
@@ -4258,7 +4258,7 @@
           }
         },
         "capabilitiesSection": {
-          "eyebrow": "Límites del hub y privacidad",
+          "eyebrow": "Límites de MCP y privacidad",
           "title": "23 herramientas MCP. 6 recursos. 5 prompts. 11 permisos OAuth.",
           "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
@@ -4287,8 +4287,8 @@
             ]
           ],
           "comparison": {
-            "title": "Por qué un hub supera a pegar FIT/CSV en el chat cada semana",
-            "hubColumn": "TrainingLoad.ai Hub + MCP",
+            "title": "Por qué TrainingLoad.ai MCP supera a pegar FIT/CSV en el chat cada semana",
+            "hubColumn": "TrainingLoad.ai + MCP",
             "manualColumn": "Subidas manuales FIT / CSV",
             "rows": [
               {
@@ -4328,7 +4328,7 @@
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
-              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai handles everything in one platform: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
             },
             {
               "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
@@ -4347,13 +4347,13 @@
               "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
             },
             {
-              "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
+              "question": "Why connect TrainingLoad.ai MCP instead of uploading FIT/CSV files into chat every week?",
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one place—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
             }
           ]
         },
         "closingSection": {
-          "title": "Conecta tu hub una vez. Úsalo en cada cliente IA.",
+          "title": "Conecta TrainingLoad.ai una vez. Úsalo en cada cliente IA.",
           "description": "Sincroniza Garmin, COROS, Strava, Intervals.icu o FIT en TrainingLoad.ai y autoriza 23 herramientas MCP en cualquier cliente de IA.",
           "primaryCta": "Conectar MCP",
           "secondaryCta": "Explorar documentación",

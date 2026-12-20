@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronRight,
   ExternalLink,
   FileCode2,
   FileJson,
@@ -35,13 +36,16 @@ export type McpClientHeroSetupCopy = {
   tabsAriaLabel: string;
   oneClickTabLabel: string;
   manualTabLabel: string;
-  oneClickBadge: string;
+  oneClickFreeBadge: string;
   oneClickHeading: string;
+  oneClickPreviewText: string;
+  oneClickExpandLabel: string;
   oneClickPrompt: string;
   oneClickCopyButton: string;
   oneClickCopiedButton: string;
   setupDocLabel: string;
   oauthReassurance: string;
+  createFreeAccountLink: string;
   manualSteps: readonly string[];
   manualCopyCode: string;
   manualCopied: string;
@@ -93,12 +97,14 @@ export function McpClientHeroSetup({
   snippets,
   setupGuideUrl,
   docsGuideHref,
+  accountHref,
   highlightedSnippets = {},
 }: {
   copy: McpClientHeroSetupCopy;
   snippets: readonly McpClientSnippet[];
   setupGuideUrl: string;
   docsGuideHref: string;
+  accountHref: string;
   highlightedSnippets?: Record<string, ReactNode>;
 }) {
   const baseId = useId();
@@ -120,8 +126,10 @@ export function McpClientHeroSetup({
 
   function selectTab(nextTab: SetupTabId, focus = false) {
     setActiveTab(nextTab);
+    const node = tabRefs.current[nextTab];
+    node?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (focus) {
-      tabRefs.current[nextTab]?.focus();
+      node?.focus();
     }
   }
 
@@ -158,79 +166,76 @@ export function McpClientHeroSetup({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4" data-testid="mcp-hero-setup">
-      {/* Single-row accessible switcher: One-Click Setup Prompt (default) vs Manual CLI & Config */}
-      <div
-        role="tablist"
-        aria-label={copy.tabsAriaLabel}
-        className={styles.modeTabList}
-      >
-        {tabs.map((tab, index) => {
-          const isSelected = tab.id === activeTab;
-          return (
-            <button
-              key={tab.id}
-              ref={(node) => {
-                tabRefs.current[tab.id] = node;
-              }}
-              id={`${baseId}-setup-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              tabIndex={isSelected ? 0 : -1}
-              onClick={() => selectTab(tab.id)}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-              data-testid={`mcp-hero-setup-tab-${tab.id}`}
-              className={styles.modeTabButton}
-            >
-              {tab.id === "oneClick" ? (
-                <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-              ) : (
-                <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+    <div
+      id="quick-connect"
+      data-testid="mcp-hero-setup"
+      className={cn(styles.bentoSurface, "p-5 sm:p-7")}
+    >
+      {/* Top control bar: mode switcher + setup.md link */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label={copy.tabsAriaLabel}
+          className={styles.modeTabList}
+        >
+          {tabs.map((tab, index) => {
+            const isSelected = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                ref={(node) => {
+                  tabRefs.current[tab.id] = node;
+                }}
+                id={`${baseId}-setup-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                data-testid={`mcp-hero-setup-tab-${tab.id}`}
+                className={styles.modeTabButton}
+              >
+                {tab.id === "oneClick" ? (
+                  <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <a
+          href={setupGuideUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-mono text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <span>{copy.setupDocLabel}</span>
+          <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+        </a>
       </div>
 
-      {/* Tab 1 (Default): One-Click AI Setup Prompt */}
+      {/* Tab 1 (Default): Clean Marketing One-Click Setup Prompt */}
       <div
         role="tabpanel"
         aria-labelledby={`${baseId}-setup-tab-oneClick`}
         hidden={activeTab !== "oneClick"}
         data-testid="mcp-hero-setup-panel-oneClick"
-        className={cn(styles.bentoSurface, "p-5 sm:p-6")}
+        className="mt-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-brand-text">
-            {copy.oneClickBadge}
-          </span>
-          <a
-            href={setupGuideUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <span>{copy.setupDocLabel}</span>
-            <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-          </a>
-        </div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-text">
+              {copy.oneClickFreeBadge}
+            </div>
+            <h2 className="mt-1 font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
+              {copy.oneClickHeading}
+            </h2>
+          </div>
 
-        <h2 className="mt-2 font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
-          {copy.oneClickHeading}
-        </h2>
-
-        <div
-          data-testid="mcp-one-click-prompt-box"
-          className="mt-4 rounded-control bg-background/80 p-4 dark:bg-card/80"
-        >
-          <p className="whitespace-pre-line font-mono text-xs leading-6 text-foreground [overflow-wrap:anywhere] sm:text-[12.5px]">
-            {copy.oneClickPrompt}
-          </p>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <McpCopyAction
             value={copy.oneClickPrompt}
             copyLabel={copy.oneClickCopyButton}
@@ -240,14 +245,43 @@ export function McpClientHeroSetup({
             className="w-full shrink-0 sm:w-auto"
             testId="mcp-one-click-copy-button"
           />
+        </div>
 
-          <div className="flex items-start gap-1.5 text-[11.5px] leading-5 text-muted-foreground">
+        {/* Concise 2-line readable preview + native <details> disclosure for full setup.md prompt */}
+        <div className="mt-5 border-t border-divider pt-4">
+          <p className="text-sm leading-6 text-pretty text-muted-foreground">
+            {copy.oneClickPreviewText}
+          </p>
+
+          <details
+            className={`${styles.promptDisclosure} mt-3`}
+            data-testid="mcp-one-click-prompt-box"
+          >
+            <summary>
+              <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+              <span>{copy.oneClickExpandLabel}</span>
+            </summary>
+            <p className={styles.promptDisclosureBody}>{copy.oneClickPrompt}</p>
+          </details>
+        </div>
+
+        {/* Quiet reassurance & account link */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4 text-xs text-muted-foreground">
+          <div className="flex items-start gap-1.5">
             <ShieldCheck
               className="mt-0.5 size-3.5 shrink-0 text-brand-text"
               aria-hidden="true"
             />
             <span>{copy.oauthReassurance}</span>
           </div>
+          <a
+            href={accountHref}
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span>{copy.createFreeAccountLink}</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+          </a>
         </div>
       </div>
 
@@ -257,7 +291,7 @@ export function McpClientHeroSetup({
         aria-labelledby={`${baseId}-setup-tab-manual`}
         hidden={activeTab !== "manual"}
         data-testid="mcp-hero-setup-panel-manual"
-        className="min-w-0 space-y-4"
+        className="mt-6 min-w-0 space-y-5"
       >
         {snippets.length > 0 && activeSnippet ? (
           <CodeBlockTabs
@@ -310,33 +344,31 @@ export function McpClientHeroSetup({
           </CodeBlockTabs>
         ) : null}
 
-        <div className={cn(styles.bentoSurface, "p-5")}>
-          <ol className="space-y-2.5">
-            {copy.manualSteps.map((step, index) => (
-              <li
-                key={`manual-step-${index}`}
-                className="flex items-start gap-2.5 text-xs leading-relaxed text-foreground sm:text-[13px]"
-              >
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-control bg-background font-mono text-[11px] font-bold text-foreground tabular-nums dark:bg-card">
-                  {index + 1}
-                </span>
-                <span className="min-w-0">{renderInlineCodeText(step)}</span>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-            <span className="text-muted-foreground">
-              {copy.manualEndpointCaption}
-            </span>
-            <Link
-              href={docsGuideHref}
-              className="inline-flex items-center gap-1 font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        <ol className="space-y-2.5 border-t border-divider pt-4">
+          {copy.manualSteps.map((step, index) => (
+            <li
+              key={`manual-step-${index}`}
+              className="flex items-start gap-2.5 text-xs leading-relaxed text-foreground sm:text-[13px]"
             >
-              <span>{copy.manualFullGuideLink}</span>
-              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-          </div>
+              <span className="mt-0.5 font-mono text-[11px] font-bold text-muted-foreground tabular-nums">
+                {index + 1}.
+              </span>
+              <span className="min-w-0">{renderInlineCodeText(step)}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider pt-4 text-xs">
+          <span className="text-muted-foreground">
+            {copy.manualEndpointCaption}
+          </span>
+          <Link
+            href={docsGuideHref}
+            className="inline-flex items-center gap-1 font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span>{copy.manualFullGuideLink}</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </div>

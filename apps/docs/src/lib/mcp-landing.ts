@@ -478,9 +478,9 @@ export const MCP_CLUSTER_LINKS: readonly McpClusterLinkConfig[] = [
 ] as const;
 
 export const MCP_HERO_FLOW_SOURCES = [
-  "Garmin → TrainingLoad.ai Hub → Gemini / Claude",
-  "TrainingLoad.ai Hub → Codex / Claude → Calendar (EXTERNAL_AI)",
-  "COROS & Strava → TrainingLoad.ai Hub → Grok / ChatGPT",
+  "Garmin → TrainingLoad.ai → Gemini / Claude",
+  "TrainingLoad.ai → Codex / Claude → Calendar (EXTERNAL_AI)",
+  "COROS & Strava → TrainingLoad.ai → Grok / ChatGPT",
 ] as const;
 
 export type McpDiagramSourceId =

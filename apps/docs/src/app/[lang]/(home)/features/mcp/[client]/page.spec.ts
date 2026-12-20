@@ -17,11 +17,11 @@ import {
 import {
   collectClientPageSnippets,
   MCP_CLIENT_DEMO_SCENARIOS,
+  MCP_CLIENT_OUTCOME_PILLAR_IDS,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_PATHS,
   MCP_CLIENT_PAGE_SLUGS,
   MCP_CLIENT_PROMPTS,
-  MCP_CLIENT_SCENARIO_CARD_IDS,
   type McpClientPageSlug,
 } from "@/lib/mcp-client-pages";
 import { normalizeSchemaFaqItems } from "@/lib/seo-schema";
@@ -185,8 +185,8 @@ function routeExistsInDocs(href: string): boolean {
   return fs.existsSync(pagePath);
 }
 
-describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", () => {
-  it("enforces exact v2 TDK, unique H1, zero 'MCP Hub', zero forbidden version labels, and zero bare trainingload in en.json", () => {
+describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", () => {
+  it("enforces exact TDK, unique H1, 3-act marketing copy, zero 'Hub', zero forbidden labels, and zero bare trainingload in en.json", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
     );
@@ -194,7 +194,9 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     expect(mcpClientPages).toBeDefined();
 
     const forbiddenPatterns = [
+      /\bHub\b/i,
       /MCP\s+Hub/i,
+      /TrainingLoad\.ai\s+Hub/i,
       /\bMCP[\s-]?v4\b/i,
       /\bv4\b/i,
       /\bBeta\b/i,
@@ -219,14 +221,25 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     }
 
     expect(mcpClientPages.common.breadcrumbMcp).toBe("TrainingLoad.ai MCP");
+    expect(mcpClientPages.common.quickSteps).toHaveLength(3);
     expect(mcpClientPages.common.catalogSummary).toBe(
       "23 MCP tools · 6 resources · 5 prompts · 11 OAuth 2.1 scopes",
     );
     expect(mcpClientPages.common.oneClick.prompt).toContain(MCP_SETUP_GUIDE_URL);
     expect(mcpClientPages.common.oneClick.prompt).toContain(MCP_ENDPOINT_URL);
     expect(mcpClientPages.common.oneClick.prompt).toContain("review_training");
-    expect(mcpClientPages.common.comparisonSection.beforeItems).toHaveLength(4);
-    expect(mcpClientPages.common.comparisonSection.afterItems).toHaveLength(4);
+    expect(mcpClientPages.common.act3.flowDiagram.centerTitle).toBe(
+      "TrainingLoad.ai",
+    );
+    expect(mcpClientPages.common.act3.flowDiagram.capabilities).toEqual([
+      "History",
+      "Load",
+      "Calendar",
+      "Memory",
+    ]);
+    expect(mcpClientPages.common.act3.guarantees).toHaveLength(3);
+    expect(mcpClientPages.common.trustSection.beforeItems).toHaveLength(4);
+    expect(mcpClientPages.common.trustSection.afterItems).toHaveLength(4);
     expect(mcpClientPages.common.trustSection.promises).toHaveLength(4);
 
     const seenTitles = new Set<string>();
@@ -240,14 +253,14 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
       expect(clientCopy.metadata.title).toBe(expected.title);
       expect(clientCopy.metadata.description).toBe(expected.description);
       expect(clientCopy.hero.h1).toBe(expected.h1);
-      expect(clientCopy.hero.demoScenarios).toHaveLength(3);
+      expect(clientCopy.act2.demoScenarios).toHaveLength(4);
       expect(config.cliCommand).toBe(expected.cliCommand);
       expect(config.endpointUrl).toBe(MCP_ENDPOINT_URL);
       expect(config.setupGuideUrl).toBe(MCP_SETUP_GUIDE_URL);
       expect(config.serverId).toBe("trainingloadai");
 
-      for (const cardId of MCP_CLIENT_SCENARIO_CARD_IDS) {
-        expect(clientCopy.scenarios.items[cardId]).toBeDefined();
+      for (const pillarId of MCP_CLIENT_OUTCOME_PILLAR_IDS) {
+        expect(clientCopy.act2.pillars[pillarId]).toBeDefined();
       }
       for (const prompt of MCP_CLIENT_PROMPTS) {
         expect(clientCopy.prompts.items[prompt.id]).toBeDefined();
@@ -278,7 +291,7 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     expect(seenH1s.size).toBe(3);
   });
 
-  it("returns exact v2 Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
+  it("returns exact Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const expected = EXPECTED_SEO[slug];
       const metadata = await generateMetadata({
@@ -315,7 +328,7 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("verifies 100% of referenced MCP tool names across demo scenarios and 6 prompts against live 23-tool registry", () => {
+  it("verifies 100% of referenced MCP tool names across 4 outcome scenarios and 6 prompts against live 23-tool registry", () => {
     const toolsMdx = fs.readFileSync(
       path.join(DOCS_ROOT, "content/docs/en/mcp/tools.mdx"),
       "utf8",
@@ -326,7 +339,7 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     expect(liveTools.size).toBe(23);
     expect(liveTools).toEqual(new Set(MCP_VERIFIED_TOOL_NAMES));
 
-    expect(MCP_CLIENT_DEMO_SCENARIOS).toHaveLength(3);
+    expect(MCP_CLIENT_DEMO_SCENARIOS).toHaveLength(4);
     for (const scenario of MCP_CLIENT_DEMO_SCENARIOS) {
       for (const tool of [...scenario.tools, ...(scenario.confirmTools ?? [])]) {
         expect(
@@ -368,7 +381,6 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
       "/features/mcp/gemini",
     ]);
 
-    // Old /mcp/* route directory must not exist
     expect(
       fs.existsSync(path.join(DOCS_ROOT, "src/app/[lang]/(home)/mcp")),
     ).toBe(false);
@@ -387,14 +399,16 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     const entries = await sitemap();
     const urls = entries.map((entry) => entry.url);
 
-    // Zero old /mcp/* URLs
     const legacyMcpUrls = urls.filter((u) => {
       const pathname = new URL(u).pathname;
-      return !pathname.includes("/docs/") && !pathname.includes("/features/") && pathname.includes("/mcp/");
+      return (
+        !pathname.includes("/docs/") &&
+        !pathname.includes("/features/") &&
+        pathname.includes("/mcp/")
+      );
     });
     expect(legacyMcpUrls).toEqual([]);
 
-    // Strictly +3 EN URLs under /features/mcp/*
     const subpageUrls = urls
       .filter((u) => /\/features\/mcp\/[^/]+$/.test(new URL(u).pathname))
       .sort();
@@ -447,7 +461,7 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     }
   });
 
-  it("verifies all 8 modules, internal links, real screenshots, and zero <select>/green-dot/'MCP Hub' in source", () => {
+  it("verifies 3-act marketing layout, internal links, real screenshots, and zero terminal chrome / green stripes / 'Hub' in source", () => {
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const config = MCP_CLIENT_PAGE_CONFIGS[slug];
       expect(routeExistsInDocs(config.docsGuideHref)).toBe(true);
@@ -460,7 +474,10 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     }
 
     const sourceFiles = [
-      path.join(DOCS_ROOT, "src/app/[lang]/(home)/features/mcp/[client]/page.tsx"),
+      path.join(
+        DOCS_ROOT,
+        "src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
+      ),
       path.join(DOCS_ROOT, "src/components/mcp/McpClientHeroSetup.tsx"),
       path.join(DOCS_ROOT, "src/components/mcp/McpClientLiveDemo.tsx"),
       path.join(DOCS_ROOT, "src/components/mcp/McpClientFlowDiagram.tsx"),
@@ -481,13 +498,29 @@ describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,
     expect(pageSource).toContain("DocsScreenshotVisual");
     expect(pageSource).toContain("resolveDocsScreenshot");
 
+    // Act 2 (capabilities + outcome showcase) must appear BEFORE Act 3 (data-ownership + flow diagram)
+    expect(pageSource.indexOf('id="capabilities"')).toBeGreaterThan(-1);
+    expect(pageSource.indexOf('id="data-ownership"')).toBeGreaterThan(
+      pageSource.indexOf('id="capabilities"'),
+    );
+
+    // Editorial demo showcase must NOT use dark macOS browser/terminal chrome
+    const liveDemoSource = fs.readFileSync(sourceFiles[2], "utf8");
+    expect(liveDemoSource).not.toContain("ProductBrowserChrome");
+    expect(liveDemoSource).not.toContain("bg-neutral-950");
+
     for (const filePath of sourceFiles) {
       const source = fs.readFileSync(filePath, "utf8");
       expect(source, `Found <select> in ${filePath}`).not.toMatch(/<select\b/);
       expect(source, `Found green-dot badge in ${filePath}`).not.toMatch(
         /animate-ping|bg-emerald|bg-green/,
       );
-      expect(source, `Found 'MCP Hub' in ${filePath}`).not.toMatch(/MCP\s+Hub/i);
+      expect(source, `Found green left border stripe in ${filePath}`).not.toMatch(
+        /border-l-2\s+border-brand/,
+      );
+      expect(source, `Found 'Hub' branding in ${filePath}`).not.toMatch(
+        /MCP\s+Hub|TrainingLoad\.ai\s+Hub/i,
+      );
       expect(source, `Found MCP v4 / v4 in ${filePath}`).not.toMatch(
         /\bMCP[\s-]?v4\b|\bv4\b/i,
       );

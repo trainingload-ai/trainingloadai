@@ -5,15 +5,16 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   Activity,
   ArrowRight,
+  CalendarRange,
   Check,
-  Gauge,
+  Flame,
   LockKeyhole,
   Plus,
-  RefreshCw,
   ShieldCheck,
-  Terminal,
+  Sparkles,
   Watch,
   X,
+  Zap,
 } from "lucide-react";
 import {
   absoluteAlternatesForPath,
@@ -37,21 +38,20 @@ import {
   collectClientPageSnippets,
   isMcpClientPageSlug,
   MCP_CLIENT_CLOSING_SCREENSHOT_ID,
+  MCP_CLIENT_OUTCOME_PILLAR_IDS,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_SLUGS,
   MCP_CLIENT_PROMPTS,
-  MCP_CLIENT_SCENARIO_CARD_IDS,
   MCP_CLIENT_WATCH_PUSH_ICONS,
   mcpClientAccountHref,
+  type McpClientOutcomePillarId,
   type McpClientPromptId,
   type McpClientRelatedLinkId,
-  type McpClientScenarioCardId,
 } from "@/lib/mcp-client-pages";
 import { JsonLd } from "@/components/JsonLd";
 import { DocsScreenshotVisual } from "@/components/DocsScreenshotVisual";
 import {
   McpClientBrandBadge,
-  McpClientBrandGlyph,
   McpSourceBrandIcon,
 } from "@/components/mcp/McpBrandIcons";
 import { McpCopyAction } from "@/components/mcp/McpCopyAction";
@@ -72,8 +72,18 @@ type CommonCopy = {
   breadcrumbHome: string;
   breadcrumbMcp: string;
   brandPrefix: string;
+  heroHighlights: {
+    free: string;
+    fast: string;
+    safe: string;
+  };
   primaryCta: string;
   secondaryCta: string;
+  quickSteps: readonly {
+    step: string;
+    title: string;
+    detail: string;
+  }[];
   catalogSummary: string;
   setupTabs: {
     ariaLabel: string;
@@ -81,12 +91,15 @@ type CommonCopy = {
     manual: string;
   };
   oneClick: {
-    badge: string;
+    freeBadge: string;
     promptLabel: string;
     copyButton: string;
     copiedButton: string;
     setupDocLabel: string;
+    previewText: string;
+    expandPromptLabel: string;
     oauthReassurance: string;
+    createFreeAccountLink: string;
     prompt: string;
   };
   manual: {
@@ -96,43 +109,56 @@ type CommonCopy = {
     fullGuideLink: string;
     endpointCaption: string;
   };
-  demo: {
-    liveLabel: string;
-    tabsAriaLabel: string;
-    catalogFooter: string;
-    draftBadge: string;
-    confirmButton: string;
-    confirmedBadge: string;
-    resetButton: string;
-  };
-  flowDiagram: McpClientFlowDiagramCopy;
-  scenariosSection: {
+  act2: {
+    eyebrow: string;
     watchPushNote: string;
-    sharedStateClients: readonly [string, string, string];
+    demo: {
+      sessionBadge: string;
+      tabsAriaLabel: string;
+      youLabel: string;
+      assistantMeta: string;
+      draftBadge: string;
+      confirmButton: string;
+      confirmedBadge: string;
+      resetButton: string;
+      watchLabel: string;
+      toolsLabel: string;
+      catalogFooter: string;
+    };
+  };
+  act3: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    flowDiagram: McpClientFlowDiagramCopy;
+    guarantees: readonly {
+      title: string;
+      body: string;
+    }[];
   };
   promptsSection: {
+    eyebrow: string;
     copyPrompt: string;
     copied: string;
     copyFailed: string;
     toolsPrefix: string;
     optInScopeLabels: Record<McpOptInScope, string>;
   };
-  comparisonSection: {
+  trustSection: {
+    eyebrow: string;
     beforeLabel: string;
     beforeTitle: string;
     beforeItems: readonly string[];
     afterLabel: string;
     afterTitle: string;
     afterItems: readonly string[];
-  };
-  trustSection: {
-    title: string;
-    description: string;
     stats: {
+      freeValue: string;
+      freeLabel: string;
       toolsLabel: string;
-      resourcesLabel: string;
-      promptsLabel: string;
       scopesLabel: string;
+      safetyValue: string;
+      safetyLabel: string;
     };
     promises: readonly {
       title: string;
@@ -150,10 +176,10 @@ type CommonCopy = {
   };
 };
 
-type ScenarioCardCopy = {
+type OutcomePillarCopy = {
   title: string;
   body: string;
-  previewMetrics?: readonly { label: string; value: string }[];
+  previewLine?: string;
   previewBadge?: string;
 };
 
@@ -172,18 +198,18 @@ type ClientPageCopy = {
     subtitle: string;
     oneClickHeading: string;
     manualSteps: readonly string[];
-    demoWindowTitle: string;
+  };
+  act2: {
+    title: string;
+    description: string;
+    pillars: Record<McpClientOutcomePillarId, OutcomePillarCopy>;
+    demoTitle: string;
     demoScenarios: readonly [
       McpClientDemoScenarioCopy,
       McpClientDemoScenarioCopy,
       McpClientDemoScenarioCopy,
+      McpClientDemoScenarioCopy,
     ];
-  };
-  flowHeading: string;
-  scenarios: {
-    title: string;
-    description: string;
-    items: Record<McpClientScenarioCardId, ScenarioCardCopy>;
   };
   prompts: {
     title: string;
@@ -193,8 +219,8 @@ type ClientPageCopy = {
       { tag: string; title: string; prompt: string }
     >;
   };
-  comparisonTitle: string;
-  comparisonDescription: string;
+  trustTitle: string;
+  trustDescription: string;
   faq: {
     title: string;
     items: readonly {
@@ -209,12 +235,13 @@ type ClientPageCopy = {
   };
 };
 
-const SCENARIO_ICON: Record<McpClientScenarioCardId, typeof Gauge> = {
-  deterministicLoad: Gauge,
-  splitDiagnostics: Activity,
-  confirmableWatchSync: Watch,
-  sharedAiState: RefreshCw,
-};
+const OUTCOME_PILLAR_ICON: Record<McpClientOutcomePillarId, typeof CalendarRange> =
+  {
+    weeklyPlan: CalendarRange,
+    raceFueling: Flame,
+    fatigueDiagnosis: Activity,
+    confirmableWatchSync: Watch,
+  };
 
 function siteUrl(): string {
   return (
@@ -381,7 +408,7 @@ export default async function McpClientLandingPage({
     <div className={styles.page} data-mcp-client={client}>
       <JsonLd data={jsonLd} id={`features-mcp-${client}-jsonld`} />
 
-      {/* Module 1: High-Impact Marketing Hero + Dual-Column Above-the-Fold Conversion Stage */}
+      {/* ACT 1: Centered Marketing Hero — Free · 30s Connect · Why Connect MCP & Client */}
       <header className={styles.heroHeader}>
         <div className={`${styles.bleed} ${styles.heroBanner}`}>
           <HeroContourBackdrop />
@@ -423,6 +450,34 @@ export default async function McpClientLandingPage({
 
             <p className={styles.heroSubtitle}>{copy.hero.subtitle}</p>
 
+            {/* 3 crisp inline marketing benefit callouts (0 green dots, 0 bordered pills) */}
+            <ul
+              className="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-foreground sm:text-[13px]"
+              data-testid="mcp-hero-highlights"
+            >
+              <li className="inline-flex items-center gap-1.5">
+                <Sparkles
+                  className="size-3.5 shrink-0 text-brand-text"
+                  aria-hidden="true"
+                />
+                <span>{common.heroHighlights.free}</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <Zap
+                  className="size-3.5 shrink-0 text-brand-text"
+                  aria-hidden="true"
+                />
+                <span>{common.heroHighlights.fast}</span>
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <ShieldCheck
+                  className="size-3.5 shrink-0 text-brand-text"
+                  aria-hidden="true"
+                />
+                <span>{common.heroHighlights.safe}</span>
+              </li>
+            </ul>
+
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a
                 href={appHref}
@@ -445,25 +500,53 @@ export default async function McpClientLandingPage({
           </div>
         </div>
 
-        {/* Dual-Column Above-the-Fold Conversion Stage: One-Click Setup Prompt (Left) + Interactive Live Demo (Right) */}
-        <div className={`${styles.shell} relative z-10 mt-6 sm:mt-8`}>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-8">
+        {/* Single Centered Breathable Quick-Connect Stage (NO twin dark dev boxes!) */}
+        <div className={`${styles.shell} relative z-10 mt-8 sm:mt-10`}>
+          <div className="mx-auto max-w-3xl">
+            <ol
+              className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
+              data-testid="mcp-quick-steps"
+            >
+              {common.quickSteps.map((item) => (
+                <li
+                  key={item.step}
+                  className="flex items-start gap-2.5 sm:justify-center"
+                >
+                  <span className="mt-0.5 font-mono text-xs font-bold text-brand-text tabular-nums">
+                    0{item.step}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-foreground sm:text-[13px]">
+                      {item.title}
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
+                      {item.detail}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
             <McpClientHeroSetup
               snippets={config.manualSnippets}
               setupGuideUrl={config.setupGuideUrl}
               docsGuideHref={config.docsGuideHref}
+              accountHref={appHref}
               highlightedSnippets={highlightedSnippets}
               copy={{
                 tabsAriaLabel: common.setupTabs.ariaLabel,
                 oneClickTabLabel: common.setupTabs.oneClick,
                 manualTabLabel: common.setupTabs.manual,
-                oneClickBadge: common.oneClick.badge,
+                oneClickFreeBadge: common.oneClick.freeBadge,
                 oneClickHeading: copy.hero.oneClickHeading,
+                oneClickPreviewText: common.oneClick.previewText,
+                oneClickExpandLabel: common.oneClick.expandPromptLabel,
                 oneClickPrompt: common.oneClick.prompt,
                 oneClickCopyButton: common.oneClick.copyButton,
                 oneClickCopiedButton: common.oneClick.copiedButton,
                 setupDocLabel: common.oneClick.setupDocLabel,
                 oauthReassurance: common.oneClick.oauthReassurance,
+                createFreeAccountLink: common.oneClick.createFreeAccountLink,
                 manualSteps: copy.hero.manualSteps,
                 manualCopyCode: common.manual.copyCode,
                 manualCopied: common.manual.copied,
@@ -472,67 +555,41 @@ export default async function McpClientLandingPage({
                 manualEndpointCaption: common.manual.endpointCaption,
               }}
             />
-
-            <McpClientLiveDemo
-              clientIconId={config.iconId}
-              docsHref={config.docsGuideHref}
-              copy={{
-                windowTitle: copy.hero.demoWindowTitle,
-                liveLabel: common.demo.liveLabel,
-                tabsAriaLabel: common.demo.tabsAriaLabel,
-                catalogFooter: common.demo.catalogFooter,
-                draftBadge: common.demo.draftBadge,
-                confirmButton: common.demo.confirmButton,
-                confirmedBadge: common.demo.confirmedBadge,
-                resetButton: common.demo.resetButton,
-                scenarios: copy.hero.demoScenarios,
-              }}
-            />
           </div>
         </div>
       </header>
 
-      {/* Module 2: Transparent 3-Layer Glowing Flow Diagram (0 outer grey frame) */}
-      <section id="architecture" className={styles.section}>
-        <div className={styles.shell}>
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className={styles.sectionTitle}>{copy.flowHeading}</h2>
-          </div>
-          <div className="mt-10 md:mt-14">
-            <McpClientFlowDiagram
-              currentClientId={config.iconId}
-              copy={common.flowDiagram}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Module 3: 4 Visual Endurance Training Scenario Cards (2x2 Borderless Bento with Micro-Data Previews) */}
+      {/* ACT 2: Section 2 — What You Can Actually Do Once Connected (Weekly Plan, Fueling, Fatigue, Confirmable Watch Sync) */}
       <section id="capabilities" className={styles.section}>
         <div className={styles.shell}>
           <div className="max-w-2xl">
-            <h2 className={styles.sectionTitle}>{copy.scenarios.title}</h2>
-            <p className={styles.sectionCopy}>{copy.scenarios.description}</p>
+            <div className={styles.eyebrow}>{common.act2.eyebrow}</div>
+            <h2 className={`${styles.sectionTitle} mt-2.5`}>
+              {copy.act2.title}
+            </h2>
+            <p className={styles.sectionCopy}>{copy.act2.description}</p>
           </div>
 
+          {/* 4 Core Athlete-Outcome Pillars (2x2 clean single-layer borderless Bento) */}
           <div
             className="mt-10 grid gap-5 md:mt-12 md:grid-cols-2"
             data-testid="mcp-client-scenarios-grid"
           >
-            {MCP_CLIENT_SCENARIO_CARD_IDS.map((cardId) => {
-              const card = copy.scenarios.items[cardId];
-              const Icon = SCENARIO_ICON[cardId];
+            {MCP_CLIENT_OUTCOME_PILLAR_IDS.map((pillarId) => {
+              const card = copy.act2.pillars[pillarId];
+              const Icon = OUTCOME_PILLAR_ICON[pillarId];
               return (
                 <article
-                  key={cardId}
+                  key={pillarId}
                   className={`${styles.bentoSurface} flex flex-col justify-between gap-6 p-6 sm:p-7`}
-                  data-testid={`mcp-scenario-card-${cardId}`}
+                  data-testid={`mcp-outcome-card-${pillarId}`}
                 >
                   <div>
-                    <div className="inline-flex size-9 items-center justify-center rounded-control bg-background text-brand-text dark:bg-card">
-                      <Icon className="size-4.5" aria-hidden="true" />
-                    </div>
-                    <h3 className="mt-4 font-display text-lg font-bold tracking-tight text-foreground">
+                    <Icon
+                      className="size-5 text-brand-text"
+                      aria-hidden="true"
+                    />
+                    <h3 className="mt-3.5 font-display text-lg font-bold tracking-tight text-foreground">
                       {card.title}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
@@ -540,32 +597,20 @@ export default async function McpClientLandingPage({
                     </p>
                   </div>
 
-                  {/* Visual micro-data preview strip */}
-                  {card.previewMetrics ? (
-                    <div className="grid grid-cols-3 gap-2">
-                      {card.previewMetrics.map((metric) => (
-                        <div
-                          key={metric.label}
-                          className="rounded-control bg-background px-3 py-2.5 dark:bg-card"
-                        >
-                          <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
-                            {metric.label}
-                          </div>
-                          <div className="mt-0.5 font-mono text-sm font-bold text-foreground tabular-nums">
-                            {metric.value}
-                          </div>
-                        </div>
-                      ))}
+                  {/* Clean hairline-separated preview line (0 nested dark sub-boxes) */}
+                  {card.previewLine ? (
+                    <div className="border-t border-divider pt-3.5 font-mono text-xs font-medium text-foreground tabular-nums">
+                      {card.previewLine}
                     </div>
-                  ) : cardId === "confirmableWatchSync" ? (
-                    <div className="space-y-2.5 rounded-control bg-background p-3.5 dark:bg-card">
+                  ) : (
+                    <div className="space-y-2 border-t border-divider pt-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           {MCP_CLIENT_WATCH_PUSH_ICONS.map((iconId) => (
                             <McpSourceBrandIcon
                               key={iconId}
                               id={iconId}
-                              className="size-6"
+                              className="size-5"
                             />
                           ))}
                         </div>
@@ -575,42 +620,88 @@ export default async function McpClientLandingPage({
                           </span>
                         ) : null}
                       </div>
-                      <p className="text-[11.5px] leading-5 text-muted-foreground">
-                        {common.scenariosSection.watchPushNote}
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        {common.act2.watchPushNote}
                       </p>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2 rounded-control bg-background p-3.5 dark:bg-card">
-                      {(["claude", "codex", "gemini"] as const).map(
-                        (glyphId, idx) => (
-                          <span
-                            key={glyphId}
-                            className="inline-flex items-center gap-1.5 rounded-control bg-surface px-2.5 py-1 text-xs font-medium text-foreground"
-                          >
-                            <McpClientBrandGlyph
-                              id={glyphId}
-                              className="size-3.5"
-                            />
-                            <span>
-                              {common.scenariosSection.sharedStateClients[idx]}
-                            </span>
-                          </span>
-                        ),
-                      )}
                     </div>
                   )}
                 </article>
               );
             })}
           </div>
+
+          {/* Interactive Editorial AI Coach Outcome Preview (0 terminal chrome, 0 nested boxes, 0 green stripes) */}
+          <div className="mt-8 md:mt-10">
+            <McpClientLiveDemo
+              clientIconId={config.iconId}
+              copy={{
+                title: copy.act2.demoTitle,
+                clientShortName: copy.shortName,
+                sessionBadge: common.act2.demo.sessionBadge,
+                tabsAriaLabel: common.act2.demo.tabsAriaLabel,
+                youLabel: common.act2.demo.youLabel,
+                assistantMeta: common.act2.demo.assistantMeta,
+                draftBadge: common.act2.demo.draftBadge,
+                confirmButton: common.act2.demo.confirmButton,
+                confirmedBadge: common.act2.demo.confirmedBadge,
+                resetButton: common.act2.demo.resetButton,
+                watchLabel: common.act2.demo.watchLabel,
+                toolsLabel: common.act2.demo.toolsLabel,
+                catalogFooter: common.act2.demo.catalogFooter,
+                scenarios: copy.act2.demoScenarios,
+              }}
+            />
+          </div>
         </div>
       </section>
 
-      {/* Module 4: 6 Copyable Client-Specific Real Prompts (2x3 Borderless Grid) */}
+      {/* ACT 3: Section 3 — Zero Platform Lock-In: Your Data Always Stays in TrainingLoad.ai */}
+      <section id="data-ownership" className={styles.section}>
+        <div className={styles.shell}>
+          <div className="mx-auto max-w-3xl text-center">
+            <div className={styles.eyebrow}>{common.act3.eyebrow}</div>
+            <h2 className={`${styles.sectionTitle} mt-2.5`}>
+              {common.act3.title}
+            </h2>
+            <p className="mx-auto mt-3.5 max-w-[60ch] text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base sm:leading-7">
+              {common.act3.description}
+            </p>
+          </div>
+
+          <div className="mt-10 md:mt-14">
+            <McpClientFlowDiagram
+              currentClientId={config.iconId}
+              copy={common.act3.flowDiagram}
+            />
+          </div>
+
+          {/* 3 Crisp Frameless Ownership Guarantees */}
+          <div
+            className="mt-12 grid gap-8 border-t border-divider pt-10 md:mt-14 md:grid-cols-3 md:gap-10"
+            data-testid="mcp-ownership-guarantees"
+          >
+            {common.act3.guarantees.map((item) => (
+              <div key={item.title} className="min-w-0">
+                <h3 className="font-display text-base font-bold tracking-tight text-foreground">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground">
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 4: Ready-to-Use Prompts (6 One-Click Copy Cards, 2x3 Borderless Grid) */}
       <section id="prompts" className={styles.section}>
         <div className={styles.shell}>
           <div className="max-w-2xl">
-            <h2 className={styles.sectionTitle}>{copy.prompts.title}</h2>
+            <div className={styles.eyebrow}>{common.promptsSection.eyebrow}</div>
+            <h2 className={`${styles.sectionTitle} mt-2.5`}>
+              {copy.prompts.title}
+            </h2>
             <p className={styles.sectionCopy}>{copy.prompts.description}</p>
           </div>
 
@@ -623,28 +714,22 @@ export default async function McpClientLandingPage({
               return (
                 <article
                   key={promptConfig.id}
-                  className={`${styles.bentoSurface} flex flex-col justify-between gap-5 p-5 sm:p-6`}
+                  className={`${styles.bentoSurface} flex flex-col justify-between gap-5 p-6`}
                   data-testid={`mcp-prompt-card-${promptConfig.id}`}
                 >
-                  <div className="space-y-3.5">
+                  <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0 flex-1 space-y-1">
                         <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
                           {item.tag}
                         </span>
-                        <div className="flex items-start gap-2">
-                          <Terminal
-                            className="mt-0.5 size-3.5 shrink-0 text-brand-text"
-                            aria-hidden="true"
-                          />
-                          <h3 className="font-display text-[15px] font-bold leading-snug tracking-tight text-foreground">
-                            {item.title}
-                          </h3>
-                        </div>
+                        <h3 className="font-display text-[15px] font-bold leading-snug tracking-tight text-foreground">
+                          {item.title}
+                        </h3>
                         {promptConfig.optInScope ? (
                           <span
                             translate="no"
-                            className="inline-block rounded-badge bg-background px-2 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground dark:bg-card"
+                            className="inline-block font-mono text-[10.5px] font-medium text-brand-text"
                           >
                             {
                               common.promptsSection.optInScopeLabels[
@@ -666,22 +751,19 @@ export default async function McpClientLandingPage({
                       />
                     </div>
 
-                    <p className="border-l-2 border-brand pl-3 text-[13px] leading-relaxed text-pretty text-foreground">
-                      {item.prompt}
+                    <p className="text-[13.5px] leading-relaxed text-pretty text-muted-foreground">
+                      “{item.prompt}”
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-divider pt-3 font-mono text-[11px] text-muted-foreground">
                     <span className="sr-only">
                       {common.promptsSection.toolsPrefix}{" "}
                     </span>
-                    {promptConfig.tools.map((tool) => (
-                      <code
-                        key={tool}
-                        translate="no"
-                        className="rounded-control bg-background px-2 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground dark:bg-card"
-                      >
+                    {promptConfig.tools.map((tool, idx) => (
+                      <code key={tool} translate="no" className="text-foreground">
                         {tool}
+                        {idx < promptConfig.tools.length - 1 ? " ·" : ""}
                       </code>
                     ))}
                   </div>
@@ -692,28 +774,30 @@ export default async function McpClientLandingPage({
         </div>
       </section>
 
-      {/* Module 5: Before vs After 2-Column Marketing Comparison */}
-      <section id="comparison" className={styles.section}>
+      {/* Section 5: Built for Trust & Control (Before vs After + 4-Stat Strip + Privacy Guarantees) */}
+      <section id="security" className={styles.section}>
         <div className={styles.shell}>
           <div className="max-w-2xl">
-            <h2 className={styles.sectionTitle}>{copy.comparisonTitle}</h2>
-            <p className={styles.sectionCopy}>{copy.comparisonDescription}</p>
+            <div className={styles.eyebrow}>{common.trustSection.eyebrow}</div>
+            <h2 className={`${styles.sectionTitle} mt-2.5`}>
+              {copy.trustTitle}
+            </h2>
+            <p className={styles.sectionCopy}>{copy.trustDescription}</p>
           </div>
 
           <div
             className="mt-10 grid gap-5 md:mt-12 md:grid-cols-2"
             data-testid="mcp-client-comparison"
           >
-            {/* Before: DIY Scripts & CSV Uploads */}
             <div className={`${styles.bentoSurface} p-6 sm:p-7`}>
               <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                {common.comparisonSection.beforeLabel}
+                {common.trustSection.beforeLabel}
               </div>
               <h3 className="mt-1.5 font-display text-lg font-bold tracking-tight text-foreground">
-                {common.comparisonSection.beforeTitle}
+                {common.trustSection.beforeTitle}
               </h3>
               <ul className="mt-5 space-y-3.5">
-                {common.comparisonSection.beforeItems.map((item) => (
+                {common.trustSection.beforeItems.map((item) => (
                   <li
                     key={item}
                     className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
@@ -728,16 +812,15 @@ export default async function McpClientLandingPage({
               </ul>
             </div>
 
-            {/* After: TrainingLoad.ai MCP */}
             <div className={`${styles.bentoSurface} p-6 sm:p-7`}>
               <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-text">
-                {common.comparisonSection.afterLabel}
+                {common.trustSection.afterLabel}
               </div>
               <h3 className="mt-1.5 font-display text-lg font-bold tracking-tight text-foreground">
-                {common.comparisonSection.afterTitle}
+                {common.trustSection.afterTitle}
               </h3>
               <ul className="mt-5 space-y-3.5">
-                {common.comparisonSection.afterItems.map((item) => (
+                {common.trustSection.afterItems.map((item) => (
                   <li
                     key={item}
                     className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground"
@@ -752,22 +835,17 @@ export default async function McpClientLandingPage({
               </ul>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Module 6: Transparent Capability Boundary & Privacy Trust Strip */}
-      <section id="security" className={styles.section}>
-        <div className={styles.shell}>
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className={styles.sectionTitle}>
-              {common.trustSection.title}
-            </h2>
-            <p className="mx-auto mt-3 max-w-[52ch] text-base leading-relaxed text-muted-foreground">
-              {common.trustSection.description}
-            </p>
-          </div>
-
-          <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-y-8 text-center sm:grid-cols-4 sm:divide-x sm:divide-divider">
+          {/* 4-Stat Strip */}
+          <div className="mx-auto mt-14 grid max-w-4xl grid-cols-2 gap-y-8 text-center sm:grid-cols-4 sm:divide-x sm:divide-divider">
+            <div className="px-4">
+              <div className={styles.bigStatValue}>
+                {common.trustSection.stats.freeValue}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                {common.trustSection.stats.freeLabel}
+              </div>
+            </div>
             <div className="px-4">
               <div className={styles.bigStatValue}>
                 {MCP_CAPABILITY_COUNTS.tools}
@@ -778,36 +856,30 @@ export default async function McpClientLandingPage({
             </div>
             <div className="px-4">
               <div className={styles.bigStatValue}>
-                {MCP_CAPABILITY_COUNTS.resources}
-              </div>
-              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
-                {common.trustSection.stats.resourcesLabel}
-              </div>
-            </div>
-            <div className="px-4">
-              <div className={styles.bigStatValue}>
-                {MCP_CAPABILITY_COUNTS.prompts}
-              </div>
-              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
-                {common.trustSection.stats.promptsLabel}
-              </div>
-            </div>
-            <div className="px-4">
-              <div className={styles.bigStatValue}>
                 {MCP_CAPABILITY_COUNTS.scopes}
               </div>
               <div className="mt-1.5 text-xs font-medium text-muted-foreground">
                 {common.trustSection.stats.scopesLabel}
               </div>
             </div>
+            <div className="px-4">
+              <div className={styles.bigStatValue}>
+                {common.trustSection.stats.safetyValue}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-muted-foreground">
+                {common.trustSection.stats.safetyLabel}
+              </div>
+            </div>
           </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="mt-5 text-center font-mono text-xs text-muted-foreground tabular-nums">
+            {common.catalogSummary}
+          </p>
+
+          {/* 4 Frameless Privacy Guarantees */}
+          <div className="mt-12 grid gap-8 border-t border-divider pt-10 sm:grid-cols-2 lg:grid-cols-4">
             {common.trustSection.promises.map((promise, idx) => (
-              <div
-                key={promise.title}
-                className={`${styles.bentoSurface} p-5`}
-              >
+              <div key={promise.title} className="min-w-0">
                 <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                   {idx % 2 === 0 ? (
                     <LockKeyhole
@@ -831,7 +903,7 @@ export default async function McpClientLandingPage({
         </div>
       </section>
 
-      {/* Module 7: 5 Client-Specific FAQs (Standard Schema.org FAQPage JSON-LD) */}
+      {/* Section 6: FAQ (5 Collapsible Native <details> Questions + Standard Schema.org FAQPage JSON-LD) */}
       <section
         id="faq"
         aria-labelledby="mcp-client-faq-heading"
@@ -861,7 +933,7 @@ export default async function McpClientLandingPage({
         </div>
       </section>
 
-      {/* Module 8: High-Conversion Closing CTA with Real Light/Dark Product Screenshots + Sibling Links */}
+      {/* Section 7: High-Conversion Closing CTA with Real Light/Dark Product Screenshots + Sibling Links */}
       <section
         data-testid="mcp-client-closing-section"
         className={`${styles.bleed} ${styles.closingSection}`}

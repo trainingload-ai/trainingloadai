@@ -31,7 +31,11 @@ export const MCP_CLIENT_WATCH_PUSH_ICONS = [
   "suunto",
 ] as const satisfies readonly McpDiagramSourceId[];
 
-export type McpClientDemoScenarioId = "fatigue" | "confirmEdit" | "longRun";
+export type McpClientDemoScenarioId =
+  | "planWeek"
+  | "fueling"
+  | "fatigueDrift"
+  | "confirmWatch";
 
 export type McpClientDemoScenarioConfig = {
   id: McpClientDemoScenarioId;
@@ -43,42 +47,48 @@ export const MCP_CLIENT_DEMO_SCENARIOS: readonly [
   McpClientDemoScenarioConfig,
   McpClientDemoScenarioConfig,
   McpClientDemoScenarioConfig,
+  McpClientDemoScenarioConfig,
 ] = [
   {
-    id: "fatigue",
-    tools: ["review_training", "get_training_day"],
+    id: "planWeek",
+    tools: ["read_calendar", "review_training", "project_training_load"],
   },
   {
-    id: "confirmEdit",
+    id: "fueling",
+    tools: ["find_activities", "inspect_activity", "analyze_intervals"],
+  },
+  {
+    id: "fatigueDrift",
+    tools: ["review_training", "get_training_day", "get_health_summary"],
+  },
+  {
+    id: "confirmWatch",
     tools: ["read_calendar", "preview_workouts"],
     confirmTools: ["apply_calendar_change", "apply_delivery"],
   },
-  {
-    id: "longRun",
-    tools: ["find_activities", "inspect_activity", "analyze_intervals"],
-  },
 ] as const;
 
-export type McpClientScenarioCardId =
-  | "deterministicLoad"
-  | "splitDiagnostics"
-  | "confirmableWatchSync"
-  | "sharedAiState";
+export type McpClientOutcomePillarId =
+  | "weeklyPlan"
+  | "raceFueling"
+  | "fatigueDiagnosis"
+  | "confirmableWatchSync";
 
-export const MCP_CLIENT_SCENARIO_CARD_IDS: readonly McpClientScenarioCardId[] = [
-  "deterministicLoad",
-  "splitDiagnostics",
-  "confirmableWatchSync",
-  "sharedAiState",
-] as const;
+export const MCP_CLIENT_OUTCOME_PILLAR_IDS: readonly McpClientOutcomePillarId[] =
+  [
+    "weeklyPlan",
+    "raceFueling",
+    "fatigueDiagnosis",
+    "confirmableWatchSync",
+  ] as const;
 
 export type McpClientPromptId =
-  | "morningReadiness"
-  | "weeklyFatigue"
-  | "sessionSplits"
-  | "confirmableSchedule"
-  | "raceTaper"
-  | "sleepHrv";
+  | "weeklyPlan"
+  | "raceFueling"
+  | "sleepHrvAudit"
+  | "longRunDrift"
+  | "confirmableReschedule"
+  | "monthlyComparison";
 
 export type McpClientPromptConfig = {
   id: McpClientPromptId;
@@ -88,19 +98,24 @@ export type McpClientPromptConfig = {
 
 export const MCP_CLIENT_PROMPTS: readonly McpClientPromptConfig[] = [
   {
-    id: "morningReadiness",
-    tools: ["get_training_day", "read_calendar"],
+    id: "weeklyPlan",
+    tools: ["read_calendar", "review_training", "project_training_load"],
   },
   {
-    id: "weeklyFatigue",
-    tools: ["review_training", "project_training_load"],
-  },
-  {
-    id: "sessionSplits",
+    id: "raceFueling",
     tools: ["find_activities", "inspect_activity", "analyze_intervals"],
   },
   {
-    id: "confirmableSchedule",
+    id: "sleepHrvAudit",
+    tools: ["get_health_summary", "get_training_day", "review_training"],
+    optInScope: "health:read",
+  },
+  {
+    id: "longRunDrift",
+    tools: ["find_activities", "inspect_activity", "analyze_intervals"],
+  },
+  {
+    id: "confirmableReschedule",
     tools: [
       "read_calendar",
       "preview_workouts",
@@ -110,13 +125,8 @@ export const MCP_CLIENT_PROMPTS: readonly McpClientPromptConfig[] = [
     optInScope: "plan:propose",
   },
   {
-    id: "raceTaper",
+    id: "monthlyComparison",
     tools: ["review_training", "compare_activities", "get_fitness_trends"],
-  },
-  {
-    id: "sleepHrv",
-    tools: ["get_health_summary", "get_training_day"],
-    optInScope: "health:read",
   },
 ] as const;
 
@@ -125,9 +135,9 @@ export type McpClientRelatedLinkId =
   | "claude-code"
   | "codex"
   | "gemini"
-  | "connectDocs"
-  | "toolsDocs"
-  | "securityDocs";
+  | "aiCoach"
+  | "trainingLoad"
+  | "clientDocs";
 
 export type McpClientRelatedLinkConfig = {
   id: McpClientRelatedLinkId;
@@ -162,6 +172,12 @@ const ALL_CLIENT_LINKS: Record<McpClientPageSlug, McpClientRelatedLinkConfig> =
     gemini: { id: "gemini", href: "/features/mcp/gemini" },
   };
 
+const CLIENT_DOCS_HREFS: Record<McpClientPageSlug, string> = {
+  "claude-code": "/docs/mcp/clients/claude-code",
+  codex: "/docs/mcp/clients/codex",
+  gemini: "/docs/mcp/connect",
+};
+
 function buildRelatedLinks(
   current: McpClientPageSlug,
 ): readonly McpClientRelatedLinkConfig[] {
@@ -171,9 +187,9 @@ function buildRelatedLinks(
   return [
     { id: "overview", href: "/features/mcp" },
     ...siblings,
-    { id: "connectDocs", href: "/docs/mcp/connect" },
-    { id: "toolsDocs", href: "/docs/mcp/tools" },
-    { id: "securityDocs", href: "/docs/mcp/security" },
+    { id: "aiCoach", href: "/ai-coach" },
+    { id: "trainingLoad", href: "/training-load" },
+    { id: "clientDocs", href: CLIENT_DOCS_HREFS[current] },
   ];
 }
 
@@ -189,10 +205,10 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     endpointUrl: MCP_ENDPOINT_URL,
     setupGuideUrl: MCP_SETUP_GUIDE_URL,
     cliCommand: `claude mcp add --transport http --scope user trainingloadai ${MCP_ENDPOINT_URL}`,
-    docsGuideHref: "/docs/mcp/clients/claude-code",
+    docsGuideHref: CLIENT_DOCS_HREFS["claude-code"],
     manualSnippets: [
       {
-        id: "claude-code-v2-cli",
+        id: "claude-code-cli",
         fileLabel: "Terminal",
         language: "bash",
         code: [
@@ -201,7 +217,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
         ].join("\n"),
       },
       {
-        id: "claude-code-v2-json",
+        id: "claude-code-json",
         fileLabel: ".mcp.json",
         language: "json",
         code: JSON.stringify(
@@ -218,7 +234,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
         ),
       },
       {
-        id: "claude-code-v2-url",
+        id: "claude-code-url",
         fileLabel: "Endpoint",
         language: "url",
         code: MCP_ENDPOINT_URL,
@@ -234,10 +250,10 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     endpointUrl: MCP_ENDPOINT_URL,
     setupGuideUrl: MCP_SETUP_GUIDE_URL,
     cliCommand: `codex mcp add trainingloadai --url ${MCP_ENDPOINT_URL}`,
-    docsGuideHref: "/docs/mcp/clients/codex",
+    docsGuideHref: CLIENT_DOCS_HREFS.codex,
     manualSnippets: [
       {
-        id: "codex-v2-cli",
+        id: "codex-cli",
         fileLabel: "Terminal",
         language: "bash",
         code: [
@@ -247,7 +263,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
         ].join("\n"),
       },
       {
-        id: "codex-v2-toml",
+        id: "codex-toml",
         fileLabel: "~/.codex/config.toml",
         language: "toml",
         code: [
@@ -256,7 +272,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
         ].join("\n"),
       },
       {
-        id: "codex-v2-url",
+        id: "codex-url",
         fileLabel: "Endpoint",
         language: "url",
         code: MCP_ENDPOINT_URL,
@@ -272,10 +288,10 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     endpointUrl: MCP_ENDPOINT_URL,
     setupGuideUrl: MCP_SETUP_GUIDE_URL,
     cliCommand: `gemini mcp add --transport http trainingloadai ${MCP_ENDPOINT_URL}`,
-    docsGuideHref: "/docs/mcp/connect",
+    docsGuideHref: CLIENT_DOCS_HREFS.gemini,
     manualSnippets: [
       {
-        id: "gemini-v2-cli",
+        id: "gemini-cli",
         fileLabel: "Terminal",
         language: "bash",
         code: [
@@ -284,7 +300,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
         ].join("\n"),
       },
       {
-        id: "gemini-v2-settings",
+        id: "gemini-settings",
         fileLabel: "~/.gemini/settings.json",
         language: "json",
         code: JSON.stringify(
@@ -300,7 +316,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
         ),
       },
       {
-        id: "gemini-v2-app-url",
+        id: "gemini-app-url",
         fileLabel: "Gemini Connectors",
         language: "url",
         code: MCP_ENDPOINT_URL,

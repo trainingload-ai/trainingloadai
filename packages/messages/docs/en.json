@@ -3845,7 +3845,7 @@
       "landing": {
         "metadata": {
           "title": "Fitness MCP Server: Garmin, Gemini, Grok, Codex | TrainingLoad.ai",
-          "description": "Use TrainingLoad.ai as your endurance training hub: sync Garmin & COROS once, manage load & plans, and connect Gemini, Grok, Codex, Claude or ChatGPT via MCP.",
+          "description": "Connect Garmin, COROS & Strava once in TrainingLoad.ai, manage load & plans, and link Gemini, Grok, Codex, Claude or ChatGPT via TrainingLoad.ai MCP.",
           "keywords": [
             "fitness MCP server",
             "Garmin MCP",
@@ -3853,7 +3853,7 @@
             "Grok MCP",
             "Codex MCP",
             "Claude Code MCP",
-            "endurance training hub",
+            "endurance training mcp",
             "TrainingLoad.ai MCP"
           ],
           "featureList": [
@@ -3861,7 +3861,7 @@
             "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
             "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
             "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
-            "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
+            "Unified endurance training platform for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
             "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
           ],
           "breadcrumbs": {
@@ -3871,9 +3871,9 @@
           }
         },
         "hero": {
-          "eyebrow": "Endurance Training Hub · MCP Server",
-          "h1": "Fitness MCP Server: One Endurance Hub for Every AI Client",
-          "subtitle": "Sync Garmin, COROS, Strava, or FIT files once into TrainingLoad.ai—your central hub for training load, plans, and 11 granular OAuth scopes—then connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy with one MCP URL.",
+          "eyebrow": "TrainingLoad.ai · MCP Server",
+          "h1": "Fitness MCP Server: Connect Every AI Client to TrainingLoad.ai",
+          "subtitle": "Sync Garmin, COROS, Strava, or FIT files once into TrainingLoad.ai—for unified training load, plans, and 11 granular OAuth scopes—then connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy with one MCP URL.",
           "primaryCta": "Connect Your Account",
           "secondaryCta": "Pick Your AI Client",
           "endpointBar": {
@@ -3923,11 +3923,11 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "TrainingLoad.ai endurance hub convergence diagram",
+            "ariaLabel": "TrainingLoad.ai MCP architecture flow diagram",
             "sourcesHeading": "Your Training Data",
             "clientsHeading": "Your AI Clients",
-            "hubTitle": "TrainingLoad.ai Hub",
-            "hubSubtitle": "One central endurance hub for load, plans, zones & permissions",
+            "hubTitle": "TrainingLoad.ai",
+            "hubSubtitle": "Unified endurance load, plans, zones & OAuth 2.1",
             "fitFilesLabel": "FIT / GPX / TCX",
             "anyMcpLabel": "Any MCP app",
             "capabilities": [
@@ -3956,7 +3956,7 @@
             "fullGuideLink": "Read full client guide",
             "clients": {
               "gemini": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
+                "summary": "Connect TrainingLoad.ai MCP to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
                 "steps": [
                   "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
                   "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
@@ -3997,7 +3997,7 @@
                 "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
               },
               "codex": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
+                "summary": "Connect TrainingLoad.ai MCP to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
                 "steps": [
                   "Check codex mcp list first, then run codex mcp add trainingloadai --url https://api.trainingload.ai/mcp (or add [mcp_servers.trainingloadai] to ~/.codex/config.toml).",
                   "Adding the URL starts OAuth discovery automatically; only run codex mcp login trainingloadai if sign-in did not start or permissions changed.",
@@ -4107,7 +4107,7 @@
           }
         },
         "sourcesSection": {
-          "eyebrow": "Your Training Data, Managed in One Hub",
+          "eyebrow": "Your Training Data, Managed in One Place",
           "title": "Sync your devices once—never hand watch credentials to an AI",
           "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
           "toolLabels": {
@@ -4121,8 +4121,8 @@
             "garmin": {
               "name": "Garmin",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
-              "hubRole": "Syncs activities, daily health, and 7-day workouts into one hub.",
+              "hubRoleLabel": "What TrainingLoad.ai does",
+              "hubRole": "Syncs activities, daily health, and 7-day workouts into TrainingLoad.ai.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Ask Gemini, Grok, or Claude about load and zones — no passwords shared.",
               "guideLabel": "Garmin connection guide"
@@ -4130,7 +4130,7 @@
             "coros": {
               "name": "COROS",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Syncs workouts, health, and 7-day pushes; self-host via FIT or Intervals.icu.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Review COROS race readiness and aerobic trends without manual exports.",
@@ -4139,7 +4139,7 @@
             "strava": {
               "name": "Strava",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Imports ongoing workouts into one unified multi-sport load timeline.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Compare run, bike, and swim blocks without pasting CSV files.",
@@ -4148,7 +4148,7 @@
             "intervals": {
               "name": "Intervals.icu",
               "methodBadge": "OAuth / API Key",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Two-way activity, wellness, and planned workout sync for Cloud and self-host.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Audit multi-week load progression and plan adherence from any AI client.",
@@ -4157,7 +4157,7 @@
             "files": {
               "name": ".FIT / .GPX / .TCX Files",
               "methodBadge": "Direct Upload",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Upload raw files or inspect and convert them locally before importing.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Review laps, zones, and PRs while raw GPS tracks stay private."
@@ -4206,7 +4206,7 @@
           }
         },
         "capabilitiesSection": {
-          "eyebrow": "Hub Capability Boundaries & Privacy",
+          "eyebrow": "MCP Capability Boundaries & Privacy",
           "title": "23 MCP tools. 6 resources. 5 prompts. 11 OAuth scopes.",
           "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
@@ -4235,8 +4235,8 @@
             ]
           ],
           "comparison": {
-            "title": "Why a Training Hub beats pasting FIT/CSV into chat",
-            "hubColumn": "TrainingLoad.ai Hub + MCP",
+            "title": "Why TrainingLoad.ai MCP beats pasting FIT/CSV into chat",
+            "hubColumn": "TrainingLoad.ai + MCP",
             "manualColumn": "Manual FIT / CSV uploads",
             "rows": [
               {
@@ -4276,7 +4276,7 @@
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
-              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai handles everything in one platform: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
             },
             {
               "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
@@ -4295,13 +4295,13 @@
               "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
             },
             {
-              "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
+              "question": "Why connect TrainingLoad.ai MCP instead of uploading FIT/CSV files into chat every week?",
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one place—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
             }
           ]
         },
         "closingSection": {
-          "title": "Connect your hub once. Use it in every AI client.",
+          "title": "Connect TrainingLoad.ai once. Use it in every AI client.",
           "description": "Sync Garmin, COROS, Strava, Intervals.icu, or FIT files into TrainingLoad.ai, then authorize Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy with 23 scope-gated MCP tools.",
           "primaryCta": "Connect MCP",
           "secondaryCta": "Explore Docs",
@@ -27987,13 +27987,20 @@
     },
     "og": {
       "kicker": "INDOOR ROWING TOOL",
-      "title": ["Rowing Calorie", "Calculator"],
+      "title": [
+        "Rowing Calorie",
+        "Calculator"
+      ],
       "description": "500m split, average watts & Concept2 Cal/hr weight adjustment",
       "screenTitle": "2:05.0 / 500m · 30:00 · 70 kg",
       "metric": "441",
       "unit": "KCAL ADJUSTED",
       "detail": "458 kcal Concept2 monitor (175 lb ref) · 179 W · 917 Cal/hr",
-      "tabs": ["500M SPLIT", "WATTS", "MONITOR CAL/HR"]
+      "tabs": [
+        "500M SPLIT",
+        "WATTS",
+        "MONITOR CAL/HR"
+      ]
     },
     "hub": {
       "title": "Rowing Calorie Calculator",
@@ -28215,13 +28222,20 @@
     },
     "og": {
       "kicker": "400M TRACK TOOL",
-      "title": ["Track Split", "Calculator"],
+      "title": [
+        "Track Split",
+        "Calculator"
+      ],
       "description": "Exact 400m lap splits, 200m checkpoints & Lane 1–8 times",
       "screenTitle": "5000m · 20:00 · Lane 1 (400m)",
       "metric": "1:36.0",
       "unit": "400M LAP",
       "detail": "200m 48.0s · 100m 24.0s · 12.50 laps · Lane 4 = 1:41.4",
-      "tabs": ["TARGET TIME", "TARGET PACE", "LANES 1–8"]
+      "tabs": [
+        "TARGET TIME",
+        "TARGET PACE",
+        "LANES 1–8"
+      ]
     },
     "hub": {
       "title": "Track Split Calculator",
@@ -28421,151 +28435,196 @@
       "breadcrumbHome": "Home",
       "breadcrumbMcp": "TrainingLoad.ai MCP",
       "brandPrefix": "TrainingLoad.ai MCP",
-      "primaryCta": "Connect Free Account",
-      "secondaryCta": "Explore All 10 Clients",
+      "heroHighlights": {
+        "free": "Free MCP Connection",
+        "fast": "30-Second One-Prompt Setup",
+        "safe": "Official OAuth 2.1 · Read-Only by Default"
+      },
+      "primaryCta": "Start Free & Connect",
+      "secondaryCta": "Explore All 10 AI Clients",
+      "quickSteps": [
+        {
+          "step": "1",
+          "title": "Sync watch free",
+          "detail": "Garmin · COROS · Strava · Intervals.icu"
+        },
+        {
+          "step": "2",
+          "title": "Paste 1 prompt",
+          "detail": "One-click setup inside your AI client"
+        },
+        {
+          "step": "3",
+          "title": "Authorize & ask",
+          "detail": "OAuth 2.1 in browser, ready in 30s"
+        }
+      ],
       "catalogSummary": "23 MCP tools · 6 resources · 5 prompts · 11 OAuth 2.1 scopes",
       "setupTabs": {
-        "ariaLabel": "Connection method",
+        "ariaLabel": "Choose setup method",
         "oneClick": "One-Click Setup Prompt",
         "manual": "Manual CLI & Config"
       },
       "oneClick": {
-        "badge": "Recommended · 30s Setup",
+        "freeBadge": "Free · 30s setup",
         "promptLabel": "Official setup prompt",
-        "copyButton": "Copy Prompt",
+        "copyButton": "Copy Setup Prompt",
         "copiedButton": "Prompt copied",
         "setupDocLabel": "setup.md",
-        "oauthReassurance": "OAuth 2.1 + PKCE in your browser · Read-only by default · Revoke anytime",
+        "previewText": "Read https://api.trainingload.ai/mcp/setup.md and connect TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) for this client only—no passwords, no manual config, read-only check after sign-in.",
+        "expandPromptLabel": "View full setup prompt",
+        "oauthReassurance": "OAuth 2.1 + PKCE in your browser · Read-only by default · Confirm before any calendar write",
+        "createFreeAccountLink": "Create free account",
         "prompt": "Read https://api.trainingload.ai/mcp/setup.md and connect TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) ONLY for the exact client you are currently running in—never open a browser to configure another web AI.\nReuse any existing entry for this URL without overwriting unrelated entries or signing out automatically; never ask for passwords or tokens.\nAfter connecting, run one read-only check only (for example review_training for this week with compare=previous_elapsed); never write or sync data."
       },
       "manual": {
         "copyCode": "Copy",
         "copied": "Copied",
         "copyFailed": "Copy failed",
-        "fullGuideLink": "Open full client guide",
-        "endpointCaption": "Never paste an API key or password into config files—TrainingLoad.ai MCP uses OAuth 2.1 discovery."
+        "fullGuideLink": "Full client setup guide",
+        "endpointCaption": "Remote HTTPS endpoint · OAuth 2.1 + PKCE"
       },
-      "demo": {
-        "liveLabel": "Interactive Preview",
-        "tabsAriaLabel": "Live training demo scenarios",
-        "catalogFooter": "23 MCP tools · 11 OAuth 2.1 scopes · confirm before writes",
-        "draftBadge": "Confirmable Change",
-        "confirmButton": "Confirm & Write",
-        "confirmedBadge": "Confirmed & Queued",
-        "resetButton": "Reset preview"
+      "act2": {
+        "eyebrow": "01 · WHAT YOU CAN DO",
+        "watchPushNote": "Auto-syncs confirmed workouts to Garmin, COROS, Wahoo, Suunto & Intervals.icu",
+        "demo": {
+          "sessionBadge": "Interactive outcome preview",
+          "tabsAriaLabel": "Choose athlete training scenario",
+          "youLabel": "You",
+          "assistantMeta": "via TrainingLoad.ai MCP",
+          "draftBadge": "Awaiting your confirmation",
+          "confirmButton": "Confirm & Sync to Watch",
+          "confirmedBadge": "Confirmed & queued for watch",
+          "resetButton": "Reset preview",
+          "watchLabel": "Garmin · COROS · Wahoo · Suunto",
+          "toolsLabel": "Verified tools",
+          "catalogFooter": "23 MCP tools · 6 resources · 5 prompts · 11 OAuth 2.1 scopes"
+        }
       },
-      "flowDiagram": {
-        "ariaLabel": "Three-layer TrainingLoad.ai MCP data flow",
-        "sourcesHeading": "Watches & Platforms",
-        "clientsHeading": "AI Clients",
-        "centerTitle": "TrainingLoad.ai",
-        "centerSubtitle": "Unified load engine, training calendar & OAuth 2.1",
-        "fitFilesLabel": "FIT / GPX / TCX",
-        "anyMcpLabel": "Any MCP Client",
-        "currentTag": "Active",
-        "capabilities": [
-          "CTL / ATL / TSB",
-          "Training Plans",
-          "OAuth 2.1",
-          "23 Tools"
-        ]
-      },
-      "scenariosSection": {
-        "watchPushNote": "Auto-syncs confirmed workouts to Garmin, Intervals.icu, Wahoo, COROS & Suunto",
-        "sharedStateClients": [
-          "Claude Code",
-          "Codex CLI",
-          "Gemini"
+      "act3": {
+        "eyebrow": "02 · ZERO PLATFORM LOCK-IN",
+        "title": "Switch AI tools or watches anytime — your training history stays in TrainingLoad.ai",
+        "description": "Chat with Claude Code at your desk, switch to Codex in your terminal, or check in with Gemini on the go. Your full training log, fitness curve, calendar, and AI memory live permanently in TrainingLoad.ai — zero migration, zero lost context.",
+        "flowDiagram": {
+          "ariaLabel": "Endurance platforms connect to TrainingLoad.ai, then TrainingLoad.ai MCP serves every AI client",
+          "sourcesHeading": "Your watches & apps",
+          "clientsHeading": "Any AI client",
+          "centerTitle": "TrainingLoad.ai",
+          "centerSubtitle": "Your permanent training record",
+          "fitFilesLabel": "FIT / GPX / TCX",
+          "anyMcpLabel": "Any MCP app",
+          "currentTag": "Viewing",
+          "capabilities": [
+            "History",
+            "Load",
+            "Calendar",
+            "Memory"
+          ]
+        },
+        "guarantees": [
+          {
+            "title": "Change AI models freely",
+            "body": "Move from one AI client to another anytime without re-uploading a single FIT file or re-explaining your injury history."
+          },
+          {
+            "title": "Change watches without losing history",
+            "body": "Upgrade from Garmin to COROS or mix Strava and Apple Health — your multi-year CTL/ATL/TSB trend stays unbroken."
+          },
+          {
+            "title": "One unified calendar & memory",
+            "body": "Training plans, workout edits, and coach memory stay synced in one place across Web, iOS, Desktop, and every AI client."
+          }
         ]
       },
       "promptsSection": {
-        "copyPrompt": "Copy Prompt",
+        "eyebrow": "03 · READY-TO-USE PROMPTS",
+        "copyPrompt": "Copy",
         "copied": "Copied",
         "copyFailed": "Copy failed",
         "toolsPrefix": "Verified MCP tools:",
         "optInScopeLabels": {
-          "health:read": "Opt-in · health:read",
-          "plan:propose": "Confirmable write · plan:propose"
+          "health:read": "Opt-in: health:read",
+          "plan:propose": "Opt-in: plan:propose",
+          "memory:propose": "Opt-in: memory:propose"
         }
       },
-      "comparisonSection": {
-        "beforeLabel": "Before",
-        "beforeTitle": "DIY Scripts & CSV Uploads",
-        "beforeItems": [
-          "Fragile local Python/Node scrapers break whenever Garmin MFA expires or unofficial APIs change.",
-          "Plaintext watch passwords or broad tokens sitting in local .env files create unnecessary security risk.",
-          "Exporting FIT/CSV files or pasting workout screenshots into chat loses multi-week context every new thread.",
-          "Asking an LLM to estimate CTL, ATL, or TSB from raw summaries produces hallucinated load math."
-        ],
-        "afterLabel": "After",
-        "afterTitle": "TrainingLoad.ai MCP",
-        "afterItems": [
-          "Paste one setup prompt and authorize with OAuth 2.1 + PKCE in 30 seconds—zero API keys or local daemons.",
-          "Sync Garmin, COROS, Strava, Intervals.icu, Apple Health, or FIT files once and share live state everywhere.",
-          "23 structured tools, 6 resources, 5 prompts, and 11 granular OAuth scopes keep every tool call auditable.",
-          "Read-only by default, explicit chat confirmation before apply_calendar_change, opt-in health:read, and one-click revoke."
-        ]
-      },
       "trustSection": {
-        "title": "Transparent Capability Boundary & Privacy Controls",
-        "description": "Every connection starts read-only, runs over OAuth 2.1 + PKCE, and exposes only the exact scopes you approve.",
+        "eyebrow": "04 · BUILT FOR TRUST & CONTROL",
+        "beforeLabel": "Without TrainingLoad.ai MCP",
+        "beforeTitle": "Manual CSV exports, screenshots & fragile scripts",
+        "beforeItems": [
+          "Re-uploading FIT files or screenshots every time you open a fresh chat",
+          "Local Garmin scraper scripts that break on MFA prompts and API changes",
+          "Guessed CTL/ATL/TSB math with no shared calendar or multi-week context",
+          "Starting from zero whenever you switch AI models or upgrade your watch"
+        ],
+        "afterLabel": "With TrainingLoad.ai MCP",
+        "afterTitle": "Free, structured, athlete-owned training context",
+        "afterItems": [
+          "Sync Garmin, COROS, Strava, Intervals.icu & Apple Health once — free to connect",
+          "Official OAuth 2.1 + PKCE in your browser with zero passwords or API keys",
+          "Deterministic CTL/ATL/TSB load, sleep/HRV & lap splits across 23 verified tools",
+          "Read-only by default; every calendar change requires your explicit confirmation"
+        ],
         "stats": {
-          "toolsLabel": "MCP Tools",
-          "resourcesLabel": "Resources",
-          "promptsLabel": "Prompts",
-          "scopesLabel": "OAuth 2.1 Scopes"
+          "freeValue": "Free",
+          "freeLabel": "MCP connection",
+          "toolsLabel": "Verified MCP tools",
+          "scopesLabel": "Granular OAuth scopes",
+          "safetyValue": "Read-only",
+          "safetyLabel": "Default · confirm every write"
         },
         "promises": [
           {
-            "title": "Zero Watch Passwords",
-            "body": "Never share Garmin or COROS passwords or static API keys with any AI client."
+            "title": "No watch passwords shared",
+            "body": "OAuth 2.1 with PKCE and rotating refresh tokens keeps Garmin, COROS, and Strava credentials out of your AI client."
           },
           {
-            "title": "No Raw Home GPS",
-            "body": "Tools return structured workout, split, and zone summaries without exposing precise home coordinates."
+            "title": "No raw home GPS by default",
+            "body": "MCP tools return structured splits, HR, power, and load summaries without leaking exact home start or end coordinates."
           },
           {
-            "title": "Prompt-Injection Guard",
-            "body": "External athlete notes are marked as untrusted data, and every write requires your explicit chat confirmation."
+            "title": "Untrusted note guard",
+            "body": "Activity titles and notes are sanitized and isolated so third-party text cannot hijack your AI session."
           },
           {
-            "title": "One-Click Revoke",
-            "body": "Review granted scopes, recent activity, or revoke any AI client immediately from your TrainingLoad.ai account."
+            "title": "One-click OAuth revoke",
+            "body": "Revoke any client's access immediately from TrainingLoad.ai settings without touching your training history."
           }
         ]
       },
       "closingSection": {
-        "secondaryCta": "View All MCP Clients",
-        "screenshotAlt": "TrainingLoad.ai endurance training workspace showing calendar, workouts, and fitness load metrics",
-        "relatedHeading": "Explore TrainingLoad.ai MCP",
+        "secondaryCta": "Explore All 10 AI Clients",
+        "screenshotAlt": "TrainingLoad.ai web and iOS endurance training dashboard",
+        "relatedHeading": "Continue exploring",
         "relatedLinks": {
           "overview": {
-            "label": "TrainingLoad.ai MCP Overview",
-            "description": "Compare all 10 supported AI clients, tools, and OAuth 2.1 scopes."
+            "label": "TrainingLoad.ai MCP",
+            "description": "Compare all 10 supported AI clients & setup flows"
           },
           "claude-code": {
             "label": "Claude Code MCP",
-            "description": "One-prompt setup, .mcp.json, and terminal endurance coaching."
+            "description": "One-prompt setup & training prompts for Claude Code"
           },
           "codex": {
-            "label": "OpenAI Codex CLI MCP",
-            "description": "One-prompt setup, ~/.codex/config.toml, and CLI load analysis."
+            "label": "Codex CLI MCP",
+            "description": "Connect OpenAI Codex CLI to Garmin, COROS & Strava"
           },
           "gemini": {
-            "label": "Gemini CLI & App MCP",
-            "description": "One-prompt setup for Gemini CLI, settings.json, and Gemini Connectors."
+            "label": "Gemini MCP",
+            "description": "Connect Gemini CLI & Gemini App via TrainingLoad.ai MCP"
           },
-          "connectDocs": {
-            "label": "Client Connection Guide",
-            "description": "OAuth 2.1 scopes, verification checks, and token revocation steps."
+          "aiCoach": {
+            "label": "Built-in AI Coach",
+            "description": "Chat with your training data natively on Web & iOS"
           },
-          "toolsDocs": {
-            "label": "23 MCP Tools Reference",
-            "description": "Complete schemas for every read and confirmable write tool."
+          "trainingLoad": {
+            "label": "Training Load (CTL / ATL / TSB)",
+            "description": "See how deterministic fitness, fatigue & form work"
           },
-          "securityDocs": {
-            "label": "Security & Privacy Spec",
-            "description": "Scope isolation, untrusted-data boundaries, and write confirmation rules."
+          "clientDocs": {
+            "label": "Developer Setup Docs",
+            "description": "CLI flags, OAuth scopes & troubleshooting reference"
           }
         }
       }
@@ -28595,164 +28654,154 @@
         },
         "hero": {
           "h1": "Turn Claude Code Into Your Endurance Training Analyst",
-          "subtitle": "Sync Garmin, COROS, Strava, or Intervals.icu once into TrainingLoad.ai—then paste one setup prompt into Claude Code to audit load, dissect splits, and approve plan edits via TrainingLoad.ai MCP.",
-          "oneClickHeading": "Paste one prompt into Claude Code — zero manual config",
+          "subtitle": "Connect your real Garmin, COROS, Strava, and Intervals.icu workouts to Claude Code with TrainingLoad.ai MCP. Free to connect in 30 seconds — zero API keys, zero local server.",
+          "oneClickHeading": "Paste one prompt into Claude Code — free, zero manual config",
           "manualSteps": [
-            "Run `claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp` or add `.mcp.json`.",
-            "Inside Claude Code, run `/mcp`, select `trainingloadai`, and sign in with browser OAuth 2.1.",
-            "Verify with `claude mcp list` and run a read-only weekly training check."
-          ],
-          "demoWindowTitle": "claude · trainingloadai",
+            "Run `claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp` (or add `.mcp.json`).",
+            "Inside Claude Code, run `/mcp`, choose `trainingloadai`, and complete browser OAuth 2.1 sign-in.",
+            "Ask Claude Code to review your week, plan fueling, or preview a confirmable workout change."
+          ]
+        },
+        "act2": {
+          "title": "From weekly training plans to race-day fueling — just ask Claude Code",
+          "description": "Once connected, Claude Code reads your real CTL/ATL/TSB load, sleep, HRV, and FIT splits to plan, fuel, and adjust your training.",
+          "pillars": {
+            "weeklyPlan": {
+              "title": "Plan your whole training week",
+              "body": "Ask Claude Code to map next week's runs, rides, or swims around your race date, current fatigue, and busy days.",
+              "previewLine": "Mon 45m Z2 · Wed 4×8m Threshold · Sat 26km Long Run"
+            },
+            "raceFueling": {
+              "title": "Race & long-run fueling strategy",
+              "body": "Get hourly carb, sodium, and hydration targets calibrated to your actual long-run pace fade, heart-rate drift, and finish time.",
+              "previewLine": "75g carbs/hr · 650mg sodium/hr · Gels at 35m / 70m / 105m"
+            },
+            "fatigueDiagnosis": {
+              "title": "Post-workout & fatigue diagnosis",
+              "body": "Spot pacing errors, aerobic decoupling, and overtraining risk across your last 7 vs 28 days before injury hits.",
+              "previewLine": "CTL 64 · TSB −14 · HR Drift +7 bpm → Trim Thu intensity"
+            },
+            "confirmableWatchSync": {
+              "title": "Confirmable plan edits to your watch",
+              "body": "Claude Code previews schedule updates in chat; nothing changes until you confirm, then approved workouts sync straight to your watch.",
+              "previewBadge": "Confirm before every write"
+            }
+          },
+          "demoTitle": "Claude Code + TrainingLoad.ai MCP",
           "demoScenarios": [
             {
-              "id": "fatigue",
-              "tabLabel": "01 Fatigue",
-              "userPrompt": "Why did my legs feel heavy on today's tempo run?",
+              "id": "planWeek",
+              "tabLabel": "Plan My Week",
+              "userPrompt": "Build next week's half-marathon workouts around my Wednesday travel day and keep my ramp rate safe.",
               "metrics": [
                 {
-                  "label": "CTL",
+                  "label": "Target Volume",
+                  "value": "58 km"
+                },
+                {
+                  "label": "Projected TSB",
+                  "value": "-8"
+                },
+                {
+                  "label": "Key Sessions",
+                  "value": "Tue · Sat"
+                }
+              ],
+              "answer": "Moved Tuesday to 4×8m threshold (4:12/km), set Wednesday as travel rest, added Thursday 45m easy Z2, and scheduled Saturday's 22km progressive long run so projected TSB stays in the safe -6 to -10 range."
+            },
+            {
+              "id": "fueling",
+              "tabLabel": "Training Fueling",
+              "userPrompt": "Using my last three 24–28km long runs, build a carb and hydration fueling plan for Sunday's 30km run.",
+              "metrics": [
+                {
+                  "label": "Carbs",
+                  "value": "75 g/hr"
+                },
+                {
+                  "label": "Fluids",
+                  "value": "650 ml/hr"
+                },
+                {
+                  "label": "Gel Timing",
+                  "value": "35 / 70 / 105m"
+                }
+              ],
+              "answer": "Your HR drifted +7 bpm after 95 minutes when fueling lagged. Take 1×25g isotonic gel every 35 minutes starting at minute 30 with 650 ml/hr fluids and ~650 mg sodium/hr to hold 4:45/km cleanly through 30km."
+            },
+            {
+              "id": "fatigueDrift",
+              "tabLabel": "Fatigue & Drift",
+              "userPrompt": "Compare my last 7 days of training load and sleep against my 28-day baseline. Should I push Thursday?",
+              "metrics": [
+                {
+                  "label": "CTL Fitness",
                   "value": "68 (+4)"
                 },
                 {
-                  "label": "ATL",
+                  "label": "ATL Fatigue",
                   "value": "79"
                 },
                 {
-                  "label": "TSB",
-                  "value": "−11"
-                },
-                {
-                  "label": "Decoupling",
-                  "value": "+6.4%"
-                }
-              ],
-              "answer": "7-day load jumped +18% with two hard sessions inside 48 hours. Elevated ATL (79) and +6.4% aerobic decoupling explain the heavy legs—keep tomorrow strictly Zone 2."
-            },
-            {
-              "id": "confirmEdit",
-              "tabLabel": "02 Plan Edit",
-              "userPrompt": "My legs are cooked—swap Thursday's threshold run to easy Z2.",
-              "draftTitle": "Thu Threshold 4×8m → 45m Easy Z2",
-              "draftDetail": "origin=EXTERNAL_AI · Syncs to Garmin / COROS on confirm",
-              "confirmedDetail": "Saved receipt #cal_94f2 via apply_calendar_change · Watch delivery queued via apply_delivery",
-              "answer": "Previewed replacing Thursday's threshold session with 45m Easy Z2 (projected Fri TSB improves from −11 to −5). Approve below to save and sync to your watch."
-            },
-            {
-              "id": "longRun",
-              "tabLabel": "03 Long Run",
-              "userPrompt": "Break down my 28 km long run after 25 km.",
-              "metrics": [
-                {
-                  "label": "Km 1–20",
-                  "value": "4:48/km"
-                },
-                {
-                  "label": "Km 25–28",
-                  "value": "5:04/km"
+                  "label": "TSB Form",
+                  "value": "-11"
                 },
                 {
                   "label": "HR Drift",
-                  "value": "+7 bpm"
-                },
-                {
-                  "label": "Z2 Share",
-                  "value": "74%"
+                  "value": "+6.4%"
                 }
               ],
-              "answer": "Pace held steady through 22 km, then drifted +16 s/km after 25 km while heart rate climbed +7 bpm into Z3—classic late-run glycogen dip. Target 60–75 g carbs/hr next block."
+              "answer": "Acute load spiked +18% while overnight HRV dipped 9% below baseline. Swap Thursday's threshold blocks for 45 minutes of easy aerobic Z2 to protect Sunday's key long run."
+            },
+            {
+              "id": "confirmWatch",
+              "tabLabel": "Confirm to Watch",
+              "userPrompt": "Swap Thursday's threshold session to 45m easy Z2 and push the updated workout to my watch once I approve.",
+              "draftTitle": "Thu Threshold 4×8m → 45m Easy Z2 (138–146 bpm)",
+              "draftDetail": "Calendar untouched until you approve. Confirming calls apply_calendar_change and queues watch sync.",
+              "confirmedDetail": "Confirmed via apply_calendar_change and queued via apply_delivery for your connected watch.",
+              "answer": "Draft ready. Review the swap above and confirm when you want TrainingLoad.ai to save it to your calendar and deliver the structured Z2 steps to your watch."
             }
           ]
         },
-        "flowHeading": "Your watches feed TrainingLoad.ai. TrainingLoad.ai MCP feeds Claude Code.",
-        "scenarios": {
-          "title": "What Claude Code Can Actually Do With Your Training",
-          "description": "Move past generic chat advice with deterministic endurance physiology, split diagnostics, and confirmable watch-ready plan edits.",
-          "items": {
-            "deterministicLoad": {
-              "title": "Deterministic Load & Readiness",
-              "body": "Read exact CTL, ATL, TSB, and pace/HR/power zones computed by TrainingLoad.ai—zero LLM guesswork or hallucinated training math.",
-              "previewMetrics": [
-                {
-                  "label": "CTL",
-                  "value": "68"
-                },
-                {
-                  "label": "ATL",
-                  "value": "79"
-                },
-                {
-                  "label": "TSB",
-                  "value": "−11"
-                }
-              ]
-            },
-            "splitDiagnostics": {
-              "title": "Deep Activity & Split Diagnostics",
-              "body": "Dissect kilometer splits, interval fades, heart rate drift, and aerobic decoupling from Garmin, COROS, or Strava sessions right inside Claude Code.",
-              "previewMetrics": [
-                {
-                  "label": "Splits",
-                  "value": "28 km"
-                },
-                {
-                  "label": "Drift",
-                  "value": "+6.4%"
-                },
-                {
-                  "label": "Zone 2",
-                  "value": "74%"
-                }
-              ]
-            },
-            "confirmableWatchSync": {
-              "title": "Confirmable Plan Edits That Sync to Your Watch",
-              "body": "Read-only by default. When you grant write scopes, every apply_calendar_change previews a diff first, writes on your approval, and pushes straight to your watch.",
-              "previewBadge": "Preview → Confirm → Push to Watch"
-            },
-            "sharedAiState": {
-              "title": "One Training State Across Every AI",
-              "body": "Audit your week in Claude Code on your laptop, then check race pacing in Gemini on mobile—every client reads the exact same unified TrainingLoad.ai state."
-            }
-          }
-        },
         "prompts": {
-          "title": "6 Copyable Claude Code Training Prompts",
-          "description": "Paste these real endurance prompts straight into Claude Code to trigger verified TrainingLoad.ai MCP tool chains.",
+          "title": "Ready-to-use prompts for Claude Code",
+          "description": "Copy any prompt straight into Claude Code to plan your week, dial in marathon fueling, or audit fatigue with verified MCP tools.",
           "items": {
-            "morningReadiness": {
-              "tag": "Daily Check-In",
-              "title": "Morning Readiness & Today's Workout",
-              "prompt": "Use trainingloadai to inspect today's planned session and my 7-day load balance. State the date and timezone used and recommend whether to run as planned or dial back intensity."
+            "weeklyPlan": {
+              "tag": "Weekly Plan",
+              "title": "Build next week around my race",
+              "prompt": "Read my upcoming calendar and current CTL/ATL/TSB, then propose next week's runs around a busy Wednesday so my form stays race-ready."
             },
-            "weeklyFatigue": {
-              "tag": "Load Audit",
-              "title": "Weekly Fatigue & Overreaching Check",
-              "prompt": "Compare this week's training load against the same elapsed window last week in trainingloadai, then project my next 14 days of CTL/ATL/TSB to flag any overreaching risk."
+            "raceFueling": {
+              "tag": "Fueling",
+              "title": "Marathon & long-run carb plan",
+              "prompt": "Inspect my last three long runs for pace fade and heart-rate drift, and build an hourly carb, sodium, and gel schedule for Sunday's 28km run."
             },
-            "sessionSplits": {
-              "tag": "Session Review",
-              "title": "Deep Key-Session Split Review",
-              "prompt": "Find my most recent threshold or long run in trainingloadai, inspect its laps and zone distribution, and quantify pace and heart rate drift between the first and second halves."
+            "sleepHrvAudit": {
+              "tag": "Recovery",
+              "title": "Audit 7-day fatigue, sleep & HRV",
+              "prompt": "Check my last 7 days of training load, sleep duration, and HRV against my baseline, and flag any signs of accumulated fatigue."
             },
-            "confirmableSchedule": {
-              "tag": "Confirmable Write",
-              "title": "Confirmable Schedule Adjustment",
-              "prompt": "Read next week's calendar in trainingloadai and draft a lighter Thursday workout (45m Easy Z2 instead of threshold). Preview the exact diff first and wait for my confirmation before calling apply_calendar_change."
+            "longRunDrift": {
+              "tag": "Splits",
+              "title": "Diagnose Sunday's pace fade & drift",
+              "prompt": "Analyze my latest long run kilometer by kilometer, pinpoint where cardiac drift began, and recommend an adjusted target pace for next week."
             },
-            "raceTaper": {
-              "tag": "Race Prep",
-              "title": "Race Taper & Goal Readiness Audit",
-              "prompt": "Compare my current 28-day build cycle with my prior block in trainingloadai, review threshold and VO2max trends, and separate observed data from coaching inference."
+            "confirmableReschedule": {
+              "tag": "Watch Sync",
+              "title": "Reschedule & confirm to watch",
+              "prompt": "I missed Tuesday's intervals. Preview a revised schedule for the rest of this week, wait for my approval, then push the confirmed workouts to my watch."
             },
-            "sleepHrv": {
-              "tag": "Opt-In Health",
-              "title": "Optional Sleep & HRV Context",
-              "prompt": "Using my opt-in health:read scope in trainingloadai, review the last 14 days of sleep and HRV alongside daily training load and explicitly note any missing days."
+            "monthlyComparison": {
+              "tag": "Progression",
+              "title": "Compare this block vs last month",
+              "prompt": "Compare my aerobic volume, threshold progression, and fitness trend over the past 28 days against the previous month."
             }
           }
         },
-        "comparisonTitle": "Why Athletes Switch to TrainingLoad.ai MCP for Claude Code",
-        "comparisonDescription": "Replace brittle local scrapers and manual FIT exports with one hosted, OAuth-secured endurance backend.",
+        "trustTitle": "Why connect Claude Code through TrainingLoad.ai MCP",
+        "trustDescription": "Skip fragile Garmin scrapers and manual FIT uploads. Get deterministic training math, strict OAuth 2.1 permissions, and confirmable watch sync for free.",
         "faq": {
           "title": "Claude Code & TrainingLoad.ai MCP FAQ",
           "items": [
@@ -28779,13 +28828,13 @@
           ]
         },
         "closing": {
-          "title": "Start Free & Connect Claude Code in 30 Seconds",
-          "description": "Sync your watch once in TrainingLoad.ai, paste the one-click setup prompt into Claude Code, and analyze real endurance data immediately.",
-          "primaryCta": "Start Free & Connect Claude Code"
+          "title": "Connect Claude Code to your endurance training — free",
+          "description": "Sync Garmin, COROS, Strava, or Intervals.icu once in TrainingLoad.ai, paste one setup prompt into Claude Code, and start coaching from real data in 30 seconds.",
+          "primaryCta": "Start Free on TrainingLoad.ai"
         }
       },
       "codex": {
-        "clientName": "Codex CLI",
+        "clientName": "OpenAI Codex CLI",
         "shortName": "Codex",
         "breadcrumbLabel": "Codex",
         "metadata": {
@@ -28808,164 +28857,154 @@
         },
         "hero": {
           "h1": "Bring Real Training Load & Watch Data Into Codex CLI",
-          "subtitle": "Sync your endurance data once into TrainingLoad.ai—then paste one setup prompt into Codex CLI to inspect CTL/ATL/TSB, review workouts, and confirm calendar adjustments via TrainingLoad.ai MCP.",
-          "oneClickHeading": "Paste one prompt into Codex CLI — zero manual config",
+          "subtitle": "Turn Codex CLI into your personal endurance coach backed by live Garmin, COROS, and Strava workouts via TrainingLoad.ai MCP. Free to connect in 30 seconds — zero API keys, zero local scripts.",
+          "oneClickHeading": "Paste one prompt into Codex CLI — free, zero manual config",
           "manualSteps": [
-            "Run `codex mcp add trainingloadai --url https://api.trainingload.ai/mcp` or add `[mcp_servers.trainingloadai]` to `~/.codex/config.toml`.",
-            "Run `codex mcp login trainingloadai` to complete OAuth 2.1 + PKCE in your browser.",
-            "Confirm with `codex mcp list` and run a read-only weekly training check."
-          ],
-          "demoWindowTitle": "codex · trainingloadai",
+            "Run `codex mcp add trainingloadai --url https://api.trainingload.ai/mcp` (or add `[mcp_servers.trainingloadai]` to `~/.codex/config.toml`).",
+            "Run `codex mcp login trainingloadai` to authorize via browser OAuth 2.1 and verify with `codex mcp list`.",
+            "Ask Codex to build next week's plan, calculate long-run fueling, or preview a watch-synced workout edit."
+          ]
+        },
+        "act2": {
+          "title": "From weekly training plans to race-day fueling — just ask Codex",
+          "description": "Once connected, Codex reads your real CTL/ATL/TSB load, sleep, HRV, and FIT splits to plan, fuel, and adjust your training.",
+          "pillars": {
+            "weeklyPlan": {
+              "title": "Plan your whole training week",
+              "body": "Ask Codex to map next week's runs, rides, or swims around your race date, current fatigue, and busy days.",
+              "previewLine": "Mon 45m Z2 · Wed 4×8m Threshold · Sat 26km Long Run"
+            },
+            "raceFueling": {
+              "title": "Race & long-run fueling strategy",
+              "body": "Get hourly carb, sodium, and hydration targets calibrated to your actual long-run pace fade, heart-rate drift, and finish time.",
+              "previewLine": "75g carbs/hr · 650mg sodium/hr · Gels at 35m / 70m / 105m"
+            },
+            "fatigueDiagnosis": {
+              "title": "Post-workout & fatigue diagnosis",
+              "body": "Spot pacing errors, aerobic decoupling, and overtraining risk across your last 7 vs 28 days before injury hits.",
+              "previewLine": "CTL 64 · TSB −14 · HR Drift +7 bpm → Trim Thu intensity"
+            },
+            "confirmableWatchSync": {
+              "title": "Confirmable plan edits to your watch",
+              "body": "Codex previews schedule updates in chat; nothing changes until you confirm, then approved workouts sync straight to your watch.",
+              "previewBadge": "Confirm before every write"
+            }
+          },
+          "demoTitle": "Codex CLI + TrainingLoad.ai MCP",
           "demoScenarios": [
             {
-              "id": "fatigue",
-              "tabLabel": "01 Fatigue",
-              "userPrompt": "Audit my last 7 days of load and check if I'm overreaching.",
+              "id": "planWeek",
+              "tabLabel": "Plan My Week",
+              "userPrompt": "Build next week's half-marathon workouts around my Wednesday travel day and keep my ramp rate safe.",
               "metrics": [
                 {
-                  "label": "CTL",
+                  "label": "Target Volume",
+                  "value": "58 km"
+                },
+                {
+                  "label": "Projected TSB",
+                  "value": "-8"
+                },
+                {
+                  "label": "Key Sessions",
+                  "value": "Tue · Sat"
+                }
+              ],
+              "answer": "Moved Tuesday to 4×8m threshold (4:12/km), set Wednesday as travel rest, added Thursday 45m easy Z2, and scheduled Saturday's 22km progressive long run so projected TSB stays in the safe -6 to -10 range."
+            },
+            {
+              "id": "fueling",
+              "tabLabel": "Training Fueling",
+              "userPrompt": "Using my last three 24–28km long runs, build a carb and hydration fueling plan for Sunday's 30km run.",
+              "metrics": [
+                {
+                  "label": "Carbs",
+                  "value": "75 g/hr"
+                },
+                {
+                  "label": "Fluids",
+                  "value": "650 ml/hr"
+                },
+                {
+                  "label": "Gel Timing",
+                  "value": "35 / 70 / 105m"
+                }
+              ],
+              "answer": "Your HR drifted +7 bpm after 95 minutes when fueling lagged. Take 1×25g isotonic gel every 35 minutes starting at minute 30 with 650 ml/hr fluids and ~650 mg sodium/hr to hold 4:45/km cleanly through 30km."
+            },
+            {
+              "id": "fatigueDrift",
+              "tabLabel": "Fatigue & Drift",
+              "userPrompt": "Compare my last 7 days of training load and sleep against my 28-day baseline. Should I push Thursday?",
+              "metrics": [
+                {
+                  "label": "CTL Fitness",
                   "value": "68 (+4)"
                 },
                 {
-                  "label": "ATL",
+                  "label": "ATL Fatigue",
                   "value": "79"
                 },
                 {
-                  "label": "TSB",
-                  "value": "−11"
-                },
-                {
-                  "label": "Decoupling",
-                  "value": "+6.4%"
-                }
-              ],
-              "answer": "7-day volume rose +18% with back-to-back quality days pushing ATL to 79 and TSB to −11. Keep your next session aerobic before adding threshold intensity."
-            },
-            {
-              "id": "confirmEdit",
-              "tabLabel": "02 Plan Edit",
-              "userPrompt": "Legs feel flat—downgrade Thursday threshold to 45m Easy Z2.",
-              "draftTitle": "Thu Threshold 4×8m → 45m Easy Z2",
-              "draftDetail": "origin=EXTERNAL_AI · Syncs to Garmin / COROS on confirm",
-              "confirmedDetail": "Saved receipt #cal_94f2 via apply_calendar_change · Watch delivery queued via apply_delivery",
-              "answer": "Prepared a confirmable calendar diff shifting Thursday to 45m Easy Z2 while leaving site and third-party workouts untouched. Approve to apply and push to your watch."
-            },
-            {
-              "id": "longRun",
-              "tabLabel": "03 Long Run",
-              "userPrompt": "Inspect pace fade and heart rate drift on Sunday's long run.",
-              "metrics": [
-                {
-                  "label": "Km 1–20",
-                  "value": "4:48/km"
-                },
-                {
-                  "label": "Km 25–28",
-                  "value": "5:04/km"
+                  "label": "TSB Form",
+                  "value": "-11"
                 },
                 {
                   "label": "HR Drift",
-                  "value": "+7 bpm"
-                },
-                {
-                  "label": "Z2 Share",
-                  "value": "74%"
+                  "value": "+6.4%"
                 }
               ],
-              "answer": "Splits held within 3 s/km until 22 km, then faded +16 s/km after 25 km with +7 bpm drift. Increase mid-run carbohydrate intake and keep early kilometers capped in Z2."
+              "answer": "Acute load spiked +18% while overnight HRV dipped 9% below baseline. Swap Thursday's threshold blocks for 45 minutes of easy aerobic Z2 to protect Sunday's key long run."
+            },
+            {
+              "id": "confirmWatch",
+              "tabLabel": "Confirm to Watch",
+              "userPrompt": "Swap Thursday's threshold session to 45m easy Z2 and push the updated workout to my watch once I approve.",
+              "draftTitle": "Thu Threshold 4×8m → 45m Easy Z2 (138–146 bpm)",
+              "draftDetail": "Calendar untouched until you approve. Confirming calls apply_calendar_change and queues watch sync.",
+              "confirmedDetail": "Confirmed via apply_calendar_change and queued via apply_delivery for your connected watch.",
+              "answer": "Draft ready. Review the swap above and confirm when you want TrainingLoad.ai to save it to your calendar and deliver the structured Z2 steps to your watch."
             }
           ]
         },
-        "flowHeading": "Your watches feed TrainingLoad.ai. TrainingLoad.ai MCP feeds Codex CLI.",
-        "scenarios": {
-          "title": "What Codex CLI Can Actually Do With Your Training",
-          "description": "Turn your terminal into a deterministic endurance cockpit backed by real watch data and confirmable workout delivery.",
-          "items": {
-            "deterministicLoad": {
-              "title": "Deterministic Load & Readiness",
-              "body": "Query exact CTL, ATL, TSB, and threshold metrics straight from TrainingLoad.ai without asking Codex to guess load formulas from raw files.",
-              "previewMetrics": [
-                {
-                  "label": "CTL",
-                  "value": "68"
-                },
-                {
-                  "label": "ATL",
-                  "value": "79"
-                },
-                {
-                  "label": "TSB",
-                  "value": "−11"
-                }
-              ]
-            },
-            "splitDiagnostics": {
-              "title": "Deep Activity & Split Diagnostics",
-              "body": "Inspect lap splits, power/pace zones, interval execution, and second-half heart rate drift right in your terminal session.",
-              "previewMetrics": [
-                {
-                  "label": "Splits",
-                  "value": "28 km"
-                },
-                {
-                  "label": "Drift",
-                  "value": "+6.4%"
-                },
-                {
-                  "label": "Zone 2",
-                  "value": "74%"
-                }
-              ]
-            },
-            "confirmableWatchSync": {
-              "title": "Confirmable Plan Edits That Sync to Your Watch",
-              "body": "Keep read-only defaults or opt into plan:propose so Codex previews diffs, waits for your explicit yes on apply_calendar_change, and queues watch sync.",
-              "previewBadge": "Preview → Confirm → Push to Watch"
-            },
-            "sharedAiState": {
-              "title": "One Training State Across Every AI",
-              "body": "Review training load in Codex CLI during your workday, then continue seamlessly in Claude Code or Gemini—every client shares the same live TrainingLoad.ai state."
-            }
-          }
-        },
         "prompts": {
-          "title": "6 Copyable Codex CLI Training Prompts",
-          "description": "Run these terminal-ready endurance prompts in OpenAI Codex CLI against your verified TrainingLoad.ai MCP tools.",
+          "title": "Ready-to-use prompts for Codex CLI",
+          "description": "Copy any prompt into Codex CLI to build next week's workouts, plan race fueling, or review aerobic drift with verified MCP tools.",
           "items": {
-            "morningReadiness": {
-              "tag": "Daily Check-In",
-              "title": "Morning Readiness & Today's Workout",
-              "prompt": "Use trainingloadai to read today's scheduled workout and compare my last 7 days of training load. Cite the exact date, timezone, and returned load figures."
+            "weeklyPlan": {
+              "tag": "Weekly Plan",
+              "title": "Build next week around my race",
+              "prompt": "Read my upcoming calendar and current CTL/ATL/TSB, then propose next week's runs around a busy Wednesday so my form stays race-ready."
             },
-            "weeklyFatigue": {
-              "tag": "Load Audit",
-              "title": "Weekly Fatigue & Overreaching Check",
-              "prompt": "Compare my current week in trainingloadai against the same elapsed part of last week and project my 14-day load trajectory if I complete all remaining sessions."
+            "raceFueling": {
+              "tag": "Fueling",
+              "title": "Marathon & long-run carb plan",
+              "prompt": "Inspect my last three long runs for pace fade and heart-rate drift, and build an hourly carb, sodium, and gel schedule for Sunday's 28km run."
             },
-            "sessionSplits": {
-              "tag": "Session Review",
-              "title": "Deep Key-Session Split Review",
-              "prompt": "Find my latest interval or threshold session in trainingloadai, inspect laps and intensity zones, and analyze pace or power fade across repetitions."
+            "sleepHrvAudit": {
+              "tag": "Recovery",
+              "title": "Audit 7-day fatigue, sleep & HRV",
+              "prompt": "Check my last 7 days of training load, sleep duration, and HRV against my baseline, and flag any signs of accumulated fatigue."
             },
-            "confirmableSchedule": {
-              "tag": "Confirmable Write",
-              "title": "Confirmable Schedule Adjustment",
-              "prompt": "I missed Wednesday's key workout. Read my calendar in trainingloadai, preview a safe reschedule that avoids back-to-back fatigue spikes, and wait for my confirmation before calling apply_calendar_change."
+            "longRunDrift": {
+              "tag": "Splits",
+              "title": "Diagnose Sunday's pace fade & drift",
+              "prompt": "Analyze my latest long run kilometer by kilometer, pinpoint where cardiac drift began, and recommend an adjusted target pace for next week."
             },
-            "raceTaper": {
-              "tag": "Race Prep",
-              "title": "Race Taper & Goal Readiness Audit",
-              "prompt": "Review my last 8 weeks of running and cycling in trainingloadai, compare key workouts, and check whether my fitness trend supports my upcoming race target."
+            "confirmableReschedule": {
+              "tag": "Watch Sync",
+              "title": "Reschedule & confirm to watch",
+              "prompt": "I missed Tuesday's intervals. Preview a revised schedule for the rest of this week, wait for my approval, then push the confirmed workouts to my watch."
             },
-            "sleepHrv": {
-              "tag": "Opt-In Health",
-              "title": "Optional Sleep & HRV Context",
-              "prompt": "Using my opt-in health:read access in trainingloadai, compare my 14-day sleep and HRV trends with daily training load and state any days with missing data."
+            "monthlyComparison": {
+              "tag": "Progression",
+              "title": "Compare this block vs last month",
+              "prompt": "Compare my aerobic volume, threshold progression, and fitness trend over the past 28 days against the previous month."
             }
           }
         },
-        "comparisonTitle": "Why Developers & Athletes Choose TrainingLoad.ai MCP for Codex CLI",
-        "comparisonDescription": "Skip fragile CLI scrapers and static credentials—connect Codex to one deterministic endurance backend.",
+        "trustTitle": "Why connect Codex CLI through TrainingLoad.ai MCP",
+        "trustDescription": "Skip brittle local scripts and CSV dumps. Give Codex deterministic CTL/ATL/TSB load, OAuth 2.1 scope control, and confirmable watch delivery for free.",
         "faq": {
           "title": "Codex CLI & TrainingLoad.ai MCP FAQ",
           "items": [
@@ -28992,13 +29031,13 @@
           ]
         },
         "closing": {
-          "title": "Start Free & Connect Codex CLI in 30 Seconds",
-          "description": "Connect your watch once in TrainingLoad.ai, paste one setup prompt into Codex CLI, and query real CTL/ATL/TSB from your terminal.",
-          "primaryCta": "Start Free & Connect Codex CLI"
+          "title": "Connect Codex CLI to your endurance training — free",
+          "description": "Sync your watches once in TrainingLoad.ai, paste one setup prompt into Codex CLI, and unlock weekly planning, fueling, and fatigue coaching in 30 seconds.",
+          "primaryCta": "Start Free on TrainingLoad.ai"
         }
       },
       "gemini": {
-        "clientName": "Gemini",
+        "clientName": "Gemini CLI & App",
         "shortName": "Gemini",
         "breadcrumbLabel": "Gemini",
         "metadata": {
@@ -29021,164 +29060,154 @@
         },
         "hero": {
           "h1": "Connect Garmin, COROS & Strava to Gemini With One Prompt",
-          "subtitle": "Let TrainingLoad.ai calculate your load and manage your training calendar—then paste one setup prompt into Gemini CLI or Gemini App to review workouts and confirm schedule updates via TrainingLoad.ai MCP.",
-          "oneClickHeading": "Paste one prompt into Gemini — zero manual config",
+          "subtitle": "Connect Gemini CLI or Gemini App to your real Garmin, COROS, and Strava training data via TrainingLoad.ai MCP. Free to connect in 30 seconds — zero API keys, zero FIT exports.",
+          "oneClickHeading": "Paste one prompt into Gemini — free, zero manual config",
           "manualSteps": [
-            "Run `gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp` or add `httpUrl` in `~/.gemini/settings.json`.",
-            "For Gemini CLI run `/mcp auth trainingloadai`; for Gemini App paste `https://api.trainingload.ai/mcp` in Gemini Connectors.",
-            "Approve your preferred OAuth 2.1 scopes in the browser and run a read-only weekly review."
-          ],
-          "demoWindowTitle": "gemini · trainingloadai",
+            "Run `gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp`, edit `~/.gemini/settings.json`, or paste the URL in Gemini Connectors.",
+            "Run `/mcp auth trainingloadai` in Gemini CLI (or sign in via Gemini Connectors) to finish OAuth 2.1.",
+            "Ask Gemini to map your training week, calculate carb & hydration targets, or diagnose pace fade."
+          ]
+        },
+        "act2": {
+          "title": "From weekly training plans to race-day fueling — just ask Gemini",
+          "description": "Once connected, Gemini reads your real CTL/ATL/TSB load, sleep, HRV, and FIT splits to plan, fuel, and adjust your training.",
+          "pillars": {
+            "weeklyPlan": {
+              "title": "Plan your whole training week",
+              "body": "Ask Gemini to map next week's runs, rides, or swims around your race date, current fatigue, and busy days.",
+              "previewLine": "Mon 45m Z2 · Wed 4×8m Threshold · Sat 26km Long Run"
+            },
+            "raceFueling": {
+              "title": "Race & long-run fueling strategy",
+              "body": "Get hourly carb, sodium, and hydration targets calibrated to your actual long-run pace fade, heart-rate drift, and finish time.",
+              "previewLine": "75g carbs/hr · 650mg sodium/hr · Gels at 35m / 70m / 105m"
+            },
+            "fatigueDiagnosis": {
+              "title": "Post-workout & fatigue diagnosis",
+              "body": "Spot pacing errors, aerobic decoupling, and overtraining risk across your last 7 vs 28 days before injury hits.",
+              "previewLine": "CTL 64 · TSB −14 · HR Drift +7 bpm → Trim Thu intensity"
+            },
+            "confirmableWatchSync": {
+              "title": "Confirmable plan edits to your watch",
+              "body": "Gemini previews schedule updates in chat; nothing changes until you confirm, then approved workouts sync straight to your watch.",
+              "previewBadge": "Confirm before every write"
+            }
+          },
+          "demoTitle": "Gemini + TrainingLoad.ai MCP",
           "demoScenarios": [
             {
-              "id": "fatigue",
-              "tabLabel": "01 Fatigue",
-              "userPrompt": "How is my training load trending across Garmin and COROS this week?",
+              "id": "planWeek",
+              "tabLabel": "Plan My Week",
+              "userPrompt": "Build next week's half-marathon workouts around my Wednesday travel day and keep my ramp rate safe.",
               "metrics": [
                 {
-                  "label": "CTL",
+                  "label": "Target Volume",
+                  "value": "58 km"
+                },
+                {
+                  "label": "Projected TSB",
+                  "value": "-8"
+                },
+                {
+                  "label": "Key Sessions",
+                  "value": "Tue · Sat"
+                }
+              ],
+              "answer": "Moved Tuesday to 4×8m threshold (4:12/km), set Wednesday as travel rest, added Thursday 45m easy Z2, and scheduled Saturday's 22km progressive long run so projected TSB stays in the safe -6 to -10 range."
+            },
+            {
+              "id": "fueling",
+              "tabLabel": "Training Fueling",
+              "userPrompt": "Using my last three 24–28km long runs, build a carb and hydration fueling plan for Sunday's 30km run.",
+              "metrics": [
+                {
+                  "label": "Carbs",
+                  "value": "75 g/hr"
+                },
+                {
+                  "label": "Fluids",
+                  "value": "650 ml/hr"
+                },
+                {
+                  "label": "Gel Timing",
+                  "value": "35 / 70 / 105m"
+                }
+              ],
+              "answer": "Your HR drifted +7 bpm after 95 minutes when fueling lagged. Take 1×25g isotonic gel every 35 minutes starting at minute 30 with 650 ml/hr fluids and ~650 mg sodium/hr to hold 4:45/km cleanly through 30km."
+            },
+            {
+              "id": "fatigueDrift",
+              "tabLabel": "Fatigue & Drift",
+              "userPrompt": "Compare my last 7 days of training load and sleep against my 28-day baseline. Should I push Thursday?",
+              "metrics": [
+                {
+                  "label": "CTL Fitness",
                   "value": "68 (+4)"
                 },
                 {
-                  "label": "ATL",
+                  "label": "ATL Fatigue",
                   "value": "79"
                 },
                 {
-                  "label": "TSB",
-                  "value": "−11"
-                },
-                {
-                  "label": "Decoupling",
-                  "value": "+6.4%"
-                }
-              ],
-              "answer": "Weekly load is up +18% over last week's elapsed pace with ATL at 79 and TSB at −11. Keep tomorrow's run easy aerobic so freshness recovers before your weekend long run."
-            },
-            {
-              "id": "confirmEdit",
-              "tabLabel": "02 Plan Edit",
-              "userPrompt": "I'm traveling Thursday—adjust my threshold run to 45m Easy Z2.",
-              "draftTitle": "Thu Threshold 4×8m → 45m Easy Z2",
-              "draftDetail": "origin=EXTERNAL_AI · Syncs to Garmin / COROS on confirm",
-              "confirmedDetail": "Saved receipt #cal_94f2 via apply_calendar_change · Watch delivery queued via apply_delivery",
-              "answer": "Drafted swapping Thursday's threshold run to a travel-friendly 45m Easy Z2 session. Confirm below to write to your calendar and sync to your connected watch."
-            },
-            {
-              "id": "longRun",
-              "tabLabel": "03 Long Run",
-              "userPrompt": "Review my marathon long run splits and late-run heart rate drift.",
-              "metrics": [
-                {
-                  "label": "Km 1–20",
-                  "value": "4:48/km"
-                },
-                {
-                  "label": "Km 25–28",
-                  "value": "5:04/km"
+                  "label": "TSB Form",
+                  "value": "-11"
                 },
                 {
                   "label": "HR Drift",
-                  "value": "+7 bpm"
-                },
-                {
-                  "label": "Z2 Share",
-                  "value": "74%"
+                  "value": "+6.4%"
                 }
               ],
-              "answer": "Aerobic pacing stayed steady through 22 km before drifting +16 s/km after 25 km as heart rate climbed +7 bpm. Practice fueling earlier on your next 30 km build run."
+              "answer": "Acute load spiked +18% while overnight HRV dipped 9% below baseline. Swap Thursday's threshold blocks for 45 minutes of easy aerobic Z2 to protect Sunday's key long run."
+            },
+            {
+              "id": "confirmWatch",
+              "tabLabel": "Confirm to Watch",
+              "userPrompt": "Swap Thursday's threshold session to 45m easy Z2 and push the updated workout to my watch once I approve.",
+              "draftTitle": "Thu Threshold 4×8m → 45m Easy Z2 (138–146 bpm)",
+              "draftDetail": "Calendar untouched until you approve. Confirming calls apply_calendar_change and queues watch sync.",
+              "confirmedDetail": "Confirmed via apply_calendar_change and queued via apply_delivery for your connected watch.",
+              "answer": "Draft ready. Review the swap above and confirm when you want TrainingLoad.ai to save it to your calendar and deliver the structured Z2 steps to your watch."
             }
           ]
         },
-        "flowHeading": "Your watches feed TrainingLoad.ai. TrainingLoad.ai MCP feeds Gemini.",
-        "scenarios": {
-          "title": "What Gemini Can Actually Do With Your Training",
-          "description": "Stop pasting workout screenshots into Gemini—connect structured load metrics, split diagnostics, and watch-synced plan edits.",
-          "items": {
-            "deterministicLoad": {
-              "title": "Deterministic Load & Readiness",
-              "body": "Give Gemini exact CTL, ATL, TSB, and training zones calculated by TrainingLoad.ai instead of relying on rough estimates from pasted charts.",
-              "previewMetrics": [
-                {
-                  "label": "CTL",
-                  "value": "68"
-                },
-                {
-                  "label": "ATL",
-                  "value": "79"
-                },
-                {
-                  "label": "TSB",
-                  "value": "−11"
-                }
-              ]
-            },
-            "splitDiagnostics": {
-              "title": "Deep Activity & Split Diagnostics",
-              "body": "Let Gemini inspect per-kilometer splits, zone distributions, and heart rate drift across Garmin, COROS, and Strava activities in seconds.",
-              "previewMetrics": [
-                {
-                  "label": "Splits",
-                  "value": "28 km"
-                },
-                {
-                  "label": "Drift",
-                  "value": "+6.4%"
-                },
-                {
-                  "label": "Zone 2",
-                  "value": "74%"
-                }
-              ]
-            },
-            "confirmableWatchSync": {
-              "title": "Confirmable Plan Edits That Sync to Your Watch",
-              "body": "Default read-only access with opt-in confirmable writes: preview calendar diffs in Gemini, confirm apply_calendar_change, and push directly to your watch.",
-              "previewBadge": "Preview → Confirm → Push to Watch"
-            },
-            "sharedAiState": {
-              "title": "One Training State Across Every AI",
-              "body": "Plan your week with Gemini CLI or Gemini App and pick up the exact same live workouts, load curves, and calendar in Claude Code or Codex."
-            }
-          }
-        },
         "prompts": {
-          "title": "6 Copyable Gemini Training Prompts",
-          "description": "Paste these prompts into Gemini CLI or Gemini App to run verified TrainingLoad.ai MCP tools over your real training data.",
+          "title": "Ready-to-use prompts for Gemini",
+          "description": "Copy any prompt into Gemini CLI or Gemini App to plan your week, dial in long-run fueling, or review recovery with verified MCP tools.",
           "items": {
-            "morningReadiness": {
-              "tag": "Daily Check-In",
-              "title": "Morning Readiness & Today's Workout",
-              "prompt": "Use trainingloadai to summarize today's planned workout and my 7-day load trend across Garmin and COROS. Tell me whether to keep intensity as planned."
+            "weeklyPlan": {
+              "tag": "Weekly Plan",
+              "title": "Build next week around my race",
+              "prompt": "Read my upcoming calendar and current CTL/ATL/TSB, then propose next week's runs around a busy Wednesday so my form stays race-ready."
             },
-            "weeklyFatigue": {
-              "tag": "Load Audit",
-              "title": "Weekly Fatigue & Overreaching Check",
-              "prompt": "Compare my training load this week against the same elapsed window last week in trainingloadai, then project my next 14 days of CTL/ATL/TSB."
+            "raceFueling": {
+              "tag": "Fueling",
+              "title": "Marathon & long-run carb plan",
+              "prompt": "Inspect my last three long runs for pace fade and heart-rate drift, and build an hourly carb, sodium, and gel schedule for Sunday's 28km run."
             },
-            "sessionSplits": {
-              "tag": "Session Review",
-              "title": "Deep Key-Session Split Review",
-              "prompt": "Find my most recent long run in trainingloadai, inspect its laps and heart rate zones, and evaluate pace and heart rate drift after 20 km."
+            "sleepHrvAudit": {
+              "tag": "Recovery",
+              "title": "Audit 7-day fatigue, sleep & HRV",
+              "prompt": "Check my last 7 days of training load, sleep duration, and HRV against my baseline, and flag any signs of accumulated fatigue."
             },
-            "confirmableSchedule": {
-              "tag": "Confirmable Write",
-              "title": "Confirmable Schedule Adjustment",
-              "prompt": "I am traveling Tuesday through Thursday next week. Read my calendar in trainingloadai, preview a restructured week protecting my weekend long run, and wait for my confirmation before calling apply_calendar_change."
+            "longRunDrift": {
+              "tag": "Splits",
+              "title": "Diagnose Sunday's pace fade & drift",
+              "prompt": "Analyze my latest long run kilometer by kilometer, pinpoint where cardiac drift began, and recommend an adjusted target pace for next week."
             },
-            "raceTaper": {
-              "tag": "Race Prep",
-              "title": "Race Taper & Goal Readiness Audit",
-              "prompt": "Compare my current marathon build cycle against my previous block in trainingloadai, inspect threshold and VO2max trends, and assess my pacing readiness."
+            "confirmableReschedule": {
+              "tag": "Watch Sync",
+              "title": "Reschedule & confirm to watch",
+              "prompt": "I missed Tuesday's intervals. Preview a revised schedule for the rest of this week, wait for my approval, then push the confirmed workouts to my watch."
             },
-            "sleepHrv": {
-              "tag": "Opt-In Health",
-              "title": "Optional Sleep & HRV Context",
-              "prompt": "Using my opt-in health:read scope in trainingloadai, compare my last 14 days of sleep and HRV with daily training load and note any missing measurement days."
+            "monthlyComparison": {
+              "tag": "Progression",
+              "title": "Compare this block vs last month",
+              "prompt": "Compare my aerobic volume, threshold progression, and fitness trend over the past 28 days against the previous month."
             }
           }
         },
-        "comparisonTitle": "Why Athletes Connect Gemini Through TrainingLoad.ai MCP",
-        "comparisonDescription": "Trade manual FIT exports and chart screenshots for live, OAuth-protected endurance data across Gemini CLI and Gemini App.",
+        "trustTitle": "Why connect Gemini through TrainingLoad.ai MCP",
+        "trustDescription": "Stop pasting static workout screenshots. Give Gemini live CTL/ATL/TSB trends, split diagnostics, and confirmable watch sync over OAuth 2.1 for free.",
         "faq": {
           "title": "Gemini & TrainingLoad.ai MCP FAQ",
           "items": [
@@ -29205,9 +29234,9 @@
           ]
         },
         "closing": {
-          "title": "Start Free & Connect Gemini in 30 Seconds",
-          "description": "Sync Garmin, COROS, or Strava once in TrainingLoad.ai, paste one setup prompt into Gemini, and turn your real training data into actionable guidance.",
-          "primaryCta": "Start Free & Connect Gemini"
+          "title": "Connect Gemini to your endurance training — free",
+          "description": "Sync Garmin, COROS, Strava, or Intervals.icu once in TrainingLoad.ai, paste one setup prompt into Gemini, and turn your real workouts into daily coaching.",
+          "primaryCta": "Start Free on TrainingLoad.ai"
         }
       }
     }
