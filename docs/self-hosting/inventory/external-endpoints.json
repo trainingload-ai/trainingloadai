@@ -2975,7 +2975,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 329
+          "line": 337
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3868,7 +3868,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 41
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",

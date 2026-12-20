@@ -15,7 +15,7 @@
   z-index: 10;
   width: min(100%, 1132px);
   margin-inline: auto;
-  padding: clamp(1.15rem, 2.5vw, 2.1rem) 1rem clamp(0.85rem, 1.8vw, 1.3rem);
+  padding: clamp(0.85rem, 1.7vw, 1.35rem) 1rem clamp(0.55rem, 1.1vw, 0.85rem);
   display: grid;
   justify-items: center;
   text-align: center;
@@ -37,16 +37,16 @@
 
 @media (max-width: 640px) {
   .heroInner {
-    padding: 0.55rem 1rem 0.35rem;
-    gap: 0.25rem;
+    padding: 0.45rem 1rem 0.25rem;
+    gap: 0.2rem;
   }
 
   .heroSubtitleWrap {
-    margin-top: 0.25rem;
+    margin-top: 0.18rem;
   }
 
   .heroSubtitle {
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     line-height: 1.38;
   }
 }
@@ -101,7 +101,7 @@
   z-index: 10;
   width: min(100%, 1132px);
   margin-inline: auto;
-  padding: 0.5rem 1rem 4.5rem;
+  padding: 0.35rem 1rem 4.5rem;
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
@@ -120,9 +120,15 @@
 /* Borderless tonal workbench: desktop left-inputs / right-results */
 .workbench {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.1rem;
   align-items: start;
   min-width: 0;
+}
+
+@media (max-width: 959px) {
+  .resultPanel {
+    order: -1;
+  }
 }
 
 @media (min-width: 960px) {
@@ -139,8 +145,8 @@
 
 .inputPanel {
   display: grid;
-  gap: 1.1rem;
-  padding: clamp(1.1rem, 2.2vw, 1.5rem);
+  gap: 0.82rem;
+  padding: clamp(1rem, 1.8vw, 1.25rem);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
   border: 0;
@@ -149,8 +155,8 @@
 
 .resultPanel {
   display: grid;
-  gap: 1.05rem;
-  padding: clamp(1.1rem, 2.2vw, 1.5rem);
+  gap: 0.95rem;
+  padding: clamp(1rem, 1.9vw, 1.35rem);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
@@ -226,11 +232,11 @@
 
 .terrainButton {
   display: grid;
-  gap: 0.12rem;
+  gap: 0.1rem;
   align-content: center;
   justify-items: start;
-  min-block-size: 46px;
-  padding: 0.45rem 0.7rem;
+  min-block-size: 42px;
+  padding: 0.36rem 0.65rem;
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--card);
@@ -265,25 +271,25 @@
 
 .fieldGrid {
   display: grid;
-  gap: 1rem;
+  gap: 0.72rem;
   min-width: 0;
 }
 
 .twoColFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
+  gap: 0.65rem 0.9rem;
   align-items: start;
 }
 
 .twoColFields .fieldLabel {
-  min-block-size: 30px;
+  min-block-size: 28px;
 }
 
 @media (max-width: 560px) {
   .twoColFields {
     grid-template-columns: 1fr;
-    gap: 0.75rem;
+    gap: 0.68rem;
   }
 
   .twoColFields .fieldLabel {
@@ -293,7 +299,7 @@
 
 .field {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.28rem;
   min-width: 0;
 }
 
@@ -305,8 +311,8 @@
 
 .input {
   width: 100%;
-  min-block-size: 44px;
-  padding: 0.55rem 0.85rem;
+  min-block-size: 40px;
+  padding: 0.46rem 0.8rem;
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--card);
@@ -863,13 +869,57 @@
   outline-offset: 2px;
 }
 
+@media (max-width: 640px) {
+  .workbench {
+    gap: 0.8rem;
+  }
+
+  .inputPanel {
+    padding: 0.85rem 0.95rem;
+    gap: 0.7rem;
+  }
+
+  .resultPanel {
+    padding: 0.85rem 0.95rem;
+    gap: 0.62rem;
+  }
+
+  .microBar {
+    padding-top: 0.62rem;
+    gap: 0.45rem 0.7rem;
+  }
+
+  .fuelingNote {
+    padding-top: 0.55rem;
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+
+  .actionRow {
+    padding-top: 0.55rem;
+    gap: 0.5rem;
+  }
+
+  .primaryActionBtn {
+    min-block-size: 40px;
+    padding: 0.42rem 0.88rem;
+    font-size: 0.84rem;
+  }
+
+  .loadBridge {
+    font-size: 0.78rem;
+    line-height: 1.42;
+  }
+}
+
 @media (pointer: coarse) {
   .input {
-    min-block-size: 48px;
+    min-block-size: 46px;
   }
 
   .segmentedButton,
-  .primaryActionBtn {
-    min-block-size: 46px;
+  .primaryActionBtn,
+  .terrainButton {
+    min-block-size: 44px;
   }
 }
