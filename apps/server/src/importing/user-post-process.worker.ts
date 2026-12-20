@@ -774,6 +774,74 @@ export class UserPostProcessWorkerService
     };
   }
 
+  private async isSilentAssociatedNoRebuildBatch(
+    args: {
+      batchJobId: string;
+      userId: string;
+      batch: {
+        status: string;
+        successCount: number;
+        failedCount: number;
+        skippedCount: number;
+      };
+      exportOutcome?: ThirdPartyExportOutcome;
+      postProcessingFailed?: boolean;
+    },
+    tx: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    if (
+      args.postProcessingFailed ||
+      args.batch.failedCount > 0 ||
+      args.batch.status === 'PARTIAL_FAILED' ||
+      args.batch.status === 'FAILED' ||
+      (args.exportOutcome?.failedCount ?? 0) > 0 ||
+      args.batch.successCount <= 0
+    ) {
+      return false;
+    }
+
+    const itemJobs = this.importJobs.itemJobs(tx);
+    if (typeof itemJobs?.findMany !== 'function') {
+      return false;
+    }
+
+    const items = (await itemJobs.findMany({
+      where: {
+        batchJobId: args.batchJobId,
+        userId: args.userId,
+      },
+      select: {
+        status: true,
+        outcome: true,
+      },
+    })) as Array<{ status: string; outcome: string | null }>;
+
+    if (items.length === 0) {
+      return false;
+    }
+
+    let doneCount = 0;
+    for (const item of items) {
+      if (item.status === 'SKIPPED') continue;
+      if (item.status !== 'DONE') {
+        return false;
+      }
+      if (item.outcome !== 'ASSOCIATED_NO_REBUILD') {
+        return false;
+      }
+      doneCount += 1;
+    }
+
+    if (doneCount === 0) {
+      return false;
+    }
+
+    this.logger.log(
+      `[import-post-process] Suppressed completion notification for secondary-source association batch=${args.batchJobId} doneCount=${doneCount} skippedCount=${args.batch.skippedCount}`,
+    );
+    return true;
+  }
+
   private async sendBatchNotification(
     args: {
       batchJobId: string;
@@ -814,9 +882,23 @@ export class UserPostProcessWorkerService
           AND ${ONLY_AUTHORIZATION_SKIPS}
       `
       ).length === 1;
+    const silentAssociatedNoRebuild =
+      requestContext.suppressCompletionNotification !== true &&
+      !silentAuthorizationSkip &&
+      (await this.isSilentAssociatedNoRebuildBatch(
+        {
+          batchJobId: args.batchJobId,
+          userId: args.userId,
+          batch,
+          exportOutcome: args.exportOutcome,
+          postProcessingFailed: args.postProcessingFailed,
+        },
+        tx,
+      ));
     if (
       requestContext.suppressCompletionNotification === true ||
-      silentAuthorizationSkip
+      silentAuthorizationSkip ||
+      silentAssociatedNoRebuild
     ) {
       await this.importJobs.batchJobs(tx).update({
         where: { id: args.batchJobId },

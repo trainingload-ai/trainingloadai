@@ -66,4 +66,24 @@ describe('ResponseInterceptor', () => {
       ),
     ).resolves.toEqual(readiness);
   });
+
+  it('skips wrapping when the HTTP response headers were already sent', async () => {
+    jest.spyOn(I18nContext, 'current').mockReturnValue(undefined);
+    const responseInterceptor = interceptor();
+    const sentContext = {
+      getHandler: jest.fn(),
+      getClass: jest.fn(),
+      switchToHttp: () => ({
+        getResponse: () => ({ headersSent: true, writableEnded: true }),
+      }),
+    } as never;
+
+    await expect(
+      lastValueFrom(
+        responseInterceptor.intercept(sentContext, {
+          handle: () => of(undefined),
+        }),
+      ),
+    ).resolves.toBeUndefined();
+  });
 });

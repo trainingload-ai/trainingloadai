@@ -1,10 +1,81 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   evaluateCrossSourceActivityMatch,
+  evaluateTruncatedGpsPrefixActivityMatch,
   getImportSourceKindPriority,
   normalizeHealthKitWorkoutExternalId,
   rankUniqueCrossSourceMatch,
+  type GpsTrackPoint,
 } from '../cross-source-activity-match.policy';
+
+function buildSyntheticStraightTrack(args: {
+  startTimeMs: number;
+  durationSeconds: number;
+  distanceMeters: number;
+  bearingRad?: number;
+  latJitterMeters?: number;
+  baseLat?: number;
+  baseLng?: number;
+  stepSeconds?: number;
+}): GpsTrackPoint[] {
+  const baseLat = args.baseLat ?? 40.0;
+  const baseLng = args.baseLng ?? -105.0;
+  const bearing = args.bearingRad ?? 0;
+  const stepSeconds = args.stepSeconds ?? 2;
+  const metersPerDegLat = 111_320;
+  const metersPerDegLng = 111_320 * Math.cos((baseLat * Math.PI) / 180);
+  const points: GpsTrackPoint[] = [];
+
+  for (let sec = 0; sec <= args.durationSeconds; sec += stepSeconds) {
+    const progress =
+      args.durationSeconds > 0 ? sec / args.durationSeconds : 0;
+    const travelMeters = progress * args.distanceMeters;
+    const jitter =
+      args.latJitterMeters != null
+        ? Math.sin(sec * 0.3) * args.latJitterMeters
+        : 0;
+    const northMeters = travelMeters * Math.cos(bearing) + jitter;
+    const eastMeters = travelMeters * Math.sin(bearing);
+    points.push({
+      lat: baseLat + northMeters / metersPerDegLat,
+      lng: baseLng + eastMeters / metersPerDegLng,
+      timestampMs: args.startTimeMs + sec * 1000,
+    });
+  }
+  return points;
+}
+
+function buildSyntheticLoopTrack(args: {
+  startTimeMs: number;
+  durationSeconds: number;
+  radiusMeters: number;
+  clockwise: boolean;
+  baseLat?: number;
+  baseLng?: number;
+  stepSeconds?: number;
+}): GpsTrackPoint[] {
+  const baseLat = args.baseLat ?? 40.0;
+  const baseLng = args.baseLng ?? -105.0;
+  const stepSeconds = args.stepSeconds ?? 2;
+  const metersPerDegLat = 111_320;
+  const metersPerDegLng = 111_320 * Math.cos((baseLat * Math.PI) / 180);
+  const points: GpsTrackPoint[] = [];
+  const lapPeriodSeconds = 200;
+
+  for (let sec = 0; sec <= args.durationSeconds; sec += stepSeconds) {
+    const angle =
+      ((sec / lapPeriodSeconds) * 2 * Math.PI) * (args.clockwise ? 1 : -1);
+    // Start at the exact same point (angle=0 => east=0, north=0).
+    const northMeters = args.radiusMeters * (1 - Math.cos(angle));
+    const eastMeters = args.radiusMeters * Math.sin(angle);
+    points.push({
+      lat: baseLat + northMeters / metersPerDegLat,
+      lng: baseLng + eastMeters / metersPerDegLng,
+      timestampMs: args.startTimeMs + sec * 1000,
+    });
+  }
+  return points;
+}
 
 describe('cross-source activity match policy', () => {
   it('scores the same quantitative evidence for every caller', () => {
@@ -195,5 +266,241 @@ describe('cross-source activity match policy', () => {
     ]) {
       expect(getImportSourceKindPriority(higher)!).toBeGreaterThan(ahPriority!);
     }
+  });
+
+  describe('truncated GPS prefix overlap rule', () => {
+    const baseStartMs = Date.parse('2026-08-05T10:00:00.000Z');
+
+    function buildPairedPrefixTracks() {
+      // Simulate a 599s / 684m full recording and a 388s / 607m truncated recording
+      // that started 5s earlier on the same path, including cold-start (0, 0) noise.
+      const fullTrack: GpsTrackPoint[] = [];
+      const metersPerDegLat = 111_320;
+      const baseLat = 40.0;
+      const baseLng = -105.0;
+      const fullStartMs = baseStartMs + 5_000;
+      for (let sec = 0; sec <= 599; sec += 2) {
+        // 607m covered in first 388s, slower cooldown 77m over remaining 211s.
+        const travelMeters =
+          sec <= 388
+            ? (sec / 388) * 607
+            : 607 + ((sec - 388) / (599 - 388)) * 77;
+        fullTrack.push({
+          lat: baseLat + travelMeters / metersPerDegLat,
+          lng: baseLng,
+          timestampMs: fullStartMs + sec * 1000,
+        });
+      }
+
+      const shortTrack: GpsTrackPoint[] = [
+        { lat: 0, lng: 0, timestampMs: baseStartMs },
+        { lat: Number.NaN, lng: baseLng, timestampMs: baseStartMs + 1000 },
+      ];
+      for (let sec = 0; sec <= 388; sec += 2) {
+        const travelMeters = (sec / 388) * 607;
+        const jitterMeters = Math.sin(sec * 0.25) * 6;
+        shortTrack.push({
+          lat: baseLat + (travelMeters + jitterMeters) / metersPerDegLat,
+          lng: baseLng + 4 / (111_320 * Math.cos((baseLat * Math.PI) / 180)),
+          timestampMs: baseStartMs + sec * 1000,
+        });
+      }
+      return { shortTrack, fullTrack };
+    }
+
+    it('matches truncated sub-activity symmetrically in both directions while keeping regular gate unchanged', () => {
+      const { shortTrack, fullTrack } = buildPairedPrefixTracks();
+
+      // Regular policy still strictly rejects the 211s duration gap.
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 5,
+          leftElapsedTime: 388,
+          rightElapsedTime: 599,
+          leftDistance: 607,
+          rightDistance: 684,
+        }),
+      ).toBeNull();
+
+      const shortFirst = evaluateTruncatedGpsPrefixActivityMatch({
+        startDiffSeconds: 5,
+        leftElapsedTime: 599,
+        rightElapsedTime: 388,
+        leftDistance: 684,
+        rightDistance: 607,
+        leftStartLat: fullTrack[0]!.lat,
+        leftStartLng: fullTrack[0]!.lng,
+        rightStartLat: shortTrack[2]!.lat,
+        rightStartLng: shortTrack[2]!.lng,
+        leftTrack: fullTrack,
+        rightTrack: shortTrack,
+      });
+
+      const longFirst = evaluateTruncatedGpsPrefixActivityMatch({
+        startDiffSeconds: 5,
+        leftElapsedTime: 388,
+        rightElapsedTime: 599,
+        leftDistance: 607,
+        rightDistance: 684,
+        leftStartLat: shortTrack[2]!.lat,
+        leftStartLng: shortTrack[2]!.lng,
+        rightStartLat: fullTrack[0]!.lat,
+        rightStartLng: fullTrack[0]!.lng,
+        leftTrack: shortTrack,
+        rightTrack: fullTrack,
+      });
+
+      expect(shortFirst).not.toBeNull();
+      expect(longFirst).not.toBeNull();
+      expect(shortFirst?.confidence).toBe(longFirst?.confidence);
+      expect(shortFirst?.evidence.matchRule).toBe(
+        'truncated_gps_prefix_overlap',
+      );
+      expect(longFirst?.evidence.matchRule).toBe(
+        'truncated_gps_prefix_overlap',
+      );
+      expect(shortFirst?.evidence.gpsPrefixOverlap).toMatchObject({
+        shorterSide: 'right',
+        shorterElapsedSeconds: 388,
+        longerElapsedSeconds: 599,
+        alignmentMode: 'timestamp_window',
+      });
+      expect(longFirst?.evidence.gpsPrefixOverlap).toMatchObject({
+        shorterSide: 'left',
+        shorterElapsedSeconds: 388,
+        longerElapsedSeconds: 599,
+        overlapRatio: shortFirst?.evidence.gpsPrefixOverlap?.overlapRatio,
+        medianDistanceMeters:
+          shortFirst?.evidence.gpsPrefixOverlap?.medianDistanceMeters,
+        p90DistanceMeters:
+          shortFirst?.evidence.gpsPrefixOverlap?.p90DistanceMeters,
+      });
+      expect(
+        shortFirst!.evidence.gpsPrefixOverlap!.overlapRatio,
+      ).toBeGreaterThanOrEqual(0.95);
+      expect(
+        shortFirst!.evidence.gpsPrefixOverlap!.medianDistanceMeters,
+      ).toBeLessThan(15);
+    });
+
+    it('rejects adjacent short runs whose start times differ by more than 10s', () => {
+      const { shortTrack, fullTrack } = buildPairedPrefixTracks();
+      expect(
+        evaluateTruncatedGpsPrefixActivityMatch({
+          startDiffSeconds: 15,
+          leftElapsedTime: 388,
+          rightElapsedTime: 599,
+          leftDistance: 607,
+          rightDistance: 684,
+          leftTrack: shortTrack,
+          rightTrack: fullTrack,
+        }),
+      ).toBeNull();
+    });
+
+    it('rejects same-start runs that diverge onto different routes', () => {
+      const northTrack = buildSyntheticStraightTrack({
+        startTimeMs: baseStartMs,
+        durationSeconds: 360,
+        distanceMeters: 600,
+        bearingRad: 0,
+      });
+      const eastTrack = buildSyntheticStraightTrack({
+        startTimeMs: baseStartMs + 3_000,
+        durationSeconds: 600,
+        distanceMeters: 1000,
+        bearingRad: Math.PI / 2,
+      });
+      expect(
+        evaluateTruncatedGpsPrefixActivityMatch({
+          startDiffSeconds: 3,
+          leftElapsedTime: 360,
+          rightElapsedTime: 600,
+          leftDistance: 600,
+          rightDistance: 1000,
+          leftTrack: northTrack,
+          rightTrack: eastTrack,
+        }),
+      ).toBeNull();
+    });
+
+    it('rejects same-start loop runs going in opposite directions', () => {
+      const clockwise = buildSyntheticLoopTrack({
+        startTimeMs: baseStartMs,
+        durationSeconds: 300,
+        radiusMeters: 90,
+        clockwise: true,
+      });
+      const counterClockwise = buildSyntheticLoopTrack({
+        startTimeMs: baseStartMs + 2_000,
+        durationSeconds: 500,
+        radiusMeters: 90,
+        clockwise: false,
+      });
+      expect(
+        evaluateTruncatedGpsPrefixActivityMatch({
+          startDiffSeconds: 2,
+          leftElapsedTime: 300,
+          rightElapsedTime: 500,
+          leftDistance: 850,
+          rightDistance: 1400,
+          leftTrack: clockwise,
+          rightTrack: counterClockwise,
+        }),
+      ).toBeNull();
+    });
+
+    it('rejects stationary GPS drift with low spatial displacement', () => {
+      const buildDriftTrack = (durationSeconds: number, offsetMs: number) => {
+        const points: GpsTrackPoint[] = [];
+        for (let sec = 0; sec <= durationSeconds; sec += 2) {
+          // Oscillates within ~10m around a fixed location.
+          points.push({
+            lat: 40.0 + (Math.sin(sec) * 8) / 111_320,
+            lng: -105.0 + (Math.cos(sec) * 8) / 85_000,
+            timestampMs: baseStartMs + offsetMs + sec * 1000,
+          });
+        }
+        return points;
+      };
+      expect(
+        evaluateTruncatedGpsPrefixActivityMatch({
+          startDiffSeconds: 2,
+          leftElapsedTime: 300,
+          rightElapsedTime: 500,
+          leftDistance: 250,
+          rightDistance: 400,
+          leftTrack: buildDriftTrack(300, 0),
+          rightTrack: buildDriftTrack(500, 2_000),
+        }),
+      ).toBeNull();
+    });
+
+    it('rejects indoor/GPS-less tracks and overly short (<60s) fragments', () => {
+      const { shortTrack, fullTrack } = buildPairedPrefixTracks();
+      expect(
+        evaluateTruncatedGpsPrefixActivityMatch({
+          startDiffSeconds: 2,
+          leftElapsedTime: 388,
+          rightElapsedTime: 599,
+          leftDistance: 607,
+          rightDistance: 684,
+          leftTrack: [],
+          rightTrack: fullTrack,
+        }),
+      ).toBeNull();
+
+      expect(
+        evaluateTruncatedGpsPrefixActivityMatch({
+          startDiffSeconds: 2,
+          leftElapsedTime: 45,
+          rightElapsedTime: 599,
+          leftDistance: 120,
+          rightDistance: 684,
+          leftTrack: shortTrack.slice(0, 25),
+          rightTrack: fullTrack,
+        }),
+      ).toBeNull();
+    });
   });
 });

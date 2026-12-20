@@ -16,6 +16,7 @@ module.exports = {
     '<rootDir>/auth/self-host-mail-auth.spec.ts',
     '<rootDir>/auth/spec/signup-policy.spec.ts',
     '<rootDir>/bootstrap/spec/deployment-edition.spec.ts',
+    '<rootDir>/bootstrap/spec/dynamic-api-cache-control.spec.ts',
     '<rootDir>/bootstrap/spec/http-compression.middleware.spec.ts',
     '<rootDir>/bootstrap/spec/managed-http-middleware.spec.ts',
     '<rootDir>/bootstrap/spec/self-host-network-security.spec.ts',
