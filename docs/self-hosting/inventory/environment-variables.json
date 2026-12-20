@@ -2541,7 +2541,7 @@
       "references": [
         {
           "file": "apps/server/src/auth.ts",
-          "line": 308
+          "line": 319
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
@@ -4539,7 +4539,7 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 307
+          "line": 318
         },
         {
           "file": "apps/server/src/auth/auth-security-config.ts",
@@ -6234,7 +6234,7 @@
       "references": [
         {
           "file": "apps/server/src/auth.ts",
-          "line": 563
+          "line": 574
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",

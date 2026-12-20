@@ -156,6 +156,10 @@ export async function retractMemoryDocumentSources(
   return removed.size;
 }
 
+function normalizeStoredLineText(text: string): string {
+  return text.replace(/(?:\r\n|\r)+$/, '');
+}
+
 function refreshedProvenance(
   current: MemoryDocumentRecord,
   markdown: string,
@@ -163,15 +167,22 @@ function refreshedProvenance(
   return markdown
     .split('\n')
     .filter((line) => line.trim())
-    .map((text) => ({
-      text,
-      sourceMessageIds:
-        current.provenance.find(
-          (line) =>
-            line.text === text ||
-            text.startsWith(line.text + ' _(status needs confirmation'),
-        )?.sourceMessageIds ?? [],
-    }));
+    .map((text) => {
+      const normalizedText = normalizeStoredLineText(text);
+      return {
+        text,
+        sourceMessageIds:
+          current.provenance.find((line) => {
+            const normalizedLine = normalizeStoredLineText(line.text);
+            return (
+              normalizedLine === normalizedText ||
+              normalizedText.startsWith(
+                normalizedLine + ' _(status needs confirmation',
+              )
+            );
+          })?.sourceMessageIds ?? [],
+      };
+    });
 }
 
 function applyReadRefresh(
@@ -549,21 +560,35 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
         throw new MemoryValidationError('Memory document version conflict');
       const current = applyReadRefresh(record(currentRow));
       const content = validateMemoryDocumentUpdate(input, current);
+      const currentNormalizedLines = new Set(
+        current.markdown.replace(/\r\n?/g, '\n').split('\n'),
+      );
+      const currentProvenanceByLine = new Map<string, string[]>();
+      for (const entry of current.provenance) {
+        const normalizedText = normalizeStoredLineText(entry.text);
+        const existing = currentProvenanceByLine.get(normalizedText);
+        currentProvenanceByLine.set(
+          normalizedText,
+          existing
+            ? [...new Set([...existing, ...entry.sourceMessageIds])]
+            : [...entry.sourceMessageIds],
+        );
+      }
       const obsolete =
         current.userEditedAt && source.createdAt <= current.userEditedAt;
       const changed =
         !obsolete &&
-        (current.markdown !== input.markdown ||
+        (current.markdown !== content.markdown ||
           JSON.stringify(current.timing) !== JSON.stringify(content.timing));
       const snapshot: MemoryBackgroundUpdateSnapshot | undefined = changed
         ? {
             beforeVersion: current.version,
             afterVersion: current.version + 1,
             beforeMarkdown: current.markdown,
-            afterMarkdown: input.markdown,
+            afterMarkdown: content.markdown,
             beforeTiming: current.timing,
             beforeProvenance: current.provenance,
-            ...computeMemoryLineDiff(current.markdown, input.markdown),
+            ...computeMemoryLineDiff(current.markdown, content.markdown),
             sourceMessageId: source.id,
           }
         : undefined;
@@ -597,37 +622,34 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
       await tx.athleteMemoryDocument.update({
         where: { userId: input.userId },
         data: {
-          markdown: input.markdown,
+          markdown: content.markdown,
           timing: json(content.timing),
           version: { increment: 1 },
           provenance: json(
-            input.markdown
+            content.markdown
               .split('\n')
               .filter((line) => line.trim())
-              .map((text) => ({
-                text,
-                sourceMessageIds: current.markdown.split('\n').includes(text)
-                  ? (current.provenance.find(
-                      (line) => line.text === text,
-                    )?.sourceMessageIds ?? [])
-                  : [
-                      ...new Set([
-                        ...(
-                          content.lineage.find((item) => item.text === text)
-                            ?.previousLines ?? []
-                        ).flatMap(
-                          (previousLine) =>
-                            current.provenance.find(
-                              (line) => line.text === previousLine,
-                            )?.sourceMessageIds ?? [],
-                        ),
-                        ...(content.lineage.find((item) => item.text === text)
-                          ?.usesSourceMessage
-                          ? [source.id]
-                          : []),
-                      ]),
-                    ],
-              })),
+              .map((text) => {
+                const lineageItem = content.lineage.find(
+                  (item) => item.text === text,
+                );
+                return {
+                  text,
+                  sourceMessageIds: currentNormalizedLines.has(text)
+                    ? (currentProvenanceByLine.get(text) ?? [])
+                    : [
+                        ...new Set([
+                          ...(lineageItem?.previousLines ?? []).flatMap(
+                            (previousLine) =>
+                              currentProvenanceByLine.get(previousLine) ?? [],
+                          ),
+                          ...(lineageItem?.usesSourceMessage
+                            ? [source.id]
+                            : []),
+                        ]),
+                      ],
+                };
+              }),
           ),
         },
       });

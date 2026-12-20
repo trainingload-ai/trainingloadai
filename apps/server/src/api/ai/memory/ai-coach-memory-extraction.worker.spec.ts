@@ -579,4 +579,179 @@ describe('AiCoachMemoryExtractionWorker claim, backoff, recovery, and apply tx t
       timeout: 15_000,
     });
   });
+
+  it('passes structured validationFeedback on inner retry #2 and succeeds without leaking document prose to logs or DB', async () => {
+    const f = fixture();
+    const feedback =
+      'lineage[0].previousLines[0] does not uniquely match any complete line in input document.markdown.';
+    f.judge.reviseDocument
+      .mockRejectedValueOnce(
+        new MemoryValidationError(
+          'Memory document lineage validation failed [code=UNKNOWN_PREVIOUS_LINE, index=0, previousIndex=0]',
+          {
+            code: 'UNKNOWN_PREVIOUS_LINE',
+            validationFeedback: feedback,
+          },
+        ),
+      )
+      .mockResolvedValueOnce({
+        decision: {
+          operation: 'UPDATE',
+          markdown: '- Prefers evenings',
+          timing: [],
+          lineage: [
+            {
+              text: '- Prefers evenings',
+              previousLines: ['- Prefers mornings'],
+              usesSourceMessage: true,
+            },
+          ],
+        },
+        model: 'fixture-model',
+      } as never);
+
+    await f.run();
+
+    expect(f.judge.reviseDocument).toHaveBeenCalledTimes(2);
+    expect(f.judge.reviseDocument.mock.calls[0]?.[0]).toMatchObject({
+      validationFeedback: undefined,
+    });
+    expect(f.judge.reviseDocument.mock.calls[1]?.[0]).toMatchObject({
+      validationFeedback: feedback,
+    });
+    expect(f.documents.apply).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes only sanitized error.message to logger and DB lastError when both inner attempts fail', async () => {
+    const f = fixture();
+    const sanitizedMessage =
+      'Memory document lineage validation failed [code=UNKNOWN_PREVIOUS_LINE, index=1, previousIndex=0]';
+    const memoryOnlyFeedback =
+      'In-memory retry guidance referencing sensitive-token-never-logged';
+    f.judge.reviseDocument.mockRejectedValue(
+      new MemoryValidationError(sanitizedMessage, {
+        code: 'UNKNOWN_PREVIOUS_LINE',
+        validationFeedback: memoryOnlyFeedback,
+      }),
+    );
+
+    const warnCalls: string[] = [];
+    const warnSpy = jest
+      .spyOn(
+        (
+          await import('@nestjs/common')
+        ).Logger.prototype,
+        'warn',
+      )
+      .mockImplementation((msg: unknown) => {
+        warnCalls.push(String(msg));
+      });
+    try {
+      await f.run();
+    } finally {
+      warnSpy.mockRestore();
+    }
+
+    const failedWrite = f.updateMany.mock.calls
+      .map((call) => (call as unknown[])[0] as { data?: Record<string, unknown> })
+      .find((arg) => arg?.data?.status === 'FAILED');
+    expect(failedWrite?.data?.lastError).toBe(sanitizedMessage);
+    expect(String(failedWrite?.data?.lastError)).not.toContain(
+      'sensitive-token-never-logged',
+    );
+    expect(warnCalls.some((msg) => msg.includes(sanitizedMessage))).toBe(true);
+    expect(
+      warnCalls.some((msg) => msg.includes('sensitive-token-never-logged')),
+    ).toBe(false);
+  });
+
+  it('preserves provenance in PrismaAthleteMemoryDocumentStore.apply() after normalizing CRLF, missing "- " prefix, and read-refresh suffix', async () => {
+    let persistedUpdate: Record<string, unknown> | undefined;
+    const tx = {
+      $executeRaw: jest.fn(async () => 1),
+      aiCoachMemoryExtractionJob: {
+        findFirst: jest.fn(async () => ({
+          id: 'job-prov-1',
+          userId: 'athlete-1',
+          sessionId: 'session-1',
+          sourceMessageId: 'msg-2',
+          status: 'RUNNING',
+          leaseOwner: 'owner-1',
+        })),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      aiCoachMessage: {
+        findFirst: jest.fn(async () => ({
+          id: 'msg-2',
+          userId: 'athlete-1',
+          sessionId: 'session-1',
+          role: 'USER',
+          createdAt: new Date('2026-12-20T00:00:00Z'),
+        })),
+      },
+      athleteMemoryDocument: {
+        findUnique: jest.fn(async () => ({
+          userId: 'athlete-1',
+          markdown: '# Athlete memory\n\n- Left knee pain',
+          timing: [
+            {
+              text: '- Left knee pain',
+              reviewAfter: '2026-12-10T00:00:00.000Z',
+            },
+          ],
+          provenance: [
+            { text: '# Athlete memory', sourceMessageIds: [] },
+            { text: '- Left knee pain', sourceMessageIds: ['msg-1'] },
+          ],
+          version: 2,
+          updatedAt: new Date('2026-12-09T00:00:00Z'),
+          userEditedAt: null,
+        })),
+        update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+          persistedUpdate = data;
+          return data;
+        }),
+      },
+    };
+    const store = new PrismaAthleteMemoryDocumentStore(
+      {
+        $transaction: jest.fn(async (cb: (client: typeof tx) => unknown) =>
+          cb(tx),
+        ),
+      } as never,
+      { isEnabled: jest.fn(async () => true) } as never,
+      { requestUpdate: jest.fn(async () => undefined) } as never,
+    );
+
+    const applied = await store.apply({
+      userId: 'athlete-1',
+      expectedVersion: 2,
+      jobId: 'job-prov-1',
+      leaseOwner: 'owner-1',
+      sourceMessageId: 'msg-2',
+      markdown:
+        '# Athlete memory\r\n\r\n- Left knee pain improving after rest',
+      timing: [],
+      lineage: [
+        {
+          text: 'Left knee pain improving after rest  ',
+          previousLines: ['Left knee pain'],
+          usesSourceMessage: true,
+        },
+      ],
+      model: 'fixture-model',
+    } as never);
+
+    expect(applied.applied).toBe(true);
+    expect(persistedUpdate?.markdown).toBe(
+      '# Athlete memory\n\n- Left knee pain improving after rest',
+    );
+    expect(persistedUpdate?.provenance).toEqual([
+      { text: '# Athlete memory', sourceMessageIds: [] },
+      {
+        text: '- Left knee pain improving after rest',
+        sourceMessageIds: ['msg-1', 'msg-2'],
+      },
+    ]);
+  });
 });

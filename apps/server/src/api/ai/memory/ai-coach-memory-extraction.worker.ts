@@ -459,7 +459,7 @@ export class AiCoachMemoryExtractionWorker
             error instanceof MemoryIsolationError
           )
             throw error;
-          validationFeedback = error.message;
+          validationFeedback = error.validationFeedback ?? error.message;
           // A concurrent save requires fresh document input, never a blind overwrite.
         }
       }
