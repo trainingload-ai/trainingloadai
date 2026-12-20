@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.5",
+  "releaseVersion": "1.4.6",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -13,7 +13,8 @@
       "1.4.1",
       "1.4.2",
       "1.4.3",
-      "1.4.4"
+      "1.4.4",
+      "1.4.5"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -303,7 +304,7 @@
       },
       "0070_local_mcp_core": {
         "phase": "expand",
-        "releaseVersion": "1.4.5"
+        "releaseVersion": "1.4.6"
       }
     }
   }

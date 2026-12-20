@@ -7,6 +7,28 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-21
+
+### en
+
+Version 1.4.6.
+
+- **Local MCP support for Desktop & Docker Self-host**: Added built-in local MCP support to **Desktop** and **Docker Self-host** instances so you can securely connect external AI tools to inspect training data and preview planned workouts. On Cloud, MCP settings now present clearer structured permission labels for review and hide internal client identifiers.
+- **Unified training zones & MCP profile / workout preview fixes**: Fixed an issue where athletes using default training zones were incorrectly reported as missing zones in MCP athlete profiles, and added VO2max and resting heart rate to the profile summary. MCP workout previews now expand live target pace, heart rate, and power ranges from your active training zones. Also unified default swimming pace zones, ensured cycling speed targets display cleanly in `km/h`, added clean empty-state placeholders for pace and power distributions when a period has no activities, clarified the default **AI Coach** model label, and removed outdated placeholder thresholds in the Web app.
+- **Self-hosted single-model AI configuration fix**: Fixed a configuration conflict on self-hosted instances when assigning a single model across **LM Studio**, **Ollama**, **Gemini**, **xAI**, or custom OpenAI-compatible endpoints, restoring reliable **AI Coach** replies and background coaching tasks.
+- **Cross-source activity merging, loading reliability & cleaner notifications**: Added automatic cross-source merging for truncated outdoor recordings when two sources start within 10 seconds and share a closely matching GPS route prefix, while keeping conservative safeguards against accidental merges. Also fixed occasional cold-start loading failures caused by cached responses, silenced redundant import-complete notifications when a secondary recording is simply linked to an existing activity, and consolidated background **Apple Health** syncs on Cloud into a single batch to prevent notification bursts.
+- **Cleaner external workout badges on Web Calendar**: Removed the redundant arrow from external workout icons and moved source badges to the bottom-right corner of **Calendar** workout cards so workout titles have more room and wrap less often.
+
+### zh-Hans
+
+1.4.6 版本更新。
+
+- **桌面端与 Docker 自托管新增本地 MCP 支持**：**桌面端**与 **Docker 自托管**实例正式内置标准 MCP 接入能力，可安全连接外部 AI 工具读取训练数据与预览计划课表；云端同步适配并在设置页优化权限核对体验，改为清晰的结构化权限标签并隐藏内部编号。
+- **训练区间全站统一与 MCP 档案/课表预览修复**：修复未手动保存自定义训练区间的用户通过 MCP 查看运动员档案时误报缺少区间的问题，并在档案中补齐最大摄氧量（VO2max）与静息心率展示；MCP 课表预览现在会根据当前生效的训练区间实时展开目标配速、心率与功率范围。同时统一游泳默认配速区间，将骑行速度目标自动按 `km/h` 换算展示，为无活动时间窗补齐配速与功率分布空态占位，明确站内**智能教练**默认模型标注，并清理网页端遗留的占位阈值。
+- **自托管单模型与通用 AI 配置冲突修复**：修复自托管实例在使用 **LM Studio**、**Ollama**、**Gemini**、**xAI** 或自定义 OpenAI 兼容接口进行单模型配置时触发配置冲突、导致**智能教练**对话与后台任务受阻的问题。
+- **跨源活动合并、页面加载稳定性与通知体验优化**：新增截断子活动跨源自动合并——当不同设备来源的户外记录起点相差不超过 10 秒且 GPS 轨迹前缀高度重合时自动合并，同时保留防误合并的保守护栏；修复冷启动时因缓存响应导致的偶发页面加载失败；静默跳过仅作次要来源关联时的冗余导入完成通知，并在云端将 **Apple Health** 后台同步合并为单批次处理，告别通知刷屏。
+- **网页端日历外部课表标记样式优化**：移除外部课表图标上的多余箭头，并将来源徽标移至**日历**课表卡片右下角展示，避免挤压课表标题导致意外换行。
+
 ## 2026-12-20
 
 ### en
