@@ -374,7 +374,7 @@ export async function readProfileSections(
         : Promise.resolve(undefined),
     ]);
 
-  const settingsMap = new Map(
+  const settingsMap = new Map<string, string>(
     (settingRows ?? []).map((row) => [row.category, row.value]),
   );
   const unitSystem = resolveUnitSystem(settingsMap);
