@@ -55,6 +55,7 @@ describe("calendar card density", () => {
         />,
       );
       expect(screen.getByText("Easy run")).toBeVisible();
+      expect(document.querySelector("[data-workout-origin]")).toBeNull();
       expect(screen.getByText("45m")).toBeVisible();
       expect(screen.getByText("8.00km")).toBeVisible();
       expect(screen.getByText("44 TSS")).toBeVisible();
@@ -134,7 +135,7 @@ describe("calendar card density", () => {
     }
   });
 
-  it("shows origin badge and suppresses drag affordance for EXTERNAL_AI and THIRD_PARTY workouts", () => {
+  it("keeps a single labeled spark beside the duration on read-only AI workouts", () => {
     const externalWorkout = {
       ...workout,
       origin: "EXTERNAL_AI",
@@ -147,13 +148,37 @@ describe("calendar card density", () => {
         draggable
       />,
     );
-    const badge = container.querySelector('[data-workout-origin="EXTERNAL_AI"]');
-    expect(badge).toBeTruthy();
-    expect(badge?.textContent).toBe("workoutOrigin.externalAi");
+    const badge = screen.getByRole("img", {
+      name: "workoutOrigin.externalAiTooltip",
+    });
+    expect(badge).toHaveAttribute("data-workout-origin", "EXTERNAL_AI");
+    expect(badge.querySelectorAll("svg")).toHaveLength(1);
+    expect(badge).toHaveTextContent(/^$/);
+    expect(badge.parentElement).toBe(screen.getByText("45m").parentElement);
     expect(container.querySelector(".cursor-grab")).toBeNull();
   });
 
-  it("renders compact top-right provider badge inside the header row with tooltip label for THIRD_PARTY workouts", () => {
+  it("keeps the source accessible without a chart or planned metrics", () => {
+    render(
+      <CalendarWorkoutPreview
+        workout={{
+          ...workout,
+          origin: "THIRD_PARTY",
+          structureKind: "FREEFORM",
+          structure: { kind: "FREEFORM", version: 1, text: "Easy" },
+          summary: { kind: "FREEFORM", durationSeconds: null, hardSession: null },
+          estimatedLoad: null,
+        }}
+        title="Imported workout"
+      />,
+    );
+    expect(screen.queryByTestId("workout-chart")).toBeNull();
+    expect(
+      screen.getByRole("img", { name: "workoutOrigin.thirdPartyTooltip" }),
+    ).toBeVisible();
+  });
+
+  it("keeps the third-party logo and provider tooltip outside the compact header", () => {
     const intervalsWorkout = {
       ...workout,
       origin: "THIRD_PARTY",
@@ -171,13 +196,11 @@ describe("calendar card density", () => {
     const badge = container.querySelector(
       '[data-workout-origin="THIRD_PARTY"][data-workout-source-provider="intervals_icu"]',
     );
-    expect(badge).toBeTruthy();
-    // Badge sits inline in the same header row as the title (not a separate middle row)
-    expect(badge?.parentElement).toBe(titleEl?.parentElement);
-    expect(badge?.textContent).toContain("Intervals.icu");
-    expect(badge?.getAttribute("aria-label")).toBe(
+    expect(badge).toHaveAccessibleName(
       "workoutOrigin.thirdPartyTooltipFromProvider",
     );
+    expect(titleEl?.parentElement).not.toContainElement(badge);
+    expect(badge?.querySelector("svg")).toBeNull();
     expect(badge?.querySelector('[data-provider-logo="intervals_icu"]')).toBeTruthy();
     expect(container.querySelector(".cursor-grab")).toBeNull();
   });
