@@ -1643,3 +1643,195 @@ describe('PlanService workout activity links', () => {
     expect(tx.planWorkout.update).not.toHaveBeenCalled();
   });
 });
+
+describe('PlanWriteSupport getActivePlan SPEED + PERCENT assembly parity', () => {
+  it('keeps blocks and structure.blocks identical for SPEED + PERCENT steps without paceKmh', async () => {
+    const { workoutService, definitionService, persistenceService } =
+      createWorkoutDependencies();
+    const stepRow = {
+      id: 'step-rel-1',
+      parentId: null,
+      orderIndex: 0,
+      stepType: 'WORK',
+      intensity: 'ACTIVE',
+      durationType: 'TIME',
+      durationValue: 1200,
+      durationUnit: 'SECONDS',
+      targetType: 'SPEED',
+      targetValueLow: 88,
+      targetValueHigh: 95,
+      targetUnit: 'PERCENT',
+      targetResolutionMode: 'FIXED_VALUE',
+      targetZoneIndex: null,
+      targetZoneLabel: null,
+      targetZoneSystem: null,
+      targetZoneSource: null,
+      targetZoneBasis: null,
+      targetZoneSystemKey: null,
+      targetZoneFingerprint: null,
+      intensityIntent: null,
+      stepAnnotations: null,
+      notes: null,
+      children: [],
+    };
+    const repeatRow = {
+      id: 'step-repeat-1',
+      parentId: null,
+      orderIndex: 1,
+      stepType: 'REPEAT',
+      intensity: 'OTHER',
+      durationType: 'REPEAT_COUNT',
+      durationValue: 3,
+      durationUnit: 'COUNT',
+      targetType: null,
+      targetValueLow: null,
+      targetValueHigh: null,
+      targetUnit: null,
+      targetResolutionMode: null,
+      targetZoneIndex: null,
+      targetZoneLabel: null,
+      targetZoneSystem: null,
+      targetZoneSource: null,
+      targetZoneBasis: null,
+      targetZoneSystemKey: null,
+      targetZoneFingerprint: null,
+      intensityIntent: null,
+      stepAnnotations: null,
+      notes: null,
+      children: [
+        {
+          ...stepRow,
+          id: 'step-repeat-child-1',
+          parentId: 'step-repeat-1',
+          orderIndex: 0,
+          durationValue: 300,
+          targetValueLow: 90,
+          targetValueHigh: 96,
+        },
+      ],
+    };
+    const planRow = {
+      id: 'plan-active-1',
+      userId: 'user-1',
+      title: 'Primary Plan',
+      description: null,
+      goal: null,
+      sourceType: 'CUSTOM',
+      generationMetadata: null,
+      planningMode: 'ROLLING',
+      status: 'ACTIVE',
+      startDate: new Date('2026-12-01T00:00:00.000Z'),
+      endDate: null,
+      periodWeeks: 4,
+      createdAt: new Date('2026-12-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-01T00:00:00.000Z'),
+      workouts: [
+        {
+          id: 'workout-rel-pace-1',
+          planId: 'plan-active-1',
+          userId: 'user-1',
+          dayOffset: 0,
+          sessionIndex: 1,
+          scheduledDate: new Date('2026-12-20T00:00:00.000Z'),
+          revision: 1,
+          origin: 'COACH',
+          sourceProvider: null,
+          sportType: SportType.RUN,
+          sportDefinitionCode: 'ROAD_RUNNING',
+          name: 'Relative Threshold Pace Run',
+          text: '',
+          notes: null,
+          plannedDurationSeconds: 2100,
+          plannedSessionRpe: null,
+          poolLength: null,
+          poolLengthUnit: null,
+          structureKind: 'ENDURANCE',
+          dslVersion: 1,
+          status: 'PLANNED',
+          completedAt: null,
+          skippedAt: null,
+          movedFromWorkoutId: null,
+          movedBy: null,
+          createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          updatedAt: new Date('2026-12-01T00:00:00.000Z'),
+          estimatedLoad: null,
+          estimatedLoadSource: null,
+          estimatedLoadInputs: null,
+          estimatedLoadComputedAt: null,
+          steps: [stepRow, repeatRow],
+          strengthExercises: [],
+          links: [],
+        },
+      ],
+    };
+
+    const support = Object.create(
+      PlanWriteSupport.prototype,
+    ) as PlanWriteSupport;
+    (support as any).workoutService = workoutService;
+    (support as any).workoutDefinitionService = definitionService;
+    (support as any).workoutPersistence = persistenceService;
+    (support as any).ensurePrimaryPlanRow = jest.fn(async () => ({
+      id: 'plan-active-1',
+    }));
+    (support as any).plans = {
+      findUnique: jest.fn(async (args: any) =>
+        args.select
+          ? {
+              userId: 'user-1',
+              planningMode: 'ROLLING',
+              status: 'ACTIVE',
+              startDate: new Date('2026-12-01T00:00:00.000Z'),
+            }
+          : planRow,
+      ),
+    };
+    (support as any).workouts = {
+      findFirst: jest.fn(async () => null),
+    };
+    (support as any).attachActualLoadToWorkouts = jest.fn(
+      async () => undefined,
+    );
+    (support as any).resolvePlanTargetsForRead = jest.fn(
+      async (_userId: string, plan: unknown) => plan,
+    );
+
+    const { plan } = await support.getActivePlan('user-1', { scope: 'full' });
+    const workout = plan.workouts[0] as any;
+    const expectedPrimary = {
+      kind: 'SPEED',
+      value: 88,
+      valueHigh: 95,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    };
+    const expectedRepeatPrimary = {
+      kind: 'SPEED',
+      value: 90,
+      valueHigh: 96,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    };
+
+    expect(workout.blocks[0].steps[0].primaryTargetMeta).toEqual(
+      expectedPrimary,
+    );
+    expect(workout.blocks[0].steps[0].paceKmh).toBeUndefined();
+    expect(workout.structure.blocks[0].steps[0].primaryTargetMeta).toEqual(
+      workout.blocks[0].steps[0].primaryTargetMeta,
+    );
+    expect(workout.structure.blocks[0].steps[0].paceKmh).toBeUndefined();
+
+    expect(
+      workout.blocks[1].children[0].steps[0].primaryTargetMeta,
+    ).toEqual(expectedRepeatPrimary);
+    expect(
+      workout.structure.blocks[1].children[0].steps[0].primaryTargetMeta,
+    ).toEqual(workout.blocks[1].children[0].steps[0].primaryTargetMeta);
+    expect(
+      workout.structure.blocks[1].children[0].steps[0].paceKmh,
+    ).toBeUndefined();
+    expect(workout.text).toContain('pace 88-95%');
+    expect(workout.text).not.toContain('1:28');
+  });
+});

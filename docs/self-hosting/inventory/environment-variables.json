@@ -3958,8 +3958,12 @@
           "line": 12
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
           "line": 61
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
+          "line": 70
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
@@ -4020,6 +4024,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
           "line": 42
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/hiking-calorie-calculator/page.tsx",
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
@@ -4135,7 +4143,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 40
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
@@ -4315,7 +4323,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 43
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",

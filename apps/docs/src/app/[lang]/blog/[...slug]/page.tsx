@@ -2,6 +2,8 @@ import { paceBandLink } from "@/lib/pace-band-link";
 import en from "@trainingloadai/messages/docs/en.json";
 import { HrvNumbersByAge } from "@/components/HrvNumbersByAge";
 import { HrvGuideLink } from "@/components/HrvGuideLink";
+import { RunningFormDrillsGuide } from "@/components/RunningFormDrillsGuide";
+import { runningFormDrillsGuide } from "@/lib/running-form-drills";
 import { zone2Guide } from "@/lib/zone-2-guide";
 import { notFound } from "next/navigation";
 import {
@@ -125,7 +127,9 @@ export async function generateMetadata(props: {
       images: [ogImage],
     },
     keywords:
-      slugPath === "zone-2-training-guide" || slugPath === "hrv-numbers-by-age"
+      slugPath === "zone-2-training-guide" ||
+      slugPath === "hrv-numbers-by-age" ||
+      slugPath === "running-form-drills"
         ? page.data.tags
         : [
             ...(page.data.tags ?? []),
@@ -162,6 +166,8 @@ export default async function BlogPostPage(props: {
 
   const isHrv = slugPath === "hrv-numbers-by-age";
   const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
+  const isRunningFormDrills = slugPath === "running-form-drills";
+  const formDrills = isRunningFormDrills ? runningFormDrillsGuide : null;
   const isRunningElectrolytes = slugPath === "running-electrolytes";
   const band = isRunningElectrolytes ? paceBandLink(lang) : null;
   const isCompactToolBlog =
@@ -170,6 +176,7 @@ export default async function BlogPostPage(props: {
     slugPath === "how-many-steps-in-a-mile" ||
     slugPath === "what-to-eat-before-running" ||
     isRunningElectrolytes ||
+    isRunningFormDrills ||
     guide !== null;
 
   const headingSize = guide
@@ -341,9 +348,9 @@ export default async function BlogPostPage(props: {
           mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
         }),
       ])
-    : isRunningElectrolytes || guide
+    : isRunningElectrolytes || guide || formDrills
     ? schemaGraph([
-        guide ? null : webPageSchema({
+        guide || formDrills ? null : webPageSchema({
           id: schemaId(url, "webpage"),
           url,
           name: page.data.title,
@@ -356,10 +363,10 @@ export default async function BlogPostPage(props: {
           ),
         }),
         {
-          "@type": guide ? "Article" : "BlogPosting",
+          "@type": guide || formDrills ? "Article" : "BlogPosting",
           "@id": schemaId(url, "article"),
           mainEntityOfPage: {
-            "@id": guide ? url : schemaId(url, "webpage"),
+            "@id": guide || formDrills ? url : schemaId(url, "webpage"),
           },
           headline: page.data.title,
           description: page.data.description,
@@ -373,7 +380,7 @@ export default async function BlogPostPage(props: {
           },
           publisher: {
             "@type": "Organization",
-            name: guide?.publisher ?? "Trainingload.ai",
+            name: guide?.publisher ?? formDrills?.publisher ?? "Trainingload.ai",
             logo: {
               "@type": "ImageObject",
               url: `${siteUrl}/LOGO_LIGHT.svg`,
@@ -391,14 +398,16 @@ export default async function BlogPostPage(props: {
         breadcrumbSchema({
           id: schemaId(url, "breadcrumb"),
           items: [
-            { name: guide?.home ?? "Home", item: `${siteUrl}/` },
-            { name: guide?.blog ?? "Blog", item: `${siteUrl}/blog` },
+            { name: guide?.home ?? formDrills?.home ?? "Home", item: `${siteUrl}/` },
+            { name: guide?.blog ?? formDrills?.blog ?? "Blog", item: `${siteUrl}/blog` },
             { name: page.data.title, item: url },
           ],
         }),
         faqPageSchema({
           id: schemaId(url, "faq"),
-          mainEntity: normalizeSchemaFaqItems(guide?.faq ?? blogFaqItems),
+          mainEntity: normalizeSchemaFaqItems(
+            guide?.faq ?? formDrills?.faq ?? blogFaqItems,
+          ),
         }),
       ])
     : null;
@@ -408,6 +417,7 @@ export default async function BlogPostPage(props: {
       components={getMDXComponents({
         HrvGuideLink: () => <HrvGuideLink lang={lang} />,
         HrvNumbersByAge,
+        ...(isRunningFormDrills ? { RunningFormDrillsGuide } : {}),
         ...(isRunningElectrolytes
           ? {
               SweatSodiumCalculator,

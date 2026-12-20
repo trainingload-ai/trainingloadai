@@ -3896,7 +3896,7 @@
       "landing": {
         "metadata": {
           "title": "피트니스 MCP 서버: Garmin, Gemini, Grok, Codex 연동 | TrainingLoad.ai",
-          "description": "TrainingLoad.ai를 지구력 훈련 허브로 사용하세요. Garmin과 COROS 데이터를 한 번 동기화하고 부하와 계획을 관리한 뒤 하나의 OAuth MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT에 연결합니다.",
+          "description": "Garmin과 COROS 데이터를 TrainingLoad.ai에 한 번 동기화하고 부하와 계획을 관리한 뒤 하나의 OAuth MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT에 연결합니다.",
           "keywords": [
             "fitness MCP server",
             "Garmin MCP",
@@ -3904,7 +3904,7 @@
             "Grok MCP",
             "Codex MCP",
             "Claude Code MCP",
-            "endurance training hub",
+            "endurance training mcp",
             "TrainingLoad.ai MCP"
           ],
           "featureList": [
@@ -3912,7 +3912,7 @@
             "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
             "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
             "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
-            "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
+            "Unified endurance training platform for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
             "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
           ],
           "breadcrumbs": {
@@ -3922,9 +3922,9 @@
           }
         },
         "hero": {
-          "eyebrow": "지구력 훈련 허브 · MCP 서버",
-          "h1": "피트니스 MCP 서버: 모든 AI 클라이언트를 위한 단일 지구력 허브",
-          "subtitle": "Garmin, COROS, Strava 또는 FIT 파일을 TrainingLoad.ai 허브에 한 번만 동기화해 훈련 부하·계획·11개 세분화 OAuth 권한을 통합 관리하고, 하나의 MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에 연결하세요.",
+          "eyebrow": "TrainingLoad.ai · MCP 서버",
+          "h1": "피트니스 MCP 서버: 모든 AI 클라이언트를 TrainingLoad.ai에 연결",
+          "subtitle": "Garmin, COROS, Strava 또는 FIT 파일을 TrainingLoad.ai에 한 번만 동기화해 훈련 부하·계획·11개 세분화 OAuth 권한을 통합 관리하고, 하나의 MCP URL로 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에 연결하세요.",
           "primaryCta": "계정 연결하기",
           "secondaryCta": "AI 클라이언트 선택",
           "endpointBar": {
@@ -3974,10 +3974,10 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "TrainingLoad.ai 지구력 훈련 허브 구성도",
+            "ariaLabel": "TrainingLoad.ai MCP 구성도",
             "sourcesHeading": "내 훈련 데이터",
             "clientsHeading": "내 AI 클라이언트",
-            "hubTitle": "TrainingLoad.ai 허브",
+            "hubTitle": "TrainingLoad.ai",
             "hubSubtitle": "부하, 계획, 존, 11개 OAuth 권한을 하나로 통합 관리",
             "fitFilesLabel": "FIT / GPX / TCX",
             "anyMcpLabel": "모든 MCP 앱",
@@ -4007,7 +4007,7 @@
             "fullGuideLink": "전체 클라이언트 가이드 보기",
             "clients": {
               "gemini": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
+                "summary": "Connect TrainingLoad.ai MCP to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
                 "steps": [
                   "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
                   "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
@@ -4048,7 +4048,7 @@
                 "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
               },
               "codex": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
+                "summary": "Connect TrainingLoad.ai MCP to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
                 "steps": [
                   "먼저 codex mcp list로 확인한 뒤 codex mcp add trainingloadai --url https://api.trainingload.ai/mcp을 실행합니다(또는 ~/.codex/config.toml에 [mcp_servers.trainingloadai] 추가).",
                   "URL 추가 시 OAuth가 자동으로 시작됩니다. 로그인되지 않았거나 권한 변경이 필요할 때만 codex mcp login trainingloadai를 실행하세요.",
@@ -4158,7 +4158,7 @@
           }
         },
         "sourcesSection": {
-          "eyebrow": "하나의 허브에서 관리하는 훈련 데이터",
+          "eyebrow": "TrainingLoad.ai에서 통합 관리하는 훈련 데이터",
           "title": "기기는 한 번만 연동하고 AI에게 비밀번호를 넘기지 마세요",
           "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
           "toolLabels": {
@@ -4172,7 +4172,7 @@
             "garmin": {
               "name": "Garmin",
               "methodBadge": "클라우드 OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "활동·건강 자동 동기화 및 7일 워크아웃 자동 전송을 지원합니다.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "비밀번호 공유 없이 모든 AI에서 부하와 존을 질문하세요.",
@@ -4181,7 +4181,7 @@
             "coros": {
               "name": "COROS",
               "methodBadge": "클라우드 OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "활동 동기화 및 7일 전송 지원, 셀프호스트는 FIT로 연동합니다.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "매주 내보내기 없이 레이스 준비도와 유산소 효율을 점검하세요.",
@@ -4190,7 +4190,7 @@
             "strava": {
               "name": "Strava",
               "methodBadge": "클라우드 OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "진행 중인 활동을 단일 멀티스포츠 부하 타임라인으로 통합합니다.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "CSV 복사 없이 러닝·사이클·수영 블록을 바로 비교하세요.",
@@ -4199,7 +4199,7 @@
             "intervals": {
               "name": "Intervals.icu",
               "methodBadge": "OAuth / API Key",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "클라우드와 셀프호스트 모두 활동·건강·계획 양방향 동기화 지원.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Codex나 Cursor에서 다주간 부하 추이와 동기화 상태를 점검하세요.",
@@ -4208,7 +4208,7 @@
             "files": {
               "name": ".FIT / .GPX / .TCX Files",
               "methodBadge": "직접 업로드",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "원본 파일을 직접 올리거나 브라우저에서 무료로 검사·변환하세요.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "원본 GPS를 비공개로 유지한 채 랩·존·개인 기록을 분석합니다."
@@ -4256,8 +4256,12 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "확인",
+          "scopes": "개 권한"
+        },
         "capabilitiesSection": {
-          "eyebrow": "허브 권한 경계 및 프라이버시",
+          "eyebrow": "MCP 권한 경계 및 프라이버시",
           "title": "MCP 도구 23개 · 리소스 6개 · 프롬프트 5개 · OAuth 권한 11개",
           "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
@@ -4286,8 +4290,8 @@
             ]
           ],
           "comparison": {
-            "title": "매주 채팅에 FIT/CSV를 올리는 것보다 허브가 나은 이유",
-            "hubColumn": "TrainingLoad.ai 허브 + MCP",
+            "title": "매주 채팅에 FIT/CSV를 올리는 것보다 TrainingLoad.ai MCP가 나은 이유",
+            "hubColumn": "TrainingLoad.ai + MCP",
             "manualColumn": "수동 FIT / CSV 업로드",
             "rows": [
               {
@@ -4327,7 +4331,7 @@
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
-              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai handles everything in one platform: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
             },
             {
               "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
@@ -4346,13 +4350,13 @@
               "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
             },
             {
-              "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
+              "question": "Why connect TrainingLoad.ai MCP instead of uploading FIT/CSV files into chat every week?",
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one place—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
             }
           ]
         },
         "closingSection": {
-          "title": "훈련 허브를 한 번 연결하고 모든 AI 클라이언트에서 활용하세요.",
+          "title": "TrainingLoad.ai를 한 번 연결하고 모든 AI 클라이언트에서 활용하세요.",
           "description": "Garmin, COROS, Strava, Intervals.icu 또는 FIT 파일을 TrainingLoad.ai에 동기화하고 23개 권한 제어 MCP 도구로 원하는 AI 클라이언트에 연결하세요.",
           "primaryCta": "MCP 연결",
           "secondaryCta": "문서 살펴보기",

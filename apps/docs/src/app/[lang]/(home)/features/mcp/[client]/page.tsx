@@ -1,0 +1,462 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import Image from "next/image";
+import { ArrowDown, ArrowRight, Plus, Check, ShieldCheck } from "lucide-react";
+import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
+import type messages from "@trainingloadai/messages/docs/en.json";
+import {
+  formatNewUserGiftCredits,
+  newUserGiftValues,
+} from "@/lib/offer-content";
+import {
+  absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
+  robotsForPublicPath,
+} from "@/lib/locale-url";
+import {
+  breadcrumbSchema,
+  faqPageSchema,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
+  schemaGraph,
+  schemaId,
+  webApplicationSchema,
+  webPageSchema,
+} from "@/lib/seo-schema";
+import {
+  collectClientPageSnippets,
+  isMcpClientPageSlug,
+  MCP_CLIENT_PAGE_CONFIGS,
+  MCP_CLIENT_PAGE_SLUGS,
+  MCP_CLIENT_ACCOUNT_HREF,
+  type McpClientPageSlug,
+} from "@/lib/mcp-client-pages";
+import { JsonLd } from "@/components/JsonLd";
+import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
+import { McpCoachingPreview } from "@/components/mcp/McpCoachingPreview";
+import {
+  CalendarPreview,
+  FuelPreview,
+  RecoveryPreview,
+  WeekPreview,
+  ZonesPreview,
+} from "@/components/mcp/McpTrainingVisuals";
+import {
+  McpClientBrandGlyph,
+  McpSourceBrandIcon,
+} from "@/components/mcp/McpBrandIcons";
+import { McpCopyAction } from "@/components/mcp/McpCopyAction";
+import { highlightMcpSnippetList } from "@/components/mcp/highlight-mcp-snippets";
+import { McpClientFlowDiagram } from "@/components/mcp/McpClientFlowDiagram";
+import styles from "@/components/mcp/mcp-client-page.module.css";
+
+type PageMessages = typeof messages.mcpClientPages;
+type ClientPageCopy = PageMessages["clients"][McpClientPageSlug];
+
+function siteUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
+  ).replace(/\/+$/, "");
+}
+
+export function generateStaticParams() {
+  return MCP_CLIENT_PAGE_SLUGS.map((client) => ({
+    lang: "en",
+    client,
+  }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string; client: string }>;
+}): Promise<Metadata> {
+  const { lang, client } = await params;
+  if (lang !== "en" || !isMcpClientPageSlug(client)) {
+    notFound();
+  }
+
+  const config = MCP_CLIENT_PAGE_CONFIGS[client];
+  if (!isLocaleAllowedForPath(lang, config.routePath)) {
+    notFound();
+  }
+
+  const t = await getTranslations({
+    locale: "en",
+    namespace: "mcpClientPages",
+  });
+  const copy = t.raw(`clients.${client}`) as ClientPageCopy;
+  const baseUrl = siteUrl();
+  const pageUrl = absoluteLocalizedUrl(baseUrl, "en", config.routePath);
+
+  return {
+    title: copy.metadata.title,
+    description: copy.metadata.description,
+    keywords: copy.metadata.keywords,
+    alternates: {
+      canonical: pageUrl,
+      languages: absoluteAlternatesForPath(baseUrl, config.routePath),
+    },
+    openGraph: {
+      title: copy.metadata.title,
+      description: copy.metadata.description,
+      type: "website",
+      locale: openGraphLocale("en"),
+      siteName: "Trainingload.ai",
+      url: pageUrl,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.metadata.title,
+      description: copy.metadata.description,
+    },
+    robots: robotsForPublicPath("en", config.routePath),
+  };
+}
+
+export default async function McpClientLandingPage({
+  params,
+}: {
+  params: Promise<{ lang: string; client: string }>;
+}) {
+  const { lang, client } = await params;
+  if (lang !== "en" || !isMcpClientPageSlug(client)) {
+    notFound();
+  }
+
+  const config = MCP_CLIENT_PAGE_CONFIGS[client];
+  if (!isLocaleAllowedForPath(lang, config.routePath)) {
+    notFound();
+  }
+
+  setRequestLocale("en");
+
+  const [t, highlightedSnippets] = await Promise.all([
+    getTranslations({ locale: "en", namespace: "mcpClientPages" }),
+    highlightMcpSnippetList(collectClientPageSnippets(config)),
+  ]);
+
+  const common = t.raw("common") as PageMessages["common"];
+  const copy = t.raw(`clients.${client}`) as ClientPageCopy;
+
+  const baseUrl = siteUrl();
+  const pageUrl = absoluteLocalizedUrl(baseUrl, "en", config.routePath);
+  const { charts, setup } = common;
+  const decisions = [
+    <CalendarPreview key="plan" copy={charts} />,
+    <FuelPreview key="race" copy={charts} race />,
+    <RecoveryPreview key="recovery" copy={charts} />,
+    <ZonesPreview key="zones" copy={charts} />,
+  ];
+
+  const gift = newUserGiftValues(process.env);
+  const name = { client: copy.shortName };
+  const copyFeedback = {
+    copiedLabel: common.copied,
+    failedLabel: common.copyFailed,
+  };
+  const startFree = (
+    <a className={styles.primaryButton} href={MCP_CLIENT_ACCOUNT_HREF}>
+      {common.primaryCta}
+    </a>
+  );
+
+  const jsonLd = schemaGraph([
+    webPageSchema({
+      id: schemaId(pageUrl, "webpage"),
+      url: pageUrl,
+      name: copy.metadata.title,
+      description: copy.metadata.description,
+      lang: "en",
+      mainEntityId: schemaId(pageUrl, "application"),
+    }),
+    webApplicationSchema({
+      id: schemaId(pageUrl, "application"),
+      url: pageUrl,
+      name: copy.metadata.applicationName,
+      description: copy.metadata.description,
+      applicationCategory: "HealthApplication",
+      featureList: copy.metadata.featureList,
+    }),
+    breadcrumbSchema({
+      id: schemaId(pageUrl, "breadcrumb"),
+      items: [
+        {
+          name: common.breadcrumbHome,
+          item: `${baseUrl}/`,
+        },
+        {
+          name: common.breadcrumbMcp,
+          item: `${baseUrl}/features/mcp`,
+        },
+        {
+          name: copy.breadcrumbLabel,
+          item: pageUrl,
+        },
+      ],
+    }),
+    faqPageSchema({
+      id: schemaId(pageUrl, "faq"),
+      mainEntity: normalizeSchemaFaqItems(copy.faq.items),
+    }),
+  ]);
+
+  return (
+    <div className={styles.page} data-mcp-client={client}>
+      <JsonLd data={jsonLd} id={`features-mcp-${client}-jsonld`} />
+
+      <header className={styles.hero}>
+        <TopographicContourBackdrop />
+        <div className={styles.shell}>
+          <nav aria-label={common.breadcrumbAria} className={styles.breadcrumb}>
+            <Link href="/">{common.breadcrumbHome}</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/features/mcp">{common.breadcrumbMcp}</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{copy.breadcrumbLabel}</span>
+          </nav>
+          <h1>{copy.hero.h1}</h1>
+          <p className={styles.lead}>{common.lead}</p>
+          <div className={styles.actions}>
+            {startFree}
+            <McpCopyAction
+              value={setup.prompt}
+              copyLabel={common.copySetup}
+              copiedLabel={t("common.pasteInto", name)}
+              failedLabel={common.copyFailed}
+              feedbackMs={2500}
+              className={styles.secondaryButton}
+              testId="mcp-copy-hero-prompt"
+            />
+            <a href="#setup" className={styles.jump}>
+              {common.setupLink} <ArrowDown size={14} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </header>
+      <div className={styles.shell}>
+        <McpCoachingPreview
+          client={copy.shortName}
+          icon={config.iconId}
+          copy={common.demo}
+          replies={copy.hero.replies}
+          visuals={[
+            <WeekPreview key="week" copy={charts} />,
+            <FuelPreview key="long" copy={charts} />,
+            <RecoveryPreview key="recovery" copy={charts} />,
+          ]}
+        />
+        <section id="setup">
+          <h2>{t("common.setup.title", name)}</h2>
+          <p className={styles.lead}>{setup.lead}</p>
+          <ol className={styles.steps} role="list">
+            <li>
+              <div className={styles.mini} aria-hidden="true">
+                <div className="flex gap-2">
+                  {(
+                    [
+                      "garmin",
+                      "coros",
+                      "strava",
+                      "intervals",
+                      "appleHealth",
+                    ] as const
+                  ).map((id) => (
+                    <McpSourceBrandIcon key={id} id={id} />
+                  ))}
+                </div>
+                <svg
+                  width="180"
+                  height="32"
+                  viewBox="0 0 180 32"
+                  fill="none"
+                  stroke="var(--chart-fitness)"
+                  opacity=".65"
+                >
+                  {[22, 56, 90, 124, 158].map((x) => (
+                    <path key={x} d={`M${x} 2 C${x} 20,90 12,90 31`} />
+                  ))}
+                </svg>
+                <Image
+                  src="/LOGO.png"
+                  width={32}
+                  height={32}
+                  alt=""
+                  className="rounded-lg"
+                />
+              </div>
+              <h3>{setup.watchTitle}</h3>
+              <p>{setup.signIn}</p>
+            </li>
+            <li>
+              <div className={styles.mini}>
+                <div className="mb-3 flex items-center gap-4 text-sm font-medium">
+                  <code>setup.md</code>
+                  <ArrowRight
+                    size={16}
+                    aria-hidden="true"
+                    className="text-muted-foreground"
+                  />
+                  <McpClientBrandGlyph id={config.iconId} className="size-6" />
+                </div>
+                <McpCopyAction
+                  value={setup.prompt}
+                  copyLabel={setup.copy}
+                  {...copyFeedback}
+                  className={styles.confirm}
+                  testId="mcp-copy-setup-prompt"
+                />
+              </div>
+              <h3>{setup.promptTitleStep}</h3>
+              <p>
+                {t("common.setup.paste", {
+                  client: copy.setupClient,
+                  endpoint: config.endpointUrl,
+                })}
+              </p>
+            </li>
+            <li>
+              <div className={styles.mini}>
+                <div>
+                  {setup.read}
+                  <span>
+                    <Check size={15} aria-hidden="true" />
+                    {setup.readOnly}
+                  </span>
+                </div>
+                <div>
+                  {setup.write}
+                  <span>
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    {setup.confirm}
+                  </span>
+                </div>
+              </div>
+              <h3>{setup.approveTitle}</h3>
+              <p>{setup.approve}</p>
+            </li>
+          </ol>
+          <div className={styles.strip}>
+            <p>
+              {setup.address} <code translate="no">{config.endpointUrl}</code> ·{" "}
+              {t("common.setup.server", { id: config.serverId })}
+            </p>
+            <details className={styles.manual}>
+              <summary>{common.setup.manual}</summary>
+              {config.manualSnippets.map((snippet) => (
+                <CodeBlock
+                  key={snippet.id}
+                  title={snippet.fileLabel}
+                  className="border-0 shadow-none"
+                  viewportProps={{
+                    role: "region",
+                    tabIndex: 0,
+                    "aria-label": snippet.fileLabel,
+                  }}
+                >
+                  {highlightedSnippets[snippet.id]}
+                </CodeBlock>
+              ))}
+              <p>
+                {copy.manualSignIn}{" "}
+                <Link href={config.docsGuideHref} className={styles.textLink}>
+                  {common.setup.guide}
+                </Link>
+              </p>
+              <CodeBlock
+                title={common.setup.promptTitle}
+                className="border-0 shadow-none"
+              >
+                <Pre className="w-full whitespace-pre-wrap px-4">
+                  <code>{common.setup.prompt}</code>
+                </Pre>
+              </CodeBlock>
+            </details>
+          </div>
+        </section>
+        <section id="capabilities">
+          <h2>{common.coaching.title}</h2>
+          <p className={styles.lead}>{common.coaching.lead}</p>
+          <div className={styles.decisions}>
+            {common.coaching.items.map(({ title, body }, index) => (
+              <article key={title}>
+                <div className={styles.telemetry}>{decisions[index]}</div>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section id="data-ownership">
+          <h2>{common.data.title}</h2>
+          <p className={styles.lead}>{common.data.description}</p>
+          <McpClientFlowDiagram
+            currentClientId={config.iconId}
+            copy={common.data}
+          />
+          <div className={styles.pillars}>
+            {common.data.pillars.map(({ title, body }) => (
+              <div key={title}>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section
+          id="faq"
+          aria-labelledby="mcp-client-faq-heading"
+          className={styles.narrow}
+        >
+          <h2 id="mcp-client-faq-heading">{copy.faq.title}</h2>
+          <div className={styles.faq}>
+            {copy.faq.items.map(({ question, answer }) => (
+              <details key={question}>
+                <summary>
+                  {question}
+                  <Plus className="size-4 shrink-0" aria-hidden="true" />
+                </summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <footer className={styles.closing}>
+          <h2>{t("common.closing.title", name)}</h2>
+          <p className={styles.lead}>
+            {t("common.closing.description", {
+              days: gift.accessDays,
+              credits: formatNewUserGiftCredits(gift.bonusCredits, "en"),
+            })}
+          </p>
+          <div className={styles.actions}>
+            {startFree}
+            <Link href="/features/mcp" className={styles.secondaryButton}>
+              {common.closing.overview}
+            </Link>
+          </div>
+          <Image
+            src="/docs/daily/en/getting-started-home.webp"
+            alt={common.closing.alt}
+            width={1280}
+            height={960}
+            unoptimized
+            className="dark:hidden"
+          />
+          <Image
+            src="/docs/daily/en/getting-started-home-dark.webp"
+            alt={common.closing.alt}
+            width={1280}
+            height={960}
+            unoptimized
+            className="hidden dark:block"
+          />
+        </footer>
+      </div>
+    </div>
+  );
+}

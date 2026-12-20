@@ -38,6 +38,7 @@ it.each([
   "/blog/hrv-numbers-by-age",
   "/blog/zone-2-training-guide",
   "/blog/running-electrolytes",
+  "/blog/running-form-drills",
 ])("offers the localized blog for %s", (guide) => {
   expect(canSwitchLocale(guide)).toBe(true);
   expect(usesBlogIndexForLocaleSwitch(guide)).toBe(true);
@@ -69,6 +70,7 @@ it.each([
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
   "/rowing-calorie-calculator",
+  "/hiking-calorie-calculator",
   "/track-split-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",

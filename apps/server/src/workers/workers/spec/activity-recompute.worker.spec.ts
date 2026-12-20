@@ -159,4 +159,109 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
       }),
     );
   });
+
+  it.each([
+    { reason: 'FITNESS_METRIC_CHANGED', metricType: 'FTP' as const },
+    { reason: 'FITNESS_CONTEXT_CHANGED', metricType: 'ZONE_POWER' as const },
+    {
+      reason: 'ACTIVITY_TIMELINE_DATA_REPAIR',
+      metricType: 'DATA_REPAIR' as const,
+    },
+    { reason: 'PER_USER_DATA_MIGRATION', metricType: 'DATA_REPAIR' as const },
+  ])(
+    'extends effectiveTo to at least now for delayed suffix job ($reason)',
+    async ({ reason, metricType }) => {
+      const updateMany = jest.fn(async () => ({ count: 1 }));
+      const prisma = {
+        activityRecomputeJob: { updateMany },
+        $transaction: jest.fn(),
+      };
+      const executor = {
+        executeMetricChangeRecompute: jest.fn(async () => ({
+          completed: true,
+          nextCheckpoint: null,
+          processedActivities: 1,
+        })),
+      };
+      const worker = new ActivityRecomputeWorkerService(
+        prisma as never,
+        { get: jest.fn(() => 3) } as never,
+        executor as never,
+      );
+      const staleTo = new Date('2026-01-10T09:52:44.000Z');
+      const beforeRun = Date.now();
+
+      await (
+        worker as unknown as { processJob(input: unknown): Promise<void> }
+      ).processJob(
+        job({
+          reason,
+          metricType,
+          replayCheckpoint: null,
+          recomputeFrom: new Date('2026-01-10T00:00:00.000Z'),
+          recomputeTo: staleTo,
+        }),
+      );
+
+      const call = (
+        executor.executeMetricChangeRecompute.mock.calls[0] as unknown[]
+      )[0] as { effectiveTo: Date };
+      expect(call.effectiveTo.getTime()).toBeGreaterThanOrEqual(beforeRun);
+      expect(call.effectiveTo.getTime()).toBeGreaterThan(staleTo.getTime());
+    },
+  );
+
+  it('preserves future recomputeTo on delayed suffix jobs and keeps explicit recomputeTo on ACTIVITY_INPUT jobs', async () => {
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const prisma = {
+      activityRecomputeJob: { updateMany },
+      $transaction: jest.fn(),
+    };
+    const executor = {
+      executeMetricChangeRecompute: jest.fn(async () => ({
+        completed: true,
+        nextCheckpoint: null,
+        processedActivities: 0,
+      })),
+    };
+    const worker = new ActivityRecomputeWorkerService(
+      prisma as never,
+      { get: jest.fn(() => 3) } as never,
+      executor as never,
+    );
+
+    const futureTo = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await (
+      worker as unknown as { processJob(input: unknown): Promise<void> }
+    ).processJob(
+      job({
+        reason: 'FITNESS_METRIC_CHANGED',
+        metricType: 'FTP',
+        replayCheckpoint: null,
+        recomputeTo: futureTo,
+      }),
+    );
+    expect(
+      (
+        executor.executeMetricChangeRecompute.mock.calls[0] as unknown[]
+      )[0] as { effectiveTo: Date },
+    ).toMatchObject({ effectiveTo: futureTo });
+
+    const fixedInputTo = new Date('2026-01-15T12:00:00.000Z');
+    await (
+      worker as unknown as { processJob(input: unknown): Promise<void> }
+    ).processJob(
+      job({
+        reason: 'ACTIVITY_INPUT_CHANGED',
+        metricType: 'ACTIVITY_INPUT',
+        replayCheckpoint: null,
+        recomputeTo: fixedInputTo,
+      }),
+    );
+    expect(
+      (
+        executor.executeMetricChangeRecompute.mock.calls[1] as unknown[]
+      )[0] as { effectiveTo: Date },
+    ).toMatchObject({ effectiveTo: fixedInputTo });
+  });
 });

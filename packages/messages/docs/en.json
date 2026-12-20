@@ -3845,7 +3845,7 @@
       "landing": {
         "metadata": {
           "title": "Fitness MCP Server: Garmin, Gemini, Grok, Codex | TrainingLoad.ai",
-          "description": "Use TrainingLoad.ai as your endurance training hub: sync Garmin & COROS once, manage load & plans, and connect Gemini, Grok, Codex, Claude or ChatGPT via MCP.",
+          "description": "Connect Garmin, COROS & Strava once in TrainingLoad.ai, manage load & plans, and link Gemini, Grok, Codex, Claude or ChatGPT via TrainingLoad.ai MCP.",
           "keywords": [
             "fitness MCP server",
             "Garmin MCP",
@@ -3853,7 +3853,7 @@
             "Grok MCP",
             "Codex MCP",
             "Claude Code MCP",
-            "endurance training hub",
+            "endurance training mcp",
             "TrainingLoad.ai MCP"
           ],
           "featureList": [
@@ -3861,7 +3861,7 @@
             "OAuth 2.1 (PKCE) with 11 granular scopes, read-only by default, and one-click revocation",
             "23 MCP tools, 6 built-in resources, and 5 reusable prompt templates",
             "Confirmation-gated direct writes scoped strictly to EXTERNAL_AI workouts under symmetric workout origin ownership",
-            "Central endurance training hub for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
+            "Unified endurance training platform for Garmin, COROS, Strava, Intervals.icu, and FIT/GPX/TCX files",
             "Compatible with Gemini, Grok, Codex, DSH, WorkBuddy, Claude, ChatGPT, Cursor, VS Code, and OpenCode"
           ],
           "breadcrumbs": {
@@ -3871,9 +3871,9 @@
           }
         },
         "hero": {
-          "eyebrow": "Endurance Training Hub · MCP Server",
-          "h1": "Fitness MCP Server: One Endurance Hub for Every AI Client",
-          "subtitle": "Sync Garmin, COROS, Strava, or FIT files once into TrainingLoad.ai—your central hub for training load, plans, and 11 granular OAuth scopes—then connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy with one MCP URL.",
+          "eyebrow": "TrainingLoad.ai · MCP Server",
+          "h1": "Fitness MCP Server: Connect Every AI Client to TrainingLoad.ai",
+          "subtitle": "Sync Garmin, COROS, Strava, or FIT files once into TrainingLoad.ai—for unified training load, plans, and 11 granular OAuth scopes—then connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy with one MCP URL.",
           "primaryCta": "Connect Your Account",
           "secondaryCta": "Pick Your AI Client",
           "endpointBar": {
@@ -3923,11 +3923,11 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "TrainingLoad.ai endurance hub convergence diagram",
-            "sourcesHeading": "Your Training Data",
-            "clientsHeading": "Your AI Clients",
-            "hubTitle": "TrainingLoad.ai Hub",
-            "hubSubtitle": "One central endurance hub for load, plans, zones & permissions",
+            "ariaLabel": "TrainingLoad.ai MCP architecture flow diagram",
+            "sourcesHeading": "Your training data",
+            "clientsHeading": "Your AI clients",
+            "hubTitle": "TrainingLoad.ai",
+            "hubSubtitle": "Unified endurance load, plans, zones & OAuth 2.1",
             "fitFilesLabel": "FIT / GPX / TCX",
             "anyMcpLabel": "Any MCP app",
             "capabilities": [
@@ -3956,7 +3956,7 @@
             "fullGuideLink": "Read full client guide",
             "clients": {
               "gemini": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
+                "summary": "Connect TrainingLoad.ai MCP to Gemini App Connectors or Gemini CLI via Streamable HTTP and OAuth 2.1.",
                 "steps": [
                   "Open Gemini Connectors (or Custom MCP Server settings) in your workspace.",
                   "Add a new remote MCP server named TrainingLoad.ai and paste https://api.trainingload.ai/mcp.",
@@ -3997,7 +3997,7 @@
                 "firstPrompt": "Use TrainingLoad.ai to compare my last 7 days of training load with the previous 7 days and highlight which workouts drove the change."
               },
               "codex": {
-                "summary": "Connect your TrainingLoad.ai endurance hub to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
+                "summary": "Connect TrainingLoad.ai MCP to Codex CLI or ~/.codex/config.toml for terminal-native load and plan workflows.",
                 "steps": [
                   "Check codex mcp list first, then run codex mcp add trainingloadai --url https://api.trainingload.ai/mcp (or add [mcp_servers.trainingloadai] to ~/.codex/config.toml).",
                   "Adding the URL starts OAuth discovery automatically; only run codex mcp login trainingloadai if sign-in did not start or permissions changed.",
@@ -4107,7 +4107,7 @@
           }
         },
         "sourcesSection": {
-          "eyebrow": "Your Training Data, Managed in One Hub",
+          "eyebrow": "Your Training Data, Managed in One Place",
           "title": "Sync your devices once—never hand watch credentials to an AI",
           "description": "TrainingLoad.ai collects your workouts, computes deterministic CTL/ATL/TSB curves, enforces workout origin ownership, and exposes scope-gated MCP tools to every AI client you authorize.",
           "toolLabels": {
@@ -4121,8 +4121,8 @@
             "garmin": {
               "name": "Garmin",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
-              "hubRole": "Syncs activities, daily health, and 7-day workouts into one hub.",
+              "hubRoleLabel": "What TrainingLoad.ai does",
+              "hubRole": "Syncs activities, daily health, and 7-day workouts into TrainingLoad.ai.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Ask Gemini, Grok, or Claude about load and zones — no passwords shared.",
               "guideLabel": "Garmin connection guide"
@@ -4130,7 +4130,7 @@
             "coros": {
               "name": "COROS",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Syncs workouts, health, and 7-day pushes; self-host via FIT or Intervals.icu.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Review COROS race readiness and aerobic trends without manual exports.",
@@ -4139,7 +4139,7 @@
             "strava": {
               "name": "Strava",
               "methodBadge": "Cloud OAuth",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Imports ongoing workouts into one unified multi-sport load timeline.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Compare run, bike, and swim blocks without pasting CSV files.",
@@ -4148,7 +4148,7 @@
             "intervals": {
               "name": "Intervals.icu",
               "methodBadge": "OAuth / API Key",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Two-way activity, wellness, and planned workout sync for Cloud and self-host.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Audit multi-week load progression and plan adherence from any AI client.",
@@ -4157,7 +4157,7 @@
             "files": {
               "name": ".FIT / .GPX / .TCX Files",
               "methodBadge": "Direct Upload",
-              "hubRoleLabel": "What the Hub does",
+              "hubRoleLabel": "What TrainingLoad.ai does",
               "hubRole": "Upload raw files or inspect and convert them locally before importing.",
               "aiAskLabel": "What your AI can ask",
               "aiAsk": "Review laps, zones, and PRs while raw GPS tracks stay private."
@@ -4205,8 +4205,12 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "Confirm",
+          "scopes": "scopes"
+        },
         "capabilitiesSection": {
-          "eyebrow": "Hub Capability Boundaries & Privacy",
+          "eyebrow": "MCP Capability Boundaries & Privacy",
           "title": "23 MCP tools. 6 resources. 5 prompts. 11 OAuth scopes.",
           "description": "Connections start read-only by default. When you opt into write scopes on the consent screen, external AI previews diffs first and applies changes only after explicit in-chat confirmation—strictly limited to EXTERNAL_AI workouts under symmetric workout origin ownership.",
           "stats": {
@@ -4235,8 +4239,8 @@
             ]
           ],
           "comparison": {
-            "title": "Why a Training Hub beats pasting FIT/CSV into chat",
-            "hubColumn": "TrainingLoad.ai Hub + MCP",
+            "title": "Why TrainingLoad.ai MCP beats pasting FIT/CSV into chat",
+            "hubColumn": "TrainingLoad.ai + MCP",
             "manualColumn": "Manual FIT / CSV uploads",
             "rows": [
               {
@@ -4276,7 +4280,7 @@
           "items": [
             {
               "question": "How is TrainingLoad.ai MCP different from a standalone Garmin MCP script?",
-              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai is a full endurance training hub: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
+              "answer": "A standalone GitHub garmin_mcp script usually requires running a local Python or Node server, handling MFA cookies, and handing over watch credentials. TrainingLoad.ai handles everything in one platform: you sync data once via official integrations or file imports, TrainingLoad.ai maintains your deterministic CTL/ATL/TSB engine, zones, plans, and workout origin ownership, and any authorized AI client connects remotely to https://api.trainingload.ai/mcp via OAuth 2.1."
             },
             {
               "question": "Which AI clients work with https://api.trainingload.ai/mcp?",
@@ -4295,13 +4299,13 @@
               "answer": "Not by default. Daily sleep, HRV, and recovery summaries require the separate opt-in health:read scope, and athlete memory requires memory:read—both stay unchecked on initial consent. In addition, MCP tools return privacy-reduced training summaries and never expose precise GPS tracks, home start locations, raw sensor streams, third-party credentials, or complete FIT files."
             },
             {
-              "question": "Why use TrainingLoad.ai as a training hub instead of uploading FIT/CSV files into chat every week?",
-              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one hub—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
+              "question": "Why connect TrainingLoad.ai MCP instead of uploading FIT/CSV files into chat every week?",
+              "answer": "Uploading raw files into chat breaks multi-week continuity, exposes precise GPS data, and forces an LLM to approximate rolling fitness and fatigue math. TrainingLoad.ai computes deterministic CTL/ATL/TSB curves, load projections, and interval analyses continuously in one place—and lets every AI client inspect the same verified numbers through 23 scope-gated MCP tools."
             }
           ]
         },
         "closingSection": {
-          "title": "Connect your hub once. Use it in every AI client.",
+          "title": "Connect TrainingLoad.ai once. Use it in every AI client.",
           "description": "Sync Garmin, COROS, Strava, Intervals.icu, or FIT files into TrainingLoad.ai, then authorize Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy with 23 scope-gated MCP tools.",
           "primaryCta": "Connect MCP",
           "secondaryCta": "Explore Docs",
@@ -27987,13 +27991,20 @@
     },
     "og": {
       "kicker": "INDOOR ROWING TOOL",
-      "title": ["Rowing Calorie", "Calculator"],
+      "title": [
+        "Rowing Calorie",
+        "Calculator"
+      ],
       "description": "500m split, average watts & Concept2 Cal/hr weight adjustment",
       "screenTitle": "2:05.0 / 500m · 30:00 · 70 kg",
       "metric": "441",
       "unit": "KCAL ADJUSTED",
       "detail": "458 kcal Concept2 monitor (175 lb ref) · 179 W · 917 Cal/hr",
-      "tabs": ["500M SPLIT", "WATTS", "MONITOR CAL/HR"]
+      "tabs": [
+        "500M SPLIT",
+        "WATTS",
+        "MONITOR CAL/HR"
+      ]
     },
     "hub": {
       "title": "Rowing Calorie Calculator",
@@ -28215,13 +28226,20 @@
     },
     "og": {
       "kicker": "400M TRACK TOOL",
-      "title": ["Track Split", "Calculator"],
+      "title": [
+        "Track Split",
+        "Calculator"
+      ],
       "description": "Exact 400m lap splits, 200m checkpoints & Lane 1–8 times",
       "screenTitle": "5000m · 20:00 · Lane 1 (400m)",
       "metric": "1:36.0",
       "unit": "400M LAP",
       "detail": "200m 48.0s · 100m 24.0s · 12.50 laps · Lane 4 = 1:41.4",
-      "tabs": ["TARGET TIME", "TARGET PACE", "LANES 1–8"]
+      "tabs": [
+        "TARGET TIME",
+        "TARGET PACE",
+        "LANES 1–8"
+      ]
     },
     "hub": {
       "title": "Track Split Calculator",
@@ -28414,5 +28432,896 @@
         "baseline": "Baseline"
       }
     }
+  },
+  "mcpClientPages": {
+    "common": {
+      "breadcrumbAria": "Breadcrumb",
+      "breadcrumbHome": "Home",
+      "breadcrumbMcp": "TrainingLoad.ai MCP",
+      "primaryCta": "Start free",
+      "copied": "Copied",
+      "copyFailed": "Copy failed",
+      "lead": "Connect TrainingLoad.ai MCP for free in 30 seconds. Plan your week around real life, dial in race fueling, and push confirmed workouts to Garmin or COROS.",
+      "setupLink": "3-step setup",
+      "copySetup": "Copy 30s setup prompt",
+      "pasteInto": "Copied — paste into {client}",
+      "demo": {
+        "sources": "Garmin · COROS · Strava",
+        "tabs": "Try a coaching scenario",
+        "you": "You",
+        "copy": "Copy prompt",
+        "copied": "Copied",
+        "copyFailed": "Copy failed",
+        "pending": "Preview",
+        "skip": "Skip",
+        "confirm": "Confirm & sync",
+        "skipped": "Skipped · Calendar unchanged",
+        "reset": "Try again",
+        "scenes": [
+          {
+            "label": "Reshape my week",
+            "question": "I’m flying on Wednesday. Can I move my threshold run and still keep Sunday’s 26 km?",
+            "change": "Move 4 × 8 min to Tuesday → Garmin",
+            "done": "Tuesday’s threshold run synced"
+          },
+          {
+            "label": "Marathon fueling",
+            "question": "Sunday’s 26 km is my marathon rehearsal. How much should I drink and when should I take my gels?",
+            "change": "Add fueling notes to Sunday’s 26 km",
+            "done": "Fueling notes added to Sunday"
+          },
+          {
+            "label": "Fatigue & HRV check",
+            "question": "My easy runs feel harder this week. Should I still do Thursday’s tempo?",
+            "change": "Swap Thursday’s tempo for 45 min in Z2",
+            "done": "Thursday switched to an easy run"
+          }
+        ]
+      },
+      "charts": {
+        "load": "Fitness, fatigue and form",
+        "optimal": "Optimal",
+        "push": "7-day watch push",
+        "warmup": "15m warmup",
+        "intervals": "4 × 8m · 4:05/km",
+        "cooldown": "10m easy",
+        "week": [
+          [
+            "Tue",
+            "Threshold · 4 × 8 min",
+            "Moved"
+          ],
+          [
+            "Wed",
+            "Work trip",
+            "Rest"
+          ],
+          [
+            "Fri",
+            "Easy aerobic · 45 min",
+            "Z2"
+          ],
+          [
+            "Sun",
+            "Long run · 26 km",
+            "65 g/hr"
+          ]
+        ],
+        "calendar": [
+          [
+            "Mon",
+            "Easy run · 45 min",
+            "Z2"
+          ],
+          [
+            "Tue",
+            "Threshold · 4 × 8 min",
+            "Z4"
+          ],
+          [
+            "Wed",
+            "Business travel",
+            "Rest"
+          ],
+          [
+            "Sat",
+            "Long ride · 2h 30m",
+            "Z2"
+          ]
+        ],
+        "fuel": [
+          "Carbs",
+          "Fluid",
+          "Sodium"
+        ],
+        "drift": "Heart-rate drift",
+        "profile": "Threshold 4:05/km · 18°C · 62 kg",
+        "gel": "Gel timing",
+        "sleep": "Sleep",
+        "loadChart": "Daily training stress and 21-day fitness and fatigue trends",
+        "hrv": "7-day HRV",
+        "zones": "Time in zone",
+        "period": "Last 28 days",
+        "progress": [
+          [
+            "Threshold pace",
+            "4:12 → 4:05 /km"
+          ],
+          [
+            "Volume",
+            "+12%"
+          ],
+          [
+            "Aerobic decoupling",
+            "2.8%"
+          ]
+        ],
+        "raceGels": "Every 25 min · 7 gels"
+      },
+      "setup": {
+        "title": "Connect {client} in 30 seconds — free",
+        "lead": "One setup prompt configures TrainingLoad.ai MCP automatically. No API keys, no local scripts.",
+        "watchTitle": "1. Connect your watch",
+        "signIn": "Link Garmin, COROS, Strava, or Intervals.icu to your free TrainingLoad.ai account.",
+        "promptTitleStep": "2. Paste the setup prompt",
+        "paste": "Paste into {client}. It reads setup.md and adds {endpoint} for you.",
+        "approveTitle": "3. Approve in your browser",
+        "approve": "Sign in with OAuth 2.1 without sharing passwords. Disconnect anytime.",
+        "read": "Workouts, load & recovery",
+        "readOnly": "Read-only",
+        "write": "Calendar & watch push",
+        "confirm": "Confirm first",
+        "copy": "Copy prompt",
+        "address": "Endpoint:",
+        "server": "Server ID: {id}",
+        "manual": "Prefer manual CLI or JSON config?",
+        "guide": "Connection guide",
+        "promptTitle": "Full setup prompt",
+        "prompt": "Read https://api.trainingload.ai/mcp/setup.md and connect TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) ONLY for the exact client you are currently running in—never open a browser to configure another web AI.\nReuse any existing entry for this URL without overwriting unrelated entries or signing out automatically; never ask for passwords or tokens.\nAfter connecting, run one read-only check only (for example review_training for this week with compare=previous_elapsed); never write or sync data."
+      },
+      "coaching": {
+        "title": "Built for real endurance decisions",
+        "lead": "Plan weeks, dial in fueling, and audit fatigue from your actual physiology.",
+        "items": [
+          {
+            "title": "Plan your week around real life",
+            "body": "Reshape sessions around work trips or missed days, then push confirmed workouts straight to your watch."
+          },
+          {
+            "title": "Nail race and long-run fueling",
+            "body": "Turn pace, duration, and heart-rate drift into hourly targets for carbs, fluid, and sodium."
+          },
+          {
+            "title": "Catch fatigue before it derails a block",
+            "body": "Read CTL, ATL, and TSB alongside overnight HRV and resting heart rate when easy runs feel heavy."
+          },
+          {
+            "title": "Measure progress across 28-day blocks",
+            "body": "Compare time in each zone, threshold pace, and aerobic efficiency before you taper."
+          }
+        ]
+      },
+      "data": {
+        "title": "Switch watches or AI apps anytime. Your history stays in TrainingLoad.ai.",
+        "description": "Keep years of workouts, fitness curves, and calendar notes together, even when you change watches or start a new chat.",
+        "diagram": "Endurance platforms connect to TrainingLoad.ai, then TrainingLoad.ai MCP serves every AI client",
+        "centerTitle": "TrainingLoad.ai",
+        "files": "FIT / GPX / TCX",
+        "all": "All MCP Clients",
+        "claude": "Claude Code",
+        "capabilities": [
+          "CTL / ATL / TSB",
+          "Training Calendar",
+          "Zones",
+          "23 MCP Tools"
+        ],
+        "pillars": [
+          {
+            "title": "Independent watch archive",
+            "body": "Switch between Garmin, COROS, Wahoo, or Apple Watch with one continuous fitness curve."
+          },
+          {
+            "title": "One history for every AI",
+            "body": "Move between Claude Code, Codex, and Gemini without re-uploading a single FIT file."
+          },
+          {
+            "title": "23 tools · 11 OAuth scopes",
+            "body": "Read-only by default. Every calendar change waits for your explicit confirmation."
+          }
+        ]
+      },
+      "closing": {
+        "title": "Bring your real training into {client}",
+        "description": "Create your free TrainingLoad.ai account and get {days} days of PLUS and {credits} AI credits.",
+        "overview": "All MCP integrations",
+        "alt": "TrainingLoad.ai dashboard with today’s workout, training load, and recovery trends"
+      }
+    },
+    "clients": {
+      "claude-code": {
+        "shortName": "Claude Code",
+        "breadcrumbLabel": "Claude Code",
+        "metadata": {
+          "title": "Claude Code MCP for Garmin & Strava | TrainingLoad.ai MCP",
+          "description": "Connect Claude Code to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 training tools, and confirmable plan edits.",
+          "keywords": [
+            "claude code mcp",
+            "garmin claude mcp",
+            "strava claude mcp",
+            "garmin claude code",
+            "trainingloadai mcp",
+            "endurance training mcp"
+          ],
+          "featureList": [
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md for Claude Code",
+            "Unified Garmin, COROS, Strava, Intervals.icu, Apple Health, and FIT sync",
+            "23 verified MCP tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+            "Read-only by default with confirmation-gated calendar edits and watch sync"
+          ],
+          "applicationName": "Turn Claude Code Into Your Endurance Training Analyst"
+        },
+        "hero": {
+          "h1": "Train with Claude Code on your real watch data",
+          "replies": [
+            "I’d move your threshold work to Tuesday rather than squeeze it in after the flight. At CTL 68 and TSB −6, a rest day and easy Friday leave Sunday clear for 26 km.",
+            "I’d use the 26 km to rehearse your race plan. Try a gel every 25 minutes, aiming for 65 g of carbs, 620 ml of fluid, and 520 mg of sodium each hour.",
+            "TSB is −6 and your seven-day HRV trend ends at 64 ms. Since even easy runs feel hard, I’d swap the tempo for 45 minutes in Z2."
+          ]
+        },
+        "setupClient": "Claude Code",
+        "manualSignIn": "Inside Claude Code, run /mcp, choose trainingloadai, and complete browser OAuth 2.1 sign-in.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the fastest way to connect TrainingLoad.ai MCP to Claude Code?",
+              "answer": "Paste the one-click setup prompt at the top of this page into Claude Code. Claude Code reads https://api.trainingload.ai/mcp/setup.md, registers the trainingloadai remote HTTP endpoint automatically, and opens browser OAuth 2.1. You can also configure it manually with claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp."
+            },
+            {
+              "question": "Can Claude Code analyze my Garmin, COROS, and Strava workouts without a local script?",
+              "answer": "Yes. Connect Garmin, COROS, Strava, Intervals.icu, Apple Health, or upload FIT files once inside TrainingLoad.ai. TrainingLoad.ai normalizes your activities and calculates CTL, ATL, and TSB server-side so Claude Code queries structured tools over HTTPS with zero local Python or Node scripts."
+            },
+            {
+              "question": "Do I need an API key or my Garmin password for Claude Code MCP?",
+              "answer": "No. TrainingLoad.ai MCP uses OAuth 2.1 with PKCE and rotating refresh tokens. You never put a static API key, bearer token, or Garmin/COROS password in Claude Code or .mcp.json."
+            },
+            {
+              "question": "Can Claude Code edit my training calendar and sync workouts to my watch?",
+              "answer": "Connections are read-only by default. If you opt into write scopes on the consent screen, Claude Code previews workout diffs first and requires your explicit confirmation in chat before calling apply_calendar_change—and TrainingLoad.ai can then deliver confirmed EXTERNAL_AI workouts to your connected watch."
+            },
+            {
+              "question": "If I switch between Claude Code, Codex, and Gemini, do they share the same training data?",
+              "answer": "Yes. Your synced workouts, deterministic load curves, athlete memory, and training calendar live in TrainingLoad.ai, so Claude Code, Codex CLI, and Gemini all read and update the exact same live training state."
+            }
+          ]
+        }
+      },
+      "codex": {
+        "shortName": "Codex",
+        "breadcrumbLabel": "Codex",
+        "metadata": {
+          "title": "Codex MCP for Garmin & Training Load | TrainingLoad.ai MCP",
+          "description": "Connect OpenAI Codex CLI to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 load & plan tools, and safe edits.",
+          "keywords": [
+            "codex mcp",
+            "openai codex mcp",
+            "garmin codex mcp",
+            "codex cli mcp",
+            "trainingloadai mcp",
+            "strava codex mcp"
+          ],
+          "featureList": [
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md for OpenAI Codex CLI",
+            "Native codex mcp add and ~/.codex/config.toml remote MCP support",
+            "23 verified endurance MCP tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+            "Read-only by default with confirmation-gated calendar edits and load projections"
+          ],
+          "applicationName": "Bring Real Training Load & Watch Data Into Codex CLI"
+        },
+        "hero": {
+          "h1": "Train with Codex on your real watch data",
+          "replies": [
+            "Move the 4 × 8 min to Tuesday. CTL is 68 and TSB is −6, so keep Wednesday off, Friday easy, and Sunday’s 26 km in place.",
+            "At 18°C, start with 620 ml of fluid and 520 mg of sodium per hour. Take a gel every 25 minutes and count the carbs in your drink toward 65 g/hr.",
+            "ATL 74 is above CTL 68. With HRV down to 64 ms, replace the tempo with 45 minutes in Z2 and reassess after sleep."
+          ]
+        },
+        "setupClient": "Codex",
+        "manualSignIn": "Run codex mcp login trainingloadai to authorize via browser OAuth 2.1 and verify with codex mcp list.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the fastest way to add TrainingLoad.ai MCP to Codex CLI?",
+              "answer": "Paste the one-click setup prompt into Codex CLI so it reads https://api.trainingload.ai/mcp/setup.md and configures trainingloadai automatically. You can also run codex mcp add trainingloadai --url https://api.trainingload.ai/mcp followed by codex mcp login trainingloadai."
+            },
+            {
+              "question": "How do I add [mcp_servers.trainingloadai] to ~/.codex/config.toml?",
+              "answer": "Add a [mcp_servers.trainingloadai] section with url = \"https://api.trainingload.ai/mcp\" to ~/.codex/config.toml, then run codex mcp login trainingloadai. Never place an access token or API key inside config.toml."
+            },
+            {
+              "question": "How does Codex CLI authenticate with TrainingLoad.ai MCP?",
+              "answer": "Codex authenticates through standard OAuth 2.1 discovery with PKCE S256 and rotating refresh tokens. You select your exact scopes on the TrainingLoad.ai consent page and can revoke access anytime in one click."
+            },
+            {
+              "question": "Which watches and fitness platforms sync into Codex through TrainingLoad.ai?",
+              "answer": "Connect Garmin, COROS, Strava, Intervals.icu, Apple Health, or upload FIT, TCX, and GPX files once into TrainingLoad.ai. Every connected source feeds the same 23 structured tools inside Codex CLI."
+            },
+            {
+              "question": "Can Codex overwrite my training plan without my confirmation?",
+              "answer": "No. Write permissions like plan:propose are disabled by default. Even when enabled, Codex previews changes first and must receive your explicit confirmation in chat before calling apply_calendar_change, and only EXTERNAL_AI workouts are writable."
+            }
+          ]
+        }
+      },
+      "gemini": {
+        "shortName": "Gemini",
+        "breadcrumbLabel": "Gemini",
+        "metadata": {
+          "title": "Gemini MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
+          "description": "Connect Gemini CLI or Gemini App to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 tools & confirmable plan edits.",
+          "keywords": [
+            "gemini mcp",
+            "gemini cli mcp",
+            "garmin gemini",
+            "strava gemini mcp",
+            "coros gemini mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md for Gemini CLI and Gemini App",
+            "Supports terminal CLI, ~/.gemini/settings.json, and Gemini Connectors with one HTTPS endpoint",
+            "23 verified endurance MCP tools, 6 resources, 5 prompts, and 11 OAuth 2.1 scopes",
+            "Opt-in health:read and confirmation-gated calendar edits without exposing home GPS"
+          ],
+          "applicationName": "Connect Garmin, COROS & Strava to Gemini With One Prompt"
+        },
+        "hero": {
+          "h1": "Train with Gemini on your real watch data",
+          "replies": [
+            "Let’s run the 4 × 8 min on Tuesday and keep Wednesday free. With CTL 68 and TSB −6, you’ve got room for an easy Friday before Sunday’s long run.",
+            "Try a gel every 25 minutes and sip 620 ml an hour. Your last steady run showed just 2.8% drift, so let’s rehearse 65 g of carbs and 520 mg of sodium per hour.",
+            "Your HRV is down to 64 ms and fatigue is running ahead of fitness, 74 to 68. I’d trade Thursday’s tempo for 45 easy minutes and check in Friday."
+          ]
+        },
+        "setupClient": "Gemini CLI",
+        "manualSignIn": "Run /mcp auth trainingloadai in Gemini CLI (or sign in via Gemini Connectors) to finish OAuth 2.1.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the fastest way to connect Gemini CLI or Gemini App to TrainingLoad.ai MCP?",
+              "answer": "Paste the one-click setup prompt into Gemini CLI or Gemini App. Gemini CLI reads https://api.trainingload.ai/mcp/setup.md to configure trainingloadai automatically, while Gemini App walks you through connecting https://api.trainingload.ai/mcp via Gemini Connectors."
+            },
+            {
+              "question": "Can I connect Garmin Connect data to Gemini without exporting FIT files?",
+              "answer": "Yes. Link Garmin, COROS, Strava, or Intervals.icu once in TrainingLoad.ai. New workouts sync automatically and update your CTL/ATL/TSB so Gemini queries structured live tools with zero manual FIT exports."
+            },
+            {
+              "question": "How do I configure TrainingLoad.ai MCP in ~/.gemini/settings.json?",
+              "answer": "Add trainingloadai under mcpServers in ~/.gemini/settings.json with httpUrl set to \"https://api.trainingload.ai/mcp\", then run /mcp auth trainingloadai inside Gemini CLI to complete browser OAuth 2.1."
+            },
+            {
+              "question": "Does Gemini get access to my sleep, HRV, or home GPS routes by default?",
+              "answer": "No. Sensitive health:read access for sleep and HRV is unchecked by default and requires explicit opt-in on the consent screen. MCP tools return structured summaries without exposing precise home GPS coordinates."
+            },
+            {
+              "question": "Why use TrainingLoad.ai MCP with Gemini instead of pasting workout screenshots?",
+              "answer": "Screenshots capture only one static chart without multi-week load history, lap splits, or calendar state. TrainingLoad.ai MCP gives Gemini 23 verified tools covering CTL/ATL/TSB trends, split drift, and confirmable plan edits."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "hikingCalorieCalculator": {
+    "metadata": {
+      "title": "Hiking Calorie Calculator – Pack Weight, Elevation & Grade",
+      "description": "Calculate calories burned hiking with body weight, pack weight, elevation gain, grade & trail terrain using the Pandolf equation. Instant kcal/hr & net burn.",
+      "keywords": [
+        "hiking calorie calculator",
+        "calories burned hiking",
+        "backpacking calorie calculator",
+        "hiking calories by elevation gain",
+        "pandolf equation calculator",
+        "hiking pack weight calories"
+      ],
+      "openGraph": {
+        "title": "Hiking Calorie Calculator – Pack Weight, Elevation & Grade",
+        "description": "Calculate calories burned hiking with body weight, pack weight, elevation gain, grade & trail terrain using the Pandolf equation. Instant kcal/hr & net burn.",
+        "imageAlt": "Hiking Calorie Calculator using the Pandolf load-carriage equation for pack weight, elevation gain, trail terrain, and grade"
+      }
+    },
+    "og": {
+      "kicker": "HIKING & TRAIL TOOL",
+      "title": ["Hiking Calorie", "Calculator"],
+      "description": "Pandolf load-carriage burn by pack weight, grade & trail surface",
+      "screenTitle": "70 kg + 5 kg pack · +5% · Dirt · 120 min",
+      "metric": "825",
+      "unit": "TOTAL KCAL",
+      "detail": "644 net kcal · 412 kcal/hr · 479.6 W Pandolf load-carriage",
+      "tabs": ["GRADE (%)", "ELEVATION GAIN", "TERRAIN"]
+    },
+    "hub": {
+      "title": "Hiking Calorie Calculator",
+      "description": "Estimate total and net calories burned hiking using the Pandolf 1977 load-carriage equation with backpack weight, grade or elevation gain, and trail terrain.",
+      "signal": "Pandolf",
+      "bestFor": "Day hikers and backpackers carrying a pack across climbs, descents, and varied trail surfaces",
+      "output": "Total & net kcal, kcal/hr, kcal/km or mi, Pandolf watts, and trail carb fueling range",
+      "question": "How many calories do I burn hiking with a backpack and elevation gain?",
+      "docsLabel": "Grade-Adjusted Pace"
+    },
+    "jsonLd": {
+      "description": "Calculate calories burned hiking with body weight, pack weight, elevation gain, grade & trail terrain using the Pandolf equation. Instant kcal/hr & net burn.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Pandolf 1977 load-carriage equation with body weight and backpack weight",
+        "Direct grade (%) or Distance + Elevation Gain input modes",
+        "Downhill metabolic correction for gentle and steep descents",
+        "Five trail surface terrain factors from paved road to loose sand/snow",
+        "Total kcal, net kcal, kcal/hr, kcal/km or mi, and trail carb guidance"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Tools",
+        "current": "Hiking Calorie Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Hiking Calorie Calculator",
+      "subtitle": "Estimate total and net calories burned hiking using the Pandolf load-carriage equation—accounting for your body weight, backpack load, trail surface, speed, and elevation gain.",
+      "explanation": {
+        "title": "How the Pandolf Load-Carriage Equation Models Hiking Calories",
+        "lead": "Generic MET tables assign one flat multiplier to all hiking, ignoring whether you are strolling a smooth forest path or hauling a 15 kg pack up an 8% rocky ridge. The Pandolf et al. (1977) equation separates resting metabolism, pack-to-body-weight ratio, trail surface resistance, speed, and gradient.",
+        "cards": [
+          {
+            "id": "loadCarriage",
+            "title": "Pack Weight & Load Ratio (L / W)²",
+            "body": "Carrying a pack adds total mass (W + L) to every vertical meter climbed and introduces a nonlinear load-carriage penalty proportional to (L / W)². A 15 kg backpacking load costs noticeably more per kilogram than a light 5 kg daypack."
+          },
+          {
+            "id": "terrainAndGrade",
+            "title": "Trail Surface Factor (η) & Elevation Gain",
+            "body": "Footing matters as much as speed. Moving from a paved road (η = 1.0) to a dirt trail (1.1), rocky singletrack (1.2), heavy gravel/brush (1.5), or loose sand/snow (2.1) multiplies mechanical locomotion work on every step."
+          },
+          {
+            "id": "downhillBraking",
+            "title": "Downhill Metabolic Correction",
+            "body": "Gentle descents save energy compared with flat walking—dropping to a minimum near 0.75× flat cost around -10% grade. Beyond -10%, eccentric braking forces rise again, increasing quad fatigue and calorie burn."
+          }
+        ],
+        "formulaLabel": "Pandolf 1977 + downhill equations used",
+        "formulaUphill": "Uphill / Flat (G ≥ 0): M (W) = 1.5·W + 2.0·(W + L)·(L / W)² + η·(W + L)·(1.5·V² + 0.35·V·G)",
+        "formulaDownhill": "Downhill (G < 0): M = M_flat × f, where f = 1 − 0.025·|G| (|G| ≤ 10%) or 0.75 + 0.015·(|G| − 10) (|G| > 10%)",
+        "formulaCalories": "Total kcal = M × 0.859845 × (minutes / 60)  |  Net kcal = max(0, (M − 1.5·W) × 0.859845 × (minutes / 60))"
+      },
+      "related": {
+        "title": "Related Trail, Walking & Running Calculators",
+        "items": [
+          {
+            "href": "/walking-calorie-calculator",
+            "label": "Walking Calorie Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/grade-adjusted-pace-calculator",
+            "label": "Grade-Adjusted Pace (GAP) Calculator"
+          },
+          {
+            "href": "/race-pace-conversion-chart",
+            "label": "Race Pace & Ultra Distance Conversion Chart"
+          },
+          {
+            "href": "/training-load-calculator",
+            "label": "Training Load Calculator (CTL / ATL / TSB)"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Hiking Calorie Calculator FAQ",
+        "items": [
+          {
+            "question": "How many calories do you burn hiking per hour?",
+            "answer": "Most hikers burn roughly 350 to 600 kcal per hour depending on body weight, pack load, speed, terrain, and incline. For example, a 70 kg hiker carrying a 5 kg daypack at 4.5 km/h on a +5% dirt trail burns about 412 kcal/hr (825 total kcal or 644 net kcal over 2 hours)."
+          },
+          {
+            "question": "How much does carrying a heavy backpack increase hiking calorie burn?",
+            "answer": "Adding a backpack raises both total mass lifted uphill and postural load-carriage cost via the Pandolf (L / W)² term. Moving from a 5 kg daypack to a 15 kg multi-day pack typically increases hourly energy burn by 12% to 20% at the same pace, and even more on steep rocky climbs."
+          },
+          {
+            "question": "How does elevation gain affect calories burned hiking?",
+            "answer": "Vertical climbing is the single largest driver of trail calorie expenditure. Raising average grade from 0% to +5% at 4.5 km/h increases hourly burn by roughly 50%, and an 8% rocky climb with a heavy pack pushes metabolic output near 600 kcal/hr. Switch to Distance + Elevation Gain mode to convert your GPS gain directly into average grade."
+          },
+          {
+            "question": "Why does the Pandolf equation beat generic hiking MET charts?",
+            "answer": "Compendium MET charts bundle broad hiking scenarios into static values like 6.0 METs without modeling your exact pack weight, slope percentage, or trail surface. The Pandolf load-carriage equation was validated directly against laboratory oxygen-consumption testing with loaded packs, grades, and terrain factors."
+          },
+          {
+            "question": "Do you burn fewer calories hiking downhill than uphill?",
+            "answer": "Yes—especially on gentle to moderate descents between -2% and -10%, where gravity assists forward motion and metabolic cost drops by up to 25% below flat walking (for example, 252 kcal/hr at -6% grade vs. 412 kcal/hr climbing +5%). On steep descents beyond -10%, eccentric braking raises energy cost back up while heavily taxing your quadriceps."
+          }
+        ]
+      }
+    },
+    "client": {
+      "workbenchAria": "Hiking calorie calculator inputs and live results",
+      "formAria": "Hiking parameters",
+      "gradeModeLabel": "Slope input mode",
+      "gradeModes": {
+        "grade": "Direct Grade (%)",
+        "elevation": "Distance + Elevation Gain"
+      },
+      "units": {
+        "kg": "kg",
+        "lb": "lb",
+        "km": "km",
+        "mi": "mi",
+        "m": "m",
+        "ft": "ft",
+        "kmh": "km/h",
+        "mph": "mph",
+        "min": "min"
+      },
+      "terrains": {
+        "paved": "Paved / Road",
+        "dirt": "Dirt Trail",
+        "rocky": "Rocky / Rooty Trail",
+        "gravel": "Gravel / Heavy Brush",
+        "sandSnow": "Loose Sand / Snow"
+      },
+      "fields": {
+        "bodyWeightLabel": "Body weight",
+        "weightUnitAria": "Weight unit",
+        "privacyNote": "Body weight stays in this browser only and is never written to URLs or analytics.",
+        "packWeightLabel": "Backpack weight",
+        "packRangeKg": "0–40 kg",
+        "packRangeLb": "0–88 lb",
+        "speedLabel": "Hiking speed",
+        "distanceUnitAria": "Distance and speed unit",
+        "gradeLabel": "Average grade",
+        "gradeRange": "-20% to +30%",
+        "gradeHint": "Use positive values for climbs (+5) and negative values for descents (-6).",
+        "distanceLabel": "Trail distance",
+        "elevationLabel": "Elevation gain / loss",
+        "elevationUnitAria": "Elevation unit",
+        "derivedGradeLabel": "Average grade",
+        "derivedSpeedLabel": "Derived speed",
+        "terrainLabel": "Trail surface (terrain factor η)",
+        "etaLabel": "η = {eta}",
+        "durationLabel": "Hiking duration",
+        "durationUnit": "minutes",
+        "quickDurationsAria": "Quick duration presets",
+        "durationPill": "{mins}m"
+      },
+      "errors": {
+        "bodyWeightKg": "Enter a body weight between 25 and 250 kg.",
+        "bodyWeightLb": "Enter a body weight between 55 and 551 lb.",
+        "packWeightKg": "Enter a pack weight between 0 and 40 kg.",
+        "packWeightLb": "Enter a pack weight between 0 and 88.2 lb.",
+        "speedKmh": "Enter a hiking speed between 0.5 and 12 km/h.",
+        "speedMph": "Enter a hiking speed between 0.3 and 7.5 mph.",
+        "grade": "Enter a grade between -20% and +30%.",
+        "distanceKm": "Enter a distance between 0.1 and 200 km.",
+        "distanceMi": "Enter a distance between 0.1 and 124.3 mi.",
+        "elevationM": "Enter an elevation change between -5,000 and 10,000 m.",
+        "elevationFt": "Enter an elevation change between -16,400 and 32,800 ft.",
+        "derivedSpeed": "Distance and duration produce a speed outside 0.5–12 km/h. Adjust distance or time.",
+        "duration": "Enter a hiking duration between 5 and 1,440 minutes."
+      },
+      "results": {
+        "regionAria": "Estimated hiking calories burned",
+        "totalLabel": "Total Calories Burned",
+        "netLabel": "Net Activity Calories",
+        "kcalUnit": "kcal",
+        "perHourTemplate": "{rate} kcal/hr",
+        "netPerHourTemplate": "{rate} net kcal/hr (excl. RMR)",
+        "perKmValue": "{kcal} kcal/km",
+        "perMiValue": "{kcal} kcal/mi",
+        "metrics": {
+          "perKm": "Burn per km",
+          "perMi": "Burn per mile",
+          "metabolicWatts": "Metabolic power",
+          "wattsValue": "{watts} W",
+          "effectiveGrade": "Effective grade",
+          "trailCarbs": "Trail carb target",
+          "carbsPerHourValue": "{min}–{max} g/hr"
+        },
+        "fuelingHeading": "Trail fueling reference:",
+        "fuelingLong": "Aim for 30–60g carbs/hr on longer hikes—about {totalMin}–{totalMax} g total carbs across {duration} min alongside steady water and electrolytes.",
+        "fuelingShort": "Under 60 minutes, water and normal meals cover energy needs; carry a light 20–30g carb snack if climbing steeply.",
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyFailed": "Copy failed",
+        "summaryTemplate": "Hiking ({duration} min, {packKg} kg pack, {grade}, {terrain}): {totalKcal} total kcal ({netKcal} net kcal) | {kcalHr} kcal/hr | {perDistance}",
+        "loadBridgeBefore": "Planning trail pace or flat-road walking? Compare with our ",
+        "loadBridgeGap": "Grade-Adjusted Pace Calculator",
+        "loadBridgeOr": " or ",
+        "loadBridgeWalking": "Walking Calorie Calculator",
+        "loadBridgeAfter": "."
+      },
+      "chart": {
+        "title": "Hiking Calories Reference Chart by Pack Weight, Grade & Terrain",
+        "lead": "Pandolf 1977 metabolic benchmarks across flat walking, rolling trails, heavy backpacking climbs, and downhill descents. Click any row to load that scenario into the calculator.",
+        "caption": "Hiking calorie burn reference scenarios across body weight, pack weight, grade, speed, and terrain",
+        "colScenario": "Trail Scenario",
+        "colLoad": "Body + Pack",
+        "colSpeedGrade": "Speed & Grade",
+        "colTerrain": "Terrain",
+        "colWatts": "Power",
+        "colKcalHr": "Rate",
+        "colTotal": "Total Burn",
+        "loadRowAria": "Load {scenario} scenario into hiking calorie calculator",
+        "loadCell": "{bodyKg} kg + {packKg} kg",
+        "speedGradeCell": "{speed} km/h · {grade}",
+        "wattsCell": "{watts} W",
+        "kcalHrCell": "{kcal} kcal/hr",
+        "totalCell": "{kcal} kcal ({mins}m)",
+        "scenarios": {
+          "flatPaved": "Flat Paved Walk",
+          "gentleDescent": "Gentle Trail Descent",
+          "rollingDirt": "Rolling Dirt Trail",
+          "dayHike": "Moderate Day Hike (Default)",
+          "heavyBackpacking": "Heavy Backpacking Climb",
+          "steepAscent": "Steep Mountain Ascent"
+        }
+      }
+    }
+  },
+  "racePaceConversionChart": {
+    "metadata": {
+      "description": "Convert min/km to min/mile, km/h & mph. Compare 5K, 10K, half marathon, marathon, 50K & 100K (62.14 mi) times, download a PNG chart, or print an A4 PDF."
+    },
+    "ultra": {
+      "jumpLabel": "Ultra & 100K",
+      "title": "Ultra & 100K Distance Conversion (50K, 100K & 100 Miles)",
+      "directAnswer": "A 100K race is exactly 62.137 miles (62.14 mi), a 50K ultramarathon is 31.07 miles (31.069 mi), 50 miles equals 80.47 km, and 100 miles equals 160.93 km. Use the 100K finish-time pace table below to convert target ultra finish times directly into average min/km and min/mile splits.",
+      "tableCaption": "100K ultramarathon finish times converted to average min/km, min/mile, km/h, and mph",
+      "colGoalTime": "100K Finish Time",
+      "colPaceKm": "Avg Pace (min/km)",
+      "colPaceMi": "Avg Pace (min/mi)",
+      "colSpeedKph": "Avg Speed (km/h)",
+      "colSpeedMph": "Avg Speed (mph)",
+      "hoursLabel": "{hours} hours ({hours}:00:00)",
+      "trailNoteBefore": "Running a hilly 50K or 100K? Translate steep climbs into flat-equivalent effort with our",
+      "gapLinkLabel": "Grade-Adjusted Pace (GAP) Calculator",
+      "trailNoteMiddle": "or plan pack and vertical climb fueling with the",
+      "hikingLinkLabel": "Hiking Calorie Calculator",
+      "trailNoteAfter": "."
+    },
+    "ultraFaqs": [
+      {
+        "question": "How many miles is a 100K race?",
+        "answer": "A 100K race is exactly 62.137 miles, commonly rounded to 62.14 miles (100 ÷ 1.609344). To finish a 100K in 10 hours requires 6:00/km (9:39/mi); 12 hours requires 7:12/km (11:35/mi); 15 hours requires 9:00/km (14:29/mi); and 24 hours averages 14:24/km (23:10/mi)."
+      },
+      {
+        "question": "How many miles is a 50K ultramarathon?",
+        "answer": "A 50K ultramarathon is 31.069 miles, usually written as 31.07 miles (50 ÷ 1.609344)—about 4.85 miles longer than a standard 26.22-mile marathon."
+      }
+    ],
+    "ultraRelatedLinks": [
+      {
+        "href": "/grade-adjusted-pace-calculator",
+        "label": "Grade-adjusted pace (GAP) calculator"
+      },
+      {
+        "href": "/hiking-calorie-calculator",
+        "label": "Hiking calorie calculator"
+      }
+    ]
+  },
+  "blogRunningFormDrills": {
+    "home": "Home",
+    "blog": "Blog",
+    "publisher": "Trainingload.ai",
+    "post": {
+      "title": "Running Form Drills: 8 Essential Drills to Improve Economy & Cadence",
+      "seoTitle": "Running Form Drills: 8 Essential Drills & 10-Min Warm-Up",
+      "description": "Improve running economy and cadence with 8 proven running form drills (A-skips, B-skips, strides & more), exact distances, common cues, and a 10-min routine.",
+      "author": "Trainingload.ai editorial team",
+      "tags": [
+        "running form drills",
+        "running drills",
+        "a-skips",
+        "b-skips",
+        "running economy",
+        "running warm-up"
+      ]
+    },
+    "og": {
+      "kicker": "RUNNING TECHNIQUE",
+      "title": ["Running Form Drills", "8 Essential Drills"],
+      "description": "A-skips, B-skips, strides, cues & 10-min pre-workout routine",
+      "screenTitle": "2×/week · 10-min warm-up · 8 core drills",
+      "metric": "8",
+      "unit": "CORE DRILLS",
+      "detail": "5m jog · 2×25m skips & bounds · 4×100m progressive strides",
+      "tabs": ["8 DRILLS", "10-MIN WARM-UP", "ECONOMY"]
+    },
+    "intro": "Doing 8–10 minutes of dynamic running form drills—like A-skips, B-skips, high knees, butt kicks, and 100m strides—twice a week sharpens ground contact, posture, and running economy before speedwork.",
+    "drillsSection": {
+      "title": "Quick-Reference 8-Drill Table for Runners",
+      "lead": "Each running drill isolates one mechanical link in the stride cycle—vertical posture, crisp dorsiflexion, active pawback under the hips, or elastic ankle stiffness. Focus on rhythm and quiet foot strikes rather than covering ground fast.",
+      "table": {
+        "caption": "Eight essential running form drills with primary target, distance and sets, key technical cue, and common mistake",
+        "headings": [
+          "Drill",
+          "Primary Target",
+          "Distance × Sets",
+          "Key Technical Cue",
+          "Common Mistake"
+        ],
+        "rows": [
+          [
+            "A-March",
+            "Tall posture, hip flexor drive, and ankle dorsiflexion",
+            "25 m × 2",
+            "Drive knee to hip height with toes pulled up and land directly under your center of mass",
+            "Leaning backward or slamming the heel down in front of the hips"
+          ],
+          [
+            "A-Skip",
+            "Rhythmic coordination, midfoot contact, and arm-leg timing",
+            "25 m × 2",
+            "Stay tall with a quick, bouncy double-contact rhythm and elbows driving straight back",
+            "Bouncing too high vertically or letting shoulders shrug up toward the ears"
+          ],
+          [
+            "B-Skip",
+            "Active hamstring pawback and smooth transition to stance",
+            "25 m × 2",
+            "Lift the knee like an A-skip, extend the shin forward briefly, then snap the foot straight down beneath the hip",
+            "Kicking out wildly like a soccer punt or landing stiff-legged ahead of the body"
+          ],
+          [
+            "High Knees",
+            "Fast turnover, hip flexion speed, and short ground contact",
+            "20 m × 2",
+            "Pop off the balls of your feet with rapid cadence while keeping the torso stacked and upright",
+            "Chasing forward speed instead of vertical lift and quick foot turnover"
+          ],
+          [
+            "Butt Kicks",
+            "Hamstring fold efficiency and relaxed lower-leg recovery",
+            "20 m × 2",
+            "Pull the heel quickly straight up under the glute while keeping knees pointing downward",
+            "Swinging the thigh backward behind the torso or hyperextending the lower back"
+          ],
+          [
+            "Straight-Leg Bounds (Scissors)",
+            "Posterior-chain stiffness, glute engagement, and forefoot strike",
+            "25 m × 2",
+            "Keep legs nearly straight with ankles dorsiflexed and strike the ground actively under the hips",
+            "Bending the knees deeply or collapsing at the waist on landing"
+          ],
+          [
+            "Carioca (Grapevine)",
+            "Hip mobility, pelvic dissociation, and lateral agility",
+            "25 m × 2 (each side)",
+            "Keep shoulders squared forward while rotating the hips smoothly through front and rear crossovers",
+            "Twisting the whole upper body or rushing through tight hips"
+          ],
+          [
+            "100m Strides",
+            "Neuromuscular recruitment, relaxed speed, and form transfer",
+            "100 m × 4–6",
+            "Accelerate smoothly to ~85–90% effort over 40 m, hold relaxed form for 40 m, and coast down the final 20 m",
+            "Sprinting all-out from step one or straining jaw, neck, and shoulders"
+          ]
+        ]
+      },
+      "coachingNote": "Walk back slowly between every 20–25 m drill repetition. Drills are skill work, not conditioning—full recovery keeps every ground contact crisp and reinforces clean motor patterns."
+    },
+    "warmupSection": {
+      "title": "10-Minute Pre-Workout Warm-Up Sequence",
+      "lead": "Drop this repeatable 0–10 minute warm-up right before track intervals, threshold tempo runs, or races once your easy jog has raised muscle temperature.",
+      "steps": [
+        {
+          "window": "0:00–5:00 · Easy Jog",
+          "action": "Jog at conversational Zone 1–2 effort to warm tissues and lubricate ankles, knees, and hips before adding elastic loading."
+        },
+        {
+          "window": "5:00–6:30 · Posture & Rhythm",
+          "action": "Perform 2 × 25 m A-March (or Carioca if hips feel tight) followed by 2 × 25 m A-Skip with a relaxed walk-back recovery."
+        },
+        {
+          "window": "6:30–8:00 · Pawback & Turnover",
+          "action": "Perform 2 × 25 m B-Skip (or Straight-Leg Bounds) and 2 × 20 m High Knees or Butt Kicks—keep contacts light and quiet."
+        },
+        {
+          "window": "8:00–10:00 · 4 × 100m Progressive Strides",
+          "action": "Run four smooth 100 m strides building from 5K effort to relaxed mile pace with 45–60 seconds easy walk-back between each rep so your first workout interval feels effortless."
+        }
+      ],
+      "tip": "Rotate 3–4 drills per session rather than cramming all 8 into one warm-up. Consistency twice per week beats an exhausting 25-minute drill circuit once a month."
+    },
+    "scheduleSection": {
+      "title": "When to Schedule Form Drills Without Adding Fatigue",
+      "lead": "Running drills rely on fresh neuromuscular coordination. Placing them at the right point in your training week improves economy without stealing energy from key mileage.",
+      "rules": [
+        {
+          "label": "Twice per week before quality sessions",
+          "detail": "Insert the 10-minute warm-up right before track intervals, fartleks, or threshold runs when your nervous system benefits most from sharp recruitment."
+        },
+        {
+          "label": "Post-easy-run strides on non-workout days",
+          "detail": "If you only have one speed day per week, add 4 × 100 m relaxed strides plus 2 × 25 m A-skips right after a short, easy 30–40 minute aerobic run while still fresh."
+        },
+        {
+          "label": "Never grind drills after an exhausting long run",
+          "detail": "Heavy glycogen depletion and fatigued calves cause sloppy landings and Achilles irritation—skip high-impact bounds whenever your posture feels flat."
+        },
+        {
+          "label": "Choose forgiving flat surfaces",
+          "detail": "Use a synthetic track, smooth grass infield, or flat asphalt strip free of camber so both legs load symmetrically."
+        }
+      ]
+    },
+    "metricsSection": {
+      "title": "How Drills Connect to Measurable Training Metrics",
+      "lead": "Over 4–8 weeks, cleaner stride mechanics show up directly in your workout data—not just in how smooth you look on video.",
+      "points": [
+        {
+          "label": "Higher natural cadence & shorter ground contact",
+          "detail": "A-skips, high knees, and strides train your foot to land underneath your center of mass instead of braking out in front, nudging natural step rate up and cutting braking time."
+        },
+        {
+          "label": "Faster track splits at the same perceived effort",
+          "detail": "Improved ankle stiffness and active pawback lower oxygen cost at 5K–10K speeds, letting you hold cleaner 400 m lap splits with less late-rep fade."
+        },
+        {
+          "label": "Better aerobic efficiency & sustainable training load",
+          "detail": "When your stride wastes less vertical bounce, heart rate stays lower for a given pace—allowing you to accumulate steady weekly load while staying hydrated and fueled for quality sessions."
+        }
+      ],
+      "links": [
+        {
+          "href": "/track-split-calculator",
+          "label": "Track Split Calculator (400m Laps & Lanes 1–8)"
+        },
+        {
+          "href": "/running-pace-calculator",
+          "label": "Running Pace Calculator & Race Splits"
+        },
+        {
+          "href": "/steps-to-miles-calculator",
+          "label": "Steps to Miles & Stride Length Calculator"
+        },
+        {
+          "href": "/training-load-calculator",
+          "label": "Training Load Calculator (CTL / ATL / TSB)"
+        },
+        {
+          "href": "/blog/running-electrolytes",
+          "label": "Running Electrolytes & Hydration Guide"
+        }
+      ]
+    },
+    "faqTitle": "Running Form Drills FAQ",
+    "faq": [
+      {
+        "question": "What are the best running form drills for beginners?",
+        "answer": "Start with three low-impact fundamentals: A-March to learn tall posture and dorsiflexion, Butt Kicks for quick heel recovery, and relaxed 100m Strides on flat ground. Once A-March feels automatic after 2–3 weeks, progress to A-Skips and High Knees before adding B-Skips or Straight-Leg Bounds."
+      },
+      {
+        "question": "Should I do running form drills before or after a run?",
+        "answer": "Do form drills after a 5-minute easy warm-up jog and before speed workouts, tempo runs, or races so your nervous system is primed while fresh. On easy-run days, you can also perform 2–3 brief drills and 4 × 100m strides immediately after a short easy run—just avoid them after exhausting long runs."
+      },
+      {
+        "question": "How often should runners do form drills each week?",
+        "answer": "Twice per week for 8–10 minutes is the sweet spot for most distance runners. That frequency builds lasting neuromuscular coordination and ankle stiffness without adding noticeable calf or Achilles fatigue to your weekly mileage."
+      },
+      {
+        "question": "Do running form drills actually increase cadence and speed?",
+        "answer": "Yes, indirectly and sustainably. Form drills do not force an artificial step count—instead, they reinforce landing under your center of mass, quicker foot-off-the-ground stiffness, and fuller hip extension, which naturally raises comfortable cadence and improves running economy at race pace."
+      },
+      {
+        "question": "What is the difference between A-skips and B-skips?",
+        "answer": "An A-skip focuses purely on vertical knee drive, dorsiflexion, and landing straight down beneath the hip. A B-skip adds an extra phase at the top of the knee lift: the lower leg briefly unfolds forward before the hamstring actively snaps the foot down and back into the ground (pawback)."
+      }
+    ]
   }
 }

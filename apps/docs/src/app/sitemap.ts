@@ -136,6 +136,8 @@ function getChangeFreqAndPriority(pathname: string) {
     return { changeFrequency: "weekly" as const, priority: 0.84 };
   if (pathname === "/features/mcp")
     return { changeFrequency: "weekly" as const, priority: 0.88 };
+  if (pathname.startsWith("/features/mcp/"))
+    return { changeFrequency: "weekly" as const, priority: 0.86 };
   if (pathname === "/features/fitness-fatigue-form")
     return { changeFrequency: "weekly" as const, priority: 0.86 };
   if (pathname.startsWith("/tools/"))
@@ -175,6 +177,7 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/cycling-calorie-calculator" ||
     pathname === "/stationary-bike-calorie-calculator" ||
     pathname === "/rowing-calorie-calculator" ||
+    pathname === "/hiking-calorie-calculator" ||
     pathname === "/track-split-calculator" ||
     pathname === "/swimming-calorie-calculator" ||
     pathname === "/steps-to-miles-calculator" ||
@@ -263,10 +266,11 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/altitude-pace-calculator": "2026-12-10",
   "/grade-adjusted-pace-calculator": "2026-12-15",
   "/heat-adjusted-pace-calculator": "2026-12-10",
-  "/race-pace-conversion-chart": "2026-12-05",
+  "/race-pace-conversion-chart": "2026-12-20",
   "/cycling-calorie-calculator": "2026-12-09",
   "/stationary-bike-calorie-calculator": "2026-12-15",
   "/rowing-calorie-calculator": "2026-12-19",
+  "/hiking-calorie-calculator": "2026-12-20",
   "/track-split-calculator": "2026-12-19",
   "/swimming-calorie-calculator": "2026-12-15",
   "/treadmill-pace-calculator": "2026-12-04",
@@ -305,7 +309,11 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/triathlon-training-plan": "2026-12-12",
   "/blog/hrv-numbers-by-age": "2026-12-15",
   "/blog/running-electrolytes": "2026-12-12",
+  "/blog/running-form-drills": "2026-12-20",
   "/blog/zone-2-training-guide": "2026-12-15",
+  "/features/mcp/claude-code": "2026-12-20",
+  "/features/mcp/codex": "2026-12-20",
+  "/features/mcp/gemini": "2026-12-20",
 };
 
 async function safeStatMtimeMs(filePath: string) {

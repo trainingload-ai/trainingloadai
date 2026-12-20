@@ -51,9 +51,13 @@ export const ENGLISH_ONLY_ROUTES = [
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
   "/rowing-calorie-calculator",
+  "/hiking-calorie-calculator",
   "/track-split-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
+  "/features/mcp/claude-code",
+  "/features/mcp/codex",
+  "/features/mcp/gemini",
 ] as const;
 
 /** Bilingual EN + JA pilot routes; all other 8 locales return HTTP 404. */
@@ -95,6 +99,7 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/triathlon-training-plan",
   "/blog/hrv-numbers-by-age",
   "/blog/running-electrolytes",
+  "/blog/running-form-drills",
   ZONE_2_GUIDE_PATH,
 ] as const;
 

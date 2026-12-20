@@ -12,7 +12,9 @@ let lastAnnouncement = "";
 function fallbackCopy(text: string): boolean {
   if (typeof document === "undefined") return false;
   const previousFocus =
-    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
   const field = document.createElement("textarea");
   field.value = text;
   field.setAttribute("readonly", "");
@@ -39,6 +41,7 @@ export function McpCopyAction({
   variant = "secondary",
   className,
   testId,
+  feedbackMs = 2000,
 }: {
   value: string;
   copyLabel: string;
@@ -48,6 +51,7 @@ export function McpCopyAction({
   variant?: "primary" | "secondary" | "ghost";
   className?: string;
   testId?: string;
+  feedbackMs?: number;
 }) {
   const [status, setStatus] = useState<CopyStatus>("idle");
   const [announcement, setAnnouncement] = useState("");
@@ -95,7 +99,7 @@ export function McpCopyAction({
       setStatus("idle");
       setAnnouncement("");
       timerRef.current = null;
-    }, 2000);
+    }, feedbackMs);
   }
 
   const visibleLabel =

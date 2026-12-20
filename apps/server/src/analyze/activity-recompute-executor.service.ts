@@ -39,7 +39,11 @@ export class ActivityRecomputeExecutorService {
       | 'RHR'
       | 'FTP'
       | 'CP'
+      | 'W_PRIME'
+      | 'P_MAX'
       | 'CS'
+      | 'TP'
+      | 'VO2_MAX'
       | 'ZONE_HEART_RATE'
       | 'ZONE_POWER'
       | 'ZONE_PACE'
@@ -64,6 +68,7 @@ export class ActivityRecomputeExecutorService {
       sourceJobId: params.sourceJobId,
       effectiveFrom: params.effectiveFrom,
       effectiveTo: params.effectiveTo,
+      includeActivityEnds: true,
       priority: params.priority ?? 100,
       dataRepair: params.dataRepair ?? params.metricType === 'DATA_REPAIR',
       maxActivities: params.maxActivities,

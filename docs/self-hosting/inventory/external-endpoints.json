@@ -595,6 +595,20 @@
       ]
     },
     {
+      "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en/signup",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-client-pages.ts",
+          "line": 190
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.trainingload.ai${resolvedlocale",
       "url": "https://app.trainingload.ai${resolvedLocale",
       "references": [
@@ -838,15 +852,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 774
+          "line": 801
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 792
+          "line": 819
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 830
+          "line": 857
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1992,7 +2006,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 338
+          "line": 293
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2612,15 +2626,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 290
+          "line": 297
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 471
+          "line": 481
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 488
+          "line": 498
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -3088,7 +3102,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 289
+          "line": 337
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3655,7 +3669,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 810
+          "line": 837
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3800,8 +3814,12 @@
           "line": 12
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
           "line": 61
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
+          "line": 70
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
@@ -3862,6 +3880,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
           "line": 42
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/hiking-calorie-calculator/page.tsx",
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
@@ -3977,7 +3999,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 40
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
@@ -4157,7 +4179,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 43
+          "line": 45
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",

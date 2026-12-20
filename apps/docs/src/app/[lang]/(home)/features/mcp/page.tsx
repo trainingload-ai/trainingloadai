@@ -41,10 +41,19 @@ import { JsonLd } from "@/components/JsonLd";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { McpCopyAction } from "@/components/mcp/McpCopyAction";
 import { McpSourceBrandIcon } from "@/components/mcp/McpBrandIcons";
-import { McpEndpointCopyBar, type McpEndpointBarCopy } from "@/components/mcp/McpEndpointCopyBar";
-import { McpHeroDemo, type McpHeroDemoCopy } from "@/components/mcp/McpHeroDemo";
-import { McpHubDiagram, type McpHubDiagramCopy } from "@/components/mcp/McpHubDiagram";
-import { McpCapabilityAccordion } from "@/components/mcp/McpCapabilityAccordion";
+import {
+  McpEndpointCopyBar,
+  type McpEndpointBarCopy,
+} from "@/components/mcp/McpEndpointCopyBar";
+import {
+  McpHeroDemo,
+  type McpHeroDemoCopy,
+} from "@/components/mcp/McpHeroDemo";
+import {
+  McpHubDiagram,
+  type McpHubDiagramCopy,
+} from "@/components/mcp/McpHubDiagram";
+import { McpCapabilityGrid } from "@/components/mcp/McpCapabilityGrid";
 import { highlightMcpClientSnippets } from "@/components/mcp/highlight-mcp-snippets";
 import {
   McpClientConfigurator,
@@ -130,6 +139,7 @@ type McpPageMessages = {
     description: string;
     library: McpPromptLibraryCopy;
   };
+  telemetry: { confirm: string; scopes: string };
   capabilitiesSection: {
     eyebrow: string;
     title: string;
@@ -378,42 +388,38 @@ export default async function McpFeaturePage({
             <McpHeroDemo copy={copy.hero.demo} href={connectDocsHref} />
           </div>
 
-          {/* Hub-and-Spoke Convergence Diagram */}
-          <McpHubDiagram copy={copy.hero.architecture} />
+          {/* Data flow */}
+          <McpHubDiagram lang={lang} copy={copy.hero.architecture} />
         </div>
       </header>
 
       {/* Band 2: Interactive "Connect Your AI Client" Configurator */}
       <section id="connect-client" className={styles.section}>
         <div className={styles.shell}>
-          <div className="max-w-2xl">
-            <h2 className={styles.sectionTitle}>
+          <div className="mb-12 text-center">
+            <h2 className={`${styles.sectionTitle} mx-auto max-w-[22ch]`}>
               {copy.connectSection.title}
             </h2>
             <p className={styles.sectionCopy}>
               {copy.connectSection.description}
             </p>
           </div>
-          <div className="mt-10 md:mt-14">
-            <McpClientConfigurator
-              lang={lang}
-              copy={copy.connectSection.configurator}
-              highlightedSnippets={highlightedSnippets}
-            />
-          </div>
+          <McpClientConfigurator
+            lang={lang}
+            copy={copy.connectSection.configurator}
+            highlightedSnippets={highlightedSnippets}
+          />
         </div>
       </section>
 
-      {/* Band 3: Tailark Mist Logo Dock + Ultra-Compact 3-Element Source Tiles */}
+      {/* Band 3: Data sources */}
       <section id="data-sources" className={styles.section}>
         <div className={styles.shell}>
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className={styles.sectionTitle}>
-              {copy.sourcesSection.title}
-            </h2>
+            <h2 className={styles.sectionTitle}>{copy.sourcesSection.title}</h2>
           </div>
 
-          <div className="mt-10 grid gap-4 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-6 md:mt-12 md:grid-cols-2 lg:grid-cols-3">
             {MCP_DATA_SOURCES.map((source) => {
               const item = copy.sourcesSection.items[source.id];
               const cardLinkHref = source.href ?? source.guideHref;
@@ -422,57 +428,42 @@ export default async function McpFeaturePage({
               return (
                 <article
                   key={source.id}
-                  className={`${styles.bentoSurface} flex flex-col justify-between gap-4 p-5 sm:p-6 ${isWideFileCard ? "md:col-span-2 lg:col-span-2" : ""}`}
+                  className={`${styles.bentoSurface} ${styles.source} ${isWideFileCard ? "md:col-span-2" : ""}`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex w-full items-center justify-between gap-3">
+                    <h3
+                      className={`${styles.cardTitle} flex min-w-0 items-center gap-3`}
+                    >
                       <McpSourceBrandIcon id={iconId} className="size-8" />
-                      <div className="min-w-0">
-                        <h3 className="font-display text-base font-bold text-foreground">
-                          {item.name}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {item.hubRole}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-badge bg-background px-2.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground dark:bg-card">
-                      {item.methodBadge}
-                    </span>
+                      {item.name}
+                    </h3>
+                    <span className={styles.method}>{item.methodBadge}</span>
                   </div>
-
-                  {source.toolLinks ? (
-                    <div className="flex flex-wrap gap-2">
-                      {source.toolLinks.map((tool) => (
+                  <p className={styles.cardText}>{item.hubRole}</p>
+                  <div className={styles.actions}>
+                    {source.toolLinks ? (
+                      source.toolLinks.map((tool) => (
                         <Link
                           key={tool.href}
                           href={withLocalePath(lang, tool.href)}
-                          className="inline-flex items-center gap-1.5 rounded-control bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-card"
                         >
-                          <span>
-                            {copy.sourcesSection.toolLabels[tool.id]}
-                          </span>
+                          {copy.sourcesSection.toolLabels[tool.id]}
                           <ArrowRight
                             className="size-3.5 shrink-0"
                             aria-hidden="true"
                           />
                         </Link>
-                      ))}
-                    </div>
-                  ) : cardLinkHref && item.guideLabel ? (
-                    <div>
-                      <Link
-                        href={withLocalePath(lang, cardLinkHref)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                      >
-                        <span>{item.guideLabel}</span>
+                      ))
+                    ) : cardLinkHref && item.guideLabel ? (
+                      <Link href={withLocalePath(lang, cardLinkHref)}>
+                        {item.guideLabel}
                         <ArrowRight
                           className="size-3.5 shrink-0"
                           aria-hidden="true"
                         />
                       </Link>
-                    </div>
-                  ) : null}
+                    ) : null}
+                  </div>
                 </article>
               );
             })}
@@ -497,12 +488,16 @@ export default async function McpFeaturePage({
       <section id="prompts" className={styles.section}>
         <div className={styles.shell}>
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className={styles.sectionTitle}>
+            <h2 className={styles.sectionTitle} id="mcp-prompts-heading">
               {copy.promptsSection.title}
             </h2>
           </div>
           <div className="mt-10 md:mt-12">
-            <McpPromptLibrary copy={copy.promptsSection.library} />
+            <McpPromptLibrary
+              labels={copy.telemetry}
+              lang={lang}
+              copy={copy.promptsSection.library}
+            />
           </div>
         </div>
       </section>
@@ -514,7 +509,7 @@ export default async function McpFeaturePage({
             <h2 className={styles.sectionTitle}>
               {copy.capabilitiesSection.title}
             </h2>
-            <p className="mx-auto mt-3 max-w-[46ch] text-base leading-relaxed text-muted-foreground">
+            <p className="mx-auto mt-3 max-w-[58ch] text-base leading-relaxed text-muted-foreground">
               {copy.capabilitiesSection.privacy.description}
             </p>
           </div>
@@ -555,8 +550,11 @@ export default async function McpFeaturePage({
             </div>
           </div>
 
-          {/* affectUI Horizontal Expandable Accordion: 1 active 85%-visual stage + 3 narrow '+' vertical cards */}
-          <McpCapabilityAccordion groups={copy.capabilitiesSection.groups} />
+          <McpCapabilityGrid
+            labels={copy.telemetry}
+            lang={lang}
+            groups={copy.capabilitiesSection.groups}
+          />
 
           <div className="mt-8 text-center">
             <Link
@@ -573,7 +571,7 @@ export default async function McpFeaturePage({
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <Layers
-                  className="size-4 shrink-0 text-brand-text"
+                  className="size-4 shrink-0 text-foreground"
                   aria-hidden="true"
                 />
                 <span>{copy.capabilitiesSection.comparison.title}</span>
@@ -582,7 +580,7 @@ export default async function McpFeaturePage({
               <div className={`${styles.bentoSurface} mt-5 overflow-hidden`}>
                 <div className="hidden grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-divider px-5 py-3 text-[11px] font-semibold sm:grid">
                   <span className="text-muted-foreground" />
-                  <span className="text-brand-text">
+                  <span className="text-foreground">
                     {copy.capabilitiesSection.comparison.hubColumn}
                   </span>
                   <span className="text-muted-foreground">
@@ -600,7 +598,7 @@ export default async function McpFeaturePage({
                       </div>
                       <div className="flex items-start gap-2 leading-relaxed text-foreground">
                         <Check
-                          className="mt-0.5 size-3.5 shrink-0 text-brand-text"
+                          className="mt-0.5 size-3.5 shrink-0 text-foreground"
                           aria-hidden="true"
                         />
                         <span>{row.hub}</span>
@@ -622,7 +620,7 @@ export default async function McpFeaturePage({
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <LockKeyhole
-                    className="size-4 shrink-0 text-brand-text"
+                    className="size-4 shrink-0 text-foreground"
                     aria-hidden="true"
                   />
                   <span>{copy.capabilitiesSection.privacy.title}</span>
@@ -635,7 +633,7 @@ export default async function McpFeaturePage({
                       className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground"
                     >
                       <Check
-                        className="mt-1 size-4 shrink-0 text-brand-text"
+                        className="mt-1 size-4 shrink-0 text-foreground"
                         aria-hidden="true"
                       />
                       <span className="min-w-0 text-pretty">{item}</span>
@@ -650,10 +648,7 @@ export default async function McpFeaturePage({
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-opacity hover:opacity-75 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
                   <span>{copy.capabilitiesSection.privacy.securityLink}</span>
-                  <ArrowRight
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -735,10 +730,7 @@ export default async function McpFeaturePage({
                 className={styles.secondaryButton}
               >
                 <span>{copy.closingSection.secondaryCta}</span>
-                <ExternalLink
-                  className="size-4 shrink-0"
-                  aria-hidden="true"
-                />
+                <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
               </Link>
             </div>
           </div>

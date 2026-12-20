@@ -5,6 +5,7 @@ import {
   convertExpressionSpeedToKmh,
   expressionSpeedUnitToToken,
   getExpressionSpeedUnitForSport,
+  isRelativePercentSpeedUnit,
   isSwimExpressionSport,
   normalizeExpressionSpeedUnit,
   parseTargetValueWithUnit,
@@ -16,6 +17,17 @@ describe('workout expression speed units', () => {
     expect(isSwimExpressionSport('swim')).toBe(true);
     expect(isSwimExpressionSport('RUN')).toBe(false);
     expect(isSwimExpressionSport(null)).toBe(false);
+  });
+
+  it('identifies relative percent speed units cleanly', () => {
+    expect(isRelativePercentSpeedUnit('%')).toBe(true);
+    expect(isRelativePercentSpeedUnit(' % ')).toBe(true);
+    expect(isRelativePercentSpeedUnit('PERCENT')).toBe(true);
+    expect(isRelativePercentSpeedUnit('percent')).toBe(true);
+    expect(isRelativePercentSpeedUnit('sec/km')).toBe(false);
+    expect(isRelativePercentSpeedUnit('km/h')).toBe(false);
+    expect(isRelativePercentSpeedUnit(undefined)).toBe(false);
+    expect(isRelativePercentSpeedUnit(null)).toBe(false);
   });
 
   it('uses swim pace for swim and running pace for other sports', () => {

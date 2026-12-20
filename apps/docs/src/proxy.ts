@@ -143,6 +143,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/cycling-calorie-calculator" &&
         pathname !== "/stationary-bike-calorie-calculator" &&
         pathname !== "/rowing-calorie-calculator" &&
+        pathname !== "/hiking-calorie-calculator" &&
         pathname !== "/track-split-calculator" &&
         pathname !== "/swimming-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
@@ -173,6 +174,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/blog/what-to-eat-before-running" &&
         pathname !== "/blog/hrv-numbers-by-age" &&
         pathname !== "/blog/running-electrolytes" &&
+        pathname !== "/blog/running-form-drills" &&
         pathname !== "/blog/zone-2-training-guide" &&
         !isPrefetch
       ) {
