@@ -530,20 +530,6 @@
     },
     {
       "host": "app.trainingload.ai",
-      "url": "https://app.trainingload.ai/en?from=features-mcp-${slug",
-      "references": [
-        {
-          "file": "apps/docs/src/lib/mcp-client-pages.ts",
-          "line": 191
-        }
-      ],
-      "capability": "product-internal",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
-      "host": "app.trainingload.ai",
       "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer",
       "references": [
         {
@@ -577,6 +563,20 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
           "line": 575
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en/signup",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-client-pages.ts",
+          "line": 190
         }
       ],
       "capability": "product-internal",
@@ -3702,7 +3702,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 48
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",

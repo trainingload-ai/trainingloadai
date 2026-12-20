@@ -187,6 +187,4 @@ export function collectClientPageSnippets(
   return [...config.manualSnippets];
 }
 
-export function mcpClientAccountHref(slug: McpClientPageSlug): string {
-  return `https://app.trainingload.ai/en?from=features-mcp-${slug}`;
-}
+export const MCP_CLIENT_ACCOUNT_HREF = "https://app.trainingload.ai/en/signup";

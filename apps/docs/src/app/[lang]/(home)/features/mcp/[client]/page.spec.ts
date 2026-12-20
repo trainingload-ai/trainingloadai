@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { McpCoachingPreview } from "@/components/mcp/McpCoachingPreview";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
 import fs from "node:fs";
@@ -105,7 +108,7 @@ const EXPECTED_SEO: Record<
     title: "Claude Code MCP for Garmin & Strava | TrainingLoad.ai MCP",
     description:
       "Connect Claude Code to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 training tools, and confirmable plan edits.",
-    h1: "Endurance coaching in Claude Code",
+    h1: "Train with Claude Code on your real watch data",
     cliCommand:
       "claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp",
   },
@@ -114,7 +117,7 @@ const EXPECTED_SEO: Record<
     title: "Codex MCP for Garmin & Training Load | TrainingLoad.ai MCP",
     description:
       "Connect OpenAI Codex CLI to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 load & plan tools, and safe edits.",
-    h1: "Endurance coaching in Codex",
+    h1: "Train with Codex on your real watch data",
     cliCommand:
       "codex mcp add trainingloadai --url https://api.trainingload.ai/mcp",
   },
@@ -123,7 +126,7 @@ const EXPECTED_SEO: Record<
     title: "Gemini MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
     description:
       "Connect Gemini CLI or Gemini App to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 tools & confirmable plan edits.",
-    h1: "Endurance coaching with Gemini",
+    h1: "Train with Gemini on your real watch data",
     cliCommand:
       "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp",
   },
@@ -200,13 +203,13 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
     }
 
     expect(mcpClientPages.common.breadcrumbMcp).toBe("TrainingLoad.ai MCP");
-    const { setup, coaching, data, prompts } = mcpClientPages.common;
+    const { setup, coaching, data, demo } = mcpClientPages.common;
     expect(setup.prompt).toContain(MCP_SETUP_GUIDE_URL);
     expect(setup.prompt).toContain(MCP_ENDPOINT_URL);
     expect(setup.prompt).toContain("review_training");
     expect(data.centerTitle).toBe("TrainingLoad.ai");
     expect(coaching.items).toHaveLength(4);
-    expect(prompts.items).toHaveLength(4);
+    expect(demo.scenes).toHaveLength(3);
 
     const seenTitles = new Set<string>();
     const seenH1s = new Set<string>();
@@ -403,7 +406,7 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
   });
 
   it.each(MCP_CLIENT_PAGE_SLUGS)(
-    "renders %s with a single primary action, crawlable setup and matching schema",
+    "renders %s with accessible coaching scenarios, setup, athlete visuals and matching schema",
     async (client) => {
       const config = MCP_CLIENT_PAGE_CONFIGS[client];
       const { common, clients } = enMessages.mcpClientPages;
@@ -423,20 +426,36 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
           a.getAttribute("href"),
         ),
       ).toEqual([
-        `https://app.trainingload.ai/en?from=features-mcp-${client}`,
+        "/",
+        "/features/mcp",
+        "https://app.trainingload.ai/en/signup",
         "#setup",
       ]);
-      expect(doc.querySelectorAll("header figure")).toHaveLength(1);
-      expect(
-        doc.querySelector("header button, header pre, [role=tablist]"),
-      ).toBeNull();
-      expect([...doc.querySelectorAll("section")].map((s) => s.id)).toEqual([
-        "setup",
-        "capabilities",
-        "data-ownership",
-        "prompts",
-        "faq",
+      expect(doc.querySelector("header pre, header figure")).toBeNull();
+      expect(doc.querySelector("header button")?.textContent).toBe(
+        "Copy 30s setup prompt",
+      );
+      const tabs = doc.querySelectorAll("[role=tablist] [role=tab]");
+      expect([...tabs].map((tab) => tab.textContent)).toEqual([
+        "Reshape my week",
+        "Marathon fueling",
+        "Fatigue & HRV check",
       ]);
+      tabs.forEach((tab, index) => {
+        const panel = doc.getElementById(tab.getAttribute("aria-controls")!);
+        expect(panel?.getAttribute("aria-labelledby")).toBe(tab.id);
+        expect(tab.getAttribute("aria-selected")).toBe(String(index === 0));
+        expect(panel?.hidden).toBe(index !== 0);
+        expect(panel?.textContent).toContain(
+          common.demo.scenes[index].question,
+        );
+        expect(panel?.textContent).toContain(copy.hero.replies[index]);
+        expect(panel?.textContent).toContain("Confirm & sync");
+        expect(panel?.querySelector("svg[viewBox]")).not.toBeNull();
+      });
+      expect(doc.querySelector("#setup h2")?.textContent).toBe(
+        "Connect " + copy.shortName + " in 30 seconds — free",
+      );
       expect(doc.querySelectorAll("#setup li")).toHaveLength(3);
       expect(
         doc.querySelector("#setup li:nth-child(2) button")?.textContent,
@@ -451,7 +470,28 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
         common.setup.prompt,
       ]);
       expect(doc.querySelectorAll("#capabilities h3")).toHaveLength(4);
-      expect(doc.querySelectorAll("#prompts button")).toHaveLength(4);
+      expect(doc.querySelectorAll("#capabilities article")).toHaveLength(4);
+      expect(doc.querySelector("#capabilities")?.textContent).toContain(
+        "Z5 3%",
+      );
+      expect(
+        doc.querySelectorAll("#data-ownership ul:first-child li"),
+      ).toHaveLength(8);
+      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(6);
+      expect(
+        doc
+          .querySelector("#data-ownership a[aria-current=page]")
+          ?.getAttribute("href"),
+      ).toBe(config.routePath);
+      expect(
+        doc.querySelectorAll('footer img[src*="getting-started-home"]'),
+      ).toHaveLength(2);
+      expect(
+        [...doc.querySelectorAll("#faq details")].map((row) => ({
+          question: row.querySelector("summary")?.textContent,
+          answer: row.querySelector("p")?.textContent,
+        })),
+      ).toEqual(copy.faq.items);
       expect(doc.querySelectorAll("#faq details:not([open])")).toHaveLength(5);
       const graph = JSON.parse(
         doc.querySelector('script[type="application/ld+json"]')!.textContent!,
@@ -470,7 +510,9 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       for (const slug of MCP_CLIENT_PAGE_SLUGS.filter((s) => s !== client)) {
         const href = MCP_CLIENT_PAGE_CONFIGS[slug].routePath;
         expect(routeExistsInDocs(href)).toBe(true);
-        expect(doc.querySelector(`footer a[href="${href}"]`)).not.toBeNull();
+        expect(
+          doc.querySelector(`#data-ownership a[href="${href}"]`),
+        ).not.toBeNull();
       }
       expect(
         doc.querySelector('footer a[href="/features/mcp"]'),
@@ -481,6 +523,65 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       );
     },
   );
+
+  it("supports keyboard navigation and independent, reversible preview changes", async () => {
+    const { common, clients } = enMessages.mcpClientPages;
+    const copy = common.demo;
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    try {
+      await act(async () =>
+        root.render(
+          createElement(McpCoachingPreview, {
+            client: "Gemini",
+            icon: "gemini",
+            copy,
+            replies: clients.gemini.hero.replies,
+            visuals: ["plan", "fuel", "load"],
+          }),
+        ),
+      );
+      const tabs = container.querySelectorAll<HTMLButtonElement>("[role=tab]");
+      const panel = () =>
+        container.querySelector<HTMLElement>("[role=tabpanel]:not([hidden])")!;
+      const action = (label: string) =>
+        act(async () => {
+          [...panel().querySelectorAll("button")]
+            .find((button) => button.textContent === label)!
+            .click();
+        });
+      tabs[0].focus();
+      for (const [key, index] of [
+        ["ArrowLeft", 2],
+        ["ArrowRight", 0],
+        ["End", 2],
+        ["Home", 0],
+      ] as const) {
+        await act(async () => {
+          document.activeElement!.dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true }),
+          );
+        });
+        expect(document.activeElement).toBe(tabs[index]);
+        expect(panel().textContent).toContain(copy.scenes[index].question);
+      }
+      await action(copy.confirm);
+      expect(panel().textContent).toContain(copy.scenes[0].done);
+      await act(async () => tabs[1].click());
+      await action(copy.skip);
+      expect(panel().textContent).toContain(copy.skipped);
+      await action(copy.reset);
+      expect(panel().textContent).toContain(copy.scenes[1].change);
+      await act(async () => tabs[0].click());
+      expect(panel().textContent).toContain(copy.scenes[0].done);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("keeps the client pages free of terminal chrome and obsolete branding", () => {
     const sourceFiles = [
@@ -494,7 +595,7 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
     for (const filePath of sourceFiles) {
       const source = fs.readFileSync(filePath, "utf8");
       expect(source).not.toMatch(
-        /ProductBrowserChrome|bg-neutral-950|DocsScreenshotVisual|HeroContourBackdrop/,
+        /ProductBrowserChrome|bg-neutral-950|styles\.eyebrow/,
       );
       expect(source, `Found <select> in ${filePath}`).not.toMatch(/<select\b/);
       expect(source, `Found green-dot badge in ${filePath}`).not.toMatch(
