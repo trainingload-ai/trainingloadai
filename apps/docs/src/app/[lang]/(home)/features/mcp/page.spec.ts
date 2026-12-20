@@ -1,3 +1,9 @@
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { McpPromptLibrary } from "@/components/mcp/McpPromptLibrary";
+import { McpCapabilityGrid } from "@/components/mcp/McpCapabilityGrid";
+import { McpHubDiagram } from "@/components/mcp/McpHubDiagram";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -101,13 +107,13 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       "gemini",
       "grok",
       "codex",
-      "dsh",
-      "workbuddy",
       "claude",
       "chatgpt",
       "cursor",
       "vscode",
       "opencode",
+      "dsh",
+      "workbuddy",
     ]);
 
     const gemini = MCP_CLIENTS.find((c) => c.id === "gemini");
@@ -224,8 +230,9 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
     expect(enLanding.metadata.description.length).toBeGreaterThanOrEqual(145);
     expect(enLanding.metadata.description.length).toBeLessThanOrEqual(165);
     expect(enLanding.hero.h1).toBe(
-      "Fitness MCP Server: One Endurance Hub for Every AI Client",
+      "Fitness MCP Server: Connect Every AI Client to TrainingLoad.ai",
     );
+    expect(enLanding.hero.architecture.hubTitle).toBe("TrainingLoad.ai");
     expect(enLanding.faqSection.items).toHaveLength(6);
 
     const stalePatterns = [
@@ -237,6 +244,10 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
       /\bget_training_snapshot\b|\bcompare_training_periods\b|\blist_planned_workouts\b/,
       /\btrainingload\b(?!\.ai)/,
       /\bMCP[\s-]v4\b/i,
+      /\bTrainingLoad\.ai\s+Hub\b/i,
+      /\bMCP\s+Hub\b/i,
+      /\bHub\b/i,
+      /中枢|中樞|ハブ|허브/,
     ];
 
     for (const locale of ALL_LOCALES) {
@@ -261,6 +272,79 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         }
       }
     }
+  });
+
+  it.each(ALL_LOCALES)(
+    "renders locale-safe client destinations in %s",
+    (lang) => {
+      const { landing } = JSON.parse(
+        fs.readFileSync(path.join(MESSAGES_DIR, `${lang}.json`), "utf8"),
+      ).features.mcp;
+      const html = renderToStaticMarkup(
+        createElement(McpHubDiagram, { lang, copy: landing.hero.architecture }),
+      );
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const clients = Array.from(doc.querySelectorAll("figure a"));
+      expect(clients.slice(-3).map((link) => link.textContent?.trim())).toEqual(
+        ["DSH", "WorkBuddy", landing.hero.architecture.anyMcpLabel],
+      );
+      const hrefs = clients.map((link) => link.getAttribute("href"));
+      expect(hrefs).toHaveLength(8);
+      expect(hrefs.filter((href) => href !== "#connect-client")).toEqual(
+        lang === "en"
+          ? [
+              "/features/mcp/gemini",
+              "/features/mcp/codex",
+              "/features/mcp/claude-code",
+            ]
+          : [],
+      );
+    },
+  );
+
+  it("keeps all six prompts and four capability charts in server markup", () => {
+    const { landing } = JSON.parse(
+      fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
+    ).features.mcp;
+    const props = { lang: "en", labels: landing.telemetry };
+    const doc = new DOMParser().parseFromString(
+      renderToStaticMarkup(
+        createElement(McpPromptLibrary, {
+          ...props,
+          copy: landing.promptsSection.library,
+        }),
+      ) +
+        renderToStaticMarkup(
+          createElement(McpCapabilityGrid, {
+            ...props,
+            groups: landing.capabilitiesSection.groups,
+          }),
+        ),
+      "text/html",
+    );
+    expect(doc.querySelectorAll('[role="tabpanel"][hidden]')).toHaveLength(5);
+    MCP_PROMPT_CARDS.forEach(({ id, tools }, index) => {
+      const tab = doc.querySelector(`[data-testid="mcp-prompt-tab-${id}"]`)!;
+      const panel = doc.getElementById(tab.getAttribute("aria-controls")!)!;
+      expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+      expect(panel.hidden).toBe(index !== 0);
+      expect(panel.textContent).toContain(
+        landing.promptsSection.library.items[id].prompt,
+      );
+      expect(
+        panel.querySelector("[data-telemetry]")?.getAttribute("data-telemetry"),
+      ).toBe(id);
+      tools.forEach((tool) => expect(panel.textContent).toContain(tool));
+    });
+    const cards = doc.querySelectorAll("article:not([role])");
+    expect(cards).toHaveLength(4);
+    cards.forEach((card, index) => {
+      expect(card.querySelector("h3")?.textContent).toBe(
+        landing.capabilitiesSection.groups[index][0],
+      );
+      expect(card.querySelector("[data-telemetry]")).not.toBeNull();
+      expect(card.querySelector("button")).toBeNull();
+    });
   });
 
   it("renders unique H1, JSON-LD, animated macOS terminal hero, compact bottom CTA, and zero <select>", () => {

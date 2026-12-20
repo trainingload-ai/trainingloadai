@@ -3680,7 +3680,7 @@
       "landing": {
         "metadata": {
           "title": "持久系トレーニング MCP サーバー：Garmin・Gemini・Grok・Codex 連携 | TrainingLoad.ai",
-          "description": "TrainingLoad.ai を持久系トレーニングハブに。Garmin や COROS のデータを一度同期して負荷と計画を一元管理し、1つの OAuth MCP URL で Gemini・Grok・Codex・Claude・ChatGPT へ接続できます。",
+          "description": "Garmin や COROS のデータを TrainingLoad.ai に一度同期して負荷と計画を一元管理し、1つの OAuth MCP URL で Gemini・Grok・Codex・Claude・ChatGPT へ接続できます。",
           "keywords": [
             "フィットネス MCP サーバー",
             "Garmin MCP",
@@ -3688,7 +3688,7 @@
             "Grok MCP",
             "Codex MCP",
             "Claude Code MCP",
-            "持久系トレーニングハブ",
+            "持久系トレーニング MCP",
             "TrainingLoad.ai MCP"
           ],
           "featureList": [
@@ -3696,7 +3696,7 @@
             "11 の細粒度スコープを持つ OAuth 2.1 (PKCE)、既定は読み取り専用、ワンクリック取り消し",
             "23 個の MCP ツール、6 つの内蔵リソース、5 つのプロンプトテンプレート",
             "対話内確認後の安全な直接書き込みと、対称ワークアウト所有権（TRAININGLOADAI / EXTERNAL_AI / THIRD_PARTY）",
-            "Garmin・COROS・Strava・Intervals.icu・FIT/GPX/TCX を一元管理する持久系ハブ",
+            "Garmin・COROS・Strava・Intervals.icu・FIT/GPX/TCX を一元管理する持久系プラットフォーム",
             "Gemini・Grok・Codex・DSH・WorkBuddy・Claude・ChatGPT・Cursor・VS Code・OpenCode に対応"
           ],
           "breadcrumbs": {
@@ -3706,9 +3706,9 @@
           }
         },
         "hero": {
-          "eyebrow": "持久系トレーニングハブ · MCP サーバー",
-          "h1": "フィットネス MCP サーバー：あらゆる AI クライアントのための単一持久系ハブ",
-          "subtitle": "Garmin・COROS・Strava・FIT ファイルを TrainingLoad.ai に一度同期すれば、負荷・計画・11 の細粒度 OAuth 権限を中枢で一元管理。1 つの MCP URL で Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に安全接続できます。",
+          "eyebrow": "TrainingLoad.ai · MCP サーバー",
+          "h1": "フィットネス MCP サーバー：あらゆる AI クライアントを TrainingLoad.ai に接続",
+          "subtitle": "Garmin・COROS・Strava・FIT ファイルを TrainingLoad.ai に一度同期すれば、負荷・計画・11 の細粒度 OAuth 権限を一元管理。1 つの MCP URL で Gemini・Grok・Codex・Claude・ChatGPT・DSH・WorkBuddy に安全接続できます。",
           "primaryCta": "アカウントを接続",
           "secondaryCta": "AI クライアントを選ぶ",
           "endpointBar": {
@@ -3758,10 +3758,10 @@
             ]
           },
           "architecture": {
-            "ariaLabel": "TrainingLoad.ai 持久系トレーニングハブ構成図",
+            "ariaLabel": "TrainingLoad.ai MCP 構成図",
             "sourcesHeading": "あなたの運動データ",
             "clientsHeading": "お使いの AI クライアント",
-            "hubTitle": "TrainingLoad.ai ハブ",
+            "hubTitle": "TrainingLoad.ai",
             "hubSubtitle": "負荷・計画・ゾーン・11 の OAuth 権限を一元管理",
             "fitFilesLabel": "FIT / GPX / TCX",
             "anyMcpLabel": "任意の MCP アプリ",
@@ -3791,7 +3791,7 @@
             "fullGuideLink": "このクライアントの詳細ガイドを見る",
             "clients": {
               "gemini": {
-                "summary": "Streamable HTTP と OAuth 2.1 を使って TrainingLoad.ai ハブを Gemini App Connectors または Gemini CLI に接続します。",
+                "summary": "Streamable HTTP と OAuth 2.1 を使って TrainingLoad.ai MCP を Gemini App Connectors または Gemini CLI に接続します。",
                 "steps": [
                   "Gemini ワークスペースで Connectors（またはカスタム MCP 設定）を開きます。",
                   "名前を TrainingLoad.ai、URL を https://api.trainingload.ai/mcp として追加します。",
@@ -3832,7 +3832,7 @@
                 "firstPrompt": "TrainingLoad.ai を使って直近7日間と前7日間のトレーニング負荷を比較し、主な変化の原因になった練習を挙げてください。"
               },
               "codex": {
-                "summary": "Codex CLI または ~/.codex/config.toml から TrainingLoad.ai ハブに接続し、ターミナル上で負荷分析や計画調整を行えます。",
+                "summary": "Codex CLI または ~/.codex/config.toml から TrainingLoad.ai MCP に接続し、ターミナル上で負荷分析や計画調整を行えます。",
                 "steps": [
                   "まず codex mcp list で既存設定を確認し、codex mcp add trainingloadai --url https://api.trainingload.ai/mcp を実行します（または ~/.codex/config.toml に [mcp_servers.trainingloadai] を追加）。",
                   "URL の追加で OAuth が自動開始されます。未ログインや権限変更時のみ codex mcp login trainingloadai を実行してください。",
@@ -3942,7 +3942,7 @@
           }
         },
         "sourcesSection": {
-          "eyebrow": "すべてのトレーニングデータを 1 つのハブで管理",
+          "eyebrow": "すべてのトレーニングデータを TrainingLoad.ai で一元管理",
           "title": "ウォッチ連携は一度だけ。AI にパスワードを渡しません",
           "description": "TrainingLoad.ai が複数プラットフォームの記録を集約し、決定論的な CTL/ATL/TSB 曲線とワークアウト所有権を管理。OAuth 権限の範囲で認可済み AI クライアントへ安全に提供します。",
           "toolLabels": {
@@ -3956,7 +3956,7 @@
             "garmin": {
               "name": "Garmin",
               "methodBadge": "クラウド OAuth",
-              "hubRoleLabel": "ハブが行うこと",
+              "hubRoleLabel": "TrainingLoad.ai の役割",
               "hubRole": "活動・健康同期と7日間のワークアウト自動配信に対応。",
               "aiAskLabel": "AI に聞けること",
               "aiAsk": "パスワード共有なしで負荷やゾーンを各 AI から質問可能。",
@@ -3965,7 +3965,7 @@
             "coros": {
               "name": "COROS",
               "methodBadge": "クラウド OAuth",
-              "hubRoleLabel": "ハブが行うこと",
+              "hubRoleLabel": "TrainingLoad.ai の役割",
               "hubRole": "活動同期と7日間配信に対応。セルフホストは FIT 連携。",
               "aiAskLabel": "AI に聞けること",
               "aiAsk": "毎週のエクスポート不要でレース準備度と効率を分析。",
@@ -3974,7 +3974,7 @@
             "strava": {
               "name": "Strava",
               "methodBadge": "クラウド OAuth",
-              "hubRoleLabel": "ハブが行うこと",
+              "hubRoleLabel": "TrainingLoad.ai の役割",
               "hubRole": "最新ワークアウトを単一のマルチスポーツ負荷履歴へ統合。",
               "aiAskLabel": "AI に聞けること",
               "aiAsk": "CSV 貼り付けなしでラン・バイク・スイムの負荷を比較。",
@@ -3983,7 +3983,7 @@
             "intervals": {
               "name": "Intervals.icu",
               "methodBadge": "OAuth / API Key",
-              "hubRoleLabel": "ハブが行うこと",
+              "hubRoleLabel": "TrainingLoad.ai の役割",
               "hubRole": "クラウドとセルフホスト双方で活動・体調・計画を双方向同期。",
               "aiAskLabel": "AI に聞けること",
               "aiAsk": "Codex や Cursor から複数週の負荷推移と同期状態を確認。",
@@ -3992,7 +3992,7 @@
             "files": {
               "name": ".FIT / .GPX / .TCX ファイル",
               "methodBadge": "直接アップロード",
-              "hubRoleLabel": "ハブが行うこと",
+              "hubRoleLabel": "TrainingLoad.ai の役割",
               "hubRole": "生ファイルを直接取込、またはブラウザで事前検査・変換。",
               "aiAskLabel": "AI に聞けること",
               "aiAsk": "生 GPS を秘匿したままラップやゾーン・自己ベストを分析。"
@@ -4040,8 +4040,12 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "確認",
+          "scopes": "スコープ"
+        },
         "capabilitiesSection": {
-          "eyebrow": "ハブの能力境界とプライバシー",
+          "eyebrow": "MCP の能力境界とプライバシー",
           "title": "23 個の MCP ツール · 6 リソース · 5 プロンプト · 11 スコープ",
           "description": "接続は既定で読み取り専用です。同意画面で書き込みスコープを有効にした場合のみ、対話内の差分プレビューと明示確認を経て直接書き込みが可能—対称ワークアウト所有権により EXTERNAL_AI ワークアウトのみに限定されます。",
           "stats": {
@@ -4070,8 +4074,8 @@
             ]
           ],
           "comparison": {
-            "title": "毎週チャットに FIT/CSV を貼るよりハブが優れる理由",
-            "hubColumn": "TrainingLoad.ai ハブ + MCP",
+            "title": "毎週チャットに FIT/CSV を貼るより TrainingLoad.ai MCP が優れる理由",
+            "hubColumn": "TrainingLoad.ai + MCP",
             "manualColumn": "手動 FIT / CSV アップロード",
             "rows": [
               {
@@ -4111,7 +4115,7 @@
           "items": [
             {
               "question": "TrainingLoad.ai MCP は単体のローカル Garmin MCP スクリプトと何が違いますか？",
-              "answer": "GitHub の単体 garmin_mcp スクリプトはローカルの Python/Node 環境や MFA Cookie の管理、ウォッチの認証情報入力が必要になりがちです。TrainingLoad.ai は持久系トレーニングハブとして、一度の同期で CTL/ATL/TSB 負荷・ゾーン・計画・ワークアウト所有権を一元管理し、あらゆる対応 AI クライアントから OAuth 2.1 で https://api.trainingload.ai/mcp にリモート接続できます。"
+              "answer": "GitHub の単体 garmin_mcp スクリプトはローカルの Python/Node 環境や MFA Cookie の管理、ウォッチの認証情報入力が必要になりがちです。TrainingLoad.ai なら一度の同期で CTL/ATL/TSB 負荷・ゾーン・計画・ワークアウト所有権を一元管理し、あらゆる対応 AI クライアントから OAuth 2.1 で https://api.trainingload.ai/mcp にリモート接続できます。"
             },
             {
               "question": "https://api.trainingload.ai/mcp はどの AI クライアントで使えますか？",
@@ -4130,13 +4134,13 @@
               "answer": "既定では渡されません。睡眠や HRV には別途 health:read、アスリート記憶には memory:read が必要で、いずれも初期同意ではオフです。また MCP ツールは集計サマリーのみを返し、精密な GPS 軌跡、自宅出発地点、生センサーストリーム、外部認証情報、完全な FIT ファイルは一切公開しません。"
             },
             {
-              "question": "毎週チャットに FIT や CSV をアップロードする代わりに TrainingLoad.ai ハブを使う利点は？",
-              "answer": "生ファイルの都度アップロードでは週をまたぐ文脈が途切れ、精密な GPS 座標も露出し、LLM に負荷計算を推測させることになります。TrainingLoad.ai ハブなら決定論的な CTL/ATL/TSB・負荷予測・インターバル分析を継続管理でき、どの AI クライアントからでも 23 個のスコープ制御済み MCP ツールで同じ正確な指標を参照できます。"
+              "question": "毎週チャットに FIT や CSV をアップロードする代わりに TrainingLoad.ai MCP を使う利点は？",
+              "answer": "生ファイルの都度アップロードでは週をまたぐ文脈が途切れ、精密な GPS 座標も露出し、LLM に負荷計算を推測させることになります。TrainingLoad.ai なら決定論的な CTL/ATL/TSB・負荷予測・インターバル分析を継続管理でき、どの AI クライアントからでも 23 個のスコープ制御済み MCP ツールで同じ正確な指標を参照できます。"
             }
           ]
         },
         "closingSection": {
-          "title": "ハブを一度接続。あらゆる AI クライアントで活用。",
+          "title": "TrainingLoad.ai を一度接続。あらゆる AI クライアントで活用。",
           "description": "Garmin・COROS・Strava・Intervals.icu や FIT ファイルを TrainingLoad.ai に同期し、23 個のスコープ制御済み MCP ツールで好みの AI クライアントへ接続しましょう。",
           "primaryCta": "MCP を接続",
           "secondaryCta": "ドキュメントを見る",

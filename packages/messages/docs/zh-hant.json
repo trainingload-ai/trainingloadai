@@ -4044,6 +4044,10 @@
             }
           }
         },
+        "telemetry": {
+          "confirm": "確認",
+          "scopes": "項權限"
+        },
         "capabilitiesSection": {
           "eyebrow": "能力邊界與隱私保護",
           "title": "23 個 MCP 工具 · 6 個資源 · 5 個 Prompt · 11 項 OAuth 權限",

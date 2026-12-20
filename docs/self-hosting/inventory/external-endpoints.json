@@ -571,6 +571,20 @@
       ]
     },
     {
+      "host": "app.trainingload.ai",
+      "url": "https://app.trainingload.ai/en/signup",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/mcp-client-pages.ts",
+          "line": 190
+        }
+      ],
+      "capability": "product-internal",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "app.trainingload.ai${resolvedlocale",
       "url": "https://app.trainingload.ai${resolvedLocale",
       "references": [
@@ -1912,7 +1926,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 338
+          "line": 293
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3687,8 +3701,12 @@
           "line": 12
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
           "line": 61
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
+          "line": 70
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",

@@ -119,8 +119,9 @@ export function McpSourceBrandIcon({
         <span
           className={cn(
             baseClass,
-            "overflow-hidden bg-white ring-1 ring-inset ring-black/10 dark:ring-white/15",
+            "overflow-hidden ring-1 ring-inset ring-black/10 dark:ring-white/15",
           )}
+          style={{ backgroundColor: "var(--mcp-apple-health-surface, #fff)" }}
         >
           {/* Official Apple Health rounded squircle with top-right heart (from apps/client/public/logo/providers/apple-health.svg) */}
           <svg viewBox="0 0 180 180" className="size-full" aria-hidden="true">
@@ -137,7 +138,6 @@ export function McpSourceBrandIcon({
                 <stop offset="100%" stopColor="#FF2D55" />
               </linearGradient>
             </defs>
-            <rect width="180" height="180" fill="#FFFFFF" />
             <path
               d="M119 42C111.7 28.4 98 23.8 86.2 30.8C74.2 38 71.7 54.8 81 68.5C89.8 81.4 104.9 93.1 116.2 101.3C117.9 102.5 120.1 102.5 121.8 101.3C133.1 93.1 148.2 81.4 157 68.5C166.3 54.8 163.8 38 151.8 30.8C140 23.8 126.3 28.4 119 42Z"
               fill={`url(#${gradId})`}

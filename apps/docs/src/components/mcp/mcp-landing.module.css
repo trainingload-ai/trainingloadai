@@ -1,4 +1,10 @@
+:global(.dark) .page {
+  --panel: #151517;
+  --mcp-apple-health-surface: rgb(244 63 94 / 16%);
+}
 .page {
+  --panel: #fff;
+  --mcp-apple-health-surface: rgb(244 63 94 / 10%);
   background: var(--background);
   color: var(--foreground);
   overflow-x: clip;
@@ -119,12 +125,12 @@
 }
 
 .sectionCopy {
-  margin-top: 1rem;
-  max-width: 52ch;
+  margin: 1rem auto 0;
+  max-width: 62ch;
   font-size: 0.9375rem;
   line-height: 1.75;
   color: var(--muted-foreground);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 @media (min-width: 768px) {
@@ -136,7 +142,7 @@
 
 .bigStatValue {
   font-family: var(--tl-font-display);
-  font-size: clamp(2.25rem, 1.75rem + 1.8vw, 3.25rem);
+  font-size: clamp(2.25rem, 1.75rem + 1.8vw, 3rem);
   line-height: 1.02;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -149,102 +155,86 @@
   padding-block: clamp(2.875rem, 5.6vw, 5rem);
 }
 
-/* Lightweight borderless tonal cards directly on page --background (aligned with /features) */
 .bentoSurface {
-  background: var(--surface);
-  border-radius: var(--tl-radius-card);
+  background: var(--panel);
+  border-radius: 20px;
   border: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-
-.bentoPanel {
-  background: var(--surface);
-  border-radius: var(--tl-radius-card);
-  border: 0;
-  min-width: 0;
+article.bentoSurface {
+  padding: 26px 28px;
 }
-
-.bentoInner {
-  background: var(--card);
-  border-radius: var(--tl-radius-control);
-  border: 0;
-  box-shadow: var(--tl-shadow-card);
-  min-width: 0;
+.cardTitle {
+  font: 700 18px/1.32 var(--tl-font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-
-.bentoInset {
-  background: var(--surface);
-  border-radius: var(--tl-radius-control);
-  border: 0;
-  min-width: 0;
+.cardText {
+  color: var(--muted-foreground);
+  font-size: 14.5px;
+  line-height: 1.62;
+  margin-top: 7px;
 }
-
 .endpointRow {
   background: var(--surface);
   border-radius: var(--tl-radius-card);
-  border: 0;
   min-width: 0;
 }
-
-.dividerTop {
-  border-top: 1px solid var(--divider);
+.page .copyButton,
+.page .tabButton,
+.page .subToggleButton {
+  border-radius: 9px;
+}
+.page :is(button, summary) {
+  cursor: pointer;
+}
+.page :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
 }
 
-@media (forced-colors: active) {
-  .bentoSurface,
-  .bentoPanel,
-  .endpointRow,
-  .oneClickCard,
-  .nativeCodeBlock,
-  .promptBlockCard,
-  .hubNodePill,
-  .hubSquircle,
-  .hubChip {
-    outline: 1px solid CanvasText;
-  }
+.source {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
-
-/* Restrained center hub emphasis in the 3-layer architecture strip */
-.hubCard {
-  position: relative;
-  overflow: hidden;
-  background: var(--card);
-  color: var(--foreground);
-  border-radius: var(--tl-radius-surface);
-  border: 0;
-  box-shadow: var(--tl-shadow-card);
-  min-width: 0;
+.method {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  color: var(--muted-foreground);
+  flex: none;
+  max-width: 46%;
+  text-align: center;
 }
-
-.hubCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2.5px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--brand) 18%, transparent),
-    var(--brand) 50%,
-    color-mix(in oklab, var(--brand) 18%, transparent)
-  );
+.source .cardText {
+  margin-top: 14px;
+  width: 100%;
 }
-
-.hubCard::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 85% 65% at 50% 0%,
-    color-mix(in oklab, var(--brand) 7%, transparent),
-    transparent 72%
-  );
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
 }
-
-@media (forced-colors: active) {
-  .hubCard {
-    outline: 1px solid CanvasText;
-  }
+.source .actions {
+  margin-top: auto;
+  padding-top: 22px;
+}
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 26px;
+}
+.actions a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .primaryButton {
@@ -254,7 +244,7 @@
   gap: 0.5rem;
   min-height: 42px;
   padding: 0.625rem 1.25rem;
-  border-radius: var(--tl-radius-control);
+  border-radius: 9px;
   border: 0;
   background: var(--foreground);
   color: var(--background);
@@ -263,7 +253,9 @@
   line-height: 1.35;
   text-align: center;
   text-wrap: balance;
-  transition: opacity 150ms ease, background-color 150ms ease;
+  transition:
+    opacity 150ms ease,
+    background-color 150ms ease;
 }
 
 .primaryButton:hover {
@@ -282,7 +274,7 @@
   gap: 0.5rem;
   min-height: 42px;
   padding: 0.625rem 1.125rem;
-  border-radius: var(--tl-radius-control);
+  border-radius: 9px;
   border: 0;
   background: var(--secondary);
   color: var(--foreground);
@@ -303,19 +295,13 @@
 }
 
 /* Single-row horizontally scrollable tablist with IntersectionObserver edge fades */
-.tabListWrap {
-  background: var(--surface);
-  border-radius: var(--tl-radius-card);
-  padding: 0.375rem;
-  min-width: 0;
-}
-
 .tabList {
   --fade-size: 2.25rem;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: 3px;
+  padding: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: inline proximity;
@@ -329,13 +315,33 @@
 }
 
 .tabList[data-more-start="true"]:not([data-more-end="true"]) {
-  mask-image: linear-gradient(to right, transparent 0, black var(--fade-size), black 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, black var(--fade-size), black 100%);
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--fade-size),
+    black 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--fade-size),
+    black 100%
+  );
 }
 
 .tabList[data-more-end="true"]:not([data-more-start="true"]) {
-  mask-image: linear-gradient(to right, black 0, black calc(100% - var(--fade-size)), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - var(--fade-size)), transparent 100%);
+  mask-image: linear-gradient(
+    to right,
+    black 0,
+    black calc(100% - var(--fade-size)),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    black 0,
+    black calc(100% - var(--fade-size)),
+    transparent 100%
+  );
 }
 
 .tabList[data-more-start="true"][data-more-end="true"] {
@@ -364,15 +370,17 @@
   justify-content: center;
   gap: 0.4rem;
   min-height: 36px;
-  padding: 0.4rem 0.875rem;
+  padding: 0.4rem 0.62rem;
   border-radius: var(--tl-radius-control);
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 .tabButton:hover {
@@ -388,15 +396,6 @@
 .tabButton[aria-selected="true"] {
   background: var(--foreground);
   color: var(--background);
-}
-
-/* Non-color indicator that remains visible in forced-colors mode (WCAG 1.4.1) */
-.tabButton[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0.65rem 3px;
-  border-block-end: 2px solid currentColor;
-  border-radius: 999px;
 }
 
 .subToggleGroup {
@@ -427,7 +426,9 @@
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 .subToggleButton:hover {
@@ -445,115 +446,215 @@
   box-shadow: var(--tl-shadow-card);
 }
 
-.subToggleButton[aria-pressed="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0.55rem 2px;
-  border-block-end: 2px solid currentColor;
-  border-radius: 999px;
-}
-
-/* Featured One-Click AI Setup Instruction card (borderless single-layer tonal surface) */
-.oneClickCard {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--tl-radius-card);
-  border: 0;
-  background: var(--surface);
-  min-width: 0;
-}
-
-.oneClickDetails summary {
-  display: inline-flex;
+.quickSetup {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 22px 28px;
   align-items: center;
-  gap: 0.375rem;
-  list-style: none;
-  cursor: pointer;
-  min-height: 36px;
-  padding: 0.375rem 0.75rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--background);
-  color: var(--foreground);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  transition: background-color 150ms ease, color 150ms ease;
+  padding: 24px 28px;
 }
-
-:global(.dark) .oneClickDetails summary {
-  background: var(--card);
+.quickSetup .copyButton {
+  min-height: 42px;
+  padding-inline: 18px;
 }
-
-.oneClickDetails summary::-webkit-details-marker {
-  display: none;
+.manualPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
 }
-
-.oneClickDetails summary:hover {
-  background: var(--muted);
-}
-
-.oneClickDetails summary:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.oneClickDetails summary svg {
-  color: var(--muted-foreground);
-  transition: transform 0.2s ease;
-}
-
-.oneClickDetails[open] summary svg {
-  transform: rotate(180deg);
-}
-
-.oneClickPromptBox {
-  border-left: 2px solid var(--brand);
-  padding-left: 1rem;
+.manualPanel > div {
+  padding: 24px 28px;
   min-width: 0;
 }
-
-/* Two-column configurator: left steps sit directly on page --background, right single-layer CodeBlock + prompt card */
-.configuratorLeft {
+.manualPanel > div + div {
+  border-left: 1px solid var(--divider);
+}
+.manualPanel .nativeCodeBlock,
+.nativeCodeBlock :global(figure),
+.nativeCodeBlock :global(pre) {
   background: transparent;
   border: 0;
-  min-width: 0;
-}
-
-.nativeCodeBlock {
-  min-width: 0;
-  border: 0;
-  border-radius: var(--tl-radius-card);
-  background: var(--surface);
+  border-radius: 0;
   box-shadow: none;
+  margin: 0;
+  min-width: 0;
 }
-
 .nativeCodeBlock :global(figcaption) {
   color: var(--muted-foreground);
   font-weight: 500;
 }
-
 .nativeCodeBlock :global(div.border-b) {
   border-color: var(--divider);
 }
-
-.nativeCodeBlock :global(pre) {
-  margin: 0;
-  background: transparent;
-}
-
 .nativeCodeBlock :global(code) {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.nativeCodeBlock :global(pre) {
+  padding-inline: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.promptBlockCard {
+.library {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.promptList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+  border-right: 1px solid var(--divider);
+}
+.promptList .tabButton {
+  flex: 1;
+  min-height: 48px;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.4;
+  white-space: normal;
+}
+.promptPanel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px;
   min-width: 0;
+}
+.tools {
+  margin-top: 14px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.telemetry {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 104px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.telemetry b {
+  color: var(--foreground);
+  font-weight: 650;
+}
+.metrics,
+.metrics > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.metrics {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.metrics > span {
+  white-space: nowrap;
+}
+.metrics > svg {
+  flex: 1;
+  max-width: 45%;
+}
+.metrics i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.zoneBar {
+  display: flex;
+  border-radius: 5px;
+  gap: 2px;
   overflow: hidden;
-  border-radius: var(--tl-radius-card);
-  border: 0;
-  background: var(--surface);
+  height: 20px;
+}
+.confirm {
+  font-weight: 600;
+  color: var(--background);
+  background: var(--foreground);
+  padding: 7px 12px;
+  border-radius: 9px;
 }
 
-.promptBlockHeader {
-  border-bottom: 1px solid var(--divider);
+@media (max-width: 860px) {
+  .manualPanel,
+  .library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .manualPanel > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--divider);
+  }
+  .promptList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--divider);
+    padding: 12px;
+  }
+  .promptList .tabButton {
+    font-size: 13px;
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  article.bentoSurface,
+  .quickSetup,
+  .promptPanel:not([hidden]),
+  .manualPanel > div {
+    padding: 20px;
+  }
+  .quickSetup {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .quickSetup > div + div {
+    width: 100%;
+  }
+  .quickSetup > div > span,
+  .quickSetup .copyButton {
+    width: 100%;
+  }
+  .telemetry {
+    font-size: 12px;
+  }
+  .metrics > span {
+    gap: 4px;
+  }
+  .metrics i {
+    width: 5px;
+    height: 5px;
+  }
+  .confirm {
+    padding: 6px 8px;
+  }
+  .promptPanel .cardTitle {
+    font-size: 17px;
+  }
+  .promptPanel .copyButton {
+    padding-inline: 10px;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .promptPanel > div:first-child > span {
+    max-width: 44%;
+    flex-shrink: 0;
+  }
+  .source:has(.actions a + a) .cardTitle {
+    font-size: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .bentoSurface,
+  .endpointRow,
+  .tabButton[aria-selected="true"],
+  .subToggleButton[aria-pressed="true"] {
+    outline: 1px solid CanvasText;
+  }
 }
 
 .copyButton {
@@ -571,7 +672,9 @@
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 .copyButton:hover {
@@ -661,7 +764,9 @@
 
 .faqList summary svg {
   color: var(--muted-foreground);
-  transition: transform 0.2s ease, color 0.15s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.15s ease;
 }
 
 .faqList details[open] summary svg {
@@ -859,202 +964,133 @@
   outline-offset: 2px;
 }
 
-/* Iconic Hub-and-Spoke Convergence Diagram (transparent canvas floating seamlessly on page background) */
 .hubDiagramCanvas {
-  position: relative;
-  overflow: visible;
-  margin-top: clamp(4rem, 7.5vw, 7rem);
-  padding-block: 0;
   background: transparent;
-}
-
-.hubNodePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  border-radius: var(--tl-radius-card);
-  border: 0;
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: var(--tl-shadow-card);
-  transition:
-    background-color 160ms ease,
-    box-shadow 160ms ease,
-    color 160ms ease;
-}
-
-:global(.dark) .hubNodePill {
-  background: var(--surface);
-  box-shadow: none;
-}
-
-.hubNodePill:hover,
-.hubNodePill[data-active="true"] {
-  background: var(--card);
-  box-shadow: var(--tl-shadow-popover);
-}
-
-:global(.dark) .hubNodePill:hover,
-:global(.dark) .hubNodePill[data-active="true"] {
-  background: var(--card);
-  box-shadow: none;
-}
-
-.hubNodePill:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.hubNodePillInteractive {
-  cursor: pointer;
-}
-
-.hubAmbientAura {
-  width: 280px;
-  height: 280px;
-  border-radius: 999px;
-  background: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--foreground) 5%, transparent) 0%,
-    transparent 68%
-  );
-  transition: opacity 220ms ease;
-  opacity: 0.75;
-}
-
-:global(.dark) .hubAmbientAura {
-  background: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--brand) 9%, transparent) 0%,
-    transparent 68%
-  );
-}
-
-.hubAmbientAuraActive {
-  opacity: 1;
-}
-
-.hubSquircle {
-  position: relative;
   display: grid;
-  place-items: center;
-  width: 92px;
-  height: 92px;
-  padding: 6px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--card);
-  box-shadow:
-    0 14px 32px -12px rgba(9, 9, 11, 0.2),
-    0 2px 6px rgba(9, 9, 11, 0.06);
-  transition:
-    box-shadow 220ms ease,
-    transform 220ms ease;
-}
-
-:global(.dark) .hubSquircle {
-  background: var(--card);
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
-}
-
-.hubSquircleActive {
-  box-shadow:
-    0 18px 36px -10px rgba(9, 9, 11, 0.26),
-    0 3px 10px rgba(9, 9, 11, 0.08);
-}
-
-:global(.dark) .hubSquircleActive {
-  background: var(--surface-strong);
-  box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.78);
-}
-
-.hubPortDot {
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  transform: translateY(-50%);
-  background: color-mix(in oklab, var(--foreground) 32%, transparent);
-  transition: background-color 180ms ease, box-shadow 180ms ease;
-}
-
-.hubPortDotActive {
-  background: var(--brand);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 22%, transparent);
-}
-
-.hubChip {
-  display: inline-flex;
+  grid-template-columns: 176px 1fr 226px 1fr 180px;
   align-items: center;
-  padding: 0.2rem 0.55rem;
-  border: 0;
-  border-radius: var(--tl-radius-badge);
-  background: var(--surface);
+  margin: 108px auto 0;
+  gap: 10px;
+}
+.nodeGroup {
+  position: relative;
+}
+.nodeGroup p {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 8px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted-foreground);
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
 }
-
-:global(.dark) .hubChip {
-  background: var(--surface);
+.nodeGroup ul {
+  display: grid;
+  grid-auto-rows: 48px;
+  align-items: center;
 }
-
-.hubCurveBase {
-  stroke: color-mix(in oklab, var(--foreground) 16%, transparent);
-  stroke-width: 1.25px;
-  transition: stroke 180ms ease, stroke-width 180ms ease;
+.node {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  border-radius: 12px;
 }
-
-:global(.dark) .hubCurveBase {
-  stroke: rgba(255, 255, 255, 0.15);
+a.node:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
-
-.hubCurveActive {
-  stroke: var(--brand-text);
-  stroke-width: 2px;
+.nodeGroup:last-child li:last-child .node > span {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--foreground);
 }
-
-:global(.dark) .hubCurveActive {
-  stroke: var(--brand);
-  stroke-width: 2px;
+.connections {
+  width: 100%;
+  height: 100%;
+  stroke: color-mix(in srgb, #7497c8 48%, transparent);
+  stroke-width: 1.3;
 }
-
-/* Opt in to ambient pulse motion only when prefers-reduced-motion is no-preference */
-.hubCurvePulse {
-  stroke: var(--brand-text);
-  stroke-width: 1.75px;
-  stroke-linecap: round;
-  stroke-dasharray: 12 100;
-  stroke-dashoffset: 112;
-  opacity: 0;
+.archive + .connections {
+  transform: scaleX(-1);
 }
-
-:global(.dark) .hubCurvePulse {
-  stroke: var(--brand);
+.archive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  position: relative;
+  isolation: isolate;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .hubCurvePulse {
-    opacity: 0.62;
-    animation: mcp-hub-flow 3.6s linear infinite;
+.archive::before {
+  position: absolute;
+  content: "";
+  inset: -50% -30%;
+  background: radial-gradient(ellipse, rgb(91 142 217 / 14%), transparent 69%);
+  z-index: -1;
+  pointer-events: none;
+}
+.archive strong {
+  font: 700 21px/1.3 var(--tl-font-display);
+  letter-spacing: -0.025em;
+}
+.archive div {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.archive span {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+}
+@media (max-width: 800px) {
+  .hubDiagramCanvas {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 60px;
+    gap: 16px;
+  }
+  .nodeGroup p {
+    position: static;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .nodeGroup ul {
+    margin: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 400px;
+    grid-auto-rows: minmax(44px, auto);
+  }
+  .node {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .connections {
+    height: 58px;
+    width: min(82%, 360px);
+    justify-self: center;
+  }
+  .connections g {
+    transform: matrix(0, 0.5, 2, 0, 0, 0);
+  }
+  .archive + .connections {
+    transform: scaleY(-1);
+  }
+  .archive {
+    width: 225px;
+    margin: auto;
   }
 
-  .hubCurvePulseActive {
-    opacity: 1;
-    stroke-width: 2.25px;
-    animation-duration: 1.6s;
+  .nodeGroup:last-child ul {
+    width: 100%;
   }
-}
-
-@keyframes mcp-hub-flow {
-  from {
-    stroke-dashoffset: 112;
-  }
-  to {
-    stroke-dashoffset: -12;
+  .nodeGroup:last-child p {
+    margin: 0 0 10px;
   }
 }
