@@ -2,7 +2,7 @@ import { ConflictException, type Logger } from '@nestjs/common';
 import { AiUsageKind } from '@prisma/client';
 import type { AiModelPurpose } from '@shared/ai-model';
 import { randomUUID } from 'node:crypto';
-import { resolveAiModel } from '../ai-model-catalog';
+import { purposeForActualModel, resolveAiModel } from '../ai-model-catalog';
 import type { AiOperationLedger } from '../ai-operation-ledger.port';
 import { parseOpenAIUsage, type AiUsageService } from '../ai-usage.service';
 import {
@@ -398,6 +398,11 @@ export async function executeBackgroundCoachTask<T>(
       kind: usageKind,
       provider,
       model: actualModel,
+      purpose: purposeForActualModel({
+        provider,
+        modelId: actualModel,
+        requestedPurpose: params.modelPurpose ?? 'DEFAULT',
+      }),
       usage,
       sid: handle.sessionId,
       entityId: params.triggerRef ?? null,

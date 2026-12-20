@@ -1,6 +1,7 @@
 import { AiUsageStatus } from '@prisma/client';
 import { describe, expect, it, jest } from '@jest/globals';
 
+import * as aiModelCatalog from '../ai-model-catalog';
 import { AiUsageService, parseOpenAIUsage } from '../ai-usage.service';
 
 function createService() {
@@ -99,5 +100,46 @@ describe('AiUsageService', () => {
       entityId: undefined,
       now: undefined,
     });
+  });
+
+  it('skips catalog lookup when purpose is already supplied by caller', async () => {
+    const { service, recorder } = createService();
+    const lookupSpy = jest.spyOn(aiModelCatalog, 'lookupAiModel');
+    const previousCatalogJson = process.env.AI_MODEL_CATALOG_JSON;
+    process.env.AI_MODEL_CATALOG_JSON = 'not-valid-json';
+
+    try {
+      await service.recordUsageEvent({
+        userId: 'user-1',
+        operationId: 'operation-2',
+        callKey: 'operation-2:model:0',
+        kind: 'COACH_CHAT',
+        provider: 'custom-openai-compatible',
+        model: 'qwen3.5-9b',
+        purpose: 'REASONING',
+        usage: {
+          inputTokens: 100,
+          cachedInputTokens: 0,
+          outputTokens: 50,
+        },
+        status: AiUsageStatus.SUCCESS,
+      });
+
+      expect(lookupSpy).not.toHaveBeenCalled();
+      expect(recorder.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'custom-openai-compatible',
+          model: 'qwen3.5-9b',
+          purpose: 'REASONING',
+        }),
+      );
+    } finally {
+      lookupSpy.mockRestore();
+      if (previousCatalogJson === undefined) {
+        delete process.env.AI_MODEL_CATALOG_JSON;
+      } else {
+        process.env.AI_MODEL_CATALOG_JSON = previousCatalogJson;
+      }
+    }
   });
 });

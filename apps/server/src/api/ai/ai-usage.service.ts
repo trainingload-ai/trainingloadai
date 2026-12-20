@@ -123,9 +123,10 @@ export class AiUsageService {
   ) {}
 
   private normalize(args: AiUsageRecordInput): RecordAiUsageArgs {
-    const resolvedModel = args.model
-      ? lookupAiModel({ provider: args.provider, modelId: args.model })
-      : null;
+    const resolvedModel =
+      !args.purpose && args.model
+        ? lookupAiModel({ provider: args.provider, modelId: args.model })
+        : null;
     return {
       userId: args.userId,
       operationId: args.operationId ?? args.actionId,

@@ -977,4 +977,78 @@ describe('AiService background coach tasks', () => {
       );
     },
   );
+
+  it('records requested DEFAULT and REASONING purposes for single-model self-host background tasks', async () => {
+    const envOverrides: Record<string, string | undefined> = {
+      SELF_HOST_MODE: 'connected',
+      AI_PROVIDER: 'custom-openai-compatible',
+      AI_DEFAULT_MODEL: 'qwen3.5-9b',
+      AI_REASONING_MODEL: 'qwen3.5-9b',
+      OPENAI_DEFAULT_MODEL: undefined,
+      OPENAI_REASONING_MODEL: undefined,
+      AI_MODEL_CATALOG_JSON: undefined,
+    };
+    const previous = new Map(
+      Object.keys(envOverrides).map((key) => [key, process.env[key]]),
+    );
+    for (const [key, value] of Object.entries(envOverrides)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+
+    try {
+      for (const modelPurpose of ['DEFAULT', 'REASONING'] as const) {
+        const service = Object.create(AiService.prototype) as AiService;
+        Object.defineProperty(service, 'getCoachModel', {
+          value: () => 'qwen3.5-9b',
+        });
+        const persistence = installBackgroundPersistence(service);
+        const coachStream = jest.fn(async (input: Record<string, unknown>) => {
+          const task = input.backgroundTask as {
+            submitResult: (result: unknown) => Promise<void> | void;
+          };
+          await task.submitResult({ summary: 'ok' });
+          return (async function* () {
+            yield {
+              type: 'model_usage' as const,
+              usage: { inputTokens: 12, outputTokens: 6 },
+              model: 'qwen3.5-9b',
+              provider: 'custom-openai-compatible',
+              status: 'SUCCESS' as const,
+            };
+            yield {
+              type: 'result' as const,
+              subtype: 'success' as const,
+              is_error: false,
+              result: '',
+            };
+          })();
+        });
+        Object.defineProperty(service, 'runCoachTurn', { value: coachStream });
+
+        await service.runBackgroundCoachTask({
+          userId: 'user-1',
+          lang: 'en',
+          taskType: 'ATHLETE_CHECK_IN',
+          activeSkillName: 'readiness-check',
+          instructions: 'Assess today.',
+          modelPurpose,
+          validateResult: (result) => result as { summary: string },
+        });
+
+        expect(persistence.aiUsage.recordUsageEvent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            provider: 'custom-openai-compatible',
+            model: 'qwen3.5-9b',
+            purpose: modelPurpose,
+          }),
+        );
+      }
+    } finally {
+      for (const [key, value] of previous) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
 });

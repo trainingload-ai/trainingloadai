@@ -1052,7 +1052,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 46
+          "line": 63
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -1369,7 +1369,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 121
+          "line": 168
         }
       ]
     },
@@ -1404,7 +1404,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 42
+          "line": 59
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -2060,7 +2060,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 63
+          "line": 80
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
@@ -2331,7 +2331,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 61
+          "line": 78
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -2517,6 +2517,10 @@
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
           "line": 88
+        },
+        {
+          "file": "apps/server/src/api/ai/ai-model-catalog.ts",
+          "line": 50
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
@@ -4915,7 +4919,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 60
+          "line": 77
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
@@ -5017,7 +5021,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 62
+          "line": 79
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -5895,7 +5899,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
-          "line": 59
+          "line": 49
+        },
+        {
+          "file": "apps/server/src/api/ai/ai-model-catalog.ts",
+          "line": 76
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
