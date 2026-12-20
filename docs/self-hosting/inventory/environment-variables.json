@@ -3747,6 +3747,10 @@
           "line": 12
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
+          "line": 221
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
           "line": 61
         },
@@ -3841,10 +3845,6 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
           "line": 141
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/mcp/[client]/page.tsx",
-          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/olympic-triathlon-training-plan/page.tsx",

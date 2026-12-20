@@ -530,11 +530,11 @@
     },
     {
       "host": "app.trainingload.ai",
-      "url": "https://app.trainingload.ai/en?from=mcp-${slug",
+      "url": "https://app.trainingload.ai/en?from=features-mcp-${slug",
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-client-pages.ts",
-          "line": 337
+          "line": 328
         }
       ],
       "capability": "product-internal",
@@ -3701,6 +3701,10 @@
           "line": 12
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
+          "line": 221
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
           "line": 61
         },
@@ -3795,10 +3799,6 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
           "line": 141
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/mcp/[client]/page.tsx",
-          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/olympic-triathlon-training-plan/page.tsx",

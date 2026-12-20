@@ -16,9 +16,12 @@ import {
 } from "@/lib/mcp-landing";
 import {
   collectClientPageSnippets,
+  MCP_CLIENT_DEMO_SCENARIOS,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_PATHS,
   MCP_CLIENT_PAGE_SLUGS,
+  MCP_CLIENT_PROMPTS,
+  MCP_CLIENT_SCENARIO_CARD_IDS,
   type McpClientPageSlug,
 } from "@/lib/mcp-client-pages";
 import { normalizeSchemaFaqItems } from "@/lib/seo-schema";
@@ -115,34 +118,34 @@ const EXPECTED_SEO: Record<
     title: string;
     description: string;
     h1: string;
-    heroCommand: string;
+    cliCommand: string;
   }
 > = {
   "claude-code": {
-    canonical: "https://www.trainingload.ai/mcp/claude-code",
-    title: "Claude Code MCP Server for Garmin & Strava | TrainingLoad.ai",
+    canonical: "https://www.trainingload.ai/features/mcp/claude-code",
+    title: "Claude Code MCP for Garmin & Strava | TrainingLoad.ai MCP",
     description:
-      "Connect Claude Code to Garmin, COROS & Strava through the TrainingLoad.ai MCP hub. One CLI command, OAuth 2.1, 23 endurance tools, and confirmable plan edits.",
-    h1: "Connect Claude Code to Your Endurance Training Hub via MCP",
-    heroCommand:
+      "Connect Claude Code to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 training tools, and confirmable plan edits.",
+    h1: "Turn Claude Code Into Your Endurance Training Analyst",
+    cliCommand:
       "claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp",
   },
   codex: {
-    canonical: "https://www.trainingload.ai/mcp/codex",
-    title: "Codex MCP Server for Garmin & Training Load | TrainingLoad.ai",
+    canonical: "https://www.trainingload.ai/features/mcp/codex",
+    title: "Codex MCP for Garmin & Training Load | TrainingLoad.ai MCP",
     description:
-      "Add the TrainingLoad.ai MCP server to OpenAI Codex CLI. Sync Garmin, COROS & Strava once, query CTL/ATL/TSB with 23 tools, and approve workout edits safely.",
-    h1: "Connect Codex CLI to Your Endurance Training Hub via MCP",
-    heroCommand:
+      "Connect OpenAI Codex CLI to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 load & plan tools, and safe edits.",
+    h1: "Bring Real Training Load & Watch Data Into Codex CLI",
+    cliCommand:
       "codex mcp add trainingloadai --url https://api.trainingload.ai/mcp",
   },
   gemini: {
-    canonical: "https://www.trainingload.ai/mcp/gemini",
-    title: "Gemini MCP Server for Garmin, COROS & Strava | TrainingLoad.ai",
+    canonical: "https://www.trainingload.ai/features/mcp/gemini",
+    title: "Gemini MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
     description:
-      "Connect Gemini CLI or Gemini App to Garmin, COROS & Strava via TrainingLoad.ai MCP. Manage training load, plans & OAuth 2.1 permissions from one endurance hub.",
-    h1: "Connect Gemini to Your Endurance Training Hub via MCP",
-    heroCommand:
+      "Connect Gemini CLI or Gemini App to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 tools & confirmable plan edits.",
+    h1: "Connect Garmin, COROS & Strava to Gemini With One Prompt",
+    cliCommand:
       "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp",
   },
 };
@@ -168,8 +171,8 @@ function routeExistsInDocs(href: string): boolean {
     );
     return fs.existsSync(mdxPath) || fs.existsSync(indexPath);
   }
-  if (href.startsWith("/mcp/")) {
-    const slug = href.slice("/mcp/".length);
+  if (href.startsWith("/features/mcp/")) {
+    const slug = href.slice("/features/mcp/".length);
     return (MCP_CLIENT_PAGE_SLUGS as readonly string[]).includes(slug);
   }
   const routeSegment = href.replace(/^\/+/, "");
@@ -182,8 +185,8 @@ function routeExistsInDocs(href: string): boolean {
   return fs.existsSync(pagePath);
 }
 
-describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini)", () => {
-  it("enforces exact TDK, unique H1, zero forbidden labels, and zero bare trainingload server IDs in en.json", () => {
+describe("Batch 6 v2 MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", () => {
+  it("enforces exact v2 TDK, unique H1, zero 'MCP Hub', zero forbidden version labels, and zero bare trainingload in en.json", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
     );
@@ -191,13 +194,19 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     expect(mcpClientPages).toBeDefined();
 
     const forbiddenPatterns = [
+      /MCP\s+Hub/i,
       /\bMCP[\s-]?v4\b/i,
       /\bv4\b/i,
       /\bBeta\b/i,
+      /24\s+bounded/i,
+      /25\s+read-only/i,
       /\btrainingload\b(?!\.ai)/i,
       /\bget_training_snapshot\b/,
       /\bcompare_training_periods\b/,
       /\blist_planned_workouts\b/,
+      /\bget_activity_splits\b/,
+      /\bget_activity_zones\b/,
+      /\bget_training_readiness\b/,
     ];
 
     for (const text of readLeafStrings(mcpClientPages)) {
@@ -209,9 +218,16 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
       }
     }
 
+    expect(mcpClientPages.common.breadcrumbMcp).toBe("TrainingLoad.ai MCP");
     expect(mcpClientPages.common.catalogSummary).toBe(
       "23 MCP tools · 6 resources · 5 prompts · 11 OAuth 2.1 scopes",
     );
+    expect(mcpClientPages.common.oneClick.prompt).toContain(MCP_SETUP_GUIDE_URL);
+    expect(mcpClientPages.common.oneClick.prompt).toContain(MCP_ENDPOINT_URL);
+    expect(mcpClientPages.common.oneClick.prompt).toContain("review_training");
+    expect(mcpClientPages.common.comparisonSection.beforeItems).toHaveLength(4);
+    expect(mcpClientPages.common.comparisonSection.afterItems).toHaveLength(4);
+    expect(mcpClientPages.common.trustSection.promises).toHaveLength(4);
 
     const seenTitles = new Set<string>();
     const seenH1s = new Set<string>();
@@ -224,15 +240,22 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
       expect(clientCopy.metadata.title).toBe(expected.title);
       expect(clientCopy.metadata.description).toBe(expected.description);
       expect(clientCopy.hero.h1).toBe(expected.h1);
-      expect(config.heroCommand).toBe(expected.heroCommand);
+      expect(clientCopy.hero.demoScenarios).toHaveLength(3);
+      expect(config.cliCommand).toBe(expected.cliCommand);
       expect(config.endpointUrl).toBe(MCP_ENDPOINT_URL);
       expect(config.setupGuideUrl).toBe(MCP_SETUP_GUIDE_URL);
       expect(config.serverId).toBe("trainingloadai");
 
+      for (const cardId of MCP_CLIENT_SCENARIO_CARD_IDS) {
+        expect(clientCopy.scenarios.items[cardId]).toBeDefined();
+      }
+      for (const prompt of MCP_CLIENT_PROMPTS) {
+        expect(clientCopy.prompts.items[prompt.id]).toBeDefined();
+      }
+
       seenTitles.add(clientCopy.metadata.title);
       seenH1s.add(clientCopy.hero.h1);
 
-      expect(clientCopy.comparison.rows).toHaveLength(3);
       expect(clientCopy.faq.items).toHaveLength(5);
 
       const schemaFaqs = normalizeSchemaFaqItems(clientCopy.faq.items);
@@ -255,7 +278,7 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     expect(seenH1s.size).toBe(3);
   });
 
-  it("returns exact rendered Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
+  it("returns exact v2 Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const expected = EXPECTED_SEO[slug];
       const metadata = await generateMetadata({
@@ -292,7 +315,7 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("verifies 100% of referenced MCP tool names against the live 23-tool registry and tools.mdx", () => {
+  it("verifies 100% of referenced MCP tool names across demo scenarios and 6 prompts against live 23-tool registry", () => {
     const toolsMdx = fs.readFileSync(
       path.join(DOCS_ROOT, "content/docs/en/mcp/tools.mdx"),
       "utf8",
@@ -303,21 +326,31 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     expect(liveTools.size).toBe(23);
     expect(liveTools).toEqual(new Set(MCP_VERIFIED_TOOL_NAMES));
 
+    expect(MCP_CLIENT_DEMO_SCENARIOS).toHaveLength(3);
+    for (const scenario of MCP_CLIENT_DEMO_SCENARIOS) {
+      for (const tool of [...scenario.tools, ...(scenario.confirmTools ?? [])]) {
+        expect(
+          liveTools.has(tool),
+          `Unverified demo tool "${tool}" in ${scenario.id}`,
+        ).toBe(true);
+      }
+    }
+
+    expect(MCP_CLIENT_PROMPTS).toHaveLength(6);
+    for (const prompt of MCP_CLIENT_PROMPTS) {
+      expect(prompt.tools.length).toBeGreaterThan(0);
+      for (const tool of prompt.tools) {
+        expect(
+          liveTools.has(tool),
+          `Unverified prompt tool "${tool}" in ${prompt.id}`,
+        ).toBe(true);
+      }
+    }
+
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const config = MCP_CLIENT_PAGE_CONFIGS[slug];
-      expect(config.prompts).toHaveLength(4);
-      for (const prompt of config.prompts) {
-        expect(prompt.tools.length).toBeGreaterThan(0);
-        for (const tool of prompt.tools) {
-          expect(
-            liveTools.has(tool),
-            `Unverified tool "${tool}" on /mcp/${slug}/${prompt.id}`,
-          ).toBe(true);
-        }
-      }
-
       const snippets = collectClientPageSnippets(config);
-      expect(snippets.length).toBeGreaterThanOrEqual(2);
+      expect(snippets.length).toBeGreaterThanOrEqual(3);
       for (const snippet of snippets) {
         expect(snippet.code).toContain(MCP_ENDPOINT_URL);
         expect(snippet.code).not.toMatch(/\btrainingload\b(?!\.ai)/i);
@@ -328,12 +361,22 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     }
   });
 
-  it("registers all 3 routes as strictly English-only in routing, proxy, and sitemap (+3 EN URLs, 0 non-EN URLs)", async () => {
+  it("registers /features/mcp/* as strictly English-only (+3 EN URLs, 0 old /mcp/* URLs, 0 non-EN URLs)", async () => {
     expect(MCP_CLIENT_PAGE_PATHS).toEqual([
-      "/mcp/claude-code",
-      "/mcp/codex",
-      "/mcp/gemini",
+      "/features/mcp/claude-code",
+      "/features/mcp/codex",
+      "/features/mcp/gemini",
     ]);
+
+    // Old /mcp/* route directory must not exist
+    expect(
+      fs.existsSync(path.join(DOCS_ROOT, "src/app/[lang]/(home)/mcp")),
+    ).toBe(false);
+
+    for (const legacyPath of ["/mcp/claude-code", "/mcp/codex", "/mcp/gemini"]) {
+      expect(ENGLISH_ONLY_ROUTES).not.toContain(legacyPath);
+      expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(legacyPath);
+    }
 
     expect(generateStaticParams()).toEqual([
       { lang: "en", client: "claude-code" },
@@ -343,17 +386,26 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
 
     const entries = await sitemap();
     const urls = entries.map((entry) => entry.url);
-    const mcpSitemapEntries = entries.filter((entry) =>
-      entry.url.includes("/mcp/"),
-    );
-    expect(mcpSitemapEntries.map((entry) => entry.url).sort()).toEqual([
-      "https://www.trainingload.ai/mcp/claude-code",
-      "https://www.trainingload.ai/mcp/codex",
-      "https://www.trainingload.ai/mcp/gemini",
+
+    // Zero old /mcp/* URLs
+    const legacyMcpUrls = urls.filter((u) => {
+      const pathname = new URL(u).pathname;
+      return !pathname.includes("/docs/") && !pathname.includes("/features/") && pathname.includes("/mcp/");
+    });
+    expect(legacyMcpUrls).toEqual([]);
+
+    // Strictly +3 EN URLs under /features/mcp/*
+    const subpageUrls = urls
+      .filter((u) => /\/features\/mcp\/[^/]+$/.test(new URL(u).pathname))
+      .sort();
+    expect(subpageUrls).toEqual([
+      "https://www.trainingload.ai/features/mcp/claude-code",
+      "https://www.trainingload.ai/features/mcp/codex",
+      "https://www.trainingload.ai/features/mcp/gemini",
     ]);
 
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
-      const routePath = `/mcp/${slug}`;
+      const routePath = `/features/mcp/${slug}`;
       const canonical = EXPECTED_SEO[slug].canonical;
 
       expect(ENGLISH_ONLY_ROUTES).toContain(routePath);
@@ -395,31 +447,27 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     }
   });
 
-  it("resolves 100% of internal links and enforces zero <select>, zero green-dot badges, and zero forbidden labels in source", () => {
+  it("verifies all 8 modules, internal links, real screenshots, and zero <select>/green-dot/'MCP Hub' in source", () => {
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const config = MCP_CLIENT_PAGE_CONFIGS[slug];
       expect(routeExistsInDocs(config.docsGuideHref)).toBe(true);
       for (const link of config.relatedLinks) {
         expect(
           routeExistsInDocs(link.href),
-          `Broken internal link ${link.href} on /mcp/${slug}`,
+          `Broken internal link ${link.href} on /features/mcp/${slug}`,
         ).toBe(true);
       }
     }
 
-    const pageSource = fs.readFileSync(
-      path.join(DOCS_ROOT, "src/app/[lang]/(home)/mcp/[client]/page.tsx"),
-      "utf8",
-    );
-    const switcherSource = fs.readFileSync(
-      path.join(DOCS_ROOT, "src/components/mcp/McpClientSetupSwitcher.tsx"),
-      "utf8",
-    );
-    const configSource = fs.readFileSync(
+    const sourceFiles = [
+      path.join(DOCS_ROOT, "src/app/[lang]/(home)/features/mcp/[client]/page.tsx"),
+      path.join(DOCS_ROOT, "src/components/mcp/McpClientHeroSetup.tsx"),
+      path.join(DOCS_ROOT, "src/components/mcp/McpClientLiveDemo.tsx"),
+      path.join(DOCS_ROOT, "src/components/mcp/McpClientFlowDiagram.tsx"),
       path.join(DOCS_ROOT, "src/lib/mcp-client-pages.ts"),
-      "utf8",
-    );
+    ];
 
+    const pageSource = fs.readFileSync(sourceFiles[0], "utf8");
     expect(pageSource.match(/<h1\b/g)?.length).toBe(1);
     expect(pageSource).toContain("notFound()");
     expect(pageSource).toContain("JsonLd");
@@ -427,18 +475,23 @@ describe("Batch 6 MCP client subpages (/mcp/claude-code, /mcp/codex, /mcp/gemini
     expect(pageSource).toContain("breadcrumbSchema");
     expect(pageSource).toContain("faqPageSchema");
     expect(pageSource).toContain("normalizeSchemaFaqItems");
-    expect(pageSource).toContain("highlightMcpSnippetList");
-    expect(pageSource).toContain("McpSourceBrandIcon");
-    expect(pageSource).toContain("McpClientBrandBadge");
+    expect(pageSource).toContain("McpClientHeroSetup");
+    expect(pageSource).toContain("McpClientLiveDemo");
+    expect(pageSource).toContain("McpClientFlowDiagram");
+    expect(pageSource).toContain("DocsScreenshotVisual");
+    expect(pageSource).toContain("resolveDocsScreenshot");
 
-    expect(switcherSource).toContain("CodeBlock");
-    expect(switcherSource).toContain("CodeBlockTabs");
-
-    for (const source of [pageSource, switcherSource, configSource]) {
-      expect(source).not.toMatch(/<select\b/);
-      expect(source).not.toMatch(/animate-ping|bg-emerald|bg-green/);
-      expect(source).not.toMatch(/\bMCP[\s-]?v4\b/i);
-      expect(source).not.toMatch(/\bBeta\b/);
+    for (const filePath of sourceFiles) {
+      const source = fs.readFileSync(filePath, "utf8");
+      expect(source, `Found <select> in ${filePath}`).not.toMatch(/<select\b/);
+      expect(source, `Found green-dot badge in ${filePath}`).not.toMatch(
+        /animate-ping|bg-emerald|bg-green/,
+      );
+      expect(source, `Found 'MCP Hub' in ${filePath}`).not.toMatch(/MCP\s+Hub/i);
+      expect(source, `Found MCP v4 / v4 in ${filePath}`).not.toMatch(
+        /\bMCP[\s-]?v4\b|\bv4\b/i,
+      );
+      expect(source, `Found Beta in ${filePath}`).not.toMatch(/\bBeta\b/i);
     }
   });
 });
