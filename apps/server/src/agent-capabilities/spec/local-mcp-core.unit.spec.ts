@@ -16,6 +16,7 @@ import {
 } from '@shared/mcp-permissions';
 import { dshBearerFragment, dshFragment } from '@shared/dsh-setup';
 import { AgentBearerAuthService } from '../auth/agent-bearer-auth.service';
+import { settingsMcpTokensUrl } from '../auth/mcp-access-token.constants';
 import { InMemoryCapabilityAdmissionStore } from '../capability-admission.store';
 import { buildMcpSetupGuideMarkdown } from '../mcp-setup-guide.builder';
 import {
@@ -220,6 +221,34 @@ describe('Local MCP Core units', () => {
       const challenge = service.unauthorizedHeader({} as never);
       expect(challenge).toContain('TrainingLoad.ai');
       expect(challenge).not.toContain('resource_metadata');
+    });
+  });
+
+  describe('settingsMcpTokensUrl', () => {
+    const saved = {
+      CLIENT_PUBLIC_URL: process.env.CLIENT_PUBLIC_URL,
+      SELF_HOST_SITE_ADDRESS: process.env.SELF_HOST_SITE_ADDRESS,
+      NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    };
+
+    afterEach(() => {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+
+    it('prefers CLIENT_PUBLIC_URL and SELF_HOST_SITE_ADDRESS over NEXT_PUBLIC_APP_URL', () => {
+      process.env.CLIENT_PUBLIC_URL = 'http://127.0.0.1:43212';
+      process.env.SELF_HOST_SITE_ADDRESS = 'http://127.0.0.1:43210';
+      process.env.NEXT_PUBLIC_APP_URL = 'http://localhost:43212';
+      expect(settingsMcpTokensUrl()).toBe('http://127.0.0.1:43212/settings/mcp');
+
+      delete process.env.CLIENT_PUBLIC_URL;
+      expect(settingsMcpTokensUrl()).toBe('http://127.0.0.1:43210/settings/mcp');
+
+      delete process.env.SELF_HOST_SITE_ADDRESS;
+      expect(settingsMcpTokensUrl()).toBe('http://localhost:43212/settings/mcp');
     });
   });
 });

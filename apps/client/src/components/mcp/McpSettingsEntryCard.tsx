@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { ArrowRight02Icon, Plug01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
@@ -10,11 +11,21 @@ import {
 } from "@/api/runtime-capabilities";
 import "./settings-layout.css";
 
+const subscribeNoop = () => () => {};
+const getClientHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
+
 export function McpSettingsEntryCard() {
   const t = useTranslations("McpHub");
+  const isClientHydrated = useSyncExternalStore(
+    subscribeNoop,
+    getClientHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
   const capability = useRuntimeCapability("agent-api");
+  const effectiveCapability = isClientHydrated ? capability : undefined;
 
-  if (!runtimeCapabilityAvailable(capability)) {
+  if (!runtimeCapabilityAvailable(effectiveCapability)) {
     return null;
   }
 

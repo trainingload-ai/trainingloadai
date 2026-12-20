@@ -4229,7 +4229,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 30
+          "line": 33
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -4319,7 +4319,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 34
+          "line": 37
         }
       ],
       "capability": "product-internal",

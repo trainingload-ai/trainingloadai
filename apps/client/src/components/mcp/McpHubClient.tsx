@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -53,6 +54,10 @@ export type McpHubClientProps = {
   cloudExtension?: McpHubCloudExtension;
 };
 
+const subscribeNoop = () => () => {};
+const getClientHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
+
 export function McpHubClient({
   endpoints,
   deploymentMode = "local",
@@ -61,8 +66,18 @@ export function McpHubClient({
   const t = useTranslations("McpHub");
   useSetPageTitle(t("pageTitle"));
 
+  // Streaming SSR shell components can populate the shared QueryClient
+  // runtime-capabilities cache before settings' async RouteIntlProvider subtree
+  // hydrates. Keep SSR and the initial hydration pass deterministic so React
+  // hydration never diverges (#418).
+  const isClientHydrated = useSyncExternalStore(
+    subscribeNoop,
+    getClientHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
   const capability = useRuntimeCapability("agent-api");
-  const enabled = runtimeCapabilityAvailable(capability);
+  const effectiveCapability = isClientHydrated ? capability : undefined;
+  const enabled = runtimeCapabilityAvailable(effectiveCapability);
 
   const tokensQuery = useMcpAccessTokens(enabled);
   const auditLogsQuery = useMcpAuditLogs(20, enabled);
@@ -151,6 +166,16 @@ export function McpHubClient({
     event.preventDefault();
     selectLocalTab(LOCAL_CLIENT_TABS[nextIndex], true);
   };
+
+  if (!isClientHydrated && !enabled) {
+    return (
+      <MainScrollPageShell maxWidthClass="max-w-3xl" className="pb-20 pt-2">
+        <div className="rounded-surface bg-neutral-100 p-6 text-sm text-muted-foreground dark:bg-muted/45">
+          {t("loading")}
+        </div>
+      </MainScrollPageShell>
+    );
+  }
 
   if (!enabled) {
     return (

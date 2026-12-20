@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { McpHubClient } from "./McpHubClient";
 import { McpSettingsEntryCard } from "./McpSettingsEntryCard";
@@ -379,5 +380,37 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
     );
     fireEvent.click(restartButton);
     expect(relaunchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps self-host SSR output deterministic to avoid streaming hydration mismatch (#418)", () => {
+    vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "core-local");
+    try {
+      const qc = new QueryClient();
+      const hubHtml = renderToStaticMarkup(
+        <QueryClientProvider client={qc}>
+          <McpHubClient
+            deploymentMode="local"
+            endpoints={{
+              apiOrigin: "http://127.0.0.1:43212",
+              mcpUrl: "http://127.0.0.1:43212/mcp",
+              setupGuideUrl: "http://127.0.0.1:43212/mcp/setup.md",
+              openApiUrl: "http://127.0.0.1:43212/agent/gpt-actions/v1/openapi.json",
+            }}
+          />
+        </QueryClientProvider>,
+      );
+      expect(hubHtml).toContain("McpHub.loading");
+      expect(hubHtml).not.toContain("McpHub.unavailable.title");
+      expect(hubHtml).not.toContain("mcp-endpoint-url");
+
+      const entryHtml = renderToStaticMarkup(
+        <QueryClientProvider client={qc}>
+          <McpSettingsEntryCard />
+        </QueryClientProvider>,
+      );
+      expect(entryHtml).toBe("");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

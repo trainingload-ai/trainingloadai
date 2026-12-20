@@ -1880,6 +1880,10 @@
           "line": 47
         },
         {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 30
+        },
+        {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
           "line": 61
         },
@@ -3708,7 +3712,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 30
+          "line": 32
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
@@ -6053,6 +6057,10 @@
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
           "line": 48
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 31
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
