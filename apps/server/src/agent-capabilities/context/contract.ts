@@ -215,13 +215,6 @@ const zone = {
   name: optionalText,
   min: optionalNumber,
   max: optionalNumber,
-  fasterBoundFormatted: text.optional(),
-  slowerBoundFormatted: text.optional(),
-  displayRange: text.optional(),
-  paceRangePerKm: text.optional(),
-  paceRangePerMi: text.optional(),
-  fasterSecPerKm: num.optional(),
-  slowerSecPerKm: num.optional(),
 };
 export const profileOutput = z.strictObject({
   ...page,
@@ -229,15 +222,13 @@ export const profileOutput = z.strictObject({
     z.union([
       sectionRecord('preferences', {
         preferredSports: z.array(text),
-        unitSystem: z.enum(['METRIC', 'IMPERIAL']).optional(),
-        zoneModels: z
-          .strictObject({
-            heartRate: text,
-            pace: text,
-            power: text,
-          })
-          .optional(),
-        loadSources: z.array(text).optional(),
+        unitSystem: z.enum(['METRIC', 'IMPERIAL']),
+        zoneModels: z.strictObject({
+          heartRate: text,
+          pace: text,
+          power: text,
+        }),
+        loadSources: z.array(text),
         updatedAt: optionalText,
       }),
       sectionRecord('pool', {
@@ -267,30 +258,31 @@ export const profileOutput = z.strictObject({
             recordedAt: text,
           }),
         ),
-        defaultZoneReadiness: z
-          .strictObject({
-            heartRate: z.boolean(),
-            pace: z.boolean(),
-            power: z.boolean(),
-            notes: z.array(text),
-          })
-          .optional(),
+        defaultZoneReadiness: z.strictObject({
+          heartRate: z.boolean(),
+          pace: z.boolean(),
+          power: z.boolean(),
+          notes: z.array(text),
+        }),
       }),
       sectionRecord('zones', {
         sportType: text,
         zoneType: text,
-        source: z.enum(['explicit', 'default', 'auto_estimated']).optional(),
-        model: optionalText.optional(),
+        source: z.enum(['explicit', 'default', 'auto_estimated']),
+        model: optionalText,
         benchmark: optionalText,
-        benchmarkValue: optionalNumber.optional(),
-        benchmarkUnit: optionalText.optional(),
-        benchmarkSource: optionalText.optional(),
-        unit: text.optional(),
-        paceSemantics: text.optional(),
+        benchmarkValue: optionalNumber,
+        benchmarkUnit: optionalText,
+        benchmarkSource: optionalText,
+        unit: text,
+        paceSemantics: z.literal('LOWER_VALUE_IS_FASTER').optional(),
         updatedAt: optionalText,
         changeSource: optionalText,
         originProvider: optionalText,
         ...zone,
+        displayRange: text.optional(),
+        paceRangePerKm: text.optional(),
+        paceRangePerMi: text.optional(),
       }),
     ]),
   ),
