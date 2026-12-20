@@ -165,9 +165,25 @@ type ReplayPageActivity = Pick<
 
 function activityEnd(activity: ReplayPageActivity) {
   const start = activity.startTime;
-  if (!start) return null;
-  const seconds = Math.max(activity.timerTime ?? 0, activity.elapsedTime ?? 0);
-  return activity.endTime ?? new Date(start.getTime() + seconds * 1000);
+  if (!start || !Number.isFinite(start.getTime())) return null;
+  const seconds = Math.max(
+    0,
+    typeof activity.timerTime === 'number' && Number.isFinite(activity.timerTime)
+      ? activity.timerTime
+      : 0,
+    typeof activity.elapsedTime === 'number' &&
+      Number.isFinite(activity.elapsedTime)
+      ? activity.elapsedTime
+      : 0,
+  );
+  if (
+    activity.endTime != null &&
+    Number.isFinite(activity.endTime.getTime()) &&
+    activity.endTime >= start
+  ) {
+    return activity.endTime;
+  }
+  return new Date(start.getTime() + seconds * 1000);
 }
 
 export function selectCausallyClosedActivityPage<T extends ReplayPageActivity>(
@@ -177,9 +193,14 @@ export function selectCausallyClosedActivityPage<T extends ReplayPageActivity>(
 ) {
   const limit = Math.max(1, Math.floor(requestedLimit ?? activities.length));
   if (activities.length <= limit) {
+    const causalCutoff = activities.reduce((latest, activity) => {
+      const end = activityEnd(activity) ?? activity.startTime ?? latest;
+      return end > latest ? end : latest;
+    }, requestedReplayTo);
     return {
       activities,
-      replayTo: requestedReplayTo,
+      replayTo:
+        causalCutoff > requestedReplayTo ? causalCutoff : requestedReplayTo,
       nextCheckpoint: null,
     };
   }
@@ -204,7 +225,8 @@ export function selectCausallyClosedActivityPage<T extends ReplayPageActivity>(
   if (!next?.startTime) {
     return {
       activities: selected,
-      replayTo: requestedReplayTo,
+      replayTo:
+        causalCutoff > requestedReplayTo ? causalCutoff : requestedReplayTo,
       nextCheckpoint: null,
     };
   }
@@ -483,11 +505,9 @@ export class ChronologicalActivityReplayService {
       request.effectiveFrom.getTime() - 180 * 86_400_000,
     );
     const activityPage = this.loadCausallyClosedActivityPage(request, replayTo);
-    const evidenceThrough = request.includeActivityEnds
-      ? activityPage.then((page) =>
-          page.replayTo > replayTo ? page.replayTo : replayTo,
-        )
-      : Promise.resolve(replayTo);
+    const evidenceThrough = activityPage.then((page) =>
+      page.replayTo > replayTo ? page.replayTo : replayTo,
+    );
     const [loadedMetricRows, priorActivities, page, autoUpdateVersions] =
       await Promise.all([
         evidenceThrough.then((through) =>
@@ -1069,6 +1089,7 @@ export class ChronologicalActivityReplayService {
     const fetchAfter = (
       cursor: { startTime: Date; id: number } | null,
       take: number,
+      maxStartTime: Date,
     ) =>
       this.prisma.activity.findMany({
         where: readyOrScopedActivityWhere(
@@ -1076,7 +1097,7 @@ export class ChronologicalActivityReplayService {
             userId: request.userId,
             startTime: {
               gte: request.effectiveFrom,
-              lte: requestedReplayTo,
+              lte: maxStartTime,
             },
             ...(cursor
               ? {
@@ -1093,7 +1114,7 @@ export class ChronologicalActivityReplayService {
         take,
       });
 
-    let buffer = [...(await fetchAfter(null, limit + 1))];
+    let buffer = [...(await fetchAfter(null, limit + 1, requestedReplayTo))];
     const selected = buffer.splice(0, limit);
     if (selected.length === 0) {
       return {
@@ -1103,13 +1124,17 @@ export class ChronologicalActivityReplayService {
       };
     }
 
+    const selectedIds = new Set(selected.map((activity) => activity.id));
     let causalCutoff = selected.reduce((latest, activity) => {
       const end = activityEnd(activity) ?? activity.startTime ?? latest;
       return end > latest ? end : latest;
     }, selected[0].startTime ?? request.effectiveFrom);
     let next = buffer.shift();
     while (next?.startTime && next.startTime <= causalCutoff) {
-      selected.push(next);
+      if (!selectedIds.has(next.id)) {
+        selected.push(next);
+        selectedIds.add(next.id);
+      }
       const end = activityEnd(next);
       if (end && end > causalCutoff) causalCutoff = end;
       if (buffer.length === 0) {
@@ -1117,6 +1142,7 @@ export class ChronologicalActivityReplayService {
           ...(await fetchAfter(
             { startTime: next.startTime, id: next.id },
             limit + 1,
+            requestedReplayTo,
           )),
         ];
       }
@@ -1124,12 +1150,50 @@ export class ChronologicalActivityReplayService {
     }
 
     if (!next?.startTime) {
+      // When any activity on the final page straddles requestedReplayTo, close
+      // the overlap chain up to the fixed point of causalCutoff so overlapping
+      // tail activities are replayed atomically instead of having their AUTO or
+      // ESTIMATED projections wiped by the expanded replacement window.
+      if (causalCutoff > requestedReplayTo) {
+        let last = selected.at(-1)!;
+        while (last.startTime) {
+          const cutoffSnapshot = causalCutoff;
+          const tail = await fetchAfter(
+            { startTime: last.startTime, id: last.id },
+            limit + 1,
+            cutoffSnapshot,
+          );
+          let appended = 0;
+          for (const candidate of tail) {
+            if (!candidate.startTime) continue;
+            if (selectedIds.has(candidate.id)) continue;
+            const isAfterCursor =
+              candidate.startTime > last.startTime ||
+              (candidate.startTime.getTime() === last.startTime.getTime() &&
+                candidate.id > last.id);
+            if (!isAfterCursor) continue;
+            if (candidate.startTime > causalCutoff) break;
+            selected.push(candidate);
+            selectedIds.add(candidate.id);
+            last = candidate;
+            appended += 1;
+            const end = activityEnd(candidate);
+            if (end && end > causalCutoff) {
+              causalCutoff = end;
+            }
+          }
+          if (appended === 0) {
+            break;
+          }
+          if (tail.length <= limit && causalCutoff <= cutoffSnapshot) {
+            break;
+          }
+        }
+      }
       return {
         activities: selected,
         replayTo:
-          request.includeActivityEnds && causalCutoff > requestedReplayTo
-            ? causalCutoff
-            : requestedReplayTo,
+          causalCutoff > requestedReplayTo ? causalCutoff : requestedReplayTo,
         nextCheckpoint: null,
       };
     }

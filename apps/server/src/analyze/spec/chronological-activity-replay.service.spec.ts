@@ -61,6 +61,43 @@ describe('selectCausallyClosedActivityPage', () => {
       ...second.activities.map((row) => row.id),
     ]).toEqual(rows.map((row) => row.id));
   });
+
+  it('expands replayTo on final page when an activity straddles requestedReplayTo', () => {
+    const requestedReplayTo = new Date('2026-12-19T09:52:44.000Z');
+    const empty = selectCausallyClosedActivityPage([], 10, requestedReplayTo);
+    expect(empty).toEqual({
+      activities: [],
+      replayTo: requestedReplayTo,
+      nextCheckpoint: null,
+    });
+
+    // activities.length <= limit branch
+    const straddling = [
+      activity(1, '2026-12-19T09:47:22.000Z', '2026-12-19T12:29:38.000Z'),
+    ];
+    const singlePage = selectCausallyClosedActivityPage(
+      straddling,
+      10,
+      requestedReplayTo,
+    );
+    expect(singlePage.activities.map((row) => row.id)).toEqual([1]);
+    expect(singlePage.replayTo).toEqual(new Date('2026-12-19T12:29:38.000Z'));
+    expect(singlePage.nextCheckpoint).toBeNull();
+
+    // !next?.startTime branch (activities.length > limit, all consumed by overlap chain)
+    const overlapChain = [
+      activity(1, '2026-12-19T09:47:22.000Z', '2026-12-19T12:29:38.000Z'),
+      activity(2, '2026-12-19T11:00:00.000Z', '2026-12-19T13:00:00.000Z'),
+    ];
+    const exhaustedPage = selectCausallyClosedActivityPage(
+      overlapChain,
+      1,
+      requestedReplayTo,
+    );
+    expect(exhaustedPage.activities.map((row) => row.id)).toEqual([1, 2]);
+    expect(exhaustedPage.replayTo).toEqual(new Date('2026-12-19T13:00:00.000Z'));
+    expect(exhaustedPage.nextCheckpoint).toBeNull();
+  });
 });
 
 function replayHarness(args?: {
@@ -169,7 +206,9 @@ function replayHarness(args?: {
     ),
   };
   const users = {
-    listTimelineFitnessMetrics: jest.fn(async () => []),
+    listTimelineFitnessMetrics: jest.fn(
+      async (_userId?: string, _through?: Date) => [],
+    ),
     getComposedUserProfile: jest.fn(async () => ({})),
     checkAutoUpdatePermission: jest.fn(async () => true),
     applyTimelineProjectionBatch: jest.fn(async () => ({})),
@@ -186,7 +225,10 @@ function replayHarness(args?: {
   const observations = {
     prepare: jest.fn(async () => ({ prepared: true })),
     refreshPreparedVo2Rows: jest.fn(async () => undefined),
-    calculate: jest.fn(async (_input: { eligibleActivityIds: number[] }) => []),
+    calculate: jest.fn(
+      async (_input: { eligibleActivityIds: number[]; effectiveAt?: Date }) =>
+        [],
+    ),
   };
   const resolved = {
     calculationFingerprint: args?.resolvedFingerprint ?? 'calculation-1',
@@ -194,7 +236,17 @@ function replayHarness(args?: {
     resolutionVersion: 3,
     activityId: 42,
     activityStart: activities[0].startTime,
-    activityEnd: activities[0].endTime,
+    activityEnd:
+      activities[0].endTime ??
+      new Date(
+        activities[0].startTime.getTime() +
+          Math.max(
+            0,
+            activities[0].timerTime ?? 0,
+            activities[0].elapsedTime ?? 0,
+          ) *
+            1000,
+      ),
     sport: SportType.RUN,
     profile: {},
     analysisConfig: {
@@ -253,6 +305,11 @@ function replayHarness(args?: {
   const importJobs = {
     postProcessJobs: jest.fn(() => sourceJob),
   };
+  const analysisConfigs = {
+    listAutoUpdateVersions: jest.fn(
+      async (_userId?: string, _through?: Date) => [],
+    ),
+  };
   const service = new ChronologicalActivityReplayService(
     prisma as never,
     users as never,
@@ -262,9 +319,7 @@ function replayHarness(args?: {
     leases as never,
     impacts as never,
     loadReadout as never,
-    {
-      listAutoUpdateVersions: jest.fn(async () => []),
-    } as never,
+    analysisConfigs as never,
     importJobs as never,
     events as never,
   );
@@ -279,6 +334,7 @@ function replayHarness(args?: {
     leases,
     impacts,
     loadReadout,
+    analysisConfigs,
     events,
     revision,
     replayCheckpoint,
@@ -940,6 +996,420 @@ describe('ChronologicalActivityReplayService', () => {
       (harness.replayCheckpoint.value as Record<string, unknown>)
         .evidenceDriftDeferrals,
     ).toBeUndefined();
+  });
+
+  it.each([
+    { label: 'auto-update enabled', autoUpdateEnabled: true },
+    { label: 'auto-update disabled', autoUpdateEnabled: false },
+  ])(
+    'expands replaceTo past a straddling activity end even without includeActivityEnds ($label)',
+    async ({ autoUpdateEnabled }) => {
+      const effectiveFrom = new Date('2026-12-19T00:00:00.000Z');
+      const effectiveTo = new Date('2026-12-19T09:52:44.176Z');
+      const expectedEnd = new Date('2026-12-19T12:29:38.000Z');
+      const straddling = {
+        ...replayActivity(
+          101,
+          '2026-12-19T09:47:22.000Z',
+          expectedEnd.toISOString(),
+        ),
+        endTime: null,
+        timerTime: 9483,
+        elapsedTime: 9736,
+        sportType: SportType.CYCLING,
+      };
+      const harness = replayHarness({ activities: [straddling as never] });
+      harness.analysisConfigs.listAutoUpdateVersions.mockResolvedValue(
+        autoUpdateEnabled
+          ? []
+          : ([
+              {
+                metric: UserFitnessMetricType.FTP,
+                enabled: false,
+                effectiveAt: new Date('2026-01-01T00:00:00.000Z'),
+                version: 1,
+              },
+            ] as never),
+      );
+      harness.observations.calculate.mockImplementation(async (input) => {
+        if (!input.eligibleActivityIds.includes(101)) return [];
+        return [
+          {
+            metric: 'FTP',
+            sport: 'CYCLING',
+            value: 280,
+            effectiveAt: expectedEnd,
+            evidenceFingerprint: 'ftp-101',
+            sourceActivityIds: [101],
+          },
+        ] as never;
+      });
+
+      const result = await harness.service.replay({
+        userId: 'user-1',
+        sourceJobType: 'ACTIVITY_RECOMPUTE',
+        sourceJobId: 'job-straddle',
+        effectiveFrom,
+        effectiveTo,
+        // Intentionally omit includeActivityEnds to verify unconditional causal closure.
+      });
+
+      expect(result).toMatchObject({
+        completed: true,
+        processedActivities: 1,
+        projectionChanges: autoUpdateEnabled ? 1 : 0,
+        estimatedOnlyChanges: 1,
+      });
+      expect(harness.users.listTimelineFitnessMetrics).toHaveBeenCalledWith(
+        'user-1',
+        expectedEnd,
+      );
+      expect(
+        harness.analysisConfigs.listAutoUpdateVersions,
+      ).toHaveBeenCalledWith('user-1', expectedEnd);
+      expect(harness.users.applyTimelineProjectionBatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          replaceFrom: effectiveFrom,
+          replaceTo: expectedEnd,
+          projections: autoUpdateEnabled
+            ? [
+                expect.objectContaining({
+                  type: UserFitnessMetricType.FTP,
+                  sport: SportType.CYCLING,
+                  value: 280,
+                  effectiveAt: expectedEnd,
+                }),
+              ]
+            : [],
+        }),
+        harness.tx,
+      );
+      expect(harness.users.saveTimelineEstimatesBatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          replaceFrom: effectiveFrom,
+          replaceTo: expectedEnd,
+          projections: [
+            expect.objectContaining({
+              type: UserFitnessMetricType.FTP,
+              sport: SportType.CYCLING,
+              value: 280,
+              effectiveAt: expectedEnd,
+            }),
+          ],
+        }),
+        harness.tx,
+      );
+    },
+  );
+
+  it('closes chained tail-overlapping activities to a fixed point and loads tail evidence', async () => {
+    const effectiveFrom = new Date('2026-12-19T00:00:00.000Z');
+    const effectiveTo = new Date('2026-12-19T09:52:44.000Z');
+    const activityA = {
+      ...replayActivity(
+        201,
+        '2026-12-19T09:47:22.000Z',
+        '2026-12-19T12:29:38.000Z',
+      ),
+      endTime: null,
+      timerTime: 9483,
+      elapsedTime: 9736,
+      sportType: SportType.CYCLING,
+    };
+    const activityB = replayActivity(
+      202,
+      '2026-12-19T11:00:00.000Z',
+      '2026-12-19T13:00:00.000Z',
+    );
+    const activityC = replayActivity(
+      203,
+      '2026-12-19T12:45:00.000Z',
+      '2026-12-19T12:55:00.000Z',
+    );
+    const activityD = replayActivity(
+      204,
+      '2026-12-19T14:00:00.000Z',
+      '2026-12-19T14:30:00.000Z',
+    );
+    const allActivities = [activityA, activityB, activityC, activityD];
+
+    const harness = replayHarness({ activities: [activityA as never] });
+    harness.prisma.activity.findMany.mockImplementation((async (query: {
+      select?: Record<string, unknown>;
+      where?: {
+        AND?: Array<{
+          startTime?: { gte?: Date; lte?: Date; lt?: Date };
+          OR?: Array<{
+            startTime?: Date | { gt?: Date };
+            id?: { gt?: number };
+          }>;
+        }>;
+      };
+      take?: number;
+    }) => {
+      if (query.select) return [];
+      const base = query.where?.AND?.[0];
+      const minStart = base?.startTime?.gte;
+      const maxStart = base?.startTime?.lte;
+      const cursorOr = base?.OR;
+      const filtered = allActivities
+        .filter((item) => {
+          if (minStart && item.startTime < minStart) return false;
+          if (maxStart && item.startTime > maxStart) return false;
+          if (cursorOr && cursorOr.length === 2) {
+            const gtStart = (cursorOr[0].startTime as { gt?: Date })?.gt;
+            const eqStart = cursorOr[1].startTime as Date;
+            const gtId = cursorOr[1].id?.gt ?? -Infinity;
+            const after =
+              (gtStart != null && item.startTime > gtStart) ||
+              (item.startTime.getTime() === eqStart.getTime() &&
+                item.id > gtId);
+            if (!after) return false;
+          }
+          return true;
+        })
+        .sort(
+          (left, right) =>
+            left.startTime.getTime() - right.startTime.getTime() ||
+            left.id - right.id,
+        );
+      return typeof query.take === 'number'
+        ? filtered.slice(0, query.take)
+        : filtered;
+    }) as never);
+
+    const tailManual = {
+      id: 'manual-tail-lthr',
+      userId: 'user-1',
+      type: UserFitnessMetricType.LTHR,
+      sport: SportType.RUN,
+      value: 172,
+      value2: null,
+      source: MetricSource.MANUAL,
+      recordedAt: new Date('2026-12-19T10:30:00.000Z'),
+      originChecksum: 'tail-manual-1',
+      projectionFingerprint: null,
+    };
+    harness.users.listTimelineFitnessMetrics.mockImplementation(
+      async (_userId: string, through: Date) =>
+        through >= tailManual.recordedAt ? ([tailManual] as never) : [],
+    );
+    harness.analysisConfigs.listAutoUpdateVersions.mockImplementation(
+      async (_userId: string, through: Date) =>
+        [
+          {
+            metric: UserFitnessMetricType.FTP,
+            enabled: false,
+            effectiveAt: new Date('2026-12-19T00:00:00.000Z'),
+            version: 1,
+          },
+          ...(through >= new Date('2026-12-19T11:30:00.000Z')
+            ? [
+                {
+                  metric: UserFitnessMetricType.FTP,
+                  enabled: true,
+                  effectiveAt: new Date('2026-12-19T11:30:00.000Z'),
+                  version: 2,
+                },
+              ]
+            : []),
+        ] as never,
+    );
+
+    let lthrSeenByB: number | null | undefined;
+    const defaultResolve = harness.contexts.resolve.getMockImplementation()!;
+    harness.contexts.resolve.mockImplementation(async (args) => {
+      if (args.activity.id === 202) {
+        lthrSeenByB = args.projector.resolve({
+          metric: 'LTHR',
+          sport: 'RUN',
+          at: args.activity.startTime!,
+        }).value;
+      }
+      return defaultResolve(args);
+    });
+
+    harness.observations.calculate.mockImplementation(async (input) => {
+      const results = [];
+      if (input.eligibleActivityIds.includes(201)) {
+        results.push({
+          metric: 'FTP',
+          sport: 'CYCLING',
+          value: 280,
+          effectiveAt: new Date('2026-12-19T12:29:38.000Z'),
+          evidenceFingerprint: 'ftp-201',
+          sourceActivityIds: [201],
+        });
+      }
+      if (input.eligibleActivityIds.includes(203)) {
+        results.push({
+          metric: 'CS',
+          sport: 'RUN',
+          value: 4.1,
+          effectiveAt: new Date('2026-12-19T12:55:00.000Z'),
+          evidenceFingerprint: 'cs-203',
+          sourceActivityIds: [203],
+        });
+      }
+      if (input.eligibleActivityIds.includes(202)) {
+        results.push({
+          metric: 'FTP',
+          sport: 'RUN',
+          value: 310,
+          effectiveAt: new Date('2026-12-19T13:00:00.000Z'),
+          evidenceFingerprint: 'ftp-202',
+          sourceActivityIds: [202],
+        });
+      }
+      return results as never;
+    });
+
+    const result = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'ACTIVITY_RECOMPUTE',
+      sourceJobId: 'job-tail-closure',
+      effectiveFrom,
+      effectiveTo,
+    });
+
+    const expectedCutoff = new Date('2026-12-19T13:00:00.000Z');
+    expect(result).toMatchObject({
+      completed: true,
+      processedActivities: 3,
+      nextCheckpoint: null,
+    });
+    expect(lthrSeenByB).toBe(172);
+    expect(harness.users.listTimelineFitnessMetrics).toHaveBeenCalledWith(
+      'user-1',
+      expectedCutoff,
+    );
+    expect(
+      harness.analysisConfigs.listAutoUpdateVersions,
+    ).toHaveBeenCalledWith('user-1', expectedCutoff);
+
+    const autoCall = (
+      harness.users.applyTimelineProjectionBatch.mock.calls[0] as unknown[]
+    )[0] as {
+      replaceTo: Date;
+      projections: Array<{
+        type: UserFitnessMetricType;
+        sport: SportType;
+        effectiveAt: Date;
+      }>;
+    };
+    expect(autoCall.replaceTo).toEqual(expectedCutoff);
+    expect(autoCall.projections).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: UserFitnessMetricType.FTP,
+          sport: SportType.CYCLING,
+          effectiveAt: new Date('2026-12-19T12:29:38.000Z'),
+        }),
+        expect.objectContaining({
+          type: UserFitnessMetricType.CS,
+          sport: SportType.RUN,
+          effectiveAt: new Date('2026-12-19T12:55:00.000Z'),
+        }),
+        expect.objectContaining({
+          type: UserFitnessMetricType.FTP,
+          sport: SportType.RUN,
+          effectiveAt: expectedCutoff,
+        }),
+      ]),
+    );
+    const estimateCall = (
+      harness.users.saveTimelineEstimatesBatch.mock.calls[0] as unknown[]
+    )[0] as {
+      replaceTo: Date;
+      projections: Array<{
+        type: UserFitnessMetricType;
+        sport: SportType;
+        effectiveAt: Date;
+      }>;
+    };
+    expect(estimateCall.replaceTo).toEqual(expectedCutoff);
+    expect(estimateCall.projections).toHaveLength(3);
+  });
+
+  it('guards corrupted endTime < startTime and negative durations from emitting pre-start ACTIVITY_END', async () => {
+    const effectiveFrom = new Date('2026-12-19T00:00:00.000Z');
+    const effectiveTo = new Date('2026-12-19T06:00:00.000Z');
+    const corruptedEndBeforeStart = {
+      ...replayActivity(
+        301,
+        '2026-12-19T00:05:00.000Z',
+        '2026-12-18T23:55:00.000Z',
+      ),
+      timerTime: 1800,
+      elapsedTime: 1800,
+    };
+    const negativeDurations = {
+      ...replayActivity(
+        302,
+        '2026-12-19T01:00:00.000Z',
+        '2026-12-19T01:00:00.000Z',
+      ),
+      endTime: null,
+      timerTime: -120,
+      elapsedTime: -60,
+    };
+    const prior = replayActivity(
+      300,
+      '2026-12-18T10:00:00.000Z',
+      '2026-12-18T11:00:00.000Z',
+    );
+    const harness = replayHarness({
+      activities: [corruptedEndBeforeStart as never, negativeDurations as never],
+    });
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: { select?: Record<string, unknown> }) =>
+        query.select ? [prior] : [corruptedEndBeforeStart, negativeDurations],
+    );
+    harness.observations.calculate.mockImplementation(async (input) => {
+      const effectiveAt = input.effectiveAt!;
+      return [
+        {
+          metric: 'FTP',
+          sport: 'RUN',
+          value: input.eligibleActivityIds.includes(302) ? 290 : 275,
+          effectiveAt,
+          evidenceFingerprint: `fp-${effectiveAt.toISOString()}`,
+          sourceActivityIds: [...input.eligibleActivityIds],
+        },
+      ] as never;
+    });
+
+    const result = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'ACTIVITY_RECOMPUTE',
+      sourceJobId: 'job-corrupted-time',
+      effectiveFrom,
+      effectiveTo,
+    });
+
+    expect(result).toMatchObject({ completed: true, processedActivities: 2 });
+    const autoCall = (
+      harness.users.applyTimelineProjectionBatch.mock.calls[0] as unknown[]
+    )[0] as {
+      replaceFrom: Date;
+      replaceTo: Date;
+      projections: Array<{ effectiveAt: Date }>;
+    };
+    expect(autoCall.projections.length).toBeGreaterThan(0);
+    for (const projection of autoCall.projections) {
+      expect(projection.effectiveAt.getTime()).toBeGreaterThanOrEqual(
+        effectiveFrom.getTime(),
+      );
+      expect(projection.effectiveAt.getTime()).toBeLessThanOrEqual(
+        autoCall.replaceTo.getTime(),
+      );
+    }
+    expect(
+      autoCall.projections.map((projection) => projection.effectiveAt.toISOString()),
+    ).toEqual([
+      '2026-12-19T00:35:00.000Z',
+      '2026-12-19T01:00:00.000Z',
+    ]);
   });
 });
 
