@@ -173,6 +173,38 @@ describe('PlanLoadEstimatorService.estimate', () => {
     });
   });
 
+  it('estimates SPEED + PERCENT targets from percentage IF instead of treating percent as sec/km', () => {
+    const service = createService();
+
+    const result = service.estimate({
+      sport: SportType.RUN,
+      thresholds: { ...baseThresholds, runThresholdPaceSecPerKm: 240 },
+      steps: [
+        timeStep({
+          durationType: WorkoutPlanStepDurationType.DISTANCE,
+          durationValue: 1000,
+          durationUnit: WorkoutPlanValueUnit.METERS,
+          targetType: WorkoutPlanStepTargetType.SPEED,
+          targetValueLow: 88,
+          targetValueHigh: 95,
+          targetUnit: WorkoutPlanValueUnit.PERCENT,
+        }) as never,
+      ],
+    });
+
+    expect(result.estimatedLoadSource).toBe(PlanLoadSource.PACE);
+    expect(result.estimatedLoadInputs.bySteps[0]).toMatchObject({
+      bucket: 'PACE',
+      ifValue: 0.915,
+      partialEstimate: true,
+    });
+    // 240s/km threshold pace at 91.5% => ~262.3s for 1km (not 91.5s)
+    expect(result.estimatedLoadInputs.bySteps[0].durationSec).toBeCloseTo(
+      240 / 0.915,
+      1,
+    );
+  });
+
   it('applies repeat-count containers to child step contribution', () => {
     const service = createService();
 

@@ -400,10 +400,15 @@ export const stringifyParsedPlan = (
             continue;
           }
 
+          const normalizedUnit = `${target.unit ?? ""}`.trim().toUpperCase();
+          const unitToken =
+            normalizedUnit === "%" || normalizedUnit === "PERCENT"
+              ? "%"
+              : normalizeExpressionSpeedUnit(target.unit, options?.sportType);
           const formatted = formatTargetRange(
             target.value,
             target.valueHigh,
-            normalizeExpressionSpeedUnit(target.unit, options?.sportType),
+            unitToken,
           );
           if (formatted) tokens.push("pace", formatted);
           continue;

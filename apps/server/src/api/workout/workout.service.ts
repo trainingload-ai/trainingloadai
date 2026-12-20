@@ -10,6 +10,7 @@ import {
   averageExpressionSpeedAsKmh,
   canonicalizeSpeedTargetValues,
   getExpressionSpeedUnitForSport,
+  isRelativePercentSpeedUnit,
   normalizeExpressionSpeedUnit,
   parseTargetValueWithUnit,
   type WorkoutExpressionSportType,
@@ -367,6 +368,17 @@ export class WorkoutService {
       target: WorkRestStep['primaryTargetMeta'],
     ): WorkRestStep['primaryTargetMeta'] => {
       if (!target || target.kind !== 'SPEED') return target;
+      if (isRelativePercentSpeedUnit(target.unit)) {
+        return target.unit === '%' ? target : { ...target, unit: '%' };
+      }
+      if (
+        target.unit == null &&
+        target.value == null &&
+        target.valueHigh == null &&
+        target.resolutionMode === 'DYNAMIC_ZONE'
+      ) {
+        return target;
+      }
       const canonical = canonicalizeSpeedTargetValues(target, sportType);
       return {
         ...target,
@@ -380,7 +392,10 @@ export class WorkoutService {
       const primary = normalizeTarget(step.primaryTargetMeta);
       const secondary = normalizeTarget(step.secondaryTarget);
       let paceKmh = step.paceKmh;
-      if (primary?.kind === 'SPEED') {
+      if (
+        primary?.kind === 'SPEED' &&
+        !isRelativePercentSpeedUnit(primary.unit)
+      ) {
         const computed = averageExpressionSpeedAsKmh(
           primary.value,
           primary.valueHigh,
@@ -532,8 +547,18 @@ export class WorkoutService {
             : step.duration;
 
       if (primary && primary.kind !== 'NONE') {
+        const isSpeedPercent =
+          primary.kind === 'SPEED' && isRelativePercentSpeedUnit(primary.unit);
+        const isUnresolvedDynamicSpeedZone =
+          primary.kind === 'SPEED' &&
+          primary.unit == null &&
+          primary.value == null &&
+          primary.valueHigh == null &&
+          primary.resolutionMode === 'DYNAMIC_ZONE';
         const canonicalSpeed =
-          primary.kind === 'SPEED'
+          primary.kind === 'SPEED' &&
+          !isSpeedPercent &&
+          !isUnresolvedDynamicSpeedZone
             ? canonicalizeSpeedTargetValues(primary, options?.sportType)
             : null;
         const normalizedStep =
@@ -550,7 +575,15 @@ export class WorkoutService {
                   unit: canonicalSpeed.unit,
                 },
               }
-            : step;
+            : isSpeedPercent && primary.unit !== '%'
+              ? {
+                  ...step,
+                  primaryTargetMeta: {
+                    ...primary,
+                    unit: '%',
+                  },
+                }
+              : step;
         const targetType =
           primary.kind === 'SPEED'
             ? 'SPEED'
@@ -565,7 +598,11 @@ export class WorkoutService {
                   : 'OPEN';
         const targetUnit =
           primary.kind === 'SPEED'
-            ? 'SECONDS'
+            ? isSpeedPercent
+              ? 'PERCENT'
+              : isUnresolvedDynamicSpeedZone
+                ? null
+                : 'SECONDS'
             : primary.kind === 'CADENCE'
               ? 'RPM'
               : primary.kind === 'HEART_RATE_CUSTOM'
@@ -1217,6 +1254,7 @@ export class WorkoutService {
             : null;
       const speedTarget =
         primary?.kind === 'SPEED' &&
+        !isRelativePercentSpeedUnit(primary.unit) &&
         (primary.value != null || primary.valueHigh != null)
           ? speedRangeMetersPerSecond(
               primary.value,
@@ -2371,7 +2409,14 @@ export class WorkoutService {
 
           if (lower === 'pace' || lower === 'speed') {
             const rawUnit = parsedValue.unit?.toLowerCase();
-            if (rawUnit === 'km/h') {
+            if (rawUnit === '%') {
+              attachTarget(step, {
+                kind: 'SPEED',
+                value: parsedValue.low,
+                valueHigh: parsedValue.high ?? parsedValue.low,
+                unit: '%',
+              });
+            } else if (rawUnit === 'km/h') {
               const canonical = canonicalizeSpeedTargetValues(
                 {
                   value: parsedValue.low,
@@ -2772,6 +2817,21 @@ export class WorkoutService {
                   ? 'speed'
                   : 'pace';
               tokens.push(label, zoneToken);
+              continue;
+            }
+
+            if (isRelativePercentSpeedUnit(target.unit)) {
+              const label =
+                `${options?.sportType ?? ''}`.toUpperCase() === 'CYCLING'
+                  ? 'speed'
+                  : 'pace';
+              const formatted = formatRange(
+                target.value,
+                target.valueHigh,
+                (value) => stripNum(value),
+                '%',
+              );
+              if (formatted) tokens.push(label, formatted);
               continue;
             }
 
