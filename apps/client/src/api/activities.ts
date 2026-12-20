@@ -270,6 +270,7 @@ export interface Activity {
   maxCadence?: number;
   kilojoules?: number;
   thirdPartyProvider?: string;
+  recordingSource?: "mobile_app" | "watch_app" | null;
   description?: string;
   /** 用户录入 Session RPE（1–10），PMC SESSIONRPE 轨道用 */
   sessionRpe?: number | null;
@@ -283,7 +284,7 @@ export interface Activity {
   private?: boolean;
   flagged?: boolean;
   workoutType?: number;
-  deviceName?: string;
+  deviceName?: string | null;
   gearId?: string;
   hashId?: string;
   createdAt?: string;

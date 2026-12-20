@@ -391,6 +391,7 @@ export class PlanLoadEstimatorService {
   }
 
   private midPaceSecPerUnit(step: PlanWorkoutStepRow): number | null {
+    if (step.targetUnit === WorkoutPlanValueUnit.PERCENT) return null;
     const low = step.targetValueLow;
     const high = step.targetValueHigh;
     let base: number | null = null;
@@ -454,6 +455,10 @@ export class PlanLoadEstimatorService {
     }
 
     if (target === WorkoutPlanStepTargetType.SPEED) {
+      if (unit === WorkoutPlanValueUnit.PERCENT) {
+        if (mid == null) return { ifValue: null, bucket: 'PACE' };
+        return { ifValue: clampIf(mid / 100), bucket: 'PACE' };
+      }
       if (sport === SportType.RUN) {
         const tp = thresholds.runThresholdPaceSecPerKm;
         if (!tp || tp <= 0) return { ifValue: null, bucket: 'PACE' };

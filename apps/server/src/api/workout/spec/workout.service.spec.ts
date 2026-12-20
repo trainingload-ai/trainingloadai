@@ -1357,4 +1357,406 @@ describe('WorkoutService workout step generation', () => {
       expect((restored[0] as any).until).toBeDefined();
     }
   });
+
+  it('restores SPEED + PERCENT relative pace targets for range, min, max, and point steps', () => {
+    const service = createService();
+    const restored = service.buildPlanBlocksFromWorkoutSteps(
+      [
+        {
+          id: 'step-range',
+          parentId: null,
+          orderIndex: 0,
+          stepType: 'WORK',
+          intensity: 'ACTIVE',
+          durationType: 'TIME',
+          durationValue: 1200,
+          durationUnit: 'SECONDS',
+          targetType: 'SPEED',
+          targetValueLow: 85,
+          targetValueHigh: 95,
+          targetUnit: 'PERCENT',
+          targetZoneIndex: 3,
+          targetZoneLabel: 'Z3',
+          targetZoneSystem: 'PACE',
+          targetZoneSource: 'TRAININGLOAD',
+          targetZoneBasis: {
+            zoneType: 'PACE',
+            sportType: 'RUN',
+            benchmark: 'CS',
+            benchmarkValue: 4.0,
+            benchmarkUnit: 'm/s',
+          },
+          notes: null,
+        },
+        {
+          id: 'step-min',
+          parentId: null,
+          orderIndex: 1,
+          stepType: 'WORK',
+          intensity: 'ACTIVE',
+          durationType: 'TIME',
+          durationValue: 600,
+          durationUnit: 'SECONDS',
+          targetType: 'SPEED',
+          targetValueLow: 90,
+          targetValueHigh: null,
+          targetUnit: 'PERCENT',
+          notes: null,
+        },
+        {
+          id: 'step-max',
+          parentId: null,
+          orderIndex: 2,
+          stepType: 'WORK',
+          intensity: 'ACTIVE',
+          durationType: 'TIME',
+          durationValue: 600,
+          durationUnit: 'SECONDS',
+          targetType: 'SPEED',
+          targetValueLow: null,
+          targetValueHigh: 80,
+          targetUnit: 'PERCENT',
+          notes: null,
+        },
+        {
+          id: 'step-point',
+          parentId: null,
+          orderIndex: 3,
+          stepType: 'WORK',
+          intensity: 'ACTIVE',
+          durationType: 'TIME',
+          durationValue: 300,
+          durationUnit: 'SECONDS',
+          targetType: 'SPEED',
+          targetValueLow: 100,
+          targetValueHigh: 100,
+          targetUnit: 'PERCENT',
+          notes: null,
+        },
+      ] as never,
+      'RUN',
+    );
+
+    const steps = (restored[0] as any).steps;
+    expect(steps).toHaveLength(4);
+    expect(steps[0].primaryTargetMeta).toMatchObject({
+      kind: 'SPEED',
+      value: 85,
+      valueHigh: 95,
+      unit: '%',
+      zoneIndex: 3,
+      zoneLabel: 'Z3',
+      zoneSystem: 'PACE',
+      zoneSource: 'TRAININGLOAD',
+      zoneBasis: expect.objectContaining({
+        benchmark: 'CS',
+        benchmarkValue: 4.0,
+      }),
+    });
+    expect(steps[1].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 90,
+      valueHigh: undefined,
+      unit: '%',
+    });
+    expect(steps[2].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: undefined,
+      valueHigh: 80,
+      unit: '%',
+    });
+    expect(steps[3].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 100,
+      valueHigh: 100,
+      unit: '%',
+    });
+  });
+
+  it('omits unit and paceKmh for unresolved SPEED zone steps without numeric bounds', () => {
+    const service = createService();
+    const restored = service.buildPlanBlocksFromWorkoutSteps(
+      [
+        {
+          id: 'step-unresolved-pace-zone',
+          parentId: null,
+          orderIndex: 0,
+          stepType: 'WORK',
+          intensity: 'ACTIVE',
+          durationType: 'TIME',
+          durationValue: 1800,
+          durationUnit: 'SECONDS',
+          targetType: 'SPEED',
+          targetValueLow: null,
+          targetValueHigh: null,
+          targetUnit: null,
+          targetResolutionMode: 'DYNAMIC_ZONE',
+          targetZoneIndex: 2,
+          targetZoneLabel: 'Z2',
+          targetZoneSystem: 'PACE',
+          targetZoneSource: 'TRAININGLOAD',
+          notes: null,
+        },
+      ] as never,
+      'RUN',
+    );
+
+    const step = (restored[0] as any).steps[0];
+    expect(step.paceKmh).toBeUndefined();
+    expect(step.primaryTargetMeta).toMatchObject({
+      kind: 'SPEED',
+      value: undefined,
+      valueHigh: undefined,
+      zoneIndex: 2,
+      zoneLabel: 'Z2',
+      zoneSystem: 'PACE',
+      zoneSource: 'TRAININGLOAD',
+      resolutionMode: 'DYNAMIC_ZONE',
+      unit: undefined,
+    });
+
+    const normalized = service.normalizeEnduranceBlocks(restored, {
+      sportType: 'RUN',
+    });
+    const normalizedStep = (normalized[0] as any).steps[0];
+    expect(normalizedStep.paceKmh).toBeUndefined();
+    expect(normalizedStep.primaryTargetMeta).toEqual(step.primaryTargetMeta);
+  });
+
+  it('preserves SPEED + percent targets across normalizeEnduranceBlocks (regular, repeat, primary, secondary) without computing paceKmh', () => {
+    const service = createService();
+    const input: PlanBlock[] = [
+      {
+        type: 'work',
+        steps: [
+          {
+            duration: 1200,
+            stepKind: 'WORK',
+            primaryTargetMeta: {
+              kind: 'SPEED',
+              value: 88,
+              valueHigh: 95,
+              resolutionMode: 'FIXED_VALUE',
+              unit: '%',
+            },
+          },
+          {
+            duration: 600,
+            stepKind: 'WORK',
+            primaryTargetMeta: {
+              kind: 'SPEED',
+              value: 90,
+              valueHigh: undefined,
+              resolutionMode: 'FIXED_VALUE',
+              unit: '%',
+            },
+          },
+          {
+            duration: 600,
+            stepKind: 'WORK',
+            primaryTargetMeta: {
+              kind: 'SPEED',
+              value: undefined,
+              valueHigh: 80,
+              resolutionMode: 'FIXED_VALUE',
+              unit: '%',
+            },
+          },
+          {
+            duration: 300,
+            stepKind: 'WORK',
+            primaryTargetMeta: {
+              kind: 'SPEED',
+              value: 100,
+              valueHigh: 100,
+              resolutionMode: 'FIXED_VALUE',
+              unit: '%',
+            },
+            secondaryTarget: {
+              kind: 'SPEED',
+              value: 88,
+              valueHigh: 95,
+              resolutionMode: 'FIXED_VALUE',
+              unit: '%',
+            },
+          },
+        ],
+      },
+      {
+        type: 'repeat',
+        count: 4,
+        children: [
+          {
+            type: 'work',
+            steps: [
+              {
+                duration: 240,
+                stepKind: 'WORK',
+                primaryTargetMeta: {
+                  kind: 'SPEED',
+                  value: 88,
+                  valueHigh: 95,
+                  resolutionMode: 'FIXED_VALUE',
+                  unit: '%',
+                },
+                secondaryTarget: {
+                  kind: 'SPEED',
+                  value: 90,
+                  valueHigh: undefined,
+                  resolutionMode: 'FIXED_VALUE',
+                  unit: '%',
+                },
+              },
+            ],
+          },
+          {
+            type: 'rest',
+            steps: [
+              {
+                duration: 120,
+                stepKind: 'RECOVERY',
+                primaryTargetMeta: {
+                  kind: 'SPEED',
+                  value: undefined,
+                  valueHigh: 75,
+                  resolutionMode: 'FIXED_VALUE',
+                  unit: '%',
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    const normalized = service.normalizeEnduranceBlocks(input, {
+      sportType: 'RUN',
+    });
+
+    const regularSteps = (normalized[0] as any).steps;
+    expect(regularSteps).toHaveLength(4);
+    expect(regularSteps[0].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 88,
+      valueHigh: 95,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(regularSteps[0].paceKmh).toBeUndefined();
+    expect(regularSteps[1].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 90,
+      valueHigh: undefined,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(regularSteps[1].paceKmh).toBeUndefined();
+    expect(regularSteps[2].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: undefined,
+      valueHigh: 80,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(regularSteps[2].paceKmh).toBeUndefined();
+    expect(regularSteps[3].primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 100,
+      valueHigh: 100,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(regularSteps[3].secondaryTarget).toEqual({
+      kind: 'SPEED',
+      value: 88,
+      valueHigh: 95,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(regularSteps[3].paceKmh).toBeUndefined();
+
+    const repeatBlock = normalized[1] as any;
+    expect(repeatBlock.type).toBe('repeat');
+    const repeatWorkStep = repeatBlock.children[0].steps[0];
+    expect(repeatWorkStep.primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 88,
+      valueHigh: 95,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(repeatWorkStep.secondaryTarget).toEqual({
+      kind: 'SPEED',
+      value: 90,
+      valueHigh: undefined,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(repeatWorkStep.paceKmh).toBeUndefined();
+
+    const repeatRestStep = repeatBlock.children[1].steps[0];
+    expect(repeatRestStep.primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: undefined,
+      valueHigh: 75,
+      resolutionMode: 'FIXED_VALUE',
+      unit: '%',
+    });
+    expect(repeatRestStep.paceKmh).toBeUndefined();
+  });
+
+  it('preserves SPEED + percent across buildWorkoutPlanSteps, stringifyPlan, parsePlanText, and buildFITFromPlan', async () => {
+    const service = createService();
+    const blocks: PlanBlock[] = [
+      {
+        type: 'work',
+        steps: [
+          {
+            duration: 1200,
+            stepKind: 'WORK',
+            durationMeta: { kind: 'TIME', value: 1200, unit: 'SECONDS' },
+            primaryTargetMeta: {
+              kind: 'SPEED',
+              value: 88,
+              valueHigh: 95,
+              resolutionMode: 'FIXED_VALUE',
+              unit: '%',
+            },
+          },
+        ],
+      },
+    ];
+
+    const [draft] = service.buildWorkoutPlanSteps(blocks, {
+      sportType: 'RUN',
+    });
+    expect(draft).toMatchObject({
+      targetType: 'SPEED',
+      targetValueLow: 88,
+      targetValueHigh: 95,
+      targetUnit: 'PERCENT',
+      targetResolutionMode: 'FIXED_VALUE',
+    });
+
+    const dsl = service.stringifyPlan(blocks, { sportType: 'RUN' });
+    expect(dsl).toBe('work 20m pace 88-95%');
+
+    const parsed = service.parsePlanText(dsl, { sportType: 'RUN' });
+    const parsedStep = (parsed[0] as any).steps[0];
+    expect(parsedStep.paceKmh).toBeUndefined();
+    expect(parsedStep.primaryTargetMeta).toEqual({
+      kind: 'SPEED',
+      value: 88,
+      valueHigh: 95,
+      unit: '%',
+    });
+
+    await service.buildFITFromPlan(blocks, {
+      sport: 'running',
+    });
+    const fitStep = fitMessages.find((message) => message.mesgNum === 27);
+    expect(fitStep?.targetType).toBe('open');
+    expect(fitStep?.customTargetSpeedLow).toBeUndefined();
+    expect(fitStep?.customTargetSpeedHigh).toBeUndefined();
+  });
 });

@@ -10,6 +10,7 @@ import { UserService } from '@/api/user/user.service';
 import { AnalyzeContextBuilderService } from '@/analyze/context-builder.service';
 import { PaceEngineService } from '@/analyze/pace/pace-engine.service';
 import { AnalyzePersistenceService } from '@/analyze/analyze-persistence.service';
+import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import type { UserZoneSetting } from '@/utils/zones';
 
 type PaceActivityLike = Pick<Activity, 'id' | 'sportType' | 'startTime'>;
@@ -153,15 +154,30 @@ export class PaceBaseTask implements MetricsTask {
       return ctx;
     }
 
+    const canonicalAvgSpeed =
+      resolveCanonicalAverageSpeed({
+        distance: activity.distance,
+        timerTime: activity.timerTime,
+        elapsedTime: activity.elapsedTime,
+        fallbackAvgSpeed: internal.base.avgSpeed,
+      }) ?? internal.base.avgSpeed;
+    const base = {
+      ...internal.base,
+      avgSpeed: canonicalAvgSpeed,
+    };
+
     return {
       ...ctx,
       cache: {
         ...ctx.cache,
-        paceInternals: internal,
+        paceInternals: {
+          ...internal,
+          base,
+        },
       },
       outputs: {
         ...ctx.outputs,
-        paceBase: internal.base,
+        paceBase: base,
       },
     };
   }

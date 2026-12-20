@@ -112,6 +112,7 @@ export type PlanExecutionWorkout = {
   plannedDurationSeconds: number | null;
   plannedSessionRpe: number | null;
   expectedLoad: number | null;
+  revision?: number | null;
   updatedAt: string | null;
   linkedActivities: PlanExecutionActivity[];
 };
@@ -1351,6 +1352,7 @@ export class PlanExecutionContextService {
       plannedDurationSeconds: row.plannedDurationSeconds ?? null,
       plannedSessionRpe: roundNumber(row.plannedSessionRpe),
       expectedLoad: roundNumber(row.estimatedLoad, 1),
+      revision: typeof row.revision === 'number' ? row.revision : null,
       updatedAt: row.updatedAt?.toISOString() ?? null,
       linkedActivities,
     };

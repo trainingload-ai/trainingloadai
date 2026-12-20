@@ -7,9 +7,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { I18nService } from 'nestjs-i18n';
 import type { Request } from 'express';
-import { $Enums, Prisma, type Activity } from '@prisma/client';
+import { $Enums, Prisma } from '@prisma/client';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -20,9 +21,10 @@ import {
   type CanonicalActivityPayload,
 } from '@/importing';
 import {
-  executeCanonicalDatasetCommit,
-  type MaterializeActivityResult,
-} from '@/importing/canonical-dataset-commit';
+  IMPORT_ITEM_WAKE_EVENT,
+  type ImportItemWakeEvent,
+} from '@/importing/importing.events';
+import { importJsonValue } from '@/importing/import-item-job.types';
 import { ActivityMapDerivationService } from './activity-map-derivation.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
@@ -30,8 +32,12 @@ import {
   FileSourceAdapter,
   selectPrimaryFileActivity,
 } from '@/importing/source-adapters/file-source.adapter';
+import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
+import { normalizeActivityRecordingSource } from '@/utils/activity-recording-source';
 import { ActivityReadService } from './activity-read.service';
-import { ActivityAnalyzeMode, ActivityService } from './activity.service';
+import { ActivityService } from './activity.service';
+
+export const DRAFT_COMMITTING_LEASE_MS = 90_000;
 
 type ActivityImportDraftStatus =
   | 'READY'
@@ -220,7 +226,13 @@ function previewFromDraftRow(
     timerTime: finiteNumber(summary.timerTime),
     ascent: finiteNumber(summary.enhancedAscent ?? summary.ascent),
     descent: finiteNumber(summary.enhancedDescent ?? summary.descent),
-    averageSpeed: finiteNumber(summary.avgSpeed),
+    averageSpeed:
+      resolveCanonicalAverageSpeed({
+        distance: summary.distance,
+        timerTime: summary.timerTime,
+        elapsedTime: summary.elapsedTime,
+        avgSpeed: summary.avgSpeed,
+      }) ?? finiteNumber(summary.avgSpeed),
     maxSpeed: finiteNumber(summary.maxSpeed),
     avgHeartRate: finiteNumber(summary.avgHeartRate),
     maxHeartRate: finiteNumber(summary.maxHeartRate),
@@ -259,7 +271,12 @@ export class ActivityImportDraftService {
     private readonly i18n: I18nService,
     private readonly importJobs: ImportingJobService,
     private readonly activityMapDerivation: ActivityMapDerivationService,
+    private readonly events: EventEmitter2,
   ) {}
+
+  wakeImportWorker(event: ImportItemWakeEvent = {}) {
+    this.events?.emit(IMPORT_ITEM_WAKE_EVENT, event);
+  }
 
   /**
    * 从文件创建活动草稿。
@@ -273,11 +290,15 @@ export class ActivityImportDraftService {
     file: Express.Multer.File;
     idempotencyKey?: string;
     externalId?: string;
+    recordingSource?: string;
     req?: Request;
     userId: string;
   }): Promise<ActivityImportDraftPreview> {
     const idempotencyKey = this.normalizeIdempotencyKey(args.idempotencyKey);
     const normalizedExternalId = args.externalId?.trim() || undefined;
+    const normalizedRecordingSource = normalizeActivityRecordingSource(
+      args.recordingSource,
+    );
     const rawChecksum = createHash('sha256')
       .update(args.file.buffer)
       .digest('hex');
@@ -305,6 +326,9 @@ export class ActivityImportDraftService {
       size: args.file.size,
       mimeType: args.file.mimetype,
       originalFileName: args.file.originalname,
+      ...(normalizedRecordingSource
+        ? { recordingSource: normalizedRecordingSource }
+        : {}),
     };
 
     const sourceObject = await this.importJobs.sourceObjects().upsert({
@@ -513,41 +537,49 @@ export class ActivityImportDraftService {
     draftId: string;
     sessionRpe: number | null;
     userId: string;
+    deferWorkerWake?: boolean;
   }): Promise<CommitActivityImportDraftResult> {
     const sessionRpe = normalizeSessionRpe(args.sessionRpe);
     let row = await this.getDraftRow(args.draftId, args.userId);
     if (row.status === 'COMMITTED' && row.committedActivityId) {
-      // 提交接口是幂等的；首次响应若在后续关联阶段丢失，重试仍应把用户
-      // 最新选择的 RPE 对齐到已提交活动，而不是静默返回旧草稿值。
+      // Commit is idempotent; if the first response was lost before linking,
+      // retries must still reconcile the latest selected RPE onto the activity.
       if (row.sessionRpe !== sessionRpe) {
         await this.prisma.$transaction(async (tx) => {
           const activity = await tx.activity.findFirst({
             where: { id: row.committedActivityId!, userId: args.userId },
-            select: { id: true, startTime: true },
+            select: { id: true, startTime: true, processingStatus: true },
           });
           if (!activity) {
             throw new NotFoundException('Committed activity not found');
           }
+          const awaitingInitialPipeline =
+            activity.processingStatus ===
+            $Enums.ActivityProcessingStatus.MATERIALIZED;
           await tx.activity.update({
             where: { id: activity.id },
-            data: {
-              sessionRpe,
-              processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
-              processingUpdatedAt: new Date(),
-              readyAt: null,
-            },
+            data: awaitingInitialPipeline
+              ? { sessionRpe }
+              : {
+                  sessionRpe,
+                  processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
+                  processingUpdatedAt: new Date(),
+                  readyAt: null,
+                },
           });
           await tx.activityImportDraft.update({
             where: { id: row.id },
             data: { sessionRpe },
           });
-          await createActivityInputReplayJob(tx, {
-            userId: args.userId,
-            effectiveFrom: activity.startTime,
-            includeActivityIds: [activity.id],
-            triggerSource: 'activity_import_draft_rpe_changed',
-            affectedPipelines: ['TRAINING_LOAD', 'PMC'],
-          });
+          if (!awaitingInitialPipeline) {
+            await createActivityInputReplayJob(tx, {
+              userId: args.userId,
+              effectiveFrom: activity.startTime,
+              includeActivityIds: [activity.id],
+              triggerSource: 'activity_import_draft_rpe_changed',
+              affectedPipelines: ['TRAINING_LOAD', 'PMC'],
+            });
+          }
         });
         row = await this.getDraftRow(args.draftId, args.userId);
       }
@@ -568,7 +600,7 @@ export class ActivityImportDraftService {
     }
     if (
       row.status === 'COMMITTING' &&
-      Date.now() - row.updatedAt.getTime() > 10 * 60 * 1_000
+      Date.now() - row.updatedAt.getTime() > DRAFT_COMMITTING_LEASE_MS
     ) {
       await this.prisma.$executeRaw(Prisma.sql`
         UPDATE "t_activity_import_draft"
@@ -612,7 +644,7 @@ export class ActivityImportDraftService {
     let createdActivityId: number | null = null;
     try {
       const payload = parsePayload(row.payload);
-      // 批次和导入项也属于提交过程；任何一步失败都必须释放草稿锁。
+      // Batch and import item creation are part of the commit attempt; any failure releases the draft claim.
       batch = await this.importJobs.batchJobs().create({
         data: {
           userId: args.userId,
@@ -636,10 +668,10 @@ export class ActivityImportDraftService {
           sourceUid: row.sourceUid,
           position: 0,
           status: 'MATERIALIZING',
-          // 此 item 由当前 HTTP 请求内联实体化。没有 lease 时，后台 worker 会把
-          // MATERIALIZING 视为可回收任务并并发实体化，导致同一草稿生成两条活动。
+          // Lease the item during inline materialization so background workers cannot claim
+          // it concurrently before the commit transaction hands it off or completes it.
           lockToken: itemLockToken,
-          leaseExpiresAt: new Date(Date.now() + 15 * 60 * 1_000),
+          leaseExpiresAt: new Date(Date.now() + DRAFT_COMMITTING_LEASE_MS),
           sourceRef: {
             draftId: row.id,
             fileName: row.fileName,
@@ -660,68 +692,92 @@ export class ActivityImportDraftService {
       if (materialized.created) {
         createdActivityId = materialized.activity.id;
       }
-      if (materialized.shouldRebuild) {
-        // Advance the leased item to PARQUET_BUILDING so CanonicalActivityMaterializer.commitStagedDataset
-        // fencing passes and background workers cannot race on Parquet writes.
-        const advanced = await this.importJobs.itemJobs().updateMany({
-          where: {
-            id: item.id,
-            userId: args.userId,
-            lockToken: itemLockToken,
-            status: 'MATERIALIZING',
-          },
-          data: {
-            status: 'PARQUET_BUILDING',
-            leaseExpiresAt: new Date(Date.now() + 15 * 60 * 1_000),
-          },
-        });
-        if (advanced.count !== 1) {
-          throw new ConflictException(
-            'Activity draft import item lease lost before parquet build',
-          );
-        }
-      }
-      const activity = await this.prepareCommittedActivity({
-        materialized,
-        payload,
-        sessionRpe,
-        userId: args.userId,
-        batchJobId: batch.id,
-        sourceObjectId: row.sourceObjectId,
-        itemJobId: item.id,
-        itemLockToken,
-      });
 
+      const activity = materialized.activity;
       const batchId = batch.id;
       const itemId = item.id;
+      const handoffPayload: CanonicalActivityPayload =
+        sessionRpe != null
+          ? {
+              ...payload,
+              summary: { ...payload.summary, sessionRpe },
+            }
+          : payload;
+
       const preview = await this.prisma.$transaction(
         async (tx) => {
-          const completed = await this.importJobs.itemJobs(tx).updateMany({
-            where: {
-              id: itemId,
-              userId: args.userId,
-              status: { in: ['MATERIALIZING', 'PARQUET_BUILDING'] },
-              lockToken: itemLockToken,
-            },
-            data: {
-              activityId: activity.id,
-              dedupeKey: payload.identity.dedupeKey,
-              status: 'DONE',
-              analysisRequired: materialized.shouldRebuild,
-              outcome: materialized.outcome,
-              completedAt: new Date(),
-              lockToken: null,
-              leaseExpiresAt: null,
-              lastError: null,
-              lastErrorCode: null,
-            },
-          });
-          if (completed.count !== 1) {
-            throw new ConflictException(
-              'Activity draft import item lease lost',
-            );
+          if (!materialized.shouldRebuild) {
+            // Obey ASSOCIATED_NO_REBUILD: do not rebuild Parquet or touch existing RPE/READY state.
+            const completed = await this.importJobs.itemJobs(tx).updateMany({
+              where: {
+                id: itemId,
+                userId: args.userId,
+                status: 'MATERIALIZING',
+                lockToken: itemLockToken,
+              },
+              data: {
+                activityId: activity.id,
+                dedupeKey: payload.identity.dedupeKey,
+                status: 'DONE',
+                analysisRequired: false,
+                outcome: materialized.outcome,
+                completedAt: new Date(),
+                lockToken: null,
+                leaseExpiresAt: null,
+                lastError: null,
+                lastErrorCode: null,
+              },
+            });
+            if (completed.count !== 1) {
+              throw new ConflictException(
+                'Activity draft import item lease lost',
+              );
+            }
+            await this.importBatchService.refreshBatchProgress(batchId, tx);
+          } else {
+            // For newly materialized activities, persist sessionRpe immediately so it is visible
+            // before async Parquet/LIGHT/HEAVY processing finishes. Existing primary replacements
+            // preserve user-edited RPE and only backfill via handoffPayload in commitStagedDataset.
+            if (materialized.created && sessionRpe != null) {
+              await tx.activity.update({
+                where: { id: activity.id },
+                data: { sessionRpe },
+              });
+            }
+            const queued = await this.importJobs.itemJobs(tx).updateMany({
+              where: {
+                id: itemId,
+                userId: args.userId,
+                status: 'MATERIALIZING',
+                lockToken: itemLockToken,
+              },
+              data: {
+                activityId: activity.id,
+                dedupeKey: payload.identity.dedupeKey,
+                status: 'QUEUED',
+                analysisRequired: true,
+                outcome: materialized.outcome,
+                availableAt: new Date(),
+                lockToken: null,
+                leaseExpiresAt: null,
+                lastError: null,
+                lastErrorCode: null,
+                sourceRef: importJsonValue({
+                  draftId: row.id,
+                  fileName: row.fileName,
+                  fileKey: row.fileKey,
+                  kind: 'canonical_payload',
+                  payload: handoffPayload,
+                  compactOnCompletion: true,
+                }),
+              },
+            });
+            if (queued.count !== 1) {
+              throw new ConflictException(
+                'Activity draft import item lease lost',
+              );
+            }
           }
-          await this.importBatchService.refreshBatchProgress(batchId, tx);
 
           const [updatedDraft] = await tx.$queryRaw<
             ActivityImportDraftRow[]
@@ -764,6 +820,14 @@ export class ActivityImportDraftService {
         },
         { timeout: 15_000 },
       );
+
+      if (materialized.shouldRebuild && !args.deferWorkerWake) {
+        this.wakeImportWorker({
+          batchJobId: batchId,
+          itemJobId: itemId,
+          userId: args.userId,
+        });
+      }
 
       return {
         activityHashId: activity.hashId,
@@ -918,80 +982,5 @@ export class ActivityImportDraftService {
       throw new NotFoundException('Activity draft not found');
     }
     return row;
-  }
-
-  /**
-   * 准备提交的活动。
-   * @param args - 参数。
-   * @param args.activity - 活动。
-   * @param args.payload - 负载。
-   * @param args.sessionRpe - 会话 RPE。
-   * @param args.userId - 用户 ID。
-   * @returns 准备提交的活动。
-   */
-  private async prepareCommittedActivity(args: {
-    materialized: MaterializeActivityResult;
-    payload: CanonicalActivityPayload;
-    sessionRpe: number | null;
-    userId: string;
-    batchJobId: string;
-    sourceObjectId: string | null;
-    itemJobId: string;
-    itemLockToken: string;
-  }) {
-    const { materialized } = args;
-
-    // IMP01: Obey the dataset selector's ASSOCIATED_NO_REBUILD decision.
-    // Never overwrite live sensor streams, user RPE, or READY state when this
-    // draft is associated only as a secondary source.
-    if (!materialized.shouldRebuild) {
-      return materialized.activity;
-    }
-
-    // For brand-new activities, apply the draft's sessionRpe before generating
-    // Parquet/LIGHT metrics. For existing primary replacements (pendingCommit),
-    // stage and commit atomically first and only backfill sessionRpe if unset so
-    // an existing user-edited RPE is never overwritten by a late Watch upload.
-    let targetActivity = materialized.activity;
-    if (!materialized.pendingCommit && args.sessionRpe != null) {
-      targetActivity = await this.prisma.activity.update({
-        where: { id: materialized.activity.id },
-        data: { sessionRpe: args.sessionRpe },
-      });
-    }
-
-    const commitOutcome = await executeCanonicalDatasetCommit(
-      {
-        materializer: this.materializer,
-        activityService: this.activityService,
-        activityMapDerivation: this.activityMapDerivation,
-      },
-      {
-        materialized: { ...materialized, activity: targetActivity },
-        payload: args.payload,
-        userId: args.userId,
-        batchJobId: args.batchJobId,
-        sourceObjectId: args.sourceObjectId,
-        itemJobId: args.itemJobId,
-        itemLockToken: args.itemLockToken,
-        analysisMode: ActivityAnalyzeMode.LIGHT,
-      },
-    );
-
-    const shouldBackfillRpe =
-      commitOutcome.stagedCommit &&
-      args.sessionRpe != null &&
-      commitOutcome.activity.sessionRpe == null;
-
-    return this.prisma.activity.update({
-      where: { id: commitOutcome.activity.id },
-      data: {
-        ...(shouldBackfillRpe ? { sessionRpe: args.sessionRpe } : {}),
-        status: $Enums.ActivityStatus.FINISHED,
-        processingStatus: 'ANALYZING',
-        processingUpdatedAt: new Date(),
-        readyAt: null,
-      },
-    });
   }
 }

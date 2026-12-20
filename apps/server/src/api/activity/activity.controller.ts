@@ -644,6 +644,7 @@ export class ActivityController {
     @CurrentUserId() userId: string,
     @Headers('idempotency-key') idempotencyKey?: string,
     @Req() req?: Request,
+    @Headers('x-activity-recording-source') recordingSource?: string,
   ) {
     if (!userId) {
       throw new BusinessException({
@@ -668,6 +669,7 @@ export class ActivityController {
       file: files[0]!,
       userId,
       idempotencyKey,
+      recordingSource,
       req,
     });
   }
@@ -709,18 +711,20 @@ export class ActivityController {
       planLinkStatus?: 'linked' | 'failed';
     }
   > {
+    const workoutId = body.workoutId?.trim();
     const committed = await this.activityImportDraftService.commitDraft({
       draftId,
       userId,
       sessionRpe: body.sessionRpe ?? null,
+      deferWorkerWake: Boolean(workoutId),
     });
-    if (!body.workoutId?.trim()) return committed;
+    if (!workoutId) return committed;
 
     try {
       await this.planService.bindRecordedActivityToWorkout(
         userId,
         committed.activityHashId,
-        body.workoutId.trim(),
+        workoutId,
       );
       const planLink = await this.planService.getActivityPlanLinkByHash(
         userId,
@@ -728,14 +732,22 @@ export class ActivityController {
       );
       return { ...committed, ...planLink, planLinkStatus: 'linked' };
     } catch (error) {
-      // Activity/RPE 已经持久化后，关联失败不能再把整个提交响应伪装成失败；
-      // 否则客户端会无限重试一个实际已经成功的保存，并把 modal 卡住。
+      // Activity/RPE is already persisted; never disguise a linking error as a commit failure,
+      // otherwise the client retries an already committed recording indefinitely.
       this.logger.warn(
-        `[活动草稿] 活动已保存但计划关联失败 draft=${draftId} activity=${committed.activityHashId} workout=${body.workoutId.trim()}: ${
+        `[ActivityDraft] Activity committed but plan link failed draft=${draftId} activity=${committed.activityHashId} workout=${workoutId}: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
       return { ...committed, planLinkStatus: 'failed' };
+    } finally {
+      if (committed.importItemId) {
+        this.activityImportDraftService.wakeImportWorker({
+          batchJobId: committed.batchId,
+          itemJobId: committed.importItemId,
+          userId,
+        });
+      }
     }
   }
   /**

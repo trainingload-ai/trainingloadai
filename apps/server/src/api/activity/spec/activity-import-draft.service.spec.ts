@@ -2,7 +2,12 @@ import { createHash } from 'crypto';
 import { ConflictException } from '@nestjs/common';
 import { describe, expect, it, jest } from '@jest/globals';
 import { $Enums } from '@prisma/client';
-import { ActivityImportDraftService } from '../activity-import-draft.service';
+import {
+  ActivityImportDraftService,
+  DRAFT_COMMITTING_LEASE_MS,
+} from '../activity-import-draft.service';
+import { IMPORT_ITEM_WAKE_EVENT } from '@/importing/importing.events';
+import { executeCanonicalDatasetCommit } from '@/importing/canonical-dataset-commit';
 import { CanonicalActivityMaterializer } from '@/importing/canonical-activity.materializer';
 import { ActivityAssociationService } from '@/importing/activity-association.service';
 import { ActivityDatasetSelectorService } from '@/importing/activity-dataset-selector.service';
@@ -90,6 +95,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
       }),
     } as never,
     { scheduleAfterCanonicalCommit: jest.fn(async () => undefined) } as never,
+    { emit: jest.fn() } as never,
   );
   return {
     activityFindFirst,
@@ -251,6 +257,108 @@ describe('ActivityImportDraftService idempotency', () => {
       }),
     });
     expect(result.activityHashId).toBe('activity-hash');
+  });
+
+  it('updates sessionRpe on a MATERIALIZED committed draft without clobbering status or creating a duplicate replay job', async () => {
+    const committed = {
+      ...draftRow(),
+      status: 'COMMITTED',
+      committedActivityId: 43,
+      sessionRpe: 2,
+    };
+    const updated = { ...committed, sessionRpe: 7 };
+    const {
+      activityFindFirst,
+      activityUpdate,
+      draftUpdate,
+      findHashIdById,
+      recomputeCreate,
+      service,
+    } = createService([[committed], [updated]]);
+    activityFindFirst.mockResolvedValue({
+      id: 43,
+      startTime: new Date('2026-08-19T10:00:00.000Z'),
+      processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
+    });
+    activityUpdate.mockResolvedValue({ id: 43 });
+    draftUpdate.mockResolvedValue({ id: committed.id });
+    findHashIdById.mockResolvedValue('activity-hash-43');
+
+    const result = await service.commitDraft({
+      draftId: committed.id,
+      sessionRpe: 7,
+      userId,
+    });
+
+    expect(activityUpdate).toHaveBeenCalledWith({
+      where: { id: 43 },
+      data: { sessionRpe: 7 },
+    });
+    expect(recomputeCreate).not.toHaveBeenCalled();
+    expect(result.activityHashId).toBe('activity-hash-43');
+  });
+
+  it('persists explicit recordingSource header metadata into sourceObject and normalized payload', async () => {
+    const queryRaw = jest.fn<() => Promise<unknown>>();
+    const executeRaw = jest.fn<() => Promise<number>>();
+    const uploadFile = jest.fn(async () => ({ fileKey: 'uploads/mobile.fit' }));
+    const upsertSourceObject = jest.fn(async () => ({ id: 'src_mobile_1' }));
+    const normalize = jest.fn(async (input: { metadata?: Record<string, unknown> }) => ({
+      payloads: [
+        {
+          ...buildCanonicalPayload(),
+          metadata: { ...(input.metadata ?? {}) },
+        },
+      ],
+    }));
+    const resolveSportDefinitionCode = jest.fn(async () => 'ROAD_RUNNING');
+    queryRaw.mockResolvedValueOnce([
+      {
+        ...draftRow(),
+        id: 'draft_mobile_1',
+        payload: buildCanonicalPayload(),
+      },
+    ]);
+    const service = new ActivityImportDraftService(
+      {
+        $queryRaw: queryRaw,
+        $executeRaw: executeRaw,
+        $transaction: jest.fn(),
+      } as never,
+      { uploadFile } as never,
+      { normalize } as never,
+      { resolveSportDefinitionCode } as never,
+      {} as never,
+      { findHashIdById: jest.fn() } as never,
+      { refreshBatchProgress: jest.fn() } as never,
+      { t: jest.fn((key: string) => key) } as never,
+      { sourceObjects: () => ({ upsert: upsertSourceObject }) } as never,
+      { scheduleAfterCanonicalCommit: jest.fn() } as never,
+      { emit: jest.fn() } as never,
+    );
+
+    await service.createFromFile({
+      file: watchFile(),
+      recordingSource: 'mobile_app',
+      userId,
+    });
+
+    expect(upsertSourceObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          metadata: expect.objectContaining({
+            recordingSource: 'mobile_app',
+          }),
+        }),
+      }),
+    );
+    expect(normalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          recordingSource: 'mobile_app',
+        }),
+      }),
+    );
   });
 });
 
@@ -1221,6 +1329,7 @@ function createRealFenceHarness(options?: {
   const generateParquetFileByCanonicalPayload = jest.fn(async () => undefined);
   const refreshBatchProgress = jest.fn(async () => undefined);
   const scheduleAfterCanonicalCommit = jest.fn(async () => undefined);
+  const eventsEmit = jest.fn();
 
   const service = new ActivityImportDraftService(
     prisma as never,
@@ -1243,6 +1352,7 @@ function createRealFenceHarness(options?: {
     { t: jest.fn((key: string) => key) } as never,
     importJobs,
     { scheduleAfterCanonicalCommit } as never,
+    { emit: eventsEmit } as never,
   );
 
   return {
@@ -1250,6 +1360,7 @@ function createRealFenceHarness(options?: {
     batches,
     cleanupTimeline,
     committedStatusesObserved,
+    eventsEmit,
     getDraft: () => draft,
     itemStatusHistory,
     items,
@@ -1259,16 +1370,18 @@ function createRealFenceHarness(options?: {
     },
     parquetFiles,
     prisma,
+    refreshBatchProgress,
     retireStagedParquetFiles,
     runLightMetricsPipeline,
+    scheduleAfterCanonicalCommit,
     service,
     sources,
     stageParquetFilesByCanonicalPayload,
   };
 }
 
-describe('ActivityImportDraftService commitDraft real-fence state machine', () => {
-  it('CREATED: advances item MATERIALIZING -> PARQUET_BUILDING -> DONE through real commitStagedDataset and sets ActivityStatus.FINISHED', async () => {
+describe('ActivityImportDraftService commitDraft async handoff and fence state machine', () => {
+  it('CREATED: hands off MATERIALIZING -> QUEUED with canonical_payload, persists sessionRpe, wakes worker, and completes asynchronously without blocking HTTP', async () => {
     const harness = createRealFenceHarness();
 
     const result = await harness.service.commitDraft({
@@ -1278,23 +1391,127 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     });
 
     expect(result.preview.status).toBe('COMMITTED');
-    expect(harness.committedStatusesObserved).toEqual(['PARQUET_BUILDING']);
+    expect(harness.stageParquetFilesByCanonicalPayload).not.toHaveBeenCalled();
+    expect(harness.runLightMetricsPipeline).not.toHaveBeenCalled();
     expect(harness.itemStatusHistory.get(result.importItemId)).toEqual([
       'MATERIALIZING',
-      'PARQUET_BUILDING',
-      'DONE',
+      'QUEUED',
     ]);
+    const handedOffItem = harness.items.get(result.importItemId);
+    expect(handedOffItem).toMatchObject({
+      status: 'QUEUED',
+      activityId: result.activityId,
+      analysisRequired: true,
+      outcome: 'CREATED',
+      lockToken: null,
+      leaseExpiresAt: null,
+    });
+    const sourceRef = handedOffItem?.sourceRef as {
+      kind?: string;
+      compactOnCompletion?: boolean;
+      payload?: CanonicalActivityPayload;
+    };
+    expect(sourceRef.kind).toBe('canonical_payload');
+    expect(sourceRef.compactOnCompletion).toBe(true);
+    expect(sourceRef.payload?.summary.sessionRpe).toBe(6);
+
     const created = harness.activities.get(result.activityId);
     expect(created).toMatchObject({
-      status: $Enums.ActivityStatus.FINISHED,
+      status: $Enums.ActivityStatus.PADDING,
+      processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
+      sessionRpe: 6,
+    });
+    expect(harness.getDraft().status).toBe('COMMITTED');
+    expect(harness.eventsEmit).toHaveBeenCalledWith(IMPORT_ITEM_WAKE_EVENT, {
+      batchJobId: result.batchId,
+      itemJobId: result.importItemId,
+      userId,
+    });
+
+    // Simulate ImportItemWorkerService claiming the handed-off QUEUED item and
+    // finishing PARQUET_BUILDING -> commitStagedDataset -> LIGHT -> FINISHED/ANALYZING.
+    const workerLockToken = 'worker-lease-1';
+    handedOffItem!.status = 'MATERIALIZING';
+    handedOffItem!.lockToken = workerLockToken;
+    handedOffItem!.leaseExpiresAt = new Date(Date.now() + 60_000);
+
+    const workerMaterialized = await harness.materializer.materialize({
+      itemJobId: result.importItemId,
+      itemLockToken: workerLockToken,
+      userId,
+      batchJobId: result.batchId,
+      sourceObjectId: 'src_real_1',
+      payload: sourceRef.payload!,
+    });
+    expect(workerMaterialized.created).toBe(false);
+    expect(workerMaterialized.activity.id).toBe(result.activityId);
+    expect(workerMaterialized.shouldRebuild).toBe(true);
+    expect(workerMaterialized.pendingCommit).not.toBeNull();
+    expect(harness.activities.size).toBe(1);
+
+    handedOffItem!.status = 'PARQUET_BUILDING';
+    await executeCanonicalDatasetCommit(
+      {
+        materializer: harness.materializer,
+        activityService: {
+          stageParquetFilesByCanonicalPayload:
+            harness.stageParquetFilesByCanonicalPayload as never,
+          retireStagedParquetFiles: harness.retireStagedParquetFiles,
+          runLightMetricsPipeline: harness.runLightMetricsPipeline,
+          generateParquetFileByCanonicalPayload: jest.fn(async () => undefined),
+        },
+        activityMapDerivation: {
+          scheduleAfterCanonicalCommit: harness.scheduleAfterCanonicalCommit,
+        },
+      },
+      {
+        materialized: workerMaterialized,
+        payload: sourceRef.payload!,
+        userId,
+        batchJobId: result.batchId,
+        sourceObjectId: 'src_real_1',
+        itemJobId: result.importItemId,
+        itemLockToken: workerLockToken,
+      },
+    );
+
+    expect(harness.committedStatusesObserved).toEqual(['PARQUET_BUILDING']);
+    expect(harness.parquetFiles.size).toBe(1);
+    expect(harness.runLightMetricsPipeline).toHaveBeenCalledTimes(1);
+    expect(harness.scheduleAfterCanonicalCommit).toHaveBeenCalledWith(
+      result.activityId,
+      userId,
+    );
+    expect(harness.activities.get(result.activityId)).toMatchObject({
       processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
       sessionRpe: 6,
     });
-    expect(harness.parquetFiles.size).toBe(1);
-    expect(harness.getDraft().status).toBe('COMMITTED');
   });
 
-  it('PRIMARY_REBUILT: passes real commitStagedDataset fencing, finishes activity, and preserves existing user RPE', async () => {
+  it('defers worker wake-up when deferWorkerWake is true and emits on wakeImportWorker()', async () => {
+    const harness = createRealFenceHarness();
+
+    const result = await harness.service.commitDraft({
+      draftId: 'draft_real_1',
+      sessionRpe: 5,
+      userId,
+      deferWorkerWake: true,
+    });
+
+    expect(harness.eventsEmit).not.toHaveBeenCalled();
+    harness.service.wakeImportWorker({
+      batchJobId: result.batchId,
+      itemJobId: result.importItemId,
+      userId,
+    });
+    expect(harness.eventsEmit).toHaveBeenCalledWith(IMPORT_ITEM_WAKE_EVENT, {
+      batchJobId: result.batchId,
+      itemJobId: result.importItemId,
+      userId,
+    });
+  });
+
+  it('PRIMARY_REBUILT: hands off QUEUED item without mutating existing READY activity or user RPE', async () => {
     const richDraftPayload = buildCanonicalPayload({
       sourceUid: 'file:rich-phone-run',
       checksum: 'checksum-rich-phone',
@@ -1334,20 +1551,24 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     });
 
     expect(result.activityId).toBe(50);
-    expect(harness.committedStatusesObserved).toEqual(['PARQUET_BUILDING']);
+    expect(harness.stageParquetFilesByCanonicalPayload).not.toHaveBeenCalled();
     expect(harness.itemStatusHistory.get(result.importItemId)).toEqual([
       'MATERIALIZING',
-      'PARQUET_BUILDING',
-      'DONE',
+      'QUEUED',
     ]);
     expect(harness.activities.get(50)).toMatchObject({
       status: $Enums.ActivityStatus.FINISHED,
-      processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
+      processingStatus: $Enums.ActivityProcessingStatus.READY,
       sessionRpe: 8,
+    });
+    expect(harness.eventsEmit).toHaveBeenCalledWith(IMPORT_ITEM_WAKE_EVENT, {
+      batchJobId: result.batchId,
+      itemJobId: result.importItemId,
+      userId,
     });
   });
 
-  it('ASSOCIATED_NO_REBUILD: skips Parquet build and keeps existing FINISHED/READY activity untouched', async () => {
+  it('ASSOCIATED_NO_REBUILD: skips Parquet build and worker wake, keeping existing FINISHED/READY activity untouched', async () => {
     const phoneDraftPayload = buildCanonicalPayload({
       sourceUid: 'file:phone-secondary-run',
       checksum: 'checksum-phone-no-hr',
@@ -1393,6 +1614,8 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
       'MATERIALIZING',
       'DONE',
     ]);
+    expect(harness.refreshBatchProgress).toHaveBeenCalledTimes(1);
+    expect(harness.eventsEmit).not.toHaveBeenCalled();
     expect(harness.activities.get(60)).toMatchObject({
       status: $Enums.ActivityStatus.FINISHED,
       processingStatus: $Enums.ActivityProcessingStatus.READY,
@@ -1401,7 +1624,35 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     expect(harness.getDraft().status).toBe('COMMITTED');
   });
 
-  it('fails fast before Parquet staging if item lease is lost before PARQUET_BUILDING', async () => {
+  it('reclaims a stale COMMITTING draft after the 90-second lease window and rejects active leases within 90s', async () => {
+    const activeHarness = createRealFenceHarness();
+    activeHarness.mutateDraft({
+      status: 'COMMITTING',
+      updatedAt: new Date(Date.now() - (DRAFT_COMMITTING_LEASE_MS - 15_000)),
+    });
+    await expect(
+      activeHarness.service.commitDraft({
+        draftId: 'draft_real_1',
+        sessionRpe: 6,
+        userId,
+      }),
+    ).rejects.toThrow();
+
+    const staleHarness = createRealFenceHarness();
+    staleHarness.mutateDraft({
+      status: 'COMMITTING',
+      updatedAt: new Date(Date.now() - (DRAFT_COMMITTING_LEASE_MS + 5_000)),
+    });
+    const recovered = await staleHarness.service.commitDraft({
+      draftId: 'draft_real_1',
+      sessionRpe: 6,
+      userId,
+    });
+    expect(recovered.preview.status).toBe('COMMITTED');
+    expect(staleHarness.getDraft().status).toBe('COMMITTED');
+  });
+
+  it('fails fast with ConflictException if item lease is lost before async handoff', async () => {
     const harness = createRealFenceHarness();
     const originalMaterialize = harness.materializer.materialize.bind(
       harness.materializer,
@@ -1423,16 +1674,21 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
       }),
     ).rejects.toBeInstanceOf(ConflictException);
 
-    expect(harness.stageParquetFilesByCanonicalPayload).not.toHaveBeenCalled();
     expect(harness.getDraft().status).toBe('READY');
     expect(harness.items.get('item_1')?.status).toBe('MATERIALIZING');
   });
 
-  it('cleans up an uncommitted PADDING orphan on first Parquet failure and retries cleanly to FINISHED', async () => {
+  it('cleans up an uncommitted PADDING orphan if commit transaction fails and retries cleanly', async () => {
     const harness = createRealFenceHarness();
-    harness.stageParquetFilesByCanonicalPayload.mockRejectedValueOnce(
-      new Error('transient object storage failure'),
-    );
+    const originalTransaction = harness.prisma.$transaction;
+    let failedOnce = false;
+    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+      if (!failedOnce && harness.activities.size > 0) {
+        failedOnce = true;
+        throw new Error('transient commit transaction error');
+      }
+      return originalTransaction(callback);
+    });
 
     await expect(
       harness.service.commitDraft({
@@ -1440,11 +1696,10 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
         sessionRpe: 6,
         userId,
       }),
-    ).rejects.toThrow('transient object storage failure');
+    ).rejects.toThrow('transient commit transaction error');
 
     expect(harness.itemStatusHistory.get('item_1')).toEqual([
       'MATERIALIZING',
-      'PARQUET_BUILDING',
       'DEAD',
     ]);
     expect(harness.getDraft().status).toBe('READY');
@@ -1460,14 +1715,8 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     expect(harness.activities.size).toBe(1);
     expect(harness.itemStatusHistory.get(retryResult.importItemId)).toEqual([
       'MATERIALIZING',
-      'PARQUET_BUILDING',
-      'DONE',
+      'QUEUED',
     ]);
-    expect(harness.activities.get(retryResult.activityId)).toMatchObject({
-      status: $Enums.ActivityStatus.FINISHED,
-      processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
-      sessionRpe: 6,
-    });
     expect(harness.getDraft().status).toBe('COMMITTED');
   });
 
@@ -1503,76 +1752,25 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
 
     expect(result.activityId).toBe(88);
     expect(harness.activities.size).toBe(1);
-    expect(harness.committedStatusesObserved).toEqual(['PARQUET_BUILDING']);
     expect(harness.itemStatusHistory.get(result.importItemId)).toEqual([
       'MATERIALIZING',
-      'PARQUET_BUILDING',
-      'DONE',
+      'QUEUED',
     ]);
-    expect(harness.activities.get(88)).toMatchObject({
-      status: $Enums.ActivityStatus.FINISHED,
-      processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
-      sessionRpe: 7,
-    });
-    expect(harness.getDraft().status).toBe('COMMITTED');
-  });
-
-  it('keeps committed activity when runLightMetricsPipeline fails and recovers it to FINISHED on retry', async () => {
-    const harness = createRealFenceHarness();
-    harness.runLightMetricsPipeline.mockRejectedValueOnce(
-      new Error('light metrics transient error'),
-    );
-
-    await expect(
-      harness.service.commitDraft({
-        draftId: 'draft_real_1',
-        sessionRpe: 5,
-        userId,
-      }),
-    ).rejects.toThrow('light metrics transient error');
-
-    expect(harness.itemStatusHistory.get('item_1')).toEqual([
-      'MATERIALIZING',
-      'PARQUET_BUILDING',
-      'DEAD',
-    ]);
-    expect(harness.getDraft().status).toBe('READY');
-    // Parquet was already committed, so orphan cleanup must NOT delete the activity.
-    expect(harness.activities.size).toBe(1);
-    const [firstActivityId] = Array.from(harness.activities.keys());
-    expect(harness.activities.get(firstActivityId!)).toMatchObject({
-      status: $Enums.ActivityStatus.PADDING,
-      processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
-    });
-
-    const retryResult = await harness.service.commitDraft({
-      draftId: 'draft_real_1',
-      sessionRpe: 5,
-      userId,
-    });
-
-    expect(retryResult.activityId).toBe(firstActivityId);
-    expect(harness.activities.size).toBe(1);
-    expect(harness.itemStatusHistory.get(retryResult.importItemId)).toEqual([
-      'MATERIALIZING',
-      'PARQUET_BUILDING',
-      'DONE',
-    ]);
-    expect(harness.activities.get(firstActivityId!)).toMatchObject({
-      status: $Enums.ActivityStatus.FINISHED,
-      processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
-      sessionRpe: 5,
-    });
     expect(harness.getDraft().status).toBe('COMMITTED');
   });
 
   it('never deletes a newly created activity on failure if another provider source attached concurrently', async () => {
     const harness = createRealFenceHarness();
-    harness.stageParquetFilesByCanonicalPayload.mockImplementationOnce(
-      async (activity: { id: number }) => {
+    const originalMaterialize = harness.materializer.materialize.bind(
+      harness.materializer,
+    );
+    jest
+      .spyOn(harness.materializer, 'materialize')
+      .mockImplementationOnce(async (args) => {
+        const res = await originalMaterialize(args);
         harness.sources.set('asrc_concurrent_garmin', {
           id: 'asrc_concurrent_garmin',
-          activityId: activity.id,
+          activityId: res.activity.id,
           userId,
           batchJobId: 'batch_garmin_concurrent',
           sourceObjectId: 'src_garmin_concurrent',
@@ -1588,9 +1786,17 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
           isActive: true,
           createdAt: new Date(),
         });
-        throw new Error('storage error after concurrent source attached');
-      },
-    );
+        return res;
+      });
+    const originalTransaction = harness.prisma.$transaction;
+    let threw = false;
+    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+      if (!threw && harness.activities.size > 0) {
+        threw = true;
+        throw new Error('db error after concurrent source attached');
+      }
+      return originalTransaction(callback);
+    });
 
     await expect(
       harness.service.commitDraft({
@@ -1598,7 +1804,7 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
         sessionRpe: 6,
         userId,
       }),
-    ).rejects.toThrow('storage error after concurrent source attached');
+    ).rejects.toThrow('db error after concurrent source attached');
 
     expect(harness.getDraft().status).toBe('READY');
     expect(harness.activities.size).toBe(1);
@@ -1608,13 +1814,26 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
   it('never calls activity.deleteMany when another request took over the draft claim (claimedAt mismatch)', async () => {
     const harness = createRealFenceHarness();
     const takeoverAt = new Date('2026-08-20T08:40:00.000Z');
-    harness.stageParquetFilesByCanonicalPayload.mockImplementationOnce(
-      async () => {
-        // Simulate another request reclaiming the draft after the 10-minute stale window.
-        harness.mutateDraft({ status: 'COMMITTING', updatedAt: takeoverAt });
-        throw new Error('late storage failure after draft takeover');
-      },
+    const originalMaterialize = harness.materializer.materialize.bind(
+      harness.materializer,
     );
+    jest
+      .spyOn(harness.materializer, 'materialize')
+      .mockImplementationOnce(async (args) => {
+        const res = await originalMaterialize(args);
+        // Simulate another request reclaiming the draft after the stale lease window.
+        harness.mutateDraft({ status: 'COMMITTING', updatedAt: takeoverAt });
+        return res;
+      });
+    const originalTransaction = harness.prisma.$transaction;
+    let threw = false;
+    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+      if (!threw && harness.activities.size > 0) {
+        threw = true;
+        throw new Error('late failure after draft takeover');
+      }
+      return originalTransaction(callback);
+    });
 
     await expect(
       harness.service.commitDraft({
@@ -1622,7 +1841,7 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
         sessionRpe: 6,
         userId,
       }),
-    ).rejects.toThrow('late storage failure after draft takeover');
+    ).rejects.toThrow('late failure after draft takeover');
 
     expect(harness.prisma.activity.deleteMany).not.toHaveBeenCalled();
     expect(harness.activities.size).toBe(1);
@@ -1633,9 +1852,15 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
 
   it('runs orphan activity.deleteMany strictly before releasing the draft from COMMITTING to READY', async () => {
     const harness = createRealFenceHarness();
-    harness.stageParquetFilesByCanonicalPayload.mockRejectedValueOnce(
-      new Error('storage timeout during staging'),
-    );
+    const originalTransaction = harness.prisma.$transaction;
+    let threw = false;
+    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+      if (!threw && harness.activities.size > 0) {
+        threw = true;
+        throw new Error('commit transaction timeout');
+      }
+      return originalTransaction(callback);
+    });
 
     await expect(
       harness.service.commitDraft({
@@ -1643,7 +1868,7 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
         sessionRpe: 6,
         userId,
       }),
-    ).rejects.toThrow('storage timeout during staging');
+    ).rejects.toThrow('commit transaction timeout');
 
     expect(harness.cleanupTimeline).toEqual([
       'activity.deleteMany:COMMITTING',
@@ -1655,9 +1880,15 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
 
   it('still releases the draft back to READY in finally even if activity.deleteMany throws', async () => {
     const harness = createRealFenceHarness();
-    harness.stageParquetFilesByCanonicalPayload.mockRejectedValueOnce(
-      new Error('primary staging failure'),
-    );
+    const originalTransaction = harness.prisma.$transaction;
+    let threw = false;
+    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+      if (!threw && harness.activities.size > 0) {
+        threw = true;
+        throw new Error('primary commit failure');
+      }
+      return originalTransaction(callback);
+    });
     harness.prisma.activity.deleteMany.mockImplementationOnce(async () => {
       harness.cleanupTimeline.push(
         `activity.deleteMany:${harness.getDraft().status}`,
@@ -1671,7 +1902,7 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
         sessionRpe: 6,
         userId,
       }),
-    ).rejects.toThrow('primary staging failure');
+    ).rejects.toThrow('primary commit failure');
 
     expect(harness.cleanupTimeline).toEqual([
       'activity.deleteMany:COMMITTING',
@@ -1688,9 +1919,15 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
     'maps expected lease/fencing conflict error (%s) to ConflictException (HTTP 409) after cleanup',
     async (conflictMessage) => {
       const harness = createRealFenceHarness();
-      jest
-        .spyOn(harness.materializer, 'commitStagedDataset')
-        .mockRejectedValueOnce(new Error(conflictMessage));
+      const originalTransaction = harness.prisma.$transaction;
+      let threw = false;
+      harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
+        if (!threw && harness.activities.size > 0) {
+          threw = true;
+          throw new Error(conflictMessage);
+        }
+        return originalTransaction(callback);
+      });
 
       let thrown: unknown;
       try {
@@ -1708,7 +1945,6 @@ describe('ActivityImportDraftService commitDraft real-fence state machine', () =
       expect((thrown as ConflictException).message).toBe(conflictMessage);
       expect(harness.itemStatusHistory.get('item_1')).toEqual([
         'MATERIALIZING',
-        'PARQUET_BUILDING',
         'DEAD',
       ]);
       expect(harness.cleanupTimeline).toEqual([

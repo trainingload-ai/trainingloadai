@@ -42,6 +42,38 @@ export function readyOrScopedActivityWhere(
   };
 }
 
+const LINKABLE_ACTIVITY_STATUSES: readonly ActivityProcessingStatus[] = [
+  ActivityProcessingStatus.MATERIALIZED,
+  ActivityProcessingStatus.PARQUET_READY,
+  ActivityProcessingStatus.ANALYZING,
+  ActivityProcessingStatus.READY,
+];
+
+/**
+ * Predicate for plan-workout linking and link status lookups.
+ *
+ * Allows newly committed activities that are still MATERIALIZED / PARQUET_READY / ANALYZING
+ * (so immediate recording save + plan binding succeeds without waiting for HEAVY post-process),
+ * while strictly rejecting deleted (`state !== 1`), merged (`mergedIntoActivityId != null`),
+ * or failed activities.
+ */
+export function linkableActivityWhere(
+  where: Prisma.ActivityWhereInput = {},
+): Prisma.ActivityWhereInput {
+  return {
+    AND: [
+      where,
+      { state: 1, mergedIntoActivityId: null },
+      {
+        OR: [
+          { processingStatus: { in: [...LINKABLE_ACTIVITY_STATUSES] } },
+          { readyAt: { not: null } },
+        ],
+      },
+    ],
+  };
+}
+
 /** PostgreSQL 原生查询使用的等价固定谓词。 */
 export const READY_ACTIVITY_SQL_PREDICATE =
   '"state" = 1 AND ("processing_status" = \'READY\' OR "ready_at" IS NOT NULL)';

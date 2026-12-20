@@ -455,6 +455,7 @@ enum HealthMetricType {
   DIETARY_PROTEIN_G
   HYDRATION_ML
   SKIN_TEMPERATURE_DELTA_C
+  BODY_FAT_PERCENT
 
   @@map("enum_health_metric_type")
 }
@@ -1352,6 +1353,10 @@ model CompetitionEvent {
   status   CompetitionStatus      @default(PLANNED)
   source   CompetitionEventSource @default(MANUAL)
 
+  /// External sync identity for third-party imported competitions (nullable for local events).
+  externalProvider ThirdPartyProvider? @map("external_provider")
+  externalEventId  String?             @map("external_event_id")
+
   /// 仅用于 POST 创建幂等；不返回客户端。
   idempotencyKey  String?   @map("idempotency_key")
   idempotencyHash String?   @map("idempotency_hash")
@@ -1363,6 +1368,7 @@ model CompetitionEvent {
   revisions CompetitionEventRevision[]
 
   @@unique([userId, idempotencyKey])
+  @@unique([userId, externalProvider, externalEventId], map: "t_competition_event_user_external_ref_key")
   @@index([userId, startDate])
   @@index([userId, status, startDate])
   @@index([userId, deletedAt, startDate])
@@ -6299,13 +6305,17 @@ model CalendarDayMarker {
   user      T_user                @relation(fields: [userId], references: [id], onDelete: Cascade)
   date      DateTime              @db.Date
   type      CalendarDayMarkerType
-  note      String?               @db.Text
-  source    String                @default("MANUAL")
-  createdAt DateTime              @default(now()) @map("created_at")
-  updatedAt DateTime              @updatedAt @map("updated_at")
+  note             String?             @db.Text
+  source           String              @default("MANUAL")
+  /// External sync identity for third-party imported day markers (nullable for manual/AI markers).
+  externalProvider ThirdPartyProvider? @map("external_provider")
+  externalEventId  String?             @map("external_event_id")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
 
   @@unique([userId, date])
   @@index([userId, date])
+  @@index([userId, externalProvider, externalEventId], map: "t_calendar_day_marker_user_external_ref_idx")
   @@map("t_calendar_day_marker")
 }
 

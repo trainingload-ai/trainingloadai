@@ -761,7 +761,16 @@ describe('IntervalsIcuService', () => {
         expect.objectContaining({
           oldest: '2026-05-07',
           newest: '2026-07-06',
-          fields: expect.arrayContaining(['id', 'updated', 'hrv', 'hrvSDNN']),
+          fields: expect.arrayContaining([
+            'id',
+            'updated',
+            'hrv',
+            'hrvSDNN',
+            'spO2',
+            'respiration',
+            'floorsClimbed',
+            'bodyFat',
+          ]),
         }),
       );
       expect(

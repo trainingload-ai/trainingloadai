@@ -386,4 +386,153 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     expect(unavailable.factHash).not.toBe(baseline.factHash);
     expect(unavailable.constraintHash).not.toBe(baseline.constraintHash);
   });
+
+  it('keeps project() trainingFactVersion in parity with readCacheContext() and invalidates when a workout becomes DONE', async () => {
+    const workoutState = {
+      status: 'PLANNED',
+      revision: 1,
+    };
+    const makeExecution = () => ({
+      factHash: `exec-${workoutState.status}-${workoutState.revision}`,
+      contextId: 'ctx-1',
+      recentEvents: [],
+      plan: {
+        id: 'plan-1',
+        status: 'ACTIVE',
+        title: 'Primary Plan',
+        goal: '10K',
+        currentWeekIndex: 1,
+        updatedAt: '2026-12-20T00:00:00.000Z',
+      },
+      anchor: { anchorDate: '2026-12-20', timezone: 'Asia/Shanghai' },
+      day: {
+        plannedWorkouts: [
+          {
+            id: 'workout-1',
+            planId: 'plan-1',
+            scheduledDate: '2026-12-20',
+            name: 'Easy Run',
+            sportType: 'RUN',
+            status: workoutState.status,
+            revision: workoutState.revision,
+            updatedAt: '2026-12-20T01:00:00.000Z',
+            plannedDurationSeconds: 1800,
+            linkedActivities: [],
+            structureKind: 'STRUCTURED',
+          },
+        ],
+        linkedActivities: [],
+        unlinkedActivities: [],
+        completionState: workoutState.status === 'DONE' ? 'DONE' : 'OPEN',
+      },
+      tomorrow: { plannedWorkouts: [] },
+      recentLoad: {},
+      competitionContext: {},
+    });
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        buildContext: jest.fn(async () => makeExecution()),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: null,
+          decisionReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+        forFactRevision: jest.fn((state) => state),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-19T10:00:00.000Z',
+            readyCount: 5,
+            processing: [],
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-19T10:00:00.000Z' },
+        ]),
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: 'enabled', provider: 'test' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      {
+        findMany: jest.fn(async (args?: { where?: { planId?: null } }) =>
+          args?.where?.planId === null
+            ? []
+            : [
+                {
+                  id: 'workout-1',
+                  scheduledDate: new Date('2026-12-20T00:00:00Z'),
+                  status: workoutState.status,
+                  revision: workoutState.revision,
+                },
+              ],
+        ),
+      } as never,
+      {
+        memoryRevision: jest.fn(async () => 'mem-rev-1'),
+        build: jest.fn(async () => ({
+          status: 'AVAILABLE',
+          memoryRevision: 'mem-rev-1',
+        })),
+      } as never,
+      {
+        calendarDayMarker: { findMany: jest.fn(async () => []) },
+        planCalendarDraft: { findFirst: jest.fn(async () => null) },
+        coachAssessmentCase: { findFirst: jest.fn(async () => null) },
+      } as never,
+      { current: jest.fn(async () => null) } as never,
+    );
+
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-20T02:00:00.000Z'));
+    try {
+      const beforeProject = await projector.project({
+        userId: 'u1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      const beforeCache = await projector.readCacheContext(
+        'u1',
+        'Asia/Shanghai',
+      );
+      expect(beforeProject.trainingFactVersion).toBeTruthy();
+      expect(beforeCache.trainingFactVersion).toBe(
+        beforeProject.trainingFactVersion,
+      );
+
+      workoutState.status = 'DONE';
+      workoutState.revision = 2;
+
+      const afterProject = await projector.project({
+        userId: 'u1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      const afterCache = await projector.readCacheContext(
+        'u1',
+        'Asia/Shanghai',
+      );
+      expect(afterCache.trainingFactVersion).toBe(
+        afterProject.trainingFactVersion,
+      );
+      expect(afterCache.trainingFactVersion).not.toBe(
+        beforeProject.trainingFactVersion,
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

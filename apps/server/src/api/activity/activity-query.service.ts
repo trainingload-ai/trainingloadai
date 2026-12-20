@@ -18,6 +18,10 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { PrismaService } from '@/prisma/prisma.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  resolveActivityDeviceAndRecordingSource,
+  type ActivityRecordingSource,
+} from '@/utils/activity-recording-source';
 import { ActivityMapDerivationService } from './activity-map-derivation.service';
 import { ActivityMapThumbJobService } from './activity-map-thumb-job.service';
 import {
@@ -170,6 +174,7 @@ const ACTIVITY_LIST_SELECT = {
       provider: true,
       externalId: true,
       isPrimary: true,
+      metadata: true,
     },
   },
 } satisfies Prisma.ActivitySelect;
@@ -329,6 +334,18 @@ const ACTIVITY_DETAIL_INCLUDE = {
       { targetScaleType: 'asc' as const },
       { targetScaleValue: 'asc' as const },
     ],
+  },
+  activitySources: {
+    where: { isActive: true },
+    orderBy: [{ isPrimary: 'desc' as const }, { createdAt: 'asc' as const }],
+    select: {
+      id: true,
+      sourceKind: true,
+      provider: true,
+      externalId: true,
+      isPrimary: true,
+      metadata: true,
+    },
   },
 } satisfies Prisma.ActivityInclude;
 
@@ -717,92 +734,101 @@ export class ActivityQueryService {
         sports.has('UNKNOWN')
       );
     };
-    const filteredActivities = args.activities.map((activity) => ({
-      id: activity.id,
-      activityName: activity.activityName,
-      sportType: activity.sportType,
-      sportDefinitionCode: activity.sportDefinitionCode ?? null,
-      subSportType: activity.sportDefinitionCode ?? null,
-      fitSubSport: activity.subSport ?? null,
-      subSport: activity.subSport ?? null,
-      startTime: activity.startTime,
-      endTime: activity.endTime,
-      timezone: activity.timezone ?? args.userTzFallback,
-      duration: activity.elapsedTime,
-      elapsedTime: activity.elapsedTime,
-      distance: activity.distance,
-      ascent: activity.enhancedAscent ?? activity.ascent ?? null,
-      descent: activity.enhancedDescent ?? activity.descent ?? null,
-      effectiveDistance: activity.effectiveDistance ?? null,
-      averageSpeed: activity.avgSpeed ?? null,
-      maxSpeed: activity.maxSpeed ?? null,
-      avgHeartRate: activity.avgHeartRate ?? null,
-      maxHeartRate: activity.maxHeartRate ?? null,
-      minHeartRate: activity.minHeartRate ?? null,
-      avgPower: activity.avgPower ?? null,
-      maxPower: activity.maxPower ?? null,
-      minPower: activity.minPower ?? null,
-      avgCadence: activity.avgCadence ?? null,
-      maxCadence: activity.maxCadence ?? null,
-      calories: activity.calories ?? null,
-      fatCalories: activity.fatCalories ?? null,
-      cycles: activity.cycles ?? null,
-      work: activity.work ?? null,
-      strokes: activity.strokes ?? null,
-      sessionRpe: activity.sessionRpe ?? null,
-      avgAerobicEfficiency: activity.avgAerobicEfficiency ?? null,
-      pwHr: activity.pwHr ?? null,
-      paHr: activity.paHr ?? null,
-      avgGAP: activity.avgGAP ?? null,
-      NGP: activity.NGP ?? null,
-      eftp: activity.eftp ?? null,
-      ecp: activity.ecp ?? null,
-      ewPrime: activity.ewPrime ?? null,
-      epmax: activity.epmax ?? null,
-      load: loads.get(activity.id)?.actualLoad ?? null,
-      description: activity.description,
-      thirdPartyProvider: activity.thirdPartyProvider,
-      activitySources: activity.activitySources ?? [],
-      thirdPartyMappings:
-        activity.thirdPartyMappings?.map((mapping) => ({
-          id: mapping.id,
-          provider: mapping.thirdPartyActivity?.provider ?? null,
-          externalId: mapping.thirdPartyActivity?.externalId ?? null,
-          syncDirection: mapping.syncDirection ?? null,
-          isPrimary: Boolean(mapping.isPrimary),
-          lastSyncedAt: mapping.lastSyncedAt ?? null,
-        })) ?? [],
-      hashId: activity.hashId,
-      createdAt: activity.createdAt,
-      status: activity.status,
-      processingStatus: activity.processingStatus,
-      processingUpdatedAt: activity.processingUpdatedAt,
-      readyAt: activity.readyAt,
-      vo2maxVdotByRace: activity.vo2max?.vo2maxVdotByRace ?? null,
-      vo2maxVdotByHr: activity.vo2max?.vo2maxVdotByHr ?? null,
-      vo2maxVdotByFactor: activity.vo2max?.vo2maxVdotByFactor ?? null,
-      mapThumbnailUrl: thumbUrlMap.get(activity.id)?.lightUrl ?? null,
-      mapThumbnailDarkUrl:
-        thumbUrlMap.get(activity.id)?.darkUrl ??
-        thumbUrlMap.get(activity.id)?.lightUrl ??
-        null,
-      linkedPlanWorkout: (() => {
-        const link = activity.planWorkoutLinks?.[0];
-        const workout = link?.planWorkout;
-        return link && workout
-          ? {
-              planId: workout.planId,
-              workoutId: workout.id,
-              name: workout.name,
-              sportType: workout.sportType,
-              source: link.source,
-            }
-          : null;
-      })(),
-      planLinkUiVisible: canLink(activity),
-      planLinkActiveStartDate: activeStart,
-      planLinkActiveEndDate: activeEnd,
-    }));
+    const filteredActivities = args.activities.map((activity) => {
+      const { deviceName, recordingSource } =
+        resolveActivityDeviceAndRecordingSource(activity);
+      const activitySources = (activity.activitySources ?? []).map(
+        ({ metadata: _metadata, ...source }) => source,
+      );
+      return {
+        id: activity.id,
+        activityName: activity.activityName,
+        sportType: activity.sportType,
+        sportDefinitionCode: activity.sportDefinitionCode ?? null,
+        subSportType: activity.sportDefinitionCode ?? null,
+        fitSubSport: activity.subSport ?? null,
+        subSport: activity.subSport ?? null,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+        timezone: activity.timezone ?? args.userTzFallback,
+        duration: activity.elapsedTime,
+        elapsedTime: activity.elapsedTime,
+        distance: activity.distance,
+        ascent: activity.enhancedAscent ?? activity.ascent ?? null,
+        descent: activity.enhancedDescent ?? activity.descent ?? null,
+        effectiveDistance: activity.effectiveDistance ?? null,
+        averageSpeed: activity.avgSpeed ?? null,
+        maxSpeed: activity.maxSpeed ?? null,
+        avgHeartRate: activity.avgHeartRate ?? null,
+        maxHeartRate: activity.maxHeartRate ?? null,
+        minHeartRate: activity.minHeartRate ?? null,
+        avgPower: activity.avgPower ?? null,
+        maxPower: activity.maxPower ?? null,
+        minPower: activity.minPower ?? null,
+        avgCadence: activity.avgCadence ?? null,
+        maxCadence: activity.maxCadence ?? null,
+        calories: activity.calories ?? null,
+        fatCalories: activity.fatCalories ?? null,
+        cycles: activity.cycles ?? null,
+        work: activity.work ?? null,
+        strokes: activity.strokes ?? null,
+        sessionRpe: activity.sessionRpe ?? null,
+        avgAerobicEfficiency: activity.avgAerobicEfficiency ?? null,
+        pwHr: activity.pwHr ?? null,
+        paHr: activity.paHr ?? null,
+        avgGAP: activity.avgGAP ?? null,
+        NGP: activity.NGP ?? null,
+        eftp: activity.eftp ?? null,
+        ecp: activity.ecp ?? null,
+        ewPrime: activity.ewPrime ?? null,
+        epmax: activity.epmax ?? null,
+        load: loads.get(activity.id)?.actualLoad ?? null,
+        description: activity.description,
+        thirdPartyProvider: activity.thirdPartyProvider,
+        deviceName,
+        recordingSource,
+        activitySources,
+        thirdPartyMappings:
+          activity.thirdPartyMappings?.map((mapping) => ({
+            id: mapping.id,
+            provider: mapping.thirdPartyActivity?.provider ?? null,
+            externalId: mapping.thirdPartyActivity?.externalId ?? null,
+            syncDirection: mapping.syncDirection ?? null,
+            isPrimary: Boolean(mapping.isPrimary),
+            lastSyncedAt: mapping.lastSyncedAt ?? null,
+          })) ?? [],
+        hashId: activity.hashId,
+        createdAt: activity.createdAt,
+        status: activity.status,
+        processingStatus: activity.processingStatus,
+        processingUpdatedAt: activity.processingUpdatedAt,
+        readyAt: activity.readyAt,
+        vo2maxVdotByRace: activity.vo2max?.vo2maxVdotByRace ?? null,
+        vo2maxVdotByHr: activity.vo2max?.vo2maxVdotByHr ?? null,
+        vo2maxVdotByFactor: activity.vo2max?.vo2maxVdotByFactor ?? null,
+        mapThumbnailUrl: thumbUrlMap.get(activity.id)?.lightUrl ?? null,
+        mapThumbnailDarkUrl:
+          thumbUrlMap.get(activity.id)?.darkUrl ??
+          thumbUrlMap.get(activity.id)?.lightUrl ??
+          null,
+        linkedPlanWorkout: (() => {
+          const link = activity.planWorkoutLinks?.[0];
+          const workout = link?.planWorkout;
+          return link && workout
+            ? {
+                planId: workout.planId,
+                workoutId: workout.id,
+                name: workout.name,
+                sportType: workout.sportType,
+                source: link.source,
+              }
+            : null;
+        })(),
+        planLinkUiVisible: canLink(activity),
+        planLinkActiveStartDate: activeStart,
+        planLinkActiveEndDate: activeEnd,
+      };
+    });
 
     const missingThumbIds = args.readOnly
       ? []
@@ -1031,6 +1057,10 @@ export class ActivityQueryService {
           ...ACTIVITY_METRIC_BASE_SELECT,
           timezone: true,
           status: true,
+          distance: true,
+          timerTime: true,
+          elapsedTime: true,
+          avgSpeed: true,
           poolLength: true,
           poolLengthUnit: true,
         },
@@ -1124,6 +1154,8 @@ export class ActivityQueryService {
       subSportType: string | null;
       fitSubSport: number | null;
       averageSpeed: number | null;
+      deviceName: string | null;
+      recordingSource: ActivityRecordingSource | null;
     }
   > {
     const activity = await this.readOwnedActivity(hashId, userId, (where) =>
@@ -1230,13 +1262,29 @@ export class ActivityQueryService {
       sportDefinitionCode: string | null;
       subSport: number | null;
       avgSpeed: number | null;
+      thirdPartyProvider?: string | null;
+      activitySources?: ReadonlyArray<{
+        isPrimary?: boolean | null;
+        metadata?: unknown;
+        [key: string]: unknown;
+      }>;
     },
   >(activity: T) {
+    const { deviceName, recordingSource } =
+      resolveActivityDeviceAndRecordingSource(activity);
+    const sanitizedSources = Array.isArray(activity.activitySources)
+      ? activity.activitySources.map(({ metadata: _metadata, ...rest }) => rest)
+      : undefined;
     return {
       ...activity,
+      ...(sanitizedSources !== undefined
+        ? { activitySources: sanitizedSources }
+        : {}),
       subSportType: activity.sportDefinitionCode ?? null,
       fitSubSport: activity.subSport ?? null,
       averageSpeed: activity.avgSpeed ?? null,
+      deviceName,
+      recordingSource,
     };
   }
 

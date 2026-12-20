@@ -20,13 +20,35 @@ type RecomputeMetricType =
   | 'RHR'
   | 'FTP'
   | 'CP'
+  | 'W_PRIME'
+  | 'P_MAX'
   | 'CS'
+  | 'TP'
+  | 'VO2_MAX'
   | 'ZONE_HEART_RATE'
   | 'ZONE_POWER'
   | 'ZONE_PACE'
   | 'PROFILE'
   | 'ACTIVITY_INPUT'
   | 'DATA_REPAIR';
+
+const SUFFIX_RECOMPUTE_REASONS = new Set([
+  'FITNESS_METRIC_CHANGED',
+  'FITNESS_CONTEXT_CHANGED',
+  'ACTIVITY_TIMELINE_DATA_REPAIR',
+  'PER_USER_DATA_MIGRATION',
+  'PER_USER_STALLED_ANALYSIS_RECOVERY',
+]);
+
+function shouldExtendEffectiveToNow(job: {
+  reason?: string;
+  metricType: RecomputeMetricType;
+}) {
+  if (job.reason) {
+    return SUFFIX_RECOMPUTE_REASONS.has(job.reason);
+  }
+  return job.metricType !== 'ACTIVITY_INPUT';
+}
 
 function backoffMs(attempts: number) {
   const base = 60_000;
@@ -123,6 +145,7 @@ export class ActivityRecomputeWorkerService
       Array<{
         id: string;
         user_id: string;
+        reason: string;
         metric_type: string;
         sport_type: SportType | null;
         recompute_from: Date;
@@ -168,6 +191,7 @@ export class ActivityRecomputeWorkerService
       RETURNING
         j.id,
         j.user_id,
+        j.reason,
         j.metric_type,
         j.sport_type,
         j.recompute_from,
@@ -183,6 +207,7 @@ export class ActivityRecomputeWorkerService
     return rows.map((r) => ({
       id: r.id,
       userId: r.user_id,
+      reason: r.reason,
       metricType: r.metric_type as RecomputeMetricType,
       sportType: r.sport_type ?? undefined,
       recomputeFrom: r.recompute_from,
@@ -199,6 +224,7 @@ export class ActivityRecomputeWorkerService
   private async processJob(job: {
     id: string;
     userId: string;
+    reason?: string;
     metricType: RecomputeMetricType;
     sportType?: SportType;
     recomputeFrom: Date;
@@ -247,6 +273,9 @@ export class ActivityRecomputeWorkerService
                 24 * 60 * 60 * 1000,
             )
           : undefined;
+      const effectiveTo = shouldExtendEffectiveToNow(job)
+        ? new Date(Math.max(job.recomputeTo.getTime(), Date.now()))
+        : job.recomputeTo;
       const replayResult =
         await this.recomputeExecutor.executeMetricChangeRecompute({
           sourceJobId: job.id,
@@ -254,7 +283,7 @@ export class ActivityRecomputeWorkerService
           metricType: job.metricType,
           sportType: job.sportType,
           effectiveFrom: persistedEffectiveFrom ?? job.recomputeFrom,
-          effectiveTo: job.recomputeTo,
+          effectiveTo,
           lookbackDays: job.lookbackDays,
           priority: job.priority,
           dataRepair: job.metricType === 'DATA_REPAIR',

@@ -5,6 +5,7 @@ import { resolveMeasuredPowerEvidence } from '@/training-load/measured-power-evi
 import { ActivityAnalyzeMode } from './activity-analyze-mode';
 import type {
   AnalyzeUserContext,
+  CanonicalActivityRecord,
   MetricsContext,
   MetricsTaskOutcome,
 } from './context';
@@ -72,6 +73,7 @@ export class ActivityMetricsPipelineService {
     activity: Activity,
     userId: string,
     resolved?: ResolvedFitnessContext,
+    canonicalRecords?: CanonicalActivityRecord[],
   ): Promise<MetricsContext> {
     const activitySources = await this.prisma.activitySource.findMany({
       where: { activityId: activity.id, isActive: true, isPrimary: true },
@@ -167,6 +169,7 @@ export class ActivityMetricsPipelineService {
         startTime: activity.startTime,
         timezone: activity.timezone,
         measuredPowerEvidence: resolveMeasuredPowerEvidence(activitySources),
+        ...(canonicalRecords ? { canonicalRecords } : {}),
       },
       cache: resolved
         ? {
@@ -311,15 +314,30 @@ export class ActivityMetricsPipelineService {
     activity: Activity;
     userId?: string;
     mode: ActivityAnalyzeMode;
+    canonicalRecords?: CanonicalActivityRecord[];
   }) {
     const userId = args.userId ?? args.activity.userId;
     if (!userId) return;
-    const context = await this.buildContext(args.activity, userId);
+    const context = await this.buildContext(
+      args.activity,
+      userId,
+      undefined,
+      args.canonicalRecords,
+    );
     return this.orchestrator.runStrict(context, this.tasksFor(args.mode));
   }
 
-  async computeLight(activity: Activity, userId: string) {
-    const context = await this.buildContext(activity, userId);
+  async computeLight(
+    activity: Activity,
+    userId: string,
+    canonicalRecords?: CanonicalActivityRecord[],
+  ) {
+    const context = await this.buildContext(
+      activity,
+      userId,
+      undefined,
+      canonicalRecords,
+    );
     return this.orchestrator.computeStrict(
       context,
       this.tasksFor(ActivityAnalyzeMode.LIGHT),

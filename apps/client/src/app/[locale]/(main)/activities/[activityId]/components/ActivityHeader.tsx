@@ -242,12 +242,17 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
         ...clockIntlOptions(timeFormat),
       })
     : "-";
-  const source = activity.thirdPartyProvider
-    ? formatThirdPartyProvider(
-        activity.thirdPartyProvider,
-        tDetail("sourceUpload"),
-      )
-    : "Trainingload.ai";
+  const isNativeRecording =
+    activity.recordingSource === "mobile_app" ||
+    activity.recordingSource === "watch_app";
+  const source = isNativeRecording
+    ? activity.deviceName?.trim() || "Trainingload.ai"
+    : activity.thirdPartyProvider
+      ? formatThirdPartyProvider(
+          activity.thirdPartyProvider,
+          tDetail("sourceUpload"),
+        )
+      : "Trainingload.ai";
   const displayTitle = getLocalizedActivityTitle(
     activity,
     tActivityTitle,
