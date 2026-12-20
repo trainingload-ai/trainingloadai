@@ -9,7 +9,11 @@ import {
 import { fitnessTimelineFingerprint } from '@/algorithm/fitness-timeline';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { PrismaTx } from '@/prisma/prisma-db';
-import { parseLoadSourcesCsv, type LoadSource } from './composed-user-profile';
+import {
+  DEFAULT_ZONE_MODELS,
+  parseLoadSourcesCsv,
+  type LoadSource,
+} from './composed-user-profile';
 import { UserQueryService } from './user-query.service';
 
 export type ResolvedAnalysisConfig = {
@@ -48,9 +52,9 @@ function configPayload(row: {
     altitudeThreshold: row.altitudeThreshold ?? null,
     defaultVdotSource: row.defaultVdotSource ?? $Enums.DefaultVdotSource.FACTOR,
     vo2maxCorrectionFactor: row.vo2maxCorrectionFactor ?? 1,
-    heartRateZoneModel: row.heartRateZoneModel ?? $Enums.HeartRateZoneModel.MHR,
-    paceZoneModel: row.paceZoneModel ?? $Enums.PaceZoneModel.DANIELS,
-    powerZoneModel: row.powerZoneModel ?? $Enums.PowerZoneModel.FRIEL,
+    heartRateZoneModel: row.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate,
+    paceZoneModel: row.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace,
+    powerZoneModel: row.powerZoneModel ?? DEFAULT_ZONE_MODELS.power,
   };
 }
 

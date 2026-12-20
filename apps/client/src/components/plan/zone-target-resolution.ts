@@ -50,13 +50,17 @@ function toFiniteNumber(v: string | number | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function positiveFinite(v: number | null | undefined): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+}
+
 function hrBenchmarkToValue(
   benchmark: BenchmarkType,
   profile: UserProfile | undefined,
 ): number | null {
   switch (benchmark) {
     case BenchmarkType.MHR:
-      return profile?.maxHeartRate ?? 200;
+      return positiveFinite(profile?.maxHeartRate);
     case BenchmarkType.LTHR:
       return (
         resolveLthrForCalculation({
@@ -65,8 +69,9 @@ function hrBenchmarkToValue(
         })?.value ?? null
       );
     case BenchmarkType.HRR: {
-      const maxHr = profile?.maxHeartRate ?? 200;
-      const rhr = profile?.restingHeartRate ?? 60;
+      const maxHr = positiveFinite(profile?.maxHeartRate);
+      const rhr = positiveFinite(profile?.restingHeartRate);
+      if (maxHr == null || rhr == null || maxHr <= rhr) return null;
       return maxHr - rhr;
     }
     case BenchmarkType.CUSTOM:
@@ -82,9 +87,9 @@ function powerBenchmarkToValue(
 ): number | null {
   switch (benchmark) {
     case BenchmarkType.FTP:
-      return profile?.ftp ?? 250;
+      return positiveFinite(profile?.ftp);
     case BenchmarkType.CP:
-      return profile?.cp ?? 250;
+      return positiveFinite(profile?.cp);
     case BenchmarkType.CUSTOM:
       return null;
     default:
@@ -92,19 +97,9 @@ function powerBenchmarkToValue(
   }
 }
 
-function pickBenchmarkValue(
-  value: number | null | undefined,
-  fallback: number | null,
-) {
+function pickBenchmarkValue(value: number | null | undefined) {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
     return { value, source: "PROFILE" as const };
-  }
-  if (
-    typeof fallback === "number" &&
-    Number.isFinite(fallback) &&
-    fallback > 0
-  ) {
-    return { value: fallback, source: "FALLBACK" as const };
   }
   return { value: undefined, source: "UNKNOWN" as const };
 }
@@ -123,10 +118,12 @@ function buildHrBenchmarkSnapshot(
   }
 
   if (benchmark === BenchmarkType.HRR) {
-    const maxHr = pickBenchmarkValue(profile?.maxHeartRate, 200);
-    const restingHr = pickBenchmarkValue(profile?.restingHeartRate, 60);
+    const maxHr = pickBenchmarkValue(profile?.maxHeartRate);
+    const restingHr = pickBenchmarkValue(profile?.restingHeartRate);
     const reserve =
-      typeof maxHr.value === "number" && typeof restingHr.value === "number"
+      typeof maxHr.value === "number" &&
+      typeof restingHr.value === "number" &&
+      maxHr.value > restingHr.value
         ? maxHr.value - restingHr.value
         : undefined;
     return {
@@ -136,9 +133,7 @@ function buildHrBenchmarkSnapshot(
           : undefined,
       benchmarkUnit: "bpm",
       benchmarkSource:
-        maxHr.source === "PROFILE" && restingHr.source === "PROFILE"
-          ? ("PROFILE" as const)
-          : ("FALLBACK" as const),
+        reserve != null ? ("PROFILE" as const) : ("UNKNOWN" as const),
       inputs: {
         maxHeartRate: maxHr.value,
         restingHeartRate: restingHr.value,
@@ -162,7 +157,7 @@ function buildHrBenchmarkSnapshot(
     };
   }
 
-  const picked = pickBenchmarkValue(profile?.maxHeartRate, 200);
+  const picked = pickBenchmarkValue(profile?.maxHeartRate);
   return {
     benchmarkValue: picked.value,
     benchmarkUnit: "bpm",
@@ -185,7 +180,7 @@ function buildPowerBenchmarkSnapshot(
   }
 
   if (benchmark === BenchmarkType.CP) {
-    const picked = pickBenchmarkValue(profile?.cp, 250);
+    const picked = pickBenchmarkValue(profile?.cp);
     return {
       benchmarkValue: picked.value,
       benchmarkUnit: "W",
@@ -194,7 +189,7 @@ function buildPowerBenchmarkSnapshot(
     };
   }
 
-  const picked = pickBenchmarkValue(profile?.ftp, 250);
+  const picked = pickBenchmarkValue(profile?.ftp);
   return {
     benchmarkValue: picked.value,
     benchmarkUnit: "W",
@@ -216,7 +211,27 @@ function buildPaceBenchmarkSnapshot(
     };
   }
 
-  const picked = pickBenchmarkValue(profile?.cs, null);
+  if (benchmark === BenchmarkType.VO2MAX) {
+    const picked = pickBenchmarkValue(profile?.vo2max);
+    return {
+      benchmarkValue: picked.value,
+      benchmarkUnit: "ml/kg/min",
+      benchmarkSource: picked.source,
+      inputs: { vo2max: picked.value },
+    };
+  }
+
+  if (benchmark === BenchmarkType.TP) {
+    const picked = pickBenchmarkValue(profile?.tp);
+    return {
+      benchmarkValue: picked.value,
+      benchmarkUnit: "m/s",
+      benchmarkSource: picked.source,
+      inputs: { tp: picked.value },
+    };
+  }
+
+  const picked = pickBenchmarkValue(profile?.cs);
   return {
     benchmarkValue: picked.value,
     benchmarkUnit: "m/s",
