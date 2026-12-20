@@ -126,6 +126,7 @@ const OPERATION_RECLAIM_TIMEOUT_MS = 15 * 60 * 1000;
 const OPERATION_LOCK_RECLAIM_FILENAME = "operation.lock.reclaim";
 const SELF_HOST_MODES = new Set(["core-local", "connected", "extended"]);
 export const SELF_HOST_INSTANCE_CONFIG_KEYS = Object.freeze([
+  "AGENT_CAPABILITIES_ENABLED",
   "AI_API_KEY",
   "AI_BASE_URL",
   "AI_DEFAULT_MODEL",
@@ -1100,6 +1101,7 @@ export function validateSelfHostEnvironment(values) {
     );
   }
   for (const name of [
+    "AGENT_CAPABILITIES_ENABLED",
     "PUBLIC_FAILED_UPLOAD_CAPTURE_ENABLED",
     "SELF_HOST_ALLOW_INSECURE_HTTP",
   ]) {

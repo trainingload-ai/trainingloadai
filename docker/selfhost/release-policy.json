@@ -300,6 +300,10 @@
       "0069_intervals_icu_body_fat_and_calendar_external_refs": {
         "phase": "expand",
         "releaseVersion": "1.4.5"
+      },
+      "0070_local_mcp_core": {
+        "phase": "expand",
+        "releaseVersion": "1.4.5"
       }
     }
   }

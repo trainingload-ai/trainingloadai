@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CapabilityError } from './capability.types';
+import { prismaPhysicalTable } from './prisma-physical-table';
 import type {
   CapabilityAdmissionLease,
   CapabilityAdmissionStore,
@@ -30,6 +31,14 @@ export class PostgresCapabilityAdmissionStore
     limits: CapabilityConcurrencyLimits,
   ): Promise<CapabilityAdmissionLease> {
     const seatId = randomUUID();
+    const rateWindowTable = prismaPhysicalTable(
+      'AgentCapabilityRateWindow',
+      't_agent_capability_rate_window',
+    );
+    const seatTable = prismaPhysicalTable(
+      'AgentCapabilitySeat',
+      't_agent_capability_seat',
+    );
     const result = await this.prisma
       .$transaction(
         async (tx) => {
@@ -42,8 +51,8 @@ export class PostgresCapabilityAdmissionStore
             Array<{ now: Date }>
           >`SELECT clock_timestamp() AS now`;
           await tx.$executeRaw`
-        DELETE FROM t_agent_capability_rate_window WHERE key IN (
-          SELECT key FROM t_agent_capability_rate_window WHERE expires_at <= ${now}
+        DELETE FROM ${rateWindowTable} WHERE key IN (
+          SELECT key FROM ${rateWindowTable} WHERE expires_at <= ${now}
           ORDER BY expires_at LIMIT 200
         )
       `;
@@ -89,7 +98,7 @@ export class PostgresCapabilityAdmissionStore
         SELECT count(*)::int AS total,
           count(*) FILTER (WHERE tool_name = ${toolName})::int AS "forTool",
           count(*) FILTER (WHERE user_id = ${subject})::int AS "forUser"
-        FROM t_agent_capability_seat
+        FROM ${seatTable}
       `;
           if (
             active.total >= limits.total ||
@@ -131,7 +140,7 @@ export class PostgresCapabilityAdmissionStore
 
     const heartbeat = setInterval(() => {
       void this.prisma.$executeRaw`
-        UPDATE t_agent_capability_seat
+        UPDATE ${seatTable}
         SET expires_at = clock_timestamp() + ${SEAT_TTL_MS}::integer * interval '1 millisecond'
         WHERE id = ${seatId} AND expires_at > clock_timestamp()
       `.catch(() => this.logger.warn('Shared capability seat renewal failed'));

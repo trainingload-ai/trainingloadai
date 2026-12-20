@@ -130,7 +130,7 @@
       "references": [
         {
           "file": "scripts/selfhost/management-core.mjs",
-          "line": 4522
+          "line": 4524
         }
       ],
       "capability": "product-internal",
@@ -1056,7 +1056,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 77
+          "line": 76
         }
       ],
       "capability": "web-asset-or-tooling",

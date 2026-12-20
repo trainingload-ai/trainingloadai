@@ -1889,11 +1889,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 88
+          "line": 87
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 236
+          "line": 235
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -2034,7 +2034,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/capability-admission.store.ts",
-          "line": 268
+          "line": 277
         },
         {
           "file": "packages/prisma/core/runner/core-migration-runner.mjs",
@@ -2603,7 +2603,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 120
+          "line": 119
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -3655,7 +3655,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 91
+          "line": 90
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -3728,7 +3728,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 90
+          "line": 89
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -5785,23 +5785,6 @@
       ]
     },
     {
-      "name": "SELF_HOST_GATEWAY_ADDRESS",
-      "capability": "core-runtime",
-      "mode": "core-or-feature",
-      "sensitive": false,
-      "documented": false,
-      "exampleDefault": null,
-      "owners": [
-        "apps"
-      ],
-      "references": [
-        {
-          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 65
-        }
-      ]
-    },
-    {
       "name": "SELF_HOST_HTTP_BIND",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -6092,7 +6075,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 89
+          "line": 88
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -6519,11 +6502,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 66
+          "line": 65
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 86
+          "line": 85
         },
         {
           "file": "apps/server/src/auth.ts",

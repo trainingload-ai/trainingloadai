@@ -69,6 +69,7 @@ import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athle
 import { AgentCapabilitiesCoreModule } from '../agent-capabilities-core.module';
 import { McpAccessTokenService } from '../auth/mcp-access-token.service';
 import { MCP_DEPLOYMENT_MODE } from '../ports/agent-capabilities-extensions.port';
+import { resolvePrismaPhysicalTableName } from '../prisma-physical-table';
 
 @Global()
 @Module({
@@ -690,7 +691,17 @@ async function runLocalMcpEndToEndSuite(args: {
 }
 
 describe('Local MCP Dual-DB Integration (PGlite + PostgreSQL)', () => {
-  it('runs complete local MCP flow end-to-end on real PGlite (CORE_MIGRATION_DIALECT=pglite)', async () => {
+  // Public Core migrations create neutral `t_mcp_*` tables, whereas Managed
+  // staging compiles `@prisma/client` against `t_managed_mcp_*` tables and
+  // never runs PGlite or the Public core migration runner.
+  const usesPublicCoreTables =
+    resolvePrismaPhysicalTableName('McpAccessToken', 't_mcp_access_token') ===
+    't_mcp_access_token';
+  const pgliteIt = usesPublicCoreTables ? it : it.skip;
+
+  pgliteIt(
+    'runs complete local MCP flow end-to-end on real PGlite (CORE_MIGRATION_DIALECT=pglite)',
+    async () => {
     const pglite = await startPGliteChildServer();
     try {
       const databaseUrl = pglite.databaseUrl;

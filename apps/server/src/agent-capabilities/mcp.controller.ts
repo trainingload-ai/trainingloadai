@@ -62,7 +62,6 @@ function collectAllowedLocalHosts(
     env.SELF_HOST_SITE_ADDRESS,
     env.NEXT_PUBLIC_API_URL,
     env.NEXT_PUBLIC_APP_URL,
-    env.SELF_HOST_GATEWAY_ADDRESS,
     ...parseOriginList(env.TRUSTED_ORIGINS),
   ];
   for (const candidate of candidates) {

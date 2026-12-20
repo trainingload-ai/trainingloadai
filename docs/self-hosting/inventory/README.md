@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 284 |
+| Environment variables | 283 |
 | External URL literals | 242 |
 | Filesystem write sites | 230 |
-| Runtime variables missing from configuration docs | 219 |
+| Runtime variables missing from configuration docs | 218 |
 
 ## Undocumented runtime variables
 
@@ -201,7 +201,6 @@
 - `REVIEW_AI_MODEL` — apps
 - `REVIEW_MODEL_CALL_TIMEOUT_MS` — apps
 - `RUNTIME_DATA_DIRS` — scripts
-- `SELF_HOST_GATEWAY_ADDRESS` — apps
 - `SELF_HOST_PUBLIC_API_URL` — apps
 - `SELF_HOST_SOURCE_REVISION` — compose.build.yml
 - `SELF_HOST_SOURCE_URL` — compose.build.yml
