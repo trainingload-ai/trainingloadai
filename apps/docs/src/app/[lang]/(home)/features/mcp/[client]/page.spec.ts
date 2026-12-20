@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -16,12 +19,9 @@ import {
 } from "@/lib/mcp-landing";
 import {
   collectClientPageSnippets,
-  MCP_CLIENT_DEMO_SCENARIOS,
-  MCP_CLIENT_OUTCOME_PILLAR_IDS,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_PATHS,
   MCP_CLIENT_PAGE_SLUGS,
-  MCP_CLIENT_PROMPTS,
   type McpClientPageSlug,
 } from "@/lib/mcp-client-pages";
 import { normalizeSchemaFaqItems } from "@/lib/seo-schema";
@@ -64,37 +64,16 @@ const enMessages = JSON.parse(
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
-  getTranslations: vi.fn(async ({ namespace }: { namespace?: string }) => {
-    const base = namespace
-      ? namespace.split(".").reduce<unknown>((acc, key) => {
-          if (acc && typeof acc === "object") {
-            return (acc as Record<string, unknown>)[key];
-          }
-          return undefined;
-        }, enMessages)
-      : enMessages;
-    const fn = (key: string) => {
-      const value = key.split(".").reduce<unknown>((acc, seg) => {
-        if (acc && typeof acc === "object") {
-          return (acc as Record<string, unknown>)[seg];
-        }
-        return undefined;
-      }, base);
-      return typeof value === "string" ? value : key;
-    };
-    fn.raw = (key: string) =>
-      key.split(".").reduce<unknown>((acc, seg) => {
-        if (acc && typeof acc === "object") {
-          return (acc as Record<string, unknown>)[seg];
-        }
-        return undefined;
-      }, base);
-    return fn;
-  }),
+  getTranslations: vi.fn(async ({ namespace }: { namespace?: string }) =>
+    createTranslator({ locale: "en", messages: enMessages, namespace }),
+  ),
 }));
 
 import sitemap from "@/app/sitemap";
-import { generateMetadata, generateStaticParams } from "./page";
+import McpClientLandingPage, {
+  generateMetadata,
+  generateStaticParams,
+} from "./page";
 
 const DOCS_ROOT = process.cwd();
 const MESSAGES_DIR = path.resolve(DOCS_ROOT, "../../packages/messages/docs");
@@ -126,7 +105,7 @@ const EXPECTED_SEO: Record<
     title: "Claude Code MCP for Garmin & Strava | TrainingLoad.ai MCP",
     description:
       "Connect Claude Code to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 training tools, and confirmable plan edits.",
-    h1: "Turn Claude Code Into Your Endurance Training Analyst",
+    h1: "Endurance coaching in Claude Code",
     cliCommand:
       "claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp",
   },
@@ -135,7 +114,7 @@ const EXPECTED_SEO: Record<
     title: "Codex MCP for Garmin & Training Load | TrainingLoad.ai MCP",
     description:
       "Connect OpenAI Codex CLI to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 load & plan tools, and safe edits.",
-    h1: "Bring Real Training Load & Watch Data Into Codex CLI",
+    h1: "Endurance coaching in Codex",
     cliCommand:
       "codex mcp add trainingloadai --url https://api.trainingload.ai/mcp",
   },
@@ -144,7 +123,7 @@ const EXPECTED_SEO: Record<
     title: "Gemini MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
     description:
       "Connect Gemini CLI or Gemini App to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 tools & confirmable plan edits.",
-    h1: "Connect Garmin, COROS & Strava to Gemini With One Prompt",
+    h1: "Endurance coaching with Gemini",
     cliCommand:
       "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp",
   },
@@ -185,8 +164,8 @@ function routeExistsInDocs(href: string): boolean {
   return fs.existsSync(pagePath);
 }
 
-describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", () => {
-  it("enforces exact TDK, unique H1, 3-act marketing copy, zero 'Hub', zero forbidden labels, and zero bare trainingload in en.json", () => {
+describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", () => {
+  it("enforces exact TDK, unique H1, zero 'Hub', zero forbidden labels, and zero bare trainingload in en.json", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
     );
@@ -221,26 +200,13 @@ describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,
     }
 
     expect(mcpClientPages.common.breadcrumbMcp).toBe("TrainingLoad.ai MCP");
-    expect(mcpClientPages.common.quickSteps).toHaveLength(3);
-    expect(mcpClientPages.common.catalogSummary).toBe(
-      "23 MCP tools · 6 resources · 5 prompts · 11 OAuth 2.1 scopes",
-    );
-    expect(mcpClientPages.common.oneClick.prompt).toContain(MCP_SETUP_GUIDE_URL);
-    expect(mcpClientPages.common.oneClick.prompt).toContain(MCP_ENDPOINT_URL);
-    expect(mcpClientPages.common.oneClick.prompt).toContain("review_training");
-    expect(mcpClientPages.common.act3.flowDiagram.centerTitle).toBe(
-      "TrainingLoad.ai",
-    );
-    expect(mcpClientPages.common.act3.flowDiagram.capabilities).toEqual([
-      "History",
-      "Load",
-      "Calendar",
-      "Memory",
-    ]);
-    expect(mcpClientPages.common.act3.guarantees).toHaveLength(3);
-    expect(mcpClientPages.common.trustSection.beforeItems).toHaveLength(4);
-    expect(mcpClientPages.common.trustSection.afterItems).toHaveLength(4);
-    expect(mcpClientPages.common.trustSection.promises).toHaveLength(4);
+    const { setup, coaching, data, prompts } = mcpClientPages.common;
+    expect(setup.prompt).toContain(MCP_SETUP_GUIDE_URL);
+    expect(setup.prompt).toContain(MCP_ENDPOINT_URL);
+    expect(setup.prompt).toContain("review_training");
+    expect(data.centerTitle).toBe("TrainingLoad.ai");
+    expect(coaching.items).toHaveLength(4);
+    expect(prompts.items).toHaveLength(4);
 
     const seenTitles = new Set<string>();
     const seenH1s = new Set<string>();
@@ -253,18 +219,10 @@ describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,
       expect(clientCopy.metadata.title).toBe(expected.title);
       expect(clientCopy.metadata.description).toBe(expected.description);
       expect(clientCopy.hero.h1).toBe(expected.h1);
-      expect(clientCopy.act2.demoScenarios).toHaveLength(4);
       expect(config.cliCommand).toBe(expected.cliCommand);
       expect(config.endpointUrl).toBe(MCP_ENDPOINT_URL);
       expect(config.setupGuideUrl).toBe(MCP_SETUP_GUIDE_URL);
       expect(config.serverId).toBe("trainingloadai");
-
-      for (const pillarId of MCP_CLIENT_OUTCOME_PILLAR_IDS) {
-        expect(clientCopy.act2.pillars[pillarId]).toBeDefined();
-      }
-      for (const prompt of MCP_CLIENT_PROMPTS) {
-        expect(clientCopy.prompts.items[prompt.id]).toBeDefined();
-      }
 
       seenTitles.add(clientCopy.metadata.title);
       seenH1s.add(clientCopy.hero.h1);
@@ -328,7 +286,7 @@ describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("verifies 100% of referenced MCP tool names across 4 outcome scenarios and 6 prompts against live 23-tool registry", () => {
+  it("verifies the 23-tool registry and client snippets", () => {
     const toolsMdx = fs.readFileSync(
       path.join(DOCS_ROOT, "content/docs/en/mcp/tools.mdx"),
       "utf8",
@@ -338,27 +296,6 @@ describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,
     );
     expect(liveTools.size).toBe(23);
     expect(liveTools).toEqual(new Set(MCP_VERIFIED_TOOL_NAMES));
-
-    expect(MCP_CLIENT_DEMO_SCENARIOS).toHaveLength(4);
-    for (const scenario of MCP_CLIENT_DEMO_SCENARIOS) {
-      for (const tool of [...scenario.tools, ...(scenario.confirmTools ?? [])]) {
-        expect(
-          liveTools.has(tool),
-          `Unverified demo tool "${tool}" in ${scenario.id}`,
-        ).toBe(true);
-      }
-    }
-
-    expect(MCP_CLIENT_PROMPTS).toHaveLength(6);
-    for (const prompt of MCP_CLIENT_PROMPTS) {
-      expect(prompt.tools.length).toBeGreaterThan(0);
-      for (const tool of prompt.tools) {
-        expect(
-          liveTools.has(tool),
-          `Unverified prompt tool "${tool}" in ${prompt.id}`,
-        ).toBe(true);
-      }
-    }
 
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const config = MCP_CLIENT_PAGE_CONFIGS[slug];
@@ -385,7 +322,11 @@ describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,
       fs.existsSync(path.join(DOCS_ROOT, "src/app/[lang]/(home)/mcp")),
     ).toBe(false);
 
-    for (const legacyPath of ["/mcp/claude-code", "/mcp/codex", "/mcp/gemini"]) {
+    for (const legacyPath of [
+      "/mcp/claude-code",
+      "/mcp/codex",
+      "/mcp/gemini",
+    ]) {
       expect(ENGLISH_ONLY_ROUTES).not.toContain(legacyPath);
       expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(legacyPath);
     }
@@ -461,63 +402,108 @@ describe("Batch 6 v3 MCP client landing pages (/features/mcp/{claude-code,codex,
     }
   });
 
-  it("verifies 3-act marketing layout, internal links, real screenshots, and zero terminal chrome / green stripes / 'Hub' in source", () => {
-    for (const slug of MCP_CLIENT_PAGE_SLUGS) {
-      const config = MCP_CLIENT_PAGE_CONFIGS[slug];
+  it.each(MCP_CLIENT_PAGE_SLUGS)(
+    "renders %s with a single primary action, crawlable setup and matching schema",
+    async (client) => {
+      const config = MCP_CLIENT_PAGE_CONFIGS[client];
+      const { common, clients } = enMessages.mcpClientPages;
+      const copy = clients[client];
+      const html = renderToStaticMarkup(
+        await McpClientLandingPage({
+          params: Promise.resolve({ lang: "en", client }),
+        }),
+      );
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      expect(doc.querySelectorAll("h1")).toHaveLength(1);
+      expect(doc.querySelector("h1")?.textContent).toBe(
+        EXPECTED_SEO[client].h1,
+      );
+      expect(
+        [...doc.querySelectorAll("header a")].map((a) =>
+          a.getAttribute("href"),
+        ),
+      ).toEqual([
+        `https://app.trainingload.ai/en?from=features-mcp-${client}`,
+        "#setup",
+      ]);
+      expect(doc.querySelectorAll("header figure")).toHaveLength(1);
+      expect(
+        doc.querySelector("header button, header pre, [role=tablist]"),
+      ).toBeNull();
+      expect([...doc.querySelectorAll("section")].map((s) => s.id)).toEqual([
+        "setup",
+        "capabilities",
+        "data-ownership",
+        "prompts",
+        "faq",
+      ]);
+      expect(doc.querySelectorAll("#setup li")).toHaveLength(3);
+      expect(
+        doc.querySelector("#setup li:nth-child(2) button")?.textContent,
+      ).toBe("Copy prompt");
+      const manual = doc.querySelector("#setup details:not([open])");
+      expect(manual?.textContent).toContain(EXPECTED_SEO[client].cliCommand);
+      const examples = [...(manual?.querySelectorAll("pre") ?? [])].map(
+        (el) => el.textContent,
+      );
+      expect(examples).toEqual([
+        ...config.manualSnippets.map((item) => item.code),
+        common.setup.prompt,
+      ]);
+      expect(doc.querySelectorAll("#capabilities h3")).toHaveLength(4);
+      expect(doc.querySelectorAll("#prompts button")).toHaveLength(4);
+      expect(doc.querySelectorAll("#faq details:not([open])")).toHaveLength(5);
+      const graph = JSON.parse(
+        doc.querySelector('script[type="application/ld+json"]')!.textContent!,
+      )["@graph"];
+      expect(graph).toMatchObject([
+        { "@type": "WebPage", url: EXPECTED_SEO[client].canonical },
+        { "@type": "WebApplication", name: copy.metadata.applicationName },
+        { "@type": "BreadcrumbList" },
+        {
+          "@type": "FAQPage",
+          mainEntity: normalizeSchemaFaqItems(copy.faq.items),
+        },
+      ]);
+      expect(graph[2].itemListElement).toHaveLength(3);
       expect(routeExistsInDocs(config.docsGuideHref)).toBe(true);
-      for (const link of config.relatedLinks) {
-        expect(
-          routeExistsInDocs(link.href),
-          `Broken internal link ${link.href} on /features/mcp/${slug}`,
-        ).toBe(true);
+      for (const slug of MCP_CLIENT_PAGE_SLUGS.filter((s) => s !== client)) {
+        const href = MCP_CLIENT_PAGE_CONFIGS[slug].routePath;
+        expect(routeExistsInDocs(href)).toBe(true);
+        expect(doc.querySelector(`footer a[href="${href}"]`)).not.toBeNull();
       }
-    }
+      expect(
+        doc.querySelector('footer a[href="/features/mcp"]'),
+      ).not.toBeNull();
+      doc.querySelectorAll("script, details").forEach((el) => el.remove());
+      expect(doc.body.textContent).not.toMatch(
+        /\bHub\b|\bv4\b|\bBeta\b|read_calendar|review_training|preview_workouts/i,
+      );
+    },
+  );
 
+  it("keeps the client pages free of terminal chrome and obsolete branding", () => {
     const sourceFiles = [
       path.join(
         DOCS_ROOT,
         "src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
       ),
-      path.join(DOCS_ROOT, "src/components/mcp/McpClientHeroSetup.tsx"),
-      path.join(DOCS_ROOT, "src/components/mcp/McpClientLiveDemo.tsx"),
       path.join(DOCS_ROOT, "src/components/mcp/McpClientFlowDiagram.tsx"),
       path.join(DOCS_ROOT, "src/lib/mcp-client-pages.ts"),
     ];
-
-    const pageSource = fs.readFileSync(sourceFiles[0], "utf8");
-    expect(pageSource.match(/<h1\b/g)?.length).toBe(1);
-    expect(pageSource).toContain("notFound()");
-    expect(pageSource).toContain("JsonLd");
-    expect(pageSource).toContain("webApplicationSchema");
-    expect(pageSource).toContain("breadcrumbSchema");
-    expect(pageSource).toContain("faqPageSchema");
-    expect(pageSource).toContain("normalizeSchemaFaqItems");
-    expect(pageSource).toContain("McpClientHeroSetup");
-    expect(pageSource).toContain("McpClientLiveDemo");
-    expect(pageSource).toContain("McpClientFlowDiagram");
-    expect(pageSource).toContain("DocsScreenshotVisual");
-    expect(pageSource).toContain("resolveDocsScreenshot");
-
-    // Act 2 (capabilities + outcome showcase) must appear BEFORE Act 3 (data-ownership + flow diagram)
-    expect(pageSource.indexOf('id="capabilities"')).toBeGreaterThan(-1);
-    expect(pageSource.indexOf('id="data-ownership"')).toBeGreaterThan(
-      pageSource.indexOf('id="capabilities"'),
-    );
-
-    // Editorial demo showcase must NOT use dark macOS browser/terminal chrome
-    const liveDemoSource = fs.readFileSync(sourceFiles[2], "utf8");
-    expect(liveDemoSource).not.toContain("ProductBrowserChrome");
-    expect(liveDemoSource).not.toContain("bg-neutral-950");
-
     for (const filePath of sourceFiles) {
       const source = fs.readFileSync(filePath, "utf8");
+      expect(source).not.toMatch(
+        /ProductBrowserChrome|bg-neutral-950|DocsScreenshotVisual|HeroContourBackdrop/,
+      );
       expect(source, `Found <select> in ${filePath}`).not.toMatch(/<select\b/);
       expect(source, `Found green-dot badge in ${filePath}`).not.toMatch(
         /animate-ping|bg-emerald|bg-green/,
       );
-      expect(source, `Found green left border stripe in ${filePath}`).not.toMatch(
-        /border-l-2\s+border-brand/,
-      );
+      expect(
+        source,
+        `Found green left border stripe in ${filePath}`,
+      ).not.toMatch(/border-l-2\s+border-brand/);
       expect(source, `Found 'Hub' branding in ${filePath}`).not.toMatch(
         /MCP\s+Hub|TrainingLoad\.ai\s+Hub/i,
       );
