@@ -184,6 +184,15 @@ API Key，server 不会把环境中的 secret 回显给 client。
 更换密钥会导致已有 AI 凭据和认证状态无法解密，应先确认原始配置再启动。
 环境变量兜底示例见 [`.env.example`](./.env.example)。
 
+## 本地 MCP（AI 客户端接入）
+
+Self-host 实例默认开启本地 MCP 端点（`AGENT_CAPABILITIES_ENABLED=true`），对外通过 Client BFF 暴露 `/mcp` 与 `/mcp/setup.md`，供本机或受控网络中的 AI 客户端（如 Claude Code、Codex CLI、Cursor、Gemini CLI、WorkBuddy、`dsh`、Cherry Studio）使用 Personal Access Token（`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`）直连。
+
+- 权限模型与 TrainingLoad.ai 线上版完全一致，在网页端「设置 → MCP」创建与管理 Token；未携带有效 Bearer Token 的请求一律返回 `401`，浏览器 Cookie 不会透传至 `/mcp`。
+- 本地版仅提供 Bearer Token 鉴权与开源核心工具，不含云端 OAuth 2.1 动态客户端注册、Custom GPT Actions 或商业手表平台直推。
+- 如需彻底关闭本地 MCP，可在 `.env.selfhost` 显式设置 `AGENT_CAPABILITIES_ENABLED=false`，并按 dry-run → start 生效。
+- 默认 `127.0.0.1` 地址无法被网页版 ChatGPT / Claude Web 直接访问；若通过局域网 HTTP 使用存在明文传输风险，建议仅限受信任内网或通过外部 HTTPS 反向代理暴露，并在反代关闭响应缓冲（例如 Nginx `proxy_buffering off`）以兼容 Streamable HTTP / SSE。
+
 ## 网络模式与地图
 
 默认 `SELF_HOST_HTTP_BIND=127.0.0.1`、`SELF_HOST_HTTP_PORT=43210`、`SELF_HOST_SITE_ADDRESS=http://localhost:43210`。

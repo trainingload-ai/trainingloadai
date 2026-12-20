@@ -7971,5 +7971,260 @@
     "emptyDescription": "記憶はまだありません。ここに情報を追加するか、今後の会話からコーチに整理してもらえます。",
     "clearConfirmDescription": "athlete.md を消去し、記憶をオフにします。この操作は取り消せません。",
     "back": "戻る"
+  },
+  "McpHub": {
+    "pageTitle": "外部 AI を接続",
+    "heading": "外部 AI を接続",
+    "subheading": "権限を選び、指示をコピーして AI チャットに貼り付けます。内容を確認し、ご自身で承認してください。",
+    "loading": "読み込み中…",
+    "entry": {
+      "title": "外部 AI を接続",
+      "rowTitle": "ChatGPT・Claude・Gemini でトレーニングデータを活用",
+      "rowDescription": "接続リンクのコピー、3ステップ設定、トークンと連携アプリの管理を行えます。",
+      "openAction": "設定する"
+    },
+    "unavailable": {
+      "title": "外部 AI 接続は利用できません",
+      "description": "この環境では外部 AI 接続が無効になっています。"
+    },
+    "tokens": {
+      "title": "個人アクセストークン",
+      "description": "DeepSeek など手動キー入力が必要なクライアント向けです。全文は作成時の1回のみ表示されます。",
+      "createAction": "新規トークン",
+      "empty": "個人アクセストークンはまだありません。",
+      "revealTitle": "新しいトークンを今すぐ保存",
+      "revealWarning": "セキュリティのため、このウィンドウを閉じると全文は二度と表示されません。",
+      "createdToast": "個人アクセストークンを作成しました。",
+      "revokedToast": "個人アクセストークンを失効させました。",
+      "meta": "最終利用: {lastUsed} · 有効期限: {expires}",
+      "expiryDays": "{days} 日",
+      "status": {
+        "active": "有効",
+        "expired": "期限切れ",
+        "revoked": "失効済み"
+      },
+      "presets": {
+        "readonly": "読み取り専用分析（おすすめ）",
+        "coach": "フルコーチ（健康・メモリ読み取り＋チャット確認付き書き込み）",
+        "custom": "カスタム権限"
+      },
+      "createDialog": {
+        "title": "個人アクセストークンを作成",
+        "description": "クライアント名、有効期限、権限レベルを設定します。",
+        "nameLabel": "トークン名",
+        "namePlaceholder": "例: MacBook DeepSeek",
+        "presetLabel": "権限プリセット",
+        "expiryLabel": "有効期限",
+        "scopesLabel": "権限",
+        "submit": "トークンを生成",
+        "creating": "生成中…"
+      },
+      "errors": {
+        "nameRequired": "トークン名を入力してください。",
+        "scopeRequired": "権限を1つ以上選択してください。",
+        "createFailed": "トークンの作成に失敗しました。",
+        "revokeFailed": "トークンの失効に失敗しました。"
+      },
+      "neverExpires": "無期限（ローカル端末のみ推奨）",
+      "neverExpiresShort": "無期限"
+    },
+    "revokeDialog": {
+      "title": "アクセスを取り消しますか？",
+      "description": "{name} は直ちに Trainingload.ai のデータへアクセスできなくなります。"
+    },
+    "actions": {
+      "copyUrl": "リンクをコピー",
+      "copyConfig": "設定をコピー",
+      "copyToken": "トークンをコピー",
+      "copied": "コピー済み",
+      "copyFailed": "コピー失敗",
+      "dismiss": "完了",
+      "revoke": "取り消す",
+      "cancel": "キャンセル",
+      "confirmRevoke": "アクセスを取り消す"
+    },
+    "activity": {
+      "loading": "履歴を読み込み中…",
+      "empty": "外部 AI の利用履歴はまだありません。",
+      "statuses": {
+        "success": "成功",
+        "denied": "拒否",
+        "error": "失敗"
+      },
+      "authTypes": {
+        "pat": "トークン · {name} ({prefix})",
+        "patFallback": "個人トークン",
+        "oauth": "アプリ · {name}",
+        "oauthFallback": "連携アプリ",
+        "unknown": "不明な接続元"
+      },
+      "title": "呼び出し履歴",
+      "description": "現地時間",
+      "more": "全 {count} 件を表示",
+      "less": "折りたたむ",
+      "invalid": "入力エラー",
+      "missing": "権限不足",
+      "notFound": "記録が見つかりません"
+    },
+    "permissions": {
+      "title": "アクセス権",
+      "basic": "基本分析",
+      "readOnly": "すべて読み取り",
+      "all": "すべての権限",
+      "custom": "カスタム",
+      "limited": "グレーの項目は申請されていません。残す権限とあわせてクライアントから再申請してください。",
+      "missing": "未申請",
+      "added": "追加",
+      "kept": "維持",
+      "selected": "{count} 件選択",
+      "sensitive": "健康、睡眠、けが、長期記憶などの機微な情報が含まれる場合があります。",
+      "planWrite": "書き込み権限は既定でオフです。有効にするとチャットでの確認後に直接適用されます。編集にはプラン読み取り、送信・取り消しにはプロフィール読み取り権限も必要です。",
+      "write": "書き込み権限は既定でオフです。有効にするとチャットでの確認後に直接保存されます。メモリ編集にはメモリ読み取り権限も必要です。",
+      "allWrite": "書き込み権限は既定でオフです。有効にすると、AI がチャットで内容を確認したうえでカレンダー・メモリ・ワークアウト配信を変更できます。",
+      "instructions": "最終的な権限はブラウザの同意画面で私が選択・承認します。希望する権限：",
+      "manage": "権限の管理",
+      "reduce": "権限を削除",
+      "connect": "追加または再接続",
+      "impact": "確認後、対象の権限はすぐに失効します。他の権限は引き続き使えます。すべて削除するには承認を取り消してください。",
+      "confirm": "権限を削除",
+      "saved": "選択した権限を削除しました。",
+      "failed": "権限の変更または保存失敗。再度開いて確認してください。",
+      "details": "権限の詳細",
+      "read": "読み取り専用",
+      "writable": "書き込み可能",
+      "renew": "アクセス更新可",
+      "sensitiveGroup": "健康とメモリ",
+      "basicSummary": "プロフィール、トレーニング負荷、活動、計画、レースを参照できます。",
+      "moreSummary": "基本分析、健康指標、アスリートの記憶を含みます。",
+      "current": "現在の権限",
+      "removed": "削除予定",
+      "review": "変更を確認",
+      "connectHint": "現在の権限は保持されます。元のクライアントに指示を貼り付け、再承認すると変更が反映されます。",
+      "additions": "追加の権限を申請",
+      "legacy": "古い接続では、元のクライアントで残りの権限を使って再接続が必要な場合があります。",
+      "recovery": "承認取り消し後は Gemini のカスタムアプリを切断し、元の項目で追加または接続を選び、URL を確認して再承認してください。",
+      "reconnectHelp": "Gemini または Codex の再接続方法"
+    },
+    "loadFailed": "読み込めません。再読み込みしてください。",
+    "scopes": {
+      "profile:read": {
+        "title": "アスリートプロフィールを読み取る",
+        "description": "Trainingload.ai のプロフィールとフィットネス設定にアクセスします。"
+      },
+      "training:read": {
+        "title": "トレーニング負荷とパフォーマンス指標を読み取る",
+        "description": "負荷、進捗、利用可能なパフォーマンス指標を表示します。"
+      },
+      "activity:read": {
+        "title": "アクティビティデータを読み取る",
+        "description": "分析に使うワークアウトとアクティビティ記録にアクセスします。"
+      },
+      "plan:read": {
+        "title": "トレーニングプランを読み取る",
+        "description": "トレーニングプランと予定ワークアウトを表示します。"
+      },
+      "competition:read": {
+        "title": "大会を読み取る",
+        "description": "登録済みの大会を表示します。"
+      },
+      "health:read": {
+        "title": "健康指標を読み取る",
+        "description": "利用可能な健康データの概要を表示します。"
+      },
+      "memory:read": {
+        "title": "アスリートの記憶を読み取る",
+        "description": "athlete.md の記録とカレンダーの状態マーカーを表示します。"
+      },
+      "memory:propose": {
+        "title": "アスリートメモリを編集",
+        "description": "既定ではオフ。有効にすると、チャットで差分を確認・承認した後に AI が athlete.md を直接更新できます。メモリ読み取り権限も必要です。"
+      },
+      "plan:propose": {
+        "title": "トレーニングカレンダーと計画を編集",
+        "description": "既定ではオフ。有効にすると、チャットで内容を確認・承認した後に AI が予定を直接追加・変更できます。プラン読み取り権限も必要です。"
+      },
+      "delivery:propose": {
+        "title": "外部プラットフォームへワークアウト送信・取り消し",
+        "description": "既定ではオフ。有効にすると、チャットで送信先を確認・承認した後に AI が指定プラットフォームへ送信または取り消しを行います。プランとプロフィール読み取り権限も必要です。"
+      }
+    },
+    "groups": {
+      "connection": "アカウント連携",
+      "plan": "トレーニング計画"
+    },
+    "required": "必須",
+    "local": {
+      "statusReady": "稼働中",
+      "subheading": "個人アクセストークン（Authorization: Bearer）を使ってローカル AI クライアントをこの TrainingLoad.ai インスタンスに接続します。",
+      "urlLabel": "ローカル MCP エンドポイント URL",
+      "loopbackHint": "このアドレスはローカルループバック（127.0.0.1 / localhost）専用です。ローカルのデスクトップ／CLI AI クライアントから直接接続できますが、Web 版 AI（ChatGPT Web / Claude Web / Gemini Web）からは 127.0.0.1 にアクセスできません。",
+      "lanHttpHint": "LAN 上の平文 HTTP では Bearer トークンが暗号化されません。この端末外から利用する場合は HTTPS リバースプロキシを推奨します。",
+      "tokensDescription": "権限体系は TrainingLoad.ai クラウド版と同一です。トークン全文は一度しか表示されないため、環境変数 TRAININGLOADAI_MCP_TOKEN に安全に保存してください。",
+      "tokenAuthorizedMeta": "発行日時: {created} · 有効期限: {expires}",
+      "revealEnvHint": "このトークンはローカル環境変数 TRAININGLOADAI_MCP_TOKEN またはクライアントの設定に保存し、AI チャット欄には絶対に直接貼り付けないでください。",
+      "connectTitle": "AI クライアントを接続",
+      "connectDescription": "接続指示をコピーして AI に自動設定させるか、下のクライアント別スニペットで手動設定してください。",
+      "autoSetupTitle": "AI に自動設定させる",
+      "autoSetupDescription": "ローカル AI クライアントにこの指示を貼り付けると、ローカル手順書を読み込んで TRAININGLOADAI_MCP_TOKEN を使う trainingloadai 設定を作成します。",
+      "copySetupInstruction": "接続指示をコピー",
+      "copiedSetupInstruction": "指示をコピーしました",
+      "manualFallbackHint": "クリップボードに書き込めません。下の指示を手動で選択してコピーしてください。",
+      "setupPromptLabel": "ローカル TrainingLoad.ai MCP 接続指示",
+      "previewPromptToggle": "指示内容を表示",
+      "setupPromptTemplate": "現在実行しているローカル AI クライアント自身だけを、私のローカル TrainingLoad.ai MCP サーバーに接続してください。\n先に {guideUrl} を確認し、サーバー名 `trainingloadai`、URL {mcpUrl}、Streamable HTTP、`TRAININGLOADAI_MCP_TOKEN` を使った Bearer 認証で設定してください。無関係な設定は上書きせず、チャット欄に生トークンを求めないでください。設定後は `get_connection_status` または `review_training` のみで読み取り確認を行ってください。",
+      "manualConfigTitle": "手動設定",
+      "tablistLabel": "ローカル AI クライアント",
+      "configSnippetLabel": "設定スニペット",
+      "clients": {
+        "claudeCode": {
+          "label": "Claude Code",
+          "hint": "シェルで TRAININGLOADAI_MCP_TOKEN をエクスポートしてからユーザー単位の HTTP MCP サーバーを追加します。"
+        },
+        "codex": {
+          "label": "Codex CLI",
+          "hint": "~/.codex/config.toml に追加し、シェル環境に TRAININGLOADAI_MCP_TOKEN を設定します。"
+        },
+        "cursor": {
+          "label": "Cursor",
+          "hint": "既存エントリを保持したまま ~/.cursor/mcp.json の mcpServers に追加します。"
+        },
+        "gemini": {
+          "label": "Gemini CLI",
+          "hint": "既存エントリを保持したまま ~/.gemini/settings.json の mcpServers に追加します。"
+        },
+        "workbuddy": {
+          "label": "WorkBuddy",
+          "hint": "既存エントリを保持したまま ~/.workbuddy/mcp.json の mcpServers に追加します。"
+        },
+        "deepseek": {
+          "label": "DeepSeek (dsh)",
+          "hint": "@deepseek-ai/dsh-mcp-client が導入済みである前提です。この最小 YAML をローカルの dsh 設定に追加します。"
+        },
+        "cherryStudio": {
+          "label": "Cherry Studio / 汎用 JSON",
+          "hint": "Streamable HTTP（streamableHttp）と Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN} を設定します。"
+        }
+      },
+      "desktopPort": {
+        "label": "ローカルポート",
+        "fallbackBadge": "代替ポート稼働中",
+        "changeAction": "ポートを変更",
+        "restartNow": "今すぐ再起動",
+        "fallbackWarning": "設定ポート {configuredPort} が使用中だったため、TrainingLoad.ai Desktop は一時ポート {activePort} で起動しました。{configuredPort} を解放するか別のポートを指定してください。",
+        "restartPendingHint": "ポート {port} を保存しました。TrainingLoad.ai Desktop を再起動すると反映されます。",
+        "dialogTitle": "デスクトップのローカルポートを変更",
+        "dialogDescription": "再起動しても AI クライアントの接続先が変わらないよう固定ループバックポート（127.0.0.1）を設定します。",
+        "inputLabel": "ポート番号（1024–65535）",
+        "inputHint": "このビルドのデフォルトポート: {defaultPort}",
+        "invalidRange": "1024〜65535 の整数を入力してください。",
+        "resetDefault": "デフォルト ({defaultPort})",
+        "cancel": "キャンセル",
+        "save": "保存",
+        "saving": "保存中…",
+        "savedToast": "デスクトップのローカルポートは {port} のままです。",
+        "savedRestartToast": "ポート {port} を保存しました。再起動して適用してください。",
+        "saveFailed": "ローカルポートを保存できませんでした。"
+      }
+    }
   }
 }

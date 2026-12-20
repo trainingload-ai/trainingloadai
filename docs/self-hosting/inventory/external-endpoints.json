@@ -267,6 +267,10 @@
       "url": "https://api.trainingload.ai",
       "references": [
         {
+          "file": "apps/client/src/components/mcp/mcp-setup-prompt.ts",
+          "line": 3
+        },
+        {
           "file": "apps/client/src/lib/config.ts",
           "line": 12
         },
@@ -1038,7 +1042,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 70
+          "line": 77
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2721,6 +2725,10 @@
       "url": "http://server:3001",
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 56
+        },
+        {
           "file": "compose.yml",
           "line": 201
         },
@@ -2731,6 +2739,7 @@
       ],
       "capability": "web-asset-or-tooling",
       "owners": [
+        "apps",
         "compose.yml",
         "scripts"
       ]

@@ -179,6 +179,7 @@ export const SETTINGS_INTL_PATHS = withDeploymentPaths("settings", [
   "settings",
   "UsagePage",
   "SelfHostAiSettings",
+  "McpHub",
 ]);
 
 export const USAGE_INTL_PATHS = withDeploymentPaths("usage", [

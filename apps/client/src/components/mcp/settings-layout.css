@@ -1,0 +1,23 @@
+/* Scope to SettingsInner, including when the external AI link is unavailable. */
+div:has(> a[href$="/usage"]) + main.tl-section-stack {
+  container: settings-form / inline-size;
+
+  /* Desktop section headers own their spacing. The save action has no header. */
+  @media (min-width: 64rem) {
+    & > :last-child {
+      padding-block-start: 1rem;
+    }
+  }
+}
+
+/* The fixed sidebar and navigation can leave too little room for inline controls. */
+@container settings-form (width < 34rem) {
+  div:has(> div > [data-slot="select-trigger"]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  div:has(> [data-slot="select-trigger"]) {
+    inline-size: 100%;
+  }
+}

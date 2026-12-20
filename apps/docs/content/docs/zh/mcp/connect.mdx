@@ -48,3 +48,10 @@ OAuth 2.1 自动发现会广播全部 11 项受支持 MCP 权限，同时在浏�
 在 Trainingload.ai 账号的已授权应用页面中，可以查看每个客户端的授权范围与最近使用时间，并随时撤销访问。撤销后，如果客户端界面仍残留旧连接状态，请在客户端内断开或清除该 MCP 服务的 OAuth 会话，再重新连接。
 
 连接或授权遇到问题时，请查看[MCP 故障排查](/zh/docs/mcp/troubleshooting)。
+## 桌面端与 Docker Self-host 本地版（Bearer Token）
+
+TrainingLoad.ai 桌面端（默认 `http://127.0.0.1:43211/mcp`）与 Docker Self-host（默认 `http://localhost:43210/mcp`）同样提供本地 Streamable HTTP MCP 端点，采用个人访问令牌鉴权（`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`），权限预设与 TrainingLoad.ai 线上版完全一致。
+
+1. 在本地实例中打开「设置 → 连接外部 AI」（`/settings/mcp`），创建个人访问令牌（`tl_mcp_...`）。
+2. 将令牌保存在本机环境变量 `TRAININGLOADAI_MCP_TOKEN` 或客户端本地配置中（切勿把明文令牌发到聊天里）。
+3. 优先一键复制连接指令（自动读取本地 `/mcp/setup.md`）交给 AI 配置，或直接使用 Claude Code、Codex CLI、Cursor、Gemini CLI、WorkBuddy、DeepSeek（`dsh`）、Cherry Studio 手动配置片段。

@@ -186,6 +186,26 @@ try {
   }
   checkGeoImports(join(server, "dist"));
   pruneRuntimePackages(staging);
+  function verifySingleCopyPackages(root, names) {
+    const store = join(root, "node_modules/.pnpm");
+    const entries = readdirSync(store);
+    const counts = {};
+    for (const name of names) {
+      const prefix = `${name.replaceAll("/", "+")}@`;
+      const matches = entries.filter((entry) => entry.startsWith(prefix));
+      if (matches.length > 1) {
+        throw new Error(
+          `Duplicate runtime copies detected for ${name}: ${matches.join(", ")}`,
+        );
+      }
+      counts[name] = matches.length;
+    }
+    return counts;
+  }
+  const deduplicatedPackages = verifySingleCopyPackages(staging, [
+    "zod",
+    "hono",
+  ]);
   const nativeThinning = thinMacNativeLibraries(staging);
   const sharedNativeAssets = deduplicateNativeAssets(staging);
   verifyLinks(staging);
@@ -218,6 +238,7 @@ try {
     savedBytes: baselineBytes - bytes,
     prunedBytes: beforePrune - bytes,
     maxBytes,
+    deduplicatedPackages,
     generatedPrismaClient: relative(staging, generated),
     optimizations: { standalonePruning, nativeThinning, sharedNativeAssets },
   };

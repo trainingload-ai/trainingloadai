@@ -214,6 +214,25 @@ export function collectRuntimePackages(
 
 export function pruneRuntimePackages(root) {
   const store = join(root, "node_modules/.pnpm");
+  // Compiled production runtimes never execute uncompiled TypeScript sources
+  // (e.g. zod/src, openai/src, ai/src); pruning them saves ~9+ MiB and reduces
+  // signed file count without affecting Node.js module resolution.
+  const pruneTypeScriptSources = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        pruneTypeScriptSources(path);
+        if (readdirSync(path).length === 0) {
+          rmSync(path, { recursive: true, force: true });
+        }
+      } else if (/\.(?:ts|tsx|mts|cts)$/.test(entry.name)) {
+        rmSync(path, { force: true });
+      }
+    }
+  };
+  pruneTypeScriptSources(store);
+
   for (const entry of readdirSync(store)) {
     if (entry.startsWith("@prisma+client@")) {
       const client = join(store, entry, "node_modules/@prisma/client");

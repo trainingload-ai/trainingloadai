@@ -43,6 +43,11 @@
     }
   },
   "properties": {
+    "AGENT_CAPABILITIES_ENABLED": {
+      "$ref": "#/$defs/booleanString",
+      "default": "true",
+      "description": "Enable local Bearer Token MCP (/mcp and /mcp/setup.md). Defaults to true; set to false to disable."
+    },
     "AI_API_KEY": {
       "type": "string",
       "writeOnly": true

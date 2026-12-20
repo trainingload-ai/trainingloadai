@@ -7972,5 +7972,260 @@
     "emptyDescription": "Nenhuma memória salva. Adicione informações ou deixe seu treinador organizá-las em conversas futuras.",
     "clearConfirmDescription": "Isso limpa athlete.md e desativa a memória. Esta ação não pode ser desfeita.",
     "back": "Voltar"
+  },
+  "McpHub": {
+    "pageTitle": "Conectar IA externa",
+    "heading": "Conectar IA externa",
+    "subheading": "Escolha as permissões, copie e cole as instruções no chat da IA. Confira e aprove pessoalmente o acesso.",
+    "loading": "Carregando…",
+    "entry": {
+      "title": "Conectar IA externa",
+      "rowTitle": "Use seus dados de treino no ChatGPT, Claude ou Gemini",
+      "rowDescription": "Copie seu link de conexão, siga o guia em 3 passos e gerencie tokens ou apps.",
+      "openAction": "Configurar"
+    },
+    "unavailable": {
+      "title": "Conexão de IA externa indisponível",
+      "description": "As conexões de IA externas não estão habilitadas nesta instância."
+    },
+    "tokens": {
+      "title": "Tokens pessoais de acesso",
+      "description": "Para clientes que exigem chave manual (como DeepSeek). O token completo é exibido apenas uma vez.",
+      "createAction": "Novo token",
+      "empty": "Nenhum token pessoal criado ainda.",
+      "revealTitle": "Salve seu novo token agora",
+      "revealWarning": "Por segurança, você não poderá ver o token completo novamente após fechar esta janela.",
+      "createdToast": "Token pessoal criado.",
+      "revokedToast": "Token pessoal revogado.",
+      "meta": "Último uso: {lastUsed} · Expira em: {expires}",
+      "expiryDays": "{days} dias",
+      "status": {
+        "active": "Ativo",
+        "expired": "Expirado",
+        "revoked": "Revogado"
+      },
+      "presets": {
+        "readonly": "Análise somente leitura (Recomendado)",
+        "coach": "Treinador completo (saúde, memória e escrita confirmada no chat)",
+        "custom": "Permissões personalizadas"
+      },
+      "createDialog": {
+        "title": "Novo token pessoal de acesso",
+        "description": "Defina nome, validade e nível de permissões.",
+        "nameLabel": "Nome do token",
+        "namePlaceholder": "ex.: MacBook DeepSeek",
+        "presetLabel": "Nível de permissões",
+        "expiryLabel": "Validade",
+        "scopesLabel": "Permissões",
+        "submit": "Gerar token",
+        "creating": "Gerando…"
+      },
+      "errors": {
+        "nameRequired": "Informe um nome para o token.",
+        "scopeRequired": "Selecione pelo menos uma permissão.",
+        "createFailed": "Não foi possível criar o token.",
+        "revokeFailed": "Não foi possível revogar o token."
+      },
+      "neverExpires": "Nunca expira (recomendado apenas localmente)",
+      "neverExpiresShort": "Nunca"
+    },
+    "revokeDialog": {
+      "title": "Revogar acesso?",
+      "description": "{name} perderá imediatamente o acesso aos seus dados do Trainingload.ai."
+    },
+    "actions": {
+      "copyUrl": "Copiar link",
+      "copyConfig": "Copiar config",
+      "copyToken": "Copiar token",
+      "copied": "Copiado",
+      "copyFailed": "Falhou",
+      "dismiss": "Concluir",
+      "revoke": "Revogar",
+      "cancel": "Cancelar",
+      "confirmRevoke": "Revogar acesso"
+    },
+    "activity": {
+      "loading": "Carregando atividade recente…",
+      "empty": "Nenhuma atividade externa registrada ainda.",
+      "statuses": {
+        "success": "Sucesso",
+        "denied": "Negado",
+        "error": "Falha"
+      },
+      "authTypes": {
+        "pat": "Token · {name} ({prefix})",
+        "patFallback": "Token pessoal",
+        "oauth": "App · {name}",
+        "oauthFallback": "App conectado",
+        "unknown": "Origem desconhecida"
+      },
+      "title": "Histórico de chamadas",
+      "description": "Hora local",
+      "more": "Mostrar as {count} chamadas",
+      "less": "Mostrar menos",
+      "invalid": "Parâmetros inválidos",
+      "missing": "Permissão necessária",
+      "notFound": "Registro não encontrado"
+    },
+    "permissions": {
+      "title": "Permissões",
+      "basic": "Análise básica",
+      "readOnly": "Leitura completa",
+      "all": "Acesso total",
+      "custom": "Personalizar",
+      "limited": "Os itens em cinza não foram solicitados. Solicite novamente no cliente e inclua as permissões que deseja manter.",
+      "missing": "Não solicitado",
+      "added": "Novo",
+      "kept": "Mantido",
+      "selected": "{count} selecionados",
+      "sensitive": "Dados sensíveis podem incluir saúde, sono, lesões e memória de longo prazo.",
+      "planWrite": "As permissões de escrita ficam desativadas por padrão; quando ativadas, a IA confirma com você no chat antes de aplicar. Exige leitura do plano e, para envio/retirada, também do perfil.",
+      "write": "As permissões de escrita ficam desativadas por padrão; quando ativadas, a IA confirma com você no chat antes de salvar. Também exige leitura da memória.",
+      "allWrite": "As permissões de escrita ficam desativadas por padrão; ao ativá-las, a IA confirma as alterações com você no chat antes de editar seu calendário, memória ou envio de treinos.",
+      "instructions": "Vou escolher e aprovar as permissões finais pessoalmente na página de consentimento do navegador. Acesso desejado:",
+      "manage": "Gerenciar acesso",
+      "reduce": "Remover permissões",
+      "connect": "Adicionar ou reconectar",
+      "impact": "As permissões indicadas são retiradas imediatamente. As demais continuam disponíveis. Revogue o acesso para retirar todas.",
+      "confirm": "Confirmar remoção",
+      "saved": "Permissões selecionadas removidas.",
+      "failed": "O acesso mudou ou não foi salvo. Abra de novo para verificar.",
+      "details": "Detalhes das permissões",
+      "read": "Somente leitura",
+      "writable": "Pode gravar com confirmação no chat",
+      "renew": "Permite renovar acesso",
+      "sensitiveGroup": "Saúde e memória",
+      "basicSummary": "Consulte perfil, carga de treino, atividades, plano e provas.",
+      "moreSummary": "Inclui análise básica, indicadores de saúde e memória do atleta.",
+      "current": "Permissões atuais",
+      "removed": "A remover",
+      "review": "Revisar alterações",
+      "connectHint": "As permissões atuais serão mantidas. Cole as instruções no cliente original e autorize novamente para aplicar as alterações.",
+      "additions": "Pedir mais permissões",
+      "legacy": "Algumas conexões antigas podem exigir reconexão no cliente original com as permissões restantes.",
+      "recovery": "Após a revogação, desconecte o app personalizado no Gemini. Escolha Adicionar ou Conectar na entrada existente, confira o URL e autorize novamente.",
+      "reconnectHelp": "Como reconectar o Gemini ou o Codex"
+    },
+    "loadFailed": "Falha ao carregar. Atualize a página.",
+    "scopes": {
+      "profile:read": {
+        "title": "Leia o seu perfil de atleta",
+        "description": "Acesse seu perfil Trainingload.ai e configurações de condicionamento físico."
+      },
+      "training:read": {
+        "title": "Ler carga de treino e métricas de desempenho",
+        "description": "Veja carga, evolução e métricas de desempenho disponíveis."
+      },
+      "activity:read": {
+        "title": "Ler dados de atividade",
+        "description": "Acesse registros de exercícios e atividades usados ​​para análise."
+      },
+      "plan:read": {
+        "title": "Leia os planos de treinamento",
+        "description": "Veja seus planos de treinamento e treinos programados."
+      },
+      "competition:read": {
+        "title": "Ler competições",
+        "description": "Veja suas competições."
+      },
+      "health:read": {
+        "title": "Ler métricas de saúde",
+        "description": "Veja os resumos de saúde disponíveis."
+      },
+      "memory:read": {
+        "title": "Ler a memória do atleta",
+        "description": "Consultar anotações de athlete.md e marcadores de status no calendário."
+      },
+      "memory:propose": {
+        "title": "Editar memória do atleta",
+        "description": "Desativado por padrão. Permite que a IA atualize athlete.md diretamente após mostrar a diferença e obter sua confirmação no chat. Exige leitura da memória."
+      },
+      "plan:propose": {
+        "title": "Editar calendário e planos de treino",
+        "description": "Desativado por padrão. Permite que a IA adicione, mova ou atualize treinos e marcadores após sua confirmação no chat. Exige leitura do plano."
+      },
+      "delivery:propose": {
+        "title": "Enviar ou retirar treinos em plataformas",
+        "description": "Desativado por padrão. Permite que a IA envie ou retire treinos nas plataformas escolhidas após sua confirmação no chat. Exige leitura do plano e do perfil."
+      }
+    },
+    "groups": {
+      "connection": "Conexão",
+      "plan": "Planos de treino"
+    },
+    "required": "Obrigatório",
+    "local": {
+      "statusReady": "Em execução",
+      "subheading": "Conecte clientes de IA locais a esta instância do TrainingLoad.ai usando um token pessoal (Authorization: Bearer).",
+      "urlLabel": "URL local do MCP",
+      "loopbackHint": "Este endereço escuta apenas em loopback local (127.0.0.1 / localhost). Clientes de IA desktop e CLI conectam diretamente; apps web (ChatGPT Web, Claude Web, Gemini Web) não conseguem acessar 127.0.0.1.",
+      "lanHttpHint": "HTTP sem criptografia na rede local envia tokens Bearer em texto simples. Prefira um proxy reverso HTTPS fora desta máquina.",
+      "tokensDescription": "As permissões são idênticas às do TrainingLoad.ai Cloud. O token completo é exibido apenas uma vez—salve-o em TRAININGLOADAI_MCP_TOKEN.",
+      "tokenAuthorizedMeta": "Autorizado: {created} · Expira: {expires}",
+      "revealEnvHint": "Armazene este token na variável local TRAININGLOADAI_MCP_TOKEN ou na configuração secreta do cliente. Nunca cole tokens em texto puro no chat.",
+      "connectTitle": "Conectar seu cliente de IA",
+      "connectDescription": "Copie a instrução para a IA se configurar sozinha ou use a configuração manual abaixo.",
+      "autoSetupTitle": "Deixe a IA se configurar sozinha",
+      "autoSetupDescription": "Cole esta instrução no seu cliente de IA local. Ele lerá o guia local e configurará trainingloadai com TRAININGLOADAI_MCP_TOKEN sem pedir o token no chat.",
+      "copySetupInstruction": "Copiar instrução",
+      "copiedSetupInstruction": "Instrução copiada",
+      "manualFallbackHint": "Área de transferência indisponível. Selecione e copie a instrução abaixo.",
+      "setupPromptLabel": "Instrução de configuração local TrainingLoad.ai MCP",
+      "previewPromptToggle": "Ver instrução",
+      "setupPromptTemplate": "Conecte-se (apenas o cliente de IA local em que você está rodando agora) ao meu servidor MCP local do TrainingLoad.ai.\nLeia primeiro {guideUrl} e configure o servidor `trainingloadai` em {mcpUrl} usando Streamable HTTP e autenticação Bearer via `TRAININGLOADAI_MCP_TOKEN`. Não sobrescreva outras configurações e nunca peça que eu cole o token no chat. Após eu definir o token, verifique apenas em modo leitura com `get_connection_status` ou `review_training`.",
+      "manualConfigTitle": "Configuração manual",
+      "tablistLabel": "Clientes de IA locais",
+      "configSnippetLabel": "Trecho de configuração",
+      "clients": {
+        "claudeCode": {
+          "label": "Claude Code",
+          "hint": "Exporte TRAININGLOADAI_MCP_TOKEN no terminal e adicione o servidor MCP HTTP de usuário."
+        },
+        "codex": {
+          "label": "Codex CLI",
+          "hint": "Adicione em ~/.codex/config.toml e defina TRAININGLOADAI_MCP_TOKEN no ambiente do shell."
+        },
+        "cursor": {
+          "label": "Cursor",
+          "hint": "Adicione em mcpServers no arquivo ~/.cursor/mcp.json (preservando entradas existentes)."
+        },
+        "gemini": {
+          "label": "Gemini CLI",
+          "hint": "Adicione em mcpServers no arquivo ~/.gemini/settings.json (preservando entradas existentes)."
+        },
+        "workbuddy": {
+          "label": "WorkBuddy",
+          "hint": "Adicione em mcpServers no arquivo ~/.workbuddy/mcp.json (preservando entradas existentes)."
+        },
+        "deepseek": {
+          "label": "DeepSeek (dsh)",
+          "hint": "Pressupõe @deepseek-ai/dsh-mcp-client já instalado. Adicione este bloco YAML mínimo à sua configuração local do dsh."
+        },
+        "cherryStudio": {
+          "label": "Cherry Studio / JSON",
+          "hint": "Use Streamable HTTP (streamableHttp) com Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}."
+        }
+      },
+      "desktopPort": {
+        "label": "Porta local",
+        "fallbackBadge": "Porta alternativa",
+        "changeAction": "Alterar porta",
+        "restartNow": "Reiniciar agora",
+        "fallbackWarning": "A porta configurada {configuredPort} estava ocupada, então o TrainingLoad.ai Desktop iniciou na porta temporária {activePort}. Libere {configuredPort} ou escolha outra porta.",
+        "restartPendingHint": "Porta {port} salva. Reinicie o TrainingLoad.ai Desktop para aplicar.",
+        "dialogTitle": "Alterar porta local do Desktop",
+        "dialogDescription": "Defina uma porta loopback fixa (127.0.0.1) para manter uma URL MCP estável para seus clientes de IA.",
+        "inputLabel": "Número da porta (1024–65535)",
+        "inputHint": "Porta padrão desta versão: {defaultPort}",
+        "invalidRange": "Digite um número inteiro entre 1024 e 65535.",
+        "resetDefault": "Padrão ({defaultPort})",
+        "cancel": "Cancelar",
+        "save": "Salvar",
+        "saving": "Salvando…",
+        "savedToast": "A porta local permanece em {port}.",
+        "savedRestartToast": "Porta {port} salva. Reinicie o Desktop para aplicar.",
+        "saveFailed": "Não foi possível salvar a porta local."
+      }
+    }
   }
 }

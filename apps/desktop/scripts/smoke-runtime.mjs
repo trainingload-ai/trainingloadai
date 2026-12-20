@@ -100,6 +100,8 @@ try {
     clientPort = await getAvailableLoopbackPort();
   const serverUrl = `http://127.0.0.1:${serverPort}`;
   const clientUrl = `http://localhost:${clientPort}`;
+  const mcpOrigin = `http://127.0.0.1:${clientPort}`;
+  const trustedOrigins = `${clientUrl},${mcpOrigin}`;
   const credential = randomBytes(32).toString("base64url");
   const common = {
     NODE_ENV: "production",
@@ -107,6 +109,7 @@ try {
     SELF_HOST_MODE: "core-local",
     NEXT_PUBLIC_SELF_HOST_MODE: "core-local",
     DESKTOP_INTERNAL_CREDENTIAL: credential,
+    CLIENT_PUBLIC_URL: mcpOrigin,
     NEXT_PUBLIC_APP_URL: clientUrl,
     NEXT_PUBLIC_API_URL: clientUrl,
     NEXT_PUBLIC_BASE_URL: clientUrl,
@@ -136,8 +139,9 @@ try {
         ACTIVITY_MAP_THUMB_PROVIDER: "local",
         SOCIAL_AUTH_ENABLED: "false",
         THIRD_PARTY_SYNC_ENABLED: "false",
+        AGENT_CAPABILITIES_ENABLED: "true",
         TELEMETRY_ENABLED: "false",
-        TRUSTED_ORIGINS: clientUrl,
+        TRUSTED_ORIGINS: trustedOrigins,
       },
     ],
     [
@@ -145,9 +149,10 @@ try {
       entries.client,
       {
         ...common,
-        HOSTNAME: "localhost",
+        HOSTNAME: "127.0.0.1",
         PORT: String(clientPort),
         CLIENT_INTERNAL_API_URL: `${serverUrl}/api`,
+        TRUSTED_ORIGINS: trustedOrigins,
       },
     ],
   ]) {
@@ -182,6 +187,45 @@ try {
   assert.ok(
     (await wait(`${clientUrl}/api/health/ready`)).ok,
     "BFF forwards its private credential",
+  );
+  const setupGuideResponse = await fetch(`${mcpOrigin}/mcp/setup.md`);
+  assert.equal(
+    setupGuideResponse.status,
+    200,
+    "local /mcp/setup.md responds through Client BFF",
+  );
+  assert.ok(
+    setupGuideResponse.headers.get("content-type")?.includes("text/markdown"),
+    "local /mcp/setup.md returns markdown",
+  );
+  const setupGuideText = await setupGuideResponse.text();
+  assert.ok(
+    setupGuideText.includes(`${mcpOrigin}/mcp`) &&
+      setupGuideText.includes("TRAININGLOADAI_MCP_TOKEN"),
+    "local /mcp/setup.md advertises the active loopback MCP URL and token env var",
+  );
+  const unauthMcp = await fetch(`${mcpOrigin}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", method: "tools/list", id: 1 }),
+  });
+  assert.equal(
+    unauthMcp.status,
+    401,
+    "local /mcp rejects unauthenticated requests with 401",
+  );
+  const evilOriginMcp = await fetch(`${mcpOrigin}/mcp`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: "https://evil.example",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", method: "tools/list", id: 1 }),
+  });
+  assert.equal(
+    evilOriginMcp.status,
+    403,
+    "local /mcp blocks untrusted cross-site Origin with 403",
   );
   const response = await fetch(clientUrl);
   assert.ok(response.ok, `page status ${response.status}`);

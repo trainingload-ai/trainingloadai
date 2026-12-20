@@ -48,3 +48,10 @@ La découverte automatique OAuth 2.1 annonce les 11 scopes MCP pris en charge to
 Ouvrez la page d’autorisations de votre compte Trainingload.ai pour passer en revue les portées accordées, vérifier l’usage récent ou révoquer un client. Si le client garde un statut figé après révocation, déconnectez ou effacez la session OAuth de ce serveur MCP dans le client puis reconnectez-vous.
 
 Consultez [Dépannage MCP](/fr/docs/mcp/troubleshooting) si la connexion ou l’autorisation échoue.
+## Desktop local & Docker Self-host (Bearer Token)
+
+TrainingLoad.ai Desktop (par défaut `http://127.0.0.1:43211/mcp`) et Docker Self-host (par défaut `http://localhost:43210/mcp`) exposent le même endpoint MCP Streamable HTTP en local par jeton personnel (`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`) avec les mêmes permissions que TrainingLoad.ai Cloud.
+
+1. Ouvrez **Paramètres → Connecter une IA externe** (`/settings/mcp`) dans votre instance locale et créez un jeton personnel (`tl_mcp_...`).
+2. Stockez le jeton dans votre variable locale `TRAININGLOADAI_MCP_TOKEN` ou dans la configuration locale du client (ne collez jamais de jeton en clair dans le chat).
+3. Copiez l'instruction de configuration automatique (`/mcp/setup.md`) ou utilisez les extraits manuels pour Claude Code, Codex CLI, Cursor, Gemini CLI, WorkBuddy, DeepSeek (`dsh`) ou Cherry Studio.

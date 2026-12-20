@@ -52,7 +52,14 @@ function collectAllowedLocalHosts(
   env: NodeJS.ProcessEnv = process.env,
 ): Set<string> {
   const hosts = new Set<string>(['localhost', '127.0.0.1', '[::1]', '::1']);
+  if (env.DEPLOYMENT_MODE?.trim().toLowerCase() === 'self-host') {
+    // Docker Compose self-host BFF reaches the private server container as http://server:3001.
+    // External Host validation is enforced at the Next.js BFF edge before proxying.
+    hosts.add('server');
+  }
   const candidates = [
+    env.CLIENT_PUBLIC_URL,
+    env.SELF_HOST_SITE_ADDRESS,
     env.NEXT_PUBLIC_API_URL,
     env.NEXT_PUBLIC_APP_URL,
     env.SELF_HOST_GATEWAY_ADDRESS,
@@ -77,7 +84,12 @@ function collectAllowedLocalOrigins(
   env: NodeJS.ProcessEnv = process.env,
 ): string[] {
   const origins = [...parseOriginList(env.TRUSTED_ORIGINS)];
-  for (const raw of [env.NEXT_PUBLIC_APP_URL, env.NEXT_PUBLIC_API_URL]) {
+  for (const raw of [
+    env.CLIENT_PUBLIC_URL,
+    env.SELF_HOST_SITE_ADDRESS,
+    env.NEXT_PUBLIC_APP_URL,
+    env.NEXT_PUBLIC_API_URL,
+  ]) {
     const trimmed = raw?.trim();
     if (!trimmed) continue;
     try {
@@ -218,12 +230,18 @@ export class McpController {
     if (!this.enforceLocalTransportSecurity(req, res)) {
       return;
     }
-    const apiOrigin = this.bearer.getBaseUrl(req);
-    const appOrigin = resolveSetupGuideAppOrigin(apiOrigin);
+    const mode = this.deploymentMode();
+    const localPublicOrigin =
+      mode === 'local'
+        ? process.env.CLIENT_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined
+        : undefined;
+    const apiOrigin = localPublicOrigin || this.bearer.getBaseUrl(req);
+    const appOrigin =
+      localPublicOrigin || resolveSetupGuideAppOrigin(apiOrigin);
     const markdown = buildMcpSetupGuideMarkdown({
       apiOrigin,
       appOrigin,
-      mode: this.deploymentMode(),
+      mode,
     });
     return res
       .status(HttpStatus.OK)

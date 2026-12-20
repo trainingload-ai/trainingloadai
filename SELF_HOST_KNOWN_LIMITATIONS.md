@@ -33,8 +33,9 @@
 - Core Local 不依赖商业地图、R2、SMTP、AI、支付或遥测；仅允许同源 local maps/local DEM，其余可选 provider 关闭。
 - Connected/Extended 模式可由 operator 配置开放地图、BYOK AI 和 local DEM；provider 的可用性、配额、许可、数据处理
   条款和费用不由本发行物保证。
-- 签名 v1 发行配置面固定使用 LOCAL storage，并固定关闭支付、天气、第三方同步、Agent API、Public Demo、社交登录和服务端遥测。公共版本不加载官方遥测 SDK 或项目 ID。
-  应用 runtime schema 中存在这些 capability 不代表 `.env.selfhost` 支持它们；operator 的唯一机器契约是
+- 签名 v1 发行配置面固定使用 LOCAL storage，并固定关闭支付、天气、第三方同步、Public Demo、社交登录和服务端遥测。公共版本不加载官方遥测 SDK 或项目 ID。
+  本地 MCP（Agent API）默认开启（`AGENT_CAPABILITIES_ENABLED=true`），仅使用本地 Personal Access Token（`Authorization: Bearer`）鉴权，不包含云端 OAuth 2.1 动态客户端注册、Custom GPT Actions 或商业手表平台直推；需要彻底关闭时可在 `.env.selfhost` 显式设置 `AGENT_CAPABILITIES_ENABLED=false`。
+  应用 runtime schema 中存在其他 capability 不代表 `.env.selfhost` 支持它们；operator 的唯一机器契约是
   `schemas/self-host-instance-config.schema.json`。
 - `osm-raster` 不是无条件的生产 CDN。高流量实例应使用满足自身容量和许可要求的 provider，并保留 attribution。
 - 离线地图与 local DEM 数据不随基础 release bundle 分发；operator 需自行准备合法数据源。

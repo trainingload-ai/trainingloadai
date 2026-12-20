@@ -48,3 +48,10 @@ OAuth 2.1 の自動ディスカバリーは対応する 11 個の MCP スコー�
 Trainingload.ai のアカウント認可ページで、クライアントごとの付与スコープと最終利用時刻の確認および取り消しができます。取り消し後にクライアント側へ古い状態が残る場合は、クライアント内でその MCP サーバーの OAuth セッションを解除・消去してから再接続してください。
 
 接続や認可に失敗する場合は[MCP トラブルシューティング](/ja/docs/mcp/troubleshooting)をご覧ください。
+## ローカル Desktop・Docker Self-host（Bearer Token）
+
+TrainingLoad.ai Desktop（既定 `http://127.0.0.1:43211/mcp`）および Docker Self-host（既定 `http://localhost:43210/mcp`）では、TrainingLoad.ai クラウドと同じ権限プリセットのまま、個人アクセストークン（`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`）でローカル Streamable HTTP MCP を利用できます。
+
+1. ローカル環境の「設定 → 外部 AI を接続」（`/settings/mcp`）から個人アクセストークン（`tl_mcp_...`）を作成します。
+2. トークンは環境変数 `TRAININGLOADAI_MCP_TOKEN` またはクライアントのローカル設定に保存してください（チャット欄には貼り付けないでください）。
+3. ワンクリック接続指示（ローカル `/mcp/setup.md` 参照）または Claude Code / Codex CLI / Cursor / Gemini CLI / WorkBuddy / DeepSeek（`dsh`）/ Cherry Studio 用の手動スニペットで接続します。
