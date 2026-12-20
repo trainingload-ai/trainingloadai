@@ -374,12 +374,11 @@ export async function readProfileSections(
         : Promise.resolve(undefined),
     ]);
 
-  const normalizedSettingRows = (settingRows ?? []) as SettingRow[];
   const settingsMap = new Map<string, string>(
-    normalizedSettingRows.map((row) => [row.category, row.value]),
+    (settingRows ?? []).map((row) => [row.category, row.value]),
   );
   const unitSystem = resolveUnitSystem(settingsMap);
-  const pool = wantsPool ? buildPoolSettings(normalizedSettingRows) : undefined;
+  const pool = wantsPool ? buildPoolSettings(settingRows ?? []) : undefined;
   const preferredSports = parsePreferredSportsCsv(profile?.preferredSports);
   const fitness = wantsThresholds
     ? buildThresholds((fitnessRows ?? []) as ThresholdRow[], sports)

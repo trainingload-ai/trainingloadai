@@ -369,7 +369,7 @@ export async function resolveEffectiveZonesForSport(
   let unitSystem: PaceUnitSystem = preloadedProfile?.unitSystem ?? 'METRIC';
   let swimPoolLengthUnit = preloadedProfile?.swimPoolLengthUnit;
   if (settingRows) {
-    const settings = new Map(
+    const settings = new Map<string, string>(
       settingRows.map((row) => [row.category, row.value]),
     );
     if (preloadedProfile?.unitSystem === undefined) {
