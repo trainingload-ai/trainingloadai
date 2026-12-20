@@ -188,4 +188,36 @@ export const COMMON_RACE_DISTANCES = [
   { name: "25K", km: 25 },
   { name: "30K", km: 30 },
   { name: "Marathon", km: RACE_DISTANCES_KM.marathon, chart: "marathon" },
+  { name: "50K", km: 50 },
+  { name: "50 Miles", km: 50 * KM_PER_MILE },
+  { name: "100K", km: 100 },
+  { name: "100 Miles", km: 100 * KM_PER_MILE },
 ] as const;
+
+export const ULTRA_100K_FINISH_HOURS = [8, 10, 12, 15, 18, 24] as const;
+
+export type Ultra100kPaceRow = {
+  hours: number;
+  finishTime: string;
+  secPerKm: number;
+  paceKm: string;
+  paceMi: string;
+  speedKph: string;
+  speedMph: string;
+};
+
+export function buildUltra100kPaceRows(): Ultra100kPaceRow[] {
+  return ULTRA_100K_FINISH_HOURS.map((hours) => {
+    const secPerKm = (hours * 3600) / 100;
+    const values = conversionValues(secPerKm);
+    return {
+      hours,
+      finishTime: `${hours}:00:00`,
+      secPerKm,
+      paceKm: values.km,
+      paceMi: values.mi,
+      speedKph: values.kph,
+      speedMph: values.mph,
+    };
+  });
+}

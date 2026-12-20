@@ -194,6 +194,13 @@ export default async function ToolsPage({
           namespace: "rowingCalorieCalculator.hub",
         })
       : null;
+  const tHikingCalorie =
+    lang === "en" && isEnglishOnlyIndexedPath("/hiking-calorie-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "hikingCalorieCalculator.hub",
+        })
+      : null;
   const tTrackSplit =
     lang === "en" && isEnglishOnlyIndexedPath("/track-split-calculator")
       ? await getTranslations({
@@ -546,6 +553,26 @@ export default async function ToolsPage({
             question: tRowingCalorie("question"),
             docsHref: "/training-load-calculator",
             docsLabel: tRowingCalorie("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tHikingCalorie
+      ? [
+          {
+            key: "hikingCalorieCalculator",
+            title: tHikingCalorie("title"),
+            description: tHikingCalorie("description"),
+            href: "/hiking-calorie-calculator",
+            icon: Mountain,
+            tone: toolTones.running,
+            signal: tHikingCalorie("signal"),
+            type: ui.training,
+            bestFor: tHikingCalorie("bestFor"),
+            output: tHikingCalorie("output"),
+            question: tHikingCalorie("question"),
+            docsHref: "/grade-adjusted-pace-calculator",
+            docsLabel: tHikingCalorie("docsLabel"),
             featured: false,
           },
         ]

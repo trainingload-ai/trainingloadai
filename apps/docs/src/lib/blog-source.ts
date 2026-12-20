@@ -1,5 +1,6 @@
 import en from "@trainingloadai/messages/docs/en.json";
 import { zone2Guide } from "@/lib/zone-2-guide";
+import { runningFormDrillsGuide } from "@/lib/running-form-drills";
 import { loader } from "fumadocs-core/source";
 import { blog } from "@/.source";
 import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
@@ -23,6 +24,9 @@ export const blogSource = loader({
 function resolveBlogCopy(page: ReturnType<typeof blogSource.getPages>[number]) {
   if (page.data.title === "zone2TrainingGuide.post.title") {
     return { ...page, data: { ...page.data, ...zone2Guide.post } };
+  }
+  if (page.data.title === "blogRunningFormDrills.post.title") {
+    return { ...page, data: { ...page.data, ...runningFormDrillsGuide.post } };
   }
   if (page.data.title !== "hrvNumbersByAge") return page;
   const { title, metadata, author } = en.hrvNumbersByAge;
