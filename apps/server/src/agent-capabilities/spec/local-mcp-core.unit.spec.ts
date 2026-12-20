@@ -21,6 +21,8 @@ import { settingsMcpTokensUrl } from '../auth/mcp-access-token.constants';
 import { McpAccessTokenController } from '../auth/mcp-access-token.controller';
 import { McpAccessTokenService } from '../auth/mcp-access-token.service';
 import { isAllowedChangeOrigin } from '../changes/memory-changes.controller';
+import { profileOutput } from '../context/contract';
+import { TrainingContextService } from '../context/training-context.service';
 import { CoreWorkoutDeliveryPolicyService } from '../delivery/core-workout-delivery-policy.service';
 import {
   PlanSyncPlatformRegistry,
@@ -575,6 +577,136 @@ describe('Local MCP Core units', () => {
           'http://127.0.0.1:43212/settings/integrations',
         );
       }
+    });
+  });
+
+  describe('P0-NEW: get_athlete_profile outputSchema compatibility with SSOT readProfileSections', () => {
+    it('accepts preferences unitSystem/zoneModels/loadSources, thresholds defaultZoneReadiness, and default derived zones with null updatedAt and formatted pace bounds', async () => {
+      const recordedAt = new Date('2026-12-18T08:00:00.000Z');
+      const profileUpdatedAt = new Date('2026-12-19T10:00:00.000Z');
+      const tx = {
+        userBodyMetric: {
+          findFirst: jest.fn(async () => ({ value: 'Asia/Shanghai' })),
+        },
+        userProfile: {
+          findUnique: jest.fn(async () => ({
+            preferredSports: 'RUN',
+            loadSources: 'HEART_RATE,PACE',
+            heartRateZoneModel: 'MHR',
+            paceZoneModel: 'DANIELS',
+            powerZoneModel: 'FRIEL',
+            updatedAt: profileUpdatedAt,
+          })),
+        },
+        userSetting: {
+          findMany: jest.fn(async () => [
+            {
+              category: 'UNIT_SYSTEM',
+              value: 'METRIC',
+              updatedAt: profileUpdatedAt,
+            },
+          ]),
+        },
+        userFitnessMetric: {
+          findMany: jest.fn(async () => [
+            {
+              sport: 'RUN',
+              type: 'MAX_HR',
+              source: 'MANUAL',
+              value: 190,
+              value2: null,
+              recordedAt,
+              changeSource: 'USER_EDIT',
+              originProvider: null,
+            },
+            {
+              sport: 'RUN',
+              type: 'VO2_MAX',
+              source: 'MANUAL',
+              value: 52,
+              value2: null,
+              recordedAt,
+              changeSource: 'USER_EDIT',
+              originProvider: null,
+            },
+          ]),
+        },
+        userZoneSetting: {
+          // No explicit saved zone settings -> forces SSOT default derived zones with updatedAt: null
+          findMany: jest.fn(async () => []),
+        },
+      };
+      const prisma = {
+        $transaction: jest.fn(
+          async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+        ),
+      };
+      const service = new TrainingContextService(
+        prisma as never,
+        {} as never,
+        {} as never,
+      );
+
+      const raw = await service.profile(
+        {
+          userId: 'user-ssot-1',
+          clientId: 'local-pat',
+          scopes: ['profile:read'],
+          authChallenge: () => '',
+          signal: new AbortController().signal,
+        },
+        { sport: 'RUN' },
+      );
+
+      // CapabilityResultService JSON-serializes before validating outputSchema.
+      const sanitized = JSON.parse(JSON.stringify(raw)) as unknown;
+      const parsed = profileOutput.parse(sanitized);
+
+      const pref = parsed.items.find((item) => item.section === 'preferences');
+      expect(pref).toMatchObject({
+        section: 'preferences',
+        preferredSports: ['RUN'],
+        unitSystem: 'METRIC',
+        zoneModels: { heartRate: 'MHR', pace: 'DANIELS', power: 'FRIEL' },
+        loadSources: ['HEART_RATE', 'PACE'],
+      });
+
+      const threshold = parsed.items.find(
+        (item) => item.section === 'thresholds',
+      );
+      expect(threshold).toMatchObject({
+        section: 'thresholds',
+        sport: 'RUN',
+        status: 'READY',
+        defaultZoneReadiness: {
+          heartRate: true,
+          pace: true,
+          power: false,
+        },
+      });
+
+      const paceZones = parsed.items.filter(
+        (item) => item.section === 'zones' && item.zoneType === 'PACE',
+      );
+      expect(paceZones.length).toBeGreaterThan(0);
+      expect(paceZones[0]).toMatchObject({
+        section: 'zones',
+        sportType: 'RUN',
+        zoneType: 'PACE',
+        source: 'default',
+        model: 'DANIELS',
+        unit: 'sec_per_meter',
+        paceSemantics: 'LOWER_VALUE_IS_FASTER',
+        updatedAt: null,
+      });
+      expect(
+        paceZones.some(
+          (z) =>
+            z.section === 'zones' &&
+            typeof z.displayRange === 'string' &&
+            typeof z.paceRangePerKm === 'string',
+        ),
+      ).toBe(true);
     });
   });
 });

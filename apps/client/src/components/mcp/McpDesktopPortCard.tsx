@@ -95,7 +95,11 @@ export function McpDesktopPortCard({
 
   const mapDesktopPortError = (error: unknown): string => {
     const raw = error instanceof Error ? error.message : String(error ?? "");
-    if (/1024|65535|invalid|range|port/i.test(raw) && !/ipc|invoke|remote/i.test(raw)) {
+    if (
+      raw.includes("INVALID_DESKTOP_LOCAL_PORT") ||
+      (/1024|65535|invalid|range|port/i.test(raw) &&
+        !/ipc|invoke|remote/i.test(raw))
+    ) {
       return t("invalidRange");
     }
     return t("saveFailed");

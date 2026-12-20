@@ -470,6 +470,11 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
       .mockRejectedValueOnce(
         new Error("Error invoking remote method 'desktop:mcp-port:set': EACCES"),
       )
+      .mockRejectedValueOnce(
+        new Error(
+          "Error invoking remote method 'desktop:mcp-port:set': Error: INVALID_DESKTOP_LOCAL_PORT",
+        ),
+      )
       .mockResolvedValueOnce({ configuredPort: 44556, requiresRestart: true });
     Object.defineProperty(window, "trainingloadDesktop", {
       configurable: true,
@@ -517,13 +522,24 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
     ).toBeVisible();
     expect(dialog.textContent).not.toContain("Error invoking remote method");
 
+    // Electron-wrapped INVALID_DESKTOP_LOCAL_PORT must still map to invalidRange.
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "McpHub.local.desktopPort.save",
+      }),
+    );
+    expect(
+      await within(dialog).findByText("McpHub.local.desktopPort.invalidRange"),
+    ).toBeVisible();
+    expect(dialog.textContent).not.toContain("Error invoking remote method");
+
     // Retry save succeeds; fallback warning retains original conflicted port 43212.
     fireEvent.click(
       within(dialog).getByRole("button", {
         name: "McpHub.local.desktopPort.save",
       }),
     );
-    await waitFor(() => expect(setPortMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(setPortMock).toHaveBeenCalledTimes(3));
     const warning = await screen.findByTestId("desktop-mcp-fallback-warning");
     expect(warning.textContent).toContain('"configuredPort":43212');
     expect(warning.textContent).toContain('"activePort":54321');
