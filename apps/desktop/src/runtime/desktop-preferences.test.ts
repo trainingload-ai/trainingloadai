@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -33,6 +33,48 @@ test("reads legacy preferences without localPort and preserves dataRoot when sav
     const reset = await updateDesktopPreferences(path, { localPort: null });
     assert.equal(reset.dataRoot, "/tmp/existing-data");
     assert.equal(reset.localPort, undefined);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("quarantines corrupt JSON preferences and falls back to defaults without crashing startup (P1-3)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tl-desktop-prefs-corrupt-"));
+  const path = join(dir, "desktop-preferences.json");
+  try {
+    writeFileSync(path, "{corrupt json", "utf8");
+    const recovered = await readDesktopPreferences(path);
+    assert.deepEqual(recovered, { schemaVersion: 1 });
+    const files = readdirSync(dir);
+    assert.ok(
+      files.some((name) => name.startsWith("desktop-preferences.json.corrupt.")),
+      "corrupt preferences file is quarantined",
+    );
+
+    const saved = await updateDesktopPreferences(path, { localPort: 44123 });
+    assert.deepEqual(saved, { schemaVersion: 1, localPort: 44123 });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("serializes concurrent preference updates atomically with no lost fields or leftover temp files (P1-3)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tl-desktop-prefs-concurrent-"));
+  const path = join(dir, "desktop-preferences.json");
+  try {
+    await Promise.all([
+      updateDesktopPreferences(path, { dataRoot: join(dir, "data-a") }),
+      updateDesktopPreferences(path, { localPort: 44321 }),
+    ]);
+    const finalPrefs = await readDesktopPreferences(path);
+    assert.equal(finalPrefs.dataRoot, join(dir, "data-a"));
+    assert.equal(finalPrefs.localPort, 44321);
+    const files = readdirSync(dir);
+    assert.equal(
+      files.some((name) => name.includes(".tmp.")),
+      false,
+      "no leftover temp files remain after atomic rename",
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

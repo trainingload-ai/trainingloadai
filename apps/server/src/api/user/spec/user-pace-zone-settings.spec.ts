@@ -114,6 +114,33 @@ describe('UserService pace zone calculation benchmark', () => {
     expect(result.benchmark).toBe(ZoneBase.CUSTOM);
   });
 
+  it('normalizes invalid sportType to RUN across saved and generated pace/power zone resolution', async () => {
+    const invalidSport = 'INVALID_SPORT' as unknown as SportType;
+    const generatedPace = await createService(null).getPaceZoneSettingResolved(
+      'user-1',
+      invalidSport,
+    );
+    expect(generatedPace.configurationSource).toBe('generated');
+    expect(generatedPace.zones.length).toBeGreaterThan(0);
+
+    const savedPace = await createService({
+      benchmark: ZoneBase.TP,
+      zones,
+    }).getPaceZoneSettingResolved('user-1', invalidSport);
+    expect(savedPace.configurationSource).toBe('saved');
+    expect(savedPace.zones).toHaveLength(1);
+
+    const generatedPower = await createService(null, {
+      paceZoneModel: PaceZoneModel.DANIELS,
+      ftp: 260,
+      vo2max: 16.9,
+      tp: 4,
+      cs: 5,
+    } as never).getPowerZoneSettingResolved('user-1', invalidSport);
+    expect(generatedPower.configurationSource).toBe('generated');
+    expect(generatedPower.zones.length).toBeGreaterThan(0);
+  });
+
   it('rejects dirty seconds saved under non-CUSTOM pace benchmark with INVALID_ZONE_PERCENT_RANGE', async () => {
     const service = createService(null);
     let caught: unknown;

@@ -59,6 +59,24 @@
       ]
     },
     {
+      "host": "${raw",
+      "url": "http://${raw",
+      "references": [
+        {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 48
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 48
+        }
+      ],
+      "capability": "web-asset-or-tooling",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "${str",
       "url": "https://${str",
       "references": [
@@ -280,11 +298,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 37
+          "line": 42
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 168
+          "line": 173
         }
       ],
       "capability": "product-internal",
@@ -328,7 +346,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 73
+          "line": 78
         }
       ],
       "capability": "product-internal",
@@ -408,11 +426,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 38
+          "line": 43
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 40
+          "line": 45
         }
       ],
       "capability": "product-internal",
@@ -712,7 +730,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 314
+          "line": 319
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -888,7 +906,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 320
+          "line": 325
         }
       ],
       "capability": "ai",
@@ -1056,7 +1074,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 76
+          "line": 109
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1430,7 +1448,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 320
+          "line": 325
         }
       ],
       "capability": "ai",
@@ -2740,7 +2758,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 56
+          "line": 89
         },
         {
           "file": "compose.yml",
@@ -2792,7 +2810,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 325
+          "line": 330
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2834,7 +2852,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 332
+          "line": 337
         }
       ],
       "capability": "auth",
@@ -4251,7 +4269,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 33
+          "line": 35
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -4341,7 +4359,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 37
+          "line": 39
         }
       ],
       "capability": "product-internal",

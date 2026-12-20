@@ -3,6 +3,7 @@ import { createServer } from "node:net";
 import test from "node:test";
 
 import {
+  desktopLoopbackOrigin,
   getAvailableLoopbackPort,
   isValidDesktopLocalPort,
   reservePreferredLoopbackPort,
@@ -58,4 +59,6 @@ test("validates desktop local port boundaries", async () => {
     () => reservePreferredLoopbackPort(80),
     /INVALID_DESKTOP_LOCAL_PORT|between 1024 and 65535/,
   );
+  assert.equal(desktopLoopbackOrigin(43211), "http://127.0.0.1:43211");
+  assert.equal(desktopLoopbackOrigin(43212), "http://127.0.0.1:43212");
 });

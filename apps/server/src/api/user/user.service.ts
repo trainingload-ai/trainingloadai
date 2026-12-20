@@ -2048,7 +2048,7 @@ export class UserService {
           };
       }
     }
-    const generated = generatePowerZonesFromProfile(context, sportType);
+    const generated = generatePowerZonesFromProfile(context, targetSport);
     if (!generated) {
       return {
         benchmark: undefined,
@@ -2148,7 +2148,7 @@ export class UserService {
     if (saved) {
       const resolved = resolvePaceZoneSettings(saved, {
         ...context,
-        sportType,
+        sportType: targetSport,
       });
       const hasBenchmarkSpeed =
         saved.benchmark === ZoneBase.CUSTOM ||
@@ -2174,7 +2174,7 @@ export class UserService {
       };
     }
 
-    const generated = generatePaceZonesFromProfile(context, sportType);
+    const generated = generatePaceZonesFromProfile(context, targetSport);
     if (!generated) {
       return {
         benchmark: undefined,

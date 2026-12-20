@@ -13,7 +13,11 @@ import { McpHubClient } from "./McpHubClient";
 import { McpSettingsEntryCard } from "./McpSettingsEntryCard";
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
-const capabilityState = vi.hoisted(() => ({ enabled: true }));
+const capabilityState = vi.hoisted(() => ({
+  enabled: true,
+  isPending: false,
+  isError: false,
+}));
 const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 
@@ -22,16 +26,38 @@ vi.mock("@/lib/api", () => ({
 }));
 
 vi.mock("@/api/runtime-capabilities", () => ({
-  useRuntimeCapability: () => ({
-    name: "agent-api",
-    required: false,
-    state: capabilityState.enabled ? "enabled" : "disabled",
-    provider: "builtin",
-    code: "ok",
-    issues: [],
+  useRuntimeCapabilities: () => ({
+    data:
+      capabilityState.isPending || capabilityState.isError
+        ? undefined
+        : {
+            capabilities: {
+              "agent-api": {
+                name: "agent-api",
+                required: false,
+                state: capabilityState.enabled ? "enabled" : "disabled",
+                provider: "builtin",
+                code: "ok",
+                issues: [],
+              },
+            },
+          },
+    isPending: capabilityState.isPending,
+    isError: capabilityState.isError,
   }),
+  useRuntimeCapability: () =>
+    capabilityState.isPending || capabilityState.isError
+      ? undefined
+      : {
+          name: "agent-api",
+          required: false,
+          state: capabilityState.enabled ? "enabled" : "disabled",
+          provider: "builtin",
+          code: "ok",
+          issues: [],
+        },
   runtimeCapabilityAvailable: (cap?: { state?: string }) =>
-    cap?.state === "enabled",
+    cap ? cap.state === "enabled" : !process.env.NEXT_PUBLIC_SELF_HOST_MODE,
 }));
 
 vi.mock("@/hooks/useSetPageTitle", () => ({
@@ -87,6 +113,8 @@ function renderWithQuery(ui: React.ReactElement) {
 describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => {
   beforeEach(() => {
     capabilityState.enabled = true;
+    capabilityState.isPending = false;
+    capabilityState.isError = false;
     apiFetchMock.mockReset();
     toastSuccessMock.mockReset();
     toastErrorMock.mockReset();
@@ -414,5 +442,90 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("exits skeleton into graceful fallback when runtime-capabilities query errors (P2-2)", () => {
+    vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "core-local");
+    capabilityState.isPending = false;
+    capabilityState.isError = true;
+    try {
+      const { container } = renderWithQuery(
+        <>
+          <McpHubClient deploymentMode="local" />
+          <McpSettingsEntryCard />
+        </>,
+      );
+      expect(screen.getByText("McpHub.unavailable.title")).toBeVisible();
+      expect(
+        container.querySelector('[data-testid="mcp-settings-entry-skeleton"]'),
+      ).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("derives requiresRestart on remount, preserves fallback conflicted port, and maps IPC errors (P2-8)", async () => {
+    const setPortMock = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new Error("Error invoking remote method 'desktop:mcp-port:set': EACCES"),
+      )
+      .mockResolvedValueOnce({ configuredPort: 44556, requiresRestart: true });
+    Object.defineProperty(window, "trainingloadDesktop", {
+      configurable: true,
+      writable: true,
+      value: {
+        schemaVersion: 1,
+        runtimePlatform: "desktop",
+        platform: "darwin",
+        mcpPort: {
+          get: vi.fn().mockResolvedValue({
+            configuredPort: 43212,
+            activePort: 54321,
+            defaultPort: 43212,
+            isFallback: true,
+            conflictReason: "EADDRINUSE",
+            mcpUrl: "http://127.0.0.1:54321/mcp",
+          }),
+          set: setPortMock,
+          relaunch: vi.fn().mockResolvedValue(undefined),
+        },
+      },
+    });
+
+    renderWithQuery(<McpHubClient deploymentMode="local" />);
+    // Even on fresh mount, configuredPort !== activePort keeps Restart Now available.
+    expect(
+      await screen.findByTestId("desktop-mcp-restart-button"),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByTestId("desktop-mcp-edit-port-button"));
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByLabelText(
+      "McpHub.local.desktopPort.inputLabel",
+    );
+    fireEvent.change(input, { target: { value: "44556" } });
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "McpHub.local.desktopPort.save",
+      }),
+    );
+
+    // Raw Electron IPC error string must never be shown verbatim.
+    expect(
+      await within(dialog).findByText("McpHub.local.desktopPort.saveFailed"),
+    ).toBeVisible();
+    expect(dialog.textContent).not.toContain("Error invoking remote method");
+
+    // Retry save succeeds; fallback warning retains original conflicted port 43212.
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "McpHub.local.desktopPort.save",
+      }),
+    );
+    await waitFor(() => expect(setPortMock).toHaveBeenCalledTimes(2));
+    const warning = await screen.findByTestId("desktop-mcp-fallback-warning");
+    expect(warning.textContent).toContain('"configuredPort":43212');
+    expect(warning.textContent).toContain('"activePort":54321');
   });
 });

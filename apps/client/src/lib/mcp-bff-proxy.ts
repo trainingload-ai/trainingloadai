@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DESKTOP_INTERNAL_CREDENTIAL_HEADER } from "./bff-upstream-headers";
 import { getServerApiBaseUrl } from "./server-api-base-url";
 
-const MAX_MCP_REQUEST_BYTES = 1024 * 1024;
+export const MAX_MCP_REQUEST_BYTES = 1024 * 1024;
 
 const ALLOWED_FORWARD_REQUEST_HEADERS = new Set([
   "authorization",
@@ -28,18 +28,35 @@ const RESPONSE_STRIPPED_HEADERS = new Set([
   "content-encoding",
   "content-length",
   "set-cookie",
+  "access-control-allow-origin",
+  "access-control-allow-credentials",
+  "access-control-allow-methods",
+  "access-control-allow-headers",
+  "access-control-expose-headers",
+  "access-control-max-age",
 ]);
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 function extractHostName(hostHeader: string | null | undefined): string | null {
-  const raw = hostHeader?.trim().toLowerCase();
-  if (!raw) return null;
-  if (raw.startsWith("[")) {
-    const end = raw.indexOf("]");
-    return end > 0 ? raw.slice(0, end + 1) : null;
+  if (!hostHeader) return null;
+  const raw = hostHeader.trim().toLowerCase();
+  if (!raw || raw !== hostHeader.toLowerCase() || /\s|[/@?#\\]/.test(raw)) {
+    return null;
   }
-  return raw.split(":", 1)[0] || null;
+  try {
+    const parsed = new URL(`http://${raw}`);
+    const expectedHost =
+      parsed.port === "" && raw.endsWith(":80")
+        ? `${parsed.hostname}:80`
+        : parsed.host;
+    if (expectedHost.toLowerCase() !== raw) {
+      return null;
+    }
+    return parsed.hostname.toLowerCase() || null;
+  } catch {
+    return null;
+  }
 }
 
 function parseConfiguredUrls(env: NodeJS.ProcessEnv): URL[] {
@@ -84,22 +101,33 @@ export function isMcpBffHostAllowed(
   return false;
 }
 
+function parseStrictOrigin(originHeader: string | null | undefined): URL | null {
+  if (!originHeader || originHeader !== originHeader.trim()) {
+    return null;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(originHeader);
+  } catch {
+    return null;
+  }
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.origin !== originHeader
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
 export function isMcpBffOriginAllowed(
   originHeader: string | null | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  const trimmed = originHeader?.trim();
-  if (!trimmed) return true;
+  if (originHeader === null || originHeader === undefined) return true;
+  const parsed = parseStrictOrigin(originHeader);
+  if (!parsed) return false;
 
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return false;
-  }
   if (
     parsed.protocol === "http:" &&
     LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())
@@ -115,8 +143,8 @@ export function isMcpBffOriginAllowed(
 }
 
 function resolveEffectiveHost(request: NextRequest): string | null {
-  const explicit = request.headers.get("host")?.trim();
-  if (explicit) return explicit;
+  const explicit = request.headers.get("host");
+  if (explicit !== null) return explicit;
   try {
     return new URL(request.url).host || null;
   } catch {
@@ -127,38 +155,47 @@ function resolveEffectiveHost(request: NextRequest): string | null {
 function validateTransportSecurity(
   request: NextRequest,
   env: NodeJS.ProcessEnv = process.env,
-): NextResponse | null {
+): { error: NextResponse } | { error: null; normalizedOrigin: string | null } {
   const host = resolveEffectiveHost(request);
   if (!isMcpBffHostAllowed(host, env)) {
-    return NextResponse.json(
-      {
-        error: "forbidden_host",
-        message: "Host header is not allowed for local TrainingLoad.ai MCP.",
-      },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
+    return {
+      error: NextResponse.json(
+        {
+          error: "forbidden_host",
+          message: "Host header is not allowed for local TrainingLoad.ai MCP.",
+        },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      ),
+    };
   }
 
   const origin = request.headers.get("origin");
-  if (origin && !isMcpBffOriginAllowed(origin, env)) {
-    return NextResponse.json(
-      {
-        error: "forbidden_origin",
-        message: "Origin is not allowed for local TrainingLoad.ai MCP.",
-      },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
+  if (origin !== null) {
+    if (!isMcpBffOriginAllowed(origin, env)) {
+      return {
+        error: NextResponse.json(
+          {
+            error: "forbidden_origin",
+            message: "Origin is not allowed for local TrainingLoad.ai MCP.",
+          },
+          { status: 403, headers: { "Cache-Control": "no-store" } },
+        ),
+      };
+    }
+    const parsed = parseStrictOrigin(origin);
+    return { error: null, normalizedOrigin: parsed ? parsed.origin : null };
   }
 
-  return null;
+  return { error: null, normalizedOrigin: null };
 }
 
 function applySafeCorsHeaders(
   responseHeaders: Headers,
-  originHeader: string | null,
+  normalizedOrigin: string | null,
 ) {
-  if (!originHeader) return;
-  responseHeaders.set("access-control-allow-origin", originHeader);
+  if (!normalizedOrigin) return;
+  responseHeaders.set("access-control-allow-origin", normalizedOrigin);
+  responseHeaders.delete("access-control-allow-credentials");
   const existingVary = responseHeaders.get("vary");
   if (!existingVary) {
     responseHeaders.set("vary", "Origin");
@@ -175,8 +212,8 @@ export function handleMcpOptions(
   request: NextRequest,
   env: NodeJS.ProcessEnv = process.env,
 ): NextResponse {
-  const violation = validateTransportSecurity(request, env);
-  if (violation) return violation;
+  const validation = validateTransportSecurity(request, env);
+  if (validation.error) return validation.error;
 
   const headers = new Headers({
     "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
@@ -187,7 +224,7 @@ export function handleMcpOptions(
     "access-control-max-age": "600",
     "cache-control": "no-store",
   });
-  applySafeCorsHeaders(headers, request.headers.get("origin"));
+  applySafeCorsHeaders(headers, validation.normalizedOrigin);
   return new NextResponse(null, { status: 204, headers });
 }
 
@@ -213,19 +250,62 @@ export function buildMcpUpstreamHeaders(
   return headers;
 }
 
+async function readBoundedStream(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false }> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(new ArrayBuffer(totalBytes));
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, bytes: merged };
+}
+
+function payloadTooLargeResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      jsonrpc: "2.0",
+      error: { code: -32600, message: "MCP request body exceeds 1 MiB" },
+      id: null,
+    },
+    { status: 413, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function proxyMcpRequest(
   request: NextRequest,
   targetPath: "/mcp" | "/mcp/setup.md",
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<NextResponse> {
-  const violation = validateTransportSecurity(request, env);
-  if (violation) return violation;
+  const validation = validateTransportSecurity(request, env);
+  if (validation.error) return validation.error;
 
   const upstreamUrl = new URL(targetPath, getServerApiBaseUrl());
   upstreamUrl.search = request.nextUrl.search;
 
   const method = request.method.toUpperCase();
-  const options: RequestInit & { duplex?: "half" } = {
+  const options: RequestInit = {
     method,
     headers: buildMcpUpstreamHeaders(request.headers, env),
     cache: "no-store",
@@ -234,43 +314,47 @@ export async function proxyMcpRequest(
   };
 
   if (method !== "GET" && method !== "HEAD" && request.body) {
-    const declaredLength = Number(request.headers.get("content-length"));
-    if (
-      Number.isFinite(declaredLength) &&
-      declaredLength > MAX_MCP_REQUEST_BYTES
-    ) {
-      return NextResponse.json(
-        {
-          jsonrpc: "2.0",
-          error: { code: -32600, message: "MCP request body exceeds 1 MiB" },
-          id: null,
-        },
-        { status: 413, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-
     const contentType = request.headers
       .get("content-type")
       ?.split(";", 1)[0]
       ?.trim()
       .toLowerCase();
-    if (contentType === "application/json") {
-      const body = await request.arrayBuffer();
-      if (body.byteLength > MAX_MCP_REQUEST_BYTES) {
-        return NextResponse.json(
-          {
-            jsonrpc: "2.0",
-            error: { code: -32600, message: "MCP request body exceeds 1 MiB" },
-            id: null,
+    if (
+      targetPath === "/mcp" &&
+      method === "POST" &&
+      contentType !== "application/json"
+    ) {
+      await request.body.cancel().catch(() => undefined);
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          error: {
+            code: -32600,
+            message: "Content-Type must be application/json",
           },
-          { status: 413, headers: { "Cache-Control": "no-store" } },
-        );
-      }
-      options.body = body;
-    } else {
-      options.body = request.body;
-      options.duplex = "half";
+          id: null,
+        },
+        { status: 415, headers: { "Cache-Control": "no-store" } },
+      );
     }
+
+    const declaredLength = Number(request.headers.get("content-length"));
+    if (
+      Number.isFinite(declaredLength) &&
+      declaredLength > MAX_MCP_REQUEST_BYTES
+    ) {
+      await request.body.cancel().catch(() => undefined);
+      return payloadTooLargeResponse();
+    }
+
+    const bounded = await readBoundedStream(
+      request.body,
+      MAX_MCP_REQUEST_BYTES,
+    );
+    if (!bounded.ok) {
+      return payloadTooLargeResponse();
+    }
+    options.body = bounded.bytes;
   }
 
   let upstream: Response;
@@ -293,10 +377,6 @@ export async function proxyMcpRequest(
   upstream.headers.forEach((value, key) => {
     const lowerKey = key.toLowerCase();
     if (RESPONSE_STRIPPED_HEADERS.has(lowerKey)) return;
-    // Do not allow wildcard CORS to leak from upstream into local BFF responses.
-    if (lowerKey === "access-control-allow-origin" && value.trim() === "*") {
-      return;
-    }
     responseHeaders.set(key, value);
   });
 
@@ -306,7 +386,7 @@ export async function proxyMcpRequest(
     responseHeaders.set("cache-control", "no-store");
   }
 
-  applySafeCorsHeaders(responseHeaders, request.headers.get("origin"));
+  applySafeCorsHeaders(responseHeaders, validation.normalizedOrigin);
 
   return new NextResponse(upstream.body, {
     status: upstream.status,

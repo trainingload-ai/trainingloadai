@@ -568,13 +568,42 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
     expect(payload.records.map((record) => record.lapIndex)).toEqual([1, 2]);
   });
 
-  it('infers STRENGTH and STRETCHING from Garmin training subSport / strengthSets (BUG-FIT-011)', () => {
-    const strengthPayload = mapTrackSwapActivityToCanonicalPayload({
+  it('infers STRENGTH from Garmin training subSport without strengthSets (BUG-FIT-011)', () => {
+    const byCamelCaseSubSport = mapTrackSwapActivityToCanonicalPayload({
       kind: 'FILE',
-      sourceUid: 'file:strength-fit',
+      sourceUid: 'file:strength-fit-subsport',
       activity: {
         sport: 'training',
         subSport: 'strengthTraining',
+        startTime: '2026-12-13T17:30:00.000Z',
+        endTime: '2026-12-13T17:35:20.000Z',
+        totalElapsedTime: 320,
+        laps: [],
+      } as never,
+    });
+    expect(byCamelCaseSubSport.summary.sportType).toBe('STRENGTH');
+
+    const byNumericSubSport = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE',
+      sourceUid: 'file:strength-fit-numeric',
+      activity: {
+        sport: 'training',
+        sub_sport: 20,
+        startTime: '2026-12-13T17:30:00.000Z',
+        endTime: '2026-12-13T17:35:20.000Z',
+        totalElapsedTime: 320,
+        laps: [],
+      } as never,
+    });
+    expect(byNumericSubSport.summary.sportType).toBe('STRENGTH');
+  });
+
+  it('infers STRENGTH from strengthSets alone when training subSport is absent (BUG-FIT-011)', () => {
+    const bySetsOnly = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE',
+      sourceUid: 'file:strength-fit-sets-only',
+      activity: {
+        sport: 'training',
         startTime: '2026-12-13T17:30:00.000Z',
         endTime: '2026-12-13T17:35:20.000Z',
         totalElapsedTime: 320,
@@ -584,9 +613,11 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
         ],
       } as never,
     });
-    expect(strengthPayload.summary.sportType).toBe('STRENGTH');
+    expect(bySetsOnly.summary.sportType).toBe('STRENGTH');
+  });
 
-    const flexPayload = mapTrackSwapActivityToCanonicalPayload({
+  it('infers STRETCHING from Garmin training flexibility subSport (string and numeric 19)', () => {
+    const byName = mapTrackSwapActivityToCanonicalPayload({
       kind: 'FILE',
       sourceUid: 'file:flex-fit',
       activity: {
@@ -598,6 +629,20 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
         laps: [],
       } as never,
     });
-    expect(flexPayload.summary.sportType).toBe('STRETCHING');
+    expect(byName.summary.sportType).toBe('STRETCHING');
+
+    const byNumeric = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE',
+      sourceUid: 'file:flex-fit-numeric',
+      activity: {
+        sport: 'training',
+        sub_sport: 19,
+        startTime: '2026-12-13T18:00:00.000Z',
+        endTime: '2026-12-13T18:20:00.000Z',
+        totalElapsedTime: 1200,
+        laps: [],
+      } as never,
+    });
+    expect(byNumeric.summary.sportType).toBe('STRETCHING');
   });
 });

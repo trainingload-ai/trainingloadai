@@ -36,13 +36,13 @@ export function McpDesktopPortCard({
 }) {
   const t = useTranslations("McpHub.local.desktopPort");
   const [portInfo, setPortInfo] = useState<DesktopMcpPortInfo | null>(null);
+  const [fallbackFromPort, setFallbackFromPort] = useState<number | null>(null);
   const [portLoading, setPortLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [portInput, setPortInput] = useState("");
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [restarting, setRestarting] = useState(false);
-  const [requiresRestart, setRequiresRestart] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const hintId = useId();
   const errorId = useId();
@@ -60,6 +60,7 @@ export function McpDesktopPortCard({
       .then((info) => {
         if (!active) return;
         setPortInfo(info);
+        setFallbackFromPort(info?.isFallback ? info.configuredPort : null);
         setPortLoading(false);
         onPortInfoLoaded?.(info);
       })
@@ -89,6 +90,16 @@ export function McpDesktopPortCard({
       </div>
     );
   }
+
+  const requiresRestart = portInfo.configuredPort !== portInfo.activePort;
+
+  const mapDesktopPortError = (error: unknown): string => {
+    const raw = error instanceof Error ? error.message : String(error ?? "");
+    if (/1024|65535|invalid|range|port/i.test(raw) && !/ipc|invoke|remote/i.test(raw)) {
+      return t("invalidRange");
+    }
+    return t("saveFailed");
+  };
 
   const trimmed = portInput.trim();
   const parsed = Number(trimmed);
@@ -121,7 +132,6 @@ export function McpDesktopPortCard({
       setPortInfo((prev) =>
         prev ? { ...prev, configuredPort: result.configuredPort } : prev,
       );
-      setRequiresRestart(result.requiresRestart);
       setDialogOpen(false);
       toast.success(
         result.requiresRestart
@@ -129,11 +139,7 @@ export function McpDesktopPortCard({
           : t("savedToast", { port: result.configuredPort }),
       );
     } catch (error) {
-      setSubmitError(
-        error instanceof Error && error.message
-          ? error.message
-          : t("saveFailed"),
-      );
+      setSubmitError(mapDesktopPortError(error));
     } finally {
       setSaving(false);
     }
@@ -149,15 +155,14 @@ export function McpDesktopPortCard({
       setPortInfo((prev) =>
         prev ? { ...prev, configuredPort: result.configuredPort } : prev,
       );
-      setRequiresRestart(result.requiresRestart);
       setDialogOpen(false);
       toast.success(
         result.requiresRestart
           ? t("savedRestartToast", { port: result.configuredPort })
           : t("savedToast", { port: result.configuredPort }),
       );
-    } catch {
-      setSubmitError(t("saveFailed"));
+    } catch (error) {
+      setSubmitError(mapDesktopPortError(error));
     } finally {
       setSaving(false);
     }
@@ -235,7 +240,7 @@ export function McpDesktopPortCard({
           />
           <span>
             {t("fallbackWarning", {
-              configuredPort: portInfo.configuredPort,
+              configuredPort: fallbackFromPort ?? portInfo.configuredPort,
               activePort: portInfo.activePort,
             })}
           </span>

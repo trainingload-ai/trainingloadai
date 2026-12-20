@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import {
   DEFAULT_DESKTOP_DEV_PORT,
@@ -21,32 +22,71 @@ export type DesktopMcpPortInfo = {
   mcpUrl: string;
 };
 
+const writeQueues = new Map<string, Promise<unknown>>();
+
 export function defaultDesktopLocalPort(packaged: boolean): number {
   return packaged ? DEFAULT_DESKTOP_RELEASE_PORT : DEFAULT_DESKTOP_DEV_PORT;
+}
+
+async function quarantineCorruptPreferences(preferencesPath: string) {
+  const backupPath = `${preferencesPath}.corrupt.${Date.now()}`;
+  await rename(preferencesPath, backupPath).catch(() => undefined);
 }
 
 export async function readDesktopPreferences(
   preferencesPath: string,
 ): Promise<DesktopPreferences> {
+  let raw: string;
   try {
-    const parsed = JSON.parse(
-      await readFile(preferencesPath, "utf8"),
-    ) as Partial<DesktopPreferences>;
-    if (parsed?.schemaVersion !== 1) {
-      return { schemaVersion: 1 };
-    }
-    const result: DesktopPreferences = { schemaVersion: 1 };
-    if (typeof parsed.dataRoot === "string" && parsed.dataRoot.trim()) {
-      result.dataRoot = parsed.dataRoot;
-    }
-    if (isValidDesktopLocalPort(parsed.localPort)) {
-      result.localPort = parsed.localPort;
-    }
-    return result;
+    raw = await readFile(preferencesPath, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return { schemaVersion: 1 };
     }
+    throw error;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    await quarantineCorruptPreferences(preferencesPath);
+    return { schemaVersion: 1 };
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    await quarantineCorruptPreferences(preferencesPath);
+    return { schemaVersion: 1 };
+  }
+
+  const candidate = parsed as Partial<DesktopPreferences>;
+  if (candidate.schemaVersion !== 1) {
+    return { schemaVersion: 1 };
+  }
+  const result: DesktopPreferences = { schemaVersion: 1 };
+  if (typeof candidate.dataRoot === "string" && candidate.dataRoot.trim()) {
+    result.dataRoot = candidate.dataRoot;
+  }
+  if (isValidDesktopLocalPort(candidate.localPort)) {
+    result.localPort = candidate.localPort;
+  }
+  return result;
+}
+
+async function writePreferencesAtomically(
+  preferencesPath: string,
+  next: DesktopPreferences,
+): Promise<void> {
+  await mkdir(dirname(preferencesPath), { recursive: true });
+  const tempPath = `${preferencesPath}.tmp.${process.pid}.${randomUUID()}`;
+  try {
+    await writeFile(tempPath, `${JSON.stringify(next, null, 2)}\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    await rename(tempPath, preferencesPath);
+  } catch (error) {
+    await unlink(tempPath).catch(() => undefined);
     throw error;
   }
 }
@@ -55,31 +95,47 @@ export async function updateDesktopPreferences(
   preferencesPath: string,
   patch: { dataRoot?: string; localPort?: number | null },
 ): Promise<DesktopPreferences> {
-  const current = await readDesktopPreferences(preferencesPath);
-  const next: DesktopPreferences = { ...current, schemaVersion: 1 };
+  const key = resolve(preferencesPath);
+  const previous = writeQueues.get(key) ?? Promise.resolve();
 
-  if (patch.dataRoot !== undefined) {
-    next.dataRoot = resolve(patch.dataRoot);
-  }
-  if (patch.localPort !== undefined) {
-    if (patch.localPort === null) {
-      delete next.localPort;
-    } else if (isValidDesktopLocalPort(patch.localPort)) {
-      next.localPort = patch.localPort;
-    } else {
-      throw Object.assign(
-        new Error("Desktop local port must be an integer between 1024 and 65535"),
-        { code: "INVALID_DESKTOP_LOCAL_PORT" },
-      );
+  const run = async (): Promise<DesktopPreferences> => {
+    const current = await readDesktopPreferences(preferencesPath);
+    const next: DesktopPreferences = { ...current, schemaVersion: 1 };
+
+    if (patch.dataRoot !== undefined) {
+      next.dataRoot = resolve(patch.dataRoot);
     }
-  }
+    if (patch.localPort !== undefined) {
+      if (patch.localPort === null) {
+        delete next.localPort;
+      } else if (isValidDesktopLocalPort(patch.localPort)) {
+        next.localPort = patch.localPort;
+      } else {
+        throw Object.assign(
+          new Error(
+            "Desktop local port must be an integer between 1024 and 65535",
+          ),
+          { code: "INVALID_DESKTOP_LOCAL_PORT" },
+        );
+      }
+    }
 
-  await mkdir(dirname(preferencesPath), { recursive: true });
-  await writeFile(preferencesPath, `${JSON.stringify(next, null, 2)}\n`, {
-    encoding: "utf8",
-    mode: 0o600,
+    await writePreferencesAtomically(preferencesPath, next);
+    return next;
+  };
+
+  const pending = previous.then(run, run);
+  const tail = pending.then(
+    () => undefined,
+    () => undefined,
+  );
+  writeQueues.set(key, tail);
+  void tail.finally(() => {
+    if (writeQueues.get(key) === tail) {
+      writeQueues.delete(key);
+    }
   });
-  return next;
+  return pending;
 }
 
 export function resolvePreferredDesktopPort(options: {

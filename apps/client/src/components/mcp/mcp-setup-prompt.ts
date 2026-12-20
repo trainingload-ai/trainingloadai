@@ -49,7 +49,12 @@ export function resolveMcpEndpoints(options?: {
 export function isLoopbackOriginUrl(rawUrl: string): boolean {
   try {
     const host = new URL(rawUrl).hostname.toLowerCase();
-    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+    return (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host === "[::1]"
+    );
   } catch {
     return false;
   }

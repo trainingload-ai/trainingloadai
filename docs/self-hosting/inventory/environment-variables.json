@@ -1877,23 +1877,27 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 47
+          "line": 64
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 30
+          "line": 32
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 56
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 61
+          "line": 66
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 87
+          "line": 94
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 235
+          "line": 120
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -2507,8 +2511,12 @@
       ],
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 76
+        },
+        {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 55
+          "line": 88
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
@@ -2565,7 +2573,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 209
+          "line": 246
         },
         {
           "file": "apps/server/src/bootstrap/desktop-internal-credential.middleware.ts",
@@ -2602,8 +2610,12 @@
       ],
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 78
+        },
+        {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 119
+          "line": 165
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -3643,7 +3655,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 50
+          "line": 67
         },
         {
           "file": "apps/docs/src/lib/docs-server-api-base-url.ts",
@@ -3651,11 +3663,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 63
+          "line": 96
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 90
+          "line": 123
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -3700,7 +3712,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 49
+          "line": 66
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -3716,19 +3728,27 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 32
+          "line": 34
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 58
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
-          "line": 33
+          "line": 38
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 64
+          "line": 68
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 89
+          "line": 97
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 122
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -3831,7 +3851,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 51
+          "line": 68
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/10k-training-plan/page.tsx",
@@ -4616,11 +4636,11 @@
         },
         {
           "file": "apps/client/src/components/mcp/McpHubClient.tsx",
-          "line": 80
+          "line": 81
         },
         {
           "file": "apps/client/src/components/mcp/McpSettingsEntryCard.tsx",
-          "line": 27
+          "line": 28
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
@@ -6063,19 +6083,27 @@
       "references": [
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 48
+          "line": 65
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
-          "line": 31
+          "line": 33
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 57
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 62
+          "line": 67
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 88
+          "line": 95
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 121
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -6498,15 +6526,19 @@
       "references": [
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 52
+          "line": 69
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 53
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 65
+          "line": 98
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 85
+          "line": 118
         },
         {
           "file": "apps/server/src/auth.ts",

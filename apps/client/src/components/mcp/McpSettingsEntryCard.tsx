@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
   runtimeCapabilityAvailable,
-  useRuntimeCapability,
+  useRuntimeCapabilities,
 } from "@/api/runtime-capabilities";
 import "./settings-layout.css";
 
@@ -23,10 +23,13 @@ export function McpSettingsEntryCard() {
     getClientHydratedSnapshot,
     getServerHydratedSnapshot,
   );
-  const capability = useRuntimeCapability("agent-api");
+  const capabilitiesQuery = useRuntimeCapabilities();
+  const capability = capabilitiesQuery.data?.capabilities["agent-api"];
   const isSelfHostMode = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
   const capabilitiesPending =
-    isSelfHostMode && (!isClientHydrated || capability === undefined);
+    isSelfHostMode &&
+    (!isClientHydrated ||
+      (capabilitiesQuery.isPending && !capabilitiesQuery.isError));
   const effectiveCapability = isClientHydrated ? capability : undefined;
 
   if (capabilitiesPending) {

@@ -14,13 +14,73 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { SessionOnly } from '@/oauth/session-only.decorator';
+import {
+  isCorsOriginAllowed,
+  parseOriginList,
+} from '@/bootstrap/cors-origin';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
+import { isSelfHostEnvironment } from '@/runtime-capabilities/runtime-capability.resolver';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { settingsMcpTokensUrl } from '../auth/mcp-access-token.constants';
 import { MemoryChangesService } from './memory-changes.service';
 import { CalendarChangesService } from './calendar-changes.service';
 import { DeliveryChangesService } from './delivery-changes.service';
+
+export function isAllowedChangeOrigin(
+  rawOrigin: string | string[] | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const originHeader = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
+  if (!originHeader || originHeader !== originHeader.trim()) {
+    return false;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(originHeader);
+  } catch {
+    return false;
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    parsed.origin !== originHeader
+  ) {
+    return false;
+  }
+
+  const allowedOrigins = new Set<string>([
+    new URL(settingsMcpTokensUrl(env)).origin,
+    ...parseOriginList(env.TRUSTED_ORIGINS),
+  ]);
+  for (const candidate of [
+    env.CLIENT_PUBLIC_URL,
+    env.SELF_HOST_SITE_ADDRESS,
+    env.NEXT_PUBLIC_APP_URL,
+  ]) {
+    const trimmed = candidate?.trim();
+    if (!trimmed) continue;
+    try {
+      const url = new URL(trimmed);
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        allowedOrigins.add(url.origin);
+      }
+    } catch {
+      // Ignore invalid env entries.
+    }
+  }
+  if (allowedOrigins.has(parsed.origin)) {
+    return true;
+  }
+  if (
+    isSelfHostEnvironment(env) ||
+    env.DEPLOYMENT_MODE?.trim().toLowerCase() === 'self-host'
+  ) {
+    return isCorsOriginAllowed(parsed.origin, env.DOMAIN_BASE?.trim(), [
+      ...allowedOrigins,
+    ]);
+  }
+  return false;
+}
 
 const decision = z
   .object({
@@ -89,7 +149,7 @@ export class MemoryChangesController {
   ) {
     const userId = owner(req);
     if (
-      req.headers.origin !== new URL(settingsMcpTokensUrl()).origin ||
+      !isAllowedChangeOrigin(req.headers.origin) ||
       !req.is('application/json')
     )
       throw new ForbiddenException();
@@ -115,7 +175,7 @@ export class MemoryChangesController {
   @Header('Cache-Control', 'no-store')
   async retry(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     const userId = owner(req);
-    if (req.headers.origin !== new URL(settingsMcpTokensUrl()).origin) {
+    if (!isAllowedChangeOrigin(req.headers.origin)) {
       throw new ForbiddenException();
     }
     if (

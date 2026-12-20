@@ -1,9 +1,11 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ThirdPartyProvider, type Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { planWorkoutDelegate } from '@/api/plan/persistence/plan-db';
 import { externalProviderConnectionDelegate } from '@/integrations/external-provider/persistence/external-provider-connection.repository';
 import {
   unrestrictedDeliveryDecision,
+  type WorkoutDeliveryAction,
   type WorkoutDeliveryDecision,
   type WorkoutDeliveryPolicyCheckInput,
 } from '@/api/plan/application/workout-delivery-policy.port';
@@ -324,6 +326,36 @@ export class CoreWorkoutDeliveryPolicyService
       return unrestrictedDeliveryDecision(input.action);
     }
 
+    const inputOrigin = (input as { workoutOrigin?: string | null })
+      .workoutOrigin;
+    let isThirdPartyOrigin = inputOrigin === 'THIRD_PARTY';
+    let isExternalAiOrigin = inputOrigin === 'EXTERNAL_AI';
+    const workoutDelegate = planWorkoutDelegate(this.prisma);
+    if (
+      !isThirdPartyOrigin &&
+      !isExternalAiOrigin &&
+      typeof workoutDelegate?.findMany === 'function'
+    ) {
+      const originRows = await workoutDelegate.findMany({
+        where: { userId: input.userId, id: { in: candidateIds } },
+        select: { id: true, origin: true },
+      });
+      isThirdPartyOrigin = originRows.some(
+        (row) => row.origin === 'THIRD_PARTY',
+      );
+      isExternalAiOrigin = originRows.some(
+        (row) => row.origin === 'EXTERNAL_AI',
+      );
+    }
+    if (isThirdPartyOrigin) {
+      return {
+        decision: input.trigger === 'explicit' ? 'BLOCK' : 'PRESERVE',
+        reasons: ['THIRD_PARTY_ORIGIN_READ_ONLY'],
+        policyMode: 'UNRESTRICTED',
+        preserveExistingMapping: true,
+      };
+    }
+
     const policies = await this.prisma.workoutDeliveryPolicy.findMany({
       where: {
         userId: input.userId,
@@ -331,6 +363,14 @@ export class CoreWorkoutDeliveryPolicyService
       },
     });
     if (!policies.length) {
+      if (isExternalAiOrigin) {
+        return {
+          decision: input.trigger === 'explicit' ? 'BLOCK' : 'PRESERVE',
+          reasons: ['DELIVERY_LOCAL_ONLY'],
+          policyMode: 'LOCAL',
+          preserveExistingMapping: true,
+        };
+      }
       return unrestrictedDeliveryDecision(input.action);
     }
 
@@ -379,6 +419,7 @@ export class CoreWorkoutDeliveryPolicyService
         input.userId,
         connectionId,
         bound,
+        input.action,
         input.externalAthleteId,
       );
       if (connReasons.length) {
@@ -423,6 +464,7 @@ export class CoreWorkoutDeliveryPolicyService
       input.userId,
       connectionId,
       bound,
+      input.action,
       input.externalAthleteId,
     );
     if (connReasons.length) {
@@ -446,6 +488,7 @@ export class CoreWorkoutDeliveryPolicyService
     userId: string,
     connectionId: string,
     bound: DeliveryPolicyTargetBinding,
+    action: WorkoutDeliveryAction,
     expectedExternalAthleteId?: string | null,
   ): Promise<string[]> {
     const dbProviders = Object.values(ThirdPartyProvider) as string[];
@@ -482,6 +525,7 @@ export class CoreWorkoutDeliveryPolicyService
     const meta = asRecord(connection.metadata);
     const planSync = asRecord(meta.planSync);
     if (
+      action !== 'WITHDRAW' &&
       bound.provider === 'intervals_icu' &&
       planSync.exportPlannedWorkouts !== true
     ) {

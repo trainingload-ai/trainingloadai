@@ -115,6 +115,7 @@ export function mappingSyncStateToResult(args: {
     syncState: string;
     externalEventId?: string | null;
     lastError?: string | null;
+    remoteDeletedAt?: Date | string | null;
   };
   extraErrorMapper?: PlanSyncExtraAdaptersPort['mapProviderError'];
 }): PlanSyncItemResult {
@@ -130,38 +131,49 @@ export function mappingSyncStateToResult(args: {
       status: 'synced',
       deliveryId: null,
       externalId: mapping.externalEventId ?? null,
-      compatibility: 'lossless',
-      warnings: [],
-      error: null,
-    };
-  }
-  if (state === 'PENDING') {
-    return {
-      clientWorkoutKey: null,
-      workoutId,
-      provider,
-      scheduledDate,
-      status: 'queued',
-      deliveryId: null,
-      externalId: mapping.externalEventId ?? null,
       compatibility: 'unknown',
       warnings: [],
       error: null,
     };
   }
-  if (state === 'REMOTE_DELETED') {
+  if (
+    state === 'LOCAL_DELETED' ||
+    state === 'REMOTE_DELETED' ||
+    Boolean(mapping.remoteDeletedAt)
+  ) {
     return {
       clientWorkoutKey: null,
       workoutId,
       provider,
       scheduledDate,
       status: 'deleted',
-      alreadyAbsent: true,
+      ...(state === 'REMOTE_DELETED' || Boolean(mapping.remoteDeletedAt)
+        ? { alreadyAbsent: true }
+        : {}),
       deliveryId: null,
       externalId: mapping.externalEventId ?? null,
       compatibility: 'unknown',
       warnings: [],
       error: null,
+    };
+  }
+  if (state === 'FAILED') {
+    return {
+      clientWorkoutKey: null,
+      workoutId,
+      provider,
+      scheduledDate,
+      status: 'failed',
+      deliveryId: null,
+      externalId: mapping.externalEventId ?? null,
+      compatibility: 'unknown',
+      warnings: [],
+      error: mapProviderRuntimeError(
+        provider,
+        new Error(mapping.lastError || `${provider.toUpperCase()}_${state}`),
+        { workoutId, scheduledDate },
+        extraErrorMapper,
+      ),
     };
   }
   return {
@@ -169,17 +181,12 @@ export function mappingSyncStateToResult(args: {
     workoutId,
     provider,
     scheduledDate,
-    status: 'failed',
+    status: 'queued',
     deliveryId: null,
     externalId: mapping.externalEventId ?? null,
     compatibility: 'unknown',
     warnings: [],
-    error: mapProviderRuntimeError(
-      provider,
-      new Error(mapping.lastError || `${provider.toUpperCase()}_${state}`),
-      { workoutId, scheduledDate },
-      extraErrorMapper,
-    ),
+    error: null,
   };
 }
 

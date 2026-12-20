@@ -50,6 +50,7 @@ export class McpAccessTokenController {
       maxActiveTokens: MCP_PAT_MAX_ACTIVE_TOKENS_PER_USER,
       defaultExpiresInDays: MCP_PAT_DEFAULT_EXPIRES_IN_DAYS,
       maxExpiresInDays: MCP_PAT_MAX_EXPIRES_IN_DAYS,
+      allowNeverExpire: this.tokens.allowsNeverExpire(),
     };
   }
 

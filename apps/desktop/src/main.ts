@@ -46,6 +46,7 @@ import {
 import { DesktopPgliteService } from "./runtime/pglite-service.js";
 import { restorePgliteBackup } from "./runtime/pglite-service.js";
 import {
+  desktopLoopbackOrigin,
   getAvailableLoopbackPort,
   isValidDesktopLocalPort,
   reservePreferredLoopbackPort,
@@ -102,6 +103,7 @@ app.setPath("userData", applicationUserDataPath);
 const pglite = new DesktopPgliteService();
 const supervisors: ChildSupervisor[] = [];
 let shuttingDown = false;
+let relaunching = false;
 let mainWindow: BrowserWindow | null = null;
 let applicationUrl: string | null = null;
 let activeDataRoot: Awaited<ReturnType<typeof initializeDataRoot>> | null =
@@ -365,6 +367,8 @@ function registerDesktopIpc() {
   });
   ipcMain.handle("desktop:app:relaunch", (event) => {
     assertLocalMainFrame(event);
+    if (relaunching || shuttingDown) return;
+    relaunching = true;
     app.relaunch();
     app.quit();
   });
@@ -548,17 +552,30 @@ function createMainWindow() {
 async function initializeNativeLocale() {
   const cookies = await session.defaultSession.cookies.get({
     name: LOCALE_COOKIE_NAME,
-    domain: "localhost",
+    domain: "127.0.0.1",
   });
-  const preference = cookies.find((cookie) => cookie.path === "/")?.value;
+  const legacyCookies =
+    cookies.length > 0
+      ? cookies
+      : await session.defaultSession.cookies.get({
+          name: LOCALE_COOKIE_NAME,
+          domain: "localhost",
+        });
+  const preference = legacyCookies.find((cookie) => cookie.path === "/")?.value;
   i18n.setLocale(
     i18n.resolve(preference, app.getPreferredSystemLanguages().join(",")),
   );
+  const appearanceCookies = await session.defaultSession.cookies.get({
+    name: APPEARANCE_COOKIE,
+    domain: "127.0.0.1",
+  });
   const appearance = (
-    await session.defaultSession.cookies.get({
-      name: APPEARANCE_COOKIE,
-      domain: "localhost",
-    })
+    appearanceCookies.length > 0
+      ? appearanceCookies
+      : await session.defaultSession.cookies.get({
+          name: APPEARANCE_COOKIE,
+          domain: "localhost",
+        })
   )[0]?.value;
   if (
     appearance === "light" ||
@@ -725,10 +742,10 @@ async function startDesktop() {
     },
   });
   const bootstrap = resolve(appDirectory, "runtime/child-bootstrap.js");
-  const serverUrl = `http://127.0.0.1:${serverPort}`;
-  const clientUrl = `http://localhost:${clientPort}`;
-  const mcpPublicOrigin = `http://127.0.0.1:${clientPort}`;
-  const trustedOrigins = `${clientUrl},${mcpPublicOrigin}`;
+  const serverUrl = desktopLoopbackOrigin(serverPort);
+  const clientUrl = desktopLoopbackOrigin(clientPort);
+  const mcpPublicOrigin = clientUrl;
+  const trustedOrigins = clientUrl;
   const common = {
     DESKTOP_INTERNAL_CREDENTIAL: internalCredential,
     DEPLOYMENT_MODE: "self-host",

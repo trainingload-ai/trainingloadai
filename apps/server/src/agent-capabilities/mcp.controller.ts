@@ -39,13 +39,46 @@ import {
 } from './ports/agent-capabilities-extensions.port';
 
 function extractHostName(hostHeader: string | undefined): string | null {
-  const raw = hostHeader?.trim().toLowerCase();
-  if (!raw) return null;
-  if (raw.startsWith('[')) {
-    const end = raw.indexOf(']');
-    return end > 0 ? raw.slice(0, end + 1) : null;
+  if (!hostHeader) return null;
+  const raw = hostHeader.trim().toLowerCase();
+  if (!raw || raw !== hostHeader.toLowerCase() || /\s|[/@?#\\]/.test(raw)) {
+    return null;
   }
-  return raw.split(':', 1)[0] || null;
+  try {
+    const parsed = new URL(`http://${raw}`);
+    const expectedHost =
+      parsed.port === '' && raw.endsWith(':80')
+        ? `${parsed.hostname}:80`
+        : parsed.host;
+    if (expectedHost.toLowerCase() !== raw) {
+      return null;
+    }
+    return parsed.hostname.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveLocalPublicOrigin(
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  for (const raw of [
+    env.CLIENT_PUBLIC_URL,
+    env.SELF_HOST_SITE_ADDRESS,
+    env.NEXT_PUBLIC_APP_URL,
+  ]) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore invalid or non-origin values.
+    }
+  }
+  return undefined;
 }
 
 function collectAllowedLocalHosts(
@@ -113,9 +146,22 @@ export function isLocalMcpOriginAllowed(
   originHeader: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  if (!originHeader) return true;
+  if (originHeader === undefined) return true;
+  if (!originHeader || originHeader !== originHeader.trim()) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(originHeader);
+  } catch {
+    return false;
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    parsed.origin !== originHeader
+  ) {
+    return false;
+  }
   return isCorsOriginAllowed(
-    originHeader,
+    parsed.origin,
     env.DOMAIN_BASE?.trim(),
     collectAllowedLocalOrigins(env),
   );
@@ -145,7 +191,7 @@ export class McpController {
     const hostHeader = Array.isArray(req.headers.host)
       ? req.headers.host[0]
       : req.headers.host;
-    if (hostHeader && !isLocalMcpHostAllowed(hostHeader)) {
+    if (!isLocalMcpHostAllowed(hostHeader)) {
       res.status(HttpStatus.FORBIDDEN).json({
         error: 'forbidden_host',
         message: 'Host header is not allowed for local TrainingLoad.ai MCP.',
@@ -156,7 +202,7 @@ export class McpController {
     const originHeader = Array.isArray(req.headers.origin)
       ? req.headers.origin[0]
       : req.headers.origin;
-    if (originHeader && !isLocalMcpOriginAllowed(originHeader)) {
+    if (originHeader !== undefined && !isLocalMcpOriginAllowed(originHeader)) {
       res.status(HttpStatus.FORBIDDEN).json({
         error: 'forbidden_origin',
         message: 'Origin is not allowed for local TrainingLoad.ai MCP.',
@@ -231,9 +277,7 @@ export class McpController {
     }
     const mode = this.deploymentMode();
     const localPublicOrigin =
-      mode === 'local'
-        ? process.env.CLIENT_PUBLIC_URL?.trim().replace(/\/+$/, '') || undefined
-        : undefined;
+      mode === 'local' ? resolveLocalPublicOrigin() : undefined;
     const apiOrigin = localPublicOrigin || this.bearer.getBaseUrl(req);
     const appOrigin =
       localPublicOrigin || resolveSetupGuideAppOrigin(apiOrigin);

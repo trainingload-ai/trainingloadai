@@ -1369,8 +1369,18 @@ export class PlanCalendarDraftService {
       draft.issues = undefined;
       return this.save(draft, tx);
     });
+    let committed: {
+      saved: CalendarWorkingDraft;
+      publishedWorkouts: Array<{
+        id: string;
+        scheduledDate: Date | null;
+        status: string;
+        sportType: string;
+        estimatedLoad?: number | null;
+      }>;
+    };
     try {
-      const { saved, publishedWorkouts } = await this.transaction(
+      committed = await this.transaction(
         userId,
         async (tx) => {
           const draft = await this.require(
@@ -1434,12 +1444,6 @@ export class PlanCalendarDraftService {
           };
         },
       );
-      return await this.persistLoadPreviewAfterCommit(
-        userId,
-        planId,
-        saved,
-        publishedWorkouts,
-      );
     } catch (error) {
       return this.transaction(userId, async (tx) => {
         const draft = await this.require(
@@ -1490,6 +1494,21 @@ export class PlanCalendarDraftService {
           }) ?? [{ code: 'CALENDAR_REVIEW_FAILED' }];
         return this.save(draft, tx);
       });
+    }
+    try {
+      return await this.persistLoadPreviewAfterCommit(
+        userId,
+        planId,
+        committed.saved,
+        committed.publishedWorkouts,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Non-fatal load preview failure after draft review commit (draft=${committed.saved.id}): ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return committed.saved;
     }
   }
   async undo(

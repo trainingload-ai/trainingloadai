@@ -99,9 +99,9 @@ try {
   while (clientPort === serverPort)
     clientPort = await getAvailableLoopbackPort();
   const serverUrl = `http://127.0.0.1:${serverPort}`;
-  const clientUrl = `http://localhost:${clientPort}`;
-  const mcpOrigin = `http://127.0.0.1:${clientPort}`;
-  const trustedOrigins = `${clientUrl},${mcpOrigin}`;
+  const clientUrl = `http://127.0.0.1:${clientPort}`;
+  const mcpOrigin = clientUrl;
+  const trustedOrigins = clientUrl;
   const credential = randomBytes(32).toString("base64url");
   const common = {
     NODE_ENV: "production",

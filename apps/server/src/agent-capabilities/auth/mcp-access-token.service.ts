@@ -6,13 +6,20 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { OAuthBearerIdentity } from '@/oauth/oauth-bearer.service';
+import { isSelfHostEnvironment } from '@/runtime-capabilities/runtime-capability.resolver';
 import { z } from 'zod';
+import {
+  MCP_DEPLOYMENT_MODE,
+  type McpDeploymentMode,
+} from '../ports/agent-capabilities-extensions.port';
 import {
   MCP_ACCESS_TOKEN_DISPLAY_PREFIX_LENGTH,
   MCP_ACCESS_TOKEN_PREFIX,
@@ -108,7 +115,18 @@ type StoredTokenRow = {
 export class McpAccessTokenService {
   private readonly logger = new Logger(McpAccessTokenService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(MCP_DEPLOYMENT_MODE)
+    private readonly configuredMode?: McpDeploymentMode,
+  ) {}
+
+  allowsNeverExpire(): boolean {
+    const mode =
+      this.configuredMode ?? (isSelfHostEnvironment() ? 'local' : 'cloud');
+    return mode === 'local';
+  }
 
   isPersonalTokenFormat(rawToken: string): boolean {
     return rawToken.startsWith(MCP_ACCESS_TOKEN_PREFIX);
@@ -167,6 +185,11 @@ export class McpAccessTokenService {
       parsed.data.expiresInDays === undefined
         ? MCP_PAT_DEFAULT_EXPIRES_IN_DAYS
         : parsed.data.expiresInDays;
+    if (expiresInDays === null && !this.allowsNeverExpire()) {
+      throw new BadRequestException(
+        'Never-expiring personal MCP access tokens are only allowed in local or self-hosted deployments.',
+      );
+    }
     const expiresAt =
       expiresInDays === null
         ? null

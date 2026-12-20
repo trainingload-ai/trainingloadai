@@ -25,11 +25,13 @@ export const MCP_PAT_ALLOWED_SCOPE_SET: ReadonlySet<string> = new Set(
  */
 export const MCP_PAT_DEFAULT_SCOPES: readonly string[] = defaultTokenScopes;
 
-export function settingsMcpTokensUrl(): string {
+export function settingsMcpTokensUrl(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
   const origin =
-    process.env.CLIENT_PUBLIC_URL?.trim() ||
-    process.env.SELF_HOST_SITE_ADDRESS?.trim() ||
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    env.CLIENT_PUBLIC_URL?.trim() ||
+    env.SELF_HOST_SITE_ADDRESS?.trim() ||
+    env.NEXT_PUBLIC_APP_URL?.trim() ||
     'https://www.trainingload.ai';
   try {
     return new URL('/settings/mcp', origin).href;

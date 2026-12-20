@@ -24,6 +24,16 @@ jest.mock('@garmin/fitsdk', () => ({
         11: 'walking',
         17: 'hiking',
       },
+      subSport: {
+        0: 'generic',
+        1: 'treadmill',
+        3: 'trail',
+        6: 'indoorCycling',
+        7: 'road',
+        17: 'lapSwimming',
+        18: 'openWater',
+        20: 'strengthTraining',
+      },
     },
   },
 }));
@@ -40,6 +50,10 @@ describe('WorkoutService.buildFITFromPlan sport normalization (BUG-WORKOUT-015)'
     ['RUN', 'running'],
     ['RUNNING', 'running'],
     ['CYCLING', 'cycling'],
+    ['INDOOR_CYCLING', 'cycling'],
+    ['ROAD_CYCLING', 'cycling'],
+    ['indoorCycling', 'cycling'],
+    ['roadCycling', 'cycling'],
     ['SWIM', 'swimming'],
     ['STRENGTH', 'training'],
     ['STRETCHING', 'training'],
@@ -49,5 +63,24 @@ describe('WorkoutService.buildFITFromPlan sport normalization (BUG-WORKOUT-015)'
     await service.buildFITFromPlan(blocks, { sport: input, name: `Test ${input}` });
     const workoutMsg = fitMessages.find((m) => m.mesgNum === 26);
     expect(workoutMsg?.sport).toBe(expected);
+  });
+
+  it('normalizes valid subSport variants and omits invalid subSport values', async () => {
+    await service.buildFITFromPlan(blocks, {
+      sport: 'CYCLING',
+      subSport: 'indoor_cycling',
+      name: 'Indoor Bike',
+    });
+    expect(fitMessages.find((m) => m.mesgNum === 26)?.subSport).toBe(
+      'indoorCycling',
+    );
+
+    fitMessages.length = 0;
+    await service.buildFITFromPlan(blocks, {
+      sport: 'RUN',
+      subSport: 'NOT_A_REAL_SUB_SPORT',
+      name: 'Invalid SubSport',
+    });
+    expect(fitMessages.find((m) => m.mesgNum === 26)?.subSport).toBeUndefined();
   });
 });

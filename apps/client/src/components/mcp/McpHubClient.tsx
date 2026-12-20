@@ -22,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   runtimeCapabilityAvailable,
-  useRuntimeCapability,
+  useRuntimeCapabilities,
 } from "@/api/runtime-capabilities";
 import { useMcpAccessTokens, useMcpAuditLogs } from "@/api/mcp-tokens";
 import type { DesktopMcpPortInfo } from "@/lib/runtime-environment";
@@ -76,10 +76,13 @@ export function McpHubClient({
     getClientHydratedSnapshot,
     getServerHydratedSnapshot,
   );
-  const capability = useRuntimeCapability("agent-api");
+  const capabilitiesQuery = useRuntimeCapabilities();
+  const capability = capabilitiesQuery.data?.capabilities["agent-api"];
   const isSelfHostMode = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
   const capabilitiesPending =
-    isSelfHostMode && (!isClientHydrated || capability === undefined);
+    isSelfHostMode &&
+    (!isClientHydrated ||
+      (capabilitiesQuery.isPending && !capabilitiesQuery.isError));
   const effectiveCapability = isClientHydrated ? capability : undefined;
   const enabled = runtimeCapabilityAvailable(effectiveCapability);
 

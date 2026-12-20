@@ -32,4 +32,32 @@ describe('PowerEngineService.computePowerSeriesAggregates (BUG-FIT-012)', () => 
     expect(agg).toBeDefined();
     expect(agg!.avgPower).toBeCloseTo(225, 1);
   });
+
+  it('preserves primary sparse battery-saver power/HR/speed even when tail has brief <=10s coasting samples', () => {
+    const start = Date.parse('2026-12-15T08:00:00.000Z');
+    // 60 minutes (240 x 15s) riding at 225W / 155bpm / 9.0 m/s
+    const sparseBody = Array.from({ length: 241 }, (_, idx) => ({
+      tMs: start + idx * 15_000,
+      power: 225,
+      heartRate: 155,
+      speed: 9.0,
+    }));
+    // Brief 3-second dense 1s coasting tail at 25W / 110bpm / 3.0 m/s
+    const denseTail = [1, 2, 3].map((sec) => ({
+      tMs: start + 3600_000 + sec * 1_000,
+      power: 25,
+      heartRate: 110,
+      speed: 3.0,
+    }));
+
+    const agg = service.computePowerSeriesAggregates([
+      ...sparseBody,
+      ...denseTail,
+    ] as never);
+    expect(agg).toBeDefined();
+    expect(agg!.avgPower).toBeGreaterThan(220);
+    expect(agg!.avgPower).toBeLessThanOrEqual(225);
+    expect(agg!.avgHeartRate).toBeGreaterThan(150);
+    expect(agg!.avgSpeedMps).toBeGreaterThan(8.5);
+  });
 });

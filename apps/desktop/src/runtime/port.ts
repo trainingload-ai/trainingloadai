@@ -4,6 +4,11 @@ export const DEFAULT_DESKTOP_RELEASE_PORT = 43211;
 export const DEFAULT_DESKTOP_DEV_PORT = 43212;
 export const MIN_DESKTOP_LOCAL_PORT = 1024;
 export const MAX_DESKTOP_LOCAL_PORT = 65535;
+export const DESKTOP_LOOPBACK_HOST = "127.0.0.1";
+
+export function desktopLoopbackOrigin(port: number): string {
+  return `http://${DESKTOP_LOOPBACK_HOST}:${port}`;
+}
 
 export type ReservedLoopbackPort = {
   port: number;

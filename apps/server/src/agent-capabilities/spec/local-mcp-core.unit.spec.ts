@@ -15,16 +15,26 @@ import {
   readOnly,
 } from '@shared/mcp-permissions';
 import { dshBearerFragment, dshFragment } from '@shared/dsh-setup';
+import { BadRequestException } from '@nestjs/common';
 import { AgentBearerAuthService } from '../auth/agent-bearer-auth.service';
 import { settingsMcpTokensUrl } from '../auth/mcp-access-token.constants';
-import { PlanSyncPlatformRegistry } from '../plan-sync/plan-sync-platform.registry';
+import { McpAccessTokenController } from '../auth/mcp-access-token.controller';
+import { McpAccessTokenService } from '../auth/mcp-access-token.service';
+import { isAllowedChangeOrigin } from '../changes/memory-changes.controller';
+import { CoreWorkoutDeliveryPolicyService } from '../delivery/core-workout-delivery-policy.service';
+import {
+  PlanSyncPlatformRegistry,
+  mappingSyncStateToResult,
+} from '../plan-sync/plan-sync-platform.registry';
 import { planSyncPlatformCapabilitiesSchema } from '../plan-sync/plan-sync.contract';
 import { settingsIntegrationsUrl } from '../plan-sync/plan-sync-error.mapper';
 import { InMemoryCapabilityAdmissionStore } from '../capability-admission.store';
 import { buildMcpSetupGuideMarkdown } from '../mcp-setup-guide.builder';
 import {
+  McpController,
   isLocalMcpHostAllowed,
   isLocalMcpOriginAllowed,
+  resolveLocalPublicOrigin,
 } from '../mcp.controller';
 import { CapabilityError } from '../capability.types';
 
@@ -125,10 +135,13 @@ describe('Local MCP Core units', () => {
       expect(isLocalMcpHostAllowed('coach.myhome.example', env)).toBe(true);
       expect(isLocalMcpHostAllowed('192.168.1.50:3000', env)).toBe(true);
       expect(isLocalMcpHostAllowed('evil.rebind.test', env)).toBe(false);
+      expect(isLocalMcpHostAllowed('[::1].evil.com', env)).toBe(false);
+      expect(isLocalMcpHostAllowed('localhost:43211/path', env)).toBe(false);
+      expect(isLocalMcpHostAllowed(' 127.0.0.1:43211 ', env)).toBe(false);
       expect(isLocalMcpHostAllowed(undefined, env)).toBe(false);
     });
 
-    it('allows missing Origin or trusted/loopback Origins while rejecting untrusted sites', () => {
+    it('allows missing Origin or trusted/loopback Origins while rejecting untrusted or malformed sites', () => {
       const env = {
         NEXT_PUBLIC_APP_URL: 'https://coach.myhome.example',
         TRUSTED_ORIGINS: 'http://192.168.1.50:3000',
@@ -142,6 +155,285 @@ describe('Local MCP Core units', () => {
       expect(isLocalMcpOriginAllowed('https://evil.example.test', env)).toBe(
         false,
       );
+      expect(isLocalMcpOriginAllowed('http://127.0.0.1:43211/evil', env)).toBe(
+        false,
+      );
+      expect(isLocalMcpOriginAllowed(' http://127.0.0.1:43211', env)).toBe(
+        false,
+      );
+      expect(isLocalMcpOriginAllowed('', env)).toBe(false);
+    });
+
+    it('fails closed in local mode when Host header is missing on McpController', async () => {
+      const ctrl = new McpController({} as never, {} as never, 'local');
+      const status = jest.fn().mockReturnThis();
+      const json = jest.fn().mockReturnThis();
+      await ctrl.handle(
+        undefined,
+        { headers: {} } as never,
+        { status, json } as never,
+      );
+      expect(status).toHaveBeenCalledWith(403);
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: 'forbidden_host' }),
+      );
+    });
+
+    it('resolves local public origin in CLIENT_PUBLIC_URL -> SELF_HOST_SITE_ADDRESS -> NEXT_PUBLIC_APP_URL order', () => {
+      expect(
+        resolveLocalPublicOrigin({
+          CLIENT_PUBLIC_URL: 'https://client.example.test/',
+          SELF_HOST_SITE_ADDRESS: 'https://site.example.test/',
+          NEXT_PUBLIC_APP_URL: 'https://app.example.test/',
+        }),
+      ).toBe('https://client.example.test');
+      expect(
+        resolveLocalPublicOrigin({
+          SELF_HOST_SITE_ADDRESS: 'https://site.example.test/',
+          NEXT_PUBLIC_APP_URL: 'https://app.example.test/',
+        }),
+      ).toBe('https://site.example.test');
+      expect(
+        resolveLocalPublicOrigin({
+          NEXT_PUBLIC_APP_URL: 'https://app.example.test/',
+        }),
+      ).toBe('https://app.example.test');
+    });
+
+    it('validates MemoryChangesController Origin against allowed local and trusted origins', () => {
+      const localEnv = {
+        DEPLOYMENT_MODE: 'self-host',
+        SELF_HOST_SITE_ADDRESS: 'http://127.0.0.1:43210',
+        TRUSTED_ORIGINS: 'http://192.168.1.50:43210',
+      };
+      expect(isAllowedChangeOrigin(undefined, localEnv)).toBe(false);
+      expect(isAllowedChangeOrigin('http://127.0.0.1:43210', localEnv)).toBe(
+        true,
+      );
+      expect(isAllowedChangeOrigin('http://localhost:43210', localEnv)).toBe(
+        true,
+      );
+      expect(isAllowedChangeOrigin('http://192.168.1.50:43210', localEnv)).toBe(
+        true,
+      );
+      expect(isAllowedChangeOrigin('http://127.0.0.1:43210/path', localEnv)).toBe(
+        false,
+      );
+      expect(isAllowedChangeOrigin('https://evil.example.test', localEnv)).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('P1-1: Cloud vs Local never-expiring PAT enforcement', () => {
+    function makePrismaMock() {
+      return {
+        mcpAccessToken: {
+          count: jest.fn(async () => 0),
+          create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+            id: 'tok-1',
+            name: data.name,
+            tokenPrefix: data.tokenPrefix,
+            scopes: data.scopes,
+            expiresAt: data.expiresAt,
+            lastUsedAt: null,
+            extendedCatalog: false,
+            revokedAt: null,
+            createdAt: new Date('2026-12-20T00:00:00Z'),
+          })),
+          findMany: jest.fn(async () => []),
+        },
+      };
+    }
+
+    it('rejects expiresInDays: null in cloud mode and allows it in local mode', async () => {
+      const cloudService = new McpAccessTokenService(
+        makePrismaMock() as never,
+        'cloud',
+      );
+      expect(cloudService.allowsNeverExpire()).toBe(false);
+      await expect(
+        cloudService.createToken('u1', {
+          name: 'Cloud Never',
+          expiresInDays: null,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      const localService = new McpAccessTokenService(
+        makePrismaMock() as never,
+        'local',
+      );
+      expect(localService.allowsNeverExpire()).toBe(true);
+      const created = await localService.createToken('u1', {
+        name: 'Desktop Local',
+        expiresInDays: null,
+      });
+      expect(created.accessToken.expiresAt).toBeNull();
+
+      const audit = {
+        withActivity: jest.fn(async (_u: string, rows: unknown[]) => rows),
+      };
+      const cloudList = await new McpAccessTokenController(
+        cloudService,
+        audit as never,
+      ).list('u1');
+      expect(cloudList.allowNeverExpire).toBe(false);
+
+      const localList = await new McpAccessTokenController(
+        localService,
+        audit as never,
+      ).list('u1');
+      expect(localList.allowNeverExpire).toBe(true);
+    });
+  });
+
+  describe('P1-5: mappingSyncStateToResult status and compatibility semantics', () => {
+    it('maps SYNCED (unknown), LOCAL_DELETED, REMOTE_DELETED/remoteDeletedAt, LOCAL_CHANGED, and FAILED cleanly', () => {
+      const synced = mappingSyncStateToResult({
+        provider: 'intervals_icu',
+        workoutId: 'w1',
+        scheduledDate: '2026-12-21',
+        mapping: { syncState: 'SYNCED', externalEventId: 'ev-1' },
+      });
+      expect(synced.status).toBe('synced');
+      expect(synced.compatibility).toBe('unknown');
+
+      const localDeleted = mappingSyncStateToResult({
+        provider: 'intervals_icu',
+        workoutId: 'w1',
+        scheduledDate: '2026-12-21',
+        mapping: { syncState: 'LOCAL_DELETED' },
+      });
+      expect(localDeleted.status).toBe('deleted');
+      expect(localDeleted.alreadyAbsent).toBeUndefined();
+
+      const remoteDeleted = mappingSyncStateToResult({
+        provider: 'intervals_icu',
+        workoutId: 'w1',
+        scheduledDate: '2026-12-21',
+        mapping: {
+          syncState: 'PENDING',
+          remoteDeletedAt: new Date('2026-12-20T00:00:00Z'),
+        },
+      });
+      expect(remoteDeleted.status).toBe('deleted');
+      expect(remoteDeleted.alreadyAbsent).toBe(true);
+
+      const localChanged = mappingSyncStateToResult({
+        provider: 'intervals_icu',
+        workoutId: 'w1',
+        scheduledDate: '2026-12-21',
+        mapping: { syncState: 'LOCAL_CHANGED' },
+      });
+      expect(localChanged.status).toBe('queued');
+      expect(localChanged.error).toBeNull();
+
+      const failed = mappingSyncStateToResult({
+        provider: 'garmin',
+        workoutId: 'w1',
+        scheduledDate: '2026-12-21',
+        mapping: { syncState: 'FAILED', lastError: 'GARMIN_CUSTOM_ERR' },
+        extraErrorMapper: () => ({
+          code: 'PROVIDER_TEMPORARY_ERROR',
+          providerCode: 'GARMIN_CUSTOM_MAPPED',
+          message: 'Mapped Garmin error',
+          retryable: true,
+        }),
+      });
+      expect(failed.status).toBe('failed');
+      expect(failed.error?.providerCode).toBe('GARMIN_CUSTOM_MAPPED');
+    });
+  });
+
+  describe('P1-6: CoreWorkoutDeliveryPolicyService guards', () => {
+    it('blocks THIRD_PARTY origin, fails closed for EXTERNAL_AI without policy, and allows WITHDRAW when export is disabled', async () => {
+      const makeService = (overrides: {
+        workouts?: Array<{ id: string; origin: string }>;
+        policies?: unknown[];
+        connection?: unknown;
+      }) =>
+        new CoreWorkoutDeliveryPolicyService({
+          planWorkout: {
+            findMany: jest.fn(async () => overrides.workouts ?? []),
+          },
+          workoutDeliveryPolicy: {
+            findMany: jest.fn(async () => overrides.policies ?? []),
+          },
+          externalProviderConnection: {
+            findFirst: jest.fn(async () => overrides.connection ?? null),
+          },
+        } as never);
+
+      const thirdPartyDecision = await makeService({
+        workouts: [{ id: 'w-tp', origin: 'THIRD_PARTY' }],
+      }).evaluate({
+        userId: 'u1',
+        workoutId: 'w-tp',
+        provider: 'intervals_icu',
+        connectionId: 'conn-1',
+        action: 'SEND',
+        trigger: 'explicit',
+      });
+      expect(thirdPartyDecision).toMatchObject({
+        decision: 'BLOCK',
+        reasons: ['THIRD_PARTY_ORIGIN_READ_ONLY'],
+      });
+
+      const externalAiNoPolicy = await makeService({
+        workouts: [{ id: 'w-ai', origin: 'EXTERNAL_AI' }],
+        policies: [],
+      }).evaluate({
+        userId: 'u1',
+        workoutId: 'w-ai',
+        provider: 'intervals_icu',
+        connectionId: 'conn-1',
+        action: 'SEND',
+        trigger: 'near_term',
+      });
+      expect(externalAiNoPolicy).toMatchObject({
+        decision: 'PRESERVE',
+        reasons: ['DELIVERY_LOCAL_ONLY'],
+        policyMode: 'LOCAL',
+      });
+
+      const withdrawWithExportOff = await makeService({
+        workouts: [{ id: 'w-wd', origin: 'EXTERNAL_AI' }],
+        policies: [
+          {
+            workoutId: 'w-wd',
+            workoutRevision: 2,
+            mode: 'LOCAL',
+            allowedTargets: [],
+            explicitWithdrawTargets: [
+              {
+                connectionId: 'conn-1',
+                provider: 'intervals_icu',
+                externalAthleteId: 'ath-1',
+                authEpoch: null,
+              },
+            ],
+            suppressedTargets: [],
+          },
+        ],
+        connection: {
+          id: 'conn-1',
+          status: 'ACTIVE',
+          externalAthleteId: 'ath-1',
+          metadata: { planSync: { exportPlannedWorkouts: false } },
+        },
+      }).evaluate({
+        userId: 'u1',
+        workoutId: 'w-wd',
+        workoutRevision: 2,
+        provider: 'intervals_icu',
+        connectionId: 'conn-1',
+        action: 'WITHDRAW',
+        trigger: 'explicit',
+      });
+      expect(withdrawWithExportOff).toMatchObject({
+        decision: 'ALLOW_WITHDRAW',
+        reasons: [],
+      });
     });
   });
 
@@ -160,6 +452,13 @@ describe('Local MCP Core units', () => {
       expect(md).toContain('ChatGPT Web, Claude Web, Gemini Web, Grok Web');
       expect(md).not.toContain('oauth-protected-resource');
       expect(md).not.toContain('/agent/gpt-actions/v1/openapi.json');
+
+      const ipv6Md = buildMcpSetupGuideMarkdown({
+        apiOrigin: 'http://[::1]:43211',
+        appOrigin: 'http://[::1]:43211',
+        mode: 'local',
+      });
+      expect(ipv6Md).toContain('ChatGPT Web, Claude Web, Gemini Web, Grok Web');
     });
 
     it('preserves Cloud OAuth 2.1 guide when mode is cloud or omitted', () => {
