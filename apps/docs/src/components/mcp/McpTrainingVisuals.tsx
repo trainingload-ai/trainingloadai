@@ -1,7 +1,6 @@
 import { useId } from "react";
-import Image from "next/image";
 import type messages from "@trainingloadai/messages/docs/en.json";
-import { McpSourceBrandIcon } from "./McpBrandIcons";
+import { FeaturesPlatformBrandIcon } from "@/components/features/FeaturesBrandIcons";
 import styles from "./mcp-client-page.module.css";
 
 type Charts = typeof messages.mcpClientPages.common.charts;
@@ -137,18 +136,24 @@ export function CalendarPreview({ copy }: Props) {
       <Schedule rows={copy.calendar} mini />
       <div className={styles.legend}>
         <b>{copy.push}</b>
-        <div className="flex items-center gap-2">
-          <McpSourceBrandIcon id="garmin" />
-          <McpSourceBrandIcon id="coros" />
-          <Image
-            width={41}
-            height={10}
-            src="/logo/wahoo.svg"
-            alt="Wahoo"
-            className="h-auto shrink-0 dark:invert"
-          />
-          <McpSourceBrandIcon id="suunto" />
-          <McpSourceBrandIcon id="intervals" />
+        <div
+          className="flex items-center gap-2"
+          role="img"
+          aria-label="Garmin, COROS, Wahoo, Suunto, Intervals.icu"
+        >
+          {(["garmin", "coros", "wahoo", "suunto", "intervals"] as const).map(
+            (id) => (
+              <FeaturesPlatformBrandIcon
+                key={id}
+                id={id}
+                className={
+                  id === "intervals"
+                    ? "size-7 rounded-[7px] bg-[#dd0447]/10 dark:bg-[#dd0447]/16"
+                    : "size-7 rounded-[7px]"
+                }
+              />
+            ),
+          )}
         </div>
       </div>
     </>
@@ -212,11 +217,7 @@ export function FuelPreview({
         <div className={styles.legend}>
           <span>{copy.gel}</span>
           <b>
-            {gelTimes
-              .slice(0, 4)
-              .map((t) => t + "m")
-              .join(" · ")}
-            {race ? " …" : ""}
+            {race ? copy.raceGels : gelTimes.map((t) => t + "m").join(" · ")}
           </b>
         </div>
         <div className={styles.timeline}>

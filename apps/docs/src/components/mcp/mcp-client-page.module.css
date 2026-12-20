@@ -1,5 +1,6 @@
 .page {
   --panel: #fff;
+  --mcp-apple-health-surface: rgb(244 63 94 / 10%);
   --paper: #fafafa;
   --ink: #09090b;
   --quiet: var(--muted-foreground);
@@ -13,6 +14,7 @@
 }
 :global(.dark) .page {
   --panel: #151517;
+  --mcp-apple-health-surface: rgb(244 63 94 / 16%);
   --paper: #09090b;
   --ink: #fafafa;
   --shadow: none;
@@ -39,7 +41,7 @@
   line-height: 1.08;
   letter-spacing: -0.03em;
   max-width: 22ch;
-  margin: 18px auto 0;
+  margin: 16px auto 0;
 }
 .page h2 {
   font-size: clamp(1.75rem, 3.2vw, 2.5rem);
@@ -71,7 +73,7 @@
 .hero {
   text-align: center;
   position: relative;
-  padding-top: 26px;
+  padding-top: 20px;
 }
 .breadcrumb,
 .actions,
@@ -117,10 +119,11 @@
   text-wrap: balance;
 }
 .hero .lead {
+  margin-top: 12px;
   max-width: 615px;
 }
 .actions {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 .primaryButton,
 .page .secondaryButton,
@@ -170,11 +173,11 @@
   box-shadow: var(--shadow);
 }
 .canvas {
-  margin-top: 48px;
+  margin-top: 36px;
 }
 .toolbar {
   justify-content: space-between;
-  padding: 14px 24px;
+  padding: 12px 24px;
   gap: 14px;
   flex-wrap: wrap;
 }
@@ -216,7 +219,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
 }
 .panel > div {
-  padding: 24px 28px;
+  padding: 20px 28px;
 }
 .turn {
   display: flex;
@@ -648,7 +651,7 @@
 
 @media (min-width: 1001px) {
   .panel:not([hidden]) {
-    min-height: 358px;
+    min-height: 350px;
   }
   .change {
     display: flex;
@@ -776,7 +779,8 @@
   .hero h1 {
     margin-top: 20px;
   }
-  .lead {
+  .lead,
+  .hero .lead {
     font-size: 15px;
     margin-top: 14px;
   }

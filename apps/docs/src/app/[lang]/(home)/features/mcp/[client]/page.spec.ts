@@ -470,7 +470,15 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
         common.setup.prompt,
       ]);
       expect(doc.querySelectorAll("#capabilities h3")).toHaveLength(4);
-      expect(doc.querySelectorAll("#capabilities article")).toHaveLength(4);
+      const decisions = doc.querySelectorAll("#capabilities article");
+      expect(decisions).toHaveLength(4);
+      expect(
+        decisions[0].querySelectorAll(
+          '[role="img"][aria-label*="Wahoo"] > span',
+        ),
+      ).toHaveLength(5);
+      expect(decisions[1].textContent).toContain("Every 25 min · 7 gels");
+      expect(decisions[1].textContent).not.toMatch(/…|\.\.\./);
       expect(doc.querySelector("#capabilities")?.textContent).toContain(
         "Z5 3%",
       );
