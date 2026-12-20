@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { prismaModel, type PrismaClientSlice } from '@/prisma/prisma-db';
 
+export function userSettingDelegate(
+  client: PrismaClientSlice<'userSetting'>,
+) {
+  return client.userSetting;
+}
+
 @Injectable()
 export class UserIdentityRepository {
   constructor(private readonly prisma: PrismaService) {}

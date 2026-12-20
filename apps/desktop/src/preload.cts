@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 
 // The local port changes between launches. Seed a new origin before the Core
 // theme script runs so a saved dark preference does not briefly render light.
-if (location.protocol === "http:" && location.hostname === "localhost") {
+if (location.protocol === "http:" && location.hostname === "127.0.0.1") {
   const initialTheme = process.argv
     .find((value) => value.startsWith("--trainingload-theme="))
     ?.split("=")[1];
@@ -48,6 +48,12 @@ const desktopApi = Object.freeze({
         })
       : undefined,
   configuration: () => ipcRenderer.invoke("desktop:configuration:get"),
+  mcpPort: Object.freeze({
+    get: () => ipcRenderer.invoke("desktop:mcp-port:get"),
+    set: (port: number | null) =>
+      ipcRenderer.invoke("desktop:mcp-port:set", port),
+    relaunch: () => ipcRenderer.invoke("desktop:app:relaunch"),
+  }),
   chooseDataRoot: () => ipcRenderer.invoke("desktop:data-root:choose"),
   backupData: () => ipcRenderer.invoke("desktop:backup:create"),
   restoreData: () => ipcRenderer.invoke("desktop:backup:restore"),
@@ -58,7 +64,7 @@ contextBridge.exposeInMainWorld("trainingloadDesktop", desktopApi);
 // Cache the existing next-themes preference for the pre-server window. This is
 // internal to preload; it does not add another theme setting or public bridge.
 function syncAppearance() {
-  if (location.protocol !== "http:" || location.hostname !== "localhost")
+  if (location.protocol !== "http:" || location.hostname !== "127.0.0.1")
     return;
   const root = document.documentElement;
   if (!root.classList.contains("dark") && !root.classList.contains("light"))

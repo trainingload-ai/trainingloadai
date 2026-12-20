@@ -15,6 +15,15 @@ const run = (args) =>
     env: { ...process.env, TRAININGLOAD_DESKTOP_BUILD: "1" },
   });
 run(["prisma:generate"]);
+execFileSync(
+  process.execPath,
+  [
+    join(core, "scripts/prisma/copy-generated-client.mjs"),
+    join(core, "packages/prisma"),
+    join(core, "apps/server"),
+  ],
+  { stdio: "inherit" },
+);
 run(["build:selfhost"]);
 stageDesktopClientAssets(join(core, "apps/client/.next"));
 const source = validateCoreSource();

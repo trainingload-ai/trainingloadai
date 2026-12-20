@@ -48,3 +48,10 @@ Die automatische OAuth-2.1-Erkennung kündigt alle 11 unterstützten MCP-Scopes 
 Öffne die Autorisierungsseite deines Trainingload.ai-Kontos, um freigegebene Scopes zu prüfen, die letzte Nutzung einzusehen oder einen Client zu widerrufen. Zeigt der Client nach dem Widerruf weiterhin einen veralteten Status, trenne oder lösche die OAuth-Sitzung dieses MCP-Servers im Client und verbinde ihn neu.
 
 Bei Verbindungs- oder Autorisierungsfehlern hilft die [MCP-Fehlerbehebung](/de/docs/mcp/troubleshooting).
+## Lokale Desktop- & Docker-Self-host-Instanz (Bearer Token)
+
+TrainingLoad.ai Desktop (Standard `http://127.0.0.1:43211/mcp`) und Docker Self-host (Standard `http://localhost:43210/mcp`) stellen denselben Streamable-HTTP-MCP-Endpunkt lokal per Personal Access Token (`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`) mit identischen Berechtigungsvorlagen wie TrainingLoad.ai Cloud bereit.
+
+1. Öffne **Einstellungen → Externe KI verbinden** (`/settings/mcp`) in deiner lokalen Instanz und erstelle ein persönliches Token (`tl_mcp_...`).
+2. Speichere das Token lokal in `TRAININGLOADAI_MCP_TOKEN` oder in der Client-Konfiguration (füge niemals Klartext-Tokens in den Chat ein).
+3. Kopiere die Einrichtungsanweisung (über `/mcp/setup.md`) oder nutze die manuellen Vorlagen für Claude Code, Codex CLI, Cursor, Gemini CLI, WorkBuddy, DeepSeek (`dsh`) oder Cherry Studio.

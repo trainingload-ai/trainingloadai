@@ -124,13 +124,37 @@ export function activityContributionLevelClass(
   return "bg-surface dark:bg-muted/45";
 }
 
+function formatHeatmapMonth(date: dayjs.Dayjs, locale: string) {
+  if (locale === "zh") return `${date.month() + 1}月`;
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(date.year(), date.month(), 1)));
+  } catch {
+    return date.locale("en").format("MMM");
+  }
+}
+
+function formatHeatmapMonthDay(date: dayjs.Dayjs, locale: string) {
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(date.year(), date.month(), date.date())));
+  } catch {
+    return date.locale("en").format("MMM D");
+  }
+}
+
 function weekMonthLabel(week: HeatmapDay[], locale: string) {
   const firstOfMonth = week.find(
     (day) => day.inRange && day.date.endsWith("-01"),
   );
   if (!firstOfMonth) return "";
   const date = dayjs(firstOfMonth.date);
-  return locale === "zh" ? `${date.month() + 1}月` : date.format("MMM");
+  return formatHeatmapMonth(date, locale);
 }
 
 function weekdayLabel(dayIndex: number, locale: string) {
@@ -314,8 +338,8 @@ export function ActivityContributionHeatmap({
         <div className="mb-2 flex items-center justify-between gap-3 text-mobile-caption pc:text-xs text-muted-foreground">
           <span>
             {t("range", {
-              start: rangeStart.format("MMM D"),
-              end: rangeEnd.format("MMM D"),
+              start: formatHeatmapMonthDay(rangeStart, locale),
+              end: formatHeatmapMonthDay(rangeEnd, locale),
             })}
           </span>
           <span>{t("total", { count: total })}</span>

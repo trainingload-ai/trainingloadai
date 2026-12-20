@@ -224,6 +224,7 @@ function createStatefulDraftHarness(options?: {
 
   return {
     service,
+    prisma,
     storage,
     starts,
     loadEstimator,
@@ -659,5 +660,74 @@ describe('PlanCalendarDraftService loadPreview freshness & explicit skipLoadPrev
         }),
       }),
     );
+  });
+
+  it('runs computeLoadPreview strictly outside Serializable $transaction so single-connection PGlite cannot deadlock', async () => {
+    const harness = createStatefulDraftHarness({});
+    let inTransaction = false;
+    const origTx = harness.prisma.$transaction;
+    expect(origTx).toBeDefined();
+    harness.prisma.$transaction = jest.fn(
+      async (fn: (tx: unknown) => Promise<unknown>, opts?: unknown) => {
+        inTransaction = true;
+        try {
+          return await origTx(fn, opts);
+        } finally {
+          inTransaction = false;
+        }
+      },
+    ) as typeof harness.prisma.$transaction;
+    const assertOutsideTx = (label: string) => {
+      if (inTransaction) {
+        throw new Error(`${label} was called inside active $transaction`);
+      }
+    };
+    const origSlice = harness.pmcService.getStoredSliceAsOf;
+    harness.pmcService.getStoredSliceAsOf = jest.fn(async (args) => {
+      assertOutsideTx('pmcService.getStoredSliceAsOf');
+      return origSlice(args);
+    });
+    const origProj = harness.pmcProjection.get;
+    harness.pmcProjection.get = jest.fn(async (...args) => {
+      assertOutsideTx('pmcProjection.get');
+      return origProj(...args);
+    });
+
+    const patched = await harness.service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      makeAddEdit('cand-pglite-1', '2026-12-16', 'Easy Run'),
+    ]);
+    const reviewed = await harness.service.review(
+      'user-1',
+      'plan-1',
+      'draft-1',
+      patched.revision,
+    );
+    expect(reviewed.stage).toBe('READY');
+    expect(reviewed.loadPreview).toBeDefined();
+    expect(harness.pmcService.getStoredSliceAsOf).toHaveBeenCalledTimes(2);
+    expect(harness.pmcProjection.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns the committed READY draft even when post-commit load preview persistence throws', async () => {
+    const harness = createStatefulDraftHarness({});
+    const patched = await harness.service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      makeAddEdit('cand-postcommit-1', '2026-12-16', 'Easy Run'),
+    ]);
+    // Keep existing planCalendarDraft delegates while forcing post-commit updateMany to fail.
+    (
+      harness.prisma.planCalendarDraft as unknown as {
+        updateMany?: jest.Mock;
+      }
+    ).updateMany = jest.fn().mockRejectedValueOnce(new Error('write timeout'));
+
+    const reviewed = await harness.service.review(
+      'user-1',
+      'plan-1',
+      'draft-1',
+      patched.revision,
+    );
+    expect(reviewed.stage).toBe('READY');
+    expect(reviewed.review?.versionId).toBeDefined();
+    expect(reviewed.issues).toBeUndefined();
   });
 });

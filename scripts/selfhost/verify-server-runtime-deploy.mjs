@@ -26,7 +26,12 @@ function resolveInsideRuntime(dependency) {
   }
 }
 
-for (const dependency of ["@prisma/client", "sharp", "better-auth"]) {
+for (const dependency of [
+  "@prisma/client",
+  "sharp",
+  "better-auth",
+  "@modelcontextprotocol/server",
+]) {
   if (!resolveInsideRuntime(dependency)) {
     throw new Error(`runtime deploy is missing dependency ${dependency}`);
   }
@@ -66,7 +71,6 @@ for (const dependency of [
   "playwright",
   "@aws-sdk/client-s3",
   "@langfuse/otel",
-  "@modelcontextprotocol/server",
 ]) {
   if (resolveInsideRuntime(dependency)) {
     throw new Error(`runtime deploy contains forbidden dependency ${dependency}`);

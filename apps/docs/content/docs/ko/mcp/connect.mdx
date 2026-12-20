@@ -48,3 +48,10 @@ OAuth 2.1 자동 검색은 지원하는 11개 MCP 권한을 모두 알리되, �
 Trainingload.ai 계정 권한 관리 페이지에서 부여된 권한 범위와 최근 사용 내역을 확인하거나 클라이언트 연결을 해제할 수 있습니다. 철회 후에도 클라이언트에 이전 상태가 남아 있다면 해당 클라이언트 내부에서 그 MCP 서버의 OAuth 세션을 해제하거나 초기화한 뒤 다시 연결하세요.
 
 연결이나 인증에 실패하면 [MCP 문제 해결](/ko/docs/mcp/troubleshooting)을 참고하세요.
+## 로컬 Desktop 및 Docker Self-host (Bearer Token)
+
+TrainingLoad.ai Desktop(기본 `http://127.0.0.1:43211/mcp`)과 Docker Self-host(기본 `http://localhost:43210/mcp`)는 TrainingLoad.ai 클라우드와 동일한 권한 프리셋으로 개인 액세스 토큰(`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`) 기반 로컬 Streamable HTTP MCP 엔드포인트를 제공합니다.
+
+1. 로컬 인스턴스의 **설정 → 외부 AI 연결**(`/settings/mcp`)에서 개인 액세스 토큰(`tl_mcp_...`)을 생성하세요.
+2. 토큰은 로컬 `TRAININGLOADAI_MCP_TOKEN` 환경 변수나 클라이언트 설정에 보관하세요(채팅에 원문 토큰을 붙여 넣지 마세요).
+3. 원클릭 연결 지침(`/mcp/setup.md` 참조)을 복사하거나 Claude Code, Codex CLI, Cursor, Gemini CLI, WorkBuddy, DeepSeek(`dsh`), Cherry Studio용 수동 스니ペット을 사용하세요.

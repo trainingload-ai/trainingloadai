@@ -6,8 +6,8 @@ import {
   SportType,
   UserFitnessMetricType,
   HeartRateZoneModel,
-  type PaceZoneModel,
-  type PowerZoneModel,
+  PaceZoneModel,
+  PowerZoneModel,
 } from '@prisma/client';
 import type { UserProfileResponse } from './user.interface';
 import {
@@ -34,6 +34,12 @@ export const LOAD_SOURCES = [
 export type LoadSource = (typeof LOAD_SOURCES)[number];
 
 export const DEFAULT_LOAD_SOURCES: LoadSource[] = [...LOAD_SOURCES];
+
+export const DEFAULT_ZONE_MODELS = {
+  heartRate: HeartRateZoneModel.MHR,
+  pace: PaceZoneModel.DANIELS,
+  power: PowerZoneModel.FRIEL,
+} as const;
 
 export const COMPOSED_BODY_METRIC_TYPES = [
   BodyMetricType.WEIGHT,
@@ -203,9 +209,10 @@ export function composeUserProfile(args: {
     vo2maxCorrectionFactor: includeRunPrefs
       ? (args.base?.vo2maxCorrectionFactor ?? undefined)
       : undefined,
-    heartRateZoneModel: args.base?.heartRateZoneModel ?? HeartRateZoneModel.MHR,
-    paceZoneModel: args.base?.paceZoneModel ?? undefined,
-    powerZoneModel: args.base?.powerZoneModel ?? undefined,
+    heartRateZoneModel:
+      args.base?.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate,
+    paceZoneModel: args.base?.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace,
+    powerZoneModel: args.base?.powerZoneModel ?? DEFAULT_ZONE_MODELS.power,
   };
 }
 

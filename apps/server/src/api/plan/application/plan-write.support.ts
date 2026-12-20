@@ -2130,6 +2130,25 @@ export class PlanWriteSupport {
       };
     }
 
+    if (args.sportType === SportType.CYCLING) {
+      const toKmh = (secPerMeter: number | undefined) =>
+        secPerMeter != null && secPerMeter > 0
+          ? Math.round((3.6 / secPerMeter) * 1_000_000) / 1_000_000
+          : undefined;
+      const slowerKmh = toKmh(high);
+      const fasterKmh = toKmh(low);
+      const [kmhLow, kmhHigh] =
+        slowerKmh != null && fasterKmh != null && slowerKmh > fasterKmh
+          ? [fasterKmh, slowerKmh]
+          : [slowerKmh, fasterKmh];
+      return {
+        low: kmhLow,
+        high: kmhHigh,
+        targetUnit: 'km/h',
+        dbUnit: 'KMH',
+      };
+    }
+
     const speedUnit = getExpressionSpeedUnitForSport(args.sportType);
     const scale = speedUnit === 'sec/100m' ? 100 : 1000;
     const project = (value: number | undefined) =>

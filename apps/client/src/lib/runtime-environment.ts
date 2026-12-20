@@ -8,11 +8,28 @@ export type DesktopNavigationState = {
   isFullScreen: boolean;
 };
 
+export type DesktopMcpPortInfo = {
+  activePort: number;
+  configuredPort: number;
+  defaultPort: number;
+  isFallback: boolean;
+  conflictReason: string | null;
+  mcpUrl: string;
+};
+
 export type DesktopRuntimeBridge = {
   schemaVersion: 1;
   runtimePlatform: "desktop";
   platform: string;
   openExternalLink?: (url: string) => Promise<void>;
+  mcpPort?: {
+    get: () => Promise<DesktopMcpPortInfo | null>;
+    set: (port: number | null) => Promise<{
+      configuredPort: number;
+      requiresRestart: boolean;
+    }>;
+    relaunch: () => Promise<void>;
+  };
   windowChrome?: {
     getState: () => Promise<DesktopNavigationState>;
     navigate: (direction: "back" | "forward") => Promise<void>;

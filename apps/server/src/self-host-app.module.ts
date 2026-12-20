@@ -11,6 +11,7 @@ import { LocalAccountProviderLifecycleModule } from './api/user/local-account-pr
 import { SelfHostAiOperationPersistenceModule } from './deployment/self-host-ai-operation-persistence.module';
 import { DisabledExternalProgramImportModule } from './deployment/disabled-external-program-import.module';
 import { PersonalIntegrationsModule } from './api/personal/personal.module';
+import { AgentCapabilitiesCoreModule } from './agent-capabilities/agent-capabilities-core.module';
 
 /** 可公开、自托管构建的唯一组合入口。 */
 @Module({
@@ -24,6 +25,7 @@ import { PersonalIntegrationsModule } from './api/personal/personal.module';
     SelfHostModule,
     SelfHostWorkersModule,
     PersonalIntegrationsModule,
+    AgentCapabilitiesCoreModule.forRoot(),
     ThirdPartySchedulerModule,
     AppModule,
   ],

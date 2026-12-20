@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { sectionHeaderClassName } from "@/components/ui/section-header";
 
 import {
@@ -70,12 +71,17 @@ function SettingsLink({
 export function AccountPrivacyDataLinks() {
   const t = useTranslations("AccountPage.privacyData");
   const tSelfHostAi = useTranslations("SelfHostAiSettings");
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const selfHostAi = useSelfHostAiAccess();
-  const showSelfHostAi = selfHostAi.isOwner;
-  const consent = useAiDataConsent({ enabled: !showSelfHostAi });
+  const showSelfHostAi = hydrated && selfHostAi.isOwner;
+  const consent = useAiDataConsent({ enabled: hydrated && !showSelfHostAi });
   const memoryPreference = useQuery({
     queryKey: ["athlete-memory", "preference"],
     queryFn: fetchAthleteMemoryPreference,
+    enabled: hydrated,
   });
   const consentEnabled = consent.data?.granted === true;
   const selfHostProvider = selfHostAi.configuration.data?.provider;
@@ -106,6 +112,7 @@ export function AccountPrivacyDataLinks() {
             showSelfHostAi ? tSelfHostAi("privacySummaryDescription") : t("ai.description")
           }
           value={
+            !hydrated ||
             selfHostAi.isResolving ||
             (showSelfHostAi && selfHostAi.configuration.isLoading) ||
             (!showSelfHostAi && consent.isLoading)
@@ -123,7 +130,7 @@ export function AccountPrivacyDataLinks() {
           title={t("memory.title")}
           description={t("memory.description")}
           value={
-            memoryPreference.isLoading
+            !hydrated || memoryPreference.isLoading
               ? t("status.loading")
               : memoryPreference.data?.enabled
                 ? t("memory.statusEnabled")

@@ -143,6 +143,7 @@ target='/absolute/path/to/trainingload-selfhost-<target-version>'
 ## 8. 远程访问
 
 保留默认 loopback 绑定，使用 SSH 隧道访问。自建代理必须处理外部身份认证与 HTTPS；公共 Client 不包含 Cloud 登录页面。
+若通过外部反向代理暴露本地 MCP（`/mcp` 与 `/mcp/setup.md`），请启用 HTTPS、关闭代理响应缓冲（如 Nginx `proxy_buffering off`）并保证透传 `Authorization` 头；无需 MCP 时可在 `.env.selfhost` 设置 `AGENT_CAPABILITIES_ENABLED=false` 关闭。
 
 ## 9. 常见故障处置
 

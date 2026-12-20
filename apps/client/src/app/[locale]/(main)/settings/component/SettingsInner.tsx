@@ -48,6 +48,7 @@ import {
 import { HugeIcon, type HugeIconData } from "@/components/ui/huge-icon";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { SelfHostAiSettings } from "./SelfHostAiSettings";
+import { McpSettingsEntryCard } from "@/components/mcp/McpSettingsEntryCard";
 
 function SettingsPanel({
   icon,
@@ -269,6 +270,7 @@ export function SettingsInner() {
           </span>
           <HugeIcon icon={ArrowRight02Icon} className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
         </Link>
+        <McpSettingsEntryCard />
       </div>
 
       <main className={cn("order-2 flex min-w-0 flex-col gap-4 md:col-start-1 md:row-start-1 md:order-none md:max-pc:gap-5", sectionStackClassName)}>

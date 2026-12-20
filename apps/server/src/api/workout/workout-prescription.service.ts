@@ -158,6 +158,7 @@ export class WorkoutPrescriptionService {
         high,
       });
       const target = this.zoneTarget({
+        sportType: input.sportType,
         dimension: input.dimension,
         zoneIndex: input.zoneIndex,
         zoneLabel: zone.name || `Z${input.zoneIndex}`,
@@ -246,6 +247,19 @@ export class WorkoutPrescriptionService {
     range: { low?: number; high?: number },
   ) {
     if (dimension !== 'PACE') return range;
+    if (sportType === 'CYCLING') {
+      const toKmh = (secPerMeter: number | undefined) =>
+        secPerMeter != null && secPerMeter > 0
+          ? Math.round((3.6 / secPerMeter) * 1_000_000) / 1_000_000
+          : undefined;
+      const slowerKmh = toKmh(range.high);
+      const fasterKmh = toKmh(range.low);
+      const [low, high] =
+        slowerKmh != null && fasterKmh != null && slowerKmh > fasterKmh
+          ? [fasterKmh, slowerKmh]
+          : [slowerKmh, fasterKmh];
+      return { low, high };
+    }
     const scale = sportType === 'SWIM' ? 100 : 1000;
     const project = (value: number | undefined) =>
       value == null
@@ -258,6 +272,7 @@ export class WorkoutPrescriptionService {
   }
 
   private zoneTarget(args: {
+    sportType: PrescriptionSport;
     dimension: PrescriptionTargetDimension;
     zoneIndex: number;
     zoneLabel: string;
@@ -287,7 +302,9 @@ export class WorkoutPrescriptionService {
       },
       unit:
         args.dimension === 'PACE'
-          ? 'seconds'
+          ? args.sportType === 'CYCLING'
+            ? 'km/h'
+            : 'seconds'
           : args.dimension === 'HEART_RATE'
             ? 'bpm'
             : 'W',

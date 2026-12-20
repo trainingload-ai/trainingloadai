@@ -1,0 +1,135 @@
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  isMcpBffHostAllowed,
+  isMcpBffOriginAllowed,
+  MAX_MCP_REQUEST_BYTES,
+  proxyMcpRequest,
+} from "./mcp-bff-proxy";
+import { isLoopbackOriginUrl } from "@/components/mcp/mcp-setup-prompt";
+
+vi.mock("./server-api-base-url", () => ({
+  getServerApiBaseUrl: () => "http://127.0.0.1:3001",
+}));
+
+describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("strictly validates Host and Origin headers against DNS rebinding and malformed values", () => {
+    const env = {
+      SELF_HOST_SITE_ADDRESS: "https://coach.home.example",
+    };
+    expect(isMcpBffHostAllowed("127.0.0.1:43211", env)).toBe(true);
+    expect(isMcpBffHostAllowed("localhost:43211", env)).toBe(true);
+    expect(isMcpBffHostAllowed("[::1]:43211", env)).toBe(true);
+    expect(isMcpBffHostAllowed("coach.home.example", env)).toBe(true);
+    expect(isMcpBffHostAllowed("[::1].evil.com", env)).toBe(false);
+    expect(isMcpBffHostAllowed("127.0.0.1:43211/evil", env)).toBe(false);
+    expect(isMcpBffHostAllowed(" 127.0.0.1:43211", env)).toBe(false);
+    expect(isMcpBffHostAllowed(null, env)).toBe(false);
+
+    expect(isMcpBffOriginAllowed(null, env)).toBe(true);
+    expect(isMcpBffOriginAllowed("http://127.0.0.1:43211", env)).toBe(true);
+    expect(isMcpBffOriginAllowed("http://[::1]:43211", env)).toBe(true);
+    expect(isMcpBffOriginAllowed("https://coach.home.example", env)).toBe(true);
+    expect(isMcpBffOriginAllowed("http://127.0.0.1:43211/path", env)).toBe(
+      false,
+    );
+    expect(isMcpBffOriginAllowed(" http://127.0.0.1:43211", env)).toBe(false);
+    expect(isMcpBffOriginAllowed("", env)).toBe(false);
+    expect(isMcpBffOriginAllowed("https://evil.example.test", env)).toBe(false);
+
+    expect(isLoopbackOriginUrl("http://[::1]:43211/mcp")).toBe(true);
+    expect(isLoopbackOriginUrl("http://127.0.0.1:43211/mcp")).toBe(true);
+  });
+
+  it("cancels chunked POST /mcp streams exceeding 1 MiB and returns 413 without buffering all bytes (P1-4)", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    let chunksPulled = 0;
+    let cancelled = false;
+    const chunk = new Uint8Array(256 * 1024);
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled += 1;
+        if (chunksPulled <= 10) {
+          controller.enqueue(chunk);
+        } else {
+          controller.close();
+        }
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+
+    const req = new NextRequest("http://127.0.0.1:43212/mcp", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:43212",
+        "content-type": "application/json",
+        authorization: "Bearer tl_mcp_test",
+      },
+      body: stream,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+
+    const res = await proxyMcpRequest(req, "/mcp", {});
+    expect(res.status).toBe(413);
+    expect(cancelled).toBe(true);
+    expect(chunksPulled).toBeLessThanOrEqual(
+      Math.ceil(MAX_MCP_REQUEST_BYTES / chunk.byteLength) + 1,
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-JSON POST /mcp early with 415 without forwarding upstream (P1-4)", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const req = new NextRequest("http://127.0.0.1:43212/mcp", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:43212",
+        "content-type": "text/plain",
+      },
+      body: "not-json",
+    });
+
+    const res = await proxyMcpRequest(req, "/mcp", {});
+    expect(res.status).toBe(415);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("strips upstream access-control-* headers and issues credential-less normalized CORS (P2-4)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "access-control-allow-origin": "https://spoofed.example",
+          "access-control-allow-credentials": "true",
+          "set-cookie": "session=leaked",
+        },
+      }),
+    );
+
+    const req = new NextRequest("http://127.0.0.1:43212/mcp", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:43212",
+        origin: "http://127.0.0.1:43212",
+        "content-type": "application/json",
+        cookie: "better-auth.session=secret",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+
+    const res = await proxyMcpRequest(req, "/mcp", {});
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBe(
+      "http://127.0.0.1:43212",
+    );
+    expect(res.headers.get("access-control-allow-credentials")).toBeNull();
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+});

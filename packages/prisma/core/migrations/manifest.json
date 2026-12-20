@@ -345,7 +345,12 @@
       "id": "0069_intervals_icu_body_fat_and_calendar_external_refs",
       "file": "0069_intervals_icu_body_fat_and_calendar_external_refs/migration.sql",
       "sha256": "65d2f659d4dbd1670b46da1a1e8008fa6a4461cc03efd5b4c96af4ee639315b9"
+    },
+    {
+      "id": "0070_local_mcp_core",
+      "file": "0070_local_mcp_core/migration.sql",
+      "sha256": "740611fcb0243324769a50aecd975c70029f79c1d31e98d88d01dbf1eacaf084"
     }
   ],
-  "schemaChecksum": "34aa8f4b4b380b2f2ac3d1aa7919ae2004ea684523612390939a6cc15aa617ca"
+  "schemaChecksum": "42f5a98388be9c4dfdc58896650b2cb84ebc83f91781798ce612753f309d031f"
 }

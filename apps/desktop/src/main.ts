@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,7 +45,19 @@ import {
 } from "./runtime/desktop-backup.js";
 import { DesktopPgliteService } from "./runtime/pglite-service.js";
 import { restorePgliteBackup } from "./runtime/pglite-service.js";
-import { getAvailableLoopbackPort } from "./runtime/port.js";
+import {
+  desktopLoopbackOrigin,
+  getAvailableLoopbackPort,
+  isValidDesktopLocalPort,
+  reservePreferredLoopbackPort,
+} from "./runtime/port.js";
+import {
+  defaultDesktopLocalPort,
+  readDesktopPreferences,
+  resolvePreferredDesktopPort,
+  updateDesktopPreferences,
+  type DesktopMcpPortInfo,
+} from "./runtime/desktop-preferences.js";
 import { resolveDesktopRuntimeEntries } from "./runtime/runtime-entry.js";
 import {
   isAllowedExternalUrl,
@@ -54,7 +66,6 @@ import {
   normalizedAllowedOrigins,
 } from "./runtime/desktop-security.js";
 
-type DesktopPreferences = { schemaVersion: 1; dataRoot: string };
 const i18n = new NativeI18n();
 const t = i18n.t;
 const appValues = { app: "Trainingload.ai" };
@@ -92,10 +103,12 @@ app.setPath("userData", applicationUserDataPath);
 const pglite = new DesktopPgliteService();
 const supervisors: ChildSupervisor[] = [];
 let shuttingDown = false;
+let relaunching = false;
 let mainWindow: BrowserWindow | null = null;
 let applicationUrl: string | null = null;
 let activeDataRoot: Awaited<ReturnType<typeof initializeDataRoot>> | null =
   null;
+let activeMcpPortInfo: DesktopMcpPortInfo | null = null;
 const updates = new DesktopUpdater({
   packaged: app.isPackaged,
   configured: existsSync(join(process.resourcesPath, "app-update.yml")),
@@ -132,40 +145,18 @@ function externalOrigins() {
   ]);
 }
 
+function desktopPreferencesPath() {
+  return join(app.getPath("userData"), "desktop-preferences.json");
+}
+
 async function writeDataRootPreference(dataRoot: string) {
-  const preferencesPath = join(
-    app.getPath("userData"),
-    "desktop-preferences.json",
-  );
-  const preferences: DesktopPreferences = {
-    schemaVersion: 1,
-    dataRoot: resolve(dataRoot),
-  };
-  await mkdir(dirname(preferencesPath), { recursive: true });
-  await writeFile(
-    preferencesPath,
-    `${JSON.stringify(preferences, null, 2)}\n`,
-    {
-      encoding: "utf8",
-      mode: 0o600,
-    },
-  );
+  await updateDesktopPreferences(desktopPreferencesPath(), { dataRoot });
 }
 
 async function resolveDataRoot(): Promise<string> {
-  const preferencesPath = join(
-    app.getPath("userData"),
-    "desktop-preferences.json",
-  );
-  try {
-    const preferences = JSON.parse(
-      await readFile(preferencesPath, "utf8"),
-    ) as DesktopPreferences;
-    if (preferences.schemaVersion === 1 && preferences.dataRoot) {
-      return preferences.dataRoot;
-    }
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  const preferences = await readDesktopPreferences(desktopPreferencesPath());
+  if (preferences.dataRoot) {
+    return preferences.dataRoot;
   }
 
   if (launchProfile.isolated) return join(applicationUserDataPath, "data");
@@ -335,6 +326,52 @@ function registerDesktopIpc() {
     )
       throw new Error("Invalid desktop window sender");
   };
+  const assertLocalMainFrame = (event: Electron.IpcMainInvokeEvent) => {
+    assertMainFrame(event);
+    if (
+      !applicationUrl ||
+      !isLocalNavigation(
+        event.senderFrame?.url ?? "",
+        new URL(applicationUrl).origin,
+      )
+    ) {
+      throw new Error("Invalid desktop origin");
+    }
+  };
+  ipcMain.handle("desktop:mcp-port:get", (event) => {
+    assertLocalMainFrame(event);
+    return activeMcpPortInfo;
+  });
+  ipcMain.handle("desktop:mcp-port:set", async (event, port: unknown) => {
+    assertLocalMainFrame(event);
+    if (port !== null && !isValidDesktopLocalPort(port)) {
+      throw new Error("INVALID_DESKTOP_LOCAL_PORT");
+    }
+    await updateDesktopPreferences(desktopPreferencesPath(), {
+      localPort: port,
+    });
+    const defaultPort = defaultDesktopLocalPort(app.isPackaged);
+    const configuredPort = port ?? defaultPort;
+    if (activeMcpPortInfo) {
+      activeMcpPortInfo = {
+        ...activeMcpPortInfo,
+        configuredPort,
+      };
+    }
+    return {
+      configuredPort,
+      requiresRestart: activeMcpPortInfo
+        ? activeMcpPortInfo.activePort !== configuredPort
+        : true,
+    };
+  });
+  ipcMain.handle("desktop:app:relaunch", (event) => {
+    assertLocalMainFrame(event);
+    if (relaunching || shuttingDown) return;
+    relaunching = true;
+    app.relaunch();
+    app.quit();
+  });
   ipcMain.handle("desktop:appearance:sync", async (event, theme: unknown) => {
     assertMainFrame(event);
     if (
@@ -515,17 +552,30 @@ function createMainWindow() {
 async function initializeNativeLocale() {
   const cookies = await session.defaultSession.cookies.get({
     name: LOCALE_COOKIE_NAME,
-    domain: "localhost",
+    domain: "127.0.0.1",
   });
-  const preference = cookies.find((cookie) => cookie.path === "/")?.value;
+  const legacyCookies =
+    cookies.length > 0
+      ? cookies
+      : await session.defaultSession.cookies.get({
+          name: LOCALE_COOKIE_NAME,
+          domain: "localhost",
+        });
+  const preference = legacyCookies.find((cookie) => cookie.path === "/")?.value;
   i18n.setLocale(
     i18n.resolve(preference, app.getPreferredSystemLanguages().join(",")),
   );
+  const appearanceCookies = await session.defaultSession.cookies.get({
+    name: APPEARANCE_COOKIE,
+    domain: "127.0.0.1",
+  });
   const appearance = (
-    await session.defaultSession.cookies.get({
-      name: APPEARANCE_COOKIE,
-      domain: "localhost",
-    })
+    appearanceCookies.length > 0
+      ? appearanceCookies
+      : await session.defaultSession.cookies.get({
+          name: APPEARANCE_COOKIE,
+          domain: "localhost",
+        })
   )[0]?.value;
   if (
     appearance === "light" ||
@@ -578,15 +628,34 @@ async function startDesktop() {
     dataRoot.database,
     entries.databaseRunner,
   );
-  const [serverPort, clientPort] = await Promise.all([
-    getAvailableLoopbackPort(),
-    getAvailableLoopbackPort(),
-  ]);
-  if (serverPort === clientPort) {
-    throw Object.assign(new Error("Loopback port collision"), {
-      code: "DESKTOP_LOOPBACK_PORT_COLLISION",
-    });
+  const preferences = await readDesktopPreferences(desktopPreferencesPath());
+  const portPlan = resolvePreferredDesktopPort({
+    packaged: app.isPackaged,
+    savedPort: preferences.localPort,
+    envPort: process.env.TRAININGLOADAI_DESKTOP_PORT,
+  });
+  const clientReservation =
+    portPlan.mode === "random"
+      ? {
+          port: await getAvailableLoopbackPort(),
+          configuredPort: portPlan.defaultPort,
+          isFallback: false,
+          conflictReason: null,
+        }
+      : await reservePreferredLoopbackPort(portPlan.port);
+  const clientPort = clientReservation.port;
+  let serverPort = await getAvailableLoopbackPort();
+  while (serverPort === clientPort) {
+    serverPort = await getAvailableLoopbackPort();
   }
+  activeMcpPortInfo = {
+    activePort: clientPort,
+    configuredPort: clientReservation.configuredPort,
+    defaultPort: portPlan.defaultPort,
+    isFallback: clientReservation.isFallback,
+    conflictReason: clientReservation.conflictReason,
+    mcpUrl: `http://127.0.0.1:${clientPort}/mcp`,
+  };
 
   const credentialState = await pglite.credentialState();
   const probe = credentialState.encryptedAuthKey;
@@ -673,13 +742,16 @@ async function startDesktop() {
     },
   });
   const bootstrap = resolve(appDirectory, "runtime/child-bootstrap.js");
-  const serverUrl = `http://127.0.0.1:${serverPort}`;
-  const clientUrl = `http://localhost:${clientPort}`;
+  const serverUrl = desktopLoopbackOrigin(serverPort);
+  const clientUrl = desktopLoopbackOrigin(clientPort);
+  const mcpPublicOrigin = clientUrl;
+  const trustedOrigins = clientUrl;
   const common = {
     DESKTOP_INTERNAL_CREDENTIAL: internalCredential,
     DEPLOYMENT_MODE: "self-host",
     NEXT_PUBLIC_SELF_HOST_MODE: "core-local",
     SELF_HOST_MODE: "core-local",
+    CLIENT_PUBLIC_URL: mcpPublicOrigin,
     NEXT_PUBLIC_APP_URL: clientUrl,
     NEXT_PUBLIC_API_URL: clientUrl,
     NEXT_PUBLIC_BASE_URL: clientUrl,
@@ -716,8 +788,9 @@ async function startDesktop() {
       ACTIVITY_MAP_THUMB_PROVIDER: "local",
       SOCIAL_AUTH_ENABLED: "false",
       THIRD_PARTY_SYNC_ENABLED: "false",
+      AGENT_CAPABILITIES_ENABLED: "true",
       TELEMETRY_ENABLED: "false",
-      TRUSTED_ORIGINS: clientUrl,
+      TRUSTED_ORIGINS: trustedOrigins,
     },
   });
   const client = new ChildSupervisor({
@@ -727,9 +800,10 @@ async function startDesktop() {
     env: {
       ...common,
       NODE_ENV: "production",
-      HOSTNAME: "localhost",
+      HOSTNAME: "127.0.0.1",
       PORT: String(clientPort),
-      CLIENT_INTERNAL_API_URL: `${serverUrl}/api`,
+      CLIENT_INTERNAL_API_URL: serverUrl,
+      TRUSTED_ORIGINS: trustedOrigins,
     },
   });
   supervisors.push(server, client);

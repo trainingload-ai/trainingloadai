@@ -7972,5 +7972,260 @@
     "emptyDescription": "Noch keine Erinnerungen gespeichert. Ergänze Informationen selbst oder lass deinen Coach künftige Gespräche zusammenfassen.",
     "clearConfirmDescription": "Dies leert athlete.md und deaktiviert das Gedächtnis. Dies kann nicht rückgängig gemacht werden.",
     "back": "Zurück"
+  },
+  "McpHub": {
+    "pageTitle": "Externe KI verbinden",
+    "heading": "Externe KI verbinden",
+    "subheading": "Wähle die Rechte aus, kopiere die Anleitung in deinen KI-Chat und bestätige den Zugriff selbst.",
+    "loading": "Wird geladen…",
+    "entry": {
+      "title": "Externe KI verbinden",
+      "rowTitle": "Trainingsdaten in ChatGPT, Claude oder Gemini nutzen",
+      "rowDescription": "Verbindungslink kopieren, in 3 Schritten verbinden und Tokens oder Apps verwalten.",
+      "openAction": "Einrichten"
+    },
+    "unavailable": {
+      "title": "Externe KI-Verbindung nicht verfügbar",
+      "description": "Externe KI-Verbindungen sind in dieser Instanz nicht aktiviert."
+    },
+    "tokens": {
+      "title": "Persönliche Zugriffstokens",
+      "description": "Für Clients mit manuellem Schlüssel (z. B. DeepSeek). Das Token wird nur einmal vollständig angezeigt.",
+      "createAction": "Neues Token",
+      "empty": "Noch keine persönlichen Zugriffstokens erstellt.",
+      "revealTitle": "Neues Token jetzt sichern",
+      "revealWarning": "Aus Sicherheitsgründen wird das vollständige Token nach dem Schließen nicht erneut angezeigt.",
+      "createdToast": "Zugriffstoken erstellt.",
+      "revokedToast": "Zugriffstoken widerrufen.",
+      "meta": "Zuletzt genutzt: {lastUsed} · Läuft ab: {expires}",
+      "expiryDays": "{days} Tage",
+      "status": {
+        "active": "Aktiv",
+        "expired": "Abgelaufen",
+        "revoked": "Widerrufen"
+      },
+      "presets": {
+        "readonly": "Nur-Lese-Analyse (Empfohlen)",
+        "coach": "Vollständiger Coach (Gesundheit, Gedächtnis und chat-bestätigte Schreibzugriffe)",
+        "custom": "Benutzerdefinierte Rechte"
+      },
+      "createDialog": {
+        "title": "Neues Zugriffstoken",
+        "description": "Lege Name, Laufzeit und Berechtigungen fest.",
+        "nameLabel": "Token-Name",
+        "namePlaceholder": "z. B. MacBook DeepSeek",
+        "presetLabel": "Berechtigungsvorlage",
+        "expiryLabel": "Gültigkeit",
+        "scopesLabel": "Berechtigungen",
+        "submit": "Token erstellen",
+        "creating": "Wird erstellt…"
+      },
+      "errors": {
+        "nameRequired": "Bitte gib einen Token-Namen ein.",
+        "scopeRequired": "Wähle mindestens eine Berechtigung.",
+        "createFailed": "Token konnte nicht erstellt werden.",
+        "revokeFailed": "Token konnte nicht widerrufen werden."
+      },
+      "neverExpires": "Läuft nie ab (nur lokales Gerät)",
+      "neverExpiresShort": "Nie"
+    },
+    "revokeDialog": {
+      "title": "Zugriff widerrufen?",
+      "description": "{name} verliert sofort den Zugriff auf deine Trainingload.ai-Daten."
+    },
+    "actions": {
+      "copyUrl": "Link kopieren",
+      "copyConfig": "Konfiguration kopieren",
+      "copyToken": "Token kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Fehlgeschlagen",
+      "dismiss": "Fertig",
+      "revoke": "Widerrufen",
+      "cancel": "Abbrechen",
+      "confirmRevoke": "Zugriff widerrufen"
+    },
+    "activity": {
+      "loading": "Aktivität wird geladen…",
+      "empty": "Noch keine externen KI-Aufrufe protokolliert.",
+      "statuses": {
+        "success": "Erfolg",
+        "denied": "Abgelehnt",
+        "error": "Fehler"
+      },
+      "authTypes": {
+        "pat": "Token · {name} ({prefix})",
+        "patFallback": "Persönliches Token",
+        "oauth": "App · {name}",
+        "oauthFallback": "Verbundene App",
+        "unknown": "Unbekannte Quelle"
+      },
+      "title": "Aufrufverlauf",
+      "description": "Ortszeit",
+      "more": "Alle {count} Aufrufe anzeigen",
+      "less": "Weniger anzeigen",
+      "invalid": "Ungültige Eingabe",
+      "missing": "Berechtigung fehlt",
+      "notFound": "Eintrag nicht gefunden"
+    },
+    "permissions": {
+      "title": "Berechtigungen",
+      "basic": "Basisanalyse",
+      "readOnly": "Alles lesen",
+      "all": "Vollzugriff",
+      "custom": "Anpassen",
+      "limited": "Graue Einträge wurden nicht angefordert. Erneut im Client anfordern, einschließlich der Rechte, die bleiben sollen.",
+      "missing": "Nicht angefragt",
+      "added": "Neu",
+      "kept": "Behalten",
+      "selected": "{count} ausgewählt",
+      "sensitive": "Sensible Daten können Gesundheit, Schlaf, Verletzungen und Langzeitgedächtnis umfassen.",
+      "planWrite": "Schreibrechte sind standardmäßig aus; aktiviert wendet die KI Änderungen nach Bestätigung im Chat direkt an. Erfordert Plan-Lesezugriff, für Versand/Rücknahme auch Profil-Lesezugriff.",
+      "write": "Schreibrechte sind standardmäßig aus; aktiviert speichert die KI nach Bestätigung im Chat direkt. Erfordert auch Lesezugriff auf das Gedächtnis.",
+      "allWrite": "Schreibrechte sind standardmäßig deaktiviert; nach Aktivierung bestätigt die KI Änderungen vorab im Chat, bevor Kalender, Speicher oder Trainingsübertragung geändert werden.",
+      "instructions": "Die endgültigen Berechtigungen wähle ich selbst auf der Zustimmungsseite im Browser aus. Zielberechtigung:",
+      "manage": "Zugriff verwalten",
+      "reduce": "Rechte entziehen",
+      "connect": "Hinzufügen oder neu verbinden",
+      "impact": "Die aufgeführten Rechte entfallen sofort. Andere Rechte bleiben nutzbar. Widerrufe den Zugriff, um alle zu entfernen.",
+      "confirm": "Entzug bestätigen",
+      "saved": "Ausgewählte Rechte entzogen.",
+      "failed": "Zugriff geändert oder Speichern fehlgeschlagen. Erneut öffnen.",
+      "details": "Rechte im Detail",
+      "read": "Nur lesen",
+      "writable": "Darf nach Chat-Bestätigung schreiben",
+      "renew": "Verlängerung erlaubt",
+      "sensitiveGroup": "Gesundheit und Gedächtnis",
+      "basicSummary": "Zugriff auf Sportprofil, Trainingsbelastung, Aktivitäten, Plan und Wettkämpfe.",
+      "moreSummary": "Enthält Basisanalyse, Gesundheitswerte und Langzeitgedächtnis.",
+      "current": "Aktuelle Rechte",
+      "removed": "Wird entfernt",
+      "review": "Änderungen prüfen",
+      "connectHint": "Bestehende Rechte bleiben erhalten. Füge die Anleitung im ursprünglichen Client ein und bestätige den Zugriff erneut, um die Änderungen zu übernehmen.",
+      "additions": "Weitere Rechte anfragen",
+      "legacy": "Bei älteren Verbindungen kann eine erneute Verbindung im ursprünglichen Client mit den übrigen Rechten nötig sein.",
+      "recovery": "Nach Widerruf die benutzerdefinierte App in Gemini trennen. Beim vorhandenen Eintrag Hinzufügen oder Verbinden wählen, URL prüfen und neu autorisieren.",
+      "reconnectHelp": "Gemini oder Codex erneut verbinden"
+    },
+    "loadFailed": "Laden fehlgeschlagen. Bitte Seite neu laden.",
+    "scopes": {
+      "profile:read": {
+        "title": "Lesen Sie Ihr Athletenprofil",
+        "description": "Greifen Sie auf Ihr Trainingload.ai-Profil und Ihre Fitnesseinstellungen zu."
+      },
+      "training:read": {
+        "title": "Trainingsbelastung und Leistungswerte lesen",
+        "description": "Trainingsbelastung, Fortschritt und verfügbare Leistungswerte ansehen."
+      },
+      "activity:read": {
+        "title": "Aktivitätsdaten lesen",
+        "description": "Greifen Sie auf Trainings- und Aktivitätsaufzeichnungen zu, die zur Analyse verwendet werden."
+      },
+      "plan:read": {
+        "title": "Trainingspläne lesen",
+        "description": "Sehen Sie sich Ihre Trainingspläne und geplanten Trainings an."
+      },
+      "competition:read": {
+        "title": "Wettkämpfe lesen",
+        "description": "Deine Wettkämpfe ansehen."
+      },
+      "health:read": {
+        "title": "Gesundheitswerte lesen",
+        "description": "Verfügbare Gesundheitsübersichten ansehen."
+      },
+      "memory:read": {
+        "title": "Trainingsnotizen lesen",
+        "description": "Notizen in athlete.md und Statusmarkierungen im Kalender ansehen."
+      },
+      "memory:propose": {
+        "title": "Athleten-Gedächtnis bearbeiten",
+        "description": "Standardmäßig deaktiviert. Erlaubt der KI, athlete.md nach Bestätigung der Änderungen im Chat direkt anzupassen. Erfordert Lesezugriff auf das Gedächtnis."
+      },
+      "plan:propose": {
+        "title": "Trainingskalender & Pläne bearbeiten",
+        "description": "Standardmäßig deaktiviert. Erlaubt der KI, Einheiten und Markierungen nach deiner Bestätigung im Chat direkt hinzuzufügen, zu verschieben oder zu ändern. Erfordert Plan-Lesezugriff."
+      },
+      "delivery:propose": {
+        "title": "Einheiten an Plattformen senden oder zurücknehmen",
+        "description": "Standardmäßig deaktiviert. Erlaubt der KI nach Bestätigung im Chat, Einheiten an ausgewählte Plattformen zu senden oder zurückzunehmen. Erfordert Plan- und Profil-Lesezugriff."
+      }
+    },
+    "groups": {
+      "connection": "Verbindung",
+      "plan": "Trainingspläne"
+    },
+    "required": "Erforderlich",
+    "local": {
+      "statusReady": "Aktiv",
+      "subheading": "Verbinde lokale KI-Clients über einen persönlichen Zugriffstoken (Authorization: Bearer) mit dieser TrainingLoad.ai-Instanz.",
+      "urlLabel": "Lokale MCP-Endpunkt-URL",
+      "loopbackHint": "Diese Adresse ist nur lokal erreichbar (127.0.0.1 / localhost). Lokale Desktop- und CLI-KI-Clients können direkt verbinden; Web-KI-Apps (ChatGPT Web, Claude Web, Gemini Web) erreichen 127.0.0.1 nicht.",
+      "lanHttpHint": "Unverschlüsseltes HTTP im lokalen Netzwerk überträgt Bearer-Tokens im Klartext. Nutze außerhalb dieses Geräts vorzugsweise einen HTTPS-Reverse-Proxy.",
+      "tokensDescription": "Die Berechtigungen entsprechen exakt TrainingLoad.ai Cloud. Der vollständige Token wird nur einmal angezeigt—speichere ihn sicher in TRAININGLOADAI_MCP_TOKEN.",
+      "tokenAuthorizedMeta": "Autorisiert: {created} · Ablauf: {expires}",
+      "revealEnvHint": "Speichere diesen Token lokal in der Umgebungsvariable TRAININGLOADAI_MCP_TOKEN oder in der Client-Konfiguration. Füge niemals Klartext-Tokens in einen KI-Chat ein.",
+      "connectTitle": "KI-Client verbinden",
+      "connectDescription": "Kopiere die Einrichtungsanweisung für deine KI zur automatischen Konfiguration oder nutze unten die manuelle Konfiguration.",
+      "autoSetupTitle": "KI automatisch konfigurieren lassen",
+      "autoSetupDescription": "Füge diese Anweisung in deinen lokalen KI-Client ein. Die KI liest die lokale Anleitung und richtet trainingloadai über TRAININGLOADAI_MCP_TOKEN ein, ohne nach dem Klartext-Token im Chat zu fragen.",
+      "copySetupInstruction": "Einrichtungsanweisung kopieren",
+      "copiedSetupInstruction": "Anweisung kopiert",
+      "manualFallbackHint": "Zwischenablage nicht verfügbar. Markiere und kopiere die Anweisung unten.",
+      "setupPromptLabel": "Lokale TrainingLoad.ai MCP-Einrichtungsanweisung",
+      "previewPromptToggle": "Anweisung anzeigen",
+      "setupPromptTemplate": "Verbinde dich (nur den lokalen KI-Client, in dem du gerade läufst) mit meinem lokalen TrainingLoad.ai MCP-Server.\nLies zuerst {guideUrl} und richte den Server `trainingloadai` unter {mcpUrl} mit Streamable HTTP und Bearer-Auth über `TRAININGLOADAI_MCP_TOKEN` ein. Überschreibe keine anderen Einträge und frage niemals nach Klartext-Tokens im Chat. Prüfe danach ausschließlich schreibgeschützt mit `get_connection_status` oder `review_training`.",
+      "manualConfigTitle": "Manuelle Konfiguration",
+      "tablistLabel": "Lokale KI-Clients",
+      "configSnippetLabel": "Konfigurationsausschnitt",
+      "clients": {
+        "claudeCode": {
+          "label": "Claude Code",
+          "hint": "Exportiere TRAININGLOADAI_MCP_TOKEN in deiner Shell und füge dann den HTTP-MCP-Server hinzu."
+        },
+        "codex": {
+          "label": "Codex CLI",
+          "hint": "In ~/.codex/config.toml eintragen und TRAININGLOADAI_MCP_TOKEN in der Shell-Umgebung setzen."
+        },
+        "cursor": {
+          "label": "Cursor",
+          "hint": "Unter mcpServers in ~/.cursor/mcp.json hinzufügen (bestehende Einträge beibehalten)."
+        },
+        "gemini": {
+          "label": "Gemini CLI",
+          "hint": "Unter mcpServers in ~/.gemini/settings.json hinzufügen (bestehende Einträge beibehalten)."
+        },
+        "workbuddy": {
+          "label": "WorkBuddy",
+          "hint": "Unter mcpServers in ~/.workbuddy/mcp.json hinzufügen (bestehende Einträge beibehalten)."
+        },
+        "deepseek": {
+          "label": "DeepSeek (dsh)",
+          "hint": "Setzt @deepseek-ai/dsh-mcp-client als installiert voraus. Füge diesen kurzen YAML-Block in deine lokale dsh-Konfiguration ein."
+        },
+        "cherryStudio": {
+          "label": "Cherry Studio / JSON",
+          "hint": "Nutze Streamable HTTP (streamableHttp) mit Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}."
+        }
+      },
+      "desktopPort": {
+        "label": "Lokaler Port",
+        "fallbackBadge": "Ausweichport aktiv",
+        "changeAction": "Port ändern",
+        "restartNow": "Jetzt neu starten",
+        "fallbackWarning": "Der konfigurierte Port {configuredPort} war belegt; TrainingLoad.ai Desktop läuft daher auf Ausweichport {activePort}. Gib {configuredPort} frei oder wähle einen anderen Port.",
+        "restartPendingHint": "Port {port} gespeichert. Starte TrainingLoad.ai Desktop neu, um den neuen Port zu aktivieren.",
+        "dialogTitle": "Lokalen Desktop-Port ändern",
+        "dialogDescription": "Lege einen festen Loopback-Port (127.0.0.1) fest, damit lokale KI-Clients eine stabile MCP-URL behalten.",
+        "inputLabel": "Portnummer (1024–65535)",
+        "inputHint": "Standardport dieses Builds: {defaultPort}",
+        "invalidRange": "Gib eine ganze Zahl zwischen 1024 und 65535 ein.",
+        "resetDefault": "Standard ({defaultPort})",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "saving": "Wird gespeichert…",
+        "savedToast": "Lokaler Desktop-Port bleibt {port}.",
+        "savedRestartToast": "Port {port} gespeichert. Desktop zum Übernehmen neu starten.",
+        "saveFailed": "Lokaler Port konnte nicht gespeichert werden."
+      }
+    }
   }
 }

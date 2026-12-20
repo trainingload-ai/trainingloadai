@@ -97,8 +97,12 @@ export function DeferredThirdPartyConnections() {
 }
 
 export function DeferredAccountDeleteSection() {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const { canDeleteAccount, canSignOut } = useSelfHostSessionPolicy();
-  if (!canDeleteAccount && !canSignOut) return null;
+  if (!hydrated || (!canDeleteAccount && !canSignOut)) return null;
 
   return <AccountDeleteSection />;
 }

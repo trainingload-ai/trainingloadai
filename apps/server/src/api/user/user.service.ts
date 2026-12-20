@@ -70,6 +70,7 @@ import {
 import { selectEffectiveFitnessMetric } from './fitness-metric-selection';
 import {
   COMPOSED_BODY_METRIC_TYPES,
+  DEFAULT_ZONE_MODELS,
   composeUserProfile,
   composedFitnessMetricWhere,
   normalizeLoadSources,
@@ -413,8 +414,11 @@ export class UserService {
     return resolveSupportedLocale(String(row?.preferredLocale ?? ''));
   }
 
-  async getPreferredCalendarWeekStart(userId: string): Promise<'monday' | 'sunday'> {
-    return this.users.getPreferredCalendarWeekStart(userId);
+  async getPreferredCalendarWeekStart(
+    userId: string,
+    tx?: PrismaTx,
+  ): Promise<'monday' | 'sunday'> {
+    return this.users.getPreferredCalendarWeekStart(userId, tx);
   }
 
   /** Read the current account IANA timezone without persisting a runtime fallback. */
@@ -1884,8 +1888,12 @@ export class UserService {
             sportType,
           ),
           model === $Enums.PaceZoneModel.DANIELS
-            ? ZoneBase.VO2MAX
-            : ZoneBase.TP,
+            ? sportType === SportType.SWIM
+              ? ZoneBase.CS
+              : ZoneBase.VO2MAX
+            : model === $Enums.PaceZoneModel.FRIEL
+              ? ZoneBase.TP
+              : ZoneBase.CS,
         );
       }
     }
@@ -1990,7 +1998,7 @@ export class UserService {
     return {
       ...generated,
       configurationSource: 'generated',
-      model: profile?.heartRateZoneModel ?? $Enums.HeartRateZoneModel.MHR,
+      model: profile?.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate,
     };
   }
 
@@ -2002,7 +2010,7 @@ export class UserService {
    */
   async getPowerZoneSettingResolved(
     userId: string,
-    sportType: SportType,
+    sportType: SportType = SportType.CYCLING,
     userProfile?: {
       FTP?: number;
       CP?: number;
@@ -2010,14 +2018,17 @@ export class UserService {
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
+    const targetSport = Object.values(SportType).includes(sportType)
+      ? sportType
+      : SportType.CYCLING;
     const profile = userProfile
       ? undefined
-      : await this.getComposedUserProfile(userId, sportType, undefined, tx);
+      : await this.getComposedUserProfile(userId, targetSport, undefined, tx);
     const saved = await this.users.zoneSettings(tx).findUnique({
       where: {
         userId_sportType_zoneType: {
           userId,
-          sportType,
+          sportType: targetSport,
           zoneType: ZoneType.POWER,
         },
       },
@@ -2042,7 +2053,7 @@ export class UserService {
           };
       }
     }
-    const generated = generatePowerZonesFromProfile(context, sportType);
+    const generated = generatePowerZonesFromProfile(context, targetSport);
     if (!generated) {
       return {
         benchmark: undefined,
@@ -2052,7 +2063,7 @@ export class UserService {
     return {
       ...generated,
       configurationSource: 'generated',
-      model: context.powerZoneModel ?? null,
+      model: context.powerZoneModel ?? DEFAULT_ZONE_MODELS.power,
     };
   }
   /**
@@ -2106,7 +2117,7 @@ export class UserService {
    */
   async getPaceZoneSettingResolved(
     userId: string,
-    sportType: SportType,
+    sportType: SportType = SportType.RUN,
     userProfile?: {
       vo2max?: number;
       tp?: number;
@@ -2115,14 +2126,17 @@ export class UserService {
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
+    const targetSport = Object.values(SportType).includes(sportType)
+      ? sportType
+      : SportType.RUN;
     const profile = userProfile
       ? undefined
-      : await this.getComposedUserProfile(userId, sportType, undefined, tx);
+      : await this.getComposedUserProfile(userId, targetSport, undefined, tx);
     const saved = await this.users.zoneSettings(tx).findUnique({
       where: {
         userId_sportType_zoneType: {
           userId,
-          sportType,
+          sportType: targetSport,
           zoneType: ZoneType.PACE,
         },
       },
@@ -2139,7 +2153,7 @@ export class UserService {
     if (saved) {
       const resolved = resolvePaceZoneSettings(saved, {
         ...context,
-        sportType,
+        sportType: targetSport,
       });
       const hasBenchmarkSpeed =
         saved.benchmark === ZoneBase.CUSTOM ||
@@ -2165,7 +2179,7 @@ export class UserService {
       };
     }
 
-    const generated = generatePaceZonesFromProfile(context, sportType);
+    const generated = generatePaceZonesFromProfile(context, targetSport);
     if (!generated) {
       return {
         benchmark: undefined,
@@ -2175,7 +2189,8 @@ export class UserService {
     return {
       ...generated,
       configurationSource: 'generated',
-      model: context.paceZoneModel ?? null,
+      model:
+        generated.model ?? context.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace,
     };
   }
 

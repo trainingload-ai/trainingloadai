@@ -8069,5 +8069,260 @@
     "emptyDescription": "尚未儲存記憶。你可以直接補充，也可以讓教練從後續對話中整理。",
     "clearConfirmDescription": "這會清空 athlete.md 並關閉記憶，此操作無法復原。",
     "back": "返回"
+  },
+  "McpHub": {
+    "pageTitle": "連接外部 AI",
+    "heading": "連接外部 AI",
+    "subheading": "選擇權限，複製指令並貼到你的 AI 對話中。請本人核對並確認授權。",
+    "loading": "載入中…",
+    "entry": {
+      "title": "連接外部 AI",
+      "rowTitle": "在 ChatGPT、Claude、Gemini 中使用你的訓練數據",
+      "rowDescription": "複製專屬連接網址，依 3 步驟完成授權，並隨時管理存取權杖與應用程式權限。",
+      "openAction": "前往設定"
+    },
+    "unavailable": {
+      "title": "外部 AI 連接未啟用",
+      "description": "目前執行個體尚未開啟外部 AI 連接服務。"
+    },
+    "tokens": {
+      "title": "個人存取權杖",
+      "description": "適用於 DeepSeek 等需手動填入金鑰的用戶端，完整明文僅於建立時顯示一次。",
+      "createAction": "新增權杖",
+      "empty": "尚未建立個人存取權杖。",
+      "revealTitle": "請立即保存新權杖",
+      "revealWarning": "基於安全考量，關閉視窗後將無法再次檢視完整明文。",
+      "createdToast": "個人存取權杖已建立。",
+      "revokedToast": "個人存取權杖已撤銷。",
+      "meta": "最近使用：{lastUsed} · 到期：{expires}",
+      "expiryDays": "{days} 天",
+      "status": {
+        "active": "生效中",
+        "expired": "已過期",
+        "revoked": "已撤銷"
+      },
+      "presets": {
+        "readonly": "唯讀分析（推薦）",
+        "coach": "完整教練（含健康、記憶讀取及對話確認寫入）",
+        "custom": "自訂權限"
+      },
+      "createDialog": {
+        "title": "新增個人存取權杖",
+        "description": "為你的用戶端設定名稱、有效期限與權限範圍。",
+        "nameLabel": "權杖名稱",
+        "namePlaceholder": "例如：MacBook DeepSeek",
+        "presetLabel": "權限預設",
+        "expiryLabel": "有效期限",
+        "scopesLabel": "細項權限",
+        "submit": "產生權杖",
+        "creating": "產生中…"
+      },
+      "errors": {
+        "nameRequired": "請輸入權杖名稱。",
+        "scopeRequired": "請至少選擇一項權限。",
+        "createFailed": "建立存取權杖失敗。",
+        "revokeFailed": "撤銷存取權杖失敗。"
+      },
+      "neverExpires": "永不過期（僅建議本機）",
+      "neverExpiresShort": "永不過期"
+    },
+    "revokeDialog": {
+      "title": "確認撤銷存取權限？",
+      "description": "撤銷後，{name} 將立即失去讀取或操作你 Trainingload.ai 資料的權限。"
+    },
+    "actions": {
+      "copyUrl": "複製連結",
+      "copyConfig": "複製設定",
+      "copyToken": "複製權杖",
+      "copied": "已複製",
+      "copyFailed": "複製失敗",
+      "dismiss": "我已保存",
+      "revoke": "撤銷",
+      "cancel": "取消",
+      "confirmRevoke": "確認撤銷"
+    },
+    "activity": {
+      "loading": "正在載入呼叫紀錄…",
+      "empty": "尚無外部 AI 呼叫紀錄。",
+      "statuses": {
+        "success": "成功",
+        "denied": "已拒絕",
+        "error": "失敗"
+      },
+      "authTypes": {
+        "pat": "個人權杖 · {name} ({prefix})",
+        "patFallback": "個人權杖",
+        "oauth": "應用授權 · {name}",
+        "oauthFallback": "已授權應用",
+        "unknown": "未知來源"
+      },
+      "title": "呼叫記錄",
+      "description": "本地時間",
+      "more": "查看全部 {count} 筆",
+      "less": "收合記錄",
+      "invalid": "參數有誤",
+      "missing": "權限不足",
+      "notFound": "找不到記錄"
+    },
+    "permissions": {
+      "title": "存取權限",
+      "basic": "基本分析",
+      "readOnly": "完整唯讀",
+      "all": "所有權限",
+      "custom": "自訂",
+      "limited": "灰色項目不在本次申請內。請回到用戶端，連同要保留的權限一起重新申請。",
+      "missing": "未申請",
+      "added": "新增",
+      "kept": "保留",
+      "selected": "已選 {count} 項",
+      "sensitive": "敏感資料可能包含健康、睡眠、傷病和長期記憶。",
+      "planWrite": "寫入權限預設關閉；勾選後 AI 在對話中向你確認即可直接修改日曆或傳送課表。修改需讀取計畫，傳送或撤回還需讀取檔案。",
+      "write": "寫入權限預設關閉；勾選後 AI 在對話中向你確認即可直接修改記憶。修改記憶還需讀取記憶。",
+      "allWrite": "寫入權限預設關閉；勾選後 AI 需在對話中向你確認，方可修改日曆、記憶或投遞課表。",
+      "instructions": "最終權限由我在瀏覽器授權頁自行勾選確認。本次期望授權目標：",
+      "manage": "管理權限",
+      "reduce": "收回權限",
+      "connect": "增加或重新連線",
+      "impact": "確認後立即收回列出的權限，其他權限仍可使用。如需移除全部權限，請撤銷授權。",
+      "confirm": "確認收回",
+      "saved": "已收回所選權限。",
+      "failed": "授權已變更或儲存失敗。請重新開啟核對。",
+      "details": "權限詳情",
+      "read": "唯讀",
+      "writable": "含寫入權限",
+      "renew": "允許自動續期",
+      "sensitiveGroup": "健康與記憶",
+      "basicSummary": "可查看運動員檔案、訓練負荷、活動、計畫及賽事。",
+      "moreSummary": "包含基本分析、健康指標與運動員記憶。",
+      "current": "目前權限",
+      "removed": "將收回",
+      "review": "核對變更",
+      "connectHint": "保留現有權限。將指令貼到原用戶端，重新授權後才會生效。",
+      "additions": "申請新增",
+      "legacy": "部分舊版連線無法保留存取，請在原用戶端以保留的權限重新連線。",
+      "recovery": "若已撤銷授權，先在 Gemini 自訂應用程式中解除連結，再於原項目選擇新增或連線，核對網址並重新授權。",
+      "reconnectHelp": "如何重新連結 Gemini 或 Codex"
+    },
+    "loadFailed": "載入失敗，請重新整理。",
+    "scopes": {
+      "profile:read": {
+        "title": "讀取運動員檔案",
+        "description": "存取你的 Trainingload.ai 檔案和體能設定。"
+      },
+      "training:read": {
+        "title": "讀取訓練負荷和表現指標",
+        "description": "查看訓練負荷、訓練進度和可用的表現指標。"
+      },
+      "activity:read": {
+        "title": "讀取活動資料",
+        "description": "存取用於分析的訓練和活動記錄。"
+      },
+      "plan:read": {
+        "title": "讀取訓練計劃",
+        "description": "查看你的訓練計劃和已安排的訓練。"
+      },
+      "competition:read": {
+        "title": "讀取賽事",
+        "description": "查看你的賽事安排。"
+      },
+      "health:read": {
+        "title": "讀取健康指標",
+        "description": "查看可用的健康資料摘要。"
+      },
+      "memory:read": {
+        "title": "讀取運動員記憶",
+        "description": "查看 athlete.md 長期記憶與日曆狀態標記。"
+      },
+      "memory:propose": {
+        "title": "修改運動員記憶",
+        "description": "預設關閉。勾選後，AI 在對話中展示差異並經你確認即可直接局部更新 athlete.md。需同時勾選讀取記憶。"
+      },
+      "plan:propose": {
+        "title": "修改訓練日曆與計畫",
+        "description": "預設關閉。勾選後，AI 在對話中展示差異並經你確認即可直接新增、改期或調整課表。需同時勾選讀取訓練計畫。"
+      },
+      "delivery:propose": {
+        "title": "向外部平台傳送或撤回課表",
+        "description": "預設關閉。勾選後，AI 在對話中確認目標後即可直接向指定平台傳送或撤回課表。需同時勾選讀取訓練計畫與檔案。"
+      }
+    },
+    "groups": {
+      "connection": "帳號連線",
+      "plan": "訓練計畫"
+    },
+    "required": "必須",
+    "local": {
+      "statusReady": "運作中",
+      "subheading": "使用個人存取權杖（Authorization: Bearer）將本機 AI 用戶端直連到此 TrainingLoad.ai 執行個體。",
+      "urlLabel": "本機 MCP 服務位址",
+      "loopbackHint": "此位址僅監聽本機迴路（127.0.0.1 / localhost）。本機桌面與 CLI AI 用戶端可直接連線；網頁版 ChatGPT / Claude Web / Gemini Web 無法直接存取 127.0.0.1。",
+      "lanHttpHint": "目前透過區域網路明文 HTTP 傳輸 Bearer Token，建議僅於受信任內網使用，或在外層設定 HTTPS 反向代理。",
+      "tokensDescription": "權限體系與 TrainingLoad.ai 線上版完全一致。完整權杖僅顯示一次，請妥善保存至環境變數 TRAININGLOADAI_MCP_TOKEN。",
+      "tokenAuthorizedMeta": "授權時間：{created} · 有效期：{expires}",
+      "revealEnvHint": "請將此權杖保存至本機環境變數 TRAININGLOADAI_MCP_TOKEN 或用戶端本機設定中，切勿將明文權杖直接貼到 AI 對話框。",
+      "connectTitle": "連線 AI 用戶端",
+      "connectDescription": "優先一鍵複製連線指令交給 AI 自動完成設定；也可於下方選擇用戶端手動貼上設定片段。",
+      "autoSetupTitle": "一鍵複製連線指令交給 AI",
+      "autoSetupDescription": "貼到你目前使用的本機 AI 用戶端即可。AI 會先閱讀本機設定指南並設定 trainingloadai（使用 TRAININGLOADAI_MCP_TOKEN），不會向你索取明文權杖。",
+      "copySetupInstruction": "複製連線指令",
+      "copiedSetupInstruction": "已複製連線指令",
+      "manualFallbackHint": "無法自動寫入剪貼簿，請手動全選並複製下方連線指令。",
+      "setupPromptLabel": "本機 TrainingLoad.ai MCP 連線指令",
+      "previewPromptToggle": "檢視指令內容",
+      "setupPromptTemplate": "請僅為你目前所在的本機 AI 用戶端設定我的本機 TrainingLoad.ai MCP 服務。\n先閱讀 {guideUrl}，新增名稱為 `trainingloadai`、位址為 {mcpUrl} 的 Streamable HTTP MCP 服務，驗證方式為 Bearer Token（讀取環境變數 `TRAININGLOADAI_MCP_TOKEN`）。不要覆蓋無關設定，也不要讓我把明文權杖貼到聊天中。我設定好權杖後，僅呼叫 `get_connection_status` 或 `review_training` 做唯讀驗證。",
+      "manualConfigTitle": "手動設定",
+      "tablistLabel": "本機 AI 用戶端",
+      "configSnippetLabel": "設定片段",
+      "clients": {
+        "claudeCode": {
+          "label": "Claude Code",
+          "hint": "先在終端機匯出 TRAININGLOADAI_MCP_TOKEN，再執行指令加入使用者層級 HTTP MCP 服務。"
+        },
+        "codex": {
+          "label": "Codex CLI",
+          "hint": "加入 ~/.codex/config.toml，並在終端機環境中設定 TRAININGLOADAI_MCP_TOKEN。"
+        },
+        "cursor": {
+          "label": "Cursor",
+          "hint": "加入 ~/.cursor/mcp.json 的 mcpServers 欄位（保留既有項目）。"
+        },
+        "gemini": {
+          "label": "Gemini CLI",
+          "hint": "加入 ~/.gemini/settings.json 的 mcpServers 欄位（保留既有項目）。"
+        },
+        "workbuddy": {
+          "label": "WorkBuddy",
+          "hint": "加入 ~/.workbuddy/mcp.json 的 mcpServers 欄位（保留既有項目）。"
+        },
+        "deepseek": {
+          "label": "DeepSeek (dsh)",
+          "hint": "預設已安裝 @deepseek-ai/dsh-mcp-client，將以下精簡設定加入本機 dsh 設定檔即可。"
+        },
+        "cherryStudio": {
+          "label": "Cherry Studio / 通用 JSON",
+          "hint": "選擇 Streamable HTTP（streamableHttp），並於標頭設定 Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}。"
+        }
+      },
+      "desktopPort": {
+        "label": "固定連接埠",
+        "fallbackBadge": "已自動備援",
+        "changeAction": "變更連接埠",
+        "restartNow": "立即重新啟動",
+        "fallbackWarning": "已設定的連接埠 {configuredPort} 目前被佔用，TrainingLoad.ai 桌面端已自動切換至臨時連接埠 {activePort}。釋放 {configuredPort} 或變更連接埠後重啟即可恢復固定位址。",
+        "restartPendingHint": "已儲存新連接埠 {port}，重新啟動 TrainingLoad.ai 桌面端後生效。",
+        "dialogTitle": "變更桌面端本機連接埠",
+        "dialogDescription": "固定本機迴路連接埠（127.0.0.1），避免每次重啟桌面端後外部 AI 用戶端位址失效。",
+        "inputLabel": "連接埠號碼（1024–65535）",
+        "inputHint": "此版本預設連接埠：{defaultPort}",
+        "invalidRange": "請輸入 1024 到 65535 之間的整數連接埠號碼。",
+        "resetDefault": "重設預設（{defaultPort}）",
+        "cancel": "取消",
+        "save": "儲存",
+        "saving": "儲存中…",
+        "savedToast": "桌面端連接埠維持為 {port}。",
+        "savedRestartToast": "已儲存連接埠 {port}，重新啟動桌面端後生效。",
+        "saveFailed": "儲存本機連接埠失敗。"
+      }
+    }
   }
 }

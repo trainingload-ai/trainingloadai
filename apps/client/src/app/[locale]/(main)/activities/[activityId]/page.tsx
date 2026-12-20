@@ -18,6 +18,7 @@ import {
   Notification02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getActivityDetailState } from "@shared/activity-detail";
 import { MobileActivitySkeleton } from "../../calendar/components/MobileActivitySkeleton";
 import { ActivityHeader } from "./components/ActivityHeader";
@@ -47,15 +48,48 @@ const MobileActivityDetailPageContent = dynamic(
 function ActivityDetailLoading() {
   const t = useTranslations("ActivityDetail");
   return (
-    <>
-      <div className="md:hidden"><MobileActivitySkeleton fullPage /></div>
-      <div className="hidden min-h-[55dvh] items-center justify-center md:flex">
-        <div className="text-center">
-          <HugeIcon icon={Loading03Icon} className="mx-auto mb-4 h-8 w-8 animate-spin text-foreground" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">{t("loading")}</p>
+    <div aria-busy="true">
+      <p className="sr-only" role="status">
+        {t("loading")}
+      </p>
+      <div className="md:hidden">
+        <MobileActivitySkeleton fullPage />
+      </div>
+      <div
+        className="mx-auto hidden w-full max-w-[1200px] space-y-5 px-6 py-6 md:block"
+        aria-hidden="true"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-2.5">
+            <Skeleton className="h-8 w-56 rounded-control" />
+            <Skeleton className="h-4 w-72 rounded-control" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-9 w-24 rounded-full" />
+            <Skeleton className="h-9 w-24 rounded-full" />
+          </div>
+        </div>
+        <div className="grid grid-cols-6 gap-4 rounded-card bg-card p-5 shadow-card">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="space-y-2">
+              <Skeleton className="h-3.5 w-14 rounded-control" />
+              <Skeleton className="h-7 w-24 rounded-control" />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-card bg-card p-5 shadow-card">
+          <Skeleton className="h-64 w-full rounded-control" />
+        </div>
+        <div className="flex items-center gap-2 rounded-control bg-muted/50 p-1.5">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-8 w-20 rounded-control" />
+          ))}
+        </div>
+        <div className="rounded-card bg-card p-5 shadow-card">
+          <Skeleton className="h-56 w-full rounded-control" />
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

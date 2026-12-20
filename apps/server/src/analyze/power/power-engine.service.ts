@@ -64,21 +64,56 @@ export class PowerEngineService {
 
     const timeWeightedAverage = (
       selector: (record: SensorData) => number | null | undefined,
-    ) =>
-      averageKnownValues(
-        resampleObservedValues(
-          records.map((record) => {
-            const value = selector(record);
-            return {
-              tMs: record.tMs,
-              value:
-                typeof value === 'number' && Number.isFinite(value)
-                  ? value
-                  : null,
-            };
-          }),
-        ).values,
-      );
+    ) => {
+      const observed = records.map((record) => {
+        const value = selector(record);
+        return {
+          tMs: record.tMs,
+          value:
+            typeof value === 'number' && Number.isFinite(value) ? value : null,
+        };
+      });
+      const ordered = observed
+        .filter((sample) => Number.isFinite(sample.tMs))
+        .sort((a, b) => a.tMs - b.tMs)
+        .filter(
+          (sample, index, rows) => index === 0 || sample.tMs > rows[index - 1].tMs,
+        );
+      const knownGapsSec: number[] = [];
+      let denseKnownIntervals = 0;
+      for (let i = 0; i + 1 < ordered.length; i += 1) {
+        if (ordered[i].value == null) continue;
+        const gapSec = (ordered[i + 1].tMs - ordered[i].tMs) / 1000;
+        if (gapSec <= 0) continue;
+        knownGapsSec.push(gapSec);
+        if (gapSec <= 10) denseKnownIntervals += 1;
+      }
+
+      const timeline = resampleObservedValues(observed);
+      const denseIntervalRatio =
+        knownGapsSec.length > 0 ? denseKnownIntervals / knownGapsSec.length : 0;
+      if (timeline.coveredSeconds > 0 && denseIntervalRatio >= 0.5) {
+        return averageKnownValues(timeline.values);
+      }
+
+      // Sparse (>10s) or mixed battery-saver recordings (e.g. 60m at 15s + brief 1s coasting)
+      // would lose their primary sparse body under a fixed 10s gap cap. Use an adaptive
+      // gap cap derived from the recording's median sample interval while still excluding pauses.
+      if (knownGapsSec.length > 0) {
+        const sortedGaps = [...knownGapsSec].sort((a, b) => a - b);
+        const medianGapSec = sortedGaps[Math.floor(sortedGaps.length / 2)];
+        const adaptiveMaxGapSec = Math.min(300, Math.max(10, Math.ceil(medianGapSec * 2)));
+        const adaptiveTimeline = resampleObservedValues(
+          observed,
+          adaptiveMaxGapSec,
+        );
+        if (adaptiveTimeline.coveredSeconds > 0) {
+          return averageKnownValues(adaptiveTimeline.values);
+        }
+      }
+
+      return averageKnownValues(observed.map((sample) => sample.value));
+    };
     const avgPower = timeWeightedAverage((record) => record.power);
     const avgHeartRate =
       reuse?.avgHeartRate != null && Number.isFinite(reuse.avgHeartRate)

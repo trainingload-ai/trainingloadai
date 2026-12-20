@@ -84,6 +84,8 @@
     "./coach-pending-proposal": "./coach-pending-proposal.ts",
     "./coach-metric-card": "./coach-metric-card.ts",
     "./swim-pool": "./swim-pool.ts",
-    "./zone-validation": "./zone-validation.ts"
+    "./zone-validation": "./zone-validation.ts",
+    "./mcp-permissions": "./mcp-permissions.ts",
+    "./dsh-setup": "./dsh-setup.ts"
   }
 }

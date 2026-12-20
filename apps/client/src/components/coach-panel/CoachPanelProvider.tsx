@@ -90,6 +90,16 @@ function createSidePanelSid(): string {
   return `coach-side-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+const SERVER_SNAPSHOT: PanelStoreState = {
+  open: false,
+  running: false,
+  sessionReady: false,
+  sid: "",
+  runtimeRevision: 0,
+  entry: undefined,
+  pendingRouteHandoff: undefined,
+};
+
 let storeState: PanelStoreState = {
   open: false,
   running: false,
@@ -124,6 +134,10 @@ function subscribe(listener: () => void) {
 
 function getSnapshot(): PanelStoreState {
   return storeState;
+}
+
+function getServerSnapshot(): PanelStoreState {
+  return SERVER_SNAPSHOT;
 }
 
 function persistOpen(next: boolean) {
@@ -418,7 +432,11 @@ export function CoachPanelProvider({ children }: { children: ReactNode }) {
 export function useCoachPanel(): CoachPanelContextValue {
   const pathname = usePathname();
   const router = useRouter();
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
   const isStandaloneCoachRoute =
     pathname === "/ai-coach" || pathname.startsWith("/ai-coach/");
   const visible = snapshot.open && !isStandaloneCoachRoute;

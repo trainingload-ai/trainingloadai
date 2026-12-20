@@ -6,6 +6,7 @@ import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { inheritedImportAuthorization } from './import-publication-authorization';
 import { matchesIntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
+import { mapTrackFileRequestError } from './track-file-request-error';
 import { executeCanonicalDatasetCommit } from './canonical-dataset-commit';
 import {
   Injectable,
@@ -1491,9 +1492,11 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
               'IMPORT_AUTHORIZATION_CHANGED',
               'IMPORT_ACCOUNT_NO_LONGER_WRITABLE',
             ].includes(error.message);
+          const permanentTrackFile = resolvePermanentTrackFileError(error);
           const terminal =
             invalidAuthorization ||
             error instanceof ImportIdentityConflictError ||
+            Boolean(permanentTrackFile) ||
             sourceFetch?.retryable === false ||
             attempts >=
               (this.configService.get<number>('importItemWorker.maxAttempts') ??
@@ -1517,7 +1520,10 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
                 lastErrorCode:
                   error instanceof ImportIdentityConflictError
                     ? error.code
-                    : (unavailable?.code ?? sourceFetch?.code ?? null),
+                    : (permanentTrackFile?.code ??
+                      unavailable?.code ??
+                      sourceFetch?.code ??
+                      null),
                 completedAt: terminal ? new Date() : null,
                 availableAt: new Date(Date.now() + backoffMs(attempts)),
                 lockToken: null,
@@ -1576,10 +1582,16 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     }
     const identityConflict =
       error instanceof ImportIdentityConflictError ? error : null;
+    const permanentTrackFile = resolvePermanentTrackFileError(error);
     const permanent =
-      Boolean(identityConflict) || sourceFetch?.retryable === false;
+      Boolean(identityConflict) ||
+      Boolean(permanentTrackFile) ||
+      sourceFetch?.retryable === false;
     const errorCode =
-      identityConflict?.code ?? unavailable?.code ?? sourceFetch?.code;
+      identityConflict?.code ??
+      permanentTrackFile?.code ??
+      unavailable?.code ??
+      sourceFetch?.code;
     const msg = error instanceof Error ? error.message : String(error);
     const lockToken = this.activeLeaseTokens.get(job.id);
     let row: { attempts: number; activityId: number | null } | null;
@@ -1767,4 +1779,25 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       },
     });
   }
+}
+
+export function resolvePermanentTrackFileError(
+  error: unknown,
+): { code: string } | null {
+  const mapped = mapTrackFileRequestError(error);
+  if (!mapped) return null;
+  const response = mapped.getResponse();
+  if (!response || typeof response !== 'object') return null;
+  const record = response as {
+    code?: unknown;
+    data?: { retryable?: unknown };
+  };
+  if (
+    typeof record.code === 'string' &&
+    record.code.length > 0 &&
+    record.data?.retryable === false
+  ) {
+    return { code: record.code };
+  }
+  return null;
 }

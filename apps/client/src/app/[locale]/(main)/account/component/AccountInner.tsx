@@ -20,8 +20,13 @@ export function AccountInner() {
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
   const t = useTranslations("AccountInner");
-  const [name, setName] = useState(session.data?.user.name ?? "");
+  const [hydrated, setHydrated] = useState(false);
+  const [name, setName] = useState("");
   const [isUpdatingName, setIsUpdatingName] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const handleNameUpdate = async () => {
     if (!name) {
       toast.error(t("name.emptyError"));
@@ -64,11 +69,11 @@ export function AccountInner() {
   };
 
   useEffect(() => {
-    if (session.data?.user.name) setName(session.data.user.name);
-  }, [session.data?.user.name]);
+    setName(session.data?.user.name ?? "");
+  }, [session.data?.user.id, session.data?.user.name]);
 
   return (
-    <div key={session.data?.user.id} className={cn("flex flex-col gap-4 md:max-pc:gap-5", sectionStackClassName)}>
+    <div className={cn("flex flex-col gap-4 md:max-pc:gap-5", sectionStackClassName)}>
       <section>
         <header className={`${sectionHeaderClassName} px-1`}>
           <h2 className="text-base font-semibold">{t("title")}</h2>
@@ -94,7 +99,12 @@ export function AccountInner() {
                   variant="outline"
                   onClick={handleNameUpdate}
                   size="control"
-                  disabled={publicDemo.active || isUpdatingName || name === session.data?.user.name}
+                  disabled={
+                    !hydrated ||
+                    publicDemo.active ||
+                    isUpdatingName ||
+                    name === (session.data?.user.name ?? "")
+                  }
                   title={publicDemo.active ? demoText("readOnlyAction") : undefined}
                 >
                   {isUpdatingName ? t("name.updating") : t("name.updateButton")}

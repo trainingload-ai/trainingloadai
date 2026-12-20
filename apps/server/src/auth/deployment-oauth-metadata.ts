@@ -26,6 +26,10 @@ export function registerDeploymentOAuthMetadataFactory(
   metadataFactory = factory;
 }
 
+export function hasDeploymentOAuthMetadataFactory(): boolean {
+  return metadataFactory !== null;
+}
+
 export function getDeploymentOAuthMetadataHandlers(
   auth: DeploymentOAuthAuth,
 ): DeploymentOAuthMetadataHandlers {

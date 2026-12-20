@@ -670,6 +670,23 @@
       ]
     },
     {
+      "name": "AGENT_CAPABILITIES_ENABLED",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": true,
+      "exampleDefault": "true",
+      "owners": [
+        "compose.yml"
+      ],
+      "references": [
+        {
+          "file": "compose.yml",
+          "line": 68
+        }
+      ]
+    },
+    {
       "name": "AI_ACTIVITY_MAX_HASHID_CHARS",
       "capability": "ai",
       "mode": "optional",
@@ -1772,6 +1789,14 @@
       ],
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
+          "line": 251
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
+          "line": 34
+        },
+        {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
           "line": 25
         },
@@ -1849,6 +1874,34 @@
         {
           "file": "apps/client/src/lib/config.ts",
           "line": 18
+        },
+        {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 64
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 32
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 56
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 66
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 94
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 120
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 19
         }
       ]
     },
@@ -1979,9 +2032,14 @@
       "documented": false,
       "exampleDefault": null,
       "owners": [
+        "apps",
         "packages"
       ],
       "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/capability-admission.store.ts",
+          "line": 277
+        },
         {
           "file": "packages/prisma/core/runner/core-migration-runner.mjs",
           "line": 202
@@ -2453,6 +2511,14 @@
       ],
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 76
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 88
+        },
+        {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
           "line": 758
         },
@@ -2482,7 +2548,7 @@
         },
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 522
+          "line": 526
         },
         {
           "file": "apps/server/src/self-host/self-host-owner.guard.ts",
@@ -2504,6 +2570,10 @@
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
           "line": 37
+        },
+        {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 246
         },
         {
           "file": "apps/server/src/bootstrap/desktop-internal-credential.middleware.ts",
@@ -2540,12 +2610,20 @@
       ],
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 78
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 165
+        },
+        {
           "file": "apps/server/src/auth.ts",
           "line": 319
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 106
+          "line": 107
         }
       ]
     },
@@ -2762,7 +2840,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 183
+          "line": 185
         }
       ]
     },
@@ -3112,7 +3190,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 167
+          "line": 169
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3238,8 +3316,113 @@
       ],
       "references": [
         {
+          "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
+          "line": 251
+        },
+        {
           "file": "apps/server/src/api/user/oauth-authorizations.service.ts",
           "line": 98
+        }
+      ]
+    },
+    {
+      "name": "MCP_CURSOR_SECRET",
+      "capability": "agent",
+      "mode": "core-or-feature",
+      "sensitive": true,
+      "documented": false,
+      "exampleDefault": "",
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "name": "MCP_DELIVERY_AUTO_DISPATCH",
+      "capability": "agent",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/changes/calendar-changes.service.ts",
+          "line": 818
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/calendar-changes.service.ts",
+          "line": 1528
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/delivery-changes.service.ts",
+          "line": 680
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/delivery-changes.service.ts",
+          "line": 1187
+        }
+      ]
+    },
+    {
+      "name": "MCP_DELIVERY_PAUSED_PROVIDERS",
+      "capability": "agent",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/delivery/delivery-kill-switch.ts",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "name": "MCP_DISABLED_TOOLS",
+      "capability": "agent",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/delivery/delivery-kill-switch.ts",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "name": "MCP_ENABLED",
+      "capability": "agent",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/agent-capabilities/capability-policy.service.ts",
+          "line": 100
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/delivery/delivery-kill-switch.ts",
+          "line": 36
         }
       ]
     },
@@ -3463,12 +3646,28 @@
       ],
       "references": [
         {
+          "file": "apps/client/src/components/mcp/mcp-setup-prompt.ts",
+          "line": 37
+        },
+        {
           "file": "apps/client/src/lib/config.ts",
           "line": 58
         },
         {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 67
+        },
+        {
           "file": "apps/docs/src/lib/docs-server-api-base-url.ts",
           "line": 29
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 96
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 123
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -3512,6 +3711,10 @@
           "line": 304
         },
         {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 66
+        },
+        {
           "file": "apps/client/src/lib/tiptap-utils.ts",
           "line": 42
         },
@@ -3522,6 +3725,34 @@
         {
           "file": "apps/docs/src/components/TenKBridgePage.tsx",
           "line": 75
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 34
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 58
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
+          "line": 38
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 68
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 97
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 122
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 21
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -3617,6 +3848,10 @@
         {
           "file": "apps/client/src/lib/config.ts",
           "line": 116
+        },
+        {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 68
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/10k-training-plan/page.tsx",
@@ -4384,6 +4619,10 @@
           "line": 28
         },
         {
+          "file": "apps/client/src/app/[locale]/(main)/settings/mcp/loading.tsx",
+          "line": 6
+        },
+        {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
           "line": 146
         },
@@ -4394,6 +4633,14 @@
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
           "line": 44
+        },
+        {
+          "file": "apps/client/src/components/mcp/McpHubClient.tsx",
+          "line": 82
+        },
+        {
+          "file": "apps/client/src/components/mcp/McpSettingsEntryCard.tsx",
+          "line": 28
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
@@ -4530,6 +4777,14 @@
           "line": 33
         },
         {
+          "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
+          "line": 253
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
+          "line": 36
+        },
+        {
           "file": "apps/server/src/api/public/workout-review/public-review-config.ts",
           "line": 7
         },
@@ -4559,11 +4814,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 52
+          "line": 53
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 160
+          "line": 162
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4990,7 +5245,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 183
+          "line": 185
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -5821,10 +6076,39 @@
       "documented": true,
       "exampleDefault": "http://localhost:43210",
       "owners": [
+        "apps",
         "compose.build.yml",
         "compose.yml"
       ],
       "references": [
+        {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 65
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
+          "line": 33
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 57
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 67
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 95
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 121
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 20
+        },
         {
           "file": "compose.build.yml",
           "line": 33
@@ -6241,12 +6525,28 @@
       ],
       "references": [
         {
+          "file": "apps/client/src/lib/mcp-bff-proxy.ts",
+          "line": 69
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
+          "line": 53
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 98
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
+          "line": 118
+        },
+        {
           "file": "apps/server/src/auth.ts",
           "line": 574
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 107
+          "line": 108
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6284,7 +6584,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1176
+          "line": 1177
         }
       ]
     },

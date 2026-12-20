@@ -115,10 +115,19 @@ export function fitSubSportName(value: unknown) {
   return Number.isInteger(code) ? names[code] : undefined;
 }
 
-export function mapTrackSwapSportType(input?: string | null): SportType {
-  const normalized = String(input ?? '')
-    .trim()
-    .toUpperCase();
+export function mapTrackSwapSportType(
+  input?: string | null,
+  subSport?: string | number | null,
+  hasStrengthSets = false,
+): SportType {
+  const normalizeKey = (value?: string | null) =>
+    String(value ?? '')
+      .trim()
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[\s-]+/g, '_')
+      .toUpperCase();
+
+  const normalized = normalizeKey(input);
 
   const mappings: Record<string, SportType> = {
     RUNNING: 'RUN',
@@ -138,13 +147,38 @@ export function mapTrackSwapSportType(input?: string | null): SportType {
     SWIMMING: 'SWIM',
     SWIM: 'SWIM',
     STRETCHING: 'STRETCHING',
+    FLEXIBILITY_TRAINING: 'STRETCHING',
+    YOGA: 'STRETCHING',
     STRENGTH: 'STRENGTH',
     STRENGTH_TRAINING: 'STRENGTH',
     WEIGHT_TRAINING: 'STRENGTH',
     GENERIC: 'UNKNOWN',
   };
 
-  return mappings[normalized] ?? 'UNKNOWN';
+  const primary = mappings[normalized];
+  if (primary && primary !== 'UNKNOWN') return primary;
+
+  const normalizedSub = normalizeKey(
+    fitSubSportName(subSport) ??
+      (typeof subSport === 'string' ? subSport : undefined),
+  );
+  const subMappings: Record<string, SportType> = {
+    STRENGTH_TRAINING: 'STRENGTH',
+    STRENGTH: 'STRENGTH',
+    WEIGHT_TRAINING: 'STRENGTH',
+    FLEXIBILITY_TRAINING: 'STRETCHING',
+    STRETCHING: 'STRETCHING',
+    YOGA: 'STRETCHING',
+    LAP_SWIMMING: 'SWIM',
+    OPEN_WATER: 'SWIM',
+    INDOOR_CYCLING: 'CYCLING',
+    TREADMILL: 'RUN',
+  };
+  if (normalizedSub && subMappings[normalizedSub]) {
+    return subMappings[normalizedSub];
+  }
+
+  return hasStrengthSets ? 'STRENGTH' : 'UNKNOWN';
 }
 
 function mapLap(lap: ActivityLapType): CanonicalLap {
@@ -490,7 +524,6 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
     typeof args.activityIndex === 'number'
       ? `${args.sourceUid}#${args.activityIndex}`
       : args.sourceUid;
-  const sportType = mapTrackSwapSportType(activity.sport);
   const subSport = extractTrackSwapSubSport(activity);
   const activitySubSport = activity as ActivityType & {
     subSport?: unknown;
@@ -508,6 +541,14 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
     (lap.lengths ?? []).map(mapLength),
   );
   const strengthSets = mapStrengthSets(activity);
+  const sportType = mapTrackSwapSportType(
+    activity.sport,
+    subSport ??
+      (typeof rawSubSport === 'string' || typeof rawSubSport === 'number'
+        ? rawSubSport
+        : undefined),
+    strengthSets.length > 0,
+  );
   const fitSignals = extractTrackSwapFitSignals(activity);
   const fitContext = fitSignals.fitContext;
   const startCoordinate =

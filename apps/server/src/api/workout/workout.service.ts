@@ -1073,6 +1073,96 @@ export class WorkoutService {
     return result;
   }
 
+  private normalizeFitWorkoutSport(
+    raw: string | undefined,
+    fitSportTable?: Record<string, string>,
+  ): string {
+    const trimmed = raw?.trim();
+    if (!trimmed) return 'running';
+    const upper = trimmed
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[\s-]+/g, '_')
+      .toUpperCase();
+    const mapped: Record<string, string> = {
+      RUN: 'running',
+      RUNNING: 'running',
+      ROAD_RUNNING: 'running',
+      TRACK_RUNNING: 'running',
+      TRAIL_RUNNING: 'running',
+      TREADMILL: 'running',
+      TREADMILL_RUNNING: 'running',
+      CYCLING: 'cycling',
+      BIKE: 'cycling',
+      BIKING: 'cycling',
+      INDOOR_BIKE: 'cycling',
+      INDOOR_CYCLING: 'cycling',
+      ROAD_CYCLING: 'cycling',
+      GRAVEL_CYCLING: 'cycling',
+      MOUNTAIN_BIKING: 'cycling',
+      VIRTUAL_RIDE: 'cycling',
+      MTB: 'cycling',
+      SWIM: 'swimming',
+      SWIMMING: 'swimming',
+      LAP_SWIMMING: 'swimming',
+      POOL_SWIMMING: 'swimming',
+      OPEN_WATER_SWIMMING: 'swimming',
+      STRENGTH: 'training',
+      STRENGTH_TRAINING: 'training',
+      STRETCHING: 'training',
+      YOGA: 'training',
+      TRAINING: 'training',
+      WALK: 'walking',
+      WALKING: 'walking',
+      HIKE: 'hiking',
+      HIKING: 'hiking',
+      UNKNOWN: 'generic',
+      GENERIC: 'generic',
+    };
+    const candidate = mapped[upper] ?? trimmed.toLowerCase();
+    if (fitSportTable) {
+      const validValues = Object.values(fitSportTable);
+      if (validValues.includes(candidate)) return candidate;
+      const normalizedTable = new Map(
+        validValues.map((value) => [
+          value
+            .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+            .replace(/[\s-]+/g, '_')
+            .toUpperCase(),
+          value,
+        ]),
+      );
+      return normalizedTable.get(upper) ?? 'generic';
+    }
+    return candidate;
+  }
+
+  private normalizeFitWorkoutSubSport(
+    raw: string | undefined,
+    fitSubSportTable?: Record<string, string>,
+  ): string | undefined {
+    const trimmed = raw?.trim();
+    if (!trimmed) return undefined;
+    const upper = trimmed
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[\s-]+/g, '_')
+      .toUpperCase();
+    if (fitSubSportTable) {
+      const validValues = Object.values(fitSubSportTable);
+      if (validValues.includes(trimmed)) return trimmed;
+      const normalizedTable = new Map(
+        validValues.map((value) => [
+          value
+            .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+            .replace(/[\s-]+/g, '_')
+            .toUpperCase(),
+          value,
+        ]),
+      );
+      return normalizedTable.get(upper);
+    }
+    return upper.toLowerCase();
+  }
+
   /**
    * Encode PlanBlock[] to FIT Workout file bytes
    * - Preserve repeat as FIT repeatUntilStepsCmplt steps
@@ -1099,8 +1189,22 @@ export class WorkoutService {
     const manufacturer = options?.manufacturer ?? 'development';
     const product = options?.product ?? 1;
     const timeCreated = new Date();
-    const sport = options?.sport ?? 'running';
-    const subSport = options?.subSport;
+    const fitTypes = (
+      Profile as {
+        types?: {
+          sport?: Record<string, string>;
+          subSport?: Record<string, string>;
+        };
+      }
+    )?.types;
+    const sport = this.normalizeFitWorkoutSport(
+      options?.sport,
+      fitTypes?.sport,
+    );
+    const subSport = this.normalizeFitWorkoutSubSport(
+      options?.subSport,
+      fitTypes?.subSport,
+    );
     const name = options?.name ?? 'Trainingload.ai Workout';
 
     // FILE_ID (type is workout)
