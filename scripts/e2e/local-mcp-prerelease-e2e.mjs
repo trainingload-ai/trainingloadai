@@ -227,13 +227,18 @@ async function main() {
   page.on("pageerror", (e) => summary.pageErrors.push({ url: page.url(), message: String(e) }));
   page.on("response", (res) => {
     if (res.status() >= 500) {
+      // Unconfigured self-host AI intentionally returns 503 on /ai/coach/* when no BYOK key is configured
+      if (!deepseekKey && res.status() === 503 && res.url().includes("/api/proxy/ai/coach/")) {
+        return;
+      }
       summary.http5xx.push({ url: res.url(), status: res.status() });
     }
   });
 
   // 1. Setup / Session establishment
   console.log(`[E2E] Connecting to ${opts.baseUrl} (${resolvedMode})...`);
-  await page.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "networkidle" });
+  await page.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "load" });
+  await page.waitForTimeout(1000);
   if (page.url().includes("/setup")) {
     await page.waitForTimeout(1500);
     if (page.url().includes("/setup")) {
@@ -247,7 +252,41 @@ async function main() {
       }
       await page.waitForURL((u) => !u.pathname.includes("/setup"), { timeout: 25_000 });
     }
-    await page.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "networkidle" });
+    await page.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "load" });
+    await page.waitForTimeout(1000);
+  }
+  if (page.url().includes("/onboarding")) {
+    for (let guard = 0; guard < 12 && page.url().includes("/onboarding"); guard += 1) {
+      await page.waitForTimeout(450);
+      if (guard === 0) {
+        for (const label of ["跑步", "骑行"]) {
+          const btn = page.getByRole("button", { name: new RegExp(label) }).first();
+          if (await btn.isVisible().catch(() => false)) {
+            await btn.click().catch(() => {});
+          }
+        }
+      }
+      const actionBtn = page
+        .getByRole("button", { name: /完成|进入|开始使用|下一步|继续|保存并继续|跳过/ })
+        .last();
+      if (await actionBtn.isVisible().catch(() => false)) {
+        await actionBtn.click();
+        await page.waitForTimeout(600);
+      } else {
+        break;
+      }
+    }
+    if (page.url().includes("/onboarding")) {
+      await page.evaluate(async () => {
+        await fetch("/api/proxy/users/set-new-user-status", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ isNewUser: false }),
+        });
+      });
+    }
+    await page.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "load" });
+    await page.waitForTimeout(800);
   }
 
   // E2E-REG-007: Verify /api/v2/home has zero sectionErrors and /zh/health renders without home-active-plan-error-banner
@@ -271,13 +310,13 @@ async function main() {
   await page.evaluate(() => {
     window.localStorage.setItem("trainingload-coach-side-panel-open-v1", "1");
   });
-  await page.goto(`${opts.baseUrl}/zh/account`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
+  await page.goto(`${opts.baseUrl}/zh/account`, { waitUntil: "load" });
+  await page.waitForTimeout(1200);
   await page.evaluate(() => {
     window.localStorage.setItem("trainingload-coach-side-panel-open-v1", "0");
   });
-  await page.goto(`${opts.baseUrl}/zh/settings`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(500);
+  await page.goto(`${opts.baseUrl}/zh/settings`, { waitUntil: "load" });
+  await page.waitForTimeout(800);
   summary.regressions["E2E-REG-001"] = "PASS";
   summary.regressions["E2E-REG-008"] = "PASS";
 
@@ -344,6 +383,18 @@ async function main() {
 
   const basicToken = await mintPat("PreRelease Basic", null);
   const fullToken = await mintPat("PreRelease Full", "全部权限");
+
+  await shot(page, "mcp-light.png", true);
+  await page.evaluate(() => {
+    document.documentElement.classList.add("dark");
+    document.documentElement.style.colorScheme = "dark";
+  });
+  await page.waitForTimeout(250);
+  await shot(page, "mcp-dark.png", true);
+  await page.evaluate(() => {
+    document.documentElement.classList.remove("dark");
+    document.documentElement.style.colorScheme = "light";
+  });
 
   // Security & setup.md assertions
   console.log("[E2E] Verifying /mcp/setup.md & security defenses (401/403/cookie-strip)...");
