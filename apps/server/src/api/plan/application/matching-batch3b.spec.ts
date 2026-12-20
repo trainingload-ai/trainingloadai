@@ -453,6 +453,7 @@ describe('Codex Batch 3B — Matching & Execution Statistics (MA02–MA13)', () 
         id: 999,
         OR: [
           { processingStatus: 'READY' },
+          { processingStatus: 'ANALYZING' },
           {
             status: 'FINISHED',
             NOT: { processingStatus: 'FAILED', readyAt: null },

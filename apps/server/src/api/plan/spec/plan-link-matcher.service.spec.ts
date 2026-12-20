@@ -708,4 +708,56 @@ describe('PlanLinkMatcherService.tryAutoLinkForActivity', () => {
       );
     }
   });
+
+  it('allows ANALYZING activities during LIGHT metrics to enter auto-link matching', async () => {
+    const { prisma, tx } = createPrisma();
+    prisma.activity.findUnique.mockResolvedValue({
+      id: 303,
+      userId: 'user-1',
+      sportType: SportType.RUN,
+      startTime: new Date('2026-06-29T10:00:00.000Z'),
+      timerTime: 1800,
+      elapsedTime: 1800,
+      state: 1,
+      status: 'PADDING',
+      processingStatus: 'ANALYZING',
+      timezone: 'UTC',
+    });
+    prisma.planWorkoutActivityLink.findFirst.mockResolvedValue(null);
+    prisma.plan.findFirst.mockResolvedValue({ id: 'plan-1' });
+    prisma.userBodyMetric.findFirst.mockResolvedValue(null);
+    prisma.planWorkout.findMany.mockResolvedValue([
+      { id: 'workout-analyzing', planId: 'plan-1' },
+    ]);
+    prisma.planWorkoutStep.findMany.mockResolvedValue([
+      {
+        id: String(++stepSequence),
+        parentId: null,
+        stepType: 'WORK',
+        durationType: WorkoutPlanStepDurationType.TIME,
+        durationValue: 1800,
+        durationUnit: WorkoutPlanValueUnit.SECONDS,
+      },
+    ]);
+
+    await createService(prisma).tryAutoLinkForActivity(303);
+
+    expect(prisma.activity.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 303,
+          state: 1,
+          OR: expect.arrayContaining([{ processingStatus: 'ANALYZING' }]),
+        }),
+      }),
+    );
+    expect(tx.planWorkout.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'workout-analyzing' },
+        data: expect.objectContaining({
+          status: PlanWorkoutStatus.DONE,
+        }),
+      }),
+    );
+  });
 });

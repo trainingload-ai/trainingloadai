@@ -7,7 +7,12 @@ import {
   type TodayGenerationLease,
 } from './today-suggestion-generation.service';
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
+import {
+  PLAN_WORKOUTS_CHANGED_EVENT,
+  PlanWorkoutsChangedEvent,
+} from '@/api/plan/events/plan.events';
 import { createHash } from 'crypto';
 import type {
   TodaySuggestionDeliveryReason,
@@ -238,6 +243,38 @@ export class TodaySuggestionOrchestratorService {
     private readonly generations: TodaySuggestionGenerationService,
     @Optional() private readonly guidance?: TodaySuggestionGuidanceLifecycle,
   ) {}
+
+  @OnEvent(PLAN_WORKOUTS_CHANGED_EVENT, { suppressErrors: true })
+  async handlePlanWorkoutsChanged(event: PlanWorkoutsChangedEvent) {
+    if (
+      !event?.userId ||
+      typeof this.prisma.aiTodaySuggestion?.deleteMany !== 'function'
+    ) {
+      return;
+    }
+    const affectedDays = Array.isArray(event.affectedDays)
+      ? event.affectedDays.filter(
+          (day): day is string =>
+            typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day),
+        )
+      : [];
+    await this.prisma.aiTodaySuggestion
+      .deleteMany({
+        where: {
+          userId: event.userId,
+          ...(affectedDays.length > 0
+            ? { date: { in: affectedDays } }
+            : { validUntil: { gt: new Date() } }),
+        },
+      })
+      .catch((error: unknown) => {
+        this.logger.warn(
+          `[AI][today-suggestion-v2] cache invalidation skipped userId=${event.userId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
+  }
 
   /**
    * Read-only lookup for pre-seeded Public Demo snapshots. Avoids live fact

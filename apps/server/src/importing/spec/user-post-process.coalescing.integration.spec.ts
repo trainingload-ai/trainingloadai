@@ -962,6 +962,7 @@ describe('durable user post-process coalescing', () => {
       translate as never,
       jobs,
       { scheduleAfterCanonicalCommit: async () => undefined } as never,
+      { emit: jest.fn() } as never,
     );
     return {
       service,

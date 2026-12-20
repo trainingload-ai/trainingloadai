@@ -61,7 +61,7 @@ import {
 } from '../dto/create-scheduled-workout.dto';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
+import { linkableActivityWhere } from '@/utils/activity-ready-where';
 import { resolveLthrForCalculation } from '@shared/lthr';
 import { I18nService } from 'nestjs-i18n';
 import type { PlanStatus, PlanWorkoutStatus } from '../plan.constants';
@@ -5521,7 +5521,7 @@ export class PlanWriteSupport {
     }
 
     const activity = await this.activityRead.findFirst({
-      where: readyActivityWhere({ id: dto.activityId }),
+      where: linkableActivityWhere({ id: dto.activityId }),
       select: { id: true, hashId: true, userId: true, startTime: true },
     });
     if (!activity || activity.userId !== userId) {
@@ -5775,7 +5775,7 @@ export class PlanWriteSupport {
   /** 活动视角：当前关联的训练（至多一条 active link） */
   async getActivityPlanLinkByHash(userId: string, hashId: string) {
     const activity = await this.activityRead.findFirst({
-      where: readyActivityWhere({ hashId, userId }),
+      where: linkableActivityWhere({ hashId, userId }),
       select: { id: true },
     });
     if (!activity) {
@@ -5856,7 +5856,7 @@ export class PlanWriteSupport {
     _calendarTimeZone?: string,
   ) {
     const activity = await this.activityRead.findFirst({
-      where: readyActivityWhere({ hashId, userId }),
+      where: linkableActivityWhere({ hashId, userId }),
       select: {
         id: true,
         startTime: true,
@@ -6002,12 +6002,10 @@ export class PlanWriteSupport {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       await lockFitnessUser(tx, userId);
       const activity = await this.activityRead.activity(tx).findFirst({
-        // 计划关联是导入处理链的一部分，必须能看到当前刚提交、尚在 ANALYZING
-        // 的活动；readyActivityWhere 明确不适用于 worker/association 场景。
-        where:
-          linkSource === PlanWorkoutActivityLinkSource.AUTO
-            ? { hashId, userId, state: 1, mergedIntoActivityId: null }
-            : readyActivityWhere({ hashId, userId }),
+        // Plan linking must accept freshly committed activities that are still
+        // MATERIALIZED / PARQUET_READY / ANALYZING, while rejecting deleted,
+        // merged, or FAILED activities.
+        where: linkableActivityWhere({ hashId, userId }),
         select: { id: true, startTime: true, sportType: true, timezone: true },
       });
       if (!activity) {
@@ -6538,7 +6536,7 @@ export class PlanWriteSupport {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       await lockFitnessUser(tx, userId);
       const activity = await this.activityRead.activity(tx).findFirst({
-        where: readyActivityWhere({ hashId, userId }),
+        where: linkableActivityWhere({ hashId, userId }),
         select: { id: true, startTime: true, timezone: true },
       });
       if (!activity) {

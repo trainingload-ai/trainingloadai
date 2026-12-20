@@ -1031,4 +1031,139 @@ describe('ActivityQueryService', () => {
       activityPeakMetrics: [{ type: 'power', scaleValue: 300 }],
     });
   });
+
+  it.each([
+    {
+      label: 'explicit mobile_app recordingSource metadata',
+      thirdPartyProvider: 'upload',
+      activitySources: [
+        {
+          id: 'src-1',
+          sourceKind: 'FILE',
+          isPrimary: true,
+          metadata: {
+            recordingSource: 'mobile_app',
+            fitContext: { deviceName: 'TrainingLoad' },
+          },
+        },
+      ],
+      expectedDeviceName: 'TrainingLoad',
+      expectedRecordingSource: 'mobile_app',
+    },
+    {
+      label: 'explicit watch_app recordingSource metadata',
+      thirdPartyProvider: 'upload',
+      activitySources: [
+        {
+          id: 'src-2',
+          sourceKind: 'FILE',
+          isPrimary: true,
+          metadata: {
+            recordingSource: 'watch_app',
+            fitContext: { deviceName: 'TrainingLoad Watch' },
+          },
+        },
+      ],
+      expectedDeviceName: 'TrainingLoad Watch',
+      expectedRecordingSource: 'watch_app',
+    },
+    {
+      label: 'legacy TrainingLoad iPhone upload inferred as mobile_app',
+      thirdPartyProvider: 'upload',
+      activitySources: [
+        {
+          id: 'src-3',
+          sourceKind: 'FILE',
+          isPrimary: true,
+          metadata: {
+            fitContext: { deviceName: 'TrainingLoad iPhone' },
+          },
+        },
+      ],
+      expectedDeviceName: 'TrainingLoad iPhone',
+      expectedRecordingSource: 'mobile_app',
+    },
+    {
+      label: 'legacy TrainingLoad Watch upload inferred as watch_app',
+      thirdPartyProvider: 'upload',
+      activitySources: [
+        {
+          id: 'src-4',
+          sourceKind: 'FILE',
+          isPrimary: true,
+          metadata: {
+            fitContext: { deviceName: 'TrainingLoad Watch' },
+          },
+        },
+      ],
+      expectedDeviceName: 'TrainingLoad Watch',
+      expectedRecordingSource: 'watch_app',
+    },
+    {
+      label: 'normal Garmin file upload stays null recordingSource',
+      thirdPartyProvider: 'upload',
+      activitySources: [
+        {
+          id: 'src-5',
+          sourceKind: 'FILE',
+          isPrimary: true,
+          metadata: {
+            fitContext: { deviceName: 'Garmin Forerunner 965' },
+          },
+        },
+      ],
+      expectedDeviceName: 'Garmin Forerunner 965',
+      expectedRecordingSource: null,
+    },
+    {
+      label: 'third-party provider sync keeps recordingSource null',
+      thirdPartyProvider: 'garmin',
+      activitySources: [
+        {
+          id: 'src-6',
+          sourceKind: 'GARMIN',
+          isPrimary: true,
+          metadata: {
+            fitContext: { deviceName: 'TrainingLoad' },
+          },
+        },
+      ],
+      expectedDeviceName: 'TrainingLoad',
+      expectedRecordingSource: null,
+    },
+  ])(
+    'exposes deviceName and recordingSource cleanly ($label) without leaking raw source metadata',
+    async ({
+      thirdPartyProvider,
+      activitySources,
+      expectedDeviceName,
+      expectedRecordingSource,
+    }) => {
+      const { service, prisma } = createService();
+      prisma.activity.findFirst.mockResolvedValueOnce({
+        id: 301,
+        hashId: 'activity-301',
+        userId: 'user-1',
+        thirdPartyProvider,
+        sportDefinitionCode: null,
+        subSport: null,
+        avgSpeed: 3.2,
+        laps: [],
+        activitySources,
+        activityPeakMetrics: [],
+        activityPerformanceTTs: [],
+      });
+
+      const detail = await service.getActivityByIdentifier(
+        'activity-301',
+        'user-1',
+      );
+
+      expect(detail).toMatchObject({
+        deviceName: expectedDeviceName,
+        recordingSource: expectedRecordingSource,
+      });
+      expect(detail.activitySources?.[0]).not.toHaveProperty('metadata');
+    },
+  );
 });

@@ -63,6 +63,10 @@ function workoutFact(
     status: String(workout.status ?? '').toUpperCase(),
     plannedDurationSeconds: workout.plannedDurationSeconds,
     linkedActivityCount: workout.linkedActivities.length,
+    ...(typeof workout.revision === 'number'
+      ? { revision: workout.revision }
+      : {}),
+    ...(workout.updatedAt ? { updatedAt: workout.updatedAt } : {}),
   };
 }
 
