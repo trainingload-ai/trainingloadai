@@ -400,6 +400,7 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
         </QueryClientProvider>,
       );
       expect(hubHtml).toContain("McpHub.loading");
+      expect(hubHtml).toContain('aria-busy="true"');
       expect(hubHtml).not.toContain("McpHub.unavailable.title");
       expect(hubHtml).not.toContain("mcp-endpoint-url");
 
@@ -408,7 +409,8 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
           <McpSettingsEntryCard />
         </QueryClientProvider>,
       );
-      expect(entryHtml).toBe("");
+      expect(entryHtml).toContain("mcp-settings-entry-skeleton");
+      expect(entryHtml).toContain('aria-busy="true"');
     } finally {
       vi.unstubAllEnvs();
     }

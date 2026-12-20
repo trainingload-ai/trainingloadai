@@ -660,4 +660,51 @@ describe('PlanCalendarDraftService loadPreview freshness & explicit skipLoadPrev
       }),
     );
   });
+
+  it('runs computeLoadPreview strictly outside Serializable $transaction so single-connection PGlite cannot deadlock', async () => {
+    const harness = createStatefulDraftHarness({});
+    let inTransaction = false;
+    const origTx = (harness as any).prisma?.$transaction;
+    if (origTx) {
+      (harness as any).prisma.$transaction = jest.fn(
+        async (fn: (tx: unknown) => Promise<unknown>, opts?: unknown) => {
+          inTransaction = true;
+          try {
+            return await origTx(fn, opts);
+          } finally {
+            inTransaction = false;
+          }
+        },
+      );
+    }
+    const assertOutsideTx = (label: string) => {
+      if (inTransaction) {
+        throw new Error(`${label} was called inside active $transaction`);
+      }
+    };
+    const origSlice = harness.pmcService.getStoredSliceAsOf;
+    harness.pmcService.getStoredSliceAsOf = jest.fn(async (args) => {
+      assertOutsideTx('pmcService.getStoredSliceAsOf');
+      return origSlice(args);
+    });
+    const origProj = harness.pmcProjection.get;
+    harness.pmcProjection.get = jest.fn(async (...args) => {
+      assertOutsideTx('pmcProjection.get');
+      return origProj(...args);
+    });
+
+    const patched = await harness.service.patch('user-1', 'plan-1', 'draft-1', 1, [
+      makeAddEdit('cand-pglite-1', '2026-12-16', 'Easy Run'),
+    ]);
+    const reviewed = await harness.service.review(
+      'user-1',
+      'plan-1',
+      'draft-1',
+      patched.revision,
+    );
+    expect(reviewed.stage).toBe('READY');
+    expect(reviewed.loadPreview).toBeDefined();
+    expect(harness.pmcService.getStoredSliceAsOf).toHaveBeenCalledTimes(2);
+    expect(harness.pmcProjection.get).toHaveBeenCalledTimes(2);
+  });
 });

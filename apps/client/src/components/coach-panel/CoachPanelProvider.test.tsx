@@ -439,4 +439,31 @@ describe("side-panel conversation persistence", () => {
     expect(result.current.sid).toBe("fact-guidance-repeat");
     expect(result.current.runtimeRevision).toBe(beforeRevision + 1);
   });
+
+  it("keeps SSR server snapshot closed even after client storeState opens (prevents streaming hydration #418)", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { result } = renderHook(useCoachPanel, {
+      wrapper: CoachPanelProvider,
+    });
+    act(() => result.current.setOpen(true));
+    expect(result.current.open).toBe(true);
+
+    function ServerProbe() {
+      const panel = useCoachPanel();
+      return (
+        <span data-open={String(panel.open)} data-sid={panel.sid}>
+          {panel.visible ? "open" : "closed"}
+        </span>
+      );
+    }
+
+    const html = renderToStaticMarkup(
+      <CoachPanelProvider>
+        <ServerProbe />
+      </CoachPanelProvider>,
+    );
+    expect(html).toContain('data-open="false"');
+    expect(html).toContain('data-sid=""');
+    expect(html).toContain(">closed<");
+  });
 });

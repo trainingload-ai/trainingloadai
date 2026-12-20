@@ -826,7 +826,9 @@ export class PlanCalendarDraftService {
     options?: { skipLoadPreview?: boolean; cancelWorkoutIds?: string[] },
   ) {
     await this.reconcile(userId, planId);
-    return this.transaction(userId, async (tx) => {
+    const { saved, publishedWorkouts } = await this.transaction(
+      userId,
+      async (tx) => {
       const draft = await this.require(userId, planId, id, revision, tx);
       if (
         draft.stage === 'ARRANGING' ||
@@ -1072,23 +1074,25 @@ export class PlanCalendarDraftService {
       draft.review = undefined;
       draft.issues = undefined;
       draft.warnings = warnings.length ? warnings : undefined;
-      if (options?.skipLoadPreview) {
-        draft.loadPreview = undefined;
-      } else {
-        draft.loadPreview = await this.computeLoadPreview(
-          userId,
-          planId,
-          draft,
-          plan.workouts,
-          tx,
-        );
-      }
+      draft.loadPreview = undefined;
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
       };
-      return this.save(draft, tx);
+      return {
+        saved: await this.save(draft, tx),
+        publishedWorkouts: plan.workouts,
+      };
     });
+    if (options?.skipLoadPreview) {
+      return saved;
+    }
+    return this.persistLoadPreviewAfterCommit(
+      userId,
+      planId,
+      saved,
+      publishedWorkouts,
+    );
   }
   /** Resume the frozen operation rather than selecting or postponing a second time. */
   async operate(
@@ -1366,70 +1370,76 @@ export class PlanCalendarDraftService {
       return this.save(draft, tx);
     });
     try {
-      return await this.transaction(userId, async (tx) => {
-        const draft = await this.require(
-          userId,
-          planId,
-          id,
-          checking.revision,
-          tx,
-        );
-        const versionId = randomUUID();
-        await this.starts.reviewWorkingCalendarDraft(
-          userId,
-          planId,
-          id,
-          versionId,
-          draft.revision,
-          draft.edits.map((e) =>
-            e.kind === 'SKIP' ? { ...e, kind: 'DELETE' as const } : e,
-          ),
-          draft.rules,
-          tx,
-          draft.edits.flatMap((e) => (e.kind === 'SKIP' ? [e.workoutId] : [])),
-        );
-        draft.stage = 'READY';
-        draft.review = {
-          adjustmentId: id,
-          versionId,
-          revision: draft.revision + 1,
-          ...(draft.checkingCoach
-            ? { coaching: draft.checkingCoach, coachAssessmentComplete: false }
-            : {}),
-        };
-        draft.checkingCoach = undefined;
-        draft.calendarContext = await this.contextForDraft(
-          userId,
-          { ...draft, revision: draft.revision + 1 },
-          tx,
-        );
-        const reviewDates = [
-          draft.timeContext?.date ?? new Date().toISOString().slice(0, 10),
-          ...draft.edits.flatMap((e) =>
-            e.kind === 'ADD' || e.kind === 'UPDATE' ? [e.targetDate] : [],
-          ),
-          ...Object.values(draft.workouts ?? {}).flatMap((w) => {
-            const d = (w as { scheduledDate?: string | null })?.scheduledDate;
-            return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)
-              ? [d.slice(0, 10)]
-              : [];
-          }),
-        ].sort();
-        const plan = await this.loadDraftPlanSource(planId, tx, {
-          window: {
-            from: addCalendarDays(reviewDates[0], -14),
-            to: addCalendarDays(reviewDates[reviewDates.length - 1], 28),
-          },
-        });
-        draft.loadPreview = await this.computeLoadPreview(
-          userId,
-          planId,
-          draft,
-          plan?.workouts ?? [],
-          tx,
-        );
-        return this.save(draft, tx);
-      });
+      const { saved, publishedWorkouts } = await this.transaction(
+        userId,
+        async (tx) => {
+          const draft = await this.require(
+            userId,
+            planId,
+            id,
+            checking.revision,
+            tx,
+          );
+          const versionId = randomUUID();
+          await this.starts.reviewWorkingCalendarDraft(
+            userId,
+            planId,
+            id,
+            versionId,
+            draft.revision,
+            draft.edits.map((e) =>
+              e.kind === 'SKIP' ? { ...e, kind: 'DELETE' as const } : e,
+            ),
+            draft.rules,
+            tx,
+            draft.edits.flatMap((e) => (e.kind === 'SKIP' ? [e.workoutId] : [])),
+          );
+          draft.stage = 'READY';
+          draft.review = {
+            adjustmentId: id,
+            versionId,
+            revision: draft.revision + 1,
+            ...(draft.checkingCoach
+              ? { coaching: draft.checkingCoach, coachAssessmentComplete: false }
+              : {}),
+          };
+          draft.checkingCoach = undefined;
+          draft.calendarContext = await this.contextForDraft(
+            userId,
+            { ...draft, revision: draft.revision + 1 },
+            tx,
+          );
+          const reviewDates = [
+            draft.timeContext?.date ?? new Date().toISOString().slice(0, 10),
+            ...draft.edits.flatMap((e) =>
+              e.kind === 'ADD' || e.kind === 'UPDATE' ? [e.targetDate] : [],
+            ),
+            ...Object.values(draft.workouts ?? {}).flatMap((w) => {
+              const d = (w as { scheduledDate?: string | null })?.scheduledDate;
+              return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)
+                ? [d.slice(0, 10)]
+                : [];
+            }),
+          ].sort();
+          const plan = await this.loadDraftPlanSource(planId, tx, {
+            window: {
+              from: addCalendarDays(reviewDates[0], -14),
+              to: addCalendarDays(reviewDates[reviewDates.length - 1], 28),
+            },
+          });
+          draft.loadPreview = undefined;
+          return {
+            saved: await this.save(draft, tx),
+            publishedWorkouts: plan?.workouts ?? [],
+          };
+        },
+      );
+      return await this.persistLoadPreviewAfterCommit(
+        userId,
+        planId,
+        saved,
+        publishedWorkouts,
+      );
     } catch (error) {
       return this.transaction(userId, async (tx) => {
         const draft = await this.require(
@@ -1525,6 +1535,42 @@ export class PlanCalendarDraftService {
     });
   }
 
+  /**
+   * Computes read-only load & PMC preview strictly outside any Serializable
+   * transaction so single-connection PGlite pools (Desktop) can never deadlock
+   * on re-entrant queries (`userSetting`, `pMC`, `pmcProjection`), while
+   * persisting the enriched payload in-place without incrementing `revision`.
+   */
+  private async persistLoadPreviewAfterCommit(
+    userId: string,
+    planId: string,
+    saved: CalendarWorkingDraft,
+    publishedWorkouts: Array<{
+      id: string;
+      scheduledDate: Date | null;
+      status: string;
+      sportType: string;
+      estimatedLoad?: number | null;
+    }>,
+  ): Promise<CalendarWorkingDraft> {
+    if (!saved.edits.length) return saved;
+    const loadPreview = await this.computeLoadPreview(
+      userId,
+      planId,
+      saved,
+      publishedWorkouts,
+    );
+    if (!loadPreview) return saved;
+    const enriched: CalendarWorkingDraft = { ...saved, loadPreview };
+    if (typeof this.prisma.planCalendarDraft?.updateMany === 'function') {
+      await this.prisma.planCalendarDraft.updateMany({
+        where: { id: saved.id, revision: saved.revision },
+        data: { data: json(enriched) },
+      });
+    }
+    return enriched;
+  }
+
   private async computeLoadPreview(
     userId: string,
     planId: string,
@@ -1546,7 +1592,8 @@ export class PlanCalendarDraftService {
       const todayYmd =
         draft.timeContext?.date ?? new Date().toISOString().slice(0, 10);
       const weekStartPref: CalendarWeekStart =
-        (await this.users?.getPreferredCalendarWeekStart?.(userId)) ?? 'monday';
+        (await this.users?.getPreferredCalendarWeekStart?.(userId, tx)) ??
+        'monday';
 
       // 1. Estimate load for ADD and updated workouts via PlanLoadEstimatorService
       const estimateTargets: Array<{

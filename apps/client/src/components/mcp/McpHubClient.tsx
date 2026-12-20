@@ -30,6 +30,7 @@ import { McpAuditLogsSection } from "./McpAuditLogsSection";
 import { McpCopyButton } from "./McpCopyButton";
 import { McpDesktopPortCard } from "./McpDesktopPortCard";
 import { McpPatSection } from "./McpPatSection";
+import { McpHubSkeleton } from "./McpSkeletons";
 import type { McpScopeNamespace } from "./McpPermissions";
 import {
   buildLocalClientSnippet,
@@ -76,6 +77,9 @@ export function McpHubClient({
     getServerHydratedSnapshot,
   );
   const capability = useRuntimeCapability("agent-api");
+  const isSelfHostMode = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+  const capabilitiesPending =
+    isSelfHostMode && (!isClientHydrated || capability === undefined);
   const effectiveCapability = isClientHydrated ? capability : undefined;
   const enabled = runtimeCapabilityAvailable(effectiveCapability);
 
@@ -167,13 +171,12 @@ export function McpHubClient({
     selectLocalTab(LOCAL_CLIENT_TABS[nextIndex], true);
   };
 
-  if (!isClientHydrated && !enabled) {
+  if (capabilitiesPending) {
     return (
-      <MainScrollPageShell maxWidthClass="max-w-3xl" className="pb-20 pt-2">
-        <div className="rounded-surface bg-neutral-100 p-6 text-sm text-muted-foreground dark:bg-muted/45">
-          {t("loading")}
-        </div>
-      </MainScrollPageShell>
+      <McpHubSkeleton
+        deploymentMode={deploymentMode}
+        label={t("loading")}
+      />
     );
   }
 
@@ -228,7 +231,10 @@ export function McpHubClient({
               <HugeIcon
                 icon={ArrowRight01Icon}
                 aria-hidden
-                className={cn("size-4 shrink-0", advancedOpen && "rotate-90")}
+                className={cn(
+                  "size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+                  advancedOpen && "rotate-90",
+                )}
               />
             </button>
           </h2>

@@ -7,6 +7,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { McpAuditLogEntry } from "@/api/mcp-tokens";
+import { McpAuditLogsSkeleton } from "./McpSkeletons";
 
 const localAuditTime = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
@@ -76,9 +77,11 @@ export function McpAuditLogsSection({
 
   const body = isError ? (
     <p role="alert">{t("loadFailed")}</p>
-  ) : isLoading || !items.length ? (
+  ) : isLoading ? (
+    <McpAuditLogsSkeleton label={t("activity.loading")} />
+  ) : !items.length ? (
     <p className="rounded-control bg-neutral-100 p-4 text-sm text-muted-foreground dark:bg-muted/45">
-      {isLoading ? t("activity.loading") : t("activity.empty")}
+      {t("activity.empty")}
     </p>
   ) : (
     <ol className="divide-y divide-divider rounded-control bg-neutral-100 px-4 text-xs dark:bg-muted/45">
@@ -143,7 +146,7 @@ export function McpAuditLogsSection({
               icon={ArrowRight01Icon}
               aria-hidden="true"
               className={cn(
-                "size-4 shrink-0 transition-transform",
+                "size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
                 expanded && "rotate-90",
               )}
             />
@@ -161,7 +164,18 @@ export function McpAuditLogsSection({
             </button>
           ) : null}
         </div>
-        {expanded ? <div className="mt-2">{body}</div> : null}
+        <div
+          aria-hidden={!expanded}
+          inert={!expanded}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+            expanded
+              ? "mt-2 grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0",
+          )}
+        >
+          <div className="overflow-hidden">{expanded ? body : null}</div>
+        </div>
       </section>
     );
   }

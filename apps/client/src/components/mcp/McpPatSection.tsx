@@ -7,6 +7,7 @@ import {
   Add01Icon,
   CheckmarkCircle02Icon,
   Delete02Icon,
+  Loading03Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +43,7 @@ import {
 } from "@/api/mcp-tokens";
 import { McpConnectionDetails } from "./McpConnectionDetails";
 import { McpCopyButton } from "./McpCopyButton";
+import { McpTokenListSkeleton } from "./McpSkeletons";
 import {
   McpPermissions,
   ScopeGroups,
@@ -258,9 +260,7 @@ export function McpPatSection({
             {t("loadFailed")}
           </p>
         ) : isLoading ? (
-          <div className="px-5 py-6 text-sm text-muted-foreground">
-            {t("loading")}
-          </div>
+          <McpTokenListSkeleton label={t("loading")} />
         ) : tokens.length === 0 ? (
           <div className="px-5 py-6 text-sm text-muted-foreground">
             {t("tokens.empty")}
@@ -576,12 +576,22 @@ export function McpPatSection({
                   type="button"
                   variant="brand"
                   size="sm"
+                  className="gap-2"
                   disabled={createTokenMutation.isPending}
                   onClick={() => void handleCreateToken()}
                 >
-                  {createTokenMutation.isPending
-                    ? t("tokens.createDialog.creating")
-                    : t("tokens.createDialog.submit")}
+                  {createTokenMutation.isPending ? (
+                    <HugeIcon
+                      icon={Loading03Icon}
+                      className="size-3.5 motion-safe:animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span>
+                    {createTokenMutation.isPending
+                      ? t("tokens.createDialog.creating")
+                      : t("tokens.createDialog.submit")}
+                  </span>
                 </Button>
               </DialogFooter>
             </>
@@ -622,10 +632,18 @@ export function McpPatSection({
               type="button"
               variant="destructive"
               size="sm"
+              className="gap-2"
               disabled={revokeTokenMutation.isPending}
               onClick={() => void handleConfirmRevoke()}
             >
-              {t("actions.confirmRevoke")}
+              {revokeTokenMutation.isPending ? (
+                <HugeIcon
+                  icon={Loading03Icon}
+                  className="size-3.5 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span>{t("actions.confirmRevoke")}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

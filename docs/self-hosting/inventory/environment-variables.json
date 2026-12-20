@@ -1894,6 +1894,10 @@
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
           "line": 236
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 19
         }
       ]
     },
@@ -3728,7 +3732,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
-          "line": 19
+          "line": 21
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -4595,6 +4599,10 @@
           "line": 28
         },
         {
+          "file": "apps/client/src/app/[locale]/(main)/settings/mcp/loading.tsx",
+          "line": 6
+        },
+        {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
           "line": 146
         },
@@ -4605,6 +4613,14 @@
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
           "line": 44
+        },
+        {
+          "file": "apps/client/src/components/mcp/McpHubClient.tsx",
+          "line": 80
+        },
+        {
+          "file": "apps/client/src/components/mcp/McpSettingsEntryCard.tsx",
+          "line": 27
         },
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
@@ -6077,6 +6093,10 @@
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
           "line": 89
+        },
+        {
+          "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
+          "line": 20
         },
         {
           "file": "compose.build.yml",

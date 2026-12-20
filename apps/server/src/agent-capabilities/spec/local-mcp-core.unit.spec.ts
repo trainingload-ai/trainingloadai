@@ -17,6 +17,9 @@ import {
 import { dshBearerFragment, dshFragment } from '@shared/dsh-setup';
 import { AgentBearerAuthService } from '../auth/agent-bearer-auth.service';
 import { settingsMcpTokensUrl } from '../auth/mcp-access-token.constants';
+import { PlanSyncPlatformRegistry } from '../plan-sync/plan-sync-platform.registry';
+import { planSyncPlatformCapabilitiesSchema } from '../plan-sync/plan-sync.contract';
+import { settingsIntegrationsUrl } from '../plan-sync/plan-sync-error.mapper';
 import { InMemoryCapabilityAdmissionStore } from '../capability-admission.store';
 import { buildMcpSetupGuideMarkdown } from '../mcp-setup-guide.builder';
 import {
@@ -249,6 +252,30 @@ describe('Local MCP Core units', () => {
 
       delete process.env.SELF_HOST_SITE_ADDRESS;
       expect(settingsMcpTokensUrl()).toBe('http://localhost:43212/settings/mcp');
+    });
+
+    it('resolves local settingsIntegrationsUrl and keeps unavailable adapters schema-compliant', async () => {
+      process.env.CLIENT_PUBLIC_URL = 'http://127.0.0.1:43212';
+      expect(settingsIntegrationsUrl()).toBe(
+        'http://127.0.0.1:43212/settings/integrations',
+      );
+
+      const registry = new PlanSyncPlatformRegistry(
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      for (const provider of ['garmin', 'coros', 'suunto', 'wahoo'] as const) {
+        const caps = await registry.get(provider).describeCapabilities('user-1');
+        expect(() => planSyncPlatformCapabilitiesSchema.parse(caps)).not.toThrow();
+        expect(caps.supported).toBe(false);
+        expect(caps.syncMode).toBe('unsupported');
+        expect(caps.maxBatchSize).toBeNull();
+        expect(caps.settingsUrl).toBe(
+          'http://127.0.0.1:43212/settings/integrations',
+        );
+      }
     });
   });
 });

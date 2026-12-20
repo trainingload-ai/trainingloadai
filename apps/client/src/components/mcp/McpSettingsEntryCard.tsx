@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { ArrowRight02Icon, Plug01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
@@ -23,7 +24,23 @@ export function McpSettingsEntryCard() {
     getServerHydratedSnapshot,
   );
   const capability = useRuntimeCapability("agent-api");
+  const isSelfHostMode = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+  const capabilitiesPending =
+    isSelfHostMode && (!isClientHydrated || capability === undefined);
   const effectiveCapability = isClientHydrated ? capability : undefined;
+
+  if (capabilitiesPending) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        data-testid="mcp-settings-entry-skeleton"
+      >
+        <span className="sr-only">{t("loading")}</span>
+        <Skeleton aria-hidden="true" className="h-[68px] w-full rounded-md" />
+      </div>
+    );
+  }
 
   if (!runtimeCapabilityAvailable(effectiveCapability)) {
     return null;

@@ -1,0 +1,67 @@
+# 发版前全模块 E2E 验收手册
+
+本手册面向 **Desktop 桌面端**、**Docker Self-host 自托管版** 以及 **Cloud 托管版** 发版前验收。每次正式发版或合并核心能力改动前，必须执行本套件并确保 100% 通过。
+
+若在发版前 E2E 或日常使用中发现新缺陷，必须按 [E2E Bug 回归台账](./e2e-bug-ledger.zh.md) 登记缺陷、补齐回归用例，再重新跑通全量套件。
+
+---
+
+## 1. 快速运行命令
+
+### A. 零密钥核心全链路（每次发版必跑）
+
+适用于已启动的本地实例（例如 Desktop 开发版 `http://127.0.0.1:43212` 或 Docker Self-host `http://127.0.0.1:43210`）：
+
+```bash
+pnpm e2e:prerelease -- --base-url http://127.0.0.1:43212
+```
+
+可选参数：
+
+- `--mode desktop|selfhost`：指定运行形态（默认自动按端口/环境推断）；
+- `--evidence-dir <dir>`：保存各模块真实截图与 JSON 报告（建议指向 `.scratch/` 或系统临时目录，**禁止提交到 Git**）；
+- `--deepseek-key-file <path>`：可选。传入临时 DeepSeek API Key 文件，追加执行真实 AI 教练多轮对话、所有权只读守卫与 AI 计划生成/确认全链路（覆盖 `E2E-REG-006`）；
+- `--providers-env-file <path>`：可选。传入含 `INTERVALS_ICU_API_KEY`、`GARMIN_PERSONAL_REGION`、`GARMIN_PERSONAL_API_KEY` 的临时 env 文件，追加执行真实第三方只读拉取与健康恢复数据闭环；
+- `--allow-intervals-delivery-write`：可选（仅限测试账号）。与 `--providers-env-file` 同用，追加执行 Intervals.icu 单课推送（`[E2E Test]`）→ `get_delivery_status` 对账 → `apply_delivery(withdraw)` 撤回闭环。
+
+### B. 完整发版前门禁序列
+
+```bash
+# 1. 静态、令牌、边界、文案与自托管契约
+pnpm precommit:check
+
+# 2. Server 与 Client 核心单测（含本地 MCP 双库与 PGlite 回归）
+pnpm test:selfhost
+
+# 3. Desktop 单元测试、打包体积预算（< 280 MiB、zod/hono 单副本）与运行态烟测
+pnpm --filter @trainingloadai/desktop test
+pnpm --filter @trainingloadai/desktop runtime:prepare
+pnpm --filter @trainingloadai/desktop runtime:smoke
+
+# 4. 针对运行中的 Desktop / Docker Self-host 实例执行发版前全模块 E2E
+pnpm e2e:prerelease -- --base-url http://127.0.0.1:43212 --mode desktop
+```
+
+---
+
+## 2. 覆盖模块与回归用例清单
+
+| 用例 / 模块 | 覆盖内容 | 对应台账 |
+| --- | --- | --- |
+| **模块 1：初始化与账户** | Owner 初始化/登录、档案与运动阈值校验、`get_athlete_profile` 实测、`/api/v2/home` 零 `sectionErrors` 与零「加载失败」横幅 | `BUG-DESKTOP-007` |
+| **模块 2：活动上传与 8 项分析工具** | 真实 `.tcx` 耐力活动上传 + 力量组次录入、列表/详情/PMC 渲染、`find_activities` / `inspect_activity`（零原始 GPS 泄漏）/ `analyze_intervals` / `compare_activities` / `get_strength_summary` / `get_personal_bests` / `get_fitness_trends` / `review_training` | — |
+| **模块 3：健康与恢复** | `get_health_summary`（含无 `health:read` 权限被 `INSUFFICIENT_SCOPE` 拒绝）与 `get_training_day` | — |
+| **模块 4：计划、日历与所有权守卫** | 原生 `TRAININGLOADAI` 课 + 比赛 + `project_training_load` + `preview_workouts` + `apply_calendar_change`（`EXTERNAL_AI`）+ `read_calendar` + `WORKOUT_READ_ONLY_ORIGIN` 拦截 | — |
+| **模块 5：第三方连接与异常容错** | Intervals.icu / Garmin Personal / COROS 弹窗渲染、无效凭据优雅返回 4xx（零 500）、`get_connection_status` 全平台 schema 校验；传入测试凭据时覆盖真实拉取与可选推送/撤回闭环 | `BUG-MCP-005` |
+| **模块 6：运动员记忆与增量事件** | `read_athlete_memory` / `apply_memory_change` / `get_change_status` / 过期 `baseVersion` 乐观锁冲突 / `get_updates` | — |
+| **模块 7：本地 MCP 安全、权限、UI 骨架屏与吊销** | `/mcp/setup.md`（本地 URL 与带 AI 品牌）、无 Bearer `401`、仅 Cookie `401`、恶意 `Origin`/`Host` `403`、基础分析越权 `INSUFFICIENT_SCOPE` + 本地 `settingsUrl`、700ms 慢网骨架屏不闪「未启用」、AI 教练侧栏打开状态下刷新 `/zh/account` 零 React #418、吊销即时 `401` | `BUG-MCP-001`、`BUG-MCP-002`、`BUG-CLIENT-008`、`UX-MCP-009` |
+| **模块 8：全异常边界场景** | 损坏 `.fit`、不支持 `.txt`、空文件上传优雅失败；无效第三方凭据 4xx；未配置 AI Key 时友好引导 | — |
+| **可选模块 9：真实 AI 教练与计划闭环** | 传入 `--deepseek-key-file` 时验证 BYOK 脱敏保存、流式对话、`EXTERNAL_AI` 只读守卫与计划草稿审核确认（无 PGlite 死锁） | `BUG-MCP-006` |
+
+---
+
+## 3. 密钥与数据安全红线
+
+1. **严禁提交任何密钥或截图证据到仓库**：临时 Key 文件仅放在 `/tmp`（权限 `600`），验收完成后立刻删除。
+2. **脚本输出自动脱敏**：`local-mcp-prerelease-e2e.mjs` 严禁向终端、日志或 JSON 输出任何 API Key 或 PAT 明文，并强制断言 DOM 与输出摘要中不存在任何密钥片段。
+3. **测试隔离**：禁止在包含个人正式数据的生产或 Release 桌面库上运行写入测试；Desktop 必须使用独立 `development` profile，Docker Self-host 必须使用独立 `-p` 项目名并在测后 `down -v` 清理。

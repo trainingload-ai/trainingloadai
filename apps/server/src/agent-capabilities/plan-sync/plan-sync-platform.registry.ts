@@ -207,11 +207,11 @@ function createUnavailableAdapter(
     describeCapabilities: async () => ({
       supported: false,
       exportEnabled: false,
-      syncMode: 'sync',
+      syncMode: 'unsupported',
       supportedSports: [],
       supportedStructureKinds: [],
       maxSteps: null,
-      maxBatchSize: 0,
+      maxBatchSize: null,
       requiredOptions: [],
       missingPermissions: [],
       settingsUrl: settingsIntegrationsUrl(),

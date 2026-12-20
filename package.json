@@ -101,6 +101,7 @@
     "desktop:start": "pnpm --dir apps/desktop start",
     "desktop:package": "pnpm --dir apps/desktop dist:local",
     "test:athlete-state:database": "node scripts/test-athlete-state-database.mjs",
-    "eval:athlete-state": "pnpm --dir apps/server exec tsx --tsconfig tsconfig.selfhost.json test/athlete-state-scenarios/run-athlete-state-scenarios.ts"
+    "eval:athlete-state": "pnpm --dir apps/server exec tsx --tsconfig tsconfig.selfhost.json test/athlete-state-scenarios/run-athlete-state-scenarios.ts",
+    "e2e:prerelease": "node scripts/e2e/local-mcp-prerelease-e2e.mjs"
   }
 }

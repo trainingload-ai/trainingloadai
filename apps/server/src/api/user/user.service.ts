@@ -413,8 +413,11 @@ export class UserService {
     return resolveSupportedLocale(String(row?.preferredLocale ?? ''));
   }
 
-  async getPreferredCalendarWeekStart(userId: string): Promise<'monday' | 'sunday'> {
-    return this.users.getPreferredCalendarWeekStart(userId);
+  async getPreferredCalendarWeekStart(
+    userId: string,
+    tx?: PrismaTx,
+  ): Promise<'monday' | 'sunday'> {
+    return this.users.getPreferredCalendarWeekStart(userId, tx);
   }
 
   /** Read the current account IANA timezone without persisting a runtime fallback. */

@@ -151,7 +151,7 @@ try {
         ...common,
         HOSTNAME: "127.0.0.1",
         PORT: String(clientPort),
-        CLIENT_INTERNAL_API_URL: `${serverUrl}/api`,
+        CLIENT_INTERNAL_API_URL: serverUrl,
         TRUSTED_ORIGINS: trustedOrigins,
       },
     ],

@@ -4255,7 +4255,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
-          "line": 19
+          "line": 22
         }
       ],
       "capability": "product-internal",
@@ -4327,7 +4327,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
-          "line": 23
+          "line": 26
         }
       ],
       "capability": "product-internal",

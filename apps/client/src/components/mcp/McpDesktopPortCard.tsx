@@ -3,12 +3,16 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
+import {
+  InformationCircleIcon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -32,10 +36,12 @@ export function McpDesktopPortCard({
 }) {
   const t = useTranslations("McpHub.local.desktopPort");
   const [portInfo, setPortInfo] = useState<DesktopMcpPortInfo | null>(null);
+  const [portLoading, setPortLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [portInput, setPortInput] = useState("");
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const [requiresRestart, setRequiresRestart] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const hintId = useId();
@@ -48,15 +54,18 @@ export function McpDesktopPortCard({
       return;
     }
     let active = true;
+    setPortLoading(true);
     void desktop.mcpPort
       .get()
       .then((info) => {
         if (!active) return;
         setPortInfo(info);
+        setPortLoading(false);
         onPortInfoLoaded?.(info);
       })
       .catch(() => {
         if (!active) return;
+        setPortLoading(false);
         onPortInfoLoaded?.(null);
       });
     return () => {
@@ -64,7 +73,22 @@ export function McpDesktopPortCard({
     };
   }, [onPortInfoLoaded]);
 
-  if (!portInfo) return null;
+  if (!portInfo) {
+    if (!portLoading) return null;
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        className="flex items-center justify-between gap-2 border-t border-divider pt-3"
+      >
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-4 w-14" />
+          <Skeleton className="h-6 w-14 rounded-compact" />
+        </div>
+        <Skeleton className="h-7 w-16 rounded-control" />
+      </div>
+    );
+  }
 
   const trimmed = portInput.trim();
   const parsed = Number(trimmed);
@@ -141,8 +165,13 @@ export function McpDesktopPortCard({
 
   const handleRestart = async () => {
     const desktop = getDesktopRuntime();
-    if (!desktop?.mcpPort) return;
-    await desktop.mcpPort.relaunch();
+    if (!desktop?.mcpPort || restarting) return;
+    setRestarting(true);
+    try {
+      await desktop.mcpPort.relaunch();
+    } catch {
+      setRestarting(false);
+    }
   };
 
   return (
@@ -166,10 +195,19 @@ export function McpDesktopPortCard({
               type="button"
               variant="brand"
               size="xs"
+              className="gap-1"
+              disabled={restarting}
               data-testid="desktop-mcp-restart-button"
               onClick={() => void handleRestart()}
             >
-              {t("restartNow")}
+              {restarting ? (
+                <HugeIcon
+                  icon={Loading03Icon}
+                  className="size-3 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span>{t("restartNow")}</span>
             </Button>
           ) : null}
           <Button
@@ -283,10 +321,18 @@ export function McpDesktopPortCard({
                 type="button"
                 variant="brand"
                 size="sm"
+                className="gap-2"
                 disabled={saving}
                 onClick={() => void handleSave()}
               >
-                {saving ? t("saving") : t("save")}
+                {saving ? (
+                  <HugeIcon
+                    icon={Loading03Icon}
+                    className="size-3.5 motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span>{saving ? t("saving") : t("save")}</span>
               </Button>
             </div>
           </DialogFooter>
