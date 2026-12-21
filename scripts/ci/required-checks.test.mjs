@@ -123,7 +123,9 @@ for (const [file, check, jobs] of [
           diff) cat; return "$DIFF_STATUS" ;;
         esac
       }
+      : > "$GITHUB_OUTPUT"
       ${diff.run}
+      cat "$GITHUB_OUTPUT"
     `;
     const verify = (paths, expected, event = "pull_request", status = 0) => {
       const result = spawnSync("bash", ["-e", "-c", script], {
@@ -131,7 +133,7 @@ for (const [file, check, jobs] of [
         input: paths.map((path) => path + "\0").join(""),
         env: {
           GITHUB_EVENT_NAME: event,
-          GITHUB_OUTPUT: "/dev/stdout",
+          GITHUB_OUTPUT: join(directory, "output"),
           RUNNER_TEMP: directory,
           DIFF_STATUS: String(status),
         },

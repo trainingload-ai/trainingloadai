@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [lint-and-tests, types]
+        group: [lint, tests, types]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,17 +92,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Only one job writes each cache key on a cold run.
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
-        if: matrix.group == 'lint-and-tests' && steps.cache.outputs.cache-hit != 'true'
+        if: matrix.group == 'types' && steps.cache.outputs.cache-hit != 'true'
         with: *cache-options
-      - name: Lint and test documentation
-        if: matrix.group == 'lint-and-tests'
+      - name: Lint and validate documentation
+        if: matrix.group == 'lint'
         run: |
           pnpm --dir apps/docs exec eslint .
           node --test scripts/docs/*.test.mjs
-          pnpm --dir apps/docs test
           pnpm --dir apps/docs i18n:check
           pnpm --dir apps/docs seo:check
           pnpm --dir apps/docs screenshots:check
+      - name: Test documentation
+        if: matrix.group == 'tests'
+        run: pnpm --dir apps/docs test
       - name: Generate and check types
         if: matrix.group == 'types'
         run: |
