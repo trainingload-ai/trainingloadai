@@ -4432,6 +4432,7 @@
           {
             "day": "Fri",
             "title": "Life Status",
+            "marker": "REST",
             "meta": "Rest · Recovery Day"
           }
         ],
@@ -12941,7 +12942,7 @@
         "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
-        "lifeTagsLabel": "Life status tags",
+        "lifeTagsLabel": "Native day markers",
         "lifeTags": [
           "Rest",
           "Sick",

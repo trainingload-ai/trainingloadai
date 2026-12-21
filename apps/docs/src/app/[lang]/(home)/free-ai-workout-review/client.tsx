@@ -12,7 +12,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Activity,
   ArrowDown,
   ArrowRight,
   Check,
@@ -22,10 +21,13 @@ import {
   EyeOff,
   Loader2,
   LockKeyhole,
-  Route,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
+import {
+  ActivityIcon,
+  CoachIcon,
+  DistanceIcon,
+} from "@/components/icons/client-icons";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { elapsedMilliseconds, trackToolEvent } from "@/lib/tool-analytics";
 import { buildToolAppUrl } from "@shared/product-analytics";
@@ -615,7 +617,7 @@ export function PublicReviewClient({
             <header className={styles.hero}>
               <div>
                 <div className={styles.kicker}>
-                  <Sparkles className="size-4" />
+                  <CoachIcon className="size-4" />
                   {copy.badge}
                 </div>
                 <h1 className={styles.heroTitle}>{copy.title}</h1>
@@ -632,7 +634,7 @@ export function PublicReviewClient({
                 <div className={styles.trustList}>
                   {copy.trust.map((item, index) => {
                     const TrustIcon =
-                      [Sparkles, LockKeyhole, ShieldCheck][index] ??
+                      [CoachIcon, LockKeyhole, ShieldCheck][index] ??
                       ShieldCheck;
                     return (
                       <span className={styles.trustItem} key={item}>
@@ -748,7 +750,7 @@ export function PublicReviewClient({
                     {isWorking ? (
                       <Loader2 className="mr-2 size-4 animate-spin" />
                     ) : (
-                      <Sparkles className="mr-2 size-4" />
+                      <CoachIcon className="mr-2 size-4" />
                     )}
                     {isWorking ? copy.form.working : copy.form.submit}
                   </ToolActionButton>
@@ -767,7 +769,7 @@ export function PublicReviewClient({
               <div className={styles.consoleHeader}>
                 <div>
                   <div className="flex items-center gap-2 text-sm">
-                    <Route className="size-4 text-emerald-300" />
+                    <DistanceIcon className="size-4 text-emerald-300" />
                     {copy.route.title}
                   </div>
                   <p
@@ -826,7 +828,7 @@ export function PublicReviewClient({
                 <div className={styles.consoleEmpty}>
                   <div>
                     <div className={styles.consoleEmptyIcon}>
-                      <Activity className="size-7" />
+                      <ActivityIcon className="size-7" />
                     </div>
                     <p className="mt-4 text-sm">{copy.form.supported}</p>
                   </div>

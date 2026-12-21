@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BarChart3 } from "lucide-react";
+import { LoadIcon } from "@/components/icons/client-icons";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   FeatureIntentPage,
@@ -87,7 +87,7 @@ export default async function FitnessFatigueFormPage({
       primaryHref={`${prefix}/features/pmc-fitness-chart`}
       secondaryHref={`${prefix}/training-load`}
       pageKey="fitness-fatigue-form"
-      icon={<BarChart3 className="size-3.5" />}
+      icon={<LoadIcon className="size-3.5" />}
     />
   );
 }

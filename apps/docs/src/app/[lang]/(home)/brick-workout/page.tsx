@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Bike, Footprints, Gauge, Waves } from "lucide-react";
+import {
+  PaceIcon,
+  RideIcon,
+  RunIcon,
+  SwimIcon,
+} from "@/components/icons/client-icons";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   absoluteAlternatesForPath,
@@ -133,7 +138,7 @@ export default async function BrickWorkoutPage({
     body: string;
   }>;
   const loadNotes = tPage.raw("sections.load.items") as string[];
-  const formatIcons = [Bike, Footprints, Waves, Gauge];
+  const formatIcons = [RideIcon, RunIcon, SwimIcon, PaceIcon];
   const appCreateUrl = `https://app.trainingload.ai/${lang}/plans/create?source=brick-workout&sport=triathlon&placement=hero_secondary`;
 
   const howToSteps = [
@@ -229,7 +234,7 @@ export default async function BrickWorkoutPage({
       >
         <div className="grid gap-3 md:grid-cols-2">
           {formats.map((card, index) => {
-            const Icon = formatIcons[index] ?? Bike;
+            const Icon = formatIcons[index] ?? RideIcon;
             return (
               <ToolCard key={card.title} className="space-y-2">
                 <div className="flex items-center gap-2">

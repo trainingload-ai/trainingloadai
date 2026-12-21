@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Flame } from "lucide-react";
+import { StrainIcon } from "@/components/icons/client-icons";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   FeatureIntentPage,
@@ -84,7 +84,7 @@ export default async function BestEffortsPage({
       primaryHref={`${prefix}/power-curve`}
       secondaryHref={`${prefix}/training-analysis`}
       pageKey="best-efforts"
-      icon={<Flame className="size-3.5" />}
+      icon={<StrainIcon className="size-3.5" />}
     />
   );
 }

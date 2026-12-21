@@ -1,4 +1,9 @@
-import { Activity, Bot, CalendarDays, LineChart } from "lucide-react";
+import {
+  ActivityIcon,
+  CoachIcon,
+  LoadIcon,
+  PlanIcon,
+} from "@/components/icons/client-icons";
 import { cn } from "@/lib/utils";
 import { ZoomableImage } from "@/components/ZoomableImage";
 
@@ -102,7 +107,7 @@ export function ProductVisualPlaceholder({
                   </p>
                 </div>
                 <div className="grid size-10 shrink-0 place-items-center rounded-compact bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
-                  <Bot className="size-5" />
+                  <CoachIcon className="size-5" />
                 </div>
               </div>
 
@@ -111,22 +116,22 @@ export function ProductVisualPlaceholder({
                   {
                     label: "Plan",
                     value: "4 week block",
-                    icon: CalendarDays,
+                    icon: PlanIcon,
                   },
                   {
                     label: "Load",
                     value: "steady build",
-                    icon: LineChart,
+                    icon: LoadIcon,
                   },
                   {
                     label: "Activity",
                     value: "matched",
-                    icon: Activity,
+                    icon: ActivityIcon,
                   },
                   {
                     label: "AI review",
                     value: "ready",
-                    icon: Bot,
+                    icon: CoachIcon,
                   },
                 ].map((item) => {
                   const Icon = item.icon;

@@ -1,3 +1,4 @@
+import { DayMarkerBadges } from "@/components/icons/DayMarkerBadge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -358,11 +359,9 @@ export default async function AiCoachCollectionPage({
             </h2>
             <p className={styles.sectionCopy}>{copy.scenarios.subtitle}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span>{copy.scenarios.lifeTagsLabel}:</span>
-            <span className="font-semibold text-foreground">
-              {copy.scenarios.lifeTags.join(" · ")}
-            </span>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground lg:max-w-md">
+            <span>{copy.scenarios.lifeTagsLabel}</span>
+            <DayMarkerBadges labels={copy.scenarios.lifeTags} />
           </div>
         </div>
 

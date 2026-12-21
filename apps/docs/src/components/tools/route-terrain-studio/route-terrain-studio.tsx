@@ -10,7 +10,8 @@ import {
   type CSSProperties,
   type ToggleEvent,
 } from "react";
-import { Check, ChevronDown, ImageDown, Mountain } from "lucide-react";
+import { Check, ChevronDown, ImageDown } from "lucide-react";
+import { ClimbIcon } from "@/components/icons/client-icons";
 import { useTranslations } from "next-intl";
 import {
   buildSyntheticHeightfield,
@@ -342,7 +343,7 @@ export function RouteTerrainStudio({
             pillBaseClass,
           )}
         >
-          <Mountain aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          <ClimbIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
           <span>{t("sidebar.climbsTitle")}</span>
           <span className="font-mono text-caption text-muted-foreground">
             {climbs.length}

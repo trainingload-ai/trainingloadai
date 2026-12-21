@@ -3775,7 +3775,7 @@
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
-          "line": 147
+          "line": 145
         },
         {
           "file": "apps/docs/src/components/TenKBridgePage.tsx",
@@ -3877,7 +3877,7 @@
         },
         {
           "file": "apps/docs/src/components/ProductVisualPlaceholder.tsx",
-          "line": 6
+          "line": 11
         },
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
@@ -3926,23 +3926,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
-          "line": 38
+          "line": 36
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 59
+          "line": 60
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
-          "line": 26
+          "line": 21
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-marathon-training-plan/page.tsx",
-          "line": 26
+          "line": 21
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-training-plan/page.tsx",
-          "line": 32
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/alternatives/page.tsx",
@@ -3958,7 +3958,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 38
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
@@ -4046,7 +4046,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/page.tsx",
-          "line": 70
+          "line": 76
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-course-converter/page.tsx",
@@ -4182,7 +4182,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
-          "line": 172
+          "line": 173
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pmc-fitness-chart/page.tsx",
@@ -4310,11 +4310,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 83
+          "line": 86
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 138
+          "line": 141
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/track-split-calculator/page.tsx",
@@ -4322,7 +4322,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
-          "line": 18
+          "line": 19
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
@@ -4350,7 +4350,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
@@ -4446,7 +4446,7 @@
         },
         {
           "file": "apps/docs/src/components/DistancePlanExperience.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
@@ -4454,7 +4454,7 @@
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
-          "line": 75
+          "line": 73
         },
         {
           "file": "apps/docs/src/components/TenKBridgePage.tsx",

@@ -1,19 +1,22 @@
 import {
-  Activity,
   BookOpenCheck,
-  CalendarRange,
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
-  Flag,
-  Gauge,
-  HeartPulse,
-  MoonStar,
-  Route,
   ShieldCheck,
   SlidersHorizontal,
-  Zap,
 } from "lucide-react";
+import {
+  ActivityIcon,
+  DistanceIcon,
+  HeartRateIcon,
+  PaceIcon,
+  PlanIcon,
+  PowerIcon,
+  RaceIcon,
+  RestIcon,
+} from "@/components/icons/client-icons";
+import { DayMarkerBadge } from "@/components/icons/DayMarkerBadge";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -32,10 +35,9 @@ const dayStyles: Record<
 > = {
   REST: {
     card: "border-dashed border-neutral-200/80 bg-neutral-50/55 dark:border-white/10 dark:bg-white/[0.025]",
-    icon: "bg-neutral-200/70 text-neutral-500 dark:bg-white/10 dark:text-neutral-400",
-    glyph: "text-neutral-400 dark:text-neutral-500",
-    badge:
-      "bg-neutral-200/70 text-neutral-600 dark:bg-white/10 dark:text-neutral-300",
+    icon: "bg-success-soft text-success",
+    glyph: "rounded-control bg-success-soft text-success md:rounded-md",
+    badge: "bg-success-soft text-success",
   },
   EASY: {
     card: "border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-300/15 dark:bg-emerald-300/[0.06]",
@@ -75,23 +77,23 @@ const dayStyles: Record<
 
 const coachStageIcons = {
   TRACK: ClipboardCheck,
-  ASSESS: HeartPulse,
+  ASSESS: HeartRateIcon,
   ADJUST: SlidersHorizontal,
 } as const;
 
 function DayIcon({ kind }: { kind: RunningPlanDayKind }) {
   const Icon =
     kind === "REST"
-      ? MoonStar
+      ? RestIcon
       : kind === "EASY"
-        ? Gauge
+        ? PaceIcon
         : kind === "QUALITY"
-          ? Zap
+          ? PowerIcon
           : kind === "LONG"
-            ? Route
+            ? DistanceIcon
             : kind === "RACE"
-              ? Flag
-              : Activity;
+              ? RaceIcon
+              : ActivityIcon;
   return <Icon aria-hidden="true" className="size-3.5" />;
 }
 
@@ -297,7 +299,7 @@ export async function RunningPlanSchedule({
                 : "flex size-12 items-center justify-center rounded-overlay bg-neutral-950 text-white shadow-lg shadow-emerald-500/10 dark:bg-emerald-300 dark:text-neutral-950"
             }
           >
-            <CalendarRange aria-hidden="true" className="size-6" />
+            <PlanIcon aria-hidden="true" className="size-6" />
           </div>
           <h2
             className={`mt-5 text-balance text-3xl font-black tracking-tight ${
@@ -625,14 +627,16 @@ export async function RunningPlanSchedule({
                             <p className="truncate text-[11px] font-black uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">
                               {schedule.weekdays[dayIndex]}
                             </p>
-                            <span
-                              className={`flex size-7 shrink-0 items-center justify-center rounded-full ${styles.icon}`}
-                            >
-                              <DayIcon kind={kind} />
-                            </span>
+                            {kind !== "REST" ? (
+                              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full ${styles.icon}`}>
+                                <DayIcon kind={kind} />
+                              </span>
+                            ) : null}
                           </div>
                           <h4 className="mt-5 break-words text-sm font-black leading-snug text-neutral-950 dark:text-white">
-                            {content.title}
+                            {kind === "REST" ? (
+                              <DayMarkerBadge type="REST">{content.title}</DayMarkerBadge>
+                            ) : content.title}
                           </h4>
                           {content.prescription ? (
                             <p className="mt-2 break-words text-xs font-semibold leading-5 text-neutral-600 dark:text-neutral-300">

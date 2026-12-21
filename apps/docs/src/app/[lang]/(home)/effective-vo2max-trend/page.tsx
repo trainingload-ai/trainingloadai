@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Activity } from "lucide-react";
+import { Vo2Icon } from "@/components/icons/client-icons";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   FeatureIntentPage,
@@ -87,7 +87,7 @@ export default async function EffectiveVo2maxTrendPage({
       primaryHref={`${prefix}/training-analysis`}
       secondaryHref={`${prefix}/training-load`}
       pageKey="effective-vo2max-trend"
-      icon={<Activity className="size-3.5" />}
+      icon={<Vo2Icon className="size-3.5" />}
     />
   );
 }

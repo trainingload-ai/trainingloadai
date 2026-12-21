@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChartNoAxesCombined } from "lucide-react";
+import { LoadIcon } from "@/components/icons/client-icons";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
@@ -259,7 +259,7 @@ export function FitRecordChart({
     return (
       <section className="grid min-h-80 place-items-center rounded-card bg-surface p-8 text-center">
         <div>
-          <ChartNoAxesCombined
+          <LoadIcon
             aria-hidden="true"
             className="mx-auto size-5 text-muted-foreground"
           />

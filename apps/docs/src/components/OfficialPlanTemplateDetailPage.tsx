@@ -2,14 +2,12 @@ import { getTranslations } from "next-intl/server";
 import type messages from "@trainingloadai/messages/docs/en.json";
 import type { Metadata } from "next";
 import Script from "next/script";
+import { ArrowRight, CheckCircle2, ChevronDown } from "lucide-react";
 import {
-  ArrowRight,
-  CalendarRange,
-  CheckCircle2,
-  ChevronDown,
-  Gauge,
-  Route,
-} from "lucide-react";
+  DistanceIcon,
+  PaceIcon,
+  PlanIcon,
+} from "@/components/icons/client-icons";
 import {
   getPlanTemplateIntensityGuidance,
   getPlanTemplateVariant,
@@ -286,7 +284,7 @@ export async function OfficialPlanTemplateDetailPage({
             </div>
             <div className="border-l-2 border-amber-400 bg-amber-50 px-5 py-4 text-amber-950 dark:bg-amber-300/[0.08] dark:text-amber-100">
               <strong className="flex items-center gap-2 text-sm">
-                <Gauge className="size-4" />
+                <PaceIcon className="size-4" />
                 {labels.example}
               </strong>
               <p className="mt-2 text-sm leading-6">{labels.exampleText}</p>
@@ -402,13 +400,13 @@ export async function OfficialPlanTemplateDetailPage({
             eventProperties={{ slug, target: hubPath, cta_location: "footer" }}
             className="group inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-300"
           >
-            <Route className="size-4" />
+            <DistanceIcon className="size-4" />
             {labels.back}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </TrackedLink>
           <span className="text-neutral-300 dark:text-neutral-700">/</span>
           <span className="inline-flex items-center gap-2 text-neutral-500 dark:text-neutral-400">
-            <CalendarRange className="size-4" />
+            <PlanIcon className="size-4" />
             {variant.periodWeeks} {labels.weeks} · {variant.trainingDaysPerWeek}{" "}
             {labels.runsPerWeek}
           </span>

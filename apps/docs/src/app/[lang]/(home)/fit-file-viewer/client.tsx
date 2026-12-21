@@ -8,12 +8,12 @@ import {
   FileText,
   Github,
   Loader2,
-  Mountain,
   Plus,
   RotateCcw,
   ShieldCheck,
   Upload,
 } from "lucide-react";
+import { ClimbIcon } from "@/components/icons/client-icons";
 import { useTranslations } from "next-intl";
 import { FitResultWorkbench } from "./components/fit-result-workbench";
 import type { FitFileViewerPageMessages } from "./fit-view-copy";
@@ -273,7 +273,7 @@ function UploadWorkspace({
               onClick={onTrySample}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-control bg-muted px-4 text-body font-medium text-foreground transition-colors hover:bg-surface-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
             >
-              <Mountain aria-hidden="true" className="size-4 text-muted-foreground" />
+              <ClimbIcon aria-hidden="true" className="size-4 text-muted-foreground" />
               {copy.buttons.trySample}
             </button>
 
@@ -351,7 +351,7 @@ function UploadWorkspace({
             aria-hidden="true"
             className="grid size-9 shrink-0 place-items-center rounded-control bg-muted text-foreground"
           >
-            <Mountain className="size-4" />
+            <ClimbIcon className="size-4" />
           </span>
           <div className="min-w-0">
             <h2 className="text-subheading text-foreground">

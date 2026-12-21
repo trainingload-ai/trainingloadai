@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
-  Brain,
   Check,
   ExternalLink,
   Monitor,
@@ -13,9 +11,17 @@ import {
   Server,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Wrench,
 } from "lucide-react";
+import {
+  ActivityIcon,
+  CoachIcon,
+  MemoryIcon,
+} from "@/components/icons/client-icons";
+import {
+  DayMarkerBadge,
+  DayMarkerBadges,
+} from "@/components/icons/DayMarkerBadge";
 import { i18n } from "@/lib/i18n";
 import {
   absoluteAlternatesForPath,
@@ -110,7 +116,12 @@ type FeaturesPageMessages = {
     autoPushBody: string;
     previewHeader: string;
     previewBadge: string;
-    previewDays: Array<{ day: string; title: string; meta: string }>;
+    previewDays: Array<{
+      day: string;
+      title: string;
+      meta: string;
+      marker?: "REST";
+    }>;
     pushPlatformsLabel: string;
     pushPlatformsNote: string;
     pushPlatformBadges: Record<FeaturesAutoPushPlatformId, string>;
@@ -231,11 +242,14 @@ const PLATFORM_SURFACE_ICON: Record<
   macosSelfHost: Server,
 };
 
-const AI_COACH_PILLAR_ICON: Record<FeaturesAiCoachPillarId, typeof Sparkles> = {
-  dailyGuidance: Sparkles,
-  workoutReview: Activity,
+const AI_COACH_PILLAR_ICON: Record<
+  FeaturesAiCoachPillarId,
+  React.ComponentType<{ className?: string }>
+> = {
+  dailyGuidance: CoachIcon,
+  workoutReview: ActivityIcon,
   confirmableEdits: ShieldCheck,
-  controllableMemory: Brain,
+  controllableMemory: MemoryIcon,
 };
 
 function HeroContourBackdrop() {
@@ -506,16 +520,7 @@ export default async function FeaturesPage({
                 <span className="sr-only">
                   {copy.planningPush.statusTagsLabel}
                 </span>
-                <div className={`${styles.balancedWrap} gap-2`}>
-                  {copy.planningPush.statusTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-badge bg-surface px-3 py-1 text-xs font-medium text-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <DayMarkerBadges labels={copy.planningPush.statusTags} />
               </div>
             </div>
 
@@ -546,7 +551,13 @@ export default async function FeaturesPage({
                         </span>
                       </div>
                       <span className="pl-12 font-mono text-xs text-muted-foreground tabular-nums sm:shrink-0 sm:pl-0">
-                        {item.meta}
+                        {item.marker ? (
+                          <DayMarkerBadge type={item.marker}>
+                            <span className="font-sans">{item.meta}</span>
+                          </DayMarkerBadge>
+                        ) : (
+                          item.meta
+                        )}
                       </span>
                     </li>
                   ))}

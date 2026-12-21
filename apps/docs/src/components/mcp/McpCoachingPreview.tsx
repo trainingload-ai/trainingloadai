@@ -8,7 +8,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import Image from "next/image";
-import { ArrowLeftRight, CalendarClock, Check, RotateCcw } from "lucide-react";
+import { ArrowLeftRight, Check, RotateCcw } from "lucide-react";
+import { PlanIcon } from "@/components/icons/client-icons";
 import type messages from "@trainingloadai/messages/docs/en.json";
 import type { McpClientPageConfig } from "@/lib/mcp-client-pages";
 import type { McpDiagramSourceId } from "@/lib/mcp-landing";
@@ -36,7 +37,7 @@ function ChangePreview({
   );
   const confirm = useRef<HTMLButtonElement>(null);
   const pending = choice === "pending";
-  const Icon = choice === "confirmed" ? Check : CalendarClock;
+  const Icon = choice === "confirmed" ? Check : PlanIcon;
   return (
     <div className={styles.change}>
       <div role="status">
