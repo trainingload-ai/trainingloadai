@@ -1,7 +1,22 @@
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
 import { createHash } from 'crypto';
 import { Logger } from '@nestjs/common';
-import { describe, expect, it, jest } from '@jest/globals';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+import { PrismaClient } from '@prisma/client';
+import { fork, type ChildProcess } from 'node:child_process';
+import { resolve } from 'node:path';
+import { NotificationDomainService } from '@/notification/notification-domain.service';
+import { NotificationRepository } from '@/notification/persistence/notification.repository';
+import { ImportItemWorkerService } from '../import-item.worker';
+import { UserPostProcessWorkerService } from '../user-post-process.worker';
 import { ImportBatchService } from '../import-batch.service';
 import { ImportingJobService } from '../importing-job.service';
 
@@ -38,9 +53,6 @@ describe('ImportBatchService', () => {
         create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
       },
       activitySource: {
-        findUnique: jest.fn(async () => ({
-          isActive: true,
-        })),
         findMany: jest.fn(async () => []),
       },
       importBatchJob: {
@@ -467,22 +479,95 @@ describe('ImportBatchService', () => {
     expect(prisma.importBatchJob.update).not.toHaveBeenCalled();
   });
 
-  it('requeues a completed external source after deletion made it inactive', async () => {
-    const { prisma, service } = createService();
-    prisma.importItemJob.findFirst
-      .mockResolvedValueOnce({ id: 'old-done-item' })
-      .mockResolvedValueOnce(null);
-    prisma.activitySource.findUnique.mockResolvedValue({
-      isActive: false,
-    });
-
-    await expect(
-      service.shouldQueueExternalArchiveSource({
+  it.each(['', '  '])(
+    'resumes by file key when scanId is %j',
+    async (scanId) => {
+      const { service, prisma } = createService();
+      const batch = await service.createExternalArchiveImportBatch({
         userId: 'user-1',
         sourceKind: 'FILE',
-        sourceUid: 'external:user-1:activity-1',
+        requestContext: { archive: { scanId, fileKey: 'archive-a' } },
+        summary: {},
+      });
+      expect(batch).toMatchObject({ id: 'batch-1' });
+      expect(prisma.importBatchJob.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('yields between bounded archive pages even when all items are duplicates', async () => {
+    const { service, prisma } = createService();
+    prisma.importBatchJob.findFirst.mockResolvedValue({
+      id: 'batch-1',
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      status: 'RUNNING',
+      totalCount: 3001,
+      summary: { archiveScanInProgress: true },
+    } as never);
+    let yielded = true;
+    const sizes: number[] = [];
+    prisma.$queryRaw.mockImplementation(async (...params: unknown[]) => {
+      const uids = params[1];
+      if (!Array.isArray(uids)) return []; // Batch row lock
+      expect(yielded).toBe(true);
+      yielded = false;
+      setImmediate(() => {
+        yielded = true;
+      });
+      sizes.push(uids.length);
+      return uids.map((uid) => ({ uid })) as never;
+    });
+    const result = await service.registerExternalArchiveFiles({
+      userId: 'user-1',
+      batchJobId: 'batch-1',
+      sourceKind: 'FILE',
+      provider: 'garmin',
+      archiveScanInProgress: true,
+      files: Array.from({ length: 3001 }, (_, i) => ({
+        sourceUid: String(i),
+        fileName: 'f.fit',
+        fileKey: 'key',
+        checksum: 'abc',
+        size: 1,
+        archivePath: 'fixture',
+        objectType: 'third_party_activity_file' as const,
+      })),
+    });
+    expect(sizes).toEqual([...Array(15).fill(200), 1]);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(sizes.length);
+    expect(result).toMatchObject({
+      queuedCount: 3001,
+      newlyQueuedCount: 0,
+      skippedCount: 3001,
+    });
+    expect(prisma.importBatchJob.update).not.toHaveBeenCalled();
+  });
+
+  it('publishes terminal counts during a scan without closing the batch', async () => {
+    const { service, prisma } = createService();
+    prisma.importBatchJob.findUnique.mockResolvedValueOnce({
+      id: 'batch-1',
+      totalCount: 200,
+      summary: { archiveScanInProgress: true },
+    });
+    prisma.importItemJob.groupBy.mockResolvedValueOnce([
+      { status: 'DONE', _count: { _all: 198 } },
+      { status: 'SKIPPED', _count: { _all: 1 } },
+      { status: 'DEAD', _count: { _all: 1 } },
+    ]);
+    await service.refreshBatchProgress('batch-1');
+    expect(prisma.importBatchJob.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'RUNNING',
+          completedAt: null,
+          successCount: 198,
+          skippedCount: 1,
+          failedCount: 1,
+        }),
       }),
-    ).resolves.toBe(true);
+    );
+    expect(prisma.userPostProcessJob.upsert).not.toHaveBeenCalled();
   });
 
   it('preserves the declared total until all source items have been registered', async () => {
@@ -784,4 +869,542 @@ describe('ImportBatchService', () => {
     expect(identities.size).toBe(2);
     expect(identities.get('athlete-A')).not.toBe(identities.get('athlete-B'));
   });
+});
+
+const postgres = process.env.CORE_MIGRATION_TEST_POSTGRES_URL
+  ? describe
+  : describe.skip;
+const userId = 'archive-test';
+const identity = { userId, sourceKind: 'FILE', provider: 'garmin' } as const;
+const completion = {
+  userId,
+  completedRequestContext: { suppressThirdPartyExport: true },
+  runningSummary: { scanned: true },
+  emptySummary: { empty: true },
+};
+function files(count: number, start = 0) {
+  return Array.from({ length: count }, (_, i) => ({
+    sourceUid: `private-uid-${start + i}`,
+    fileKey: `storage-${start + i}`,
+    fileName: 'private-name.fit',
+    externalId: 'private-external',
+    checksum: String(start + i),
+    archivePath: 'fixture',
+    size: 123,
+    objectType: 'third_party_activity_file' as const,
+  }));
+}
+
+postgres('external archive registration', () => {
+  let database: ChildProcess;
+  let db: PrismaClient;
+  let repository: ReturnType<typeof importingJobRepository>;
+  let jobs: ImportingJobService;
+  let service: ImportBatchService;
+  let batchJobId: string;
+  const translate = { t: (key: string) => key };
+  const append = (page: ReturnType<typeof files>, id = batchJobId) =>
+    service.registerExternalArchiveFiles({
+      ...identity,
+      batchJobId: id,
+      files: page,
+      archiveScanInProgress: true,
+    });
+  const finalize = () =>
+    service.finalizeExternalArchiveScan({ batchJobId, ...completion });
+  const read = () =>
+    db.importBatchJob.findUniqueOrThrow({ where: { id: batchJobId } });
+  const create = (fileKey = 'archive-a') =>
+    service.createExternalArchiveImportBatch({
+      ...identity,
+      requestContext: fileKey ? { archive: { fileKey } } : {},
+      summary: {},
+    });
+
+  beforeAll(async () => {
+    database = fork(
+      resolve(__dirname, '../../analyze/spec/activity-recompute-postgres.mjs'),
+      [],
+      {
+        execArgv: [],
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      },
+    );
+    const datasourceUrl = await new Promise<string>((done, fail) => {
+      database.once('message', (message: { databaseUrl: string }) =>
+        done(message.databaseUrl),
+      );
+      database.once('error', fail);
+      database.once('exit', (code) =>
+        fail(new Error(`Test database exited: ${code}`)),
+      );
+    });
+    db = new PrismaClient({ datasourceUrl });
+    repository = importingJobRepository(db as never);
+    jobs = new ImportingJobService(repository);
+    service = new ImportBatchService(
+      db as never,
+      {} as never,
+      translate as never,
+      jobs,
+      { users: () => db.t_user } as never,
+      {} as never,
+    );
+  }, 30_000);
+
+  afterAll(async () => {
+    await db?.$disconnect();
+    if (database && database.exitCode === null) {
+      await new Promise<void>((done) => {
+        database.once('exit', () => done());
+        database.send('close');
+      });
+    }
+  });
+
+  beforeEach(async () => {
+    await db.t_user.deleteMany({ where: { id: userId } });
+    await db.t_user.create({
+      data: {
+        id: userId,
+        name: 'Fixture',
+        email: 'archive@example.invalid',
+        emailVerified: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+    batchJobId = (await create()).id;
+  });
+
+  it('only resumes the same open archive and rejects unregistered files after EOF', async () => {
+    await append(files(1));
+    const [b, replayB] = await Promise.all([
+      create('archive-b'),
+      create('archive-b'),
+    ]);
+    expect(b.id).not.toBe(batchJobId);
+    expect(replayB.id).toBe(b.id);
+    expect((await create()).id).toBe(batchJobId);
+    expect(
+      await service.finalizeExternalArchiveScan({
+        ...completion,
+        batchJobId,
+        completedRequestContext: { archive: { fileKey: 'archive-a' } },
+      }),
+    ).toMatchObject({ status: 'RUNNING' });
+    expect(await append(files(1, 1), b.id)).toMatchObject({
+      newlyQueuedCount: 1,
+    });
+    expect(await append(files(1))).toMatchObject({ newlyQueuedCount: 0 });
+    // The second UID exists in a different batch. It was never registered in A.
+    await expect(append(files(2))).rejects.toThrow('ARCHIVE_SCAN_CLOSED');
+    await expect(append(files(1, 2))).rejects.toThrow('ARCHIVE_SCAN_CLOSED');
+    expect(await read()).toMatchObject({
+      totalCount: 1,
+      summary: { archiveScanInProgress: false },
+    });
+    const next = await create();
+    expect(next.id).not.toBe(batchJobId);
+    expect(next.id).not.toBe(b.id);
+    expect(await append(files(1, 2), next.id)).toMatchObject({
+      newlyQueuedCount: 1,
+    });
+    expect((await create('')).id).not.toBe((await create('')).id);
+  });
+
+  it.each([true, false])(
+    'closes and notifies once with finalize first = %s',
+    async (finalizeFirst) => {
+      const close = jest.spyOn(repository, 'createPostProcessJob');
+      await append(files(200));
+      const finish = async () => {
+        await db.importItemJob.updateMany({
+          where: { batchJobId },
+          data: { status: 'DONE' },
+        });
+        await jobs.refreshBatchProgress(batchJobId);
+      };
+      await finish();
+      expect(await jobs.recoverFinishedBatches()).toBe(0);
+      expect(await read()).toMatchObject({
+        status: 'RUNNING',
+        successCount: 200,
+        completedAt: null,
+        notificationSentAt: null,
+      });
+      expect(await db.userPostProcessJob.count()).toBe(0);
+      expect(await db.notification.count()).toBe(0);
+
+      expect(await append(files(2, 199))).toMatchObject({
+        queuedCount: 201,
+        newlyQueuedCount: 1,
+        skippedCount: 1,
+      });
+      if (finalizeFirst) await finalize();
+      else await finish();
+      expect(await db.userPostProcessJob.count()).toBe(0);
+      if (finalizeFirst) await finish();
+      else await finalize();
+      await Promise.all([finalize(), jobs.refreshBatchProgress(batchJobId)]);
+      expect(await db.userPostProcessJob.count()).toBe(1);
+      expect(await read()).toMatchObject({
+        status: 'POST_PROCESSING',
+        totalCount: 201,
+        summary: {
+          archiveScanInProgress: false,
+          queuedCount: 201,
+          scanned: true,
+        },
+      });
+      const notices = new NotificationDomainService(
+        new NotificationRepository(db as never),
+      );
+      const send = jest.spyOn(notices, 'ensureNotification');
+      const worker = new UserPostProcessWorkerService(
+        db as never,
+        { get: () => undefined } as never,
+        {} as never,
+        {} as never,
+        notices,
+        {} as never,
+        translate as never,
+        { getPreferredLocale: async () => 'en' } as never,
+        jobs,
+        {} as never,
+      );
+      await db.userPostProcessJob.updateMany({
+        data: {
+          createdAt: new Date(Date.now() - 60_000),
+          availableAt: new Date(0),
+        },
+      });
+      await worker['drain']();
+      await finalize();
+      await worker['drain']();
+      expect(close).toHaveBeenCalledTimes(1);
+      close.mockRestore();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(await db.notification.count()).toBe(1);
+      expect(await read()).toMatchObject({
+        status: 'COMPLETED',
+        notificationSentAt: expect.any(Date),
+      });
+      expect(await append(files(201))).toMatchObject({
+        newlyQueuedCount: 0,
+        queuedCount: 201,
+        skippedCount: 201,
+        status: 'COMPLETED',
+      });
+    },
+    20_000,
+  );
+
+  it('allocates distinct positions during fan-out and matches successful children to their own mappings', async () => {
+    const args: unknown[] = Array.from({ length: 19 }, () => ({}));
+    args[0] = db;
+    args[1] = { get: () => undefined };
+    args[12] = service;
+    args[16] = jobs;
+    const worker = new ImportItemWorkerService(
+      ...(args as ConstructorParameters<typeof ImportItemWorkerService>),
+    );
+    const [file] = files(1);
+    await append([file]);
+    const [parent] = await worker['claimBatch'](1);
+    worker['activeLeaseTokens'].set(parent.id, parent.lockToken);
+    await Promise.all([
+      worker['fanOutCanonicalPayloads']({
+        jobId: parent.id,
+        batchJobId,
+        userId,
+        sourceObjectId: parent.sourceObjectId,
+        payloads: [`${file.sourceUid}#0`, `${file.sourceUid}#1`].map(
+          (sourceUid) => ({
+            source: { kind: 'FILE', sourceUid },
+          }),
+        ) as never,
+      }),
+      append(files(200, 1)),
+    ]);
+    expect(await finalize()).toMatchObject({
+      status: 'RUNNING',
+      totalCount: 203,
+      summary: { queuedCount: 201 },
+    });
+    expect(
+      await db.importItemJob.count({ where: { batchJobId, status: 'QUEUED' } }),
+    ).toBe(202);
+    const other = await create('archive-b');
+    const replay = () =>
+      append([{ ...file, fileKey: 'replacement' }], other.id);
+    expect(await replay()).toMatchObject({ newlyQueuedCount: 0 });
+    const activity = await db.activity.create({
+      data: { userId, hashId: 'split', sportType: 'RUN' },
+    });
+    // Even two children of the same activity need their own successful item.
+    for (const index of [0, 1]) {
+      const sourceUid = `${file.sourceUid}#${index}`;
+      await db.activitySource.create({
+        data: {
+          ...identity,
+          batchJobId,
+          sourceUid,
+          sourceObjectId: parent.sourceObjectId,
+          activityId: activity.id,
+        },
+      });
+      await db.importItemJob.updateMany({
+        where: { batchJobId, sourceUid },
+        data: {
+          status: index === 0 ? 'DONE' : 'DEAD',
+          activityId: activity.id,
+        },
+      });
+    }
+    expect(await replay()).toMatchObject({ newlyQueuedCount: 0 });
+    expect(
+      await db.importSourceObject.findUniqueOrThrow({
+        where: { id: parent.sourceObjectId },
+      }),
+    ).toMatchObject({
+      fileKey: file.fileKey,
+      rawStorageKey: file.fileKey,
+    });
+    await db.activitySource.updateMany({
+      where: { batchJobId, sourceUid: `${file.sourceUid}#0` },
+      data: { isActive: false },
+    });
+    expect(await replay()).toMatchObject({ newlyQueuedCount: 1 });
+  }, 15_000);
+
+  it('deduplicates concurrent overlapping scans without replacing live file pointers', async () => {
+    const other = await create('archive-b');
+    const [left, right] = await Promise.all([
+      append(files(200)),
+      append(files(200, 100).reverse(), other.id),
+    ]);
+    expect(left.newlyQueuedCount + right.newlyQueuedCount).toBe(300);
+    expect(await db.importItemJob.count()).toBe(300);
+    await db.importItemJob.updateMany({ data: { status: 'FAILED' } });
+    expect(
+      await append(
+        files(300).map((file) => ({ ...file, fileKey: 'replacement' })),
+      ),
+    ).toMatchObject({ newlyQueuedCount: 0, skippedCount: 300 });
+    expect(
+      await db.importSourceObject.count({ where: { fileKey: 'replacement' } }),
+    ).toBe(0);
+  }, 15_000);
+
+  it('keeps committed pages after an interrupted call and resumes from a full replay', async () => {
+    const page = files(3001);
+    const bad = [...page];
+    bad[201] = { ...bad[201], sourceUid: null as never };
+    await expect(append(bad)).rejects.toThrow();
+    expect(await db.importItemJob.count()).toBe(200);
+    expect(await db.importSourceObject.count()).toBe(200);
+    expect((await create()).id).toBe(batchJobId);
+    await db.importItemJob.updateMany({ data: { status: 'DEAD' } });
+    const resumed = await append([
+      ...page,
+      { ...page[3000], fileKey: 'duplicate' },
+    ]);
+    expect(resumed).toMatchObject({
+      queuedCount: 3001,
+      newlyQueuedCount: 2801,
+      skippedCount: 201,
+    });
+    expect(await append(page)).toMatchObject({
+      newlyQueuedCount: 0,
+      skippedCount: 3001,
+    });
+    expect(await db.importItemJob.count()).toBe(3001);
+    const items = await db.importItemJob.findMany({
+      where: { batchJobId },
+      orderBy: { position: 'asc' },
+      select: { sourceUid: true },
+    });
+    expect(items.map((item) => item.sourceUid)).toEqual(
+      page.map((file) => file.sourceUid),
+    );
+    expect(await db.importSourceObject.count()).toBe(3001);
+    expect(
+      await db.importSourceObject.count({ where: { fileKey: 'duplicate' } }),
+    ).toBe(0);
+    const logs = await db.importEventLog.findMany({ take: 1 });
+    expect(JSON.stringify(logs)).not.toContain('private-');
+    expect(logs[0].data).toMatchObject({
+      sourceUids: expect.arrayContaining([expect.stringMatching(/^uid:/)]),
+    });
+  }, 30_000);
+
+  it.each([false, true])(
+    'retries after deactivation and a failed reactivation (mapped = %s)',
+    async (mapped) => {
+      const [file] = files(1);
+      await append([file]);
+      const activity = await db.activity.create({
+        data: { userId, hashId: 'archive-fixture', sportType: 'RUN' },
+      });
+      await db.importItemJob.updateMany({
+        data: { status: 'DONE', activityId: activity.id },
+      });
+      const item = await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId },
+      });
+      const mapping = await db.activitySource.create({
+        data: {
+          ...identity,
+          sourceUid: mapped ? `${file.sourceUid}#0` : file.sourceUid,
+          sourceObjectId: mapped ? item.sourceObjectId : null,
+          activityId: activity.id,
+        },
+      });
+      const other = await create('archive-b');
+      const changed = [{ ...file, fileKey: 'reuploaded' }];
+      const shouldQueue = () =>
+        service.shouldQueueExternalArchiveSource({
+          ...identity,
+          sourceUid: file.sourceUid,
+        });
+      expect(await shouldQueue()).toBe(false);
+      expect(await append(changed, other.id)).toMatchObject({
+        newlyQueuedCount: 0,
+        skippedCount: 1,
+      });
+      await db.activitySource.update({
+        where: { id: mapping.id },
+        data: { isActive: false },
+      });
+      expect(await shouldQueue()).toBe(true);
+      expect(await append(changed, other.id)).toMatchObject({
+        newlyQueuedCount: 1,
+        queuedCount: 1,
+      });
+      expect(await db.importSourceObject.findMany()).toMatchObject([
+        { fileKey: 'reuploaded', rawStorageKey: 'reuploaded' },
+      ]);
+
+      // B reactivates A's mapping for the same activity, then its dataset build fails.
+      await db.activitySource.update({
+        where: { id: mapping.id },
+        data: { isActive: true, batchJobId: other.id },
+      });
+      await db.importItemJob.updateMany({
+        where: { batchJobId: other.id },
+        data: { status: 'DEAD', activityId: activity.id },
+      });
+      expect(await shouldQueue()).toBe(true);
+      const retry = await create('archive-c');
+      expect(await append([file], retry.id)).toMatchObject({
+        newlyQueuedCount: 1,
+      });
+    },
+  );
+
+  it('retries a DEAD item with an early active mapping but keeps DONE health files deduplicated', async () => {
+    const [file, health] = files(2);
+    await append([file]);
+    await service.registerExternalArchiveFiles({
+      ...identity,
+      batchJobId,
+      archiveScanInProgress: true,
+      files: [{ ...health, objectType: 'third_party_health_file' }],
+    });
+    const item = await db.importItemJob.findFirstOrThrow({
+      where: { sourceUid: file.sourceUid },
+    });
+    const activity = await db.activity.create({
+      data: { userId, hashId: 'early', sportType: 'RUN' },
+    });
+    await db.activitySource.create({
+      data: {
+        ...identity,
+        sourceUid: file.sourceUid,
+        sourceObjectId: item.sourceObjectId,
+        activityId: activity.id,
+      },
+    });
+    await db.importItemJob.update({
+      where: { id: item.id },
+      data: { status: 'DEAD' },
+    });
+    await db.importItemJob.updateMany({
+      where: { sourceUid: health.sourceUid },
+      data: { status: 'DONE' },
+    });
+    expect(await append([file])).toMatchObject({ newlyQueuedCount: 0 });
+    expect(
+      await service.shouldQueueExternalArchiveSource({
+        ...identity,
+        sourceUid: file.sourceUid,
+      }),
+    ).toBe(true);
+    expect(
+      await service.shouldQueueExternalArchiveSource({
+        ...identity,
+        sourceUid: health.sourceUid,
+      }),
+    ).toBe(false);
+    const other = await create('archive-b');
+    expect(await append([file, health], other.id)).toMatchObject({
+      newlyQueuedCount: 1,
+      skippedCount: 1,
+    });
+    expect(
+      await db.importItemJob.findMany({ where: { batchJobId: other.id } }),
+    ).toMatchObject([{ sourceUid: file.sourceUid, status: 'QUEUED' }]);
+  });
+
+  it('automatically closes an empty one-shot registration without notifying', async () => {
+    expect(
+      await service.registerExternalArchiveFiles({
+        ...identity,
+        ...completion,
+        batchJobId,
+        files: [],
+      }),
+    ).toMatchObject({
+      status: 'COMPLETED',
+      queuedCount: 0,
+      newlyQueuedCount: 0,
+      skippedCount: 0,
+      summary: { empty: true },
+    });
+    expect(await db.userPostProcessJob.count()).toBe(0);
+  });
+
+  it('registers 30,000 files in bounded transactions and replays without duplicates', async () => {
+    const all = files(30_000);
+    const pages = jest.spyOn(jobs, 'withSourceLocks');
+    const result = await service.registerExternalArchiveFiles({
+      ...identity,
+      ...completion,
+      batchJobId,
+      files: all,
+    });
+    expect(pages.mock.calls.map(([page]) => page.sourceUids.length)).toEqual(
+      Array(150).fill(200),
+    );
+    pages.mockRestore();
+    expect(result).toMatchObject({
+      status: 'RUNNING',
+      totalCount: 30000,
+      queuedCount: 30000,
+      newlyQueuedCount: 30000,
+      skippedCount: 0,
+      summary: { archiveScanInProgress: false },
+    });
+    expect(await append(all)).toMatchObject({
+      queuedCount: 30000,
+      newlyQueuedCount: 0,
+      skippedCount: 30000,
+    });
+    expect(await db.importItemJob.count({ where: { status: 'QUEUED' } })).toBe(
+      30000,
+    );
+    expect(await db.importSourceObject.count()).toBe(30000);
+    expect(await db.importEventLog.count()).toBe(150);
+  }, 120_000);
 });

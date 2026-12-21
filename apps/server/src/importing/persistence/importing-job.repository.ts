@@ -16,7 +16,10 @@ import {
   IMPORT_PUBLICATION_AUTHORIZATION,
   type ImportPublicationAuthorizationExtension,
 } from '../import-publication-authorization';
-import { IMPORT_ACTIVITY_START_IN_FUTURE } from '../import-item-job.types';
+import {
+  asImportJsonRecord,
+  IMPORT_ACTIVITY_START_IN_FUTURE,
+} from '../import-item-job.types';
 
 const ACTIVE_REVISION_STATUSES = [
   'QUEUED',
@@ -88,14 +91,14 @@ export class ImportingJobRepository {
     transaction?: Prisma.TransactionClient,
   ): Promise<T> {
     const run = async (tx: Prisma.TransactionClient) => {
-      for (const sourceUid of [...new Set(identity.sourceUids)].sort()) {
-        const key = JSON.stringify([
-          identity.userId,
-          identity.sourceKind,
-          sourceUid,
-        ]);
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
-      }
+      // Keep the same deterministic lock order in one database round trip.
+      const keys = [...new Set(identity.sourceUids)]
+        .sort()
+        .map((uid) =>
+          JSON.stringify([identity.userId, identity.sourceKind, uid]),
+        );
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(key, 0))
+        FROM unnest(${keys}::text[]) AS locks(key)`;
       return work(tx);
     };
     return transaction
@@ -355,6 +358,9 @@ export class ImportingJobRepository {
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
 
+    if (asImportJsonRecord(batch.summary).archiveScanInProgress === true)
+      throw new Error('ARCHIVE_SCAN_IN_PROGRESS');
+
     // 获取请求上下文
     const requestContext = (batch.requestContext ?? {}) as Record<
       string,
@@ -445,6 +451,7 @@ export class ImportingJobRepository {
           SELECT b.id
           FROM t_import_batch_job b
           WHERE b.status IN ('QUEUED', 'RUNNING')
+            AND b.summary->'archiveScanInProgress' IS DISTINCT FROM 'true'::jsonb
             AND (SELECT COUNT(*) FROM t_import_item_job i
               WHERE i.batch_job_id = b.id) >= GREATEST(b.total_count, 1)
             AND NOT EXISTS (
@@ -556,9 +563,10 @@ export class ImportingJobRepository {
         id: true,
         userId: true,
         totalCount: true,
+        summary: true,
         startedAt: true,
         completedAt: true,
-        postProcessJobs: { where: { status: 'DEAD' }, select: { id: true }, take: 1 },
+        postProcessJobs: { select: { status: true }, take: 1 },
       },
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
@@ -584,27 +592,43 @@ export class ImportingJobRepository {
     // Never shrink the declared count to the few items registered so far:
     // doing so can start post-processing before the remaining files exist.
     const totalCount = Math.max(batch.totalCount, actualTotalCount);
-    const postProcessDead = Boolean(batch.postProcessJobs?.length);
-    const nextStatus = postProcessDead
-      ? (successCount > 0 ? 'PARTIAL_FAILED' : 'FAILED')
-      : summarizeBatchStatus({ totalCount, successCount, failedCount, skippedCount });
+    const counts = { totalCount, successCount, failedCount, skippedCount };
+    const scan = asImportJsonRecord(batch.summary).archiveScanInProgress;
+    const postProcess = batch.postProcessJobs?.[0];
+    // A worker's final refresh can follow the one that already closed this scan.
+    if (scan === false && postProcess && postProcess.status !== 'DEAD') {
+      return this.batchJobs(tx).update({
+        where: { id: batchJobId },
+        data: counts,
+      });
+    }
+    const postProcessDead = postProcess?.status === 'DEAD';
+    const nextStatus =
+      scan === true
+        ? 'RUNNING'
+        : postProcessDead
+          ? successCount > 0
+            ? 'PARTIAL_FAILED'
+            : 'FAILED'
+          : summarizeBatchStatus(counts);
     const isTerminal =
-      nextStatus === 'COMPLETED' || nextStatus === 'PARTIAL_FAILED' || nextStatus === 'FAILED';
+      nextStatus === 'COMPLETED' ||
+      nextStatus === 'PARTIAL_FAILED' ||
+      nextStatus === 'FAILED';
 
     const updated = await this.batchJobs(tx).update({
       where: { id: batchJobId },
       data: {
-        totalCount,
-        successCount,
-        failedCount,
-        skippedCount,
+        ...counts,
         status: nextStatus,
         startedAt:
           nextStatus === 'RUNNING'
             ? (batch.startedAt ?? new Date())
             : batch.startedAt,
         completedAt: isTerminal
-          ? (postProcessDead && batch.completedAt ? batch.completedAt : new Date())
+          ? postProcessDead && batch.completedAt
+            ? batch.completedAt
+            : new Date()
           : null,
       },
     });

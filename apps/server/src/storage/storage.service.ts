@@ -561,8 +561,10 @@ export class StorageService implements OnModuleDestroy, StoragePort {
   private async deleteObject(
     fileKey: string,
     bucket?: StorageBucketTarget,
+    cacheOnly = false,
   ): Promise<'deleted' | 'cache-failed'> {
-    if (this.usesRemoteStorage) await this.remote().delete(fileKey, bucket);
+    if (this.usesRemoteStorage && !cacheOnly)
+      await this.remote().delete(fileKey, bucket);
     try {
       await this.deleteFileFromLocal(fileKey, bucket);
       return 'deleted';
@@ -586,23 +588,40 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         : Object.keys(target).length
           ? target
           : undefined;
+    const bulk = this.usesRemoteStorage && !!this.remoteStorage?.deleteFiles;
+    let bulkFailure: string | undefined;
+    if (bulk) {
+      try {
+        await this.remoteStorage.deleteFiles(fileKeys, options);
+      } catch (error) {
+        // Partial deletes have no per-key result. Evict all cached copies below.
+        bulkFailure =
+          error instanceof Error &&
+          /^Storage deletion total=\d+ failed=\d+$/.test(error.message)
+            ? error.message
+            : `Storage deletion total=${fileKeys.length} failed=unknown`;
+      }
+    }
     let failed = 0;
     let cacheFailed = 0;
     for (let i = 0; i < fileKeys.length; i += DELETE_BATCH_SIZE) {
       if (i) await yieldToEventLoop();
       const batch = fileKeys.slice(i, i + DELETE_BATCH_SIZE);
       const results = await Promise.allSettled(
-        batch.map((key) => this.deleteObject(key, bucket)),
+        batch.map((key) => this.deleteObject(key, bucket, bulk)),
       );
       for (const result of results) {
         if (result.status === 'rejected') failed++;
         else if (result.value === 'cache-failed') cacheFailed++;
       }
     }
-    const summary = `Storage deletion total=${fileKeys.length} failed=${failed} cacheFailed=${cacheFailed}`;
-    if (failed || cacheFailed) this.logger.warn(summary);
+    const result =
+      bulkFailure ??
+      `Storage deletion total=${fileKeys.length} failed=${failed}`;
+    const summary = `${result} cacheFailed=${cacheFailed}`;
+    if (bulkFailure || failed || cacheFailed) this.logger.warn(summary);
     else if (!silent) this.logger.log(summary);
-    if (failed) throw new Error(summary);
+    if (bulkFailure || failed) throw new Error(summary);
   }
 
   /**

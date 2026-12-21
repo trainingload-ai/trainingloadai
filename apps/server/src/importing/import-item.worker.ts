@@ -886,6 +886,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             .itemJobs(tx)
             .findUnique({ where: { id: args.jobId } })
         : null;
+      // Archive producers may append files while this item fans out.
+      if (tx) await this.importJobs.lockBatch(args.batchJobId, tx);
       const maxPositionRow = await this.importJobs.itemJobs(tx).aggregate({
         where: { batchJobId: args.batchJobId },
         _max: { position: true },
