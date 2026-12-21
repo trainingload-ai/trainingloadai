@@ -7366,8 +7366,8 @@
     },
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
-      "title": "训练数据，不必只留在 Trainingload.ai 里",
-      "description": "连接一次 https://api.trainingload.ai/mcp，即可在 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 中读取你的训练计划、活动、负荷与比赛信息。默认只读，任何写入须对话确认。",
+      "title": "TrainingLoad.ai MCP",
+      "description": "只需 30 秒，连接你的 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy，即可直接读取你的训练计划、活动、负荷与比赛信息。",
       "primary": "了解 MCP",
       "secondary": "查看连接指南",
       "points": [
@@ -8914,7 +8914,6 @@
       "title": "把训练负荷与 24×7 恢复信号，直接变成下一堂课的决策",
       "subtitle": "统一追踪 CTL、ATL、TSB、7d/14d/30d PMC 与睡眠/HRV 恢复，打通 Garmin、COROS、Strava 与 Intervals.icu。",
       "primary": "免费开始（30 天 PLUS + 1,000 AI 积分）",
-      "secondary": "免费试用训练负荷在线计算工具",
       "heroScreenshotAlt": "TrainingLoad.ai PMC 状态管理曲线与 7/14/30 天负荷及区间分布真实界面",
       "anchorsAria": "页面导航",
       "anchors": {
