@@ -7642,8 +7642,8 @@
     },
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
-      "title": "I tuoi dati di allenamento non devono restare solo dentro Trainingload.ai.",
-      "description": "Connettiti una volta a https://api.trainingload.ai/mcp per consultare piani, attività, carico e gare in Gemini, Grok, Codex, Claude, ChatGPT, DSH o WorkBuddy. Sola lettura per impostazione predefinita; ogni scrittura richiede conferma.",
+      "title": "TrainingLoad.ai MCP",
+      "description": "Collega Gemini, Grok, Codex, Claude, ChatGPT, DSH o WorkBuddy in 30 secondi per consultare il tuo piano di allenamento, le sessioni, il carico di allenamento e i dettagli delle gare.",
       "primary": "Scopri MCP",
       "secondary": "Guida alla connessione",
       "points": [
@@ -9249,7 +9249,6 @@
       "title": "Monitora carico e recupero — e trasforma i numeri in piani migliori",
       "subtitle": "Unifica CTL, ATL, TSB, PMC 7d/14d/30d e sonno/HRV tra Garmin, COROS, Strava e Intervals.icu.",
       "primary": "Inizia gratis (30 giorni PLUS + 1.000 crediti IA)",
-      "secondary": "Apri lo strumento gratuito di carico",
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
       "anchorsAria": "Page sections",
       "anchors": {

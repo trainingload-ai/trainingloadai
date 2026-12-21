@@ -7641,8 +7641,8 @@
     },
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
-      "title": "훈련 데이터를 Trainingload.ai 안에만 둘 필요는 없습니다.",
-      "description": "https://api.trainingload.ai/mcp 에 한 번만 연결하면 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에서 훈련 계획, 활동, 부하, 대회 정보를 조회할 수 있습니다. 기본값은 읽기 전용이며 쓰기는 대화 확인이 필요합니다.",
+      "title": "TrainingLoad.ai MCP",
+      "description": "30초 만에 Gemini, Grok, Codex, Claude, ChatGPT, DSH 또는 WorkBuddy를 연결해 훈련 계획, 운동 기록, 훈련 부하와 대회 정보를 바로 확인하세요.",
       "primary": "MCP 알아보기",
       "secondary": "연결 가이드",
       "points": [
@@ -9247,7 +9247,6 @@
       "title": "훈련 부하와 24×7 회복을 추적하고, 숫자를 더 나은 계획으로 바꾸세요",
       "subtitle": "Garmin, COROS, Strava, Intervals.icu의 CTL, ATL, TSB, 7d/14d/30d PMC와 수면·HRV 회복을 하나로 통합합니다.",
       "primary": "무료로 시작 (30일 PLUS + 1,000 AI 크레딧)",
-      "secondary": "무료 훈련 부하 도구 열기",
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
       "anchorsAria": "Page sections",
       "anchors": {

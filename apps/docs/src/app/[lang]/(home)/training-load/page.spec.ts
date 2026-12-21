@@ -1,6 +1,10 @@
+// @vitest-environment jsdom
+
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 import {
   TRAINING_LOAD_AUTO_PUSH_PLATFORMS,
   TRAINING_LOAD_DEEP_DIVES,
@@ -9,6 +13,18 @@ import {
   TRAINING_LOAD_MCP_FACTS,
   type TrainingLoadHubCopy,
 } from "@/lib/training-load-hub";
+import TrainingLoadPage, { generateMetadata } from "./page";
+
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async ({
+    locale,
+    namespace,
+  }: {
+    locale: string;
+    namespace: string;
+  }) => createTranslator({ locale, namespace, messages: readMessages(locale) }),
+}));
 
 const DOCS_ROOT = path.resolve(process.cwd());
 const MESSAGES_DIR = path.resolve(DOCS_ROOT, "../../packages/messages/docs");
@@ -30,15 +46,61 @@ const ALL_LOCALES = [
   "ko",
 ] as const;
 
-function readTrainingLoadCopy(locale: string): TrainingLoadHubCopy {
+function readMessages(locale: string) {
   const filePath = path.join(MESSAGES_DIR, `${locale}.json`);
-  const json = JSON.parse(fs.readFileSync(filePath, "utf8")) as {
-    trainingLoadPage: TrainingLoadHubCopy;
-  };
-  return json.trainingLoadPage;
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function readTrainingLoadCopy(locale: string): TrainingLoadHubCopy {
+  return readMessages(locale).trainingLoadPage;
 }
 
 describe("/[lang]/training-load software & recovery tracker contract", () => {
+  it.each(ALL_LOCALES)(
+    "centers one hero CTA and preserves the calculator link and SEO in %s",
+    async (lang) => {
+      const params = Promise.resolve({ lang });
+      const copy = readTrainingLoadCopy(lang);
+      const html = renderToStaticMarkup(await TrainingLoadPage({ params }));
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const hero = page.querySelector('[data-hub-section="hero"]')!;
+      const primary = hero.querySelector(
+        `a[href="https://app.trainingload.ai/${lang}?from=docs-training-load"]`,
+      );
+      expect(primary?.textContent).toBe(copy.ui.primary);
+      const actions = primary?.parentElement;
+      expect(actions?.classList).toContain("justify-center");
+      expect(actions?.querySelectorAll("a, button")).toHaveLength(1);
+      const calculator = 'a[href$="/training-load-calculator"]';
+      expect(hero.querySelector(calculator)).toBeNull();
+      expect(page.querySelector(`#load-model ${calculator}`)?.textContent).toBe(
+        copy.loadModel.calculatorLinkLabel,
+      );
+
+      expect(await generateMetadata({ params })).toMatchObject(copy.metadata);
+      expect(page.querySelectorAll("h1")).toHaveLength(1);
+      expect(hero.querySelector("h1")?.textContent).toBe(copy.ui.title);
+      const schema = JSON.parse(
+        page.querySelector("#training-load-structured-data")!.textContent!,
+      );
+      expect(schema["@graph"]).toMatchObject([
+        {
+          "@type": "SoftwareApplication",
+          description: copy.metadata.description,
+        },
+        { "@type": "WebPage", name: copy.ui.title },
+        {
+          "@type": "FAQPage",
+          mainEntity: copy.faq.map(([name, text]) => ({
+            name,
+            acceptedAnswer: { text },
+          })),
+        },
+        { "@type": "BreadcrumbList" },
+      ]);
+    },
+  );
+
   it("enforces Core-4 TDK/H1 and strict anti-cannibalization (zero calculator in Title/H1)", () => {
     const en = readTrainingLoadCopy("en");
     const zh = readTrainingLoadCopy("zh");

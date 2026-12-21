@@ -36,7 +36,6 @@ import {
   EnduranceProductShowcase,
   TopographicContourBackdrop,
   hubPrimaryButtonClass,
-  hubSecondaryButtonClass,
 } from "@/components/endurance-hub/EnduranceHubPrimitives";
 import {
   LoadTelemetryCard,
@@ -211,25 +210,10 @@ export default async function TrainingLoadPage({
               </ToolIntroToggle>
             </div>
 
-            <div
-              className={cn(
-                styles.balancedWrap,
-                "mt-5 items-center justify-center gap-2.5 sm:mt-7 sm:gap-3",
-              )}
-            >
+            <div className="mt-5 flex justify-center sm:mt-7">
               <Link href={appUrl} className={hubPrimaryButtonClass}>
                 <span>{copy.ui.primary}</span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-              </Link>
-              <Link
-                href={withLocalePath(lang, "/training-load-calculator")}
-                className={hubSecondaryButtonClass}
-              >
-                <span>{copy.ui.secondary}</span>
-                <ArrowUpRight
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0"
-                />
               </Link>
             </div>
           </div>
