@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { constants as fsConstants, promises as fsp } from 'fs';
 import * as path from 'path';
 
@@ -162,4 +163,41 @@ export function storageKeyToUrlPath(rawKey: string): string {
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
+}
+
+const SAFE_LOG_EXTENSION_PATTERN = /^\.[a-z0-9]{1,16}$/;
+const SAFE_DATE_PREFIX_PATTERN =
+  /(?:^|\/)((?:(?:public|private)\/)?\d{4}\/\d{2}\/\d{2})\/[^/]+$/;
+
+/**
+ * Redacts an object storage key or local storage path for logging so legacy
+ * keys that embed original filenames (emails, phone numbers, or other PII)
+ * never leak into server logs.
+ */
+export function redactStorageKeyForLog(keyOrPath: string): string {
+  const normalized =
+    typeof keyOrPath === 'string' ? keyOrPath.trim().replace(/\\/g, '/') : '';
+  if (!normalized) return '[redacted:empty]';
+
+  const shortHash = createHash('sha256')
+    .update(normalized)
+    .digest('hex')
+    .slice(0, 8);
+  const baseName = path.posix.basename(normalized);
+  const rawExt = path.posix.extname(baseName).toLowerCase();
+  const safeExt = SAFE_LOG_EXTENSION_PATTERN.test(rawExt) ? rawExt : '';
+
+  const datePrefixMatch = normalized.match(SAFE_DATE_PREFIX_PATTERN);
+  if (datePrefixMatch?.[1]) {
+    return `${datePrefixMatch[1]}/[redacted:${shortHash}]${safeExt}`;
+  }
+
+  if (normalized.startsWith(`${LOCAL_PUBLIC_NAMESPACE}/`)) {
+    return `${LOCAL_PUBLIC_NAMESPACE}/[redacted:${shortHash}]${safeExt}`;
+  }
+  if (normalized.startsWith(`${LOCAL_PRIVATE_NAMESPACE}/`)) {
+    return `${LOCAL_PRIVATE_NAMESPACE}/[redacted:${shortHash}]${safeExt}`;
+  }
+
+  return `[redacted:${shortHash}]${safeExt}`;
 }

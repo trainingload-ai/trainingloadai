@@ -27,6 +27,10 @@ describe('ImportBatchService', () => {
       importSourceObject: {
         findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
         findMany: jest.fn(async () => []),
+        createMany: jest.fn(async (args: { data?: unknown[] }) => ({
+          count: args.data?.length ?? 0,
+        })),
+        update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
         upsert: jest.fn(async (args: any) => ({
           id: `source-${args.create.sourceUid}`,
         })),
@@ -36,6 +40,12 @@ describe('ImportBatchService', () => {
         findMany: jest.fn(async () => []),
         groupBy: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
         create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+        createMany: jest.fn(async (args: { data?: unknown[] }) => ({
+          count: args.data?.length ?? 0,
+        })),
+      },
+      importEventLog: {
+        create: jest.fn(async () => ({ id: 'event-1' })),
       },
       activitySource: {
         findUnique: jest.fn(async () => ({
@@ -738,5 +748,305 @@ describe('ImportBatchService', () => {
     );
     expect(identities.size).toBe(2);
     expect(identities.get('athlete-A')).not.toBe(identities.get('athlete-B'));
+  });
+
+  it('registers >= 2,500 external archive files in chunked 30s transactions with up-front totalCount and idempotent retries', async () => {
+    const { prisma, service } = createService();
+    const fileCount = 2500;
+    const files = Array.from({ length: fileCount }, (_, index) => ({
+      sourceUid: `garmin:user-1:act-${index}`,
+      externalId: `act-${index}`,
+      fileName:
+        index % 2 === 0
+          ? `13800138000_activity_${index}.fit`
+          : `alice.runner@example.com_${index}.fit`,
+      fileKey: `2026/12/21/key-${index}.fit`,
+      checksum: `checksum-${index}`,
+      size: 1024,
+      archivePath: `DI_CONNECT/act-${index}.fit`,
+      objectType: 'third_party_activity_file' as const,
+      metadata: { index },
+    }));
+
+    const storedSources = new Map<string, { id: string; sourceUid: string }>();
+    const storedItems = new Map<
+      string,
+      { sourceUid: string; position: number }
+    >();
+    const callOrder: string[] = [];
+
+    prisma.importBatchJob.update.mockImplementation(async (args: any) => {
+      if (args.data.summary?.stage === 'REGISTERING') {
+        callOrder.push(`batch.update.totalCount=${args.data.totalCount}`);
+      } else {
+        callOrder.push(`batch.update.final=${args.data.status}`);
+      }
+      return { id: args.where.id, ...args.data };
+    });
+    prisma.importBatchJob.findUnique.mockResolvedValue({
+      status: 'RUNNING',
+    });
+
+    prisma.$transaction.mockImplementation(
+      async (work: (tx: unknown) => Promise<unknown>, options?: unknown) => {
+        callOrder.push(`tx:${JSON.stringify(options)}`);
+        return work(prisma);
+      },
+    );
+
+    prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
+      const requested = args.where.sourceUid.in as string[];
+      return requested
+        .map((uid) => storedSources.get(uid))
+        .filter((entry): entry is { id: string; sourceUid: string } =>
+          Boolean(entry),
+        );
+    });
+    prisma.importSourceObject.createMany.mockImplementation(
+      async (args: any) => {
+        let count = 0;
+        for (const row of args.data as Array<{ sourceUid: string }>) {
+          if (!storedSources.has(row.sourceUid)) {
+            storedSources.set(row.sourceUid, {
+              id: `source-${row.sourceUid}`,
+              sourceUid: row.sourceUid,
+            });
+            count += 1;
+          }
+        }
+        return { count };
+      },
+    );
+    prisma.importSourceObject.update.mockImplementation(async (args: any) => ({
+      id: args.where.id,
+    }));
+
+    prisma.importItemJob.findMany.mockImplementation(async (args: any) => {
+      const orClauses = (args.where.OR ?? []) as Array<{
+        sourceUid?: { in: string[] };
+        position?: { in: number[] };
+      }>;
+      const uidSet = new Set(orClauses[0]?.sourceUid?.in ?? []);
+      const posSet = new Set(orClauses[1]?.position?.in ?? []);
+      return Array.from(storedItems.values()).filter(
+        (item) => uidSet.has(item.sourceUid) || posSet.has(item.position),
+      );
+    });
+    prisma.importItemJob.createMany.mockImplementation(async (args: any) => {
+      let count = 0;
+      for (const row of args.data as Array<{
+        sourceUid: string;
+        position: number;
+      }>) {
+        const key = `${row.position}:${row.sourceUid}`;
+        if (!storedItems.has(key)) {
+          storedItems.set(key, {
+            sourceUid: row.sourceUid,
+            position: row.position,
+          });
+          count += 1;
+        }
+      }
+      return { count };
+    });
+
+    await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files,
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING', queuedCount: fileCount },
+    });
+
+    // Total count must be committed before the first chunk transaction runs.
+    expect(callOrder[0]).toBe('batch.update.totalCount=2500');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(13);
+    for (const [, options] of prisma.$transaction.mock.calls as Array<
+      [unknown, { timeout?: number; maxWait?: number }]
+    >) {
+      expect(options).toEqual({ timeout: 30_000, maxWait: 10_000 });
+    }
+    expect(storedSources.size).toBe(fileCount);
+    expect(storedItems.size).toBe(fileCount);
+
+    // Exactly one redacted summary event log entry, zero per-item event logs.
+    expect(prisma.importEventLog.create).toHaveBeenCalledTimes(1);
+    const serializedEvent = JSON.stringify(
+      prisma.importEventLog.create.mock.calls[0]?.[0],
+    );
+    expect(serializedEvent).not.toContain('13800138000');
+    expect(serializedEvent).not.toContain('alice.runner@example.com');
+    expect(prisma.importEventLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        batchJobId: 'batch-1',
+        userId: 'user-1',
+        stage: 'SOURCE_REGISTERED',
+        data: expect.objectContaining({
+          totalFiles: 2500,
+          uniqueFiles: 2500,
+          queuedCount: 2500,
+          skippedDuplicateCount: 0,
+          chunkCount: 13,
+        }),
+      }),
+    });
+
+    // Re-running registration for the same batch must be idempotent.
+    prisma.importEventLog.create.mockClear();
+    prisma.importItemJob.createMany.mockClear();
+
+    await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files,
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING', queuedCount: fileCount },
+    });
+
+    expect(storedItems.size).toBe(fileCount);
+    expect(prisma.importItemJob.createMany).not.toHaveBeenCalled();
+    expect(prisma.importEventLog.create).toHaveBeenCalledTimes(1);
+    expect(prisma.importEventLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        data: expect.objectContaining({
+          queuedCount: 0,
+          skippedDuplicateCount: 2500,
+        }),
+      }),
+    });
+  });
+
+  it('preserves terminal or post-processing batch status when finalizing external archive registration', async () => {
+    const { prisma, service } = createService();
+    prisma.importBatchJob.update.mockResolvedValue({ id: 'batch-1' });
+    prisma.importBatchJob.findUnique.mockResolvedValue({
+      status: 'POST_PROCESSING',
+    });
+    prisma.importSourceObject.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 'src-1', sourceUid: 'uid-1' }]);
+
+    await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files: [
+        {
+          sourceUid: 'uid-1',
+          fileName: 'run.fit',
+          fileKey: '2026/12/21/uuid.fit',
+          checksum: 'abc',
+          size: 10,
+          archivePath: 'run.fit',
+          objectType: 'third_party_activity_file',
+        },
+      ],
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING' },
+    });
+
+    const finalUpdateCall = prisma.importBatchJob.update.mock.calls.at(
+      -1,
+    )?.[0] as {
+      data: { status: string };
+    };
+    expect(finalUpdateCall.data.status).toBe('POST_PROCESSING');
+  });
+
+  it('batch filters queueable external archive sources across empty, mixed, and large chunked inputs', async () => {
+    const { prisma, service } = createService();
+
+    // Empty input does not query the database.
+    await expect(
+      service.filterQueueableExternalArchiveSources({
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        sourceUids: [],
+      }),
+    ).resolves.toEqual([]);
+    expect(prisma.importItemJob.findMany).not.toHaveBeenCalled();
+
+    // Mixed state: running, done+active, done+inactive (deleted), and brand new.
+    prisma.importItemJob.findMany.mockResolvedValueOnce([
+      { sourceUid: 'uid-running', status: 'NORMALIZING' },
+      { sourceUid: 'uid-done-active', status: 'DONE' },
+      { sourceUid: 'uid-done-deleted', status: 'DONE' },
+    ] as never);
+    prisma.activitySource.findMany.mockResolvedValueOnce([
+      { sourceUid: 'uid-done-active' },
+    ] as never);
+
+    await expect(
+      service.filterQueueableExternalArchiveSources({
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        sourceUids: [
+          'uid-new',
+          'uid-running',
+          'uid-done-active',
+          'uid-done-deleted',
+          'uid-new',
+        ],
+      }),
+    ).resolves.toEqual(['uid-new', 'uid-done-deleted']);
+
+    // Large input chunks queries into bounded IN lists.
+    prisma.importItemJob.findMany.mockClear();
+    prisma.activitySource.findMany.mockClear();
+    const largeUids = Array.from({ length: 1250 }, (_, i) => `uid-${i}`);
+    prisma.importItemJob.findMany.mockResolvedValue([] as never);
+    prisma.activitySource.findMany.mockResolvedValue([] as never);
+
+    const queueable = await service.filterQueueableExternalArchiveSources({
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      sourceUids: largeUids,
+    });
+
+    expect(queueable).toHaveLength(1250);
+    expect(prisma.importItemJob.findMany).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not log raw filenames or PII file keys when creating a file import batch', async () => {
+    const logSpy = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    const { prisma, service, storage } = createService();
+    prisma.importBatchJob.create.mockResolvedValueOnce({ id: 'batch-pii' });
+    storage.uploadFile.mockResolvedValueOnce({
+      fileKey:
+        '2026/12/21/84468595-4a92-4e6c-819d-ffee5f8938fa-alice@example.com_13800138000.fit',
+    });
+    prisma.importSourceObject.upsert.mockResolvedValueOnce({ id: 'src-1' });
+    prisma.importItemJob.create.mockResolvedValueOnce({ id: 'item-1' });
+
+    try {
+      await service.createFileImportBatch({
+        userId: 'user-1',
+        files: [
+          {
+            originalname: 'alice@example.com_13800138000_run.fit',
+            buffer: Buffer.from('fit'),
+            size: 3,
+            mimetype: 'application/octet-stream',
+          },
+        ] as Express.Multer.File[],
+      });
+
+      const logged = logSpy.mock.calls.map((args) => args.join(' ')).join('\n');
+      expect(logged).not.toContain('alice@example.com');
+      expect(logged).not.toContain('13800138000');
+      expect(logged).toContain('[redacted:');
+    } finally {
+      logSpy.mockRestore();
+    }
   });
 });

@@ -8,6 +8,7 @@ import {
   normalizeStorageKey,
   publicStoragePath,
   publicStorageUrlPath,
+  redactStorageKeyForLog,
   resolveStoragePath,
   storageKeyToUrlPath,
 } from '../storage-path';
@@ -83,5 +84,49 @@ describe('local storage path contract', () => {
     } finally {
       await fsp.rm(root, { recursive: true, force: true });
     }
+  });
+
+  it('redacts legacy PII keys, full paths, and new keys consistently for logs', () => {
+    const emailKey =
+      '2026/12/21/84468595-4a92-4e6c-819d-ffee5f8938fa-alice.runner@example.com_18456789012_ACTIVITY.fit';
+    const phoneKey =
+      '2026/12/21/4ba8ad39-ec4d-41ba-ac92-0d1ba99049ba-8613800138000_18456789013.fit';
+    const localFullPath = `/data/cache/storage/private/${emailKey}`;
+    const customPiiKey = 'users/alice@example.com/13800138000.gpx';
+    const newKey = '2026/12/21/84468595-4a92-4e6c-819d-ffee5f8938fa.fit';
+
+    const redactedEmail = redactStorageKeyForLog(emailKey);
+    const redactedPhone = redactStorageKeyForLog(phoneKey);
+    const redactedFullPath = redactStorageKeyForLog(localFullPath);
+    const redactedCustom = redactStorageKeyForLog(customPiiKey);
+    const redactedNew = redactStorageKeyForLog(newKey);
+
+    expect(redactedEmail).toMatch(
+      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
+    );
+    expect(redactedPhone).toMatch(
+      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
+    );
+    expect(redactedFullPath).toMatch(
+      /^private\/2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
+    );
+    expect(redactedCustom).toMatch(/^\[redacted:[0-9a-f]{8}\]\.gpx$/);
+    expect(redactedNew).toMatch(
+      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
+    );
+
+    const combined = [
+      redactedEmail,
+      redactedPhone,
+      redactedFullPath,
+      redactedCustom,
+      redactedNew,
+    ].join('\n');
+    expect(combined).not.toContain('alice.runner@example.com');
+    expect(combined).not.toContain('alice@example.com');
+    expect(combined).not.toContain('8613800138000');
+    expect(combined).not.toContain('13800138000');
+    expect(combined).not.toContain('/data/cache/storage');
+    expect(redactStorageKeyForLog('')).toBe('[redacted:empty]');
   });
 });

@@ -54,6 +54,7 @@ export interface RemoteObjectStoragePort {
     target?: StorageBucketTarget,
   ): Promise<Readable>;
   delete(fileKey: string, target?: StorageBucketTarget): Promise<void>;
+  deleteMany?(fileKeys: string[], target?: StorageBucketTarget): Promise<void>;
   publicAssetUrl(
     fileKey: string,
     target?: StorageBucketTarget,

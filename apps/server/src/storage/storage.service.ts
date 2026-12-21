@@ -25,6 +25,7 @@ import {
   LOCAL_PUBLIC_NAMESPACE,
   normalizeStorageKey,
   publicStorageUrlPath,
+  redactStorageKeyForLog,
   resolveStoragePath,
 } from './storage-path';
 import { toStorageBusinessException } from './storage-error';
@@ -32,18 +33,46 @@ import {
   type StorageBucketTarget,
   type StorageMultipartPart,
   type StoragePort,
+  type StorageUploadOptions,
   type StorageVisibility,
 } from './storage.port';
 import {
   REMOTE_OBJECT_STORAGE_PORT,
   type RemoteObjectStoragePort,
 } from './remote-object-storage.port';
+import { forEachWithConcurrency } from '@/utils/async-concurrency.util';
 
 export type {
   StorageBucketTarget,
   StorageMultipartPart,
+  StorageUploadOptions,
   StorageVisibility,
 } from './storage.port';
+export { redactStorageKeyForLog } from './storage-path';
+
+const REMOTE_DELETE_BATCH_SIZE = 1000;
+const BULK_DELETE_CONCURRENCY = 16;
+const BULK_TRANSFER_CONCURRENCY = 8;
+const BULK_EVENT_LOOP_YIELD_INTERVAL = 200;
+const SAFE_FILE_EXTENSION_PATTERN = /^\.[a-z0-9]{1,16}$/;
+
+function yieldEventLoop(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+function formatStorageErrorForLog(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (typeof code === 'string' && code.trim()) {
+      return `code=${code.trim()}`;
+    }
+    const name = (error as { name?: unknown }).name;
+    if (typeof name === 'string' && name.trim()) {
+      return `error=${name.trim()}`;
+    }
+  }
+  return 'error=unknown';
+}
 
 @Injectable()
 export class StorageService implements OnModuleDestroy, StoragePort {
@@ -169,8 +198,10 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       let entries: fs.Dirent[] = [];
       try {
         entries = await fsp.readdir(dir, { withFileTypes: true });
-      } catch (_e) {
-        this.logger.warn(`清理扫描失败，无法读取目录: ${dir}`);
+      } catch (error) {
+        this.logger.warn(
+          `Failed to scan local cache directory during cleanup (${formatStorageErrorForLog(error)})`,
+        );
         return;
       }
       for (const entry of entries) {
@@ -180,14 +211,18 @@ export class StorageService implements OnModuleDestroy, StoragePort {
             await walk(fullPath);
           } else if (entry.isFile()) {
             const stat = await fsp.stat(fullPath);
-            const age = now - stat.mtimeMs; // 使用修改时间作为参考
+            const age = now - stat.mtimeMs; // Use mtime as cache expiration baseline.
             if (age > this.TEMP_FILE_TTL_MS) {
               await fsp.unlink(fullPath);
-              this.logger.debug(`已清理临时文件: ${fullPath}`);
+              this.logger.debug(
+                `Cleaned expired cache file: ${redactStorageKeyForLog(fullPath)}`,
+              );
             }
           }
-        } catch (_e) {
-          this.logger.warn(`清理文件失败: ${fullPath}`);
+        } catch (error) {
+          this.logger.warn(
+            `Failed to clean expired cache file: ${redactStorageKeyForLog(fullPath)} (${formatStorageErrorForLog(error)})`,
+          );
         }
       }
     };
@@ -206,27 +241,36 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     file: Express.Multer.File,
     bucket?: StorageBucketTarget,
     req?: unknown,
+    options?: StorageUploadOptions,
   ): Promise<CreateFileResponseDto> {
-    // 对外统一入口，根据组合阶段选择本地或 Managed 远端适配器。
+    // Route uploads to local storage or the configured remote adapter.
     if (this.usesRemoteStorage) {
-      return await this.uploadFileToRemote(file, bucket, req);
+      return await this.uploadFileToRemote(file, bucket, req, options);
     } else {
       return await this.uploadFileToLocal(file, bucket, req);
     }
   }
 
   /**
-   * 批量上传文件
-   * @param file
-   * @returns
+   * Upload multiple files with bounded concurrency to avoid saturating
+   * remote sockets or local file descriptors.
    */
   async uploadFiles(
     files: Express.Multer.File[],
     bucket?: StorageBucketTarget,
   ): Promise<CreateFileResponseDto[]> {
-    return await Promise.all(
-      files.map((file) => this.uploadFile(file, bucket)),
+    const results = new Array<CreateFileResponseDto>(files.length);
+    await forEachWithConcurrency(
+      files,
+      BULK_TRANSFER_CONCURRENCY,
+      async (file, index) => {
+        results[index] = await this.uploadFile(file, bucket);
+        if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
+          await yieldEventLoop();
+        }
+      },
     );
+    return results;
   }
 
   /**
@@ -503,24 +547,30 @@ export class StorageService implements OnModuleDestroy, StoragePort {
           await assertReadableStoragePath(this.localStoragePath, fullPath);
           return await fsp.readFile(fullPath);
         }
-      } catch (_e) {
-        // 读取失败则继续从远端获取
+      } catch (error) {
+        // Fall back to remote storage when the local cache entry cannot be read.
         this.logger.warn(
-          `从本地缓存读取失败: ${fullPath}, 接下来尝试从远端下载`,
+          `Failed to read local cache for ${redactStorageKeyForLog(key)} (${formatStorageErrorForLog(error)}); falling back to remote storage`,
         );
       }
-      this.logger.log(`从远端对象存储下载文件: ${key}`);
+      this.logger.log(
+        `Downloading object from remote storage: ${redactStorageKeyForLog(key)}`,
+      );
       const buffer = await this.downloadFileFromRemote(key, bucket);
-      // 写入本地缓存
+      // Populate local cache for subsequent reads.
       if (buffer) {
         try {
           await this.writeLocalCacheAtomically(key, buffer);
-        } catch (_e) {
-          this.logger.warn(`写入本地缓存失败: ${fullPath}`);
+        } catch (error) {
+          this.logger.warn(
+            `Failed to write local cache for ${redactStorageKeyForLog(key)} (${formatStorageErrorForLog(error)})`,
+          );
         }
         return buffer;
       }
-      this.logger.warn(`从远端对象存储下载文件失败: ${key}`);
+      this.logger.warn(
+        `Failed to download object from remote storage: ${redactStorageKeyForLog(key)}`,
+      );
       return undefined;
     } else {
       return await this.downloadFileFromLocal(key, bucket);
@@ -528,24 +578,28 @@ export class StorageService implements OnModuleDestroy, StoragePort {
   }
 
   /**
-   * 使用 keys 来批量获取文件
-   * @param keys
-   * @param bucket 可选的存储桶名称，由远端存储适配器决定
-   * @returns
+   * Download multiple objects with bounded concurrency while preserving input order.
    */
   async getFilesWithKey(
     keys: string[],
     bucket?: StorageBucketTarget,
   ): Promise<Buffer[]> {
-    return await Promise.all(
-      keys.map((key) => this.getFileWithKey(key, bucket)),
+    const results = new Array<Buffer>(keys.length);
+    await forEachWithConcurrency(
+      keys,
+      BULK_TRANSFER_CONCURRENCY,
+      async (key, index) => {
+        results[index] = (await this.getFileWithKey(key, bucket)) as Buffer;
+        if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
+          await yieldEventLoop();
+        }
+      },
     );
+    return results;
   }
 
   /**
-   * 删除单个文件
-   * @param fileKey 文件的存储键
-   * @param bucket 可选的存储桶名称
+   * Delete a single object.
    */
   async deleteFile(
     fileKey: string,
@@ -553,7 +607,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
   ): Promise<void> {
     if (this.usesRemoteStorage) {
       await this.remote().delete(fileKey, bucket);
-      // 同步删除本地临时缓存（忽略错误）
+      // Clean up local cache best-effort without failing the remote delete.
       try {
         await this.deleteFileFromLocal(fileKey);
       } catch {}
@@ -564,15 +618,101 @@ export class StorageService implements OnModuleDestroy, StoragePort {
   }
 
   /**
-   * 批量删除文件
-   * @param fileKeys 文件键数组
-   * @param bucket 可选的存储桶名称
+   * Delete multiple objects using batched remote deletes (up to 1,000 keys per
+   * request) or bounded concurrency fallback, followed by silent bounded local
+   * cache cleanup and a single summary log entry.
    */
   async deleteFiles(
     fileKeys: string[],
     bucket?: StorageBucketTarget,
   ): Promise<void> {
-    await Promise.all(fileKeys.map((key) => this.deleteFile(key, bucket)));
+    if (fileKeys.length === 0) return;
+
+    const startedAt = Date.now();
+    let succeeded = 0;
+    let failed = 0;
+    let firstError: unknown = null;
+
+    if (this.usesRemoteStorage) {
+      const remote = this.remote();
+      if (typeof remote.deleteMany === 'function') {
+        for (
+          let offset = 0;
+          offset < fileKeys.length;
+          offset += REMOTE_DELETE_BATCH_SIZE
+        ) {
+          const chunk = fileKeys.slice(
+            offset,
+            offset + REMOTE_DELETE_BATCH_SIZE,
+          );
+          try {
+            await remote.deleteMany(chunk, bucket);
+            succeeded += chunk.length;
+          } catch (error) {
+            failed += chunk.length;
+            firstError ??= error;
+          }
+          if (offset + REMOTE_DELETE_BATCH_SIZE < fileKeys.length) {
+            await yieldEventLoop();
+          }
+        }
+      } else {
+        await forEachWithConcurrency(
+          fileKeys,
+          BULK_DELETE_CONCURRENCY,
+          async (key, index) => {
+            try {
+              await remote.delete(key, bucket);
+              succeeded += 1;
+            } catch (error) {
+              failed += 1;
+              firstError ??= error;
+            }
+            if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
+              await yieldEventLoop();
+            }
+          },
+        );
+      }
+
+      await forEachWithConcurrency(
+        fileKeys,
+        BULK_DELETE_CONCURRENCY,
+        async (key, index) => {
+          await this.deleteFileFromLocal(key, undefined, {
+            silent: true,
+          }).catch(() => undefined);
+          if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
+            await yieldEventLoop();
+          }
+        },
+      );
+    } else {
+      await forEachWithConcurrency(
+        fileKeys,
+        BULK_DELETE_CONCURRENCY,
+        async (key, index) => {
+          try {
+            await this.deleteFileFromLocal(key, bucket, { silent: true });
+            succeeded += 1;
+          } catch (error) {
+            failed += 1;
+            firstError ??= error;
+          }
+          if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
+            await yieldEventLoop();
+          }
+        },
+      );
+    }
+
+    this.logger.log(
+      `Bulk delete completed: total=${fileKeys.length} succeeded=${succeeded} failed=${failed} durationMs=${Date.now() - startedAt}`,
+    );
+
+    if (firstError) {
+      throw firstError;
+    }
   }
 
   /**
@@ -622,22 +762,23 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     return `${year}/${month}/${day}`;
   }
 
+  private extractSafeExtension(originalName?: string): string {
+    if (!originalName) return '';
+    const portableName = originalName.replace(/\\/g, '/');
+    const baseName = path.posix.basename(portableName).trim();
+    const ext = path.posix.extname(baseName).toLowerCase();
+    return SAFE_FILE_EXTENSION_PATTERN.test(ext) ? ext : '';
+  }
+
   /**
-   * 生成包含日期路径的完整文件键
-   * @param originalName 原始文件名
-   * @returns 完整的文件键路径
+   * Generate a date-partitioned object key using a random UUID and safe
+   * extension only so original filenames (which may contain emails or phone
+   * numbers) are never embedded in storage keys.
    */
   private generateFileKey(originalName?: string): string {
     const datePath = this.generateDatePath();
-    const portableName = (originalName ?? 'unnamed-file').replace(/\\/g, '/');
-    const baseName = path.posix.basename(portableName);
-    const safeName = baseName
-      .replace(/[\u0000-\u001f\u007f]/g, '_')
-      .trim()
-      .slice(-180);
-    const fileName = `${uuidv4()}-${safeName || 'unnamed-file'}`;
-
-    return normalizeStorageKey(`${datePath}/${fileName}`);
+    const safeExt = this.extractSafeExtension(originalName);
+    return normalizeStorageKey(`${datePath}/${uuidv4()}${safeExt}`);
   }
 
   private localVisibility(target?: StorageBucketTarget): StorageVisibility {
@@ -752,11 +893,10 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       bucket,
     );
     try {
-      const fullPath = await this.writeLocalFileAtomically(
-        fileKey,
-        file.buffer,
+      await this.writeLocalFileAtomically(fileKey, file.buffer);
+      this.logger.log(
+        `Uploaded object to local storage: ${redactStorageKeyForLog(fileKey)}`,
       );
-      this.logger.log(`文件上传成功: ${fullPath}`);
 
       return {
         name: file.originalname,
@@ -767,20 +907,14 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       };
     } catch (err) {
       this.logger.error(
-        `[uploadFileToLocal] 上传本地文件失败：${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        `[uploadFileToLocal] Failed to upload object to local storage (${formatStorageErrorForLog(err)})`,
       );
       throw toStorageBusinessException(err);
     }
   }
 
   /**
-   * 使用自定义文件键上传文件到本地存储
-   * @param file
-   * @param customKey 自定义文件键
-   * @param req 请求对象，用于获取区域信息
-   * @returns
+   * Upload a file to local storage under an explicit custom key.
    */
   private async uploadFileToLocalWithCustomKey(
     file: Express.Multer.File,
@@ -788,15 +922,16 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     bucket?: StorageBucketTarget,
     req?: unknown,
   ): Promise<CreateFileResponseDto> {
-    this.logger.log(`准备使用自定义键上传文件到本地存储: ${customKey}`);
+    this.logger.log(
+      `Uploading object to local storage with custom key: ${redactStorageKeyForLog(customKey)}`,
+    );
 
     try {
       const normalizedKey = this.localWriteKey(customKey, bucket);
-      const fullPath = await this.writeLocalFileAtomically(
-        normalizedKey,
-        file.buffer,
+      await this.writeLocalFileAtomically(normalizedKey, file.buffer);
+      this.logger.log(
+        `Uploaded object to local storage: ${redactStorageKeyForLog(normalizedKey)}`,
       );
-      this.logger.log(`文件上传成功: ${fullPath}`);
 
       return {
         name: file.originalname,
@@ -807,18 +942,14 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       };
     } catch (err) {
       this.logger.error(
-        `[uploadFileToLocalWithCustomKey] 使用自定义键上传本地文件失败：${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        `[uploadFileToLocalWithCustomKey] Failed to upload object with custom key (${formatStorageErrorForLog(err)})`,
       );
       throw toStorageBusinessException(err);
     }
   }
 
   /**
-   * 从本地存储下载文件
-   * @param fileKey
-   * @returns
+   * Download an object from local storage.
    */
   private async downloadFileFromLocal(
     fileKey: string,
@@ -838,21 +969,19 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         throw err;
       }
       this.logger.error(
-        `[downloadFileFromLocal] 下载本地文件失败：${
-          err instanceof Error ? err.message : String(err)
-        }`,
+        `[downloadFileFromLocal] Failed to read local object ${redactStorageKeyForLog(fileKey)} (${formatStorageErrorForLog(err)})`,
       );
       throw toStorageBusinessException(err);
     }
   }
 
   /**
-   * 从本地存储删除文件
-   * @param fileKey
+   * Delete an object from local storage or the local cache directory.
    */
   private async deleteFileFromLocal(
     fileKey: string,
     bucket?: StorageBucketTarget,
+    options?: { silent?: boolean },
   ): Promise<void> {
     try {
       for (const candidateKey of this.localObjectKeys(fileKey, bucket)) {
@@ -860,14 +989,25 @@ export class StorageService implements OnModuleDestroy, StoragePort {
           this.localStoragePath,
           candidateKey,
         );
-        if (fs.existsSync(fullPath)) {
+        try {
           await assertReadableStoragePath(this.localStoragePath, fullPath);
           await fsp.unlink(fullPath);
-          this.logger.log(`成功删除本地文件: ${candidateKey}`);
+          if (!options?.silent) {
+            this.logger.debug(
+              `Deleted local object: ${redactStorageKeyForLog(candidateKey)}`,
+            );
+          }
+        } catch (candidateErr) {
+          if ((candidateErr as NodeJS.ErrnoException)?.code === 'ENOENT') {
+            continue;
+          }
+          throw candidateErr;
         }
       }
     } catch (err) {
-      this.logger.error(`删除本地文件失败: ${fileKey}`, err);
+      this.logger.error(
+        `Failed to delete local object: ${redactStorageKeyForLog(fileKey)} (${formatStorageErrorForLog(err)})`,
+      );
       throw toStorageBusinessException(err);
     }
   }
@@ -876,9 +1016,10 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     file: Express.Multer.File,
     bucket?: StorageBucketTarget,
     req?: unknown,
+    options?: StorageUploadOptions,
   ): Promise<CreateFileResponseDto> {
     const fileKey = this.generateFileKey(file?.originalname);
-    // 远端对象是权威副本；只有适配器确认持久化后才返回 key。
+    // Remote storage is authoritative; only return the key after durability is confirmed.
     await this.remote().upload({
       fileKey,
       body: file.buffer,
@@ -887,15 +1028,15 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       target: bucket,
     });
 
-    // 本地缓存失败不影响远端上传成功，后续可从远端回源。
-    try {
-      await this.writeLocalCacheAtomically(fileKey, file.buffer);
-    } catch (error) {
-      this.logger.warn(
-        `远端上传成功，但本地缓存写入失败: ${fileKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+    if (!options?.skipLocalCache) {
+      // Local cache write failures must not fail a durable remote upload.
+      try {
+        await this.writeLocalCacheAtomically(fileKey, file.buffer);
+      } catch (error) {
+        this.logger.warn(
+          `Remote upload succeeded, but local cache write failed for ${redactStorageKeyForLog(fileKey)} (${formatStorageErrorForLog(error)})`,
+        );
+      }
     }
 
     return {
@@ -926,9 +1067,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       await this.writeLocalCacheAtomically(normalizedKey, file.buffer);
     } catch (error) {
       this.logger.warn(
-        `远端上传成功，但本地缓存写入失败: ${normalizedKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        `Remote upload succeeded, but local cache write failed for ${redactStorageKeyForLog(normalizedKey)} (${formatStorageErrorForLog(error)})`,
       );
     }
 

@@ -934,7 +934,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/api/search/route.ts",
-          "line": 76
+          "line": 8
         }
       ],
       "capability": "web-asset-or-tooling",

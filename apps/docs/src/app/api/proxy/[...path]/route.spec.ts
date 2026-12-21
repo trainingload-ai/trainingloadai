@@ -101,4 +101,113 @@ describe("docs public API proxy", () => {
     expect(response.status).toBe(413);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("returns 499 when reading the client request body fails with ECONNRESET aborted", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = new NextRequest(
+      "http://docs.local/api/proxy/public/convert",
+      {
+        method: "POST",
+        body: "payload",
+        headers: { "content-type": "application/octet-stream" },
+      },
+    );
+    vi.spyOn(request, "arrayBuffer").mockRejectedValueOnce(
+      Object.assign(new Error("aborted"), { code: "ECONNRESET" }),
+    );
+
+    const response = await POST(request, {
+      params: Promise.resolve({ path: ["public", "convert"] }),
+    });
+
+    expect(response.status).toBe(499);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 499 when reading the client request body fails with AbortError", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = new NextRequest(
+      "http://docs.local/api/proxy/public/convert",
+      {
+        method: "POST",
+        body: "payload",
+      },
+    );
+    const abortError = new Error("The operation was aborted");
+    abortError.name = "AbortError";
+    vi.spyOn(request, "arrayBuffer").mockRejectedValueOnce(abortError);
+
+    const response = await POST(request, {
+      params: Promise.resolve({ path: ["public", "convert"] }),
+    });
+
+    expect(response.status).toBe(499);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 499 when the client aborts during the upstream fetch", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      controller.abort();
+      expect(init?.signal?.aborted).toBe(true);
+      const abortError = new Error("aborted");
+      abortError.name = "AbortError";
+      throw abortError;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = new NextRequest(
+      "http://docs.local/api/proxy/public/convert",
+      {
+        method: "POST",
+        body: "payload",
+        signal: controller.signal,
+      },
+    );
+
+    const response = await POST(request, {
+      params: Promise.resolve({ path: ["public", "convert"] }),
+    });
+
+    expect(response.status).toBe(499);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("still returns 502 when the upstream fails with ECONNRESET or timeout while the client is connected", async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error("socket hang up"), { code: "ECONNRESET" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new NextRequest("http://docs.local/api/proxy/public/convert", {
+        method: "POST",
+        body: "payload",
+      }),
+      { params: Promise.resolve({ path: ["public", "convert"] }) },
+    );
+
+    expect(response.status).toBe(502);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
+
+    const timeoutError = new Error("The operation timed out");
+    timeoutError.name = "TimeoutError";
+    fetchMock.mockRejectedValueOnce(timeoutError);
+
+    const timeoutResponse = await POST(
+      new NextRequest("http://docs.local/api/proxy/public/convert", {
+        method: "POST",
+        body: "payload",
+      }),
+      { params: Promise.resolve({ path: ["public", "convert"] }) },
+    );
+
+    expect(timeoutResponse.status).toBe(502);
+  });
 });

@@ -19,12 +19,17 @@ export type StorageMultipartPart = {
   etag?: string;
 };
 
+export type StorageUploadOptions = {
+  skipLocalCache?: boolean;
+};
+
 /** Durable object/file operations required by Core. */
 export interface StoragePort {
   uploadFile(
     file: Express.Multer.File,
     bucket?: StorageBucketTarget,
     req?: unknown,
+    options?: StorageUploadOptions,
   ): Promise<CreateFileResponseDto>;
   uploadFiles(
     files: Express.Multer.File[],

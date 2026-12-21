@@ -6,6 +6,7 @@ type RouteContext = {
 };
 
 const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
+const UPSTREAM_TIMEOUT_MS = 30_000;
 const REQUEST_HEADERS = new Set([
   "accept",
   "content-type",
@@ -25,6 +26,44 @@ const HOP_BY_HOP_HEADERS = new Set([
 
 function proxyError(status: number, code: string) {
   return NextResponse.json({ error: code }, { status });
+}
+
+function isClientBodyDisconnectError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as {
+    name?: unknown;
+    code?: unknown;
+    message?: unknown;
+    cause?: unknown;
+  };
+  const name = typeof candidate.name === "string" ? candidate.name : "";
+  const code = typeof candidate.code === "string" ? candidate.code : "";
+  const message =
+    typeof candidate.message === "string" ? candidate.message : "";
+  if (
+    name === "AbortError" ||
+    name === "ResponseAborted" ||
+    code === "ECONNRESET" ||
+    code === "ECONNABORTED" ||
+    code === "UND_ERR_ABORTED" ||
+    /^aborted$/i.test(message.trim()) ||
+    /\bResponseAborted\b/i.test(message)
+  ) {
+    return true;
+  }
+  if (candidate.cause && candidate.cause !== error) {
+    return isClientBodyDisconnectError(candidate.cause);
+  }
+  return false;
+}
+
+function isClientDisconnectError(
+  request: NextRequest,
+  error: unknown,
+  readingClientBody: boolean,
+): boolean {
+  if (request.signal.aborted) return true;
+  return readingClientBody && isClientBodyDisconnectError(error);
 }
 
 function upstreamHeaders(request: NextRequest) {
@@ -54,25 +93,37 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
 
   const method = request.method.toUpperCase();
-  const body =
-    method === "GET" || method === "HEAD" ? null : await request.arrayBuffer();
-  if (body && body.byteLength > MAX_REQUEST_BYTES) {
-    return proxyError(413, "DOCS_PROXY_BODY_TOO_LARGE");
-  }
-
-  const requestUrl = new URL(request.url);
-  const upstreamUrl = new URL(
-    `/${path.map(encodeURIComponent).join("/")}`,
-    `${getDocsServerApiBaseUrl()}/`,
-  );
-  upstreamUrl.search = requestUrl.search;
+  let readingClientBody = false;
 
   try {
+    let body: ArrayBuffer | null = null;
+    if (method !== "GET" && method !== "HEAD") {
+      readingClientBody = true;
+      body = await request.arrayBuffer();
+      readingClientBody = false;
+      if (body.byteLength > MAX_REQUEST_BYTES) {
+        return proxyError(413, "DOCS_PROXY_BODY_TOO_LARGE");
+      }
+    }
+
+    const requestUrl = new URL(request.url);
+    const upstreamUrl = new URL(
+      `/${path.map(encodeURIComponent).join("/")}`,
+      `${getDocsServerApiBaseUrl()}/`,
+    );
+    upstreamUrl.search = requestUrl.search;
+
+    const upstreamSignal = AbortSignal.any([
+      request.signal,
+      AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    ]);
+
     const upstream = await fetch(upstreamUrl, {
       method,
       headers: upstreamHeaders(request),
       body: body && body.byteLength > 0 ? body : undefined,
       cache: "no-store",
+      signal: upstreamSignal,
     });
     const responseHeaders = new Headers();
     upstream.headers.forEach((value, key) => {
@@ -94,7 +145,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
       statusText: upstream.statusText,
       headers: responseHeaders,
     });
-  } catch {
+  } catch (error) {
+    if (isClientDisconnectError(request, error, readingClientBody)) {
+      return new Response(null, { status: 499 });
+    }
     return proxyError(502, "DOCS_PROXY_UPSTREAM_UNAVAILABLE");
   }
 }

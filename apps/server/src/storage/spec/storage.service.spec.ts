@@ -420,3 +420,243 @@ describe('StorageService provider initialization', () => {
     ).toThrow('requires a Managed storage adapter');
   });
 });
+
+describe('StorageService PII redaction, skipLocalCache, and bounded bulk operations', () => {
+  it('generates UUID-only file keys with safe extensions and no original filename PII', async () => {
+    const { service, cleanup } = await createLocalService('unused');
+    const internal = service as unknown as {
+      generateFileKey: (originalName?: string) => string;
+    };
+    // Restore prototype method instead of fixture mock.
+    internal.generateFileKey =
+      StorageService.prototype['generateFileKey'].bind(service);
+
+    try {
+      const phoneKey = internal.generateFileKey('13800138000_activity.fit');
+      const emailKey = internal.generateFileKey('user@example.com.fit');
+      const upperExtKey = internal.generateFileKey(
+        'nested/path/8613800138000_run.GPX',
+      );
+      const noExtKey = internal.generateFileKey('alice@example.com_raw');
+
+      const uuidKeyPattern =
+        /^\d{4}\/\d{2}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.[a-z0-9]{1,16})?$/;
+
+      expect(phoneKey).toMatch(uuidKeyPattern);
+      expect(phoneKey.endsWith('.fit')).toBe(true);
+      expect(phoneKey).not.toContain('13800138000');
+      expect(phoneKey).not.toContain('activity');
+
+      expect(emailKey).toMatch(uuidKeyPattern);
+      expect(emailKey.endsWith('.fit')).toBe(true);
+      expect(emailKey).not.toContain('user@example.com');
+      expect(emailKey).not.toContain('example');
+
+      expect(upperExtKey).toMatch(uuidKeyPattern);
+      expect(upperExtKey.endsWith('.gpx')).toBe(true);
+      expect(upperExtKey).not.toContain('8613800138000');
+
+      expect(noExtKey).toMatch(uuidKeyPattern);
+      expect(noExtKey).not.toContain('alice');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('skips local cache writes when uploadFile is called with skipLocalCache: true', async () => {
+    const fileKey = '2026/12/21/skip-cache.fit';
+    const { service, remoteStorage, localStoragePath, cleanup } =
+      await createService(fileKey);
+
+    try {
+      const result = await service.uploadFile(
+        parquetFile,
+        'private',
+        undefined,
+        {
+          skipLocalCache: true,
+        },
+      );
+
+      expect(result.fileKey).toBe(fileKey);
+      expect(remoteStorage.upload).toHaveBeenCalledTimes(1);
+      await expect(
+        fsp.stat(path.join(localStoragePath, fileKey)),
+      ).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('batches 2,500 remote deletes into 3 deleteMany calls and logs a single redacted INFO summary', async () => {
+    const { service, remoteStorage, localStoragePath, cleanup } =
+      await createService('unused');
+    const deleteMany = jest.fn(async () => undefined);
+    remoteStorage.deleteMany = deleteMany;
+
+    const keys = Array.from({ length: 2500 }, (_, index) =>
+      index % 2 === 0
+        ? `2026/12/21/uuid-${index}-user@example.com.fit`
+        : `2026/12/21/uuid-${index}-13800138000.fit`,
+    );
+
+    // Seed several local cache files to verify silent bounded cleanup.
+    for (const key of keys.slice(0, 5)) {
+      const fullPath = path.join(localStoragePath, key);
+      await fsp.mkdir(path.dirname(fullPath), { recursive: true });
+      await fsp.writeFile(fullPath, 'cached');
+    }
+
+    try {
+      await service.deleteFiles(keys, 'private');
+
+      expect(deleteMany).toHaveBeenCalledTimes(3);
+      expect(deleteMany.mock.calls[0]?.[0]).toHaveLength(1000);
+      expect(deleteMany.mock.calls[1]?.[0]).toHaveLength(1000);
+      expect(deleteMany.mock.calls[2]?.[0]).toHaveLength(500);
+      expect(remoteStorage.delete).not.toHaveBeenCalled();
+
+      for (const key of keys.slice(0, 5)) {
+        await expect(
+          fsp.stat(path.join(localStoragePath, key)),
+        ).rejects.toMatchObject({ code: 'ENOENT' });
+      }
+
+      const logger = (
+        service as unknown as {
+          logger: {
+            log: jest.Mock;
+            warn: jest.Mock;
+            error: jest.Mock;
+            debug: jest.Mock;
+          };
+        }
+      ).logger;
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      expect(String(logger.log.mock.calls[0]?.[0])).toContain(
+        'total=2500 succeeded=2500 failed=0',
+      );
+
+      const allLogOutput = [
+        ...logger.log.mock.calls,
+        ...logger.warn.mock.calls,
+        ...logger.error.mock.calls,
+        ...logger.debug.mock.calls,
+      ]
+        .flat()
+        .map(String)
+        .join('\n');
+      expect(allLogOutput).not.toContain('user@example.com');
+      expect(allLogOutput).not.toContain('13800138000');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('bounds fallback concurrency to <= 16 when remote adapter does not implement deleteMany', async () => {
+    const { service, remoteStorage, cleanup } = await createService('unused');
+    let active = 0;
+    let peak = 0;
+    remoteStorage.delete.mockImplementation(async () => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      active -= 1;
+    });
+
+    const keys = Array.from(
+      { length: 40 },
+      (_, index) => `2026/12/21/key-${index}.fit`,
+    );
+
+    try {
+      await service.deleteFiles(keys);
+      expect(remoteStorage.delete).toHaveBeenCalledTimes(40);
+      expect(peak).toBeLessThanOrEqual(16);
+      expect(peak).toBeGreaterThan(1);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('downgrades single local delete logs to debug and redacts PII keys', async () => {
+    const legacyKey = '2026/12/21/uuid-alice@example.com_13800138000.fit';
+    const { service, localStoragePath, cleanup } =
+      await createLocalService(legacyKey);
+    const fullPath = path.join(localStoragePath, 'private', legacyKey);
+    await fsp.mkdir(path.dirname(fullPath), { recursive: true });
+    await fsp.writeFile(fullPath, 'fit');
+
+    try {
+      await service.deleteFile(legacyKey, 'private');
+
+      const logger = (
+        service as unknown as {
+          logger: { log: jest.Mock; debug: jest.Mock };
+        }
+      ).logger;
+      expect(logger.log).not.toHaveBeenCalled();
+      expect(logger.debug).toHaveBeenCalledTimes(1);
+      const debugLine = String(logger.debug.mock.calls[0]?.[0]);
+      expect(debugLine).not.toContain('alice@example.com');
+      expect(debugLine).not.toContain('13800138000');
+      expect(debugLine).toContain('[redacted:');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('bounds uploadFiles and getFilesWithKey concurrency to <= 8 while preserving order', async () => {
+    const { service, cleanup } = await createService('unused');
+    const internal = service as unknown as {
+      uploadFile: jest.Mock;
+      getFileWithKey: jest.Mock;
+    };
+
+    let activeUploads = 0;
+    let peakUploads = 0;
+    internal.uploadFile = jest.fn(async (file: Express.Multer.File) => {
+      activeUploads += 1;
+      peakUploads = Math.max(peakUploads, activeUploads);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      activeUploads -= 1;
+      return {
+        name: file.originalname,
+        size: file.size,
+        type: 'fit',
+        url: '',
+        fileKey: `key/${file.originalname}`,
+      };
+    });
+
+    let activeDownloads = 0;
+    let peakDownloads = 0;
+    internal.getFileWithKey = jest.fn(async (key: string) => {
+      activeDownloads += 1;
+      peakDownloads = Math.max(peakDownloads, activeDownloads);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      activeDownloads -= 1;
+      return Buffer.from(key);
+    });
+
+    const files = Array.from({ length: 20 }, (_, i) => ({
+      ...parquetFile,
+      originalname: `file-${i}.fit`,
+    })) as Express.Multer.File[];
+    const keys = files.map((f) => `key/${f.originalname}`);
+
+    try {
+      const uploaded = await service.uploadFiles(files);
+      expect(uploaded.map((entry) => entry.fileKey)).toEqual(keys);
+      expect(peakUploads).toBeLessThanOrEqual(8);
+      expect(peakUploads).toBeGreaterThan(1);
+
+      const buffers = await service.getFilesWithKey(keys);
+      expect(buffers.map((buf) => buf.toString('utf8'))).toEqual(keys);
+      expect(peakDownloads).toBeLessThanOrEqual(8);
+      expect(peakDownloads).toBeGreaterThan(1);
+    } finally {
+      await cleanup();
+    }
+  });
+});
