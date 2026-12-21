@@ -46,6 +46,7 @@ export const MCP_DIAGRAM_SUBPAGE_HREFS: Partial<
   chatgpt: "/features/mcp/chatgpt",
   grok: "/features/mcp/grok",
   cursor: "/features/mcp/cursor",
+  "claude-code": "/features/mcp/claude-code",
 };
 
 export const MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS: Partial<

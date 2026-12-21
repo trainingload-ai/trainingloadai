@@ -2,38 +2,15 @@ import Link from "next/link";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { TrackedLink } from "@/components/TrackedLink";
-import { HomeMcpStage } from "./HomeMcpStage";
+import {
+  McpHeroDemo,
+  type McpHeroDemoCopy,
+} from "@/components/mcp/McpHeroDemo";
+import {
+  McpHubDiagram,
+  type McpHubDiagramCopy,
+} from "@/components/mcp/McpHubDiagram";
 import styles from "./home-landing.module.css";
-
-function mcpStatCopy(lang: string) {
-  const normalized = lang.toLowerCase();
-  if (normalized.startsWith("zh-hant")) {
-    return [
-      { value: "23", label: "MCP 工具" },
-      { value: "11", label: "細粒度 OAuth 權限" },
-      { value: "100%", label: "寫入須對話確認" },
-    ];
-  }
-  if (normalized.startsWith("zh")) {
-    return [
-      { value: "23", label: "MCP 工具" },
-      { value: "11", label: "细粒度 OAuth 权限" },
-      { value: "100%", label: "写入须对话确认" },
-    ];
-  }
-  if (normalized.startsWith("ja")) {
-    return [
-      { value: "23", label: "MCP ツール" },
-      { value: "11", label: "OAuth 権限スコープ" },
-      { value: "100%", label: "書き込み確認必須" },
-    ];
-  }
-  return [
-    { value: "23", label: "MCP tools" },
-    { value: "11", label: "OAuth scopes" },
-    { value: "100%", label: "Write confirmation" },
-  ];
-}
 
 export async function HomeMcpShowcase({
   lang,
@@ -42,11 +19,12 @@ export async function HomeMcpShowcase({
   lang: string;
   prefix: string;
 }) {
-  const t = await getTranslations({
-    locale: lang,
-    namespace: "home.mcpShowcase",
-  });
-  const stats = mcpStatCopy(lang);
+  const [t, hero] = await Promise.all([
+    getTranslations({ locale: lang, namespace: "home.mcpShowcase" }),
+    getTranslations({ locale: lang, namespace: "features.mcp.landing.hero" }),
+  ]);
+  const stats = t.raw("stats") as { value: string; label: string }[];
+  const connectHref = `${prefix}/docs/mcp/connect`;
 
   return (
     <section id="mcp" className={styles.section}>
@@ -67,19 +45,18 @@ export async function HomeMcpShowcase({
               <span>{t("primary")}</span>
               <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </TrackedLink>
-            <Link
-              href={`${prefix}/docs/mcp/connect`}
-              className={styles.secondaryButton}
-            >
+            <Link href={connectHref} className={styles.secondaryButton}>
               <span>{t("secondary")}</span>
               <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
           </div>
 
-          {/* Frameless Tailark Dusk Typographic Stats directly on --background */}
-          <dl className="mt-9 grid grid-cols-3 gap-3 border-t border-divider pt-6 sm:gap-4">
+          <dl className="mt-9 grid grid-cols-3 gap-3 sm:gap-4">
             {stats.map((stat) => (
-              <div key={stat.label} className="min-w-0">
+              <div
+                key={stat.label}
+                className="flex min-w-0 flex-col justify-between gap-1"
+              >
                 <dt className="text-[11px] font-medium text-muted-foreground sm:text-xs">
                   {stat.label}
                 </dt>
@@ -91,7 +68,19 @@ export async function HomeMcpShowcase({
           </dl>
         </div>
 
-        <HomeMcpStage lang={lang} />
+        <McpHeroDemo
+          className="min-w-0 scheme-dark"
+          copy={hero.raw("demo") as McpHeroDemoCopy}
+          href={connectHref}
+        />
+      </div>
+
+      <div id="platforms" className={`${styles.shell} mt-[68px] scroll-mt-32`}>
+        <McpHubDiagram
+          variant="home"
+          lang={lang}
+          copy={hero.raw("architecture") as McpHubDiagramCopy}
+        />
       </div>
     </section>
   );

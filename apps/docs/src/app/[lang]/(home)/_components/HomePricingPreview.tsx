@@ -5,7 +5,7 @@ import {
   formatNewUserGiftCredits,
   newUserGiftValues,
 } from "@/lib/offer-content";
-import { HomePricingPlansClient } from "./HomePricingPlansClient";
+import { PricingPlansSection } from "@/components/PricingPlansSection";
 import styles from "./home-landing.module.css";
 
 export async function HomePricingPreview({
@@ -41,7 +41,7 @@ export async function HomePricingPreview({
         </div>
 
         <ClientMessages locale={lang} namespaces={["pricingPage"]}>
-          <HomePricingPlansClient
+          <PricingPlansSection
             appUrl={appUrl}
             creditLabels={creditLabels}
             newUserGift={newUserGift}

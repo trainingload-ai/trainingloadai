@@ -7336,38 +7336,47 @@
       ]
     },
     "openSource": {
-      "eyebrow": "開源 · 可自行託管",
       "title": "你的訓練，始終由你掌控",
-      "body": "Trainingload.ai 把訓練計畫、實際訓練、訓練負荷與恢復狀態放進一個開源系統。你可以直接使用官方雲端服務，也可以自行部署；訓練邏輯公開透明，資料與使用方式由你掌控。",
-      "repositoryLabel": "公開儲存庫",
-      "licenseLabel": "AGPL-3.0-only",
-      "sourceCta": "在 GitHub 查看原始碼",
-      "docsCta": "閱讀自行託管文件",
-      "items": [
-        {
-          "title": "知道建議為什麼改變",
-          "description": "訓練邏輯公開透明，負荷、恢復與計畫調整不必成為無法解釋的黑箱。"
-        },
-        {
-          "title": "資料放在哪裡，由你決定",
-          "description": "選擇省心的雲端服務，或部署到自己的伺服器；資料存放、備份與移轉都由你掌控。"
-        },
-        {
-          "title": "不被單一平台鎖定",
-          "description": "開放原始碼與完整自行託管文件讓你可以長期使用，也讓社群能夠審查、改進與貢獻。"
-        }
-      ]
+      "body": "訓練計畫、負荷演算法與恢復分析採用同一套開源核心——可直接使用官方雲端服務，也可在 Mac 本機執行或自行部署。",
+      "cloud": {
+        "title": "官方雲端服務",
+        "tag": "免部署",
+        "description": "免費開始，免部署即可同步多平台運動手錶、追蹤訓練負荷，並自動推送課表到手錶。",
+        "start": "免費開始"
+      },
+      "mac": {
+        "title": "macOS 個人版",
+        "tag": "Apple Silicon · arm64",
+        "description": "無需 Docker 即可在 Apple 晶片 Mac 上獨立執行，訓練紀錄與資料庫完整保留在本機。",
+        "download": "下載最新版",
+        "notes": "版本更新"
+      },
+      "selfHost": {
+        "title": "開源自架",
+        "tag": "AGPL-3.0-only",
+        "description": "負荷與恢復演算法公開透明（<repo>trainingload-ai/trainingloadai</repo>），部署、備份與遷移由你全權掌控。",
+        "source": "GitHub 原始碼",
+        "docs": "自架文件"
+      }
     },
     "mcpShowcase": {
-      "eyebrow": "Trainingload.ai MCP",
-      "title": "訓練資料，不必只留在 Trainingload.ai 裡",
-      "description": "連線一次 https://api.trainingload.ai/mcp，即可在 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 中讀取你的訓練計畫、活動、負荷與比賽資訊。預設唯讀，寫入須對話確認。",
+      "title": "TrainingLoad.ai MCP",
+      "description": "只需 30 秒，連接你的 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy，即可直接讀取你的訓練計畫、活動、負荷與比賽資訊。",
       "primary": "了解 MCP",
       "secondary": "查看連線指南",
-      "points": [
-        "23 個 MCP 工具",
-        "11 項細粒度 OAuth 權限",
-        "預設唯讀，寫入須對話確認"
+      "stats": [
+        {
+          "value": "23",
+          "label": "MCP 工具"
+        },
+        {
+          "value": "11",
+          "label": "細粒度 OAuth 權限"
+        },
+        {
+          "value": "100%",
+          "label": "寫入須對話確認"
+        }
       ]
     }
   },
@@ -9511,7 +9520,8 @@
           "智能教練陪伴訓練，動態提供調整建議",
           "結合單次活動與負荷走勢的智能教練問答",
           "更完整的體能與區間分析"
-        ]
+        ],
+        "turnEstimate": "約 85–110 輪標準對話（深度 3× 約 25–45 輪）"
       },
       "pro": {
         "name": "PRO",
@@ -9528,7 +9538,8 @@
           "每月發放 {credits} 訂閱積分",
           "標準（1×）與深度（3×）模式均可使用",
           "適合賽季期間密集回顧與計畫調整"
-        ]
+        ],
+        "turnEstimate": "約 210–280 輪標準對話（深度 3× 約 60–110 輪）"
       }
     },
     "featureCompare": {
@@ -9687,6 +9698,7 @@
       ]
     },
     "creditNote": "積分依實際輸入、快取輸入與輸出計算；標準模式為 1×，深度模式為 3×。智能教練對話依實際用量消耗積分，不會在背景自動扣費。",
+    "estimateNote": "單次活動分析通常約 7 積分；對話輪數依近期實際對話估算，會隨上下文長度而變動。",
     "creditPacks": {
       "title": "積分補充包",
       "subtitle": "需要時補充積分，不改變會員期限。",

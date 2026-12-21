@@ -89,20 +89,6 @@ export const integrationPlatforms: IntegrationPlatform[] = [
 const livePlatforms = integrationPlatforms.filter(
   (platform) => platform.status === "live",
 );
-const launchingPlatforms = integrationPlatforms.filter(
-  (platform) => platform.status === "launching",
-);
-
-const showcaseLogoClassName: Record<IntegrationPlatform["id"], string> = {
-  garmin: "h-[18px] w-auto md:h-[21px]",
-  coros: "h-[21px] w-auto max-w-[96px] md:h-[25px] md:max-w-[114px]",
-  strava: "h-[17px] w-auto md:h-[20px]",
-  intervals: "h-[21px] text-[17px] md:h-[24px] md:text-[19px]",
-  wahoo: "h-[17px] w-auto md:h-[20px]",
-  suunto: "h-[16px] w-auto md:h-[19px]",
-  polar: "h-[15px] w-auto md:h-[18px]",
-  whoop: "h-[15px] w-auto md:h-[18px]",
-};
 
 function logoToneClassName(tone: LogoTone) {
   if (tone === "light") {
@@ -502,77 +488,6 @@ export function HomeHeroWorksWith({
           {moreLabel}
         </span>
       </div>
-    </div>
-  );
-}
-
-function showcaseLogoClasses(
-  platform: IntegrationPlatform,
-  { muted = false }: { muted?: boolean } = {},
-) {
-  return cn(
-    "max-w-full object-contain transition-opacity duration-200",
-    muted ? "opacity-55 hover:opacity-75" : "opacity-90 hover:opacity-100",
-    platform.id === "strava" || platform.id === "garmin"
-      ? "brightness-0 dark:brightness-100"
-      : "",
-    showcaseLogoClassName[platform.id],
-  );
-}
-
-function PlatformLogoRow({
-  platforms,
-  muted = false,
-  comingSoonLabel,
-}: {
-  platforms: IntegrationPlatform[];
-  muted?: boolean;
-  comingSoonLabel?: string;
-}) {
-  if (platforms.length === 0) return null;
-
-  return (
-    <div>
-      {comingSoonLabel ? (
-        <p className="mb-5 text-center text-xs font-medium text-muted-foreground">
-          {comingSoonLabel}
-        </p>
-      ) : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-        {platforms.map((platform) => (
-          <li
-            key={platform.id}
-            data-home-card="true"
-            className="flex h-16 items-center justify-center rounded-card border-0 bg-surface px-4 transition-colors duration-150 hover:bg-card hover:shadow-card dark:hover:bg-card md:h-[72px]"
-            title={platform.name}
-          >
-            <IntegrationLogo
-              platform={platform}
-              tone="auto"
-              className={showcaseLogoClasses(platform, { muted })}
-            />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function HomePlatformShowcase({
-  comingSoonLabel,
-}: {
-  comingSoonLabel: string;
-}) {
-  return (
-    <div className="space-y-8">
-      <PlatformLogoRow platforms={livePlatforms} />
-      {launchingPlatforms.length > 0 ? (
-        <PlatformLogoRow
-          platforms={launchingPlatforms}
-          muted
-          comingSoonLabel={comingSoonLabel}
-        />
-      ) : null}
     </div>
   );
 }

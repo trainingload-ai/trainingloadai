@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { FeaturesPlatformBrandIcon } from "@/components/features/FeaturesBrandIcons";
 import type {
   McpClientId,
   McpDiagramClientId,
@@ -36,6 +37,8 @@ export function McpSourceBrandIcon({
   );
 
   switch (id) {
+    case "wahoo":
+      return <FeaturesPlatformBrandIcon id={id} className={baseClass} />;
     case "garmin":
       return (
         <span className={cn(baseClass, "bg-[#007CC3]/12 dark:bg-[#007CC3]/18")}>
@@ -345,6 +348,7 @@ export function McpClientBrandGlyph({
       );
     }
 
+    case "claude-code":
     case "claude":
       return (
         <svg
@@ -531,6 +535,8 @@ export function McpClientBrandBadge({
     grok: "bg-foreground/[0.06] text-foreground dark:bg-white/[0.09]",
     codex: "bg-[#6E92FF]/12 dark:bg-[#6E92FF]/16",
     claude: "bg-[#D97757]/12 dark:bg-[#D97757]/18",
+    "claude-code": "bg-[#D97757]/12 dark:bg-[#D97757]/18",
+    cursor: "bg-foreground/[0.06] text-foreground dark:bg-white/[0.09]",
     chatgpt: "bg-foreground/[0.06] text-foreground dark:bg-white/[0.09]",
     dsh: "bg-[#4D6BFE]/12 dark:bg-[#4D6BFE]/18",
     anyMcp: "bg-brand-soft text-brand-text",

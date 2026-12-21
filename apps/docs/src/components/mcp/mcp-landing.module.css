@@ -1,10 +1,14 @@
+:global(.dark) .homeDiagram,
 :global(.dark) .page {
   --panel: #151517;
   --mcp-apple-health-surface: rgb(244 63 94 / 16%);
 }
+.homeDiagram,
 .page {
   --panel: #fff;
   --mcp-apple-health-surface: rgb(244 63 94 / 10%);
+}
+.page {
   background: var(--background);
   color: var(--foreground);
   overflow-x: clip;
@@ -1093,4 +1097,23 @@ a.node:is(:hover, :focus-visible) {
   .nodeGroup:last-child p {
     margin: 0 0 10px;
   }
+}
+
+.homeDiagram {
+  margin-block-start: 0;
+}
+
+@media (min-width: 801px) {
+  .homeDiagram .nodeGroup {
+    align-self: stretch;
+  }
+  .homeDiagram .nodeGroup ul {
+    block-size: 100%;
+    grid-auto-rows: minmax(42px, 1fr);
+  }
+}
+
+.homeDiagram a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

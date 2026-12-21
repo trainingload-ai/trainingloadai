@@ -19,10 +19,7 @@ import {
   schemaLanguage,
 } from "@/lib/seo-schema";
 import { TrackedLink } from "@/components/TrackedLink";
-import {
-  HomeHeroWorksWith,
-  HomePlatformShowcase,
-} from "./_components/HomeIntegrationLogos";
+import { HomeHeroWorksWith } from "./_components/HomeIntegrationLogos";
 import {
   HomeClosingProductPreview,
   HomeProductShowcase,
@@ -48,10 +45,7 @@ import { rssFeedAlternates } from "@/lib/rss";
 import { newUserGiftValues } from "@/lib/offer-content";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
 import { publicDemoDestination } from "@/lib/public-demo-url";
-import {
-  HomeOpenSourceSection,
-  type HomeOpenSourceCopy,
-} from "./_components/HomeOpenSourceSection";
+import { HomeOpenSourceSection } from "./_components/HomeOpenSourceSection";
 import styles from "./_components/home-landing.module.css";
 
 type HomeFaq = {
@@ -191,7 +185,6 @@ export default async function HomePage({
 
   const heroVisible = t.raw("heroVisible") as HeroVisibleCopy;
   const planSpotlight = t.raw("planSpotlight") as HomeTrainingPlanSpotlightCopy;
-  const openSource = t.raw("openSource") as HomeOpenSourceCopy;
   const gift = newUserGiftValues(process.env);
   const bottomTrialNote = t("bottomTrialNote", {
     days: gift.accessDays,
@@ -407,23 +400,7 @@ export default async function HomePage({
 
       <HomeMcpShowcase lang={lang} prefix={prefix} />
 
-      <HomeOpenSourceSection copy={openSource} lang={lang} />
-
-      <section id="platforms" className={styles.section}>
-        <div className={styles.shell}>
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className={styles.sectionTitle}>{t("platforms.title")}</h2>
-            <p className={`${styles.sectionCopy} mx-auto`}>
-              {t("platforms.subtitle")}
-            </p>
-          </div>
-          <div className="mt-10">
-            <HomePlatformShowcase
-              comingSoonLabel={t("platforms.comingSoonLabel")}
-            />
-          </div>
-        </div>
-      </section>
+      <HomeOpenSourceSection lang={lang} appUrl={appUrl} />
 
       <HomePricingPreview lang={lang} appUrl={appUrl} />
 

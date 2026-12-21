@@ -329,10 +329,6 @@
       "url": "https://api.trainingload.ai/mcp",
       "references": [
         {
-          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeMcpStage.tsx",
-          "line": 11
-        },
-        {
           "file": "apps/docs/src/lib/ai-coach-hub.ts",
           "line": 44
         },
@@ -480,7 +476,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 184
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -544,7 +540,7 @@
         },
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
-          "line": 538
+          "line": 551
         }
       ],
       "capability": "product-internal",
@@ -618,7 +614,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-client-pages.ts",
-          "line": 424
+          "line": 425
         }
       ],
       "capability": "product-internal",
@@ -1393,11 +1389,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeOpenSourceSection.tsx",
-          "line": 17
+          "line": 16
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 265
+          "line": 258
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -3987,11 +3983,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 129
+          "line": 123
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 180
+          "line": 174
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -4521,23 +4517,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 128
+          "line": 114
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 211
+          "line": 197
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 238
+          "line": 224
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 305
+          "line": 291
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 331
+          "line": 317
         },
         {
           "file": "apps/docs/src/components/page-actions.tsx",
