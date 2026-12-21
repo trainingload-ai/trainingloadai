@@ -25,12 +25,55 @@ concurrency:
   group: docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
 jobs:
-  docs:
+  changes:
+    name: Detect docs changes
+    runs-on: ubuntu-24.04
+    outputs:
+      run_docs: ${{ steps.diff.outputs.run_docs }}
+    steps:
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Compare both sides of renames. Missing history or an empty diff runs all checks.
+          run_docs=true
+          files="$RUNNER_TEMP/changed-files"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+             git init -q &&
+             git fetch -q --no-tags --filter=blob:none --depth=100 \
+               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" &&
+             base=$(git merge-base --all "$BASE_SHA" "$HEAD_SHA") &&
+             git diff --name-only -z --no-renames "$base" "$HEAD_SHA" -- > "$files" &&
+             [[ -s "$files" ]]; then
+            run_docs=false
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                .github/workflows/docs.yml|apps/docs/*|packages/design-tokens/*|\
+                packages/messages/docs/*|packages/shared/*|scripts/docs/*|\
+                .npmrc|.nvmrc|package.json|pnpm-lock.yaml|pnpm-workspace.yaml)
+                  run_docs=true
+                  break
+                  ;;
+              esac
+            done < "$files"
+          fi
+          echo "run_docs=$run_docs" >> "$GITHUB_OUTPUT"
+
+  docs-checks:
+    needs: changes
+    if: needs.changes.outputs.run_docs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [lint-and-tests, types]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,12 +82,49 @@ jobs:
         with:
           node-version: 22.23.3
       - run: corepack enable && corepack prepare pnpm@9.0.0 --activate
-      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile
-      - run: pnpm --dir apps/docs exec eslint .
-      - run: node --test scripts/docs/*.test.mjs
-      - run: pnpm --dir apps/docs test
-      - run: pnpm --dir apps/docs i18n:check
-      - run: pnpm --dir apps/docs seo:check
-      - run: pnpm --dir apps/docs screenshots:check
-      - run: pnpm --dir apps/docs exec next typegen
-      - run: pnpm --dir apps/docs exec tsc --noEmit
+      - id: store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: cache
+        with: &cache-options
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-docs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      # Only one job writes each cache key on a cold run.
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        if: matrix.group == 'lint-and-tests' && steps.cache.outputs.cache-hit != 'true'
+        with: *cache-options
+      - name: Lint and test documentation
+        if: matrix.group == 'lint-and-tests'
+        run: |
+          pnpm --dir apps/docs exec eslint .
+          node --test scripts/docs/*.test.mjs
+          pnpm --dir apps/docs test
+          pnpm --dir apps/docs i18n:check
+          pnpm --dir apps/docs seo:check
+          pnpm --dir apps/docs screenshots:check
+      - name: Generate and check types
+        if: matrix.group == 'types'
+        run: |
+          pnpm --dir apps/docs exec next typegen
+          pnpm --dir apps/docs exec tsc --noEmit
+
+  docs:
+    name: docs
+    if: always()
+    needs: [changes, docs-checks]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify docs checks
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN_CHECKS: ${{ needs.changes.outputs.run_docs }}
+          DOCS_CHECKS: ${{ needs.docs-checks.result }}
+        run: |
+          [[ "$CHANGES" == success ]] || exit 1
+          if [[ "$RUN_CHECKS" == false ]]; then
+            echo "Skipping docs checks because no documentation inputs changed."
+            exit 0
+          fi
+          [[ "$RUN_CHECKS" == true ]] || exit 1
+          [[ "$DOCS_CHECKS" == success ]] || exit 1

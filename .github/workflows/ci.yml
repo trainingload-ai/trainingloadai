@@ -2,10 +2,6 @@ name: Public core
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "apps/docs/**"
-      - "packages/messages/docs/**"
-      - "scripts/docs/**"
   pull_request:
     branches: [main]
 permissions:
@@ -13,8 +9,123 @@ permissions:
 concurrency:
   group: core-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  DATABASE_URL: postgresql://postgres:postgres@localhost:5432/trainingload
+
 jobs:
-  core:
+  changes:
+    name: Detect core changes
+    runs-on: ubuntu-24.04
+    outputs:
+      run_core: ${{ steps.diff.outputs.run_core }}
+    steps:
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Compare both sides of renames. Missing history or an empty diff runs all checks.
+          run_core=true
+          files="$RUNNER_TEMP/changed-files"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+             git init -q &&
+             git fetch -q --no-tags --filter=blob:none --depth=100 \
+               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" &&
+             base=$(git merge-base --all "$BASE_SHA" "$HEAD_SHA") &&
+             git diff --name-only -z --no-renames "$base" "$HEAD_SHA" -- > "$files" &&
+             [[ -s "$files" ]]; then
+            run_core=false
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                apps/docs/*|packages/messages/docs/*|scripts/docs/*|.github/workflows/docs.yml) ;;
+                *) run_core=true; break ;;
+              esac
+            done < "$files"
+          fi
+          echo "run_core=$run_core" >> "$GITHUB_OUTPUT"
+
+  static-and-desktop:
+    needs: changes
+    if: needs.changes.outputs.run_core == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 22.23.3
+      - &pnpm
+        run: corepack enable && corepack prepare pnpm@9.0.0 --activate
+      - &store
+        id: store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - &restore
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: cache
+        with: &cache-options
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-core-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - &install
+        run: pnpm install --frozen-lockfile
+      # Only one job writes each cache key on a cold run.
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with: *cache-options
+      - run: node --test scripts/ci/*.test.mjs
+      - run: pnpm boundary:check
+      - run: pnpm messages:check
+      - run: pnpm selfhost:inventory:check
+      - run: pnpm selfhost:docs-contract
+      - run: pnpm --dir packages/prisma exec prisma validate --schema core/schema.prisma
+      - run: pnpm prisma:generate
+      - run: pnpm --dir apps/server build:selfhost
+      - run: pnpm --dir apps/desktop test
+      - run: node --test scripts/selfhost/*.test.mjs
+
+  server-core:
+    needs: changes
+    if: needs.changes.outputs.run_core == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *store
+      - *restore
+      - *install
+      - run: pnpm prisma:generate
+      - run: pnpm --dir apps/server test:core --shard=${{ matrix.shard }}/3
+
+  client-selfhost:
+    needs: changes
+    if: needs.changes.outputs.run_core == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *store
+      - *restore
+      - *install
+      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/2
+
+  server-selfhost-db:
+    needs: changes
+    if: needs.changes.outputs.run_core == 'true'
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -31,33 +142,51 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     env:
-      NEXT_TELEMETRY_DISABLED: "1"
-      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/trainingload
       ACTIVITY_REBIND_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
       CORE_MIGRATION_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
-        with:
-          node-version: 22.23.3
-      - run: corepack enable && corepack prepare pnpm@9.0.0 --activate
-      - run: pnpm install --frozen-lockfile
-      - run: node --test scripts/ci/*.test.mjs
-      - run: pnpm boundary:check
-      - run: pnpm messages:check
-      - run: pnpm selfhost:inventory:check
-      - run: pnpm selfhost:docs-contract
-      - run: pnpm --dir packages/prisma exec prisma validate --schema core/schema.prisma
+      - *checkout
+      - *node
+      - *pnpm
+      - *store
+      - *restore
+      - *install
       - run: pnpm prisma:generate
-      - run: pnpm --dir apps/server build:selfhost
-      - run: pnpm --dir apps/desktop test
-      - run: pnpm --dir apps/server test:core
+      # The full shards run without Postgres. Repeat every suite that opts into the real DB.
+      - name: Run PostgreSQL-dependent core suites
+        working-directory: apps/server
+        shell: bash
+        run: |
+          git grep -lzE 'ACTIVITY_REBIND_TEST_POSTGRES_URL|CORE_MIGRATION_TEST_POSTGRES_URL' -- 'src/*.spec.ts' |
+            xargs -0 -r pnpm test:core --runTestsByPath
       - run: pnpm --dir apps/server test:oauth-authorization
       - run: pnpm test:athlete-state:database
-      - run: pnpm test:selfhost
+      - run: pnpm --dir apps/server test:selfhost
       - run: pnpm --dir packages/prisma core:migrate:test
       - run: pnpm --dir packages/prisma core:migrate:test:postgres
-      - run: node --test scripts/selfhost/*.test.mjs
+
+  core:
+    name: core
+    if: always()
+    needs: [changes, static-and-desktop, server-core, client-selfhost, server-selfhost-db]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify core checks
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN_CHECKS: ${{ needs.changes.outputs.run_core }}
+          STATIC_AND_DESKTOP: ${{ needs.static-and-desktop.result }}
+          SERVER_CORE: ${{ needs.server-core.result }}
+          CLIENT_SELFHOST: ${{ needs.client-selfhost.result }}
+          SERVER_SELFHOST_DB: ${{ needs.server-selfhost-db.result }}
+        run: |
+          [[ "$CHANGES" == success ]] || exit 1
+          if [[ "$RUN_CHECKS" == false ]]; then
+            echo "Skipping core checks for a docs-only pull request."
+            exit 0
+          fi
+          [[ "$RUN_CHECKS" == true ]] || exit 1
+          [[ "$STATIC_AND_DESKTOP" == success ]] || exit 1
+          [[ "$SERVER_CORE" == success ]] || exit 1
+          [[ "$CLIENT_SELFHOST" == success ]] || exit 1
+          [[ "$SERVER_SELFHOST_DB" == success ]] || exit 1
