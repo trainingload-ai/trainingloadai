@@ -271,7 +271,6 @@ describe('LoggerMiddleware response logging', () => {
     const prevFormat = process.env.LOG_FORMAT;
     process.env.LOG_FORMAT = 'json';
     const nowSpy = jest.spyOn(Date, 'now');
-    nowSpy.mockReturnValueOnce(1000).mockReturnValueOnce(3500);
     try {
       const middleware = new LoggerMiddleware();
       const logger = { debug: jest.fn(), error: jest.fn(), log: jest.fn(), warn: jest.fn() };
@@ -302,6 +301,7 @@ describe('LoggerMiddleware response logging', () => {
       expect(logger.log).not.toHaveBeenCalled();
       expect(logger.warn).not.toHaveBeenCalled();
 
+      nowSpy.mockReturnValueOnce(1000).mockReturnValueOnce(3500);
       let slowFinish: (() => void) | undefined;
       middleware.use(
         {

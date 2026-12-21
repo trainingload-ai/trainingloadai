@@ -264,6 +264,7 @@ export class ExternalProviderWebhookDispatcherService
           maxAttempts,
           errorCode: 'WEBHOOK_MARK_FAILED_DB_ERROR',
         });
+        throw markError;
       }
       this.logger.warn(
         `[webhook-dispatcher] provider=${handler.provider} event=${event.id} eventType=${event.event_type} attempts=${event.attempts}/${maxAttempts} 处理失败: ${errorMessage}`,
