@@ -8,9 +8,14 @@ import {
 import {
   ActivityProcessingStatus,
   ActivityStatus,
+  ActivityTitleSource,
   Prisma,
   SportType,
 } from '@prisma/client';
+import {
+  isBackendAutoFallbackActivityTitle,
+  normalizeActivityTitle,
+} from '@shared/activity-title';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -39,6 +44,39 @@ function publicStrengthSetSource(source: string): StrengthActualSetSource {
   return source === 'APP' || source === 'FIT' || source === 'MANUAL'
     ? source
     : 'EXTERNAL';
+}
+
+function resolveStrengthActivityTitle(
+  explicitName?: string | null,
+  linkedWorkoutName?: string | null,
+): {
+  activityName: string;
+  titleSource: ActivityTitleSource;
+  originalTitle: null;
+} {
+  const userTitle = normalizeActivityTitle(explicitName);
+  if (userTitle) {
+    return {
+      activityName: userTitle,
+      titleSource: ActivityTitleSource.USER_CUSTOM,
+      originalTitle: null,
+    };
+  }
+  const workoutTitle = normalizeActivityTitle(linkedWorkoutName);
+  if (workoutTitle) {
+    return {
+      activityName: workoutTitle,
+      titleSource: isBackendAutoFallbackActivityTitle(workoutTitle)
+        ? ActivityTitleSource.AUTO
+        : ActivityTitleSource.USER_CUSTOM,
+      originalTitle: null,
+    };
+  }
+  return {
+    activityName: 'Strength Training',
+    titleSource: ActivityTitleSource.AUTO,
+    originalTitle: null,
+  };
 }
 import type {
   AddActivityStrengthExerciseDto,
@@ -98,7 +136,11 @@ export class StrengthActivityService {
 
     // A stable, owner-scoped Activity identity makes retrying an offline upload safe.
     const uploadHashId = input.clientSessionId
-      ? await strengthActivitySessionHashId(userId, input.clientSessionId, value => createHash('sha256').update(value).digest('hex'))
+      ? await strengthActivitySessionHashId(
+          userId,
+          input.clientSessionId,
+          (value) => createHash('sha256').update(value).digest('hex'),
+        )
       : null;
     const finishedAt = input.finishedAt
       ? this.parseSessionDate(input.finishedAt)
@@ -221,14 +263,15 @@ export class StrengthActivityService {
         tx,
       );
 
+      const resolvedTitle = resolveStrengthActivityTitle(
+        input.activityName,
+        linkedWorkout?.name,
+      );
       const activity = await tx.activity.create({
         data: {
           hashId: uploadHashId ?? generateRandomDights(),
           userId,
-          activityName:
-            input.activityName?.trim() ||
-            linkedWorkout?.name?.trim() ||
-            'Strength Training',
+          ...resolvedTitle,
           description:
             input.description?.trim() || linkedWorkout?.notes?.trim() || null,
           sportType: SportType.STRENGTH,
@@ -428,12 +471,13 @@ export class StrengthActivityService {
       }
 
       const startedAt = this.parseSessionDate(input.startedAt) ?? new Date();
+      const resolvedTitle = resolveStrengthActivityTitle(null, workout.name);
       const activity = await (async () => {
         const created = await tx.activity.create({
           data: {
             hashId: generateRandomDights(),
             userId,
-            activityName: workout.name?.trim() || 'Strength Training',
+            ...resolvedTitle,
             description: workout.notes?.trim() || null,
             sportType: SportType.STRENGTH,
             sportDefinitionCode: 'STRENGTH_TRAINING',
@@ -520,11 +564,12 @@ export class StrengthActivityService {
    */
   private async startFree(userId: string, input: StartStrengthActivityDto) {
     const startedAt = this.parseSessionDate(input.startedAt) ?? new Date();
+    const resolvedTitle = resolveStrengthActivityTitle(null, null);
     const activity = await this.prisma.activity.create({
       data: {
         hashId: generateRandomDights(),
         userId,
-        activityName: 'Strength Training',
+        ...resolvedTitle,
         sportType: SportType.STRENGTH,
         sportDefinitionCode: 'STRENGTH_TRAINING',
         timestamp: startedAt,

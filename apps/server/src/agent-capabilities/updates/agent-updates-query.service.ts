@@ -9,6 +9,8 @@ import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athle
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
 import { readAthleteChanges } from '@/api/training-evidence';
 import { effectiveMcpScopes } from '@shared/mcp-permissions';
+import { isActivityTitleSource } from '@shared/activity-title';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 import {
   CapabilityError,
   CapabilityInputError,
@@ -283,7 +285,9 @@ export class AgentUpdatesQueryService {
       checkpointCursor: hasMore ? null : checkpointToken,
     };
 
-    if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > OUTPUT_BUDGET_BYTES) {
+    if (
+      Buffer.byteLength(JSON.stringify(payload), 'utf8') > OUTPUT_BUDGET_BYTES
+    ) {
       throw new CapabilityError(
         'OUTPUT_BUDGET_EXCEEDED',
         'The response exceeds the page budget. Reduce limit or narrow sections.',
@@ -400,35 +404,78 @@ export class AgentUpdatesQueryService {
     sinceDate: Date,
     limit: number,
   ) {
-    const rows = await this.activities.searchActivitiesForAi({
-      userId,
-      from: sinceDate,
-      to: new Date(),
-      sortBy: 'startTime',
-      order: 'desc',
-      offset: 0,
-      limit,
-    });
-    return rows.slice(0, limit).map((row) => ({
-      hashId: row.hashId,
-      activityName: row.activityName ?? null,
-      sportType: row.sportType ?? null,
-      startTime: row.startTime?.toISOString() ?? null,
-      durationMinutes:
-        typeof row.timerTime === 'number'
-          ? Math.round((row.timerTime / 60) * 10) / 10
-          : typeof row.elapsedTime === 'number'
-            ? Math.round((row.elapsedTime / 60) * 10) / 10
+    const [rows, locale, fallbackTimezone] = await Promise.all([
+      this.activities.searchActivitiesForAi({
+        userId,
+        from: sinceDate,
+        to: new Date(),
+        sortBy: 'startTime',
+        order: 'desc',
+        offset: 0,
+        limit,
+      }),
+      typeof this.users?.getPreferredLocale === 'function'
+        ? this.users.getPreferredLocale(userId).catch(() => null)
+        : Promise.resolve(null),
+      typeof this.users?.getPreferredTimezone === 'function'
+        ? this.users.getPreferredTimezone(userId).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    return rows.slice(0, limit).map((row) => {
+      const linkedWorkout =
+        (
+          row as {
+            planWorkoutLinks?: Array<{
+              planWorkout?: {
+                id: string;
+                planId: string | null;
+                name: string | null;
+              } | null;
+            }>;
+          }
+        ).planWorkoutLinks?.[0]?.planWorkout ?? null;
+      const displayTitle = resolveLocalizedActivityTitleOrNull(
+        {
+          activityName: row.activityName,
+          titleSource: (row as { titleSource?: string | null }).titleSource,
+          sportType: row.sportType ? String(row.sportType) : null,
+          sportDefinitionCode:
+            (row as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          startTime: row.startTime,
+          timezone:
+            (row as { timezone?: string | null }).timezone ?? fallbackTimezone,
+        },
+        locale,
+      );
+      return {
+        hashId: row.hashId,
+        activityName: row.activityName ?? null,
+        displayTitle,
+        titleSource: isActivityTitleSource(
+          (row as { titleSource?: string | null }).titleSource,
+        )
+          ? (row as { titleSource?: string | null }).titleSource
+          : null,
+        ...(linkedWorkout ? { linkedWorkout } : {}),
+        sportType: row.sportType ?? null,
+        startTime: row.startTime?.toISOString() ?? null,
+        durationMinutes:
+          typeof row.timerTime === 'number'
+            ? Math.round((row.timerTime / 60) * 10) / 10
+            : typeof row.elapsedTime === 'number'
+              ? Math.round((row.elapsedTime / 60) * 10) / 10
+              : null,
+        distanceKm:
+          typeof row.distance === 'number'
+            ? Math.round((row.distance / 1000) * 100) / 100
             : null,
-      distanceKm:
-        typeof row.distance === 'number'
-          ? Math.round((row.distance / 1000) * 100) / 100
-          : null,
-      trainingLoad:
-        typeof row.aiLoad === 'number'
-          ? Math.round(row.aiLoad * 10) / 10
-          : null,
-    }));
+        trainingLoad:
+          typeof row.aiLoad === 'number'
+            ? Math.round(row.aiLoad * 10) / 10
+            : null,
+      };
+    });
   }
 
   private async loadChangedWorkouts(

@@ -5,12 +5,25 @@ import { resolveReviewPeriod, accountZone } from '@/timezone/training-period';
 type Db = Prisma.TransactionClient;
 const summary = {
   activityName: true,
+  titleSource: true,
   startTime: true,
+  timezone: true,
   sportType: true,
+  sportDefinitionCode: true,
   timerTime: true,
   elapsedTime: true,
   distance: true,
-} as const;
+  planWorkoutLinks: {
+    where: { unlinkedAt: null, role: 'PRIMARY' },
+    orderBy: { linkedAt: 'desc' },
+    take: 1,
+    select: {
+      planWorkout: {
+        select: { id: true, planId: true, name: true },
+      },
+    },
+  },
+} satisfies Prisma.ActivitySelect;
 export async function findActivities(
   db: Db,
   userId: string,

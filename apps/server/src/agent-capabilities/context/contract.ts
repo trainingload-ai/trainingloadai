@@ -134,8 +134,22 @@ export const healthOutput = z.strictObject({
   range,
   items: z.array(healthMetric),
 });
+const activityTitleSource = z.enum([
+  'AUTO',
+  'PROVIDER_DEFAULT',
+  'PROVIDER_CUSTOM',
+  'USER_CUSTOM',
+]);
+const linkedWorkout = z.strictObject({
+  id: text,
+  planId: optionalText,
+  name: optionalText,
+});
 const activitySummary = {
   activityName: optionalText,
+  displayTitle: optionalText.optional(),
+  titleSource: activityTitleSource.nullable().optional(),
+  linkedWorkout: linkedWorkout.nullable().optional(),
   sportType: optionalText,
   startTime: optionalText,
   timerTime: optionalNumber,

@@ -466,7 +466,15 @@ export class PlanWriteSupport {
       orderBy: { linkedAt: 'asc' as const },
       include: {
         activity: {
-          select: { hashId: true, activityName: true },
+          select: {
+            hashId: true,
+            activityName: true,
+            titleSource: true,
+            sportType: true,
+            sportDefinitionCode: true,
+            startTime: true,
+            timezone: true,
+          },
         },
       },
     };
@@ -900,8 +908,15 @@ export class PlanWriteSupport {
     const primary = await this.ensurePrimaryPlanRow(userId, tx);
     const plan = await this.assertPlanOwnership(userId, primary.id, tx);
     await this.assertNewWorkoutMutable(userId, plan, scheduledDate, tx);
-    const dayOffset = this.dayOffsetFromScheduledDate(primary.startDate!, scheduledDate);
-    const sessionIndex = await this.nextPlanSessionIndex(tx, primary.id, dayOffset);
+    const dayOffset = this.dayOffsetFromScheduledDate(
+      primary.startDate!,
+      scheduledDate,
+    );
+    const sessionIndex = await this.nextPlanSessionIndex(
+      tx,
+      primary.id,
+      dayOffset,
+    );
     const sportType = normalizeSportFamily(
       dto.sportType,
       dto.sportDefinitionCode,
@@ -932,7 +947,11 @@ export class PlanWriteSupport {
           name: dto.name ?? null,
           text: definition.text,
           notes: dto.notes ?? null,
-          ...normalizeSwimPoolFields(sportType, dto.poolLength, dto.poolLengthUnit),
+          ...normalizeSwimPoolFields(
+            sportType,
+            dto.poolLength,
+            dto.poolLengthUnit,
+          ),
           structureKind: definition.kind,
           dslVersion: definition.version,
           status: 'PLANNED',
@@ -1050,7 +1069,11 @@ export class PlanWriteSupport {
             ),
             name: dto.name ?? null,
             notes: dto.notes ?? null,
-            ...normalizeSwimPoolFields(sportType, dto.poolLength, dto.poolLengthUnit),
+            ...normalizeSwimPoolFields(
+              sportType,
+              dto.poolLength,
+              dto.poolLengthUnit,
+            ),
             text: definition.text,
             structureKind: definition.kind,
             dslVersion: definition.version,
@@ -1864,7 +1887,8 @@ export class PlanWriteSupport {
 
       return this.workoutDefinitionService.resolve(
         {
-          kind: (input.structureKind ?? 'ENDURANCE') as WorkoutStructure['kind'],
+          kind: (input.structureKind ??
+            'ENDURANCE') as WorkoutStructure['kind'],
           version: 1,
           source: 'TEXT',
           text: String(input.text ?? ''),
@@ -2768,7 +2792,8 @@ export class PlanWriteSupport {
         ? await this.userService.getPreferredTimezone(userId, db)
         : null;
     const todayYmd =
-      activityCalendarYmdInZone(now, timezone) ?? now.toISOString().slice(0, 10);
+      activityCalendarYmdInZone(now, timezone) ??
+      now.toISOString().slice(0, 10);
     return {
       now,
       timezone,
@@ -2862,7 +2887,9 @@ export class PlanWriteSupport {
         created = await this.plans.findFirst(identity, db);
         if (!created) {
           // Under Serializable isolation a concurrent insert may have committed after snapshot start.
-          const err = new Error('Primary plan concurrent creation conflict') as Error & {
+          const err = new Error(
+            'Primary plan concurrent creation conflict',
+          ) as Error & {
             code?: string;
           };
           err.code = 'P2034';
@@ -2957,9 +2984,7 @@ export class PlanWriteSupport {
       const hasTimezoneLookup =
         typeof this.userService?.getPreferredTimezone === 'function';
       const athleteTodayYmd = hasTimezoneLookup
-        ? (
-            await this.resolveAthleteLocalAnchor(userId, tx)
-          ).todayYmd
+        ? (await this.resolveAthleteLocalAnchor(userId, tx)).todayYmd
         : null;
       const earliestAllowedYmd =
         athleteTodayYmd && athleteTodayYmd > anchorYmd
@@ -2968,8 +2993,7 @@ export class PlanWriteSupport {
       const importBaseDate =
         (typeof input.startDate === 'string'
           ? this.parseDate(input.startDate)
-          : input.startDate) ??
-        new Date(`${earliestAllowedYmd}T00:00:00.000Z`);
+          : input.startDate) ?? new Date(`${earliestAllowedYmd}T00:00:00.000Z`);
 
       const overlappedSet = new Set<string>();
       const occupied = new Set<number>();
@@ -3917,7 +3941,9 @@ export class PlanWriteSupport {
                 userId,
                 planId,
                 ...data,
-                ...(options?.actorOrigin ? { origin: options.actorOrigin } : {}),
+                ...(options?.actorOrigin
+                  ? { origin: options.actorOrigin }
+                  : {}),
               },
             },
             tx,
@@ -5107,7 +5133,8 @@ export class PlanWriteSupport {
         const effectiveSportType = (dto.sportType ??
           workout.sportType) as NonNullable<UpdatePlanWorkoutDto['sportType']>;
         const preservedPoolLengthUnit: 'METER' | 'YARD' | undefined =
-          workout.poolLengthUnit === 'METER' || workout.poolLengthUnit === 'YARD'
+          workout.poolLengthUnit === 'METER' ||
+          workout.poolLengthUnit === 'YARD'
             ? workout.poolLengthUnit
             : undefined;
         const preservedPoolFields: Pick<
@@ -5163,7 +5190,8 @@ export class PlanWriteSupport {
         const isPostpone =
           movedSchedule &&
           isPostponeReason &&
-          (workout.plan.status === 'ACTIVE' || workout.plan.status === 'PAUSED');
+          (workout.plan.status === 'ACTIVE' ||
+            workout.plan.status === 'PAUSED');
 
         if (isPostpone) {
           clonedWorkoutId = await this.applyPostponeCopy({
@@ -6635,7 +6663,9 @@ export class PlanWriteSupport {
           const actualWorkouts = detached
             .map((link) => link.planWorkoutId)
             .sort();
-          const expectedWorkouts = expected.map((item) => item.workoutId).sort();
+          const expectedWorkouts = expected
+            .map((item) => item.workoutId)
+            .sort();
           return actualWorkouts.some((wid, i) => wid !== expectedWorkouts[i]);
         })();
         if (mismatch) {
@@ -6650,7 +6680,9 @@ export class PlanWriteSupport {
       if (detached.length > 0) {
         const detachedIds = detached
           .map((link) => link.id)
-          .filter((id): id is string => typeof id === 'string' && id.length > 0);
+          .filter(
+            (id): id is string => typeof id === 'string' && id.length > 0,
+          );
         const updated = await this.links.updateMany(
           {
             where: {
@@ -6734,7 +6766,9 @@ export class PlanWriteSupport {
         ...new Set(
           detached
             .map((link) => link.planId)
-            .filter((id): id is string => typeof id === 'string' && id.length > 0),
+            .filter(
+              (id): id is string => typeof id === 'string' && id.length > 0,
+            ),
         ),
       ];
       return {

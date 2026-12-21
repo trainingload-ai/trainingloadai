@@ -1,3 +1,4 @@
+import { isActivityTitleSource } from "@shared/activity-title";
 import type {
   V2ActivityListItem,
   V2ActivitySourceProvider,
@@ -151,17 +152,24 @@ export function mapV2ActivityListItem(row: any): V2ActivityListItem {
       ),
     ]),
   );
+  const resolvedSportDefinitionCode =
+    typeof row?.subSportType === "string"
+      ? row.subSportType
+      : typeof row?.sportDefinitionCode === "string"
+        ? row.sportDefinitionCode
+        : null;
   return {
     id: Number(row?.id ?? 0),
     hashId: String(row?.hashId ?? ""),
     title: String(row?.activityName ?? ""),
+    titleSource: isActivityTitleSource(row?.titleSource)
+      ? row.titleSource
+      : null,
+    originalTitle:
+      typeof row?.originalTitle === "string" ? row.originalTitle : null,
     sportType: normalizeSportType(row?.sportType),
-    subSportType:
-      typeof row?.subSportType === "string"
-        ? row.subSportType
-        : typeof row?.sportDefinitionCode === "string"
-          ? row.sportDefinitionCode
-          : null,
+    sportDefinitionCode: resolvedSportDefinitionCode,
+    subSportType: resolvedSportDefinitionCode,
     fitSubSport:
       typeof row?.fitSubSport === "number" && Number.isFinite(row.fitSubSport)
         ? row.fitSubSport

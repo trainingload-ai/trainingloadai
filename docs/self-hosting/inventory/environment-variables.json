@@ -5513,7 +5513,7 @@
       "references": [
         {
           "file": "apps/server/src/review/review-digest.service.ts",
-          "line": 502
+          "line": 524
         }
       ]
     },
@@ -5530,7 +5530,7 @@
       "references": [
         {
           "file": "apps/server/src/review/review-digest.service.ts",
-          "line": 507
+          "line": 529
         }
       ]
     },
@@ -6592,7 +6592,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1177
+          "line": 1211
         }
       ]
     },

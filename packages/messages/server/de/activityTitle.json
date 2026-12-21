@@ -1,0 +1,31 @@
+{
+  "untitled": "Unbenannte Aktivität",
+  "periods": {
+    "morning": "{sport} am Morgen",
+    "noon": "{sport} am Mittag",
+    "afternoon": "{sport} am Nachmittag",
+    "evening": "{sport} am Abend",
+    "night": "{sport} in der Nacht"
+  },
+  "sports": {
+    "run": "Laufen",
+    "ride": "Radfahren",
+    "swim": "Schwimmen",
+    "workout": "Training",
+    "walk": "Gehen",
+    "hike": "Wandern",
+    "strength": "Krafttraining",
+    "trailRun": "Trailrunning",
+    "treadmillRun": "Laufbandlauf",
+    "virtualRide": "Virtuelles Radfahren",
+    "indoorCycling": "Indoor-Cycling",
+    "gravelRide": "Gravel-Radfahren",
+    "mountainBikeRide": "Mountainbiken",
+    "poolSwim": "Beckenschwimmen",
+    "openWaterSwim": "Freiwasserschwimmen",
+    "yoga": "Yoga",
+    "stretchingMobility": "Dehnen & Mobilität",
+    "taiChi": "Tai Chi",
+    "other": "Sonstige Aktivität"
+  }
+}

@@ -294,25 +294,49 @@ describe("getLocalizedActivityTitle", () => {
       },
     );
 
-    it("falls back gracefully to runtime local hour when timezone is invalid", () => {
-      const localDate = new Date(2026, 11, 20, 19, 30, 0);
+    it("falls back deterministically to pure sport name when timezone is missing or invalid (SSR hydration safety)", () => {
+      const utcDate = new Date("2026-12-20T12:00:00.000Z");
       expect(() =>
         getLocalizedActivityTitle(
           {
             activityName: "Treadmill Run",
-            startTime: localDate,
+            startTime: utcDate,
             timezone: "Invalid/Timezone",
           },
           translate,
         ),
       ).not.toThrow();
 
+      // Never depends on host/browser Date#getHours(), guaranteeing SSR === hydration
       expect(
         getLocalizedActivityTitle(
           {
             activityName: "Treadmill Run",
-            startTime: localDate,
+            startTime: utcDate,
             timezone: "Invalid/Timezone",
+          },
+          translate,
+        ),
+      ).toBe("跑步机跑");
+
+      expect(
+        getLocalizedActivityTitle(
+          {
+            activityName: "Treadmill Run",
+            startTime: "2026-12-20T12:00:00.000Z",
+            timezone: null,
+          },
+          translate,
+        ),
+      ).toBe("跑步机跑");
+
+      // Explicit ISO offset remains deterministic without a separate timezone field
+      expect(
+        getLocalizedActivityTitle(
+          {
+            activityName: "Treadmill Run",
+            startTime: "2026-12-20T19:30:00+08:00",
+            timezone: null,
           },
           translate,
         ),
@@ -368,6 +392,57 @@ describe("getLocalizedActivityTitle", () => {
     expect(
       getLocalizedActivityTitle({ activityName: "UNKNOWN" }, translate, "活动"),
     ).toBe("活动");
+  });
+
+  it("respects titleSource provenance and fine-grained sportDefinitionCode", () => {
+    // USER_CUSTOM and PROVIDER_CUSTOM never translate even if text looks like a template
+    expect(
+      getLocalizedActivityTitle(
+        {
+          activityName: "Evening Run",
+          titleSource: "USER_CUSTOM",
+          sportDefinitionCode: "TREADMILL_RUNNING",
+          startTime: "2026-12-20T12:00:00.000Z",
+          timezone: "Asia/Shanghai",
+        },
+        translate,
+      ),
+    ).toBe("Evening Run");
+
+    expect(
+      getLocalizedActivityTitle(
+        {
+          activityName: "Run",
+          titleSource: "PROVIDER_CUSTOM",
+          sportDefinitionCode: "ROAD_RUNNING",
+          startTime: "2026-12-20T12:00:00.000Z",
+          timezone: "Asia/Shanghai",
+        },
+        translate,
+      ),
+    ).toBe("Run");
+
+    // AUTO uses fine-grained sportDefinitionCode instead of coarse "Run"
+    expect(
+      getLocalizedActivityTitle(
+        {
+          activityName: "Evening Run",
+          titleSource: "AUTO",
+          sportDefinitionCode: "TREADMILL_RUNNING",
+          startTime: "2026-12-20T12:00:00.000Z",
+          timezone: "Asia/Shanghai",
+        },
+        translate,
+      ),
+    ).toBe("晚间跑步机跑");
+
+    // Prototype property names stay literal
+    expect(
+      getLocalizedActivityTitle({ activityName: "constructor" }, translate),
+    ).toBe("constructor");
+    expect(
+      getLocalizedActivityTitle({ activityName: "__proto__" }, translate),
+    ).toBe("__proto__");
   });
 
   it.each([

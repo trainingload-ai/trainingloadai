@@ -222,6 +222,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0070_local_mcp_core",
         source: "baseline",
       },
+      {
+        id: "0071_activity_title_source_and_original_title",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,
@@ -322,6 +326,35 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         table_name: "t_competition_event",
         column_name: "external_provider",
         udt_name: "enum_third_party_provider",
+        is_nullable: "YES",
+      },
+    ]);
+    const titleSources = await query(
+      databaseUrl,
+      'SELECT unnest(enum_range(NULL::"enum_activity_title_source"))::text AS source',
+    );
+    assert.deepEqual(
+      titleSources.rows.map((row) => row.source),
+      ["AUTO", "PROVIDER_DEFAULT", "PROVIDER_CUSTOM", "USER_CUSTOM"],
+    );
+    const activityTitleColumns = await query(
+      databaseUrl,
+      `SELECT "column_name", "udt_name", "is_nullable"
+       FROM information_schema.columns
+       WHERE "table_schema" = 'public'
+         AND "table_name" = 't_activity'
+         AND "column_name" IN ('title_source', 'original_title')
+       ORDER BY "column_name"`,
+    );
+    assert.deepEqual(activityTitleColumns.rows, [
+      {
+        column_name: "original_title",
+        udt_name: "text",
+        is_nullable: "YES",
+      },
+      {
+        column_name: "title_source",
+        udt_name: "enum_activity_title_source",
         is_nullable: "YES",
       },
     ]);

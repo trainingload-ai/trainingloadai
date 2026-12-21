@@ -225,6 +225,11 @@ export type PlanWorkoutLink = {
   activity?: {
     hashId: string;
     title: string | null;
+    titleSource?: string | null;
+    sportType?: string | null;
+    sportDefinitionCode?: string | null;
+    startTime?: string | null;
+    timezone?: string | null;
   } | null;
   /** PRIMARY link 上的活动实际负荷（按 loadSources 优先级取值） */
   actualLoad?: number | null;

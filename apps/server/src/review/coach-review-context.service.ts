@@ -26,6 +26,8 @@ import {
   toCoachActivityFitContext,
   type CoachActivityFitContext,
 } from '@/importing/canonical-activity.types';
+import { isActivityTitleSource } from '@shared/activity-title';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 
 export type CoachReviewScale = 'daily' | 'weekly' | 'monthly';
 
@@ -57,6 +59,9 @@ export type CoachReviewActivityEvidence = {
   localStartTime: string | null;
   dayPeriod: string | null;
   title: string | null;
+  displayTitle?: string | null;
+  activityName?: string | null;
+  titleSource?: string | null;
   sportType: string | null;
   durationMinutes: number | null;
   distanceKm: number | null;
@@ -65,6 +70,7 @@ export type CoachReviewActivityEvidence = {
   avgHeartRate: number | null;
   avgPower: number | null;
   linkedWorkoutId: string | null;
+  linkedWorkoutName?: string | null;
   fitContext?: CoachActivityFitContext;
 };
 
@@ -203,7 +209,9 @@ export class CoachReviewContextService {
           id: true,
           hashId: true,
           activityName: true,
+          titleSource: true,
           sportType: true,
+          sportDefinitionCode: true,
           startTime: true,
           timezone: true,
           timerTime: true,
@@ -216,7 +224,7 @@ export class CoachReviewContextService {
             where: { unlinkedAt: null },
             select: {
               planWorkoutId: true,
-              planWorkout: { select: { planId: true } },
+              planWorkout: { select: { planId: true, name: true } },
             },
           },
           activitySources: {
@@ -262,6 +270,17 @@ export class CoachReviewContextService {
       const fitContext = toCoachActivityFitContext(
         readPrimaryActivityFitContext(row.activitySources),
       );
+      const displayTitle = resolveLocalizedActivityTitleOrNull(
+        {
+          activityName: row.activityName,
+          titleSource: row.titleSource,
+          sportType: row.sportType ? String(row.sportType) : null,
+          sportDefinitionCode: row.sportDefinitionCode ?? null,
+          startTime: row.startTime,
+          timezone: row.timezone || timezone,
+        },
+        args.lang,
+      );
       return [
         {
           id: row.id,
@@ -269,7 +288,12 @@ export class CoachReviewContextService {
           date: timing.localDate,
           localStartTime: timing.localTime,
           dayPeriod: timing.dayPeriod,
-          title: row.activityName,
+          title: displayTitle ?? row.activityName,
+          displayTitle,
+          activityName: row.activityName,
+          titleSource: isActivityTitleSource(row.titleSource)
+            ? row.titleSource
+            : null,
           sportType: row.sportType ? String(row.sportType) : null,
           durationMinutes:
             typeof durationSeconds === 'number'
@@ -287,6 +311,7 @@ export class CoachReviewContextService {
               : null,
           avgPower: round(row.avgPower),
           linkedWorkoutId: linked?.planWorkoutId ?? null,
+          linkedWorkoutName: linked?.planWorkout?.name ?? null,
           ...(fitContext ? { fitContext } : {}),
         },
       ];
@@ -630,9 +655,10 @@ function buildExecutionSignals(args: {
     completedSessionsToDate,
     plannedLoadToDate,
     actualLoadToDate,
-    sessionCompletionRatio: due.length > 0 && unverified.length === 0
-      ? round(completedSessionsToDate / due.length, 3)
-      : null,
+    sessionCompletionRatio:
+      due.length > 0 && unverified.length === 0
+        ? round(completedSessionsToDate / due.length, 3)
+        : null,
     loadCompletionRatio:
       plannedLoadToDate > 0 &&
       unverified.length === 0 &&

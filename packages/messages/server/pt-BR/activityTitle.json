@@ -1,0 +1,31 @@
+{
+  "untitled": "Atividade sem nome",
+  "periods": {
+    "morning": "{sport} pela manhã",
+    "noon": "{sport} ao meio-dia",
+    "afternoon": "{sport} à tarde",
+    "evening": "{sport} à noite",
+    "night": "{sport} de madrugada"
+  },
+  "sports": {
+    "run": "Corrida",
+    "ride": "Ciclismo",
+    "swim": "Natação",
+    "workout": "Treinamento",
+    "walk": "Caminhada",
+    "hike": "Trilha",
+    "strength": "Treino de força",
+    "trailRun": "Corrida em trilha",
+    "treadmillRun": "Corrida na esteira",
+    "virtualRide": "Ciclismo virtual",
+    "indoorCycling": "Ciclismo indoor",
+    "gravelRide": "Ciclismo gravel",
+    "mountainBikeRide": "Mountain bike",
+    "poolSwim": "Natação em piscina",
+    "openWaterSwim": "Natação em águas abertas",
+    "yoga": "Yoga",
+    "stretchingMobility": "Alongamento e mobilidade",
+    "taiChi": "Tai Chi",
+    "other": "Outra atividade"
+  }
+}

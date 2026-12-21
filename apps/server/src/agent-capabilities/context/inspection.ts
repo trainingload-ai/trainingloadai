@@ -8,11 +8,14 @@ import {
 } from '../activity/activity-window-stats.service';
 import type { inspectInput } from './contract';
 import { activityLink } from './calendar';
+import { isActivityTitleSource } from '@shared/activity-title';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 
 export async function projectActivity(
   row: Awaited<ReturnType<typeof inspectActivity>>,
   input: z.infer<typeof inspectInput>,
   streams: ActivityWindowStatsService,
+  options?: { locale?: string | null; fallbackTimezone?: string | null },
 ) {
   if (!row) throw new CapabilityNotFoundError('Activity not found.');
   const {
@@ -23,6 +26,10 @@ export async function projectActivity(
     laps,
     activityZones,
     strengthExercises,
+    titleSource: rawTitleSource,
+    timezone: rawTimezone,
+    sportDefinitionCode,
+    planWorkoutLinks,
     ...summary
   } = row;
   const source = activitySources[0];
@@ -32,8 +39,29 @@ export async function projectActivity(
   });
   const limitations: string[] = limited ? [limited.code] : [];
   const items: unknown[] = [];
-  if (!input.sections || input.sections.includes('summary'))
-    items.push({ section: 'summary', ...summary });
+  if (!input.sections || input.sections.includes('summary')) {
+    const linkedWorkout = planWorkoutLinks?.[0]?.planWorkout ?? null;
+    const displayTitle = resolveLocalizedActivityTitleOrNull(
+      {
+        activityName: summary.activityName,
+        titleSource: rawTitleSource,
+        sportType: summary.sportType ? String(summary.sportType) : null,
+        sportDefinitionCode: sportDefinitionCode ?? null,
+        startTime: summary.startTime,
+        timezone: rawTimezone ?? options?.fallbackTimezone ?? null,
+      },
+      options?.locale,
+    );
+    items.push({
+      section: 'summary',
+      ...summary,
+      displayTitle,
+      titleSource: isActivityTitleSource(rawTitleSource)
+        ? rawTitleSource
+        : null,
+      ...(linkedWorkout ? { linkedWorkout } : {}),
+    });
+  }
   if (laps && !laps.length) limitations.push('NO_LAPS');
   for (const lap of laps ?? []) items.push({ section: 'laps', ...lap });
   if (activityZones && !activityZones.length) limitations.push('NO_ZONES');

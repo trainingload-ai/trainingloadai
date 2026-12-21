@@ -1,4 +1,9 @@
-import { timeWindowSchema, distanceWindowSchema, activityWindowStatSchema, activityWindowDriftSchema } from '../activity/window-schemas';
+import {
+  timeWindowSchema,
+  distanceWindowSchema,
+  activityWindowStatSchema,
+  activityWindowDriftSchema,
+} from '../activity/window-schemas';
 import { Injectable, Optional } from '@nestjs/common';
 import dayjs = require('dayjs');
 import timezone = require('dayjs/plugin/timezone');
@@ -16,6 +21,8 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { MCP_SCOPE } from '@/oauth/oauth-scopes';
 import { UserService } from '@/api/user/user.service';
 import { addCalendarDays, assertCalendarTimeZone } from '@shared/plan-calendar';
+import { isActivityTitleSource } from '@shared/activity-title';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 import { McpCursorService } from '../mcp-cursor.service';
 import {
   ActivityWindowStatsService,
@@ -38,22 +45,34 @@ const dateTime = z.string().datetime({ offset: true });
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-const activityTimeZone = z.string().max(80).refine((value) => {
-  try {
-    assertCalendarTimeZone(value);
-    return !/^[+-]/.test(value);
-  } catch {
-    return false;
-  }
-}, 'Expected an IANA time zone');
+const activityTimeZone = z
+  .string()
+  .max(80)
+  .refine((value) => {
+    try {
+      assertCalendarTimeZone(value);
+      return !/^[+-]/.test(value);
+    } catch {
+      return false;
+    }
+  }, 'Expected an IANA time zone');
 const listActivitiesInputSchema = z
   .object({
     limit: z.number().int().min(1).max(20).default(10),
     cursor: z.string().min(16).max(1_024).optional(),
     sportType: z.string().trim().min(1).max(40).optional(),
     search: z.string().trim().min(1).max(120).optional(),
-    day: z.iso.date().optional().describe('A single local calendar day. Use instead of from/to for requests such as yesterday or November 20.'),
-    timezone: activityTimeZone.optional().describe('Time zone explicitly given by the user for day. Otherwise use their Trainingload.ai setting.'),
+    day: z.iso
+      .date()
+      .optional()
+      .describe(
+        'A single local calendar day. Use instead of from/to for requests such as yesterday or November 20.',
+      ),
+    timezone: activityTimeZone
+      .optional()
+      .describe(
+        'Time zone explicitly given by the user for day. Otherwise use their Trainingload.ai setting.',
+      ),
     from: dateTime.optional(),
     to: dateTime.optional(),
     sortBy: z
@@ -62,10 +81,19 @@ const listActivitiesInputSchema = z
     order: z.enum(['asc', 'desc']).default('desc'),
   })
   .strict()
-  .refine((input) => !input.day || (!input.from && !input.to), 'Use day or from/to, not both')
-  .refine((input) => !input.timezone || Boolean(input.day), 'timezone is only used with day')
   .refine(
-    (input) => !input.from || !input.to || Date.parse(input.from) <= Date.parse(input.to),
+    (input) => !input.day || (!input.from && !input.to),
+    'Use day or from/to, not both',
+  )
+  .refine(
+    (input) => !input.timezone || Boolean(input.day),
+    'timezone is only used with day',
+  )
+  .refine(
+    (input) =>
+      !input.from ||
+      !input.to ||
+      Date.parse(input.from) <= Date.parse(input.to),
     'from must not be later than to',
   )
   .refine((input) => {
@@ -76,9 +104,25 @@ const listActivitiesInputSchema = z
     );
   }, 'activity range cannot exceed 366 days');
 
+const activityTitleSourceSchema = z.enum([
+  'AUTO',
+  'PROVIDER_DEFAULT',
+  'PROVIDER_CUSTOM',
+  'USER_CUSTOM',
+]);
+
+const linkedWorkoutSchema = z.object({
+  id: z.string(),
+  planId: z.string().nullable(),
+  name: z.string().nullable(),
+});
+
 const activitySummarySchema = z.object({
   hashId: z.string(),
   activityName: z.string().nullable(),
+  displayTitle: z.string().nullable().optional(),
+  titleSource: activityTitleSourceSchema.nullable().optional(),
+  linkedWorkout: linkedWorkoutSchema.nullable().optional(),
   sportType: z.string().nullable(),
   startTime: z.string().nullable(),
   durationMinutes: z.number().finite().nullable(),
@@ -272,20 +316,31 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
       name: 'list_activities',
       title: 'List training activities',
       description:
-        "List recent training or search by name, sport, range, or a single user-local calendar day. Use get_activity for a selected result. Returns no raw sensor stream or precise GPS track.",
+        'List recent training or search by name, sport, range, or a single user-local calendar day. Use get_activity for a selected result. Returns no raw sensor stream or precise GPS track.',
       inputSchema: listActivitiesInputSchema,
       outputSchema: listActivitiesOutputSchema,
       requiredScopes: [MCP_SCOPE.ACTIVITY_READ],
       execute: async (context, input) => {
         const localZone = input.day
-          ? input.timezone ?? (await this.users?.getPreferredTimezone(context.userId)) ?? 'UTC'
+          ? (input.timezone ??
+            (await this.users?.getPreferredTimezone(context.userId)) ??
+            'UTC')
           : undefined;
-        const to = input.day && localZone
-          ? new Date(dayjs.tz(addCalendarDays(input.day, 1), localZone).valueOf() - 1)
-          : input.to ? new Date(input.to) : new Date();
-        const from = input.day && localZone
-          ? dayjs.tz(input.day, localZone).toDate()
-          : input.from ? new Date(input.from) : new Date(to.getTime() - 90 * 86_400_000);
+        const to =
+          input.day && localZone
+            ? new Date(
+                dayjs.tz(addCalendarDays(input.day, 1), localZone).valueOf() -
+                  1,
+              )
+            : input.to
+              ? new Date(input.to)
+              : new Date();
+        const from =
+          input.day && localZone
+            ? dayjs.tz(input.day, localZone).toDate()
+            : input.from
+              ? new Date(input.from)
+              : new Date(to.getTime() - 90 * 86_400_000);
         const offset = this.cursors.decode(
           input.cursor,
           'activities',
@@ -304,19 +359,27 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
         });
         const hasMore = activities.length > input.limit;
         const page = activities.slice(0, input.limit);
-        const limitations = await this.loadActivityDataLimitations(
-          page
-            .map((a) => (a as { id?: number }).id)
-            .filter((id): id is number => typeof id === 'number'),
-        );
+        const [limitations, preferredLocale] = await Promise.all([
+          this.loadActivityDataLimitations(
+            page
+              .map((a) => (a as { id?: number }).id)
+              .filter((id): id is number => typeof id === 'number'),
+          ),
+          this.resolveUserLocale(context.userId),
+        ]);
         return {
-          ...(input.day && localZone ? { day: input.day, timezone: localZone } : {}),
+          ...(input.day && localZone
+            ? { day: input.day, timezone: localZone }
+            : {}),
           items: page.map((activity) => {
             const actId = (activity as { id?: number }).id;
             const limitation =
               typeof actId === 'number' ? limitations.get(actId) : undefined;
             return {
-              ...this.summaryForMcp(activity),
+              ...this.summaryForMcp(activity, {
+                locale: preferredLocale,
+                fallbackTimezone: localZone ?? null,
+              }),
               ...(limitation ? { dataLimitation: limitation } : {}),
             };
           }),
@@ -349,18 +412,20 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
           input.hashId,
           context.userId,
         );
-        const [extras, strengthDetail, limitations] = await Promise.all([
-          this.loadActivityExtras(activity.id),
-          String(activity.sportType ?? '').toUpperCase() === 'STRENGTH' &&
-          this.strengthActivities
-            ? this.strengthActivities
-                .get(activity.hashId, context.userId)
-                .catch(() => null)
-            : Promise.resolve(null),
-          typeof activity.id === 'number'
-            ? this.loadActivityDataLimitations([activity.id])
-            : Promise.resolve(new Map()),
-        ]);
+        const [extras, strengthDetail, limitations, preferredLocale] =
+          await Promise.all([
+            this.loadActivityExtras(activity.id),
+            String(activity.sportType ?? '').toUpperCase() === 'STRENGTH' &&
+            this.strengthActivities
+              ? this.strengthActivities
+                  .get(activity.hashId, context.userId)
+                  .catch(() => null)
+              : Promise.resolve(null),
+            typeof activity.id === 'number'
+              ? this.loadActivityDataLimitations([activity.id])
+              : Promise.resolve(new Map()),
+            this.resolveUserLocale(context.userId),
+          ]);
         const dataLimitation =
           typeof activity.id === 'number'
             ? (limitations.get(activity.id) ?? null)
@@ -402,7 +467,10 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
           : undefined;
         return {
           activity: {
-            ...this.summaryForMcp({ ...activity, aiLoad: activity.actualLoad }),
+            ...this.summaryForMcp(
+              { ...activity, aiLoad: activity.actualLoad },
+              { locale: preferredLocale },
+            ),
             description: activity.description ?? null,
             elapsedMinutes:
               typeof activity.elapsedTime === 'number'
@@ -430,7 +498,9 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
             ...(extras.sessionRpe !== undefined
               ? { sessionRpe: extras.sessionRpe }
               : {}),
-            ...(extras.weather !== undefined ? { weather: extras.weather } : {}),
+            ...(extras.weather !== undefined
+              ? { weather: extras.weather }
+              : {}),
             ...(extras.trainingEffect !== undefined
               ? { trainingEffect: extras.trainingEffect }
               : {}),
@@ -674,7 +744,11 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
 
     const sourceByActivity = new Map<
       number,
-      { sourceKind?: string | null; provider?: string | null; isPrimary?: boolean }
+      {
+        sourceKind?: string | null;
+        provider?: string | null;
+        isPrimary?: boolean;
+      }
     >();
     for (const row of sources ?? []) {
       const existing = sourceByActivity.get(row.activityId);
@@ -695,7 +769,9 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
     for (const id of activityIds) {
       const src = sourceByActivity.get(id);
       const hasStreamData =
-        parquets !== undefined && parquets !== null ? streamSet.has(id) : undefined;
+        parquets !== undefined && parquets !== null
+          ? streamSet.has(id)
+          : undefined;
       const limitation = buildActivityDataLimitation({
         sourceKind: src?.sourceKind,
         provider: src?.provider,
@@ -711,21 +787,62 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
     return result;
   }
 
-  summaryForMcp(activity: {
-    hashId: string;
-    activityName?: string | null;
-    sportType?: unknown;
-    startTime?: Date | string | null;
-    timerTime?: number | null;
-    elapsedTime?: number | null;
-    distance?: number | null;
-    avgHeartRate?: number | null;
-    avgPower?: number | null;
-    aiLoad?: number | null;
-  }) {
+  private async resolveUserLocale(userId: string): Promise<string | null> {
+    if (typeof this.users?.getPreferredLocale === 'function') {
+      return this.users.getPreferredLocale(userId).catch(() => null);
+    }
+    return null;
+  }
+
+  summaryForMcp(
+    activity: {
+      hashId: string;
+      activityName?: string | null;
+      titleSource?: string | null;
+      sportType?: unknown;
+      sportDefinitionCode?: string | null;
+      startTime?: Date | string | null;
+      timezone?: string | null;
+      planWorkoutLinks?: Array<{
+        planWorkout?: {
+          id: string;
+          planId: string | null;
+          name: string | null;
+        } | null;
+      }>;
+      timerTime?: number | null;
+      elapsedTime?: number | null;
+      distance?: number | null;
+      avgHeartRate?: number | null;
+      avgPower?: number | null;
+      aiLoad?: number | null;
+    },
+    options?: {
+      locale?: string | null;
+      fallbackTimezone?: string | null;
+    },
+  ) {
+    const linkedWorkout =
+      activity.planWorkoutLinks?.[0]?.planWorkout ?? undefined;
+    const displayTitle = resolveLocalizedActivityTitleOrNull(
+      {
+        activityName: activity.activityName,
+        titleSource: activity.titleSource,
+        sportType: activity.sportType ? String(activity.sportType) : null,
+        sportDefinitionCode: activity.sportDefinitionCode ?? null,
+        startTime: activity.startTime,
+        timezone: activity.timezone ?? options?.fallbackTimezone ?? null,
+      },
+      options?.locale,
+    );
     return {
       hashId: activity.hashId,
       activityName: activity.activityName ?? null,
+      displayTitle,
+      titleSource: isActivityTitleSource(activity.titleSource)
+        ? activity.titleSource
+        : null,
+      ...(linkedWorkout !== undefined ? { linkedWorkout } : {}),
       sportType: activity.sportType ? String(activity.sportType) : null,
       startTime: activity.startTime
         ? new Date(activity.startTime).toISOString()

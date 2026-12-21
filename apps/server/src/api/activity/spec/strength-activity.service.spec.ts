@@ -989,4 +989,73 @@ describe('StrengthActivityService', () => {
       expect(planLinkMatcher.tryAutoLinkForActivity).not.toHaveBeenCalled();
     },
   );
+
+  it('writes titleSource USER_CUSTOM for manual titles and AUTO for default Strength Training fallback', async () => {
+    const createActivity = jest.fn(
+      async (args: { data: Record<string, unknown> }) => ({
+        id: 201,
+        hashId: 'strength-title-check',
+        ...args.data,
+      }),
+    );
+    const tx = {
+      $executeRaw: jest.fn(async () => 1),
+      activity: { create: createActivity },
+      activityStrengthExercise: {
+        create: jest.fn(async () => ({ id: 'ex-201' })),
+      },
+      activityStrengthSet: { create: jest.fn(async () => ({ id: 'set-201' })) },
+      activityRecomputeJob: { create: jest.fn(async () => ({ id: 'r-1' })) },
+    };
+    const prisma = {
+      activity: { create: createActivity },
+      $transaction: jest.fn(async (cb: (v: typeof tx) => unknown) => cb(tx)),
+    };
+    const service = new StrengthActivityService(
+      prisma as never,
+      new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
+      createPlanQuery(prisma),
+      { tryAutoLinkForActivity: jest.fn(async () => undefined) } as never,
+    );
+
+    // 1. User-entered title (with whitespace) -> trimmed USER_CUSTOM
+    await service.log('user-1', {
+      activityName: '  Upper Body Push  ',
+      startedAt: '2026-12-03T10:00:00.000Z',
+      durationSeconds: 1800,
+      exercises: [],
+    });
+    expect(createActivity).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        activityName: 'Upper Body Push',
+        titleSource: 'USER_CUSTOM',
+        originalTitle: null,
+      }),
+    });
+
+    // 2. Empty title without linked workout -> AUTO 'Strength Training'
+    await service.log('user-1', {
+      activityName: '   ',
+      startedAt: '2026-12-03T10:00:00.000Z',
+      durationSeconds: 1800,
+      exercises: [],
+    });
+    expect(createActivity).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        activityName: 'Strength Training',
+        titleSource: 'AUTO',
+        originalTitle: null,
+      }),
+    });
+
+    // 3. Free start -> AUTO 'Strength Training'
+    await service.start('user-1', { startedAt: '2026-12-03T10:00:00.000Z' });
+    expect(createActivity).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        activityName: 'Strength Training',
+        titleSource: 'AUTO',
+        originalTitle: null,
+      }),
+    });
+  });
 });

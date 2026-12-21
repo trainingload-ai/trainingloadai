@@ -491,6 +491,15 @@ enum ActivityStatus {
   @@map("enum_activity_status")
 }
 
+enum ActivityTitleSource {
+  AUTO
+  PROVIDER_DEFAULT
+  PROVIDER_CUSTOM
+  USER_CUSTOM
+
+  @@map("enum_activity_title_source")
+}
+
 /// 新导入链路下，活动处理阶段的更细粒度状态
 enum ActivityProcessingStatus {
   RECEIVED
@@ -3375,8 +3384,10 @@ model Activity {
 
   // ========== Trackswap fields ==========
   index               Int?
-  activityName        String?          @map("activity_name")
-  sportType           SportType?       @map("sport_type")
+  activityName        String?              @map("activity_name")
+  titleSource         ActivityTitleSource? @map("title_source")
+  originalTitle       String?              @map("original_title")
+  sportType           SportType?           @map("sport_type")
   sportDefinitionCode String?          @map("sport_definition_code")
   sportDefinition     SportDefinition? @relation(fields: [sportDefinitionCode], references: [code], onDelete: SetNull)
   /// FIT Profile 的原始 `sub_sport` 数字枚举；API 业务小类使用 sportDefinitionCode/subSportType。
