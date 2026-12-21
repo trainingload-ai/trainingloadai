@@ -35,7 +35,7 @@ function DeploymentCard({
   return (
     <article
       data-home-card="true"
-      className="flex min-w-0 flex-col rounded-[18px] border-0 bg-card p-7 shadow-card dark:bg-[#151517]"
+      className="flex min-w-0 flex-col rounded-[18px] border-0 bg-card p-7 shadow-card"
     >
       <header className="flex items-center justify-between gap-1">
         <h3 className="flex min-w-0 items-center gap-1 text-[17px] font-semibold leading-tight tracking-[-0.04em] [overflow-wrap:anywhere]">
@@ -74,7 +74,7 @@ export async function HomeOpenSourceSection({
   });
 
   return (
-    <section id="open-source" className={styles.section}>
+    <section id="open-source" className={`${styles.section} ${styles.band}`}>
       <div className="mx-auto w-full max-w-[1392px] px-4 md:px-6">
         <header className="text-center">
           <h2 className={styles.sectionTitle}>{t("title")}</h2>

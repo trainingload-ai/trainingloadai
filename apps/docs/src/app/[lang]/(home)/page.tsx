@@ -352,7 +352,7 @@ export default async function HomePage({
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </Link>
               <TrackedLink
-                href={`${prefix}/plan`}
+                href="#free-running-plans"
                 eventName="home_plan_hub_click"
                 eventProperties={{ placement: "hero" }}
                 data-testid="home-hero-plans-cta"
@@ -386,8 +386,6 @@ export default async function HomePage({
         </div>
       </header>
 
-      <HomeTrainingPlanSpotlight copy={planSpotlight} prefix={prefix} />
-
       <HomeProductShowcase
         copy={{
           eyebrow: pageModules.eyebrow,
@@ -401,6 +399,8 @@ export default async function HomePage({
       <HomeMcpShowcase lang={lang} prefix={prefix} appUrl={appUrl} />
 
       <HomeOpenSourceSection lang={lang} appUrl={appUrl} />
+
+      <HomeTrainingPlanSpotlight copy={planSpotlight} prefix={prefix} />
 
       <HomePricingPreview lang={lang} appUrl={appUrl} />
 
@@ -442,9 +442,8 @@ export default async function HomePage({
       <section
         id="closing-cta"
         data-testid="home-closing-section"
-        className={`${styles.bleed} ${styles.closingSection}`}
+        className={`${styles.section} ${styles.closingSection} ${styles.band}`}
       >
-        <div aria-hidden="true" className={styles.closingAtmosphere} />
         <div className={`${styles.shell} relative z-10`}>
           <div className="mx-auto max-w-2xl text-center">
             <h2 className={styles.sectionTitle}>{t("bottomCta.title")}</h2>

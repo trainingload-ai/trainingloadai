@@ -1,7 +1,19 @@
 .page {
+  --home-surface-band: hsl(var(--gray-100));
   background: var(--background);
   color: var(--foreground);
   overflow-x: clip;
+}
+
+:global(.dark) .page {
+  --card: hsl(var(--zinc-900));
+  --home-surface-band: #0e0e11;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.page) {
+    scroll-behavior: smooth;
+  }
 }
 
 .shell {
@@ -29,6 +41,19 @@
 .section {
   scroll-margin-top: 5.5rem;
   padding-block: clamp(2.875rem, 5.5vw, 5rem);
+}
+
+.heroHeader,
+.section {
+  background: var(--background);
+}
+
+.band {
+  background: var(--home-surface-band);
+}
+
+.band [data-home-card] {
+  background-color: var(--card);
 }
 
 /* Feathered contour hero aligned with /features (zero hard edge or gray band) */
@@ -313,32 +338,7 @@
 .closingSection {
   position: relative;
   overflow: clip;
-  padding-block: clamp(2.875rem, 5.5vw, 5rem) clamp(3.5rem, 6vw, 5.5rem);
-}
-
-.closingAtmosphere {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 68% 62% at 50% 30%,
-    color-mix(in oklab, var(--brand) 9%, transparent),
-    transparent 74%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 18%,
-    black 86%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 18%,
-    black 86%,
-    transparent 100%
-  );
+  padding-block-end: clamp(3.5rem, 6vw, 5.5rem);
 }
 
 .closingStage {
@@ -359,8 +359,8 @@
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    color-mix(in oklab, var(--background) 78%, transparent) 62%,
-    var(--background) 100%
+    color-mix(in oklab, var(--home-surface-band) 78%, transparent) 62%,
+    var(--home-surface-band) 100%
   );
 }
 
@@ -371,8 +371,10 @@
   }
 }
 
-.mcpBand {
-  background: color-mix(in oklab, var(--foreground) 3.2%, var(--background));
+.mcpStages {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
 }
 
 .mcpSteps {
@@ -381,14 +383,16 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 12px;
-  margin-block: 32px 36px;
 }
 
 @media (min-width: 960px) {
+  .mcpStages {
+    gap: 72px;
+  }
+
   .mcpSteps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
-    margin-block: 48px 52px;
   }
 }
 

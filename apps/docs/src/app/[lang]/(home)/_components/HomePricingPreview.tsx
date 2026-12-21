@@ -33,7 +33,7 @@ export async function HomePricingPreview({
     : t("subtitle", newUserGift);
 
   return (
-    <section id="pricing-preview" className={styles.section}>
+    <section id="pricing-preview" className={`${styles.section} ${styles.band}`}>
       <div className={styles.shell}>
         <div className="mx-auto max-w-2xl text-center">
           <h2 className={styles.sectionTitle}>{previewTitle}</h2>

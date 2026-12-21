@@ -124,7 +124,12 @@ describe("homepage training plan spotlight", () => {
       "utf8",
     );
 
-    expect(page).toContain("<HomeTrainingPlanSpotlight");
+    expect(page).toContain('href="#free-running-plans"');
+    const openSource = page.indexOf("<HomeOpenSourceSection");
+    const spotlight = page.indexOf("<HomeTrainingPlanSpotlight");
+    expect(openSource).toBeGreaterThan(-1);
+    expect(spotlight).toBeGreaterThan(openSource);
+    expect(spotlight).toBeLessThan(page.indexOf("<HomePricingPreview"));
     expect(page).toContain('eventProperties={{ placement: "hero" }}');
     expect(page).toContain('schemaId(pageUrl, "free-running-plans")');
   });

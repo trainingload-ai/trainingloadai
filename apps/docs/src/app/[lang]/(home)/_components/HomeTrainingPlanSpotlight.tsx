@@ -116,7 +116,7 @@ export function HomeTrainingPlanSpotlight({
                     "group relative flex h-full min-h-full flex-col overflow-hidden border-0 p-5 transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:p-6",
                     index === 0
                       ? "rounded-overlay bg-[#113325] text-[#F0FDF4] hover:-translate-y-0.5 hover:bg-[#143D2C] dark:bg-[#113325] dark:hover:bg-[#164230]"
-                      : "rounded-surface bg-surface text-foreground hover:-translate-y-0.5 hover:bg-card hover:shadow-card dark:bg-surface dark:hover:bg-card",
+                      : "rounded-surface bg-card text-foreground shadow-card motion-safe:hover:-translate-y-0.5",
                   ].join(" ")}
                 >
                   <span

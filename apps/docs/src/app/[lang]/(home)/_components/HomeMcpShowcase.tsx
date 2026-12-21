@@ -36,7 +36,7 @@ function SetupStep({
 }) {
   return (
     <li className="min-w-0">
-      <article className="flex h-full flex-col rounded-[16px] border-0 bg-card px-6 py-[22px] shadow-card dark:bg-[#151517]">
+      <article className="flex h-full flex-col rounded-[16px] border-0 bg-card px-6 py-[22px] shadow-card">
         <header className="flex items-center justify-between gap-2">
           <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">
             <span
@@ -77,7 +77,7 @@ export async function HomeMcpShowcase({
   const connectHref = `${prefix}/docs/mcp/connect`;
 
   return (
-    <section id="mcp" className={`${styles.section} ${styles.mcpBand}`}>
+    <section id="mcp" className={`${styles.section} ${styles.mcpStages}`}>
       <div
         className={`${styles.shell} grid gap-10 lg:grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] lg:items-center lg:gap-14`}
       >
