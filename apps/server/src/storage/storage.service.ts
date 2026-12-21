@@ -11,6 +11,7 @@ import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-excep
 import { I18nService } from 'nestjs-i18n';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
+import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { v4 as uuidv4 } from 'uuid';
 import { CreateFileResponseDto } from './dto/dto';
 import * as fs from 'fs';
@@ -27,9 +28,13 @@ import {
   publicStorageUrlPath,
   resolveStoragePath,
 } from './storage-path';
-import { toStorageBusinessException } from './storage-error';
+import {
+  classifyStorageError,
+  toStorageBusinessException,
+} from './storage-error';
 import {
   type StorageBucketTarget,
+  type StorageDeleteOptions,
   type StorageMultipartPart,
   type StoragePort,
   type StorageVisibility,
@@ -44,6 +49,10 @@ export type {
   StorageMultipartPart,
   StorageVisibility,
 } from './storage.port';
+
+const DELETE_BATCH_SIZE = 8;
+const SAFE_EXTENSION =
+  /^\.(?:fit|gpx|tcx|zip|gz|parquet|json|csv|xml|bin|png|jpe?g|webp)$/;
 
 @Injectable()
 export class StorageService implements OnModuleDestroy, StoragePort {
@@ -98,7 +107,6 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     // 确保本地存储目录存在
     if (!fs.existsSync(this.localStoragePath)) {
       fs.mkdirSync(this.localStoragePath, { recursive: true });
-      this.logger.log(`创建本地存储目录: ${this.localStoragePath}`);
     }
     const stat = fs.lstatSync(this.localStoragePath);
     if (!stat.isDirectory()) {
@@ -125,7 +133,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         fs.accessSync(namespacePath, fs.constants.R_OK | fs.constants.W_OK);
       }
     }
-    this.logger.log(`本地存储初始化完成，路径: ${this.localStoragePath}`);
+    this.logger.log('Local storage initialized');
   }
 
   /**
@@ -137,9 +145,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       () =>
         this.cleanupTempFiles().catch((e) =>
           this.logger.error(
-            `[startTempCleanupScheduler] 清理临时文件失败：${
-              e instanceof Error ? e.message : String(e)
-            }`,
+            `Temporary file cleanup failed: ${classifyStorageError(e)}`,
           ),
         ),
       this.CLEANUP_INTERVAL_MS,
@@ -170,7 +176,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       try {
         entries = await fsp.readdir(dir, { withFileTypes: true });
       } catch (_e) {
-        this.logger.warn(`清理扫描失败，无法读取目录: ${dir}`);
+        this.logger.warn('Unable to scan temporary storage');
         return;
       }
       for (const entry of entries) {
@@ -183,11 +189,10 @@ export class StorageService implements OnModuleDestroy, StoragePort {
             const age = now - stat.mtimeMs; // 使用修改时间作为参考
             if (age > this.TEMP_FILE_TTL_MS) {
               await fsp.unlink(fullPath);
-              this.logger.debug(`已清理临时文件: ${fullPath}`);
             }
           }
         } catch (_e) {
-          this.logger.warn(`清理文件失败: ${fullPath}`);
+          this.logger.warn('Temporary file cleanup failed');
         }
       }
     };
@@ -505,22 +510,19 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         }
       } catch (_e) {
         // 读取失败则继续从远端获取
-        this.logger.warn(
-          `从本地缓存读取失败: ${fullPath}, 接下来尝试从远端下载`,
-        );
+        this.logger.warn('Cache read failed, fetching remote object');
       }
-      this.logger.log(`从远端对象存储下载文件: ${key}`);
       const buffer = await this.downloadFileFromRemote(key, bucket);
       // 写入本地缓存
       if (buffer) {
         try {
           await this.writeLocalCacheAtomically(key, buffer);
         } catch (_e) {
-          this.logger.warn(`写入本地缓存失败: ${fullPath}`);
+          this.logger.warn('Cache write failed');
         }
         return buffer;
       }
-      this.logger.warn(`从远端对象存储下载文件失败: ${key}`);
+      this.logger.warn('Remote object download failed');
       return undefined;
     } else {
       return await this.downloadFileFromLocal(key, bucket);
@@ -551,28 +553,56 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     fileKey: string,
     bucket?: StorageBucketTarget,
   ): Promise<void> {
-    if (this.usesRemoteStorage) {
-      await this.remote().delete(fileKey, bucket);
-      // 同步删除本地临时缓存（忽略错误）
-      try {
-        await this.deleteFileFromLocal(fileKey);
-      } catch {}
-      return;
-    } else {
-      return await this.deleteFileFromLocal(fileKey, bucket);
+    if ((await this.deleteObject(fileKey, bucket)) === 'cache-failed') {
+      this.logger.warn('Remote object deleted, local cache cleanup failed');
     }
   }
 
-  /**
-   * 批量删除文件
-   * @param fileKeys 文件键数组
-   * @param bucket 可选的存储桶名称
-   */
-  async deleteFiles(
-    fileKeys: string[],
+  private async deleteObject(
+    fileKey: string,
     bucket?: StorageBucketTarget,
+  ): Promise<'deleted' | 'cache-failed'> {
+    if (this.usesRemoteStorage) await this.remote().delete(fileKey, bucket);
+    try {
+      await this.deleteFileFromLocal(fileKey, bucket);
+      return 'deleted';
+    } catch (error) {
+      // Remote storage is authoritative. Cache cleanup remains best effort.
+      if (this.usesRemoteStorage) return 'cache-failed';
+      throw toStorageBusinessException(error);
+    }
+  }
+
+  /** Attempt every key before reporting a failure. Never log provider errors or keys. */
+  async deleteFiles(
+    fileKeys: readonly string[],
+    options?: StorageDeleteOptions,
   ): Promise<void> {
-    await Promise.all(fileKeys.map((key) => this.deleteFile(key, bucket)));
+    if (!fileKeys.length) return;
+    const { silent, ...target } = typeof options === 'object' ? options : {};
+    const bucket =
+      typeof options === 'string'
+        ? options
+        : Object.keys(target).length
+          ? target
+          : undefined;
+    let failed = 0;
+    let cacheFailed = 0;
+    for (let i = 0; i < fileKeys.length; i += DELETE_BATCH_SIZE) {
+      if (i) await yieldToEventLoop();
+      const batch = fileKeys.slice(i, i + DELETE_BATCH_SIZE);
+      const results = await Promise.allSettled(
+        batch.map((key) => this.deleteObject(key, bucket)),
+      );
+      for (const result of results) {
+        if (result.status === 'rejected') failed++;
+        else if (result.value === 'cache-failed') cacheFailed++;
+      }
+    }
+    const summary = `Storage deletion total=${fileKeys.length} failed=${failed} cacheFailed=${cacheFailed}`;
+    if (failed || cacheFailed) this.logger.warn(summary);
+    else if (!silent) this.logger.log(summary);
+    if (failed) throw new Error(summary);
   }
 
   /**
@@ -628,16 +658,8 @@ export class StorageService implements OnModuleDestroy, StoragePort {
    * @returns 完整的文件键路径
    */
   private generateFileKey(originalName?: string): string {
-    const datePath = this.generateDatePath();
-    const portableName = (originalName ?? 'unnamed-file').replace(/\\/g, '/');
-    const baseName = path.posix.basename(portableName);
-    const safeName = baseName
-      .replace(/[\u0000-\u001f\u007f]/g, '_')
-      .trim()
-      .slice(-180);
-    const fileName = `${uuidv4()}-${safeName || 'unnamed-file'}`;
-
-    return normalizeStorageKey(`${datePath}/${fileName}`);
+    const ext = path.extname(originalName ?? '').toLowerCase();
+    return `${this.generateDatePath()}/${uuidv4()}${SAFE_EXTENSION.test(ext) ? ext : ''}`;
   }
 
   private localVisibility(target?: StorageBucketTarget): StorageVisibility {
@@ -745,18 +767,12 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     bucket?: StorageBucketTarget,
     req?: unknown,
   ): Promise<CreateFileResponseDto> {
-    this.logger.log('准备上传文件到本地存储');
-
     const fileKey = this.localWriteKey(
       this.generateFileKey(file?.originalname),
       bucket,
     );
     try {
-      const fullPath = await this.writeLocalFileAtomically(
-        fileKey,
-        file.buffer,
-      );
-      this.logger.log(`文件上传成功: ${fullPath}`);
+      await this.writeLocalFileAtomically(fileKey, file.buffer);
 
       return {
         name: file.originalname,
@@ -766,11 +782,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         fileKey: fileKey,
       };
     } catch (err) {
-      this.logger.error(
-        `[uploadFileToLocal] 上传本地文件失败：${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      );
+      this.logger.error(`Local upload failed: ${classifyStorageError(err)}`);
       throw toStorageBusinessException(err);
     }
   }
@@ -788,15 +800,9 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     bucket?: StorageBucketTarget,
     req?: unknown,
   ): Promise<CreateFileResponseDto> {
-    this.logger.log(`准备使用自定义键上传文件到本地存储: ${customKey}`);
-
     try {
       const normalizedKey = this.localWriteKey(customKey, bucket);
-      const fullPath = await this.writeLocalFileAtomically(
-        normalizedKey,
-        file.buffer,
-      );
-      this.logger.log(`文件上传成功: ${fullPath}`);
+      await this.writeLocalFileAtomically(normalizedKey, file.buffer);
 
       return {
         name: file.originalname,
@@ -806,11 +812,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         fileKey: normalizedKey,
       };
     } catch (err) {
-      this.logger.error(
-        `[uploadFileToLocalWithCustomKey] 使用自定义键上传本地文件失败：${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      );
+      this.logger.error(`Local upload failed: ${classifyStorageError(err)}`);
       throw toStorageBusinessException(err);
     }
   }
@@ -837,11 +839,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       if (err instanceof BusinessException) {
         throw err;
       }
-      this.logger.error(
-        `[downloadFileFromLocal] 下载本地文件失败：${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      );
+      this.logger.error(`Local download failed: ${classifyStorageError(err)}`);
       throw toStorageBusinessException(err);
     }
   }
@@ -854,21 +852,14 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     fileKey: string,
     bucket?: StorageBucketTarget,
   ): Promise<void> {
-    try {
-      for (const candidateKey of this.localObjectKeys(fileKey, bucket)) {
-        const fullPath = resolveStoragePath(
-          this.localStoragePath,
-          candidateKey,
-        );
-        if (fs.existsSync(fullPath)) {
-          await assertReadableStoragePath(this.localStoragePath, fullPath);
-          await fsp.unlink(fullPath);
-          this.logger.log(`成功删除本地文件: ${candidateKey}`);
-        }
+    for (const key of this.localObjectKeys(fileKey, bucket)) {
+      const fullPath = resolveStoragePath(this.localStoragePath, key);
+      try {
+        await assertReadableStoragePath(this.localStoragePath, fullPath);
+        await fsp.unlink(fullPath);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
-    } catch (err) {
-      this.logger.error(`删除本地文件失败: ${fileKey}`, err);
-      throw toStorageBusinessException(err);
     }
   }
 
@@ -891,11 +882,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     try {
       await this.writeLocalCacheAtomically(fileKey, file.buffer);
     } catch (error) {
-      this.logger.warn(
-        `远端上传成功，但本地缓存写入失败: ${fileKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(`Cache write failed: ${classifyStorageError(error)}`);
     }
 
     return {
@@ -925,11 +912,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     try {
       await this.writeLocalCacheAtomically(normalizedKey, file.buffer);
     } catch (error) {
-      this.logger.warn(
-        `远端上传成功，但本地缓存写入失败: ${normalizedKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(`Cache write failed: ${classifyStorageError(error)}`);
     }
 
     return {
@@ -951,7 +934,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
   private async writeLocalFileAtomically(
     fileKey: string,
     buffer: Buffer,
-  ): Promise<string> {
+  ): Promise<void> {
     const fullPath = resolveStoragePath(this.localStoragePath, fileKey);
     await ensureSecureStorageParent(this.localStoragePath, fullPath);
     const stagingPath = `${fullPath}.${process.pid}.${uuidv4()}.tmp`;
@@ -964,7 +947,6 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       handle = undefined;
       await fsp.rename(stagingPath, fullPath);
       await this.syncDirectory(path.dirname(fullPath));
-      return fullPath;
     } finally {
       await handle?.close().catch(() => undefined);
       await fsp.unlink(stagingPath).catch(() => undefined);
@@ -1048,7 +1030,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
 
       return await streamToBuffer(body);
     } catch (err) {
-      this.logger.error('文件下载失败', err);
+      this.logger.error(`Remote download failed: ${classifyStorageError(err)}`);
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: this.i18n.t('error.common.internal_server_error'),

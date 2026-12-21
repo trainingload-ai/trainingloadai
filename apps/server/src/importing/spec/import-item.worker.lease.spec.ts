@@ -393,14 +393,20 @@ describe('completed canonical import payloads', () => {
     const stage = jest.fn(async () => {
       throw new Error('reached staging');
     });
+    const log = jest.fn();
     Object.assign(worker, {
-      logImportPipelineEvent: () => undefined,
+      logger: { log },
       extension: undefined,
       thirdPartyProjector: { project: async () => null },
       externalActivityMirrors: { resolveForImportedActivity: async () => null },
       materializer: {
         materialize: async () => ({
           activity: ingestActivity,
+          selection: {
+            reason: 'first_source',
+            incomingSourceUid: payload.source.sourceUid,
+            matchingFields: { externalId: payload.identity.dedupeKey },
+          },
           pendingCommit: {},
           shouldRebuild: true,
         }),
@@ -423,12 +429,39 @@ describe('completed canonical import payloads', () => {
       replay,
       payload,
       process,
+      log,
+      worker,
       stage,
       ingestActivity,
       write: prisma.activity.updateMany,
       read: prisma.activity.findFirstOrThrow,
     };
   }
+
+  it('keeps raw identifiers out of materialization, extension and selection logs', async () => {
+    const { payload, process, log, worker } = setup();
+    const sourceUid = '13800138000_ACTIVITY.fit';
+    const externalId = 'alice@example.com_12345.fit';
+    Object.assign(payload.source, {
+      sourceUid,
+      externalId,
+      fileName: sourceUid,
+    });
+    payload.identity.dedupeKey = externalId;
+    Object.assign(worker, {
+      extension: {
+        afterMaterialize: async () => [
+          { message: sourceUid, data: { externalId } },
+        ],
+      },
+    });
+    await expect(process()).rejects.toThrow('reached staging');
+    const lines = JSON.stringify(log.mock.calls);
+    expect(lines).toMatch(/uid:[a-f0-9]{12}/);
+    expect(lines).toContain('first_source');
+    expect(lines).not.toMatch(/13800138000|alice@example\.com/);
+    expect(payload.source).toMatchObject({ sourceUid, externalId });
+  });
 
   it('fills a validated missing RPE before staging after an interrupted direct import', async () => {
     const { job, process, stage, write, ingestActivity, complete } = setup();

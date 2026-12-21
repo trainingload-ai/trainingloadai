@@ -1358,6 +1358,38 @@ describe('CanonicalActivityMaterializer provider identity reuse', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
+  it('redacts the concurrent association log without changing the selected identity', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    const payload = intervalsPayload();
+    const sourceUid = '13800138000_ACTIVITY.fit';
+    payload.source.sourceUid = sourceUid;
+    payload.source.externalId = 'alice@example.com_12345.fit';
+    const debug = jest.fn();
+    Object.assign(materializer, { logger: { debug } });
+    const winner = {
+      id: 'source-1',
+      isPrimary: true,
+      isActive: true,
+      activity: { ...legacyActivity(), processingStatus: 'READY' },
+    };
+    prisma.activitySource.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue(winner);
+    prisma.activitySource.findFirst.mockResolvedValue(winner);
+    const result = await materializer.materialize({
+      itemJobId: 'item',
+      userId: 'user-1',
+      payload,
+    });
+    expect(result.selection.incomingSourceUid).toBe(sourceUid);
+    expect(debug).toHaveBeenCalledWith(
+      expect.stringMatching(/sourceUid=uid:[a-f0-9]{12}/),
+    );
+    expect(JSON.stringify(debug.mock.calls)).not.toMatch(
+      /13800138000|alice@example\.com/,
+    );
+  });
+
   it('turns a concurrent provider unique conflict into successful reuse', async () => {
     const existing = { ...legacyActivity(), processingStatus: 'READY' };
     let providerLookup = 0;

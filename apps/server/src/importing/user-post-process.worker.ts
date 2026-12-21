@@ -11,6 +11,7 @@ import { I18nService } from 'nestjs-i18n';
 import { PrismaService } from '@/prisma/prisma.service';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { ImportingJobService } from './importing-job.service';
+import { importErrorId } from './import-log-id';
 import {
   ChronologicalActivityReplayService,
   FitnessEvidenceRevisionDriftError,
@@ -220,67 +221,6 @@ export function importPostProcessPolicy(
   };
 }
 
-function exportReasonText(reason: unknown) {
-  switch (String(reason ?? '')) {
-    case 'connection_not_connected':
-      return '未绑定连接';
-    case 'connection_not_active':
-      return '连接不可用';
-    case 'credential_missing':
-      return '凭证缺失';
-    case 'export_disabled':
-      return '自动上传未开启';
-    case 'not_exportable':
-      return '活动不符合回写条件';
-    case 'no_uploadable_file':
-      return '未找到可上传文件';
-    case 'no_uploadable_fit':
-      return '未找到可上传的 FIT 文件';
-    default:
-      return String(reason ?? '未知原因');
-  }
-}
-
-function exportStatusText(status: unknown) {
-  switch (String(status ?? '')) {
-    case 'EXPORTED':
-      return '已上传';
-    case 'SKIPPED':
-      return '已跳过';
-    case 'FAILED':
-      return '失败';
-    default:
-      return String(status ?? '未知状态');
-  }
-}
-
-function summarizeThirdPartyExport(displayName: string, result: unknown) {
-  const data = jsonRecord(result);
-  const exportedCount = countField(data.exportedCount);
-  const failedCount = countField(data.failedCount);
-  const skippedCount = countField(data.skippedCount);
-  const pendingCount = countField(data.pendingCount);
-  const rows = Array.isArray(data.results) ? data.results : [];
-  const detailRows = rows.filter((row) => {
-    const status = String(jsonRecord(row).status ?? '');
-    return status === 'SKIPPED' || status === 'FAILED';
-  });
-  const details = detailRows.slice(0, 3).map((row) => {
-    const item = jsonRecord(row);
-    const activityText =
-      item.activityId == null ? '活动未知' : `活动 ${item.activityId}`;
-    return `${activityText}：${exportStatusText(item.status)}，原因：${exportReasonText(
-      item.reason,
-    )}`;
-  });
-  const moreCount = Math.max(0, detailRows.length - details.length);
-  const suffix =
-    details.length > 0
-      ? `（${details.join('；')}${moreCount > 0 ? `；另有 ${moreCount} 条` : ''}）`
-      : '';
-  return `${displayName} 成功 ${exportedCount} 个、处理中 ${pendingCount} 个、失败 ${failedCount} 个、跳过 ${skippedCount} 个${suffix}`;
-}
-
 function thirdPartyExportFailureCount(result: unknown) {
   const data = jsonRecord(result);
   const declared = countField(data.failedCount);
@@ -318,7 +258,10 @@ export class UserPostProcessWorkerService
   ) {}
 
   private async notificationLocale(userId: string) {
-    return (await this.userService?.getPreferredLocale(userId).catch(() => null)) ?? 'en';
+    return (
+      (await this.userService?.getPreferredLocale(userId).catch(() => null)) ??
+      'en'
+    );
   }
 
   private translateNotification(
@@ -605,7 +548,12 @@ export class UserPostProcessWorkerService
     message: string,
   ): Promise<
     | { updated: false }
-    | { updated: true; exhausted: boolean; attempts: number; maxAttempts: number }
+    | {
+        updated: true;
+        exhausted: boolean;
+        attempts: number;
+        maxAttempts: number;
+      }
   > {
     const maxAttempts =
       this.configService.get<number>('userPostProcessWorker.maxAttempts') ?? 6;
@@ -620,12 +568,17 @@ export class UserPostProcessWorkerService
         id: job.id,
         userId: job.userId,
         status: 'RUNNING' as const,
-        ...(job.lockToken ? {
-          lockToken: job.lockToken,
-          leaseExpiresAt: { gt: now },
-        } : {}),
+        ...(job.lockToken
+          ? {
+              lockToken: job.lockToken,
+              leaseExpiresAt: { gt: now },
+            }
+          : {}),
       };
-      const current = await jobs.findFirst({ where, select: { attempts: true } });
+      const current = await jobs.findFirst({
+        where,
+        select: { attempts: true },
+      });
       if (!current) return { updated: false as const };
       const attempts = current.attempts + 1;
       const exhausted = attempts >= maxAttempts;
@@ -646,7 +599,13 @@ export class UserPostProcessWorkerService
       const deadReconcile = exhausted
         ? await this.finalizeDeadBatch(job, lang, now, tx)
         : null;
-      return { updated: true as const, exhausted, attempts, maxAttempts, deadReconcile };
+      return {
+        updated: true as const,
+        exhausted,
+        attempts,
+        maxAttempts,
+        deadReconcile,
+      };
     });
     if (
       outcome.updated &&
@@ -1028,7 +987,10 @@ export class UserPostProcessWorkerService
       },
     };
     if (args.postProcessingFailed)
-      await this.notificationDomain.ensureImportBatchFailureNotification(notice, tx);
+      await this.notificationDomain.ensureImportBatchFailureNotification(
+        notice,
+        tx,
+      );
     else
       await this.notificationDomain.ensureNotification({ ...notice, kind }, tx);
 
@@ -1103,38 +1065,29 @@ export class UserPostProcessWorkerService
       activityIds: args.activityIds,
     });
 
-    const summary = Object.entries(results).map(([key, result]) =>
-      summarizeThirdPartyExport(providerLabels[key] ?? key, result),
-    );
-    const failureSummary = failures.map(
-      (failure) =>
-        `${failure.displayName ?? providerLabels[failure.provider] ?? failure.provider} 执行失败：${failure.error}`,
-    );
-    const fullSummary = [...summary, ...failureSummary];
-    const messageSummary = fullSummary.join('；');
-
-    this.logImportPipelineEvent({
-      batchJobId: args.batchJobId,
-      postProcessJobId: args.postProcessJobId,
-      userId: args.userId,
-      stage: 'POST_PROCESSING',
-      message:
-        failures.length > 0
-          ? `第三方回写判断完成，${failures.length} 个平台失败：${messageSummary}`
-          : `第三方回写判断完成：${messageSummary}`,
-      level: failures.length > 0 ? 'WARN' : 'INFO',
-      data: {
-        summary: fullSummary,
-        ...results,
-        ...(failures.length ? { failures } : {}),
-      },
-    });
     const resultFailures = Object.entries(results)
       .map(([provider, result]) => ({
         provider,
         count: thirdPartyExportFailureCount(result),
       }))
       .filter((item) => item.count > 0);
+    const failedCount =
+      resultFailures.reduce((sum, item) => sum + item.count, 0) +
+      failures.length;
+    // Provider results and errors can contain file names and external identifiers.
+    this.logImportPipelineEvent({
+      batchJobId: args.batchJobId,
+      postProcessJobId: args.postProcessJobId,
+      userId: args.userId,
+      stage: 'POST_PROCESSING',
+      message: 'Third-party export checks completed',
+      level: failedCount > 0 ? 'WARN' : 'INFO',
+      data: {
+        providerResults: Object.keys(results).length,
+        providerErrors: failures.length,
+        failedCount,
+      },
+    });
     return {
       failedProviders: Array.from(
         new Set([
@@ -1149,9 +1102,7 @@ export class UserPostProcessWorkerService
           ),
         ]),
       ),
-      failedCount:
-        resultFailures.reduce((sum, item) => sum + item.count, 0) +
-        failures.length,
+      failedCount,
     };
   }
 
@@ -1554,7 +1505,9 @@ export class UserPostProcessWorkerService
       }
       const failure = await this.recordClaimedJobFailure(job, msg);
       if (!failure.updated) {
-        this.logger.warn(`Post-process failure not recorded after lease loss job=${job.id}`);
+        this.logger.warn(
+          `Post-process failure not recorded after lease loss job=${job.id}`,
+        );
         return;
       }
 
@@ -1565,7 +1518,10 @@ export class UserPostProcessWorkerService
         postProcessJobId: job.id,
         userId: job.userId,
         stage: 'FAILED',
-        message: msg,
+        message:
+          e instanceof FitnessEvidenceRevisionDriftError
+            ? 'FITNESS_EVIDENCE_REVISION_DRIFT'
+            : `Post-processing failed errorId=${importErrorId(e)}`,
         data: retryableEvidenceDrift
           ? {
               retryable: true,
@@ -1613,16 +1569,25 @@ export class UserPostProcessWorkerService
         await this.prisma.$transaction(async (tx) => {
           await lockFitnessUser(tx, job.userId);
           await this.importJobs.lockBatch(job.batchJobId, tx);
-          const [pending] = await tx.$queryRaw<Array<{ completedAt: Date | null }>>`
+          const [pending] = await tx.$queryRaw<
+            Array<{ completedAt: Date | null }>
+          >`
             SELECT j.completed_at AS "completedAt" FROM t_user_post_process_job j
             JOIN t_import_batch_job b ON b.id = j.batch_job_id
             WHERE j.id = ${job.id} AND j.status = 'DEAD' AND ${DEAD_BATCH_NOTICE_MISSING}
           `;
           if (pending)
-            await this.finalizeDeadBatch(job, lang, pending.completedAt ?? new Date(), tx);
+            await this.finalizeDeadBatch(
+              job,
+              lang,
+              pending.completedAt ?? new Date(),
+              tx,
+            );
         });
       } catch (error) {
-        this.logger.error(`Failed to recover import post-process notification batch=${job.batchJobId}`, error);
+        this.logger.error(
+          `Failed to recover import post-process notification batch=${job.batchJobId} errorId=${importErrorId(error)}`,
+        );
       }
     }
   }
@@ -1634,12 +1599,16 @@ export class UserPostProcessWorkerService
     try {
       await this.importJobs.recoverFinishedBatches();
     } catch (error) {
-      this.logger.error('Failed to recover finished import batches', error);
+      this.logger.error(
+        `Failed to recover finished import batches errorId=${importErrorId(error)}`,
+      );
     }
     try {
       await this.recoverDeadBatchNotifications();
     } catch (error) {
-      this.logger.error('Failed to find unpublished import post-process notifications', error);
+      this.logger.error(
+        `Failed to find unpublished import post-process notifications errorId=${importErrorId(error)}`,
+      );
     }
   }
 

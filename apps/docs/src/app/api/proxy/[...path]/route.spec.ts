@@ -6,11 +6,106 @@ vi.mock("server-only", () => ({}));
 import { GET, POST } from "./route";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe("docs public API proxy", () => {
+  const context = { params: Promise.resolve({ path: ["public", "convert"] }) };
+  const url = "http://docs.local/api/proxy/public/convert";
+
+  it("rejects an unreadable upload without forwarding or disclosing it", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new NextRequest(url, {
+      method: "POST",
+      body: "x",
+      headers: { "content-length": "1" },
+    });
+    vi.spyOn(request, "arrayBuffer").mockRejectedValue(new Error("private"));
+    const response = await POST(request, context);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "DOCS_PROXY_INVALID_BODY" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does not contact the upstream after the client disconnects during upload", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new AbortController();
+    const body = new ReadableStream({
+      pull() {
+        client.abort();
+      },
+    });
+    const request = new NextRequest(url, {
+      method: "POST",
+      body,
+      signal: client.signal,
+    });
+    expect((await POST(request, context)).status).toBe(499);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stops a chunked upload as soon as the size limit is exceeded", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const chunk = new Uint8Array(1024 * 1024);
+    const cancel = vi.fn();
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(chunk);
+      },
+      cancel,
+    });
+    const response = await POST(
+      new NextRequest(url, { method: "POST", body }),
+      context,
+    );
+    expect(response.status).toBe(413);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["client", "timeout"])(
+    "cancels upstream fetch on %s abort",
+    async (cause) => {
+      const client = new AbortController();
+      const timeout = new AbortController();
+      const deadline = vi
+        .spyOn(AbortSignal, "timeout")
+        .mockReturnValue(timeout.signal);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_, init: RequestInit) => {
+          (cause === "client" ? client : timeout).abort();
+          init.signal?.throwIfAborted();
+          return new Response();
+        }),
+      );
+      const response = await POST(
+        new NextRequest(url, {
+          method: "POST",
+          body: "payload",
+          signal: client.signal,
+        }),
+        context,
+      );
+      expect(deadline).toHaveBeenCalledWith(30_000);
+      expect(response.status).toBe(cause === "client" ? 499 : 504);
+    },
+  );
+
+  it("does not expose upstream network errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private")));
+    const response = await GET(new NextRequest(url), context);
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: "DOCS_PROXY_UPSTREAM_UNAVAILABLE",
+    });
+  });
+
   it("rejects every backend namespace except public", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

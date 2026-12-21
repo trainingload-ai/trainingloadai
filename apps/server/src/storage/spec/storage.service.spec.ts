@@ -50,7 +50,7 @@ async function createService(fileKey: string) {
   };
 }
 
-async function createLocalMultipartService(fileKey: string) {
+async function createLocalMultipartService(fileKey?: string) {
   const localStoragePath = await fsp.mkdtemp(
     path.join(os.tmpdir(), 'storage-multipart-'),
   );
@@ -60,7 +60,7 @@ async function createLocalMultipartService(fileKey: string) {
   >;
   service.usesRemoteStorage = false;
   service.localStoragePath = localStoragePath;
-  service.generateFileKey = jest.fn(() => fileKey);
+  if (fileKey) service.generateFileKey = jest.fn(() => fileKey);
   return {
     service: service as unknown as StorageService,
     localStoragePath,
@@ -68,7 +68,7 @@ async function createLocalMultipartService(fileKey: string) {
   };
 }
 
-async function createLocalService(fileKey: string) {
+async function createLocalService(fileKey?: string) {
   const fixture = await createLocalMultipartService(fileKey);
   const internal = fixture.service as unknown as Record<string, unknown>;
   internal.logger = {
@@ -87,6 +87,116 @@ const parquetFile = {
   mimetype: 'application/octet-stream',
   size: 12,
 } as Express.Multer.File;
+
+describe('StorageService privacy and bounded deletion', () => {
+  const logger = () => ({ log: jest.fn(), warn: jest.fn(), error: jest.fn() });
+
+  it('preserves original metadata but only keeps known extensions on random keys', async () => {
+    const { service, cleanup } = await createLocalService();
+    const logs = logger();
+    Object.assign(service, { logger: logs });
+    try {
+      for (const [originalname, ext] of [
+        ['alice@example.com_12345.FIT', '.fit'],
+        ['13800138000_ACTIVITY.fit', '.fit'],
+        ['Alice Smith.parquet', '.parquet'],
+        ['Alice.Smith', ''],
+        ['activity.13800138000', ''],
+        ['alice@example.com', ''],
+      ]) {
+        const { fileKey, name } = await service.uploadFile({
+          ...parquetFile,
+          originalname,
+        });
+        expect(name).toBe(originalname);
+        expect(path.extname(fileKey)).toBe(ext);
+        expect(path.basename(fileKey, ext)).toMatch(/^[a-f0-9-]{36}$/);
+        await service.deleteFile(fileKey);
+      }
+      expect(
+        JSON.stringify(Object.values(logs).map((log) => log.mock.calls)),
+      ).not.toMatch(/alice|smith|13800138000/i);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('deletes legacy local keys silently and reports only aggregate failures', async () => {
+    const { service, localStoragePath, cleanup } = await createLocalService();
+    const logs = logger();
+    Object.assign(service, { logger: logs });
+    const keys = Array.from(
+      { length: 17 },
+      (_, i) => `alice@example.com_${i}.fit`,
+    );
+    try {
+      for (const key of keys)
+        await fsp.writeFile(path.join(localStoragePath, key), 'fit');
+      await service.deleteFiles(keys, { silent: true });
+      expect(await fsp.readdir(localStoragePath)).toEqual([]);
+      expect(logs.warn).not.toHaveBeenCalled();
+      await expect(
+        service.deleteFiles(['../13800138000.fit', ...keys], { silent: true }),
+      ).rejects.toThrow('total=18 failed=1');
+      expect(logs.warn.mock.calls).toEqual([
+        ['Storage deletion total=18 failed=1 cacheFailed=0'],
+      ]);
+      expect(logs.log).not.toHaveBeenCalled();
+      expect(logs.error).not.toHaveBeenCalled();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('caps remote concurrency, preserves bucket routing and finishes after errors', async () => {
+    const { service, remoteStorage, localStoragePath, cleanup } =
+      await createService('unused');
+    const logs = logger();
+    Object.assign(service, { logger: logs });
+    const keys = Array.from({ length: 25 }, (_, i) => `13800138000_${i}.fit`);
+    let active = 0;
+    let peak = 0;
+    remoteStorage.delete.mockImplementation(async (key) => {
+      peak = Math.max(peak, ++active);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      active--;
+      if (key === keys[0] || key === keys[15])
+        throw new Error(`alice@example.com ${key}`);
+    });
+    try {
+      for (const key of keys)
+        await fsp.writeFile(path.join(localStoragePath, key), 'cached');
+      await expect(
+        service.deleteFiles(keys, { silent: true, bucketName: 'objects' }),
+      ).rejects.toThrow('total=25 failed=2');
+      expect(peak).toBeLessThanOrEqual(8);
+      expect(remoteStorage.delete).toHaveBeenCalledTimes(keys.length);
+      expect(remoteStorage.delete).toHaveBeenLastCalledWith(keys[24], {
+        bucketName: 'objects',
+      });
+      expect((await fsp.readdir(localStoragePath)).sort()).toEqual(
+        [keys[0], keys[15]].sort(),
+      );
+      expect(logs.warn.mock.calls).toEqual([
+        ['Storage deletion total=25 failed=2 cacheFailed=0'],
+      ]);
+      logs.warn.mockClear();
+      await fsp.mkdir(path.join(localStoragePath, 'alice@example.com'));
+      await service.deleteFiles(['alice@example.com'], { silent: true });
+      expect(remoteStorage.delete).toHaveBeenLastCalledWith(
+        'alice@example.com',
+        undefined,
+      );
+      expect(logs.warn.mock.calls).toEqual([
+        ['Storage deletion total=1 failed=0 cacheFailed=1'],
+      ]);
+      expect(logs.log).not.toHaveBeenCalled();
+      expect(logs.error).not.toHaveBeenCalled();
+    } finally {
+      await cleanup();
+    }
+  });
+});
 
 describe('StorageService remote durability boundary', () => {
   it('returns the generated key only after remote upload is durable', async () => {

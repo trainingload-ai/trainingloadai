@@ -1,4 +1,5 @@
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
+import { importLogId } from './import-log-id';
 import { ImportingJobService } from './importing-job.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -1854,7 +1855,7 @@ export class CanonicalActivityMaterializer {
     });
     if (existingBySource?.activity) {
       this.logger.debug(
-        `[活动实体化] 来源在并发窗口内已建立，重新进入统一关联：来源UID=${args.payload.source.sourceUid}，活动ID=${existingBySource.activity.id}`,
+        `Retrying concurrent association sourceUid=${importLogId(args.payload.source.sourceUid)} activityId=${existingBySource.activity.id}`,
       );
       return this.materialize({
         ...args,
