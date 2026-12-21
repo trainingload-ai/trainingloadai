@@ -370,3 +370,45 @@
     outline: 1px solid CanvasText;
   }
 }
+
+.mcpBand {
+  background: color-mix(in oklab, var(--foreground) 3.2%, var(--background));
+}
+
+.mcpSteps {
+  display: grid;
+  max-inline-size: 1296px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  margin-block: 32px 36px;
+}
+
+@media (min-width: 960px) {
+  .mcpSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-block: 48px 52px;
+  }
+}
+
+.stepIcons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepIcons svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.mcpSteps .stepCopy {
+  min-block-size: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: normal;
+  cursor: pointer;
+}

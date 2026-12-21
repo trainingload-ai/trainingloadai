@@ -7364,6 +7364,23 @@
       "description": "只要 30 秒，就能連接 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy，直接讀取你的訓練計畫、活動、訓練負荷與比賽資訊。",
       "primary": "了解 MCP",
       "secondary": "查看連線指南",
+      "account": {
+        "title": "建立免費帳號",
+        "tag": "免費開始",
+        "description": "註冊 TrainingLoad.ai 免費帳號，完成設定即可領取 30 天 PLUS 與 1,000 點積分。",
+        "action": "免費建立帳號"
+      },
+      "platform": {
+        "title": "連結運動平台",
+        "description": "只需連結一次 Garmin、COROS、Strava、Intervals.icu 或 iOS 的 Apple 健康，也可上傳 FIT 檔案。",
+        "action": "查看支援的平台"
+      },
+      "setup": {
+        "title": "一鍵設定 MCP",
+        "description": "將設定指令複製到你的 AI 用戶端，在瀏覽器確認 OAuth 授權即可開始對話。",
+        "copy": "複製設定指令",
+        "guide": "詳細指南"
+      },
       "stats": [
         {
           "value": "23",

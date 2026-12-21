@@ -25,14 +25,18 @@ import { cn } from "@/lib/utils";
 
 export function McpSourceBrandIcon({
   id,
+  glyphOnly = false,
   className,
 }: {
   id: McpDiagramSourceId;
+  glyphOnly?: boolean;
   className?: string;
 }) {
   const uid = useId();
   const baseClass = cn(
-    "inline-flex size-[26px] shrink-0 items-center justify-center rounded-[7px]",
+    glyphOnly
+      ? "contents"
+      : "inline-flex size-[26px] shrink-0 items-center justify-center rounded-[7px]",
     className,
   );
 
@@ -127,7 +131,11 @@ export function McpSourceBrandIcon({
           style={{ backgroundColor: "var(--mcp-apple-health-surface, #fff)" }}
         >
           {/* Official Apple Health rounded squircle with top-right heart (from apps/client/public/logo/providers/apple-health.svg) */}
-          <svg viewBox="0 0 180 180" className="size-full" aria-hidden="true">
+          <svg
+            viewBox={glyphOnly ? "65 11 108 108" : "0 0 180 180"}
+            className="size-full"
+            aria-hidden="true"
+          >
             <defs>
               <linearGradient
                 id={gradId}

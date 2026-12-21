@@ -7646,6 +7646,23 @@
       "description": "Connectez Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy en 30 secondes pour consulter votre plan d’entraînement, vos séances, votre charge d’entraînement et les détails de vos courses.",
       "primary": "Découvrir MCP",
       "secondary": "Guide de connexion",
+      "account": {
+        "title": "Créer un compte gratuit",
+        "tag": "Gratuit",
+        "description": "Configurez votre compte gratuit TrainingLoad.ai pour obtenir 30 jours de PLUS et 1 000 crédits.",
+        "action": "Créer un compte"
+      },
+      "platform": {
+        "title": "Lier une appli de sport",
+        "description": "Liez Garmin, COROS, Strava, Intervals.icu ou Apple Santé (iOS) une seule fois, ou importez des fichiers FIT.",
+        "action": "Plateformes compatibles"
+      },
+      "setup": {
+        "title": "Configurer MCP",
+        "description": "Collez l’instruction dans votre client IA et autorisez l’accès OAuth dans votre navigateur.",
+        "copy": "Copier l’instruction",
+        "guide": "Guide de configuration"
+      },
       "stats": [
         {
           "value": "23",

@@ -7370,6 +7370,23 @@
       "description": "只需 30 秒，连接你的 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy，即可直接读取你的训练计划、活动、负荷与比赛信息。",
       "primary": "了解 MCP",
       "secondary": "查看连接指南",
+      "account": {
+        "title": "创建免费账号",
+        "tag": "免费起步",
+        "description": "注册 TrainingLoad.ai 免费账号，完成设置即可领取 30 天 PLUS 与 1,000 积分。",
+        "action": "免费创建账号"
+      },
+      "platform": {
+        "title": "连接运动平台",
+        "description": "连接一次 Garmin、COROS、Strava、Intervals.icu 或 iOS Apple Health，也支持上传 FIT。",
+        "action": "查看支持平台"
+      },
+      "setup": {
+        "title": "一键配置 MCP",
+        "description": "复制一段配置指令粘贴进你的 AI 客户端，在浏览器确认 OAuth 授权即可直接对话。",
+        "copy": "复制配置指令",
+        "guide": "详细指南"
+      },
       "stats": [
         {
           "value": "23",

@@ -7535,6 +7535,23 @@
       "description": "Connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy in 30 seconds to read your training plan, workouts, load, and race context.",
       "primary": "Explore MCP",
       "secondary": "Connection guide",
+      "account": {
+        "title": "Create free account",
+        "tag": "Free",
+        "description": "Create your free TrainingLoad.ai account—complete setup for 30 days of PLUS and 1,000 credits.",
+        "action": "Create account"
+      },
+      "platform": {
+        "title": "Connect sports platform",
+        "description": "Link Garmin, COROS, Strava, Intervals.icu, or iOS Apple Health once—or upload FIT files.",
+        "action": "Supported platforms"
+      },
+      "setup": {
+        "title": "Setup MCP",
+        "description": "Copy one setup prompt into Claude, ChatGPT, Gemini, Codex, or Cursor and approve in your browser.",
+        "copy": "Copy setup prompt",
+        "guide": "Setup guide"
+      },
       "stats": [
         {
           "value": "23",

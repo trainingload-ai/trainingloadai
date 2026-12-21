@@ -398,7 +398,7 @@ export default async function HomePage({
         modules={productShowcaseModules}
       />
 
-      <HomeMcpShowcase lang={lang} prefix={prefix} />
+      <HomeMcpShowcase lang={lang} prefix={prefix} appUrl={appUrl} />
 
       <HomeOpenSourceSection lang={lang} appUrl={appUrl} />
 

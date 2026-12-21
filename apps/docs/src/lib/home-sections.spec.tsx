@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { resolve } from "node:path";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { PricingPlansSection } from "@/components/PricingPlansSection";
@@ -52,12 +54,20 @@ describe("homepage visual and factual upgrade contract", () => {
     async (lang) => {
       const prefix = lang === "en" ? "" : `/${lang}`;
       const doc = parse(
-        renderToStaticMarkup(await HomeMcpShowcase({ lang, prefix })),
+        renderToStaticMarkup(
+          await HomeMcpShowcase({
+            lang,
+            prefix,
+            appUrl: `https://app.trainingload.ai/${lang}`,
+          }),
+        ),
       );
       const mcp = doc.querySelector("#mcp")!;
       expect(mcp.querySelector("h2")?.textContent).toBe("TrainingLoad.ai MCP");
       expect(mcp.querySelector("p")?.textContent).toContain("30");
-      expect(mcp.querySelector("p")?.textContent).not.toMatch(/https?:|[.。]\s*\S/);
+      expect(mcp.querySelector("p")?.textContent).not.toMatch(
+        /https?:|[.。]\s*\S/,
+      );
       expect(mcp.querySelector("p")?.textContent).toMatch(
         /Gemini.*Grok.*Codex.*Claude.*ChatGPT.*DSH.*WorkBuddy/,
       );
@@ -127,6 +137,75 @@ describe("homepage visual and factual upgrade contract", () => {
             ].map((slug) => `/features/mcp/${slug}`)
           : [],
       );
+    },
+  );
+
+  it.each(locales)(
+    "guides users from registration to the same one-click MCP prompt as the setup guide in %s",
+    async (lang) => {
+      const prefix = lang === "en" ? "" : `/${lang}`;
+      const appUrl = `https://app.trainingload.ai/${lang}`;
+      const { home, features } = readDocsMessage(lang);
+      const { account, platform, setup } = home.mcpShowcase;
+      const configurator = features.mcp.landing.connectSection.configurator;
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      vi.stubGlobal("matchMedia", () => ({
+        matches: true,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+      const container = document.createElement("div");
+      const root = createRoot(container);
+      try {
+        const section = await HomeMcpShowcase({ lang, prefix, appUrl });
+        await act(async () => root.render(section));
+        const steps = container.querySelector("#mcp > ol")!;
+        expect(
+          steps.previousElementSibling?.querySelector(
+            '[data-testid="mcp-hero-demo"]',
+          ),
+        ).toBeTruthy();
+        expect(steps.nextElementSibling?.id).toBe("platforms");
+        const cards = Array.from(steps.querySelectorAll("li > article"));
+        expect(cards).toHaveLength(3);
+        for (const [i, copy] of [account, platform, setup].entries()) {
+          const card = cards[i];
+          expect(card.querySelector("h3")?.textContent).toBe(
+            `${i + 1}${copy.title}`,
+          );
+          expect(card.querySelector("p")?.textContent).toBe(copy.description);
+          expect(
+            card.querySelectorAll('header [aria-hidden="true"] svg'),
+          ).toHaveLength(i === 0 ? 0 : 4);
+        }
+        expect(
+          Array.from(steps.querySelectorAll("a"), (a) =>
+            a.getAttribute("href"),
+          ),
+        ).toEqual([
+          appUrl,
+          "#platforms",
+          `${prefix}/features/mcp#connect-client`,
+        ]);
+        const button = cards[2].querySelector("button")!;
+        expect(button.textContent).toBe(setup.copy);
+        await act(async () => button.click());
+        expect(writeText).toHaveBeenCalledExactlyOnceWith(
+          configurator.oneClick.prompt,
+        );
+        expect(configurator.oneClick.prompt).toContain(
+          "https://api.trainingload.ai/mcp/setup.md",
+        );
+        expect(button.textContent).toBe(configurator.copied);
+        expect(
+          cards[2].querySelector('[role="status"]')?.textContent?.trim(),
+        ).toBe(configurator.copied);
+      } finally {
+        await act(async () => root.unmount());
+        vi.unstubAllGlobals();
+      }
     },
   );
 

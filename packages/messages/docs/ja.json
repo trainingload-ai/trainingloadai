@@ -7360,6 +7360,23 @@
       "description": "Gemini、Grok、Codex、Claude、ChatGPT、DSH、WorkBuddy のいずれかと 30 秒で連携し、トレーニングプラン、アクティビティ、トレーニング負荷、レース情報を直接確認できます。",
       "primary": "MCP を見る",
       "secondary": "接続ガイド",
+      "account": {
+        "title": "無料アカウントを作成",
+        "tag": "無料",
+        "description": "TrainingLoad.ai に無料登録して初期設定を終えると、PLUS 30 日分と 1,000 クレジットがもらえます。",
+        "action": "無料で登録"
+      },
+      "platform": {
+        "title": "運動データを連携",
+        "description": "Garmin、COROS、Strava、Intervals.icu、iOS のヘルスケアと一度連携。FIT のアップロードも可能です。",
+        "action": "対応サービスを見る"
+      },
+      "setup": {
+        "title": "MCP をワンクリックで設定",
+        "description": "設定用の指示を AI クライアントに貼り付け、ブラウザで OAuth 連携を許可すると会話を始められます。",
+        "copy": "設定用の指示をコピー",
+        "guide": "設定ガイド"
+      },
       "stats": [
         {
           "value": "23",
