@@ -583,35 +583,24 @@ export class ImportBatchService {
     batchJobId?: string,
     tx?: Prisma.TransactionClient,
   ) {
-    const where = { userId, sourceKind, sourceUid: { in: sourceUids } };
-    const items = await this.importJobs.itemJobs(tx).findMany({
-      where: {
-        ...where,
-        OR: [
-          ...(batchJobId ? [{ batchJobId }] : []),
-          { status: { notIn: ['DEAD', 'SKIPPED'] } },
-        ],
-      },
-      select: { sourceUid: true, status: true, batchJobId: true },
-    });
-    const sources = await (tx ?? this.prisma).activitySource.findMany({
-      where,
-      select: { sourceUid: true, isActive: true },
-    });
-    const active = new Map(sources.map((s) => [s.sourceUid, s.isActive]));
-    const skip = new Set(
-      sources.filter((s) => s.isActive).map((s) => s.sourceUid),
-    );
-    for (const item of items) {
-      // This also covers health files without an ActivitySource and retries in backoff.
-      if (
-        (batchJobId && item.batchJobId === batchJobId) ||
-        item.status !== 'DONE' ||
-        active.get(item.sourceUid) !== false
+    // Probe indexed identities once per input, including health files without
+    // an activity mapping. FAILED is still in retry backoff.
+    const rows = await (tx ?? this.prisma).$queryRaw<{ uid: string }[]>`
+      SELECT f.uid
+      FROM unnest(${sourceUids}::text[]) AS f(uid)
+      LEFT JOIN t_activity_source a
+        ON a.user_id = ${userId} AND a.source_kind = ${sourceKind}::enum_import_source_kind
+        AND a.source_uid = f.uid
+      WHERE a.is_active OR EXISTS (
+        SELECT 1 FROM t_import_item_job i
+        WHERE i.user_id = ${userId} AND i.source_kind = ${sourceKind}::enum_import_source_kind
+          AND i.source_uid = f.uid
+          AND (i.batch_job_id = ${batchJobId ?? null}
+            OR i.status NOT IN ('DONE', 'DEAD', 'SKIPPED')
+            OR (i.status = 'DONE' AND a.is_active IS DISTINCT FROM false))
       )
-        skip.add(item.sourceUid);
-    }
-    return skip;
+    `;
+    return new Set(rows.map(({ uid }) => uid));
   }
 
   async shouldQueueExternalArchiveSource(args: {
@@ -710,11 +699,12 @@ export class ImportBatchService {
 
         const ids = await this.upsertArchiveSources(args, pending, tx);
         const jobs = this.importJobs.itemJobs(tx);
-        const { _max } = await jobs.aggregate({
+        const last = await jobs.findFirst({
           where: { batchJobId },
-          _max: { position: true },
+          orderBy: { position: 'desc' },
+          select: { position: true },
         });
-        const first = (_max.position ?? -1) + 1;
+        const first = (last?.position ?? -1) + 1;
         const { count } = await jobs.createMany({
           data: pending.map((file, index) => ({
             batchJobId,

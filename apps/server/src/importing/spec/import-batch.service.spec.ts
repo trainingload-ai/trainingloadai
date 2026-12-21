@@ -15,6 +15,7 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { NotificationRepository } from '@/notification/persistence/notification.repository';
+import { ImportItemWorkerService } from '../import-item.worker';
 import { UserPostProcessWorkerService } from '../user-post-process.worker';
 import { ImportBatchService } from '../import-batch.service';
 import { ImportingJobService } from '../importing-job.service';
@@ -490,22 +491,17 @@ describe('ImportBatchService', () => {
     } as never);
     let yielded = true;
     const sizes: number[] = [];
-    prisma.importItemJob.findMany.mockImplementation(
-      async (...params: any[]) => {
-        expect(yielded).toBe(true);
-        yielded = false;
-        setImmediate(() => {
-          yielded = true;
-        });
-        const uids: string[] = params[0].where.sourceUid.in;
-        sizes.push(uids.length);
-        return uids.map((sourceUid) => ({
-          batchJobId: 'batch-1',
-          sourceUid,
-          status: 'DONE',
-        })) as never;
-      },
-    );
+    prisma.$queryRaw.mockImplementation(async (...params: unknown[]) => {
+      const uids = params[1];
+      if (!Array.isArray(uids)) return []; // Batch row lock
+      expect(yielded).toBe(true);
+      yielded = false;
+      setImmediate(() => {
+        yielded = true;
+      });
+      sizes.push(uids.length);
+      return uids.map((uid) => ({ uid })) as never;
+    });
     const result = await service.registerExternalArchiveFiles({
       userId: 'user-1',
       batchJobId: 'batch-1',
@@ -557,25 +553,6 @@ describe('ImportBatchService', () => {
       }),
     );
     expect(prisma.userPostProcessJob.upsert).not.toHaveBeenCalled();
-  });
-
-  it('requeues a completed external source after deletion made it inactive', async () => {
-    const { prisma, service } = createService();
-    const sourceUid = 'external:user-1:activity-1';
-    prisma.importItemJob.findMany.mockResolvedValueOnce([
-      { batchJobId: 'previous', status: 'DONE', sourceUid },
-    ] as never);
-    prisma.activitySource.findMany.mockResolvedValueOnce([
-      { sourceUid, isActive: false },
-    ] as never);
-
-    await expect(
-      service.shouldQueueExternalArchiveSource({
-        userId: 'user-1',
-        sourceKind: 'FILE',
-        sourceUid: 'external:user-1:activity-1',
-      }),
-    ).resolves.toBe(true);
   });
 
   it('preserves the declared total until all source items have been registered', async () => {
@@ -1072,6 +1049,40 @@ postgres('external archive registration', () => {
     20_000,
   );
 
+  it('allocates distinct positions to a worker fan-out and a concurrent scan page', async () => {
+    const args: unknown[] = Array.from({ length: 19 }, () => ({}));
+    args[0] = db;
+    args[1] = { get: () => undefined };
+    args[12] = service;
+    args[16] = jobs;
+    const worker = new ImportItemWorkerService(
+      ...(args as ConstructorParameters<typeof ImportItemWorkerService>),
+    );
+    await append(files(1));
+    const [parent] = await worker['claimBatch'](1);
+    worker['activeLeaseTokens'].set(parent.id, parent.lockToken);
+    await Promise.all([
+      worker['fanOutCanonicalPayloads']({
+        jobId: parent.id,
+        batchJobId,
+        userId,
+        sourceObjectId: parent.sourceObjectId,
+        payloads: ['child1', 'child2'].map((sourceUid) => ({
+          source: { kind: 'FILE', sourceUid },
+        })) as never,
+      }),
+      append(files(200, 1)),
+    ]);
+    expect(await finalize()).toMatchObject({
+      status: 'RUNNING',
+      totalCount: 203,
+      summary: { queuedCount: 201 },
+    });
+    expect(
+      await db.importItemJob.count({ where: { batchJobId, status: 'QUEUED' } }),
+    ).toBe(202);
+  }, 15_000);
+
   it('deduplicates concurrent overlapping scans without replacing live file pointers', async () => {
     const other = await db.importBatchJob.create({
       data: {
@@ -1161,6 +1172,12 @@ postgres('external archive registration', () => {
       },
     });
     const changed = [{ ...file, fileKey: 'reuploaded' }];
+    const shouldQueue = () =>
+      service.shouldQueueExternalArchiveSource({
+        ...identity,
+        sourceUid: file.sourceUid,
+      });
+    expect(await shouldQueue()).toBe(false);
     expect(await append(changed, other.id)).toMatchObject({
       newlyQueuedCount: 0,
       skippedCount: 1,
@@ -1169,6 +1186,7 @@ postgres('external archive registration', () => {
       where: { id: mapping.id },
       data: { isActive: false },
     });
+    expect(await shouldQueue()).toBe(true);
     expect(await append(changed, other.id)).toMatchObject({
       newlyQueuedCount: 1,
       queuedCount: 1,
