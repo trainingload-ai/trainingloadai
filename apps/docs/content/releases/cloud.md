@@ -14,9 +14,9 @@ Write short paragraphs or flat bullet lists about user-visible changes.
 Version 1.4.7.
 
 - **Rename activities and switch languages.** Rename an activity or restore its original or default title directly on the Web. The API supports both actions through `PATCH /activities/:hashId/title`. Imports preserve custom names, including those from **Intervals.icu**. Default titles now follow your language on the Web, in **AI Coach** and over MCP, even if you imported the activity in another language. For a linked activity with a default title, the workout name appears first and the activity title below it. **Calendar** shows start times to distinguish same-day activities with matching names. The shared `@trainingloadai/shared/activity-title` rules use `titleSource` and `originalTitle`, with a repeatable backfill for older records that preserves your edits.
-- **More reliable history imports.** To reduce timeouts, background imports queue up to 200 files per transaction. Retrying a batch skips files already queued. You get one completion notification after scanning and processing finish. Cleanup supports bounded batches of remote storage deletions, and import logs mask personal identifiers, file references and error details.
-- **More predictable Docs requests and search.** The Docs proxy (`/api/proxy/[...path]`) waits up to 30 seconds for upstream response headers and returns consistent 5xx errors without exposing upstream details. Korean search now caches at most 4,096 normalized terms.
-- **New MCP setup guides.** English pages for **Garmin**, **Apple Health**, **Intervals.icu** and **Strava** explain how to bring each source’s data into an AI conversation. New pages also cover **Claude**, **ChatGPT**, **Grok** and **Cursor**. The existing connection guides are available in English and Chinese.
+- **More reliable history imports.** External archive imports queue up to 200 files per transaction to reduce timeouts. Retries skip files already queued. Once scanning and processing finish, you receive at most one completion notification per archive batch. Empty batches stay silent. Cleanup supports bounded batches of remote storage deletions. Import logs redact external source identifiers and selected file and error details.
+- **Docs reliability and troubleshooting.** The Docs proxy (`/api/proxy/[...path]`) waits up to 30 seconds for upstream response headers and returns consistent 5xx errors without exposing upstream details. Korean search now caches at most 4,096 normalized terms. Request IDs now propagate across services, and operators can enable structured JSON logs. When PostHog is enabled for Docs, exception reports are redacted before sending.
+- **New MCP setup guides.** English pages for **Garmin**, **Apple Health**, **Intervals.icu** and **Strava** explain how to bring each source’s data into an AI conversation. New pages also cover **Claude**, **ChatGPT**, **Grok** and **Cursor**. The existing connection guides are available in English and Chinese. The repository now includes a `server.json` manifest, the official icon and a manual publishing workflow for the **Official MCP Registry**.
 - **Faster pull request checks.** Public `core` and `docs` checks now split work across parallel jobs and skip unrelated tasks based on changed files. Both checks still run on every pull request to `main`.
 
 ### zh-Hans
@@ -24,9 +24,9 @@ Version 1.4.7.
 1.4.7 版本更新。
 
 - **活动可以改名，默认标题随语言切换。** 在网页端可以直接编辑活动标题，也可以恢复原名或默认标题。开发者可通过 `PATCH /activities/:hashId/title` 完成同样的操作。从 **Intervals.icu** 等平台导入时会保留自定义名称。网页端、**智能教练**和 MCP 现在按当前语言显示默认标题，不再受导入时的语言影响。使用默认标题的活动关联课表后，课表名显示为主标题，活动名显示为副标题。**日历**会为同日重名活动标注开始时间。各端共用 `@trainingloadai/shared/activity-title` 的标题规则，通过 `titleSource` 和 `originalTitle` 记录来源与原名。旧记录的回填工具可重复运行，并保留手动修改的标题。
-- **大批量导入历史活动更稳定。** 大型压缩包改用短事务分批异步入队，每批最多 200 个文件，重试时跳过已入队的文件，减少事务超时。扫描和处理全部结束后才发送一次完成通知。清理远端存储时支持分批限量删除，导入各环节的日志会对个人标识、文件信息和错误详情脱敏。
-- **文档代理与搜索更稳定。** 文档代理（`/api/proxy/[...path]`）等待上游响应头的时间上限为 30 秒，统一处理 5xx 错误并隐藏上游错误详情。韩语搜索最多缓存 4,096 条规范化词元。
-- **新增 MCP 接入指南。** **Garmin**、**Apple Health**、**Intervals.icu** 和 **Strava** 的英文专题页分别介绍了如何在 AI 对话中使用各平台的训练数据。本次还新增了 **Claude**、**ChatGPT**、**Grok** 和 **Cursor** 的英文专题页。已有的接入文档提供中英文版本。
+- **大批量导入历史活动更稳定。** 导入外部归档时，每个事务最多将 200 个文件加入队列，重试时跳过已入队的文件，减少事务超时。扫描和处理全部完成后，每个归档批次至多发送一次完成通知，空批次不发送通知。清理远端存储时支持分批限量删除。导入日志会对外部来源标识及部分文件信息和错误详情脱敏。
+- **文档稳定性与故障排查。** 文档代理（`/api/proxy/[...path]`）等待上游响应头的时间上限为 30 秒，统一处理 5xx 错误并隐藏上游错误详情。韩语搜索最多缓存 4,096 条规范化词元。现在支持跨服务透传请求 ID，运维人员可按需启用结构化 JSON 日志。文档站启用 PostHog 时，会在上报异常前对相关信息脱敏。
+- **新增 MCP 接入指南。** **Garmin**、**Apple Health**、**Intervals.icu** 和 **Strava** 的英文专题页分别介绍了如何在 AI 对话中使用各平台的训练数据。本次还新增了 **Claude**、**ChatGPT**、**Grok** 和 **Cursor** 的英文专题页。已有的接入文档提供中英文版本。仓库还为 **Official MCP Registry** 新增了 `server.json` 清单、官方图标和手动发布工作流。
 - **拉取请求检查提速。** 公共仓库的 `core` 和 `docs` 检查拆分为多个并行任务，根据改动路径跳过无关任务。每个提交到 `main` 的拉取请求仍会运行这两项检查。
 
 ## 2026-12-21
