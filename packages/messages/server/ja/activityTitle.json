@@ -1,0 +1,31 @@
+{
+  "untitled": "名称未設定のアクティビティ",
+  "periods": {
+    "morning": "朝の{sport}",
+    "noon": "昼の{sport}",
+    "afternoon": "午後の{sport}",
+    "evening": "夕方の{sport}",
+    "night": "夜の{sport}"
+  },
+  "sports": {
+    "run": "ランニング",
+    "ride": "サイクリング",
+    "swim": "水泳",
+    "workout": "トレーニング",
+    "walk": "ウォーキング",
+    "hike": "ハイキング",
+    "strength": "筋力トレーニング",
+    "trailRun": "トレイルランニング",
+    "treadmillRun": "トレッドミルラン",
+    "virtualRide": "バーチャルライド",
+    "indoorCycling": "インドアサイクリング",
+    "gravelRide": "グラベルライド",
+    "mountainBikeRide": "マウンテンバイク",
+    "poolSwim": "プールスイム",
+    "openWaterSwim": "オープンウォータースイム",
+    "yoga": "ヨガ",
+    "stretchingMobility": "ストレッチ＆モビリティ",
+    "taiChi": "太極拳",
+    "other": "その他の運動"
+  }
+}

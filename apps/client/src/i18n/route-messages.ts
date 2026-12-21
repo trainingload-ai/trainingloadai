@@ -64,7 +64,6 @@ export const ONBOARDING_INTL_PATHS = withDeploymentPaths("onboarding", [
   "MonthYearPicker",
   "activities",
   "dashboard.overview",
-  "ActivityTitle",
 ]);
 
 export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
@@ -96,7 +95,6 @@ export const MAIN_SHELL_INTL_PATHS = withDeploymentPaths("main", [
   "LogStrengthActivityDialog",
   // Embedded activity preview & metrics reachable from CoachSidePanel / shared cards
   "ActivityDetail",
-  "ActivityTitle",
   "ActivityTimeline.retry",
   "ActivityWeather",
   "ActivityLaps",

@@ -713,12 +713,22 @@ function ActivitySummaryList({
               : undefined;
         const title = getLocalizedActivityTitle(
           {
-            title: typeof item.title === "string" ? item.title : undefined,
+            title:
+              typeof item.displayTitle === "string"
+                ? item.displayTitle
+                : typeof item.title === "string"
+                  ? item.title
+                  : undefined,
             activityName:
               typeof item.activityName === "string"
                 ? item.activityName
                 : undefined,
+            titleSource:
+              typeof item.titleSource === "string"
+                ? item.titleSource
+                : undefined,
             sportType,
+            sportDefinitionCode: subSportType,
             startTime: typeof item.startTime === "string" ? item.startTime : undefined,
             timezone: typeof item.timezone === "string" ? item.timezone : undefined,
           },

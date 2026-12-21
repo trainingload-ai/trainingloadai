@@ -47,17 +47,21 @@ import {
   summarizeReviewRecovery,
   type ReviewRecoveryRow,
 } from './review-recovery';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 
 type AggregatedActivity = {
   id: number;
   hashId: string;
   sportType: string | null;
+  sportDefinitionCode?: string | null;
   startTime: Date | null;
   timezone: string | null;
   timerTime: number | null;
   elapsedTime: number | null;
   distance: number | null;
   activityName: string | null;
+  titleSource?: string | null;
+  displayTitle?: string | null;
   cogganBikeStress: number | null;
   actualLoad: number | null;
   actualLoadSource: LoadSourceKey | null;
@@ -97,6 +101,8 @@ type AggregateWindowArgs = {
   userId: string;
   periodStart: Date;
   periodEnd: Date;
+  lang?: string;
+  timezone?: string | null;
 };
 
 type AggregateWindowResult = {
@@ -265,12 +271,14 @@ export class ReviewDigestService {
           id: true,
           hashId: true,
           sportType: true,
+          sportDefinitionCode: true,
           startTime: true,
           timezone: true,
           timerTime: true,
           elapsedTime: true,
           distance: true,
           activityName: true,
+          titleSource: true,
           coggan: { select: { bikeStress: true } },
         },
       });
@@ -280,16 +288,30 @@ export class ReviewDigestService {
       );
       for (const row of rows) {
         const load = loads.get(row.id);
+        const displayTitle = resolveLocalizedActivityTitleOrNull(
+          {
+            activityName: row.activityName,
+            titleSource: row.titleSource,
+            sportType: row.sportType ?? null,
+            sportDefinitionCode: row.sportDefinitionCode ?? null,
+            startTime: row.startTime ?? null,
+            timezone: row.timezone ?? args.timezone ?? null,
+          },
+          args.lang,
+        );
         activities.push({
           id: row.id,
           hashId: row.hashId,
           sportType: row.sportType ?? null,
+          sportDefinitionCode: row.sportDefinitionCode ?? null,
           startTime: row.startTime ?? null,
           timezone: row.timezone ?? null,
           timerTime: row.timerTime ?? null,
           elapsedTime: row.elapsedTime ?? null,
           distance: Number.isFinite(row.distance) ? row.distance : null,
           activityName: row.activityName ?? null,
+          titleSource: row.titleSource ?? null,
+          displayTitle,
           cogganBikeStress: row.coggan?.bikeStress ?? null,
           actualLoad: load?.actualLoad ?? null,
           actualLoadSource: load?.actualLoadSource ?? null,
@@ -357,7 +379,7 @@ export class ReviewDigestService {
         tss: this.resolveTss(a),
         load: a.actualLoad,
         loadSource: a.actualLoadSource,
-        title: a.activityName,
+        title: a.displayTitle ?? a.activityName,
         score:
           a.actualLoad ??
           this.resolveTss(a) ??
@@ -672,6 +694,8 @@ export class ReviewDigestService {
       userId: args.userId,
       periodStart: args.periodStart,
       periodEnd: args.periodEnd,
+      lang: args.lang,
+      timezone: args.timezone ?? null,
     });
     await this.writeSnapshotAndDetails({
       digestId: args.digestId,
@@ -684,7 +708,7 @@ export class ReviewDigestService {
       (activity): ReviewReportActivity => ({
         id: activity.id,
         hashId: activity.hashId,
-        title: activity.activityName,
+        title: activity.displayTitle ?? activity.activityName,
         sportType: activity.sportType,
         date: healthLocalDateKey(
           activity.startTime ?? args.periodStart,
@@ -713,7 +737,7 @@ export class ReviewDigestService {
           activityId: activity.id,
           rank: agg.highlights.length + index + 1,
           sportType: activity.sportType ?? 'UNKNOWN',
-          title: activity.activityName,
+          title: activity.displayTitle ?? activity.activityName,
           startTime: activity.startTime,
           durationSec: this.resolveDurationSec(activity),
           distanceM: activity.distance,
@@ -749,14 +773,13 @@ export class ReviewDigestService {
           ]
         : [];
     });
-    const [coachingContext, recovery, previousPeriod] =
-      await Promise.all([
-        this.buildCoachingContext(args),
-        this.buildRecovery({ ...args, timezone }),
-        args.type !== 'DAILY'
-          ? this.getPreviousTrainingPeriod({ ...args, timezone })
-          : undefined,
-      ]);
+    const [coachingContext, recovery, previousPeriod] = await Promise.all([
+      this.buildCoachingContext(args),
+      this.buildRecovery({ ...args, timezone }),
+      args.type !== 'DAILY'
+        ? this.getPreviousTrainingPeriod({ ...args, timezone })
+        : undefined,
+    ]);
     training.previousPeriod = previousPeriod;
     const ai = await this.generateAiAnalysis({
       userId: args.userId,

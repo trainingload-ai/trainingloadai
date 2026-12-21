@@ -1,6 +1,7 @@
 import { normalizeActivityDetail, type ActivityDetailPayload } from "@/lib/activity-detail-normalization";
 import { apiFetch } from "@/lib/api";
 import type { TrackFileInspectionResponse } from "@shared/track-file-contract";
+import type { ActivityTitleSource } from "@shared/activity-title";
 import type { ActivityWeatherSnapshot } from "@shared/activity-weather";
 
 // Sport type enum
@@ -144,7 +145,10 @@ export interface ImportBatchItem {
     id: number;
     hashId: string;
     activityName?: string;
+    titleSource?: ActivityTitleSource | null;
+    originalTitle?: string | null;
     sportType?: string;
+    sportDefinitionCode?: string | null;
     startTime?: string;
     status?: string;
     processingStatus?: string;
@@ -231,6 +235,8 @@ export interface ActivityPeakMetric {
 export interface Activity {
   id?: number;
   activityName?: string;
+  titleSource?: ActivityTitleSource | null;
+  originalTitle?: string | null;
   sportType?: string;
   sportDefinitionCode?: string | null;
   /** Trainingload.ai 标准运动小类，例如 TRAIL_RUNNING。 */

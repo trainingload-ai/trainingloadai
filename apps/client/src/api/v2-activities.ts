@@ -6,6 +6,7 @@ import {
   renewPublicDemoSession,
 } from "@/lib/public-demo-session";
 import { isPublicDemoBrowser } from "@/public-demo/public-demo-runtime";
+import type { ActivityTitleSource } from "@shared/activity-title";
 import { mapV2ActivityListItem } from "./activity-feed-mapper";
 
 export type V2ActivitySourceProvider = string;
@@ -47,7 +48,10 @@ export type V2ActivityListItem = {
   id: number;
   hashId: string;
   title: string;
+  titleSource?: ActivityTitleSource | null;
+  originalTitle?: string | null;
   sportType: V2ActivitySportType;
+  sportDefinitionCode?: string | null;
   /** Trainingload.ai 标准运动小类，例如 TRAIL_RUNNING。 */
   subSportType?: string | null;
   /** FIT Profile 原始 sub_sport 数字枚举。 */

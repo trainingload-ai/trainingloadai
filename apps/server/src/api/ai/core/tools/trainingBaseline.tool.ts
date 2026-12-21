@@ -64,6 +64,8 @@ type Output = {
     distanceKm: number;
     date?: string;
     activityName?: string;
+    displayTitle?: string;
+    titleSource?: string | null;
   } | null;
   trend: {
     firstHalfAvgLoad: number;

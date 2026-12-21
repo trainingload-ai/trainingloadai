@@ -350,7 +350,12 @@
       "id": "0070_local_mcp_core",
       "file": "0070_local_mcp_core/migration.sql",
       "sha256": "740611fcb0243324769a50aecd975c70029f79c1d31e98d88d01dbf1eacaf084"
+    },
+    {
+      "id": "0071_activity_title_source_and_original_title",
+      "file": "0071_activity_title_source_and_original_title/migration.sql",
+      "sha256": "14eab85b1430c980942d8d7aa63f1aba6a0b5d177e65391f4d5bb14ff919d54a"
     }
   ],
-  "schemaChecksum": "42f5a98388be9c4dfdc58896650b2cb84ebc83f91781798ce612753f309d031f"
+  "schemaChecksum": "a640ed59b0ae2518d658d2cf6aa15d2738cf9605818c103275467794d0221553"
 }

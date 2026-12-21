@@ -11,9 +11,18 @@ import type { Activity } from '@prisma/client';
 import {
   ImportSourceKind,
   ActivityProcessingStatus,
+  ActivityTitleSource,
   Prisma,
   ThirdPartyProvider,
 } from '@prisma/client';
+import {
+  classifyProviderActivityTitle,
+  englishPeriodLabel,
+  extractActivityLocalHour,
+  normalizeActivityTitle,
+  periodFromHour,
+  resolveMergedActivityTitle,
+} from '@shared/activity-title';
 import type { PrismaTx } from '@/prisma/prisma-db';
 import { importJsonValue } from './import-item-job.types';
 import {
@@ -175,38 +184,6 @@ function needsMaterializationRecovery(
   return status != null && MATERIALIZATION_RECOVERY_STATUSES.has(status);
 }
 
-function normalizeActivityName(name?: string | null): string | null {
-  const normalized = String(name ?? '').trim();
-  return normalized.length > 0 ? normalized : null;
-}
-
-function getHourInTimezone(
-  date: Date,
-  timezone?: string | null,
-): number | null {
-  if (!timezone) return null;
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      hour: '2-digit',
-      hourCycle: 'h23',
-      timeZone: timezone,
-    }).formatToParts(date);
-    const hourStr = parts.find((part) => part.type === 'hour')?.value;
-    const hour = Number(hourStr);
-    return Number.isFinite(hour) ? hour : null;
-  } catch {
-    return null;
-  }
-}
-
-function periodLabelByHour(hour: number): string {
-  if (hour >= 5 && hour < 11) return 'Morning';
-  if (hour >= 11 && hour < 14) return 'Noon';
-  if (hour >= 14 && hour < 18) return 'Afternoon';
-  if (hour >= 18 && hour < 22) return 'Evening';
-  return 'Night';
-}
-
 function sportLabel(
   sportType?: string | null,
   sportDefinitionCode?: string | null,
@@ -242,18 +219,64 @@ function buildFallbackActivityName(summary: {
 }): string {
   // External providers and local FIT recordings often omit an explicit name;
   // generate a readable fallback from the local time period and resolved sport.
-  const explicitName = normalizeActivityName(summary.name);
+  const explicitName = normalizeActivityTitle(summary.name);
   if (explicitName) return explicitName;
 
   const sport = sportLabel(summary.sportType, summary.subSportType);
   const whenRaw = summary.startTime ?? summary.timestamp;
   if (!whenRaw) return sport;
 
-  const when = new Date(whenRaw);
-  if (Number.isNaN(when.getTime())) return sport;
-  const hour = getHourInTimezone(when, summary.timezone);
+  const hour = extractActivityLocalHour(whenRaw, summary.timezone);
   if (hour == null) return sport;
-  return `${periodLabelByHour(hour)} ${sport}`;
+  return `${englishPeriodLabel(periodFromHour(hour))} ${sport}`;
+}
+
+type ResolvedIncomingActivityTitle = {
+  activityName: string;
+  titleSource: ActivityTitleSource;
+  originalTitle: string | null;
+};
+
+function readPreviousSourceTitle(
+  source:
+    | {
+        metadata?: unknown;
+        canonicalSnapshot?: { payload?: unknown } | null;
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!source) return null;
+  const snapshotSummaryName = (
+    source.canonicalSnapshot?.payload as
+      | { summary?: { name?: unknown } }
+      | null
+      | undefined
+  )?.summary?.name;
+  if (typeof snapshotSummaryName === 'string') {
+    const normalized = normalizeActivityTitle(snapshotSummaryName);
+    if (normalized) return normalized;
+  }
+  const meta =
+    source.metadata &&
+    typeof source.metadata === 'object' &&
+    !Array.isArray(source.metadata)
+      ? (source.metadata as Record<string, unknown>)
+      : null;
+  if (!meta) return null;
+  for (const key of [
+    'canonicalTitle',
+    'activityName',
+    'listActivityName',
+    'title',
+  ]) {
+    const candidate = meta[key];
+    if (typeof candidate === 'string') {
+      const normalized = normalizeActivityTitle(candidate);
+      if (normalized) return normalized;
+    }
+  }
+  return null;
 }
 
 @Injectable()
@@ -289,20 +312,28 @@ export class CanonicalActivityMaterializer {
   }
 
   /**
-   * 解析最终活动名称。显式名称优先；只有需要生成兜底名称时，才补齐用户时区信号。
-   * 时区初始化可能写入用户时区，因此该方法保持异步并使用 resolve 命名。
+   * Resolve the activity title, provenance (`titleSource`), and raw upstream
+   * title (`originalTitle`). Explicit provider titles are trimmed and
+   * classified via the shared SSOT classifier; missing titles fall back to the
+   * local-period English fallback with `titleSource = AUTO`.
    */
-  private async resolveActivityName(args: {
+  private async resolveActivityTitle(args: {
     userId: string;
     summary: CanonicalActivityPayload['summary'];
-  }): Promise<string> {
-    // 如果活动名称显式指定，则直接返回
-    const explicitName = normalizeActivityName(args.summary.name);
-    if (explicitName) return explicitName;
+  }): Promise<ResolvedIncomingActivityTitle> {
+    const explicitName = normalizeActivityTitle(args.summary.name);
+    if (explicitName) {
+      const classified = classifyProviderActivityTitle(explicitName);
+      return {
+        activityName: explicitName,
+        titleSource:
+          classified === 'PROVIDER_DEFAULT'
+            ? ActivityTitleSource.PROVIDER_DEFAULT
+            : ActivityTitleSource.PROVIDER_CUSTOM,
+        originalTitle: explicitName,
+      };
+    }
 
-    // 如果活动名称未显式指定，则根据用户时区生成兜底名称 先获取用户时区
-    // 如果用户时区未指定，则根据用户可用的信号初始化用户时区
-    // 然后根据用户时区生成兜底名称
     const timezone =
       args.summary.timezone ??
       (
@@ -310,10 +341,40 @@ export class CanonicalActivityMaterializer {
           args.userId,
         )
       ).timezone;
-    return buildFallbackActivityName({
-      ...args.summary,
-      timezone,
-    });
+    return {
+      activityName: buildFallbackActivityName({
+        ...args.summary,
+        timezone,
+      }),
+      titleSource: ActivityTitleSource.AUTO,
+      originalTitle: null,
+    };
+  }
+
+  private resolveIncomingTitleSync(
+    summary: CanonicalActivityPayload['summary'],
+    fallbackTimezone?: string | null,
+  ): ResolvedIncomingActivityTitle {
+    const explicitName = normalizeActivityTitle(summary.name);
+    if (explicitName) {
+      const classified = classifyProviderActivityTitle(explicitName);
+      return {
+        activityName: explicitName,
+        titleSource:
+          classified === 'PROVIDER_DEFAULT'
+            ? ActivityTitleSource.PROVIDER_DEFAULT
+            : ActivityTitleSource.PROVIDER_CUSTOM,
+        originalTitle: explicitName,
+      };
+    }
+    return {
+      activityName: buildFallbackActivityName({
+        ...summary,
+        timezone: summary.timezone ?? fallbackTimezone ?? null,
+      }),
+      titleSource: ActivityTitleSource.AUTO,
+      originalTitle: null,
+    };
   }
 
   private async bindSource(args: {
@@ -348,6 +409,9 @@ export class CanonicalActivityMaterializer {
         ? (previous?.metadata as Record<string, unknown> | null)
             ?.materializationVersion
         : undefined;
+    const sourceCanonicalTitle = normalizeActivityTitle(
+      args.payload.summary.name,
+    );
     return this.ingest.activitySource(args.client).upsert({
       where: {
         activity_source_identity_unique: {
@@ -375,6 +439,9 @@ export class CanonicalActivityMaterializer {
           materializationVersion: sameVersion ?? 0,
           checksumAlgorithm: 'sha256',
           ...(args.quality ? { datasetQuality: args.quality } : {}),
+          ...(sourceCanonicalTitle
+            ? { canonicalTitle: sourceCanonicalTitle }
+            : {}),
         } as Prisma.InputJsonValue,
         isPrimary: args.isPrimary,
         isActive: true,
@@ -403,6 +470,9 @@ export class CanonicalActivityMaterializer {
           materializationVersion: sameVersion ?? 0,
           checksumAlgorithm: 'sha256',
           ...(args.quality ? { datasetQuality: args.quality } : {}),
+          ...(sourceCanonicalTitle
+            ? { canonicalTitle: sourceCanonicalTitle }
+            : {}),
         } as Prisma.InputJsonValue,
         isPrimary: args.isPrimary,
         isActive: true,
@@ -916,6 +986,37 @@ export class CanonicalActivityMaterializer {
       const incomingSessionRpe = normalizeCanonicalSessionRpe(
         args.payload.summary.sessionRpe,
       );
+      const samePrimarySource = Boolean(
+        currentPrimary &&
+        currentPrimary.sourceKind === args.payload.source.kind &&
+        currentPrimary.sourceUid === args.payload.source.sourceUid,
+      );
+      let rebuildFallbackTimezone =
+        args.payload.summary.timezone ?? activity.timezone ?? null;
+      if (
+        !rebuildFallbackTimezone &&
+        !normalizeActivityTitle(args.payload.summary.name) &&
+        !normalizeActivityTitle(activity.activityName)
+      ) {
+        rebuildFallbackTimezone = (
+          await this.timezoneInitializer.initializeFromAvailableSignals(
+            args.userId,
+          )
+        ).timezone;
+      }
+      const incomingTitle = this.resolveIncomingTitleSync(
+        args.payload.summary,
+        rebuildFallbackTimezone,
+      );
+      const mergedTitle = resolveMergedActivityTitle({
+        existing: {
+          activityName: activity.activityName,
+          titleSource: activity.titleSource,
+          originalTitle: activity.originalTitle,
+        },
+        incoming: incomingTitle,
+        sameSource: samePrimarySource,
+      });
       const updated = await this.ingest.activity(tx).update({
         where: { id: args.token.activityId },
         data: {
@@ -926,6 +1027,15 @@ export class CanonicalActivityMaterializer {
             args.token.provider,
             resolvedMaxSpeeds.activity,
           ),
+          // Upgrade or update title strictly according to the SSOT priority chain.
+          ...(mergedTitle.changed &&
+          activity.titleSource !== ActivityTitleSource.USER_CUSTOM
+            ? {
+                activityName: mergedTitle.activityName,
+                titleSource: mergedTitle.titleSource as ActivityTitleSource,
+                originalTitle: mergedTitle.originalTitle,
+              }
+            : {}),
           // Preserve manual or AI Coach edits; only backfill sessionRpe when currently null.
           ...(activity.sessionRpe == null && incomingSessionRpe !== undefined
             ? { sessionRpe: incomingSessionRpe }
@@ -1256,7 +1366,7 @@ export class CanonicalActivityMaterializer {
       }
     }
     const snapshot = await this.upsertCanonicalSnapshot(args);
-    const activityName = await this.resolveActivityName({
+    const resolvedTitle = await this.resolveActivityTitle({
       userId: args.userId,
       summary: args.payload.summary,
     });
@@ -1300,6 +1410,11 @@ export class CanonicalActivityMaterializer {
               userId: args.userId,
               sourceKind: args.payload.source.kind,
               sourceUid: args.payload.source.sourceUid,
+            },
+          },
+          include: {
+            canonicalSnapshot: {
+              select: { payload: true },
             },
           },
         }),
@@ -1577,18 +1692,51 @@ export class CanonicalActivityMaterializer {
       // 同来源重复 item 可以在当前数据集分析期间成功去重，但不能把 primary
       // source 的 snapshot 指针改到另一个 item，否则原提交 item 崩溃恢复时会
       // 失去“这是我提交的数据集”这一 fencing token。
-      // Preserve manual or AI Coach edits; only backfill sessionRpe when null.
+      // Preserve manual or AI Coach edits; only backfill sessionRpe when null
+      // and upgrade activity titles according to the SSOT priority chain.
       const incomingSessionRpe = normalizeCanonicalSessionRpe(
         args.payload.summary.sessionRpe,
       );
+      const previousSecondaryTitle = readPreviousSourceTitle(existingSource);
+      const existingTitleAnchor =
+        normalizeActivityTitle(activity.originalTitle) ??
+        normalizeActivityTitle(activity.activityName);
+      const secondaryContributedCurrentTitle = Boolean(
+        existingSource &&
+        existingSource.activityId === activity.id &&
+        previousSecondaryTitle &&
+        existingTitleAnchor &&
+        previousSecondaryTitle === existingTitleAnchor,
+      );
+      const sameAssociatedSource = Boolean(
+        (existingSource &&
+          currentPrimary &&
+          existingSource.id === currentPrimary.id) ||
+        secondaryContributedCurrentTitle,
+      );
+      const hasExistingTitleMetadata =
+        activity.activityName !== undefined ||
+        activity.titleSource !== undefined;
+      const mergedAssociatedTitle =
+        !preserveInFlightPrimarySnapshot && hasExistingTitleMetadata
+          ? resolveMergedActivityTitle({
+              existing: {
+                activityName: activity.activityName,
+                titleSource: activity.titleSource,
+                originalTitle: activity.originalTitle,
+              },
+              incoming: resolvedTitle,
+              sameSource: sameAssociatedSource,
+            })
+          : null;
       let resolvedActivity = activity;
       const bind = async (client?: PrismaTx) => {
         const boundSource =
           preserveInFlightPrimarySnapshot || preserveRicherPrimary
             ? currentPrimary!
             : await this.bindSource({ ...bindArgs, client });
+        const activityModel = this.ingest.activity(client);
         if (activity.sessionRpe == null && incomingSessionRpe !== undefined) {
-          const activityModel = this.ingest.activity(client);
           if (typeof activityModel.updateMany === 'function') {
             const backfilled = await activityModel.updateMany({
               where: {
@@ -1600,7 +1748,7 @@ export class CanonicalActivityMaterializer {
             });
             if (backfilled.count === 1) {
               resolvedActivity = {
-                ...activity,
+                ...resolvedActivity,
                 sessionRpe: incomingSessionRpe,
               };
             }
@@ -1610,8 +1758,47 @@ export class CanonicalActivityMaterializer {
               data: { sessionRpe: incomingSessionRpe },
             });
             resolvedActivity = {
-              ...activity,
+              ...resolvedActivity,
               sessionRpe: incomingSessionRpe,
+            };
+          }
+        }
+        if (
+          mergedAssociatedTitle?.changed &&
+          activity.titleSource !== ActivityTitleSource.USER_CUSTOM
+        ) {
+          const titlePatch = {
+            activityName: mergedAssociatedTitle.activityName,
+            titleSource:
+              mergedAssociatedTitle.titleSource as ActivityTitleSource,
+            originalTitle: mergedAssociatedTitle.originalTitle,
+          };
+          if (typeof activityModel.updateMany === 'function') {
+            const upgraded = await activityModel.updateMany({
+              where: {
+                id: activity.id,
+                userId: args.userId,
+                OR: [
+                  { titleSource: null },
+                  { titleSource: { not: ActivityTitleSource.USER_CUSTOM } },
+                ],
+              },
+              data: titlePatch,
+            });
+            if (upgraded.count === 1) {
+              resolvedActivity = {
+                ...resolvedActivity,
+                ...titlePatch,
+              };
+            }
+          } else {
+            await activityModel.update({
+              where: { id: activity.id },
+              data: titlePatch,
+            });
+            resolvedActivity = {
+              ...resolvedActivity,
+              ...titlePatch,
             };
           }
         }
@@ -1705,7 +1892,9 @@ export class CanonicalActivityMaterializer {
             fileType:
               args.payload.source.fileName?.split('.').pop()?.toLowerCase() ??
               undefined,
-            activityName,
+            activityName: resolvedTitle.activityName,
+            titleSource: resolvedTitle.titleSource,
+            originalTitle: resolvedTitle.originalTitle,
             description: args.payload.summary.description ?? undefined,
             sportType: args.payload.summary.sportType,
             sportDefinitionCode,

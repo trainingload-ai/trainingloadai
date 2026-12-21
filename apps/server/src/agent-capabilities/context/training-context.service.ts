@@ -31,6 +31,8 @@ import {
   omission,
 } from './calendar';
 import { projectActivity } from './inspection';
+import { isActivityTitleSource } from '@shared/activity-title';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 
 @Injectable()
 export class TrainingContextService {
@@ -58,37 +60,96 @@ export class TrainingContextService {
     );
   }
 
+  private async resolveUserLocale(userId: string): Promise<string | null> {
+    try {
+      const user = await (
+        this.db as unknown as {
+          t_user?: {
+            findUnique?: (args: {
+              where: { id: string };
+              select: { preferredLocale: true };
+            }) => Promise<{ preferredLocale?: string | null } | null>;
+          };
+        }
+      ).t_user?.findUnique?.({
+        where: { id: userId },
+        select: { preferredLocale: true },
+      });
+      return user?.preferredLocale ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   find(c: Context, input: z.infer<typeof findInput>) {
     return evidencePage('find_activities', c, input, async (at) => {
       const range = input.range ?? { from: input.day!, through: input.day! };
-      const { timezone, activities } = await findActivities(this.db, c.userId, {
-        ...input,
-        range,
-        asOf: at,
-      });
+      const [{ timezone, activities }, locale] = await Promise.all([
+        findActivities(this.db, c.userId, {
+          ...input,
+          range,
+          asOf: at,
+        }),
+        this.resolveUserLocale(c.userId),
+      ]);
       return {
         timezone,
         asOf: at.toISOString(),
         range,
         limitations: activities.length ? [] : ['NO_ACTIVITIES'],
-        items: activities.map(({ hashId, ...summary }) => ({
-          ...activityLink(hashId),
-          ...summary,
-        })),
+        items: activities.map(
+          ({
+            hashId,
+            titleSource: rawTitleSource,
+            timezone: activityTimezone,
+            sportDefinitionCode,
+            planWorkoutLinks,
+            ...summary
+          }) => {
+            const linkedWorkout = planWorkoutLinks?.[0]?.planWorkout ?? null;
+            const displayTitle = resolveLocalizedActivityTitleOrNull(
+              {
+                activityName: summary.activityName,
+                titleSource: rawTitleSource,
+                sportType: summary.sportType ? String(summary.sportType) : null,
+                sportDefinitionCode: sportDefinitionCode ?? null,
+                startTime: summary.startTime,
+                timezone: activityTimezone ?? timezone,
+              },
+              locale,
+            );
+            return {
+              ...activityLink(hashId),
+              ...summary,
+              displayTitle,
+              titleSource: isActivityTitleSource(rawTitleSource)
+                ? rawTitleSource
+                : null,
+              ...(linkedWorkout ? { linkedWorkout } : {}),
+            };
+          },
+        ),
       };
     });
   }
   inspect(c: Context, input: z.infer<typeof inspectInput>) {
     return evidencePage('inspect_activity', c, input, async (at) => {
-      const row = await inspectActivity(
-        this.db,
-        c.userId,
-        input.activityId,
-        input.sections ?? ['summary'],
-      );
-      const details = await projectActivity(row, input, this.streams);
+      const [row, timezone, locale] = await Promise.all([
+        inspectActivity(
+          this.db,
+          c.userId,
+          input.activityId,
+          input.sections ?? ['summary'],
+        ),
+        accountZone(this.db, c.userId, at),
+        this.resolveUserLocale(c.userId),
+      ]);
+      const details = await projectActivity(row, input, this.streams, {
+        locale,
+        fallbackTimezone: timezone,
+      });
       return {
-        timezone: await accountZone(this.db, c.userId, at),
+        timezone,
         asOf: at.toISOString(),
         ...details,
       };
