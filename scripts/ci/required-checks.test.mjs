@@ -44,20 +44,19 @@ test("repository guards run independently of path detection", () => {
   }
 });
 
-test("each test matrix runs all three shards without fail-fast", () => {
-  for (const [id, script] of [
-    ["server-core", "pnpm --dir apps/server test:core"],
-    ["client-selfhost", "pnpm --dir apps/client test:selfhost"],
+test("each test matrix runs every shard without fail-fast", () => {
+  for (const [id, script, shards] of [
+    ["server-core", "pnpm --dir apps/server test:core", [1, 2, 3]],
+    ["client-selfhost", "pnpm --dir apps/client test:selfhost", [1, 2]],
   ]) {
     const { strategy, steps } = core.jobs[id];
     assert.equal(strategy["fail-fast"], false);
-    assert.deepEqual(strategy.matrix.shard, [1, 2, 3]);
+    assert.deepEqual(strategy.matrix.shard, shards);
     const step = steps.find((step) => step.run?.startsWith(script));
     assert.equal(step.if, undefined);
     assert.equal(step["continue-on-error"], undefined);
-    assert.ok(
-      (step.run + " ").startsWith(script + " --shard=${{ matrix.shard }}/3 "),
-    );
+    const command = script + " --shard=${{ matrix.shard }}/" + shards.length;
+    assert.ok(step.run === command || step.run.startsWith(command + " "));
   }
 });
 

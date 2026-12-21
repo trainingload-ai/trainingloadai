@@ -129,7 +129,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
     steps:
       - *checkout
       - *node
@@ -137,7 +137,7 @@ jobs:
       - *store
       - *restore
       - *install
-      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/3 --maxWorkers=4
+      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/2 --maxWorkers=4
 
   server-selfhost-db:
     needs: changes
