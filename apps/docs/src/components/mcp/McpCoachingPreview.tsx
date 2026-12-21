@@ -12,7 +12,11 @@ import { ArrowLeftRight, CalendarClock, Check, RotateCcw } from "lucide-react";
 import type messages from "@trainingloadai/messages/docs/en.json";
 import type { McpClientPageConfig } from "@/lib/mcp-client-pages";
 import type { McpDiagramSourceId } from "@/lib/mcp-landing";
-import { McpClientBrandGlyph, McpSourceBrandIcon } from "./McpBrandIcons";
+import {
+  McpClientBrandGlyph,
+  McpClientIconStrip,
+  McpSourceBrandIcon,
+} from "./McpBrandIcons";
 import { McpCopyAction } from "./McpCopyAction";
 import styles from "./mcp-client-page.module.css";
 
@@ -128,7 +132,7 @@ export function McpCoachingPreview({
               <McpSourceBrandIcon id={sourceIconId} className="size-6" />
               <div>
                 {sourceLabel}
-                <small>{sourceSublabel ?? "TrainingLoad.ai MCP"}</small>
+                <small>{sourceSublabel}</small>
               </div>
             </>
           ) : (
@@ -141,7 +145,7 @@ export function McpCoachingPreview({
                 className="rounded-md"
               />
               <div>
-                TrainingLoad.ai<small>{copy.sources}</small>
+                {copy.product}<small>{copy.sources}</small>
               </div>
             </>
           )}
@@ -150,7 +154,11 @@ export function McpCoachingPreview({
             size={16}
             aria-hidden="true"
           />
-          <McpClientBrandGlyph id={icon} className="size-5" />
+          {sourceIconId ? (
+            <McpClientIconStrip overlap />
+          ) : (
+            <McpClientBrandGlyph id={icon} className="size-5" />
+          )}
           {client}
         </div>
         <div className={styles.tabs} role="tablist" aria-label={copy.tabs}>

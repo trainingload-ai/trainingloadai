@@ -3,7 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Image from "next/image";
-import { ArrowDown, ArrowRight, Plus, Check, ShieldCheck } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowRightLeft,
+  Plus,
+  Check,
+  ShieldCheck,
+} from "lucide-react";
 import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
 import type messages from "@trainingloadai/messages/docs/en.json";
 import {
@@ -33,6 +40,8 @@ import {
   MCP_CLIENT_PAGE_SLUGS,
   MCP_CLIENT_ACCOUNT_HREF,
 } from "@/lib/mcp-client-pages";
+import type { McpDiagramSourceId } from "@/lib/mcp-landing";
+import { cn } from "@/lib/utils";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
 import { McpCoachingPreview } from "@/components/mcp/McpCoachingPreview";
@@ -45,6 +54,7 @@ import {
 } from "@/components/mcp/McpTrainingVisuals";
 import {
   McpClientBrandGlyph,
+  McpClientIconStrip,
   McpSourceBrandIcon,
 } from "@/components/mcp/McpBrandIcons";
 import { McpCopyAction } from "@/components/mcp/McpCopyAction";
@@ -65,6 +75,7 @@ type ClientPageCopy = BaseClientPageCopy & {
   confirmLabel?: string;
   weekPushLabel?: string;
   weekPushTargets?: string;
+  calendarPlan?: { pushLabel: string; body: string };
   setupStepTitles?: readonly [string, string, string];
   setupSteps?: readonly [string, string, string];
   setupPermissionRows?: {
@@ -78,6 +89,33 @@ type ClientPageCopy = BaseClientPageCopy & {
   relatedPageLinkLabel?: string;
   closingTitle?: string;
 };
+
+function SourceBridge({ source }: { source: McpDiagramSourceId }) {
+  const Direction =
+    source === "garmin" || source === "intervals" ? ArrowRightLeft : ArrowRight;
+  return (
+    <div className={styles.sourceBridge}>
+      <McpSourceBrandIcon
+        id={source}
+        className={cn(
+          "size-9 rounded-[10px]",
+          source !== "appleHealth" && "[&>svg]:size-6",
+          source === "intervals" && "bg-[#dd0447]/10 dark:bg-[#dd0447]/16",
+        )}
+      />
+      <div className={styles.connector}>
+        <Direction size={16} aria-hidden="true" />
+      </div>
+      <Image
+        src="/LOGO.png"
+        width={36}
+        height={36}
+        alt=""
+        className="rounded-[10px]"
+      />
+    </div>
+  );
+}
 
 function siteUrl(): string {
   return (
@@ -184,7 +222,11 @@ export default async function McpClientLandingPage({
     config.visualOrder ?? (["week", "fuel", "recovery"] as const)
   ).map((key) => visualByKey[key]);
   const decisions = [
-    <CalendarPreview key="plan" copy={charts} />,
+    <CalendarPreview
+      key="plan"
+      copy={charts}
+      pushLabel={copy.calendarPlan?.pushLabel}
+    />,
     <FuelPreview key="race" copy={charts} race />,
     <RecoveryPreview key="recovery" copy={charts} />,
     <ZonesPreview key="zones" copy={charts} />,
@@ -283,7 +325,7 @@ export default async function McpClientLandingPage({
           icon={config.iconId}
           sourceIconId={config.sourceIconId}
           sourceLabel={config.sourceIconId ? copy.shortName : undefined}
-          sourceSublabel={copy.previewSourceSublabel}
+          sourceSublabel={copy.previewSourceSublabel ?? common.breadcrumbMcp}
           confirmLabel={copy.confirmLabel}
           copy={common.demo}
           scenes={copy.hero.scenes}
@@ -296,38 +338,44 @@ export default async function McpClientLandingPage({
           <ol className={styles.steps} role="list">
             <li>
               <div className={styles.mini} aria-hidden="true">
-                <div className="flex gap-2">
-                  {(
-                    [
-                      "garmin",
-                      "coros",
-                      "strava",
-                      "intervals",
-                      "appleHealth",
-                    ] as const
-                  ).map((id) => (
-                    <McpSourceBrandIcon key={id} id={id} />
-                  ))}
-                </div>
-                <svg
-                  width="180"
-                  height="32"
-                  viewBox="0 0 180 32"
-                  fill="none"
-                  stroke="var(--chart-fitness)"
-                  opacity=".65"
-                >
-                  {[22, 56, 90, 124, 158].map((x) => (
-                    <path key={x} d={`M${x} 2 C${x} 20,90 12,90 31`} />
-                  ))}
-                </svg>
-                <Image
-                  src="/LOGO.png"
-                  width={32}
-                  height={32}
-                  alt=""
-                  className="rounded-lg"
-                />
+                {config.sourceIconId ? (
+                  <SourceBridge source={config.sourceIconId} />
+                ) : (
+                  <>
+                    <div className="flex gap-2">
+                      {(
+                        [
+                          "garmin",
+                          "coros",
+                          "strava",
+                          "intervals",
+                          "appleHealth",
+                        ] as const
+                      ).map((id) => (
+                        <McpSourceBrandIcon key={id} id={id} />
+                      ))}
+                    </div>
+                    <svg
+                      width="180"
+                      height="32"
+                      viewBox="0 0 180 32"
+                      fill="none"
+                      stroke="var(--chart-fitness)"
+                      opacity=".65"
+                    >
+                      {[22, 56, 90, 124, 158].map((x) => (
+                        <path key={x} d={`M${x} 2 C${x} 20,90 12,90 31`} />
+                      ))}
+                    </svg>
+                    <Image
+                      src="/LOGO.png"
+                      width={32}
+                      height={32}
+                      alt=""
+                      className="rounded-lg"
+                    />
+                  </>
+                )}
               </div>
               <h3>{copy.setupStepTitles?.[0] ?? setup.watchTitle}</h3>
               <p>{copy.setupSteps?.[0] ?? setup.signIn}</p>
@@ -335,13 +383,20 @@ export default async function McpClientLandingPage({
             <li>
               <div className={styles.mini}>
                 <div className="mb-3 flex items-center gap-4 text-sm font-medium">
-                  <code>setup.md</code>
+                  <code translate="no">{setup.promptFile}</code>
                   <ArrowRight
                     size={16}
                     aria-hidden="true"
                     className="text-muted-foreground"
                   />
-                  <McpClientBrandGlyph id={config.iconId} className="size-6" />
+                  {config.sourceIconId ? (
+                    <McpClientIconStrip />
+                  ) : (
+                    <McpClientBrandGlyph
+                      id={config.iconId}
+                      className="size-6"
+                    />
+                  )}
                 </div>
                 <McpCopyAction
                   value={setup.prompt}
@@ -440,7 +495,13 @@ export default async function McpClientLandingPage({
               <article key={title}>
                 <div className={styles.telemetry}>{decisions[index]}</div>
                 <h3>{title}</h3>
-                <p>{body}</p>
+                {index === 0 && copy.calendarPlan ? (
+                  <p className={styles.pairedWatchPlan}>
+                    {copy.calendarPlan.body}
+                  </p>
+                ) : (
+                  <p>{body}</p>
+                )}
               </article>
             ))}
           </div>

@@ -604,7 +604,12 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
         "Copy 30s setup prompt",
       );
       const expectedScenes = copy.hero.scenes ?? common.demo.scenes;
+      const isDataSource = (
+        MCP_DATA_SOURCE_PAGE_SLUGS as readonly string[]
+      ).includes(client);
       const tabs = doc.querySelectorAll("[role=tablist] [role=tab]");
+      const bridge = doc.querySelector("[role=tablist]")?.previousElementSibling;
+      expect(bridge?.querySelectorAll("svg")).toHaveLength(isDataSource ? 5 : 2);
       expect([...tabs].map((tab) => tab.textContent)).toEqual(
         expectedScenes.map((scene: { label: string }) => scene.label),
       );
@@ -624,6 +629,23 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
         "Connect " + copy.shortName + " in 30 seconds — free",
       );
       expect(doc.querySelectorAll("#setup li")).toHaveLength(3);
+      const connection = doc.querySelector("#setup li:first-child");
+      if (isDataSource) {
+        const twoWay = client === "garmin" || client === "intervals-icu";
+        expect(connection?.querySelectorAll("svg")).toHaveLength(2);
+        expect(
+          connection?.querySelector(
+            twoWay ? ".lucide-arrow-right-left" : ".lucide-arrow-right",
+          ),
+        ).not.toBeNull();
+      } else {
+        expect(connection?.querySelectorAll("svg")).toHaveLength(6);
+      }
+      const prompt = doc.querySelector("#setup li:nth-child(2) code");
+      expect(prompt?.textContent).toBe("setup.md");
+      expect(prompt?.parentElement?.querySelectorAll("svg")).toHaveLength(
+        isDataSource ? 5 : 2,
+      );
       expect(
         doc.querySelector("#setup li:nth-child(2) button")?.textContent,
       ).toBe("Copy prompt");
@@ -646,6 +668,18 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       expect(doc.querySelectorAll("#capabilities h3")).toHaveLength(4);
       const decisions = doc.querySelectorAll("#capabilities article");
       expect(decisions).toHaveLength(4);
+      if (client === "strava" || client === "apple-health") {
+        expect(decisions[0].textContent).toContain("Paired watch delivery");
+        expect(decisions[0].textContent).not.toContain("7-day watch push");
+        expect(decisions[0].querySelector("p")?.textContent).toMatch(
+          /calendar.+paired watch\./,
+        );
+      } else {
+        expect(decisions[0].textContent).toContain(common.charts.push);
+        expect(decisions[0].querySelector("p")?.textContent).toBe(
+          common.coaching.items[0].body,
+        );
+      }
       expect(
         decisions[0].querySelectorAll(
           '[role="img"][aria-label*="Wahoo"] > span',
@@ -664,9 +698,6 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
         "#data-ownership a[aria-current=page]",
       );
       expect(currentLink?.getAttribute("href")).toBe(config.routePath);
-      const isDataSource = (
-        MCP_DATA_SOURCE_PAGE_SLUGS as readonly string[]
-      ).includes(client);
       if (isDataSource) {
         expect(
           doc.querySelector(

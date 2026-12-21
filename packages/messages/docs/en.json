@@ -28446,6 +28446,7 @@
       "copySetup": "Copy 30s setup prompt",
       "pasteInto": "Copied — paste into {client}",
       "demo": {
+        "product": "TrainingLoad.ai",
         "sources": "Garmin · COROS · Strava",
         "tabs": "Try a coaching scenario",
         "you": "You",
@@ -28482,6 +28483,8 @@
         "load": "Fitness, fatigue and form",
         "optimal": "Optimal",
         "push": "7-day watch push",
+        "pushTargets": "Garmin · COROS",
+        "calendarTargets": "Garmin, COROS, Wahoo, Suunto, Intervals.icu",
         "warmup": "15m warmup",
         "intervals": "4 × 8m · 4:05/km",
         "cooldown": "10m easy",
@@ -28564,6 +28567,7 @@
         "watchTitle": "1. Connect your watch",
         "signIn": "Link Garmin, COROS, Strava, or Intervals.icu to your free TrainingLoad.ai account.",
         "promptTitleStep": "2. Paste the setup prompt",
+        "promptFile": "setup.md",
         "paste": "Paste into {client}. It reads setup.md and adds {endpoint} for you.",
         "approveTitle": "3. Approve in your browser",
         "approve": "Sign in with OAuth 2.1 without sharing passwords. Disconnect anytime.",
@@ -29259,6 +29263,10 @@
         "confirmLabel": "Confirm & save",
         "weekPushLabel": "iOS app watch sync",
         "weekPushTargets": "Apple Watch",
+        "calendarPlan": {
+          "pushLabel": "Paired watch delivery",
+          "body": "Reshape sessions around work trips or missed days on your calendar, or push workouts to a paired watch."
+        },
         "closingTitle": "Bring your Apple Health data into any AI",
         "metadata": {
           "title": "Apple Health MCP for Claude, ChatGPT & Gemini | TrainingLoad.ai",
@@ -29458,6 +29466,10 @@
         "confirmLabel": "Confirm & save",
         "weekPushLabel": "Training calendar",
         "weekPushTargets": "TrainingLoad.ai",
+        "calendarPlan": {
+          "pushLabel": "Paired watch delivery",
+          "body": "Reshape sessions around work trips or missed days on your TrainingLoad.ai calendar—or push to a paired watch."
+        },
         "closingTitle": "Bring your Strava training into any AI",
         "metadata": {
           "title": "Strava MCP Server for Claude, ChatGPT & Grok | TrainingLoad.ai",

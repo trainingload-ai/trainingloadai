@@ -68,7 +68,7 @@ function Schedule({
 export function WeekPreview({
   copy,
   pushLabel,
-  pushTargets = "Garmin · COROS",
+  pushTargets = copy.pushTargets,
 }: Props & { pushLabel?: string; pushTargets?: string }) {
   return (
     <>
@@ -90,16 +90,19 @@ export function WeekPreview({
   );
 }
 
-export function CalendarPreview({ copy }: Props) {
+export function CalendarPreview({
+  copy,
+  pushLabel = copy.push,
+}: Props & { pushLabel?: string }) {
   return (
     <>
       <Schedule rows={copy.calendar} mini />
       <div className={styles.legend}>
-        <b>{copy.push}</b>
+        <b>{pushLabel}</b>
         <div
           className="flex items-center gap-2"
           role="img"
-          aria-label="Garmin, COROS, Wahoo, Suunto, Intervals.icu"
+          aria-label={copy.calendarTargets}
         >
           {(["garmin", "coros", "wahoo", "suunto", "intervals"] as const).map(
             (id) => (
