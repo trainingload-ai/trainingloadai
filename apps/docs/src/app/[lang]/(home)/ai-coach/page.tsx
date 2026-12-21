@@ -359,7 +359,7 @@ export default async function AiCoachCollectionPage({
             </h2>
             <p className={styles.sectionCopy}>{copy.scenarios.subtitle}</p>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground lg:max-w-md">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground lg:max-w-md lg:shrink-0 lg:flex-col lg:items-start">
             <span>{copy.scenarios.lifeTagsLabel}</span>
             <DayMarkerBadges labels={copy.scenarios.lifeTags} />
           </div>
