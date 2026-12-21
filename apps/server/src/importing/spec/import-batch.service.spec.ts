@@ -1974,7 +1974,7 @@ describe('ImportBatchService', () => {
     });
   });
 
-  it('treats legacy abandoned unpublished FAILED batches as non-running while keeping recoverable unpublished batches protected', async () => {
+  it('releases unpublished FAILED batches even before retirement while protecting active registrations', async () => {
     const { prisma, service } = createService();
     prisma.importSourceObject.findMany.mockResolvedValueOnce([] as never);
     prisma.importItemJob.findMany.mockResolvedValueOnce([
@@ -2025,7 +2025,7 @@ describe('ImportBatchService', () => {
         sourceKind: 'GARMIN' as never,
         sourceUids: ['uid-abandoned', 'uid-recoverable', 'uid-registering'],
       }),
-    ).resolves.toEqual(['uid-abandoned']);
+    ).resolves.toEqual(['uid-abandoned', 'uid-recoverable']);
   });
 
   it('preserves pendingOrphanCleanup and archiveCleanupPending in requestContext on successful publish and empty archive completion', async () => {
@@ -2151,7 +2151,7 @@ describe('ImportBatchService', () => {
     );
   });
 
-  it('returns unreferenced orphan keys on unpublished rejection while protecting keys referenced by other batches', async () => {
+  it('returns all rejected keys so callers can recheck references before deleting', async () => {
     const { prisma, service } = createService();
     prisma.importBatchJob.findFirst.mockResolvedValueOnce({
       id: 'batch-done',
@@ -2200,8 +2200,18 @@ describe('ImportBatchService', () => {
     expect(rejected).toMatchObject({
       published: false,
       alreadyTerminal: true,
-      unusedFileKeys: ['2026/12/21/orphan-upload.fit'],
+      unpublishedReason: 'ALREADY_TERMINAL',
+      unusedFileKeys: [
+        '2026/12/21/shared-referenced.fit',
+        '2026/12/21/orphan-upload.fit',
+      ],
     });
+    expect(
+      await service.findReferencedStorageKeys({
+        userId: 'user-1',
+        fileKeys: rejected.unusedFileKeys,
+      }),
+    ).toEqual(['2026/12/21/shared-referenced.fit']);
   });
 
   it('allows full-manifest replay when a source was claimed by another batch (including empty fileKey skip-upload) without stalling publication', async () => {

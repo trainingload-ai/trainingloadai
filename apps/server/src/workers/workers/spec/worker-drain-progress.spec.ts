@@ -1,7 +1,22 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { WorkerDrainProgress } from '../../worker-drain-progress';
+import {
+  startWorkerPolling,
+  WorkerDrainProgress,
+} from '../../worker-drain-progress';
 
 describe('WorkerDrainProgress', () => {
+  it('does not pass custom error names to the poll logger', async () => {
+    const error = jest.fn();
+    const timer = startWorkerPolling({ error }, 60_000, async () => {
+      throw Object.assign(new Error('private'), {
+        name: 'runner13800138000.fit',
+      });
+    });
+    clearInterval(timer);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(error.mock.calls).toEqual([['Queue drain failed: UNKNOWN']]);
+  });
+
   it('logs a stable drain sequence and refreshed queue snapshots', async () => {
     const snapshots = [
       { remaining: 5, waiting: 4, running: 1 },
@@ -90,14 +105,20 @@ describe('WorkerDrainProgress', () => {
     expect(finished).toEqual(['second', 'write failed']);
   });
 
-  it('does not block a job when progress counting fails', async () => {
+  it('keeps snapshot failures private at both batch boundaries without blocking the job', async () => {
     const task = jest.fn(async () => undefined);
     const warn = jest.fn();
+    const log = jest.fn();
+    const secret = 'runner13800138000.fit';
+    const errors = [
+      Object.assign(new Error(secret), { name: secret, code: 'P2028' }),
+      Object.assign(new Error(secret), { name: secret, code: secret }),
+    ];
     const progress = new WorkerDrainProgress(
-      { log: jest.fn(), warn },
+      { log, warn },
       'test',
       jest.fn(async () => {
-        throw new Error('count failed');
+        throw errors.shift();
       }),
     );
 
@@ -111,6 +132,15 @@ describe('WorkerDrainProgress', () => {
     ).resolves.toBeUndefined();
 
     expect(task).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('count failed'));
+    expect(JSON.stringify([warn.mock.calls, log.mock.calls])).not.toMatch(
+      /runner|13800138000|\.fit/,
+    );
+    expect(warn.mock.calls).toEqual([
+      ['[test][drain] Snapshot failed: P2028'],
+      ['[test][drain] Snapshot failed: UNKNOWN'],
+    ]);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('remaining=unknown'),
+    );
   });
 });

@@ -1,3 +1,5 @@
+import { formatSafeErrorCode } from '@/utils/safe-error-code';
+
 type WorkerLogger = {
   log(message: string): unknown;
   warn(message: string): unknown;
@@ -17,9 +19,7 @@ export function startWorkerPolling(
 ): NodeJS.Timeout {
   const poll = () => {
     void drain().catch((error) => {
-      logger.error(
-        `Queue drain failed: ${error instanceof Error ? error.name : 'UnknownError'}`,
-      );
+      logger.error(`Queue drain failed: ${formatSafeErrorCode(error)}`);
     });
   };
   const timer = setInterval(poll, pollMs);
@@ -43,9 +43,7 @@ export class WorkerDrainProgress {
       return await this.readSnapshot();
     } catch (error) {
       this.logger.warn(
-        `[${this.queueName}][drain] Snapshot failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        `[${this.queueName}][drain] Snapshot failed: ${formatSafeErrorCode(error)}`,
       );
       return null;
     }
