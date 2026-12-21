@@ -13012,15 +13012,18 @@
     "labels": {
       "home": "Accueil",
       "aiCoach": "Coach IA",
-      "signal": "Signal",
-      "useCase": "Cas d'usage",
-      "workflow": "Flux de travail",
-      "dataPoint": "Donnée",
-      "dataReason": "Pourquoi c'est important",
-      "dataAction": "Action du coach",
-      "example": "Exemple",
-      "comparison": "Comparaison",
-      "definition": "Définition du coach IA"
+      "breadcrumbAria": "Fil d'Ariane",
+      "athleteLabel": "Athlète",
+      "coachLabel": "Coach TrainingLoad.ai",
+      "previewPrefix": "Aperçu",
+      "syncedPrefix": "Synchronisé",
+      "skippedPrefix": "Ignoré",
+      "skipButton": "Ignorer",
+      "confirmButton": "Confirmer & synchroniser",
+      "resetButton": "Réinitialiser",
+      "showcaseTabAria": "Vues produit",
+      "showcaseCoachTab": "Coach IA",
+      "showcaseCalendarTab": "Calendrier"
     },
     "collection": {
       "metaTitle": "Application Coach IA Endurance pour Course, Cyclisme & Triathlon | TrainingLoad.ai",
@@ -13270,430 +13273,218 @@
     "pages": {
       "running-coach": {
         "slug": "running-coach",
-        "sport": "Running",
-        "metaTitle": "Coach running IA pour charge d'entraînement et plans | Trainingload.ai",
-        "metaDescription": "Utilisez Trainingload.ai comme coach running IA pour revoir les sorties réalisées, gérer la charge, ajuster les séances et relier allure, fréquence cardiaque et exécution du plan.",
+        "sport": "Coach Running",
+        "metaTitle": "Coach Running IA : Charge, Allure & Plans | TrainingLoad.ai",
+        "metaDescription": "Entraînez-vous avec un coach running IA qui lit votre charge CTL/ATL/TSB, allure, dérive cardiaque et calendrier pour envoyer des séances confirmées sur votre montre.",
         "keywords": [
-          "coach running IA",
-          "application coach running",
-          "coach marathon IA",
-          "coach semi-marathon IA",
-          "plan running adaptatif",
-          "charge d'entraînement running",
-          "revue séance running",
-          "ajustement plan running"
+          "coach running ia",
+          "coach course a pied adaptatif",
+          "charge entrainement running",
+          "coach marathon ia"
         ],
-        "eyebrow": "Coach running IA",
-        "title": "Un coach running IA doit connaître votre plan, vos sorties et votre fatigue.",
-        "subtitle": "Trainingload.ai aide les runners à revoir l'exécution du plan, la charge, l'allure, la fréquence cardiaque et la tendance effective VO2max avant de proposer des ajustements.",
-        "primary": "Poser une question sur mes sorties",
-        "secondary": "Voir les plans IA",
-        "definitionTitle": "Qu'est-ce qu'un coach running IA ?",
-        "definitionText": "Un coach running IA est un logiciel qui analyse le plan du runner, les sorties réalisées, la charge d'entraînement, l'allure, la fréquence cardiaque et la réponse récente de performance pour suggérer la prochaine décision. La version utile n'est pas seulement un chatbot : elle relie les données réelles aux ajustements du plan que le runner ou son coach peut confirmer.",
-        "promise": "Un bon conseil running relie kilométrage, intensité, stress d'impact et récupération avant de modifier la prochaine séance.",
-        "exampleTitle": "Exemple de revue running avec IA",
-        "exampleSubtitle": "Un schéma de revue concret explique comment fonctionne le coaching IA, pas seulement le nom de la fonctionnalité.",
-        "exampleSteps": [
-          [
-            "Contexte d'entraînement",
-            "Le runner a manqué la sortie longue du dimanche, a réalisé deux footings faciles et a encore une séance au seuil prévue demain."
+        "title": "Un coach running IA basé sur la charge",
+        "subtitle": "Lit vos vrais CTL, ATL, TSB, allures et dérive cardiaque pour proposer des ajustements confirmés envoyés sur votre montre.",
+        "primaryCta": "Commencer gratuitement",
+        "parentLinkLabel": "Découvrir tout le Coach IA",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "CTL",
+              "value": "68"
+            },
+            {
+              "label": "ATL",
+              "value": "74"
+            },
+            {
+              "label": "TSB",
+              "value": "−6"
+            },
+            {
+              "label": "eVO₂max",
+              "value": "54,2"
+            }
           ],
-          [
-            "Signaux analysés",
-            "L'ATL augmente plus vite que prévu, le TSB reste négatif, la dérive cardiaque était élevée sur le dernier footing facile et l'effective VO2max n'a pas progressé cette semaine."
-          ],
-          [
-            "Brouillon d'ajustement",
-            "Conserver la fréquence de course, remplacer la séance au seuil par 35-45 minutes faciles et déplacer la séance clé seulement si le prochain footing est stable."
-          ],
-          [
-            "Confirmation humaine",
-            "Le changement reste un brouillon jusqu'à ce que l'athlète ou le coach le valide selon le calendrier de course, les douleurs, le sommeil et le risque de blessure."
-          ]
+          "athletePrompt": "Sortie longue de 26 km manquée samedi — garder le seuil 4 × 8 min mardi ?",
+          "coachReply": "CTL à 68 et ATL à 74 (TSB −6) avec +4 % de dérive cardiaque sur le tempo de jeudi. Déplacez le 4 × 8 min @ 4:05/km à mercredi, faites 45 min faciles en Z2 mardi et gardez les 26 km dimanche.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
+          "previewSummary": "Déplacer 4 × 8 min à mer + mar 45m Z2 → Garmin",
+          "confirmedSummary": "Mercredi 4 × 8 min + mardi 45m Z2 en file pour Garmin",
+          "skippedSummary": "Brouillon ignoré — seuil du mardi conservé"
+        },
+        "bentoTitle": "Conçu pour de vraies semaines de course",
+        "bentoSubtitle": "Chaque ajustement part de votre charge synchronisée et de votre agenda, jamais d'un plan figé.",
+        "bentoItems": [
+          {
+            "title": "Séances manquées & déplacements",
+            "body": "Rééquilibrez voyages et sorties longues manquées en préservant le stimulus clé sans rattrapage risqué."
+          },
+          {
+            "title": "Allure, GAP & dérive cardiaque",
+            "body": "Analysez allure, allure ajustée au dénivelé, dérive cardiaque et VO₂max effectif dans votre contexte hebdomadaire."
+          },
+          {
+            "title": "Affûtage & ravitaillement course",
+            "body": "Ajustez affûtage du 5 km au marathon, stratégie d'allure et glucides horaires, puis confirmez vers Garmin, COROS ou votre calendrier."
+          }
         ],
-        "dataTitle": "Données qu'un coach running IA devrait utiliser",
-        "dataSubtitle": "Une bonne page de coach running doit montrer précisément quelles données se transforment en décision.",
-        "dataPoints": [
-          [
-            "Séance planifiée",
-            "Montre le stimulus prévu et la place de la séance dans la semaine.",
-            "Décider s'il faut conserver, déplacer, réduire ou remplacer la séance."
-          ],
-          [
-            "Sortie réalisée",
-            "Montre la durée, la distance, l'allure, la fréquence cardiaque et si la séance correspondait au plan.",
-            "Comparer l'exécution prévue et réelle avant d'interpréter la charge."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Sépare fatigue à court terme, charge à plus long terme et fraîcheur.",
-            "Éviter d'ajouter de l'intensité quand la fatigue est déjà en avance sur le plan."
-          ],
-          [
-            "Allure et allure ajustée au dénivelé",
-            "Le terrain et les côtes peuvent donner un stress différent à la même allure.",
-            "Juger si la sortie était vraiment facile, régulière, au seuil ou trop dure."
-          ],
-          [
-            "Dérive cardiaque",
-            "Une fréquence cardiaque qui monte à allure stable peut signaler chaleur, fatigue ou endurance aérobie fragile.",
-            "Réduire l'intensité ou prolonger la récupération avant la prochaine séance clé."
-          ],
-          [
-            "Tendance effective VO2max",
-            "Relie la réponse de performance à la charge récente au lieu de juger une seule sortie.",
-            "Décider si le prochain microcycle doit construire, maintenir ou récupérer."
-          ]
-        ],
-        "signalsTitle": "Signaux running que le coach IA doit lire",
-        "signalsSubtitle": "Le running ne se résume pas au kilométrage hebdomadaire. Le coach doit interpréter charge, allure, terrain et récupération ensemble.",
-        "signals": [
-          [
-            "Plan vs sorties réalisées",
-            "Sorties longues manquées, intervalles raccourcis et jours faciles déplacés changent ce que la semaine suivante peut absorber sans risque."
-          ],
-          [
-            "Charge running et fraîcheur",
-            "ATL, CTL et TSB aident à voir si la fatigue monte plus vite que la forme ou si le plan peut continuer à construire."
-          ],
-          [
-            "Allure, pente et dérive cardiaque",
-            "Allure à plat, allure ajustée au dénivelé et découplage aérobie montrent si un footing facile est resté facile ou est devenu coûteux."
-          ],
-          [
-            "Réponse effective VO2max",
-            "La tendance de performance indique si le bloc fonctionne, stagne ou est masqué par la fatigue."
-          ]
-        ],
-        "useCasesTitle": "Cas d'usage courants d'un coach running IA",
-        "comparisonTitle": "Coach running IA vs plan running fixe",
-        "comparisonSubtitle": "C'est souvent la vraie comparaison : suivre un plan fixe, demander à un chatbot ou utiliser un système qui comprend le plan.",
-        "comparisons": [
-          [
-            "Plan fixe",
-            "Un plan fixe décrit ce qui devrait se passer si l'athlète réalise toutes les séances comme prévu.",
-            "Trainingload.ai compare le plan aux sorties réalisées avant de proposer un changement."
-          ],
-          [
-            "Chat IA générique",
-            "Un chatbot peut expliquer des concepts de running, mais il ne connaît généralement pas le plan actuel, la charge ni l'historique des séances.",
-            "Trainingload.ai garde le plan actif, les activités récentes et les signaux de charge dans la boucle de coaching."
-          ],
-          [
-            "Réécriture automatique",
-            "Les ajustements entièrement automatiques peuvent masquer le compromis qui a provoqué le changement.",
-            "Trainingload.ai présente des brouillons d'ajustement pour que l'athlète ou le coach confirme avant de mettre le plan à jour."
-          ]
-        ],
-        "safetyTitle": "Un coach running IA plus sûr laisse la décision finale à l'athlète",
-        "safetyText": "Le running implique stress d'impact, risque de blessure et contraintes de vie que le logiciel ne peut pas connaître entièrement. L'IA doit organiser les preuves et préparer des options, pas écraser le plan en silence.",
-        "safetyItems": [
-          [
-            "Pas de réécriture silencieuse du plan",
-            "La page doit préciser que les changements proposés restent des brouillons jusqu'à confirmation."
-          ],
-          [
-            "Une variable majeure à la fois",
-            "La plupart des ajustements devraient éviter de changer volume, intensité et fréquence en même temps."
-          ],
-          [
-            "Ce n'est pas un avis médical",
-            "Douleur, symptômes de blessure, maladie et contraintes médicales nécessitent toujours un jugement professionnel."
-          ]
-        ],
-        "useCases": [
-          [
-            "Ajuster la séance de demain",
-            "Transformer une séance dure en footing facile, réduire le volume d'intervalles ou déplacer une séance quand la fatigue est trop élevée."
-          ],
-          [
-            "Revoir la progression marathon ou semi-marathon",
-            "Comparer sorties longues, travail au seuil et charge hebdomadaire avec le calendrier de course."
-          ],
-          [
-            "Gérer les sorties manquées",
-            "Éviter d'empiler l'intensité manquée et reconstruire la semaine autour de la séance restante la plus importante."
-          ],
-          [
-            "Expliquer les signaux d'entraînement",
-            "Traduire CTL, ATL, TSB, zones d'allure et performance récente en une recommandation pratique."
-          ]
-        ],
-        "workflowTitle": "Comment fonctionne la boucle du coach running IA",
-        "workflow": [
-          [
-            "Partir d'un plan",
-            "Utiliser un plan running avec objectifs, structure hebdomadaire, séances clés et contraintes."
-          ],
-          [
-            "Ramener les sorties réalisées",
-            "Synchroniser ou importer les activités pour que le coach compare exécution prévue et réelle."
-          ],
-          [
-            "Revoir charge et réponse",
-            "Lire charge d'entraînement, allure, fréquence cardiaque et effective VO2max avant de modifier volume ou intensité."
-          ],
-          [
-            "Confirmer l'ajustement",
-            "Prévisualiser le changement de séance et le confirmer avant que le plan enregistré soit mis à jour."
-          ]
-        ],
-        "relatedTitle": "Pages liées au coach running",
+        "showcaseTitle": "Côte à côte avec votre calendrier en direct",
+        "showcaseSubtitle": "Vérifiez l'impact sur la charge et les conflits avant d'approuver : chaque modification reste confirmée par vous.",
+        "showcaseCoachAlt": "Coach running IA TrainingLoad.ai analysant la charge et proposant une modification",
+        "showcaseCalendarAlt": "Calendrier TrainingLoad.ai affichant les séances running confirmées",
+        "platformsEyebrow": "Synchronisé avec votre écosystème running",
+        "mcpLine": "Vous préférez échanger dans Claude, ChatGPT ou Gemini ?",
+        "mcpLinkLabel": "Connecter gratuitement via TrainingLoad.ai MCP",
         "relatedLinks": [
-          [
-            "Plan semi-marathon AI",
-            "/ai-half-marathon-training-plan",
-            "Planifiez et ajustez un bloc semi-marathon avec revue AI."
-          ],
-          [
-            "Plan d'entraînement marathon avec IA",
-            "/ai-marathon-training-plan",
-            "Planifier et ajuster un bloc marathon avec une revue IA."
-          ],
-          [
-            "Plan d'entraînement 5K",
-            "/5k-training-plan",
-            "Construire un plan running plus court avec revue du coach."
-          ],
-          [
-            "Calculateur VDOT",
-            "/vdot-calculator",
-            "Estimer les allures de course à partir d'une performance."
-          ]
+          {
+            "label": "Coach Cyclisme IA",
+            "href": "/ai-coach/cycling-coach"
+          },
+          {
+            "label": "Calculateur d'Allure",
+            "href": "/running-pace-calculator"
+          },
+          {
+            "label": "Prédicteur de Chrono",
+            "href": "/race-time-predictor"
+          }
         ],
-        "faqTitle": "FAQ coach running IA",
-        "faqSubtitle": "Réponses pratiques pour les runners qui envisagent le coaching IA pour la charge, les plans de course et les ajustements de séance.",
+        "faqTitle": "Questions fréquentes",
         "faq": [
           [
-            "Un coach running IA peut-il créer un plan marathon ?",
-            "Oui, mais l'intérêt ne se limite pas à générer le plan. Il doit aussi revoir les sorties longues réalisées, l'accumulation de charge et la récupération avant de préparer des ajustements."
+            "En quoi le coach running IA de TrainingLoad.ai diffère-t-il d'un plan statique ?",
+            "Un plan statique ignore la fatigue, les déplacements et la dérive cardiaque. TrainingLoad.ai lit vos CTL, ATL, TSB, temps de passage et calendrier avant de proposer des ajustements confirmés."
           ],
           [
-            "Qu'est-ce qui différencie le running du cyclisme pour le coaching IA ?",
-            "La charge running inclut le stress d'impact. Un TSS similaire peut être plus dommageable en running qu'en cyclisme, donc récupération et fréquence demandent une interprétation propre au sport."
+            "Quelles métriques running le coach IA lit-il avant de proposer un changement ?",
+            "Il analyse CTL, ATL, TSB, volume hebdomadaire, allure, allure ajustée à la pente (GAP), dérive cardiaque, VO₂max effectif et séances prévues vs réalisées."
           ],
           [
-            "L'IA devrait-elle modifier automatiquement une séance running manquée ?",
-            "Non. Le flux le plus sûr consiste à expliquer le compromis, préparer le changement et laisser l'athlète ou le coach le confirmer."
+            "Le coach IA peut-il rééquilibrer ma semaine après une sortie longue manquée ?",
+            "Oui. Indiquez votre contrainte et il réorganise la semaine pour préserver le stimulus aérobie et seuil sans accumuler de volume risqué."
           ],
           [
-            "Quelles métriques running comptent le plus ?",
-            "Exécution du plan, progression des sorties longues, maîtrise des footings faciles, travail au seuil, ATL/CTL/TSB, zones d'allure, dérive cardiaque et effective VO2max sont utiles ensemble."
+            "Les séances confirmées sont-elles envoyées vers Garmin, COROS et Apple Watch ?",
+            "Les séances structurées confirmées sont envoyées automatiquement vers Garmin, COROS, Suunto, Wahoo et Intervals.icu. Apple Health synchronise activités et données santé via l'app iOS gratuite TrainingLoad.ai (health:read désactivé par défaut), tandis que Strava et Polar importent vos activités sans envoi automatique de séances."
+          ],
+          [
+            "Puis-je utiliser mes données running dans Claude, ChatGPT ou Gemini via MCP ?",
+            "Oui. TrainingLoad.ai MCP connecte gratuitement votre historique running, votre charge et votre calendrier à Claude, ChatGPT, Gemini, Codex et autres clients MCP."
           ]
         ],
-        "ctaTitle": "Faites réagir votre plan running aux sorties que vous réalisez vraiment.",
-        "ctaText": "Utilisez la revue IA pour comprendre la semaine, préparer le prochain ajustement et garder la décision finale entre vos mains."
+        "closingTitle": "Courez plus juste grâce à votre vraie charge",
+        "closingSubtitle": "Connectez votre montre, vérifiez votre charge et confirmez votre prochaine semaine en quelques minutes."
       },
       "cycling-coach": {
         "slug": "cycling-coach",
-        "sport": "Cyclisme",
-        "metaTitle": "Coach cyclisme IA pour FTP, puissance et charge | Trainingload.ai",
-        "metaDescription": "Utilisez Trainingload.ai comme coach cyclisme IA pour revoir les sorties, FTP, zones de puissance, CTL, ATL, TSB et ajustements adaptatifs.",
+        "sport": "Coach Cyclisme",
+        "metaTitle": "Coach Cyclisme IA : FTP, Puissance & Charge | TrainingLoad.ai",
+        "metaDescription": "Entraînez-vous avec un coach cyclisme IA qui suit FTP, zones de puissance, TSS et fatigue CTL/ATL/TSB pour synchroniser des séances confirmées sur Garmin, Wahoo et Intervals.icu.",
         "keywords": [
-          "coach cyclisme IA",
-          "application coach cyclisme",
-          "coach vélo IA",
-          "plan cyclisme adaptatif",
-          "charge d'entraînement cyclisme",
-          "plan entraînement FTP",
-          "coach zones de puissance",
-          "revue de sortie"
+          "coach cyclisme ia",
+          "coach ftp ia",
+          "entrainement puissance velo",
+          "charge tss cyclisme"
         ],
-        "eyebrow": "Coach cyclisme IA",
-        "title": "Un coach cyclisme IA doit comprendre FTP, zones de puissance et fatigue de sortie.",
-        "subtitle": "Trainingload.ai aide les cyclistes à relier sorties planifiées, données de puissance réalisées, charge d'entraînement et signaux de récupération avant de proposer des ajustements.",
-        "primary": "Poser une question sur mes sorties",
-        "secondary": "Voir les plans IA",
-        "definitionTitle": "Qu'est-ce qu'un coach cyclisme IA ?",
-        "definitionText": "Un coach cyclisme IA est un logiciel qui analyse le plan du cycliste, les sorties réalisées, FTP ou Critical Power, les zones de puissance, la charge d'entraînement et la fatigue de sortie pour suggérer la prochaine décision. La version utile relie données de puissance et exécution du plan à des brouillons d'ajustement que le cycliste ou son coach peut confirmer.",
-        "promise": "Un bon conseil cyclisme relie objectifs de puissance, variabilité de sortie, fatigue et objectifs de bloc avant de modifier la prochaine séance.",
-        "exampleTitle": "Exemple de revue cyclisme avec IA",
-        "exampleSubtitle": "Les cyclistes ont souvent besoin que l'IA transforme des données de sortie complexes en décision pratique pour la séance suivante.",
-        "exampleSteps": [
-          [
-            "Contexte d'entraînement",
-            "Le cycliste a réalisé une sortie de groupe dure non planifiée, avec de nombreuses relances, et a encore des intervalles VO2max prévus demain."
+        "title": "Un coach cyclisme IA basé sur la puissance",
+        "subtitle": "Suit votre vraie FTP, vos zones de puissance, le TSS et la fatigue CTL/ATL/TSB pour envoyer des séances structurées confirmées sur votre compteur.",
+        "primaryCta": "Commencer gratuitement",
+        "parentLinkLabel": "Découvrir tout le Coach IA",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "FTP",
+              "value": "290 W"
+            },
+            {
+              "label": "CTL",
+              "value": "74"
+            },
+            {
+              "label": "ATL",
+              "value": "86"
+            },
+            {
+              "label": "TSB",
+              "value": "−12"
+            }
           ],
-          [
-            "Signaux analysés",
-            "La Normalized Power était élevée, l'indice de variabilité a augmenté, l'ATL a plus monté que prévu et le TSB est bas avant la prochaine séance clé."
-          ],
-          [
-            "Brouillon d'ajustement",
-            "Déplacer la séance VO2max de 24 à 48 heures, remplacer demain par endurance ou récupération et garder la prochaine séance dure seulement si la fraîcheur revient."
-          ],
-          [
-            "Confirmation humaine",
-            "Le changement reste visible comme brouillon pour que le cycliste ou le coach tienne compte des priorités de course, de l'alimentation, des douleurs et de l'agenda."
-          ]
+          "athletePrompt": "Jambes lourdes après les 110 km de dimanche (182 TSS). Garder le sweet-spot 3 × 20 min mardi ?",
+          "coachReply": "Votre ATL est montée à 86 face à un CTL de 74 (TSB −12) après la sortie à 0,84 IF. Remplacez le 3 × 20 min @ 90 % FTP (261 W) mardi par 60 min Z2 à 185 W (88–92 rpm) et décalez le sweet-spot à jeudi.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
+          "previewSummary": "Mardi en 60m Z2 (185 W) + 3 × 20m à jeu → Wahoo / Garmin",
+          "confirmedSummary": "Mardi 60m Z2 (185 W) + jeudi 3 × 20m en file pour Wahoo / Garmin",
+          "skippedSummary": "Brouillon ignoré — sweet-spot 3 × 20 min du mardi conservé"
+        },
+        "bentoTitle": "Pensé autour des watts et de la fatigue",
+        "bentoSubtitle": "Intervalles structurés, équilibre TSS et bascule home-trainer / route fondés sur votre courbe de puissance.",
+        "bentoItems": [
+          {
+            "title": "FTP, zones & équilibre TSS/IF",
+            "body": "Adaptez l'intensité selon votre vraie FTP, zones de puissance, NP/IF/TSS et courbes PMC 7j/14j/30j."
+          },
+          {
+            "title": "Séances structurées puissance + cadence",
+            "body": "Créez des blocs avec doubles cibles puissance et cadence adaptés au home-trainer comme à la route."
+          },
+          {
+            "title": "Synchronisation confirmée vers vos compteurs",
+            "body": "Vérifiez chaque brouillon et conflit avant d'envoyer automatiquement les séances approuvées sur Garmin, Wahoo et Intervals.icu."
+          }
         ],
-        "dataTitle": "Données qu'un coach cyclisme IA devrait utiliser",
-        "dataSubtitle": "Le coaching cyclisme devient plus solide quand puissance, charge et exécution sont interprétées ensemble.",
-        "dataPoints": [
-          [
-            "Sortie planifiée",
-            "Montre la durée, l'intensité et la place prévues dans la semaine d'entraînement.",
-            "Décider si la prochaine sortie doit rester dure, devenir endurance ou être déplacée."
-          ],
-          [
-            "Sortie réalisée",
-            "Montre durée réelle, puissance, fréquence cardiaque et si la sortie correspondait au stimulus prévu.",
-            "Comparer stress prévu et réel avant de modifier le reste de la semaine."
-          ],
-          [
-            "FTP / CP",
-            "Les seuils donnent du sens aux objectifs et zones de puissance.",
-            "Vérifier si les intervalles étaient vraiment endurance, tempo, seuil ou VO2max."
-          ],
-          [
-            "Normalized Power et VI",
-            "Une sortie très variable peut créer plus de stress que la puissance moyenne ne le suggère.",
-            "Traiter les relances non planifiées comme une vraie charge avant de prescrire une autre sortie dure."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Les tendances de charge montrent fatigue récente, forme à plus long terme et fraîcheur.",
-            "Construire, maintenir, récupérer ou réduire l'intensité selon l'état actuel du cycliste."
-          ],
-          [
-            "Meilleurs efforts récents",
-            "Les changements puissance-durée montrent si le cycliste progresse, stagne ou traîne de la fatigue.",
-            "Ajuster objectifs ou récupération avant de chercher plus de watts."
-          ]
-        ],
-        "signalsTitle": "Signaux cyclisme que le coach IA doit lire",
-        "signalsSubtitle": "Les décisions cyclisme dépendent souvent du contexte de puissance : FTP, CP, zones, variabilité de sortie et accumulation de fatigue dans la semaine.",
-        "signals": [
-          [
-            "FTP, CP et zones",
-            "Les seuils aident à interpréter si endurance, tempo, seuil ou VO2max correspondent au stimulus prévu."
-          ],
-          [
-            "Puissance et variabilité",
-            "Normalized Power, puissance moyenne et indice de variabilité montrent si une sortie était régulière, pleine de relances ou plus coûteuse que prévu."
-          ],
-          [
-            "CTL, ATL et TSB",
-            "Les tendances de charge aident à décider s'il faut construire, maintenir, récupérer ou réduire l'intensité avant la prochaine sortie clé."
-          ],
-          [
-            "Exécution du plan",
-            "Sorties sautées, sorties de groupe supplémentaires et endurance plus longue que prévu changent le reste de la semaine."
-          ]
-        ],
-        "comparisonTitle": "Coach cyclisme IA vs outil centré uniquement sur la puissance",
-        "comparisonSubtitle": "Les cyclistes comparent souvent le coaching IA aux calculateurs FTP, aux plans fixes par zones et aux outils adaptatifs. La différence est de garder plan, sortie et charge connectés.",
-        "comparisons": [
-          [
-            "Calculateur FTP",
-            "Une estimation FTP aide à définir les zones, mais ne sait pas ce qui s'est passé cette semaine.",
-            "Trainingload.ai utilise FTP ou CP dans une revue de plan qui lit aussi les sorties réalisées et la charge."
-          ],
-          [
-            "Plan fixe par zones de puissance",
-            "Un plan par zones donne des cibles, mais suppose que le cycliste absorbe l'entraînement comme prévu.",
-            "Trainingload.ai vérifie si le stress réel de la sortie correspond au stimulus prévu avant d'ajuster."
-          ],
-          [
-            "Outil adaptatif automatique",
-            "L'automatisation peut aider, mais elle peut aussi cacher pourquoi la prochaine séance a changé.",
-            "Trainingload.ai garde visibles la raison, l'avant/après de la séance et l'étape de confirmation."
-          ]
-        ],
-        "safetyTitle": "Un coach cyclisme IA plus sûr explique le compromis avant de changer le plan",
-        "safetyText": "La puissance rend le cyclisme mesurable, mais la fatigue dépend encore du contexte : chaleur, alimentation, sommeil, terrain, relances de groupe et objectifs à venir. L'IA doit préparer des options fondées sur des preuves, pas remplacer discrètement le jugement du coach.",
-        "safetyItems": [
-          [
-            "Traiter les sorties non planifiées comme un vrai stress",
-            "Une sortie de groupe dure doit influencer la prochaine séance même si elle n'était pas dans le plan initial."
-          ],
-          [
-            "Protéger les séances clés",
-            "Le coach doit réduire l'intensité de remplissage quand cela protège la séance la plus importante."
-          ],
-          [
-            "Garder la confirmation visible",
-            "Les ajustements basés sur la puissance doivent montrer la raison et les champs modifiés avant de mettre le plan à jour."
-          ]
-        ],
-        "useCasesTitle": "Cas d'usage courants d'un coach cyclisme IA",
-        "useCases": [
-          [
-            "Ajuster les séances d'intervalles",
-            "Réduire le nombre de répétitions, baisser la puissance cible ou déplacer le travail VO2max quand charge et fatigue sont trop élevées."
-          ],
-          [
-            "Revoir l'entraînement basé sur FTP",
-            "Vérifier si les séances sont alignées avec FTP, zones de puissance, meilleurs efforts récents et objectifs de bloc."
-          ],
-          [
-            "Interpréter une sortie de groupe dure",
-            "Transformer relances non planifiées et forte variabilité en changement pratique pour la prochaine sortie."
-          ],
-          [
-            "Équilibrer endurance et intensité",
-            "Protéger les séances clés en lisant la répartition de charge entre endurance, tempo, seuil et haute intensité."
-          ]
-        ],
-        "workflowTitle": "Comment fonctionne la boucle du coach cyclisme IA",
-        "workflow": [
-          [
-            "Partir des objectifs",
-            "Garder FTP, CP, zones de puissance et objectifs de bloc attachés au plan."
-          ],
-          [
-            "Ramener les sorties",
-            "Synchroniser ou importer les sorties réalisées pour que le coach compare puissance, durée et exécution."
-          ],
-          [
-            "Revoir charge et réponse de puissance",
-            "Lire CTL, ATL, TSB, variabilité de sortie et tendance récente de puissance avant d'ajuster."
-          ],
-          [
-            "Confirmer l'ajustement",
-            "Prévisualiser le changement de séance et le confirmer avant que le plan enregistré soit mis à jour."
-          ]
-        ],
-        "relatedTitle": "Pages liées au coach cyclisme",
+        "showcaseTitle": "Côte à côte avec votre calendrier en direct",
+        "showcaseSubtitle": "Consultez zones de puissance, impact TSS et conflits avant d'approuver : chaque édition reste confirmée.",
+        "showcaseCoachAlt": "Coach cyclisme IA TrainingLoad.ai ajustant les intervalles selon la charge puissance",
+        "showcaseCalendarAlt": "Calendrier TrainingLoad.ai affichant les séances cyclisme structurées",
+        "platformsEyebrow": "Synchronisé avec votre écosystème cyclisme",
+        "mcpLine": "Vous préférez échanger dans Claude, ChatGPT ou Gemini ?",
+        "mcpLinkLabel": "Connecter gratuitement via TrainingLoad.ai MCP",
         "relatedLinks": [
-          [
-            "Calculateur FTP",
-            "/ftp-calculator",
-            "Estimer le FTP à partir de fichiers d'activité."
-          ],
-          [
-            "Calculateur de zones de puissance",
-            "/power-zones-calculator",
-            "Générer des zones d'entraînement par puissance."
-          ],
-          [
-            "Courbe de puissance",
-            "/features/power-curve",
-            "Analyser la performance puissance-durée."
-          ]
+          {
+            "label": "Coach Running IA",
+            "href": "/ai-coach/running-coach"
+          },
+          {
+            "label": "Calculateur FTP",
+            "href": "/ftp-calculator"
+          },
+          {
+            "label": "Zones de Puissance",
+            "href": "/power-zones-calculator"
+          }
         ],
-        "faqTitle": "FAQ coach cyclisme IA",
-        "faqSubtitle": "Réponses pratiques pour les cyclistes qui envisagent le coaching IA pour le travail FTP, la charge et les ajustements de sortie.",
+        "faqTitle": "Questions fréquentes",
         "faq": [
           [
-            "Un coach cyclisme IA peut-il utiliser FTP ?",
-            "Oui. FTP et CP aident à ancrer les zones de puissance, les cibles de séance et l'interprétation de la charge, surtout pour revoir le seuil et le travail VO2max."
+            "Comment un coach cyclisme IA utilise-t-il FTP, TSS et CTL/ATL/TSB pour adapter les séances ?",
+            "Il suit votre FTP, Puissance Normalisée, Facteur d'Intensité (IF), TSS et tendances CTL/ATL/TSB sur 7j/14j/30j pour ajuster seuil et VO₂max avant la surcharge."
           ],
           [
-            "Quelles données cyclisme l'IA devrait-elle analyser ?",
-            "Les entrées utiles incluent les objectifs de sortie planifiée, la durée réalisée, la puissance moyenne, la Normalized Power, la variabilité, la fréquence cardiaque, FTP ou CP et les tendances de charge."
+            "TrainingLoad.ai prend-il en charge les séances structurées avec cibles puissance et cadence ?",
+            "Oui. Il génère des intervalles multi-blocs en %FTP ou watts avec cibles de cadence pour home-trainer connecté ou route."
           ],
           [
-            "Comment l'IA doit-elle gérer une sortie de groupe dure non planifiée ?",
-            "Elle doit traiter la sortie comme un vrai stress d'entraînement, expliquer le compromis et préparer un ajustement de récupération ou d'intensité pour la séance suivante."
+            "Le coach IA peut-il rééquilibrer ma semaine après une grosse sortie week-end ?",
+            "Oui. Après une sortie à fort TSS ou une séance manquée, il propose de passer mardi en endurance Z2 et de décaler les intervalles clés, uniquement après confirmation."
           ],
           [
-            "La charge cyclisme est-elle plus facile à comparer que la charge running ?",
-            "La puissance rend la charge cyclisme plus mesurable, mais la fatigue dépend encore du contexte, de l'alimentation, du terrain, de la chaleur et de l'historique récent."
+            "Quels compteurs vélo et plateformes se synchronisent avec le coach cyclisme IA ?",
+            "Les séances confirmées sont envoyées automatiquement sur Garmin, Wahoo, Intervals.icu, COROS et Suunto. Strava et Polar importent vos sorties pour l'analyse de puissance et charge, et Apple Health synchronise via l'app iOS gratuite TrainingLoad.ai (health:read optionnel)."
+          ],
+          [
+            "Puis-je analyser ma charge cycliste dans Claude, ChatGPT ou Codex via TrainingLoad.ai MCP ?",
+            "Oui. Connectez TrainingLoad.ai MCP gratuitement pour interroger zones de puissance, TSS, courbes PMC et calendrier dans Claude, ChatGPT, Codex ou Gemini."
           ]
         ],
-        "ctaTitle": "Faites réagir votre plan cyclisme aux sorties que vous réalisez vraiment.",
-        "ctaText": "Utilisez la revue IA pour relier puissance, charge et exécution du plan avant de modifier la prochaine séance."
+        "closingTitle": "Gagnez des watts sans deviner votre fatigue",
+        "closingSubtitle": "Synchronisez vos sorties, lisez votre courbe PMC réelle et envoyez des séances confirmées sur votre compteur."
       }
     }
   },
