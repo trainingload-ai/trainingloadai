@@ -143,4 +143,101 @@ describe("resolveNotificationDisplay", () => {
     expect(display.bodyMarkdown).toContain("Intervals.icu");
     expect(display.summary[0]?.value).toBe("Intervals.icu → provider-a");
   });
+
+  it("localizes generated and standalone default activity names in export-failure notifications while preserving custom names", () => {
+    const zhActivityTitleMessages: Record<string, string> = {
+      untitled: "未命名活动",
+      "periods.morning": "上午{sport}",
+      "periods.noon": "中午{sport}",
+      "periods.afternoon": "下午{sport}",
+      "periods.evening": "晚间{sport}",
+      "periods.night": "夜间{sport}",
+      "sports.run": "跑步",
+      "sports.treadmillRun": "跑步机跑",
+    };
+    const tActivityTitle = (
+      key: string,
+      values?: Record<string, string | number>,
+    ) =>
+      (zhActivityTitleMessages[key] ?? key).replace(
+        "{sport}",
+        String(values?.sport ?? ""),
+      );
+    const tNotification = (
+      key: string,
+      values?: Record<string, string | number | Date>,
+    ) => {
+      if (key === "kinds.THIRD_PARTY_EXPORT_FAILED.preview") {
+        return `${values?.sourceLabel} → ${values?.provider} · 「${values?.activityName}」`;
+      }
+      if (key === "kinds.THIRD_PARTY_EXPORT_FAILED.body") {
+        return `活动：「${values?.activityName}」`;
+      }
+      return key;
+    };
+
+    const eveningRunDisplay = resolveNotificationDisplay(
+      {
+        id: "notification-export-2",
+        kind: "THIRD_PARTY_EXPORT_FAILED",
+        title: "同步失败",
+        bodyMarkdown: "server body",
+        data: {
+          provider: "strava",
+          hashId: "h-evening",
+          activityName: "Evening Run",
+          sourceLabel: "Garmin",
+        },
+        createdAt: "2026-12-20T12:00:00.000Z",
+      },
+      tNotification,
+      tActivityTitle,
+    );
+    expect(eveningRunDisplay.preview).toBe("Garmin → strava · 「晚间跑步」");
+    expect(eveningRunDisplay.bodyMarkdown).toBe("活动：「晚间跑步」");
+
+    const appleHealthDisplay = resolveNotificationDisplay(
+      {
+        id: "notification-export-3",
+        kind: "THIRD_PARTY_EXPORT_FAILED",
+        title: "同步失败",
+        bodyMarkdown: "server body",
+        data: {
+          provider: "strava",
+          hashId: "h-ah",
+          activityName: "Treadmill Run",
+          startTime: "2026-12-20T12:00:00.000Z",
+          timezone: "Asia/Shanghai",
+          sourceLabel: "Apple Health",
+        },
+        createdAt: "2026-12-20T12:00:00.000Z",
+      },
+      tNotification,
+      tActivityTitle,
+    );
+    expect(appleHealthDisplay.preview).toBe(
+      "Apple Health → strava · 「晚间跑步机跑」",
+    );
+
+    const customTitleDisplay = resolveNotificationDisplay(
+      {
+        id: "notification-export-4",
+        kind: "THIRD_PARTY_EXPORT_FAILED",
+        title: "同步失败",
+        bodyMarkdown: "server body",
+        data: {
+          provider: "strava",
+          hashId: "h-custom",
+          activityName: "Morning Run with Alex",
+          sourceLabel: "Garmin",
+        },
+        createdAt: "2026-12-20T12:00:00.000Z",
+      },
+      tNotification,
+      tActivityTitle,
+    );
+    expect(customTitleDisplay.preview).toBe(
+      "Garmin → strava · 「Morning Run with Alex」",
+    );
+  });
 });

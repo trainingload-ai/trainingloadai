@@ -48,6 +48,10 @@ import type {
   CalendarCardDensity,
   PendingCalendarChange,
 } from "@/components/coach-panel/coach-workspace-bridge";
+import {
+  getLocalizedActivityTitle,
+  type ActivityTitleTranslator,
+} from "@/lib/activity-title";
 import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import {
@@ -468,6 +472,8 @@ export function formatStandaloneCalendarActivitySummary(
     sportType?: string;
     subSportType?: string | null;
     sportDefinitionCode?: string;
+    startTime?: string | Date | null;
+    timezone?: string | null;
     timerTime?: number;
     duration?: number;
     elapsedTime?: number;
@@ -477,6 +483,7 @@ export function formatStandaloneCalendarActivitySummary(
     trainingLoad?: number | null;
   },
   locale: string,
+  translateActivityTitle?: ActivityTitleTranslator,
 ) {
   const zh = locale.startsWith("zh");
   const visual = getActivitySportVisual(
@@ -529,7 +536,9 @@ export function formatStandaloneCalendarActivitySummary(
         : null;
   const loadVal = Number(act.load ?? act.tss ?? act.trainingLoad ?? 0) || 0;
   const loadText = loadVal > 0 ? formatLoadWithUnit(loadVal, locale) : null;
-  const displayTitle = act.activityName?.trim() || sportStyle.label;
+  const displayTitle = translateActivityTitle
+    ? getLocalizedActivityTitle(act, translateActivityTitle, sportStyle.label)
+    : act.activityName?.trim() || sportStyle.label;
   return { sportStyle, durText, distText, loadText, displayTitle };
 }
 
@@ -570,6 +579,7 @@ export function CalendarDayButton({
   const zh = locale.startsWith("zh");
   const t = useTranslations("CalendarExperience");
   const tPlan = useTranslations("V2PlanDetailPage");
+  const tActivityTitle = useTranslations("ActivityTitle");
 
   const pendingByWorkoutId = new Map<string, PendingCalendarChange>();
   const pendingAdds: PendingCalendarChange[] = [];
@@ -928,6 +938,8 @@ export function CalendarDayButton({
               sportType?: string;
               subSportType?: string | null;
               sportDefinitionCode?: string;
+              startTime?: string | Date | null;
+              timezone?: string | null;
               timerTime?: number;
               duration?: number;
               elapsedTime?: number;
@@ -937,7 +949,11 @@ export function CalendarDayButton({
               trainingLoad?: number | null;
             };
             const { sportStyle, durText, distText, loadText, displayTitle } =
-              formatStandaloneCalendarActivitySummary(actRecord, locale);
+              formatStandaloneCalendarActivitySummary(
+                actRecord,
+                locale,
+                tActivityTitle,
+              );
 
             return (
               <ActivityPopoverCard

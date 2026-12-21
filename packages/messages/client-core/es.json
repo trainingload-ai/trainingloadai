@@ -15,7 +15,22 @@
       "run": "Carrera",
       "ride": "Ciclismo",
       "swim": "Natación",
-      "workout": "Entrenamiento"
+      "workout": "Entrenamiento",
+      "walk": "Caminata",
+      "hike": "Senderismo",
+      "strength": "Entrenamiento de fuerza",
+      "trailRun": "Trail running",
+      "treadmillRun": "Carrera en cinta",
+      "virtualRide": "Ciclismo virtual",
+      "indoorCycling": "Ciclismo indoor",
+      "gravelRide": "Ciclismo gravel",
+      "mountainBikeRide": "Ciclismo de montaña",
+      "poolSwim": "Natación en piscina",
+      "openWaterSwim": "Natación en aguas abiertas",
+      "yoga": "Yoga",
+      "stretchingMobility": "Estiramientos y movilidad",
+      "taiChi": "Taichí",
+      "other": "Otra actividad"
     },
     "demo": {
       "base": {

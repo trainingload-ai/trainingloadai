@@ -100,13 +100,16 @@ export function NotificationDetailModal(props: {
   const locale = useLocale();
   const router = useRouter();
   const t = useTranslations("notifications");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const fitnessT = useTranslations("AiCoachPage.fitnessAssessment");
   const timeFormat = useStore((state) => state.timeFormat);
   const item = props.item;
   const created = item
     ? formatNotificationTime(item.createdAt, locale, timeFormat)
     : "";
-  const resolved = item ? resolveNotificationDisplay(item, t) : null;
+  const resolved = item
+    ? resolveNotificationDisplay(item, t, tActivityTitle)
+    : null;
   const body = resolved ? (resolved.bodyMarkdown ?? "").trim() : "";
   const titleText = resolved?.title ?? "";
   const tone = toneStyles[resolved?.tone ?? "neutral"];

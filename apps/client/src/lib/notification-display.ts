@@ -1,4 +1,8 @@
 import type { NotificationItem } from "@/api/notifications";
+import {
+  getLocalizedActivityTitle,
+  type ActivityTitleTranslator,
+} from "@/lib/activity-title";
 
 type ImportBatchData = {
   batchJobId?: string;
@@ -38,6 +42,9 @@ export type ThirdPartyExportFailedData = {
   activityId?: number;
   hashId?: string;
   activityName?: string;
+  sportType?: string;
+  startTime?: string;
+  timezone?: string;
   sourceLabel?: string;
   hasHeartRate?: boolean;
   errorClass?: string;
@@ -58,6 +65,9 @@ export function parseThirdPartyExportFailedData(
     hashId: typeof d.hashId === "string" ? d.hashId : undefined,
     activityName:
       typeof d.activityName === "string" ? d.activityName : undefined,
+    sportType: typeof d.sportType === "string" ? d.sportType : undefined,
+    startTime: typeof d.startTime === "string" ? d.startTime : undefined,
+    timezone: typeof d.timezone === "string" ? d.timezone : undefined,
     sourceLabel: typeof d.sourceLabel === "string" ? d.sourceLabel : undefined,
     hasHeartRate: d.hasHeartRate === true,
     errorClass: typeof d.errorClass === "string" ? d.errorClass : undefined,
@@ -88,6 +98,7 @@ function valueToString(value: unknown) {
 export function resolveNotificationDisplay(
   item: NotificationItem,
   t: NotificationTranslator,
+  tActivityTitle?: ActivityTitleTranslator,
 ): NotificationDisplay {
   const kind = item.kind;
 
@@ -174,7 +185,19 @@ export function resolveNotificationDisplay(
   if (kind === "THIRD_PARTY_EXPORT_FAILED") {
     const d = parseThirdPartyExportFailedData(item.data);
     const sourceLabel = d.sourceLabel || "TrainingLoad";
-    const activityName = d.activityName || d.hashId || "";
+    const fallbackTitle = d.hashId || "";
+    const activityName = tActivityTitle
+      ? getLocalizedActivityTitle(
+          {
+            activityName: d.activityName,
+            sportType: d.sportType,
+            startTime: d.startTime,
+            timezone: d.timezone,
+          },
+          tActivityTitle,
+          fallbackTitle,
+        )
+      : d.activityName || fallbackTitle;
     const provider = d.provider || "external provider";
     return {
       title: t("kinds.THIRD_PARTY_EXPORT_FAILED.title"),

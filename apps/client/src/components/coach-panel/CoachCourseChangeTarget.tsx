@@ -21,6 +21,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { isCalendarDate } from "@shared/plan-calendar";
 import { Link } from "@/i18n/navigation";
+import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { buildCalendarDateHref } from "@/lib/calendar-navigation";
 import {
   getActivePlan,
@@ -182,6 +183,7 @@ export function CoachCourseDetailProvider({
   const dismissSidePanel = useContext(CoachSidePanelDismissContext);
   const tWorkspace = useTranslations("AiCoachPage.workspace");
   const tMobile = useTranslations("MobileCalendarTimeline");
+  const tActivityTitle = useTranslations("ActivityTitle");
 
   const query = useQuery({
     queryKey: ["coach-course-detail", target?.id, target?.side, target?.date],
@@ -207,7 +209,12 @@ export function CoachCourseDetailProvider({
     (primaryLink?.activity?.hashId
       ? {
           hashId: primaryLink.activity.hashId,
-          title: primaryLink.activity.title ?? undefined,
+          title:
+            getLocalizedActivityTitle(
+              primaryLink.activity,
+              tActivityTitle,
+              "",
+            ) || undefined,
         }
       : null);
   const showActivityFooter =
