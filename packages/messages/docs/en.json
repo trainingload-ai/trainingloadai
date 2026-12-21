@@ -12862,15 +12862,18 @@
     "labels": {
       "home": "Home",
       "aiCoach": "AI Coach",
-      "signal": "Signal",
-      "useCase": "Use case",
-      "workflow": "Workflow",
-      "dataPoint": "Data point",
-      "dataReason": "Why it matters",
-      "dataAction": "Coach action",
-      "example": "Example",
-      "comparison": "Comparison",
-      "definition": "AI coach definition"
+      "breadcrumbAria": "Breadcrumb",
+      "athleteLabel": "Athlete",
+      "coachLabel": "TrainingLoad.ai Coach",
+      "previewPrefix": "Preview",
+      "syncedPrefix": "Synced",
+      "skippedPrefix": "Skipped",
+      "skipButton": "Skip",
+      "confirmButton": "Confirm & sync",
+      "resetButton": "Reset",
+      "showcaseTabAria": "Product views",
+      "showcaseCoachTab": "AI Coach",
+      "showcaseCalendarTab": "Live Calendar"
     },
     "collection": {
       "metaTitle": "AI Endurance Coach App for Running, Cycling & Triathlon | TrainingLoad.ai",
@@ -13120,430 +13123,213 @@
     "pages": {
       "running-coach": {
         "slug": "running-coach",
-        "sport": "Running",
-        "metaTitle": "AI Running Coach for Training Load and Plans | Trainingload.ai",
-        "metaDescription": "Use Trainingload.ai as an AI running coach to review completed runs, manage training load, adjust workouts, and connect pace, heart rate, and plan execution.",
+        "sport": "Running Coach",
+        "metaTitle": "AI Running Coach for Load, Pace & Plans | TrainingLoad.ai",
+        "metaDescription": "Train with an AI running coach that reads your real CTL/ATL/TSB load, pace, heart-rate drift, and calendar—proposing human-confirmed workouts to your watch.",
         "keywords": [
-          "AI running coach",
-          "running coach app",
-          "AI marathon coach",
-          "AI half marathon coach",
-          "adaptive running plan",
-          "running training load",
-          "run workout review",
-          "running plan adjustment"
+          "ai running coach",
+          "ai running coach app",
+          "adaptive running coach",
+          "running training load coach",
+          "ai marathon coach"
         ],
-        "eyebrow": "AI running coach",
-        "title": "An AI running coach should know your plan, your runs, and your fatigue.",
-        "subtitle": "Trainingload.ai helps runners review plan execution, training load, pace, heart rate, and effective VO2max trends before drafting workout adjustments.",
-        "primary": "Ask about my runs",
-        "secondary": "See AI training plans",
-        "definitionTitle": "What is an AI running coach?",
-        "definitionText": "An AI running coach is software that reviews a runner's plan, completed runs, training load, pace, heart rate, and recent performance response to suggest the next training decision. The useful version is not just a chatbot: it connects real workout data to plan adjustments that the runner or coach can confirm.",
-        "promise": "Good running advice connects mileage, intensity, impact stress, and recovery before changing the next workout.",
-        "exampleTitle": "Example AI running coach review",
-        "exampleSubtitle": "A concrete review pattern helps the page answer how AI coaching works, not just what the feature is called.",
-        "exampleSteps": [
-          [
-            "Training context",
-            "The runner missed Sunday's long run, completed two easy runs, and still has a threshold workout planned for tomorrow."
+        "title": "An AI running coach built on load",
+        "subtitle": "Reads your real CTL, ATL, TSB, pace, and heart-rate drift—proposing human-confirmed calendar edits pushed straight to your watch.",
+        "primaryCta": "Start free",
+        "parentLinkLabel": "Explore full AI Coach",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "CTL",
+              "value": "68"
+            },
+            {
+              "label": "ATL",
+              "value": "74"
+            },
+            {
+              "label": "TSB",
+              "value": "−6"
+            },
+            {
+              "label": "eVO₂max",
+              "value": "54.2"
+            }
           ],
-          [
-            "Signals reviewed",
-            "ATL is rising faster than planned, TSB is still negative, heart-rate drift was high on the last easy run, and effective VO2max has not improved this week."
-          ],
-          [
-            "Adjustment draft",
-            "Keep the run frequency, replace the threshold workout with 35-45 minutes easy, and move the key session later only if the next easy run is stable."
-          ],
-          [
-            "Human confirmation",
-            "The change remains a draft until the athlete or coach confirms it against race timeline, soreness, sleep, and injury risk."
-          ]
+          "athletePrompt": "Missed Saturday's 26 km long run—keep Tuesday's 4 × 8 min threshold?",
+          "coachReply": "CTL is 68 and ATL 74 (TSB −6) with +4% HR drift on Thursday's tempo. Move the 4 × 8 min @ 4:05/km threshold to Wednesday, run 45 min easy Z2 Tuesday, and keep next Sunday's 26 km intact.",
+          "previewSummary": "Shift 4 × 8 min to Wed + Tue 45m Z2 → Garmin",
+          "confirmedSummary": "Wednesday 4 × 8 min + Tuesday 45m Z2 queued to Garmin",
+          "skippedSummary": "Draft discarded — Tuesday threshold kept as planned"
+        },
+        "bentoTitle": "Built for real running weeks",
+        "bentoSubtitle": "Every recommendation starts from your synced training load and upcoming schedule, never a static spreadsheet.",
+        "bentoItems": [
+          {
+            "title": "Missed runs & travel weeks",
+            "body": "Rebalance around work trips or skipped long runs while protecting key stimulus without injury-prone makeup mileage."
+          },
+          {
+            "title": "Pace, GAP & cardiac drift",
+            "body": "Read pace, grade-adjusted pace, heart-rate drift, and effective VO₂max inside your full weekly load context."
+          },
+          {
+            "title": "Race taper & fueling",
+            "body": "Dial in 5K to marathon tapers, race pacing, and hourly carb fueling, then confirm workouts straight to Garmin, COROS, or your synced calendar."
+          }
         ],
-        "dataTitle": "Data an AI running coach should use",
-        "dataSubtitle": "The strongest running-coach page should show exactly which inputs turn into a decision.",
-        "dataPoints": [
-          [
-            "Planned workout",
-            "Shows the intended stimulus and where the session sits in the week.",
-            "Decide whether to keep, move, reduce, or replace the workout."
-          ],
-          [
-            "Completed run",
-            "Shows actual duration, distance, pace, heart rate, and whether the session matched the plan.",
-            "Compare planned and actual execution before interpreting load."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Separates short-term fatigue, longer-term load, and freshness.",
-            "Avoid adding intensity when fatigue is already ahead of the plan."
-          ],
-          [
-            "Pace and grade-adjusted pace",
-            "Terrain and hills can make the same pace mean different stress.",
-            "Judge whether the run was truly easy, steady, threshold, or too hard."
-          ],
-          [
-            "Heart-rate drift",
-            "A rising heart rate at stable pace can signal heat, fatigue, or weak aerobic durability.",
-            "Reduce intensity or extend recovery before the next key session."
-          ],
-          [
-            "effective VO2max trend",
-            "Connects performance response to recent load instead of judging one run alone.",
-            "Decide whether to build, hold, or recover in the next microcycle."
-          ]
-        ],
-        "signalsTitle": "Running signals the AI coach should read",
-        "signalsSubtitle": "Running is not only about weekly distance. The coach should interpret load, pace, terrain, and recovery together.",
-        "signals": [
-          [
-            "Plan vs completed runs",
-            "Missed long runs, shortened intervals, and swapped easy days change what the next week can safely absorb."
-          ],
-          [
-            "Running load and freshness",
-            "ATL, CTL, and TSB help identify whether fatigue is rising faster than fitness or whether the plan can keep building."
-          ],
-          [
-            "Pace, grade, and heart-rate drift",
-            "Flat pace, grade-adjusted pace, and aerobic decoupling can show whether an easy run stayed easy or became costly."
-          ],
-          [
-            "effective VO2max response",
-            "Performance trend gives context for whether the block is working, stagnating, or being hidden by fatigue."
-          ]
-        ],
-        "useCasesTitle": "Common AI running coach use cases",
-        "comparisonTitle": "AI running coach vs static running plan",
-        "comparisonSubtitle": "This is the comparison many searchers are really making: should they follow a fixed plan, ask a chatbot, or use a plan-aware training system?",
-        "comparisons": [
-          [
-            "Static plan",
-            "A fixed plan says what should happen if the athlete completes every workout as expected.",
-            "Trainingload.ai compares the plan with completed runs before proposing a change."
-          ],
-          [
-            "Generic AI chat",
-            "A chatbot can explain running concepts but usually lacks the current plan, load, and workout history.",
-            "Trainingload.ai keeps the active plan, recent activities, and load signals in the coaching loop."
-          ],
-          [
-            "Automatic rewrite",
-            "Fully automatic adjustments can hide the tradeoff that caused the change.",
-            "Trainingload.ai presents adjustment drafts so the athlete or coach confirms before updating the plan."
-          ]
-        ],
-        "safetyTitle": "A safer AI running coach keeps the final decision with the athlete",
-        "safetyText": "Running has impact stress, injury risk, and life-context constraints that software cannot fully know. The AI should organize evidence and draft options, not silently overwrite the plan.",
-        "safetyItems": [
-          [
-            "No silent plan rewrite",
-            "The page should make clear that suggested workout changes are drafts until confirmed."
-          ],
-          [
-            "One major variable at a time",
-            "Most adjustments should avoid changing volume, intensity, and frequency all at once."
-          ],
-          [
-            "Not medical advice",
-            "Pain, injury symptoms, illness, and medical constraints still require professional judgment."
-          ]
-        ],
-        "useCases": [
-          [
-            "Adjust tomorrow's workout",
-            "Turn a hard session into easy running, reduce interval volume, or move a workout when fatigue is too high."
-          ],
-          [
-            "Review marathon or half-marathon progress",
-            "Compare long-run execution, threshold work, and weekly load against the race timeline."
-          ],
-          [
-            "Handle missed runs",
-            "Avoid stacking missed intensity by rebuilding the week around the most important remaining workout."
-          ],
-          [
-            "Explain training signals",
-            "Translate CTL, ATL, TSB, pace zones, and recent performance into one practical recommendation."
-          ]
-        ],
-        "workflowTitle": "How the AI running coach loop works",
-        "workflow": [
-          [
-            "Start from a plan",
-            "Use a running plan with goals, weekly structure, key sessions, and constraints."
-          ],
-          [
-            "Bring completed runs back",
-            "Sync or upload activities so the coach can compare planned and actual execution."
-          ],
-          [
-            "Review load and response",
-            "Read training load, pace, heart rate, and effective VO2max before changing volume or intensity."
-          ],
-          [
-            "Confirm the adjustment",
-            "Preview the workout change and confirm it before the saved plan updates."
-          ]
-        ],
-        "relatedTitle": "Related running coach pages",
+        "showcaseTitle": "Side-by-side with your live calendar",
+        "showcaseSubtitle": "Inspect load impact and schedule conflicts before you approve—every edit stays human-confirmed.",
+        "showcaseCoachAlt": "TrainingLoad.ai AI Running Coach reviewing running load and proposing a calendar edit",
+        "showcaseCalendarAlt": "TrainingLoad.ai live training calendar showing confirmed running workouts",
+        "platformsEyebrow": "Syncs with your running ecosystem",
+        "platformsNote": "Auto-push confirmed structured workouts to Garmin, COROS, Intervals.icu, Suunto, and Wahoo. Strava and Polar sync activities into TrainingLoad.ai for load and zone analysis; Apple Health syncs via the free TrainingLoad.ai iOS app (opt-in).",
+        "mcpLine": "Prefer coaching inside Claude, ChatGPT, or Gemini?",
+        "mcpLinkLabel": "Connect free via TrainingLoad.ai MCP",
         "relatedLinks": [
-          [
-            "AI half marathon training plan",
-            "/ai-half-marathon-training-plan",
-            "Plan and adjust a half marathon block with AI review."
-          ],
-          [
-            "AI marathon training plan",
-            "/ai-marathon-training-plan",
-            "Plan and adjust a marathon block with AI review."
-          ],
-          [
-            "5K training plan",
-            "/5k-training-plan",
-            "Build a shorter running plan with coach review."
-          ],
-          [
-            "VDOT calculator",
-            "/vdot-calculator",
-            "Estimate running paces from race performance."
-          ]
+          {
+            "label": "AI Cycling Coach",
+            "href": "/ai-coach/cycling-coach"
+          },
+          {
+            "label": "Running Pace Calculator",
+            "href": "/running-pace-calculator"
+          },
+          {
+            "label": "Race Time Predictor",
+            "href": "/race-time-predictor"
+          }
         ],
-        "faqTitle": "AI running coach FAQ",
-        "faqSubtitle": "Practical answers for runners considering AI coaching for training load, race plans, and workout adjustments.",
+        "faqTitle": "Common questions",
         "faq": [
           [
-            "Can an AI running coach build a marathon plan?",
-            "Yes, but the useful part is not only generating the plan. It should also review completed long runs, load buildup, and recovery before drafting adjustments."
+            "How does TrainingLoad.ai's AI running coach differ from a static running plan?",
+            "A static plan ignores fatigue, travel, and pace-to-heart-rate decoupling. TrainingLoad.ai reads your real CTL, ATL, TSB, recent splits, and live calendar before proposing targeted adjustments—and never edits your schedule until you confirm."
           ],
           [
-            "What makes running different from cycling for AI coaching?",
-            "Running load includes impact stress. A similar TSS score can feel more damaging in running than cycling, so recovery and frequency need sport-specific interpretation."
+            "Which running metrics does the AI coach read before suggesting changes?",
+            "It evaluates CTL (fitness), ATL (fatigue), TSB (form), weekly mileage, pace, grade-adjusted pace (GAP), heart-rate drift, effective VO₂max, and completed vs. planned calendar sessions."
           ],
           [
-            "Should AI change a missed running workout automatically?",
-            "No. The safer workflow is to explain the tradeoff, draft the change, and let the athlete or coach confirm it."
+            "Can the AI running coach adjust my week when I miss a long run or travel?",
+            "Yes. Tell the coach what changed and it rebalances your remaining sessions to preserve aerobic and threshold stimulus without cramming risky makeup mileage into back-to-back days."
           ],
           [
-            "Which running metrics matter most?",
-            "Plan completion, long-run progression, easy-run control, threshold work, ATL/CTL/TSB, pace zones, heart-rate drift, and effective VO2max are all useful together."
+            "Does it push confirmed running workouts to Garmin, COROS, and Apple Watch?",
+            "Confirmed structured running workouts auto-push to Garmin, COROS, Suunto, Wahoo, and Intervals.icu. Apple Health syncs your workouts and health metrics via the free TrainingLoad.ai iOS app (health:read is off by default and opt-in), while Strava and Polar sync completed activities into TrainingLoad.ai without workout auto-push."
+          ],
+          [
+            "Can I also use my synced running data inside Claude, ChatGPT, or Gemini via MCP?",
+            "Yes. TrainingLoad.ai MCP connects your synced running history, load metrics, and calendar directly to Claude, ChatGPT, Gemini, Codex, and other MCP clients for free with read and confirmable-write permissions."
           ]
         ],
-        "ctaTitle": "Make your running plan respond to the runs you actually complete.",
-        "ctaText": "Use AI review to understand the week, draft the next adjustment, and keep the final decision in your hands."
+        "closingTitle": "Train smarter on your real running load",
+        "closingSubtitle": "Connect your watch, review your load trend, and confirm your next week of running in minutes."
       },
       "cycling-coach": {
         "slug": "cycling-coach",
-        "sport": "Cycling",
-        "metaTitle": "AI Cycling Coach for FTP, Power, and Training Load | Trainingload.ai",
-        "metaDescription": "Use Trainingload.ai as an AI cycling coach to review rides, FTP and power zones, CTL, ATL, TSB, and adaptive workout adjustments.",
+        "sport": "Cycling Coach",
+        "metaTitle": "AI Cycling Coach for FTP, Power & Load | TrainingLoad.ai",
+        "metaDescription": "Train with an AI cycling coach that tracks FTP, power zones, TSS, and CTL/ATL/TSB fatigue—proposing confirmed structured workouts for Garmin, Wahoo & Intervals.icu.",
         "keywords": [
-          "AI cycling coach",
-          "cycling coach app",
-          "AI bike coach",
-          "adaptive cycling plan",
-          "cycling training load",
-          "FTP training plan",
-          "power zones coach",
-          "ride review"
+          "ai cycling coach",
+          "ftp ai coach",
+          "power based cycling coach",
+          "cycling training load coach",
+          "wahoo garmin ai cycling workouts"
         ],
-        "eyebrow": "AI cycling coach",
-        "title": "An AI cycling coach should understand FTP, power zones, and ride fatigue.",
-        "subtitle": "Trainingload.ai helps cyclists connect planned rides, completed power data, training load, and recovery signals before drafting workout adjustments.",
-        "primary": "Ask about my rides",
-        "secondary": "See AI training plans",
-        "definitionTitle": "What is an AI cycling coach?",
-        "definitionText": "An AI cycling coach is software that reviews a cyclist's plan, completed rides, FTP or Critical Power, power zones, training load, and ride fatigue to suggest the next training decision. The useful version connects power data and plan execution to adjustment drafts that the rider or coach can confirm.",
-        "promise": "Good cycling advice connects power targets, ride variability, fatigue, and block goals before changing the next session.",
-        "exampleTitle": "Example AI cycling coach review",
-        "exampleSubtitle": "Cyclists often need AI to turn messy ride data into a practical next-session decision.",
-        "exampleSteps": [
-          [
-            "Training context",
-            "The rider completed an unplanned hard group ride with repeated surges and still has VO2max intervals scheduled for tomorrow."
+        "title": "An AI cycling coach built on power",
+        "subtitle": "Tracks your real FTP, power zones, TSS, and CTL/ATL/TSB fatigue—proposing human-confirmed structured rides for your bike computer.",
+        "primaryCta": "Start free",
+        "parentLinkLabel": "Explore full AI Coach",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "FTP",
+              "value": "290 W"
+            },
+            {
+              "label": "CTL",
+              "value": "74"
+            },
+            {
+              "label": "ATL",
+              "value": "86"
+            },
+            {
+              "label": "TSB",
+              "value": "−12"
+            }
           ],
-          [
-            "Signals reviewed",
-            "Normalized Power was high, variability index was elevated, ATL increased more than planned, and TSB is suppressed before the next key workout."
-          ],
-          [
-            "Adjustment draft",
-            "Move the VO2max session by 24-48 hours, replace tomorrow with endurance or recovery riding, and keep the next hard session only if freshness rebounds."
-          ],
-          [
-            "Human confirmation",
-            "The change stays visible as a draft so the rider or coach can account for race priorities, fueling, soreness, and schedule constraints."
-          ]
+          "athletePrompt": "Heavy legs after Sunday's 110 km ride (182 TSS). Still do Tuesday's sweet-spot 3 × 20 min?",
+          "coachReply": "ATL jumped to 86 vs CTL 74 (TSB −12) after Sunday's 0.84 IF ride. Swap Tuesday's 3 × 20 min @ 90% FTP (261 W) for 60 min Z2 endurance at 185 W (88–92 rpm), and move sweet-spot to Thursday.",
+          "previewSummary": "Swap Tue to 60m Z2 (185 W) + Move 3 × 20m to Thu → Wahoo / Garmin",
+          "confirmedSummary": "Tuesday 60m Z2 (185 W) + Thursday 3 × 20m queued to Wahoo / Garmin",
+          "skippedSummary": "Draft discarded — Tuesday 3 × 20 min sweet-spot kept as planned"
+        },
+        "bentoTitle": "Engineered around power and fatigue",
+        "bentoSubtitle": "Structured intervals, TSS balance, and trainer-to-road adjustments grounded in your actual power curve.",
+        "bentoItems": [
+          {
+            "title": "FTP, zones & TSS/IF balance",
+            "body": "Adapt intensity around real FTP, power zones, NP/IF/TSS, and 7d/14d/30d PMC load curves."
+          },
+          {
+            "title": "Power + cadence structured workouts",
+            "body": "Build dual-target power and cadence sessions that transition cleanly between indoor trainer and outdoor rides."
+          },
+          {
+            "title": "Confirmed sync to bike computers",
+            "body": "Review every draft edit and conflict check first, then sync approved workouts automatically to Garmin, Wahoo, and Intervals.icu."
+          }
         ],
-        "dataTitle": "Data an AI cycling coach should use",
-        "dataSubtitle": "Cycling coaching gets stronger when power, load, and execution data are interpreted together.",
-        "dataPoints": [
-          [
-            "Planned ride",
-            "Shows the intended duration, intensity, and place in the training week.",
-            "Decide whether the next ride should remain hard, become endurance, or move."
-          ],
-          [
-            "Completed ride",
-            "Shows actual duration, power, heart rate, and whether the ride matched the intended stimulus.",
-            "Compare planned and actual stress before changing the rest of the week."
-          ],
-          [
-            "FTP / CP",
-            "Threshold anchors make power targets and zones meaningful.",
-            "Check whether intervals were actually endurance, tempo, threshold, or VO2max work."
-          ],
-          [
-            "Normalized Power and VI",
-            "A high variability ride can create more stress than average power suggests.",
-            "Treat unplanned surges as real load before prescribing another hard ride."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Load trends show recent fatigue, longer-term fitness, and freshness.",
-            "Build, hold, recover, or reduce intensity based on the rider's current state."
-          ],
-          [
-            "Recent best efforts",
-            "Power-duration changes show whether the rider is improving, stale, or carrying fatigue.",
-            "Adjust targets or recovery before chasing higher wattage."
-          ]
-        ],
-        "signalsTitle": "Cycling signals the AI coach should read",
-        "signalsSubtitle": "Cycling decisions often depend on power context: FTP, CP, zones, ride variability, and how fatigue accumulates across the week.",
-        "signals": [
-          [
-            "FTP, CP, and zones",
-            "Threshold anchors help interpret whether endurance, tempo, threshold, or VO2max work matched the intended stimulus."
-          ],
-          [
-            "Power and variability",
-            "Normalized Power, average power, and variability index show whether a ride was steady, surgy, or more costly than planned."
-          ],
-          [
-            "CTL, ATL, and TSB",
-            "Load trends help decide whether to build, hold, recover, or reduce intensity before the next key ride."
-          ],
-          [
-            "Plan execution",
-            "Skipped rides, extra group rides, and longer-than-planned endurance work all change the rest of the training week."
-          ]
-        ],
-        "comparisonTitle": "AI cycling coach vs power-only training tool",
-        "comparisonSubtitle": "Cyclists often compare AI coaching with FTP calculators, static power-zone plans, and adaptive training tools. The difference is whether the plan, ride, and load context stay connected.",
-        "comparisons": [
-          [
-            "FTP calculator",
-            "An FTP estimate helps set zones, but it does not know what happened this week.",
-            "Trainingload.ai uses FTP or CP inside a plan review that also reads completed rides and load."
-          ],
-          [
-            "Static power-zone plan",
-            "A zone plan gives targets, but it assumes the rider absorbs training as expected.",
-            "Trainingload.ai checks whether real ride stress matches the planned stimulus before adjusting."
-          ],
-          [
-            "Automatic adaptive tool",
-            "Automation can be useful, but it can also hide why the next workout changed.",
-            "Trainingload.ai keeps the reason, before/after workout, and confirmation step visible."
-          ]
-        ],
-        "safetyTitle": "A safer AI cycling coach explains the tradeoff before changing the plan",
-        "safetyText": "Power data makes cycling measurable, but fatigue still depends on context: heat, fueling, sleep, terrain, group-ride surges, and upcoming goals. AI should draft evidence-based options, not quietly replace coach judgment.",
-        "safetyItems": [
-          [
-            "Treat unplanned rides as real stress",
-            "A hard group ride should affect the next workout even if it was not in the original plan."
-          ],
-          [
-            "Protect key sessions",
-            "The coach should reduce filler intensity when that protects the workout that matters most."
-          ],
-          [
-            "Keep confirmation visible",
-            "Power-based adjustments should show the reason and changed fields before updating the plan."
-          ]
-        ],
-        "useCasesTitle": "Common AI cycling coach use cases",
-        "useCases": [
-          [
-            "Adjust interval workouts",
-            "Reduce repeat count, lower target power, or move VO2max work when load and fatigue are too high."
-          ],
-          [
-            "Review FTP-based training",
-            "Check whether workouts are aligned with FTP, power zones, recent best efforts, and block goals."
-          ],
-          [
-            "Interpret a hard group ride",
-            "Convert unplanned surges and high variability into a practical change for the next ride."
-          ],
-          [
-            "Balance endurance and intensity",
-            "Protect key sessions by reading load distribution across endurance, tempo, threshold, and high-intensity work."
-          ]
-        ],
-        "workflowTitle": "How the AI cycling coach loop works",
-        "workflow": [
-          [
-            "Start from targets",
-            "Keep FTP, CP, power zones, and block goals attached to the plan."
-          ],
-          [
-            "Bring rides back",
-            "Sync or upload completed rides so the coach can compare power, duration, and execution."
-          ],
-          [
-            "Review load and power response",
-            "Read CTL, ATL, TSB, ride variability, and recent power trend before adjusting."
-          ],
-          [
-            "Confirm the adjustment",
-            "Preview the workout change and confirm it before the saved plan updates."
-          ]
-        ],
-        "relatedTitle": "Related cycling coach pages",
+        "showcaseTitle": "Side-by-side with your live calendar",
+        "showcaseSubtitle": "Inspect power zones, TSS impact, and schedule conflicts before you approve—every edit stays human-confirmed.",
+        "showcaseCoachAlt": "TrainingLoad.ai AI Cycling Coach adjusting sweet-spot intervals from live power load",
+        "showcaseCalendarAlt": "TrainingLoad.ai live training calendar showing structured cycling workouts",
+        "platformsEyebrow": "Syncs with your cycling ecosystem",
+        "platformsNote": "Auto-push confirmed structured workouts to Garmin, Wahoo, Intervals.icu, COROS, and Suunto. Strava and Polar sync activities into TrainingLoad.ai for power and load tracking; Apple Health syncs via the free TrainingLoad.ai iOS app (opt-in).",
+        "mcpLine": "Prefer coaching inside Claude, ChatGPT, or Gemini?",
+        "mcpLinkLabel": "Connect free via TrainingLoad.ai MCP",
         "relatedLinks": [
-          [
-            "FTP calculator",
-            "/ftp-calculator",
-            "Estimate FTP from activity files."
-          ],
-          [
-            "Power zones calculator",
-            "/power-zones-calculator",
-            "Generate power training zones."
-          ],
-          [
-            "Power curve",
-            "/features/power-curve",
-            "Review power-duration performance."
-          ]
+          {
+            "label": "AI Running Coach",
+            "href": "/ai-coach/running-coach"
+          },
+          {
+            "label": "FTP Calculator",
+            "href": "/ftp-calculator"
+          },
+          {
+            "label": "Power Zones Calculator",
+            "href": "/power-zones-calculator"
+          }
         ],
-        "faqTitle": "AI cycling coach FAQ",
-        "faqSubtitle": "Practical answers for cyclists considering AI coaching for FTP work, training load, and ride adjustments.",
+        "faqTitle": "Common questions",
         "faq": [
           [
-            "Can an AI cycling coach use FTP?",
-            "Yes. FTP and CP help anchor power zones, workout targets, and training-load interpretation, especially when reviewing threshold and VO2max work."
+            "How does an AI cycling coach use FTP, TSS, and CTL/ATL/TSB to adapt workouts?",
+            "It tracks your current FTP, Normalized Power, Intensity Factor (IF), session TSS, and 7d/14d/30d CTL/ATL/TSB trends to spot acute fatigue and shift threshold or VO₂max blocks before overreaching."
           ],
           [
-            "What cycling data should AI review?",
-            "Useful inputs include planned ride targets, completed duration, average power, Normalized Power, variability, heart rate, FTP or CP, and load trends."
+            "Does TrainingLoad.ai support structured cycling workouts with power and cadence targets?",
+            "Yes. The AI cycling coach generates multi-step structured intervals with %FTP or watt ranges alongside cadence targets so you can ride them on an indoor smart trainer or outdoors."
           ],
           [
-            "How should AI handle an unplanned hard group ride?",
-            "It should treat the ride as real training stress, explain the tradeoff, and draft a recovery or intensity adjustment for the next session."
+            "Can the AI coach rebalance my week after a high-TSS weekend ride or missed session?",
+            "Yes. After a big group ride or missed trainer block, it proposes swapping heavy Tuesday work for Z2 endurance and shifting key intervals later in the week—only applying changes once you confirm."
           ],
           [
-            "Is cycling training load easier to compare than running load?",
-            "Power makes cycling load more measurable, but fatigue still depends on context, fueling, terrain, heat, and the rider's recent training history."
+            "Which bike computers and platforms sync with the AI cycling coach?",
+            "Confirmed structured cycling workouts auto-push to Garmin, Wahoo, Intervals.icu, COROS, and Suunto. Strava and Polar sync completed rides into TrainingLoad.ai for power and load analysis, and Apple Health syncs via the free TrainingLoad.ai iOS app (health:read opt-in)."
+          ],
+          [
+            "Can I analyze my cycling load in Claude, ChatGPT, or Codex through TrainingLoad.ai MCP?",
+            "Yes. Connect TrainingLoad.ai MCP for free to query your power zones, TSS, PMC curves, and upcoming calendar directly inside Claude, ChatGPT, Codex, Gemini, and other MCP clients."
           ]
         ],
-        "ctaTitle": "Make your cycling plan respond to the rides you actually complete.",
-        "ctaText": "Use AI review to connect power, load, and plan execution before changing the next workout."
+        "closingTitle": "Build watts without guessing your fatigue",
+        "closingSubtitle": "Sync your rides, inspect your real PMC load, and push confirmed structured workouts to your head unit."
       }
     }
   },
@@ -29586,13 +29372,20 @@
     },
     "og": {
       "kicker": "HIKING & TRAIL TOOL",
-      "title": ["Hiking Calorie", "Calculator"],
+      "title": [
+        "Hiking Calorie",
+        "Calculator"
+      ],
       "description": "Pandolf load-carriage burn by pack weight, grade & trail surface",
       "screenTitle": "70 kg + 5 kg pack · +5% · Dirt · 120 min",
       "metric": "825",
       "unit": "TOTAL KCAL",
       "detail": "644 net kcal · 412 kcal/hr · 479.6 W Pandolf load-carriage",
-      "tabs": ["GRADE (%)", "ELEVATION GAIN", "TERRAIN"]
+      "tabs": [
+        "GRADE (%)",
+        "ELEVATION GAIN",
+        "TERRAIN"
+      ]
     },
     "hub": {
       "title": "Hiking Calorie Calculator",
@@ -29885,13 +29678,20 @@
     },
     "og": {
       "kicker": "RUNNING TECHNIQUE",
-      "title": ["Running Form Drills", "8 Essential Drills"],
+      "title": [
+        "Running Form Drills",
+        "8 Essential Drills"
+      ],
       "description": "A-skips, B-skips, strides, cues & 10-min pre-workout routine",
       "screenTitle": "2×/week · 10-min warm-up · 8 core drills",
       "metric": "8",
       "unit": "CORE DRILLS",
       "detail": "5m jog · 2×25m skips & bounds · 4×100m progressive strides",
-      "tabs": ["8 DRILLS", "10-MIN WARM-UP", "ECONOMY"]
+      "tabs": [
+        "8 DRILLS",
+        "10-MIN WARM-UP",
+        "ECONOMY"
+      ]
     },
     "intro": "Doing 8–10 minutes of dynamic running form drills—like A-skips, B-skips, high knees, butt kicks, and 100m strides—twice a week sharpens ground contact, posture, and running economy before speedwork.",
     "drillsSection": {

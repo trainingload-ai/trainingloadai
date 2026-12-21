@@ -444,7 +444,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
-          "line": 104
+          "line": 121
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
@@ -3739,7 +3739,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
-          "line": 38
+          "line": 49
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",

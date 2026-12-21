@@ -13012,16 +13012,19 @@
   "aiCoachPages": {
     "labels": {
       "home": "Início",
-      "aiCoach": "Coach com IA",
-      "signal": "Sinal",
-      "useCase": "Caso de uso",
-      "workflow": "Fluxo de trabalho",
-      "dataPoint": "Dado",
-      "dataReason": "Por que importa",
-      "dataAction": "Ação do coach",
-      "example": "Exemplo",
-      "comparison": "Comparação",
-      "definition": "Definição de coach com IA"
+      "aiCoach": "Treinador IA",
+      "breadcrumbAria": "Navegação estrutural",
+      "athleteLabel": "Atleta",
+      "coachLabel": "Treinador TrainingLoad.ai",
+      "previewPrefix": "Prévia",
+      "syncedPrefix": "Sincronizado",
+      "skippedPrefix": "Ignorado",
+      "skipButton": "Ignorar",
+      "confirmButton": "Confirmar e sincronizar",
+      "resetButton": "Redefinir",
+      "showcaseTabAria": "Visualizações do produto",
+      "showcaseCoachTab": "Treinador IA",
+      "showcaseCalendarTab": "Calendário ao vivo"
     },
     "collection": {
       "metaTitle": "App de Treinador IA de Endurance para Corrida, Ciclismo e Triatlo | TrainingLoad.ai",
@@ -13271,430 +13274,211 @@
     "pages": {
       "running-coach": {
         "slug": "running-coach",
-        "sport": "Corrida",
-        "metaTitle": "Coach de corrida com IA para carga e planos | Trainingload.ai",
-        "metaDescription": "Use o Trainingload.ai como coach de corrida com IA para revisar corridas concluídas, gerenciar carga, ajustar treinos e conectar ritmo, frequência cardíaca e execução do plano.",
+        "sport": "Treinador de Corrida",
+        "metaTitle": "Treinador IA de Corrida: Carga e Ritmo | TrainingLoad.ai",
+        "metaDescription": "Treine com um treinador IA de corrida que lê sua carga real CTL/ATL/TSB, ritmo, deriva cardíaca e calendário, propondo treinos confirmados no seu relógio.",
         "keywords": [
-          "coach corrida IA",
-          "app coach corrida",
-          "coach maratona IA",
-          "coach meia maratona IA",
-          "plano corrida adaptativo",
+          "treinador ia corrida",
+          "treinador corrida adaptativo",
           "carga de treino corrida",
-          "revisão treino corrida",
-          "ajuste plano corrida"
+          "treinador maratona ia"
         ],
-        "eyebrow": "Coach de corrida com IA",
-        "title": "Um coach de corrida com IA deve conhecer seu plano, suas corridas e sua fadiga.",
-        "subtitle": "O Trainingload.ai ajuda corredores a revisar execução do plano, carga, ritmo, frequência cardíaca e tendência de effective VO2max antes de propor ajustes.",
-        "primary": "Perguntar sobre minhas corridas",
-        "secondary": "Ver planos com IA",
-        "definitionTitle": "O que é um coach de corrida com IA?",
-        "definitionText": "Um coach de corrida com IA é um software que revisa o plano do corredor, corridas concluídas, carga de treino, ritmo, frequência cardíaca e resposta recente de performance para sugerir a próxima decisão. A versão útil não é só um chatbot: ela conecta dados reais de treino a ajustes de plano que o corredor ou coach pode confirmar.",
-        "promise": "Um bom conselho de corrida conecta volume, intensidade, estresse de impacto e recuperação antes de mudar o próximo treino.",
-        "exampleTitle": "Exemplo de revisão de corrida com IA",
-        "exampleSubtitle": "Um padrão concreto de revisão ajuda a explicar como o coaching com IA funciona, não apenas o nome do recurso.",
-        "exampleSteps": [
-          [
-            "Contexto de treino",
-            "O corredor perdeu o longo de domingo, completou duas corridas leves e ainda tem um treino de limiar planejado para amanhã."
+        "title": "Um treinador de corrida baseado em carga",
+        "subtitle": "Lê seu CTL, ATL, TSB, ritmo e deriva cardíaca reais para propor ajustes confirmados direto no seu relógio.",
+        "primaryCta": "Começar grátis",
+        "parentLinkLabel": "Explorar o Treinador IA completo",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "CTL",
+              "value": "68"
+            },
+            {
+              "label": "ATL",
+              "value": "74"
+            },
+            {
+              "label": "TSB",
+              "value": "−6"
+            },
+            {
+              "label": "eVO₂max",
+              "value": "54,2"
+            }
           ],
-          [
-            "Sinais revisados",
-            "ATL está subindo mais rápido que o planejado, TSB ainda está negativo, a deriva cardíaca foi alta no último leve e effective VO2max não melhorou nesta semana."
-          ],
-          [
-            "Rascunho de ajuste",
-            "Manter a frequência de corrida, trocar o treino de limiar por 35-45 minutos leves e mover a sessão-chave só se a próxima corrida leve estiver estável."
-          ],
-          [
-            "Confirmação humana",
-            "A mudança continua como rascunho até o atleta ou coach validar contra calendário da prova, dores, sono e risco de lesão."
-          ]
+          "athletePrompt": "Perdi o longão de 26 km no sábado — mantenho o limiar 4 × 8 min na terça?",
+          "coachReply": "Seu CTL está em 68 e ATL em 74 (TSB −6), com +4% de deriva cardíaca no tempo de quinta. Mova o 4 × 8 min @ 4:05/km para quarta, faça 45 min leves em Z2 na terça e preserve os 26 km de domingo.",
+          "previewSummary": "Mover 4 × 8 min para qua + ter 45m Z2 → Garmin",
+          "confirmedSummary": "Quarta 4 × 8 min + terça 45m Z2 na fila para Garmin",
+          "skippedSummary": "Rascunho descartado — limiar de terça mantido"
+        },
+        "bentoTitle": "Feito para semanas reais de corrida",
+        "bentoSubtitle": "Cada ajuste parte da sua carga sincronizada e agenda real, nunca de uma planilha fixa.",
+        "bentoItems": [
+          {
+            "title": "Treinos perdidos e viagens",
+            "body": "Reequilibre viagens ou longões perdidos protegendo o estímulo principal sem compensar volume com risco de lesão."
+          },
+          {
+            "title": "Ritmo, GAP e deriva cardíaca",
+            "body": "Analise ritmo, ritmo ajustado à inclinação, deriva cardíaca e VO₂max efetivo dentro da sua carga semanal."
+          },
+          {
+            "title": "Polimento e nutrição de prova",
+            "body": "Ajuste polimento de 5K à maratona, parciais e carboidratos por hora, confirmando treinos direto para Garmin, COROS ou seu calendário."
+          }
         ],
-        "dataTitle": "Dados que um coach de corrida com IA deve usar",
-        "dataSubtitle": "Uma boa página de coach de corrida deve mostrar exatamente quais entradas viram decisão.",
-        "dataPoints": [
-          [
-            "Treino planejado",
-            "Mostra o estímulo previsto e onde a sessão entra na semana.",
-            "Decidir se vale manter, mover, reduzir ou substituir o treino."
-          ],
-          [
-            "Corrida concluída",
-            "Mostra duração, distância, ritmo, frequência cardíaca e se a sessão bateu com o plano.",
-            "Comparar execução planejada e real antes de interpretar a carga."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Separa fadiga de curto prazo, carga de longo prazo e frescor.",
-            "Evitar adicionar intensidade quando a fadiga já está à frente do plano."
-          ],
-          [
-            "Ritmo e ritmo ajustado por inclinação",
-            "Terreno e subidas podem fazer o mesmo ritmo representar estresses diferentes.",
-            "Julgar se a corrida foi realmente leve, constante, de limiar ou dura demais."
-          ],
-          [
-            "Deriva cardíaca",
-            "Frequência cardíaca subindo em ritmo estável pode indicar calor, fadiga ou baixa durabilidade aeróbica.",
-            "Reduzir intensidade ou ampliar recuperação antes da próxima sessão-chave."
-          ],
-          [
-            "Tendência de effective VO2max",
-            "Conecta a resposta de performance à carga recente em vez de julgar uma corrida isolada.",
-            "Decidir se o próximo microciclo deve construir, manter ou recuperar."
-          ]
-        ],
-        "signalsTitle": "Sinais de corrida que o coach com IA deve ler",
-        "signalsSubtitle": "Corrida não é só quilometragem semanal. O coach deve interpretar carga, ritmo, terreno e recuperação em conjunto.",
-        "signals": [
-          [
-            "Plano vs corridas concluídas",
-            "Longos perdidos, intervalados encurtados e dias leves trocados mudam o que a próxima semana consegue absorver com segurança."
-          ],
-          [
-            "Carga de corrida e frescor",
-            "ATL, CTL e TSB ajudam a identificar se a fadiga sobe mais rápido que a forma ou se o plano ainda pode construir."
-          ],
-          [
-            "Ritmo, inclinação e deriva cardíaca",
-            "Ritmo em terreno plano, ritmo ajustado por inclinação e desacoplamento aeróbico mostram se um leve continuou leve ou ficou custoso."
-          ],
-          [
-            "Resposta de effective VO2max",
-            "A tendência de performance dá contexto para saber se o bloco está funcionando, estagnou ou está escondido pela fadiga."
-          ]
-        ],
-        "useCasesTitle": "Casos comuns de uso de um coach de corrida com IA",
-        "comparisonTitle": "Coach de corrida com IA vs plano fixo",
-        "comparisonSubtitle": "Essa é a comparação que muitos buscam de verdade: seguir um plano fixo, perguntar a um chatbot ou usar um sistema que entende o plano.",
-        "comparisons": [
-          [
-            "Plano fixo",
-            "Um plano fixo diz o que deveria acontecer se o atleta completasse todos os treinos como esperado.",
-            "O Trainingload.ai compara o plano com as corridas concluídas antes de propor uma mudança."
-          ],
-          [
-            "Chat de IA genérico",
-            "Um chatbot pode explicar conceitos de corrida, mas normalmente não conhece o plano atual, a carga e o histórico de treinos.",
-            "O Trainingload.ai mantém plano ativo, atividades recentes e sinais de carga dentro do ciclo de coaching."
-          ],
-          [
-            "Reescrita automática",
-            "Ajustes totalmente automáticos podem esconder o trade-off que causou a mudança.",
-            "O Trainingload.ai apresenta rascunhos de ajuste para que atleta ou coach confirme antes de atualizar o plano."
-          ]
-        ],
-        "safetyTitle": "Um coach de corrida com IA mais seguro deixa a decisão final com o atleta",
-        "safetyText": "A corrida tem estresse de impacto, risco de lesão e contexto de vida que o software não consegue conhecer por completo. A IA deve organizar evidências e preparar opções, não sobrescrever o plano em silêncio.",
-        "safetyItems": [
-          [
-            "Sem reescrita silenciosa do plano",
-            "A página deve deixar claro que mudanças sugeridas são rascunhos até serem confirmadas."
-          ],
-          [
-            "Uma variável principal por vez",
-            "A maioria dos ajustes deve evitar mudar volume, intensidade e frequência ao mesmo tempo."
-          ],
-          [
-            "Não é orientação médica",
-            "Dor, sintomas de lesão, doença e restrições médicas ainda exigem julgamento profissional."
-          ]
-        ],
-        "useCases": [
-          [
-            "Ajustar o treino de amanhã",
-            "Transformar uma sessão dura em corrida leve, reduzir volume de intervalados ou mover um treino quando a fadiga está alta."
-          ],
-          [
-            "Revisar progresso para maratona ou meia",
-            "Comparar longos, trabalho de limiar e carga semanal com a linha do tempo da prova."
-          ],
-          [
-            "Lidar com corridas perdidas",
-            "Evitar empilhar intensidade perdida e reconstruir a semana ao redor do treino restante mais importante."
-          ],
-          [
-            "Explicar sinais de treino",
-            "Traduzir CTL, ATL, TSB, zonas de ritmo e performance recente em uma recomendação prática."
-          ]
-        ],
-        "workflowTitle": "Como funciona o ciclo do coach de corrida com IA",
-        "workflow": [
-          [
-            "Começar pelo plano",
-            "Usar um plano de corrida com objetivos, estrutura semanal, sessões-chave e restrições."
-          ],
-          [
-            "Trazer as corridas concluídas de volta",
-            "Sincronizar ou enviar atividades para que o coach compare execução planejada e real."
-          ],
-          [
-            "Revisar carga e resposta",
-            "Ler carga de treino, ritmo, frequência cardíaca e effective VO2max antes de mudar volume ou intensidade."
-          ],
-          [
-            "Confirmar o ajuste",
-            "Pré-visualizar a mudança no treino e confirmar antes que o plano salvo seja atualizado."
-          ]
-        ],
-        "relatedTitle": "Páginas relacionadas ao coach de corrida",
+        "showcaseTitle": "Lado a lado com seu calendário ao vivo",
+        "showcaseSubtitle": "Veja impacto de carga e conflitos antes de aprovar — cada edição depende da sua confirmação.",
+        "showcaseCoachAlt": "Treinador IA de corrida TrainingLoad.ai revisando carga e propondo ajuste no calendário",
+        "showcaseCalendarAlt": "Calendário ao vivo TrainingLoad.ai com treinos de corrida confirmados",
+        "platformsEyebrow": "Sincroniza com seu ecossistema de corrida",
+        "platformsNote": "Envio automático de treinos confirmados para Garmin, COROS, Intervals.icu, Suunto e Wahoo. Strava e Polar sincronizam atividades para análise de carga e zonas; Apple Health sincroniza pelo app gratuito TrainingLoad.ai para iOS (opcional).",
+        "mcpLine": "Prefere treinar dentro do Claude, ChatGPT ou Gemini?",
+        "mcpLinkLabel": "Conectar grátis via TrainingLoad.ai MCP",
         "relatedLinks": [
-          [
-            "Plano de meia maratona AI",
-            "/ai-half-marathon-training-plan",
-            "Planeje e ajuste um bloco de meia maratona com revisão AI."
-          ],
-          [
-            "Plano de maratona com IA",
-            "/ai-marathon-training-plan",
-            "Planeje e ajuste um bloco de maratona com revisão por IA."
-          ],
-          [
-            "Plano de treino 5K",
-            "/5k-training-plan",
-            "Crie um plano de corrida mais curto com revisão do coach."
-          ],
-          [
-            "Calculadora VDOT",
-            "/vdot-calculator",
-            "Estime ritmos de corrida a partir de uma performance."
-          ]
+          {
+            "label": "Treinador IA de Ciclismo",
+            "href": "/ai-coach/cycling-coach"
+          },
+          {
+            "label": "Calculadora de Ritmo",
+            "href": "/running-pace-calculator"
+          },
+          {
+            "label": "Previsor de Prova",
+            "href": "/race-time-predictor"
+          }
         ],
-        "faqTitle": "FAQ do coach de corrida com IA",
-        "faqSubtitle": "Respostas práticas para corredores avaliando coaching com IA para carga, planos de prova e ajustes de treino.",
+        "faqTitle": "Perguntas frequentes",
         "faq": [
           [
-            "Um coach de corrida com IA pode criar um plano de maratona?",
-            "Sim, mas a parte útil não é só gerar o plano. Ele também deve revisar longos concluídos, acúmulo de carga e recuperação antes de preparar ajustes."
+            "Como o treinador IA de corrida da TrainingLoad.ai difere de uma planilha estática?",
+            "Planilhas estáticas ignoram fadiga, viagens e deriva cardíaca. A TrainingLoad.ai lê CTL, ATL, TSB, parciais e calendário antes de sugerir ajustes e nunca altera sua semana sem confirmação."
           ],
           [
-            "O que diferencia corrida e ciclismo no coaching com IA?",
-            "A carga de corrida inclui estresse de impacto. Um TSS parecido pode pesar mais na corrida que no ciclismo, então recuperação e frequência precisam de interpretação específica."
+            "Quais métricas de corrida o treinador IA lê antes de sugerir mudanças?",
+            "Avalia CTL, ATL, TSB, volume semanal, ritmo, ritmo ajustado (GAP), deriva cardíaca, VO₂max efetivo e sessões realizadas versus planejadas."
           ],
           [
-            "A IA deve mudar automaticamente um treino perdido?",
-            "Não. O fluxo mais seguro é explicar o trade-off, preparar a mudança e deixar atleta ou coach confirmar."
+            "O treinador IA reajusta minha semana se eu perder um longão ou viajar?",
+            "Sim. Informe o que mudou e ele redistribui o estímulo aeróbico e de limiar sem empilhar volume arriscado."
           ],
           [
-            "Quais métricas de corrida importam mais?",
-            "Conclusão do plano, progressão dos longos, controle dos leves, trabalho de limiar, ATL/CTL/TSB, zonas de ritmo, deriva cardíaca e effective VO2max são úteis em conjunto."
+            "Ele envia treinos confirmados para Garmin, COROS e Apple Watch?",
+            "Treinos estruturados confirmados são enviados automaticamente para Garmin, COROS, Suunto, Wahoo e Intervals.icu. O Apple Health sincroniza treinos e métricas de saúde pelo app iOS gratuito da TrainingLoad.ai (health:read desativado por padrão), enquanto Strava e Polar sincronizam atividades para análise sem envio automático de treinos."
+          ],
+          [
+            "Posso usar meus dados de corrida no Claude, ChatGPT ou Gemini via MCP?",
+            "Sim. A TrainingLoad.ai MCP conecta gratuitamente seu histórico de corrida, carga e calendário ao Claude, ChatGPT, Gemini, Codex e outros clientes MCP."
           ]
         ],
-        "ctaTitle": "Faça seu plano de corrida responder às corridas que você realmente conclui.",
-        "ctaText": "Use a revisão com IA para entender a semana, preparar o próximo ajuste e manter a decisão final nas suas mãos."
+        "closingTitle": "Treine melhor com sua carga real de corrida",
+        "closingSubtitle": "Conecte seu relógio, revise sua carga e confirme sua próxima semana de corrida em minutos."
       },
       "cycling-coach": {
         "slug": "cycling-coach",
-        "sport": "Ciclismo",
-        "metaTitle": "Coach de ciclismo com IA para FTP, potência e carga | Trainingload.ai",
-        "metaDescription": "Use o Trainingload.ai como coach de ciclismo com IA para revisar pedais, FTP, zonas de potência, CTL, ATL, TSB e ajustes adaptativos.",
+        "sport": "Treinador de Ciclismo",
+        "metaTitle": "Treinador IA de Ciclismo: FTP e Potência | TrainingLoad.ai",
+        "metaDescription": "Treine com um treinador IA de ciclismo que acompanha FTP, zonas de potência, TSS e fadiga CTL/ATL/TSB, propondo treinos confirmados para Garmin, Wahoo e Intervals.icu.",
         "keywords": [
-          "coach ciclismo IA",
-          "app coach ciclismo",
-          "coach bike IA",
-          "plano ciclismo adaptativo",
-          "carga de treino ciclismo",
-          "plano treino FTP",
-          "coach zonas de potência",
-          "revisão de pedal"
+          "treinador ia ciclismo",
+          "treinador ftp ia",
+          "ciclismo por potencia",
+          "carga tss ciclismo"
         ],
-        "eyebrow": "Coach de ciclismo com IA",
-        "title": "Um coach de ciclismo com IA deve entender FTP, zonas de potência e fadiga do pedal.",
-        "subtitle": "O Trainingload.ai ajuda ciclistas a conectar pedais planejados, dados de potência realizados, carga de treino e sinais de recuperação antes de propor ajustes.",
-        "primary": "Perguntar sobre meus pedais",
-        "secondary": "Ver planos com IA",
-        "definitionTitle": "O que é um coach de ciclismo com IA?",
-        "definitionText": "Um coach de ciclismo com IA é um software que revisa o plano do ciclista, pedais concluídos, FTP ou Critical Power, zonas de potência, carga de treino e fadiga do pedal para sugerir a próxima decisão. A versão útil conecta dados de potência e execução do plano a rascunhos de ajuste que o ciclista ou coach pode confirmar.",
-        "promise": "Um bom conselho de ciclismo conecta metas de potência, variabilidade do pedal, fadiga e objetivos do bloco antes de mudar a próxima sessão.",
-        "exampleTitle": "Exemplo de revisão de ciclismo com IA",
-        "exampleSubtitle": "Ciclistas muitas vezes precisam que a IA transforme dados confusos do pedal em uma decisão prática para a próxima sessão.",
-        "exampleSteps": [
-          [
-            "Contexto de treino",
-            "O ciclista completou um pedal em grupo duro e não planejado, com várias acelerações, e ainda tem intervalos de VO2max marcados para amanhã."
+        "title": "Um treinador de ciclismo baseado em potência",
+        "subtitle": "Acompanha seu FTP real, zonas de potência, TSS e fadiga CTL/ATL/TSB para propor treinos estruturados confirmados no seu ciclocomputador.",
+        "primaryCta": "Começar grátis",
+        "parentLinkLabel": "Explorar o Treinador IA completo",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "FTP",
+              "value": "290 W"
+            },
+            {
+              "label": "CTL",
+              "value": "74"
+            },
+            {
+              "label": "ATL",
+              "value": "86"
+            },
+            {
+              "label": "TSB",
+              "value": "−12"
+            }
           ],
-          [
-            "Sinais revisados",
-            "Normalized Power foi alta, o índice de variabilidade subiu, ATL aumentou mais que o planejado e TSB está baixo antes do próximo treino-chave."
-          ],
-          [
-            "Rascunho de ajuste",
-            "Mover a sessão de VO2max em 24-48 horas, trocar amanhã por endurance ou recuperação e manter a próxima sessão dura só se o frescor voltar."
-          ],
-          [
-            "Confirmação humana",
-            "A mudança fica visível como rascunho para que ciclista ou coach considere prioridades de prova, alimentação, dores e agenda."
-          ]
+          "athletePrompt": "Pernas pesadas após 110 km no domingo (182 TSS). Ainda faço o sweet-spot 3 × 20 min na terça?",
+          "coachReply": "Sua ATL subiu para 86 contra CTL 74 (TSB −12) após o pedal de 0,84 IF no domingo. Troque o 3 × 20 min @ 90% FTP (261 W) de terça por 60 min Z2 a 185 W (88–92 rpm) e mova o sweet-spot para quinta.",
+          "previewSummary": "Trocar ter para 60m Z2 (185 W) + mover 3 × 20m para qui → Wahoo / Garmin",
+          "confirmedSummary": "Terça 60m Z2 (185 W) + quinta 3 × 20m na fila para Wahoo / Garmin",
+          "skippedSummary": "Rascunho descartado — sweet-spot 3 × 20 min de terça mantido"
+        },
+        "bentoTitle": "Projetado em torno de watts e fadiga",
+        "bentoSubtitle": "Intervalos estruturados, equilíbrio de TSS e transição entre rolo e estrada com base na sua curva real de potência.",
+        "bentoItems": [
+          {
+            "title": "FTP, zonas e equilíbrio TSS/IF",
+            "body": "Adapte a intensidade ao FTP real, zonas de potência, NP/IF/TSS e curvas PMC de 7d/14d/30d."
+          },
+          {
+            "title": "Treinos estruturados de potência + cadência",
+            "body": "Crie sessões com metas duplas de potência e cadência para rolo interativo ou estrada."
+          },
+          {
+            "title": "Sincronização confirmada para ciclocomputadores",
+            "body": "Revise cada rascunho e conflito antes de sincronizar treinos aprovados automaticamente com Garmin, Wahoo e Intervals.icu."
+          }
         ],
-        "dataTitle": "Dados que um coach de ciclismo com IA deve usar",
-        "dataSubtitle": "O coaching de ciclismo fica mais forte quando potência, carga e execução são interpretadas juntas.",
-        "dataPoints": [
-          [
-            "Pedal planejado",
-            "Mostra duração, intensidade e lugar previsto na semana de treino.",
-            "Decidir se o próximo pedal deve continuar duro, virar endurance ou ser movido."
-          ],
-          [
-            "Pedal concluído",
-            "Mostra duração real, potência, frequência cardíaca e se o pedal atingiu o estímulo previsto.",
-            "Comparar estresse planejado e real antes de mudar o resto da semana."
-          ],
-          [
-            "FTP / CP",
-            "Limiares dão significado a metas e zonas de potência.",
-            "Verificar se os intervalos foram realmente endurance, tempo, limiar ou VO2max."
-          ],
-          [
-            "Normalized Power e VI",
-            "Um pedal muito variável pode gerar mais estresse do que a potência média sugere.",
-            "Tratar acelerações não planejadas como carga real antes de prescrever outro pedal duro."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Tendências de carga mostram fadiga recente, forma de longo prazo e frescor.",
-            "Construir, manter, recuperar ou reduzir intensidade com base no estado atual do ciclista."
-          ],
-          [
-            "Melhores esforços recentes",
-            "Mudanças potência-duração mostram se o ciclista está melhorando, estagnado ou carregando fadiga.",
-            "Ajustar metas ou recuperação antes de buscar mais watts."
-          ]
-        ],
-        "signalsTitle": "Sinais de ciclismo que o coach com IA deve ler",
-        "signalsSubtitle": "Decisões no ciclismo geralmente dependem do contexto de potência: FTP, CP, zonas, variabilidade do pedal e acúmulo de fadiga na semana.",
-        "signals": [
-          [
-            "FTP, CP e zonas",
-            "Limiares ajudam a interpretar se endurance, tempo, limiar ou VO2max bateram com o estímulo previsto."
-          ],
-          [
-            "Potência e variabilidade",
-            "Normalized Power, potência média e índice de variabilidade mostram se um pedal foi constante, cheio de acelerações ou mais custoso que o planejado."
-          ],
-          [
-            "CTL, ATL e TSB",
-            "Tendências de carga ajudam a decidir se construir, manter, recuperar ou reduzir intensidade antes do próximo pedal-chave."
-          ],
-          [
-            "Execução do plano",
-            "Pedais perdidos, pedais em grupo extras e endurance mais longa que o previsto mudam o restante da semana."
-          ]
-        ],
-        "comparisonTitle": "Coach de ciclismo com IA vs ferramenta só de potência",
-        "comparisonSubtitle": "Ciclistas costumam comparar coaching com IA com calculadoras de FTP, planos fixos por zona e ferramentas adaptativas. A diferença é se plano, pedal e carga continuam conectados.",
-        "comparisons": [
-          [
-            "Calculadora de FTP",
-            "Uma estimativa de FTP ajuda a definir zonas, mas não sabe o que aconteceu nesta semana.",
-            "O Trainingload.ai usa FTP ou CP dentro de uma revisão de plano que também lê pedais concluídos e carga."
-          ],
-          [
-            "Plano fixo por zonas de potência",
-            "Um plano por zonas dá metas, mas assume que o ciclista absorve o treino como esperado.",
-            "O Trainingload.ai checa se o estresse real do pedal corresponde ao estímulo planejado antes de ajustar."
-          ],
-          [
-            "Ferramenta adaptativa automática",
-            "Automação pode ajudar, mas também pode esconder por que o próximo treino mudou.",
-            "O Trainingload.ai mantém visíveis o motivo, o antes/depois do treino e a etapa de confirmação."
-          ]
-        ],
-        "safetyTitle": "Um coach de ciclismo com IA mais seguro explica o trade-off antes de mudar o plano",
-        "safetyText": "Dados de potência tornam o ciclismo mensurável, mas a fadiga ainda depende de contexto: calor, alimentação, sono, terreno, acelerações em grupo e objetivos futuros. A IA deve preparar opções baseadas em evidências, não substituir silenciosamente o julgamento do coach.",
-        "safetyItems": [
-          [
-            "Tratar pedais não planejados como estresse real",
-            "Um pedal em grupo duro deve afetar o próximo treino mesmo que não estivesse no plano original."
-          ],
-          [
-            "Proteger sessões-chave",
-            "O coach deve reduzir intensidade de preenchimento quando isso protege a sessão que mais importa."
-          ],
-          [
-            "Manter a confirmação visível",
-            "Ajustes baseados em potência devem mostrar motivo e campos alterados antes de atualizar o plano."
-          ]
-        ],
-        "useCasesTitle": "Casos comuns de uso de um coach de ciclismo com IA",
-        "useCases": [
-          [
-            "Ajustar treinos intervalados",
-            "Reduzir repetições, baixar a potência-alvo ou mover trabalho de VO2max quando carga e fadiga estão altas demais."
-          ],
-          [
-            "Revisar treino baseado em FTP",
-            "Checar se os treinos estão alinhados com FTP, zonas de potência, melhores esforços recentes e objetivos do bloco."
-          ],
-          [
-            "Interpretar um pedal em grupo duro",
-            "Converter acelerações não planejadas e alta variabilidade em uma mudança prática para o próximo pedal."
-          ],
-          [
-            "Equilibrar endurance e intensidade",
-            "Proteger sessões-chave lendo a distribuição de carga entre endurance, tempo, limiar e alta intensidade."
-          ]
-        ],
-        "workflowTitle": "Como funciona o ciclo do coach de ciclismo com IA",
-        "workflow": [
-          [
-            "Começar pelas metas",
-            "Manter FTP, CP, zonas de potência e objetivos do bloco conectados ao plano."
-          ],
-          [
-            "Trazer os pedais de volta",
-            "Sincronizar ou enviar pedais concluídos para que o coach compare potência, duração e execução."
-          ],
-          [
-            "Revisar carga e resposta de potência",
-            "Ler CTL, ATL, TSB, variabilidade do pedal e tendência recente de potência antes de ajustar."
-          ],
-          [
-            "Confirmar o ajuste",
-            "Pré-visualizar a mudança no treino e confirmar antes que o plano salvo seja atualizado."
-          ]
-        ],
-        "relatedTitle": "Páginas relacionadas ao coach de ciclismo",
+        "showcaseTitle": "Lado a lado com seu calendário ao vivo",
+        "showcaseSubtitle": "Verifique zonas de potência, impacto de TSS e conflitos antes de aprovar — você confirma cada edição.",
+        "showcaseCoachAlt": "Treinador IA de ciclismo TrainingLoad.ai ajustando intervalos pela carga de potência",
+        "showcaseCalendarAlt": "Calendário ao vivo TrainingLoad.ai com treinos estruturados de ciclismo",
+        "platformsEyebrow": "Sincroniza com seu ecossistema de ciclismo",
+        "platformsNote": "Envio automático de treinos confirmados para Garmin, Wahoo, Intervals.icu, COROS e Suunto. Strava e Polar sincronizam pedais para análise de potência e carga; Apple Health sincroniza pelo app gratuito TrainingLoad.ai para iOS (opcional).",
+        "mcpLine": "Prefere treinar dentro do Claude, ChatGPT ou Gemini?",
+        "mcpLinkLabel": "Conectar grátis via TrainingLoad.ai MCP",
         "relatedLinks": [
-          [
-            "Calculadora de FTP",
-            "/ftp-calculator",
-            "Estime FTP a partir de arquivos de atividade."
-          ],
-          [
-            "Calculadora de zonas de potência",
-            "/power-zones-calculator",
-            "Gere zonas de treino por potência."
-          ],
-          [
-            "Curva de potência",
-            "/features/power-curve",
-            "Revise a performance potência-duração."
-          ]
+          {
+            "label": "Treinador IA de Corrida",
+            "href": "/ai-coach/running-coach"
+          },
+          {
+            "label": "Calculadora de FTP",
+            "href": "/ftp-calculator"
+          },
+          {
+            "label": "Zonas de Potência",
+            "href": "/power-zones-calculator"
+          }
         ],
-        "faqTitle": "FAQ do coach de ciclismo com IA",
-        "faqSubtitle": "Respostas práticas para ciclistas avaliando coaching com IA para trabalho de FTP, carga e ajustes de pedal.",
+        "faqTitle": "Perguntas frequentes",
         "faq": [
           [
-            "Um coach de ciclismo com IA pode usar FTP?",
-            "Sim. FTP e CP ajudam a ancorar zonas de potência, metas de treino e interpretação da carga, especialmente ao revisar trabalho de limiar e VO2max."
+            "Como um treinador IA de ciclismo usa FTP, TSS e CTL/ATL/TSB para adaptar treinos?",
+            "Ele acompanha FTP, Potência Normalizada, Fator de Intensidade (IF), TSS e tendências CTL/ATL/TSB de 7d/14d/30d para ajustar limiar e VO₂max antes da sobrecarga."
           ],
           [
-            "Quais dados de ciclismo a IA deve revisar?",
-            "Entradas úteis incluem metas do pedal planejado, duração concluída, potência média, Normalized Power, variabilidade, frequência cardíaca, FTP ou CP e tendências de carga."
+            "A TrainingLoad.ai suporta treinos estruturados com metas de potência e cadência?",
+            "Sim. Gera intervalos em etapas com %FTP ou watts e metas de cadência prontos para rolo inteligente ou rua."
           ],
           [
-            "Como a IA deve lidar com um pedal em grupo duro e não planejado?",
-            "Ela deve tratar o pedal como estresse real de treino, explicar o trade-off e preparar um ajuste de recuperação ou intensidade para a próxima sessão."
+            "O treinador IA pode reequilibrar minha semana após um pedal de alto TSS ou sessão perdida?",
+            "Sim. Propõe trocar terça pesada por resistência Z2 e mover intervalos-chave, aplicando mudanças apenas após sua confirmação."
           ],
           [
-            "A carga de ciclismo é mais fácil de comparar que a carga de corrida?",
-            "A potência torna a carga de ciclismo mais mensurável, mas a fadiga ainda depende de contexto, alimentação, terreno, calor e histórico recente."
+            "Quais ciclocomputadores e plataformas sincronizam com o treinador IA de ciclismo?",
+            "Treinos estruturados confirmados são enviados automaticamente para Garmin, Wahoo, Intervals.icu, COROS e Suunto. Strava e Polar sincronizam atividades para análise de potência e carga, e o Apple Health sincroniza pelo app gratuito TrainingLoad.ai para iOS (health:read opcional)."
+          ],
+          [
+            "Posso analisar minha carga de ciclismo no Claude, ChatGPT ou Codex via TrainingLoad.ai MCP?",
+            "Sim. Conecte a TrainingLoad.ai MCP gratuitamente para consultar zonas de potência, TSS, curvas PMC e calendário no Claude, ChatGPT, Codex ou Gemini."
           ]
         ],
-        "ctaTitle": "Faça seu plano de ciclismo responder aos pedais que você realmente conclui.",
-        "ctaText": "Use a revisão com IA para conectar potência, carga e execução do plano antes de mudar o próximo treino."
+        "closingTitle": "Evolua seus watts sem adivinhar sua fadiga",
+        "closingSubtitle": "Sincronize seus pedais, confira seu PMC real e envie treinos estruturados confirmados para seu ciclocomputador."
       }
     }
   },
