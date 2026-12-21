@@ -347,168 +347,168 @@
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 139,
+      "line": 143,
       "owner": "apps",
       "classification": "cache",
       "expression": "'/data/cache/storage'"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 163,
+      "line": 167,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "fs.mkdirSync(this.localStoragePath, { recursive: true });"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 180,
+      "line": 184,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "fs.mkdirSync(namespacePath, { mode: 0o750 });"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 248,
+      "line": 252,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.unlink(fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 334,
+      "line": 338,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.unlink(file.path).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 363,
+      "line": 367,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.mkdir(this.localMultipartDirectory(uploadId), {"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 395,
+      "line": 399,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.mkdir(directory, { recursive: true });"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 399,
+      "line": 403,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.copyFile(args.filePath, temporary);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 400,
+      "line": 404,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.rename(temporary, destination);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 402,
+      "line": 406,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.unlink(temporary).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 481,
+      "line": 485,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.rename(stagingPath, destination);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 483,
+      "line": 487,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.rm(directory, { recursive: true, force: true });"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 486,
+      "line": 490,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.unlink(stagingPath).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 505,
+      "line": 509,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.rm(this.localMultipartDirectory(args.uploadId), {"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 529,
+      "line": 533,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.mkdir(path.dirname(destinationPath), { recursive: true });"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 532,
+      "line": 536,
       "owner": "apps",
       "classification": "cache",
       "expression": "await fsp.copyFile(cachedPath, destinationPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 544,
+      "line": 548,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await pipeline(body, fs.createWriteStream(destinationPath));"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1072,
+      "line": 1071,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.unlink(fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1178,
+      "line": 1177,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await handle.writeFile(buffer);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1182,
+      "line": 1181,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.rename(stagingPath, fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1187,
+      "line": 1186,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.unlink(stagingPath).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1201,
+      "line": 1200,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "fs.createWriteStream(stagingPath, { flags: 'wx', mode: 0o600 }),"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1209,
+      "line": 1208,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.rename(stagingPath, fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 1212,
+      "line": 1211,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.unlink(stagingPath).catch(() => undefined);"

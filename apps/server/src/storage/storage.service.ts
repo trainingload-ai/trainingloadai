@@ -62,50 +62,54 @@ const REMOTE_DELETE_BATCH_SIZE = 1000;
 const BULK_DELETE_CONCURRENCY = 16;
 const BULK_TRANSFER_CONCURRENCY = 8;
 const BULK_EVENT_LOOP_YIELD_INTERVAL = 200;
-const SAFE_ERROR_TOKEN_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
+const STORAGE_ERROR_CODES = new Set([
+  'AccessDenied',
+  'NoSuchKey',
+  'NoSuchBucket',
+  'NoSuchUpload',
+  'InvalidRequest',
+  'InvalidArgument',
+  'InternalError',
+  'ServiceUnavailable',
+  'RequestTimeout',
+  'SlowDown',
+  'Throttling',
+  'TimeoutError',
+  'AbortError',
+  'NotFound',
+  'ENOENT',
+  'EPERM',
+  'EACCES',
+  'ENOSPC',
+  'EDQUOT',
+  'EIO',
+  'EINTR',
+  'EMFILE',
+  'ETIMEDOUT',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+]);
+
+function safeStorageCode(value: unknown): string | undefined {
+  return typeof value === 'string' && STORAGE_ERROR_CODES.has(value)
+    ? value
+    : undefined;
+}
 
 function yieldEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
 function extractSafeStorageErrorCode(error: unknown): string {
-  if (error && typeof error === 'object') {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (
-      typeof code === 'string' &&
-      SAFE_ERROR_TOKEN_PATTERN.test(code.trim())
-    ) {
-      return code.trim();
-    }
-    const name = (error as { name?: unknown }).name;
-    if (
-      typeof name === 'string' &&
-      SAFE_ERROR_TOKEN_PATTERN.test(name.trim())
-    ) {
-      return name.trim();
-    }
-  }
-  return 'UNKNOWN';
+  if (!error || typeof error !== 'object') return 'UNKNOWN';
+  const { code, name } = error as NodeJS.ErrnoException;
+  return safeStorageCode(code) ?? safeStorageCode(name) ?? 'UNKNOWN';
 }
 
 function formatStorageErrorForLog(error: unknown): string {
-  if (error && typeof error === 'object') {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (
-      typeof code === 'string' &&
-      SAFE_ERROR_TOKEN_PATTERN.test(code.trim())
-    ) {
-      return `code=${code.trim()}`;
-    }
-    const name = (error as { name?: unknown }).name;
-    if (
-      typeof name === 'string' &&
-      SAFE_ERROR_TOKEN_PATTERN.test(name.trim())
-    ) {
-      return `error=${name.trim()}`;
-    }
-  }
-  return 'error=unknown';
+  return `code=${extractSafeStorageErrorCode(error)}`;
 }
 
 @Injectable()
@@ -161,7 +165,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     // 确保本地存储目录存在
     if (!fs.existsSync(this.localStoragePath)) {
       fs.mkdirSync(this.localStoragePath, { recursive: true });
-      this.logger.log(`创建本地存储目录: ${this.localStoragePath}`);
+      this.logger.log('Created local storage directory');
     }
     const stat = fs.lstatSync(this.localStoragePath);
     if (!stat.isDirectory()) {
@@ -188,7 +192,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         fs.accessSync(namespacePath, fs.constants.R_OK | fs.constants.W_OK);
       }
     }
-    this.logger.log(`本地存储初始化完成，路径: ${this.localStoragePath}`);
+    this.logger.log('Initialized local storage');
   }
 
   /**
@@ -672,12 +676,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     const recordSafeErrorCodes = (codes?: readonly string[]) => {
       if (!codes) return;
       for (const code of codes) {
-        if (
-          typeof code === 'string' &&
-          SAFE_ERROR_TOKEN_PATTERN.test(code.trim())
-        ) {
-          errorCodeSet.add(code.trim());
-        }
+        errorCodeSet.add(safeStorageCode(code) ?? 'UNKNOWN');
       }
     };
 

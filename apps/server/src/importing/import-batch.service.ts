@@ -2,9 +2,10 @@ import {
   IMPORT_ACTIVITY_START_IN_FUTURE,
   ImportSourceObjectType,
   importJsonValue,
+  asImportJsonRecord,
 } from './import-item-job.types';
 import type { IntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ImportingJobService } from './importing-job.service';
@@ -56,17 +57,8 @@ function yieldEventLoop(): Promise<void> {
 }
 
 function formatSafeErrorCode(error: unknown): string {
-  if (error && typeof error === 'object') {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(code)) {
-      return code;
-    }
-    const name = (error as { name?: unknown }).name;
-    if (typeof name === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(name)) {
-      return name;
-    }
-  }
-  return 'UNKNOWN';
+  const code = asImportJsonRecord(error).code;
+  return typeof code === 'string' && /^P\d{4}$/.test(code) ? code : 'UNKNOWN';
 }
 
 /**
@@ -79,7 +71,12 @@ export class ExternalArchiveRegistrationError extends Error {
   readonly committedFileKeys: string[];
   readonly cause?: unknown;
 
-  constructor(message: string, committedFileKeys: string[], cause: unknown) {
+  constructor(
+    message: string,
+    committedFileKeys: string[],
+    cause: unknown,
+    readonly registrationToken?: string,
+  ) {
     super(message);
     this.name = 'ExternalArchiveRegistrationError';
     this.committedFileKeys = committedFileKeys;
@@ -183,6 +180,46 @@ function discoverIntervalsIcuActivities(
   return discovered;
 }
 
+export type ExternalArchiveRegistrationArgs = {
+  batchJobId: string;
+  userId: string;
+  sourceKind: ImportSourceKind;
+  provider: ThirdPartyProvider;
+  accountRef?: string | null;
+  files: ExternalArchiveImportFile[];
+  completedRequestContext: Record<string, unknown>;
+  emptySummary: Record<string, unknown>;
+  runningSummary: Record<string, unknown>;
+};
+
+export type ExternalArchiveRegistrationResult = ImportBatchJob & {
+  /** Only true for the caller that durably published (including an empty archive). */
+  published: boolean;
+  alreadyTerminal?: boolean;
+  newlyQueuedCount: number;
+  /** Recheck references before deleting these redundant uploads. */
+  unusedFileKeys: string[];
+};
+
+function registrationLeaseExpiry() {
+  return new Date(Date.now() + 5 * 60_000).toISOString();
+}
+
+function unpublished(batch: ImportBatchJob): ExternalArchiveRegistrationResult {
+  return {
+    ...batch,
+    published: false,
+    alreadyTerminal:
+      NON_REGISTERABLE_BATCH_STATUSES.has(batch.status) &&
+      !(
+        batch.status === 'FAILED' &&
+        asImportJsonRecord(batch.summary).registrationPublished === false
+      ),
+    newlyQueuedCount: 0,
+    unusedFileKeys: [],
+  };
+}
+
 export type ExternalArchiveImportFile = {
   sourceUid: string;
   externalId?: string | null;
@@ -235,14 +272,64 @@ function stableChecksum(value: unknown) {
     .digest('hex');
 }
 
-function redactImportRequestContext(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(redactImportRequestContext);
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
-      .filter(([key]) => !/(?:ciphertext|secret|token)$/i.test(key))
-      .map(([key, entry]) => [key, redactImportRequestContext(entry)]),
-  );
+function publicImportProgress(value: unknown) {
+  const state = asImportJsonRecord(value);
+  const result: Record<string, string | boolean | number> = {};
+  if (typeof state.stage === 'string' && /^[A-Z_]{1,48}$/.test(state.stage))
+    result.stage = state.stage;
+  if (typeof state.retryable === 'boolean') result.retryable = state.retryable;
+  if (
+    typeof state.archiveRetainedUntil === 'string' &&
+    Number.isFinite(Date.parse(state.archiveRetainedUntil))
+  ) {
+    result.archiveRetainedUntil = new Date(
+      state.archiveRetainedUntil,
+    ).toISOString();
+  }
+  return result;
+}
+
+// Recovery context and registration credentials are private, including fields
+// added by deployment adapters. Only expose the progress API's public fields.
+function redactImportRequestContext(value: unknown) {
+  if (value == null) return null;
+  const context = asImportJsonRecord(value);
+  const result: Record<string, unknown> = publicImportProgress(context);
+  for (const field of ['source', 'region', 'reason']) {
+    const label = context[field];
+    if (typeof label === 'string' && /^[a-z_-]{1,64}$/i.test(label))
+      result[field] = label;
+  }
+  if (context.archive) result.archive = publicImportProgress(context.archive);
+  return result;
+}
+
+function publicImportSummary(value: unknown) {
+  if (value == null) return null;
+  const summary = asImportJsonRecord(value);
+  const result = publicImportProgress(summary);
+  if (
+    typeof summary.error === 'string' &&
+    /^(?:[A-Z_]{1,64}|P\d{4})$/.test(summary.error)
+  )
+    result.error = summary.error;
+  for (const field of [
+    'discoveredCount',
+    'queuedCount',
+    'duplicateCount',
+    'ignoredNonActivityCount',
+    'downloadedBytes',
+    'activityFileCount',
+    'healthFileCount',
+    'mixedFileCount',
+    'registeredCount',
+    'newlyQueuedCount',
+    'alreadyRegisteredCount',
+    'duplicateInputCount',
+  ]) {
+    if (typeof summary[field] === 'number') result[field] = summary[field];
+  }
+  return result;
 }
 
 @Injectable()
@@ -334,26 +421,6 @@ export class ImportBatchService {
     }
   }
 
-  private async isMaterializedSourceActive(args: {
-    userId: string;
-    sourceKind: ImportSourceKind;
-    sourceUid: string;
-  }) {
-    const source = await this.prisma.activitySource.findUnique({
-      where: {
-        activity_source_identity_unique: {
-          userId: args.userId,
-          sourceKind: args.sourceKind,
-          sourceUid: args.sourceUid,
-        },
-      },
-      select: {
-        isActive: true,
-      },
-    });
-    return source?.isActive === true;
-  }
-
   /**
    * Batch-load import discovery state across source objects, item jobs
    * (including derived child items via sourceObjectId and `#0` UIDs), and
@@ -363,48 +430,33 @@ export class ImportBatchService {
     userId: string;
     sourceKind: ImportSourceKind;
     sourceUids: string[];
+    tx?: Prisma.TransactionClient;
   }) {
     const sourceUids = Array.from(new Set(args.sourceUids));
-    if (sourceUids.length === 0) {
-      return {
-        sourceObjectsByUid: new Map() as Map<
-          string,
-          { id?: string; rawChecksum: string | null; metadata: unknown }
-        >,
-        completedSourceUids: new Set<string>(),
-        runningSourceUids: new Set<string>(),
-        activeSourceUids: new Set<string>(),
-      };
-    }
-
-    const sourceObjects = await this.importJobs.sourceObjects().findMany({
-      where: {
-        userId: args.userId,
-        sourceKind: args.sourceKind,
-        sourceUid: { in: sourceUids },
-      },
-      select: {
-        id: true,
-        sourceUid: true,
-        rawChecksum: true,
-        metadata: true,
-      },
-    });
+    const sourceObjects = await this.importJobs
+      .sourceObjects(args.tx)
+      .findMany({
+        where: {
+          userId: args.userId,
+          sourceKind: args.sourceKind,
+          sourceUid: { in: sourceUids },
+        },
+        select: {
+          id: true,
+          sourceUid: true,
+          fileKey: true,
+          rawStorageKey: true,
+          importRevision: true,
+          rawChecksum: true,
+          metadata: true,
+        },
+      });
 
     const sourceUidSet = new Set(sourceUids);
-    const sourceUidByObjectId = new Map<string, string>();
-    const sourceObjectIds: string[] = [];
-    for (const sourceObject of sourceObjects as Array<{
-      id?: string;
-      sourceUid: string;
-      rawChecksum: string | null;
-      metadata: unknown;
-    }>) {
-      if (sourceObject.id) {
-        sourceUidByObjectId.set(sourceObject.id, sourceObject.sourceUid);
-        sourceObjectIds.push(sourceObject.id);
-      }
-    }
+    const sourceUidByObjectId = new Map(
+      sourceObjects.map((source) => [source.id, source.sourceUid]),
+    );
+    const sourceObjectIds = [...sourceUidByObjectId.keys()];
 
     const baseUidByDerivedZeroUid = new Map<string, string>();
     const expandedSourceUids = [...sourceUids];
@@ -427,22 +479,25 @@ export class ImportBatchService {
         : { sourceUid: { in: expandedSourceUids } };
 
     const [itemJobs, activeSources] = await Promise.all([
-      this.importJobs.itemJobs().findMany({
+      this.importJobs.itemJobs(args.tx).findMany({
         where: {
           userId: args.userId,
           sourceKind: args.sourceKind,
           ...sourceMatchWhere,
-          status: {
-            in: [ImportItemJobStatus.DONE, ...ACTIVE_IMPORT_ITEM_STATUSES],
-          },
         },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: {
           sourceUid: true,
           sourceObjectId: true,
           status: true,
+          sourceRevision: true,
+          batchJobId: true,
+          batchJob: { select: { status: true } },
+          outcome: true,
+          lastErrorCode: true,
         },
       }),
-      this.prisma.activitySource.findMany({
+      (args.tx ?? this.prisma).activitySource.findMany({
         where: {
           userId: args.userId,
           sourceKind: args.sourceKind,
@@ -480,34 +535,67 @@ export class ImportBatchService {
     );
     const completedSourceUids = new Set<string>();
     const runningSourceUids = new Set<string>();
-    for (const itemJob of itemJobs as Array<{
-      sourceUid?: string | null;
-      sourceObjectId?: string | null;
-      status: ImportItemJobStatus;
-    }>) {
-      const baseUid = resolveBaseSourceUid(itemJob);
+    // The newest registration for the current revision owns completion. An
+    // older in-flight job still owns its source until it has actually settled.
+    const latest = new Map<string, typeof itemJobs>();
+    for (const item of itemJobs) {
+      const baseUid = resolveBaseSourceUid(item);
       if (!baseUid) continue;
-      if (itemJob.status === ImportItemJobStatus.DONE) {
-        completedSourceUids.add(baseUid);
-      } else {
+      if (
+        ACTIVE_IMPORT_ITEM_STATUSES.some((status) => status === item.status) ||
+        item.batchJob?.status === 'POST_PROCESSING'
+      )
         runningSourceUids.add(baseUid);
-      }
+      const revision = sourceObjectsByUid.get(baseUid)?.importRevision;
+      if (
+        item.outcome === 'SUPERSEDED' ||
+        (revision && item.sourceRevision !== revision)
+      )
+        continue;
+      const group = latest.get(baseUid);
+      if (!group) latest.set(baseUid, [item]);
+      else if (
+        group[0].batchJobId === item.batchJobId &&
+        group[0].sourceRevision === item.sourceRevision
+      )
+        group.push(item);
     }
 
-    const activeSourceUids = new Set<string>();
-    for (const source of activeSources as Array<{
-      sourceUid?: string | null;
-      sourceObjectId?: string | null;
-    }>) {
+    const materialized = new Map<string, Set<string>>();
+    for (const source of activeSources) {
       const baseUid = resolveBaseSourceUid(source);
-      if (baseUid) activeSourceUids.add(baseUid);
+      if (!baseUid) continue;
+      const uids = materialized.get(baseUid) ?? new Set<string>();
+      uids.add(source.sourceUid);
+      materialized.set(baseUid, uids);
+    }
+    for (const [uid, items] of latest) {
+      const children = items.filter((item) => item.sourceUid !== uid);
+      // The worker only fans out when it produces more than one payload.
+      if (
+        children.length < 2 &&
+        items.some((item) => item.lastErrorCode === 'spawned_child_items')
+      )
+        continue;
+      const expected = children.length ? children : items;
+      if (items.some((item) => item.status === 'DEAD')) continue;
+      const active = materialized.get(uid);
+      if (
+        active &&
+        expected.every(
+          (item) =>
+            item.status === 'DONE' &&
+            (active.has(item.sourceUid) ||
+              (item.sourceUid === uid && active.has(uid + '#0'))),
+        )
+      )
+        completedSourceUids.add(uid);
     }
 
     return {
       sourceObjectsByUid,
       completedSourceUids,
       runningSourceUids,
-      activeSourceUids,
     };
   }
   /**
@@ -680,7 +768,10 @@ export class ImportBatchService {
         requestContext: toSafeJson(
           args.requestContext,
         ) as Prisma.InputJsonValue,
-        summary: toSafeJson(args.summary) as Prisma.InputJsonValue,
+        summary: toSafeJson({
+          ...args.summary,
+          registrationPublished: false,
+        }) as Prisma.InputJsonValue,
       },
     });
   }
@@ -691,39 +782,15 @@ export class ImportBatchService {
     sourceKind: ImportSourceKind;
     sourceUid: string;
   }) {
-    const [completed, running] = await Promise.all([
-      this.importJobs.itemJobs().findFirst({
-        where: {
+    return (
+      (
+        await this.filterQueueableExternalArchiveSources({
           userId: args.userId,
           sourceKind: args.sourceKind,
-          sourceUid: args.sourceUid,
-          status: 'DONE',
-        },
-        select: { id: true },
-      }),
-      this.importJobs.itemJobs().findFirst({
-        where: {
-          userId: args.userId,
-          sourceKind: args.sourceKind,
-          sourceUid: args.sourceUid,
-          status: {
-            in: ACTIVE_IMPORT_ITEM_STATUSES,
-          },
-        },
-        select: { id: true },
-      }),
-    ]);
-    if (
-      completed &&
-      (await this.isMaterializedSourceActive({
-        userId: args.userId,
-        sourceKind: args.sourceKind,
-        sourceUid: args.sourceUid,
-      }))
-    )
-      return false;
-
-    return !running;
+          sourceUids: [args.sourceUid],
+        })
+      ).length > 0
+    );
   }
 
   /**
@@ -756,15 +823,13 @@ export class ImportBatchService {
       });
       for (const sourceUid of chunk) {
         if (discoveryState.runningSourceUids.has(sourceUid)) continue;
-        if (
-          discoveryState.completedSourceUids.has(sourceUid) &&
-          discoveryState.activeSourceUids.has(sourceUid)
-        ) {
-          continue;
-        }
+        if (discoveryState.completedSourceUids.has(sourceUid)) continue;
         queueable.push(sourceUid);
       }
-      if (offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE < uniqueSourceUids.length) {
+      if (
+        offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE <
+        uniqueSourceUids.length
+      ) {
         await yieldEventLoop();
       }
     }
@@ -822,22 +887,174 @@ export class ImportBatchService {
     return Array.from(referenced);
   }
 
-  /**
-   * Register external archive files in bounded, idempotent chunked
-   * transactions while isolating consumers and batch finalization behind the
-   * `summary.stage === 'REGISTERING'` barrier until all chunks commit.
-   */
-  async registerExternalArchiveFiles(args: {
+  private async registerArchiveChunk(
+    tx: Prisma.TransactionClient,
+    args: ExternalArchiveRegistrationArgs,
+    chunk: ExternalArchiveImportFile[],
+    offset: number,
+    uniqueCount: number,
+  ) {
+    const now = new Date();
+    const sourceUids = chunk.map((file) => file.sourceUid);
+    const sourceData = (file: ExternalArchiveImportFile) => ({
+      provider: args.provider,
+      accountRef: args.accountRef ?? undefined,
+      externalId: file.externalId ?? undefined,
+      objectType: file.objectType,
+      fileName: file.fileName,
+      fileKey: file.fileKey,
+      rawStorageKey: file.fileKey,
+      rawChecksum: file.checksum,
+      metadata: toSafeJson(file.metadata ?? {}) as Prisma.InputJsonValue,
+      discoveredAt: now,
+    });
+    await this.importJobs.sourceObjects(tx).createMany({
+      data: chunk.map((file) => ({
+        userId: args.userId,
+        sourceKind: args.sourceKind,
+        sourceUid: file.sourceUid,
+        ...sourceData(file),
+      })),
+      skipDuplicates: true,
+    });
+
+    // Read after INSERT ON CONFLICT, including any rows won by concurrent writers.
+    const discovery = await this.loadImportDiscoveryState({
+      userId: args.userId,
+      sourceKind: args.sourceKind,
+      sourceUids,
+      tx,
+    });
+    const existing = await this.importJobs.itemJobs(tx).findMany({
+      where: {
+        batchJobId: args.batchJobId,
+        OR: [
+          { sourceUid: { in: sourceUids } },
+          { position: { in: chunk.map((_, index) => offset + index) } },
+        ],
+      },
+      select: { sourceUid: true, position: true },
+    });
+    const registered = new Set(existing.map((item) => item.sourceUid));
+    const positions = new Set(existing.map((item) => item.position));
+    const items: Prisma.ImportItemJobCreateManyInput[] = [];
+    const committedKeys = new Set<string>();
+    const expected = new Map<string, string>();
+    let fallback: number | undefined;
+    for (const [index, file] of chunk.entries()) {
+      const uid = file.sourceUid;
+      const source = discovery.sourceObjectsByUid.get(uid);
+      if (!source) throw new Error('IMPORT_SOURCE_MISSING');
+      if (
+        registered.has(uid) ||
+        discovery.runningSourceUids.has(uid) ||
+        discovery.completedSourceUids.has(uid)
+      ) {
+        if (registered.has(uid)) expected.set(source.id, uid);
+        if (source.fileKey) committedKeys.add(source.fileKey);
+        if (source.rawStorageKey) committedKeys.add(source.rawStorageKey);
+        continue;
+      }
+      if (
+        source.fileKey !== file.fileKey ||
+        source.rawStorageKey !== file.fileKey ||
+        source.rawChecksum !== file.checksum
+      ) {
+        await this.importJobs.sourceObjects(tx).update({
+          where: { id: source.id },
+          data: sourceData(file),
+        });
+      }
+      // Legacy child jobs can occupy a reserved input position.
+      let position = offset + index;
+      if (positions.has(position)) {
+        if (fallback === undefined) {
+          const last = await this.importJobs.itemJobs(tx).aggregate({
+            where: { batchJobId: args.batchJobId },
+            _max: { position: true },
+          });
+          fallback = Math.max(uniqueCount, (last._max.position ?? -1) + 1);
+        }
+        position = fallback++;
+      }
+      expected.set(source.id, uid);
+      committedKeys.add(file.fileKey);
+      items.push({
+        batchJobId: args.batchJobId,
+        userId: args.userId,
+        sourceObjectId: source.id,
+        sourceKind: args.sourceKind,
+        sourceUid: uid,
+        position,
+        status: 'QUEUED',
+        sourceRef: {
+          fileName: file.fileName,
+          fileKey: file.fileKey,
+          externalId: file.externalId ?? null,
+        },
+      });
+    }
+    if (items.length)
+      await this.importJobs.itemJobs(tx).createMany({ data: items });
+    await tx.$executeRaw`UPDATE t_import_batch_job
+      SET summary = jsonb_set(summary, '{registrationLeaseExpiresAt}', to_jsonb(${registrationLeaseExpiry()}::text))
+      WHERE id = ${args.batchJobId}`;
+    return { queued: items.length, committedKeys, expected };
+  }
+
+  /** Persist a failure only while the caller still owns this registration. */
+  async failExternalArchiveRegistration(args: {
     batchJobId: string;
     userId: string;
-    sourceKind: ImportSourceKind;
-    provider: ThirdPartyProvider;
-    accountRef?: string | null;
-    files: ExternalArchiveImportFile[];
-    completedRequestContext: Record<string, unknown>;
-    emptySummary: Record<string, unknown>;
-    runningSummary: Record<string, unknown>;
-  }) {
+    registrationToken: string;
+    summary?: Record<string, unknown>;
+    requestContext?: Record<string, unknown>;
+  }): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.importJobs.lockBatch(args.batchJobId, tx);
+      const batch = await this.importJobs.batchJobs(tx).findUnique({
+        where: { id: args.batchJobId, userId: args.userId },
+      });
+      const state = asImportJsonRecord(batch?.summary);
+      if (
+        batch?.status !== 'RUNNING' ||
+        state.registrationPublished !== false ||
+        !args.registrationToken ||
+        state.registrationToken !== args.registrationToken
+      )
+        return false;
+      await this.importJobs.batchJobs(tx).update({
+        where: { id: args.batchJobId },
+        data: {
+          status: 'FAILED',
+          completedAt: new Date(),
+          ...(args.requestContext
+            ? {
+                requestContext: toSafeJson(
+                  args.requestContext,
+                ) as Prisma.InputJsonValue,
+              }
+            : {}),
+          summary: toSafeJson({
+            ...state,
+            ...args.summary,
+            stage: 'FAILED',
+            registrationPublished: false,
+            registrationToken: args.registrationToken,
+            registrationExpectedCount: state.registrationExpectedCount,
+            registrationManifestHash: state.registrationManifestHash,
+            registrationLeaseExpiresAt: new Date().toISOString(),
+          }) as Prisma.InputJsonValue,
+        },
+      });
+      return true;
+    });
+  }
+
+  /** Publish exactly one verified archive manifest across bounded transactions. */
+  async registerExternalArchiveFiles(
+    args: ExternalArchiveRegistrationArgs,
+  ): Promise<ExternalArchiveRegistrationResult> {
     const uniqueFiles: ExternalArchiveImportFile[] = [];
     const seenSourceUids = new Set<string>();
     let duplicateInputCount = 0;
@@ -854,9 +1071,14 @@ export class ImportBatchService {
       }
     }
 
-    // Lock the batch row to enforce state transitions, guard terminal/empty
-    // replays, and enter the `REGISTERING` barrier atomically before chunked
-    // inserts begin.
+    const registrationToken = randomUUID();
+    // A retry may upload to different keys, but must cover the same sources.
+    const registrationManifestHash = stableChecksum(
+      uniqueFiles
+        .map(({ sourceUid, checksum }) => JSON.stringify([sourceUid, checksum]))
+        .sort(),
+    );
+    const unusedFileKeys = new Set(args.files.map((file) => file.fileKey));
     const entry = await this.prisma.$transaction(
       async (tx) => {
         await this.importJobs.lockBatch(args.batchJobId, tx);
@@ -864,6 +1086,7 @@ export class ImportBatchService {
           where: {
             id: args.batchJobId,
             userId: args.userId,
+            sourceKind: args.sourceKind,
           },
         });
         if (!batch) {
@@ -871,50 +1094,37 @@ export class ImportBatchService {
             this.i18n.t('common.error.import_batch_not_found'),
           );
         }
-
-        if (NON_REGISTERABLE_BATCH_STATUSES.has(batch.status)) {
-          return { action: 'return' as const, batch };
-        }
+        const state = asImportJsonRecord(batch.summary);
+        const recovering =
+          batch.status === 'FAILED' && state.registrationPublished === false;
+        const leased =
+          typeof state.registrationLeaseExpiresAt === 'string' &&
+          Date.parse(state.registrationLeaseExpiresAt) > Date.now();
+        if (
+          state.registrationPublished === true ||
+          (NON_REGISTERABLE_BATCH_STATUSES.has(batch.status) && !recovering) ||
+          (leased && !recovering) ||
+          (state.registrationExpectedCount != null &&
+            state.registrationExpectedCount !== args.files.length) ||
+          (state.registrationManifestHash != null &&
+            state.registrationManifestHash !== registrationManifestHash)
+        )
+          return unpublished(batch);
 
         const existingBatchItemCount = await this.importJobs
           .itemJobs(tx)
           .count({
             where: { batchJobId: args.batchJobId },
           });
-
         if (uniqueFiles.length === 0) {
-          if (existingBatchItemCount > 0) {
-            const currentStage =
-              batch.summary &&
-              typeof batch.summary === 'object' &&
-              !Array.isArray(batch.summary)
-                ? (batch.summary as Record<string, unknown>).stage
-                : undefined;
-            if (currentStage === 'REGISTERING') {
-              const safeStage =
-                args.runningSummary.stage &&
-                args.runningSummary.stage !== 'REGISTERING'
-                  ? args.runningSummary.stage
-                  : 'IMPORTING';
-              const restored = await this.importJobs.batchJobs(tx).update({
-                where: { id: args.batchJobId },
-                data: {
-                  status: 'RUNNING',
-                  totalCount: Math.max(
-                    batch.totalCount ?? 0,
-                    existingBatchItemCount,
-                  ),
-                  summary: toSafeJson({
-                    ...args.runningSummary,
-                    stage: safeStage,
-                  }) as Prisma.InputJsonValue,
-                },
-              });
-              return { action: 'return' as const, batch: restored };
-            }
-            return { action: 'return' as const, batch };
+          if (
+            existingBatchItemCount > 0 ||
+            batch.totalCount > 0 ||
+            leased ||
+            state.stage === 'REGISTERING'
+          ) {
+            return unpublished(batch);
           }
-
           const completed = await this.importJobs.batchJobs(tx).update({
             where: { id: args.batchJobId },
             data: {
@@ -924,476 +1134,224 @@ export class ImportBatchService {
               requestContext: toSafeJson(
                 args.completedRequestContext,
               ) as Prisma.InputJsonValue,
-              summary: toSafeJson(args.emptySummary) as Prisma.InputJsonValue,
+              summary: toSafeJson({
+                ...args.emptySummary,
+                stage: 'COMPLETED',
+                registrationPublished: true,
+                registrationExpectedCount: 0,
+              }) as Prisma.InputJsonValue,
             },
           });
-          return { action: 'return' as const, batch: completed };
+          return {
+            ...completed,
+            published: true,
+            newlyQueuedCount: 0,
+            unusedFileKeys: [],
+          };
         }
-
-        const declaredTotalCount = Math.max(
-          batch.totalCount ?? 0,
-          existingBatchItemCount,
-          uniqueFiles.length,
-        );
+        if (
+          state.stage === 'REGISTERING' &&
+          !state.registrationManifestHash &&
+          uniqueFiles.length < batch.totalCount
+        ) {
+          return unpublished(batch);
+        }
         await this.importJobs.batchJobs(tx).update({
           where: { id: args.batchJobId },
           data: {
             status: 'RUNNING',
-            totalCount: declaredTotalCount,
+            completedAt: null,
+            totalCount: Math.max(
+              batch.totalCount ?? 0,
+              existingBatchItemCount,
+              uniqueFiles.length,
+            ),
             summary: toSafeJson({
               ...args.runningSummary,
               stage: 'REGISTERING',
+              registrationPublished: false,
+              registrationToken,
+              registrationLeaseExpiresAt: registrationLeaseExpiry(),
+              registrationExpectedCount: args.files.length,
+              registrationManifestHash,
             }) as Prisma.InputJsonValue,
           },
         });
-        return { action: 'register' as const };
+        return null;
       },
       {
         timeout: EXTERNAL_ARCHIVE_BATCH_LOCK_TX_TIMEOUT_MS,
         maxWait: EXTERNAL_ARCHIVE_REGISTER_TX_MAX_WAIT_MS,
       },
     );
+    if (entry) return entry;
 
-    if (entry.action === 'return') {
-      return entry.batch;
-    }
+    const lockRegistration = async (tx: Prisma.TransactionClient) => {
+      await this.importJobs.lockBatch(args.batchJobId, tx);
+      const current = await this.importJobs.batchJobs(tx).findUnique({
+        where: { id: args.batchJobId },
+      });
+      if (!current)
+        throw new NotFoundException(
+          this.i18n.t('common.error.import_batch_not_found'),
+        );
+      const state = asImportJsonRecord(current.summary);
+      if (
+        current.status !== 'RUNNING' ||
+        state.registrationPublished !== false ||
+        state.registrationToken !== registrationToken ||
+        state.registrationManifestHash !== registrationManifestHash ||
+        state.registrationExpectedCount !== args.files.length
+      ) {
+        return unpublished(current);
+      }
+      return null;
+    };
 
     let newlyQueuedCount = 0;
     let alreadyRegisteredCount = 0;
     let chunkCount = 0;
     const committedFileKeys = new Set<string>();
-    const expectedSourceObjectIds = new Set<string>();
+    const expectedSourceObjectIds = new Map<string, string>();
+    let finalizedBatch: ExternalArchiveRegistrationResult;
+    try {
+      for (
+        let offset = 0;
+        offset < uniqueFiles.length;
+        offset += EXTERNAL_ARCHIVE_REGISTER_CHUNK_SIZE
+      ) {
+        const chunk = uniqueFiles.slice(
+          offset,
+          offset + EXTERNAL_ARCHIVE_REGISTER_CHUNK_SIZE,
+        );
+        chunkCount += 1;
 
-    for (
-      let offset = 0;
-      offset < uniqueFiles.length;
-      offset += EXTERNAL_ARCHIVE_REGISTER_CHUNK_SIZE
-    ) {
-      const chunk = uniqueFiles.slice(
-        offset,
-        offset + EXTERNAL_ARCHIVE_REGISTER_CHUNK_SIZE,
-      );
-      chunkCount += 1;
-
-      try {
         const chunkResult = await this.prisma.$transaction(
           async (tx) => {
-            const now = new Date();
-            const chunkSourceUids = chunk.map((file) => file.sourceUid);
-            const chunkPositions = chunk.map((_, index) => offset + index);
-
-            const existingSources = await this.importJobs
-              .sourceObjects(tx)
-              .findMany({
-                where: {
-                  userId: args.userId,
-                  sourceKind: args.sourceKind,
-                  sourceUid: { in: chunkSourceUids },
-                },
-                select: {
-                  id: true,
-                  sourceUid: true,
-                  fileKey: true,
-                },
-              });
-            const sourceIdByUid = new Map(
-              existingSources.map((source) => [source.sourceUid, source.id]),
-            );
-            const existingFileKeyByUid = new Map(
-              existingSources.map((source) => [
-                source.sourceUid,
-                source.fileKey,
-              ]),
-            );
-
-            const newSourceFiles: ExternalArchiveImportFile[] = [];
-            const existingSourceFiles: Array<{
-              id: string;
-              file: ExternalArchiveImportFile;
-            }> = [];
-            for (const file of chunk) {
-              const existingId = sourceIdByUid.get(file.sourceUid);
-              if (existingId) {
-                existingSourceFiles.push({ id: existingId, file });
-              } else {
-                newSourceFiles.push(file);
-              }
-            }
-
-            if (newSourceFiles.length > 0) {
-              await this.importJobs.sourceObjects(tx).createMany({
-                data: newSourceFiles.map(
-                  (file) =>
-                    ({
-                      userId: args.userId,
-                      sourceKind: args.sourceKind,
-                      provider: args.provider,
-                      sourceUid: file.sourceUid,
-                      accountRef: args.accountRef ?? undefined,
-                      externalId: file.externalId ?? undefined,
-                      objectType: file.objectType,
-                      fileName: file.fileName,
-                      fileKey: file.fileKey,
-                      rawStorageKey: file.fileKey,
-                      rawChecksum: file.checksum,
-                      metadata: toSafeJson(
-                        file.metadata ?? {},
-                      ) as Prisma.InputJsonValue,
-                      discoveredAt: now,
-                    }) satisfies Prisma.ImportSourceObjectCreateManyInput,
-                ),
-                skipDuplicates: true,
-              });
-
-              const createdSources = await this.importJobs
-                .sourceObjects(tx)
-                .findMany({
-                  where: {
-                    userId: args.userId,
-                    sourceKind: args.sourceKind,
-                    sourceUid: {
-                      in: newSourceFiles.map((file) => file.sourceUid),
-                    },
-                  },
-                  select: {
-                    id: true,
-                    sourceUid: true,
-                  },
-                });
-              for (const source of createdSources) {
-                sourceIdByUid.set(source.sourceUid, source.id);
-              }
-            }
-
-            const chunkSourceObjectIds = chunk
-              .map((file) => sourceIdByUid.get(file.sourceUid))
-              .filter((id): id is string => Boolean(id));
-
-            const existingItems = await this.importJobs.itemJobs(tx).findMany({
-              where: {
-                batchJobId: args.batchJobId,
-                OR: [
-                  { sourceUid: { in: chunkSourceUids } },
-                  ...(chunkSourceObjectIds.length > 0
-                    ? [{ sourceObjectId: { in: chunkSourceObjectIds } }]
-                    : []),
-                  { position: { in: chunkPositions } },
-                ],
-              },
-              select: {
-                sourceUid: true,
-                sourceObjectId: true,
-                position: true,
-              },
-            });
-            const existingItemSourceUids = new Set(
-              existingItems.map((item) => item.sourceUid),
-            );
-            const existingItemSourceObjectIds = new Set(
-              existingItems
-                .map((item) => item.sourceObjectId)
-                .filter((id): id is string => Boolean(id)),
-            );
-            const occupiedPositions = new Map<
-              number,
-              { sourceUid: string; sourceObjectId?: string }
-            >();
-            for (const item of existingItems) {
-              occupiedPositions.set(item.position, {
-                sourceUid: item.sourceUid,
-                sourceObjectId: item.sourceObjectId,
-              });
-            }
-
-            // Re-verify existing source objects before mutating metadata: do
-            // not overwrite file references for sources already registered in
-            // this batch or currently active/materialized elsewhere.
-            if (existingSourceFiles.length > 0) {
-              const existingIds = existingSourceFiles.map(({ id }) => id);
-              const [activeItemRefs, activeMaterializedRefs] =
-                await Promise.all([
-                  this.importJobs.itemJobs(tx).findMany({
-                    where: {
-                      userId: args.userId,
-                      sourceKind: args.sourceKind,
-                      sourceObjectId: { in: existingIds },
-                      status: { in: ACTIVE_IMPORT_ITEM_STATUSES },
-                    },
-                    select: { sourceObjectId: true },
-                  }),
-                  tx.activitySource.findMany({
-                    where: {
-                      userId: args.userId,
-                      sourceKind: args.sourceKind,
-                      sourceObjectId: { in: existingIds },
-                      isActive: true,
-                    },
-                    select: { sourceObjectId: true },
-                  }),
-                ]);
-              const protectedSourceObjectIds = new Set<string>();
-              for (const row of activeItemRefs as Array<{
-                sourceObjectId?: string | null;
-              }>) {
-                if (row.sourceObjectId) {
-                  protectedSourceObjectIds.add(row.sourceObjectId);
-                }
-              }
-              for (const row of activeMaterializedRefs as Array<{
-                sourceObjectId?: string | null;
-              }>) {
-                if (row.sourceObjectId) {
-                  protectedSourceObjectIds.add(row.sourceObjectId);
-                }
-              }
-
-              for (const { id, file } of existingSourceFiles) {
-                if (
-                  existingItemSourceUids.has(file.sourceUid) ||
-                  existingItemSourceObjectIds.has(id) ||
-                  protectedSourceObjectIds.has(id)
-                ) {
-                  continue;
-                }
-                await this.importJobs.sourceObjects(tx).update({
-                  where: { id },
-                  data: {
-                    provider: args.provider,
-                    accountRef: args.accountRef ?? undefined,
-                    externalId: file.externalId ?? undefined,
-                    objectType: file.objectType,
-                    fileName: file.fileName,
-                    fileKey: file.fileKey,
-                    rawStorageKey: file.fileKey,
-                    rawChecksum: file.checksum,
-                    metadata: toSafeJson(
-                      file.metadata ?? {},
-                    ) as Prisma.InputJsonValue,
-                    discoveredAt: now,
-                  },
-                });
-              }
-            }
-
-            let nextFallbackPosition: number | null = null;
-            const allocateSafePosition = async (): Promise<number> => {
-              if (nextFallbackPosition === null) {
-                const maxPositionRow = await this.importJobs
-                  .itemJobs(tx)
-                  .aggregate({
-                    where: { batchJobId: args.batchJobId },
-                    _max: { position: true },
-                  });
-                nextFallbackPosition = Math.max(
-                  uniqueFiles.length,
-                  (maxPositionRow?._max?.position ?? -1) + 1,
-                );
-              }
-              const allocated = nextFallbackPosition;
-              nextFallbackPosition += 1;
-              return allocated;
-            };
-
-            const itemsToCreate: Prisma.ImportItemJobCreateManyInput[] = [];
-            let chunkAlreadyRegistered = 0;
-            const chunkCommittedKeys: string[] = [];
-            const chunkSourceIds: string[] = [];
-
-            for (let index = 0; index < chunk.length; index += 1) {
-              const file = chunk[index]!;
-              const desiredPosition = offset + index;
-              const sourceObjectId = sourceIdByUid.get(file.sourceUid);
-              if (!sourceObjectId) {
-                throw new Error(
-                  `Missing import source object after registration for sourceUid=${file.sourceUid}`,
-                );
-              }
-              chunkSourceIds.push(sourceObjectId);
-
-              const persistedFileKey =
-                existingFileKeyByUid.get(file.sourceUid) ?? file.fileKey;
-              if (persistedFileKey) chunkCommittedKeys.push(persistedFileKey);
-              if (file.fileKey) chunkCommittedKeys.push(file.fileKey);
-
-              if (
-                existingItemSourceUids.has(file.sourceUid) ||
-                existingItemSourceObjectIds.has(sourceObjectId)
-              ) {
-                chunkAlreadyRegistered += 1;
-                continue;
-              }
-
-              let assignedPosition = desiredPosition;
-              const owner = occupiedPositions.get(desiredPosition);
-              if (owner) {
-                const sameSource =
-                  owner.sourceUid === file.sourceUid ||
-                  (owner.sourceObjectId != null &&
-                    owner.sourceObjectId === sourceObjectId);
-                if (sameSource) {
-                  chunkAlreadyRegistered += 1;
-                  continue;
-                }
-                // Another source or derived child job occupies this position;
-                // never drop the incoming source silently—relocate to a free slot.
-                assignedPosition = await allocateSafePosition();
-              }
-
-              occupiedPositions.set(assignedPosition, {
-                sourceUid: file.sourceUid,
-                sourceObjectId,
-              });
-              itemsToCreate.push({
-                batchJobId: args.batchJobId,
+            const lost = await lockRegistration(tx);
+            if (lost) return lost;
+            return this.importJobs.withSourceLocks(
+              {
                 userId: args.userId,
-                sourceObjectId,
                 sourceKind: args.sourceKind,
-                sourceUid: file.sourceUid,
-                position: assignedPosition,
-                status: 'QUEUED',
-                sourceRef: {
-                  fileName: file.fileName,
-                  fileKey: file.fileKey,
-                  externalId: file.externalId ?? null,
-                } as Prisma.InputJsonValue,
-              });
-            }
-
-            let chunkQueued = 0;
-            if (itemsToCreate.length > 0) {
-              const createdItems = await this.importJobs
-                .itemJobs(tx)
-                .createMany({
-                  data: itemsToCreate,
-                  skipDuplicates: true,
-                });
-              chunkQueued = createdItems?.count ?? itemsToCreate.length;
-              chunkAlreadyRegistered += Math.max(
-                0,
-                itemsToCreate.length - chunkQueued,
-              );
-            }
-
-            return {
-              chunkQueued,
-              chunkAlreadyRegistered,
-              chunkCommittedKeys,
-              chunkSourceIds,
-            };
+                sourceUids: chunk.map((file) => file.sourceUid),
+              },
+              () =>
+                this.registerArchiveChunk(
+                  tx,
+                  args,
+                  chunk,
+                  offset,
+                  uniqueFiles.length,
+                ),
+              tx,
+            );
           },
           {
             timeout: EXTERNAL_ARCHIVE_REGISTER_TX_TIMEOUT_MS,
             maxWait: EXTERNAL_ARCHIVE_REGISTER_TX_MAX_WAIT_MS,
           },
         );
-
-        newlyQueuedCount += chunkResult.chunkQueued;
-        alreadyRegisteredCount += chunkResult.chunkAlreadyRegistered;
-        for (const key of chunkResult.chunkCommittedKeys) {
+        if ('published' in chunkResult) return chunkResult;
+        newlyQueuedCount += chunkResult.queued;
+        alreadyRegisteredCount += chunk.length - chunkResult.queued;
+        for (const key of chunkResult.committedKeys) {
           committedFileKeys.add(key);
+          unusedFileKeys.delete(key);
         }
-        for (const id of chunkResult.chunkSourceIds) {
-          expectedSourceObjectIds.add(id);
-        }
-      } catch (error) {
-        throw new ExternalArchiveRegistrationError(
-          `External archive registration failed at chunk ${chunkCount} (${formatSafeErrorCode(error)})`,
-          Array.from(committedFileKeys),
-          error,
-        );
-      }
-
-      if (offset + EXTERNAL_ARCHIVE_REGISTER_CHUNK_SIZE < uniqueFiles.length) {
-        await yieldEventLoop();
-      }
-    }
-
-    const safeReleaseStage =
-      args.runningSummary.stage && args.runningSummary.stage !== 'REGISTERING'
-        ? args.runningSummary.stage
-        : 'IMPORTING';
-
-    const finalizedBatch = await this.prisma.$transaction(
-      async (tx) => {
-        await this.importJobs.lockBatch(args.batchJobId, tx);
-        const currentBatch = await this.importJobs.batchJobs(tx).findUnique({
-          where: { id: args.batchJobId },
-        });
-        if (!currentBatch) {
-          throw new NotFoundException(
-            this.i18n.t('common.error.import_batch_not_found'),
-          );
-        }
-        if (NON_REGISTERABLE_BATCH_STATUSES.has(currentBatch.status)) {
-          return currentBatch;
+        for (const [id, uid] of chunkResult.expected) {
+          expectedSourceObjectIds.set(id, uid);
         }
 
-        const expectedIds = Array.from(expectedSourceObjectIds);
-        const verifiedSourceIds = new Set<string>();
-        for (
-          let offset = 0;
-          offset < expectedIds.length;
-          offset += EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE
+        if (
+          offset + EXTERNAL_ARCHIVE_REGISTER_CHUNK_SIZE <
+          uniqueFiles.length
         ) {
-          const idChunk = expectedIds.slice(
-            offset,
-            offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE,
-          );
-          const present = await this.importJobs.itemJobs(tx).findMany({
-            where: {
-              batchJobId: args.batchJobId,
-              sourceObjectId: { in: idChunk },
-            },
-            select: { sourceObjectId: true },
-          });
-          for (const row of present as Array<{
-            sourceObjectId?: string | null;
-          }>) {
-            if (row.sourceObjectId) verifiedSourceIds.add(row.sourceObjectId);
+          await yieldEventLoop();
+        }
+      }
+
+      finalizedBatch = await this.prisma.$transaction(
+        async (tx) => {
+          const lost = await lockRegistration(tx);
+          if (lost) return lost;
+          const expectedIds = Array.from(expectedSourceObjectIds.keys());
+          const verifiedSourceIds = new Set<string>();
+          for (
+            let offset = 0;
+            offset < expectedIds.length;
+            offset += EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE
+          ) {
+            const idChunk = expectedIds.slice(
+              offset,
+              offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE,
+            );
+            const present = await this.importJobs.itemJobs(tx).findMany({
+              where: {
+                batchJobId: args.batchJobId,
+                sourceObjectId: { in: idChunk },
+              },
+              select: { sourceObjectId: true, sourceUid: true },
+            });
+            for (const row of present) {
+              if (
+                row.sourceUid ===
+                expectedSourceObjectIds.get(row.sourceObjectId)
+              )
+                verifiedSourceIds.add(row.sourceObjectId);
+            }
           }
-        }
-        if (verifiedSourceIds.size < expectedIds.length) {
-          throw new ExternalArchiveRegistrationError(
-            `External archive registration verification failed: expected ${expectedIds.length} registered sources, found ${verifiedSourceIds.size}`,
-            Array.from(committedFileKeys),
-            new Error('IMPORT_REGISTRATION_INCOMPLETE'),
-          );
-        }
+          if (verifiedSourceIds.size !== expectedIds.length) {
+            throw new Error('IMPORT_REGISTRATION_INCOMPLETE');
+          }
 
-        const finalItemCount = await this.importJobs.itemJobs(tx).count({
-          where: { batchJobId: args.batchJobId },
-        });
-        const finalTotalCount = Math.max(
-          currentBatch.totalCount ?? 0,
-          finalItemCount,
-          uniqueFiles.length,
-        );
-
-        return this.importJobs.batchJobs(tx).update({
-          where: { id: args.batchJobId },
-          data: {
-            status: 'RUNNING',
-            totalCount: finalTotalCount,
-            requestContext: toSafeJson(
-              args.completedRequestContext,
-            ) as Prisma.InputJsonValue,
-            summary: toSafeJson({
-              ...args.runningSummary,
-              stage: safeReleaseStage,
-              queuedCount: newlyQueuedCount,
-              registeredCount: finalItemCount,
-              newlyQueuedCount,
-              alreadyRegisteredCount,
-              duplicateInputCount,
-            }) as Prisma.InputJsonValue,
-          },
-        });
-      },
-      {
-        timeout: EXTERNAL_ARCHIVE_BATCH_LOCK_TX_TIMEOUT_MS,
-        maxWait: EXTERNAL_ARCHIVE_REGISTER_TX_MAX_WAIT_MS,
-      },
-    );
+          const finalItemCount = await this.importJobs.itemJobs(tx).count({
+            where: { batchJobId: args.batchJobId },
+          });
+          const empty = finalItemCount === 0;
+          const batch = await this.importJobs.batchJobs(tx).update({
+            where: { id: args.batchJobId },
+            data: {
+              status: empty ? 'COMPLETED' : 'RUNNING',
+              totalCount: finalItemCount,
+              completedAt: empty ? new Date() : null,
+              requestContext: toSafeJson(
+                args.completedRequestContext,
+              ) as Prisma.InputJsonValue,
+              summary: toSafeJson({
+                ...(empty ? args.emptySummary : args.runningSummary),
+                stage: empty ? 'COMPLETED' : 'IMPORTING',
+                registrationPublished: true,
+                registrationExpectedCount: args.files.length,
+                queuedCount: newlyQueuedCount,
+                registeredCount: finalItemCount,
+                newlyQueuedCount,
+                alreadyRegisteredCount,
+                duplicateInputCount,
+              }) as Prisma.InputJsonValue,
+            },
+          });
+          return {
+            ...batch,
+            published: true,
+            newlyQueuedCount,
+            unusedFileKeys: Array.from(unusedFileKeys),
+          };
+        },
+        {
+          timeout: EXTERNAL_ARCHIVE_BATCH_LOCK_TX_TIMEOUT_MS,
+          maxWait: EXTERNAL_ARCHIVE_REGISTER_TX_MAX_WAIT_MS,
+        },
+      );
+    } catch (error) {
+      throw new ExternalArchiveRegistrationError(
+        `External archive registration failed at chunk ${chunkCount} (${formatSafeErrorCode(error)})`,
+        Array.from(committedFileKeys),
+        error,
+        registrationToken,
+      );
+    }
+    if (!finalizedBatch.published) return finalizedBatch;
 
     // Best-effort summary event log after durable batch publication: never
     // throw back to callers and trigger rollback of already-committed objects.
@@ -1480,8 +1438,7 @@ export class ImportBatchService {
       return !(
         candidate.rawChecksum != null &&
         existing?.rawChecksum === candidate.rawChecksum &&
-        discoveryState.completedSourceUids.has(candidate.sourceUid) &&
-        discoveryState.activeSourceUids.has(candidate.sourceUid)
+        discoveryState.completedSourceUids.has(candidate.sourceUid)
       );
     });
 
@@ -1969,8 +1926,7 @@ export class ImportBatchService {
           return (
             Boolean(args.revisionHint) ||
             previousChecksum !== item.checksum ||
-            !discoveryState.completedSourceUids.has(item.sourceUid) ||
-            !discoveryState.activeSourceUids.has(item.sourceUid)
+            !discoveryState.completedSourceUids.has(item.sourceUid)
           );
         })
         .map((item) => ({
@@ -2109,7 +2065,10 @@ export class ImportBatchService {
     let processingActivities = 0;
     let analysisFailedActivities = 0;
 
-    if (typeof this.importJobs.itemJobs().findMany === 'function' && batch._count.items > 0) {
+    if (
+      typeof this.importJobs.itemJobs().findMany === 'function' &&
+      batch._count.items > 0
+    ) {
       const batchItems = await this.importJobs.itemJobs().findMany({
         where: { batchJobId: batch.id, userId },
         select: {
@@ -2132,12 +2091,15 @@ export class ImportBatchService {
             item.outcome === 'ASSOCIATED_NO_REBUILD' ||
             !item.activity ||
             item.activity.readyAt != null ||
-            item.activity.processingStatus === $Enums.ActivityProcessingStatus.READY
+            item.activity.processingStatus ===
+              $Enums.ActivityProcessingStatus.READY
           ) {
             readyActivities += 1;
           } else if (
-            item.activity.processingStatus === $Enums.ActivityProcessingStatus.FAILED ||
-            item.activity.processingStatus === $Enums.ActivityProcessingStatus.PARTIAL_FAILED
+            item.activity.processingStatus ===
+              $Enums.ActivityProcessingStatus.FAILED ||
+            item.activity.processingStatus ===
+              $Enums.ActivityProcessingStatus.PARTIAL_FAILED
           ) {
             analysisFailedActivities += 1;
           } else {
@@ -2149,17 +2111,19 @@ export class ImportBatchService {
         processingActivities += 1;
       }
     } else if (batch._count.createdActivities) {
-      const activityProcessingStatusCounts = await this.prisma.activity.groupBy({
-        by: ['processingStatus'],
-        where: {
-          userId,
-          createdByBatchJobId: batch.id,
-          importItemJobs: {
-            none: { batchJobId: batch.id, status: 'DEAD' },
+      const activityProcessingStatusCounts = await this.prisma.activity.groupBy(
+        {
+          by: ['processingStatus'],
+          where: {
+            userId,
+            createdByBatchJobId: batch.id,
+            importItemJobs: {
+              none: { batchJobId: batch.id, status: 'DEAD' },
+            },
           },
+          _count: { _all: true },
         },
-        _count: { _all: true },
-      });
+      );
       const countActivitiesWithStatus = (
         ...statuses: $Enums.ActivityProcessingStatus[]
       ) =>
@@ -2209,7 +2173,7 @@ export class ImportBatchService {
       skippedCount: batch.skippedCount,
       isFirstActivityImport: firstActivity?.createdByBatchJobId === batch.id,
       requestContext: redactImportRequestContext(batch.requestContext),
-      summary: batch.summary,
+      summary: publicImportSummary(batch.summary),
       startedAt: batch.startedAt,
       completedAt: batch.completedAt,
       notificationSentAt: batch.notificationSentAt,
@@ -2270,7 +2234,6 @@ export class ImportBatchService {
             provider: true,
             externalId: true,
             fileName: true,
-            fileKey: true,
             objectType: true,
           },
         },
@@ -2305,9 +2268,15 @@ export class ImportBatchService {
       items: items.map((item) => {
         const failed = item.status === 'FAILED' || item.status === 'DEAD';
         const presentation =
-          item.status === 'SKIPPED' && item.outcome === 'UPSTREAM_DATA_UNAVAILABLE'
-            ? { code: 'IMPORT_SOURCE_UNAVAILABLE', key: 'common.error.activity_not_found_or_no_permission' as const }
-            : failed ? importFailurePresentation(item) : null;
+          item.status === 'SKIPPED' &&
+          item.outcome === 'UPSTREAM_DATA_UNAVAILABLE'
+            ? {
+                code: 'IMPORT_SOURCE_UNAVAILABLE',
+                key: 'common.error.activity_not_found_or_no_permission' as const,
+              }
+            : failed
+              ? importFailurePresentation(item)
+              : null;
         return {
           id: item.id,
           position: item.position,
@@ -2323,7 +2292,14 @@ export class ImportBatchService {
           completedAt: item.completedAt,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
-          sourceObject: item.sourceObject,
+          sourceObject: item.sourceObject && {
+            ...item.sourceObject,
+            fileName:
+              item.sourceObject.objectType ===
+              ImportSourceObjectType.ACTIVITY_FILE
+                ? item.sourceObject.fileName
+                : undefined,
+          },
           canonicalSnapshot: item.canonicalSnapshot,
           activity: item.activity,
         };
@@ -2355,21 +2331,39 @@ const TRACK_FILE_IMPORT_ERROR_KEYS: Record<string, string> = {
   TRACK_FILE_CONVERSION_FAILED: 'common.error.track_file_conversion_failed',
 };
 
-function importFailurePresentation(item: { outcome: string | null; lastErrorCode: string | null }) {
+function importFailurePresentation(item: {
+  outcome: string | null;
+  lastErrorCode: string | null;
+}) {
   if (item.lastErrorCode === IMPORT_ACTIVITY_START_IN_FUTURE)
-    return { code: item.lastErrorCode, key: 'common.error.import_activity_start_in_future' as const };
+    return {
+      code: item.lastErrorCode,
+      key: 'common.error.import_activity_start_in_future' as const,
+    };
   if (item.lastErrorCode === 'IMPORT_IDENTITY_CONFLICT')
-    return { code: item.lastErrorCode, key: 'common.error.import_identity_conflict' as const };
-  if (item.lastErrorCode && item.lastErrorCode in TRACK_FILE_IMPORT_ERROR_KEYS) {
+    return {
+      code: item.lastErrorCode,
+      key: 'common.error.import_identity_conflict' as const,
+    };
+  if (
+    item.lastErrorCode &&
+    item.lastErrorCode in TRACK_FILE_IMPORT_ERROR_KEYS
+  ) {
     return {
       code: item.lastErrorCode,
       key: TRACK_FILE_IMPORT_ERROR_KEYS[item.lastErrorCode],
     };
   }
   if (item.outcome === 'UPSTREAM_ACCESS_DENIED')
-    return { code: 'IMPORT_SOURCE_ACCESS_DENIED', key: 'common.error.activity_not_found_or_no_permission' as const };
+    return {
+      code: 'IMPORT_SOURCE_ACCESS_DENIED',
+      key: 'common.error.activity_not_found_or_no_permission' as const,
+    };
   return {
-    code: item.outcome === 'UPSTREAM_FETCH_FAILED' ? 'IMPORT_SOURCE_FETCH_FAILED' : 'IMPORT_PROCESSING_FAILED',
+    code:
+      item.outcome === 'UPSTREAM_FETCH_FAILED'
+        ? 'IMPORT_SOURCE_FETCH_FAILED'
+        : 'IMPORT_PROCESSING_FAILED',
     key: 'common.error.internal' as const,
   };
 }

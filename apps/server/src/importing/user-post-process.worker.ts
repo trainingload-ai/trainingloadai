@@ -1,4 +1,8 @@
 import {
+  IMPORT_REGISTRATION_READY_SQL,
+  isImportRegistrationReady,
+} from './import-registration';
+import {
   Inject,
   Injectable,
   Logger,
@@ -64,6 +68,7 @@ const ONLY_AUTHORIZATION_SKIPS = Prisma.sql`
 `;
 
 const DEAD_BATCH_NOTICE_MISSING = Prisma.sql`
+${Prisma.raw(IMPORT_REGISTRATION_READY_SQL)} AND
 (
           b.notification_sent_at IS NULL
           OR (EXISTS (
@@ -172,7 +177,7 @@ function postProcessBatchReadySql(batchIdSql: string) {
   return `EXISTS (
     SELECT 1 FROM t_import_batch_job b
     WHERE b.id = ${batchIdSql}
-      AND COALESCE(b.summary->>'stage', '') <> 'REGISTERING'
+      AND ${IMPORT_REGISTRATION_READY_SQL}
       AND (SELECT COUNT(*) FROM t_import_item_job i WHERE i.batch_job_id = b.id) >= b.total_count
       AND NOT EXISTS (
         SELECT 1 FROM t_import_item_job i
@@ -191,6 +196,7 @@ type ReadySiblingPostProcessJob = {
   replayCheckpoint: unknown;
   batchJob: {
     totalCount: number;
+    summary: unknown;
     _count: { items: number };
     items: Array<{ id: string }>;
   } | null;
@@ -319,7 +325,10 @@ export class UserPostProcessWorkerService
   ) {}
 
   private async notificationLocale(userId: string) {
-    return (await this.userService?.getPreferredLocale(userId).catch(() => null)) ?? 'en';
+    return (
+      (await this.userService?.getPreferredLocale(userId).catch(() => null)) ??
+      'en'
+    );
   }
 
   private translateNotification(
@@ -606,7 +615,12 @@ export class UserPostProcessWorkerService
     message: string,
   ): Promise<
     | { updated: false }
-    | { updated: true; exhausted: boolean; attempts: number; maxAttempts: number }
+    | {
+        updated: true;
+        exhausted: boolean;
+        attempts: number;
+        maxAttempts: number;
+      }
   > {
     const maxAttempts =
       this.configService.get<number>('userPostProcessWorker.maxAttempts') ?? 6;
@@ -621,12 +635,17 @@ export class UserPostProcessWorkerService
         id: job.id,
         userId: job.userId,
         status: 'RUNNING' as const,
-        ...(job.lockToken ? {
-          lockToken: job.lockToken,
-          leaseExpiresAt: { gt: now },
-        } : {}),
+        ...(job.lockToken
+          ? {
+              lockToken: job.lockToken,
+              leaseExpiresAt: { gt: now },
+            }
+          : {}),
       };
-      const current = await jobs.findFirst({ where, select: { attempts: true } });
+      const current = await jobs.findFirst({
+        where,
+        select: { attempts: true },
+      });
       if (!current) return { updated: false as const };
       const attempts = current.attempts + 1;
       const exhausted = attempts >= maxAttempts;
@@ -647,7 +666,13 @@ export class UserPostProcessWorkerService
       const deadReconcile = exhausted
         ? await this.finalizeDeadBatch(job, lang, now, tx)
         : null;
-      return { updated: true as const, exhausted, attempts, maxAttempts, deadReconcile };
+      return {
+        updated: true as const,
+        exhausted,
+        attempts,
+        maxAttempts,
+        deadReconcile,
+      };
     });
     if (
       outcome.updated &&
@@ -688,9 +713,15 @@ export class UserPostProcessWorkerService
     const batches = this.importJobs.batchJobs(tx);
     const batch = await batches.findUnique({
       where: { id: job.batchJobId, userId: job.userId },
-      select: { successCount: true, createdAt: true, completedAt: true },
+      select: {
+        successCount: true,
+        createdAt: true,
+        completedAt: true,
+        summary: true,
+      },
     });
-    if (!batch) return { workoutIds: [], days: [] };
+    if (!batch || !isImportRegistrationReady(batch.summary))
+      return { workoutIds: [], days: [] };
     await batches.update({
       where: { id: job.batchJobId },
       data: {
@@ -1029,7 +1060,10 @@ export class UserPostProcessWorkerService
       },
     };
     if (args.postProcessingFailed)
-      await this.notificationDomain.ensureImportBatchFailureNotification(notice, tx);
+      await this.notificationDomain.ensureImportBatchFailureNotification(
+        notice,
+        tx,
+      );
     else
       await this.notificationDomain.ensureNotification({ ...notice, kind }, tx);
 
@@ -1219,6 +1253,7 @@ export class UserPostProcessWorkerService
         batchJob: {
           select: {
             totalCount: true,
+            summary: true,
             _count: { select: { items: true } },
             items: {
               where: {
@@ -1234,7 +1269,7 @@ export class UserPostProcessWorkerService
     })) as ReadySiblingPostProcessJob[];
     return rows.filter((row) => {
       const batch = row.batchJob;
-      if (!batch) return false;
+      if (!batch || !isImportRegistrationReady(batch.summary)) return false;
       if (batch._count.items < batch.totalCount || batch.items.length > 0) {
         return false;
       }
@@ -1321,8 +1356,9 @@ export class UserPostProcessWorkerService
 
       const batch = await this.importJobs.batchJobs().findUnique({
         where: { id: job.batchJobId },
-        select: { requestContext: true },
+        select: { requestContext: true, summary: true },
       });
+      if (!isImportRegistrationReady(batch?.summary)) return;
       const postProcessPolicy = importPostProcessPolicy(batch?.requestContext);
 
       const sportTypes = asSportTypes(row.affectedSportTypes);
@@ -1555,7 +1591,9 @@ export class UserPostProcessWorkerService
       }
       const failure = await this.recordClaimedJobFailure(job, msg);
       if (!failure.updated) {
-        this.logger.warn(`Post-process failure not recorded after lease loss job=${job.id}`);
+        this.logger.warn(
+          `Post-process failure not recorded after lease loss job=${job.id}`,
+        );
         return;
       }
 
@@ -1614,16 +1652,26 @@ export class UserPostProcessWorkerService
         await this.prisma.$transaction(async (tx) => {
           await lockFitnessUser(tx, job.userId);
           await this.importJobs.lockBatch(job.batchJobId, tx);
-          const [pending] = await tx.$queryRaw<Array<{ completedAt: Date | null }>>`
+          const [pending] = await tx.$queryRaw<
+            Array<{ completedAt: Date | null }>
+          >`
             SELECT j.completed_at AS "completedAt" FROM t_user_post_process_job j
             JOIN t_import_batch_job b ON b.id = j.batch_job_id
             WHERE j.id = ${job.id} AND j.status = 'DEAD' AND ${DEAD_BATCH_NOTICE_MISSING}
           `;
           if (pending)
-            await this.finalizeDeadBatch(job, lang, pending.completedAt ?? new Date(), tx);
+            await this.finalizeDeadBatch(
+              job,
+              lang,
+              pending.completedAt ?? new Date(),
+              tx,
+            );
         });
       } catch (error) {
-        this.logger.error(`Failed to recover import post-process notification batch=${job.batchJobId}`, error);
+        this.logger.error(
+          `Failed to recover import post-process notification batch=${job.batchJobId}`,
+          error,
+        );
       }
     }
   }
@@ -1640,7 +1688,10 @@ export class UserPostProcessWorkerService
     try {
       await this.recoverDeadBatchNotifications();
     } catch (error) {
-      this.logger.error('Failed to find unpublished import post-process notifications', error);
+      this.logger.error(
+        'Failed to find unpublished import post-process notifications',
+        error,
+      );
     }
   }
 

@@ -98,6 +98,26 @@ describe('ImportBatchService', () => {
     };
   }
 
+  function simulateBatch(
+    prisma: ReturnType<typeof createService>['prisma'],
+    id: string,
+    totalCount = 0,
+  ) {
+    let batch = {
+      id,
+      userId: 'user-1',
+      status: 'RUNNING',
+      totalCount,
+      summary: { stage: totalCount ? 'REGISTERING' : 'SCANNING' },
+    };
+    prisma.importBatchJob.findFirst.mockImplementation(async () => batch);
+    prisma.importBatchJob.findUnique.mockImplementation(async () => batch);
+    prisma.importBatchJob.update.mockImplementation(async (args: any) => {
+      batch = { ...batch, ...args.data };
+      return batch;
+    });
+  }
+
   it('does not create new import work after account deletion is accepted', async () => {
     const { prisma, service } = createService();
     prisma.t_user.findUnique.mockResolvedValueOnce({
@@ -136,13 +156,27 @@ describe('ImportBatchService', () => {
   it('returns safe external source reasons for skipped, denied and transient attempts', async () => {
     const { prisma, service } = createService();
     (prisma.importItemJob.findMany as jest.Mock).mockResolvedValueOnce([
-      { status: 'SKIPPED', outcome: 'UPSTREAM_DATA_UNAVAILABLE', lastError: 'private' },
-      { status: 'DEAD', outcome: 'UPSTREAM_ACCESS_DENIED', lastError: 'private' },
-      { status: 'FAILED', outcome: 'UPSTREAM_FETCH_FAILED', lastError: 'private' },
+      {
+        status: 'SKIPPED',
+        outcome: 'UPSTREAM_DATA_UNAVAILABLE',
+        lastError: 'private',
+      },
+      {
+        status: 'DEAD',
+        outcome: 'UPSTREAM_ACCESS_DENIED',
+        lastError: 'private',
+      },
+      {
+        status: 'FAILED',
+        outcome: 'UPSTREAM_FETCH_FAILED',
+        lastError: 'private',
+      },
     ] as never);
     const result = await service.getBatchItems('batch-1', 'user-1');
     expect(result.items.map((item) => item.lastErrorCode)).toEqual([
-      'IMPORT_SOURCE_UNAVAILABLE', 'IMPORT_SOURCE_ACCESS_DENIED', 'IMPORT_SOURCE_FETCH_FAILED',
+      'IMPORT_SOURCE_UNAVAILABLE',
+      'IMPORT_SOURCE_ACCESS_DENIED',
+      'IMPORT_SOURCE_FETCH_FAILED',
     ]);
     expect(JSON.stringify(result)).not.toContain('private');
   });
@@ -439,12 +473,10 @@ describe('ImportBatchService', () => {
 
   it('requeues a completed external source after deletion made it inactive', async () => {
     const { prisma, service } = createService();
-    prisma.importItemJob.findFirst
-      .mockResolvedValueOnce({ id: 'old-done-item' })
-      .mockResolvedValueOnce(null);
-    prisma.activitySource.findUnique.mockResolvedValue({
-      isActive: false,
-    });
+    prisma.importItemJob.findMany.mockResolvedValueOnce([
+      { sourceUid: 'external:user-1:activity-1', status: 'DONE' },
+    ] as never);
+    prisma.activitySource.findMany.mockResolvedValueOnce([]);
 
     await expect(
       service.shouldQueueExternalArchiveSource({
@@ -795,7 +827,9 @@ describe('ImportBatchService', () => {
     prisma.importBatchJob.update.mockImplementation(async (args: any) => {
       batchState = { ...batchState, ...args.data };
       if (args.data.summary?.stage === 'REGISTERING') {
-        callOrder.push(`batch.enter.REGISTERING.totalCount=${args.data.totalCount}`);
+        callOrder.push(
+          `batch.enter.REGISTERING.totalCount=${args.data.totalCount}`,
+        );
       } else {
         callOrder.push(`batch.release.${args.data.summary?.stage}`);
       }
@@ -818,7 +852,9 @@ describe('ImportBatchService', () => {
       return requested
         .map((uid) => storedSources.get(uid))
         .filter(
-          (entry): entry is { id: string; sourceUid: string; fileKey: string } =>
+          (
+            entry,
+          ): entry is { id: string; sourceUid: string; fileKey: string } =>
             Boolean(entry),
         );
     });
@@ -940,7 +976,7 @@ describe('ImportBatchService', () => {
     prisma.importEventLog.create.mockClear();
     prisma.importItemJob.createMany.mockClear();
 
-    await service.registerExternalArchiveFiles({
+    const replay = await service.registerExternalArchiveFiles({
       batchJobId: 'batch-1',
       userId: 'user-1',
       sourceKind: 'GARMIN' as never,
@@ -953,17 +989,8 @@ describe('ImportBatchService', () => {
 
     expect(storedItems.size).toBe(fileCount);
     expect(prisma.importItemJob.createMany).not.toHaveBeenCalled();
-    expect(prisma.importEventLog.create).toHaveBeenCalledTimes(1);
-    expect(prisma.importEventLog.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        data: expect.objectContaining({
-          queuedCount: 0,
-          newlyQueuedCount: 0,
-          alreadyRegisteredCount: 2500,
-          skippedDuplicateCount: 2500,
-        }),
-      }),
-    });
+    expect(replay).toMatchObject({ published: false, newlyQueuedCount: 0 });
+    expect(prisma.importEventLog.create).not.toHaveBeenCalled();
   });
 
   it('reports committedFileKeys on chunk-2 P2028 failure and lets callers filter referenced keys via findReferencedStorageKeys', async () => {
@@ -982,14 +1009,7 @@ describe('ImportBatchService', () => {
       string,
       { id: string; sourceUid: string; fileKey: string }
     >();
-    prisma.importBatchJob.findFirst.mockResolvedValue({
-      id: 'batch-p2028',
-      userId: 'user-1',
-      status: 'RUNNING',
-      totalCount: 0,
-      summary: { stage: 'SCANNING' },
-    });
-    prisma.importBatchJob.update.mockResolvedValue({ id: 'batch-p2028' });
+    simulateBatch(prisma, 'batch-p2028');
     prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
       if (args.where.OR) {
         const requestedKeys = new Set<string>(args.where.OR[0].fileKey.in);
@@ -1080,41 +1100,34 @@ describe('ImportBatchService', () => {
       .mockImplementation(() => undefined);
     const { prisma, service } = createService();
     const storedSources = new Map<string, { id: string; sourceUid: string }>();
-    const storedItems: Array<{ sourceObjectId: string; sourceUid: string; position: number }> = [];
+    const storedItems: Array<{
+      sourceObjectId: string;
+      sourceUid: string;
+      position: number;
+    }> = [];
 
-    prisma.importBatchJob.findFirst.mockResolvedValue({
-      id: 'batch-event-fail',
-      userId: 'user-1',
-      status: 'RUNNING',
-      totalCount: 0,
-      summary: { stage: 'SCANNING' },
-    });
-    prisma.importBatchJob.findUnique.mockResolvedValue({
-      id: 'batch-event-fail',
-      status: 'RUNNING',
-      totalCount: 1,
-    });
-    prisma.importBatchJob.update.mockResolvedValue({
-      id: 'batch-event-fail',
-      status: 'RUNNING',
-      totalCount: 1,
-    });
+    simulateBatch(prisma, 'batch-event-fail');
     prisma.importSourceObject.findMany.mockImplementation(async (args: any) =>
       (args.where.sourceUid.in as string[])
         .map((uid) => storedSources.get(uid))
         .filter(Boolean),
     );
-    prisma.importSourceObject.createMany.mockImplementation(async (args: any) => {
-      for (const row of args.data as Array<{ sourceUid: string }>) {
-        storedSources.set(row.sourceUid, {
-          id: `src-${row.sourceUid}`,
-          sourceUid: row.sourceUid,
-        });
-      }
-      return { count: args.data.length };
-    });
+    prisma.importSourceObject.createMany.mockImplementation(
+      async (args: any) => {
+        for (const row of args.data as Array<{ sourceUid: string }>) {
+          if (storedSources.has(row.sourceUid)) continue;
+          storedSources.set(row.sourceUid, {
+            id: `src-${row.sourceUid}`,
+            sourceUid: row.sourceUid,
+          });
+        }
+        return { count: args.data.length };
+      },
+    );
     prisma.importItemJob.findMany.mockImplementation(async () => storedItems);
-    prisma.importItemJob.count.mockImplementation(async () => storedItems.length);
+    prisma.importItemJob.count.mockImplementation(
+      async () => storedItems.length,
+    );
     prisma.importItemJob.createMany.mockImplementation(async (args: any) => {
       for (const row of args.data as Array<{
         sourceObjectId: string;
@@ -1197,40 +1210,36 @@ describe('ImportBatchService', () => {
       });
     }
     storedItems.push(
-      { sourceUid: 'garmin:user-1:act-0#0', sourceObjectId: 'src-0', position: 200 },
-      { sourceUid: 'garmin:user-1:act-0#1', sourceObjectId: 'src-0', position: 201 },
+      {
+        sourceUid: 'garmin:user-1:act-0#0',
+        sourceObjectId: 'src-0',
+        position: 200,
+      },
+      {
+        sourceUid: 'garmin:user-1:act-0#1',
+        sourceObjectId: 'src-0',
+        position: 201,
+      },
     );
 
-    prisma.importBatchJob.findFirst.mockResolvedValue({
-      id: 'batch-derived',
-      userId: 'user-1',
-      status: 'RUNNING',
-      totalCount: 202,
-      summary: { stage: 'REGISTERING' },
-    });
-    prisma.importBatchJob.findUnique.mockResolvedValue({
-      id: 'batch-derived',
-      status: 'RUNNING',
-      totalCount: 202,
-    });
-    prisma.importBatchJob.update.mockResolvedValue({
-      id: 'batch-derived',
-      status: 'RUNNING',
-    });
+    simulateBatch(prisma, 'batch-derived', 202);
     prisma.importSourceObject.findMany.mockImplementation(async (args: any) =>
       (args.where.sourceUid.in as string[])
         .map((uid) => storedSources.get(uid))
         .filter(Boolean),
     );
-    prisma.importSourceObject.createMany.mockImplementation(async (args: any) => {
-      for (const row of args.data as Array<{ sourceUid: string }>) {
-        storedSources.set(row.sourceUid, {
-          id: `src-${row.sourceUid}`,
-          sourceUid: row.sourceUid,
-        });
-      }
-      return { count: args.data.length };
-    });
+    prisma.importSourceObject.createMany.mockImplementation(
+      async (args: any) => {
+        for (const row of args.data as Array<{ sourceUid: string }>) {
+          if (storedSources.has(row.sourceUid)) continue;
+          storedSources.set(row.sourceUid, {
+            id: `src-${row.sourceUid}`,
+            sourceUid: row.sourceUid,
+          });
+        }
+        return { count: args.data.length };
+      },
+    );
     prisma.importItemJob.findMany.mockImplementation(async (args: any) => {
       if (args.where.sourceObjectId?.in) {
         const objSet = new Set(args.where.sourceObjectId.in as string[]);
@@ -1258,7 +1267,9 @@ describe('ImportBatchService', () => {
         position: Math.max(...storedItems.map((i) => i.position)),
       },
     }));
-    prisma.importItemJob.count.mockImplementation(async () => storedItems.length);
+    prisma.importItemJob.count.mockImplementation(
+      async () => storedItems.length,
+    );
     prisma.importItemJob.createMany.mockImplementation(async (args: any) => {
       for (const row of args.data as Array<{
         sourceUid: string;
@@ -1332,7 +1343,11 @@ describe('ImportBatchService', () => {
         runningSummary: { stage: 'IMPORTING' },
       });
 
-      expect(result).toBe(existingBatch);
+      expect(result).toMatchObject({
+        ...existingBatch,
+        published: false,
+        alreadyTerminal: true,
+      });
       expect(prisma.importBatchJob.update).not.toHaveBeenCalled();
       expect(prisma.importItemJob.createMany).not.toHaveBeenCalled();
     },
@@ -1361,7 +1376,7 @@ describe('ImportBatchService', () => {
       runningSummary: { stage: 'IMPORTING' },
     });
 
-    expect(result).toBe(existingBatch);
+    expect(result).toMatchObject({ ...existingBatch, published: false });
     expect(prisma.importBatchJob.update).not.toHaveBeenCalled();
   });
 
@@ -1385,15 +1400,7 @@ describe('ImportBatchService', () => {
     });
 
     await service.refreshBatchProgress('batch-reg');
-
-    expect(prisma.importBatchJob.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          status: 'RUNNING',
-          completedAt: null,
-        }),
-      }),
-    );
+    expect(prisma.importBatchJob.update).not.toHaveBeenCalled();
     expect(prisma.userPostProcessJob.upsert).not.toHaveBeenCalled();
   });
 
@@ -1433,9 +1440,21 @@ describe('ImportBatchService', () => {
     ] as never);
     prisma.importItemJob.findMany.mockResolvedValueOnce([
       { sourceUid: 'uid-running', sourceObjectId: null, status: 'NORMALIZING' },
-      { sourceUid: 'uid-deduping#0', sourceObjectId: 'src-deduping', status: 'DEDUPING' },
-      { sourceUid: 'uid-failed-retry#0', sourceObjectId: 'src-failed-retry', status: 'FAILED' },
-      { sourceUid: 'uid-done-zero', sourceObjectId: 'src-done-zero', status: 'DONE' },
+      {
+        sourceUid: 'uid-deduping#0',
+        sourceObjectId: 'src-deduping',
+        status: 'DEDUPING',
+      },
+      {
+        sourceUid: 'uid-failed-retry#0',
+        sourceObjectId: 'src-failed-retry',
+        status: 'FAILED',
+      },
+      {
+        sourceUid: 'uid-done-zero',
+        sourceObjectId: 'src-done-zero',
+        status: 'DONE',
+      },
       { sourceUid: 'uid-done-deleted', sourceObjectId: null, status: 'DONE' },
     ] as never);
     prisma.activitySource.findMany.mockResolvedValueOnce([

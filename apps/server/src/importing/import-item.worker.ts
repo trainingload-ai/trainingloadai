@@ -1,3 +1,4 @@
+import { IMPORT_REGISTRATION_READY_SQL } from './import-registration';
 import { OnEvent } from '@nestjs/event-emitter';
 import { IMPORT_ITEM_WAKE_EVENT } from './importing.events';
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
@@ -247,7 +248,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           SELECT 1
           FROM t_import_batch_job b
           WHERE b.id = t_import_item_job.batch_job_id
-            AND COALESCE(b.summary->>'stage', '') <> 'REGISTERING'
+            AND ${IMPORT_REGISTRATION_READY_SQL}
         )
         AND (
           (status IN ('QUEUED','FAILED') AND available_at <= ${IMPORT_ITEM_NOW_SQL})

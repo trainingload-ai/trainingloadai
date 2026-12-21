@@ -193,9 +193,6 @@ export const ALLOWED_STORAGE_EXTENSIONS: ReadonlySet<string> = new Set([
   '.pdf',
 ]);
 
-const SAFE_DATE_PREFIX_PATTERN =
-  /(?:^|\/)((?:(?:public|private)\/)?\d{4}\/\d{2}\/\d{2})\/[^/]+$/;
-
 /**
  * Extracts a lowercase file extension only if it is in the explicit business
  * allowlist. Rejects numeric phone-number pseudo-extensions (e.g. `.13800138000`)
@@ -225,18 +222,6 @@ export function redactStorageKeyForLog(keyOrPath: string): string {
     .digest('hex')
     .slice(0, 8);
   const safeExt = extractAllowedStorageExtension(normalized);
-
-  const datePrefixMatch = normalized.match(SAFE_DATE_PREFIX_PATTERN);
-  if (datePrefixMatch?.[1]) {
-    return `${datePrefixMatch[1]}/[redacted:${shortHash}]${safeExt}`;
-  }
-
-  if (normalized.startsWith(`${LOCAL_PUBLIC_NAMESPACE}/`)) {
-    return `${LOCAL_PUBLIC_NAMESPACE}/[redacted:${shortHash}]${safeExt}`;
-  }
-  if (normalized.startsWith(`${LOCAL_PRIVATE_NAMESPACE}/`)) {
-    return `${LOCAL_PRIVATE_NAMESPACE}/[redacted:${shortHash}]${safeExt}`;
-  }
 
   return `[redacted:${shortHash}]${safeExt}`;
 }

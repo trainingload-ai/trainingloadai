@@ -86,6 +86,15 @@ describe('local storage path contract', () => {
     }
   });
 
+  it.each(['13800138000', 'runner13800138000', '138-0013-8000'])(
+    'retains only a hash and allowlisted extension for %s',
+    (name) => {
+      expect(redactStorageKeyForLog(`private/2026/12/21/${name}.fit`)).toMatch(
+        /^\[redacted:[0-9a-f]{8}\]\.fit$/,
+      );
+    },
+  );
+
   it('redacts legacy PII keys, full paths, and new keys consistently for logs', () => {
     const emailKey =
       '2026/12/21/84468595-4a92-4e6c-819d-ffee5f8938fa-alice.runner@example.com_18456789012_ACTIVITY.fit';
@@ -101,19 +110,11 @@ describe('local storage path contract', () => {
     const redactedCustom = redactStorageKeyForLog(customPiiKey);
     const redactedNew = redactStorageKeyForLog(newKey);
 
-    expect(redactedEmail).toMatch(
-      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
-    );
-    expect(redactedPhone).toMatch(
-      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
-    );
-    expect(redactedFullPath).toMatch(
-      /^private\/2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
-    );
+    expect(redactedEmail).toMatch(/^\[redacted:[0-9a-f]{8}\]\.fit$/);
+    expect(redactedPhone).toMatch(/^\[redacted:[0-9a-f]{8}\]\.fit$/);
+    expect(redactedFullPath).toMatch(/^\[redacted:[0-9a-f]{8}\]\.fit$/);
     expect(redactedCustom).toMatch(/^\[redacted:[0-9a-f]{8}\]\.gpx$/);
-    expect(redactedNew).toMatch(
-      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]\.fit$/,
-    );
+    expect(redactedNew).toMatch(/^\[redacted:[0-9a-f]{8}\]\.fit$/);
 
     const combined = [
       redactedEmail,
@@ -129,7 +130,7 @@ describe('local storage path contract', () => {
     expect(combined).not.toContain('/data/cache/storage');
     expect(redactStorageKeyForLog('')).toBe('[redacted:empty]');
     expect(redactStorageKeyForLog('2026/12/21/backup.13800138000')).toMatch(
-      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]$/,
+      /^\[redacted:[0-9a-f]{8}\]$/,
     );
     expect(
       redactStorageKeyForLog('2026/12/21/user@example.com.13800138000'),

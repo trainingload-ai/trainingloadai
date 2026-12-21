@@ -1,3 +1,7 @@
+import {
+  IMPORT_REGISTRATION_READY_SQL,
+  isImportRegistrationReady,
+} from '../import-registration';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
@@ -88,13 +92,15 @@ export class ImportingJobRepository {
     transaction?: Prisma.TransactionClient,
   ): Promise<T> {
     const run = async (tx: Prisma.TransactionClient) => {
-      for (const sourceUid of [...new Set(identity.sourceUids)].sort()) {
-        const key = JSON.stringify([
-          identity.userId,
-          identity.sourceKind,
-          sourceUid,
-        ]);
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+      const keys = [...new Set(identity.sourceUids)]
+        .sort()
+        .map((sourceUid) =>
+          JSON.stringify([identity.userId, identity.sourceKind, sourceUid]),
+        );
+      // Preserve the same lock order without a database round trip per source.
+      if (keys.length) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(k, 0))
+          FROM unnest(${keys}::text[]) WITH ORDINALITY AS ordered(k, n) ORDER BY n`;
       }
       return work(tx);
     };
@@ -355,6 +361,8 @@ export class ImportingJobRepository {
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
 
+    if (!isImportRegistrationReady(batch.summary)) return null;
+
     // 获取请求上下文
     const requestContext = (batch.requestContext ?? {}) as Record<
       string,
@@ -445,7 +453,7 @@ export class ImportingJobRepository {
           SELECT b.id
           FROM t_import_batch_job b
           WHERE b.status IN ('QUEUED', 'RUNNING')
-            AND COALESCE(b.summary->>'stage', '') <> 'REGISTERING'
+            AND ${Prisma.raw(IMPORT_REGISTRATION_READY_SQL)}
             AND (SELECT COUNT(*) FROM t_import_item_job i
               WHERE i.batch_job_id = b.id) >= GREATEST(b.total_count, 1)
             AND NOT EXISTS (
@@ -553,23 +561,17 @@ export class ImportingJobRepository {
     await this.lockBatch(batchJobId, tx);
     const batch = await this.batchJobs(tx).findUnique({
       where: { id: batchJobId },
-      select: {
-        id: true,
-        userId: true,
-        totalCount: true,
-        summary: true,
-        startedAt: true,
-        completedAt: true,
-        postProcessJobs: { where: { status: 'DEAD' }, select: { id: true }, take: 1 },
+      include: {
+        postProcessJobs: {
+          where: { status: 'DEAD' },
+          select: { id: true },
+          take: 1,
+        },
       },
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
 
-    const isRegistering =
-      Boolean(batch.summary) &&
-      typeof batch.summary === 'object' &&
-      !Array.isArray(batch.summary) &&
-      (batch.summary as Record<string, unknown>).stage === 'REGISTERING';
+    if (!isImportRegistrationReady(batch.summary)) return batch;
 
     const statuses = await this.itemJobs(tx).groupBy({
       by: ['status'],
@@ -593,21 +595,20 @@ export class ImportingJobRepository {
     // doing so can start post-processing before the remaining files exist.
     const totalCount = Math.max(batch.totalCount, actualTotalCount);
     const postProcessDead = Boolean(batch.postProcessJobs?.length);
-    const nextStatus = isRegistering
-      ? 'RUNNING'
-      : postProcessDead
-        ? (successCount > 0 ? 'PARTIAL_FAILED' : 'FAILED')
-        : summarizeBatchStatus({
-            totalCount,
-            successCount,
-            failedCount,
-            skippedCount,
-          });
+    const nextStatus = postProcessDead
+      ? successCount > 0
+        ? 'PARTIAL_FAILED'
+        : 'FAILED'
+      : summarizeBatchStatus({
+          totalCount,
+          successCount,
+          failedCount,
+          skippedCount,
+        });
     const isTerminal =
-      !isRegistering &&
-      (nextStatus === 'COMPLETED' ||
-        nextStatus === 'PARTIAL_FAILED' ||
-        nextStatus === 'FAILED');
+      nextStatus === 'COMPLETED' ||
+      nextStatus === 'PARTIAL_FAILED' ||
+      nextStatus === 'FAILED';
 
     const updated = await this.batchJobs(tx).update({
       where: { id: batchJobId },
@@ -622,7 +623,9 @@ export class ImportingJobRepository {
             ? (batch.startedAt ?? new Date())
             : batch.startedAt,
         completedAt: isTerminal
-          ? (postProcessDead && batch.completedAt ? batch.completedAt : new Date())
+          ? postProcessDead && batch.completedAt
+            ? batch.completedAt
+            : new Date()
           : null,
       },
     });

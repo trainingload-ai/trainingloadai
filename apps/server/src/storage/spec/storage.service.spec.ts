@@ -648,6 +648,42 @@ describe('StorageService PII redaction, skipLocalCache, and bounded bulk operati
     }
   });
 
+  it('drops phone numbers and filenames supplied as storage codes and error names', async () => {
+    const { service, remoteStorage, cleanup } = await createService('unused');
+    const unsafe = [
+      '13800138000',
+      'runner13800138000',
+      '138-0013-8000',
+      'runner.fit',
+    ];
+    const logger = (
+      service as unknown as {
+        logger: Parameters<typeof serializeAllLoggerCalls>[0];
+      }
+    ).logger;
+    try {
+      remoteStorage.deleteMany = jest.fn(async () => ({
+        deletedCount: 0,
+        failedCount: 1,
+        failedKeys: ['x.fit'],
+        errorCodes: unsafe,
+      }));
+      const result = await service.deleteFiles(['x.fit']);
+      expect(result.errorCodes).toEqual(['UNKNOWN']);
+      for (const value of unsafe) {
+        remoteStorage.deleteMany = jest.fn(async () => {
+          throw Object.assign(new Error(value), { name: value, code: value });
+        });
+        expect((await service.deleteFiles(['x.fit'])).errorCodes).toEqual([
+          'UNKNOWN',
+        ]);
+        expect(serializeAllLoggerCalls(logger)).not.toContain(value);
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('redacts PII from all logger arguments on remote download failure and logs remote download start at debug level', async () => {
     const legacyKey =
       '2026/12/21/uuid-alice.runner@example.com_13800138000.fit';
