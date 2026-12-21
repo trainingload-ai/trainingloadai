@@ -1,39 +1,52 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { track } from "./analytics";
+import {
+  captureException,
+  identify,
+  initializeDeploymentAnalytics,
+  isAnalyticsEnabled,
+  resetAnalytics,
+  track,
+  trackApiFailure,
+  trackMcpEvent,
+  trackPageView,
+} from "./analytics";
 
-describe("self-host operation analytics", () => {
+describe("Public app analytics no-op port", () => {
+  const gtagSpy = vi.fn();
+
   beforeEach(() => {
-    window.__trainingloadTelemetryConsent = true;
-    window.gtag = vi.fn();
+    gtagSpy.mockReset();
+    Object.defineProperty(window, "gtag", {
+      configurable: true,
+      value: gtagSpy,
+    });
     window.history.replaceState({}, "", "/zh/activities/private-activity-id");
   });
 
-  it("drops every call-site property and route value", () => {
+  it("never enables analytics or invokes window.gtag even when present", () => {
+    expect(isAnalyticsEnabled()).toBe(false);
+    initializeDeploymentAnalytics();
+    identify("user-1", { locale: "zh" });
+    trackPageView({ locale: "zh" });
     track("onboarding_step_completed", {
       activityId: "private-activity-id",
       ftp: 300,
       email: "athlete@example.com",
     });
+    captureException(new Error("boom"), {
+      boundary: "main",
+      requestId: "req-12345678",
+    });
+    trackApiFailure({
+      endpoint: "/activities/:id",
+      method: "GET",
+      status: 500,
+      durationMs: 120,
+      requestId: "req-12345678",
+    });
+    trackMcpEvent("mcp_hub_viewed", { deployment_mode: "local" });
+    resetAnalytics();
 
-    expect(window.gtag).toHaveBeenCalledWith(
-      "event",
-      "onboarding_step_completed",
-      {
-        deployment: "self_host",
-        page_location: "https://self-host.invalid/",
-        page_referrer: "",
-      },
-    );
-  });
-
-  it("does not send unknown events", () => {
-    track("activity_private-activity-id_opened");
-    expect(window.gtag).not.toHaveBeenCalled();
-  });
-
-  it("does not send anything without explicit consent", () => {
-    window.__trainingloadTelemetryConsent = false;
-    track("onboarding_started");
-    expect(window.gtag).not.toHaveBeenCalled();
+    expect(gtagSpy).not.toHaveBeenCalled();
   });
 });

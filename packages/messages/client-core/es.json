@@ -6912,7 +6912,11 @@
       "secondary": "Ir al resumen",
       "reference": "Referencia del error",
       "helpTitle": "¿Sigue sin funcionar?",
-      "helpBody": "Si esto sigue ocurriendo, incluye la referencia del error anterior al contactar con soporte."
+      "helpBody": "Si esto sigue ocurriendo, incluye la referencia del error anterior al contactar con soporte.",
+      "requestId": "ID de solicitud",
+      "copyReference": "Copiar",
+      "copiedReference": "Copiado",
+      "copyFailed": "No se pudo copiar"
     }
   },
   "ErrorBoundary": {

@@ -2,11 +2,12 @@
 
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { NextIntlClientProvider } from "next-intl";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import "@/app/global.css";
 import { CustomHeader } from "@/components/CustomHeader";
 import { SiteErrorState } from "@/components/site-error-state";
+import { capturePostHogException } from "@/lib/posthog-client";
 import enMessages from "../../../../../packages/messages/docs/en.json";
 import { docsFontVariables } from "@/lib/docs-fonts";
 
@@ -17,6 +18,12 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    capturePostHogException(error, {
+      boundary: "docs-global",
+      ...(error.digest ? { digest: error.digest } : {}),
+    });
+  }, [error]);
   return (
     <html lang="en" className={docsFontVariables} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col font-sans">

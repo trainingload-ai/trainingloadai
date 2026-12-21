@@ -3,6 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 
 const analytics = vi.hoisted(() => ({
   identify: vi.fn(),
+  initializeDeploymentAnalytics: vi.fn(),
   isAnalyticsEnabled: vi.fn(() => true),
   resetAnalytics: vi.fn(),
   track: vi.fn(),
@@ -53,6 +54,7 @@ describe("AnalyticsProvider", () => {
       expect(analytics.track).toHaveBeenCalledTimes(1);
     });
 
+    expect(analytics.initializeDeploymentAnalytics).toHaveBeenCalled();
     expect(analytics.identify).toHaveBeenCalledWith("user-1", {
       locale: "en",
     });

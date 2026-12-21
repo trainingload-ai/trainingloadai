@@ -1,3 +1,9 @@
+import {
+  normalizeRequestId,
+  REQUEST_ID_HEADER,
+  resolveOrGenerateRequestId,
+} from "./request-id";
+
 export const BFF_INGRESS_CLIENT_IP_HEADER = "x-trainingload-ingress-client-ip";
 export const BACKEND_CLIENT_IP_HEADER = "x-trainingload-client-ip";
 export const DESKTOP_INTERNAL_CREDENTIAL_HEADER =
@@ -60,6 +66,10 @@ export function buildBffProxyHeaders(source: Headers): Headers {
   });
   addTrustedClientIp(source, headers);
   addDesktopCredential(headers);
+  headers.set(
+    REQUEST_ID_HEADER,
+    resolveOrGenerateRequestId(source.get(REQUEST_ID_HEADER)),
+  );
   // Avoid compressed upstream payload/header mismatch after proxying through
   // Next.js fetch(), which may transparently decompress the response.
   headers.set("accept-encoding", "identity");
@@ -67,7 +77,10 @@ export function buildBffProxyHeaders(source: Headers): Headers {
 }
 
 /** Headers for an API response crossing the backend-to-browser BFF hop. */
-export function buildBffProxyResponseHeaders(source: Headers): Headers {
+export function buildBffProxyResponseHeaders(
+  source: Headers,
+  fallbackRequestId?: string,
+): Headers {
   const target = new Headers();
   source.forEach((value, key) => {
     const lowerKey = key.toLowerCase();
@@ -85,6 +98,14 @@ export function buildBffProxyResponseHeaders(source: Headers): Headers {
   };
   for (const cookie of cookieAwareHeaders.getSetCookie?.() ?? []) {
     target.append("set-cookie", cookie);
+  }
+  const responseRequestId =
+    normalizeRequestId(source.get(REQUEST_ID_HEADER)) ??
+    normalizeRequestId(fallbackRequestId);
+  if (responseRequestId) {
+    target.set(REQUEST_ID_HEADER, responseRequestId);
+  } else {
+    target.delete(REQUEST_ID_HEADER);
   }
   const upstreamCacheControl = source.get("cache-control")?.trim();
   const isSafePrivateCacheControl =
@@ -109,6 +130,13 @@ export function buildBffServiceHeaders(
   headers.delete(DESKTOP_INTERNAL_CREDENTIAL_HEADER);
   addTrustedClientIp(source, headers);
   addDesktopCredential(headers);
+  headers.set(
+    REQUEST_ID_HEADER,
+    resolveOrGenerateRequestId(
+      normalizeRequestId(headers.get(REQUEST_ID_HEADER)) ??
+        source.get(REQUEST_ID_HEADER),
+    ),
+  );
   return headers;
 }
 
@@ -123,5 +151,12 @@ export function buildBffInternalHeaders(
   const clientIp = trustedIngressClientIp(source);
   if (clientIp) headers.set(BFF_INGRESS_CLIENT_IP_HEADER, clientIp);
   else headers.delete(BFF_INGRESS_CLIENT_IP_HEADER);
+  headers.set(
+    REQUEST_ID_HEADER,
+    resolveOrGenerateRequestId(
+      normalizeRequestId(headers.get(REQUEST_ID_HEADER)) ??
+        source.get(REQUEST_ID_HEADER),
+    ),
+  );
   return headers;
 }

@@ -7377,7 +7377,11 @@
       "secondary": "Go to overview",
       "reference": "Error reference",
       "helpTitle": "Still stuck?",
-      "helpBody": "If this keeps happening, include the reference above when contacting support."
+      "helpBody": "If this keeps happening, include the reference above when contacting support.",
+      "requestId": "Request ID",
+      "copyReference": "Copy",
+      "copiedReference": "Copied",
+      "copyFailed": "Copy failed"
     }
   },
   "ErrorBoundary": {

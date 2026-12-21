@@ -6912,7 +6912,11 @@
       "secondary": "Vai alla panoramica",
       "reference": "Riferimento errore",
       "helpTitle": "Ancora bloccato?",
-      "helpBody": "Se il problema persiste, includi il riferimento errore sopra quando contatti il supporto."
+      "helpBody": "Se il problema persiste, includi il riferimento errore sopra quando contatti il supporto.",
+      "requestId": "ID richiesta",
+      "copyReference": "Copia",
+      "copiedReference": "Copiato",
+      "copyFailed": "Copia non riuscita"
     }
   },
   "ErrorBoundary": {

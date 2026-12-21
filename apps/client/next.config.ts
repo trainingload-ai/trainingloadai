@@ -92,7 +92,8 @@ const imageHostnames = Array.from(
 );
 
 const nextConfig: NextConfig = {
-  productionBrowserSourceMaps: false,
+  productionBrowserSourceMaps:
+    !isSelfHostBuild && process.env.NEXT_BUILD_SOURCEMAPS === "true",
   // Prevent Next.js middleware URL normalization from rewriting loopback hosts
   // (127.0.0.1 / [::1]) to "localhost" inside signed OAuth redirect_uri query
   // parameters for RFC 8252 native clients.

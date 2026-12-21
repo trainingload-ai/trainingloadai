@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import { CustomHeader } from "@/components/CustomHeader";
 import { SiteErrorState } from "@/components/site-error-state";
+import { capturePostHogException } from "@/lib/posthog-client";
 
 export default function Error({
   error,
@@ -12,6 +13,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    capturePostHogException(error, {
+      boundary: "docs-lang",
+      ...(error.digest ? { digest: error.digest } : {}),
+    });
+  }, [error]);
   return (
     <>
       <Suspense

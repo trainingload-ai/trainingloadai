@@ -1294,6 +1294,26 @@
     "./agent-capabilities/updates/updates.contract": {
       "types": "./src/agent-capabilities/updates/updates.contract.ts",
       "default": "./src/agent-capabilities/updates/updates.contract.ts"
+    },
+    "./observability/request-context": {
+      "types": "./src/observability/request-context.ts",
+      "default": "./src/observability/request-context.ts"
+    },
+    "./observability/log-redaction": {
+      "types": "./src/observability/log-redaction.ts",
+      "default": "./src/observability/log-redaction.ts"
+    },
+    "./observability/structured-json.logger": {
+      "types": "./src/observability/structured-json.logger.ts",
+      "default": "./src/observability/structured-json.logger.ts"
+    },
+    "./observability/server-error-reporter.port": {
+      "types": "./src/observability/server-error-reporter.port.ts",
+      "default": "./src/observability/server-error-reporter.port.ts"
+    },
+    "./agent-capabilities/ports/mcp-analytics.port": {
+      "types": "./src/agent-capabilities/ports/mcp-analytics.port.ts",
+      "default": "./src/agent-capabilities/ports/mcp-analytics.port.ts"
     }
   }
 }

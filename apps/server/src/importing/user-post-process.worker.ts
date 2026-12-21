@@ -9,6 +9,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { I18nService } from 'nestjs-i18n';
 import { PrismaService } from '@/prisma/prisma.service';
+import {
+  reportServerErrorSafely,
+  SERVER_ERROR_REPORTER,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { ImportingJobService } from './importing-job.service';
 import {
@@ -315,6 +320,9 @@ export class UserPostProcessWorkerService
     @Optional()
     @Inject(IMPORT_COMPLETION_PRESENTER)
     private readonly importCompletionPresenter?: ImportCompletionPresenter,
+    @Optional()
+    @Inject(SERVER_ERROR_REPORTER)
+    private readonly errorReporter?: ServerErrorReporterPort,
   ) {}
 
   private async notificationLocale(userId: string) {
@@ -1556,6 +1564,17 @@ export class UserPostProcessWorkerService
       if (!failure.updated) {
         this.logger.warn(`Post-process failure not recorded after lease loss job=${job.id}`);
         return;
+      }
+
+      if (failure.exhausted) {
+        reportServerErrorSafely(this.errorReporter, e, {
+          source: 'worker_dead',
+          workerName: 'user-post-process',
+          userId: job.userId,
+          jobId: job.id,
+          attempts: failure.attempts,
+          maxAttempts: failure.maxAttempts,
+        });
       }
 
       const retryableEvidenceDrift =

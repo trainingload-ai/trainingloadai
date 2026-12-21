@@ -235,4 +235,113 @@ describe('LoggerMiddleware response logging', () => {
     expect(logger.log.mock.calls.flat().join(' ')).toContain('privacy=restricted');
     expect(logger.debug).not.toHaveBeenCalled();
   });
+
+  it('logs GET routes even when Express mount-relative req.path is "/"', () => {
+    const middleware = new LoggerMiddleware();
+    const logger = { debug: jest.fn(), error: jest.fn(), log: jest.fn() };
+    (middleware as unknown as { logger: typeof logger }).logger = logger;
+    let finish: (() => void) | undefined;
+    const request = {
+      body: {},
+      connection: {},
+      get: () => '',
+      ip: '127.0.0.1',
+      method: 'GET',
+      originalUrl: '/public/plan-templates',
+      path: '/',
+      query: {},
+    };
+    const response = {
+      get: () => '256',
+      on: (event: string, listener: () => void) => {
+        if (event === 'finish') finish = listener;
+      },
+      statusCode: 200,
+    };
+
+    middleware.use(request as never, response as never, jest.fn());
+    finish?.();
+
+    expect(logger.log).toHaveBeenCalledWith(
+      expect.stringContaining('[请求结束] GET /public/plan-templates 200 256b'),
+    );
+  });
+
+  it('suppresses /health probes and marks slow requests >= 2000ms as warn with normalized route and userId in JSON mode', () => {
+    const prevFormat = process.env.LOG_FORMAT;
+    process.env.LOG_FORMAT = 'json';
+    const nowSpy = jest.spyOn(Date, 'now');
+    try {
+      const middleware = new LoggerMiddleware();
+      const logger = { debug: jest.fn(), error: jest.fn(), log: jest.fn(), warn: jest.fn() };
+      (middleware as unknown as { logger: typeof logger }).logger = logger;
+
+      let healthFinish: (() => void) | undefined;
+      middleware.use(
+        {
+          body: {},
+          connection: {},
+          get: () => '',
+          ip: '127.0.0.1',
+          method: 'GET',
+          originalUrl: '/health',
+          path: '/',
+          query: {},
+        } as never,
+        {
+          get: () => '2',
+          on: (event: string, listener: () => void) => {
+            if (event === 'finish') healthFinish = listener;
+          },
+          statusCode: 200,
+        } as never,
+        jest.fn(),
+      );
+      healthFinish?.();
+      expect(logger.log).not.toHaveBeenCalled();
+      expect(logger.warn).not.toHaveBeenCalled();
+
+      nowSpy.mockReturnValueOnce(1000).mockReturnValueOnce(3500);
+      let slowFinish: (() => void) | undefined;
+      middleware.use(
+        {
+          body: {},
+          connection: {},
+          get: () => '',
+          ip: '127.0.0.1',
+          method: 'GET',
+          originalUrl: '/api/activities/998877?include=raw',
+          path: '/',
+          query: {},
+          requestId: 'req-mw-fallback-01',
+          user: { id: 'usr_abc_123' },
+        } as never,
+        {
+          get: () => '1024',
+          on: (event: string, listener: () => void) => {
+            if (event === 'finish') slowFinish = listener;
+          },
+          statusCode: 200,
+        } as never,
+        jest.fn(),
+      );
+      slowFinish?.();
+
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          requestId: 'req-mw-fallback-01',
+          method: 'GET',
+          route: '/api/activities/:id',
+          statusCode: 200,
+          durationMs: 2500,
+          userId: 'usr_abc_123',
+          slowRequest: true,
+        }),
+      );
+    } finally {
+      nowSpy.mockRestore();
+      if (prevFormat === undefined) delete process.env.LOG_FORMAT;
+      else process.env.LOG_FORMAT = prevFormat;
+    }
+  });
 });

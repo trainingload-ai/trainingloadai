@@ -8,7 +8,6 @@ import "@/app/globals.css";
 import interLatinExtFontUrl from "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2";
 import interLatinFontUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
-import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import QueryProvider from "@/providers/QueryProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "next-themes";
@@ -130,7 +129,6 @@ export default async function LocaleLayout({
               <DesktopWindowFrame>{children}</DesktopWindowFrame>
             </RootIntlClientProvider>
             <Toaster position="top-center" />
-            <GoogleAnalytics />
           </ThemeProvider>
         </QueryProvider>
       </body>

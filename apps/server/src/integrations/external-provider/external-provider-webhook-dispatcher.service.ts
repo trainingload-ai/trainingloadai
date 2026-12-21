@@ -1,10 +1,16 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnModuleDestroy,
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
+import {
+  reportServerErrorSafely,
+  SERVER_ERROR_REPORTER,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
 import { ConfigService } from '@nestjs/config';
 import type { ThirdPartyProvider } from '@prisma/client';
 import {
@@ -64,6 +70,9 @@ export class ExternalProviderWebhookDispatcherService
     private readonly inbox: ExternalProviderWebhookInboxService,
     private readonly signal: ExternalProviderWebhookSignalService,
     @Optional() private readonly capabilities?: RuntimeCapabilityService,
+    @Optional()
+    @Inject(SERVER_ERROR_REPORTER)
+    private readonly errorReporter?: ServerErrorReporterPort,
   ) {}
 
   onModuleInit() {
@@ -142,6 +151,11 @@ export class ExternalProviderWebhookDispatcherService
             error instanceof Error ? error.message : String(error)
           }`,
         );
+        reportServerErrorSafely(this.errorReporter, error, {
+          source: 'worker_fatal',
+          workerName: 'external-provider-webhook',
+          provider: String(provider),
+        });
       });
     });
   }
@@ -224,16 +238,48 @@ export class ExternalProviderWebhookDispatcherService
         else await this.inbox.markDone(event.id);
       }
     } catch (error) {
-      await this.inbox.markFailed({
-        id: event.id,
-        attempts: event.attempts,
-        maxAttempts,
-        error,
-        ...(event.locked_at ? { lockedAt: event.locked_at } : {}),
-      });
+      const errorMessage =
+        error instanceof Error ? error.message : String(error ?? 'unknown');
+      try {
+        await this.inbox.markFailed({
+          id: event.id,
+          attempts: event.attempts,
+          maxAttempts,
+          error,
+          ...(event.locked_at ? { lockedAt: event.locked_at } : {}),
+        });
+      } catch (markError) {
+        this.logger.error(
+          `[webhook-dispatcher] provider=${handler.provider} event=${event.id} eventType=${event.event_type} attempts=${event.attempts}/${maxAttempts} 状态回写失败: ${
+            markError instanceof Error ? markError.message : String(markError)
+          }`,
+        );
+        reportServerErrorSafely(this.errorReporter, markError, {
+          source: 'worker_fatal',
+          workerName: 'external-provider-webhook',
+          provider: String(handler.provider),
+          jobId: event.id,
+          eventType: event.event_type,
+          attempts: event.attempts,
+          maxAttempts,
+          errorCode: 'WEBHOOK_MARK_FAILED_DB_ERROR',
+        });
+        throw markError;
+      }
       this.logger.warn(
-        `[webhook-dispatcher] provider=${handler.provider} event=${event.id} 处理失败`,
+        `[webhook-dispatcher] provider=${handler.provider} event=${event.id} eventType=${event.event_type} attempts=${event.attempts}/${maxAttempts} 处理失败: ${errorMessage}`,
       );
+      if (event.attempts >= maxAttempts) {
+        reportServerErrorSafely(this.errorReporter, error, {
+          source: 'worker_dead',
+          workerName: 'external-provider-webhook',
+          provider: String(handler.provider),
+          jobId: event.id,
+          eventType: event.event_type,
+          attempts: event.attempts,
+          maxAttempts,
+        });
+      }
     }
   }
 }

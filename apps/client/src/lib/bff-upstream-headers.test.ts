@@ -70,12 +70,16 @@ describe("BFF upstream header policy", () => {
 
   it("preserves the ingress-only identity across an internal BFF hop", () => {
     const upstream = buildBffInternalHeaders(
-      new Headers({ [BFF_INGRESS_CLIENT_IP_HEADER]: "192.0.2.12" }),
+      new Headers({
+        [BFF_INGRESS_CLIENT_IP_HEADER]: "192.0.2.12",
+        "x-request-id": "internal-trace-001",
+      }),
       { [BACKEND_CLIENT_IP_HEADER]: "198.51.100.2" },
     );
 
     expect(upstream.get(BFF_INGRESS_CLIENT_IP_HEADER)).toBe("192.0.2.12");
     expect(upstream.has(BACKEND_CLIENT_IP_HEADER)).toBe(false);
+    expect(upstream.get("x-request-id")).toBe("internal-trace-001");
   });
 
   it("replaces browser-provided desktop credentials with the process secret", () => {
@@ -150,5 +154,50 @@ describe("BFF upstream header policy", () => {
       }),
     );
     expect(publicResponse.get("cache-control")).toBe("no-store");
+  });
+
+  it("propagates valid x-request-id and regenerates invalid ones across BFF hops", () => {
+    const valid = buildBffProxyHeaders(
+      new Headers({ "x-request-id": "trace-bff-0001" }),
+    );
+    expect(valid.get("x-request-id")).toBe("trace-bff-0001");
+
+    const invalid = buildBffProxyHeaders(
+      new Headers({ "x-request-id": "bad id!" }),
+    );
+    expect(invalid.get("x-request-id")).toMatch(/^[A-Za-z0-9._-]{8,128}$/);
+    expect(invalid.get("x-request-id")).not.toBe("bad id!");
+
+    const service = buildBffServiceHeaders(
+      new Headers({ "x-request-id": "trace-svc-0002" }),
+    );
+    expect(service.get("x-request-id")).toBe("trace-svc-0002");
+
+    const fallbackResp = buildBffProxyResponseHeaders(
+      new Headers(),
+      "fallback-req-0003",
+    );
+    expect(fallbackResp.get("x-request-id")).toBe("fallback-req-0003");
+
+    const invalidUpstreamNoFallback = buildBffProxyResponseHeaders(
+      new Headers({ "x-request-id": "bad id!" }),
+    );
+    expect(invalidUpstreamNoFallback.has("x-request-id")).toBe(false);
+
+    const invalidInitialValidSourceService = buildBffServiceHeaders(
+      new Headers({ "x-request-id": "valid-source-0004" }),
+      { "x-request-id": "bad!" },
+    );
+    expect(invalidInitialValidSourceService.get("x-request-id")).toBe(
+      "valid-source-0004",
+    );
+
+    const invalidInitialValidSourceInternal = buildBffInternalHeaders(
+      new Headers({ "x-request-id": "valid-internal-0005" }),
+      { "x-request-id": "bad!" },
+    );
+    expect(invalidInitialValidSourceInternal.get("x-request-id")).toBe(
+      "valid-internal-0005",
+    );
   });
 });

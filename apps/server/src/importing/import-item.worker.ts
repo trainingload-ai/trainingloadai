@@ -23,6 +23,11 @@ import { ImportingJobService } from './importing-job.service';
 import type { ActivityDatasetRepair } from './activity-dataset-repair';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import {
+  reportServerErrorSafely,
+  SERVER_ERROR_REPORTER,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
+import {
   ActivityAnalyzeMode,
   ActivityService,
 } from '@/api/activity/activity.service';
@@ -149,6 +154,9 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly importJobs: ImportingJobService,
     private readonly externalActivityMirrors: ExternalActivityMirrorService,
     private readonly externalActivityRouter: ExternalActivitySourceRouter,
+    @Optional()
+    @Inject(SERVER_ERROR_REPORTER)
+    private readonly errorReporter?: ServerErrorReporterPort,
   ) {}
 
   /**
@@ -1673,10 +1681,29 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       userId: job.userId,
       stage: $Enums.ImportPipelineStage.FAILED,
       message: msg,
+      data: {
+        batchId: job.batchJobId,
+        itemId: job.id,
+        ...(errorCode ? { errorCode } : {}),
+        attempts,
+        maxAttempts,
+        terminal,
+      },
       level: 'ERROR',
     });
 
     if (terminal) {
+      reportServerErrorSafely(this.errorReporter, error, {
+        source: 'worker_dead',
+        workerName: 'import-item',
+        ...(errorCode ? { errorCode } : {}),
+        userId: job.userId,
+        jobId: job.id,
+        batchId: job.batchJobId,
+        itemId: job.id,
+        attempts,
+        maxAttempts,
+      });
       if (this.extension) {
         await this.extension.afterTerminalFailure({
           userId: job.userId,

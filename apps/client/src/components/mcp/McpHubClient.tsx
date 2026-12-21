@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -9,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { trackMcpEvent } from "@/lib/analytics";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight01Icon,
@@ -86,6 +88,13 @@ export function McpHubClient({
       (capabilitiesQuery.isPending && !capabilitiesQuery.isError));
   const effectiveCapability = isClientHydrated ? capability : undefined;
   const enabled = runtimeCapabilityAvailable(effectiveCapability);
+  const hubViewedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isClientHydrated || !enabled || hubViewedRef.current) return;
+    hubViewedRef.current = true;
+    trackMcpEvent("mcp_hub_viewed", { deployment_mode: deploymentMode });
+  }, [isClientHydrated, enabled, deploymentMode]);
 
   const tokensQuery = useMcpAccessTokens(enabled);
   const auditLogsQuery = useMcpAuditLogs(20, enabled);
@@ -302,6 +311,14 @@ export function McpHubClient({
                 failedLabel={t("actions.copyFailed")}
                 variant="secondary"
                 size="control"
+                onCopyResult={(ok) => {
+                  if (ok) {
+                    trackMcpEvent("mcp_setup_copied", {
+                      client_tab: "endpoint_url",
+                      deployment_mode: deploymentMode,
+                    });
+                  }
+                }}
                 className="w-full sm:w-auto"
               />
             </div>
@@ -378,7 +395,15 @@ export function McpHubClient({
               variant="brand"
               size="control"
               testId="copy-local-setup-prompt-button"
-              onCopyResult={(ok) => setShowManualPrompt(!ok)}
+              onCopyResult={(ok) => {
+                setShowManualPrompt(!ok);
+                if (ok) {
+                  trackMcpEvent("mcp_setup_copied", {
+                    client_tab: "setup_prompt",
+                    deployment_mode: deploymentMode,
+                  });
+                }
+              }}
               className="min-h-11 w-full shrink-0 sm:w-auto pc:min-h-9"
             />
           </div>
@@ -489,6 +514,14 @@ export function McpHubClient({
                             failedLabel={t("actions.copyFailed")}
                             size="xs"
                             variant="ghost"
+                            onCopyResult={(ok) => {
+                              if (ok) {
+                                trackMcpEvent("mcp_setup_copied", {
+                                  client_tab: tabId,
+                                  deployment_mode: deploymentMode,
+                                });
+                              }
+                            }}
                           />
                         </div>
                         <pre

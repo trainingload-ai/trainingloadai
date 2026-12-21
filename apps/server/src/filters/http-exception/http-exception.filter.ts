@@ -9,6 +9,28 @@ import {
 } from '@nestjs/common';
 import { I18nContext } from 'nestjs-i18n';
 import { isPersonalProviderPath, personalProviderDiagnosticUrl } from '@/utils/personal-provider-http-privacy';
+import {
+  extractRequestUserId,
+  getRequestId,
+  normalizeDynamicRouteSegments,
+  resolveMatchedRouteTemplate,
+  type RequestWithContext,
+} from '@/observability/request-context';
+import { sanitizeRoutePath } from '@/observability/log-redaction';
+import {
+  reportServerErrorSafely,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
+
+export function createPersonalProviderSafeError(
+  status: number,
+  code: string | null,
+): Error {
+  const err = new Error(code ?? `PROVIDER_REQUEST_FAILED_${status}`);
+  err.name = 'PersonalProviderError';
+  delete err.stack;
+  return err;
+}
 
 type StructuredExceptionResponse = Record<string, unknown> & {
   code?: unknown;
@@ -274,7 +296,10 @@ export function getSafeHttpMessage(
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
-  constructor(private readonly logger: Logger) {}
+  constructor(
+    private readonly logger: Logger,
+    private readonly errorReporter?: ServerErrorReporterPort,
+  ) {}
 
   catch(exception: HttpException, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -325,11 +350,32 @@ export class HttpExceptionFilter implements ExceptionFilter {
     };
 
     if (status >= 500) {
+      const isPersonalProvider = isPersonalProviderPath(request.url);
       this.logger.error(
         `[HTTP异常] ${request.method} ${diagnosticUrl}`,
-        isPersonalProviderPath(request.url) ? stableCode ?? 'PROVIDER_REQUEST_FAILED' : exception.stack,
+        isPersonalProvider ? stableCode ?? 'PROVIDER_REQUEST_FAILED' : exception.stack,
         'HTTP异常过滤器',
       );
+      const route = sanitizeRoutePath(
+        isPersonalProvider
+          ? normalizeDynamicRouteSegments(diagnosticUrl)
+          : resolveMatchedRouteTemplate(request),
+      );
+      const requestId =
+        getRequestId() ?? (request as RequestWithContext).requestId;
+      const userId = extractRequestUserId(request);
+      const reportedError = isPersonalProvider
+        ? createPersonalProviderSafeError(status, stableCode)
+        : exception;
+      reportServerErrorSafely(this.errorReporter, reportedError, {
+        source: 'http_exception',
+        requestId,
+        route,
+        method: request.method,
+        statusCode: status,
+        ...(userId ? { userId } : {}),
+        ...(stableCode ? { errorCode: stableCode } : {}),
+      });
     } else {
       this.logger.warn(
         `[HTTP异常] ${request.method} ${diagnosticUrl} - ${status}${stableCode ? ` - ${stableCode}` : ''} - ${message}`,
@@ -347,7 +393,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
 /** 最后一层兜底：详细错误只写日志，响应始终返回本地化安全文案。 */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  constructor(private readonly logger: Logger) {}
+  constructor(
+    private readonly logger: Logger,
+    private readonly errorReporter?: ServerErrorReporterPort,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -377,11 +426,31 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : String(request.url ?? '').split('?', 1)[0];
 
     if (status >= 500) {
+      const isPersonalProvider = isPersonalProviderPath(request.url);
       this.logger.error(
-        isPersonalProviderPath(request.url) ? `[未捕获异常] ${request.method} ${diagnosticUrl} - ${status}` : `[未捕获异常] ${rawMessage}`,
-        !isPersonalProviderPath(request.url) && exception instanceof Error ? exception.stack : null,
+        isPersonalProvider ? `[未捕获异常] ${request.method} ${diagnosticUrl} - ${status}` : `[未捕获异常] ${rawMessage}`,
+        !isPersonalProvider && exception instanceof Error ? exception.stack : null,
         '全局异常过滤器',
       );
+      const route = sanitizeRoutePath(
+        isPersonalProvider
+          ? normalizeDynamicRouteSegments(diagnosticUrl)
+          : resolveMatchedRouteTemplate(request),
+      );
+      const requestId =
+        getRequestId() ?? (request as RequestWithContext).requestId;
+      const userId = extractRequestUserId(request);
+      const reportedError = isPersonalProvider
+        ? createPersonalProviderSafeError(status, null)
+        : exception;
+      reportServerErrorSafely(this.errorReporter, reportedError, {
+        source: 'unhandled_exception',
+        requestId,
+        route,
+        method: request.method,
+        statusCode: status,
+        ...(userId ? { userId } : {}),
+      });
     } else if (status === HttpStatus.PAYLOAD_TOO_LARGE) {
       this.logger.warn(
         `[请求体过大] ${request.method} ${requestPath} - ${payloadTooLargeLogDetails(exception, request)}`,

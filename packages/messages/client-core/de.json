@@ -6912,7 +6912,11 @@
       "secondary": "Zur Übersicht",
       "reference": "Fehlerreferenz",
       "helpTitle": "Immer noch hängengeblieben?",
-      "helpBody": "Wenn das weiterhin passiert, geben Sie beim Support die obige Fehlerreferenz an."
+      "helpBody": "Wenn das weiterhin passiert, geben Sie beim Support die obige Fehlerreferenz an.",
+      "requestId": "Anfrage-ID",
+      "copyReference": "Kopieren",
+      "copiedReference": "Kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen"
     }
   },
   "ErrorBoundary": {
