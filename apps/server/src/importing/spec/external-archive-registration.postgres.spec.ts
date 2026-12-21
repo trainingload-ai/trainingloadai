@@ -1441,4 +1441,252 @@ databaseTests('External archive registration on PostgreSQL', () => {
     await finish(batch.id);
     await finish(otherBatch.id);
   }, 60_000);
+
+  it('prevents silent loss of source X when batch B holds an unpublished reservation during batch A replay and later abandons', async () => {
+    const prefix = 'interleave-unpublished';
+    // 1. Batch A commits chunk 1 (200 items including X = files[0]) and fails chunk 2 recoverably.
+    const interruptedA = await interruptRegistration(prefix);
+    const failedA = await failRegistration(interruptedA);
+    const sourceX = interruptedA.files[0]!;
+
+    // 2. Batch B takes over X and commits its own chunk 1, but stays unpublished (REGISTERING).
+    const batchB = await second.importBatchJob.create({
+      data: {
+        userId,
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 0,
+        requestContext: { source: 'archive_pg_interleave_b' },
+        summary: { stage: 'SCANNING', registrationPublished: false },
+      },
+    });
+    const filesB = [
+      {
+        ...sourceX,
+        fileKey: `2026/12/21/b-x-${randomUUID()}.fit`,
+      },
+      ...archiveFiles(`${prefix}-b`, 201),
+    ];
+    const originalSecondTx = second.$transaction.bind(second);
+    let bChunkTx = 0;
+    second.$transaction = (async (arg: any, options?: any) => {
+      if (options?.timeout === 30_000) {
+        bChunkTx += 1;
+        if (bChunkTx === 2) {
+          throw Object.assign(new Error('Transaction not found'), {
+            code: 'P2028',
+          });
+        }
+      }
+      return originalSecondTx(arg, options);
+    }) as typeof second.$transaction;
+
+    let regErrorB: ExternalArchiveRegistrationError | undefined;
+    try {
+      await secondBatches.registerExternalArchiveFiles(
+        registration(batchB.id, filesB),
+      );
+    } catch (error) {
+      regErrorB = error as ExternalArchiveRegistrationError;
+    } finally {
+      second.$transaction = originalSecondTx;
+    }
+    expect(regErrorB).toBeInstanceOf(ExternalArchiveRegistrationError);
+
+    // Batch B is currently RUNNING / REGISTERING with registrationPublished=false and owns a QUEUED item for X.
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({ where: { id: batchB.id } }),
+    ).toMatchObject({
+      status: 'RUNNING',
+      summary: { stage: 'REGISTERING', registrationPublished: false },
+    });
+
+    // 3. Batch A replays while B is still unpublished: A must NOT retire X to SKIPPED/SUPERSEDED
+    //    and must NOT publish.
+    const replayFilesA = archiveFiles(prefix, 202);
+    let conflictErrorA: ExternalArchiveRegistrationError | undefined;
+    try {
+      await batches.registerExternalArchiveFiles(
+        registration(failedA.id, replayFilesA),
+      );
+    } catch (error) {
+      conflictErrorA = error as ExternalArchiveRegistrationError;
+    }
+    expect(conflictErrorA).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect((conflictErrorA!.cause as Error).message).toBe(
+      'IMPORT_SOURCE_UNPUBLISHED_CONFLICT',
+    );
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: failedA.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({ status: 'QUEUED', outcome: null });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({ where: { id: failedA.id } }),
+    ).toMatchObject({
+      status: 'RUNNING',
+      summary: { registrationPublished: false },
+    });
+    expect(
+      (await claim(202)).filter((row) => row.batchJobId === failedA.id),
+    ).toHaveLength(0);
+
+    // Return A to recoverable FAILED so it can retry after B settles.
+    expect(
+      await batches.failExternalArchiveRegistration({
+        batchJobId: failedA.id,
+        userId,
+        registrationToken: conflictErrorA!.registrationToken!,
+        summary: { retryable: true },
+      }),
+    ).toBe(true);
+
+    // 4. Batch B fails terminally and abandons, releasing B's X (DEAD).
+    expect(
+      await secondBatches.failExternalArchiveRegistration({
+        batchJobId: batchB.id,
+        userId,
+        registrationToken: regErrorB!.registrationToken!,
+        summary: { retryable: false },
+      }),
+    ).toBe(true);
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: batchB.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({ status: 'DEAD', outcome: 'REGISTRATION_ABANDONED' });
+
+    // 5. Batch A replays again: X stays QUEUED and A publishes all 202 consumable items.
+    const publishedA = await batches.registerExternalArchiveFiles(
+      registration(failedA.id, replayFilesA),
+    );
+    expect(publishedA).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 202,
+      newlyQueuedCount: 2,
+      skippedCount: 0,
+    });
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: failedA.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({ status: 'QUEUED' });
+    const claimedA = (await claim(202)).filter(
+      (row) => row.batchJobId === failedA.id,
+    );
+    expect(claimedA).toHaveLength(202);
+    await finish(failedA.id);
+  }, 60_000);
+
+  it('protects legacy RUNNING batches lacking registrationPublished=false in abandonExternalArchiveRegistration while abandoning explicit unpublished batches', async () => {
+    const [legacyFileNull, legacyFileImporting, unpublishedFile] = archiveFiles(
+      'legacy-abandon-guard',
+      3,
+    );
+    const createSeededBatch = async (
+      file: NonNullable<typeof legacyFileNull>,
+      status: 'RUNNING' | 'FAILED',
+      summary: Record<string, unknown> | null,
+    ) => {
+      const batch = await db.importBatchJob.create({
+        data: {
+          userId,
+          sourceKind: 'FILE',
+          status,
+          totalCount: 1,
+          ...(summary ? { summary } : {}),
+        },
+      });
+      const source = await db.importSourceObject.create({
+        data: {
+          userId,
+          sourceKind: 'FILE',
+          sourceUid: file.sourceUid,
+          fileKey: file.fileKey,
+          rawStorageKey: file.fileKey,
+        },
+      });
+      const item = await db.importItemJob.create({
+        data: {
+          batchJobId: batch.id,
+          userId,
+          sourceObjectId: source.id,
+          sourceKind: 'FILE',
+          sourceUid: file.sourceUid,
+          position: 0,
+          status: 'QUEUED',
+        },
+      });
+      return { batch, item };
+    };
+
+    const legacyNull = await createSeededBatch(
+      legacyFileNull!,
+      'RUNNING',
+      null,
+    );
+    const legacyImporting = await createSeededBatch(
+      legacyFileImporting!,
+      'RUNNING',
+      { stage: 'IMPORTING' },
+    );
+    const explicitUnpublished = await createSeededBatch(
+      unpublishedFile!,
+      'FAILED',
+      { stage: 'FAILED', retryable: true, registrationPublished: false },
+    );
+
+    // Legacy RUNNING batches without explicit registrationPublished=false must NOT be abandoned or marked DEAD.
+    expect(
+      await batches.abandonExternalArchiveRegistration({
+        batchJobId: legacyNull.batch.id,
+        userId,
+      }),
+    ).toEqual({ abandoned: false, terminatedItemCount: 0 });
+    expect(
+      await batches.abandonExternalArchiveRegistration({
+        batchJobId: legacyImporting.batch.id,
+        userId,
+      }),
+    ).toEqual({ abandoned: false, terminatedItemCount: 0 });
+
+    expect(
+      await db.importItemJob.findUniqueOrThrow({
+        where: { id: legacyNull.item.id },
+      }),
+    ).toMatchObject({ status: 'QUEUED' });
+    expect(
+      await db.importItemJob.findUniqueOrThrow({
+        where: { id: legacyImporting.item.id },
+      }),
+    ).toMatchObject({ status: 'QUEUED' });
+
+    // Explicit unpublished batch IS atomically abandoned and its UID is released.
+    expect(
+      await batches.abandonExternalArchiveRegistration({
+        batchJobId: explicitUnpublished.batch.id,
+        userId,
+      }),
+    ).toEqual({ abandoned: true, terminatedItemCount: 1 });
+    expect(
+      await db.importItemJob.findUniqueOrThrow({
+        where: { id: explicitUnpublished.item.id },
+      }),
+    ).toMatchObject({ status: 'DEAD', outcome: 'REGISTRATION_ABANDONED' });
+    expect(
+      await batches.filterQueueableExternalArchiveSources({
+        userId,
+        sourceKind: 'FILE',
+        sourceUids: [
+          legacyFileNull!.sourceUid,
+          legacyFileImporting!.sourceUid,
+          unpublishedFile!.sourceUid,
+        ],
+      }),
+    ).toEqual([unpublishedFile!.sourceUid]);
+
+    await finish(legacyNull.batch.id);
+    await finish(legacyImporting.batch.id);
+  }, 30_000);
 });

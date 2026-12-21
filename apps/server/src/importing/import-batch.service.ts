@@ -4,6 +4,7 @@ import {
   importJsonValue,
   asImportJsonRecord,
 } from './import-item-job.types';
+import { isImportRegistrationReady } from './import-registration';
 import type { IntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
 import { createHash, randomUUID } from 'crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -53,9 +54,15 @@ const EXTERNAL_ARCHIVE_REGISTER_TX_MAX_WAIT_MS = 10_000;
 const EXTERNAL_ARCHIVE_BATCH_LOCK_TX_TIMEOUT_MS = 15_000;
 const EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE = 500;
 const EVENT_LOOP_YIELD_INTERVAL = 1_000;
+const UNPUBLISHED_CONFLICT_RECHECK_ATTEMPTS = 5;
+const UNPUBLISHED_CONFLICT_RECHECK_DELAY_MS = 25;
 
 function yieldEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
+}
+
+function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -615,6 +622,8 @@ export class ImportBatchService {
     );
     const completedSourceUids = new Set<string>();
     const runningSourceUids = new Set<string>();
+    const publishedRunningSourceUids = new Set<string>();
+    const unpublishedRunningSourceUids = new Set<string>();
     // The newest registration for the current revision owns completion. An
     // older in-flight job still owns its source until it has actually settled.
     const latest = new Map<string, typeof itemJobs>();
@@ -640,8 +649,14 @@ export class ImportBatchService {
       if (
         ACTIVE_IMPORT_ITEM_STATUSES.some((status) => status === item.status) ||
         item.batchJob?.status === 'POST_PROCESSING'
-      )
+      ) {
         runningSourceUids.add(baseUid);
+        if (isImportRegistrationReady(item.batchJob?.summary)) {
+          publishedRunningSourceUids.add(baseUid);
+        } else {
+          unpublishedRunningSourceUids.add(baseUid);
+        }
+      }
       const revision = sourceObjectsByUid.get(baseUid)?.importRevision;
       if (
         item.outcome === 'SUPERSEDED' ||
@@ -692,6 +707,8 @@ export class ImportBatchService {
       sourceObjectsByUid,
       completedSourceUids,
       runningSourceUids,
+      publishedRunningSourceUids,
+      unpublishedRunningSourceUids,
     };
   }
   /**
@@ -1037,26 +1054,59 @@ export class ImportBatchService {
           { position: { in: chunk.map((_, index) => offset + index) } },
         ],
       },
-      select: { sourceUid: true, position: true },
+      select: { sourceUid: true, position: true, status: true, outcome: true },
     });
-    const registered = new Set(existing.map((item) => item.sourceUid));
+    const existingByUid = new Map(
+      existing.map((item) => [item.sourceUid, item]),
+    );
     const positions = new Set(existing.map((item) => item.position));
     const items: Prisma.ImportItemJobCreateManyInput[] = [];
     const committedKeys = new Set<string>();
-    const expected = new Map<string, string>();
+    const expectedActive = new Map<string, string>();
+    const expectedSuperseded = new Map<string, string>();
     const superseded: string[] = [];
+    const contestedRegisteredUids: string[] = [];
+    const contestedUnregisteredUids: string[] = [];
     let fallback: number | undefined;
     for (const [index, file] of chunk.entries()) {
       const uid = file.sourceUid;
       const source = discovery.sourceObjectsByUid.get(uid);
-      const ownedElsewhere =
-        discovery.runningSourceUids.has(uid) ||
+      const existingItem = existingByUid.get(uid);
+      const confirmedElsewhere =
+        discovery.publishedRunningSourceUids.has(uid) ||
         discovery.completedSourceUids.has(uid);
-      if (registered.has(uid) || ownedElsewhere) {
-        if (registered.has(uid) && ownedElsewhere) superseded.push(uid);
-        if (registered.has(uid) && source) expected.set(source.id, uid);
+      const contestedUnpublished =
+        !confirmedElsewhere && discovery.unpublishedRunningSourceUids.has(uid);
+      if (existingItem) {
         if (source?.fileKey) committedKeys.add(source.fileKey);
         if (source?.rawStorageKey) committedKeys.add(source.rawStorageKey);
+        if (confirmedElsewhere) {
+          // Only retire a committed reservation once a competing batch has
+          // actually published or materialized the source.
+          if (!existingItem.status || existingItem.status === 'QUEUED') {
+            superseded.push(uid);
+          }
+          if (source) expectedSuperseded.set(source.id, uid);
+          continue;
+        }
+        if (contestedUnpublished) {
+          // Never mark this batch's reservation SKIPPED/SUPERSEDED while the
+          // competing batch is still unpublished and may abandon its items.
+          contestedRegisteredUids.push(uid);
+          continue;
+        }
+        if (source) expectedActive.set(source.id, uid);
+        continue;
+      }
+      if (confirmedElsewhere) {
+        if (source?.fileKey) committedKeys.add(source.fileKey);
+        if (source?.rawStorageKey) committedKeys.add(source.rawStorageKey);
+        continue;
+      }
+      if (contestedUnpublished) {
+        if (source?.fileKey) committedKeys.add(source.fileKey);
+        if (source?.rawStorageKey) committedKeys.add(source.rawStorageKey);
+        contestedUnregisteredUids.push(uid);
         continue;
       }
       if (!file.fileKey) throw new Error('IMPORT_SOURCE_FILE_KEY_MISSING');
@@ -1083,7 +1133,7 @@ export class ImportBatchService {
         }
         position = fallback++;
       }
-      expected.set(source.id, uid);
+      expectedActive.set(source.id, uid);
       committedKeys.add(file.fileKey);
       items.push({
         batchJobId: args.batchJobId,
@@ -1100,8 +1150,18 @@ export class ImportBatchService {
         },
       });
     }
-    // A failed batch can lose even a previously committed source to a new
-    // upload. Retire its reservation before publishing the remaining work.
+    if (contestedRegisteredUids.length) {
+      return {
+        queued: 0,
+        committedKeys,
+        expectedActive,
+        expectedSuperseded,
+        contestedRegisteredUids,
+        contestedUnregisteredUids,
+      };
+    }
+    // A failed batch can lose a previously committed source once another batch
+    // has published or materialized it. Retire only those confirmed handoffs.
     if (superseded.length) {
       const retired = await this.importJobs.itemJobs(tx).updateMany({
         where: {
@@ -1122,7 +1182,14 @@ export class ImportBatchService {
     await tx.$executeRaw`UPDATE t_import_batch_job
       SET summary = jsonb_set(summary, '{registrationLeaseExpiresAt}', to_jsonb(${registrationLeaseExpiry()}::text))
       WHERE id = ${args.batchJobId}`;
-    return { queued: items.length, committedKeys, expected };
+    return {
+      queued: items.length,
+      committedKeys,
+      expectedActive,
+      expectedSuperseded,
+      contestedRegisteredUids,
+      contestedUnregisteredUids,
+    };
   }
 
   /** The explicit cancellation path skips only queued reservations. Terminal
@@ -1288,12 +1355,10 @@ export class ImportBatchService {
         return { abandoned: false, terminatedItemCount: 0 };
       }
       const state = asImportJsonRecord(batch.summary);
-      const unpublishedFailed =
-        batch.status === 'FAILED' && state.registrationPublished === false;
       if (
-        state.registrationPublished === true ||
-        (NON_REGISTERABLE_BATCH_STATUSES.has(batch.status) &&
-          !unpublishedFailed)
+        state.registrationPublished !== false ||
+        (batch.status !== 'FAILED' &&
+          NON_REGISTERABLE_BATCH_STATUSES.has(batch.status))
       ) {
         return { abandoned: false, terminatedItemCount: 0 };
       }
@@ -1301,11 +1366,7 @@ export class ImportBatchService {
         if (state.registrationToken !== args.registrationToken) {
           return { abandoned: false, terminatedItemCount: 0 };
         }
-      } else if (
-        batch.status === 'RUNNING' &&
-        typeof state.registrationLeaseExpiresAt === 'string' &&
-        Date.parse(state.registrationLeaseExpiresAt) > Date.now()
-      ) {
+      } else if (batch.status === 'RUNNING' && hasRegistrationLease(state)) {
         return { abandoned: false, terminatedItemCount: 0 };
       }
 
@@ -1557,7 +1618,9 @@ export class ImportBatchService {
     let alreadyRegisteredCount = 0;
     let chunkCount = 0;
     const committedFileKeys = new Set<string>();
-    const expectedSourceObjectIds = new Map<string, string>();
+    const expectedActiveSourceObjectIds = new Map<string, string>();
+    const expectedSupersededSourceObjectIds = new Map<string, string>();
+    const deferredUnpublishedContestedUids = new Set<string>();
     let finalizedBatch: ExternalArchiveRegistrationResult;
     try {
       for (
@@ -1598,13 +1661,22 @@ export class ImportBatchService {
           },
         );
         if ('published' in chunkResult) return chunkResult;
-        newlyQueuedCount += chunkResult.queued;
-        alreadyRegisteredCount += chunk.length - chunkResult.queued;
         for (const key of chunkResult.committedKeys) {
           committedFileKeys.add(key);
         }
-        for (const [id, uid] of chunkResult.expected) {
-          expectedSourceObjectIds.set(id, uid);
+        if (chunkResult.contestedRegisteredUids.length > 0) {
+          throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+        }
+        newlyQueuedCount += chunkResult.queued;
+        alreadyRegisteredCount += chunk.length - chunkResult.queued;
+        for (const [id, uid] of chunkResult.expectedActive) {
+          expectedActiveSourceObjectIds.set(id, uid);
+        }
+        for (const [id, uid] of chunkResult.expectedSuperseded) {
+          expectedSupersededSourceObjectIds.set(id, uid);
+        }
+        for (const uid of chunkResult.contestedUnregisteredUids) {
+          deferredUnpublishedContestedUids.add(uid);
         }
 
         if (
@@ -1615,12 +1687,87 @@ export class ImportBatchService {
         }
       }
 
+      if (deferredUnpublishedContestedUids.size > 0) {
+        let pendingUids = Array.from(deferredUnpublishedContestedUids);
+        for (
+          let attempt = 0;
+          attempt < UNPUBLISHED_CONFLICT_RECHECK_ATTEMPTS &&
+          pendingUids.length > 0;
+          attempt += 1
+        ) {
+          const state = await this.loadImportDiscoveryState({
+            userId: args.userId,
+            sourceKind: args.sourceKind,
+            sourceUids: pendingUids,
+            registeringBatchId: args.batchJobId,
+          });
+          const stillUnpublished: string[] = [];
+          for (const uid of pendingUids) {
+            if (
+              state.publishedRunningSourceUids.has(uid) ||
+              state.completedSourceUids.has(uid)
+            ) {
+              continue;
+            }
+            if (!state.unpublishedRunningSourceUids.has(uid)) {
+              // Competing unpublished batch abandoned/released this source.
+              throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+            }
+            stillUnpublished.push(uid);
+          }
+          pendingUids = stillUnpublished;
+          if (
+            pendingUids.length > 0 &&
+            attempt + 1 < UNPUBLISHED_CONFLICT_RECHECK_ATTEMPTS
+          ) {
+            await delayMs(UNPUBLISHED_CONFLICT_RECHECK_DELAY_MS);
+          }
+        }
+        if (pendingUids.length > 0) {
+          throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+        }
+      }
+
       finalizedBatch = await this.prisma.$transaction(
         async (tx) => {
           const locked = await lockRegistration(tx);
           if ('lost' in locked) return locked.lost;
-          const expectedIds = Array.from(expectedSourceObjectIds.keys());
-          const verifiedSourceIds = new Set<string>();
+          if (deferredUnpublishedContestedUids.size > 0) {
+            const contestedUids = Array.from(deferredUnpublishedContestedUids);
+            for (
+              let offset = 0;
+              offset < contestedUids.length;
+              offset += EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE
+            ) {
+              const uidChunk = contestedUids.slice(
+                offset,
+                offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE,
+              );
+              const rechecked = await this.loadImportDiscoveryState({
+                userId: args.userId,
+                sourceKind: args.sourceKind,
+                sourceUids: uidChunk,
+                registeringBatchId: args.batchJobId,
+                tx,
+              });
+              for (const uid of uidChunk) {
+                if (
+                  !rechecked.publishedRunningSourceUids.has(uid) &&
+                  !rechecked.completedSourceUids.has(uid)
+                ) {
+                  throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+                }
+              }
+            }
+          }
+          const expectedIds = Array.from(
+            new Set([
+              ...expectedActiveSourceObjectIds.keys(),
+              ...expectedSupersededSourceObjectIds.keys(),
+            ]),
+          );
+          const verifiedActiveSourceIds = new Set<string>();
+          const verifiedSupersededSourceIds = new Set<string>();
           for (
             let offset = 0;
             offset < expectedIds.length;
@@ -1635,17 +1782,42 @@ export class ImportBatchService {
                 batchJobId: args.batchJobId,
                 sourceObjectId: { in: idChunk },
               },
-              select: { sourceObjectId: true, sourceUid: true },
+              select: {
+                sourceObjectId: true,
+                sourceUid: true,
+                status: true,
+                outcome: true,
+              },
             });
             for (const row of present) {
+              const expectedActiveUid = expectedActiveSourceObjectIds.get(
+                row.sourceObjectId,
+              );
               if (
-                row.sourceUid ===
-                expectedSourceObjectIds.get(row.sourceObjectId)
-              )
-                verifiedSourceIds.add(row.sourceObjectId);
+                expectedActiveUid &&
+                row.sourceUid === expectedActiveUid &&
+                (!row.status || row.status === 'QUEUED')
+              ) {
+                verifiedActiveSourceIds.add(row.sourceObjectId);
+              }
+              const expectedSupersededUid =
+                expectedSupersededSourceObjectIds.get(row.sourceObjectId);
+              if (
+                expectedSupersededUid &&
+                row.sourceUid === expectedSupersededUid &&
+                (!row.status ||
+                  (row.status === 'SKIPPED' && row.outcome === 'SUPERSEDED'))
+              ) {
+                verifiedSupersededSourceIds.add(row.sourceObjectId);
+              }
             }
           }
-          if (verifiedSourceIds.size !== expectedIds.length) {
+          if (
+            verifiedActiveSourceIds.size !==
+              expectedActiveSourceObjectIds.size ||
+            verifiedSupersededSourceIds.size !==
+              expectedSupersededSourceObjectIds.size
+          ) {
             throw new Error('IMPORT_REGISTRATION_INCOMPLETE');
           }
 
