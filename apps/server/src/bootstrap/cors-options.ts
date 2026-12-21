@@ -15,6 +15,8 @@ export const CORS_ALLOWED_HEADERS = [
   'tracestate',
   'X-Client-Trace-Id',
   'x-client-trace-id',
+  'X-Request-Id',
+  'x-request-id',
   'Idempotency-Key',
   'X-Public-Review-Admission',
   'X-Public-Demo-Token',

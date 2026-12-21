@@ -50,7 +50,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 92
+          "line": 94
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -64,11 +64,11 @@
       "references": [
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 48
+          "line": 53
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 48
+          "line": 53
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -190,7 +190,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 94
+          "line": 96
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -204,7 +204,7 @@
       "references": [
         {
           "file": ".env.example",
-          "line": 66
+          "line": 69
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -245,7 +245,7 @@
       "references": [
         {
           "file": ".env.example",
-          "line": 60
+          "line": 63
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -382,7 +382,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 95
+          "line": 97
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1074,7 +1074,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 109
+          "line": 114
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1706,7 +1706,7 @@
       "references": [
         {
           "file": ".env.example",
-          "line": 72
+          "line": 75
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1750,7 +1750,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 87
+          "line": 89
         }
       ],
       "capability": "product-internal",
@@ -1764,7 +1764,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 86
+          "line": 88
         }
       ],
       "capability": "product-internal",
@@ -1804,7 +1804,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 82
+          "line": 84
         }
       ],
       "capability": "product-internal",
@@ -1830,7 +1830,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 83
+          "line": 85
         }
       ],
       "capability": "third-party-sync",
@@ -1848,7 +1848,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 84
+          "line": 86
         }
       ],
       "capability": "third-party-sync",
@@ -1862,7 +1862,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 85
+          "line": 87
         }
       ],
       "capability": "product-internal",
@@ -2758,7 +2758,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 89
+          "line": 94
         },
         {
           "file": "compose.yml",
@@ -3148,7 +3148,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
-          "line": 93
+          "line": 95
         }
       ],
       "capability": "web-asset-or-tooling",

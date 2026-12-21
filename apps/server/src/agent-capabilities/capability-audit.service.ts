@@ -74,6 +74,39 @@ export class CapabilityAuditService {
     }
   }
 
+  /**
+   * Count up to 2 successful business tool invocations for the given athlete.
+   * Reuses the private HMAC fingerprint key so callers never duplicate secret handling.
+   */
+  async countSuccessfulBusinessToolCalls(
+    userId: string,
+    excludedTools: readonly string[] = [
+      'get_connection_status',
+      'get_bridge_guide',
+    ],
+  ): Promise<number> {
+    if (!userId) return 0;
+    try {
+      const rows = await this.prisma.mcpCapabilityAudit.findMany({
+        where: {
+          userFingerprint: this.fingerprint(userId),
+          outcome: 'success',
+          toolName: { notIn: [...excludedTools] },
+        },
+        select: { id: true },
+        take: 2,
+      });
+      return rows.length;
+    } catch (error) {
+      this.logger.warn(
+        `Unable to query MCP business tool history: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return 0;
+    }
+  }
+
   // Aggregate all matching calls, independent of the short activity feed.
   // Discovery, connection checks and static documentation never count as reads.
   async withActivity<T>(

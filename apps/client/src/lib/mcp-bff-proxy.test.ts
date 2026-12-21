@@ -75,7 +75,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       duplex: "half",
     } as RequestInit & { duplex: "half" });
 
-    const res = await proxyMcpRequest(req, "/mcp", {});
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
     expect(res.status).toBe(413);
     expect(cancelled).toBe(true);
     expect(chunksPulled).toBeLessThanOrEqual(
@@ -95,7 +95,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: "not-json",
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", {});
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
     expect(res.status).toBe(415);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -124,12 +124,43 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", {});
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe(
       "http://127.0.0.1:43212",
     );
     expect(res.headers.get("access-control-allow-credentials")).toBeNull();
     expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("forwards validated x-request-id to upstream and echoes upstream x-request-id back", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "x-request-id": "upstream-mcp-req-99",
+        },
+      }),
+    );
+
+    const req = new NextRequest("http://127.0.0.1:43212/mcp", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:43212",
+        origin: "http://127.0.0.1:43212",
+        "content-type": "application/json",
+        "x-request-id": "client-mcp-req-01",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
+    const forwardedHeaders = fetchSpy.mock.calls[0]?.[1]?.headers as Headers;
+    expect(forwardedHeaders.get("x-request-id")).toBe("client-mcp-req-01");
+    expect(res.headers.get("x-request-id")).toBe("upstream-mcp-req-99");
+    expect(res.headers.get("access-control-expose-headers")).toContain(
+      "X-Request-Id",
+    );
   });
 });

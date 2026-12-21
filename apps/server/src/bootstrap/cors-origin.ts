@@ -27,6 +27,7 @@ export const PUBLIC_MCP_CORS_EXPOSED_HEADERS = [
   'WWW-Authenticate',
   'Mcp-Session-Id',
   'Retry-After',
+  'X-Request-Id',
 ] as const;
 
 export const TRUSTED_CORS_EXPOSED_HEADERS = [
@@ -35,6 +36,7 @@ export const TRUSTED_CORS_EXPOSED_HEADERS = [
   'WWW-Authenticate',
   'Mcp-Session-Id',
   'Retry-After',
+  'X-Request-Id',
 ] as const;
 
 function escapeRegex(input: string) {

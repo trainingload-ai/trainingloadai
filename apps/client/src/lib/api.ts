@@ -5,7 +5,9 @@ import {
   parseApiEnvelopeText,
   type ApiEnvelope,
 } from "@shared/runtime-reliability";
-import { ApiFetchError, payloadTooLargeMessage } from "./api-error";
+import { ApiFetchError, payloadTooLargeMessage, sanitizeApiEndpoint } from "./api-error";
+import { trackApiFailure } from "./analytics";
+import { normalizeRequestId, setLastApiRequestId } from "./request-id";
 import { getPendingAuthFailure, handleUnauthorized } from "./auth-failure";
 import { notifyAiDataConsentRequired } from "./ai-data-consent-events";
 import { isPublicDemoBrowser } from "@/public-demo/public-demo-runtime";
@@ -94,10 +96,49 @@ function envelopeErrorCode(envelope: ApiEnvelope<unknown>) {
   );
 }
 
+function shouldTrackApiFailure(status: number, errorCode?: string): boolean {
+  if (status === 0 || status === 408 || status >= 500) return true;
+  if (status === 413 || status === 429) return true;
+  if (
+    status === 403 &&
+    errorCode !== "AI_DATA_CONSENT_REQUIRED" &&
+    errorCode !== "DEMO_READ_ONLY"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function reportApiFailureSafely(args: {
+  url: string;
+  method: string;
+  status: number;
+  durationMs: number;
+  requestId?: string;
+  errorCode?: string;
+}) {
+  if (!shouldTrackApiFailure(args.status, args.errorCode)) return;
+  try {
+    trackApiFailure({
+      endpoint: sanitizeApiEndpoint(args.url),
+      method: args.method.toUpperCase(),
+      status: args.status,
+      durationMs: Math.max(0, Math.round(args.durationMs)),
+      ...(args.requestId ? { requestId: args.requestId } : {}),
+      ...(args.errorCode ? { errorCode: args.errorCode } : {}),
+    });
+  } catch {
+    // Telemetry must never break API error propagation.
+  }
+}
+
 export async function apiFetchErrorFromResponse(
   response: Response,
   suppressNotification = false,
 ) {
+  const requestId =
+    normalizeRequestId(response.headers.get("x-request-id")) ?? undefined;
+  if (requestId) setLastApiRequestId(requestId);
   const envelope = await readApiEnvelope<unknown>(
     response,
     suppressNotification,
@@ -113,6 +154,7 @@ export async function apiFetchErrorFromResponse(
     errorCode,
     envelope.data,
     suppressNotification || consentRequired,
+    requestId,
   );
 }
 
@@ -132,6 +174,8 @@ export const apiFetch = async <T = unknown>(
   // 通用 JSON 请求封装：统一补 region/lang/cookie，并抛出标准化错误。
   // When body is FormData, do not set Content-Type, let browser set it automatically
   const isFormData = requestOptions.body instanceof FormData;
+  const method = (requestOptions.method ?? "GET").toUpperCase();
+  const startedAt = Date.now();
 
   let response: Response;
   try {
@@ -160,6 +204,13 @@ export const apiFetch = async <T = unknown>(
     }
   } catch (error) {
     if (isAbortError(error)) throw error;
+    reportApiFailureSafely({
+      url,
+      method,
+      status: 0,
+      durationMs: Date.now() - startedAt,
+      errorCode: "NETWORK_ERROR",
+    });
     const fallback =
       typeof window !== "undefined"
         ? "网络异常，请稍后重试"
@@ -173,17 +224,30 @@ export const apiFetch = async <T = unknown>(
     );
   }
 
+  const requestId =
+    normalizeRequestId(response.headers.get("x-request-id")) ?? undefined;
+  if (requestId) setLastApiRequestId(requestId);
+
   if (response.ok && responseFormat === "raw-json") {
     const raw = await response.text();
     try {
       return JSON.parse(raw) as T;
     } catch {
+      reportApiFailureSafely({
+        url,
+        method,
+        status: 502,
+        durationMs: Date.now() - startedAt,
+        requestId,
+        errorCode: "INVALID_RESPONSE",
+      });
       throw new ApiFetchError(
         "Invalid response from server",
         502,
         "INVALID_RESPONSE",
         undefined,
         suppressErrorToast,
+        requestId,
       );
     }
   }
@@ -197,6 +261,7 @@ export const apiFetch = async <T = unknown>(
       envelopeErrorCode(res) || "UNAUTHORIZED",
       res.data,
       suppressErrorToast,
+      requestId,
     );
     if (typeof window !== "undefined" && !isPublicDemoBrowser())
       return handleUnauthorized(error);
@@ -209,12 +274,21 @@ export const apiFetch = async <T = unknown>(
       `Request failed (${response.status})`;
     const errorCode = envelopeErrorCode(res);
     const consentRequired = notifyAiDataConsentRequired(errorCode);
+    reportApiFailureSafely({
+      url,
+      method,
+      status: response.status,
+      durationMs: Date.now() - startedAt,
+      requestId,
+      errorCode,
+    });
     throw new ApiFetchError(
       httpErrorMessage(response.status, msg),
       response.status,
       errorCode,
       res.data,
       suppressErrorToast || consentRequired,
+      requestId,
     );
   }
 

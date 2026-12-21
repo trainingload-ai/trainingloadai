@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 
 import { AppErrorState } from "@/components/app-error-state";
+import { captureException } from "@/lib/analytics";
+import { extractErrorRequestId } from "@/lib/request-id";
 
 export default function CalendarError({
   error,
@@ -11,14 +13,22 @@ export default function CalendarError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const requestId = extractErrorRequestId(error);
+
   useEffect(() => {
     console.error(error);
-  }, [error]);
+    captureException(error, {
+      boundary: "calendar",
+      ...(error.digest ? { digest: error.digest } : {}),
+      ...(requestId ? { requestId } : {}),
+    });
+  }, [error, requestId]);
 
   return (
     <AppErrorState
       kind="server-error"
       digest={error.digest}
+      requestId={requestId}
       onRetry={reset}
     />
   );

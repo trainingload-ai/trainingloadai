@@ -1559,7 +1559,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 214
+          "line": 215
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -1790,7 +1790,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
-          "line": 251
+          "line": 284
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
@@ -1877,7 +1877,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 64
+          "line": 69
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
@@ -1889,15 +1889,15 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 66
+          "line": 71
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 94
+          "line": 99
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 120
+          "line": 125
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -2516,7 +2516,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 88
+          "line": 93
         },
         {
           "file": "apps/server/src/api/ai/ai-model-catalog.ts",
@@ -2573,11 +2573,11 @@
       "references": [
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
-          "line": 37
+          "line": 43
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 246
+          "line": 273
         },
         {
           "file": "apps/server/src/bootstrap/desktop-internal-credential.middleware.ts",
@@ -2619,7 +2619,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 165
+          "line": 170
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -2627,7 +2627,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 107
+          "line": 115
         }
       ]
     },
@@ -2844,7 +2844,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 185
+          "line": 206
         }
       ]
     },
@@ -3194,7 +3194,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 169
+          "line": 190
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3203,6 +3203,23 @@
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
           "line": 455
+        }
+      ]
+    },
+    {
+      "name": "LOG_FORMAT",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": true,
+      "exampleDefault": "pretty",
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/observability/structured-json.logger.ts",
+          "line": 29
         }
       ]
     },
@@ -3321,7 +3338,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
-          "line": 251
+          "line": 284
         },
         {
           "file": "apps/server/src/api/user/oauth-authorizations.service.ts",
@@ -3605,6 +3622,23 @@
       ]
     },
     {
+      "name": "NEXT_BUILD_SOURCEMAPS",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/client/next.config.ts",
+          "line": 96
+        }
+      ]
+    },
+    {
       "name": "NEXT_DIST_DIR",
       "capability": "core-runtime",
       "mode": "core-or-feature",
@@ -3659,7 +3693,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 67
+          "line": 72
         },
         {
           "file": "apps/docs/src/lib/docs-server-api-base-url.ts",
@@ -3667,11 +3701,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 96
+          "line": 101
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 123
+          "line": 128
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -3716,7 +3750,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 66
+          "line": 71
         },
         {
           "file": "apps/client/src/lib/tiptap-utils.ts",
@@ -3744,15 +3778,15 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 68
+          "line": 73
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 97
+          "line": 102
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 122
+          "line": 127
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -3855,7 +3889,7 @@
         },
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 68
+          "line": 73
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/10k-training-plan/page.tsx",
@@ -4640,7 +4674,7 @@
         },
         {
           "file": "apps/client/src/components/mcp/McpHubClient.tsx",
-          "line": 82
+          "line": 84
         },
         {
           "file": "apps/client/src/components/mcp/McpSettingsEntryCard.tsx",
@@ -4656,11 +4690,11 @@
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
-          "line": 26
+          "line": 32
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
-          "line": 48
+          "line": 54
         },
         {
           "file": "apps/client/src/lib/config.ts",
@@ -4672,7 +4706,7 @@
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 268
+          "line": 271
         },
         {
           "file": "apps/client/src/middleware.ts",
@@ -4734,7 +4768,7 @@
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 129
+          "line": 130
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
@@ -4782,7 +4816,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
-          "line": 253
+          "line": 286
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
@@ -4818,11 +4852,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 53
+          "line": 60
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 162
+          "line": 183
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4835,6 +4869,14 @@
         {
           "file": "apps/server/src/oauth/oauth-mobile-config.service.ts",
           "line": 135
+        },
+        {
+          "file": "apps/server/src/observability/structured-json.logger.ts",
+          "line": 33
+        },
+        {
+          "file": "apps/server/src/observability/structured-json.logger.ts",
+          "line": 168
         }
       ]
     },
@@ -5249,7 +5291,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 185
+          "line": 206
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6091,7 +6133,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 65
+          "line": 70
         },
         {
           "file": "apps/server/src/agent-capabilities/auth/mcp-access-token.constants.ts",
@@ -6103,15 +6145,15 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 67
+          "line": 72
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 95
+          "line": 100
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 121
+          "line": 126
         },
         {
           "file": "apps/server/src/agent-capabilities/plan-sync/plan-sync-error.mapper.ts",
@@ -6534,7 +6576,7 @@
       "references": [
         {
           "file": "apps/client/src/lib/mcp-bff-proxy.ts",
-          "line": 69
+          "line": 74
         },
         {
           "file": "apps/server/src/agent-capabilities/changes/memory-changes.controller.ts",
@@ -6542,11 +6584,11 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 98
+          "line": 103
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp.controller.ts",
-          "line": 118
+          "line": 123
         },
         {
           "file": "apps/server/src/auth.ts",
@@ -6554,7 +6596,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 108
+          "line": 116
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",

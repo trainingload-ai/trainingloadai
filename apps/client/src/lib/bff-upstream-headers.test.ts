@@ -151,4 +151,28 @@ describe("BFF upstream header policy", () => {
     );
     expect(publicResponse.get("cache-control")).toBe("no-store");
   });
+
+  it("propagates valid x-request-id and regenerates invalid ones across BFF hops", () => {
+    const valid = buildBffProxyHeaders(
+      new Headers({ "x-request-id": "trace-bff-0001" }),
+    );
+    expect(valid.get("x-request-id")).toBe("trace-bff-0001");
+
+    const invalid = buildBffProxyHeaders(
+      new Headers({ "x-request-id": "bad id!" }),
+    );
+    expect(invalid.get("x-request-id")).toMatch(/^[A-Za-z0-9._-]{8,128}$/);
+    expect(invalid.get("x-request-id")).not.toBe("bad id!");
+
+    const service = buildBffServiceHeaders(
+      new Headers({ "x-request-id": "trace-svc-0002" }),
+    );
+    expect(service.get("x-request-id")).toBe("trace-svc-0002");
+
+    const fallbackResp = buildBffProxyResponseHeaders(
+      new Headers(),
+      "fallback-req-0003",
+    );
+    expect(fallbackResp.get("x-request-id")).toBe("fallback-req-0003");
+  });
 });

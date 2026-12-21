@@ -235,4 +235,35 @@ describe('LoggerMiddleware response logging', () => {
     expect(logger.log.mock.calls.flat().join(' ')).toContain('privacy=restricted');
     expect(logger.debug).not.toHaveBeenCalled();
   });
+
+  it('logs GET routes even when Express mount-relative req.path is "/"', () => {
+    const middleware = new LoggerMiddleware();
+    const logger = { debug: jest.fn(), error: jest.fn(), log: jest.fn() };
+    (middleware as unknown as { logger: typeof logger }).logger = logger;
+    let finish: (() => void) | undefined;
+    const request = {
+      body: {},
+      connection: {},
+      get: () => '',
+      ip: '127.0.0.1',
+      method: 'GET',
+      originalUrl: '/public/plan-templates',
+      path: '/',
+      query: {},
+    };
+    const response = {
+      get: () => '256',
+      on: (event: string, listener: () => void) => {
+        if (event === 'finish') finish = listener;
+      },
+      statusCode: 200,
+    };
+
+    middleware.use(request as never, response as never, jest.fn());
+    finish?.();
+
+    expect(logger.log).toHaveBeenCalledWith(
+      expect.stringContaining('[请求结束] GET /public/plan-templates 200 256b'),
+    );
+  });
 });

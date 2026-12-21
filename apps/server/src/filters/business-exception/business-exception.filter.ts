@@ -48,9 +48,18 @@ export function businessErrorHttpStatus(code: number) {
   return 400;
 }
 
+import { getRequestId } from '@/observability/request-context';
+import { sanitizeRoutePath } from '@/observability/log-redaction';
+import {
+  reportServerErrorSafely,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
+
 @Catch(BusinessException)
 export class BusinessExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(BusinessExceptionFilter.name);
+
+  constructor(private readonly errorReporter?: ServerErrorReporterPort) {}
 
   catch(exception: BusinessException, host: ArgumentsHost) {
     // BusinessException 使用业务 code，HTTP 状态在这里集中映射，避免各 service 自己决定 status。
@@ -76,6 +85,16 @@ export class BusinessExceptionFilter implements ExceptionFilter {
     this.logger.warn(
       `[业务异常] ${request.method} ${request.url} - 代码=${errorResponse.code} - 状态=${status} - message=${result.message}`,
     );
+    if (status >= 500) {
+      reportServerErrorSafely(this.errorReporter, exception, {
+        source: 'business_exception',
+        requestId: getRequestId(),
+        route: sanitizeRoutePath(request.url),
+        method: request.method,
+        statusCode: status,
+        errorCode: String(errorResponse.code),
+      });
+    }
     response.status(status).json(result);
   }
 }

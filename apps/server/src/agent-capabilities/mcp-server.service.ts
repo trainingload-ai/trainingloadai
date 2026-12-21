@@ -5,7 +5,7 @@ import {
   settingsMcpTokensUrl,
 } from './auth/mcp-access-token.constants';
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import {
   createMcpHandler,
@@ -27,6 +27,11 @@ import { CapabilityCatalogService } from './capability-catalog.service';
 import { CapabilityRegistryService } from './capability-registry.service';
 import type { AgentCapabilityContext } from './capability.types';
 import { withMcpRequestSource } from './mcp-request-source';
+import { getRequestId } from '@/observability/request-context';
+import {
+  MCP_ANALYTICS_PORT,
+  type McpAnalyticsPort,
+} from './ports/mcp-analytics.port';
 import {
   MCP_CAPABILITY_CATALOG_RESOURCE,
   MCP_PROMPT_DEFINITIONS,
@@ -110,6 +115,9 @@ export class McpServerService implements OnModuleDestroy {
     private readonly registry: CapabilityRegistryService,
     private readonly catalog: CapabilityCatalogService,
     private readonly audit: CapabilityAuditService,
+    @Optional()
+    @Inject(MCP_ANALYTICS_PORT)
+    private readonly mcpAnalytics?: McpAnalyticsPort,
   ) {}
 
   /** Serve a validated, stateless MCP HTTP request through the v2 SDK. */
@@ -121,10 +129,13 @@ export class McpServerService implements OnModuleDestroy {
     authInfo: AuthInfo,
   ) {
     const request = req as ExpressMcpRequest;
+    const inboundRequestId =
+      this.header(req, 'x-request-id') ?? getRequestId();
     request.auth = this.authenticatedInfo(
       identity,
       authInfo,
-      this.header(req, 'x-request-id'),
+      inboundRequestId,
+      this.header(req, 'user-agent'),
     );
     await withMcpRequestSource(req.ip ?? req.socket?.remoteAddress, () =>
       this.nodeHandler(request, res, parsedBody),
@@ -141,7 +152,8 @@ export class McpServerService implements OnModuleDestroy {
       authInfo: this.authenticatedInfo(
         identity,
         authInfo,
-        request.headers.get('x-request-id') ?? undefined,
+        request.headers.get('x-request-id') ?? getRequestId(),
+        request.headers.get('user-agent') ?? undefined,
       ),
     });
   }
@@ -188,6 +200,10 @@ export class McpServerService implements OnModuleDestroy {
       {
         userId,
         clientId: context.authInfo?.clientId ?? null,
+        userAgent:
+          typeof context.authInfo?.extra?.userAgent === 'string'
+            ? context.authInfo.extra.userAgent
+            : undefined,
         scopes: context.authInfo?.scopes ?? [],
         authMethod,
         tokenId:
@@ -436,9 +452,12 @@ export class McpServerService implements OnModuleDestroy {
         : options,
     );
     if (!response.body || !this.containsMethod(body, 'tools/list')) {
+      this.emitInitializeAnalytics(body, options?.authInfo, response);
       await this.auditSdkFailure(body, options?.authInfo, response);
       return response;
     }
+
+    this.emitInitializeAnalytics(body, options?.authInfo, response);
 
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
@@ -643,10 +662,71 @@ export class McpServerService implements OnModuleDestroy {
     return Array.isArray(value) ? value[0] : value;
   }
 
+  private emitInitializeAnalytics(
+    body: unknown,
+    auth: AuthInfo | undefined,
+    response: globalThis.Response,
+  ) {
+    if (!this.mcpAnalytics || !response.ok || !auth) return;
+    const userId = auth.extra?.userId;
+    if (typeof userId !== 'string' || !userId) return;
+    const messages = Array.isArray(body) ? body : [body];
+    for (const message of messages) {
+      if (!message || typeof message !== 'object') continue;
+      const rpc = message as {
+        method?: unknown;
+        params?: {
+          protocolVersion?: unknown;
+          clientInfo?: { name?: unknown; version?: unknown };
+        };
+      };
+      if (rpc.method !== 'initialize') continue;
+      const clientName =
+        typeof rpc.params?.clientInfo?.name === 'string'
+          ? rpc.params.clientInfo.name.slice(0, 80)
+          : typeof auth.extra?.userAgent === 'string'
+            ? auth.extra.userAgent.slice(0, 80)
+            : 'unknown';
+      const clientVersion =
+        typeof rpc.params?.clientInfo?.version === 'string'
+          ? rpc.params.clientInfo.version.slice(0, 40)
+          : undefined;
+      const protocolVersion =
+        typeof rpc.params?.protocolVersion === 'string'
+          ? rpc.params.protocolVersion.slice(0, 32)
+          : undefined;
+      const authMethod: AgentAuthMethod =
+        auth.extra?.authMethod === 'personal_access_token'
+          ? 'personal_access_token'
+          : 'oauth2';
+      const tokenId =
+        typeof auth.extra?.tokenId === 'string' ? auth.extra.tokenId : undefined;
+      const requestId =
+        typeof auth.extra?.requestId === 'string'
+          ? auth.extra.requestId
+          : undefined;
+      void Promise.resolve()
+        .then(() =>
+          this.mcpAnalytics?.trackInitialized({
+            userId,
+            clientId: auth.clientId ?? null,
+            tokenId,
+            clientName,
+            clientVersion,
+            protocolVersion,
+            authMethod,
+            requestId,
+          }),
+        )
+        .catch(() => undefined);
+    }
+  }
+
   private authenticatedInfo(
     identity: OAuthBearerIdentity | AgentAuthenticatedIdentity,
     authInfo: AuthInfo,
     requestId?: string,
+    userAgent?: string,
   ): AuthInfo {
     const authMethod: AgentAuthMethod =
       'authMethod' in identity ? identity.authMethod : 'oauth2';
@@ -657,12 +737,13 @@ export class McpServerService implements OnModuleDestroy {
         userId: identity.user.id,
         authMethod,
         tokenId: 'tokenId' in identity ? identity.tokenId : undefined,
+        userAgent: userAgent ? userAgent.slice(0, 120) : undefined,
         extendedCatalog: true,
         credentialVersion:
           'credentialVersion' in identity
             ? identity.credentialVersion
             : undefined,
-        requestId: requestId ?? randomUUID(),
+        requestId: requestId ?? getRequestId() ?? randomUUID(),
       },
     };
   }

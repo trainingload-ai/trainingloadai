@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 283 |
+| Environment variables | 285 |
 | External URL literals | 243 |
 | Filesystem write sites | 230 |
-| Runtime variables missing from configuration docs | 218 |
+| Runtime variables missing from configuration docs | 219 |
 
 ## Undocumented runtime variables
 
@@ -157,6 +157,7 @@
 - `NEW_USER_GIFT_ACCESS_DAYS` — apps
 - `NEW_USER_GIFT_BONUS_CREDITS` — apps
 - `NEXT_BUILD_CPUS` — apps
+- `NEXT_BUILD_SOURCEMAPS` — apps
 - `NEXT_DIST_DIR` — apps
 - `NEXT_PUBLIC_AI_TODAY_WEATHER_ENABLED` — apps
 - `NEXT_PUBLIC_APP_VERSION` — apps

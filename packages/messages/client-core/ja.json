@@ -6892,7 +6892,11 @@
       "secondary": "概要へ",
       "reference": "エラー参照",
       "helpTitle": "まだ解決しませんか？",
-      "helpBody": "問題が続く場合は、サポートに連絡する際に上記のエラー参照をお知らせください。"
+      "helpBody": "問題が続く場合は、サポートに連絡する際に上記のエラー参照をお知らせください。",
+      "requestId": "リクエスト ID",
+      "copyReference": "コピー",
+      "copiedReference": "コピーしました",
+      "copyFailed": "コピーに失敗しました"
     }
   },
   "ErrorBoundary": {

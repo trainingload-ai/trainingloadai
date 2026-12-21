@@ -1,6 +1,12 @@
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { isPersonalProviderPath } from '@/utils/personal-provider-http-privacy';
+import {
+  getRequestId,
+  resolveMatchedRouteTemplate,
+  setRequestContextRoute,
+} from '@/observability/request-context';
+import { resolveLogFormat } from '@/observability/structured-json.logger';
 
 const SENSITIVE_LOG_KEY =
   /(^otp$|one[-_]?time|verification[-_]?code|password|passcode|token|secret|authorization|cookie|credential|api[-_]?key|url|uri)/i;
@@ -34,9 +40,13 @@ export class LoggerMiddleware implements NestMiddleware {
     const userAgent = req.get('user-agent') || '';
     const ip = req.ip || req.connection.remoteAddress;
     const isReadHealthCheck = method === 'GET' || method === 'HEAD';
-    const isHealthCheck =
-      isReadHealthCheck && (req.path === '/' || req.path === '/api/health');
     const requestPath = originalUrl.split('?', 1)[0] || req.path;
+    const isHealthCheck =
+      isReadHealthCheck &&
+      (requestPath === '/' ||
+        requestPath === '/api/health' ||
+        requestPath === '/api/health/live' ||
+        requestPath === '/api/health/ready');
     const isPublicAiReview = requestPath.startsWith(
       '/public/ai-workout-review',
     );
@@ -106,6 +116,8 @@ export class LoggerMiddleware implements NestMiddleware {
       const { statusCode } = res;
       const contentLength = res.get('content-length');
       const duration = Date.now() - startTime;
+      const route = resolveMatchedRouteTemplate(req);
+      setRequestContextRoute(route);
 
       const logMessage = `[请求结束] ${method} ${requestPath} ${statusCode} ${
         contentLength || 0
@@ -113,7 +125,19 @@ export class LoggerMiddleware implements NestMiddleware {
 
       // 异常详情及严重级别由全局异常过滤器统一记录，访问日志只记录结果。
       // 避免同一个 4xx/5xx 请求在服务、过滤器和中间件中重复记为 ERROR。
-      this.logger.log(logMessage);
+      if (resolveLogFormat() === 'json') {
+        this.logger.log({
+          message: logMessage,
+          requestId: getRequestId(),
+          method,
+          route,
+          statusCode,
+          durationMs: duration,
+          ...(duration >= 1000 ? { slow: true } : {}),
+        });
+      } else {
+        this.logger.log(logMessage);
+      }
     });
 
     next();

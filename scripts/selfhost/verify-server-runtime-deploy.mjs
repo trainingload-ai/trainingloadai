@@ -71,6 +71,8 @@ for (const dependency of [
   "playwright",
   "@aws-sdk/client-s3",
   "@langfuse/otel",
+  "posthog-node",
+  "posthog-js",
 ]) {
   if (resolveInsideRuntime(dependency)) {
     throw new Error(`runtime deploy contains forbidden dependency ${dependency}`);

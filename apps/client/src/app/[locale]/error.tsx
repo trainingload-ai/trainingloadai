@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 
 import { ClientErrorView } from "@/components/ClientAppErrorView";
+import { captureException } from "@/lib/analytics";
+import { extractErrorRequestId } from "@/lib/request-id";
 
 export default function Error({
   error,
@@ -11,9 +13,16 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const requestId = extractErrorRequestId(error);
+
   useEffect(() => {
     console.error(error);
-  }, [error]);
+    captureException(error, {
+      boundary: "locale",
+      ...(error.digest ? { digest: error.digest } : {}),
+      ...(requestId ? { requestId } : {}),
+    });
+  }, [error, requestId]);
 
-  return <ClientErrorView error={error} reset={reset} />;
+  return <ClientErrorView error={error} reset={reset} requestId={requestId} />;
 }

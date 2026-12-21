@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DESKTOP_INTERNAL_CREDENTIAL_HEADER } from "./bff-upstream-headers";
+import {
+  normalizeRequestId,
+  REQUEST_ID_HEADER,
+  resolveOrGenerateRequestId,
+} from "./request-id";
 import { getServerApiBaseUrl } from "./server-api-base-url";
 
 export const MAX_MCP_REQUEST_BYTES = 1024 * 1024;
@@ -196,6 +201,24 @@ function applySafeCorsHeaders(
   if (!normalizedOrigin) return;
   responseHeaders.set("access-control-allow-origin", normalizedOrigin);
   responseHeaders.delete("access-control-allow-credentials");
+  const existingExpose = responseHeaders.get("access-control-expose-headers");
+  const requiredExpose = [
+    "WWW-Authenticate",
+    "Mcp-Session-Id",
+    "Retry-After",
+    "X-Request-Id",
+  ];
+  const mergedExpose = new Set(
+    (existingExpose ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean),
+  );
+  for (const header of requiredExpose) mergedExpose.add(header);
+  responseHeaders.set(
+    "access-control-expose-headers",
+    Array.from(mergedExpose).join(", "),
+  );
   const existingVary = responseHeaders.get("vary");
   if (!existingVary) {
     responseHeaders.set("vary", "Origin");
@@ -220,7 +243,7 @@ export function handleMcpOptions(
     "access-control-allow-headers":
       "Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID, X-Request-Id",
     "access-control-expose-headers":
-      "WWW-Authenticate, Mcp-Session-Id, Retry-After",
+      "WWW-Authenticate, Mcp-Session-Id, Retry-After, X-Request-Id",
     "access-control-max-age": "600",
     "cache-control": "no-store",
   });
@@ -241,6 +264,10 @@ export function buildMcpUpstreamHeaders(
   // Never leak browser session cookies into Bearer-authenticated MCP requests.
   headers.delete("cookie");
   headers.delete(DESKTOP_INTERNAL_CREDENTIAL_HEADER);
+  headers.set(
+    REQUEST_ID_HEADER,
+    resolveOrGenerateRequestId(source.get(REQUEST_ID_HEADER)),
+  );
   headers.set("accept-encoding", "identity");
 
   const desktopCredential = env.DESKTOP_INTERNAL_CREDENTIAL?.trim();
@@ -305,9 +332,11 @@ export async function proxyMcpRequest(
   upstreamUrl.search = request.nextUrl.search;
 
   const method = request.method.toUpperCase();
+  const upstreamHeaders = buildMcpUpstreamHeaders(request.headers, env);
+  const requestId = upstreamHeaders.get(REQUEST_ID_HEADER) ?? undefined;
   const options: RequestInit = {
     method,
-    headers: buildMcpUpstreamHeaders(request.headers, env),
+    headers: upstreamHeaders,
     cache: "no-store",
     redirect: "manual",
     signal: request.signal,
@@ -369,7 +398,13 @@ export async function proxyMcpRequest(
         error: "upstream_unavailable",
         message: "TrainingLoad.ai MCP server is unavailable.",
       },
-      { status: 502, headers: { "Cache-Control": "no-store" } },
+      {
+        status: 502,
+        headers: {
+          "Cache-Control": "no-store",
+          ...(requestId ? { [REQUEST_ID_HEADER]: requestId } : {}),
+        },
+      },
     );
   }
 
@@ -379,6 +414,12 @@ export async function proxyMcpRequest(
     if (RESPONSE_STRIPPED_HEADERS.has(lowerKey)) return;
     responseHeaders.set(key, value);
   });
+  const responseRequestId =
+    normalizeRequestId(upstream.headers.get(REQUEST_ID_HEADER)) ??
+    normalizeRequestId(requestId);
+  if (responseRequestId) {
+    responseHeaders.set(REQUEST_ID_HEADER, responseRequestId);
+  }
 
   if (targetPath === "/mcp") {
     responseHeaders.set("cache-control", "no-store");

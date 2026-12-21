@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { track } from "./analytics";
+import {
+  captureException,
+  track,
+  trackApiFailure,
+  trackMcpEvent,
+} from "./analytics";
 
 describe("self-host operation analytics", () => {
   beforeEach(() => {
@@ -34,6 +39,23 @@ describe("self-host operation analytics", () => {
   it("does not send anything without explicit consent", () => {
     window.__trainingloadTelemetryConsent = false;
     track("onboarding_started");
+    expect(window.gtag).not.toHaveBeenCalled();
+  });
+
+  it("keeps exception, API failure, and MCP funnel hooks silent no-ops in Public builds", () => {
+    window.__trainingloadTelemetryConsent = true;
+    captureException(new Error("boom"), {
+      boundary: "main",
+      requestId: "req-12345678",
+    });
+    trackApiFailure({
+      endpoint: "/activities/:id",
+      method: "GET",
+      status: 500,
+      durationMs: 120,
+      requestId: "req-12345678",
+    });
+    trackMcpEvent("mcp_hub_viewed", { deployment_mode: "local" });
     expect(window.gtag).not.toHaveBeenCalled();
   });
 });

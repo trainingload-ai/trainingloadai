@@ -20,6 +20,11 @@ const capabilityState = vi.hoisted(() => ({
 }));
 const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
+const trackMcpEventMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/analytics", () => ({
+  trackMcpEvent: trackMcpEventMock,
+}));
 
 vi.mock("@/lib/api", () => ({
   apiFetch: apiFetchMock,
@@ -118,6 +123,7 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
     apiFetchMock.mockReset();
     toastSuccessMock.mockReset();
     toastErrorMock.mockReset();
+    trackMcpEventMock.mockReset();
     delete window.trainingloadDesktop;
 
     apiFetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -304,6 +310,23 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
     expect(
       await within(dialog).findByTestId("mcp-created-token-value"),
     ).toHaveTextContent("tl_mcp_PLAIN_LOCAL_ONE_TIME_SECRET_9876543210");
+    expect(trackMcpEventMock).toHaveBeenCalledWith("mcp_hub_viewed", {
+      deployment_mode: "local",
+    });
+    expect(trackMcpEventMock).toHaveBeenCalledWith(
+      "mcp_token_created",
+      expect.objectContaining({
+        deployment_mode: "local",
+        expires_in_days: 90,
+        never_expires: false,
+      }),
+    );
+    expect(JSON.stringify(trackMcpEventMock.mock.calls)).not.toContain(
+      "tl_mcp_PLAIN_LOCAL_ONE_TIME_SECRET_9876543210",
+    );
+    expect(JSON.stringify(trackMcpEventMock.mock.calls)).not.toContain(
+      "My Cursor",
+    );
     expect(
       within(dialog).getByTestId("mcp-copy-safe-prompt-from-reveal"),
     ).toBeVisible();

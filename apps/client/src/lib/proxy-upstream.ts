@@ -17,6 +17,7 @@ import {
   buildBffProxyHeaders,
   buildBffProxyResponseHeaders,
 } from "./bff-upstream-headers";
+import { REQUEST_ID_HEADER } from "./request-id";
 
 const brotliCompressAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
@@ -243,9 +244,11 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
   );
   url.search = request.nextUrl.search;
   const method = request.method.toUpperCase();
+  const proxyHeaders = buildBffProxyHeaders(request.headers);
+  const requestId = proxyHeaders.get(REQUEST_ID_HEADER) ?? undefined;
   const options: RequestInit & { duplex?: "half" } = {
     method,
-    headers: buildBffProxyHeaders(request.headers),
+    headers: proxyHeaders,
     cache: "no-store",
     redirect: "manual",
     signal: request.signal,
@@ -303,7 +306,10 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       }
     }
 
-    const responseHeaders = buildBffProxyResponseHeaders(upstream.headers);
+    const responseHeaders = buildBffProxyResponseHeaders(
+      upstream.headers,
+      requestId,
+    );
     if (renewedDemoSetCookie) {
       responseHeaders.append("set-cookie", renewedDemoSetCookie);
     }
@@ -349,6 +355,9 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
       headers: responseHeaders,
     });
   } catch (error) {
+    const errorHeaders = requestId
+      ? { [REQUEST_ID_HEADER]: requestId }
+      : undefined;
     if (
       error instanceof RangeError &&
       error.message === "BUFFERED_REQUEST_BODY_TOO_LARGE"
@@ -358,19 +367,19 @@ export async function proxyUpstream(request: NextRequest, segments: string[]) {
           error_code: "REQUEST_BODY_TOO_LARGE",
           message: "Request body is too large",
         },
-        { status: 413 },
+        { status: 413, headers: errorHeaders },
       );
     }
     if (isClientAbortError(request, error, readingClientBody)) {
       await upstream?.body?.cancel().catch(() => undefined);
-      return new Response(null, { status: 499 });
+      return new Response(null, { status: 499, headers: errorHeaders });
     }
     return NextResponse.json(
       {
         error_code: "UPSTREAM_UNAVAILABLE",
         message: "API server is unavailable",
       },
-      { status: 502 },
+      { status: 502, headers: errorHeaders },
     );
   }
 }

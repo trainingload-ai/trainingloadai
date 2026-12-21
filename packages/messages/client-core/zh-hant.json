@@ -6986,7 +6986,11 @@
       "secondary": "回到概覽",
       "reference": "錯誤參考",
       "helpTitle": "如果仍然失敗",
-      "helpBody": "聯絡支援時，可以帶上方的錯誤參考，方便我們定位問題。"
+      "helpBody": "聯絡支援時，可以帶上方的錯誤參考，方便我們定位問題。",
+      "requestId": "請求 ID",
+      "copyReference": "複製",
+      "copiedReference": "已複製",
+      "copyFailed": "複製失敗"
     }
   },
   "ErrorBoundary": {

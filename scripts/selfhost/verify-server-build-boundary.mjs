@@ -29,6 +29,8 @@ const forbiddenModuleMarkers = [
   "MEMBERSHIP_GIFT",
   "NEW_USER_GIFT",
   "@aws-sdk/",
+  "posthog-node",
+  "posthog-js",
 ];
 
 function walk(directory, files = []) {

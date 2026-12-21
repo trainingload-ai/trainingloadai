@@ -10,6 +10,7 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 
+import { McpCopyButton } from "@/components/mcp/McpCopyButton";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -18,6 +19,7 @@ type AppErrorKind = "not-found" | "server-error";
 type AppErrorStateProps = {
   kind: AppErrorKind;
   digest?: string;
+  requestId?: string;
   onRetry?: () => void;
 };
 
@@ -26,12 +28,19 @@ const primaryButtonClass = "font-medium hover:bg-primary/90";
 const outlineButtonClass =
   "bg-secondary font-medium text-foreground hover:bg-muted";
 
-export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
+export function AppErrorState({
+  kind,
+  digest,
+  requestId,
+  onRetry,
+}: AppErrorStateProps) {
   const t = useTranslations("AppError");
   const router = useRouter();
   const isNotFound = kind === "not-found";
   const copyKey = isNotFound ? "notFound" : "serverError";
   const eyebrowIcon = isNotFound ? RouteOffIcon : ShieldAlertIcon;
+  const primaryRef = requestId || digest;
+  const showDigestSeparately = Boolean(digest && requestId && digest !== requestId);
 
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-7xl items-center px-4 py-8 sm:px-6 lg:px-8">
@@ -95,14 +104,34 @@ export function AppErrorState({ kind, digest, onRetry }: AppErrorStateProps) {
           )}
         </div>
 
-        {!isNotFound && digest ? (
-          <div className="mt-6 max-w-xl rounded-surface bg-surface p-4">
-            <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-              {t("serverError.reference")}
+        {!isNotFound && primaryRef ? (
+          <div className="mt-6 max-w-xl space-y-2 rounded-surface bg-surface p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
+                {requestId
+                  ? t("serverError.requestId")
+                  : t("serverError.reference")}
+              </div>
+              <McpCopyButton
+                value={primaryRef}
+                label={t("serverError.copyReference")}
+                copiedLabel={t("serverError.copiedReference")}
+                failedLabel={t("serverError.copyFailed")}
+                size="xs"
+                variant="ghost"
+              />
             </div>
-            <div className="mt-1 break-all font-mono text-mobile-caption pc:text-xs text-foreground">
-              {digest}
+            <div className="break-all font-mono text-mobile-caption pc:text-xs text-foreground">
+              {primaryRef}
             </div>
+            {showDigestSeparately ? (
+              <div className="pt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                <span>{t("serverError.reference")}: </span>
+                <span className="break-all font-mono text-foreground/80">
+                  {digest}
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>

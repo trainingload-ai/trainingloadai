@@ -30,6 +30,13 @@ import { registerPlanBodyParser } from './plan-body-parser';
 import { createGlobalValidationPipe } from './runtime-safety';
 import { resolveTrustProxySetting } from './self-host-network-security';
 import { MANAGED_STARTUP, type ManagedStartup } from './managed-startup.port';
+import { requestContextMiddleware } from '@/observability/request-context';
+import { createApplicationLogger } from '@/observability/structured-json.logger';
+import {
+  NOOP_SERVER_ERROR_REPORTER,
+  SERVER_ERROR_REPORTER,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
 
 export const HTTP_SERVER_REQUEST_TIMEOUT_MS = 0;
 export const HTTP_SERVER_HEADERS_TIMEOUT_MS = 60_000;
@@ -68,7 +75,7 @@ export async function bootstrapApplication(
 ): Promise<NestExpressApplication> {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create<NestExpressApplication>(rootModule, {
-    logger: applicationLogLevels(),
+    logger: createApplicationLogger(process.env, applicationLogLevels()),
     bodyParser: false,
   });
   applicationDuringBootstrap = app;
@@ -79,6 +86,7 @@ export async function bootstrapApplication(
   // Static assets under /uploads/ and explicit ETag routes (e.g. delivery-window)
   // retain their own conditional caching semantics.
   app.set('etag', false);
+  app.use(requestContextMiddleware);
   app.use((request, response, next) => {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow');
     const originalWriteHead = response.writeHead.bind(response);
@@ -145,13 +153,26 @@ export async function bootstrapApplication(
   // Keep this outside the optional-provider lookup: configuration failures must
   // abort startup rather than silently leaving route parsers unregistered.
   managedStartup?.configureHttpMiddleware?.(app);
+  let errorReporter: ServerErrorReporterPort = NOOP_SERVER_ERROR_REPORTER;
+  try {
+    errorReporter = app
+      .get(ModuleRef)
+      .get<ServerErrorReporterPort>(SERVER_ERROR_REPORTER, { strict: false });
+  } catch (error) {
+    if (
+      !(error instanceof Error) ||
+      error.constructor.name !== 'UnknownElementException'
+    )
+      throw error;
+    // Self-host does not install an external error reporter.
+  }
   app.enableShutdownHooks();
   app.useGlobalPipes(createGlobalValidationPipe());
   app.useGlobalInterceptors(app.get(ResponseInterceptor));
   app.useGlobalFilters(
-    new AllExceptionsFilter(new Logger()),
-    new HttpExceptionFilter(new Logger()),
-    new BusinessExceptionFilter(),
+    new AllExceptionsFilter(new Logger(), errorReporter),
+    new HttpExceptionFilter(new Logger(), errorReporter),
+    new BusinessExceptionFilter(errorReporter),
   );
 
   logger.log(`

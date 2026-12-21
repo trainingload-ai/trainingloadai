@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { trackMcpEvent } from "@/lib/analytics";
 import {
   Add01Icon,
   CheckmarkCircle02Icon,
@@ -100,6 +101,7 @@ export function McpPatSection({
   const [revokeTarget, setRevokeTarget] = useState<{
     id: string;
     label: string;
+    scopes: string[];
   } | null>(null);
 
   const createTokenMutation = useCreateMcpAccessToken();
@@ -171,6 +173,15 @@ export function McpPatSection({
         token: result.token,
         expiresAt: result.accessToken.expiresAt,
       });
+      trackMcpEvent("mcp_token_created", {
+        permission_preset:
+          mode === "cloud"
+            ? cloudPreset
+            : (permissionPreset(effectiveScopes) ?? "custom"),
+        expires_in_days: expiresInDays ?? 0,
+        never_expires: expiresInDays === null,
+        deployment_mode: mode,
+      });
       toast.success(t("tokens.createdToast"));
     } catch (error) {
       const message =
@@ -185,6 +196,10 @@ export function McpPatSection({
     if (!revokeTarget) return;
     try {
       await revokeTokenMutation.mutateAsync(revokeTarget.id);
+      trackMcpEvent("mcp_token_revoked", {
+        permission_preset: permissionPreset(revokeTarget.scopes) ?? "custom",
+        deployment_mode: mode,
+      });
       toast.success(t("tokens.revokedToast"));
       setRevokeTarget(null);
     } catch (error) {
@@ -329,6 +344,7 @@ export function McpPatSection({
                       setRevokeTarget({
                         id: item.id,
                         label: item.name,
+                        scopes: item.scopes,
                       })
                     }
                   >

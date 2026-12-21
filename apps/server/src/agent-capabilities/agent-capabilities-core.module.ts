@@ -60,6 +60,10 @@ import {
   DELIVERY_KILL_SWITCH_PORT,
   MCP_WORKOUT_DELIVERY_POLICY,
 } from './ports/agent-capabilities-extensions.port';
+import {
+  MCP_ANALYTICS_PORT,
+  NOOP_MCP_ANALYTICS_PORT,
+} from './ports/mcp-analytics.port';
 import { PreviewConversion } from './preview/conversion';
 import { WorkoutPreviewService } from './preview/workout-preview.service';
 import { ActivityCapabilityProvider } from './providers/activity-capability.provider';
@@ -87,6 +91,8 @@ export type AgentCapabilitiesCoreModuleOptions = {
   overrideKillSwitch?: boolean;
   /** Set true when the caller provides its own `CAPABILITY_ADMISSION_STORE` token. */
   overrideAdmissionStore?: boolean;
+  /** Set true when the caller provides its own `MCP_ANALYTICS_PORT` token. */
+  overrideMcpAnalytics?: boolean;
 };
 
 const CORE_IMPORTS: NonNullable<ModuleMetadata['imports']> = [
@@ -183,6 +189,7 @@ const CORE_EXPORTS: NonNullable<ModuleMetadata['exports']> = [
   MCP_WORKOUT_DELIVERY_POLICY,
   DELIVERY_KILL_SWITCH_PORT,
   CAPABILITY_ADMISSION_STORE,
+  MCP_ANALYTICS_PORT,
 ];
 
 /**
@@ -222,6 +229,13 @@ export class AgentCapabilitiesCoreModule {
           isPGliteDialect()
             ? new InMemoryCapabilityAdmissionStore()
             : new PostgresCapabilityAdmissionStore(prisma),
+      });
+    }
+
+    if (!options.overrideMcpAnalytics) {
+      defaultPortProviders.push({
+        provide: MCP_ANALYTICS_PORT,
+        useValue: NOOP_MCP_ANALYTICS_PORT,
       });
     }
 
