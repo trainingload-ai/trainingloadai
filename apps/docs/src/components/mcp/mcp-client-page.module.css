@@ -502,7 +502,7 @@
 }
 .flow {
   display: grid;
-  grid-template-columns: 164px 1fr 256px 1fr 176px;
+  grid-template-columns: 186px 1fr 248px 1fr 176px;
   height: 380px;
   margin-top: 52px;
   font-size: 14px;
@@ -517,13 +517,18 @@
   grid-auto-rows: 1fr;
 }
 .flow li,
-.flow a {
+.flow a,
+.flowStaticNode {
+  display: flex;
+  align-items: center;
   gap: 10px;
   font-weight: 560;
 }
-.flow a {
+.flow a,
+.flowStaticNode {
   padding: 10px 14px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .flow a:hover,
 .flow a[aria-current] {
@@ -690,7 +695,7 @@
     padding-inline: 10px;
   }
   .flow {
-    grid-template-columns: 146px 1fr 232px 1fr 166px;
+    grid-template-columns: 164px 1fr 224px 1fr 166px;
   }
 }
 @media (max-width: 850px) {
@@ -750,7 +755,8 @@
     justify-content: center;
     min-height: 42px;
   }
-  .flow a {
+  .flow a,
+  .flowStaticNode {
     padding-inline: 10px;
   }
   .curves {

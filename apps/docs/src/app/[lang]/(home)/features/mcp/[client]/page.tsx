@@ -59,10 +59,24 @@ type ClientPageCopy = BaseClientPageCopy & {
     lead?: string;
     scenes?: PageMessages["common"]["demo"]["scenes"];
   };
+  pasteTarget?: string;
+  previewClient?: string;
+  previewSourceSublabel?: string;
+  confirmLabel?: string;
+  weekPushLabel?: string;
+  weekPushTargets?: string;
+  setupStepTitles?: readonly [string, string, string];
   setupSteps?: readonly [string, string, string];
+  setupPermissionRows?: {
+    read: string;
+    readBadge: string;
+    write: string;
+    writeBadge: string;
+  };
   manualSummary?: string;
   relatedPageNote?: string;
   relatedPageLinkLabel?: string;
+  closingTitle?: string;
 };
 
 function siteUrl(): string {
@@ -155,7 +169,14 @@ export default async function McpClientLandingPage({
   const pageUrl = absoluteLocalizedUrl(baseUrl, "en", config.routePath);
   const { charts, setup } = common;
   const visualByKey = {
-    week: <WeekPreview key="week" copy={charts} />,
+    week: (
+      <WeekPreview
+        key="week"
+        copy={charts}
+        pushLabel={copy.weekPushLabel}
+        pushTargets={copy.weekPushTargets}
+      />
+    ),
     fuel: <FuelPreview key="long" copy={charts} />,
     recovery: <RecoveryPreview key="recovery" copy={charts} />,
   };
@@ -171,6 +192,8 @@ export default async function McpClientLandingPage({
 
   const gift = newUserGiftValues(process.env);
   const name = { client: copy.shortName };
+  const pasteName = { client: copy.pasteTarget ?? copy.shortName };
+  const previewClientLabel = copy.previewClient ?? copy.shortName;
   const copyFeedback = {
     copiedLabel: common.copied,
     failedLabel: common.copyFailed,
@@ -242,7 +265,7 @@ export default async function McpClientLandingPage({
             <McpCopyAction
               value={setup.prompt}
               copyLabel={common.copySetup}
-              copiedLabel={t("common.pasteInto", name)}
+              copiedLabel={t("common.pasteInto", pasteName)}
               failedLabel={common.copyFailed}
               feedbackMs={2500}
               className={styles.secondaryButton}
@@ -256,8 +279,12 @@ export default async function McpClientLandingPage({
       </header>
       <div className={styles.shell}>
         <McpCoachingPreview
-          client={copy.shortName}
+          client={previewClientLabel}
           icon={config.iconId}
+          sourceIconId={config.sourceIconId}
+          sourceLabel={config.sourceIconId ? copy.shortName : undefined}
+          sourceSublabel={copy.previewSourceSublabel}
+          confirmLabel={copy.confirmLabel}
           copy={common.demo}
           scenes={copy.hero.scenes}
           replies={copy.hero.replies}
@@ -302,7 +329,7 @@ export default async function McpClientLandingPage({
                   className="rounded-lg"
                 />
               </div>
-              <h3>{setup.watchTitle}</h3>
+              <h3>{copy.setupStepTitles?.[0] ?? setup.watchTitle}</h3>
               <p>{copy.setupSteps?.[0] ?? setup.signIn}</p>
             </li>
             <li>
@@ -324,7 +351,7 @@ export default async function McpClientLandingPage({
                   testId="mcp-copy-setup-prompt"
                 />
               </div>
-              <h3>{setup.promptTitleStep}</h3>
+              <h3>{copy.setupStepTitles?.[1] ?? setup.promptTitleStep}</h3>
               <p>
                 {copy.setupSteps?.[1] ??
                   t("common.setup.paste", {
@@ -336,21 +363,21 @@ export default async function McpClientLandingPage({
             <li>
               <div className={styles.mini}>
                 <div>
-                  {setup.read}
+                  {copy.setupPermissionRows?.read ?? setup.read}
                   <span>
                     <Check size={15} aria-hidden="true" />
-                    {setup.readOnly}
+                    {copy.setupPermissionRows?.readBadge ?? setup.readOnly}
                   </span>
                 </div>
                 <div>
-                  {setup.write}
+                  {copy.setupPermissionRows?.write ?? setup.write}
                   <span>
                     <ShieldCheck size={15} aria-hidden="true" />
-                    {setup.confirm}
+                    {copy.setupPermissionRows?.writeBadge ?? setup.confirm}
                   </span>
                 </div>
               </div>
-              <h3>{setup.approveTitle}</h3>
+              <h3>{copy.setupStepTitles?.[2] ?? setup.approveTitle}</h3>
               <p>{copy.setupSteps?.[2] ?? setup.approve}</p>
             </li>
           </ol>
@@ -454,7 +481,7 @@ export default async function McpClientLandingPage({
         </section>
 
         <footer className={styles.closing}>
-          <h2>{t("common.closing.title", name)}</h2>
+          <h2>{copy.closingTitle ?? t("common.closing.title", name)}</h2>
           <p className={styles.lead}>
             {t("common.closing.description", {
               days: gift.accessDays,

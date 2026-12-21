@@ -22,9 +22,12 @@ import {
 } from "@/lib/mcp-landing";
 import {
   collectClientPageSnippets,
+  MCP_AI_CLIENT_PAGE_SLUGS,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_PATHS,
   MCP_CLIENT_PAGE_SLUGS,
+  MCP_DATA_SOURCE_PAGE_SLUGS,
+  MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
   MCP_DIAGRAM_SUBPAGE_HREFS,
   type McpClientPageSlug,
 } from "@/lib/mcp-client-pages";
@@ -175,6 +178,42 @@ const EXPECTED_SEO: Record<
     lead: "Connect TrainingLoad.ai to review workouts, check fatigue, and update your plan in Cursor. Access is read-only by default.",
     manualSnippetToken: '"trainingloadai"',
   },
+  garmin: {
+    canonical: "https://www.trainingload.ai/features/mcp/garmin",
+    title: "Garmin MCP Server for Claude, ChatGPT & Grok | TrainingLoad.ai",
+    description:
+      "Connect Garmin Connect to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Analyze load, plan your week, and push watch workouts.",
+    h1: "Connect Garmin to any AI",
+    lead: "Sync Garmin Connect once with TrainingLoad.ai—no scripts or passwords. Ask Claude, ChatGPT, Gemini, or Grok to plan and push watch workouts.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  "apple-health": {
+    canonical: "https://www.trainingload.ai/features/mcp/apple-health",
+    title: "Apple Health MCP for Claude, ChatGPT & Gemini | TrainingLoad.ai",
+    description:
+      "Connect Apple Health and Apple Watch workouts to Claude, ChatGPT, Gemini or Grok for free via TrainingLoad.ai MCP. Optional HRV & sleep access, OAuth 2.1.",
+    h1: "Apple Health in any AI",
+    lead: "Sync Apple Watch workouts and optional recovery via the free iOS app, then ask Claude, ChatGPT, Gemini, or Grok—read-only by default.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  "intervals-icu": {
+    canonical: "https://www.trainingload.ai/features/mcp/intervals-icu",
+    title: "Intervals.icu MCP for Claude, ChatGPT & Codex | TrainingLoad.ai",
+    description:
+      "Connect Intervals.icu to Claude, ChatGPT, Codex, Gemini or Grok for free with TrainingLoad.ai MCP. Sync activities, check CTL/ATL/TSB, and confirm plan edits.",
+    h1: "Intervals.icu in every AI app",
+    lead: "Sync Intervals.icu activities and calendar once, then ask Claude, ChatGPT, Codex, or Gemini to review intervals and confirm calendar edits.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  strava: {
+    canonical: "https://www.trainingload.ai/features/mcp/strava",
+    title: "Strava MCP Server for Claude, ChatGPT & Grok | TrainingLoad.ai",
+    description:
+      "Connect Strava to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Turn synced runs & rides into training load, plans, and fueling.",
+    h1: "Your Strava runs in any AI",
+    lead: "Sync Strava runs and rides into TrainingLoad.ai for real load and zones—then ask Claude, ChatGPT, Gemini, or Grok to plan weeks and fueling.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
 };
 
 function readLeafStrings(value: unknown): string[] {
@@ -212,7 +251,7 @@ function routeExistsInDocs(href: string): boolean {
   return fs.existsSync(pagePath);
 }
 
-describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,claude,chatgpt,grok,cursor})", () => {
+describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
   it("enforces exact TDK, unique H1, zero 'Hub', zero forbidden labels, and zero bare trainingload in en.json", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
@@ -298,8 +337,34 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       }
     }
 
-    expect(seenTitles.size).toBe(7);
-    expect(seenH1s.size).toBe(7);
+    expect(seenTitles.size).toBe(11);
+    expect(seenH1s.size).toBe(11);
+  });
+
+  it("enforces strict platform capability truthfulness across the 4 data-source pages", () => {
+    const enJson = JSON.parse(
+      fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
+    );
+    const clients = enJson.mcpClientPages.clients;
+
+    const stravaText = readLeafStrings(clients.strava).join("\n");
+    expect(stravaText).not.toMatch(
+      /push(?:ing)?\s+(?:structured\s+|planned\s+)?workouts?\s+(?:back\s+)?to\s+Strava|auto[- ]?push\s+to\s+Strava|7-day\s+(?:watch|calendar)\s+(?:push|delivery)\s+to\s+Strava/i,
+    );
+    expect(stravaText).toMatch(/never exposes precise GPS tracks/i);
+
+    const appleHealthText = readLeafStrings(clients["apple-health"]).join("\n");
+    expect(appleHealthText).toMatch(/iOS app/i);
+    expect(appleHealthText).toMatch(/health:read/i);
+    expect(appleHealthText).toMatch(/off by default|stays off unless you opt in/i);
+
+    const garminText = readLeafStrings(clients.garmin).join("\n");
+    expect(garminText).toMatch(/7-day/i);
+    expect(garminText).toMatch(/strength/i);
+
+    const intervalsText = readLeafStrings(clients["intervals-icu"]).join("\n");
+    expect(intervalsText).toMatch(/7-day/i);
+    expect(intervalsText).toMatch(/API key/i);
   });
 
   it("returns exact Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
@@ -371,12 +436,21 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       grok: "/features/mcp/grok",
       cursor: "/features/mcp/cursor",
     });
-    for (const href of Object.values(MCP_DIAGRAM_SUBPAGE_HREFS)) {
+    expect(MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS).toEqual({
+      garmin: "/features/mcp/garmin",
+      strava: "/features/mcp/strava",
+      intervals: "/features/mcp/intervals-icu",
+      appleHealth: "/features/mcp/apple-health",
+    });
+    for (const href of [
+      ...Object.values(MCP_DIAGRAM_SUBPAGE_HREFS),
+      ...Object.values(MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS),
+    ]) {
       expect(routeExistsInDocs(href)).toBe(true);
     }
   });
 
-  it("registers /features/mcp/* as strictly English-only (7 EN URLs, 0 old /mcp/* URLs, 0 non-EN URLs)", async () => {
+  it("registers /features/mcp/* as strictly English-only (11 EN URLs, 0 old /mcp/* URLs, 0 non-EN URLs)", async () => {
     expect(MCP_CLIENT_PAGE_PATHS).toEqual([
       "/features/mcp/claude-code",
       "/features/mcp/codex",
@@ -385,6 +459,10 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       "/features/mcp/chatgpt",
       "/features/mcp/grok",
       "/features/mcp/cursor",
+      "/features/mcp/garmin",
+      "/features/mcp/apple-health",
+      "/features/mcp/intervals-icu",
+      "/features/mcp/strava",
     ]);
 
     expect(
@@ -399,6 +477,10 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       "/mcp/chatgpt",
       "/mcp/grok",
       "/mcp/cursor",
+      "/mcp/garmin",
+      "/mcp/apple-health",
+      "/mcp/intervals-icu",
+      "/mcp/strava",
     ]) {
       expect(ENGLISH_ONLY_ROUTES).not.toContain(legacyPath);
       expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(legacyPath);
@@ -412,6 +494,10 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       { lang: "en", client: "chatgpt" },
       { lang: "en", client: "grok" },
       { lang: "en", client: "cursor" },
+      { lang: "en", client: "garmin" },
+      { lang: "en", client: "apple-health" },
+      { lang: "en", client: "intervals-icu" },
+      { lang: "en", client: "strava" },
     ]);
 
     const entries = await sitemap();
@@ -431,13 +517,17 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       .filter((u) => /\/features\/mcp\/[^/]+$/.test(new URL(u).pathname))
       .sort();
     expect(subpageUrls).toEqual([
+      "https://www.trainingload.ai/features/mcp/apple-health",
       "https://www.trainingload.ai/features/mcp/chatgpt",
       "https://www.trainingload.ai/features/mcp/claude",
       "https://www.trainingload.ai/features/mcp/claude-code",
       "https://www.trainingload.ai/features/mcp/codex",
       "https://www.trainingload.ai/features/mcp/cursor",
+      "https://www.trainingload.ai/features/mcp/garmin",
       "https://www.trainingload.ai/features/mcp/gemini",
       "https://www.trainingload.ai/features/mcp/grok",
+      "https://www.trainingload.ai/features/mcp/intervals-icu",
+      "https://www.trainingload.ai/features/mcp/strava",
     ]);
 
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
@@ -525,7 +615,9 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
         expect(panel?.hidden).toBe(index !== 0);
         expect(panel?.textContent).toContain(expectedScenes[index].question);
         expect(panel?.textContent).toContain(copy.hero.replies[index]);
-        expect(panel?.textContent).toContain("Confirm & sync");
+        expect(panel?.textContent).toContain(
+          "confirmLabel" in copy ? copy.confirmLabel : "Confirm & sync",
+        );
         expect(panel?.querySelector("svg[viewBox]")).not.toBeNull();
       });
       expect(doc.querySelector("#setup h2")?.textContent).toBe(
@@ -567,12 +659,47 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,clau
       expect(
         doc.querySelectorAll("#data-ownership ul:first-child li"),
       ).toHaveLength(8);
-      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(8);
-      expect(
-        doc
-          .querySelector("#data-ownership a[aria-current=page]")
-          ?.getAttribute("href"),
-      ).toBe(config.routePath);
+      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(12);
+      const currentLink = doc.querySelector(
+        "#data-ownership a[aria-current=page]",
+      );
+      expect(currentLink?.getAttribute("href")).toBe(config.routePath);
+      const isDataSource = (
+        MCP_DATA_SOURCE_PAGE_SLUGS as readonly string[]
+      ).includes(client);
+      if (isDataSource) {
+        expect(
+          doc.querySelector(
+            `#data-ownership ul:first-child a[aria-current=page][href="${config.routePath}"]`,
+          ),
+        ).not.toBeNull();
+        expect(
+          doc.querySelector("#data-ownership ul:last-child a[aria-current=page]"),
+        ).toBeNull();
+      } else {
+        expect(
+          doc.querySelector(
+            `#data-ownership ul:last-child a[aria-current=page][href="${config.routePath}"]`,
+          ),
+        ).not.toBeNull();
+        expect(
+          doc.querySelector("#data-ownership ul:first-child a[aria-current=page]"),
+        ).toBeNull();
+      }
+      for (const aiSlug of MCP_AI_CLIENT_PAGE_SLUGS) {
+        expect(
+          doc.querySelector(
+            `#data-ownership ul:last-child a[href="/features/mcp/${aiSlug}"]`,
+          ),
+        ).not.toBeNull();
+      }
+      for (const sourceSlug of MCP_DATA_SOURCE_PAGE_SLUGS) {
+        expect(
+          doc.querySelector(
+            `#data-ownership ul:first-child a[href="/features/mcp/${sourceSlug}"]`,
+          ),
+        ).not.toBeNull();
+      }
       expect(
         doc.querySelectorAll('footer img[src*="getting-started-home"]'),
       ).toHaveLength(2);

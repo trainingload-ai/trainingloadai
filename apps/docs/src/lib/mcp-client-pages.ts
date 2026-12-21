@@ -4,9 +4,10 @@ import {
   type McpClientId,
   type McpClientSnippet,
   type McpDiagramClientId,
+  type McpDiagramSourceId,
 } from "@/lib/mcp-landing";
 
-export const MCP_CLIENT_PAGE_SLUGS = [
+export const MCP_AI_CLIENT_PAGE_SLUGS = [
   "claude-code",
   "codex",
   "gemini",
@@ -16,6 +17,20 @@ export const MCP_CLIENT_PAGE_SLUGS = [
   "cursor",
 ] as const;
 
+export const MCP_DATA_SOURCE_PAGE_SLUGS = [
+  "garmin",
+  "apple-health",
+  "intervals-icu",
+  "strava",
+] as const;
+
+export const MCP_CLIENT_PAGE_SLUGS = [
+  ...MCP_AI_CLIENT_PAGE_SLUGS,
+  ...MCP_DATA_SOURCE_PAGE_SLUGS,
+] as const;
+
+export type McpAiClientPageSlug = (typeof MCP_AI_CLIENT_PAGE_SLUGS)[number];
+export type McpDataSourcePageSlug = (typeof MCP_DATA_SOURCE_PAGE_SLUGS)[number];
 export type McpClientPageSlug = (typeof MCP_CLIENT_PAGE_SLUGS)[number];
 
 export const MCP_CLIENT_PAGE_PATHS = MCP_CLIENT_PAGE_SLUGS.map(
@@ -23,7 +38,7 @@ export const MCP_CLIENT_PAGE_PATHS = MCP_CLIENT_PAGE_SLUGS.map(
 );
 
 export const MCP_DIAGRAM_SUBPAGE_HREFS: Partial<
-  Record<McpDiagramClientId | McpClientId, `/features/mcp/${McpClientPageSlug}`>
+  Record<McpDiagramClientId | McpClientId, `/features/mcp/${McpAiClientPageSlug}`>
 > = {
   claude: "/features/mcp/claude",
   codex: "/features/mcp/codex",
@@ -33,15 +48,26 @@ export const MCP_DIAGRAM_SUBPAGE_HREFS: Partial<
   cursor: "/features/mcp/cursor",
 };
 
+export const MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS: Partial<
+  Record<McpDiagramSourceId, `/features/mcp/${McpDataSourcePageSlug}`>
+> = {
+  garmin: "/features/mcp/garmin",
+  strava: "/features/mcp/strava",
+  intervals: "/features/mcp/intervals-icu",
+  appleHealth: "/features/mcp/apple-health",
+};
+
 export type McpClientVisualKey = "week" | "fuel" | "recovery";
 
 export type McpClientPageConfig = {
   slug: McpClientPageSlug;
+  kind: "client" | "data-source";
   routePath: `/features/mcp/${McpClientPageSlug}`;
   iconId: Extract<
-    McpClientId,
-    "claude" | "codex" | "gemini" | "chatgpt" | "grok" | "cursor"
+    McpClientId | McpDiagramClientId,
+    "claude" | "codex" | "gemini" | "chatgpt" | "grok" | "cursor" | "anyMcp"
   >;
+  sourceIconId?: McpDiagramSourceId;
   serverId: "trainingloadai";
   endpointUrl: typeof MCP_ENDPOINT_URL;
   setupGuideUrl: typeof MCP_SETUP_GUIDE_URL;
@@ -64,7 +90,38 @@ const CLIENT_DOCS_HREFS: Record<McpClientPageSlug, string> = {
   chatgpt: "/docs/mcp/clients/chatgpt",
   grok: "/docs/mcp/connect",
   cursor: "/docs/mcp/clients/cursor",
+  garmin: "/docs/guide/connect-third-party-platforms",
+  "apple-health": "/docs/guide/workout-sync-to-devices",
+  "intervals-icu": "/docs/guide/connect-third-party-platforms",
+  strava: "/docs/guide/connect-third-party-platforms",
 };
+
+function createDataSourceSnippets(slug: McpDataSourcePageSlug): readonly McpClientSnippet[] {
+  return [
+    {
+      id: `${slug}-endpoint-url`,
+      fileLabel: "Claude · ChatGPT · Gemini · Grok",
+      language: "url",
+      code: MCP_ENDPOINT_URL,
+    },
+    {
+      id: `${slug}-mcp-json`,
+      fileLabel: ".mcp.json / ~/.cursor/mcp.json",
+      language: "json",
+      code: JSON.stringify(
+        {
+          mcpServers: {
+            trainingloadai: {
+              url: MCP_ENDPOINT_URL,
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    },
+  ];
+}
 
 export const MCP_CLIENT_PAGE_CONFIGS: Record<
   McpClientPageSlug,
@@ -72,6 +129,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
 > = {
   "claude-code": {
     slug: "claude-code",
+    kind: "client",
     routePath: "/features/mcp/claude-code",
     iconId: "claude",
     serverId: "trainingloadai",
@@ -116,6 +174,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
   },
   codex: {
     slug: "codex",
+    kind: "client",
     routePath: "/features/mcp/codex",
     iconId: "codex",
     serverId: "trainingloadai",
@@ -153,6 +212,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
   },
   gemini: {
     slug: "gemini",
+    kind: "client",
     routePath: "/features/mcp/gemini",
     iconId: "gemini",
     serverId: "trainingloadai",
@@ -196,6 +256,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
   },
   claude: {
     slug: "claude",
+    kind: "client",
     routePath: "/features/mcp/claude",
     iconId: "claude",
     serverId: "trainingloadai",
@@ -214,6 +275,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
   },
   chatgpt: {
     slug: "chatgpt",
+    kind: "client",
     routePath: "/features/mcp/chatgpt",
     iconId: "chatgpt",
     serverId: "trainingloadai",
@@ -232,6 +294,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
   },
   grok: {
     slug: "grok",
+    kind: "client",
     routePath: "/features/mcp/grok",
     iconId: "grok",
     serverId: "trainingloadai",
@@ -249,6 +312,7 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
   },
   cursor: {
     slug: "cursor",
+    kind: "client",
     routePath: "/features/mcp/cursor",
     iconId: "cursor",
     serverId: "trainingloadai",
@@ -281,6 +345,58 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
       },
     ],
   },
+  garmin: {
+    slug: "garmin",
+    kind: "data-source",
+    routePath: "/features/mcp/garmin",
+    iconId: "anyMcp",
+    sourceIconId: "garmin",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.garmin,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: createDataSourceSnippets("garmin"),
+  },
+  "apple-health": {
+    slug: "apple-health",
+    kind: "data-source",
+    routePath: "/features/mcp/apple-health",
+    iconId: "anyMcp",
+    sourceIconId: "appleHealth",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS["apple-health"],
+    visualOrder: ["recovery", "week", "fuel"],
+    manualSnippets: createDataSourceSnippets("apple-health"),
+  },
+  "intervals-icu": {
+    slug: "intervals-icu",
+    kind: "data-source",
+    routePath: "/features/mcp/intervals-icu",
+    iconId: "anyMcp",
+    sourceIconId: "intervals",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS["intervals-icu"],
+    visualOrder: ["week", "recovery", "fuel"],
+    manualSnippets: createDataSourceSnippets("intervals-icu"),
+  },
+  strava: {
+    slug: "strava",
+    kind: "data-source",
+    routePath: "/features/mcp/strava",
+    iconId: "anyMcp",
+    sourceIconId: "strava",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.strava,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: createDataSourceSnippets("strava"),
+  },
 } as const;
 
 export function isMcpClientPageSlug(
@@ -288,6 +404,14 @@ export function isMcpClientPageSlug(
 ): value is McpClientPageSlug {
   return Boolean(
     value && (MCP_CLIENT_PAGE_SLUGS as readonly string[]).includes(value),
+  );
+}
+
+export function isMcpDataSourcePageSlug(
+  value: string | null | undefined,
+): value is McpDataSourcePageSlug {
+  return Boolean(
+    value && (MCP_DATA_SOURCE_PAGE_SLUGS as readonly string[]).includes(value),
   );
 }
 

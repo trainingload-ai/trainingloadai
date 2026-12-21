@@ -11,7 +11,8 @@ import Image from "next/image";
 import { ArrowLeftRight, CalendarClock, Check, RotateCcw } from "lucide-react";
 import type messages from "@trainingloadai/messages/docs/en.json";
 import type { McpClientPageConfig } from "@/lib/mcp-client-pages";
-import { McpClientBrandGlyph } from "./McpBrandIcons";
+import type { McpDiagramSourceId } from "@/lib/mcp-landing";
+import { McpClientBrandGlyph, McpSourceBrandIcon } from "./McpBrandIcons";
 import { McpCopyAction } from "./McpCopyAction";
 import styles from "./mcp-client-page.module.css";
 
@@ -20,9 +21,11 @@ type Demo = typeof messages.mcpClientPages.common.demo;
 function ChangePreview({
   copy,
   scene,
+  confirmLabel,
 }: {
   copy: Demo;
   scene: Demo["scenes"][number];
+  confirmLabel?: string;
 }) {
   const [choice, setChoice] = useState<"pending" | "confirmed" | "skipped">(
     "pending",
@@ -60,7 +63,7 @@ function ChangePreview({
           onClick={() => setChoice(pending ? "confirmed" : "pending")}
         >
           {!pending && <RotateCcw size={13} aria-hidden="true" />}
-          {pending ? copy.confirm : copy.reset}
+          {pending ? (confirmLabel ?? copy.confirm) : copy.reset}
         </button>
       </div>
     </div>
@@ -71,6 +74,10 @@ export function McpCoachingPreview({
   copy,
   client,
   icon,
+  sourceIconId,
+  sourceLabel,
+  sourceSublabel,
+  confirmLabel,
   replies,
   scenes,
   visuals,
@@ -78,6 +85,10 @@ export function McpCoachingPreview({
   copy: Demo;
   client: string;
   icon: McpClientPageConfig["iconId"];
+  sourceIconId?: McpDiagramSourceId;
+  sourceLabel?: string;
+  sourceSublabel?: string;
+  confirmLabel?: string;
   replies: string[];
   scenes?: Demo["scenes"];
   visuals: ReactNode[];
@@ -112,16 +123,28 @@ export function McpCoachingPreview({
     <div className={styles.canvas}>
       <div className={styles.toolbar}>
         <div className={styles.bridge}>
-          <Image
-            src="/LOGO.png"
-            width={22}
-            height={22}
-            alt=""
-            className="rounded-md"
-          />
-          <div>
-            TrainingLoad.ai<small>{copy.sources}</small>
-          </div>
+          {sourceIconId ? (
+            <>
+              <McpSourceBrandIcon id={sourceIconId} className="size-6" />
+              <div>
+                {sourceLabel}
+                <small>{sourceSublabel ?? "TrainingLoad.ai MCP"}</small>
+              </div>
+            </>
+          ) : (
+            <>
+              <Image
+                src="/LOGO.png"
+                width={22}
+                height={22}
+                alt=""
+                className="rounded-md"
+              />
+              <div>
+                TrainingLoad.ai<small>{copy.sources}</small>
+              </div>
+            </>
+          )}
           <ArrowLeftRight
             className="mx-2 text-muted-foreground"
             size={16}
@@ -174,7 +197,11 @@ export function McpCoachingPreview({
               {client}
             </strong>
             <p>{replies[i]}</p>
-            <ChangePreview copy={copy} scene={scene} />
+            <ChangePreview
+              copy={copy}
+              scene={scene}
+              confirmLabel={confirmLabel}
+            />
           </div>
           <div className={styles.telemetry}>{visuals[i]}</div>
         </div>

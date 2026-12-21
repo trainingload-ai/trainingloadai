@@ -65,7 +65,11 @@ function Schedule({
   );
 }
 
-export function WeekPreview({ copy }: Props) {
+export function WeekPreview({
+  copy,
+  pushLabel,
+  pushTargets = "Garmin · COROS",
+}: Props & { pushLabel?: string; pushTargets?: string }) {
   return (
     <>
       <Load copy={copy} />
@@ -79,8 +83,8 @@ export function WeekPreview({ copy }: Props) {
       </div>
       <Schedule rows={copy.week} />
       <div className={styles.legend}>
-        <span>{copy.push}</span>
-        <b>Garmin · COROS</b>
+        <span>{pushLabel ?? copy.push}</span>
+        <b>{pushTargets}</b>
       </div>
     </>
   );

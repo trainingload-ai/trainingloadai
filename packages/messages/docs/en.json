@@ -29153,6 +29153,404 @@
             }
           ]
         }
+      },
+      "garmin": {
+        "shortName": "Garmin",
+        "breadcrumbLabel": "Garmin",
+        "pasteTarget": "your AI app",
+        "previewClient": "Any AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "weekPushLabel": "7-day watch push",
+        "weekPushTargets": "Garmin Connect",
+        "closingTitle": "Bring your Garmin training into any AI",
+        "metadata": {
+          "title": "Garmin MCP Server for Claude, ChatGPT & Grok | TrainingLoad.ai",
+          "description": "Connect Garmin Connect to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Analyze load, plan your week, and push watch workouts.",
+          "keywords": [
+            "garmin connect mcp",
+            "garmin claude mcp",
+            "garmin ai coach",
+            "garmin chatgpt",
+            "garmin mcp server",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Official Garmin Connect two-way activity sync with zero passwords shared with AI",
+            "Automatic 7-day structured workout push to Garmin Connect including standard strength exercise mapping",
+            "One remote HTTPS MCP endpoint for Claude, ChatGPT, Gemini, Grok, Codex, and Cursor",
+            "Read-only by default with OAuth 2.1 and confirmation-gated calendar updates"
+          ],
+          "applicationName": "Garmin Connect MCP Server for Claude, ChatGPT, Gemini & Grok"
+        },
+        "hero": {
+          "h1": "Connect Garmin to any AI",
+          "lead": "Sync Garmin Connect once with TrainingLoad.ai—no scripts or passwords. Ask Claude, ChatGPT, Gemini, or Grok to plan and push watch workouts.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "I’m traveling Wednesday. Can we move my Garmin threshold run and keep Sunday’s 26 km?",
+              "change": "Move 4 × 8 min to Tuesday → Garmin",
+              "done": "Tuesday’s workout synced to Garmin"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My Garmin run showed 2.8% heart-rate drift at 166 bpm. How should I fuel Sunday’s 26 km?",
+              "change": "Add fueling plan to Sunday’s 26 km",
+              "done": "Sunday’s fueling plan saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "My Garmin shows 7h 48m sleep and 64 ms HRV, but easy runs feel heavy. Skip Thursday’s tempo?",
+              "change": "Swap tempo for 45 min Z2 → Garmin",
+              "done": "Thursday’s Z2 run synced to Garmin"
+            }
+          ],
+          "replies": [
+            "Move your 4 × 8 min threshold run to Tuesday and rest Wednesday. At CTL 68 and TSB −6, an easy 45 min Z2 Friday keeps Sunday’s 26 km intact.",
+            "At 18°C, aim for 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium. Take gels at 25, 50, 75, and 100 minutes across your 26 km rehearsal.",
+            "ATL 74 is ahead of CTL 68 (TSB −6) with HRV at 64 ms. Swap Thursday’s tempo for 45 min easy in Z2 and push the updated session to your watch."
+          ]
+        },
+        "setupClient": "Claude, ChatGPT, Gemini, Grok, Codex, or Cursor",
+        "setupStepTitles": [
+          "1. Connect Garmin Connect",
+          "2. Paste the setup prompt",
+          "3. Approve in your browser"
+        ],
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and connect Garmin Connect once (two-way sync + 7-day watch delivery).",
+          "Paste https://api.trainingload.ai/mcp (or our one-click setup prompt) into Claude, ChatGPT, Gemini, Grok, Codex, or Cursor.",
+          "Approve OAuth access in your browser and ask about your load, recovery, or next week’s plan."
+        ],
+        "manualSummary": "Need the MCP endpoint or JSON snippet?",
+        "manualSignIn": "Connect Garmin Connect once inside Account → Third Party Connections, then authorize trainingloadai in your AI client via browser OAuth 2.1.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Garmin Connect to Claude, ChatGPT, or Gemini via MCP?",
+              "answer": "Create a free TrainingLoad.ai account, link Garmin Connect once under Account → Third Party Connections, and paste https://api.trainingload.ai/mcp (or the one-click setup prompt using https://api.trainingload.ai/mcp/setup.md) into Claude, ChatGPT, Gemini, Grok, Codex, or Cursor. Complete browser OAuth 2.1 sign-in and start asking about your workouts and load."
+            },
+            {
+              "question": "Do I have to share my Garmin password or run a local Python script?",
+              "answer": "No. Garmin Connect links via official OAuth inside TrainingLoad.ai, and AI clients connect over HTTPS using OAuth 2.1 with PKCE and rotating refresh tokens. You never hand your Garmin password to an AI chat or maintain a local Python script."
+            },
+            {
+              "question": "Can my AI push structured workouts back to my Garmin watch?",
+              "answer": "Connections start read-only by default. Once you enable calendar write permissions and turn on Export planned workouts for Garmin Connect International, your AI previews every change and waits for your explicit confirmation in chat before TrainingLoad.ai delivers the next 7 days of structured workouts—including 55+ standard strength exercises mapped natively—to your Garmin watch."
+            },
+            {
+              "question": "Is TrainingLoad.ai Garmin MCP free to use?",
+              "answer": "Yes. Linking Garmin Connect and connecting TrainingLoad.ai MCP to Claude, ChatGPT, Gemini, Grok, Codex, Claude Code, or Cursor is free with a TrainingLoad.ai account."
+            },
+            {
+              "question": "What happens to my Garmin training history if I switch AI apps or watches later?",
+              "answer": "Your synced Garmin activities, CTL/ATL/TSB load curves, zones, and training calendar stay intact in TrainingLoad.ai. You can switch between Claude, ChatGPT, Gemini, Grok, Codex, or Cursor—or add COROS, Apple Watch, or Strava—without losing a single day of history."
+            }
+          ]
+        }
+      },
+      "apple-health": {
+        "shortName": "Apple Health",
+        "breadcrumbLabel": "Apple Health",
+        "pasteTarget": "your AI app",
+        "previewClient": "Any AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "confirmLabel": "Confirm & save",
+        "weekPushLabel": "iOS app watch sync",
+        "weekPushTargets": "Apple Watch",
+        "closingTitle": "Bring your Apple Health data into any AI",
+        "metadata": {
+          "title": "Apple Health MCP for Claude, ChatGPT & Gemini | TrainingLoad.ai",
+          "description": "Connect Apple Health and Apple Watch workouts to Claude, ChatGPT, Gemini or Grok for free via TrainingLoad.ai MCP. Optional HRV & sleep access, OAuth 2.1.",
+          "keywords": [
+            "apple health mcp",
+            "apple health claude",
+            "connect apple health to chatgpt",
+            "apple watch mcp",
+            "apple health ai coach",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Sync Apple Health and Apple Watch workouts through the free TrainingLoad.ai iOS app",
+            "Optional sleep and HRV recovery summaries with health:read off by default",
+            "One remote HTTPS MCP endpoint for Claude, ChatGPT, Gemini, Grok, Codex, and Cursor",
+            "OAuth 2.1 incremental scope consent with one-click revocation anytime"
+          ],
+          "applicationName": "Apple Health MCP Server for Claude, ChatGPT, Gemini & Grok"
+        },
+        "hero": {
+          "h1": "Apple Health in any AI",
+          "lead": "Sync Apple Watch workouts and optional recovery via the free iOS app, then ask Claude, ChatGPT, Gemini, or Grok—read-only by default.",
+          "scenes": [
+            {
+              "label": "Fatigue & HRV check",
+              "question": "I opted into health:read from Apple Health. With 7h 48m sleep and 64 ms HRV, should I run Thursday’s tempo?",
+              "change": "Swap tempo for 45 min Z2 on calendar",
+              "done": "Thursday’s Z2 run saved"
+            },
+            {
+              "label": "Reshape my week",
+              "question": "Wednesday is a travel day. Can we adjust my Apple Watch week and keep Sunday’s 26 km?",
+              "change": "Move 4 × 8 min to Tuesday on calendar",
+              "done": "Tuesday’s intervals saved"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My last Apple Watch run showed 2.8% heart-rate drift at 166 bpm. How should I fuel Sunday’s 26 km?",
+              "change": "Save fueling notes for Sunday’s 26 km",
+              "done": "Sunday’s fueling notes saved"
+            }
+          ],
+          "replies": [
+            "ATL 74 sits above CTL 68 (TSB −6) and HRV is 64 ms. Swap Thursday’s tempo for 45 min in Z2 and review again after another night of recovery.",
+            "Run your 4 × 8 min threshold session on Tuesday and rest Wednesday. Keep Friday at 45 min Z2 so Sunday’s 26 km stays on track.",
+            "At 18°C, target 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium. Schedule gels at 25, 50, 75, and 100 minutes across 26 km."
+          ]
+        },
+        "setupClient": "Claude, ChatGPT, Gemini, Grok, or Codex",
+        "setupStepTitles": [
+          "1. Sync via the iOS app",
+          "2. Paste the setup prompt",
+          "3. Choose your OAuth scopes"
+        ],
+        "setupSteps": [
+          "Sync Apple Health workouts (and optional sleep/HRV) through the free TrainingLoad.ai iOS app.",
+          "Connect https://api.trainingload.ai/mcp in Claude, ChatGPT, Gemini, Grok, or Codex with one setup prompt.",
+          "Choose your OAuth scopes (health:read stays off unless you opt in) and ask about your week."
+        ],
+        "setupPermissionRows": {
+          "read": "Workouts & training load",
+          "readBadge": "Read-only",
+          "write": "Sleep & HRV (health:read)",
+          "writeBadge": "Opt-in"
+        },
+        "manualSummary": "Need the MCP endpoint or JSON snippet?",
+        "manualSignIn": "Sync Apple Health inside the free TrainingLoad.ai iOS app first, then authorize trainingloadai in your AI client via OAuth 2.1—keeping health:read off unless you opt in.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Apple Health to Claude or ChatGPT with MCP?",
+              "answer": "Apple Health stays on your iPhone and cannot connect directly from a web browser. Install the free TrainingLoad.ai iOS app to sync your Apple Watch workouts and optional recovery data, then add https://api.trainingload.ai/mcp (or paste our setup prompt using https://api.trainingload.ai/mcp/setup.md) in Claude, ChatGPT, Gemini, Grok, Codex, or Cursor and approve OAuth 2.1 sign-in."
+            },
+            {
+              "question": "Does my AI automatically see my sleep, HRV, or sensitive Apple Health records?",
+              "answer": "No. The health:read OAuth scope is off by default and must be explicitly opted into on the consent screen. Even when enabled, MCP returns reduced daily wellness summaries for training analysis rather than raw medical records, and you can revoke access anytime in one click."
+            },
+            {
+              "question": "Do I need to export Apple Health XML files manually?",
+              "answer": "No. Once you authorize Apple Health inside the free TrainingLoad.ai iOS app, Apple Watch workouts and optional recovery metrics sync automatically—so you never need to unpack multi-gigabyte Apple Health XML exports."
+            },
+            {
+              "question": "Which AI apps work with TrainingLoad.ai Apple Health MCP?",
+              "answer": "Any remote MCP client works through the single https://api.trainingload.ai/mcp endpoint, including Claude, Claude Code, ChatGPT, Gemini, Grok, Codex, Cursor, VS Code, OpenCode, DSH, and WorkBuddy."
+            },
+            {
+              "question": "Can I combine Apple Watch workouts with Garmin or Strava in the same AI chat?",
+              "answer": "Yes. TrainingLoad.ai merges Apple Watch sessions synced through the iOS app alongside Garmin, Strava, COROS, and Intervals.icu into one unified CTL/ATL/TSB training load timeline for every AI app you connect."
+            }
+          ]
+        }
+      },
+      "intervals-icu": {
+        "shortName": "Intervals.icu",
+        "breadcrumbLabel": "Intervals.icu",
+        "pasteTarget": "your AI app",
+        "previewClient": "Any AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "weekPushLabel": "7-day calendar sync",
+        "weekPushTargets": "Intervals.icu",
+        "closingTitle": "Bring your Intervals.icu training into any AI",
+        "metadata": {
+          "title": "Intervals.icu MCP for Claude, ChatGPT & Codex | TrainingLoad.ai",
+          "description": "Connect Intervals.icu to Claude, ChatGPT, Codex, Gemini or Grok for free with TrainingLoad.ai MCP. Sync activities, check CTL/ATL/TSB, and confirm plan edits.",
+          "keywords": [
+            "intervals icu mcp",
+            "intervals icu claude",
+            "intervals icu ai coach",
+            "intervals icu chatgpt",
+            "intervals icu codex",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Two-way Intervals.icu activity sync and 7-day calendar workout delivery",
+            "No need to paste Intervals.icu API keys into every AI client or local script",
+            "23 verified MCP tools covering CTL/ATL/TSB, intervals, zones, and decoupling",
+            "Read-only by default with confirmation-gated calendar updates via OAuth 2.1"
+          ],
+          "applicationName": "Intervals.icu MCP Server for Claude, ChatGPT, Codex & Gemini"
+        },
+        "hero": {
+          "h1": "Intervals.icu in every AI app",
+          "lead": "Sync Intervals.icu activities and calendar once, then ask Claude, ChatGPT, Codex, or Gemini to review intervals and confirm calendar edits.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "I’m traveling Wednesday. Move my Intervals.icu threshold session and keep Sunday’s 26 km?",
+              "change": "Move 4 × 8 min to Tuesday → Intervals.icu",
+              "done": "Tuesday’s workout synced to Intervals.icu"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "ATL is 74 vs CTL 68 and HRV sits at 64 ms after 7h 48m sleep. Keep Thursday’s tempo?",
+              "change": "Swap tempo for 45 min Z2 → Intervals.icu",
+              "done": "Thursday’s Z2 workout synced"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My last threshold block showed 2.8% drift at 166 bpm. Dial in fueling for Sunday’s 26 km.",
+              "change": "Add fueling plan to Sunday’s 26 km",
+              "done": "Sunday’s fueling plan saved"
+            }
+          ],
+          "replies": [
+            "Shift the 4 × 8 min at 4:05/km to Tuesday and leave Wednesday open. At CTL 68 and TSB −6, an easy 45 min Z2 Friday protects Sunday’s 26 km.",
+            "With TSB at −6 and HRV trending to 64 ms, swap Thursday’s tempo for 45 min in Z2 so your fatigue settles before the weekend long run.",
+            "Target 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium at 18°C. Schedule gels at 25, 50, 75, and 100 minutes across 26 km."
+          ]
+        },
+        "setupClient": "Claude, ChatGPT, Codex, Gemini, or Cursor",
+        "setupStepTitles": [
+          "1. Connect Intervals.icu",
+          "2. Paste the setup prompt",
+          "3. Approve in your browser"
+        ],
+        "setupSteps": [
+          "Connect Intervals.icu once inside your free TrainingLoad.ai account (two-way activity sync + 7-day calendar delivery).",
+          "Add https://api.trainingload.ai/mcp in Claude, ChatGPT, Codex, Gemini, or Cursor—no local script needed.",
+          "Sign in with OAuth 2.1 and ask for interval splits, load trends, or next week’s plan adjustments."
+        ],
+        "manualSummary": "Need the MCP endpoint or JSON snippet?",
+        "manualSignIn": "Connect Intervals.icu once under Account → Third Party Connections (via OAuth or API key), then authorize trainingloadai in your AI client via browser OAuth 2.1.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Intervals.icu to Claude, ChatGPT, or Codex via MCP?",
+              "answer": "Link Intervals.icu once inside your free TrainingLoad.ai account under Account → Third Party Connections, then add https://api.trainingload.ai/mcp (or paste our setup prompt using https://api.trainingload.ai/mcp/setup.md) in Claude, ChatGPT, Codex, Gemini, Grok, or Cursor and finish browser OAuth 2.1 sign-in."
+            },
+            {
+              "question": "Do I need to expose my Intervals.icu API key directly to every AI client?",
+              "answer": "No. Connect Intervals.icu once inside TrainingLoad.ai using OAuth (or a single stored API key), and every AI client authenticates to TrainingLoad.ai via OAuth 2.1 with PKCE—never seeing your Intervals.icu API key or raw credentials."
+            },
+            {
+              "question": "Can my AI write confirmed workout updates back to Intervals.icu?",
+              "answer": "Connections start read-only by default. When you opt into calendar write scopes and enable Export planned workouts for Intervals.icu, your AI previews every proposed workout edit and waits for your explicit confirmation in chat before TrainingLoad.ai updates your calendar and delivers the next 7 days to Intervals.icu."
+            },
+            {
+              "question": "What endurance metrics does TrainingLoad.ai expose from my synced training?",
+              "answer": "TrainingLoad.ai MCP exposes 23 structured endurance tools covering CTL, ATL, and TSB load trends, interval splits, pace, power, and heart-rate zones, aerobic decoupling, personal bests, strength summaries, calendar plans, and opt-in wellness metrics."
+            },
+            {
+              "question": "Is TrainingLoad.ai MCP free for Intervals.icu athletes?",
+              "answer": "Yes. Connecting Intervals.icu and using TrainingLoad.ai MCP across Claude, ChatGPT, Codex, Gemini, Grok, Claude Code, and Cursor is free with a TrainingLoad.ai account."
+            }
+          ]
+        }
+      },
+      "strava": {
+        "shortName": "Strava",
+        "breadcrumbLabel": "Strava",
+        "pasteTarget": "your AI app",
+        "previewClient": "Any AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "confirmLabel": "Confirm & save",
+        "weekPushLabel": "Training calendar",
+        "weekPushTargets": "TrainingLoad.ai",
+        "closingTitle": "Bring your Strava training into any AI",
+        "metadata": {
+          "title": "Strava MCP Server for Claude, ChatGPT & Grok | TrainingLoad.ai",
+          "description": "Connect Strava to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Turn synced runs & rides into training load, plans, and fueling.",
+          "keywords": [
+            "strava mcp",
+            "strava claude mcp",
+            "strava ai coach",
+            "strava chatgpt mcp",
+            "strava mcp server",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Sync Strava runs and rides once into unified CTL/ATL/TSB training load and zones",
+            "One remote HTTPS MCP endpoint for Claude, ChatGPT, Gemini, Grok, Codex, and Cursor",
+            "Structured training summaries that never expose precise GPS tracks or home coordinates to AI",
+            "Read-only by default with OAuth 2.1 and confirmation-gated TrainingLoad.ai calendar planning"
+          ],
+          "applicationName": "Strava MCP Server for Claude, ChatGPT, Gemini & Grok"
+        },
+        "hero": {
+          "h1": "Your Strava runs in any AI",
+          "lead": "Sync Strava runs and rides into TrainingLoad.ai for real load and zones—then ask Claude, ChatGPT, Gemini, or Grok to plan weeks and fueling.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "I’m traveling Wednesday. Looking at my synced Strava load, can I shift threshold work and keep Sunday’s 26 km?",
+              "change": "Move 4 × 8 min to Tuesday on calendar",
+              "done": "Tuesday’s threshold run saved"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My last Strava run showed 2.8% heart-rate drift at 166 bpm. How should I fuel Sunday’s 26 km?",
+              "change": "Add fueling notes to Sunday’s 26 km",
+              "done": "Sunday’s fueling notes saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "My Strava easy runs feel heavy even after 7h 48m sleep. Should I skip Thursday’s tempo?",
+              "change": "Swap tempo for 45 min Z2 on calendar",
+              "done": "Thursday’s easy run saved"
+            }
+          ],
+          "replies": [
+            "Move your 4 × 8 min threshold run to Tuesday and rest Wednesday. At CTL 68 and TSB −6, an easy 45 min Z2 Friday keeps Sunday’s 26 km ready.",
+            "At 18°C, aim for 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium. Take gels at 25, 50, 75, and 100 minutes across your 26 km long run.",
+            "ATL 74 is ahead of CTL 68 (TSB −6) with HRV at 64 ms. Swap Thursday’s tempo for 45 min easy in Z2 on your TrainingLoad.ai calendar."
+          ]
+        },
+        "setupClient": "Claude, ChatGPT, Gemini, Grok, Codex, or Cursor",
+        "setupStepTitles": [
+          "1. Connect Strava once",
+          "2. Paste the setup prompt",
+          "3. Approve in your browser"
+        ],
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and sync your Strava activities once.",
+          "Connect https://api.trainingload.ai/mcp in Claude, ChatGPT, Gemini, Grok, Codex, or Cursor with one prompt.",
+          "Authorize via OAuth 2.1 and ask your AI about weekly fatigue, race readiness, or fueling targets."
+        ],
+        "setupPermissionRows": {
+          "read": "Runs, rides & training load",
+          "readBadge": "Read-only",
+          "write": "Calendar plan updates",
+          "writeBadge": "Confirm first"
+        },
+        "manualSummary": "Need the MCP endpoint or JSON snippet?",
+        "manualSignIn": "Connect Strava once inside Account → Third Party Connections, then authorize trainingloadai in your AI client via browser OAuth 2.1.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Strava to Claude, ChatGPT, or Gemini using MCP?",
+              "answer": "Create a free TrainingLoad.ai account, connect Strava under Account → Third Party Connections to sync your completed runs and rides into unified training load and zones, then add https://api.trainingload.ai/mcp (or paste our setup prompt using https://api.trainingload.ai/mcp/setup.md) in Claude, ChatGPT, Gemini, Grok, Codex, or Cursor and approve OAuth 2.1 sign-in. Strava’s public API syncs completed activities rather than receiving pushed planned workouts, so your confirmed weekly plan lives on your TrainingLoad.ai calendar."
+            },
+            {
+              "question": "Do I have to upload FIT or GPX files from Strava every week?",
+              "answer": "No. Once you authorize Strava via OAuth in TrainingLoad.ai, you can import your recent 60 days immediately and let new Strava runs and rides sync automatically—zero weekly FIT or GPX exports required."
+            },
+            {
+              "question": "Can I combine Strava activities with Garmin, COROS, or Apple Health in one MCP connection?",
+              "answer": "Yes. TrainingLoad.ai combines synced Strava activities with Garmin, COROS, Intervals.icu, Apple Health, and uploaded FIT files into a single CTL/ATL/TSB training history served to every AI client you connect."
+            },
+            {
+              "question": "Does TrainingLoad.ai expose my home GPS start/end coordinates to AI models?",
+              "answer": "No. TrainingLoad.ai MCP returns only structured training summaries—such as duration, training load, splits, pace and heart-rate zones, and fitness trends—and never exposes precise GPS tracks, home start or end coordinates, raw sensor streams, or third-party credentials to AI models."
+            },
+            {
+              "question": "Is TrainingLoad.ai Strava MCP free to connect?",
+              "answer": "Yes. Syncing Strava into TrainingLoad.ai and connecting https://api.trainingload.ai/mcp to Claude, ChatGPT, Gemini, Grok, Codex, Claude Code, or Cursor is free with a TrainingLoad.ai account."
+            }
+          ]
+        }
       }
     }
   },
