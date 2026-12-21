@@ -65,6 +65,20 @@
         "postponedDay": "展示情境：訓練順延一天。",
         "shortened": "展示情境：運動員縮短了原定訓練。"
       }
+    },
+    "rename": {
+      "editButton": "重新命名活動",
+      "inputLabel": "活動標題",
+      "placeholder": "輸入活動標題",
+      "save": "儲存",
+      "saving": "儲存中...",
+      "cancel": "取消",
+      "resetDefault": "恢復預設標題",
+      "linkedWorkoutHint": "正在編輯活動本身標題，不會修改關聯課表名稱。",
+      "saved": "活動標題已更新",
+      "resetSuccess": "已恢復預設標題",
+      "failed": "更新活動標題失敗",
+      "tooLong": "標題最多 {max} 個字元"
     }
   },
   "ColorPicker": {

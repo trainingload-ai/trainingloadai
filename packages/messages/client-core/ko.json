@@ -65,6 +65,20 @@
         "postponedDay": "Demo 시나리오: 훈련을 하루 연기했습니다.",
         "shortened": "Demo 시나리오: 예정된 훈련을 단축했습니다."
       }
+    },
+    "rename": {
+      "editButton": "활동 이름 변경",
+      "inputLabel": "활동 제목",
+      "placeholder": "활동 제목 입력",
+      "save": "저장",
+      "saving": "저장 중...",
+      "cancel": "취소",
+      "resetDefault": "기본 제목으로 복원",
+      "linkedWorkoutHint": "연결된 워크아웃 이름은 변경하지 않고 이 활동의 제목만 수정합니다.",
+      "saved": "활동 제목이 업데이트되었습니다",
+      "resetSuccess": "기본 제목으로 복원되었습니다",
+      "failed": "활동 제목을 업데이트하지 못했습니다",
+      "tooLong": "제목은 {max}자 이하로 입력해 주세요"
     }
   },
   "ColorPicker": {

@@ -41,7 +41,9 @@ import {
   CompetitionEventDialog,
 } from "@/components/competition/competition-event-dialog";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { disambiguateDuplicateActivityTitles } from "@shared/activity-title";
 import { activitySupportsDistance } from "@/lib/activity-presentation";
+import { groupCalendarDaySessions } from "./calendar-workout-session";
 import { CalendarWorkoutDialog } from "./calendar-workout-dialog";
 
 type WeekStats = {
@@ -199,6 +201,28 @@ export function CalendarDaySheet({
         (activeSummaryScope.comparisonStats.duration || 0),
     },
   ];
+
+  const standaloneDisambiguationByKey = React.useMemo(() => {
+    const { standaloneActivities } = groupCalendarDaySessions(
+      planWorkouts,
+      activities,
+    );
+    const disambiguated = disambiguateDuplicateActivityTitles(
+      standaloneActivities.map((activity) => ({
+        key: activity.hashId ?? String(activity.id ?? ""),
+        displayTitle: getLocalizedActivityTitle(
+          activity,
+          tActivityTitle,
+          tDay("activity"),
+        ),
+        startTime: activity.startTime,
+        timezone: activity.timezone,
+      })),
+    );
+    return new Map(
+      disambiguated.map((entry) => [entry.key, entry.disambiguationTime]),
+    );
+  }, [activities, planWorkouts, tActivityTitle, tDay]);
 
   const openCompetitionEvent = React.useCallback(
     (event: CompetitionEvent) => {
@@ -397,14 +421,32 @@ export function CalendarDaySheet({
               <div className="space-y-2">
                 {activities.map((activity) => {
                   const showDistance = activitySupportsDistance(sportCatalog, activity);
+                  const activityKey = activity.hashId ?? String(activity.id ?? "");
+                  const disambiguationTime =
+                    standaloneDisambiguationByKey.get(activityKey) ?? null;
+                  const displayTitle = getLocalizedActivityTitle(
+                    activity,
+                    tActivityTitle,
+                    tDay("activity"),
+                  );
                   return (
                     <Link
                       key={activity.hashId}
                       href={`/activities/${activity.hashId}`}
                       className="block rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/60"
                     >
-                      <div className="truncate text-sm font-semibold">
-                        {getLocalizedActivityTitle(activity, tActivityTitle, tDay("activity"))}
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        {disambiguationTime ? (
+                          <span
+                            data-calendar-activity-disambiguation-time=""
+                            className="shrink-0 text-caption tabular-nums text-muted-foreground"
+                          >
+                            {disambiguationTime}
+                          </span>
+                        ) : null}
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                          {displayTitle}
+                        </span>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-mobile-caption pc:text-xs opacity-80">
                         {showDistance ? (

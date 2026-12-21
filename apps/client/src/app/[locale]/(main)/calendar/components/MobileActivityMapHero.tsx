@@ -5,6 +5,7 @@ import React from "react";
 import {
   Calendar03Icon,
   Location01Icon,
+  PencilEdit02Icon,
   RefreshIcon,
   Task01Icon,
 } from "@hugeicons/core-free-icons";
@@ -60,6 +61,9 @@ type HeroProps = {
   showMap?: boolean;
   compact?: boolean;
   title: string;
+  onEditTitle?: () => void;
+  editTitleLabel?: string;
+  editTitleButtonRef?: React.RefObject<HTMLButtonElement | null>;
 };
 
 export function MobileActivityMapHero(props: HeroProps) {
@@ -75,6 +79,9 @@ function ActivityHero({
   showMap = true,
   compact = false,
   title,
+  onEditTitle,
+  editTitleLabel,
+  editTitleButtonRef,
 }: HeroProps) {
   const t = useTranslations("ErrorBoundary");
   const mapLabel = useTranslations("sidebar")("map");
@@ -213,7 +220,26 @@ function ActivityHero({
           />
         </div>
         <div className="w-[42%] shrink-0 text-right">
-          <h2 className="line-clamp-2 break-words text-display text-foreground">{title}</h2>
+          <div className="flex items-start justify-end gap-1">
+            <h2 className="min-w-0 line-clamp-2 break-words text-display text-foreground">
+              {title}
+            </h2>
+            {onEditTitle ? (
+              <button
+                ref={editTitleButtonRef}
+                type="button"
+                aria-label={editTitleLabel}
+                onClick={onEditTitle}
+                className="pointer-events-auto mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <HugeIcon
+                  icon={PencilEdit02Icon}
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              </button>
+            ) : null}
+          </div>
           <p className="mt-1 truncate text-body font-medium text-muted-foreground">
             {[sportLabel, distanceLabel].filter(Boolean).join(" · ")}
           </p>

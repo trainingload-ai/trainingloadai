@@ -49,6 +49,7 @@ import { ReplaceActivityPlanLinkDto } from '@/api/plan/dto/replace-activity-plan
 import { scheduledDateFromCalendar } from '@/api/plan/plan-link-calendar.util';
 import { CommitActivityImportDraftDto } from './dto/activity-import-draft.dto';
 import { UpdateActivitySessionRpeDto } from './dto/update-activity-session-rpe.dto';
+import { UpdateActivityTitleDto } from './dto/update-activity-title.dto';
 import { ActivityAnalysisSegmentsService } from './activity-analysis-segments.service';
 import { ReplaceTimelineSegmentsDto } from './dto/replace-timeline-segments.dto';
 import { ActivityAiReviewService } from './activity-ai-review.service';
@@ -333,6 +334,24 @@ export class ActivityController {
   }
 
   /**
+   * Update or reset an activity's display title.
+   */
+  @Patch(':hashId/title')
+  @HttpCode(200)
+  @Log({ context: 'patchActivityTitle' })
+  async patchActivityTitle(
+    @ActivityHashId() hashId: string,
+    @CurrentUserId() userId: string,
+    @Body() dto: UpdateActivityTitleDto,
+  ) {
+    return this.activityService.updateActivityTitleByHash(
+      userId,
+      hashId,
+      dto.activityName,
+    );
+  }
+
+  /**
    * 获取用户活动列表
    *
    * 支持查询参数：
@@ -375,7 +394,9 @@ export class ActivityController {
     const hasDateFilter = Boolean(startDate || endDate);
     const trimmedTimeZone = timeZone?.trim() || undefined;
     const calendarStartDate =
-      trimmedTimeZone && startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate.trim())
+      trimmedTimeZone &&
+      startDate &&
+      /^\d{4}-\d{2}-\d{2}$/.test(startDate.trim())
         ? startDate.trim()
         : undefined;
     const calendarEndDate =
@@ -394,7 +415,8 @@ export class ActivityController {
         sportType === 'FITNESS' ? FITNESS_ACTIVITY_DEFINITION_CODES : undefined,
       startDate: useActivityLocalDayWindow
         ? new Date(
-            scheduledDateFromCalendar(calendarStartDate!).getTime() - 86_400_000,
+            scheduledDateFromCalendar(calendarStartDate!).getTime() -
+              86_400_000,
           )
         : startDate
           ? dayjs(startDate).startOf('day').toDate()
@@ -716,6 +738,7 @@ export class ActivityController {
       draftId,
       userId,
       sessionRpe: body.sessionRpe ?? null,
+      activityName: body.activityName,
       deferWorkerWake: Boolean(workoutId),
     });
     if (!workoutId) return committed;
@@ -938,12 +961,19 @@ export class ActivityController {
 
   @Get(':hashId/timeline-segments')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.ACTIVITIES_READ)
-  getTimelineSegments(@ActivityHashId() hashId: string, @CurrentUserId() userId: string) {
+  getTimelineSegments(
+    @ActivityHashId() hashId: string,
+    @CurrentUserId() userId: string,
+  ) {
     return this.analysisSegments.get(hashId, userId);
   }
 
   @Put(':hashId/timeline-segments')
-  replaceTimelineSegments(@ActivityHashId() hashId: string, @CurrentUserId() userId: string, @Body() dto: ReplaceTimelineSegmentsDto) {
+  replaceTimelineSegments(
+    @ActivityHashId() hashId: string,
+    @CurrentUserId() userId: string,
+    @Body() dto: ReplaceTimelineSegmentsDto,
+  ) {
     return this.analysisSegments.replace(hashId, userId, dto);
   }
 
@@ -973,7 +1003,9 @@ export class ActivityController {
     ) {
       throw new BadRequestException('Provide between 1 and 20 activity IDs.');
     }
-    return { activities: await this.activityQuery.getActivityCards(userId, hashIds) };
+    return {
+      activities: await this.activityQuery.getActivityCards(userId, hashIds),
+    };
   }
 
   @Get(':hashId')

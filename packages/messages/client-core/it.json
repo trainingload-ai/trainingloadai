@@ -60,6 +60,20 @@
         "moved": "Spostata",
         "skipped": "Saltata"
       }
+    },
+    "rename": {
+      "editButton": "Rinomina attività",
+      "inputLabel": "Titolo attività",
+      "placeholder": "Inserisci il titolo dell'attività",
+      "save": "Salva",
+      "saving": "Salvataggio...",
+      "cancel": "Annulla",
+      "resetDefault": "Ripristina predefinito",
+      "linkedWorkoutHint": "Modifica il titolo di questa attività senza cambiare il nome dell'allenamento collegato.",
+      "saved": "Titolo attività aggiornato",
+      "resetSuccess": "Titolo predefinito ripristinato",
+      "failed": "Impossibile aggiornare il titolo dell'attività",
+      "tooLong": "Il titolo può contenere al massimo {max} caratteri"
     }
   },
   "ColorPicker": {

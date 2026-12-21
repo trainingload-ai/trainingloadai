@@ -13,6 +13,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Activity } from "@/api/activities";
 import type { V2ActivityListItem } from "@/api/v2-activities";
 import {
   getActivityPlanCandidates,
@@ -318,6 +319,24 @@ export function ActivityDetailPlanLinkControl({
       }}
       onLinkedPlanWorkoutChange={(linkedPlanWorkout) => {
         queryClient.setQueryData(queryKey, { linkedPlanWorkout });
+        queryClient.setQueryData<Activity | undefined>(
+          queryKeys.activity.detail(hashId),
+          (prev) =>
+            prev
+              ? {
+                  ...prev,
+                  linkedPlanWorkout: linkedPlanWorkout
+                    ? {
+                        planId: linkedPlanWorkout.planId ?? "",
+                        workoutId: linkedPlanWorkout.workoutId,
+                        name: linkedPlanWorkout.name,
+                        sportType: linkedPlanWorkout.sportType,
+                        source: linkedPlanWorkout.source,
+                      }
+                    : null,
+                }
+              : prev,
+        );
       }}
     />
   );

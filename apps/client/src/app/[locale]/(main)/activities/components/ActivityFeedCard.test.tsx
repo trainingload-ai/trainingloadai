@@ -147,14 +147,16 @@ const sampleActivity: V2ActivityListItem = {
 };
 
 function Harness({
+  activity = sampleActivity,
   onDeleted,
 }: {
+  activity?: V2ActivityListItem;
   onDeleted?: (hashId: string) => void;
 }) {
   const t = useTranslations("V2ActivitiesPage");
   return (
     <ActivityFeedCard
-      activity={sampleActivity}
+      activity={activity}
       t={t}
       onDeleted={onDeleted}
       sportCatalog={[]}
@@ -162,14 +164,17 @@ function Harness({
   );
 }
 
-function renderCard(onDeleted = vi.fn()) {
+function renderCard(
+  onDeleted = vi.fn(),
+  activity: V2ActivityListItem = sampleActivity,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const result = render(
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="zh" messages={zhMessages}>
-        <Harness onDeleted={onDeleted} />
+        <Harness activity={activity} onDeleted={onDeleted} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -237,5 +242,49 @@ describe("ActivityFeedCard delete toast feedback", () => {
     });
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
+  });
+});
+
+describe("ActivityFeedCard linked-workout title display alignment", () => {
+  it("promotes linked workout name as primary title and shows localized default activity title as subtitle for AUTO activities", () => {
+    renderCard(vi.fn(), {
+      ...sampleActivity,
+      title: "Evening Run",
+      titleSource: "AUTO",
+      startTime: "2026-12-15T11:00:00Z",
+      timezone: "Asia/Shanghai",
+      linkedPlanWorkout: {
+        planId: "plan-1",
+        workoutId: "workout-1",
+        name: "轻松跑 · 20 分钟",
+        sportType: "RUN",
+        source: "AUTO",
+      },
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "轻松跑 · 20 分钟" }),
+    ).toBeVisible();
+    expect(screen.getByText("晚间跑步")).toBeVisible();
+  });
+
+  it("keeps USER_CUSTOM title as primary even when linked to a plan workout", () => {
+    renderCard(vi.fn(), {
+      ...sampleActivity,
+      title: "奥森间歇测试",
+      titleSource: "USER_CUSTOM",
+      linkedPlanWorkout: {
+        planId: "plan-1",
+        workoutId: "workout-1",
+        name: "轻松跑 · 20 分钟",
+        sportType: "RUN",
+        source: "MANUAL",
+      },
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "奥森间歇测试" }),
+    ).toBeVisible();
+    expect(screen.queryByText("轻松跑 · 20 分钟")).not.toBeInTheDocument();
   });
 });

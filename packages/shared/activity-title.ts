@@ -1,3 +1,5 @@
+export const ACTIVITY_TITLE_MAX_LENGTH = 200;
+
 export const ACTIVITY_TITLE_SOURCES = [
   "AUTO",
   "PROVIDER_DEFAULT",
@@ -82,6 +84,32 @@ export type ResolvedMergedActivityTitle = {
   titleSource: ActivityTitleSource;
   originalTitle: string | null;
   changed: boolean;
+};
+
+export type LinkedActivityTitleDisplayInput = {
+  localizedActivityTitle: string;
+  activityName?: string | null;
+  titleSource?: ActivityTitleSource | string | null;
+  linkedWorkoutName?: string | null;
+};
+
+export type LinkedActivityTitleDisplay = {
+  primaryTitle: string;
+  secondaryTitle: string | null;
+  usesLinkedWorkoutTitle: boolean;
+  effectiveTitleSource: ActivityTitleSource;
+};
+
+export type DisambiguateActivityTitleItem = {
+  displayTitle: string;
+  startTime?: string | number | Date | null;
+  timezone?: string | null;
+};
+
+export type DisambiguatedActivityTitle<
+  T extends DisambiguateActivityTitleItem = DisambiguateActivityTitleItem,
+> = T & {
+  disambiguationTime: string | null;
 };
 
 const ACTIVITY_TITLE_SOURCE_SET = new Set<string>(ACTIVITY_TITLE_SOURCES);
@@ -355,7 +383,12 @@ function parseValidDate(
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function parseWallClockHour(value: string): number | null {
+type WallClockHourMinute = {
+  hour: number;
+  minute: number;
+};
+
+function parseWallClockHourMinute(value: string): WallClockHourMinute | null {
   const trimmed = value.trim();
   const timeMatch = trimmed.match(WALL_CLOCK_TIME_PATTERN);
   if (timeMatch) {
@@ -363,8 +396,8 @@ function parseWallClockHour(value: string): number | null {
     const minute = Number(timeMatch[2]);
     const second = timeMatch[3] === undefined ? 0 : Number(timeMatch[3]);
     if (minute > 59 || second > 59) return null;
-    if (hour >= 0 && hour <= 23) return hour;
-    if (hour === 24 && minute === 0 && second === 0) return 0;
+    if (hour >= 0 && hour <= 23) return { hour, minute };
+    if (hour === 24 && minute === 0 && second === 0) return { hour: 0, minute: 0 };
     return null;
   }
 
@@ -384,8 +417,8 @@ function parseWallClockHour(value: string): number | null {
     ) {
       return null;
     }
-    if (hour >= 0 && hour <= 23) return hour;
-    if (hour === 24 && minute === 0 && second === 0) return 0;
+    if (hour >= 0 && hour <= 23) return { hour, minute };
+    if (hour === 24 && minute === 0 && second === 0) return { hour: 0, minute: 0 };
     return null;
   }
 
@@ -395,9 +428,56 @@ function parseWallClockHour(value: string): number | null {
     const minute = Number(naiveMatch[2]);
     const second = naiveMatch[3] === undefined ? 0 : Number(naiveMatch[3]);
     if (minute > 59 || second > 59) return null;
-    if (hour >= 0 && hour <= 23) return hour;
-    if (hour === 24 && minute === 0 && second === 0) return 0;
+    if (hour >= 0 && hour <= 23) return { hour, minute };
+    if (hour === 24 && minute === 0 && second === 0) return { hour: 0, minute: 0 };
     return null;
+  }
+
+  return null;
+}
+
+function extractActivityLocalHourMinute(
+  startTime: string | number | Date | null | undefined,
+  timezone: string | null | undefined,
+): WallClockHourMinute | null {
+  if (startTime == null || startTime === "") return null;
+
+  if (typeof startTime === "string") {
+    const trimmed = startTime.trim();
+    if (WALL_CLOCK_TIME_PATTERN.test(trimmed)) {
+      return parseWallClockHourMinute(trimmed);
+    }
+  }
+
+  const normalizedTimezone = timezone?.trim();
+  if (normalizedTimezone) {
+    const date = parseValidDate(startTime);
+    if (date) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+          timeZone: normalizedTimezone,
+        }).formatToParts(date);
+        const rawHour = parts.find((part) => part.type === "hour")?.value;
+        const rawMinute = parts.find((part) => part.type === "minute")?.value;
+        const hour = rawHour === undefined ? Number.NaN : Number(rawHour);
+        const minute = rawMinute === undefined ? Number.NaN : Number(rawMinute);
+        if (Number.isFinite(hour) && Number.isFinite(minute)) {
+          return {
+            hour: ((Math.trunc(hour) % 24) + 24) % 24,
+            minute: Math.trunc(minute),
+          };
+        }
+      } catch {
+        // Fall through to explicit string offset extraction below.
+      }
+    }
+  }
+
+  if (typeof startTime === "string") {
+    return parseWallClockHourMinute(startTime);
   }
 
   return null;
@@ -412,41 +492,22 @@ export function extractActivityLocalHour(
   startTime: string | number | Date | null | undefined,
   timezone: string | null | undefined,
 ): number | null {
-  if (startTime == null || startTime === "") return null;
+  return extractActivityLocalHourMinute(startTime, timezone)?.hour ?? null;
+}
 
-  if (typeof startTime === "string") {
-    const trimmed = startTime.trim();
-    if (WALL_CLOCK_TIME_PATTERN.test(trimmed)) {
-      return parseWallClockHour(trimmed);
-    }
-  }
-
-  const normalizedTimezone = timezone?.trim();
-  if (normalizedTimezone) {
-    const date = parseValidDate(startTime);
-    if (date) {
-      try {
-        const parts = new Intl.DateTimeFormat("en-US", {
-          hour: "2-digit",
-          hourCycle: "h23",
-          timeZone: normalizedTimezone,
-        }).formatToParts(date);
-        const rawHour = parts.find((part) => part.type === "hour")?.value;
-        const hour = rawHour === undefined ? Number.NaN : Number(rawHour);
-        if (Number.isFinite(hour)) {
-          return ((Math.trunc(hour) % 24) + 24) % 24;
-        }
-      } catch {
-        // Fall through to explicit string offset extraction below.
-      }
-    }
-  }
-
-  if (typeof startTime === "string") {
-    return parseWallClockHour(startTime);
-  }
-
-  return null;
+/**
+ * Deterministic 24-hour `HH:mm` local start time formatter safe for both SSR
+ * and browser hydration. Uses the same timezone and offset rules as
+ * `extractActivityLocalHour`, returning `null` when timezone/offset is absent
+ * rather than reading the host clock.
+ */
+export function formatActivityLocalTimeHHmm(
+  startTime: string | number | Date | null | undefined,
+  timezone: string | null | undefined,
+): string | null {
+  const clock = extractActivityLocalHourMinute(startTime, timezone);
+  if (!clock) return null;
+  return `${String(clock.hour).padStart(2, "0")}:${String(clock.minute).padStart(2, "0")}`;
 }
 
 export function resolveActivityLocalPeriod(
@@ -704,4 +765,77 @@ export function resolveMergedActivityTitle(
   }
 
   return keepExisting();
+}
+
+/**
+ * Aligns linked-workout title display across feed, detail, and home surfaces
+ * without mutating the stored activity title:
+ * - When `linkedWorkoutName` is non-empty and the activity's effective title
+ *   source is `AUTO` or `PROVIDER_DEFAULT`, promote the linked workout name to
+ *   `primaryTitle` and surface the localized activity title as `secondaryTitle`
+ *   (when distinct).
+ * - When the activity has a `USER_CUSTOM` or `PROVIDER_CUSTOM` title (or no
+ *   linked workout), preserve the activity title as `primaryTitle` and keep
+ *   `secondaryTitle` null so the linked workout remains in its badge/link slot.
+ */
+export function resolveLinkedActivityTitleDisplay(
+  input: LinkedActivityTitleDisplayInput,
+): LinkedActivityTitleDisplay {
+  const localized = input.localizedActivityTitle.trim();
+  const linkedName = normalizeActivityTitle(input.linkedWorkoutName);
+  const effectiveTitleSource = isActivityTitleSource(input.titleSource)
+    ? input.titleSource
+    : inferEffectiveActivityTitleSource({
+        activityName: input.activityName,
+        titleSource: input.titleSource,
+      });
+
+  const isDefaultTitle =
+    effectiveTitleSource === "AUTO" ||
+    effectiveTitleSource === "PROVIDER_DEFAULT";
+
+  if (linkedName && isDefaultTitle) {
+    const secondaryTitle =
+      localized.length > 0 && localized !== linkedName ? localized : null;
+    return {
+      primaryTitle: linkedName,
+      secondaryTitle,
+      usesLinkedWorkoutTitle: true,
+      effectiveTitleSource,
+    };
+  }
+
+  return {
+    primaryTitle: localized || input.localizedActivityTitle,
+    secondaryTitle: null,
+    usesLinkedWorkoutTitle: false,
+    effectiveTitleSource,
+  };
+}
+
+/**
+ * Marks lightweight `HH:mm` disambiguation timestamps only for items within
+ * the same group (e.g. same-day standalone calendar activities) whose trimmed
+ * `displayTitle` appears 2 or more times. Unique titles always receive `null`.
+ */
+export function disambiguateDuplicateActivityTitles<
+  T extends DisambiguateActivityTitleItem,
+>(items: readonly T[]): DisambiguatedActivityTitle<T>[] {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const key = normalizeActivityTitle(item.displayTitle);
+    if (!key) continue;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return items.map((item) => {
+    const key = normalizeActivityTitle(item.displayTitle);
+    const isDuplicate = key !== null && (counts.get(key) ?? 0) >= 2;
+    return {
+      ...item,
+      disambiguationTime: isDuplicate
+        ? formatActivityLocalTimeHHmm(item.startTime, item.timezone)
+        : null,
+    };
+  });
 }

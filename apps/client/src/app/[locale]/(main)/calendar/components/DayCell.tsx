@@ -14,6 +14,7 @@ import { getCalendarSportSurfaceClass } from "./calendar-ui-utils";
 import { calendarMonthFirstDayLabel } from "./calendar-weekday-labels";
 import { getSportDisplayName, type SportDefinition } from "@/api/sports";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { disambiguateDuplicateActivityTitles } from "@shared/activity-title";
 import { activitySupportsDistance } from "@/lib/activity-presentation";
 
 interface DayCellProps {
@@ -49,7 +50,15 @@ const DayCell: React.FC<DayCellProps> = ({
   const dateKey = date.format("YYYY-MM-DD");
   const isFirstOfMonth = date.date() === 1;
   const period = isToday ? "today" : isPast ? "past" : "future";
-  const activityBars = activities?.slice(0, 1) || [];
+  const disambiguatedActivities = disambiguateDuplicateActivityTitles(
+    (activities ?? []).map((act) => ({
+      act,
+      displayTitle: getLocalizedActivityTitle(act, tActivityTitle, t("activity")),
+      startTime: act.startTime,
+      timezone: act.timezone,
+    })),
+  );
+  const activityBars = disambiguatedActivities.slice(0, 1);
   const planBars = planWorkouts?.slice(0, 1) || [];
 
   const getTssClasses = (tss: number) => {
@@ -141,7 +150,7 @@ const DayCell: React.FC<DayCellProps> = ({
               +{planWorkouts.length - planBars.length} {t("moreTraining")}
             </div>
           ) : null}
-          {activityBars.map((act, idx) => {
+          {activityBars.map(({ act, displayTitle, disambiguationTime }, idx) => {
             const showDistance = activitySupportsDistance(sportCatalog, act);
             const meta = [
               getSportDisplayName(sportCatalog, act, tSports),
@@ -153,7 +162,9 @@ const DayCell: React.FC<DayCellProps> = ({
               .filter(Boolean)
               .join(" · ");
             const title = [
-              getLocalizedActivityTitle(act, tActivityTitle, t("activity")),
+              disambiguationTime
+                ? `${disambiguationTime} ${displayTitle}`
+                : displayTitle,
               getSportDisplayName(sportCatalog, act, tSports),
               showDistance
                 ? `${t("distance")} ${formatValue(act.distance || 0, "distance", systemUnit)}`

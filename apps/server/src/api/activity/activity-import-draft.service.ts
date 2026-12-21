@@ -34,6 +34,10 @@ import {
 } from '@/importing/source-adapters/file-source.adapter';
 import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import { normalizeActivityRecordingSource } from '@/utils/activity-recording-source';
+import {
+  ACTIVITY_TITLE_MAX_LENGTH,
+  normalizeActivityTitle,
+} from '@shared/activity-title';
 import { ActivityReadService } from './activity-read.service';
 import { ActivityService } from './activity.service';
 
@@ -166,6 +170,22 @@ function normalizeSessionRpe(raw: number | null | undefined) {
   return value;
 }
 
+function normalizeCustomDraftActivityName(
+  raw: string | null | undefined,
+): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') {
+    throw new BadRequestException('activityName must be a string or null');
+  }
+  const trimmed = normalizeActivityTitle(raw);
+  if (trimmed && trimmed.length > ACTIVITY_TITLE_MAX_LENGTH) {
+    throw new BadRequestException(
+      `activityName must be shorter than or equal to ${ACTIVITY_TITLE_MAX_LENGTH} characters after trimming`,
+    );
+  }
+  return trimmed;
+}
+
 function isDraftCommitConflictError(error: unknown): error is Error {
   if (!(error instanceof Error)) return false;
   return (
@@ -206,6 +226,7 @@ function routeCoordinatesFromPayload(
 function previewFromDraftRow(
   row: ActivityImportDraftRow,
   activityHashId?: string | null,
+  activityNameOverride?: string | null,
 ): ActivityImportDraftPreview {
   const payload = parsePayload(row.payload);
   const summary = payload.summary;
@@ -215,7 +236,7 @@ function previewFromDraftRow(
     sourceKind: row.sourceKind,
     sourceUid: row.sourceUid,
     fileName: row.fileName,
-    activityName: summary.name ?? null,
+    activityName: activityNameOverride ?? summary.name ?? null,
     sportType: summary.sportType ?? null,
     subSportType: summary.subSportType ?? null,
     startTime: summary.startTime ?? summary.timestamp ?? null,
@@ -536,49 +557,80 @@ export class ActivityImportDraftService {
   async commitDraft(args: {
     draftId: string;
     sessionRpe: number | null;
+    activityName?: string | null;
     userId: string;
     deferWorkerWake?: boolean;
   }): Promise<CommitActivityImportDraftResult> {
     const sessionRpe = normalizeSessionRpe(args.sessionRpe);
+    const customActivityName = normalizeCustomDraftActivityName(
+      args.activityName,
+    );
     let row = await this.getDraftRow(args.draftId, args.userId);
     if (row.status === 'COMMITTED' && row.committedActivityId) {
       // Commit is idempotent; if the first response was lost before linking,
-      // retries must still reconcile the latest selected RPE onto the activity.
-      if (row.sessionRpe !== sessionRpe) {
+      // retries must still reconcile the latest selected RPE or custom title onto the activity.
+      if (row.sessionRpe !== sessionRpe || customActivityName !== null) {
         await this.prisma.$transaction(async (tx) => {
           const activity = await tx.activity.findFirst({
             where: { id: row.committedActivityId!, userId: args.userId },
-            select: { id: true, startTime: true, processingStatus: true },
+            select: {
+              id: true,
+              startTime: true,
+              processingStatus: true,
+              activityName: true,
+              titleSource: true,
+            },
           });
           if (!activity) {
             throw new NotFoundException('Committed activity not found');
           }
+          const rpeChanged = row.sessionRpe !== sessionRpe;
+          const titleChanged =
+            customActivityName !== null &&
+            (activity.activityName !== customActivityName ||
+              activity.titleSource !== $Enums.ActivityTitleSource.USER_CUSTOM);
+          if (!rpeChanged && !titleChanged) {
+            return;
+          }
           const awaitingInitialPipeline =
             activity.processingStatus ===
             $Enums.ActivityProcessingStatus.MATERIALIZED;
+          const updateData: Prisma.ActivityUpdateInput = {
+            ...(titleChanged
+              ? {
+                  activityName: customActivityName!,
+                  titleSource: $Enums.ActivityTitleSource.USER_CUSTOM,
+                }
+              : {}),
+            ...(rpeChanged
+              ? awaitingInitialPipeline
+                ? { sessionRpe }
+                : {
+                    sessionRpe,
+                    processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
+                    processingUpdatedAt: new Date(),
+                    readyAt: null,
+                  }
+              : {}),
+          };
           await tx.activity.update({
             where: { id: activity.id },
-            data: awaitingInitialPipeline
-              ? { sessionRpe }
-              : {
-                  sessionRpe,
-                  processingStatus: $Enums.ActivityProcessingStatus.ANALYZING,
-                  processingUpdatedAt: new Date(),
-                  readyAt: null,
-                },
+            data: updateData,
           });
-          await tx.activityImportDraft.update({
-            where: { id: row.id },
-            data: { sessionRpe },
-          });
-          if (!awaitingInitialPipeline) {
-            await createActivityInputReplayJob(tx, {
-              userId: args.userId,
-              effectiveFrom: activity.startTime,
-              includeActivityIds: [activity.id],
-              triggerSource: 'activity_import_draft_rpe_changed',
-              affectedPipelines: ['TRAINING_LOAD', 'PMC'],
+          if (rpeChanged) {
+            await tx.activityImportDraft.update({
+              where: { id: row.id },
+              data: { sessionRpe },
             });
+            if (!awaitingInitialPipeline) {
+              await createActivityInputReplayJob(tx, {
+                userId: args.userId,
+                effectiveFrom: activity.startTime,
+                includeActivityIds: [activity.id],
+                triggerSource: 'activity_import_draft_rpe_changed',
+                affectedPipelines: ['TRAINING_LOAD', 'PMC'],
+              });
+            }
           }
         });
         row = await this.getDraftRow(args.draftId, args.userId);
@@ -595,7 +647,7 @@ export class ActivityImportDraftService {
         activityId: row.committedActivityId,
         batchId: '',
         importItemId: '',
-        preview: previewFromDraftRow(row, activityHashId),
+        preview: previewFromDraftRow(row, activityHashId, customActivityName),
       };
     }
     if (
@@ -708,6 +760,16 @@ export class ActivityImportDraftService {
         async (tx) => {
           if (!materialized.shouldRebuild) {
             // Obey ASSOCIATED_NO_REBUILD: do not rebuild Parquet or touch existing RPE/READY state.
+            // Still honor an explicit user-entered custom title from the commit request.
+            if (customActivityName !== null) {
+              await tx.activity.update({
+                where: { id: activity.id },
+                data: {
+                  activityName: customActivityName,
+                  titleSource: $Enums.ActivityTitleSource.USER_CUSTOM,
+                },
+              });
+            }
             const completed = await this.importJobs.itemJobs(tx).updateMany({
               where: {
                 id: itemId,
@@ -738,10 +800,23 @@ export class ActivityImportDraftService {
             // For newly materialized activities, persist sessionRpe immediately so it is visible
             // before async Parquet/LIGHT/HEAVY processing finishes. Existing primary replacements
             // preserve user-edited RPE and only backfill via handoffPayload in commitStagedDataset.
-            if (materialized.created && sessionRpe != null) {
+            // When the user explicitly supplied a custom title on commit, persist it as USER_CUSTOM
+            // so commitStagedDataset preserves it and never overwrites it with AUTO fallback.
+            const immediateUpdate: Prisma.ActivityUpdateInput = {
+              ...(materialized.created && sessionRpe != null
+                ? { sessionRpe }
+                : {}),
+              ...(customActivityName !== null
+                ? {
+                    activityName: customActivityName,
+                    titleSource: $Enums.ActivityTitleSource.USER_CUSTOM,
+                  }
+                : {}),
+            };
+            if (Object.keys(immediateUpdate).length > 0) {
               await tx.activity.update({
                 where: { id: activity.id },
-                data: { sessionRpe },
+                data: immediateUpdate,
               });
             }
             const queued = await this.importJobs.itemJobs(tx).updateMany({
@@ -816,7 +891,11 @@ export class ActivityImportDraftService {
               'Activity draft is already being committed',
             );
           }
-          return previewFromDraftRow(updatedDraft, activity.hashId);
+          return previewFromDraftRow(
+            updatedDraft,
+            activity.hashId,
+            customActivityName,
+          );
         },
         { timeout: 15_000 },
       );

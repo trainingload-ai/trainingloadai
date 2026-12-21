@@ -475,6 +475,32 @@ export const fetchActivity = async (id: string): Promise<Activity> => {
   return normalizeActivityDetail(data);
 };
 
+export interface UpdateActivityTitleResult {
+  hashId: string;
+  activityId: number;
+  activityName: string;
+  titleSource: ActivityTitleSource;
+  originalTitle: string | null;
+}
+
+export const updateActivityTitle = async (
+  hashId: string,
+  activityName: string | null,
+): Promise<UpdateActivityTitleResult> => {
+  const result = await apiFetch<UpdateActivityTitleResult>(
+    `/activities/${encodeURIComponent(hashId)}/title`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ activityName }),
+      suppressErrorToast: true,
+    },
+  );
+  if (!result) {
+    throw new Error("Failed to update activity title");
+  }
+  return result;
+};
+
 // Get activity statistics
 export const fetchActivityStats = async (
   year?: number,

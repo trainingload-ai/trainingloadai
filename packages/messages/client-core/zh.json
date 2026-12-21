@@ -83,6 +83,20 @@
         "postponedDay": "演示情境：训练顺延一天。",
         "shortened": "演示情境：运动员缩短了原定训练。"
       }
+    },
+    "rename": {
+      "editButton": "重命名活动",
+      "inputLabel": "活动标题",
+      "placeholder": "输入活动标题",
+      "save": "保存",
+      "saving": "保存中...",
+      "cancel": "取消",
+      "resetDefault": "恢复默认标题",
+      "linkedWorkoutHint": "正在编辑活动自身标题，不会修改关联课表名称。",
+      "saved": "活动标题已更新",
+      "resetSuccess": "已恢复默认标题",
+      "failed": "更新活动标题失败",
+      "tooLong": "标题最多 {max} 个字符"
     }
   },
   "ColorPicker": {

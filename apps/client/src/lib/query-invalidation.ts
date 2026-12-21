@@ -1,6 +1,14 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type {
+  ActivitiesResponse,
+  Activity,
+  UpdateActivityTitleResult,
+} from "@/api/activities";
 import type { BodyMetricType } from "@/api/settings";
-import { clearActivityFeedCaches } from "@/api/v2-activities";
+import {
+  clearActivityFeedCaches,
+  type V2ActivitiesFeedResponse,
+} from "@/api/v2-activities";
 import { queryKeys } from "./query-keys";
 import { invalidateActivityDetailAndAnalysisCaches } from "./activity-analysis-cache";
 
@@ -35,6 +43,84 @@ export async function invalidateUserMetricCaches(client: QueryClient, bodyType?:
       predicate: ({ queryKey: [root] }) =>
         typeof root === "string" && root.startsWith("metric-history-"),
     }),
+  ]);
+}
+
+/**
+ * Synchronize renamed activity title across detail, monthly calendar, feed,
+ * and home caches immediately without waiting for a full page reload.
+ */
+export async function syncRenamedActivityCaches(
+  qc: QueryClient,
+  hashId: string,
+  updated: Pick<
+    UpdateActivityTitleResult,
+    "activityName" | "titleSource" | "originalTitle"
+  >,
+) {
+  qc.setQueryData<Activity | undefined>(
+    queryKeys.activity.detail(hashId),
+    (prev) =>
+      prev
+        ? {
+            ...prev,
+            activityName: updated.activityName,
+            titleSource: updated.titleSource,
+            originalTitle: updated.originalTitle,
+          }
+        : prev,
+  );
+
+  qc.setQueriesData<ActivitiesResponse | undefined>(
+    { queryKey: queryKeys.root.activitiesMonthly },
+    (prev) =>
+      prev
+        ? {
+            ...prev,
+            activities: prev.activities.map((item) =>
+              item.hashId === hashId
+                ? {
+                    ...item,
+                    activityName: updated.activityName,
+                    titleSource: updated.titleSource,
+                    originalTitle: updated.originalTitle,
+                  }
+                : item,
+            ),
+          }
+        : prev,
+  );
+
+  qc.setQueriesData<V2ActivitiesFeedResponse | undefined>(
+    { queryKey: queryKeys.home.recentActivities() },
+    (prev) =>
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((item) =>
+              item.hashId === hashId
+                ? {
+                    ...item,
+                    title: updated.activityName,
+                    titleSource: updated.titleSource,
+                    originalTitle: updated.originalTitle,
+                  }
+                : item,
+            ),
+          }
+        : prev,
+  );
+
+  clearActivityFeedCaches();
+
+  await Promise.all([
+    qc.invalidateQueries({ queryKey: queryKeys.activity.detail(hashId) }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.activities }),
+    qc.invalidateQueries({ queryKey: queryKeys.root.activitiesMonthly }),
+    qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
+    qc.invalidateQueries({ queryKey: queryKeys.home.recentActivities() }),
+    qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
+    qc.invalidateQueries({ queryKey: queryKeys.coach.recentActivities() }),
   ]);
 }
 

@@ -2,7 +2,7 @@
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Select,
@@ -62,6 +62,8 @@ import {
 } from "@/api/sports";
 import { getActivityDetailPolicy } from "@/lib/activity-detail-policy";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
+import { ActivityTitleInlineEditor } from "@/components/activities/ActivityTitleInlineEditor";
 import { getActivitySportVisual } from "@shared/activity-visual";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -128,12 +130,15 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
   const t = useTranslations();
   const tDetail = useTranslations("ActivityDetail");
   const tActivityTitle = useTranslations("ActivityTitle");
+  const tRename = useTranslations("ActivityTitle.rename");
   const tSports = useTranslations("SportCatalog");
   const demoText = useGuestAccessText();
   const publicDemo = usePublicDemo();
   const locale = useLocale();
   const { data: profile } = useUserProfile();
   const [isEditing, setIsEditing] = useState(false);
+  const [isRenamingTitle, setIsRenamingTitle] = useState(false);
+  const editTitleTriggerRef = useRef<HTMLButtonElement>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingSport, setPendingSport] = useState<SportDefinition | null>(
     null,
@@ -253,18 +258,66 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
           tDetail("sourceUpload"),
         )
       : "Trainingload.ai";
-  const displayTitle = getLocalizedActivityTitle(
+  const localizedActivityTitle = getLocalizedActivityTitle(
     activity,
     tActivityTitle,
     tDetail("untitledActivity"),
   );
+  const titleDisplay = resolveLinkedActivityTitleDisplay({
+    localizedActivityTitle,
+    activityName: activity.activityName,
+    titleSource: activity.titleSource,
+    linkedWorkoutName: activity.linkedPlanWorkout?.name,
+  });
+  const canEditTitle =
+    !readOnly && !publicDemo.active && Boolean(activity.hashId);
 
   return (
     <div className="@container/activity-header flex w-full min-w-0 flex-1 flex-col gap-4">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <h1 className="min-w-0 flex-1 basis-40 wrap-anywhere text-2xl font-semibold tracking-tight text-foreground @min-[42rem]/activity-header:text-3xl">
-          {displayTitle}
-        </h1>
+        <div className="min-w-0 flex-1 basis-40">
+          {canEditTitle && isRenamingTitle && activity.hashId ? (
+            <ActivityTitleInlineEditor
+              hashId={activity.hashId}
+              currentActivityName={activity.activityName}
+              currentTitleSource={activity.titleSource}
+              localizedActivityTitle={localizedActivityTitle}
+              usesLinkedWorkoutTitle={titleDisplay.usesLinkedWorkoutTitle}
+              surfaceVariant="card"
+              onClose={() => setIsRenamingTitle(false)}
+              returnFocusRef={editTitleTriggerRef}
+              className="max-w-xl"
+            />
+          ) : (
+            <>
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="min-w-0 wrap-anywhere text-2xl font-semibold tracking-tight text-foreground @min-[42rem]/activity-header:text-3xl">
+                  {titleDisplay.primaryTitle}
+                </h1>
+                {canEditTitle ? (
+                  <button
+                    ref={editTitleTriggerRef}
+                    type="button"
+                    aria-label={tRename("editButton")}
+                    onClick={() => setIsRenamingTitle(true)}
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <HugeIcon
+                      icon={PencilEdit02Icon}
+                      aria-hidden="true"
+                      className="size-3.5"
+                    />
+                  </button>
+                ) : null}
+              </div>
+              {titleDisplay.secondaryTitle ? (
+                <p className="mt-1 truncate text-mobile-caption text-muted-foreground pc:text-caption">
+                  {titleDisplay.secondaryTitle}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {canEditSportType && isEditing ? (
             <div className="flex shrink-0 items-center gap-2">

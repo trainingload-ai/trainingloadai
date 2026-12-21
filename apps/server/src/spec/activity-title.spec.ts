@@ -1,9 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  ACTIVITY_TITLE_MAX_LENGTH,
   APPLE_HEALTH_DEFAULT_ACTIVITY_TITLES,
   ACTIVITY_TITLE_SOURCES,
   classifyProviderActivityTitle,
+  disambiguateDuplicateActivityTitles,
   extractActivityLocalHour,
+  formatActivityLocalTimeHHmm,
   inferEffectiveActivityTitleSource,
   isAppleHealthDefaultActivityTitle,
   isBackendAutoFallbackActivityTitle,
@@ -11,6 +14,7 @@ import {
   periodFromHour,
   resolveActivityLocalPeriod,
   resolveActivityTitleDescriptor,
+  resolveLinkedActivityTitleDisplay,
   resolveMergedActivityTitle,
 } from '../../../../packages/shared/activity-title';
 
@@ -594,6 +598,208 @@ describe('@shared/activity-title SSOT', () => {
         originalTitle: '上海 跑步',
         changed: true,
       });
+    });
+  });
+
+  describe('resolveLinkedActivityTitleDisplay', () => {
+    it('promotes linked workout name for AUTO and PROVIDER_DEFAULT titles', () => {
+      expect(ACTIVITY_TITLE_MAX_LENGTH).toBe(200);
+
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '晚间跑步',
+          activityName: 'Evening Run',
+          titleSource: 'AUTO',
+          linkedWorkoutName: '  轻松跑 · 20 分钟  ',
+        }),
+      ).toEqual({
+        primaryTitle: '轻松跑 · 20 分钟',
+        secondaryTitle: '晚间跑步',
+        usesLinkedWorkoutTitle: true,
+        effectiveTitleSource: 'AUTO',
+      });
+
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '中午跑步',
+          activityName: 'Lunch Run',
+          titleSource: 'PROVIDER_DEFAULT',
+          linkedWorkoutName: 'Tempo Run · 30 min',
+        }),
+      ).toEqual({
+        primaryTitle: 'Tempo Run · 30 min',
+        secondaryTitle: '中午跑步',
+        usesLinkedWorkoutTitle: true,
+        effectiveTitleSource: 'PROVIDER_DEFAULT',
+      });
+
+      // Legacy null titleSource with default fallback infers AUTO/PROVIDER_DEFAULT
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '晚间跑步',
+          activityName: 'Evening Run',
+          titleSource: null,
+          linkedWorkoutName: '轻松跑 · 20 分钟',
+        }),
+      ).toEqual({
+        primaryTitle: '轻松跑 · 20 分钟',
+        secondaryTitle: '晚间跑步',
+        usesLinkedWorkoutTitle: true,
+        effectiveTitleSource: 'AUTO',
+      });
+
+      // Suppresses redundant secondaryTitle when equal to linkedWorkoutName
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '晚间跑步',
+          activityName: 'Evening Run',
+          titleSource: 'AUTO',
+          linkedWorkoutName: '晚间跑步',
+        }),
+      ).toEqual({
+        primaryTitle: '晚间跑步',
+        secondaryTitle: null,
+        usesLinkedWorkoutTitle: true,
+        effectiveTitleSource: 'AUTO',
+      });
+    });
+
+    it('keeps activity title primary for USER_CUSTOM, PROVIDER_CUSTOM, or unlinked activities', () => {
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: 'Evening Run',
+          activityName: 'Evening Run',
+          titleSource: 'USER_CUSTOM',
+          linkedWorkoutName: '轻松跑 · 20 分钟',
+        }),
+      ).toEqual({
+        primaryTitle: 'Evening Run',
+        secondaryTitle: null,
+        usesLinkedWorkoutTitle: false,
+        effectiveTitleSource: 'USER_CUSTOM',
+      });
+
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '奥森 10km 节奏跑',
+          activityName: '奥森 10km 节奏跑',
+          titleSource: 'PROVIDER_CUSTOM',
+          linkedWorkoutName: '节奏跑 · 40 分钟',
+        }),
+      ).toEqual({
+        primaryTitle: '奥森 10km 节奏跑',
+        secondaryTitle: null,
+        usesLinkedWorkoutTitle: false,
+        effectiveTitleSource: 'PROVIDER_CUSTOM',
+      });
+
+      // Legacy null titleSource with custom name stays primary
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '奥森 10km 节奏跑',
+          activityName: '奥森 10km 节奏跑',
+          titleSource: null,
+          linkedWorkoutName: '节奏跑 · 40 分钟',
+        }),
+      ).toEqual({
+        primaryTitle: '奥森 10km 节奏跑',
+        secondaryTitle: null,
+        usesLinkedWorkoutTitle: false,
+        effectiveTitleSource: 'PROVIDER_CUSTOM',
+      });
+
+      // Smooth fallback when unlinked
+      expect(
+        resolveLinkedActivityTitleDisplay({
+          localizedActivityTitle: '晚间跑步',
+          activityName: 'Evening Run',
+          titleSource: 'AUTO',
+          linkedWorkoutName: null,
+        }),
+      ).toEqual({
+        primaryTitle: '晚间跑步',
+        secondaryTitle: null,
+        usesLinkedWorkoutTitle: false,
+        effectiveTitleSource: 'AUTO',
+      });
+    });
+  });
+
+  describe('formatActivityLocalTimeHHmm and disambiguateDuplicateActivityTitles', () => {
+    it('formats deterministic 24h HH:mm across IANA timezones, midnight 00:05, offsets, and naive times', () => {
+      expect(
+        formatActivityLocalTimeHHmm(
+          '2026-12-20T11:08:00.000Z',
+          'Asia/Shanghai',
+        ),
+      ).toBe('19:08');
+      expect(
+        formatActivityLocalTimeHHmm(
+          '2026-12-20T16:05:00.000Z',
+          'Asia/Shanghai',
+        ),
+      ).toBe('00:05');
+      expect(
+        formatActivityLocalTimeHHmm(
+          '2026-12-20T05:05:00.000Z',
+          'America/New_York',
+        ),
+      ).toBe('00:05');
+      expect(
+        formatActivityLocalTimeHHmm('2026-12-20T19:08:00+08:00', null),
+      ).toBe('19:08');
+      expect(formatActivityLocalTimeHHmm('2026-12-20T00:05:00', null)).toBe(
+        '00:05',
+      );
+      expect(formatActivityLocalTimeHHmm('24:00', null)).toBe('00:00');
+      expect(formatActivityLocalTimeHHmm('9:05', null)).toBe('09:05');
+
+      // SSR-safe: missing timezone with UTC Z or Date never reads host clock
+      expect(
+        formatActivityLocalTimeHHmm('2026-12-20T11:08:00.000Z', null),
+      ).toBeNull();
+      expect(
+        formatActivityLocalTimeHHmm(new Date('2026-12-20T11:08:00.000Z'), ''),
+      ).toBeNull();
+    });
+
+    it('marks HH:mm only when 2+ items in the group share the same trimmed displayTitle', () => {
+      const mixed = disambiguateDuplicateActivityTitles([
+        {
+          id: 'a1',
+          displayTitle: '晚间跑步',
+          startTime: '2026-12-20T11:08:00.000Z',
+          timezone: 'Asia/Shanghai',
+        },
+        {
+          id: 'a2',
+          displayTitle: '  晚间跑步  ',
+          startTime: '2026-12-20T12:15:00.000Z',
+          timezone: 'Asia/Shanghai',
+        },
+        {
+          id: 'a3',
+          displayTitle: '上午骑行',
+          startTime: '2026-12-20T01:30:00.000Z',
+          timezone: 'Asia/Shanghai',
+        },
+      ]);
+
+      expect(mixed.map((item) => [item.id, item.disambiguationTime])).toEqual([
+        ['a1', '19:08'],
+        ['a2', '20:15'],
+        ['a3', null],
+      ]);
+
+      const single = disambiguateDuplicateActivityTitles([
+        {
+          id: 'only',
+          displayTitle: '晚间跑步',
+          startTime: '2026-12-20T11:08:00.000Z',
+          timezone: 'Asia/Shanghai',
+        },
+      ]);
+      expect(single[0].disambiguationTime).toBeNull();
     });
   });
 });

@@ -33,8 +33,8 @@ import {
 } from "@shared/activity-visual";
 import {
   getLocalizedActivityTitle,
-  type ActivityTitleTranslator,
 } from "@/lib/activity-title";
+import { disambiguateDuplicateActivityTitles } from "@shared/activity-title";
 import { isGenericActivityClassification } from "@/lib/activity-presentation";
 
 import {
@@ -221,21 +221,24 @@ const CompetitionCard = React.memo(function CompetitionCard({
 
 const SelectedActivityCard = React.memo(function SelectedActivityCard({
   activity,
+  displayTitle,
+  disambiguationTime,
   onPress,
   t,
-  tActivityTitle,
 }: {
   activity: Activity;
+  displayTitle: string;
+  disambiguationTime: string | null;
   onPress: (activity: Activity) => void;
   t: Translate;
-  tActivityTitle: ActivityTitleTranslator;
 }) {
-  const fallback = sportLabel(t, activity.sportType);
-  const title = getLocalizedActivityTitle(activity, tActivityTitle, fallback);
+  const ariaLabel = disambiguationTime
+    ? `${disambiguationTime} ${displayTitle}`
+    : displayTitle;
   return (
     <button
       type="button"
-      aria-label={title}
+      aria-label={ariaLabel}
       onClick={() => onPress(activity)}
       className={cn(
         "tap-feedback w-full rounded-surface p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -246,8 +249,16 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
         <ActivityThumbnail activity={activity} />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center gap-2">
+            {disambiguationTime ? (
+              <span
+                data-calendar-activity-disambiguation-time=""
+                className="shrink-0 text-xs tabular-nums text-muted-foreground"
+              >
+                {disambiguationTime}
+              </span>
+            ) : null}
             <span className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
-              {title}
+              {displayTitle}
             </span>
             <HugeIcon icon={ArrowRight01Icon}
               className="size-3.5 shrink-0 text-muted-foreground"
@@ -272,32 +283,37 @@ const SelectedActivityCard = React.memo(function SelectedActivityCard({
 
 const SheetActivityCard = React.memo(function SheetActivityCard({
   activity,
+  displayTitle,
+  disambiguationTime,
   onPress,
   t,
-  tActivityTitle,
 }: {
   activity: Activity;
+  displayTitle: string;
+  disambiguationTime: string | null;
   onPress: (activity: Activity) => void;
   t: Translate;
-  tActivityTitle: ActivityTitleTranslator;
 }) {
-  const fallback = sportLabel(t, activity.sportType);
-  const title = getLocalizedActivityTitle(activity, tActivityTitle, fallback);
+  const ariaLabel = disambiguationTime
+    ? `${disambiguationTime} ${displayTitle}`
+    : displayTitle;
   return (
     <button
       type="button"
-      aria-label={title}
+      aria-label={ariaLabel}
       onClick={() => onPress(activity)}
       className={cn(
         "tap-feedback w-full rounded-surface p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         calendarActivityClassName,
       )}
     >
-      <span className="block text-caption font-medium text-muted-foreground">
-        {t("MobileCalendarTimeline.completed")}
+      <span className="block text-caption font-medium tabular-nums text-muted-foreground">
+        {disambiguationTime
+          ? `${t("MobileCalendarTimeline.completed")} · ${disambiguationTime}`
+          : t("MobileCalendarTimeline.completed")}
       </span>
       <span className="mt-1 block line-clamp-2 text-sm font-semibold text-foreground">
-        {title}
+        {displayTitle}
       </span>
       <span className="mt-1 block truncate text-xs text-muted-foreground">
         {activityDetail(activity, t)}
@@ -341,6 +357,18 @@ export const MobileCalendarDayContent = React.memo(
     const { sessions, standaloneActivities } = groupCalendarDaySessions(
       workouts,
       activities,
+    );
+    const standaloneEntries = disambiguateDuplicateActivityTitles(
+      standaloneActivities.map((activity) => ({
+        activity,
+        displayTitle: getLocalizedActivityTitle(
+          activity,
+          tActivityTitle,
+          sportLabel(t, activity.sportType),
+        ),
+        startTime: activity.startTime,
+        timezone: activity.timezone,
+      })),
     );
     const hasContent =
       activities.length > 0 || workouts.length > 0 || events.length > 0;
@@ -404,13 +432,14 @@ export const MobileCalendarDayContent = React.memo(
               }
             />
           ))}
-        {standaloneActivities.map((activity) => (
+        {standaloneEntries.map(({ activity, displayTitle, disambiguationTime }) => (
           <ActivityCard
             key={`${activity.id}-${activity.hashId ?? ""}`}
             activity={activity}
+            displayTitle={displayTitle}
+            disambiguationTime={disambiguationTime}
             onPress={onActivityPress}
             t={t}
-            tActivityTitle={tActivityTitle}
           />
         ))}
       </div>

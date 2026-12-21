@@ -65,6 +65,20 @@
         "postponedDay": "Demo-Szenario: Einheit um einen Tag verschoben.",
         "shortened": "Demo-Szenario: Die geplante Einheit wurde verkürzt."
       }
+    },
+    "rename": {
+      "editButton": "Aktivität umbenennen",
+      "inputLabel": "Aktivitätstitel",
+      "placeholder": "Aktivitätstitel eingeben",
+      "save": "Speichern",
+      "saving": "Speichern...",
+      "cancel": "Abbrechen",
+      "resetDefault": "Standard wiederherstellen",
+      "linkedWorkoutHint": "Ändert nur den Titel dieser Aktivität, nicht den Namen des verknüpften Workouts.",
+      "saved": "Aktivitätstitel aktualisiert",
+      "resetSuccess": "Standardtitel wiederhergestellt",
+      "failed": "Aktivitätstitel konnte nicht aktualisiert werden",
+      "tooLong": "Der Titel darf höchstens {max} Zeichen lang sein"
     }
   },
   "ColorPicker": {

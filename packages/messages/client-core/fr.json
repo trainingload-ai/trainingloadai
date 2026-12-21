@@ -60,6 +60,20 @@
         "moved": "Reportée",
         "skipped": "Ignorée"
       }
+    },
+    "rename": {
+      "editButton": "Renommer l'activité",
+      "inputLabel": "Titre de l'activité",
+      "placeholder": "Saisir le titre de l'activité",
+      "save": "Enregistrer",
+      "saving": "Enregistrement...",
+      "cancel": "Annuler",
+      "resetDefault": "Rétablir par défaut",
+      "linkedWorkoutHint": "Modifie le titre propre de cette activité sans changer le nom de la séance associée.",
+      "saved": "Titre de l'activité mis à jour",
+      "resetSuccess": "Titre par défaut rétabli",
+      "failed": "Impossible de mettre à jour le titre de l'activité",
+      "tooLong": "Le titre doit contenir au maximum {max} caractères"
     }
   },
   "ColorPicker": {

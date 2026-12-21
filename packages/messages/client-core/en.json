@@ -65,6 +65,20 @@
         "postponedDay": "Demo scenario: postponed by one day.",
         "shortened": "Demo scenario: the athlete shortened the prescribed session."
       }
+    },
+    "rename": {
+      "editButton": "Rename activity",
+      "inputLabel": "Activity title",
+      "placeholder": "Enter activity title",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "resetDefault": "Reset to default",
+      "linkedWorkoutHint": "Edits this activity's own title without changing the linked workout.",
+      "saved": "Activity title updated",
+      "resetSuccess": "Default title restored",
+      "failed": "Failed to update activity title",
+      "tooLong": "Title must be {max} characters or fewer"
     }
   },
   "ColorPicker": {

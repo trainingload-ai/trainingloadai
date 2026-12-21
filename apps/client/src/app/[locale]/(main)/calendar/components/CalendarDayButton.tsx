@@ -52,6 +52,7 @@ import {
   getLocalizedActivityTitle,
   type ActivityTitleTranslator,
 } from "@/lib/activity-title";
+import { disambiguateDuplicateActivityTitles } from "@shared/activity-title";
 import { formatLoadWithUnit } from "@/lib/metric-display";
 import { cn } from "@/lib/utils";
 import {
@@ -592,6 +593,37 @@ export function CalendarDayButton({
     planWorkouts,
     activities,
   );
+  const standaloneSummaries = disambiguateDuplicateActivityTitles(
+    standaloneActivities.map((act) => {
+      const actRecord = act as unknown as {
+        activityName?: string | null;
+        titleSource?: string | null;
+        sportType?: string;
+        subSportType?: string | null;
+        sportDefinitionCode?: string;
+        startTime?: string | Date | null;
+        timezone?: string | null;
+        timerTime?: number;
+        duration?: number;
+        elapsedTime?: number;
+        distance?: number;
+        load?: number | null;
+        tss?: number | null;
+        trainingLoad?: number | null;
+      };
+      const summary = formatStandaloneCalendarActivitySummary(
+        actRecord,
+        locale,
+        tActivityTitle,
+      );
+      return {
+        act,
+        ...summary,
+        startTime: actRecord.startTime,
+        timezone: actRecord.timezone,
+      };
+    }),
+  );
 
   const renderWorkout = (workout: PlanWorkout, activity?: Activity) => {
     const title = workout.name?.trim() || t("plannedTraining");
@@ -932,90 +964,92 @@ export function CalendarDayButton({
             </div>
           ))}
 
-          {standaloneActivities.map((act) => {
-            const actRecord = act as unknown as {
-              activityName?: string | null;
-              sportType?: string;
-              subSportType?: string | null;
-              sportDefinitionCode?: string;
-              startTime?: string | Date | null;
-              timezone?: string | null;
-              timerTime?: number;
-              duration?: number;
-              elapsedTime?: number;
-              distance?: number;
-              load?: number | null;
-              tss?: number | null;
-              trainingLoad?: number | null;
-            };
-            const { sportStyle, durText, distText, loadText, displayTitle } =
-              formatStandaloneCalendarActivitySummary(
-                actRecord,
-                locale,
-                tActivityTitle,
-              );
-
-            return (
-              <ActivityPopoverCard
-                key={act.hashId || act.id}
-                activity={act}
-                trigger={
-                  <button
-                    type="button"
-                    data-calendar-activity={act.hashId || act.id}
-                    onClick={(e) => e.stopPropagation()}
-                    title={[displayTitle, durText, distText, loadText]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    className={cn(
-                      "@container/calendar-card pointer-events-auto flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      cardDensity === "compact"
-                        ? "p-1 @min-[100px]/calendar-cell:px-2 @min-[100px]/calendar-cell:py-1"
-                        : "p-1 @min-[100px]/calendar-cell:p-2",
-                      calendarActivityClassName,
-                    )}
-                  >
-                    <div className="flex min-w-0 items-center gap-2 @max-[84px]/calendar-card:gap-1">
-                      <HugeIcon
-                        icon={sportStyle.icon}
-                        className="size-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1 truncate text-caption font-medium text-foreground">
-                        {displayTitle}
-                      </span>
-                    </div>
-                    {durText || distText || loadText ? (
-                      <div
-                        className={cn(
-                          "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground @min-[100px]/calendar-card:pl-5",
-                          cardDensity === "compact"
-                            ? "flex items-center gap-x-2 overflow-hidden"
-                            : "flex flex-wrap items-center gap-x-2 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
-                        )}
-                      >
-                        {durText ? (
-                          <span className="shrink-0 font-medium text-foreground/85">
-                            {durText}
+          {standaloneSummaries.map(
+            ({
+              act,
+              sportStyle,
+              durText,
+              distText,
+              loadText,
+              displayTitle,
+              disambiguationTime,
+            }) => {
+              return (
+                <ActivityPopoverCard
+                  key={act.hashId || act.id}
+                  activity={act}
+                  trigger={
+                    <button
+                      type="button"
+                      data-calendar-activity={act.hashId || act.id}
+                      onClick={(e) => e.stopPropagation()}
+                      title={[
+                        disambiguationTime,
+                        displayTitle,
+                        durText,
+                        distText,
+                        loadText,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      className={cn(
+                        "@container/calendar-card pointer-events-auto flex w-full min-w-0 flex-col gap-1 overflow-hidden rounded-control text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        cardDensity === "compact"
+                          ? "p-1 @min-[100px]/calendar-cell:px-2 @min-[100px]/calendar-cell:py-1"
+                          : "p-1 @min-[100px]/calendar-cell:p-2",
+                        calendarActivityClassName,
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-2 @max-[84px]/calendar-card:gap-1">
+                        <HugeIcon
+                          icon={sportStyle.icon}
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        {disambiguationTime ? (
+                          <span
+                            data-calendar-activity-disambiguation-time=""
+                            className="shrink-0 text-caption tabular-nums text-muted-foreground"
+                          >
+                            {disambiguationTime}
                           </span>
                         ) : null}
-                        {distText ? (
-                          <span className="shrink-0 @max-[84px]/calendar-card:hidden">
-                            {distText}
-                          </span>
-                        ) : null}
-                        {loadText ? (
-                          <span className="min-w-0 truncate @max-[112px]/calendar-card:hidden">
-                            {loadText}
-                          </span>
-                        ) : null}
+                        <span className="min-w-0 flex-1 truncate text-caption font-medium text-foreground">
+                          {displayTitle}
+                        </span>
                       </div>
-                    ) : null}
-                  </button>
-                }
-              />
-            );
-          })}
+                      {durText || distText || loadText ? (
+                        <div
+                          className={cn(
+                            "min-w-0 text-caption leading-5 tabular-nums text-muted-foreground @min-[100px]/calendar-card:pl-5",
+                            cardDensity === "compact"
+                              ? "flex items-center gap-x-2 overflow-hidden"
+                              : "flex flex-wrap items-center gap-x-2 @max-[84px]/calendar-card:block @max-[84px]/calendar-card:truncate",
+                          )}
+                        >
+                          {durText ? (
+                            <span className="shrink-0 font-medium text-foreground/85">
+                              {durText}
+                            </span>
+                          ) : null}
+                          {distText ? (
+                            <span className="shrink-0 @max-[84px]/calendar-card:hidden">
+                              {distText}
+                            </span>
+                          ) : null}
+                          {loadText ? (
+                            <span className="min-w-0 truncate @max-[112px]/calendar-card:hidden">
+                              {loadText}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </button>
+                  }
+                />
+              );
+            },
+          )}
         </div>
       </div>
     </div>
