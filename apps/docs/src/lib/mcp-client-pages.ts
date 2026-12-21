@@ -1,6 +1,7 @@
 import {
   MCP_ENDPOINT_URL,
   MCP_SETUP_GUIDE_URL,
+  type McpClientId,
   type McpClientSnippet,
   type McpDiagramClientId,
 } from "@/lib/mcp-landing";
@@ -9,6 +10,10 @@ export const MCP_CLIENT_PAGE_SLUGS = [
   "claude-code",
   "codex",
   "gemini",
+  "claude",
+  "chatgpt",
+  "grok",
+  "cursor",
 ] as const;
 
 export type McpClientPageSlug = (typeof MCP_CLIENT_PAGE_SLUGS)[number];
@@ -18,22 +23,36 @@ export const MCP_CLIENT_PAGE_PATHS = MCP_CLIENT_PAGE_SLUGS.map(
 );
 
 export const MCP_DIAGRAM_SUBPAGE_HREFS: Partial<
-  Record<McpDiagramClientId, `/features/mcp/${McpClientPageSlug}`>
+  Record<McpDiagramClientId | McpClientId, `/features/mcp/${McpClientPageSlug}`>
 > = {
-  claude: "/features/mcp/claude-code",
+  claude: "/features/mcp/claude",
   codex: "/features/mcp/codex",
   gemini: "/features/mcp/gemini",
+  chatgpt: "/features/mcp/chatgpt",
+  grok: "/features/mcp/grok",
+  cursor: "/features/mcp/cursor",
 };
+
+export type McpClientVisualKey = "week" | "fuel" | "recovery";
 
 export type McpClientPageConfig = {
   slug: McpClientPageSlug;
   routePath: `/features/mcp/${McpClientPageSlug}`;
-  iconId: Extract<McpDiagramClientId, "claude" | "codex" | "gemini">;
+  iconId: Extract<
+    McpClientId,
+    "claude" | "codex" | "gemini" | "chatgpt" | "grok" | "cursor"
+  >;
   serverId: "trainingloadai";
   endpointUrl: typeof MCP_ENDPOINT_URL;
   setupGuideUrl: typeof MCP_SETUP_GUIDE_URL;
-  cliCommand: string;
+  cliCommand?: string;
   docsGuideHref: string;
+  relatedPageHref?: `/features/mcp/${McpClientPageSlug}`;
+  visualOrder?: readonly [
+    McpClientVisualKey,
+    McpClientVisualKey,
+    McpClientVisualKey,
+  ];
   manualSnippets: readonly McpClientSnippet[];
 };
 
@@ -41,6 +60,10 @@ const CLIENT_DOCS_HREFS: Record<McpClientPageSlug, string> = {
   "claude-code": "/docs/mcp/clients/claude-code",
   codex: "/docs/mcp/clients/codex",
   gemini: "/docs/mcp/connect",
+  claude: "/docs/mcp/clients/claude-desktop",
+  chatgpt: "/docs/mcp/clients/chatgpt",
+  grok: "/docs/mcp/connect",
+  cursor: "/docs/mcp/clients/cursor",
 };
 
 export const MCP_CLIENT_PAGE_CONFIGS: Record<
@@ -166,6 +189,93 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
       {
         id: "gemini-app-url",
         fileLabel: "Gemini Connectors",
+        language: "url",
+        code: MCP_ENDPOINT_URL,
+      },
+    ],
+  },
+  claude: {
+    slug: "claude",
+    routePath: "/features/mcp/claude",
+    iconId: "claude",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.claude,
+    relatedPageHref: "/features/mcp/claude-code",
+    manualSnippets: [
+      {
+        id: "claude-desktop-url",
+        fileLabel: "Customize → Connectors → Add → Custom → Web",
+        language: "url",
+        code: MCP_ENDPOINT_URL,
+      },
+    ],
+  },
+  chatgpt: {
+    slug: "chatgpt",
+    routePath: "/features/mcp/chatgpt",
+    iconId: "chatgpt",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.chatgpt,
+    visualOrder: ["recovery", "week", "fuel"],
+    manualSnippets: [
+      {
+        id: "chatgpt-url",
+        fileLabel: "chatgpt.com/plugins → + → Add custom MCP server",
+        language: "url",
+        code: MCP_ENDPOINT_URL,
+      },
+    ],
+  },
+  grok: {
+    slug: "grok",
+    routePath: "/features/mcp/grok",
+    iconId: "grok",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.grok,
+    manualSnippets: [
+      {
+        id: "grok-url",
+        fileLabel: "grok.com/connectors",
+        language: "url",
+        code: MCP_ENDPOINT_URL,
+      },
+    ],
+  },
+  cursor: {
+    slug: "cursor",
+    routePath: "/features/mcp/cursor",
+    iconId: "cursor",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.cursor,
+    visualOrder: ["recovery", "week", "fuel"],
+    manualSnippets: [
+      {
+        id: "cursor-json",
+        fileLabel: "~/.cursor/mcp.json",
+        language: "json",
+        code: JSON.stringify(
+          {
+            mcpServers: {
+              trainingloadai: {
+                url: MCP_ENDPOINT_URL,
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      {
+        id: "cursor-url",
+        fileLabel: "Endpoint",
         language: "url",
         code: MCP_ENDPOINT_URL,
       },

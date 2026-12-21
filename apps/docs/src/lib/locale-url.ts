@@ -58,6 +58,10 @@ export const ENGLISH_ONLY_ROUTES = [
   "/features/mcp/claude-code",
   "/features/mcp/codex",
   "/features/mcp/gemini",
+  "/features/mcp/claude",
+  "/features/mcp/chatgpt",
+  "/features/mcp/grok",
+  "/features/mcp/cursor",
 ] as const;
 
 /** Bilingual EN + JA pilot routes; all other 8 locales return HTTP 404. */

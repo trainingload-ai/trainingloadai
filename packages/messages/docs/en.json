@@ -28622,7 +28622,7 @@
           },
           {
             "title": "One history for every AI",
-            "body": "Move between Claude Code, Codex, and Gemini without re-uploading a single FIT file."
+            "body": "Move between Claude, ChatGPT, Gemini, Grok, Codex, and Cursor without re-uploading a single FIT file."
           },
           {
             "title": "23 tools · 11 OAuth scopes",
@@ -28808,6 +28808,348 @@
             {
               "question": "Why use TrainingLoad.ai MCP with Gemini instead of pasting workout screenshots?",
               "answer": "Screenshots capture only one static chart without multi-week load history, lap splits, or calendar state. TrainingLoad.ai MCP gives Gemini 23 verified tools covering CTL/ATL/TSB trends, split drift, and confirmable plan edits."
+            }
+          ]
+        }
+      },
+      "claude": {
+        "shortName": "Claude",
+        "breadcrumbLabel": "Claude",
+        "metadata": {
+          "title": "Claude MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
+          "description": "Connect Claude Desktop or Web to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Plan your week, dial in race fueling, and confirm watch updates.",
+          "keywords": [
+            "claude mcp",
+            "claude desktop mcp",
+            "garmin claude",
+            "strava claude mcp",
+            "coros claude mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Connect Claude Desktop or claude.ai via Connectors with https://api.trainingload.ai/mcp",
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md with zero local scripts",
+            "Unified Garmin, COROS, Strava, Intervals.icu, Apple Health, and FIT file sync",
+            "Read-only by default with confirmation-gated calendar edits and watch sync"
+          ],
+          "applicationName": "AI Endurance Coaching With Claude and TrainingLoad.ai MCP"
+        },
+        "hero": {
+          "h1": "AI endurance coaching with Claude",
+          "lead": "Connect TrainingLoad.ai to Claude to plan your week, rehearse race fueling, and check recovery using your watch data.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "I’m away for work on Wednesday. Can we move my threshold run and keep Sunday’s long run?",
+              "change": "Move 4 × 8 min to Tuesday",
+              "done": "Tuesday’s intervals synced"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My last run showed 2.8% heart-rate drift. How should I practice fueling on Sunday’s 26 km?",
+              "change": "Add Sunday’s fueling plan",
+              "done": "Sunday’s fueling plan saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "Easy runs feel harder even after 7h 48m of sleep. Should I still run Thursday’s tempo?",
+              "change": "Run 45 min in Z2 on Thursday",
+              "done": "Thursday’s easy run synced"
+            }
+          ],
+          "replies": [
+            "I’d move your 4 × 8 min threshold run to Tuesday so you can rest Wednesday. Keep Friday to 45 minutes in Z2 and Sunday’s 26 km as planned.",
+            "I’d practice taking a gel every 25 minutes, starting at minute 25. Aim for 65 g of carbs, 620 ml of fluid and 520 mg of sodium each hour.",
+            "Fatigue (ATL 74) is ahead of fitness (CTL 68), with TSB at −6. Given how you feel and your HRV of 64 ms, I’d suggest 45 minutes in Z2."
+          ]
+        },
+        "setupClient": "Claude",
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and sync Garmin, COROS, Strava, or Intervals.icu once.",
+          "Paste the prompt into Claude. Follow the steps to add TrainingLoad.ai under Customize → Connectors.",
+          "Sign in with your TrainingLoad.ai account and ask Claude to review your week."
+        ],
+        "manualSummary": "Need the connector URL or setup prompt?",
+        "manualSignIn": "In Claude Desktop or claude.ai, open Customize → Connectors → Add → Custom → Web, paste https://api.trainingload.ai/mcp, and complete browser sign-in.",
+        "relatedPageNote": "Using Claude Code in the terminal?",
+        "relatedPageLinkLabel": "See Claude Code MCP setup",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Claude Desktop or Claude Web to TrainingLoad.ai MCP?",
+              "answer": "In Claude Desktop or claude.ai, open Customize → Connectors → Add → Custom → Web and paste https://api.trainingload.ai/mcp (or paste the one-click setup prompt using https://api.trainingload.ai/mcp/setup.md). Complete browser sign-in with your TrainingLoad.ai account and start asking about your week."
+            },
+            {
+              "question": "Can Claude read my Garmin, COROS, and Strava workouts for free?",
+              "answer": "Yes. Create a free TrainingLoad.ai account and connect Garmin, COROS, Strava, Intervals.icu, Apple Health, or upload FIT files once. TrainingLoad.ai normalizes your workouts and training load server-side so Claude reads your live training state for free."
+            },
+            {
+              "question": "What is the difference between Claude Web/Desktop and Claude Code for TrainingLoad.ai?",
+              "answer": "Claude Web and Claude Desktop connect through the graphical Connectors menu with no terminal commands required, ideal for everyday endurance coaching. If you prefer working in a terminal CLI with .mcp.json, use our dedicated Claude Code guide at /features/mcp/claude-code—both connect to the exact same trainingloadai MCP server."
+            },
+            {
+              "question": "Can Claude update my training calendar and push workouts to my watch?",
+              "answer": "Connections start read-only by default. When you opt into calendar write permissions on the consent screen, Claude previews every session change first and waits for your explicit confirmation before saving to your TrainingLoad.ai calendar and syncing to Garmin or COROS."
+            },
+            {
+              "question": "If I switch from Claude to ChatGPT or Gemini later, do I lose my training history?",
+              "answer": "Never. Your synced workouts, fitness and fatigue curves, zones, and training calendar stay in TrainingLoad.ai, so ChatGPT, Gemini, Grok, Cursor, and Claude all share one continuous training history."
+            }
+          ]
+        }
+      },
+      "chatgpt": {
+        "shortName": "ChatGPT",
+        "breadcrumbLabel": "ChatGPT",
+        "metadata": {
+          "title": "ChatGPT MCP for Garmin & Running Data | TrainingLoad.ai MCP",
+          "description": "Connect ChatGPT to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Turn your real training load and workouts into weekly plans and fueling advice.",
+          "keywords": [
+            "chatgpt mcp",
+            "garmin chatgpt",
+            "chatgpt fitness coach",
+            "strava chatgpt mcp",
+            "coros chatgpt mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Connect ChatGPT via chatgpt.com/plugins with https://api.trainingload.ai/mcp",
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md with zero FIT exports",
+            "Live Garmin, COROS, Strava, Intervals.icu, and Apple Health training load analysis",
+            "Read-only by default with confirmation-gated calendar updates and watch sync"
+          ],
+          "applicationName": "AI Endurance Coaching With ChatGPT and TrainingLoad.ai MCP"
+        },
+        "hero": {
+          "h1": "AI endurance coaching with ChatGPT",
+          "lead": "Connect ChatGPT to TrainingLoad.ai and ask how your latest workouts, sleep, and heart rate should shape your next run.",
+          "scenes": [
+            {
+              "label": "Fatigue & HRV check",
+              "question": "My legs feel heavy. Can you check my training load and HRV before Thursday’s tempo?",
+              "change": "Run 45 min in Z2 on Thursday",
+              "done": "Thursday’s easy run synced"
+            },
+            {
+              "label": "Reshape my week",
+              "question": "I have a work trip on Wednesday. Where can I fit in my threshold run without losing Sunday’s 26 km?",
+              "change": "Move threshold to Tuesday",
+              "done": "Tuesday’s threshold synced"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "Heart-rate drift was 2.8% on my last run. Can you plan my gels and drinks for Sunday’s 26 km?",
+              "change": "Save fuel targets for 26 km",
+              "done": "Sunday’s fuel targets saved"
+            }
+          ],
+          "replies": [
+            "Fatigue (ATL 74) is above fitness (CTL 68), putting your TSB at −6. With HRV at 64 ms and heavy legs, let’s replace Thursday’s tempo with 45 minutes in Z2.",
+            "Let’s run the 4 × 8 min threshold session on Tuesday and rest Wednesday. Keep Friday to 45 minutes in Z2 so you’re fresh for Sunday’s 26 km.",
+            "For Sunday’s rehearsal, aim for 65 g of carbs, 620 ml of fluid and 520 mg of sodium per hour. Schedule gels at 25, 50, 75 and 100 minutes."
+          ]
+        },
+        "setupClient": "ChatGPT",
+        "setupSteps": [
+          "Sync Garmin, COROS, Strava, or Intervals.icu once in your free TrainingLoad.ai account.",
+          "Paste the prompt into ChatGPT, then add TrainingLoad.ai as a custom MCP server at chatgpt.com/plugins.",
+          "Approve access in your browser—then ask ChatGPT about your week, load, or next race."
+        ],
+        "manualSummary": "Need the connector URL or setup prompt?",
+        "manualSignIn": "Open chatgpt.com/plugins → + → Add custom MCP server, enter https://api.trainingload.ai/mcp, and approve sign-in in your browser.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I add TrainingLoad.ai MCP to ChatGPT?",
+              "answer": "Open chatgpt.com/plugins, click +, select Add custom MCP server, and paste https://api.trainingload.ai/mcp (or follow our one-click setup prompt using https://api.trainingload.ai/mcp/setup.md). Complete TrainingLoad.ai sign-in in your browser and enable TrainingLoad.ai in a new chat."
+            },
+            {
+              "question": "Can I connect Garmin Connect or Strava to ChatGPT without exporting FIT files?",
+              "answer": "Yes. Link Garmin, COROS, Strava, Intervals.icu, or Apple Health once inside TrainingLoad.ai. Every new activity syncs automatically and updates your CTL, ATL, and TSB so ChatGPT reads live training data with zero manual screenshots or FIT exports."
+            },
+            {
+              "question": "Is TrainingLoad.ai MCP free to connect with ChatGPT?",
+              "answer": "Yes. Connecting TrainingLoad.ai MCP to ChatGPT is free with a TrainingLoad.ai account—no extra API keys or bridge scripts required."
+            },
+            {
+              "question": "Does ChatGPT change my training calendar automatically without asking?",
+              "answer": "No. Your connection starts read-only by default. Even if you opt into calendar write permissions, ChatGPT previews every proposed workout edit first and waits for your explicit confirmation before saving or pushing workouts to your watch."
+            },
+            {
+              "question": "What happens to my workout history if I also use Claude or Gemini?",
+              "answer": "Your complete workout history, load curves, zones, and training calendar live in TrainingLoad.ai—not inside a single chat thread. You can use ChatGPT, Claude, Gemini, Grok, Codex, or Cursor interchangeably on the exact same training data."
+            }
+          ]
+        }
+      },
+      "grok": {
+        "shortName": "Grok",
+        "breadcrumbLabel": "Grok",
+        "metadata": {
+          "title": "Grok MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
+          "description": "Connect Grok to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Plan your training week, check fatigue, dial in fueling, and sync to your watch.",
+          "keywords": [
+            "grok mcp",
+            "grok fitness coach",
+            "garmin grok",
+            "strava grok mcp",
+            "coros grok mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Connect Grok via grok.com/connectors with https://api.trainingload.ai/mcp",
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md",
+            "Live Garmin, COROS, Strava, Intervals.icu, and Apple Health workout sync",
+            "Read-only by default with confirmation-gated calendar updates and watch sync"
+          ],
+          "applicationName": "AI Endurance Coaching With Grok and TrainingLoad.ai MCP"
+        },
+        "hero": {
+          "h1": "AI endurance coaching with Grok",
+          "lead": "Bring your Garmin, COROS, or Strava workouts into Grok with TrainingLoad.ai. Adjust your week and sync approved changes to your watch.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "Wednesday’s a travel day for work. Can I keep both my threshold session and Sunday’s long run?",
+              "change": "Move 4 × 8 min to Tuesday",
+              "done": "Tuesday’s intervals synced"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "I saw 2.8% heart-rate drift last time. What’s the fueling plan for Sunday’s 26 km at 18°C?",
+              "change": "Add Sunday’s fueling plan",
+              "done": "Sunday’s fueling plan saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "My legs are still flat after 7h 48m of sleep. Push through Thursday’s tempo or back off?",
+              "change": "Swap tempo for 45 min in Z2",
+              "done": "Thursday’s easy run synced"
+            }
+          ],
+          "replies": [
+            "Keep both. Run 4 × 8 min at threshold on Tuesday and rest Wednesday. Cap Friday at 45 minutes in Z2 to save your legs for Sunday’s 26 km.",
+            "Take a gel at 25, 50, 75 and 100 minutes. Count carbs from both gels and drinks toward 65 g/hr, alongside 620 ml/hr of fluid and 520 mg/hr of sodium.",
+            "Back off. ATL 74 is ahead of CTL 68, putting TSB at −6. With HRV at 64 ms and tired legs, swap Thursday’s tempo for 45 easy minutes in Z2."
+          ]
+        },
+        "setupClient": "Grok",
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and connect Garmin, COROS, Strava, or Intervals.icu once.",
+          "Paste the prompt into Grok, then add TrainingLoad.ai as a custom connector at grok.com/connectors.",
+          "Sign in with TrainingLoad.ai and ask Grok to plan your week or review your latest run."
+        ],
+        "manualSummary": "Need the connector URL or setup prompt?",
+        "manualSignIn": "Open grok.com/connectors, add a custom connector with https://api.trainingload.ai/mcp, and complete TrainingLoad.ai sign-in.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Grok to TrainingLoad.ai MCP?",
+              "answer": "Open grok.com/connectors, add a custom connector, and paste https://api.trainingload.ai/mcp (or copy our one-click setup prompt using https://api.trainingload.ai/mcp/setup.md). Approve access with your free TrainingLoad.ai account and start coaching with your live workouts."
+            },
+            {
+              "question": "Can Grok access my Garmin, COROS, and Strava training data safely?",
+              "answer": "Yes. TrainingLoad.ai connects to Garmin, COROS, Strava, Intervals.icu, and Apple Health once, then serves scoped read-only summaries to Grok over HTTPS. Sensitive sleep and HRV data require explicit opt-in, and precise home GPS coordinates stay protected."
+            },
+            {
+              "question": "Do I need to share my Garmin password or create an API key for Grok?",
+              "answer": "No. You never enter a Garmin or COROS password or paste a static API key into Grok. Authentication uses standard browser OAuth with rotating tokens that you can revoke in one click from TrainingLoad.ai."
+            },
+            {
+              "question": "Can Grok write workouts to my training calendar and sync them to my watch?",
+              "answer": "Connections are read-only by default. If you grant calendar write access on the consent screen, Grok previews every proposed change first and waits for your explicit confirmation before saving workouts and syncing them to Garmin or COROS."
+            },
+            {
+              "question": "Does my training history stay in TrainingLoad.ai if I switch to another AI later?",
+              "answer": "Yes. TrainingLoad.ai remains your independent archive for workouts, fitness curves, and calendar plans—so you can switch between Grok, Claude, ChatGPT, Gemini, or Cursor anytime with zero data loss."
+            }
+          ]
+        }
+      },
+      "cursor": {
+        "shortName": "Cursor",
+        "breadcrumbLabel": "Cursor",
+        "metadata": {
+          "title": "Cursor MCP for Garmin & Training Load | TrainingLoad.ai MCP",
+          "description": "Connect Cursor to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Paste one setup prompt to configure ~/.cursor/mcp.json and review training load.",
+          "keywords": [
+            "cursor mcp",
+            "garmin cursor mcp",
+            "strava cursor mcp",
+            "coros cursor mcp",
+            "trainingloadai mcp",
+            "endurance training mcp"
+          ],
+          "featureList": [
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md to configure ~/.cursor/mcp.json",
+            "Native remote HTTPS MCP server trainingloadai at https://api.trainingload.ai/mcp",
+            "Unified Garmin, COROS, Strava, Intervals.icu, Apple Health, and FIT file sync",
+            "Read-only by default with confirmation-gated calendar updates and watch sync"
+          ],
+          "applicationName": "AI Endurance Coaching in Cursor With TrainingLoad.ai MCP"
+        },
+        "hero": {
+          "h1": "AI endurance coaching in Cursor",
+          "lead": "Connect TrainingLoad.ai to review workouts, check fatigue, and update your plan in Cursor. Access is read-only by default.",
+          "scenes": [
+            {
+              "label": "Fatigue & HRV check",
+              "question": "Easy runs feel harder this week. Based on my load and HRV, should I change Thursday’s tempo?",
+              "change": "Run 45 min in Z2 on Thursday",
+              "done": "Thursday’s easy run synced"
+            },
+            {
+              "label": "Reshape my week",
+              "question": "Move my threshold run around Wednesday’s work trip. Can we keep Sunday’s 26 km?",
+              "change": "Shift threshold to Tuesday",
+              "done": "Tuesday’s threshold synced"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My last run showed 2.8% heart-rate drift. Set fueling targets and gel reminders for Sunday’s 26 km.",
+              "change": "Add four gel reminders",
+              "done": "Four gel reminders saved"
+            }
+          ],
+          "replies": [
+            "ATL 74 exceeds CTL 68, so TSB is −6. HRV is down to 64 ms. Given the extra effort on easy runs, replace the tempo with 45 minutes in Z2.",
+            "Move the 4 × 8 min threshold session to Tuesday and use Wednesday for rest. Keep Friday’s 45 minutes in Z2 and leave Sunday’s 26 km unchanged.",
+            "Schedule gel reminders for 25, 50, 75 and 100 minutes. Set hourly targets of 65 g of carbs, 620 ml of fluid and 520 mg of sodium for Sunday’s run."
+          ]
+        },
+        "setupClient": "Cursor",
+        "setupSteps": [
+          "Sync Garmin, COROS, Strava, or Intervals.icu once in your free TrainingLoad.ai account.",
+          "Paste the setup prompt into Cursor to add the trainingloadai server to ~/.cursor/mcp.json.",
+          "Complete OAuth sign-in in your browser and ask Cursor to review your training week."
+        ],
+        "manualSummary": "Prefer manual ~/.cursor/mcp.json config?",
+        "manualSignIn": "Save trainingloadai in ~/.cursor/mcp.json, reload MCP servers in Cursor settings, and complete OAuth sign-in in your browser.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "What is the fastest way to connect TrainingLoad.ai MCP in Cursor?",
+              "answer": "Copy and paste the one-click setup prompt into Cursor. It reads https://api.trainingload.ai/mcp/setup.md, adds trainingloadai with https://api.trainingload.ai/mcp to ~/.cursor/mcp.json without overwriting your other servers, and prompts browser OAuth sign-in."
+            },
+            {
+              "question": "How do I add trainingloadai manually to ~/.cursor/mcp.json?",
+              "answer": "Add a trainingloadai entry under mcpServers in ~/.cursor/mcp.json with \"url\": \"https://api.trainingload.ai/mcp\", then refresh MCP servers in Cursor settings and sign in through your browser. Never hardcode tokens or headers in mcp.json."
+            },
+            {
+              "question": "Do I need an API key or local Python script to read Garmin data in Cursor?",
+              "answer": "No. Sync Garmin, COROS, Strava, Intervals.icu, or Apple Health once in TrainingLoad.ai. Cursor connects directly to the remote HTTPS MCP server using browser OAuth with zero local scripts or static API keys."
+            },
+            {
+              "question": "Can Cursor edit my training plan and push changes to my watch?",
+              "answer": "Cursor connects read-only by default. If you opt into calendar write permissions on the consent screen, Cursor previews proposed session edits first and requires your explicit confirmation before saving to your calendar and syncing to your watch."
+            },
+            {
+              "question": "Do Cursor, Claude Code, and Codex share the same training data and calendar?",
+              "answer": "Yes. Your synced activities, training load trends, zones, and calendar live in TrainingLoad.ai, so Cursor, Claude Code, Codex, Claude, ChatGPT, Gemini, and Grok all read and update the exact same live training state."
             }
           ]
         }
