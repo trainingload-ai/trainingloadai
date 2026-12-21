@@ -352,7 +352,7 @@ export default async function HomePage({
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </Link>
               <TrackedLink
-                href="#free-running-plans"
+                href={`${prefix}/plan`}
                 eventName="home_plan_hub_click"
                 eventProperties={{ placement: "hero" }}
                 data-testid="home-hero-plans-cta"

@@ -124,7 +124,7 @@ describe("homepage training plan spotlight", () => {
       "utf8",
     );
 
-    expect(page).toContain('href="#free-running-plans"');
+    expect(page.split("</header>")[0]).toContain('href={`${prefix}/plan`}');
     const openSource = page.indexOf("<HomeOpenSourceSection");
     const spotlight = page.indexOf("<HomeTrainingPlanSpotlight");
     expect(openSource).toBeGreaterThan(-1);
