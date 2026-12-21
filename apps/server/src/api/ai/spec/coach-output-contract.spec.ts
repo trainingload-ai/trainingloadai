@@ -1218,6 +1218,153 @@ describe('AI coach client output contract through the controller', () => {
     expect(operations.complete).toHaveBeenCalledTimes(1);
   });
 
+  it('preserves cachedInputTokens from AI SDK v6 single-step COACH_CHAT model_usage', async () => {
+    const text: CoachUiStreamYield = {
+      type: 'stream_event',
+      event: { type: 'text_delta', text: '本周训练负荷稳定。' },
+    };
+    const singleStepUsage: CoachUiStreamYield = {
+      type: 'model_usage',
+      usage: {
+        inputTokens: 40_000,
+        outputTokens: 500,
+        totalTokens: 40_500,
+        cachedInputTokens: 20_000,
+        inputTokenDetails: {
+          noCacheTokens: 20_000,
+          cacheReadTokens: 20_000,
+          cacheWriteTokens: undefined,
+        },
+        outputTokenDetails: {
+          textTokens: 500,
+          reasoningTokens: undefined,
+        },
+        raw: {
+          prompt_tokens: 40_000,
+          completion_tokens: 500,
+          total_tokens: 40_500,
+          prompt_tokens_details: { cached_tokens: 20_000 },
+          prompt_cache_hit_tokens: 20_000,
+          prompt_cache_miss_tokens: 20_000,
+        },
+      },
+      provider: 'deepseek',
+      model: 'deepseek-chat',
+      status: 'SUCCESS',
+    };
+    const { run, aiUsage } = setup([text, singleStepUsage, success]);
+
+    await run();
+
+    expect(aiUsage.recordUsageEvent).toHaveBeenCalledTimes(1);
+    expect(aiUsage.recordUsageEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'COACH_CHAT',
+        provider: 'deepseek',
+        model: 'deepseek-chat',
+        usage: expect.objectContaining({
+          inputTokens: 40_000,
+          outputTokens: 500,
+          cachedInputTokens: 20_000,
+          reported: true,
+        }),
+      }),
+    );
+  });
+
+  it('preserves per-step cachedInputTokens across a multi-step AI SDK v6 COACH_CHAT turn', async () => {
+    const text: CoachUiStreamYield = {
+      type: 'stream_event',
+      event: { type: 'text_delta', text: '已完成三步工具查询并给出建议。' },
+    };
+    const stepUsages: CoachUiStreamYield[] = [
+      {
+        type: 'model_usage',
+        usage: {
+          inputTokens: 20_000,
+          outputTokens: 120,
+          totalTokens: 20_120,
+          cachedInputTokens: 0,
+          inputTokenDetails: {
+            noCacheTokens: 20_000,
+            cacheReadTokens: 0,
+            cacheWriteTokens: undefined,
+          },
+        },
+        provider: 'deepseek',
+        model: 'deepseek-chat',
+        status: 'SUCCESS',
+      },
+      {
+        type: 'model_usage',
+        usage: {
+          inputTokens: 24_000,
+          outputTokens: 150,
+          totalTokens: 24_150,
+          cachedInputTokens: 23_904,
+          inputTokenDetails: {
+            noCacheTokens: 96,
+            cacheReadTokens: 23_904,
+            cacheWriteTokens: undefined,
+          },
+        },
+        provider: 'deepseek',
+        model: 'deepseek-chat',
+        status: 'SUCCESS',
+      },
+      {
+        type: 'model_usage',
+        usage: {
+          inputTokens: 28_000,
+          outputTokens: 800,
+          totalTokens: 28_800,
+          cachedInputTokens: 24_000,
+          inputTokenDetails: {
+            noCacheTokens: 4_000,
+            cacheReadTokens: 24_000,
+            cacheWriteTokens: undefined,
+          },
+        },
+        provider: 'deepseek',
+        model: 'deepseek-chat',
+        status: 'SUCCESS',
+      },
+    ];
+    const { run, aiUsage } = setup([...stepUsages, text, success]);
+
+    await run();
+
+    expect(aiUsage.recordUsageEvent).toHaveBeenCalledTimes(3);
+    expect(
+      aiUsage.recordUsageEvent.mock.calls.map(([call]) => {
+        const recorded = call as {
+          usage: {
+            inputTokens: number;
+            outputTokens: number;
+            cachedInputTokens: number;
+          };
+        };
+        return recorded.usage;
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        inputTokens: 20_000,
+        outputTokens: 120,
+        cachedInputTokens: 0,
+      }),
+      expect.objectContaining({
+        inputTokens: 24_000,
+        outputTokens: 150,
+        cachedInputTokens: 23_904,
+      }),
+      expect.objectContaining({
+        inputTokens: 28_000,
+        outputTokens: 800,
+        cachedInputTokens: 24_000,
+      }),
+    ]);
+  });
+
   it('accepts and persists a question card without requiring prose', async () => {
     const card: CoachUiStreamYield = {
       type: 'assistant',

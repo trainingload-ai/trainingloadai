@@ -220,14 +220,32 @@ describe('AiService background coach tasks', () => {
       return (async function* () {
         yield {
           type: 'model_usage' as const,
-          usage: { inputTokens: 10, outputTokens: 3 },
+          usage: {
+            inputTokens: 10,
+            outputTokens: 3,
+            cachedInputTokens: 0,
+            inputTokenDetails: {
+              noCacheTokens: 10,
+              cacheReadTokens: 0,
+              cacheWriteTokens: undefined,
+            },
+          },
           model: 'agent-model',
           provider: 'test-provider',
           status: 'SUCCESS' as const,
         };
         yield {
           type: 'model_usage' as const,
-          usage: { inputTokens: 4, outputTokens: 2, cachedTokens: 1 },
+          usage: {
+            inputTokens: 4,
+            outputTokens: 2,
+            cachedInputTokens: 1,
+            inputTokenDetails: {
+              noCacheTokens: 3,
+              cacheReadTokens: 1,
+              cacheWriteTokens: undefined,
+            },
+          },
           model: 'agent-model',
           provider: 'test-provider',
           status: 'SUCCESS' as const,
@@ -289,7 +307,11 @@ describe('AiService background coach tasks', () => {
         operationId: 'operation-1',
         callKey: 'operation-1:background-aggregate',
         kind: AiUsageKind.OTHER,
-        usage: expect.objectContaining({ inputTokens: 14, outputTokens: 5 }),
+        usage: expect.objectContaining({
+          inputTokens: 14,
+          outputTokens: 5,
+          cachedInputTokens: 1,
+        }),
       }),
     );
     expect(
@@ -500,10 +522,17 @@ describe('AiService background coach tasks', () => {
 
     expect(replayed).toMatchObject({
       result: { summary: '使用已完成结果。' },
+      usage: expect.objectContaining({
+        inputTokens: 8,
+        outputTokens: 2,
+        cachedInputTokens: 1,
+        reported: true,
+      }),
       runId: 'run-existing',
       operationId: 'operation-existing',
       replayed: true,
     });
+    expect(replayed.usage.cachedInputTokens).toBe(1);
     expect(coachStream).not.toHaveBeenCalled();
     expect(operations.markDelivered).not.toHaveBeenCalled();
   });
