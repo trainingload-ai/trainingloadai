@@ -3685,7 +3685,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 85
+          "line": 77
         }
       ]
     },
@@ -4600,7 +4600,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 257
+          "line": 244
         }
       ]
     },
@@ -4617,11 +4617,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 104
+          "line": 96
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 255
+          "line": 242
         }
       ]
     },
@@ -4825,7 +4825,7 @@
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 100
+          "line": 92
         },
         {
           "file": "apps/docs/src/lib/product-releases.ts",

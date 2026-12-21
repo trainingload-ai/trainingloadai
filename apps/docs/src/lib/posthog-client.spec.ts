@@ -218,4 +218,48 @@ describe("PostHog client loader", () => {
       uiHost: "https://us.posthog.com",
     });
   });
+
+  it("redacts bare 3-segment JWTs, encoded emails/Bearer, preserves null/undefined frame URLs, and runs in linear time", async () => {
+    const { capturePostHogEvent } = await import("@/lib/posthog-client");
+    capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
+    await vi.waitFor(() => expect(mocks.init).toHaveBeenCalledOnce());
+    const config = mocks.init.mock.calls[0]?.[1];
+
+    const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEyMyJ9.secret_sig_tail";
+    const start = performance.now();
+    const sanitized = config.before_send({
+      properties: {
+        token: "phc_docs_test",
+        message: `jwt=${jwt} mail=runner%40example.com auth=Bearer%20secret_tok`,
+        longPlain: "a".repeat(50000),
+        longEmailLike: `a@${"b.".repeat(20000)}`,
+        $exception_list: [
+          {
+            type: "Error",
+            value: `bad ${jwt}`,
+            stacktrace: {
+              frames: [
+                {
+                  filename: undefined,
+                  abs_path: null,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    expect(performance.now() - start).toBeLessThan(50);
+
+    expect(sanitized.properties.message).toBe(
+      "jwt=[REDACTED_JWT] mail=[REDACTED_EMAIL] auth=Bearer [REDACTED]",
+    );
+    expect(sanitized.properties.$exception_list[0].value).toBe(
+      "bad [REDACTED_JWT]",
+    );
+    expect(sanitized.properties.$exception_list[0].stacktrace.frames[0]).toEqual({
+      filename: undefined,
+      abs_path: null,
+    });
+  });
 });

@@ -288,4 +288,70 @@ describe('SERVER_ERROR_REPORTER integration', () => {
     expect(ctx2.requestId).toBe('req-fallback-002');
     expect(ctx2.route).toBe('/api/coros-mcp/token');
   });
+
+  it('does not let NOOP_SERVER_ERROR_REPORTER or another reporter suppress reporting on a separate reporter instance', () => {
+    const sharedError = new Error('shared cross-reporter error');
+    const reporterA: ServerErrorReporterPort = { captureException: jest.fn() };
+    const reporterB: ServerErrorReporterPort = { captureException: jest.fn() };
+
+    reportServerErrorSafely(NOOP_SERVER_ERROR_REPORTER, sharedError, {
+      source: 'worker_dead',
+    });
+    reportServerErrorSafely(reporterA, sharedError, {
+      source: 'http_exception',
+      statusCode: 500,
+    });
+    reportServerErrorSafely(reporterA, sharedError, {
+      source: 'unhandled_exception',
+      statusCode: 500,
+    });
+    reportServerErrorSafely(reporterB, sharedError, {
+      source: 'http_exception',
+      statusCode: 500,
+    });
+
+    expect(reporterA.captureException).toHaveBeenCalledTimes(1);
+    expect(reporterB.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrubs stack and passes a sanitized Error for 5xx BusinessException on personal provider paths', () => {
+    const loggerErrorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
+    const filter = new BusinessExceptionFilter(reporter);
+
+    const request = {
+      method: 'POST',
+      url: '/api/garmin-personal/sync?code=secret-oauth-code',
+      path: '/api/garmin-personal/sync',
+      requestId: 'req-biz-personal-01',
+    };
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn().mockReturnThis(),
+    };
+    const bizErr = new BusinessException({
+      code: BUSINESS_ERROR_CODE.INTERNAL_SERVER_ERROR,
+      message: 'raw-garmin-secret',
+    });
+    filter.catch(bizErr, {
+      switchToHttp: () => ({
+        getRequest: () => request,
+        getResponse: () => response,
+      }),
+    } as never);
+
+    expect(loggerErrorSpy).toHaveBeenCalledTimes(1);
+    expect(String(loggerErrorSpy.mock.calls[0]?.[1] ?? '')).not.toContain('at ');
+    expect(reporter.captureException).toHaveBeenCalledTimes(1);
+    const [reportedError, reportedCtx] = (reporter.captureException as jest.Mock)
+      .mock.calls[0] as [Error, Record<string, unknown>];
+    expect(reportedError).not.toBe(bizErr);
+    expect(reportedError.name).toBe('PersonalProviderError');
+    expect(reportedError.stack).toBeUndefined();
+    expect(reportedCtx.route).toBe('/api/garmin-personal/sync');
+    expect(reportedCtx.requestId).toBe('req-biz-personal-01');
+    loggerErrorSpy.mockRestore();
+  });
 });

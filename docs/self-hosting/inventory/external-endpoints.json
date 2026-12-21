@@ -1191,7 +1191,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 21
+          "line": 22
         }
       ],
       "capability": "telemetry",
@@ -3052,7 +3052,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 11
+          "line": 12
         }
       ],
       "capability": "telemetry",
@@ -3066,11 +3066,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 22
+          "line": 23
         }
       ],
       "capability": "telemetry",

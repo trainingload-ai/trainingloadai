@@ -22,7 +22,7 @@ import {
   type ServerErrorReporterPort,
 } from '@/observability/server-error-reporter.port';
 
-function createPersonalProviderSafeError(
+export function createPersonalProviderSafeError(
   status: number,
   code: string | null,
 ): Error {

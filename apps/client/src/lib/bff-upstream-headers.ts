@@ -104,6 +104,8 @@ export function buildBffProxyResponseHeaders(
     normalizeRequestId(fallbackRequestId);
   if (responseRequestId) {
     target.set(REQUEST_ID_HEADER, responseRequestId);
+  } else {
+    target.delete(REQUEST_ID_HEADER);
   }
   const upstreamCacheControl = source.get("cache-control")?.trim();
   const isSafePrivateCacheControl =
@@ -131,7 +133,8 @@ export function buildBffServiceHeaders(
   headers.set(
     REQUEST_ID_HEADER,
     resolveOrGenerateRequestId(
-      headers.get(REQUEST_ID_HEADER) ?? source.get(REQUEST_ID_HEADER),
+      normalizeRequestId(headers.get(REQUEST_ID_HEADER)) ??
+        source.get(REQUEST_ID_HEADER),
     ),
   );
   return headers;
@@ -151,7 +154,8 @@ export function buildBffInternalHeaders(
   headers.set(
     REQUEST_ID_HEADER,
     resolveOrGenerateRequestId(
-      headers.get(REQUEST_ID_HEADER) ?? source.get(REQUEST_ID_HEADER),
+      normalizeRequestId(headers.get(REQUEST_ID_HEADER)) ??
+        source.get(REQUEST_ID_HEADER),
     ),
   );
   return headers;

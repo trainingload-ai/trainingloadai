@@ -1,6 +1,7 @@
 import type { PostHog } from "posthog-js/dist/module.no-external.js";
 import {
   isLocalAnalyticsHostname,
+  redactAnalyticsText,
   sanitizeAnalyticsUrl,
 } from "@shared/product-analytics";
 import { isDocsTelemetryEnabled } from "./telemetry-config.mjs";
@@ -67,15 +68,6 @@ const SAFE_INTERNAL_KEYS = new Set([
   "$device_id",
 ]);
 
-const BEARER_PATTERN = /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi;
-const MCP_PAT_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/g;
-const SK_KEY_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/g;
-const PLATFORM_KEY_PATTERN =
-  /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|ph[cx]_[A-Za-z0-9._-]{8,}|AKIA[A-Z0-9]{16})\b/g;
-const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const URL_QUERY_OR_HASH_PATTERN = /(https?:\/\/[^\s?#]+)[?#][^\s"']*/gi;
-const ROUTE_QUERY_OR_HASH_PATTERN = /(^|[\s"'(=:])(\/[^\s?#"']+)[?#][^\s"']*/g;
-
 let postHogClient: PostHog | null = null;
 let postHogClientPromise: Promise<PostHog | null> | null = null;
 const pendingQueue: QueuedDocsOp[] = [];
@@ -111,14 +103,7 @@ function stripStrictUrlSearchAndHash(value: string): string {
 }
 
 function redactDocsText(input: string): string {
-  return input
-    .replace(URL_QUERY_OR_HASH_PATTERN, "$1")
-    .replace(ROUTE_QUERY_OR_HASH_PATTERN, "$1$2")
-    .replace(BEARER_PATTERN, "$1 [REDACTED]")
-    .replace(MCP_PAT_PATTERN, "tl_mcp_[REDACTED]")
-    .replace(SK_KEY_PATTERN, "sk-[REDACTED]")
-    .replace(PLATFORM_KEY_PATTERN, "[REDACTED_KEY]")
-    .replace(EMAIL_PATTERN, "[REDACTED_EMAIL]");
+  return redactAnalyticsText(input);
 }
 
 function sanitizeDocsValue(
@@ -161,9 +146,11 @@ function sanitizeDocsValue(
       output[key] = sanitizeAnalyticsUrl(child);
     } else if (STRICT_URL_KEYS.has(key)) {
       output[key] =
-        typeof child === "string"
-          ? redactDocsText(stripStrictUrlSearchAndHash(child))
-          : child;
+        child == null
+          ? child
+          : typeof child === "string"
+            ? redactDocsText(stripStrictUrlSearchAndHash(child))
+            : "[REDACTED]";
     } else {
       output[key] = sanitizeDocsValue(
         child,

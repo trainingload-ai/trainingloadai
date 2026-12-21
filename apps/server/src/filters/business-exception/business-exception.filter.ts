@@ -2,7 +2,10 @@ import { ExceptionFilter, Catch, ArgumentsHost, Logger } from '@nestjs/common';
 import { Response } from 'express';
 import { BusinessException } from './business.exception';
 import { BUSINESS_ERROR_CODE } from './business-exception.error.codes';
-import { getSafeHttpMessage } from '../http-exception/http-exception.filter';
+import {
+  createPersonalProviderSafeError,
+  getSafeHttpMessage,
+} from '../http-exception/http-exception.filter';
 
 /** 将稳定业务错误码映射为 HTTP 状态，供过滤器和契约测试共用。 */
 export function businessErrorHttpStatus(code: number) {
@@ -51,6 +54,7 @@ export function businessErrorHttpStatus(code: number) {
 import {
   extractRequestUserId,
   getRequestId,
+  normalizeDynamicRouteSegments,
   resolveMatchedRouteTemplate,
   type RequestWithContext,
 } from '@/observability/request-context';
@@ -59,6 +63,10 @@ import {
   reportServerErrorSafely,
   type ServerErrorReporterPort,
 } from '@/observability/server-error-reporter.port';
+import {
+  isPersonalProviderPath,
+  personalProviderDiagnosticUrl,
+} from '@/utils/personal-provider-http-privacy';
 
 @Catch(BusinessException)
 export class BusinessExceptionFilter implements ExceptionFilter {
@@ -78,8 +86,14 @@ export class BusinessExceptionFilter implements ExceptionFilter {
     };
 
     const status = businessErrorHttpStatus(errorResponse.code);
-    const sanitizedPath = sanitizeRoutePath(request.url);
-    const route = sanitizeRoutePath(resolveMatchedRouteTemplate(request));
+    const isPersonalProvider = isPersonalProviderPath(request.url);
+    const diagnosticUrl = personalProviderDiagnosticUrl(request.url);
+    const sanitizedPath = sanitizeRoutePath(diagnosticUrl);
+    const route = sanitizeRoutePath(
+      isPersonalProvider
+        ? normalizeDynamicRouteSegments(diagnosticUrl)
+        : resolveMatchedRouteTemplate(request),
+    );
     const userId = extractRequestUserId(request);
 
     // 保持与 HttpExceptionFilter 一致的返回格式
@@ -92,15 +106,19 @@ export class BusinessExceptionFilter implements ExceptionFilter {
     };
     const logMessage = `[业务异常] ${request.method} ${sanitizedPath} - 代码=${errorResponse.code} - 状态=${status} - message=${result.message}`;
     if (status >= 500) {
-      this.logger.error(logMessage, exception.stack);
-      reportServerErrorSafely(this.errorReporter, exception, {
+      const errorCode = String(errorResponse.code);
+      this.logger.error(logMessage, isPersonalProvider ? errorCode : exception.stack);
+      const reportedError = isPersonalProvider
+        ? createPersonalProviderSafeError(status, errorCode)
+        : exception;
+      reportServerErrorSafely(this.errorReporter, reportedError, {
         source: 'business_exception',
         requestId: getRequestId() ?? (request as RequestWithContext).requestId,
         route,
         method: request.method,
         statusCode: status,
         ...(userId ? { userId } : {}),
-        errorCode: String(errorResponse.code),
+        errorCode,
       });
     } else {
       this.logger.warn(logMessage);

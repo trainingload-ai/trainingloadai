@@ -201,4 +201,24 @@ describe('StructuredJsonLogger', () => {
     expect(third.context).toBe('Worker');
     expect(third.meta).toEqual({ token: '[REDACTED]', attempt: 2 });
   });
+
+  it('strips root query/hash fragments and avoids ReDoS on repeated :/ sequences', () => {
+    const stdout: string[] = [];
+    const logger = new StructuredJsonLogger({
+      levels: ['log'],
+      writeStdout: (line) => stdout.push(line),
+      writeStderr: () => undefined,
+    });
+
+    logger.log('GET /?token=secret&code=123 and GET /#access_token=secret', 'HTTP');
+    expect(stdout).toHaveLength(1);
+    const parsed = JSON.parse(stdout[0].trim()) as Record<string, unknown>;
+    expect(parsed.message).toBe('GET / and GET /');
+
+    const pathological = `${':/'.repeat(15000)}?token=secret`;
+    const start = performance.now();
+    logger.log(pathological, 'HTTP');
+    const elapsed = performance.now() - start;
+    expect(elapsed).toBeLessThan(50);
+  });
 });

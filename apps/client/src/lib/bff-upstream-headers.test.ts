@@ -178,5 +178,26 @@ describe("BFF upstream header policy", () => {
       "fallback-req-0003",
     );
     expect(fallbackResp.get("x-request-id")).toBe("fallback-req-0003");
+
+    const invalidUpstreamNoFallback = buildBffProxyResponseHeaders(
+      new Headers({ "x-request-id": "bad id!" }),
+    );
+    expect(invalidUpstreamNoFallback.has("x-request-id")).toBe(false);
+
+    const invalidInitialValidSourceService = buildBffServiceHeaders(
+      new Headers({ "x-request-id": "valid-source-0004" }),
+      { "x-request-id": "bad!" },
+    );
+    expect(invalidInitialValidSourceService.get("x-request-id")).toBe(
+      "valid-source-0004",
+    );
+
+    const invalidInitialValidSourceInternal = buildBffInternalHeaders(
+      new Headers({ "x-request-id": "valid-internal-0005" }),
+      { "x-request-id": "bad!" },
+    );
+    expect(invalidInitialValidSourceInternal.get("x-request-id")).toBe(
+      "valid-internal-0005",
+    );
   });
 });

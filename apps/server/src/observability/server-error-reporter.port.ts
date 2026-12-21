@@ -37,17 +37,25 @@ export const NOOP_SERVER_ERROR_REPORTER: ServerErrorReporterPort = {
   captureException() {},
 };
 
-const reportedErrors = new WeakSet<object>();
+const reportedErrorsByReporter = new WeakMap<
+  ServerErrorReporterPort,
+  WeakSet<object>
+>();
 
 export function reportServerErrorSafely(
   reporter: ServerErrorReporterPort | undefined,
   error: unknown,
   context: ServerErrorReportContext,
 ): void {
-  if (!reporter) return;
+  if (!reporter || reporter === NOOP_SERVER_ERROR_REPORTER) return;
   if (error && typeof error === 'object') {
-    if (reportedErrors.has(error)) return;
-    reportedErrors.add(error);
+    let seen = reportedErrorsByReporter.get(reporter);
+    if (!seen) {
+      seen = new WeakSet<object>();
+      reportedErrorsByReporter.set(reporter, seen);
+    }
+    if (seen.has(error)) return;
+    seen.add(error);
   }
   try {
     const result = reporter.captureException(error, context);
