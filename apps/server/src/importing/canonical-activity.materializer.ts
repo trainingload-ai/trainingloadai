@@ -24,7 +24,10 @@ import {
   resolveMergedActivityTitle,
 } from '@shared/activity-title';
 import type { PrismaTx } from '@/prisma/prisma-db';
-import { importJsonValue } from './import-item-job.types';
+import {
+  importJsonValue,
+  redactImportIdentifierForLog,
+} from './import-item-job.types';
 import {
   normalizeCanonicalSessionRpe,
   type CanonicalActivityPayload,
@@ -1854,7 +1857,7 @@ export class CanonicalActivityMaterializer {
     });
     if (existingBySource?.activity) {
       this.logger.debug(
-        `[活动实体化] 来源在并发窗口内已建立，重新进入统一关联：来源UID=${args.payload.source.sourceUid}，活动ID=${existingBySource.activity.id}`,
+        `[活动实体化] 来源在并发窗口内已建立，重新进入统一关联：来源UID=${redactImportIdentifierForLog(args.payload.source.sourceUid)}，活动ID=${existingBySource.activity.id}`,
       );
       return this.materialize({
         ...args,

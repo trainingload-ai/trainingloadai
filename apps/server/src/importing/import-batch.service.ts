@@ -3,6 +3,8 @@ import {
   ImportSourceObjectType,
   importJsonValue,
   asImportJsonRecord,
+  redactImportIdentifierForLog,
+  redactImportLogData,
 } from './import-item-job.types';
 import { isImportRegistrationReady } from './import-registration';
 import type { IntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
@@ -65,6 +67,35 @@ function delayMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export const EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES = {
+  SOURCE_MISSING: 'IMPORT_SOURCE_MISSING',
+  SOURCE_FILE_KEY_MISSING: 'IMPORT_SOURCE_FILE_KEY_MISSING',
+  SOURCE_UNPUBLISHED_CONFLICT: 'IMPORT_SOURCE_UNPUBLISHED_CONFLICT',
+  REGISTRATION_INCOMPLETE: 'IMPORT_REGISTRATION_INCOMPLETE',
+} as const;
+
+export type ExternalArchiveRegistrationErrorCode =
+  (typeof EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES)[keyof typeof EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES];
+
+const SAFE_REGISTRATION_ERROR_CODE_SET = new Set<string>(
+  Object.values(EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES),
+);
+
+function createArchiveRegistrationCause(
+  code: ExternalArchiveRegistrationErrorCode,
+): Error & { code: ExternalArchiveRegistrationErrorCode } {
+  return Object.assign(new Error(code), { code });
+}
+
+function extractRegistrationErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const code = (error as { code?: unknown }).code;
+  if (typeof code === 'string' && SAFE_REGISTRATION_ERROR_CODE_SET.has(code)) {
+    return code;
+  }
+  return undefined;
+}
+
 /**
  * Thrown when chunked external archive registration fails partway through.
  * Carries `committedFileKeys` so callers never delete storage objects that are
@@ -80,12 +111,15 @@ export class ExternalArchiveRegistrationError extends Error {
     committedFileKeys: string[],
     cause: unknown,
     readonly registrationToken?: string,
+    code?: string,
   ) {
     super(message);
     this.name = 'ExternalArchiveRegistrationError';
     this.committedFileKeys = committedFileKeys;
     this.cause = cause;
-    if (
+    if (typeof code === 'string' && code) {
+      this.code = code;
+    } else if (
       cause &&
       typeof cause === 'object' &&
       typeof (cause as { code?: unknown }).code === 'string'
@@ -206,6 +240,9 @@ export type ExternalArchiveRegistrationResult = ImportBatchJob & {
     | 'MANIFEST_MISMATCH'
     | 'EMPTY_REPLAY_IGNORED';
   alreadyTerminal?: boolean;
+  /** Total queued items in this batch (including items persisted in prior chunks). */
+  queuedCount: number;
+  /** Items newly inserted during this invocation. */
   newlyQueuedCount: number;
   /** On rejection includes all supplied keys, even committed ones. Always recheck references. */
   unusedFileKeys: string[];
@@ -450,9 +487,10 @@ export class ImportBatchService {
     ]
       .filter(Boolean)
       .join(' ');
+    const safeData = redactImportLogData(args.data);
     const dataSuffix =
-      args.data != null && Object.keys(args.data).length > 0
-        ? ` data=${JSON.stringify(args.data)}`
+      safeData != null && Object.keys(safeData).length > 0
+        ? ` data=${JSON.stringify(safeData)}`
         : '';
     const line = `[导入批次] ${ctx} ${args.message}${dataSuffix}`;
     switch (args.level ?? 'INFO') {
@@ -934,7 +972,7 @@ export class ImportBatchService {
           message: 'Registered file source object',
           data: {
             fileKey: redactStorageKeyForLog(uploaded.fileKey),
-            sourceUid,
+            sourceUid: redactImportIdentifierForLog(sourceUid),
           },
         });
       },
@@ -1167,12 +1205,13 @@ export class ImportBatchService {
     const expectedActive = new Map<string, string>();
     const expectedSuperseded = new Map<string, string>();
     const superseded: string[] = [];
-    const toRestore: Array<{
+    const toReconcile: Array<{
       file: ExternalArchiveImportFile;
       sourceId: string;
       resolvedFileKey: string;
       updateSourceWithResolvedKey: boolean;
       fillSourceKeyFromFallback: boolean;
+      restoreSupersededStatus: boolean;
     }> = [];
     const contestedRegisteredUids: string[] = [];
     const contestedUnregisteredUids: string[] = [];
@@ -1204,16 +1243,21 @@ export class ImportBatchService {
           contestedRegisteredUids.push(uid);
           continue;
         }
-        if (
+        const isSupersededItem =
           existingItem.status === 'SKIPPED' &&
-          existingItem.outcome === 'SUPERSEDED'
-        ) {
-          // The competing batch that previously superseded this reservation
-          // failed without materializing the source. Only reuse the shared
-          // sourceObject key when its rawChecksum matches this manifest entry;
-          // otherwise restore A's own checksum-verified key or require a fresh
-          // upload instead of binding B's file to A or overwriting B's checksum.
-          if (!source) throw new Error('IMPORT_SOURCE_MISSING');
+          existingItem.outcome === 'SUPERSEDED';
+        const sourceHasDifferentChecksum =
+          Boolean(source?.rawChecksum) && source.rawChecksum !== file.checksum;
+        if (isSupersededItem || sourceHasDifferentChecksum) {
+          // Reconcile both superseded items and QUEUED reservations whose
+          // shared sourceObject was overwritten with a different rawChecksum.
+          // Only reuse the shared sourceObject key when rawChecksum matches;
+          // otherwise restore A's checksum-verified own key or require re-upload.
+          if (!source) {
+            throw createArchiveRegistrationCause(
+              EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_MISSING,
+            );
+          }
           const incomingKey = (file.fileKey || '').trim();
           const sourceFileKey = (source.fileKey || '').trim();
           const sourceRawStorageKey = (source.rawStorageKey || '').trim();
@@ -1262,15 +1306,18 @@ export class ImportBatchService {
             resolvedFileKey = trustedOwnRefKey;
             updateSourceWithResolvedKey = true;
           } else {
-            throw new Error('IMPORT_SOURCE_FILE_KEY_MISSING');
+            throw createArchiveRegistrationCause(
+              EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_FILE_KEY_MISSING,
+            );
           }
 
-          toRestore.push({
+          toReconcile.push({
             file,
             sourceId: source.id,
             resolvedFileKey,
             updateSourceWithResolvedKey,
             fillSourceKeyFromFallback,
+            restoreSupersededStatus: isSupersededItem,
           });
           committedKeys.add(resolvedFileKey);
           expectedActive.set(source.id, uid);
@@ -1290,8 +1337,16 @@ export class ImportBatchService {
         contestedUnregisteredUids.push(uid);
         continue;
       }
-      if (!file.fileKey) throw new Error('IMPORT_SOURCE_FILE_KEY_MISSING');
-      if (!source) throw new Error('IMPORT_SOURCE_MISSING');
+      if (!file.fileKey) {
+        throw createArchiveRegistrationCause(
+          EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_FILE_KEY_MISSING,
+        );
+      }
+      if (!source) {
+        throw createArchiveRegistrationCause(
+          EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_MISSING,
+        );
+      }
       if (
         source.fileKey !== file.fileKey ||
         source.rawStorageKey !== file.fileKey ||
@@ -1358,7 +1413,7 @@ export class ImportBatchService {
       });
       if (retired.count) skippedCountChanged = true;
     }
-    for (const entry of toRestore) {
+    for (const entry of toReconcile) {
       if (entry.updateSourceWithResolvedKey) {
         await this.importJobs.sourceObjects(tx).update({
           where: { id: entry.sourceId },
@@ -1376,32 +1431,46 @@ export class ImportBatchService {
           },
         });
       }
-      const restored = await this.importJobs.itemJobs(tx).updateMany({
-        where: {
-          batchJobId: args.batchJobId,
-          sourceUid: entry.file.sourceUid,
-          status: 'SKIPPED',
-          outcome: 'SUPERSEDED',
-        },
-        data: {
-          status: 'QUEUED',
-          outcome: null,
-          completedAt: null,
-          startedAt: null,
-          attempts: 0,
-          lastError: null,
-          lastErrorCode: null,
-          lockToken: null,
-          leaseExpiresAt: null,
-          sourceRef: {
-            fileName: entry.file.fileName,
-            fileKey: entry.resolvedFileKey,
-            externalId: entry.file.externalId ?? null,
-            checksum: entry.file.checksum,
+      const nextSourceRef = {
+        fileName: entry.file.fileName,
+        fileKey: entry.resolvedFileKey,
+        externalId: entry.file.externalId ?? null,
+        checksum: entry.file.checksum,
+      };
+      if (entry.restoreSupersededStatus) {
+        const restored = await this.importJobs.itemJobs(tx).updateMany({
+          where: {
+            batchJobId: args.batchJobId,
+            sourceUid: entry.file.sourceUid,
+            status: 'SKIPPED',
+            outcome: 'SUPERSEDED',
           },
-        },
-      });
-      if (restored.count) skippedCountChanged = true;
+          data: {
+            status: 'QUEUED',
+            outcome: null,
+            completedAt: null,
+            startedAt: null,
+            attempts: 0,
+            lastError: null,
+            lastErrorCode: null,
+            lockToken: null,
+            leaseExpiresAt: null,
+            sourceRef: nextSourceRef,
+          },
+        });
+        if (restored.count) skippedCountChanged = true;
+      } else {
+        await this.importJobs.itemJobs(tx).updateMany({
+          where: {
+            batchJobId: args.batchJobId,
+            sourceUid: entry.file.sourceUid,
+            status: 'QUEUED',
+          },
+          data: {
+            sourceRef: nextSourceRef,
+          },
+        });
+      }
     }
     if (skippedCountChanged) {
       const actualSkippedCount = await this.importJobs.itemJobs(tx).count({
@@ -1701,6 +1770,7 @@ export class ImportBatchService {
       published: false,
       unpublishedReason,
       alreadyTerminal: isTerminalRegistration(batch),
+      queuedCount: 0,
       newlyQueuedCount: 0,
       unusedFileKeys: Array.from(inputKeys),
     });
@@ -1792,6 +1862,7 @@ export class ImportBatchService {
           return {
             ...completed,
             published: true,
+            queuedCount: 0,
             newlyQueuedCount: 0,
             unusedFileKeys: [],
           };
@@ -1903,7 +1974,9 @@ export class ImportBatchService {
           committedFileKeys.add(key);
         }
         if (chunkResult.contestedRegisteredUids.length > 0) {
-          throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+          throw createArchiveRegistrationCause(
+            EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_UNPUBLISHED_CONFLICT,
+          );
         }
         newlyQueuedCount += chunkResult.queued;
         alreadyRegisteredCount += chunk.length - chunkResult.queued;
@@ -1958,7 +2031,9 @@ export class ImportBatchService {
               }
               if (!state.unpublishedRunningSourceUids.has(uid)) {
                 // Competing unpublished batch abandoned/released this source.
-                throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+                throw createArchiveRegistrationCause(
+                  EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_UNPUBLISHED_CONFLICT,
+                );
               }
               stillUnpublished.push(uid);
             }
@@ -1978,7 +2053,9 @@ export class ImportBatchService {
           }
         }
         if (pendingUids.length > 0) {
-          throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+          throw createArchiveRegistrationCause(
+            EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_UNPUBLISHED_CONFLICT,
+          );
         }
       }
 
@@ -2009,7 +2086,9 @@ export class ImportBatchService {
                   !rechecked.publishedRunningSourceUids.has(uid) &&
                   !rechecked.completedSourceUids.has(uid)
                 ) {
-                  throw new Error('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
+                  throw createArchiveRegistrationCause(
+                    EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.SOURCE_UNPUBLISHED_CONFLICT,
+                  );
                 }
               }
             }
@@ -2072,11 +2151,16 @@ export class ImportBatchService {
             verifiedSupersededSourceIds.size !==
               expectedSupersededSourceObjectIds.size
           ) {
-            throw new Error('IMPORT_REGISTRATION_INCOMPLETE');
+            throw createArchiveRegistrationCause(
+              EXTERNAL_ARCHIVE_REGISTRATION_ERROR_CODES.REGISTRATION_INCOMPLETE,
+            );
           }
 
           const finalItemCount = await this.importJobs.itemJobs(tx).count({
             where: { batchJobId: args.batchJobId },
+          });
+          const totalQueuedCount = await this.importJobs.itemJobs(tx).count({
+            where: { batchJobId: args.batchJobId, status: 'QUEUED' },
           });
           const empty = finalItemCount === 0;
           const safeUnusedFileKeys = await filterUnreferencedKeys(
@@ -2100,7 +2184,7 @@ export class ImportBatchService {
                 stage: empty ? 'COMPLETED' : 'IMPORTING',
                 registrationPublished: true,
                 registrationExpectedCount: args.files.length,
-                queuedCount: newlyQueuedCount,
+                queuedCount: totalQueuedCount,
                 registeredCount: finalItemCount,
                 newlyQueuedCount,
                 alreadyRegisteredCount,
@@ -2111,6 +2195,7 @@ export class ImportBatchService {
           return {
             ...batch,
             published: true,
+            queuedCount: totalQueuedCount,
             newlyQueuedCount,
             unusedFileKeys: safeUnusedFileKeys,
           };
@@ -2121,11 +2206,17 @@ export class ImportBatchService {
         },
       );
     } catch (error) {
+      if (error instanceof ExternalArchiveRegistrationError) {
+        throw error;
+      }
+      const safeCode =
+        extractRegistrationErrorCode(error) ?? formatSafeErrorCode(error);
       throw new ExternalArchiveRegistrationError(
-        `External archive registration failed at chunk ${chunkCount} (${formatSafeErrorCode(error)})`,
+        `External archive registration failed at chunk ${chunkCount} (${safeCode})`,
         Array.from(committedFileKeys),
         error,
         registrationToken,
+        safeCode !== 'UNKNOWN' ? safeCode : undefined,
       );
     }
     if (!finalizedBatch.published) return finalizedBatch;
@@ -2139,11 +2230,11 @@ export class ImportBatchService {
           userId: args.userId,
           stage: 'SOURCE_REGISTERED',
           level: 'INFO',
-          message: `Registered external archive sources: unique=${uniqueFiles.length}, newlyQueued=${newlyQueuedCount}, alreadyRegistered=${alreadyRegisteredCount}, duplicateInput=${duplicateInputCount}`,
+          message: `Registered external archive sources: unique=${uniqueFiles.length}, queued=${finalizedBatch.queuedCount}, newlyQueued=${newlyQueuedCount}, alreadyRegistered=${alreadyRegisteredCount}, duplicateInput=${duplicateInputCount}`,
           data: {
             totalFiles: args.files.length,
             uniqueFiles: uniqueFiles.length,
-            queuedCount: newlyQueuedCount,
+            queuedCount: finalizedBatch.queuedCount,
             newlyQueuedCount,
             alreadyRegisteredCount,
             duplicateInputCount,
@@ -2310,10 +2401,10 @@ export class ImportBatchService {
           itemJobId: item.id,
           userId: args.userId,
           stage: ImportPipelineStage.SOURCE_REGISTERED,
-          message: `已登记外部活动源对象：${candidate.externalId}`,
+          message: 'Registered external activity source object',
           data: {
-            externalId: candidate.externalId,
-            sourceUid: candidate.sourceUid,
+            externalId: redactImportIdentifierForLog(candidate.externalId),
+            sourceUid: redactImportIdentifierForLog(candidate.sourceUid),
           },
         });
       },

@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import type { ImportItemJob, ImportSourceObject, Prisma } from '@prisma/client';
 import type { CanonicalActivityPayload } from './canonical-activity.types';
 import type { ActivityDatasetRepair } from './activity-dataset-repair';
@@ -103,6 +104,50 @@ export function asImportSourceObjectMeta(
 
 export function importJsonValue(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
+}
+
+/**
+ * Redacts import identifiers (`sourceUid` / `externalId`) for server logs using
+ * a deterministic short SHA-256 prefix so phone-number-like substrings derived
+ * from uploaded filenames never enter log output in plaintext.
+ */
+export function redactImportIdentifierForLog(
+  value: string | number | null | undefined,
+): string {
+  const normalized =
+    typeof value === 'string'
+      ? value.trim()
+      : typeof value === 'number' && Number.isFinite(value)
+        ? String(value)
+        : '';
+  if (!normalized) return '[redacted:empty]';
+  const shortHash = createHash('sha256')
+    .update(normalized)
+    .digest('hex')
+    .slice(0, 12);
+  return `[redacted:${shortHash}]`;
+}
+
+/** Redacts sensitive identifier keys on structured import pipeline log data. */
+export function redactImportLogData(
+  data?: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  if (!data) return data;
+  const sanitized: Record<string, unknown> = { ...data };
+  for (const field of ['sourceUid', 'externalId'] as const) {
+    if (field in sanitized && sanitized[field] != null) {
+      const value = sanitized[field];
+      if (typeof value === 'string' && value.startsWith('[redacted:')) {
+        continue;
+      }
+      sanitized[field] = redactImportIdentifierForLog(
+        typeof value === 'string' || typeof value === 'number'
+          ? value
+          : String(value),
+      );
+    }
+  }
+  return sanitized;
 }
 
 export function readImportString(...candidates: unknown[]): string | undefined {

@@ -60,6 +60,8 @@ import {
   importJsonValue,
   pickImportField,
   readImportString,
+  redactImportIdentifierForLog,
+  redactImportLogData,
   type ImportItemJobStatusExtra,
   type ImportItemJobWithSource,
   type ImportItemJobWithSourceObject,
@@ -202,9 +204,10 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     ]
       .filter(Boolean)
       .join(' ');
+    const safeData = redactImportLogData(args.data);
     const dataSuffix =
-      args.data != null && Object.keys(args.data).length > 0
-        ? ` data=${JSON.stringify(args.data)}`
+      safeData != null && Object.keys(safeData).length > 0
+        ? ` data=${JSON.stringify(safeData)}`
         : '';
     const line = `[导入项] ${ctx} ${args.message}${dataSuffix}`;
     switch (args.level ?? 'INFO') {
@@ -961,7 +964,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         stage: $Enums.ImportPipelineStage.MATERIALIZING,
         message: '正在将标准活动载荷实体化为活动聚合',
         data: {
-          sourceUid: payload.source.sourceUid,
+          sourceUid: redactImportIdentifierForLog(payload.source.sourceUid),
           dedupeKey: payload.identity.dedupeKey,
         },
       });

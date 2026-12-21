@@ -370,9 +370,12 @@ databaseTests('External archive registration on PostgreSQL', () => {
       published: true,
       status: 'RUNNING',
       totalCount: 202,
+      queuedCount: 202,
+      newlyQueuedCount: 2,
       summary: {
         registrationPublished: true,
         stage: 'IMPORTING',
+        queuedCount: 202,
         alreadyRegisteredCount: 200,
         newlyQueuedCount: 2,
       },
@@ -1513,6 +1516,7 @@ databaseTests('External archive registration on PostgreSQL', () => {
       conflictErrorA = error as ExternalArchiveRegistrationError;
     }
     expect(conflictErrorA).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect(conflictErrorA!.code).toBe('IMPORT_SOURCE_UNPUBLISHED_CONFLICT');
     expect((conflictErrorA!.cause as Error).message).toBe(
       'IMPORT_SOURCE_UNPUBLISHED_CONFLICT',
     );
@@ -1811,6 +1815,140 @@ databaseTests('External archive registration on PostgreSQL', () => {
       (await claim(202)).filter((row) => row.batchJobId === failedA.id),
     ).toHaveLength(202);
 
+    await finish(failedA.id);
+  }, 60_000);
+
+  it('verifies rawChecksum for QUEUED reservations after a competitor overwrites the shared source with a different checksum and abandons', async () => {
+    const prefix = 'queued-diff-checksum';
+    // 1. Batch A commits chunk 1 (200 items including X = files[0], checksum = sum-a) and fails chunk 2 recoverably.
+    const interruptedA = await interruptRegistration(prefix);
+    const failedA = await failRegistration(interruptedA);
+    const sourceX = interruptedA.files[0]!;
+
+    // 2. Batch B takes over X with a DIFFERENT rawChecksum and different fileKey, then abandons!
+    const batchB = await second.importBatchJob.create({
+      data: {
+        userId,
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 0,
+        requestContext: { source: 'archive_pg_diff_checksum_b' },
+        summary: { stage: 'SCANNING', registrationPublished: false },
+      },
+    });
+    const fileBX = {
+      ...sourceX,
+      fileKey: `2026/12/21/b-diff-checksum-${randomUUID()}.fit`,
+      checksum: `different-checksum-${randomUUID()}`,
+    };
+    const filesB = [fileBX, ...archiveFiles(`${prefix}-b`, 201)];
+    const originalSecondTx = second.$transaction.bind(second);
+    let bChunkTx = 0;
+    second.$transaction = (async (arg: any, options?: any) => {
+      if (options?.timeout === 30_000) {
+        bChunkTx += 1;
+        if (bChunkTx === 2) {
+          throw Object.assign(new Error('Transaction not found'), {
+            code: 'P2028',
+          });
+        }
+      }
+      return originalSecondTx(arg, options);
+    }) as typeof second.$transaction;
+
+    let regErrorB: ExternalArchiveRegistrationError | undefined;
+    try {
+      await secondBatches.registerExternalArchiveFiles(
+        registration(batchB.id, filesB),
+      );
+    } catch (error) {
+      regErrorB = error as ExternalArchiveRegistrationError;
+    } finally {
+      second.$transaction = originalSecondTx;
+    }
+    expect(regErrorB).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect(
+      await secondBatches.failExternalArchiveRegistration({
+        batchJobId: batchB.id,
+        userId,
+        registrationToken: regErrorB!.registrationToken!,
+        summary: { retryable: false },
+      }),
+    ).toBe(true);
+
+    // Shared ImportSourceObject now carries B's wrong fileKey and different rawChecksum,
+    // while batch A's item for X is still QUEUED!
+    expect(
+      await db.importSourceObject.findUniqueOrThrow({
+        where: {
+          import_source_object_identity_unique: {
+            userId,
+            sourceKind: 'FILE',
+            sourceUid: sourceX.sourceUid,
+          },
+        },
+      }),
+    ).toMatchObject({
+      fileKey: fileBX.fileKey,
+      rawChecksum: fileBX.checksum,
+    });
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: failedA.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({ status: 'QUEUED' });
+
+    // 3. Batch A replays echoing B's mismatched shared fileKey: because A's original QUEUED
+    //    sourceRef carries A's verified checksum, A MUST restore its own original fileKey &
+    //    rawChecksum rather than binding B's file or mutating B's checksum in place.
+    const replayFilesA = [
+      { ...sourceX, fileKey: fileBX.fileKey },
+      ...interruptedA.files.slice(1, 200),
+      ...archiveFiles(prefix, 202).slice(200),
+    ];
+    const publishedA = await batches.registerExternalArchiveFiles(
+      registration(failedA.id, replayFilesA),
+    );
+    expect(publishedA).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 202,
+      queuedCount: 202,
+      newlyQueuedCount: 2,
+      summary: {
+        queuedCount: 202,
+        newlyQueuedCount: 2,
+      },
+    });
+    expect(
+      await db.importSourceObject.findUniqueOrThrow({
+        where: {
+          import_source_object_identity_unique: {
+            userId,
+            sourceKind: 'FILE',
+            sourceUid: sourceX.sourceUid,
+          },
+        },
+      }),
+    ).toMatchObject({
+      fileKey: sourceX.fileKey,
+      rawStorageKey: sourceX.fileKey,
+      rawChecksum: sourceX.checksum,
+    });
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: failedA.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({
+      status: 'QUEUED',
+      sourceRef: {
+        fileKey: sourceX.fileKey,
+        checksum: sourceX.checksum,
+      },
+    });
+    expect(
+      (await claim(202)).filter((row) => row.batchJobId === failedA.id),
+    ).toHaveLength(202);
     await finish(failedA.id);
   }, 60_000);
 });
