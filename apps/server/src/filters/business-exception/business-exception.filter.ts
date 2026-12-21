@@ -48,7 +48,11 @@ export function businessErrorHttpStatus(code: number) {
   return 400;
 }
 
-import { getRequestId } from '@/observability/request-context';
+import {
+  extractRequestUserId,
+  getRequestId,
+  resolveMatchedRouteTemplate,
+} from '@/observability/request-context';
 import { sanitizeRoutePath } from '@/observability/log-redaction';
 import {
   reportServerErrorSafely,
@@ -73,6 +77,9 @@ export class BusinessExceptionFilter implements ExceptionFilter {
     };
 
     const status = businessErrorHttpStatus(errorResponse.code);
+    const sanitizedPath = sanitizeRoutePath(request.url);
+    const route = sanitizeRoutePath(resolveMatchedRouteTemplate(request));
+    const userId = extractRequestUserId(request);
 
     // 保持与 HttpExceptionFilter 一致的返回格式
     const result = {
@@ -80,20 +87,22 @@ export class BusinessExceptionFilter implements ExceptionFilter {
       message: getSafeHttpMessage(status, errorResponse.message, null),
       data: null,
       date: new Date().getTime(),
-      path: request.url,
+      path: sanitizedPath,
     };
-    this.logger.warn(
-      `[业务异常] ${request.method} ${request.url} - 代码=${errorResponse.code} - 状态=${status} - message=${result.message}`,
-    );
+    const logMessage = `[业务异常] ${request.method} ${sanitizedPath} - 代码=${errorResponse.code} - 状态=${status} - message=${result.message}`;
     if (status >= 500) {
+      this.logger.error(logMessage, exception.stack);
       reportServerErrorSafely(this.errorReporter, exception, {
         source: 'business_exception',
         requestId: getRequestId(),
-        route: sanitizeRoutePath(request.url),
+        route,
         method: request.method,
         statusCode: status,
+        ...(userId ? { userId } : {}),
         errorCode: String(errorResponse.code),
       });
+    } else {
+      this.logger.warn(logMessage);
     }
     response.status(status).json(result);
   }

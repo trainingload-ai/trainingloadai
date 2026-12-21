@@ -1681,6 +1681,14 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       userId: job.userId,
       stage: $Enums.ImportPipelineStage.FAILED,
       message: msg,
+      data: {
+        batchId: job.batchJobId,
+        itemId: job.id,
+        ...(errorCode ? { errorCode } : {}),
+        attempts,
+        maxAttempts,
+        terminal,
+      },
       level: 'ERROR',
     });
 
@@ -1691,6 +1699,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         ...(errorCode ? { errorCode } : {}),
         userId: job.userId,
         jobId: job.id,
+        batchId: job.batchJobId,
+        itemId: job.id,
         attempts,
         maxAttempts,
       });

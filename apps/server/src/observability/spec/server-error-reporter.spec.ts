@@ -144,44 +144,64 @@ describe('SERVER_ERROR_REPORTER integration', () => {
     );
   });
 
-  it('reports only 5xx BusinessExceptions and skips 4xx business codes', () => {
+  it('reports only 5xx BusinessExceptions, logs error, sanitizes path, and skips 4xx business codes', () => {
     const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
     const filter = new BusinessExceptionFilter(reporter);
+    const errorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
 
-    const notFound = createHost('GET', '/activities/9');
-    filter.catch(
-      new BusinessException({
-        code: BUSINESS_ERROR_CODE.RESOURCE_NOT_FOUND,
-        message: 'missing',
-      }),
-      notFound.host as never,
-    );
-    expect(reporter.captureException).not.toHaveBeenCalled();
+    try {
+      const notFound = createHost('GET', '/activities/9?token=secret');
+      filter.catch(
+        new BusinessException({
+          code: BUSINESS_ERROR_CODE.RESOURCE_NOT_FOUND,
+          message: 'missing',
+        }),
+        notFound.host as never,
+      );
+      expect(reporter.captureException).not.toHaveBeenCalled();
+      expect(notFound.response.json).toHaveBeenCalledWith(
+        expect.objectContaining({ path: '/activities/9' }),
+      );
+      expect(warnSpy).toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
 
-    runWithRequestContext(
-      { requestId: 'req-biz-503-03', startedAt: Date.now() },
-      () => {
-        const unavailable = createHost('POST', '/storage/write?key=raw');
-        filter.catch(
-          new BusinessException({
-            code: BUSINESS_ERROR_CODE.STORAGE_NOT_WRITABLE,
-            message: 'disk ro',
-          }),
-          unavailable.host as never,
-        );
-      },
-    );
+      runWithRequestContext(
+        { requestId: 'req-biz-503-03', startedAt: Date.now() },
+        () => {
+          const unavailable = createHost('POST', '/storage/write/42?key=raw');
+          filter.catch(
+            new BusinessException({
+              code: BUSINESS_ERROR_CODE.STORAGE_NOT_WRITABLE,
+              message: 'disk ro',
+            }),
+            unavailable.host as never,
+          );
+          expect(unavailable.response.json).toHaveBeenCalledWith(
+            expect.objectContaining({ path: '/storage/write/42' }),
+          );
+        },
+      );
 
-    expect(reporter.captureException).toHaveBeenCalledTimes(1);
-    expect(reporter.captureException).toHaveBeenCalledWith(
-      expect.any(BusinessException),
-      expect.objectContaining({
-        source: 'business_exception',
-        requestId: 'req-biz-503-03',
-        route: '/storage/write',
-        statusCode: 500,
-        errorCode: String(BUSINESS_ERROR_CODE.STORAGE_NOT_WRITABLE),
-      }),
-    );
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(reporter.captureException).toHaveBeenCalledTimes(1);
+      expect(reporter.captureException).toHaveBeenCalledWith(
+        expect.any(BusinessException),
+        expect.objectContaining({
+          source: 'business_exception',
+          requestId: 'req-biz-503-03',
+          route: '/storage/write/:id',
+          statusCode: 500,
+          errorCode: String(BUSINESS_ERROR_CODE.STORAGE_NOT_WRITABLE),
+        }),
+      );
+    } finally {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
   });
 });

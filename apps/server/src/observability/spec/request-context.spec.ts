@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
+  extractRequestUserId,
   getRequestContext,
   getRequestId,
+  normalizeDynamicRouteSegments,
   normalizeInboundRequestId,
   REQUEST_ID_HEADER,
   requestContextMiddleware,
+  resolveMatchedRouteTemplate,
   resolveOrGenerateRequestId,
   runWithRequestContext,
   setRequestContextRoute,
@@ -101,6 +104,37 @@ describe('request-context', () => {
 
     expect(results).toEqual(['ctx-alpha-001', 'ctx-beta-002']);
     expect(getRequestId()).toBeUndefined();
+  });
+
+  it('normalizes dynamic UUID, numeric, and opaque path segments and extracts non-PII userId', () => {
+    expect(
+      normalizeDynamicRouteSegments(
+        '/api/activities/12345/items/550e8400-e29b-41d4-a716-446655440000/runs/abcdef1234567890abcd?token=secret',
+      ),
+    ).toBe('/api/activities/:id/items/:uuid/runs/:id');
+    expect(
+      resolveMatchedRouteTemplate({
+        originalUrl: '/api/plans/987654/workouts?filter=active',
+        url: '/api/plans/987654/workouts?filter=active',
+        path: '/',
+      } as never),
+    ).toBe('/api/plans/:id/workouts');
+    expect(
+      resolveMatchedRouteTemplate({
+        baseUrl: '/api/activities',
+        route: { path: '/:activityId' },
+        originalUrl: '/api/activities/42',
+      } as never),
+    ).toBe('/api/activities/:activityId');
+
+    expect(extractRequestUserId({ user: { id: 'usr_opaque_123' } })).toBe(
+      'usr_opaque_123',
+    );
+    expect(extractRequestUserId({ session: { user: { id: 'u-99' } } })).toBe(
+      'u-99',
+    );
+    expect(extractRequestUserId({ user: { id: 'runner@example.com' } })).toBeUndefined();
+    expect(extractRequestUserId({ user: { id: 'bad id with spaces' } })).toBeUndefined();
   });
 });
 

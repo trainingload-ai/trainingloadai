@@ -2,6 +2,7 @@ import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { isPersonalProviderPath } from '@/utils/personal-provider-http-privacy';
 import {
+  extractRequestUserId,
   getRequestId,
   resolveMatchedRouteTemplate,
   setRequestContextRoute,
@@ -44,6 +45,7 @@ export class LoggerMiddleware implements NestMiddleware {
     const isHealthCheck =
       isReadHealthCheck &&
       (requestPath === '/' ||
+        requestPath === '/health' ||
         requestPath === '/api/health' ||
         requestPath === '/api/health/live' ||
         requestPath === '/api/health/ready');
@@ -117,6 +119,8 @@ export class LoggerMiddleware implements NestMiddleware {
       const contentLength = res.get('content-length');
       const duration = Date.now() - startTime;
       const route = resolveMatchedRouteTemplate(req);
+      const userId = extractRequestUserId(req);
+      const isSlowRequest = duration >= 2000;
       setRequestContextRoute(route);
 
       const logMessage = `[请求结束] ${method} ${requestPath} ${statusCode} ${
@@ -126,15 +130,23 @@ export class LoggerMiddleware implements NestMiddleware {
       // 异常详情及严重级别由全局异常过滤器统一记录，访问日志只记录结果。
       // 避免同一个 4xx/5xx 请求在服务、过滤器和中间件中重复记为 ERROR。
       if (resolveLogFormat() === 'json') {
-        this.logger.log({
+        const entry = {
           message: logMessage,
           requestId: getRequestId(),
           method,
           route,
           statusCode,
           durationMs: duration,
-          ...(duration >= 1000 ? { slow: true } : {}),
-        });
+          ...(userId ? { userId } : {}),
+          ...(isSlowRequest ? { slowRequest: true } : {}),
+        };
+        if (isSlowRequest) {
+          this.logger.warn(entry);
+        } else {
+          this.logger.log(entry);
+        }
+      } else if (isSlowRequest) {
+        this.logger.warn(`${logMessage} [SLOW]`);
       } else {
         this.logger.log(logMessage);
       }

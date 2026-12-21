@@ -54,6 +54,48 @@ export function runWithRequestContext<T>(
   return requestContextStorage.run(state, fn);
 }
 
+const UUID_SEGMENT_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NUMERIC_SEGMENT_PATTERN = /^\d+$/;
+const OPAQUE_LONG_ID_PATTERN = /^(?=.*[a-zA-Z])(?=.*\d)[A-Za-z0-9_-]{20,}$/;
+const LONG_HEX_ID_PATTERN = /^[0-9a-f]{20,}$/i;
+const OPAQUE_USER_ID_PATTERN = /^[A-Za-z0-9._:-]{2,128}$/;
+
+export function normalizeDynamicRouteSegments(pathname: string): string {
+  const withoutQueryOrHash = pathname.split('#', 1)[0]?.split('?', 1)[0] || '/';
+  if (!withoutQueryOrHash.includes('/')) return withoutQueryOrHash;
+  return (
+    withoutQueryOrHash
+      .split('/')
+      .map((segment) => {
+        if (!segment) return segment;
+        if (UUID_SEGMENT_PATTERN.test(segment)) return ':uuid';
+        if (NUMERIC_SEGMENT_PATTERN.test(segment)) return ':id';
+        if (
+          OPAQUE_LONG_ID_PATTERN.test(segment) ||
+          LONG_HEX_ID_PATTERN.test(segment)
+        ) {
+          return ':id';
+        }
+        return segment;
+      })
+      .join('/') || '/'
+  );
+}
+
+export function extractRequestUserId(req: unknown): string | undefined {
+  if (!req || typeof req !== 'object') return undefined;
+  const record = req as {
+    user?: { id?: unknown };
+    session?: { user?: { id?: unknown } };
+  };
+  const candidate = record.user?.id ?? record.session?.user?.id;
+  if (typeof candidate !== 'string') return undefined;
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.includes('@')) return undefined;
+  return OPAQUE_USER_ID_PATTERN.test(trimmed) ? trimmed : undefined;
+}
+
 export function resolveMatchedRouteTemplate(req: Request): string {
   const routePath =
     req.route && typeof req.route.path === 'string'
@@ -65,7 +107,7 @@ export function resolveMatchedRouteTemplate(req: Request): string {
     return joined || '/';
   }
   const raw = req.originalUrl || req.url || req.path || '/';
-  return raw.split('#', 1)[0]?.split('?', 1)[0] || '/';
+  return normalizeDynamicRouteSegments(raw);
 }
 
 export function requestContextMiddleware(

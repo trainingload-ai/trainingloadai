@@ -9,7 +9,11 @@ import {
 } from '@nestjs/common';
 import { I18nContext } from 'nestjs-i18n';
 import { isPersonalProviderPath, personalProviderDiagnosticUrl } from '@/utils/personal-provider-http-privacy';
-import { getRequestId } from '@/observability/request-context';
+import {
+  extractRequestUserId,
+  getRequestId,
+  resolveMatchedRouteTemplate,
+} from '@/observability/request-context';
 import { sanitizeRoutePath } from '@/observability/log-redaction';
 import {
   reportServerErrorSafely,
@@ -339,12 +343,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
         isPersonalProviderPath(request.url) ? stableCode ?? 'PROVIDER_REQUEST_FAILED' : exception.stack,
         'HTTP异常过滤器',
       );
+      const route = sanitizeRoutePath(resolveMatchedRouteTemplate(request));
+      const userId = extractRequestUserId(request);
       reportServerErrorSafely(this.errorReporter, exception, {
         source: 'http_exception',
         requestId: getRequestId(),
-        route: sanitizeRoutePath(diagnosticUrl),
+        route,
         method: request.method,
         statusCode: status,
+        ...(userId ? { userId } : {}),
         ...(stableCode ? { errorCode: stableCode } : {}),
       });
     } else {
@@ -402,12 +409,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
         !isPersonalProviderPath(request.url) && exception instanceof Error ? exception.stack : null,
         '全局异常过滤器',
       );
+      const route = sanitizeRoutePath(resolveMatchedRouteTemplate(request));
+      const userId = extractRequestUserId(request);
       reportServerErrorSafely(this.errorReporter, exception, {
         source: 'unhandled_exception',
         requestId: getRequestId(),
-        route: sanitizeRoutePath(diagnosticUrl),
+        route,
         method: request.method,
         statusCode: status,
+        ...(userId ? { userId } : {}),
       });
     } else if (status === HttpStatus.PAYLOAD_TOO_LARGE) {
       this.logger.warn(

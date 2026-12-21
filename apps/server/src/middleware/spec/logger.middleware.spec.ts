@@ -266,4 +266,80 @@ describe('LoggerMiddleware response logging', () => {
       expect.stringContaining('[请求结束] GET /public/plan-templates 200 256b'),
     );
   });
+
+  it('suppresses /health probes and marks slow requests >= 2000ms as warn with normalized route and userId in JSON mode', () => {
+    const prevFormat = process.env.LOG_FORMAT;
+    process.env.LOG_FORMAT = 'json';
+    const nowSpy = jest.spyOn(Date, 'now');
+    nowSpy.mockReturnValueOnce(1000).mockReturnValueOnce(3500);
+    try {
+      const middleware = new LoggerMiddleware();
+      const logger = { debug: jest.fn(), error: jest.fn(), log: jest.fn(), warn: jest.fn() };
+      (middleware as unknown as { logger: typeof logger }).logger = logger;
+
+      let healthFinish: (() => void) | undefined;
+      middleware.use(
+        {
+          body: {},
+          connection: {},
+          get: () => '',
+          ip: '127.0.0.1',
+          method: 'GET',
+          originalUrl: '/health',
+          path: '/',
+          query: {},
+        } as never,
+        {
+          get: () => '2',
+          on: (event: string, listener: () => void) => {
+            if (event === 'finish') healthFinish = listener;
+          },
+          statusCode: 200,
+        } as never,
+        jest.fn(),
+      );
+      healthFinish?.();
+      expect(logger.log).not.toHaveBeenCalled();
+      expect(logger.warn).not.toHaveBeenCalled();
+
+      let slowFinish: (() => void) | undefined;
+      middleware.use(
+        {
+          body: {},
+          connection: {},
+          get: () => '',
+          ip: '127.0.0.1',
+          method: 'GET',
+          originalUrl: '/api/activities/998877?include=raw',
+          path: '/',
+          query: {},
+          user: { id: 'usr_abc_123' },
+        } as never,
+        {
+          get: () => '1024',
+          on: (event: string, listener: () => void) => {
+            if (event === 'finish') slowFinish = listener;
+          },
+          statusCode: 200,
+        } as never,
+        jest.fn(),
+      );
+      slowFinish?.();
+
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'GET',
+          route: '/api/activities/:id',
+          statusCode: 200,
+          durationMs: 2500,
+          userId: 'usr_abc_123',
+          slowRequest: true,
+        }),
+      );
+    } finally {
+      nowSpy.mockRestore();
+      if (prevFormat === undefined) delete process.env.LOG_FORMAT;
+      else process.env.LOG_FORMAT = prevFormat;
+    }
+  });
 });

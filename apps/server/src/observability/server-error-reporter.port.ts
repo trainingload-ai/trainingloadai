@@ -18,12 +18,16 @@ export type ServerErrorReportContext = {
   provider?: string;
   userId?: string;
   jobId?: string;
+  batchId?: string;
+  itemId?: string;
+  eventType?: string;
   attempts?: number;
   maxAttempts?: number;
 };
 
 export interface ServerErrorReporterPort {
   captureException(error: unknown, context: ServerErrorReportContext): void;
+  flush?(timeoutMs?: number): Promise<void>;
 }
 
 export const NOOP_SERVER_ERROR_REPORTER: ServerErrorReporterPort = {

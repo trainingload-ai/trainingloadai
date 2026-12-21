@@ -35,6 +35,7 @@ import { createApplicationLogger } from '@/observability/structured-json.logger'
 import {
   NOOP_SERVER_ERROR_REPORTER,
   SERVER_ERROR_REPORTER,
+  reportServerErrorSafely,
   type ServerErrorReporterPort,
 } from '@/observability/server-error-reporter.port';
 
@@ -64,7 +65,68 @@ export function applicationLogLevels(
     : ['error', 'warn', 'log', 'debug', 'verbose'];
 }
 
+export function installProcessExceptionHandlers(
+  errorReporter: ServerErrorReporterPort,
+  logger: Logger,
+  options: { exitOnUncaught?: boolean } = {},
+): () => void {
+  const exitOnUncaught = options.exitOnUncaught ?? true;
+  let handlingUncaught = false;
+
+  const onUnhandledRejection = (reason: unknown) => {
+    const error =
+      reason instanceof Error
+        ? reason
+        : new Error(typeof reason === 'string' ? reason : 'Unhandled promise rejection');
+    logger.error(
+      `[process] unhandledRejection code=UNHANDLED_REJECTION message=${error.message}`,
+      error.stack,
+      'Bootstrap',
+    );
+    reportServerErrorSafely(errorReporter, error, {
+      source: 'unhandled_exception',
+      errorCode: 'UNHANDLED_REJECTION',
+    });
+  };
+
+  const onUncaughtException = (error: Error) => {
+    if (handlingUncaught) return;
+    handlingUncaught = true;
+    logger.error(
+      `[process] uncaughtException code=UNCAUGHT_EXCEPTION message=${error.message}`,
+      error.stack,
+      'Bootstrap',
+    );
+    reportServerErrorSafely(errorReporter, error, {
+      source: 'unhandled_exception',
+      errorCode: 'UNCAUGHT_EXCEPTION',
+    });
+    const flushPromise = Promise.resolve()
+      .then(() => errorReporter.flush?.(2000))
+      .catch(() => undefined);
+    const timeout = new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 2000);
+      timer.unref?.();
+    });
+    void Promise.race([flushPromise, timeout]).finally(() => {
+      if (exitOnUncaught) {
+        process.exit(1);
+      }
+      handlingUncaught = false;
+    });
+  };
+
+  process.on('unhandledRejection', onUnhandledRejection);
+  process.on('uncaughtException', onUncaughtException);
+
+  return () => {
+    process.off('unhandledRejection', onUnhandledRejection);
+    process.off('uncaughtException', onUncaughtException);
+  };
+}
+
 let applicationDuringBootstrap: NestExpressApplication | undefined;
+let uninstallProcessHandlers: (() => void) | undefined;
 
 /**
  * 两种部署入口共享的 HTTP 启动流程。部署差异只能存在于传入的 Nest
@@ -166,6 +228,15 @@ export async function bootstrapApplication(
       throw error;
     // Self-host does not install an external error reporter.
   }
+  uninstallProcessHandlers?.();
+  uninstallProcessHandlers = installProcessExceptionHandlers(
+    errorReporter,
+    logger,
+  );
+  app.getHttpServer()?.once?.('close', () => {
+    uninstallProcessHandlers?.();
+    uninstallProcessHandlers = undefined;
+  });
   app.enableShutdownHooks();
   app.useGlobalPipes(createGlobalValidationPipe());
   app.useGlobalInterceptors(app.get(ResponseInterceptor));
@@ -240,6 +311,8 @@ export async function startApplication(rootModule: Type<unknown>) {
       error instanceof Error ? error.stack : undefined,
     );
     await (app ?? applicationDuringBootstrap)?.close().catch(() => undefined);
+    uninstallProcessHandlers?.();
+    uninstallProcessHandlers = undefined;
     applicationDuringBootstrap = undefined;
     process.exitCode = 1;
   }

@@ -9,7 +9,7 @@ const envPaths = [
   join(__dirname, '../../../../../../.env'),
 ];
 for (const envPath of envPaths) {
-  if (existsSync(envPath)) dotenv.config({ path: envPath });
+  if (existsSync(envPath)) dotenv.config({ path: envPath, quiet: true });
 }
 
 import { startApplication } from './bootstrap/bootstrap-application';
