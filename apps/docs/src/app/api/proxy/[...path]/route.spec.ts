@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 import { GET, POST } from "./route";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -71,15 +72,13 @@ describe("docs public API proxy", () => {
   it.each(["client", "timeout"])(
     "cancels upstream fetch on %s abort",
     async (cause) => {
+      vi.useFakeTimers();
       const client = new AbortController();
-      const timeout = new AbortController();
-      const deadline = vi
-        .spyOn(AbortSignal, "timeout")
-        .mockReturnValue(timeout.signal);
       vi.stubGlobal(
         "fetch",
         vi.fn(async (_, init: RequestInit) => {
-          (cause === "client" ? client : timeout).abort();
+          if (cause === "client") client.abort();
+          else vi.advanceTimersByTime(30_000);
           init.signal?.throwIfAborted();
           return new Response();
         }),
@@ -92,8 +91,74 @@ describe("docs public API proxy", () => {
         }),
         context,
       );
-      expect(deadline).toHaveBeenCalledWith(30_000);
+      expect(vi.getTimerCount()).toBe(0);
       expect(response.status).toBe(cause === "client" ? 499 : 504);
+    },
+  );
+
+  it("clears the header deadline but keeps client cancellation for a slow body", async () => {
+    vi.useFakeTimers();
+    // Native AbortSignal.timeout runs outside the fake clock.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const deadline = new AbortController();
+      setTimeout(() => deadline.abort(), ms);
+      return deadline.signal;
+    });
+    const client = new AbortController();
+    let signal!: AbortSignal;
+    vi.stubGlobal("fetch", async (_: URL, init: RequestInit) => {
+      signal = init.signal!;
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            setTimeout(() => {
+              if (signal.aborted) return controller.error(signal.reason);
+              controller.enqueue(new TextEncoder().encode("converted"));
+              controller.close();
+            }, 31_000);
+          },
+        }),
+      );
+    });
+    const response = await GET(
+      new NextRequest(url, { signal: client.signal }),
+      context,
+    );
+    vi.advanceTimersByTime(31_000);
+    expect(await response.text()).toBe("converted");
+    client.abort();
+    expect(signal.aborted).toBe(true);
+  });
+
+  it.each([500, 502, 503, 504])(
+    "discards private upstream HTTP %i errors",
+    async (status) => {
+      const cancel = vi.fn(async () => {
+        throw new Error("private cancellation error");
+      });
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("private stack trace"));
+        },
+        cancel,
+      });
+      vi.stubGlobal(
+        "fetch",
+        async () =>
+          new Response(body, {
+            status,
+            statusText: "private",
+            headers: { "x-internal": "private" },
+          }),
+      );
+      const response = await GET(new NextRequest(url), context);
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(response.status).toBe(status === 500 ? 502 : status);
+      expect(response.statusText).not.toContain("private");
+      expect(response.headers.has("x-internal")).toBe(false);
+      expect(await response.json()).toEqual({
+        error: "DOCS_PROXY_UPSTREAM_UNAVAILABLE",
+      });
     },
   );
 

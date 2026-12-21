@@ -88,7 +88,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return proxyError(400, "DOCS_PROXY_INVALID_BODY");
   }
 
-  const timeout = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), UPSTREAM_TIMEOUT_MS);
   try {
     const upstreamUrl = new URL(
       `/${path.map(encodeURIComponent).join("/")}`,
@@ -96,12 +97,19 @@ async function proxy(request: NextRequest, context: RouteContext) {
     );
     upstreamUrl.search = new URL(request.url).search;
     const upstream = await fetch(upstreamUrl, {
-      signal: AbortSignal.any([request.signal, timeout]),
+      signal: AbortSignal.any([request.signal, timeout.signal]),
       method,
       headers: upstreamHeaders(request),
       body: body && body.byteLength > 0 ? body : undefined,
       cache: "no-store",
     });
+    if (upstream.status >= 500) {
+      void upstream.body?.cancel().catch(() => undefined);
+      const status = [502, 503, 504].includes(upstream.status)
+        ? upstream.status
+        : 502;
+      return proxyError(status, "DOCS_PROXY_UPSTREAM_UNAVAILABLE");
+    }
     const responseHeaders = new Headers();
     upstream.headers.forEach((value, key) => {
       const normalized = key.toLowerCase();
@@ -126,12 +134,15 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (request.signal.aborted)
       return proxyError(499, "DOCS_PROXY_CLIENT_CLOSED");
     if (
-      timeout.aborted ||
+      timeout.signal.aborted ||
       (error instanceof Error && error.name === "TimeoutError")
     ) {
       return proxyError(504, "DOCS_PROXY_UPSTREAM_TIMEOUT");
     }
     return proxyError(502, "DOCS_PROXY_UPSTREAM_UNAVAILABLE");
+  } finally {
+    // The deadline only covers headers. The client can still cancel the stream.
+    clearTimeout(timer);
   }
 }
 
