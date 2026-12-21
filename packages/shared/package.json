@@ -8,6 +8,7 @@
     "./calendar-week": "./calendar-week.ts",
     "./lactate-analysis": "./lactate-analysis.ts",
     "./activity-detail": "./activity-detail.ts",
+    "./activity-title": "./activity-title.ts",
     "./activity-visual": "./activity-visual.ts",
     "./activity-weather": "./activity-weather.ts",
     "./ai-coach-activity-catalog": "./ai-coach-activity-catalog.ts",

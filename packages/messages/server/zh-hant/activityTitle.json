@@ -1,0 +1,31 @@
+{
+  "untitled": "未命名活動",
+  "periods": {
+    "morning": "上午{sport}",
+    "noon": "中午{sport}",
+    "afternoon": "下午{sport}",
+    "evening": "晚間{sport}",
+    "night": "夜間{sport}"
+  },
+  "sports": {
+    "run": "跑步",
+    "ride": "騎乘",
+    "swim": "游泳",
+    "workout": "訓練",
+    "walk": "步行",
+    "hike": "徒步",
+    "strength": "力量訓練",
+    "trailRun": "越野跑",
+    "treadmillRun": "跑步機跑",
+    "virtualRide": "虛擬騎乘",
+    "indoorCycling": "室內騎乘",
+    "gravelRide": "礫石路騎乘",
+    "mountainBikeRide": "山地騎乘",
+    "poolSwim": "泳池游泳",
+    "openWaterSwim": "開放水域游泳",
+    "yoga": "瑜伽",
+    "stretchingMobility": "伸展與活動度",
+    "taiChi": "太極",
+    "other": "其他運動"
+  }
+}

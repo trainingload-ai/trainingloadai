@@ -1,5 +1,9 @@
-import {setVolumeKg} from '@/api/activity/strength-volume';
-import { readActivityActualLoad, resolveReviewPeriod, reviewActivityTotals } from '@/api/plan/application/training-review.query';
+import { setVolumeKg } from '@/api/activity/strength-volume';
+import {
+  readActivityActualLoad,
+  resolveReviewPeriod,
+  reviewActivityTotals,
+} from '@/api/plan/application/training-review.query';
 import { Injectable, Optional } from '@nestjs/common';
 import { CompetitionEventService } from '@/api/competition/competition-event.service';
 import { CompetitionImpactService } from '@/api/competition/competition-impact.service';
@@ -38,6 +42,8 @@ import {
   type PaceZoneItem,
 } from './pace-zone-formatting';
 import { isResolvedPaceZonesPhysiologicallyValid } from '@shared/zone-validation';
+import { isActivityTitleSource } from '@shared/activity-title';
+import { resolveLocalizedActivityTitleOrNull } from '@/utils/activity-title-copy';
 import {
   resolveUserDefaultSwimPool,
   type SwimPoolLengthUnit,
@@ -174,7 +180,10 @@ type IntensityActivityRow = {
 type ActivityDurationRow = {
   hashId: string;
   sportType?: string | null;
+  sportDefinitionCode?: string | null;
   activityName?: string | null;
+  titleSource?: string | null;
+  timezone?: string | null;
   startTime?: Date | string | null;
   timerTime?: number | null;
   elapsedTime?: number | null;
@@ -766,7 +775,9 @@ export class CoachToolsService {
       id?: number;
       hashId: string;
       sportType?: string | null;
+      sportDefinitionCode?: string | null;
       activityName?: string | null;
+      titleSource?: string | null;
       description?: string | null;
       startTime?: Date | string | null;
       timezone?: string | null;
@@ -790,6 +801,7 @@ export class CoachToolsService {
       mapThumbnailUrl?: string;
       variant?: 'summary' | 'search';
       calendarTimezone?: string;
+      locale?: string | null;
       vo2MaxPreference?: string | null;
       vo2MaxCorrectionFactor?: number | null;
     },
@@ -808,6 +820,21 @@ export class CoachToolsService {
         : undefined;
     const avgPower =
       typeof a.avgPower === 'number' ? round(a.avgPower) : undefined;
+    const displayTitle =
+      resolveLocalizedActivityTitleOrNull(
+        {
+          activityName: a.activityName,
+          titleSource: a.titleSource,
+          sportType: a.sportType ? String(a.sportType) : null,
+          sportDefinitionCode: a.sportDefinitionCode ?? null,
+          startTime: a.startTime,
+          timezone: a.timezone ?? extras?.calendarTimezone ?? null,
+        },
+        extras?.locale,
+      ) ?? undefined;
+    const titleSource = isActivityTitleSource(a.titleSource)
+      ? a.titleSource
+      : null;
     const calendar =
       extras?.calendarTimezone && a.startTime
         ? {
@@ -824,8 +851,11 @@ export class CoachToolsService {
       return {
         hashId: a.hashId,
         activityName: a.activityName ?? undefined,
+        displayTitle,
+        titleSource,
         description: a.description ?? undefined,
         sportType: a.sportType ? String(a.sportType) : undefined,
+        sportDefinitionCode: a.sportDefinitionCode ?? undefined,
         startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
         ...calendar,
         durationMin,
@@ -855,8 +885,12 @@ export class CoachToolsService {
           )?.value;
     return {
       hashId: a.hashId,
-      title: a.activityName ?? undefined,
+      title: displayTitle ?? a.activityName ?? undefined,
+      displayTitle,
+      activityName: a.activityName ?? undefined,
+      titleSource,
       sportType: String(a.sportType),
+      sportDefinitionCode: a.sportDefinitionCode ?? undefined,
       timezone: a.timezone ?? undefined,
       mapThumbnailUrl: extras?.mapThumbnailUrl,
       startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
@@ -2401,20 +2435,27 @@ export class CoachToolsService {
     const limit = Math.max(1, Math.min(20, Math.floor(limitRaw)));
     const sportType = String(input?.sportType ?? '').trim() || undefined;
 
-    const [activities, profile] = await Promise.all([
+    const [activities, profile, athleteTimezone] = await Promise.all([
       this.activityQuery.getRecentActivitiesForAi({
         userId,
         limit,
         sportType,
       }),
       ctx.userService.getComposedUserProfile(userId, SportType.RUN),
+      ctx.currentTurnCalendar?.timezone
+        ? Promise.resolve(ctx.currentTurnCalendar.timezone)
+        : typeof ctx.userService?.getPreferredTimezone === 'function'
+          ? ctx.userService.getPreferredTimezone(userId).catch(() => null)
+          : Promise.resolve(null),
     ]);
     const thumbUrlMap = await this.getActivityThumbUrlMap(userId, activities);
 
     return {
       items: activities.map((a) =>
         this.mapActivityListItem(a, {
+          calendarTimezone: athleteTimezone ?? undefined,
           mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
+          locale: ctx.lang,
           vo2MaxPreference: profile?.defaultVdotSource,
           vo2MaxCorrectionFactor: profile?.vo2maxCorrectionFactor,
         }),
@@ -2472,6 +2513,7 @@ export class CoachToolsService {
     const items = rows.map((a) =>
       this.mapActivityListItem(a, {
         calendarTimezone: athleteTimezone,
+        locale: ctx.lang,
         mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
         vo2MaxPreference: profile?.defaultVdotSource,
         vo2MaxCorrectionFactor: profile?.vo2maxCorrectionFactor,
@@ -2543,6 +2585,7 @@ export class CoachToolsService {
         this.mapActivityListItem(a, {
           variant: 'search',
           calendarTimezone: athleteTimezone,
+          locale: ctx.lang,
         }),
       ),
     };
@@ -3255,6 +3298,24 @@ export class CoachToolsService {
               ? dayjs(longestActivity.startTime).format('YYYY-MM-DD')
               : undefined,
             activityName: longestActivity.activityName ?? undefined,
+            displayTitle:
+              resolveLocalizedActivityTitleOrNull(
+                {
+                  activityName: longestActivity.activityName,
+                  titleSource: longestActivity.titleSource,
+                  sportType: longestActivity.sportType
+                    ? String(longestActivity.sportType)
+                    : null,
+                  sportDefinitionCode:
+                    longestActivity.sportDefinitionCode ?? null,
+                  startTime: longestActivity.startTime,
+                  timezone: longestActivity.timezone ?? athleteTimezone,
+                },
+                ctx.lang,
+              ) ?? undefined,
+            titleSource: isActivityTitleSource(longestActivity.titleSource)
+              ? longestActivity.titleSource
+              : null,
           }
         : null,
       trend:
@@ -3336,10 +3397,28 @@ export class CoachToolsService {
           }),
           orderBy: { startTime: 'desc' },
           select: {
-            hashId: true, activityName: true, sportType: true, startTime: true,
-            timerTime: true, elapsedTime: true, distance: true, avgHeartRate: true, avgPower: true,
-            trimp: {select:{trimp100:true}},
-            coggan: {select:{bikeStress:true}},
+            hashId: true,
+            activityName: true,
+            titleSource: true,
+            sportType: true,
+            sportDefinitionCode: true,
+            startTime: true,
+            timezone: true,
+            timerTime: true,
+            elapsedTime: true,
+            distance: true,
+            avgHeartRate: true,
+            avgPower: true,
+            planWorkoutLinks: {
+              where: { unlinkedAt: null, role: 'PRIMARY' },
+              orderBy: { linkedAt: 'desc' },
+              take: 1,
+              select: {
+                planWorkout: { select: { id: true, planId: true, name: true } },
+              },
+            },
+            trimp: { select: { trimp100: true } },
+            coggan: { select: { bikeStress: true } },
             fitnessMetricsSnapshot: {
               select: { actualLoad: true, actualLoadSource: true },
             },
@@ -3359,10 +3438,20 @@ export class CoachToolsService {
           }),
           orderBy: { startTime: 'desc' },
           select: {
-            hashId: true, activityName: true, sportType: true, startTime: true,
-            timerTime: true, elapsedTime: true, distance: true, avgHeartRate: true, avgPower: true,
-            trimp: {select:{trimp100:true}},
-            coggan: {select:{bikeStress:true}},
+            hashId: true,
+            activityName: true,
+            titleSource: true,
+            sportType: true,
+            sportDefinitionCode: true,
+            startTime: true,
+            timezone: true,
+            timerTime: true,
+            elapsedTime: true,
+            distance: true,
+            avgHeartRate: true,
+            avgPower: true,
+            trimp: { select: { trimp100: true } },
+            coggan: { select: { bikeStress: true } },
             fitnessMetricsSnapshot: {
               select: { actualLoad: true, actualLoadSource: true },
             },
@@ -3523,9 +3612,37 @@ export class CoachToolsService {
       },
       activities: activities.slice(0, 12).map((a) => {
         const actualLoad = readActivityActualLoad(a);
+        const displayTitle =
+          resolveLocalizedActivityTitleOrNull(
+            {
+              activityName: a.activityName,
+              titleSource: a.titleSource,
+              sportType: a.sportType ? String(a.sportType) : null,
+              sportDefinitionCode: a.sportDefinitionCode ?? null,
+              startTime: a.startTime,
+              timezone: a.timezone ?? athleteTimezone,
+            },
+            ctx.lang,
+          ) ?? undefined;
         return {
           hashId: a.hashId,
           activityName: a.activityName ?? undefined,
+          displayTitle,
+          titleSource: isActivityTitleSource(a.titleSource)
+            ? a.titleSource
+            : null,
+          linkedWorkout:
+            (
+              a as {
+                planWorkoutLinks?: Array<{
+                  planWorkout: {
+                    id: string;
+                    planId: string | null;
+                    name: string | null;
+                  };
+                }>;
+              }
+            ).planWorkoutLinks?.[0]?.planWorkout ?? null,
           sportType: String(a.sportType),
           startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
           durationMin:

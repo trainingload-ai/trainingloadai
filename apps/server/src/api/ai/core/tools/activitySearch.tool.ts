@@ -19,11 +19,18 @@ type Output = {
   items: Array<{
     hashId: string;
     activityName?: string;
+    displayTitle?: string;
+    titleSource?: string | null;
     description?: string;
     sportType?: string;
+    sportDefinitionCode?: string;
     startTime?: string;
     activityDate?: string | null;
-    linkedWorkout?: { id: string; planId: string | null; name: string | null } | null;
+    linkedWorkout?: {
+      id: string;
+      planId: string | null;
+      name: string | null;
+    } | null;
     durationMin?: number;
     distanceKm?: number;
     avgHr?: number;
@@ -65,6 +72,8 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
     items: output.items.slice(0, 6).map((item) => ({
       hashId: item.hashId,
       activityName: item.activityName,
+      displayTitle: item.displayTitle,
+      titleSource: item.titleSource ?? null,
       sportType: item.sportType,
       startTime: item.startTime,
       activityDate: item.activityDate,

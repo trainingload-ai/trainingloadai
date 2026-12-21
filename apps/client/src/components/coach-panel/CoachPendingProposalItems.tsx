@@ -186,20 +186,21 @@ function formatDistanceMeters(meters: number | null | undefined): string {
 function proposalLocalStartTime(
   activityDate?: string | null,
   activityTime?: string | null,
-): Date | undefined {
+): string | undefined {
   const timeMatch = activityTime?.trim().match(/^(\d{1,2}):(\d{2})/);
   if (!timeMatch) return undefined;
   const hour = Number(timeMatch[1]);
   const minute = Number(timeMatch[2]);
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) return undefined;
   if (!Number.isInteger(minute) || minute < 0 || minute > 59) return undefined;
+  const hh = String(hour).padStart(2, "0");
+  const mm = String(minute).padStart(2, "0");
   const dateMatch = activityDate?.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  const year = dateMatch ? Number(dateMatch[1]) : 2000;
-  const month = dateMatch ? Number(dateMatch[2]) - 1 : 0;
-  const day = dateMatch ? Number(dateMatch[3]) : 1;
-  // Build a local Date matching the activity-local wall clock (without passing
-  // timezone) so standalone default titles derive the exact activity period.
-  return new Date(year, month, day, hour, minute, 0);
+  // Pass a deterministic wall-clock string so SSR and browser hydration derive
+  // the exact same activity period without depending on host timezone.
+  return dateMatch
+    ? `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T${hh}:${mm}:00`
+    : `${hh}:${mm}:00`;
 }
 
 export function localizeDeleteProposalActivityTitle(
@@ -671,13 +672,15 @@ function ActivityPlanLinkProposalDrawer({
     tActivityTitle,
     payload.hashId,
   );
-  const replacedActivityTitle = payload.replacedActivityName?.trim()
-    ? getLocalizedActivityTitle(
-        { activityName: payload.replacedActivityName },
-        tActivityTitle,
-        payload.replacedActivityName.trim(),
-      )
-    : payload.replacedActivityHashId;
+  const replacedActivityFallback = payload.replacedActivityHashId?.trim() || "";
+  const replacedActivityTitle =
+    payload.replacedActivityName?.trim() || replacedActivityFallback
+      ? getLocalizedActivityTitle(
+          { activityName: payload.replacedActivityName },
+          tActivityTitle,
+          replacedActivityFallback || tActivityTitle("untitled"),
+        )
+      : null;
   return (
     <div className="space-y-4 text-sm">
       <div className="space-y-1">

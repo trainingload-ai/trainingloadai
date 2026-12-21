@@ -86,6 +86,8 @@ const ACTIVITY_LIST_SELECT = {
   startTime: true,
   timezone: true,
   activityName: true,
+  titleSource: true,
+  originalTitle: true,
   sportType: true,
   sportDefinitionCode: true,
   subSport: true,
@@ -276,6 +278,7 @@ const ACTIVITY_FOR_AI_INCLUDE = {
   coggan: true,
   bikeScore: true,
   fitnessMetricsSnapshot: true,
+  planWorkoutLinks: ACTIVITY_LIST_SELECT.planWorkoutLinks,
   activitySources: {
     where: { isActive: true },
     orderBy: [
@@ -298,6 +301,8 @@ const ACTIVITY_AI_SUMMARY_SELECT = {
   ...ACTIVITY_METRIC_BASE_SELECT,
   hashId: true,
   activityName: true,
+  titleSource: true,
+  sportDefinitionCode: true,
   timezone: true,
   timerTime: true,
   elapsedTime: true,
@@ -743,6 +748,8 @@ export class ActivityQueryService {
       return {
         id: activity.id,
         activityName: activity.activityName,
+        titleSource: activity.titleSource ?? null,
+        originalTitle: activity.originalTitle ?? null,
         sportType: activity.sportType,
         sportDefinitionCode: activity.sportDefinitionCode ?? null,
         subSportType: activity.sportDefinitionCode ?? null,
@@ -870,13 +877,14 @@ export class ActivityQueryService {
         perPage > 0;
       const filterByActivityLocalDay = Boolean(
         filters.calendarTimeZone &&
-          filters.calendarStartDate &&
-          filters.calendarEndDate,
+        filters.calendarStartDate &&
+        filters.calendarEndDate,
       );
       const skip =
-        paginated && !filterByActivityLocalDay ? (page - 1) * perPage : undefined;
-      const take =
-        paginated && !filterByActivityLocalDay ? perPage : undefined;
+        paginated && !filterByActivityLocalDay
+          ? (page - 1) * perPage
+          : undefined;
+      const take = paginated && !filterByActivityLocalDay ? perPage : undefined;
       const where = this.buildActivityWhere(userId, filters);
 
       const { orderBy = 'startTime', orderDirection = 'desc' } = orderOptions;
@@ -934,8 +942,8 @@ export class ActivityQueryService {
             );
             return Boolean(
               day &&
-                day >= filters.calendarStartDate! &&
-                day <= filters.calendarEndDate!,
+              day >= filters.calendarStartDate! &&
+              day <= filters.calendarEndDate!,
             );
           })
         : rawActivities;
@@ -1004,6 +1012,7 @@ export class ActivityQueryService {
         select: {
           id: true,
           activityName: true,
+          titleSource: true,
           ascent: true,
           descent: true,
           enhancedAscent: true,
@@ -1021,6 +1030,7 @@ export class ActivityQueryService {
       return {
         activityId: activity.id,
         activityName: activity.activityName,
+        titleSource: activity.titleSource ?? null,
         original: {
           totalAscent: activity.ascent,
           totalDescent: activity.descent,
@@ -1358,7 +1368,10 @@ export class ActivityQueryService {
       }),
       orderBy: { startTime: 'desc' },
       take,
-      select: ACTIVITY_AI_SUMMARY_SELECT,
+      select: {
+        ...ACTIVITY_AI_SUMMARY_SELECT,
+        planWorkoutLinks: ACTIVITY_LIST_SELECT.planWorkoutLinks,
+      },
     });
     return this.enrichAiActivityRows(userId, rows);
   }

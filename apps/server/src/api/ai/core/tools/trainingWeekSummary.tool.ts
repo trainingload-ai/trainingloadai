@@ -18,6 +18,13 @@ type Input = {
 type ActivitySummary = {
   hashId: string;
   activityName?: string;
+  displayTitle?: string;
+  titleSource?: string | null;
+  linkedWorkout?: {
+    id: string;
+    planId: string | null;
+    name: string | null;
+  } | null;
   sportType: string;
   startTime?: string;
   durationMin?: number;

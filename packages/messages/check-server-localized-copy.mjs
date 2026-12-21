@@ -14,8 +14,12 @@ function leaves(value, prefix = '') {
 const load = async (locale) => new Map(leaves(JSON.parse(await readFile(
   resolve(root, 'server', locale, 'publicRuntime.json'), 'utf8',
 ))));
+const loadActivityTitle = async (locale) => new Map(leaves(JSON.parse(await readFile(
+  resolve(root, 'server', locale, 'activityTitle.json'), 'utf8',
+))));
 const parameters = (value) => (value.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g) ?? []).sort().join(',');
 const en = await load('en');
+const enActivityTitle = await loadActivityTitle('en');
 const qualitySource = await readFile(resolve(root, '../shared/plan-quality.ts'), 'utf8');
 const qualityWarningCodes = [...new Set([
   ...[...qualitySource.matchAll(/\bissue\(\s*"([A-Z_]+)",\s*"WARNING"/g)].map((match) => match[1]),
@@ -30,6 +34,12 @@ for (const locale of locales) {
   for (const [key, value] of copy) {
     assert.ok(value.trim(), `Missing copy for ${locale} ${key}`);
     assert.equal(parameters(value), parameters(en.get(key)), `Public runtime placeholders for ${locale} ${key}`);
+  }
+  const activityTitleCopy = await loadActivityTitle(locale);
+  assert.deepEqual([...activityTitleCopy.keys()].sort(), [...enActivityTitle.keys()].sort(), `ActivityTitle keys for ${locale}`);
+  for (const [key, value] of activityTitleCopy) {
+    assert.ok(value.trim(), `Missing activityTitle copy for ${locale} ${key}`);
+    assert.equal(parameters(value), parameters(enActivityTitle.get(key)), `ActivityTitle placeholders for ${locale} ${key}`);
   }
   const common = JSON.parse(await readFile(resolve(root, 'server', locale, 'common.json'), 'utf8'));
   for (const code of qualityWarningCodes) assert.ok(common.coach_plan_quality?.[code]?.trim(), `Missing plan quality copy for ${locale} ${code}`);

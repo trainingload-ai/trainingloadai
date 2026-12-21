@@ -34,6 +34,11 @@ export type PlanWorkoutLinkRow = {
   activity?: {
     hashId?: string | null;
     activityName?: string | null;
+    titleSource?: string | null;
+    sportType?: string | null;
+    sportDefinitionCode?: string | null;
+    startTime?: Date | string | null;
+    timezone?: string | null;
   } | null;
 };
 
@@ -308,6 +313,24 @@ export function normalizePlanWorkoutRow(
                     link.activity.activityName != null
                       ? String(link.activity.activityName)
                       : null,
+                  ...(link.activity.titleSource !== undefined
+                    ? { titleSource: link.activity.titleSource ?? null }
+                    : {}),
+                  ...(link.activity.sportType !== undefined
+                    ? { sportType: link.activity.sportType ?? null }
+                    : {}),
+                  ...(link.activity.sportDefinitionCode !== undefined
+                    ? {
+                        sportDefinitionCode:
+                          link.activity.sportDefinitionCode ?? null,
+                      }
+                    : {}),
+                  ...(link.activity.startTime !== undefined
+                    ? { startTime: link.activity.startTime ?? null }
+                    : {}),
+                  ...(link.activity.timezone !== undefined
+                    ? { timezone: link.activity.timezone ?? null }
+                    : {}),
                 }
               : null,
         }))
