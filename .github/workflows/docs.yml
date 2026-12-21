@@ -3,18 +3,6 @@ name: Public docs
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/docs.yml"
-      - "apps/docs/**"
-      - "packages/design-tokens/**"
-      - "packages/messages/docs/**"
-      - "packages/shared/**"
-      - "scripts/docs/**"
-      - ".npmrc"
-      - ".nvmrc"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
   pull_request:
     branches: [main]
 
@@ -22,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: docs-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: docs-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
@@ -46,9 +34,11 @@ jobs:
           files="$RUNNER_TEMP/changed-files"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
              git init -q &&
-             git fetch -q --no-tags --filter=blob:none --depth=100 \
+             git fetch -q --no-tags --filter=blob:none \
                "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" &&
+             [[ "$(git rev-parse --is-shallow-repository)" == false ]] &&
              base=$(git merge-base --all "$BASE_SHA" "$HEAD_SHA") &&
+             [[ "$base" != *$'\n'* ]] &&
              git diff --name-only -z --no-renames "$base" "$HEAD_SHA" -- > "$files" &&
              [[ -s "$files" ]]; then
             run_docs=false

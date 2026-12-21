@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: core-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: core-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
@@ -32,9 +32,11 @@ jobs:
           files="$RUNNER_TEMP/changed-files"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
              git init -q &&
-             git fetch -q --no-tags --filter=blob:none --depth=100 \
+             git fetch -q --no-tags --filter=blob:none \
                "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" &&
+             [[ "$(git rev-parse --is-shallow-repository)" == false ]] &&
              base=$(git merge-base --all "$BASE_SHA" "$HEAD_SHA") &&
+             [[ "$base" != *$'\n'* ]] &&
              git diff --name-only -z --no-renames "$base" "$HEAD_SHA" -- > "$files" &&
              [[ -s "$files" ]]; then
             run_core=false
@@ -47,9 +49,7 @@ jobs:
           fi
           echo "run_core=$run_core" >> "$GITHUB_OUTPUT"
 
-  static-and-desktop:
-    needs: changes
-    if: needs.changes.outputs.run_core == 'true'
+  repo-guards:
     runs-on: ubuntu-24.04
     steps:
       - &checkout
@@ -65,6 +65,27 @@ jobs:
       - &store
         id: store
         run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      # Keep the small root dependency cache separate from the workspace store.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-guards-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --ignore-workspace --ignore-scripts --frozen-lockfile
+      - run: node --test scripts/ci/*.test.mjs
+      - run: pnpm boundary:check
+      - run: pnpm messages:check
+      - run: pnpm selfhost:inventory:check
+      - run: pnpm selfhost:docs-contract
+
+  static-and-desktop:
+    needs: changes
+    if: needs.changes.outputs.run_core == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *store
       - &restore
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         id: cache
@@ -77,11 +98,6 @@ jobs:
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         if: steps.cache.outputs.cache-hit != 'true'
         with: *cache-options
-      - run: node --test scripts/ci/*.test.mjs
-      - run: pnpm boundary:check
-      - run: pnpm messages:check
-      - run: pnpm selfhost:inventory:check
-      - run: pnpm selfhost:docs-contract
       - run: pnpm --dir packages/prisma exec prisma validate --schema core/schema.prisma
       - run: pnpm prisma:generate
       - run: pnpm --dir apps/server build:selfhost
@@ -113,7 +129,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - *checkout
       - *node
@@ -121,7 +137,7 @@ jobs:
       - *store
       - *restore
       - *install
-      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/2 --maxWorkers=4
+      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/3 --maxWorkers=4
 
   server-selfhost-db:
     needs: changes
@@ -152,13 +168,15 @@ jobs:
       - *restore
       - *install
       - run: pnpm prisma:generate
-      # The full shards run without Postgres. Repeat every suite that opts into the real DB.
+      # Include both direct URL users and suites that use PostgreSQL through a fixture.
       - name: Run PostgreSQL-dependent core suites
-        working-directory: apps/server
-        shell: bash
-        run: |
-          git grep -lzE 'ACTIVITY_REBIND_TEST_POSTGRES_URL|CORE_MIGRATION_TEST_POSTGRES_URL' -- 'src/*.spec.ts' |
-            xargs -0 -r pnpm test:core --runTestsByPath
+        run: >-
+          pnpm --dir apps/server test:core --runTestsByPath
+          src/analyze/spec/activity-recompute-concurrency.postgres.spec.ts
+          src/importing/spec/activity-account-rebind.postgres.spec.ts
+          src/importing/spec/light-metrics-publication.postgres.spec.ts
+          src/importing/spec/user-post-process.coalescing.integration.spec.ts
+          src/integrations/personal/spec/personal-oauth-refresh.postgres.spec.ts
       - run: pnpm --dir apps/server test:oauth-authorization
       - run: pnpm test:athlete-state:database
       - run: pnpm --dir apps/server test:selfhost
@@ -168,12 +186,13 @@ jobs:
   core:
     name: core
     if: always()
-    needs: [changes, static-and-desktop, server-core, client-selfhost, server-selfhost-db]
+    needs: [changes, repo-guards, static-and-desktop, server-core, client-selfhost, server-selfhost-db]
     runs-on: ubuntu-24.04
     steps:
       - name: Verify core checks
         env:
           CHANGES: ${{ needs.changes.result }}
+          REPO_GUARDS: ${{ needs.repo-guards.result }}
           RUN_CHECKS: ${{ needs.changes.outputs.run_core }}
           STATIC_AND_DESKTOP: ${{ needs.static-and-desktop.result }}
           SERVER_CORE: ${{ needs.server-core.result }}
@@ -181,8 +200,9 @@ jobs:
           SERVER_SELFHOST_DB: ${{ needs.server-selfhost-db.result }}
         run: |
           [[ "$CHANGES" == success ]] || exit 1
+          [[ "$REPO_GUARDS" == success ]] || exit 1
           if [[ "$RUN_CHECKS" == false ]]; then
-            echo "Skipping core checks for a docs-only pull request."
+            echo "Repository guards passed. Skipping the remaining core checks for a docs-only pull request."
             exit 0
           fi
           [[ "$RUN_CHECKS" == true ]] || exit 1
