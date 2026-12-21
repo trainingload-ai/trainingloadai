@@ -31,7 +31,12 @@ import { createGlobalValidationPipe } from './runtime-safety';
 import { resolveTrustProxySetting } from './self-host-network-security';
 import { MANAGED_STARTUP, type ManagedStartup } from './managed-startup.port';
 import { requestContextMiddleware } from '@/observability/request-context';
-import { createApplicationLogger } from '@/observability/structured-json.logger';
+import {
+  createApplicationLogger,
+  installBootstrapLoggerOverride,
+} from '@/observability/structured-json.logger';
+
+export { installBootstrapLoggerOverride };
 import {
   NOOP_SERVER_ERROR_REPORTER,
   SERVER_ERROR_REPORTER,

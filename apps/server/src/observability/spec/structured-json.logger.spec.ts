@@ -1,6 +1,8 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { Logger } from '@nestjs/common';
 import { runWithRequestContext } from '../request-context';
 import {
+  installBootstrapLoggerOverride,
   resolveLogFormat,
   StructuredJsonLogger,
 } from '../structured-json.logger';
@@ -73,6 +75,34 @@ describe('StructuredJsonLogger', () => {
     expect(errEntry.requestId).toBe('req-json-0001');
     expect(errEntry.message).toContain('tl_mcp_[REDACTED]');
     expect(errEntry.stack).toContain('sk-[REDACTED]');
+  });
+
+  afterEach(() => {
+    Logger.overrideLogger(true);
+    jest.restoreAllMocks();
+  });
+
+  it('installs bootstrap logger override so early Nest Logger calls emit single-line JSON', () => {
+    const stdoutSpy = jest
+      .spyOn(process.stdout, 'write')
+      .mockImplementation(() => true);
+
+    expect(installBootstrapLoggerOverride({ LOG_FORMAT: 'pretty' })).toBeUndefined();
+    const installed = installBootstrapLoggerOverride(
+      { LOG_FORMAT: 'json', NODE_ENV: 'production' },
+      ['error', 'warn', 'log'],
+    );
+    expect(installed).toBeInstanceOf(StructuredJsonLogger);
+
+    new Logger('I18nLoader').log('[i18n] using loader path -> /messages');
+
+    expect(stdoutSpy).toHaveBeenCalledTimes(1);
+    const written = String(stdoutSpy.mock.calls[0]?.[0] ?? '');
+    expect(written.endsWith('\n')).toBe(true);
+    const parsed = JSON.parse(written.trim()) as Record<string, unknown>;
+    expect(parsed.level).toBe('log');
+    expect(parsed.context).toBe('I18nLoader');
+    expect(parsed.message).toBe('[i18n] using loader path -> /messages');
   });
 
   it('respects configured log levels', () => {

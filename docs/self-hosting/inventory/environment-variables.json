@@ -2627,7 +2627,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 177
+          "line": 182
         }
       ]
     },
@@ -2844,7 +2844,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 277
+          "line": 282
         }
       ]
     },
@@ -3194,7 +3194,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 261
+          "line": 266
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4852,11 +4852,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 61
+          "line": 66
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 254
+          "line": 259
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4877,6 +4877,10 @@
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
           "line": 168
+        },
+        {
+          "file": "apps/server/src/observability/structured-json.logger.ts",
+          "line": 183
         }
       ]
     },
@@ -5291,7 +5295,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 277
+          "line": 282
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6592,11 +6596,11 @@
         },
         {
           "file": "apps/server/src/auth.ts",
-          "line": 574
+          "line": 587
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 178
+          "line": 183
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",

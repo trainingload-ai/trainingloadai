@@ -12,10 +12,14 @@ for (const envPath of envPaths) {
   if (existsSync(envPath)) dotenv.config({ path: envPath, quiet: true });
 }
 
-import { startApplication } from './bootstrap/bootstrap-application';
+import {
+  installBootstrapLoggerOverride,
+  startApplication,
+} from './bootstrap/bootstrap-application';
 import { assertDeploymentEdition } from './bootstrap/deployment-edition';
 
 void (async () => {
+  installBootstrapLoggerOverride();
   assertDeploymentEdition('self-host');
   const { SelfHostAppModule } = await import('./self-host-app.module');
   await startApplication(SelfHostAppModule);

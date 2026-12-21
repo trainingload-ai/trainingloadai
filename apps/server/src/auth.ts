@@ -327,6 +327,19 @@ export const getAuthConfig = (): AuthInstance => {
   const deploymentAuthContext = getDeploymentAuthContext();
   cachedAuthInstance = betterAuth({
     basePath: '/auth',
+    logger: {
+      level: isProduction ? 'warn' : 'debug',
+      log: (level, message, ...args) => {
+        const suffix = args.length
+          ? ` ${args.map((arg) => (arg instanceof Error ? arg.message : typeof arg === 'string' ? arg : '[detail]')).join(' ')}`
+          : '';
+        const formatted = `${message}${suffix}`;
+        if (level === 'error') authLifecycleLogger.error(formatted);
+        else if (level === 'warn') authLifecycleLogger.warn(formatted);
+        else if (level === 'debug') authLifecycleLogger.debug(formatted);
+        else authLifecycleLogger.log(formatted);
+      },
+    },
     rateLimit: {
       enabled: authSecurity.betterAuthRateLimit.enabled,
       window: authSecurity.betterAuthRateLimit.windowSeconds,

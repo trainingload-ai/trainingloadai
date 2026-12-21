@@ -227,6 +227,8 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
         'user-agent': 'ClaudeDesktop/1.2.3',
+        // Invalid inbound header must never override normalized ALS requestId.
+        'x-request-id': 'bad id with spaces!?',
       },
       body: JSON.stringify({
         jsonrpc: '2.0',

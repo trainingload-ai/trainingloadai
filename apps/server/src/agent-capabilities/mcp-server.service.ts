@@ -27,7 +27,10 @@ import { CapabilityCatalogService } from './capability-catalog.service';
 import { CapabilityRegistryService } from './capability-registry.service';
 import type { AgentCapabilityContext } from './capability.types';
 import { withMcpRequestSource } from './mcp-request-source';
-import { getRequestId } from '@/observability/request-context';
+import {
+  getRequestId,
+  normalizeInboundRequestId,
+} from '@/observability/request-context';
 import {
   MCP_ANALYTICS_PORT,
   type McpAnalyticsPort,
@@ -130,7 +133,8 @@ export class McpServerService implements OnModuleDestroy {
   ) {
     const request = req as ExpressMcpRequest;
     const inboundRequestId =
-      this.header(req, 'x-request-id') ?? getRequestId();
+      getRequestId() ??
+      normalizeInboundRequestId(this.header(req, 'x-request-id'));
     request.auth = this.authenticatedInfo(
       identity,
       authInfo,
@@ -152,7 +156,10 @@ export class McpServerService implements OnModuleDestroy {
       authInfo: this.authenticatedInfo(
         identity,
         authInfo,
-        request.headers.get('x-request-id') ?? getRequestId(),
+        getRequestId() ??
+          normalizeInboundRequestId(
+            request.headers.get('x-request-id') ?? undefined,
+          ),
         request.headers.get('user-agent') ?? undefined,
       ),
     });
@@ -625,13 +632,13 @@ export class McpServerService implements OnModuleDestroy {
     const metadata = context.mcpReq._meta as
       | Record<string, unknown>
       | undefined;
-    const metadataRequestId = metadata?.['trainingload/requestId'];
+    const metadataRequestId =
+      typeof metadata?.['trainingload/requestId'] === 'string'
+        ? normalizeInboundRequestId(metadata['trainingload/requestId'])
+        : undefined;
     return {
       ...base,
-      requestId:
-        typeof metadataRequestId === 'string'
-          ? metadataRequestId
-          : base.requestId,
+      requestId: metadataRequestId ?? base.requestId,
       requestSignal: context.mcpReq.signal,
     };
   }

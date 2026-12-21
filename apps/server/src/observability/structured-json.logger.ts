@@ -1,4 +1,4 @@
-import type { LoggerService, LogLevel } from '@nestjs/common';
+import { Logger, type LoggerService, type LogLevel } from '@nestjs/common';
 import { getRequestContext } from './request-context';
 import {
   redactLogObject,
@@ -171,4 +171,21 @@ export function createApplicationLogger(
     return new StructuredJsonLogger({ levels });
   }
   return levels;
+}
+
+/**
+ * Installs the structured JSON logger globally before NestFactory bootstraps so
+ * module-import-time Logger calls (such as I18nLoader path resolution) never
+ * emit raw ANSI text when LOG_FORMAT=json.
+ */
+export function installBootstrapLoggerOverride(
+  env: NodeJS.ProcessEnv = process.env,
+  levels: LogLevel[] = defaultLogLevels(env.NODE_ENV),
+): LoggerService | undefined {
+  const appLogger = createApplicationLogger(env, levels);
+  if (!Array.isArray(appLogger)) {
+    Logger.overrideLogger(appLogger);
+    return appLogger;
+  }
+  return undefined;
 }
