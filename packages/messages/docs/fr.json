@@ -937,7 +937,8 @@
       "ariaLabel": "Avantage réservé aux nouveaux utilisateurs",
       "eyebrow": "Nouveaux utilisateurs",
       "message": "Terminez la configuration de votre compte et recevez {days} jours de PLUS et {credits} crédits IA.",
-      "mobileMessage": "Recevez {days} jours de PLUS + {credits} crédits IA.",
+      "mobileMessage": "{days} jours de PLUS + {credits} crédits IA",
+      "mobileCta": "Essayer",
       "cta": "Commencer gratuitement"
     }
   },
@@ -7174,6 +7175,9 @@
       "title": "Connectez vos appareils et plateformes habituels",
       "eyebrow": "Connexions d’entraînement",
       "subtitle": "Synchronisez vos données depuis Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto et Polar, ou importez directement vos fichiers FIT, GPX et TCX.",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
       "names": {
         "garmin": "Garmin",
         "strava": "Strava",

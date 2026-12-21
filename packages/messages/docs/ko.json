@@ -937,6 +937,7 @@
       "eyebrow": "신규 사용자",
       "message": "계정 설정을 완료하고 PLUS {days}일과 AI 크레딧 {credits}을 받으세요.",
       "mobileMessage": "PLUS {days}일 + AI 크레딧 {credits} 받기.",
+      "mobileCta": "무료로 시작",
       "cta": "무료로 시작"
     }
   },
@@ -7173,6 +7174,9 @@
       "title": "익숙한 기기와 플랫폼을 연결하세요",
       "eyebrow": "훈련 데이터 연결",
       "subtitle": "Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto, Polar와 연동하거나 FIT, GPX, TCX 파일을 직접 업로드할 수 있습니다.",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
       "names": {
         "garmin": "Garmin",
         "strava": "Strava",

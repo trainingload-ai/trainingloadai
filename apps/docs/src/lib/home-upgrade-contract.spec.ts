@@ -1,8 +1,13 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HomeIntegrationLogos } from "../app/[lang]/(home)/_components/HomeIntegrationLogos";
+import {
+  HomeIntegrationLogos,
+  HomePlatformDiagram,
+} from "../app/[lang]/(home)/_components/HomeIntegrationLogos";
 
 const locales = [
   "en",
@@ -20,9 +25,9 @@ const locales = [
 function readDocsMessage(locale: string) {
   return JSON.parse(
     readFileSync(
-      new URL(
+      resolve(
+        import.meta.dirname,
         `../../../../packages/messages/docs/${locale}.json`,
-        import.meta.url,
       ),
       "utf8",
     ),
@@ -47,44 +52,89 @@ describe("homepage visual and factual upgrade contract", () => {
   );
 
   it.each(locales)(
-    "shows the same eight named integrations in both lists in %s",
+    "shows bare marks below the demo and converges eight sources on the app in %s",
     (locale) => {
-      const { names } = readDocsMessage(locale).home.platforms;
-      for (const variant of ["hero", "grid"] as const) {
-        const html = renderToStaticMarkup(
-          createElement(HomeIntegrationLogos, { names, variant }),
-        );
-        const labels = [...html.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map(
-          ([, content]) => content.replace(/<[^>]+>/g, ""),
-        );
-        expect(labels).toEqual([
-          "Garmin",
-          "Strava",
-          "Apple Health",
-          "COROS",
-          "Intervals.icu",
-          "Wahoo",
-          "Suunto",
-          "Polar",
-        ]);
-        expect(html.match(/<svg [^>]*aria-hidden="true"/g)).toHaveLength(8);
+      const { names, destination, formats, metrics } =
+        readDocsMessage(locale).home.platforms;
+      const strip = document.createElement("div");
+      strip.innerHTML = renderToStaticMarkup(
+        createElement(HomeIntegrationLogos, { names }),
+      );
+      const diagram = document.createElement("div");
+      diagram.innerHTML = renderToStaticMarkup(
+        createElement(HomePlatformDiagram, {
+          names,
+          destination,
+          formats,
+          metrics,
+        }),
+      );
+      const labels = (container: Element) =>
+        Array.from(container.querySelectorAll("li"), (row) => row.textContent);
+      expect(labels(strip)).toEqual([
+        "Garmin",
+        "Strava",
+        "Apple Health",
+        "COROS",
+        "Intervals.icu",
+        "Wahoo",
+        "Suunto",
+        "Polar",
+      ]);
+      expect(Array.from(diagram.querySelectorAll("ul"), labels)).toEqual([
+        ["Garmin", "COROS", "Wahoo", "Suunto"],
+        ["Polar", "Strava", "Intervals.icu", "Apple Health"],
+      ]);
+      for (const container of [strip, diagram]) {
+        expect(
+          container.querySelectorAll('li > svg[aria-hidden="true"]'),
+        ).toHaveLength(8);
+        expect(
+          container.querySelector("li circle, li rect, [data-home-card]"),
+        ).toBeNull();
       }
+      expect(
+        diagram.querySelectorAll('path[vector-effect="non-scaling-stroke"]'),
+      ).toHaveLength(8);
+      expect(diagram.querySelectorAll("linearGradient")).toHaveLength(2);
+      expect(
+        diagram.querySelector('figcaption img[src*="LOGO.png"][alt=""]'),
+      ).not.toBeNull();
+      expect(diagram.querySelector("figcaption")?.textContent).toContain(
+        "TrainingLoad.ai",
+      );
+      expect(
+        Array.from(
+          diagram.querySelectorAll("figcaption span"),
+          (pill) => pill.textContent,
+        ),
+      ).toEqual(["FIT · GPX · TCX", "CTL · ATL · TSB"]);
     },
   );
 
+  it("places the trust strip between the live demo and the plan spotlight", () => {
+    const page = readFileSync(
+      resolve(import.meta.dirname, "../app/[lang]/(home)/page.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(
+      /<HomeHeroDemoPreview\b[\s\S]*<HomeIntegrationLogos\b[\s\S]*<HomeTrainingPlanSpotlight\b/,
+    );
+  });
+
   it("removes legacy green highlighter hero, zebra bands, and third-party directory badges", () => {
     const page = readFileSync(
-      new URL("../app/[lang]/(home)/page.tsx", import.meta.url),
+      resolve(import.meta.dirname, "../app/[lang]/(home)/page.tsx"),
       "utf8",
     );
     const footer = readFileSync(
-      new URL("../components/Footer.tsx", import.meta.url),
+      resolve(import.meta.dirname, "../components/Footer.tsx"),
       "utf8",
     );
     const spotlight = readFileSync(
-      new URL(
+      resolve(
+        import.meta.dirname,
         "../app/[lang]/(home)/_components/HomeTrainingPlanSpotlight.tsx",
-        import.meta.url,
       ),
       "utf8",
     );
@@ -98,9 +148,9 @@ describe("homepage visual and factual upgrade contract", () => {
 
   it("auto-loads the hero Demo via IntersectionObserver and requestIdleCallback without a manual trigger button or blurred fallback", () => {
     const demoPreview = readFileSync(
-      new URL(
+      resolve(
+        import.meta.dirname,
         "../app/[lang]/(home)/_components/HomeHeroDemoPreview.tsx",
-        import.meta.url,
       ),
       "utf8",
     );
@@ -117,16 +167,16 @@ describe("homepage visual and factual upgrade contract", () => {
 
   it("removes the pause autoplay button and outer gray stage wrapper boxes from product and MCP showcases", () => {
     const productShowcase = readFileSync(
-      new URL(
+      resolve(
+        import.meta.dirname,
         "../app/[lang]/(home)/_components/HomeProductShowcase.tsx",
-        import.meta.url,
       ),
       "utf8",
     );
     const mcpStage = readFileSync(
-      new URL(
+      resolve(
+        import.meta.dirname,
         "../app/[lang]/(home)/_components/HomeMcpStage.tsx",
-        import.meta.url,
       ),
       "utf8",
     );

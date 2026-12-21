@@ -921,6 +921,7 @@
       "eyebrow": "新使用者禮遇",
       "message": "完成帳號設定，領取 {days} 天 PLUS 會員與 {credits} 積分。",
       "mobileMessage": "完成設定，領取 {days} 天 PLUS + {credits} 積分。",
+      "mobileCta": "免費開始",
       "cta": "免費開始"
     }
   },
@@ -6892,6 +6893,9 @@
       "title": "連接熟悉的裝置與平台",
       "eyebrow": "訓練資料連接",
       "subtitle": "支援連線 Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto 與 Polar，也可直接上傳 FIT、GPX 與 TCX 檔案。",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
       "names": {
         "garmin": "Garmin",
         "strava": "Strava",

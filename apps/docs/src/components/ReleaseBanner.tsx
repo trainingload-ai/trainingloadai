@@ -25,14 +25,17 @@ export function ReleaseBanner({
   };
 
   return (
-    <div className={cn("px-4 pt-4 md:pt-7", className)}>
-      <div className="mx-auto flex w-fit max-w-full items-center gap-2.5 rounded-2xl bg-foreground/[0.04] px-3.5 py-1.5 text-xs leading-5 sm:gap-3 sm:rounded-full sm:text-[13px]">
-        <span className="hidden shrink-0 rounded-full bg-foreground/[0.06] px-2.5 py-0.5 text-xs font-medium text-muted-foreground md:inline">
+    <div className={cn("px-4 pt-3.5 md:pt-5", className)}>
+      <div className="mx-auto flex min-h-8 w-fit max-w-full items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--foreground)_3.8%,var(--background))] px-3.5 text-[12.5px] leading-4 text-muted-foreground md:text-[13px]">
+        <span className="hidden shrink-0 font-medium md:inline">
           {t("eyebrow")}
         </span>
-        <p className="min-w-0 text-balance text-muted-foreground">
-          <span className="sm:hidden">{t("mobileMessage", giftValues)}</span>
-          <span className="hidden sm:inline">{t("message", giftValues)}</span>
+        <span aria-hidden="true" className="hidden opacity-60 md:inline">
+          ·
+        </span>
+        <p className="min-w-0 text-balance">
+          <span className="lg:hidden">{t("mobileMessage", giftValues)}</span>
+          <span className="hidden lg:inline">{t("message", giftValues)}</span>
         </p>
         <a
           href={`https://app.trainingload.ai/${lang}`}
@@ -48,7 +51,8 @@ export function ReleaseBanner({
           }
           className="group inline-flex min-h-6 shrink-0 items-center gap-1 rounded-xs font-semibold text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {t("cta")}
+          <span className="md:hidden">{t("mobileCta")}</span>
+          <span className="hidden md:inline">{t("cta")}</span>
           <ArrowRight
             aria-hidden="true"
             className="size-3.5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"

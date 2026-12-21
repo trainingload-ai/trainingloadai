@@ -21,6 +21,7 @@ import {
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   HomeIntegrationLogos,
+  HomePlatformDiagram,
   type PlatformNames,
 } from "./_components/HomeIntegrationLogos";
 import {
@@ -326,7 +327,7 @@ export default async function HomePage({
     <div className={styles.page}>
       <JsonLd id="home-structured-data" data={structuredData} />
 
-      {/* Hero: Feathered Contour Backdrop aligned with /features + Monochrome CTAs + Official Logo Bar + Crisp Demo Stage */}
+      {/* Hero */}
       <header className={styles.heroHeader}>
         <div className={styles.heroBanner}>
           <HeroContourBackdrop />
@@ -348,7 +349,7 @@ export default async function HomePage({
               {heroVisible.subtitleAfter}
             </p>
 
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-[26px] flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-[38px]">
               <Link
                 href={appUrl}
                 data-testid="home-hero-primary-cta"
@@ -370,18 +371,18 @@ export default async function HomePage({
           </div>
         </div>
 
-        <div className={`${styles.shell} relative z-10 mt-8 md:mt-10`}>
-          <p className={styles.worksWith}>{heroVisible.worksWith.label}</p>
-          <HomeIntegrationLogos names={platformNames} variant="hero" />
-        </div>
-
-        <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
+        <div className={`${styles.shell} relative z-10 mt-10 md:mt-16`}>
           <HomeHeroDemoPreview
             key={demoUrl}
             copy={heroVisible.demoPreview}
             demoUrl={demoUrl}
             lang={lang}
           />
+        </div>
+
+        <div className={`${styles.shell} mt-11 md:mt-[68px]`}>
+          <p className={styles.worksWith}>{heroVisible.worksWith.label}</p>
+          <HomeIntegrationLogos names={platformNames} />
         </div>
       </header>
 
@@ -404,14 +405,19 @@ export default async function HomePage({
       <section id="platforms" className={`${styles.section} ${styles.band}`}>
         <div className={styles.shell}>
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className={styles.sectionTitle}>{t("platforms.title")}</h2>
+            <h2 id="home-platforms-title" className={styles.sectionTitle}>
+              {t("platforms.title")}
+            </h2>
             <p className={`${styles.sectionCopy} mx-auto`}>
               {t("platforms.subtitle")}
             </p>
           </div>
-          <div className="mt-10">
-            <HomeIntegrationLogos names={platformNames} variant="grid" />
-          </div>
+          <HomePlatformDiagram
+            names={platformNames}
+            destination={t("platforms.destination")}
+            formats={t("platforms.formats")}
+            metrics={t("platforms.metrics")}
+          />
         </div>
       </section>
 

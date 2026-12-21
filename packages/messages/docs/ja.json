@@ -920,7 +920,8 @@
       "ariaLabel": "新規ユーザー限定特典",
       "eyebrow": "新規ユーザー",
       "message": "アカウント設定を完了すると、PLUS {days}日間とAIクレジット{credits}を受け取れます。",
-      "mobileMessage": "PLUS {days}日間 + AIクレジット{credits}を獲得。",
+      "mobileMessage": "PLUS {days}日間 + AIクレジット{credits}",
+      "mobileCta": "無料で始める",
       "cta": "無料で始める"
     }
   },
@@ -6888,6 +6889,9 @@
       "title": "使い慣れたデバイスやプラットフォームと連携",
       "eyebrow": "トレーニングデータ連携",
       "subtitle": "Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto、Polarと連携し、FIT・GPX・TCXファイルの直接アップロードにも対応します。",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
       "names": {
         "garmin": "Garmin",
         "strava": "Strava",

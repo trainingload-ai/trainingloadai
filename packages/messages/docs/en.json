@@ -1070,7 +1070,8 @@
       "ariaLabel": "New user benefit",
       "eyebrow": "New user",
       "message": "Complete account setup to unlock {days} days of PLUS and {credits} AI credits.",
-      "mobileMessage": "Unlock {days} days of PLUS + {credits} AI credits.",
+      "mobileMessage": "{days} days of PLUS + {credits} AI credits",
+      "mobileCta": "Start free",
       "cta": "Start free"
     }
   },
@@ -7063,6 +7064,9 @@
       "title": "Bring in data from the devices and platforms you already use",
       "eyebrow": "Training data connections",
       "subtitle": "Sync workouts from Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto, and Polar—or upload FIT, GPX, and TCX files directly.",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
       "names": {
         "garmin": "Garmin",
         "strava": "Strava",

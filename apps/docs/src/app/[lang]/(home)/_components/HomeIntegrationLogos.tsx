@@ -1,7 +1,24 @@
-import { McpSourceBrandIcon } from "@/components/mcp/McpBrandIcons";
+import Image from "next/image";
+import { useId } from "react";
+import { platformMarkPaths } from "@/components/platform-mark-paths";
 import styles from "./home-landing.module.css";
 
-const platformIds = [
+type PlatformId = keyof typeof platformMarkPaths;
+export type PlatformNames = Record<PlatformId, string>;
+
+// Crop to the marks themselves, without the surrounding app badges.
+const viewBoxes: Record<PlatformId, string> = {
+  garmin: "1 0 22 22",
+  strava: "0 0 24 24",
+  appleHealth: "70 16 98 98",
+  coros: "1 1 22 22",
+  intervals: "-2 -2 104 104",
+  wahoo: "0 24.8261 81.804 40.1838",
+  suunto: "63 -4 23 22",
+  polar: "24 -2 24 24",
+};
+
+const stripOrder = [
   "garmin",
   "strava",
   "appleHealth",
@@ -12,49 +29,121 @@ const platformIds = [
   "polar",
 ] as const;
 
-export type PlatformNames = Record<(typeof platformIds)[number], string>;
+const devices = ["garmin", "coros", "wahoo", "suunto"] as const;
+const platforms = ["polar", "strava", "intervals", "appleHealth"] as const;
 
-function WahooIcon() {
+function PlatformMark({ id }: { id: PlatformId }) {
+  const paths = platformMarkPaths[id];
   return (
-    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-[#009ddd] text-white">
-      {/* W from the official wordmark in public/logo/wahoo.svg */}
-      <svg viewBox="0 24.8261 81.804 40.1838" className="w-5" aria-hidden="true">
-        <path
-          d="M26.3106 46.6057L36.5976 24.8261H45.2064L55.4935 46.6057L65.7805 24.8261H81.804L60.4393 65.0099H51.0317L40.9061 43.0032L30.7804 65.0099H21.3728L0 24.8261H16.1042L26.3106 46.6057Z"
-          fill="currentColor"
-        />
-      </svg>
-    </span>
+    <svg
+      data-platform={id}
+      viewBox={viewBoxes[id]}
+      width="20"
+      height="20"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      {typeof paths === "string" ? (
+        <path d={paths} />
+      ) : (
+        paths.map((d, index) => (
+          <path
+            key={d}
+            d={d}
+            fillOpacity={id === "strava" && index === 1 ? 0.62 : 1}
+          />
+        ))
+      )}
+    </svg>
   );
 }
 
-export function HomeIntegrationLogos({
-  names,
-  variant,
-}: {
-  names: PlatformNames;
-  variant: "hero" | "grid";
-}) {
-  const grid = variant === "grid";
+export function HomeIntegrationLogos({ names }: { names: PlatformNames }) {
   return (
-    <ul
-      translate="no"
-      className={grid ? styles.platformGrid : styles.platformStrip}
-    >
-      {platformIds.map((id) => (
-        <li
-          key={id}
-          data-home-card={grid || undefined}
-          className={styles.platform}
-        >
-          {id === "wahoo" ? (
-            <WahooIcon />
-          ) : (
-            <McpSourceBrandIcon id={id} className="size-7" />
-          )}
+    <ul translate="no" className={styles.platformStrip}>
+      {stripOrder.map((id) => (
+        <li key={id} className={styles.platform}>
+          <PlatformMark id={id} />
           {names[id]}
         </li>
       ))}
     </ul>
+  );
+}
+
+function SyncCurves({ ids }: { ids: readonly PlatformId[] }) {
+  const gradient = useId();
+  const accent = ids.find((id) => id === "garmin" || id === "strava");
+  return (
+    <svg
+      className={styles.syncCurves}
+      viewBox="0 0 200 100"
+      preserveAspectRatio="none"
+      fill="none"
+      strokeWidth="1.25"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradient} data-platform={accent}>
+          <stop stopColor="currentColor" stopOpacity="0.48" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0.12" />
+        </linearGradient>
+      </defs>
+      {ids.map((id, index) => {
+        const y = ((index + 0.5) * 100) / ids.length;
+        return (
+          <path
+            key={id}
+            d={`M0 ${y} C92 ${y}, 102 50, 200 50`}
+            vectorEffect="non-scaling-stroke"
+            stroke={id === accent ? `url(#${gradient})` : undefined}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+export function HomePlatformDiagram({
+  names,
+  destination,
+  formats,
+  metrics,
+}: {
+  names: PlatformNames;
+  destination: string;
+  formats: string;
+  metrics: string;
+}) {
+  return (
+    <figure
+      aria-labelledby="home-platforms-title"
+      translate="no"
+      className={styles.syncDiagram}
+    >
+      {[devices, platforms].map((ids) => (
+        <div key={ids[0]} className={styles.syncBranch}>
+          <ul role="list">
+            {ids.map((id) => (
+              <li key={id} className={styles.platform}>
+                <PlatformMark id={id} />
+                {names[id]}
+              </li>
+            ))}
+          </ul>
+          <SyncCurves ids={ids} />
+        </div>
+      ))}
+      <figcaption className={styles.syncCore}>
+        <Image src="/LOGO.png" width={56} height={56} alt="" />
+        <div className={styles.syncCaption}>
+          {destination}
+          <div className={styles.syncTokens}>
+            <span>{formats}</span>
+            <span>{metrics}</span>
+          </div>
+        </div>
+      </figcaption>
+    </figure>
   );
 }
