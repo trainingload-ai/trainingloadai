@@ -6912,7 +6912,11 @@
       "secondary": "Aller à l'aperçu",
       "reference": "Référence d'erreur",
       "helpTitle": "Toujours bloqué ?",
-      "helpBody": "Si cela continue, incluez la référence d'erreur ci-dessus lorsque vous contactez le support."
+      "helpBody": "Si cela continue, incluez la référence d'erreur ci-dessus lorsque vous contactez le support.",
+      "requestId": "ID de requête",
+      "copyReference": "Copier",
+      "copiedReference": "Copié",
+      "copyFailed": "Échec de la copie"
     }
   },
   "ErrorBoundary": {

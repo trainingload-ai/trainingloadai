@@ -23,6 +23,11 @@ import { ImportingJobService } from './importing-job.service';
 import type { ActivityDatasetRepair } from './activity-dataset-repair';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import {
+  reportServerErrorSafely,
+  SERVER_ERROR_REPORTER,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
+import {
   ActivityAnalyzeMode,
   ActivityService,
 } from '@/api/activity/activity.service';
@@ -48,7 +53,12 @@ import {
 } from './canonical-activity.materializer';
 import { ThirdPartyActivityProjectorService } from './third-party-activity-projector.service';
 import { ImportBatchService } from './import-batch.service';
-import { importErrorId, importLogId } from './import-log-id';
+import {
+  importErrorId,
+  importLogCode,
+  importLogId,
+  importReportError,
+} from './import-log-id';
 import { RemoteActivityFileService } from './remote-activity-file.service';
 import { ExternalActivityMirrorService } from './external-activity-mirror.service';
 import { ExternalActivitySourceRouter } from './external-activity-source-router.service';
@@ -150,6 +160,9 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly importJobs: ImportingJobService,
     private readonly externalActivityMirrors: ExternalActivityMirrorService,
     private readonly externalActivityRouter: ExternalActivitySourceRouter,
+    @Optional()
+    @Inject(SERVER_ERROR_REPORTER)
+    private readonly errorReporter?: ServerErrorReporterPort,
   ) {}
 
   /**
@@ -1411,11 +1424,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       stage: $Enums.ImportPipelineStage.COMPLETED,
       message:
         'Source data unavailable; retained source without materializing an activity',
-      data: {
-        code: /^[A-Z_]{1,64}$/.test(args.code)
-          ? args.code
-          : importLogId(args.code),
-      },
+      data: { code: importLogCode(args.code) },
       level: 'WARN',
     });
   }
@@ -1674,17 +1683,37 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    const logCode = importLogCode(errorCode);
     this.logImportPipelineEvent({
       batchJobId: job.batchJobId,
       itemJobId: job.id,
       userId: job.userId,
       stage: $Enums.ImportPipelineStage.FAILED,
       message: 'Import item failed',
-      data: { errorId: importLogId(msg) },
+      data: {
+        batchId: job.batchJobId,
+        itemId: job.id,
+        errorId: importLogId(msg),
+        errorCode: logCode,
+        attempts,
+        maxAttempts,
+        terminal,
+      },
       level: 'ERROR',
     });
 
     if (terminal) {
+      reportServerErrorSafely(this.errorReporter, importReportError(msg), {
+        source: 'worker_dead',
+        workerName: 'import-item',
+        errorCode: logCode,
+        userId: job.userId,
+        jobId: job.id,
+        batchId: job.batchJobId,
+        itemId: job.id,
+        attempts,
+        maxAttempts,
+      });
       if (this.extension) {
         await this.extension.afterTerminalFailure({
           userId: job.userId,

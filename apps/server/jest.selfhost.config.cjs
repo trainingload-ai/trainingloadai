@@ -20,6 +20,7 @@ module.exports = {
     '<rootDir>/bootstrap/spec/http-compression.middleware.spec.ts',
     '<rootDir>/bootstrap/spec/managed-http-middleware.spec.ts',
     '<rootDir>/bootstrap/spec/self-host-network-security.spec.ts',
+    '<rootDir>/observability/spec/**/*.spec.ts',
     '<rootDir>/api/intervals-icu/spec/intervals-icu-capability.spec.ts',
     '<rootDir>/api/ai/ai-operations.controller.spec.ts',
     '<rootDir>/api/user/spec/account-deletion-crypto.spec.ts',

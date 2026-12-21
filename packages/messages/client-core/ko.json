@@ -6911,7 +6911,11 @@
       "secondary": "개요로 이동",
       "reference": "오류 참조",
       "helpTitle": "계속 문제가 있나요?",
-      "helpBody": "문제가 반복되면 지원팀에 문의할 때 위의 오류 참조를 함께 알려 주세요."
+      "helpBody": "문제가 반복되면 지원팀에 문의할 때 위의 오류 참조를 함께 알려 주세요.",
+      "requestId": "요청 ID",
+      "copyReference": "복사",
+      "copiedReference": "복사됨",
+      "copyFailed": "복사에 실패했습니다"
     }
   },
   "ErrorBoundary": {

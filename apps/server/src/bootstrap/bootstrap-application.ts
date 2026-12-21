@@ -30,6 +30,22 @@ import { registerPlanBodyParser } from './plan-body-parser';
 import { createGlobalValidationPipe } from './runtime-safety';
 import { resolveTrustProxySetting } from './self-host-network-security';
 import { MANAGED_STARTUP, type ManagedStartup } from './managed-startup.port';
+import {
+  getRequestId,
+  requestContextMiddleware,
+} from '@/observability/request-context';
+import {
+  createApplicationLogger,
+  installBootstrapLoggerOverride,
+} from '@/observability/structured-json.logger';
+
+export { installBootstrapLoggerOverride };
+import {
+  NOOP_SERVER_ERROR_REPORTER,
+  SERVER_ERROR_REPORTER,
+  reportServerErrorSafely,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
 
 export const HTTP_SERVER_REQUEST_TIMEOUT_MS = 0;
 export const HTTP_SERVER_HEADERS_TIMEOUT_MS = 60_000;
@@ -57,7 +73,84 @@ export function applicationLogLevels(
     : ['error', 'warn', 'log', 'debug', 'verbose'];
 }
 
+function normalizeThrownError(value: unknown, fallback: string): Error {
+  if (value instanceof Error) return value;
+  if (typeof value === 'string' && value.trim()) return new Error(value);
+  return new Error(fallback);
+}
+
+export function installProcessExceptionHandlers(
+  errorReporter: ServerErrorReporterPort,
+  logger: Logger,
+  options: { exitOnUncaught?: boolean } = {},
+): () => void {
+  const exitOnUncaught = options.exitOnUncaught ?? true;
+  let handlingUncaught = false;
+
+  const onUnhandledRejection = (reason: unknown) => {
+    const error = normalizeThrownError(reason, 'Unhandled promise rejection');
+    const requestId = getRequestId();
+    try {
+      logger.error(
+        `[process] unhandledRejection code=UNHANDLED_REJECTION message=${error.message}`,
+        error.stack,
+      );
+    } catch {
+      // Logging must never block error reporting.
+    }
+    reportServerErrorSafely(errorReporter, error, {
+      source: 'unhandled_exception',
+      errorCode: 'UNHANDLED_REJECTION',
+      ...(requestId ? { requestId } : {}),
+    });
+  };
+
+  const onUncaughtException = (rawError: unknown) => {
+    if (handlingUncaught) return;
+    handlingUncaught = true;
+    const error = normalizeThrownError(rawError, 'Uncaught exception');
+    const requestId = getRequestId();
+    try {
+      logger.error(
+        `[process] uncaughtException code=UNCAUGHT_EXCEPTION message=${error.message}`,
+        error.stack,
+      );
+    } catch {
+      // Logging must never prevent reporting, flushing, or exiting.
+    }
+    reportServerErrorSafely(errorReporter, error, {
+      source: 'unhandled_exception',
+      errorCode: 'UNCAUGHT_EXCEPTION',
+      ...(requestId ? { requestId } : {}),
+    });
+    const flushPromise = Promise.resolve()
+      .then(() => errorReporter.flush?.(2000))
+      .catch(() => undefined);
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, 2000);
+      timer.unref?.();
+    });
+    void Promise.race([flushPromise, timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
+      if (exitOnUncaught) {
+        process.exit(1);
+      }
+      handlingUncaught = false;
+    });
+  };
+
+  process.on('unhandledRejection', onUnhandledRejection);
+  process.on('uncaughtException', onUncaughtException);
+
+  return () => {
+    process.off('unhandledRejection', onUnhandledRejection);
+    process.off('uncaughtException', onUncaughtException);
+  };
+}
+
 let applicationDuringBootstrap: NestExpressApplication | undefined;
+let uninstallProcessHandlers: (() => void) | undefined;
 
 /**
  * 两种部署入口共享的 HTTP 启动流程。部署差异只能存在于传入的 Nest
@@ -68,7 +161,7 @@ export async function bootstrapApplication(
 ): Promise<NestExpressApplication> {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create<NestExpressApplication>(rootModule, {
-    logger: applicationLogLevels(),
+    logger: createApplicationLogger(process.env, applicationLogLevels()),
     bodyParser: false,
   });
   applicationDuringBootstrap = app;
@@ -79,6 +172,7 @@ export async function bootstrapApplication(
   // Static assets under /uploads/ and explicit ETag routes (e.g. delivery-window)
   // retain their own conditional caching semantics.
   app.set('etag', false);
+  app.use(requestContextMiddleware);
   app.use((request, response, next) => {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow');
     const originalWriteHead = response.writeHead.bind(response);
@@ -145,13 +239,35 @@ export async function bootstrapApplication(
   // Keep this outside the optional-provider lookup: configuration failures must
   // abort startup rather than silently leaving route parsers unregistered.
   managedStartup?.configureHttpMiddleware?.(app);
+  let errorReporter: ServerErrorReporterPort = NOOP_SERVER_ERROR_REPORTER;
+  try {
+    errorReporter = app
+      .get(ModuleRef)
+      .get<ServerErrorReporterPort>(SERVER_ERROR_REPORTER, { strict: false });
+  } catch (error) {
+    if (
+      !(error instanceof Error) ||
+      error.constructor.name !== 'UnknownElementException'
+    )
+      throw error;
+    // Self-host does not install an external error reporter.
+  }
+  uninstallProcessHandlers?.();
+  uninstallProcessHandlers = installProcessExceptionHandlers(
+    errorReporter,
+    logger,
+  );
+  app.getHttpServer()?.once?.('close', () => {
+    uninstallProcessHandlers?.();
+    uninstallProcessHandlers = undefined;
+  });
   app.enableShutdownHooks();
   app.useGlobalPipes(createGlobalValidationPipe());
   app.useGlobalInterceptors(app.get(ResponseInterceptor));
   app.useGlobalFilters(
-    new AllExceptionsFilter(new Logger()),
-    new HttpExceptionFilter(new Logger()),
-    new BusinessExceptionFilter(),
+    new AllExceptionsFilter(new Logger(), errorReporter),
+    new HttpExceptionFilter(new Logger(), errorReporter),
+    new BusinessExceptionFilter(errorReporter),
   );
 
   logger.log(`
@@ -219,6 +335,8 @@ export async function startApplication(rootModule: Type<unknown>) {
       error instanceof Error ? error.stack : undefined,
     );
     await (app ?? applicationDuringBootstrap)?.close().catch(() => undefined);
+    uninstallProcessHandlers?.();
+    uninstallProcessHandlers = undefined;
     applicationDuringBootstrap = undefined;
     process.exitCode = 1;
   }

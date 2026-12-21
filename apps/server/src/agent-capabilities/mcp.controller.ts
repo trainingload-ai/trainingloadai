@@ -37,6 +37,11 @@ import {
   MCP_DEPLOYMENT_MODE,
   type McpDeploymentMode,
 } from './ports/agent-capabilities-extensions.port';
+import {
+  MCP_ANALYTICS_PORT,
+  type McpAnalyticsPort,
+} from './ports/mcp-analytics.port';
+import { getRequestId } from '@/observability/request-context';
 
 function extractHostName(hostHeader: string | undefined): string | null {
   if (!hostHeader) return null;
@@ -178,6 +183,9 @@ export class McpController {
     @Optional()
     @Inject(MCP_DEPLOYMENT_MODE)
     private readonly configuredMode?: McpDeploymentMode,
+    @Optional()
+    @Inject(MCP_ANALYTICS_PORT)
+    private readonly mcpAnalytics?: McpAnalyticsPort,
   ) {}
 
   private deploymentMode(): McpDeploymentMode {
@@ -349,6 +357,26 @@ export class McpController {
     verification: Extract<AgentBearerVerificationResult, { ok: false }>,
     initial: boolean,
   ) {
+    const authMethod =
+      verification.authMethod ??
+      (this.bearer.hasOAuthSupport?.() === false
+        ? 'personal_access_token'
+        : 'unknown');
+    // Unauthenticated first probes trigger RFC 9728 / OAuth 2.1 discovery and are not auth failures.
+    if (!initial || verification.reason === 'verification_unavailable') {
+      void Promise.resolve()
+        .then(() =>
+          this.mcpAnalytics?.trackAuthFailed({
+            reason: verification.reason,
+            authMethod,
+            missingScopeCount: verification.missingScopes?.length ?? 0,
+            requestId:
+              getRequestId() ??
+              (req as Request & { requestId?: string }).requestId,
+          }),
+        )
+        .catch(() => undefined);
+    }
     if (verification.reason === 'verification_unavailable') {
       const actionable = buildActionableErrorMetadata(
         'TEMPORARILY_UNAVAILABLE',

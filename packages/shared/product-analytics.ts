@@ -23,6 +23,351 @@ export function resolveGa4MeasurementId(value: string | null | undefined) {
   return candidate && /^G-[A-Z0-9]+$/.test(candidate) ? candidate : null;
 }
 
+export const ATTRIBUTION_QUERY_ALLOWLIST = new Set([
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "utm_id",
+  "gclid",
+  "fbclid",
+  "msclkid",
+  "ref",
+]);
+
+const ATTRIBUTION_VALUE_MAX_LENGTH = 128;
+const SENSITIVE_BEARER_PATTERN =
+  /\bBearer(?:[ \t\r\n]|%20)+[A-Za-z0-9._~+/=-]+/i;
+const SENSITIVE_BEARER_GLOBAL_PATTERN =
+  /\b(Bearer)(?:[ \t\r\n]|%20)+[A-Za-z0-9._~+/=-]+/gi;
+const SENSITIVE_MCP_PAT_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/i;
+const SENSITIVE_MCP_PAT_GLOBAL_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/gi;
+const SENSITIVE_SK_KEY_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/i;
+const SENSITIVE_SK_KEY_GLOBAL_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/gi;
+const SENSITIVE_PLATFORM_KEY_PATTERN =
+  /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|ph[cx]_[A-Za-z0-9._-]{8,}|AKIA[A-Z0-9]{16})\b/;
+const SENSITIVE_PLATFORM_KEY_GLOBAL_PATTERN =
+  /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|ph[cx]_[A-Za-z0-9._-]{8,}|AKIA[A-Z0-9]{16})\b/g;
+const SENSITIVE_JWT_PATTERN =
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?/;
+const SENSITIVE_JWT_GLOBAL_PATTERN =
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?/g;
+const DANGEROUS_SCHEME_PATTERN = /^(?:javascript|data|vbscript):/i;
+const ENCODED_EMAIL_DELIMITERS = new Set(["20", "2f", "3a", "3d", "26", "3f"]);
+const EMAIL_LOCAL_MAX_LENGTH = 64;
+const EMAIL_DOMAIN_MAX_LENGTH = 255;
+const EMAIL_TLD_PATTERN = /^[A-Za-z]{2,63}$/;
+
+function isEmailLocalChar(code: number): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 46 ||
+    code === 95 ||
+    code === 43 ||
+    code === 45 ||
+    code === 37
+  );
+}
+
+function isEmailDomainChar(code: number): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 46 ||
+    code === 45
+  );
+}
+
+function isEncodedDelimiterAt(text: string, percentIndex: number): boolean {
+  if (percentIndex < 0 || percentIndex + 2 >= text.length) return false;
+  if (text.charCodeAt(percentIndex) !== 37) return false;
+  return ENCODED_EMAIL_DELIMITERS.has(
+    text.slice(percentIndex + 1, percentIndex + 3).toLowerCase(),
+  );
+}
+
+function isUrlBoundaryChar(code: number): boolean {
+  return (
+    code <= 32 ||
+    code === 34 || // "
+    code === 39 || // '
+    code === 41 // )
+  );
+}
+
+function isRouteStartDelimiter(code: number): boolean {
+  return (
+    code <= 32 ||
+    code === 34 || // "
+    code === 39 || // '
+    code === 40 || // (
+    code === 61 || // =
+    code === 58 // :
+  );
+}
+
+/**
+ * Linear-time email redactor supporting both literal `@` and `%40`.
+ * Bounds backward/forward scanning per separator to eliminate backtracking ReDoS.
+ */
+function redactEmailsLinear(text: string): string {
+  if (!text.includes("@") && !text.includes("%40")) return text;
+
+  const parts: string[] = [];
+  let lastEmit = 0;
+  let i = 0;
+
+  while (i < text.length) {
+    let sepLen = 0;
+    if (text.charCodeAt(i) === 64) {
+      sepLen = 1;
+    } else if (
+      text.charCodeAt(i) === 37 &&
+      text.charCodeAt(i + 1) === 52 &&
+      text.charCodeAt(i + 2) === 48
+    ) {
+      sepLen = 3;
+    }
+    if (sepLen === 0) {
+      i += 1;
+      continue;
+    }
+
+    const localFloor = Math.max(lastEmit, i - EMAIL_LOCAL_MAX_LENGTH);
+    let start = i;
+    while (start > localFloor) {
+      if (start >= 3 && isEncodedDelimiterAt(text, start - 3)) {
+        break;
+      }
+      if (!isEmailLocalChar(text.charCodeAt(start - 1))) break;
+      start -= 1;
+    }
+    // Trim leading percent-encoded delimiters or dots.
+    while (
+      start < i &&
+      (text.charCodeAt(start) === 46 || isEncodedDelimiterAt(text, start))
+    ) {
+      start += text.charCodeAt(start) === 46 ? 1 : 3;
+    }
+    // Prevent standalone stray `%` from pulling unrelated text into local part.
+    while (
+      start < i &&
+      text.charCodeAt(start) === 37 &&
+      !/^%[0-9A-Fa-f]{2}/.test(text.slice(start, start + 3))
+    ) {
+      start += 1;
+    }
+
+    const domainStart = i + sepLen;
+    const domainLimit = Math.min(text.length, domainStart + EMAIL_DOMAIN_MAX_LENGTH);
+    let end = domainStart;
+    while (end < domainLimit && isEmailDomainChar(text.charCodeAt(end))) {
+      end += 1;
+    }
+    while (end > domainStart && text.charCodeAt(end - 1) === 46) {
+      end -= 1;
+    }
+
+    const local = text.slice(start, i);
+    const domain = text.slice(domainStart, end);
+    const dotIndex = domain.lastIndexOf(".");
+    const tld = dotIndex > 0 ? domain.slice(dotIndex + 1) : "";
+    const validDomain =
+      dotIndex > 0 &&
+      !domain.startsWith(".") &&
+      !domain.includes("..") &&
+      EMAIL_TLD_PATTERN.test(tld);
+
+    if (local.length > 0 && validDomain) {
+      parts.push(text.slice(lastEmit, start), "[REDACTED_EMAIL]");
+      lastEmit = end;
+      i = end;
+      continue;
+    }
+
+    i += sepLen;
+  }
+
+  if (lastEmit === 0) return text;
+  parts.push(text.slice(lastEmit));
+  return parts.join("");
+}
+
+/**
+ * Single-pass linear stripper for inline `http(s)://...` and root/route `/...`
+ * query strings and `#hash` fragments in free-form log or error text.
+ */
+export function stripInlineUrlQueriesAndHashes(input: string): string {
+  if (!input.includes("?") && !input.includes("#")) return input;
+
+  const parts: string[] = [];
+  let lastEmit = 0;
+  let i = 0;
+
+  while (i < input.length) {
+    const ch = input.charCodeAt(i);
+    const isHttpCandidate =
+      (ch === 104 || ch === 72) && /^https?:\/\//i.test(input.slice(i, i + 8));
+
+    if (isHttpCandidate) {
+      let j = i + (input.charCodeAt(i + 4) === 58 ? 7 : 8);
+      while (j < input.length) {
+        const code = input.charCodeAt(j);
+        if (isUrlBoundaryChar(code) || code === 63 || code === 35) break;
+        j += 1;
+      }
+      if (j < input.length && (input.charCodeAt(j) === 63 || input.charCodeAt(j) === 35)) {
+        let k = j + 1;
+        while (k < input.length && !isUrlBoundaryChar(input.charCodeAt(k))) {
+          k += 1;
+        }
+        parts.push(input.slice(lastEmit, j));
+        lastEmit = k;
+        i = k;
+        continue;
+      }
+      i = j;
+      continue;
+    }
+
+    if (
+      ch === 47 &&
+      (i === 0 || isRouteStartDelimiter(input.charCodeAt(i - 1)))
+    ) {
+      let j = i + 1;
+      while (j < input.length) {
+        const code = input.charCodeAt(j);
+        if (isUrlBoundaryChar(code) || code === 63 || code === 35) break;
+        j += 1;
+      }
+      if (j < input.length && (input.charCodeAt(j) === 63 || input.charCodeAt(j) === 35)) {
+        let k = j + 1;
+        while (k < input.length && !isUrlBoundaryChar(input.charCodeAt(k))) {
+          k += 1;
+        }
+        parts.push(input.slice(lastEmit, j));
+        lastEmit = k;
+        i = k;
+        continue;
+      }
+      i = j;
+      continue;
+    }
+
+    i += 1;
+  }
+
+  if (lastEmit === 0) return input;
+  parts.push(input.slice(lastEmit));
+  return parts.join("");
+}
+
+function hasSensitivePattern(value: string): boolean {
+  return (
+    SENSITIVE_BEARER_PATTERN.test(value) ||
+    SENSITIVE_MCP_PAT_PATTERN.test(value) ||
+    SENSITIVE_SK_KEY_PATTERN.test(value) ||
+    SENSITIVE_PLATFORM_KEY_PATTERN.test(value) ||
+    SENSITIVE_JWT_PATTERN.test(value) ||
+    redactEmailsLinear(value) !== value
+  );
+}
+
+function scrubUrlPathSegments(pathname: string): string {
+  return redactEmailsLinear(
+    pathname
+      .replace(SENSITIVE_BEARER_GLOBAL_PATTERN, "$1 [REDACTED]")
+      .replace(SENSITIVE_MCP_PAT_GLOBAL_PATTERN, "tl_mcp_[REDACTED]")
+      .replace(SENSITIVE_SK_KEY_GLOBAL_PATTERN, "sk-[REDACTED]")
+      .replace(SENSITIVE_PLATFORM_KEY_GLOBAL_PATTERN, "[REDACTED_KEY]")
+      .replace(SENSITIVE_JWT_GLOBAL_PATTERN, "[REDACTED_JWT]"),
+  );
+}
+
+export function redactAnalyticsText(input: string): string {
+  return scrubUrlPathSegments(stripInlineUrlQueriesAndHashes(input));
+}
+
+function filterAttributionSearchParams(rawSearch: string): string {
+  if (!rawSearch) return "";
+  const input = new URLSearchParams(rawSearch);
+  const kept = new URLSearchParams();
+  for (const [rawKey, rawVal] of input.entries()) {
+    const key = rawKey.trim().toLowerCase();
+    if (!ATTRIBUTION_QUERY_ALLOWLIST.has(key)) continue;
+    const trimmedVal = rawVal.trim();
+    if (!trimmedVal || hasSensitivePattern(trimmedVal)) continue;
+    kept.append(key, trimmedVal.slice(0, ATTRIBUTION_VALUE_MAX_LENGTH));
+  }
+  const serialized = kept.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+function stripEmbeddedCredentialsFallback(url: string): string {
+  return url.replace(/^([a-z][a-z0-9+.-]*:\/\/|\/\/)[^/@?#]+@/i, "$1");
+}
+
+/**
+ * Strips `#hash`, embedded credentials, and non-allowlisted query parameters
+ * while keeping safe campaign attribution parameters (`utm_*`, `gclid`,
+ * `fbclid`, `msclkid`, `ref`) on `http(s)` URLs and root-relative paths.
+ */
+export function sanitizeAnalyticsUrl(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith("$")) return value;
+
+  if (DANGEROUS_SCHEME_PATTERN.test(trimmed)) {
+    return "[REDACTED]";
+  }
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      parsed.username = "";
+      parsed.password = "";
+      parsed.hash = "";
+      parsed.pathname = scrubUrlPathSegments(parsed.pathname);
+      parsed.search = filterAttributionSearchParams(parsed.search);
+      return parsed.toString();
+    } catch {
+      const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
+      const [base = "", query = ""] = withoutHash.split("?", 2);
+      return `${scrubUrlPathSegments(stripEmbeddedCredentialsFallback(base))}${filterAttributionSearchParams(query)}`;
+    }
+  }
+
+  if (trimmed.startsWith("//")) {
+    try {
+      const parsed = new URL(`https:${trimmed}`);
+      parsed.username = "";
+      parsed.password = "";
+      parsed.hash = "";
+      parsed.pathname = scrubUrlPathSegments(parsed.pathname);
+      parsed.search = filterAttributionSearchParams(parsed.search);
+      return `//${parsed.host}${parsed.pathname}${parsed.search}`;
+    } catch {
+      const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
+      const [base = "", query = ""] = withoutHash.split("?", 2);
+      return `${scrubUrlPathSegments(stripEmbeddedCredentialsFallback(base))}${filterAttributionSearchParams(query)}`;
+    }
+  }
+
+  if (trimmed.startsWith("/")) {
+    const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
+    const [pathPart = "/", query = ""] = withoutHash.split("?", 2);
+    return `${scrubUrlPathSegments(pathPart)}${filterAttributionSearchParams(query)}`;
+  }
+
+  const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
+  const withoutQuery = withoutHash.split("?", 1)[0] ?? withoutHash;
+  return scrubUrlPathSegments(stripEmbeddedCredentialsFallback(withoutQuery));
+}
+
 // Self-host analytics has a deliberately smaller contract than the managed
 // product. Only these fixed operation names may leave the browser. Call-site
 // properties are never forwarded, so training values, record identifiers,

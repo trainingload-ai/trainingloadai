@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth";
 import {
   identify,
+  initializeDeploymentAnalytics,
   isAnalyticsEnabled,
   resetAnalytics,
   track,
@@ -36,6 +37,11 @@ export function AnalyticsProvider() {
   const appEntryRef = useRef<AppEntrySnapshot | null>(null);
   const trackedPagePathRef = useRef<string | null>(null);
   const suppressAnalytics = isPublicDemoBrowser();
+
+  useEffect(() => {
+    if (suppressAnalytics) return;
+    initializeDeploymentAnalytics();
+  }, [suppressAnalytics]);
 
   useEffect(() => {
     if (suppressAnalytics || appEntryRef.current || !pathname) return;

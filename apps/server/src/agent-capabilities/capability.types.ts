@@ -3,6 +3,8 @@ import type { z } from 'zod';
 export type AgentCapabilityContext = {
   userId: string;
   clientId: string | null;
+  clientName?: string;
+  userAgent?: string;
   scopes: string[];
   authMethod?: 'oauth2' | 'personal_access_token';
   entitlements?: string[];

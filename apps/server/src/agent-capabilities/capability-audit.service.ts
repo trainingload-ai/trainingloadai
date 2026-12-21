@@ -3,6 +3,7 @@ import { createHmac } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { AgentCapabilityContext } from './capability.types';
+import { NON_BUSINESS_MCP_TOOLS } from './ports/mcp-analytics.port';
 
 export type McpAuditLogStatus = 'success' | 'denied' | 'error';
 
@@ -71,6 +72,36 @@ export class CapabilityAuditService {
           error instanceof Error ? error.message : 'unknown error'
         }`,
       );
+    }
+  }
+
+  /**
+   * Count up to 2 successful business tool invocations for the given athlete.
+   * Reuses the private HMAC fingerprint key so callers never duplicate secret handling.
+   */
+  async countSuccessfulBusinessToolCalls(
+    userId: string,
+    excludedTools: readonly string[] = NON_BUSINESS_MCP_TOOLS,
+  ): Promise<number | null> {
+    if (!userId) return 0;
+    try {
+      const rows = await this.prisma.mcpCapabilityAudit.findMany({
+        where: {
+          userFingerprint: this.fingerprint(userId),
+          outcome: 'success',
+          toolName: { notIn: [...excludedTools] },
+        },
+        select: { id: true },
+        take: 2,
+      });
+      return rows.length;
+    } catch (error) {
+      this.logger.warn(
+        `Unable to query MCP business tool history: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return null;
     }
   }
 

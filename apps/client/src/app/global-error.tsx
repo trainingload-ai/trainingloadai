@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ThemeProvider } from "next-themes";
 
 import "@/app/globals.css";
+import { McpCopyButton } from "@/components/mcp/McpCopyButton";
+import { captureException } from "@/lib/analytics";
+import { extractErrorRequestId } from "@/lib/request-id";
 
 export default function RootGlobalError({
   error,
@@ -13,9 +16,17 @@ export default function RootGlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const requestId = useMemo(() => extractErrorRequestId(error), [error]);
+  const primaryRef = requestId || error.digest;
+
   useEffect(() => {
     console.error("Root application error", error);
-  }, [error]);
+    captureException(error, {
+      boundary: "root-global",
+      ...(error.digest ? { digest: error.digest } : {}),
+      ...(requestId ? { requestId } : {}),
+    });
+  }, [error, requestId]);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -54,10 +65,30 @@ export default function RootGlobalError({
                   Home
                 </Link>
               </div>
-              {error.digest ? (
-                <p className="mt-5 break-all font-mono text-mobile-caption pc:text-xs text-muted-foreground">
-                  Reference: {error.digest}
-                </p>
+              {primaryRef ? (
+                <div className="mt-5 space-y-2 rounded-surface bg-surface p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
+                      {requestId ? "Request ID" : "Reference"}
+                    </span>
+                    <McpCopyButton
+                      value={primaryRef}
+                      label="Copy"
+                      copiedLabel="Copied"
+                      failedLabel="Copy failed"
+                      size="xs"
+                      variant="ghost"
+                    />
+                  </div>
+                  <p className="break-all font-mono text-mobile-caption pc:text-xs text-foreground">
+                    {primaryRef}
+                  </p>
+                  {error.digest && requestId && error.digest !== requestId ? (
+                    <p className="break-all font-mono text-mobile-caption pc:text-xs text-muted-foreground">
+                      Reference: {error.digest}
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
             </section>
           </main>

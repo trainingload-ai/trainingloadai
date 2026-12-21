@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { McpCopyButton } from "@/components/mcp/McpCopyButton";
 
 type ErrorKind = "not-found" | "server-error";
 
@@ -12,6 +13,10 @@ type ErrorCopy = {
   primary: string;
   secondary: string;
   reference?: string;
+  requestId?: string;
+  copy?: string;
+  copied?: string;
+  copyFailed?: string;
 };
 
 type LocaleErrorDictionary = {
@@ -37,6 +42,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "Try again",
       secondary: "Go to overview",
       reference: "Error reference",
+      requestId: "Request ID",
+      copy: "Copy",
+      copied: "Copied",
+      copyFailed: "Copy failed",
     },
   },
   zh: {
@@ -56,6 +65,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "重试",
       secondary: "回到概览",
       reference: "错误参考",
+      requestId: "请求 ID",
+      copy: "复制",
+      copied: "已复制",
+      copyFailed: "复制失败",
     },
   },
   "zh-hant": {
@@ -75,6 +88,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "重試",
       secondary: "回到概覽",
       reference: "錯誤參考",
+      requestId: "請求 ID",
+      copy: "複製",
+      copied: "已複製",
+      copyFailed: "複製失敗",
     },
   },
   ja: {
@@ -94,6 +111,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "再試行",
       secondary: "概要へ",
       reference: "エラー参照",
+      requestId: "リクエスト ID",
+      copy: "コピー",
+      copied: "コピーしました",
+      copyFailed: "コピーに失敗しました",
     },
   },
   ko: {
@@ -113,6 +134,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "다시 시도",
       secondary: "개요로 이동",
       reference: "오류 참조",
+      requestId: "요청 ID",
+      copy: "복사",
+      copied: "복사됨",
+      copyFailed: "복사에 실패했습니다",
     },
   },
   de: {
@@ -132,6 +157,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "Erneut versuchen",
       secondary: "Zur Übersicht",
       reference: "Fehlerreferenz",
+      requestId: "Anfrage-ID",
+      copy: "Kopieren",
+      copied: "Kopiert",
+      copyFailed: "Kopieren fehlgeschlagen",
     },
   },
   fr: {
@@ -151,6 +180,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "Réessayer",
       secondary: "Aller à l'aperçu",
       reference: "Référence d'erreur",
+      requestId: "ID de requête",
+      copy: "Copier",
+      copied: "Copié",
+      copyFailed: "Échec de la copie",
     },
   },
   es: {
@@ -170,6 +203,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "Reintentar",
       secondary: "Ir al resumen",
       reference: "Referencia del error",
+      requestId: "ID de solicitud",
+      copy: "Copiar",
+      copied: "Copiado",
+      copyFailed: "No se pudo copiar",
     },
   },
   it: {
@@ -189,6 +226,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "Riprova",
       secondary: "Vai alla panoramica",
       reference: "Riferimento errore",
+      requestId: "ID richiesta",
+      copy: "Copia",
+      copied: "Copiato",
+      copyFailed: "Copia non riuscita",
     },
   },
   "pt-BR": {
@@ -208,6 +249,10 @@ const ERROR_COPY_BY_LOCALE: Record<string, LocaleErrorDictionary> = {
       primary: "Tentar novamente",
       secondary: "Ir para a visão geral",
       reference: "Referência do erro",
+      requestId: "ID da solicitação",
+      copy: "Copiar",
+      copied: "Copiado",
+      copyFailed: "Falha ao copiar",
     },
   },
 };
@@ -235,11 +280,13 @@ const secondaryActionClass =
 function FallbackErrorSurface({
   kind,
   digest,
+  requestId,
   onRetry,
   locale: explicitLocale,
 }: {
   kind: ErrorKind;
   digest?: string;
+  requestId?: string;
   onRetry?: () => void;
   locale?: string;
 }) {
@@ -305,14 +352,32 @@ function FallbackErrorSurface({
             )}
           </div>
 
-          {!isNotFound && digest ? (
-            <div className="mt-6 max-w-xl rounded-surface bg-surface p-4">
-              <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
-                {copy.reference}
+          {!isNotFound && (requestId || digest) ? (
+            <div className="mt-6 max-w-xl space-y-2 rounded-surface bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-mobile-caption pc:text-xs font-medium text-muted-foreground">
+                  {requestId ? copy.requestId ?? "Request ID" : copy.reference}
+                </div>
+                <McpCopyButton
+                  value={(requestId || digest)!}
+                  label={copy.copy ?? "Copy"}
+                  copiedLabel={copy.copied ?? "Copied"}
+                  failedLabel={copy.copyFailed ?? "Copy failed"}
+                  size="xs"
+                  variant="ghost"
+                />
               </div>
-              <div className="mt-1 break-all font-mono text-mobile-caption pc:text-xs text-foreground">
-                {digest}
+              <div className="break-all font-mono text-mobile-caption pc:text-xs text-foreground">
+                {requestId || digest}
               </div>
+              {digest && requestId && digest !== requestId ? (
+                <div className="pt-1 text-mobile-caption pc:text-xs text-muted-foreground">
+                  <span>{copy.reference}: </span>
+                  <span className="break-all font-mono text-foreground/80">
+                    {digest}
+                  </span>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </section>
@@ -329,15 +394,18 @@ export function ClientErrorView({
   error,
   reset,
   locale,
+  requestId,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
   locale?: string;
+  requestId?: string;
 }) {
   return (
     <FallbackErrorSurface
       kind="server-error"
       digest={error.digest}
+      requestId={requestId}
       onRetry={reset}
       locale={locale}
     />

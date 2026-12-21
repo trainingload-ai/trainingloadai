@@ -9,6 +9,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
+import {
+  reportServerErrorSafely,
+  SERVER_ERROR_REPORTER,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
 import { PrismaService } from '@/prisma/prisma.service';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { ActivityMapThumbJobService } from '@/api/activity/activity-map-thumb-job.service';
@@ -114,6 +119,9 @@ export class ActivityMapThumbWorkerService
     private readonly storageGarbageCollector: StorageObjectGarbageCollectorService,
     @Optional() private readonly capabilities?: RuntimeCapabilityService,
     private readonly jobSupervisor?: RuntimeJobSupervisor,
+    @Optional()
+    @Inject(SERVER_ERROR_REPORTER)
+    private readonly errorReporter?: ServerErrorReporterPort,
   ) {}
 
   private enabled() {
@@ -341,6 +349,15 @@ export class ActivityMapThumbWorkerService
       `[ActivityMapThumb] Render failed jobId=${job.id} attempts=${attempts}/${job.maxAttempts} ` +
         (exhausted ? 'status=DEAD' : `nextRetryInMs=${delay}`),
     );
+    if (exhausted) {
+      reportServerErrorSafely(this.errorReporter, new Error(errorMessage), {
+        source: 'worker_dead',
+        workerName: 'activity-map-thumb',
+        jobId: String(job.id),
+        attempts,
+        maxAttempts: job.maxAttempts,
+      });
+    }
   }
 
   private async renderAndUploadVariant(args: {

@@ -103,6 +103,53 @@ describe('ImportItemWorkerService leases', () => {
     );
   });
 
+  it('reports terminal failures without forwarding the provider exception or its stack', async () => {
+    const update = jest.fn(async () => ({ attempts: 6, activityId: null }));
+    const service = createService(
+      { importItemJob: { update } },
+      { get: () => 6 },
+    );
+    const captureException = jest.fn();
+    const error = jest.fn();
+    Object.assign(service, {
+      logger: { error },
+      errorReporter: { captureException },
+      extension: undefined,
+    });
+    const raw = new Error(
+      '13800138000_ACTIVITY.fit alice@example.com_12345.fit',
+    );
+    await (
+      service as unknown as {
+        failClaimedItem(job: unknown, failure: unknown): Promise<void>;
+      }
+    ).failClaimedItem(
+      { id: 'item', batchJobId: 'batch', userId: 'user', sourceKind: 'FILE' },
+      raw,
+    );
+    expect(captureException).toHaveBeenCalledTimes(1);
+    const [reported, context] = captureException.mock.calls[0] as [
+      Error,
+      unknown,
+    ];
+    expect(reported).not.toBe(raw);
+    expect(reported.stack).toBeUndefined();
+    expect(reported.message).toMatch(/errorId=uid:[a-f0-9]{12}$/);
+    expect(context).toMatchObject({
+      source: 'worker_dead',
+      attempts: 6,
+      itemId: 'item',
+    });
+    expect(
+      JSON.stringify([reported.message, context, error.mock.calls]),
+    ).not.toMatch(/13800138000|alice@example\.com/);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ lastError: raw.message }),
+      }),
+    );
+  });
+
   it('fans out canonical payloads with one bulk insert', async () => {
     const aggregate = jest.fn(async () => ({ _max: { position: 4 } }));
     const createMany = jest.fn(async () => ({ count: 2 }));

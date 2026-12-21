@@ -1,11 +1,16 @@
 import { retiredNames } from './retired-writes';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { CapabilityCatalogService } from './capability-catalog.service';
 import { CapabilityPolicyService } from './capability-policy.service';
 import { CapabilityResultService } from './capability-result.service';
 import { CapabilityAuditService } from './capability-audit.service';
 import { CapabilityGuardService } from './capability-guard.service';
 import { CapabilityObservabilityService } from './capability-observability.service';
+import {
+  isBusinessMcpTool,
+  MCP_ANALYTICS_PORT,
+  type McpAnalyticsPort,
+} from './ports/mcp-analytics.port';
 import { buildPersonalTokenScopeError } from './auth/mcp-access-token.constants';
 import {
   CapabilityError,
@@ -27,6 +32,9 @@ export class CapabilityExecutorService {
     private readonly guard: CapabilityGuardService,
     private readonly audit: CapabilityAuditService,
     private readonly observability: CapabilityObservabilityService,
+    @Optional()
+    @Inject(MCP_ANALYTICS_PORT)
+    private readonly mcpAnalytics?: McpAnalyticsPort,
   ) {}
 
   async call(
@@ -140,6 +148,26 @@ export class CapabilityExecutorService {
     // A blocked audit write must not make a shared admission failure unbounded.
     if (errorCode === 'CAPABILITY_BUSY') void audit.catch(() => undefined);
     else await audit;
+    if (this.mcpAnalytics) {
+      void Promise.resolve()
+        .then(() =>
+          this.mcpAnalytics?.trackToolCalled({
+            userId: context.userId,
+            clientId: context.clientId,
+            tokenId: context.tokenId,
+            clientName: context.clientName,
+            userAgent: context.userAgent,
+            toolName: name,
+            authMethod: context.authMethod ?? 'oauth2',
+            outcome,
+            errorCode,
+            durationMs,
+            requestId: context.requestId,
+            isBusinessTool: isBusinessMcpTool(name),
+          }),
+        )
+        .catch(() => undefined);
+    }
     return result;
   }
 

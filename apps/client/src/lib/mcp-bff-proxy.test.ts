@@ -75,7 +75,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       duplex: "half",
     } as RequestInit & { duplex: "half" });
 
-    const res = await proxyMcpRequest(req, "/mcp", {});
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
     expect(res.status).toBe(413);
     expect(cancelled).toBe(true);
     expect(chunksPulled).toBeLessThanOrEqual(
@@ -95,7 +95,7 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: "not-json",
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", {});
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
     expect(res.status).toBe(415);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -124,12 +124,133 @@ describe("mcp-bff-proxy security and streaming limits (P1-4, P2-4, P2-7)", () =>
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
     });
 
-    const res = await proxyMcpRequest(req, "/mcp", {});
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe(
       "http://127.0.0.1:43212",
     );
     expect(res.headers.get("access-control-allow-credentials")).toBeNull();
     expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("forwards validated x-request-id to upstream and echoes upstream x-request-id back", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "x-request-id": "upstream-mcp-req-99",
+        },
+      }),
+    );
+
+    const req = new NextRequest("http://127.0.0.1:43212/mcp", {
+      method: "POST",
+      headers: {
+        host: "127.0.0.1:43212",
+        origin: "http://127.0.0.1:43212",
+        "content-type": "application/json",
+        "x-request-id": "client-mcp-req-01",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+
+    const res = await proxyMcpRequest(req, "/mcp", {} as NodeJS.ProcessEnv);
+    const forwardedHeaders = fetchSpy.mock.calls[0]?.[1]?.headers as Headers;
+    expect(forwardedHeaders.get("x-request-id")).toBe("client-mcp-req-01");
+    expect(res.headers.get("x-request-id")).toBe("upstream-mcp-req-99");
+    expect(res.headers.get("access-control-expose-headers")).toContain(
+      "X-Request-Id",
+    );
+  });
+
+  it("echoes x-request-id and CORS headers on BFF-generated 413, 415, 502, and x-request-id on 499", async () => {
+    const res415 = await proxyMcpRequest(
+      new NextRequest("http://127.0.0.1:43212/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:43212",
+          origin: "http://127.0.0.1:43212",
+          "content-type": "text/plain",
+          "x-request-id": "mcp-415-trace-01",
+        },
+        body: "plain",
+      }),
+      "/mcp",
+      {} as NodeJS.ProcessEnv,
+    );
+    expect(res415.status).toBe(415);
+    expect(res415.headers.get("x-request-id")).toBe("mcp-415-trace-01");
+    expect(res415.headers.get("access-control-allow-origin")).toBe(
+      "http://127.0.0.1:43212",
+    );
+
+    const res413 = await proxyMcpRequest(
+      new NextRequest("http://127.0.0.1:43212/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:43212",
+          origin: "http://127.0.0.1:43212",
+          "content-type": "application/json",
+          "content-length": String(MAX_MCP_REQUEST_BYTES + 10),
+          "x-request-id": "mcp-413-trace-02",
+        },
+        body: "{}",
+      }),
+      "/mcp",
+      {} as NodeJS.ProcessEnv,
+    );
+    expect(res413.status).toBe(413);
+    expect(res413.headers.get("x-request-id")).toBe("mcp-413-trace-02");
+    expect(res413.headers.get("access-control-allow-origin")).toBe(
+      "http://127.0.0.1:43212",
+    );
+
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("down"));
+    const res502 = await proxyMcpRequest(
+      new NextRequest("http://127.0.0.1:43212/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:43212",
+          origin: "http://127.0.0.1:43212",
+          "content-type": "application/json",
+          "x-request-id": "mcp-502-trace-03",
+        },
+        body: "{}",
+      }),
+      "/mcp",
+      {} as NodeJS.ProcessEnv,
+    );
+    expect(res502.status).toBe(502);
+    expect(res502.headers.get("x-request-id")).toBe("mcp-502-trace-03");
+    expect(res502.headers.get("access-control-allow-origin")).toBe(
+      "http://127.0.0.1:43212",
+    );
+
+    const controller = new AbortController();
+    controller.abort();
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      Object.assign(new Error("aborted"), { name: "AbortError" }),
+    );
+    const req499 = {
+      method: "POST",
+      url: "http://127.0.0.1:43212/mcp",
+      nextUrl: new URL("http://127.0.0.1:43212/mcp"),
+      headers: new Headers({
+        host: "127.0.0.1:43212",
+        origin: "http://127.0.0.1:43212",
+        "content-type": "application/json",
+        "x-request-id": "mcp-499-trace-04",
+      }),
+      body: null,
+      signal: controller.signal,
+    } as unknown as NextRequest;
+    const res499 = await proxyMcpRequest(
+      req499,
+      "/mcp",
+      {} as NodeJS.ProcessEnv,
+    );
+    expect(res499.status).toBe(499);
+    expect(res499.headers.get("x-request-id")).toBe("mcp-499-trace-04");
   });
 });

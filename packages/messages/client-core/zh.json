@@ -7358,7 +7358,11 @@
       "secondary": "回到概览",
       "reference": "错误参考",
       "helpTitle": "如果仍然失败",
-      "helpBody": "联系支持时，可以带上方的错误参考，方便我们定位问题。"
+      "helpBody": "联系支持时，可以带上方的错误参考，方便我们定位问题。",
+      "requestId": "请求 ID",
+      "copyReference": "复制",
+      "copiedReference": "已复制",
+      "copyFailed": "复制失败"
     }
   },
   "ErrorBoundary": {

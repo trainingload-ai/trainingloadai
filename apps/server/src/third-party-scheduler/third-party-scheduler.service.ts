@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnModuleDestroy,
@@ -12,6 +13,11 @@ import { CronJob } from 'cron';
 import { ThirdPartyScheduledTaskRegistry } from './third-party-scheduled-task.registry';
 import type { ThirdPartyScheduleContext } from './third-party-scheduled-task';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
+import {
+  SERVER_ERROR_REPORTER,
+  reportServerErrorSafely,
+  type ServerErrorReporterPort,
+} from '@/observability/server-error-reporter.port';
 
 const JOB_NAME = 'third-party-scheduler';
 const DEFAULT_CRON = '*/5 * * * *';
@@ -32,6 +38,9 @@ export class ThirdPartySchedulerService
     private readonly scheduler: SchedulerRegistry,
     private readonly tasks: ThirdPartyScheduledTaskRegistry,
     @Optional() private readonly capabilities?: RuntimeCapabilityService,
+    @Optional()
+    @Inject(SERVER_ERROR_REPORTER)
+    private readonly errorReporter?: ServerErrorReporterPort,
   ) {}
 
   onModuleInit() {
@@ -51,6 +60,10 @@ export class ThirdPartySchedulerService
             error instanceof Error ? error.message : String(error)
           }`,
         );
+        reportServerErrorSafely(this.errorReporter, error, {
+          source: 'worker_fatal',
+          workerName: 'third-party-scheduler',
+        });
       });
     });
     this.scheduler.addCronJob(JOB_NAME, job);
@@ -96,8 +109,17 @@ export class ThirdPartySchedulerService
       const results = await this.tasks.runAll(this.scheduleContext());
       for (const result of results) {
         if (result.status === 'FAILED') {
-          this.logger.warn(
+          this.logger.error(
             `[third-party-scheduler] 任务=${result.name} 失败: ${result.error}`,
+          );
+          reportServerErrorSafely(
+            this.errorReporter,
+            new Error(String(result.error ?? `Scheduled task ${result.name} failed`)),
+            {
+              source: 'worker_fatal',
+              workerName: 'third-party-scheduler',
+              provider: result.name,
+            },
           );
         }
       }
