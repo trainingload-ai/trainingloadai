@@ -175,6 +175,61 @@ describe("Calendar Web Batch 2B (Spec:S06, C02, C06A, C07, C08, C09, C10, CB03, 
       expect(enSummary.durText).toBe("2h");
       expect(enSummary.loadText).toBeNull();
     });
+
+    it("localizes generated and Apple Health default activity titles while preserving custom names", () => {
+      const zhMap: Record<string, string> = {
+        untitled: "未命名活动",
+        "periods.morning": "上午{sport}",
+        "periods.noon": "中午{sport}",
+        "periods.afternoon": "下午{sport}",
+        "periods.evening": "晚间{sport}",
+        "periods.night": "夜间{sport}",
+        "sports.run": "跑步",
+        "sports.treadmillRun": "跑步机跑",
+      };
+      const tActivityTitle = (
+        key: string,
+        values?: Record<string, string | number>,
+      ) =>
+        (zhMap[key] ?? key).replace("{sport}", String(values?.sport ?? ""));
+
+      expect(
+        formatStandaloneCalendarActivitySummary(
+          { activityName: "Evening Run", sportType: "RUN" },
+          "zh",
+          tActivityTitle,
+        ).displayTitle,
+      ).toBe("晚间跑步");
+
+      expect(
+        formatStandaloneCalendarActivitySummary(
+          { activityName: "Lunch Run", sportType: "RUN" },
+          "zh",
+          tActivityTitle,
+        ).displayTitle,
+      ).toBe("中午跑步");
+
+      expect(
+        formatStandaloneCalendarActivitySummary(
+          {
+            activityName: "Treadmill Run",
+            sportType: "RUN",
+            startTime: "2026-12-20T12:00:00.000Z",
+            timezone: "Asia/Shanghai",
+          },
+          "zh",
+          tActivityTitle,
+        ).displayTitle,
+      ).toBe("晚间跑步机跑");
+
+      expect(
+        formatStandaloneCalendarActivitySummary(
+          { activityName: "Morning Run with Alex", sportType: "RUN" },
+          "zh",
+          tActivityTitle,
+        ).displayTitle,
+      ).toBe("Morning Run with Alex");
+    });
   });
 
   describe("C10: marker spans >60 days segment around clicked date", () => {

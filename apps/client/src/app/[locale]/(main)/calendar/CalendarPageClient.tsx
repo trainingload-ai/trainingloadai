@@ -21,6 +21,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { CalendarGridPreview } from "@/components/layout/MainPageSkeleton";
 import { todayColumnBgClassName } from "@/components/ui/today-highlight";
+import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { calendarWeekLabel } from "@/lib/calendar-week-label";
 import { cn } from "@/lib/utils";
 import {
@@ -196,6 +197,7 @@ function CalendarInitialSurface({
   const weekStartsOn = useCalendarWeekStartsOn();
   const anchorKey = anchorDate.format("YYYY-MM-DD");
   const u = useTranslations();
+  const tActivityTitle = useTranslations("ActivityTitle");
   const firstWeek = startOfCalendarWeek(anchorDate, weekStartsOn);
   const monthHeaderLabel = formatUtcCalendarDate(anchorKey, locale, {
     year: "numeric",
@@ -259,7 +261,11 @@ function CalendarInitialSurface({
       items.push({
         id: `a-${activity.id ?? dateKey}`,
         kind: "activity",
-        label: activity.activityName?.trim() || activity.sportType || "Activity",
+        label: getLocalizedActivityTitle(
+          activity,
+          tActivityTitle,
+          activity.sportType || tActivityTitle("untitled"),
+        ),
         className: calendarActivityClassName,
       });
     }

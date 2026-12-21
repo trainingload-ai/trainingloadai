@@ -15,7 +15,22 @@
       "run": "ランニング",
       "ride": "サイクリング",
       "swim": "水泳",
-      "workout": "トレーニング"
+      "workout": "トレーニング",
+      "walk": "ウォーキング",
+      "hike": "ハイキング",
+      "strength": "筋力トレーニング",
+      "trailRun": "トレイルランニング",
+      "treadmillRun": "トレッドミルラン",
+      "virtualRide": "バーチャルライド",
+      "indoorCycling": "インドアサイクリング",
+      "gravelRide": "グラベルライド",
+      "mountainBikeRide": "マウンテンバイク",
+      "poolSwim": "プールスイム",
+      "openWaterSwim": "オープンウォータースイム",
+      "yoga": "ヨガ",
+      "stretchingMobility": "ストレッチ＆モビリティ",
+      "taiChi": "太極拳",
+      "other": "その他の運動"
     },
     "demo": {
       "base": {

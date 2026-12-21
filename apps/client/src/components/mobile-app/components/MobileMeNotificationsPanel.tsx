@@ -77,6 +77,7 @@ export function MobileNotificationsPanel() {
   const publicDemo = usePublicDemo();
   const locale = useLocale();
   const t = useTranslations("notifications");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const labels = mobileLabels(locale);
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("all");
@@ -124,7 +125,7 @@ export function MobileNotificationsPanel() {
         ? labels.allRead
         : t("empty");
   const selectedDisplay = selected
-    ? resolveNotificationDisplay(selected, t)
+    ? resolveNotificationDisplay(selected, t, tActivityTitle)
     : null;
 
   return (
@@ -216,7 +217,11 @@ export function MobileNotificationsPanel() {
             ) : items.length ? (
               <ul role="list" className="divide-y divide-divider">
                 {items.map((item) => {
-                  const display = resolveNotificationDisplay(item, t);
+                  const display = resolveNotificationDisplay(
+                    item,
+                    t,
+                    tActivityTitle,
+                  );
                   const unread = !item.readAt;
                   return (
                     <li key={item.id}>

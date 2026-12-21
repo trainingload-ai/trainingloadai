@@ -180,4 +180,119 @@ describe('IntervalsIcuSourceAdapter', () => {
       }),
     ).rejects.toThrow('Intervals.icu 活动文件中没有找到活动');
   });
+
+  describe('listActivityName fallback injection', () => {
+    const {
+      mapTrackSwapActivityToCanonicalPayload:
+        actualMapTrackSwapActivityToCanonicalPayload,
+    } = jest.requireActual<
+      typeof import('../source-adapters/trackswap-canonical.mapper')
+    >('../source-adapters/trackswap-canonical.mapper');
+
+    function decodedFitActivity(activityName?: string) {
+      return {
+        sport: 'running',
+        startTime: new Date('2026-12-20T11:30:00.000Z'),
+        totalElapsedTime: 3600,
+        totalDistance: 10000,
+        laps: [],
+        ...(activityName !== undefined ? { activityName } : {}),
+      };
+    }
+
+    it('propagates a Chinese listActivityName to canonical.summary.name when decoded FIT omits title', async () => {
+      const adapter = new IntervalsIcuSourceAdapter();
+      mockDecodeTrackFile.mockResolvedValueOnce({
+        activity: { activities: [decodedFitActivity()] },
+        detectedFormat: 'fit',
+        extensionMismatch: false,
+      });
+      mockMapTrackSwapActivityToCanonicalPayload.mockImplementationOnce(
+        actualMapTrackSwapActivityToCanonicalPayload as (
+          ...args: unknown[]
+        ) => unknown,
+      );
+
+      const result = await adapter.normalize({
+        kind: 'INTERVALS_ICU',
+        sourceUid: 'intervals_icu:user-1:cn-title',
+        activityFile: activityFile('run.fit') as never,
+        metadata: { listActivityName: '  奥森 10km 节奏跑  ' },
+      });
+
+      expect(result.payloads[0].summary.name).toBe('奥森 10km 节奏跑');
+    });
+
+    it('propagates a custom English listActivityName to canonical.summary.name when decoded activityName is blank', async () => {
+      const adapter = new IntervalsIcuSourceAdapter();
+      mockDecodeTrackFile.mockResolvedValueOnce({
+        activity: { activities: [decodedFitActivity('   ')] },
+        detectedFormat: 'fit',
+        extensionMismatch: false,
+      });
+      mockMapTrackSwapActivityToCanonicalPayload.mockImplementationOnce(
+        actualMapTrackSwapActivityToCanonicalPayload as (
+          ...args: unknown[]
+        ) => unknown,
+      );
+
+      const result = await adapter.normalize({
+        kind: 'INTERVALS_ICU',
+        sourceUid: 'intervals_icu:user-1:en-title',
+        activityFile: activityFile('run.fit') as never,
+        metadata: { listActivityName: 'Morning tempo with club' },
+      });
+
+      expect(result.payloads[0].summary.name).toBe('Morning tempo with club');
+    });
+
+    it.each([undefined, '', '   ', null, 123])(
+      'keeps canonical.summary.name undefined when listActivityName is %p',
+      async (listActivityName) => {
+        const adapter = new IntervalsIcuSourceAdapter();
+        mockDecodeTrackFile.mockResolvedValueOnce({
+          activity: { activities: [decodedFitActivity()] },
+          detectedFormat: 'fit',
+          extensionMismatch: false,
+        });
+        mockMapTrackSwapActivityToCanonicalPayload.mockImplementationOnce(
+          actualMapTrackSwapActivityToCanonicalPayload as (
+            ...args: unknown[]
+          ) => unknown,
+        );
+
+        const result = await adapter.normalize({
+          kind: 'INTERVALS_ICU',
+          sourceUid: 'intervals_icu:user-1:missing-title',
+          activityFile: activityFile('run.fit') as never,
+          metadata: listActivityName === undefined ? {} : { listActivityName },
+        });
+
+        expect(result.payloads[0].summary.name).toBeUndefined();
+      },
+    );
+
+    it('preserves a non-empty decoded activityName instead of overwriting with listActivityName', async () => {
+      const adapter = new IntervalsIcuSourceAdapter();
+      mockDecodeTrackFile.mockResolvedValueOnce({
+        activity: { activities: [decodedFitActivity('Decoded TCX Title')] },
+        detectedFormat: 'tcx',
+        extensionMismatch: false,
+      });
+      mockMapTrackSwapActivityToCanonicalPayload.mockImplementationOnce(
+        actualMapTrackSwapActivityToCanonicalPayload as (
+          ...args: unknown[]
+        ) => unknown,
+      );
+
+      const result = await adapter.normalize({
+        kind: 'INTERVALS_ICU',
+        sourceUid: 'intervals_icu:user-1:existing-title',
+        activityFile: activityFile('run.tcx') as never,
+        metadata: { listActivityName: 'List Title Should Not Override' },
+      });
+
+      expect(result.payloads[0].summary.name).toBe('Decoded TCX Title');
+    });
+  });
 });

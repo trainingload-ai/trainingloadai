@@ -37,6 +37,7 @@ import { useWorkoutDetailCommands } from "@/components/plan/use-workout-detail-c
 import { Button } from "@/components/ui/button";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { formatWorkoutDuration } from "@/lib/workout-display-utils";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
@@ -173,6 +174,7 @@ export function CalendarWorkoutInspector({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const t = useTranslations("CalendarExperience");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const tMobile = useTranslations("MobileCalendarTimeline");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const tSetType = useTranslations("LogStrengthActivityDialog.setType");
@@ -188,8 +190,16 @@ export function CalendarWorkoutInspector({
     activityQuery.link?.activity?.hashId?.trim() ||
     undefined;
   const linkedActivityTitle =
-    activityQuery.activity?.activityName?.trim() ||
-    activityQuery.link?.activity?.title?.trim() ||
+    (activityQuery.activity
+      ? getLocalizedActivityTitle(activityQuery.activity, tActivityTitle, "")
+      : "") ||
+    (activityQuery.link?.activity
+      ? getLocalizedActivityTitle(
+          activityQuery.link.activity,
+          tActivityTitle,
+          "",
+        )
+      : "") ||
     undefined;
   useEffect(() => {
     onLinkedActivityChange?.(

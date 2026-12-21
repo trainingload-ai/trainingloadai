@@ -27,6 +27,7 @@ import {
   CoachInlineAskContext,
   useCoachDetailHost,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
+import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { cn } from "@/lib/utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 
@@ -45,6 +46,7 @@ export function CalendarActivityInspector({
 }) {
   const locale = useLocale();
   const tActivities = useTranslations("activities");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const tCalendar = useTranslations("CalendarExperience");
   const tMobile = useTranslations("MobileCalendarTimeline");
   const zh = locale.startsWith("zh");
@@ -83,7 +85,11 @@ export function CalendarActivityInspector({
   };
 
   const activityId = activity.hashId ?? String(activity.id ?? "");
-  const title = activity.activityName?.trim() || (zh ? "活动" : "Activity");
+  const title = getLocalizedActivityTitle(
+    activity,
+    tActivityTitle,
+    zh ? "活动" : "Activity",
+  );
   const handleAskCoach = () => {
     const dateStr = activity.startTime
       ? dayjs(activity.startTime).format("YYYY-MM-DD")

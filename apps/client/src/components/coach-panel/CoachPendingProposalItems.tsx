@@ -33,6 +33,10 @@ import {
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { resolveSidePanelLocalHref } from "./CoachSidePanelRuntime";
 import { coachWorkspaceBridge } from "./coach-workspace-bridge";
+import {
+  getLocalizedActivityTitle,
+  type ActivityTitleTranslator,
+} from "@/lib/activity-title";
 import { cn } from "@/lib/utils";
 
 const ActivityPreview = dynamic(() =>
@@ -177,6 +181,44 @@ function formatDistanceMeters(meters: number | null | undefined): string {
     ? String(km)
     : Number(km.toFixed(4)).toString();
   return `${formatted} km`;
+}
+
+function proposalLocalStartTime(
+  activityDate?: string | null,
+  activityTime?: string | null,
+): Date | undefined {
+  const timeMatch = activityTime?.trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!timeMatch) return undefined;
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return undefined;
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) return undefined;
+  const dateMatch = activityDate?.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const year = dateMatch ? Number(dateMatch[1]) : 2000;
+  const month = dateMatch ? Number(dateMatch[2]) - 1 : 0;
+  const day = dateMatch ? Number(dateMatch[3]) : 1;
+  // Build a local Date matching the activity-local wall clock (without passing
+  // timezone) so standalone default titles derive the exact activity period.
+  return new Date(year, month, day, hour, minute, 0);
+}
+
+export function localizeDeleteProposalActivityTitle(
+  payload: ActivityDeleteProposalPayload,
+  tActivityTitle: ActivityTitleTranslator,
+  fallback: string,
+): string {
+  return getLocalizedActivityTitle(
+    {
+      activityName: payload.activityName,
+      sportType: payload.sportType,
+      startTime: proposalLocalStartTime(
+        payload.activityDate,
+        payload.activityTime,
+      ),
+    },
+    tActivityTitle,
+    fallback,
+  );
 }
 
 export function formatActivityDeleteMeta(
@@ -623,6 +665,19 @@ function ActivityPlanLinkProposalDrawer({
   summary: string;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const tActivityTitle = useTranslations("ActivityTitle");
+  const activityTitle = getLocalizedActivityTitle(
+    { activityName: payload.activityName, sportType: payload.sportType },
+    tActivityTitle,
+    payload.hashId,
+  );
+  const replacedActivityTitle = payload.replacedActivityName?.trim()
+    ? getLocalizedActivityTitle(
+        { activityName: payload.replacedActivityName },
+        tActivityTitle,
+        payload.replacedActivityName.trim(),
+      )
+    : payload.replacedActivityHashId;
   return (
     <div className="space-y-4 text-sm">
       <div className="space-y-1">
@@ -639,7 +694,7 @@ function ActivityPlanLinkProposalDrawer({
             {t("proposalActivity")}
           </dt>
           <dd className="mt-1 font-semibold text-foreground">
-            {payload.activityName || payload.hashId}
+            {activityTitle}
           </dd>
           {payload.activityDate ? (
             <p className="mt-1 text-xs tabular-nums text-muted-foreground">
@@ -667,12 +722,12 @@ function ActivityPlanLinkProposalDrawer({
           {payload.previousWorkoutName || payload.previousWorkoutId}
         </div>
       ) : null}
-      {payload.replacedActivityName || payload.replacedActivityHashId ? (
+      {replacedActivityTitle ? (
         <div className="rounded-control bg-surface p-3 text-caption text-muted-foreground">
           {t.has("proposalReplacedActivity")
             ? t("proposalReplacedActivity")
             : t("proposalBefore")}
-          : {payload.replacedActivityName || payload.replacedActivityHashId}
+          : {replacedActivityTitle}
         </div>
       ) : null}
     </div>
@@ -687,11 +742,17 @@ function ActivityPlanUnlinkProposalDrawer({
   summary: string;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const tActivityTitle = useTranslations("ActivityTitle");
+  const activityTitle = getLocalizedActivityTitle(
+    { activityName: payload.activityName, sportType: payload.sportType },
+    tActivityTitle,
+    summary,
+  );
   return (
     <div className="space-y-4 text-sm">
       <div className="space-y-1">
         <p className="font-medium text-foreground">
-          {payload.activityName || summary}
+          {activityTitle}
         </p>
         <p className="text-xs text-muted-foreground">
           {[payload.activityDate, payload.sportType]
@@ -735,8 +796,14 @@ function ActivityDeleteProposalDrawer({
   summary: string;
 }) {
   const t = useTranslations("CalendarMove.workingDraft");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const [section, setSection] = useState<ActivityDetailSection>("overview");
   const hashId = payload.hashId?.trim();
+  const activityTitle = localizeDeleteProposalActivityTitle(
+    payload,
+    tActivityTitle,
+    summary,
+  );
   return (
     <div className="space-y-4 text-sm">
       <p
@@ -754,7 +821,7 @@ function ActivityDeleteProposalDrawer({
       ) : (
         <div className="space-y-1">
           <p className="font-medium text-foreground">
-            {payload.activityName || summary}
+            {activityTitle}
           </p>
           <p className="text-xs tabular-nums text-muted-foreground">
             {formatActivityDeleteMeta(payload)}
@@ -769,6 +836,7 @@ function summarizeProposal(
   proposal: CoachPendingEntityProposal,
   t: ReturnType<typeof useTranslations<"CalendarMove.workingDraft">>,
   schedule: ReturnType<typeof useTranslations<"CalendarSchedule.types">>,
+  tActivityTitle: ActivityTitleTranslator,
 ): {
   badge: string;
   tone: BadgeTone;
@@ -920,7 +988,11 @@ function summarizeProposal(
       };
     }
     case "activity_delete": {
-      const title = payload.activityName || proposal.summary;
+      const title = localizeDeleteProposalActivityTitle(
+        payload,
+        tActivityTitle,
+        proposal.summary,
+      );
       const detail = formatActivityDeleteMeta(payload);
       return {
         badge: t("badgeDelete"),
@@ -936,7 +1008,11 @@ function summarizeProposal(
       };
     }
     case "activity_plan_link": {
-      const actTitle = payload.activityName?.trim() || payload.hashId;
+      const actTitle = getLocalizedActivityTitle(
+        { activityName: payload.activityName, sportType: payload.sportType },
+        tActivityTitle,
+        payload.hashId,
+      );
       const workoutLabel = [payload.workoutDate, payload.workoutName?.trim()]
         .filter(Boolean)
         .join(" ");
@@ -962,7 +1038,11 @@ function summarizeProposal(
       };
     }
     case "activity_plan_unlink": {
-      const actTitle = payload.activityName?.trim() || payload.hashId;
+      const actTitle = getLocalizedActivityTitle(
+        { activityName: payload.activityName, sportType: payload.sportType },
+        tActivityTitle,
+        payload.hashId,
+      );
       const firstLinked = payload.linkedWorkouts?.[0];
       const workoutLabel = firstLinked
         ? [firstLinked.workoutDate, firstLinked.workoutName?.trim()]
@@ -1002,6 +1082,7 @@ export function CoachPendingProposalList({
   const t = useTranslations("CalendarMove.workingDraft");
   const workspaceT = useTranslations("AiCoachPage.workspace");
   const schedule = useTranslations("CalendarSchedule.types");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const variant = useContext(CoachConversationVariantContext);
   const openLocal = useContext(CoachLocalPreviewContext);
   const openActivity = useContext(CoachActivityPreviewContext);
@@ -1010,7 +1091,7 @@ export function CoachPendingProposalList({
     ? proposals.find((proposal) => proposal.id === dialogProposalId) ?? null
     : null;
   const activeDialogInfo = activeDialogProposal
-    ? summarizeProposal(activeDialogProposal, t, schedule)
+    ? summarizeProposal(activeDialogProposal, t, schedule, tActivityTitle)
     : null;
   const activeDialogLink = activeDialogInfo?.target
     ? resolveSidePanelLocalHref(activeDialogInfo.target)
@@ -1069,7 +1150,7 @@ export function CoachPendingProposalList({
     <>
     <ul className="space-y-2">
       {proposals.map((proposal) => {
-        const info = summarizeProposal(proposal, t, schedule);
+        const info = summarizeProposal(proposal, t, schedule, tActivityTitle);
         const isHeavyActivityDelete =
           proposal.payload.kind === "activity_delete" &&
           Boolean(proposal.payload.hashId?.trim());
@@ -1216,11 +1297,27 @@ export function CoachPendingProposalList({
                         : undefined;
                       if (!hashId) return;
                       const tabTitle =
-                        (activeDialogProposal.payload.kind === "activity_plan_link" ||
-                          activeDialogProposal.payload.kind === "activity_plan_unlink" ||
-                          activeDialogProposal.payload.kind === "activity_delete")
-                          ? activeDialogProposal.payload.activityName?.trim() || hashId
-                          : hashId;
+                        activeDialogProposal.payload.kind === "activity_delete"
+                          ? localizeDeleteProposalActivityTitle(
+                              activeDialogProposal.payload,
+                              tActivityTitle,
+                              hashId,
+                            )
+                          : activeDialogProposal.payload.kind ===
+                                "activity_plan_link" ||
+                              activeDialogProposal.payload.kind ===
+                                "activity_plan_unlink"
+                            ? getLocalizedActivityTitle(
+                                {
+                                  activityName:
+                                    activeDialogProposal.payload.activityName,
+                                  sportType:
+                                    activeDialogProposal.payload.sportType,
+                                },
+                                tActivityTitle,
+                                hashId,
+                              )
+                            : hashId;
                       setDialogProposalId(null);
                       openActivity(
                         { kind: "activity_detail", hashId, section: "overview" },
