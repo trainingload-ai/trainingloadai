@@ -496,7 +496,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 105
+          "line": 104
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
@@ -516,11 +516,11 @@
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 160
+          "line": 166
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 251
+          "line": 257
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
@@ -4143,7 +4143,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 50
+          "line": 49
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",

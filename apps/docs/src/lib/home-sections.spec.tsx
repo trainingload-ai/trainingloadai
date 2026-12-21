@@ -57,6 +57,7 @@ describe("homepage visual and factual upgrade contract", () => {
       const mcp = doc.querySelector("#mcp")!;
       expect(mcp.querySelector("h2")?.textContent).toBe("TrainingLoad.ai MCP");
       expect(mcp.querySelector("p")?.textContent).toContain("30");
+      expect(mcp.querySelector("p")?.textContent).not.toMatch(/https?:|[.。]\s*\S/);
       expect(mcp.querySelector("p")?.textContent).toMatch(
         /Gemini.*Grok.*Codex.*Claude.*ChatGPT.*DSH.*WorkBuddy/,
       );

@@ -45,7 +45,6 @@ export type TrainingLoadHubCopy = {
     title: string;
     subtitle: string;
     primary: string;
-    secondary: string;
     heroScreenshotAlt: string;
     anchorsAria: string;
     anchors: Record<TrainingLoadAnchorKey, string>;

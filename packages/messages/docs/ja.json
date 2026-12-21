@@ -7357,7 +7357,7 @@
     },
     "mcpShowcase": {
       "title": "TrainingLoad.ai MCP",
-      "description": "Gemini、Grok、Codex、Claude、ChatGPT、DSH、WorkBuddy のいずれかをわずか 30 秒で接続し、トレーニング計画、アクティビティ、負荷、レース情報を直接読み取れます。",
+      "description": "Gemini、Grok、Codex、Claude、ChatGPT、DSH、WorkBuddy のいずれかと 30 秒で連携し、トレーニングプラン、アクティビティ、トレーニング負荷、レース情報を直接確認できます。",
       "primary": "MCP を見る",
       "secondary": "接続ガイド",
       "stats": [
@@ -8912,7 +8912,6 @@
       "title": "トレーニング負荷と 24×7 リカバリーを、次のセッション判断へ直結",
       "subtitle": "CTL・ATL・TSB・7d/14d/30d PMC と睡眠・HRV を Garmin・COROS・Strava・Intervals.icu 横断で統合。",
       "primary": "無料で始める（30日間 PLUS + 1,000 AIクレジット）",
-      "secondary": "無料トレーニング負荷ツールを試す",
       "heroScreenshotAlt": "CTL・ATL・TSB・7/14/30日ボリューム推移を表示する TrainingLoad.ai PMC パフォーマンスチャート",
       "anchorsAria": "ページ内ナビゲーション",
       "anchors": {

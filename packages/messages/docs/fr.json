@@ -7643,7 +7643,7 @@
     },
     "mcpShowcase": {
       "title": "TrainingLoad.ai MCP",
-      "description": "Connectez Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy en 30 secondes pour consulter votre plan, vos séances, votre charge et vos données de course.",
+      "description": "Connectez Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy en 30 secondes pour consulter votre plan d’entraînement, vos séances, votre charge d’entraînement et les détails de vos courses.",
       "primary": "Découvrir MCP",
       "secondary": "Guide de connexion",
       "stats": [
@@ -9258,7 +9258,6 @@
       "title": "Suivez charge et récupération — puis transformez les chiffres en meilleurs plans",
       "subtitle": "Unifie CTL, ATL, TSB, PMC 7d/14d/30d et sommeil/VFC sur Garmin, COROS, Strava et Intervals.icu.",
       "primary": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
-      "secondary": "Ouvrir le calculateur gratuit de charge",
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
       "anchorsAria": "Page sections",
       "anchors": {

@@ -12,7 +12,7 @@ import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { HeaderLocaleSwitcher } from "@/components/HeaderLocaleSwitcher";
 import { useHeaderDisclosure } from "@/hooks/use-header-disclosure";
 import { Button } from "@/components/ui/button";
-import { localePrefix } from "@/lib/locale-url";
+import { localePrefix, withLocalePath } from "@/lib/locale-url";
 import {
   persistLocalePreference,
   type DocsLocale,
@@ -46,11 +46,12 @@ export function DocsHeader() {
         ? langParam[0]
         : "en";
   const prefix = localePrefix(lang);
+  const docsHref = `${prefix}/docs`;
   const demo = publicDemoDestination(lang);
   const currentLocale =
     LOCALE_OPTIONS.find((option) => option.key === lang) ?? LOCALE_OPTIONS[0];
   const navItems = [
-    { href: `${prefix}/docs`, label: tNav("docs"), exact: true },
+    { href: docsHref, label: tNav("docs"), exact: true },
     {
       href: `${prefix}/docs/workflow`,
       label: tNav("docsWorkflow"),
@@ -96,28 +97,33 @@ export function DocsHeader() {
         aria-label={tNav("docs")}
         className="mx-auto flex min-h-14 max-w-[1440px] items-center gap-3 px-4 lg:gap-4 lg:px-6"
       >
-        <Link
-          href={`${prefix}/docs`}
-          className="flex shrink-0 items-center gap-3"
-        >
-          <Image
-            src="/LOGO_LIGHT.svg"
-            alt="Trainingload.ai"
-            width={120}
-            height={16}
-            className="hidden h-auto w-[120px] dark:block"
-          />
-          <Image
-            src="/LOGO_DARK.svg"
-            alt="Trainingload.ai"
-            width={120}
-            height={16}
-            className="block h-auto w-[120px] dark:hidden"
-          />
-          <span className="hidden border-l border-border pl-3 text-sm font-medium text-muted-foreground sm:inline">
-            {tNav("docs")}
-          </span>
-        </Link>
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href={withLocalePath(lang, "/")}
+            className="flex min-h-9 items-center"
+          >
+            <Image
+              src="/LOGO_LIGHT.svg"
+              alt="Trainingload.ai"
+              width={120}
+              height={16}
+              className="hidden h-auto w-[120px] dark:block"
+            />
+            <Image
+              src="/LOGO_DARK.svg"
+              alt="Trainingload.ai"
+              width={120}
+              height={16}
+              className="block h-auto w-[120px] dark:hidden"
+            />
+          </Link>
+          <Link
+            href={docsHref}
+            className="hidden min-h-9 items-center text-sm font-medium text-muted-foreground hover:text-foreground sm:flex"
+          >
+            <span className="border-l border-border pl-3">{tNav("docs")}</span>
+          </Link>
+        </div>
 
         <div className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
           {navItems.map((item) => {
