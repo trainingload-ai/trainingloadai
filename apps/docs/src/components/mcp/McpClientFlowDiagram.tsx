@@ -1,26 +1,80 @@
 import type messages from "@trainingloadai/messages/docs/en.json";
 import Image from "next/image";
 import Link from "next/link";
+import { MCP_DIAGRAM_SOURCES } from "@/lib/mcp-landing";
 import {
-  MCP_DIAGRAM_CLIENTS,
-  MCP_DIAGRAM_SOURCES,
-  type McpDiagramClientId,
-} from "@/lib/mcp-landing";
-import { MCP_DIAGRAM_SUBPAGE_HREFS } from "@/lib/mcp-client-pages";
-import { McpClientBrandGlyph, McpSourceBrandIcon } from "./McpBrandIcons";
+  MCP_DIAGRAM_SUBPAGE_HREFS,
+  type McpClientPageSlug,
+} from "@/lib/mcp-client-pages";
+import {
+  McpClientBrandGlyph,
+  McpSourceBrandIcon,
+  type McpAnyClientIconId,
+} from "./McpBrandIcons";
 import styles from "./mcp-client-page.module.css";
 
-const clientOrder = ["gemini", "claude", "codex", "chatgpt", "grok", "anyMcp"];
-const clients = MCP_DIAGRAM_CLIENTS.filter(({ id }) =>
-  clientOrder.includes(id),
-).sort((a, b) => clientOrder.indexOf(a.id) - clientOrder.indexOf(b.id));
+type FlowClientNode = {
+  id: McpClientPageSlug | "anyMcp";
+  iconId: McpAnyClientIconId;
+  href: string;
+  fixedLabel?: string;
+};
+
+const FLOW_CLIENTS: readonly FlowClientNode[] = [
+  {
+    id: "claude",
+    iconId: "claude",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.claude ?? "/features/mcp/claude",
+    fixedLabel: "Claude",
+  },
+  {
+    id: "claude-code",
+    iconId: "claude",
+    href: "/features/mcp/claude-code",
+  },
+  {
+    id: "chatgpt",
+    iconId: "chatgpt",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.chatgpt ?? "/features/mcp/chatgpt",
+    fixedLabel: "ChatGPT",
+  },
+  {
+    id: "gemini",
+    iconId: "gemini",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.gemini ?? "/features/mcp/gemini",
+    fixedLabel: "Gemini",
+  },
+  {
+    id: "grok",
+    iconId: "grok",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.grok ?? "/features/mcp/grok",
+    fixedLabel: "Grok",
+  },
+  {
+    id: "codex",
+    iconId: "codex",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.codex ?? "/features/mcp/codex",
+    fixedLabel: "Codex",
+  },
+  {
+    id: "cursor",
+    iconId: "cursor",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.cursor ?? "/features/mcp/cursor",
+    fixedLabel: "Cursor",
+  },
+  {
+    id: "anyMcp",
+    iconId: "anyMcp",
+    href: "/features/mcp",
+  },
+];
 
 function Connections({
   nodes,
   active,
 }: {
   nodes: readonly { id: string }[];
-  active?: McpDiagramClientId;
+  active?: McpClientPageSlug;
 }) {
   return (
     <svg
@@ -53,10 +107,10 @@ function Connections({
 }
 
 export function McpClientFlowDiagram({
-  currentClientId,
+  currentClientSlug,
   copy,
 }: {
-  currentClientId: McpDiagramClientId;
+  currentClientSlug: McpClientPageSlug;
   copy: typeof messages.mcpClientPages.common.data;
 }) {
   return (
@@ -89,21 +143,16 @@ export function McpClientFlowDiagram({
           ))}
         </div>
       </div>
-      <Connections nodes={clients} active={currentClientId} />
+      <Connections nodes={FLOW_CLIENTS} active={currentClientSlug} />
       <ul role="list">
-        {clients.map(({ id, clientId, fixedLabel }) => (
+        {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => (
           <li key={id}>
             <Link
-              href={
-                MCP_DIAGRAM_SUBPAGE_HREFS[id] ??
-                (clientId
-                  ? `/features/mcp#client=${clientId}`
-                  : "/features/mcp")
-              }
-              aria-current={id === currentClientId ? "page" : undefined}
+              href={href}
+              aria-current={id === currentClientSlug ? "page" : undefined}
             >
-              <McpClientBrandGlyph id={id} className="size-5" />
-              {id === "claude" ? copy.claude : (fixedLabel ?? copy.all)}
+              <McpClientBrandGlyph id={iconId} className="size-5" />
+              {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}
             </Link>
           </li>
         ))}

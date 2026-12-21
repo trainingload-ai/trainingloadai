@@ -72,17 +72,20 @@ export function McpCoachingPreview({
   client,
   icon,
   replies,
+  scenes,
   visuals,
 }: {
   copy: Demo;
   client: string;
   icon: McpClientPageConfig["iconId"];
   replies: string[];
+  scenes?: Demo["scenes"];
   visuals: ReactNode[];
 }) {
   const id = useId();
   const [active, setActive] = useState(0);
-  const count = copy.scenes.length;
+  const activeScenes = scenes ?? copy.scenes;
+  const count = activeScenes.length;
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next;
     switch (event.key) {
@@ -128,7 +131,7 @@ export function McpCoachingPreview({
           {client}
         </div>
         <div className={styles.tabs} role="tablist" aria-label={copy.tabs}>
-          {copy.scenes.map(({ label }, i) => (
+          {activeScenes.map(({ label }, i) => (
             <button
               key={label}
               type="button"
@@ -145,7 +148,7 @@ export function McpCoachingPreview({
           ))}
         </div>
       </div>
-      {copy.scenes.map((scene, i) => (
+      {activeScenes.map((scene, i) => (
         <div
           key={scene.label}
           role="tabpanel"

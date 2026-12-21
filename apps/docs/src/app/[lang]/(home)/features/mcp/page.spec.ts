@@ -294,8 +294,10 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         lang === "en"
           ? [
               "/features/mcp/gemini",
+              "/features/mcp/grok",
               "/features/mcp/codex",
-              "/features/mcp/claude-code",
+              "/features/mcp/claude",
+              "/features/mcp/chatgpt",
             ]
           : [],
       );
