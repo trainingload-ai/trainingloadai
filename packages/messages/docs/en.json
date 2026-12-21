@@ -28836,37 +28836,37 @@
         },
         "hero": {
           "h1": "AI endurance coaching with Claude",
-          "lead": "Connect TrainingLoad.ai to Claude once in Connectors. Ask about your week, long-run fueling, or fatigue—grounded in your real Garmin, COROS, and Strava data.",
+          "lead": "Connect TrainingLoad.ai to Claude to plan your week, rehearse race fueling, and check recovery using your watch data.",
           "scenes": [
             {
               "label": "Reshape my week",
-              "question": "Ten weeks to my spring marathon. Plan next week around 65 km, keep Tuesday light, and set Sunday's 28 km fueling.",
-              "change": "Save next week & Sunday's 28 km fueling → Garmin",
-              "done": "Confirmed & synced via TrainingLoad.ai"
+              "question": "I’m away for work on Wednesday. Can we move my threshold run and keep Sunday’s long run?",
+              "change": "Move 4 × 8 min to Tuesday",
+              "done": "Tuesday’s intervals synced"
             },
             {
               "label": "Marathon fueling",
-              "question": "Sunday’s 26 km is my marathon rehearsal. How much should I drink and when should I take my gels?",
-              "change": "Add fueling notes to Sunday’s 26 km",
-              "done": "Fueling notes added to Sunday"
+              "question": "My last run showed 2.8% heart-rate drift. How should I practice fueling on Sunday’s 26 km?",
+              "change": "Add Sunday’s fueling plan",
+              "done": "Sunday’s fueling plan saved"
             },
             {
               "label": "Fatigue & HRV check",
-              "question": "My easy runs feel harder this week. Should I still do Thursday’s tempo?",
-              "change": "Swap Thursday’s tempo for 45 min in Z2",
-              "done": "Thursday switched to an easy run"
+              "question": "Easy runs feel harder even after 7h 48m of sleep. Should I still run Thursday’s tempo?",
+              "change": "Run 45 min in Z2 on Thursday",
+              "done": "Thursday’s easy run synced"
             }
           ],
           "replies": [
-            "Checked your last four weeks in TrainingLoad.ai. Tuesday drops to 40 min easy, Thursday holds your 3×15 min threshold, and Sunday's 28 km gets 65 g carbs/hr. Ready to save to your calendar and sync to Garmin.",
-            "Treat Sunday’s 26 km as a full fueling rehearsal: take a gel every 25 minutes and target 65 g carbs, 620 ml fluid, and 520 mg sodium per hour at 18°C.",
-            "Your fatigue is running ahead of fitness and seven-day HRV slipped to 64 ms. Swap Thursday’s tempo for 45 minutes easy in Z2 so you absorb the week cleanly."
+            "I’d move your 4 × 8 min threshold run to Tuesday so you can rest Wednesday. Keep Friday to 45 minutes in Z2 and Sunday’s 26 km as planned.",
+            "I’d practice taking a gel every 25 minutes, starting at minute 25. Aim for 65 g of carbs, 620 ml of fluid and 520 mg of sodium each hour.",
+            "Fatigue (ATL 74) is ahead of fitness (CTL 68), with TSB at −6. Given how you feel and your HRV of 64 ms, I’d suggest 45 minutes in Z2."
           ]
         },
         "setupClient": "Claude",
         "setupSteps": [
           "Create a free TrainingLoad.ai account and sync Garmin, COROS, Strava, or Intervals.icu once.",
-          "In Claude Desktop or claude.ai, open Customize → Connectors → Add → Custom → Web and paste https://api.trainingload.ai/mcp (or copy the one-click setup prompt).",
+          "Paste the prompt into Claude. Follow the steps to add TrainingLoad.ai under Customize → Connectors.",
           "Sign in with your TrainingLoad.ai account and ask Claude to review your week."
         ],
         "manualSummary": "Need the connector URL or setup prompt?",
@@ -28923,37 +28923,37 @@
         },
         "hero": {
           "h1": "AI endurance coaching with ChatGPT",
-          "lead": "Stop pasting workout screenshots into chat. Connect TrainingLoad.ai to ChatGPT once so every plan, recovery call, and fueling target uses your real training data.",
+          "lead": "Connect ChatGPT to TrainingLoad.ai and ask how your latest workouts, sleep, and heart rate should shape your next run.",
           "scenes": [
             {
               "label": "Fatigue & HRV check",
-              "question": "Half marathon in 6 weeks and my legs feel heavy after yesterday's tempo. Should I cut Thursday's intervals?",
-              "change": "Swap Thursday to 45 min easy Z2 → Garmin",
-              "done": "Confirmed & synced via TrainingLoad.ai"
+              "question": "My legs feel heavy. Can you check my training load and HRV before Thursday’s tempo?",
+              "change": "Run 45 min in Z2 on Thursday",
+              "done": "Thursday’s easy run synced"
             },
             {
               "label": "Reshape my week",
-              "question": "I’m flying on Wednesday. Can I move my threshold run and still keep Sunday’s 26 km?",
-              "change": "Move 4 × 8 min to Tuesday → Garmin",
-              "done": "Tuesday’s threshold run synced"
+              "question": "I have a work trip on Wednesday. Where can I fit in my threshold run without losing Sunday’s 26 km?",
+              "change": "Move threshold to Tuesday",
+              "done": "Tuesday’s threshold synced"
             },
             {
               "label": "Marathon fueling",
-              "question": "Sunday’s 26 km is my marathon rehearsal. How much should I drink and when should I take my gels?",
-              "change": "Add fueling notes to Sunday’s 26 km",
-              "done": "Fueling notes added to Sunday"
+              "question": "Heart-rate drift was 2.8% on my last run. Can you plan my gels and drinks for Sunday’s 26 km?",
+              "change": "Save fuel targets for 26 km",
+              "done": "Sunday’s fuel targets saved"
             }
           ],
           "replies": [
-            "Your training fatigue spiked 14% this week while aerobic drift rose in the final 4 km yesterday. Swap Thursday to 45 min easy Z2, keep Saturday's progression run, and target 50 g carbs/hr. Save this change?",
-            "Move the 4 × 8 min threshold session to Tuesday before your flight. Keep Wednesday off and Friday easy so Sunday’s 26 km stays on track.",
-            "Aim for 65 g carbs, 620 ml fluid, and 520 mg sodium per hour—taking one gel every 25 minutes across Sunday’s 26 km rehearsal."
+            "Fatigue (ATL 74) is above fitness (CTL 68), putting your TSB at −6. With HRV at 64 ms and heavy legs, let’s replace Thursday’s tempo with 45 minutes in Z2.",
+            "Let’s run the 4 × 8 min threshold session on Tuesday and rest Wednesday. Keep Friday to 45 minutes in Z2 so you’re fresh for Sunday’s 26 km.",
+            "For Sunday’s rehearsal, aim for 65 g of carbs, 620 ml of fluid and 520 mg of sodium per hour. Schedule gels at 25, 50, 75 and 100 minutes."
           ]
         },
         "setupClient": "ChatGPT",
         "setupSteps": [
           "Sync Garmin, COROS, Strava, or Intervals.icu once in your free TrainingLoad.ai account.",
-          "Open chatgpt.com/plugins → + → Add custom MCP server and paste https://api.trainingload.ai/mcp (or use the one-click setup prompt).",
+          "Paste the prompt into ChatGPT, then add TrainingLoad.ai as a custom MCP server at chatgpt.com/plugins.",
           "Approve access in your browser—then ask ChatGPT about your week, load, or next race."
         ],
         "manualSummary": "Need the connector URL or setup prompt?",
@@ -29008,37 +29008,37 @@
         },
         "hero": {
           "h1": "AI endurance coaching with Grok",
-          "lead": "Bring your real Garmin, COROS, and Strava training into Grok in seconds. Plan upcoming blocks, review hard sessions, and confirm calendar updates that sync to your watch.",
+          "lead": "Bring your Garmin, COROS, or Strava workouts into Grok with TrainingLoad.ai. Adjust your week and sync approved changes to your watch.",
           "scenes": [
             {
               "label": "Reshape my week",
-              "question": "Eight weeks to my 70.3. Build next week around 9 hours with a Friday travel day and a Saturday brick.",
-              "change": "Save 9-hour week & Saturday 2.5h brick → Garmin",
-              "done": "Confirmed & synced via TrainingLoad.ai"
+              "question": "Wednesday’s a travel day for work. Can I keep both my threshold session and Sunday’s long run?",
+              "change": "Move 4 × 8 min to Tuesday",
+              "done": "Tuesday’s intervals synced"
             },
             {
               "label": "Marathon fueling",
-              "question": "Sunday’s 26 km is my marathon rehearsal. How much should I drink and when should I take my gels?",
-              "change": "Add fueling notes to Sunday’s 26 km",
-              "done": "Fueling notes added to Sunday"
+              "question": "I saw 2.8% heart-rate drift last time. What’s the fueling plan for Sunday’s 26 km at 18°C?",
+              "change": "Add Sunday’s fueling plan",
+              "done": "Sunday’s fueling plan saved"
             },
             {
               "label": "Fatigue & HRV check",
-              "question": "My easy runs feel harder this week. Should I still do Thursday’s tempo?",
-              "change": "Swap Thursday’s tempo for 45 min in Z2",
-              "done": "Thursday switched to an easy run"
+              "question": "My legs are still flat after 7h 48m of sleep. Push through Thursday’s tempo or back off?",
+              "change": "Swap tempo for 45 min in Z2",
+              "done": "Thursday’s easy run synced"
             }
           ],
           "replies": [
-            "Based on your last 28 days in TrainingLoad.ai, Friday stays completely off, Thursday hits your bike threshold 3×12 min, and Saturday's 2.5h brick pairs 70 g carbs/hr with a 20 min off-the-bike run. Save to your calendar?",
-            "Lock in 65 g carbs, 620 ml fluid, and 520 mg sodium per hour on Sunday’s 26 km—taking a gel every 25 minutes from the start.",
-            "Fatigue is outpacing fitness at ATL 74 vs CTL 68 and HRV dipped to 64 ms. Swap Thursday’s tempo to 45 minutes easy Z2 and let your legs rebound."
+            "Keep both. Run 4 × 8 min at threshold on Tuesday and rest Wednesday. Cap Friday at 45 minutes in Z2 to save your legs for Sunday’s 26 km.",
+            "Take a gel at 25, 50, 75 and 100 minutes. Count carbs from both gels and drinks toward 65 g/hr, alongside 620 ml/hr of fluid and 520 mg/hr of sodium.",
+            "Back off. ATL 74 is ahead of CTL 68, putting TSB at −6. With HRV at 64 ms and tired legs, swap Thursday’s tempo for 45 easy minutes in Z2."
           ]
         },
         "setupClient": "Grok",
         "setupSteps": [
           "Create a free TrainingLoad.ai account and connect Garmin, COROS, Strava, or Intervals.icu once.",
-          "Open grok.com/connectors, add a custom connector, and paste https://api.trainingload.ai/mcp (or copy the one-click setup prompt).",
+          "Paste the prompt into Grok, then add TrainingLoad.ai as a custom connector at grok.com/connectors.",
           "Sign in with TrainingLoad.ai and ask Grok to plan your week or review your latest run."
         ],
         "manualSummary": "Need the connector URL or setup prompt?",
@@ -29093,37 +29093,37 @@
         },
         "hero": {
           "h1": "AI endurance coaching in Cursor",
-          "lead": "Check your training load, dissect key workouts, and adjust your weekly plan without leaving Cursor. Connect TrainingLoad.ai once with one prompt—free and read-only by default.",
+          "lead": "Connect TrainingLoad.ai to review workouts, check fatigue, and update your plan in Cursor. Access is read-only by default.",
           "scenes": [
             {
               "label": "Fatigue & HRV check",
-              "question": "Compare my 10K threshold block this month vs last month and shift Friday's tempo if fatigue is high.",
-              "change": "Move Friday's tempo to Saturday morning → Garmin",
-              "done": "Confirmed & synced via TrainingLoad.ai"
+              "question": "Easy runs feel harder this week. Based on my load and HRV, should I change Thursday’s tempo?",
+              "change": "Run 45 min in Z2 on Thursday",
+              "done": "Thursday’s easy run synced"
             },
             {
               "label": "Reshape my week",
-              "question": "I’m flying on Wednesday. Can I move my threshold run and still keep Sunday’s 26 km?",
-              "change": "Move 4 × 8 min to Tuesday → Garmin",
-              "done": "Tuesday’s threshold run synced"
+              "question": "Move my threshold run around Wednesday’s work trip. Can we keep Sunday’s 26 km?",
+              "change": "Shift threshold to Tuesday",
+              "done": "Tuesday’s threshold synced"
             },
             {
               "label": "Marathon fueling",
-              "question": "Sunday’s 26 km is my marathon rehearsal. How much should I drink and when should I take my gels?",
-              "change": "Add fueling notes to Sunday’s 26 km",
-              "done": "Fueling notes added to Sunday"
+              "question": "My last run showed 2.8% heart-rate drift. Set fueling targets and gel reminders for Sunday’s 26 km.",
+              "change": "Add four gel reminders",
+              "done": "Four gel reminders saved"
             }
           ],
           "replies": [
-            "Aerobic efficiency improved 3.8% at the same heart rate, but acute fatigue is elevated after Wednesday's hills. Moving Friday's tempo to Saturday morning keeps the quality without digging a hole. Confirm calendar edit?",
-            "Shift the 4 × 8 min threshold work to Tuesday, keep Wednesday travel completely off, and run easy Friday so Sunday’s 26 km stays sharp.",
-            "Target 65 g carbs, 620 ml fluid, and 520 mg sodium per hour—taking one gel every 25 minutes across Sunday’s 26 km."
+            "ATL 74 exceeds CTL 68, so TSB is −6. HRV is down to 64 ms. Given the extra effort on easy runs, replace the tempo with 45 minutes in Z2.",
+            "Move the 4 × 8 min threshold session to Tuesday and use Wednesday for rest. Keep Friday’s 45 minutes in Z2 and leave Sunday’s 26 km unchanged.",
+            "Schedule gel reminders for 25, 50, 75 and 100 minutes. Set hourly targets of 65 g of carbs, 620 ml of fluid and 520 mg of sodium for Sunday’s run."
           ]
         },
         "setupClient": "Cursor",
         "setupSteps": [
           "Sync Garmin, COROS, Strava, or Intervals.icu once in your free TrainingLoad.ai account.",
-          "Paste our one-click setup prompt into Cursor so it adds trainingloadai to ~/.cursor/mcp.json automatically (or copy the JSON snippet below).",
+          "Paste the setup prompt into Cursor to add the trainingloadai server to ~/.cursor/mcp.json.",
           "Complete OAuth sign-in in your browser and ask Cursor to review your training week."
         ],
         "manualSummary": "Prefer manual ~/.cursor/mcp.json config?",

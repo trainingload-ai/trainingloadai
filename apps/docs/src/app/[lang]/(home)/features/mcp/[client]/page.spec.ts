@@ -145,7 +145,7 @@ const EXPECTED_SEO: Record<
     description:
       "Connect Claude Desktop or Web to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Plan your week, dial in race fueling, and confirm watch updates.",
     h1: "AI endurance coaching with Claude",
-    lead: "Connect TrainingLoad.ai to Claude once in Connectors. Ask about your week, long-run fueling, or fatigue—grounded in your real Garmin, COROS, and Strava data.",
+    lead: "Connect TrainingLoad.ai to Claude to plan your week, rehearse race fueling, and check recovery using your watch data.",
     manualSnippetToken: "https://api.trainingload.ai/mcp",
   },
   chatgpt: {
@@ -154,7 +154,7 @@ const EXPECTED_SEO: Record<
     description:
       "Connect ChatGPT to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Turn your real training load and workouts into weekly plans and fueling advice.",
     h1: "AI endurance coaching with ChatGPT",
-    lead: "Stop pasting workout screenshots into chat. Connect TrainingLoad.ai to ChatGPT once so every plan, recovery call, and fueling target uses your real training data.",
+    lead: "Connect ChatGPT to TrainingLoad.ai and ask how your latest workouts, sleep, and heart rate should shape your next run.",
     manualSnippetToken: "https://api.trainingload.ai/mcp",
   },
   grok: {
@@ -163,7 +163,7 @@ const EXPECTED_SEO: Record<
     description:
       "Connect Grok to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Plan your training week, check fatigue, dial in fueling, and sync to your watch.",
     h1: "AI endurance coaching with Grok",
-    lead: "Bring your real Garmin, COROS, and Strava training into Grok in seconds. Plan upcoming blocks, review hard sessions, and confirm calendar updates that sync to your watch.",
+    lead: "Bring your Garmin, COROS, or Strava workouts into Grok with TrainingLoad.ai. Adjust your week and sync approved changes to your watch.",
     manualSnippetToken: "https://api.trainingload.ai/mcp",
   },
   cursor: {
@@ -172,7 +172,7 @@ const EXPECTED_SEO: Record<
     description:
       "Connect Cursor to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Paste one setup prompt to configure ~/.cursor/mcp.json and review training load.",
     h1: "AI endurance coaching in Cursor",
-    lead: "Check your training load, dissect key workouts, and adjust your weekly plan without leaving Cursor. Connect TrainingLoad.ai once with one prompt—free and read-only by default.",
+    lead: "Connect TrainingLoad.ai to review workouts, check fatigue, and update your plan in Cursor. Access is read-only by default.",
     manualSnippetToken: '"trainingloadai"',
   },
 };
