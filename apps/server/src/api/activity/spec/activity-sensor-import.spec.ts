@@ -1,11 +1,42 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { Logger } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
 import type { Activity } from '@prisma/client';
 import type { CanonicalActivityPayload } from '@/importing/canonical-activity.types';
 import type { SensorRecord } from '@/sensor/sensor-data.service';
 import { ActivityService } from '../activity.service';
 
 describe('Activity sensor import', () => {
+  it('redacts filenames and query errors during duplicate checks', async () => {
+    const originalname = '13800138000_ACTIVITY.fit';
+    const error = jest.fn();
+    const findMany = jest.fn(async () => {
+      throw new HttpException('Lookup failed for alice@example.com', 503);
+    });
+    const service = Object.create(ActivityService.prototype) as ActivityService;
+    Object.assign(service, {
+      logger: { error },
+      prisma: { activity: { findMany } },
+      parseActivityFileWithFile: async () => ({
+        activities: [{ startTime: new Date() }],
+      }),
+    });
+
+    await expect(
+      service.checkDuplicateActivities([
+        { originalname } as Express.Multer.File,
+      ]),
+    ).resolves.toEqual([{ fileName: originalname, isRepeat: false }]);
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(error.mock.calls)).not.toMatch(
+      /13800138000|alice@example\.com/,
+    );
+    expect(error).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /fileId=uid:[a-f0-9]{12} errorId=uid:[a-f0-9]{12}$/,
+      ),
+    );
+  });
+
   it('keeps coasting zero power and cadence distinct from missing readings before Parquet storage', async () => {
     const stageSensorData = jest.fn(
       async (_activity: Activity, _records: SensorRecord[]) => ({

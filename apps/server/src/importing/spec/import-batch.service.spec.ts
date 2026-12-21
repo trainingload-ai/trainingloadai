@@ -121,13 +121,27 @@ describe('ImportBatchService', () => {
   it('returns safe external source reasons for skipped, denied and transient attempts', async () => {
     const { prisma, service } = createService();
     (prisma.importItemJob.findMany as jest.Mock).mockResolvedValueOnce([
-      { status: 'SKIPPED', outcome: 'UPSTREAM_DATA_UNAVAILABLE', lastError: 'private' },
-      { status: 'DEAD', outcome: 'UPSTREAM_ACCESS_DENIED', lastError: 'private' },
-      { status: 'FAILED', outcome: 'UPSTREAM_FETCH_FAILED', lastError: 'private' },
+      {
+        status: 'SKIPPED',
+        outcome: 'UPSTREAM_DATA_UNAVAILABLE',
+        lastError: 'private',
+      },
+      {
+        status: 'DEAD',
+        outcome: 'UPSTREAM_ACCESS_DENIED',
+        lastError: 'private',
+      },
+      {
+        status: 'FAILED',
+        outcome: 'UPSTREAM_FETCH_FAILED',
+        lastError: 'private',
+      },
     ] as never);
     const result = await service.getBatchItems('batch-1', 'user-1');
     expect(result.items.map((item) => item.lastErrorCode)).toEqual([
-      'IMPORT_SOURCE_UNAVAILABLE', 'IMPORT_SOURCE_ACCESS_DENIED', 'IMPORT_SOURCE_FETCH_FAILED',
+      'IMPORT_SOURCE_UNAVAILABLE',
+      'IMPORT_SOURCE_ACCESS_DENIED',
+      'IMPORT_SOURCE_FETCH_FAILED',
     ]);
     expect(JSON.stringify(result)).not.toContain('private');
   });
@@ -187,6 +201,34 @@ describe('ImportBatchService', () => {
     expect(prisma.userPostProcessJob.upsert).not.toHaveBeenCalled();
   });
 
+  it('hashes external identifiers only at the log boundary', async () => {
+    const { prisma, service } = createService();
+    const log = jest.fn();
+    Object.assign(service, { logger: { log } });
+    const externalId = 'alice@example.com_12345.fit';
+    const sourceUid = 'provider:13800138000_ACTIVITY.fit';
+    prisma.importBatchJob.create.mockResolvedValueOnce({ id: 'batch' });
+    prisma.importItemJob.create.mockResolvedValueOnce({ id: 'item' });
+    await service.createExternalProviderImportBatch({
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      provider: 'upload',
+      candidates: [{ sourceUid, externalId, objectType: 'FILE' }],
+      requestContext: {},
+    });
+    expect(prisma.importSourceObject.upsert.mock.calls[0][0]).toMatchObject({
+      create: { sourceUid, externalId },
+      update: { externalId },
+    });
+    const lines = JSON.stringify(log.mock.calls);
+    expect(lines).not.toMatch(/13800138000|alice@example\.com/);
+    for (const id of [sourceUid, externalId]) {
+      expect(lines).toContain(
+        `uid:${createHash('sha256').update(id).digest('hex').slice(0, 12)}`,
+      );
+    }
+  });
+
   it('registers uploaded files with bounded concurrent workers and stable positions', async () => {
     const logSpy = jest
       .spyOn(Logger.prototype, 'log')
@@ -218,13 +260,13 @@ describe('ImportBatchService', () => {
         },
         files: [
           {
-            originalname: 'first.fit',
+            originalname: '13800138000_ACTIVITY.fit',
             buffer: Buffer.from('first'),
             size: 5,
             mimetype: 'application/octet-stream',
           },
           {
-            originalname: 'second.fit',
+            originalname: 'alice@example.com_12345.fit',
             buffer: Buffer.from('second'),
             size: 6,
             mimetype: 'application/octet-stream',
@@ -233,6 +275,9 @@ describe('ImportBatchService', () => {
       });
 
       expect(storage.uploadFile).toHaveBeenCalledTimes(2);
+      expect(JSON.stringify(logSpy.mock.calls)).not.toMatch(
+        /13800138000|alice@example\.com/,
+      );
       expect(prisma.importBatchJob.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({

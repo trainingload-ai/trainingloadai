@@ -4,14 +4,17 @@ import type { CreateFileResponseDto } from './dto/dto';
 
 export type StorageVisibility = 'public' | 'private';
 
-export type StorageBucketTarget =
+type StorageBucketOptions = {
+  visibility?: StorageVisibility;
+  bucketName?: string;
+  configKey?: string;
+  publicBaseUrl?: string;
+};
+
+export type StorageBucketTarget = StorageVisibility | StorageBucketOptions;
+export type StorageDeleteOptions =
   | StorageVisibility
-  | {
-      visibility?: StorageVisibility;
-      bucketName?: string;
-      configKey?: string;
-      publicBaseUrl?: string;
-    };
+  | (StorageBucketOptions & { silent?: boolean });
 
 export type StorageMultipartPart = {
   partNumber: number;
@@ -91,7 +94,10 @@ export interface StoragePort {
     bucket?: StorageBucketTarget,
   ): Promise<Buffer[]>;
   deleteFile(fileKey: string, bucket?: StorageBucketTarget): Promise<void>;
-  deleteFiles(fileKeys: string[], bucket?: StorageBucketTarget): Promise<void>;
+  deleteFiles(
+    fileKeys: readonly string[],
+    options?: StorageDeleteOptions,
+  ): Promise<void>;
   publicAssetUrl(fileKey: string, baseUrl?: string | null): string | null;
 }
 

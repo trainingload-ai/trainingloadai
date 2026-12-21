@@ -26,6 +26,7 @@ import type {
   TrackFileConversionResult,
 } from '@shared/track-file-contract';
 import { TrackFileConversionError } from '@/importing/track-file-conversion';
+import { importErrorId, importLogId } from '@/importing/import-log-id';
 import JSZip from 'jszip';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
@@ -3544,9 +3545,7 @@ export class ActivityService {
         });
       } catch (e) {
         this.logger.error(
-          `[检查重复活动] 失败：文件=${file.originalname}，错误=${
-            e instanceof Error ? e.message : String(e)
-          }`,
+          `Duplicate check failed fileId=${importLogId(file.originalname)} errorId=${importErrorId(e)}`,
         );
         results.push({
           fileName: file.originalname,
@@ -3702,9 +3701,7 @@ export class ActivityService {
         sportType: d.sportType,
       }));
     } catch (e) {
-      this.logger.error(
-        `[按核心字段查重] 失败：${e instanceof Error ? e.message : String(e)}`,
-      );
+      this.logger.error(`Duplicate lookup failed errorId=${importErrorId(e)}`);
       if (e instanceof HttpException) {
         throw e;
       }

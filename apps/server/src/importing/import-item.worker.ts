@@ -53,6 +53,12 @@ import {
 } from './canonical-activity.materializer';
 import { ThirdPartyActivityProjectorService } from './third-party-activity-projector.service';
 import { ImportBatchService } from './import-batch.service';
+import {
+  importErrorId,
+  importLogCode,
+  importLogId,
+  importReportError,
+} from './import-log-id';
 import { RemoteActivityFileService } from './remote-activity-file.service';
 import { ExternalActivityMirrorService } from './external-activity-mirror.service';
 import { ExternalActivitySourceRouter } from './external-activity-source-router.service';
@@ -962,8 +968,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         stage: $Enums.ImportPipelineStage.MATERIALIZING,
         message: '正在将标准活动载荷实体化为活动聚合',
         data: {
-          sourceUid: payload.source.sourceUid,
-          dedupeKey: payload.identity.dedupeKey,
+          sourceUid: importLogId(payload.source.sourceUid),
+          dedupeKey: importLogId(payload.identity.dedupeKey),
         },
       });
 
@@ -1020,8 +1026,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           itemJobId: args.jobId,
           userId: args.userId,
           stage: $Enums.ImportPipelineStage.MATERIALIZING,
-          message: notice.message,
-          data: notice.data,
+          message: 'Post-materialization extension notice',
+          data: { noticeId: importLogId(notice.message) },
         });
       }
 
@@ -1042,7 +1048,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           shouldRebuild: materialized.shouldRebuild,
           primaryChanged: materialized.primaryChanged,
           primaryDatasetChanged: materialized.primaryDatasetChanged,
-          selection: materialized.selection,
+          // Selection evidence can contain arbitrary provider metadata.
+          selection: materialized.selection?.reason,
         },
       });
 
@@ -1189,8 +1196,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           itemJobId: job.id,
           userId: job.userId,
           stage: $Enums.ImportPipelineStage.MATERIALIZING,
-          message: preprocessing.notice.message,
-          data: preprocessing.notice.data,
+          message: 'Preprocessing extension notice',
+          data: { noticeId: importLogId(preprocessing.notice.message) },
         });
       }
       if (preprocessing?.finished) {
@@ -1417,7 +1424,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       stage: $Enums.ImportPipelineStage.COMPLETED,
       message:
         'Source data unavailable; retained source without materializing an activity',
-      data: { code: args.code },
+      data: { code: importLogCode(args.code) },
       level: 'WARN',
     });
   }
@@ -1566,7 +1573,8 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
               userId: job.userId,
               stage: 'FAILED',
               level: 'ERROR',
-              message: error instanceof Error ? error.message : String(error),
+              message: 'Import revision failed',
+              data: { errorId: importErrorId(error) },
             });
           }
           if (!result.requeued && !invalidAuthorization && current.activityId) {
@@ -1675,16 +1683,18 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    const logCode = importLogCode(errorCode);
     this.logImportPipelineEvent({
       batchJobId: job.batchJobId,
       itemJobId: job.id,
       userId: job.userId,
       stage: $Enums.ImportPipelineStage.FAILED,
-      message: msg,
+      message: 'Import item failed',
       data: {
         batchId: job.batchJobId,
         itemId: job.id,
-        ...(errorCode ? { errorCode } : {}),
+        errorId: importLogId(msg),
+        errorCode: logCode,
         attempts,
         maxAttempts,
         terminal,
@@ -1693,10 +1703,10 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (terminal) {
-      reportServerErrorSafely(this.errorReporter, error, {
+      reportServerErrorSafely(this.errorReporter, importReportError(msg), {
         source: 'worker_dead',
         workerName: 'import-item',
-        ...(errorCode ? { errorCode } : {}),
+        errorCode: logCode,
         userId: job.userId,
         jobId: job.id,
         batchId: job.batchJobId,

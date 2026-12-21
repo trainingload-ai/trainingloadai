@@ -103,6 +103,53 @@ describe('ImportItemWorkerService leases', () => {
     );
   });
 
+  it('reports terminal failures without forwarding the provider exception or its stack', async () => {
+    const update = jest.fn(async () => ({ attempts: 6, activityId: null }));
+    const service = createService(
+      { importItemJob: { update } },
+      { get: () => 6 },
+    );
+    const captureException = jest.fn();
+    const error = jest.fn();
+    Object.assign(service, {
+      logger: { error },
+      errorReporter: { captureException },
+      extension: undefined,
+    });
+    const raw = new Error(
+      '13800138000_ACTIVITY.fit alice@example.com_12345.fit',
+    );
+    await (
+      service as unknown as {
+        failClaimedItem(job: unknown, failure: unknown): Promise<void>;
+      }
+    ).failClaimedItem(
+      { id: 'item', batchJobId: 'batch', userId: 'user', sourceKind: 'FILE' },
+      raw,
+    );
+    expect(captureException).toHaveBeenCalledTimes(1);
+    const [reported, context] = captureException.mock.calls[0] as [
+      Error,
+      unknown,
+    ];
+    expect(reported).not.toBe(raw);
+    expect(reported.stack).toBeUndefined();
+    expect(reported.message).toMatch(/errorId=uid:[a-f0-9]{12}$/);
+    expect(context).toMatchObject({
+      source: 'worker_dead',
+      attempts: 6,
+      itemId: 'item',
+    });
+    expect(
+      JSON.stringify([reported.message, context, error.mock.calls]),
+    ).not.toMatch(/13800138000|alice@example\.com/);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ lastError: raw.message }),
+      }),
+    );
+  });
+
   it('fans out canonical payloads with one bulk insert', async () => {
     const aggregate = jest.fn(async () => ({ _max: { position: 4 } }));
     const createMany = jest.fn(async () => ({ count: 2 }));
@@ -393,14 +440,20 @@ describe('completed canonical import payloads', () => {
     const stage = jest.fn(async () => {
       throw new Error('reached staging');
     });
+    const log = jest.fn();
     Object.assign(worker, {
-      logImportPipelineEvent: () => undefined,
+      logger: { log },
       extension: undefined,
       thirdPartyProjector: { project: async () => null },
       externalActivityMirrors: { resolveForImportedActivity: async () => null },
       materializer: {
         materialize: async () => ({
           activity: ingestActivity,
+          selection: {
+            reason: 'first_source',
+            incomingSourceUid: payload.source.sourceUid,
+            matchingFields: { externalId: payload.identity.dedupeKey },
+          },
           pendingCommit: {},
           shouldRebuild: true,
         }),
@@ -423,12 +476,39 @@ describe('completed canonical import payloads', () => {
       replay,
       payload,
       process,
+      log,
+      worker,
       stage,
       ingestActivity,
       write: prisma.activity.updateMany,
       read: prisma.activity.findFirstOrThrow,
     };
   }
+
+  it('keeps raw identifiers out of materialization, extension and selection logs', async () => {
+    const { payload, process, log, worker } = setup();
+    const sourceUid = '13800138000_ACTIVITY.fit';
+    const externalId = 'alice@example.com_12345.fit';
+    Object.assign(payload.source, {
+      sourceUid,
+      externalId,
+      fileName: sourceUid,
+    });
+    payload.identity.dedupeKey = externalId;
+    Object.assign(worker, {
+      extension: {
+        afterMaterialize: async () => [
+          { message: sourceUid, data: { externalId } },
+        ],
+      },
+    });
+    await expect(process()).rejects.toThrow('reached staging');
+    const lines = JSON.stringify(log.mock.calls);
+    expect(lines).toMatch(/uid:[a-f0-9]{12}/);
+    expect(lines).toContain('first_source');
+    expect(lines).not.toMatch(/13800138000|alice@example\.com/);
+    expect(payload.source).toMatchObject({ sourceUid, externalId });
+  });
 
   it('fills a validated missing RPE before staging after an interrupted direct import', async () => {
     const { job, process, stage, write, ingestActivity, complete } = setup();

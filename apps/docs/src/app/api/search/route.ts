@@ -4,6 +4,7 @@ import { createTokenizer as createJapaneseTokenizer } from "@orama/tokenizers/ja
 import { createTokenizer } from "@orama/tokenizers/mandarin";
 
 const WORD_PATTERN = /[\p{L}\p{N}]+/gu;
+const MAX_NORMALIZATION_ENTRIES = 4096;
 
 type IntlWordTokenizer = {
   language: "english";
@@ -44,12 +45,18 @@ function createIntlWordTokenizer(locale: string): IntlWordTokenizer {
     allowDuplicates: false,
     normalizationCache: new Map(),
     normalizeToken(prop, token, withCache = true) {
+      if (!withCache || token.length > 256) return normalizeSearchToken(token);
       const key = `${locale}:${prop ?? ""}:${token}`;
-      const cached = this.normalizationCache.get(key);
-      if (withCache && cached != null) return cached;
+      const cache = this.normalizationCache;
+      const cached = cache.get(key);
+      if (cached != null) return cached;
 
       const normalized = normalizeSearchToken(token);
-      if (withCache) this.normalizationCache.set(key, normalized);
+      if (cache.size >= MAX_NORMALIZATION_ENTRIES) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
+      cache.set(key, normalized);
       return normalized;
     },
     tokenize(input, _language, prop) {

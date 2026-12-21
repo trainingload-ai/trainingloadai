@@ -5,6 +5,7 @@ import {
 } from './import-item-job.types';
 import type { IntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
 import { createHash } from 'crypto';
+import { importLogId } from './import-log-id';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ImportingJobService } from './importing-job.service';
@@ -506,12 +507,8 @@ export class ImportBatchService {
           itemJobId: item.id,
           userId: args.userId,
           stage: 'SOURCE_REGISTERED',
-          message: `已登记文件源对象：${file.originalname}`,
-          data: {
-            fileName: file.originalname,
-            fileKey: uploaded.fileKey,
-            sourceUid,
-          },
+          message: 'Registered file source',
+          data: { sourceUid: importLogId(sourceUid) },
         });
       },
     );
@@ -869,10 +866,10 @@ export class ImportBatchService {
           itemJobId: item.id,
           userId: args.userId,
           stage: ImportPipelineStage.SOURCE_REGISTERED,
-          message: `已登记外部活动源对象：${candidate.externalId}`,
+          message: 'Registered external activity source',
           data: {
-            externalId: candidate.externalId,
-            sourceUid: candidate.sourceUid,
+            externalId: importLogId(candidate.externalId),
+            sourceUid: importLogId(candidate.sourceUid),
           },
         });
       },
@@ -1402,7 +1399,10 @@ export class ImportBatchService {
     let processingActivities = 0;
     let analysisFailedActivities = 0;
 
-    if (typeof this.importJobs.itemJobs().findMany === 'function' && batch._count.items > 0) {
+    if (
+      typeof this.importJobs.itemJobs().findMany === 'function' &&
+      batch._count.items > 0
+    ) {
       const batchItems = await this.importJobs.itemJobs().findMany({
         where: { batchJobId: batch.id, userId },
         select: {
@@ -1425,12 +1425,15 @@ export class ImportBatchService {
             item.outcome === 'ASSOCIATED_NO_REBUILD' ||
             !item.activity ||
             item.activity.readyAt != null ||
-            item.activity.processingStatus === $Enums.ActivityProcessingStatus.READY
+            item.activity.processingStatus ===
+              $Enums.ActivityProcessingStatus.READY
           ) {
             readyActivities += 1;
           } else if (
-            item.activity.processingStatus === $Enums.ActivityProcessingStatus.FAILED ||
-            item.activity.processingStatus === $Enums.ActivityProcessingStatus.PARTIAL_FAILED
+            item.activity.processingStatus ===
+              $Enums.ActivityProcessingStatus.FAILED ||
+            item.activity.processingStatus ===
+              $Enums.ActivityProcessingStatus.PARTIAL_FAILED
           ) {
             analysisFailedActivities += 1;
           } else {
@@ -1442,17 +1445,19 @@ export class ImportBatchService {
         processingActivities += 1;
       }
     } else if (batch._count.createdActivities) {
-      const activityProcessingStatusCounts = await this.prisma.activity.groupBy({
-        by: ['processingStatus'],
-        where: {
-          userId,
-          createdByBatchJobId: batch.id,
-          importItemJobs: {
-            none: { batchJobId: batch.id, status: 'DEAD' },
+      const activityProcessingStatusCounts = await this.prisma.activity.groupBy(
+        {
+          by: ['processingStatus'],
+          where: {
+            userId,
+            createdByBatchJobId: batch.id,
+            importItemJobs: {
+              none: { batchJobId: batch.id, status: 'DEAD' },
+            },
           },
+          _count: { _all: true },
         },
-        _count: { _all: true },
-      });
+      );
       const countActivitiesWithStatus = (
         ...statuses: $Enums.ActivityProcessingStatus[]
       ) =>
@@ -1598,9 +1603,15 @@ export class ImportBatchService {
       items: items.map((item) => {
         const failed = item.status === 'FAILED' || item.status === 'DEAD';
         const presentation =
-          item.status === 'SKIPPED' && item.outcome === 'UPSTREAM_DATA_UNAVAILABLE'
-            ? { code: 'IMPORT_SOURCE_UNAVAILABLE', key: 'common.error.activity_not_found_or_no_permission' as const }
-            : failed ? importFailurePresentation(item) : null;
+          item.status === 'SKIPPED' &&
+          item.outcome === 'UPSTREAM_DATA_UNAVAILABLE'
+            ? {
+                code: 'IMPORT_SOURCE_UNAVAILABLE',
+                key: 'common.error.activity_not_found_or_no_permission' as const,
+              }
+            : failed
+              ? importFailurePresentation(item)
+              : null;
         return {
           id: item.id,
           position: item.position,
@@ -1648,21 +1659,39 @@ const TRACK_FILE_IMPORT_ERROR_KEYS: Record<string, string> = {
   TRACK_FILE_CONVERSION_FAILED: 'common.error.track_file_conversion_failed',
 };
 
-function importFailurePresentation(item: { outcome: string | null; lastErrorCode: string | null }) {
+function importFailurePresentation(item: {
+  outcome: string | null;
+  lastErrorCode: string | null;
+}) {
   if (item.lastErrorCode === IMPORT_ACTIVITY_START_IN_FUTURE)
-    return { code: item.lastErrorCode, key: 'common.error.import_activity_start_in_future' as const };
+    return {
+      code: item.lastErrorCode,
+      key: 'common.error.import_activity_start_in_future' as const,
+    };
   if (item.lastErrorCode === 'IMPORT_IDENTITY_CONFLICT')
-    return { code: item.lastErrorCode, key: 'common.error.import_identity_conflict' as const };
-  if (item.lastErrorCode && item.lastErrorCode in TRACK_FILE_IMPORT_ERROR_KEYS) {
+    return {
+      code: item.lastErrorCode,
+      key: 'common.error.import_identity_conflict' as const,
+    };
+  if (
+    item.lastErrorCode &&
+    item.lastErrorCode in TRACK_FILE_IMPORT_ERROR_KEYS
+  ) {
     return {
       code: item.lastErrorCode,
       key: TRACK_FILE_IMPORT_ERROR_KEYS[item.lastErrorCode],
     };
   }
   if (item.outcome === 'UPSTREAM_ACCESS_DENIED')
-    return { code: 'IMPORT_SOURCE_ACCESS_DENIED', key: 'common.error.activity_not_found_or_no_permission' as const };
+    return {
+      code: 'IMPORT_SOURCE_ACCESS_DENIED',
+      key: 'common.error.activity_not_found_or_no_permission' as const,
+    };
   return {
-    code: item.outcome === 'UPSTREAM_FETCH_FAILED' ? 'IMPORT_SOURCE_FETCH_FAILED' : 'IMPORT_PROCESSING_FAILED',
+    code:
+      item.outcome === 'UPSTREAM_FETCH_FAILED'
+        ? 'IMPORT_SOURCE_FETCH_FAILED'
+        : 'IMPORT_PROCESSING_FAILED',
     key: 'common.error.internal' as const,
   };
 }

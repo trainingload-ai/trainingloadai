@@ -1,4 +1,5 @@
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
+import { importErrorId } from './import-log-id';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { Activity, MappingType } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -90,9 +91,7 @@ export class ActivityAssociationService {
         }
       } catch (error) {
         this.logger.warn(
-          `[activity-association] Failed to read Parquet GPS track for candidate activity=${activityId}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+          `[activity-association] Failed to read Parquet GPS track for candidate activity=${activityId} errorId=${importErrorId(error)}`,
         );
       }
     }
@@ -126,9 +125,7 @@ export class ActivityAssociationService {
       }
     } catch (error) {
       this.logger.warn(
-        `[activity-association] Failed to read canonical snapshot GPS track for candidate activity=${activityId}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        `[activity-association] Failed to read canonical snapshot GPS track for candidate activity=${activityId} errorId=${importErrorId(error)}`,
       );
     }
 
@@ -210,7 +207,10 @@ export class ActivityAssociationService {
           args.payload.summary.subSportType === activity.sportDefinitionCode,
       });
 
-      if (!match && isValidGpsCoordinate(activity.startLat, activity.startLng)) {
+      if (
+        !match &&
+        isValidGpsCoordinate(activity.startLat, activity.startLng)
+      ) {
         const truncatedMetadata = {
           startDiffSeconds,
           leftElapsedTime: args.payload.summary.elapsedTime,
@@ -376,7 +376,8 @@ export class ActivityAssociationService {
       providerFromSourceKind(args.payload.source.kind);
     const externalId = String(args.payload.source.externalId ?? '').trim();
     if (isHealthKitWorkoutExternalId(externalId)) {
-      const normalizedHkExternalId = normalizeHealthKitWorkoutExternalId(externalId);
+      const normalizedHkExternalId =
+        normalizeHealthKitWorkoutExternalId(externalId);
       if (normalizedHkExternalId) {
         const hkSource = await db.activitySource.findFirst({
           where: {
