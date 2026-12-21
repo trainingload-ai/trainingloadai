@@ -489,6 +489,7 @@ export type McpDiagramSourceId =
   | "strava"
   | "intervals"
   | "appleHealth"
+  | "wahoo"
   | "polar"
   | "suunto"
   | "fitFiles";
@@ -499,11 +500,14 @@ export type McpDiagramClientId =
   | "codex"
   | "claude"
   | "chatgpt"
+  | "cursor"
+  | "claude-code"
   | "dsh"
   | "workbuddy"
   | "anyMcp";
 
-export const MCP_DIAGRAM_SOURCES: readonly {
+const diagramSources: readonly {
+  homeOnly?: boolean;
   id: McpDiagramSourceId;
   fixedLabel?: string;
 }[] = [
@@ -512,12 +516,14 @@ export const MCP_DIAGRAM_SOURCES: readonly {
   { id: "strava", fixedLabel: "Strava" },
   { id: "intervals", fixedLabel: "Intervals.icu" },
   { id: "appleHealth", fixedLabel: "Apple Health" },
+  { id: "wahoo", fixedLabel: "Wahoo", homeOnly: true },
   { id: "polar", fixedLabel: "Polar" },
   { id: "suunto", fixedLabel: "Suunto" },
   { id: "fitFiles" },
 ] as const;
 
-export const MCP_DIAGRAM_CLIENTS: readonly {
+const diagramClients: readonly {
+  homeOnly?: boolean;
   id: McpDiagramClientId;
   clientId?: McpClientId;
   fixedLabel?: string;
@@ -527,10 +533,17 @@ export const MCP_DIAGRAM_CLIENTS: readonly {
   { id: "codex", clientId: "codex", fixedLabel: "Codex" },
   { id: "claude", clientId: "claude", fixedLabel: "Claude" },
   { id: "chatgpt", clientId: "chatgpt", fixedLabel: "ChatGPT" },
+  { id: "cursor", fixedLabel: "Cursor", homeOnly: true },
+  { id: "claude-code", fixedLabel: "Claude Code", homeOnly: true },
   { id: "dsh", clientId: "dsh", fixedLabel: "DSH" },
   { id: "workbuddy", clientId: "workbuddy", fixedLabel: "WorkBuddy" },
   { id: "anyMcp" },
 ] as const;
+
+export const MCP_DIAGRAM_SOURCES = diagramSources.filter((node) => !node.homeOnly);
+export const MCP_DIAGRAM_CLIENTS = diagramClients.filter((node) => !node.homeOnly);
+export const MCP_HOME_SOURCES = diagramSources;
+export const MCP_HOME_CLIENTS = diagramClients;
 
 export const MCP_SELECT_CLIENT_EVENT = "trainingload:mcp-select-client" as const;
 

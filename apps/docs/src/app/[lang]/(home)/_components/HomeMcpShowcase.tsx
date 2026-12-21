@@ -1,55 +1,83 @@
 import Link from "next/link";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowDown, ArrowRight, ExternalLink } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { TrackedLink } from "@/components/TrackedLink";
-import { HomeMcpStage } from "./HomeMcpStage";
+import {
+  McpHeroDemo,
+  type McpHeroDemoCopy,
+} from "@/components/mcp/McpHeroDemo";
+import {
+  McpHubDiagram,
+  type McpHubDiagramCopy,
+} from "@/components/mcp/McpHubDiagram";
+import {
+  McpClientBrandGlyph,
+  McpSourceBrandIcon,
+} from "@/components/mcp/McpBrandIcons";
+import { McpCopyAction } from "@/components/mcp/McpCopyAction";
 import styles from "./home-landing.module.css";
 
-function mcpStatCopy(lang: string) {
-  const normalized = lang.toLowerCase();
-  if (normalized.startsWith("zh-hant")) {
-    return [
-      { value: "23", label: "MCP 工具" },
-      { value: "11", label: "細粒度 OAuth 權限" },
-      { value: "100%", label: "寫入須對話確認" },
-    ];
-  }
-  if (normalized.startsWith("zh")) {
-    return [
-      { value: "23", label: "MCP 工具" },
-      { value: "11", label: "细粒度 OAuth 权限" },
-      { value: "100%", label: "写入须对话确认" },
-    ];
-  }
-  if (normalized.startsWith("ja")) {
-    return [
-      { value: "23", label: "MCP ツール" },
-      { value: "11", label: "OAuth 権限スコープ" },
-      { value: "100%", label: "書き込み確認必須" },
-    ];
-  }
-  return [
-    { value: "23", label: "MCP tools" },
-    { value: "11", label: "OAuth scopes" },
-    { value: "100%", label: "Write confirmation" },
-  ];
+const stepLink =
+  "inline-flex min-h-[34px] items-center gap-1.5 text-[13.5px] font-medium text-foreground hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+function SetupStep({
+  number,
+  title,
+  detail,
+  description,
+  children,
+}: {
+  number: number;
+  title: string;
+  detail: ReactNode;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="min-w-0">
+      <article className="flex h-full flex-col rounded-[16px] border-0 bg-card px-6 py-[22px] shadow-card">
+        <header className="flex items-center justify-between gap-2">
+          <h3 className="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">
+            <span
+              aria-hidden="true"
+              className="grid size-[22px] shrink-0 place-items-center rounded-full bg-foreground/[0.08] text-xs tabular-nums"
+            >
+              {number}
+            </span>
+            {title}
+          </h3>
+          {detail}
+        </header>
+        <p className="mt-3 text-sm leading-[1.58] tracking-[-0.015em] text-pretty text-muted-foreground">
+          {description}
+        </p>
+        <footer className="mt-auto flex flex-wrap items-center gap-x-3.5 gap-y-2.5 pt-[18px]">
+          {children}
+        </footer>
+      </article>
+    </li>
+  );
 }
 
 export async function HomeMcpShowcase({
   lang,
   prefix,
+  appUrl,
 }: {
   lang: string;
   prefix: string;
+  appUrl: string;
 }) {
-  const t = await getTranslations({
-    locale: lang,
-    namespace: "home.mcpShowcase",
-  });
-  const stats = mcpStatCopy(lang);
+  const [t, landing] = await Promise.all([
+    getTranslations({ locale: lang, namespace: "home.mcpShowcase" }),
+    getTranslations({ locale: lang, namespace: "features.mcp.landing" }),
+  ]);
+  const stats = t.raw("stats") as { value: string; label: string }[];
+  const connectHref = `${prefix}/docs/mcp/connect`;
 
   return (
-    <section id="mcp" className={`${styles.section} ${styles.band}`}>
+    <section id="mcp" className={`${styles.section} ${styles.mcpStages}`}>
       <div
         className={`${styles.shell} grid gap-10 lg:grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] lg:items-center lg:gap-14`}
       >
@@ -67,19 +95,18 @@ export async function HomeMcpShowcase({
               <span>{t("primary")}</span>
               <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </TrackedLink>
-            <Link
-              href={`${prefix}/docs/mcp/connect`}
-              className={styles.secondaryButton}
-            >
+            <Link href={connectHref} className={styles.secondaryButton}>
               <span>{t("secondary")}</span>
               <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
           </div>
 
-          {/* Frameless Tailark Dusk Typographic Stats directly on --background */}
-          <dl className="mt-9 grid grid-cols-3 gap-3 border-t border-divider pt-6 sm:gap-4">
+          <dl className="mt-9 grid grid-cols-3 gap-3 sm:gap-4">
             {stats.map((stat) => (
-              <div key={stat.label} className="min-w-0">
+              <div
+                key={stat.label}
+                className="flex min-w-0 flex-col justify-between gap-1"
+              >
                 <dt className="text-[11px] font-medium text-muted-foreground sm:text-xs">
                   {stat.label}
                 </dt>
@@ -91,7 +118,86 @@ export async function HomeMcpShowcase({
           </dl>
         </div>
 
-        <HomeMcpStage lang={lang} />
+        <McpHeroDemo
+          className="min-w-0 scheme-dark"
+          copy={landing.raw("hero.demo") as McpHeroDemoCopy}
+          href={connectHref}
+        />
+      </div>
+
+      <ol role="list" className={`${styles.shell} ${styles.mcpSteps}`}>
+        <SetupStep
+          number={1}
+          title={t("account.title")}
+          detail={
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              {t("account.tag")}
+            </span>
+          }
+          description={t("account.description")}
+        >
+          <Link href={appUrl} className={stepLink}>
+            {t("account.action")}
+            <ArrowRight aria-hidden="true" className="size-3.5" />
+          </Link>
+        </SetupStep>
+
+        <SetupStep
+          number={2}
+          title={t("platform.title")}
+          detail={
+            <span className={styles.stepIcons} aria-hidden="true">
+              {(["garmin", "coros", "strava", "appleHealth"] as const).map(
+                (id) => (
+                  <McpSourceBrandIcon key={id} id={id} glyphOnly />
+                ),
+              )}
+            </span>
+          }
+          description={t("platform.description")}
+        >
+          <a href="#platforms" className={stepLink}>
+            {t("platform.action")}
+            <ArrowDown aria-hidden="true" className="size-3.5" />
+          </a>
+        </SetupStep>
+
+        <SetupStep
+          number={3}
+          title={t("setup.title")}
+          detail={
+            <span className={styles.stepIcons} aria-hidden="true">
+              {(["claude", "chatgpt", "gemini", "codex"] as const).map((id) => (
+                <McpClientBrandGlyph key={id} id={id} />
+              ))}
+            </span>
+          }
+          description={t("setup.description")}
+        >
+          <McpCopyAction
+            value={landing.raw("connectSection.configurator.oneClick.prompt")}
+            copyLabel={t("setup.copy")}
+            copiedLabel={landing("connectSection.configurator.copied")}
+            failedLabel={landing("connectSection.configurator.copyFailed")}
+            variant="primary"
+            className={styles.stepCopy}
+          />
+          <Link
+            href={`${prefix}/features/mcp#connect-client`}
+            className={stepLink}
+          >
+            {t("setup.guide")}
+            <ArrowRight aria-hidden="true" className="size-3.5" />
+          </Link>
+        </SetupStep>
+      </ol>
+
+      <div id="platforms" className={`${styles.shell} scroll-mt-32`}>
+        <McpHubDiagram
+          variant="home"
+          lang={lang}
+          copy={landing.raw("hero.architecture") as McpHubDiagramCopy}
+        />
       </div>
     </section>
   );

@@ -21,7 +21,6 @@ import {
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   HomeIntegrationLogos,
-  HomePlatformDiagram,
   type PlatformNames,
 } from "./_components/HomeIntegrationLogos";
 import {
@@ -49,10 +48,7 @@ import { rssFeedAlternates } from "@/lib/rss";
 import { newUserGiftValues } from "@/lib/offer-content";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
 import { publicDemoDestination } from "@/lib/public-demo-url";
-import {
-  HomeOpenSourceSection,
-  type HomeOpenSourceCopy,
-} from "./_components/HomeOpenSourceSection";
+import { HomeOpenSourceSection } from "./_components/HomeOpenSourceSection";
 import styles from "./_components/home-landing.module.css";
 
 type HomeFaq = {
@@ -191,7 +187,6 @@ export default async function HomePage({
   const heroVisible = t.raw("heroVisible") as HeroVisibleCopy;
   const platformNames = t.raw("platforms.names") as PlatformNames;
   const planSpotlight = t.raw("planSpotlight") as HomeTrainingPlanSpotlightCopy;
-  const openSource = t.raw("openSource") as HomeOpenSourceCopy;
   const gift = newUserGiftValues(process.env);
   const bottomTrialNote = t("bottomTrialNote", {
     days: gift.accessDays,
@@ -386,8 +381,6 @@ export default async function HomePage({
         </div>
       </header>
 
-      <HomeTrainingPlanSpotlight copy={planSpotlight} prefix={prefix} />
-
       <HomeProductShowcase
         copy={{
           eyebrow: pageModules.eyebrow,
@@ -398,28 +391,11 @@ export default async function HomePage({
         modules={productShowcaseModules}
       />
 
-      <HomeMcpShowcase lang={lang} prefix={prefix} />
+      <HomeMcpShowcase lang={lang} prefix={prefix} appUrl={appUrl} />
 
-      <HomeOpenSourceSection copy={openSource} lang={lang} />
+      <HomeOpenSourceSection lang={lang} appUrl={appUrl} />
 
-      <section id="platforms" className={`${styles.section} ${styles.band}`}>
-        <div className={styles.shell}>
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 id="home-platforms-title" className={styles.sectionTitle}>
-              {t("platforms.title")}
-            </h2>
-            <p className={`${styles.sectionCopy} mx-auto`}>
-              {t("platforms.subtitle")}
-            </p>
-          </div>
-          <HomePlatformDiagram
-            names={platformNames}
-            destination={t("platforms.destination")}
-            formats={t("platforms.formats")}
-            metrics={t("platforms.metrics")}
-          />
-        </div>
-      </section>
+      <HomeTrainingPlanSpotlight copy={planSpotlight} prefix={prefix} />
 
       <HomePricingPreview lang={lang} appUrl={appUrl} />
 
@@ -427,7 +403,7 @@ export default async function HomePage({
       <section
         id="faq"
         aria-labelledby="home-faq-heading"
-        className={`${styles.section} ${styles.band}`}
+        className={styles.section}
       >
         <div className={styles.shell}>
           <div className="mx-auto max-w-3xl">
@@ -461,7 +437,7 @@ export default async function HomePage({
       <section
         id="closing-cta"
         data-testid="home-closing-section"
-        className={`${styles.section} ${styles.closingSection}`}
+        className={`${styles.section} ${styles.closingSection} ${styles.band}`}
       >
         <div className={`${styles.shell} relative z-10`}>
           <div className="mx-auto max-w-2xl text-center">

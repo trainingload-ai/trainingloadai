@@ -5,7 +5,7 @@ import {
   formatNewUserGiftCredits,
   newUserGiftValues,
 } from "@/lib/offer-content";
-import { HomePricingPlansClient } from "./HomePricingPlansClient";
+import { PricingPlansSection } from "@/components/PricingPlansSection";
 import styles from "./home-landing.module.css";
 
 export async function HomePricingPreview({
@@ -33,7 +33,7 @@ export async function HomePricingPreview({
     : t("subtitle", newUserGift);
 
   return (
-    <section id="pricing-preview" className={styles.section}>
+    <section id="pricing-preview" className={`${styles.section} ${styles.band}`}>
       <div className={styles.shell}>
         <div className="mx-auto max-w-2xl text-center">
           <h2 className={styles.sectionTitle}>{previewTitle}</h2>
@@ -41,7 +41,7 @@ export async function HomePricingPreview({
         </div>
 
         <ClientMessages locale={lang} namespaces={["pricingPage"]}>
-          <HomePricingPlansClient
+          <PricingPlansSection
             appUrl={appUrl}
             creditLabels={creditLabels}
             newUserGift={newUserGift}

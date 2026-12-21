@@ -3926,7 +3926,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/[coach]/page.tsx",
-          "line": 49
+          "line": 47
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
@@ -4174,11 +4174,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 128
+          "line": 124
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 179
+          "line": 175
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",

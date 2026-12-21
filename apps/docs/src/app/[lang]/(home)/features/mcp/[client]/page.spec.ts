@@ -435,6 +435,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       chatgpt: "/features/mcp/chatgpt",
       grok: "/features/mcp/grok",
       cursor: "/features/mcp/cursor",
+      "claude-code": "/features/mcp/claude-code",
     });
     expect(MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS).toEqual({
       garmin: "/features/mcp/garmin",

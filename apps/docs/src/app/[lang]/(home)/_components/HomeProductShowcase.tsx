@@ -439,7 +439,7 @@ export function HomeProductShowcase({
     <section
       id="workflow"
       ref={rootRef}
-      className={landingStyles.section}
+      className={`${landingStyles.section} ${landingStyles.band}`}
       onPointerEnter={() => setPointerPaused(true)}
       onPointerLeave={() => setPointerPaused(false)}
       onFocusCapture={() => setFocusPaused(true)}
@@ -476,8 +476,8 @@ export function HomeProductShowcase({
                   className={[
                     "group relative overflow-hidden rounded-card border-0 px-5 py-4 text-left outline-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     active
-                      ? "bg-surface"
-                      : "bg-transparent hover:bg-surface/60",
+                      ? "bg-card"
+                      : "bg-transparent hover:bg-card/60",
                   ].join(" ")}
                   onClick={() => activate(index)}
                   onKeyDown={(event) => handleTabKey(event, index)}

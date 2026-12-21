@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { FeaturesPlatformBrandIcon } from "@/components/features/FeaturesBrandIcons";
 import { platformMarkPaths } from "@/components/platform-mark-paths";
 import type {
   McpClientId,
@@ -23,18 +24,24 @@ import { cn } from "@/lib/utils";
 
 export function McpSourceBrandIcon({
   id,
+  glyphOnly = false,
   className,
 }: {
   id: McpDiagramSourceId;
+  glyphOnly?: boolean;
   className?: string;
 }) {
   const uid = useId();
   const baseClass = cn(
-    "inline-flex size-[26px] shrink-0 items-center justify-center rounded-[7px]",
+    glyphOnly
+      ? "contents"
+      : "inline-flex size-[26px] shrink-0 items-center justify-center rounded-[7px]",
     className,
   );
 
   switch (id) {
+    case "wahoo":
+      return <FeaturesPlatformBrandIcon id={id} className={baseClass} />;
     case "garmin":
       return (
         <span className={cn(baseClass, "bg-[#007CC3]/12 dark:bg-[#007CC3]/18")}>
@@ -123,7 +130,11 @@ export function McpSourceBrandIcon({
           style={{ backgroundColor: "var(--mcp-apple-health-surface, #fff)" }}
         >
           {/* Official Apple Health rounded squircle with top-right heart (from apps/client/public/logo/providers/apple-health.svg) */}
-          <svg viewBox="0 0 180 180" className="size-full" aria-hidden="true">
+          <svg
+            viewBox={glyphOnly ? "65 11 108 108" : "0 0 180 180"}
+            className="size-full"
+            aria-hidden="true"
+          >
             <defs>
               <linearGradient
                 id={gradId}
@@ -344,6 +355,7 @@ export function McpClientBrandGlyph({
       );
     }
 
+    case "claude-code":
     case "claude":
       return (
         <svg
@@ -530,6 +542,8 @@ export function McpClientBrandBadge({
     grok: "bg-foreground/[0.06] text-foreground dark:bg-white/[0.09]",
     codex: "bg-[#6E92FF]/12 dark:bg-[#6E92FF]/16",
     claude: "bg-[#D97757]/12 dark:bg-[#D97757]/18",
+    "claude-code": "bg-[#D97757]/12 dark:bg-[#D97757]/18",
+    cursor: "bg-foreground/[0.06] text-foreground dark:bg-white/[0.09]",
     chatgpt: "bg-foreground/[0.06] text-foreground dark:bg-white/[0.09]",
     dsh: "bg-[#4D6BFE]/12 dark:bg-[#4D6BFE]/18",
     anyMcp: "bg-brand-soft text-brand-text",

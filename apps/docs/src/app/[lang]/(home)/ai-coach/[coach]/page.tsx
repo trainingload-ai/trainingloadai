@@ -2,16 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight, Plus, Watch } from "lucide-react";
 import {
-  Activity,
-  ArrowRight,
-  CalendarRange,
-  Flag,
-  Gauge,
-  Plus,
-  Watch,
-  Zap,
-} from "lucide-react";
+  HeartRateIcon,
+  PaceIcon,
+  RaceIcon,
+  RideIcon,
+  RunIcon,
+} from "@/components/icons/client-icons";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
 import { AiCoachHeroCard } from "@/components/ai-coach-sport/AiCoachHeroCard";
@@ -103,8 +101,8 @@ export async function generateMetadata({
 }
 
 const BENTO_ICONS = {
-  "running-coach": [CalendarRange, Activity, Flag],
-  "cycling-coach": [Gauge, Zap, Watch],
+  "running-coach": [RunIcon, HeartRateIcon, RaceIcon],
+  "cycling-coach": [PaceIcon, RideIcon, Watch],
 } as const;
 
 export default async function AiCoachSportPage({

@@ -7521,38 +7521,64 @@
       ]
     },
     "openSource": {
-      "eyebrow": "Open source · Self-hostable",
       "title": "Your training stays in your hands.",
-      "body": "Trainingload.ai brings plans, completed workouts, training load, and recovery into one open-source system. Use the official cloud service or deploy it yourself; the training logic stays transparent, and you remain in control of your data and how you use the product.",
-      "repositoryLabel": "Public repository",
-      "licenseLabel": "AGPL-3.0-only",
-      "sourceCta": "View source on GitHub",
-      "docsCta": "Read self-host docs",
-      "items": [
-        {
-          "title": "Know why a recommendation changed",
-          "description": "The training logic is public, so load, recovery, and plan adjustments do not have to be a black box."
-        },
-        {
-          "title": "Choose where your data lives",
-          "description": "Use the managed cloud for convenience or self-host on your own server. Storage, backups, and migration remain your choice."
-        },
-        {
-          "title": "Keep using it on your terms",
-          "description": "Open source and complete self-hosting documentation reduce lock-in and let the community inspect, improve, and contribute."
-        }
-      ]
+      "body": "Plans, load math, and recovery run on one open-source core—start free in the cloud, run locally on Mac, or self-host.",
+      "cloud": {
+        "title": "Official Cloud",
+        "tag": "Zero setup",
+        "description": "Start free with zero setup—multi-platform watch sync, load tracking, and automatic workout delivery.",
+        "start": "Start free"
+      },
+      "mac": {
+        "title": "macOS Personal",
+        "tag": "Apple Silicon · arm64",
+        "description": "Run locally on Apple Silicon Macs without Docker—your workouts and database stay on your Mac.",
+        "download": "Download latest",
+        "notes": "Release notes"
+      },
+      "selfHost": {
+        "title": "Self-Host",
+        "tag": "AGPL-3.0-only",
+        "description": "Transparent load math in <repo>trainingload-ai/trainingloadai</repo>—deploy, back up, and migrate on your own server.",
+        "source": "GitHub source",
+        "docs": "Self-host docs"
+      }
     },
     "mcpShowcase": {
-      "eyebrow": "Trainingload.ai MCP",
       "title": "TrainingLoad.ai MCP",
       "description": "Connect Gemini, Grok, Codex, Claude, ChatGPT, DSH, or WorkBuddy in 30 seconds to read your training plan, workouts, load, and race context.",
       "primary": "Explore MCP",
       "secondary": "Connection guide",
-      "points": [
-        "23 MCP tools",
-        "11 granular OAuth scopes",
-        "Read-only by default; writes require confirmation"
+      "account": {
+        "title": "Create free account",
+        "tag": "Free",
+        "description": "Create your free TrainingLoad.ai account—complete setup for 30 days of PLUS and 1,000 credits.",
+        "action": "Create account"
+      },
+      "platform": {
+        "title": "Connect sports platform",
+        "description": "Link Garmin, COROS, Strava, Intervals.icu, or iOS Apple Health once—or upload FIT files.",
+        "action": "Supported platforms"
+      },
+      "setup": {
+        "title": "Setup MCP",
+        "description": "Copy one setup prompt into Claude, ChatGPT, Gemini, Codex, or Cursor and approve in your browser.",
+        "copy": "Copy setup prompt",
+        "guide": "Setup guide"
+      },
+      "stats": [
+        {
+          "value": "23",
+          "label": "MCP tools"
+        },
+        {
+          "value": "11",
+          "label": "OAuth scopes"
+        },
+        {
+          "value": "100%",
+          "label": "Write confirmation"
+        }
       ]
     }
   },
@@ -9710,7 +9736,8 @@
           "AI Coach guidance with dynamic adjustment suggestions",
           "Single-activity analysis in AI Coach chat",
           "Deeper fitness and zone insights"
-        ]
+        ],
+        "turnEstimate": "~85–110 standard coach turns (~25–45 deep)"
       },
       "pro": {
         "name": "PRO",
@@ -9727,7 +9754,8 @@
           "{credits} subscription credits added each month",
           "Standard (1×) and Deep (3×) modes are both available",
           "More included credits for frequent AI Coach use"
-        ]
+        ],
+        "turnEstimate": "~210–280 standard coach turns (~60–110 deep)"
       }
     },
     "featureCompare": {
@@ -9886,6 +9914,7 @@
       ]
     },
     "creditNote": "Credits are based on actual input, cached input, and output. Standard is 1× and Deep is 3×. AI Coach conversations use credits based on actual usage and never spend credits automatically in the background.",
+    "estimateNote": "Single-activity AI reviews typically use ~7 credits; estimated turns are based on recent real conversations and vary with context length.",
     "creditPacks": {
       "title": "Credit packs",
       "subtitle": "Add credits when needed without changing your membership.",

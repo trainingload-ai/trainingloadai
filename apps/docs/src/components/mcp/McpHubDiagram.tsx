@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { withLocalePath } from "@/lib/locale-url";
+import { cn } from "@/lib/cn";
 import {
   MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
   MCP_DIAGRAM_SUBPAGE_HREFS,
@@ -8,6 +10,8 @@ import {
 import {
   MCP_DIAGRAM_CLIENTS,
   MCP_DIAGRAM_SOURCES,
+  MCP_HOME_CLIENTS,
+  MCP_HOME_SOURCES,
   MCP_SELECT_CLIENT_EVENT,
   type McpClientId,
 } from "@/lib/mcp-landing";
@@ -73,22 +77,32 @@ function selectClient(clientId: McpClientId) {
 export function McpHubDiagram({
   copy,
   lang,
+  variant = "feature",
 }: {
+  variant?: "feature" | "home";
   copy: McpHubDiagramCopy;
   lang: string;
 }) {
+  const home = variant === "home";
+  const sources = home ? MCP_HOME_SOURCES : MCP_DIAGRAM_SOURCES;
+  const clients = home ? MCP_HOME_CLIENTS : MCP_DIAGRAM_CLIENTS;
+  const fallback = home ? withLocalePath(lang, "/features/mcp") : undefined;
+
+  function destination(subpage?: string) {
+    return lang === "en" && subpage ? subpage : fallback;
+  }
+
   return (
     <figure
       aria-label={copy.ariaLabel}
       data-testid="mcp-architecture-strip"
-      className={styles.hubDiagramCanvas}
+      className={cn(styles.hubDiagramCanvas, home && styles.homeDiagram)}
     >
       <div className={styles.nodeGroup}>
         <p>{copy.sourcesHeading}</p>
         <ul role="list">
-          {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
-            const href =
-              lang === "en" ? MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id] : undefined;
+          {sources.map(({ id, fixedLabel }) => {
+            const href = destination(MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id]);
             const label = fixedLabel ?? copy.fitFilesLabel;
             return (
               <li key={id}>
@@ -108,7 +122,7 @@ export function McpHubDiagram({
           })}
         </ul>
       </div>
-      <Connections nodes={MCP_DIAGRAM_SOURCES} />
+      <Connections nodes={sources} />
       <div className={styles.archive}>
         <TrainingLoadBrandMark />
         <strong>{copy.hubTitle}</strong>
@@ -118,13 +132,12 @@ export function McpHubDiagram({
           ))}
         </div>
       </div>
-      <Connections nodes={MCP_DIAGRAM_CLIENTS} />
+      <Connections nodes={clients} />
       <div className={styles.nodeGroup}>
         <p>{copy.clientsHeading}</p>
         <ul role="list">
-          {MCP_DIAGRAM_CLIENTS.map(({ id, clientId, fixedLabel }) => {
-            const href =
-              lang === "en" ? MCP_DIAGRAM_SUBPAGE_HREFS[id] : undefined;
+          {clients.map(({ id, clientId, fixedLabel }) => {
+            const href = destination(MCP_DIAGRAM_SUBPAGE_HREFS[id]);
             return (
               <li key={id}>
                 <a

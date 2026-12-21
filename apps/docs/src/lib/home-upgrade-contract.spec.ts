@@ -181,7 +181,7 @@ describe("homepage visual and factual upgrade contract", () => {
     const mcpStage = readFileSync(
       resolve(
         import.meta.dirname,
-        "../app/[lang]/(home)/_components/HomeMcpStage.tsx",
+        "../app/[lang]/(home)/_components/HomeMcpShowcase.tsx",
       ),
       "utf8",
     );
@@ -196,6 +196,6 @@ describe("homepage visual and factual upgrade contract", () => {
     expect(mcpStage).not.toContain("rounded-overlay border-0 bg-surface");
     expect(mcpStage).not.toContain("实时工具轨迹与写入确认闸门");
     expect(mcpStage).not.toContain("bg-[#111114]");
-    expect(mcpStage).toContain("divide-y divide-divider");
+    expect(mcpStage).toContain("<McpHeroDemo");
   });
 });

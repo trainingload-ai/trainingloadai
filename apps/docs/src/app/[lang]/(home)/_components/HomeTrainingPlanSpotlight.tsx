@@ -53,7 +53,7 @@ export function HomeTrainingPlanSpotlight({
     <section
       id="free-running-plans"
       aria-labelledby="free-running-plans-title"
-      className={`${styles.section} ${styles.band}`}
+      className={styles.section}
     >
       <div
         className={`${styles.shell} grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-14`}

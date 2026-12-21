@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, CircleDot, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { ProductBrowserChrome } from "@/components/ProductBrowserChrome";
 import { cn } from "@/lib/utils";
 import {
@@ -148,7 +148,6 @@ export function McpHeroDemo({
                 {copy.demoLabel} {String(scenarioIndex + 1).padStart(2, "0")} /{" "}
                 {String(copy.scenarios.length).padStart(2, "0")}
               </span>
-              <CircleDot className="size-3 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{copy.connectedLabel}</span>
             </span>
           }
@@ -162,7 +161,7 @@ export function McpHeroDemo({
           <div
             role="group"
             aria-label={copy.scenarioTabsAriaLabel}
-            className="inline-flex items-center gap-1 rounded-compact bg-white/[0.05] p-0.5"
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-compact bg-white/[0.05] p-0.5"
           >
             {copy.scenarios.map((item, index) => {
               const active = index === scenarioIndex;
@@ -174,7 +173,7 @@ export function McpHeroDemo({
                   onClick={() => handleSelectScenario(index)}
                   data-testid={`mcp-demo-scenario-${index + 1}`}
                   className={cn(
-                    "min-h-6 rounded-compact px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap transition-colors tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400",
+                    "min-h-6 rounded-compact px-2 py-0.5 font-mono text-[11px] font-medium transition-colors tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400",
                     active
                       ? "bg-emerald-400/15 text-emerald-300"
                       : "text-neutral-400 hover:text-neutral-200",

@@ -3940,39 +3940,39 @@
           "demo": {
             "demoLabel": "Demo",
             "connectedLabel": "verbunden",
-            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "accessibleSummary": "Drei MCP-Beispiele zeigen die passenden Tool-Aufrufe zur Wochenmüdigkeit, zur bestätigten Verschiebung einer EXTERNAL_AI-Einheit und zur Entwicklung deiner Laufform.",
             "scenarioTabsAriaLabel": "MCP Live-Beispiele",
             "verifiedCatalogLabel": "23 Tools · 11 OAuth-Scopes · Schreiben nach Bestätigung",
             "scenarios": [
               {
-                "label": "01 Fatigue",
-                "question": "Why does this week feel harder than last week?",
+                "label": "01 Ermüdung",
+                "question": "Warum fällt mir diese Woche schwerer als letzte Woche?",
                 "callDetails": [
-                  "Compare elapsed 7-day load and sport mix with prior week",
-                  "Read today's ATL/CTL/TSB form and readiness context",
-                  "Inspect remaining scheduled sessions on the calendar"
+                  "7-Tage-Last und Sportarten mit der Vorwoche vergleichen",
+                  "Aktuelle ATL-, CTL- und TSB-Werte sowie Bereitschaft abrufen",
+                  "Verbleibende Einheiten im Kalender prüfen"
                 ],
-                "answer": "Your 7-day load is 468 vs 397 last week (+18%), and form shifted from +4 to −9. Two threshold sessions landed within 48 hours and tomorrow still holds 6 × 3 min intervals. Elevated load plus compressed recovery explains the heavier legs; this is load evidence, not a medical verdict."
+                "answer": "Deine 7-Tage-Last liegt bei 468 statt 397 (+18 %), die Form sank von +4 auf −9. Zwei Schwellenläufe lagen nur 48 Stunden auseinander. Morgen stehen 6 × 3 Minuten an. Mehr Last und weniger Erholung erklären die schweren Beine. Das ist keine medizinische Diagnose."
               },
               {
-                "label": "02 Plan Edit",
-                "question": "Move my Thursday threshold run to Friday and check load impact first.",
+                "label": "02 Umplanen",
+                "question": "Verlege meinen Schwellenlauf von Donnerstag auf Freitag. Prüfe zuerst die Belastung.",
                 "callDetails": [
-                  "Read calendar items and verify origin=EXTERNAL_AI",
-                  "Preview move & 7-day load shift with zero writes yet",
-                  "Apply atomic calendar edit after your explicit in-chat yes"
+                  "Kalender lesen und Herkunft EXTERNAL_AI prüfen",
+                  "Verschiebung und 7-Tage-Last ohne Änderung simulieren",
+                  "Erst nach deiner Bestätigung im Chat speichern"
                 ],
-                "answer": "Previewed moving your EXTERNAL_AI threshold run from Thu to Fri (site TRAININGLOADAI and third-party sessions stay untouched). After your confirmation, apply_calendar_change saved the update with receipt #cal_94f2 and projected Friday TSB moves from −9 to −4."
+                "answer": "Ich habe die Verschiebung des EXTERNAL_AI-Laufs auf Freitag simuliert. Einheiten von TRAININGLOADAI und Drittanbietern bleiben unverändert. Nach deiner Bestätigung hat apply_calendar_change die Änderung gespeichert (#cal_94f2). Der erwartete TSB für Freitag steigt von −9 auf −4."
               },
               {
-                "label": "03 Fitness",
-                "question": "Has my running fitness actually improved this block?",
+                "label": "03 Form",
+                "question": "Bin ich in diesem Block beim Laufen fitter geworden?",
                 "callDetails": [
-                  "Find recent steady & threshold running activities",
-                  "Inspect zone time, lap splits, and aerobic pacing drift",
-                  "Read 12-week effective VO2max and threshold trend"
+                  "Gleichmäßige Läufe und Schwellenläufe suchen",
+                  "Zonenzeiten, Runden und aerobe Drift prüfen",
+                  "Effektive VO2max und Schwelle über 12 Wochen abrufen"
                 ],
-                "answer": "Effective running VO2max rose from 49.2 to 51.0 over 12 weeks, and Zone 2 pace at matching heart rate improved from 4:58/km to 4:46/km with 2.1% lower second-half drift. That confirms stronger aerobic efficiency across recorded sessions."
+                "answer": "Deine effektive VO2max stieg in 12 Wochen von 49,2 auf 51,0. Bei gleichem Puls verbesserte sich dein Tempo in Zone 2 von 4:58 auf 4:46 min/km. Die Drift in der zweiten Hälfte sank um 2,1 %. Du läufst aerob effizienter."
               }
             ]
           },
@@ -7631,38 +7631,64 @@
       ]
     },
     "openSource": {
-      "eyebrow": "Open Source · Selbst hostbar",
       "title": "Dein Training bleibt in deiner Hand.",
-      "body": "Trainingload.ai vereint Plan, absolvierte Einheiten, Belastung und Erholung in einem offenen System. Nutze den offiziellen Cloud-Dienst oder betreibe es selbst; die Trainingslogik bleibt transparent, und du behältst die Kontrolle über deine Daten und die Nutzung des Produkts.",
-      "repositoryLabel": "Öffentliches Repository",
-      "licenseLabel": "AGPL-3.0-only",
-      "sourceCta": "Quellcode auf GitHub",
-      "docsCta": "Self-host-Dokumentation",
-      "items": [
-        {
-          "title": "Verstehe, warum sich eine Empfehlung ändert",
-          "description": "Die Trainingslogik ist öffentlich, damit Belastung, Erholung und Plananpassungen keine Blackbox bleiben."
-        },
-        {
-          "title": "Bestimme, wo deine Daten liegen",
-          "description": "Wähle die bequeme Cloud oder deinen eigenen Server. Speicherung, Backups und Migration bleiben deine Entscheidung."
-        },
-        {
-          "title": "Bleibe unabhängig",
-          "description": "Offener Code und vollständige Self-host-Dokumentation reduzieren Abhängigkeiten und ermöglichen Prüfung, Verbesserung und Beiträge aus der Community."
-        }
-      ]
+      "body": "Pläne, Belastung und Erholung nutzen denselben offenen Quellcode. Starte kostenlos in der Cloud, lokal auf dem Mac oder auf deinem Server.",
+      "cloud": {
+        "title": "Offizielle Cloud",
+        "tag": "Ohne Setup",
+        "description": "Starte kostenlos, synchronisiere Uhren verschiedener Marken, verfolge deine Belastung und sende Einheiten automatisch an die Uhr.",
+        "start": "Kostenlos starten"
+      },
+      "mac": {
+        "title": "macOS Personal",
+        "tag": "Apple Silicon · arm64",
+        "description": "Läuft auf Macs mit Apple Chip ohne Docker. Deine Einheiten und die Datenbank bleiben auf deinem Mac.",
+        "download": "Neueste Version",
+        "notes": "Änderungen"
+      },
+      "selfHost": {
+        "title": "Self-Hosting",
+        "tag": "AGPL-3.0-only",
+        "description": "Die Berechnungen findest du unter <repo>trainingload-ai/trainingloadai</repo>. Installation, Backups und Umzüge verwaltest du selbst.",
+        "source": "GitHub-Code",
+        "docs": "Anleitung"
+      }
     },
     "mcpShowcase": {
-      "eyebrow": "Trainingload.ai MCP",
       "title": "TrainingLoad.ai MCP",
       "description": "Verbinde Gemini, Grok, Codex, Claude, ChatGPT, DSH oder WorkBuddy in 30 Sekunden, um deinen Trainingsplan, deine Einheiten, deine Trainingsbelastung und deine Wettkampfdaten abzurufen.",
       "primary": "MCP entdecken",
       "secondary": "Verbindungsanleitung",
-      "points": [
-        "23 MCP-Tools",
-        "11 feingranulare OAuth-Scopes",
-        "Standardmäßig schreibgeschützt, Schreiben nur mit Bestätigung"
+      "account": {
+        "title": "Kostenloses Konto anlegen",
+        "tag": "Gratis",
+        "description": "Richte dein kostenloses TrainingLoad.ai-Konto ein und erhalte 30 Tage PLUS und 1.000 Credits.",
+        "action": "Konto erstellen"
+      },
+      "platform": {
+        "title": "Sportplattform verbinden",
+        "description": "Verbinde Garmin, COROS, Strava, Intervals.icu oder Apple Health (iOS) einmalig oder lade FIT-Dateien hoch.",
+        "action": "Unterstützte Plattformen"
+      },
+      "setup": {
+        "title": "MCP einrichten",
+        "description": "Füge den kopierten Prompt in deinen KI-Client ein und bestätige den OAuth-Zugriff im Browser.",
+        "copy": "Prompt kopieren",
+        "guide": "Anleitung"
+      },
+      "stats": [
+        {
+          "value": "23",
+          "label": "MCP-Tools"
+        },
+        {
+          "value": "11",
+          "label": "OAuth-Bereiche"
+        },
+        {
+          "value": "100%",
+          "label": "Schreibbestätigung"
+        }
       ]
     }
   },
@@ -9867,7 +9893,8 @@
           "Begleitung durch den KI-Coach mit dynamischen Anpassungsvorschlägen",
           "Einzelaktivitäts-Analyse im KI-Coach-Chat",
           "Detailliertere Auswertungen zu Fitness und Zonen"
-        ]
+        ],
+        "turnEstimate": "Ca. 85–110 Dialogrunden im Standardmodus (25–45 im Tiefenmodus)"
       },
       "pro": {
         "name": "PRO",
@@ -9884,7 +9911,8 @@
           "{credits} Abo-Credits pro Monat",
           "Standardmodus (1×) und Tiefenmodus (3×) sind in beiden Tarifen verfügbar",
           "Mehr enthaltene Credits für häufigere KI-Coach-Nutzung"
-        ]
+        ],
+        "turnEstimate": "Ca. 210–280 Dialogrunden im Standardmodus (60–110 im Tiefenmodus)"
       }
     },
     "featureCompare": {
@@ -10043,6 +10071,7 @@
       ]
     },
     "creditNote": "Credits richten sich nach tatsächlicher Eingabe, Cache-Eingabe und Ausgabe. Standardmodus ist 1×, Tiefenmodus 3×. KI-Coach-Gespräche verbrauchen Credits nach tatsächlicher Nutzung und buchen niemals automatisch im Hintergrund ab.",
+    "estimateNote": "Eine KI-Analyse pro Aktivität kostet meist etwa 7 Credits. Die Schätzung basiert auf aktuellen echten Gesprächen und variiert je nach Kontextlänge.",
     "creditPacks": {
       "title": "Credit-Pakete",
       "subtitle": "Credits bei Bedarf ergänzen, ohne die Mitgliedschaft zu ändern.",

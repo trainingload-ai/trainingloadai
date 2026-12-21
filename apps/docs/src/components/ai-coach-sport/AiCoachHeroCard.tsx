@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { ArrowRight, CalendarClock, Check, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, RotateCcw } from "lucide-react";
+import { PlanIcon } from "@/components/icons/client-icons";
 import type { AiCoachPage, AiCoachPageLabels } from "@/lib/ai-coach-pages";
 import styles from "./ai-coach-sport.module.css";
 
@@ -43,7 +44,7 @@ export function AiCoachHeroCard({
         ? card.skippedSummary
         : card.previewSummary;
 
-  const StatusIcon = state === "confirmed" ? Check : CalendarClock;
+  const StatusIcon = state === "confirmed" ? Check : PlanIcon;
 
   return (
     <div className={styles.heroCard} data-testid="ai-coach-hero-card">

@@ -3940,39 +3940,39 @@
           "demo": {
             "demoLabel": "데모",
             "connectedLabel": "연결됨",
-            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "accessibleSummary": "주간 피로 분석, EXTERNAL_AI 운동 일정 변경 미리보기와 확인, 달리기 체력 추세 분석에 실제로 쓰이는 MCP 도구 호출을 보여 주는 세 가지 예시입니다.",
             "scenarioTabsAriaLabel": "라이브 MCP 데모 시나리오",
             "verifiedCatalogLabel": "도구 23개 · OAuth 권한 11개 · 쓰기 전 대화 확인",
             "scenarios": [
               {
-                "label": "01 Fatigue",
-                "question": "Why does this week feel harder than last week?",
+                "label": "01 피로",
+                "question": "왜 지난주보다 이번 주가 더 힘들죠?",
                 "callDetails": [
-                  "Compare elapsed 7-day load and sport mix with prior week",
-                  "Read today's ATL/CTL/TSB form and readiness context",
-                  "Inspect remaining scheduled sessions on the calendar"
+                  "최근 7일 부하와 종목 구성을 지난주와 비교",
+                  "오늘의 ATL, CTL, TSB 및 훈련 준비도 확인",
+                  "달력에서 남은 훈련 일정 확인"
                 ],
-                "answer": "Your 7-day load is 468 vs 397 last week (+18%), and form shifted from +4 to −9. Two threshold sessions landed within 48 hours and tomorrow still holds 6 × 3 min intervals. Elevated load plus compressed recovery explains the heavier legs; this is load evidence, not a medical verdict."
+                "answer": "7일 부하가 397에서 468로 18% 늘었고 컨디션은 +4에서 −9로 떨어졌습니다. 48시간 내에 역치 훈련을 두 번 했고 내일도 3분 인터벌 6회가 예정돼 있습니다. 부하가 늘고 회복 시간이 짧아 다리가 무거울 수 있습니다. 의학적 진단은 아닙니다."
               },
               {
-                "label": "02 Plan Edit",
-                "question": "Move my Thursday threshold run to Friday and check load impact first.",
+                "label": "02 일정 변경",
+                "question": "목요일 역치 달리기를 금요일로 옮겨 주세요. 부하 영향부터 확인해 주세요.",
                 "callDetails": [
-                  "Read calendar items and verify origin=EXTERNAL_AI",
-                  "Preview move & 7-day load shift with zero writes yet",
-                  "Apply atomic calendar edit after your explicit in-chat yes"
+                  "달력에서 EXTERNAL_AI 출처 확인",
+                  "저장하지 않고 일정과 7일 부하 변화 미리보기",
+                  "채팅에서 명시적으로 확인한 뒤 변경 사항 저장"
                 ],
-                "answer": "Previewed moving your EXTERNAL_AI threshold run from Thu to Fri (site TRAININGLOADAI and third-party sessions stay untouched). After your confirmation, apply_calendar_change saved the update with receipt #cal_94f2 and projected Friday TSB moves from −9 to −4."
+                "answer": "EXTERNAL_AI 달리기를 금요일로 옮기는 경우를 미리 확인했습니다. TRAININGLOADAI 및 외부 세션은 그대로 두고 확인 후 apply_calendar_change로 변경을 저장했습니다(#cal_94f2). 금요일 예상 TSB는 −9에서 −4로 바뀝니다."
               },
               {
-                "label": "03 Fitness",
-                "question": "Has my running fitness actually improved this block?",
+                "label": "03 체력",
+                "question": "이번 훈련 주기에 달리기 체력이 좋아졌나요?",
                 "callDetails": [
-                  "Find recent steady & threshold running activities",
-                  "Inspect zone time, lap splits, and aerobic pacing drift",
-                  "Read 12-week effective VO2max and threshold trend"
+                  "최근 일정 페이스 달리기와 역치 훈련 검색",
+                  "구간별 시간, 랩 기록과 유산소 드리프트 확인",
+                  "12주간 유효 VO2max 및 역치 추세 확인"
                 ],
-                "answer": "Effective running VO2max rose from 49.2 to 51.0 over 12 weeks, and Zone 2 pace at matching heart rate improved from 4:58/km to 4:46/km with 2.1% lower second-half drift. That confirms stronger aerobic efficiency across recorded sessions."
+                "answer": "12주 동안 유효 VO2max가 49.2에서 51.0으로 올랐습니다. 같은 심박수에서 존 2 페이스는 4:58/km에서 4:46/km로 빨라졌고 후반 드리프트도 2.1% 줄었습니다. 유산소 효율이 좋아졌습니다."
               }
             ]
           },
@@ -7631,38 +7631,64 @@
       ]
     },
     "openSource": {
-      "eyebrow": "오픈 소스 · 셀프 호스팅",
       "title": "훈련의 주도권은 언제나 당신에게 있습니다.",
-      "body": "Trainingload.ai는 계획, 실제 훈련, 훈련 부하와 회복을 하나의 오픈 소스 시스템에 담습니다. 공식 클라우드 서비스를 사용하거나 직접 배포할 수 있으며, 훈련 로직은 투명하게 공개되고 데이터와 사용 방식에 대한 선택권은 계속 사용자에게 있습니다.",
-      "repositoryLabel": "공개 저장소",
-      "licenseLabel": "AGPL-3.0-only",
-      "sourceCta": "GitHub에서 소스 보기",
-      "docsCta": "셀프 호스팅 문서 보기",
-      "items": [
-        {
-          "title": "추천이 바뀐 이유를 확인",
-          "description": "훈련 로직이 공개되어 있어 부하, 회복, 계획 조정이 설명할 수 없는 블랙박스가 되지 않습니다."
-        },
-        {
-          "title": "데이터가 머무는 곳을 선택",
-          "description": "편리한 클라우드 또는 자신의 서버를 선택할 수 있습니다. 저장, 백업, 이전 방법은 사용자가 결정합니다."
-        },
-        {
-          "title": "한 플랫폼에 묶이지 않음",
-          "description": "오픈 소스와 완전한 셀프 호스팅 문서로 오래 사용할 수 있고, 커뮤니티도 검토하고 개선하며 기여할 수 있습니다."
-        }
-      ]
+      "body": "훈련 계획, 부하 계산, 회복 분석은 하나의 오픈 소스 기반에서 작동합니다. 클라우드에서 무료로 시작하거나 Mac 또는 자체 서버에서 실행하세요.",
+      "cloud": {
+        "title": "공식 클라우드",
+        "tag": "설정 불필요",
+        "description": "무료로 시작해 다양한 브랜드의 시계를 동기화하고 훈련 부하를 추적하며 운동 일정을 시계로 자동 전송하세요.",
+        "start": "무료로 시작"
+      },
+      "mac": {
+        "title": "macOS 개인용",
+        "tag": "Apple Silicon · arm64",
+        "description": "Apple Silicon Mac에서 Docker 없이 실행하세요. 훈련 기록과 데이터베이스는 Mac에 그대로 보관됩니다.",
+        "download": "최신 버전 다운로드",
+        "notes": "업데이트 내역"
+      },
+      "selfHost": {
+        "title": "셀프 호스팅",
+        "tag": "AGPL-3.0-only",
+        "description": "부하 및 회복 계산 방식은 <repo>trainingload-ai/trainingloadai</repo>에 공개됩니다. 배포, 백업, 이전을 직접 관리하세요.",
+        "source": "GitHub 소스",
+        "docs": "설치 문서"
+      }
     },
     "mcpShowcase": {
-      "eyebrow": "Trainingload.ai MCP",
       "title": "TrainingLoad.ai MCP",
       "description": "30초 만에 Gemini, Grok, Codex, Claude, ChatGPT, DSH 또는 WorkBuddy를 연결해 훈련 계획, 운동 기록, 훈련 부하와 대회 정보를 바로 확인하세요.",
       "primary": "MCP 알아보기",
       "secondary": "연결 가이드",
-      "points": [
-        "23개 MCP 도구",
-        "11개 세분화된 OAuth 권한",
-        "기본 읽기 전용 · 쓰기는 대화 확인 필수"
+      "account": {
+        "title": "무료 계정 만들기",
+        "tag": "무료 시작",
+        "description": "TrainingLoad.ai에 무료로 가입하고 설정을 마치면 PLUS 30일 이용권과 1,000 크레딧을 받을 수 있어요.",
+        "action": "무료 가입"
+      },
+      "platform": {
+        "title": "운동 플랫폼 연결",
+        "description": "Garmin, COROS, Strava, Intervals.icu 또는 iOS 건강 앱을 한 번만 연결하거나 FIT 파일을 업로드하세요.",
+        "action": "지원 플랫폼 보기"
+      },
+      "setup": {
+        "title": "클릭 한 번으로 MCP 설정",
+        "description": "설정 명령을 복사해 AI 클라이언트에 붙여넣고 브라우저에서 OAuth 접근을 허용하면 바로 대화할 수 있어요.",
+        "copy": "설정 명령 복사",
+        "guide": "설정 가이드"
+      },
+      "stats": [
+        {
+          "value": "23",
+          "label": "MCP 도구"
+        },
+        {
+          "value": "11",
+          "label": "OAuth 권한 범위"
+        },
+        {
+          "value": "100%",
+          "label": "쓰기 전 확인"
+        }
       ]
     }
   },
@@ -9865,7 +9891,8 @@
           "AI 코치가 훈련에 함께하며 변화에 맞춰 조정을 제안",
           "AI 코치 대화에서 단일 활동 분석",
           "더 깊은 체력 및 구간 인사이트"
-        ]
+        ],
+        "turnEstimate": "표준 대화 약 85–110회(심층 3× 약 25–45회)"
       },
       "pro": {
         "name": "PRO",
@@ -9882,7 +9909,8 @@
           "매월 {credits} 구독 크레딧 제공",
           "표준(1×)과 심층(3×) 모드 모두 사용 가능",
           "시즌 중 잦은 리뷰와 계획 조정에 적합"
-        ]
+        ],
+        "turnEstimate": "표준 대화 약 210–280회(심층 3× 약 60–110회)"
       }
     },
     "featureCompare": {
@@ -10041,6 +10069,7 @@
       ]
     },
     "creditNote": "크레딧은 실제 입력, 캐시 입력, 출력에 따라 계산됩니다. 표준 모드는 1×, 심층 모드는 3×입니다. AI 코치 대화는 실제 사용량만큼만 크레딧을 소비하며 백그라운드에서 자동으로 차감되지 않습니다.",
+    "estimateNote": "활동 1건을 AI로 분석할 때 보통 약 7크레딧이 듭니다. 대화 횟수는 최근 실제 대화를 바탕으로 추정하며 문맥 길이에 따라 달라집니다.",
     "creditPacks": {
       "title": "크레딧 팩",
       "subtitle": "멤버십 기간을 바꾸지 않고 필요할 때 크레딧을 추가하세요.",

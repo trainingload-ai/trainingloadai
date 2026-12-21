@@ -1,10 +1,6 @@
 .page {
   --home-space: clamp(4.75rem, 7.5vw, 7rem);
-  --home-surface-band: color-mix(
-    in oklab,
-    var(--foreground) 3.2%,
-    var(--background)
-  );
+  --home-surface-band: hsl(var(--gray-100));
   --mcp-apple-health-surface: rgb(244 63 94 / 10%);
   background: var(--background);
   color: var(--foreground);
@@ -12,13 +8,15 @@
 }
 
 :global(.dark) .page {
-  --card: #151517;
-  --home-surface-band: color-mix(
-    in oklab,
-    var(--foreground) 3.4%,
-    var(--background)
-  );
+  --card: hsl(var(--zinc-900));
+  --home-surface-band: #0e0e11;
   --mcp-apple-health-surface: rgb(244 63 94 / 16%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.page) {
+    scroll-behavior: smooth;
+  }
 }
 
 .shell {
@@ -39,8 +37,17 @@
   padding-block: var(--home-space);
 }
 
+.heroHeader,
+.section {
+  background: var(--background);
+}
+
 .band {
   background: var(--home-surface-band);
+}
+
+.band [data-home-card] {
+  background-color: var(--card);
 }
 
 /* The gift notice occupies the first part of the hero's top spacing. */
@@ -590,8 +597,8 @@
   background: linear-gradient(
     to bottom,
     transparent 0%,
-    color-mix(in oklab, var(--background) 78%, transparent) 62%,
-    var(--background) 100%
+    color-mix(in oklab, var(--home-surface-band) 78%, transparent) 62%,
+    var(--home-surface-band) 100%
   );
 }
 
@@ -600,4 +607,50 @@
   .secondaryButton {
     outline: 1px solid CanvasText;
   }
+}
+
+.mcpStages {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.mcpSteps {
+  display: grid;
+  max-inline-size: 1296px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+
+@media (min-width: 960px) {
+  .mcpStages {
+    gap: 72px;
+  }
+
+  .mcpSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+.stepIcons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepIcons svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.mcpSteps .stepCopy {
+  min-block-size: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: normal;
+  cursor: pointer;
 }

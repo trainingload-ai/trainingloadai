@@ -7356,38 +7356,64 @@
       ]
     },
     "openSource": {
-      "eyebrow": "开源 · 可自托管",
       "title": "你的训练，始终由你掌控",
-      "body": "Trainingload.ai 把训练计划、实际训练、训练负荷与恢复状态放进一个开源系统。你可以直接使用官方云服务，也可以自行部署；训练逻辑公开透明，数据和使用方式由你掌控。",
-      "repositoryLabel": "公开仓库",
-      "licenseLabel": "AGPL-3.0-only",
-      "sourceCta": "在 GitHub 查看源码",
-      "docsCta": "阅读自托管文档",
-      "items": [
-        {
-          "title": "知道建议为什么改变",
-          "description": "训练逻辑公开透明，负荷、恢复和计划调整不必成为无法解释的黑箱。"
-        },
-        {
-          "title": "数据放在哪里，由你决定",
-          "description": "选择省心的云服务，或部署到自己的服务器；数据存放、备份与迁移都由你掌控。"
-        },
-        {
-          "title": "不被单一平台锁定",
-          "description": "开放源码与完整自托管文档让你可以长期使用，也让社区能够审查、改进和贡献。"
-        }
-      ]
+      "body": "训练计划、负荷算法与恢复分析基于同一套开源核心——既可零配置使用官方云服务，也可在 Mac 本地运行或自行部署。",
+      "cloud": {
+        "title": "官方云服务",
+        "tag": "零部署",
+        "description": "免部署免费起步，开箱支持多平台手表同步、训练负荷追踪与课表自动推表。",
+        "start": "免费开始"
+      },
+      "mac": {
+        "title": "macOS 个人版",
+        "tag": "Apple Silicon · arm64",
+        "description": "免 Docker 在 Apple 芯片 Mac 本地独立运行，训练记录与数据库完整留在本地。",
+        "download": "下载最新版",
+        "notes": "版本更新"
+      },
+      "selfHost": {
+        "title": "开源自托管",
+        "tag": "AGPL-3.0-only",
+        "description": "负荷与恢复算法公开透明（<repo>trainingload-ai/trainingloadai</repo>），部署、备份与迁移完全自主掌控。",
+        "source": "GitHub 源码",
+        "docs": "自托管文档"
+      }
     },
     "mcpShowcase": {
-      "eyebrow": "Trainingload.ai MCP",
       "title": "TrainingLoad.ai MCP",
       "description": "只需 30 秒，连接你的 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy，即可直接读取你的训练计划、活动、负荷与比赛信息。",
       "primary": "了解 MCP",
       "secondary": "查看连接指南",
-      "points": [
-        "23 个 MCP 工具",
-        "11 项细粒度 OAuth 权限",
-        "默认只读，写入须对话确认"
+      "account": {
+        "title": "创建免费账号",
+        "tag": "免费起步",
+        "description": "注册 TrainingLoad.ai 免费账号，完成设置即可领取 30 天 PLUS 与 1,000 积分。",
+        "action": "免费创建账号"
+      },
+      "platform": {
+        "title": "连接运动平台",
+        "description": "连接一次 Garmin、COROS、Strava、Intervals.icu 或 iOS Apple Health，也支持上传 FIT。",
+        "action": "查看支持平台"
+      },
+      "setup": {
+        "title": "一键配置 MCP",
+        "description": "复制一段配置指令粘贴进你的 AI 客户端，在浏览器确认 OAuth 授权即可直接对话。",
+        "copy": "复制配置指令",
+        "guide": "详细指南"
+      },
+      "stats": [
+        {
+          "value": "23",
+          "label": "MCP 工具"
+        },
+        {
+          "value": "11",
+          "label": "细粒度 OAuth 权限"
+        },
+        {
+          "value": "100%",
+          "label": "写入须对话确认"
+        }
       ]
     }
   },
@@ -9532,7 +9558,8 @@
           "智能教练陪伴训练，动态给出调整建议",
           "结合单次活动与负荷走势的智能教练问答",
           "更完整的体能与区间分析"
-        ]
+        ],
+        "turnEstimate": "约 85–110 轮标准对话（深度 3× 约 25–45 轮）"
       },
       "pro": {
         "name": "PRO",
@@ -9549,7 +9576,8 @@
           "每月发放 {credits} 订阅积分",
           "标准（1×）与深度（3×）模式均可使用",
           "适合赛季期密集复盘与计划迭代"
-        ]
+        ],
+        "turnEstimate": "约 210–280 轮标准对话（深度 3× 约 60–110 轮）"
       }
     },
     "featureCompare": {
@@ -9708,6 +9736,7 @@
       ]
     },
     "creditNote": "积分按实际输入、缓存输入和输出计算；标准模式为 1×，深度模式为 3×。智能教练对话按实际用量消耗积分，不会在后台自动扣费。",
+    "estimateNote": "单次活动分析通常约 7 积分；对话轮数按近期真实对话估算，随上下文长度浮动。",
     "creditPacks": {
       "title": "积分补充包",
       "subtitle": "需要时补充积分，不改变会员期限。",

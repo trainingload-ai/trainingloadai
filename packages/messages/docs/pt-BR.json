@@ -3941,39 +3941,39 @@
           "demo": {
             "demoLabel": "demo",
             "connectedLabel": "conectado",
-            "accessibleSummary": "Three animated MCP examples cycle through weekly fatigue review, preview-and-confirm calendar adjustment for EXTERNAL_AI workouts, and running fitness progression, showing real TrainingLoad.ai tool calls before each grounded answer.",
+            "accessibleSummary": "Três exemplos de MCP mostram as ferramentas usadas para avaliar a fadiga semanal, simular e confirmar a mudança de um treino EXTERNAL_AI e acompanhar a evolução na corrida.",
             "scenarioTabsAriaLabel": "Cenários de demonstração MCP",
             "verifiedCatalogLabel": "23 ferramentas · 11 escopos OAuth · confirmação antes de gravar",
             "scenarios": [
               {
-                "label": "01 Fatigue",
-                "question": "Why does this week feel harder than last week?",
+                "label": "01 Fadiga",
+                "question": "Por que esta semana parece mais difícil que a anterior?",
                 "callDetails": [
-                  "Compare elapsed 7-day load and sport mix with prior week",
-                  "Read today's ATL/CTL/TSB form and readiness context",
-                  "Inspect remaining scheduled sessions on the calendar"
+                  "Comparar a carga de 7 dias e as modalidades com a semana passada",
+                  "Consultar ATL, CTL, TSB e prontidão de hoje",
+                  "Verificar os treinos restantes no calendário"
                 ],
-                "answer": "Your 7-day load is 468 vs 397 last week (+18%), and form shifted from +4 to −9. Two threshold sessions landed within 48 hours and tomorrow still holds 6 × 3 min intervals. Elevated load plus compressed recovery explains the heavier legs; this is load evidence, not a medical verdict."
+                "answer": "Sua carga de 7 dias subiu de 397 para 468 (+18 %) e a forma caiu de +4 para −9. Foram dois treinos de limiar em 48 horas e amanhã há 6 × 3 min. Mais carga e menos recuperação explicam as pernas pesadas. Isso não é um diagnóstico médico."
               },
               {
-                "label": "02 Plan Edit",
-                "question": "Move my Thursday threshold run to Friday and check load impact first.",
+                "label": "02 Ajuste",
+                "question": "Passe minha corrida de limiar de quinta para sexta. Confira a carga antes.",
                 "callDetails": [
-                  "Read calendar items and verify origin=EXTERNAL_AI",
-                  "Preview move & 7-day load shift with zero writes yet",
-                  "Apply atomic calendar edit after your explicit in-chat yes"
+                  "Ler o calendário e verificar a origem EXTERNAL_AI",
+                  "Simular a mudança e a carga de 7 dias sem gravar",
+                  "Salvar só depois da sua confirmação no chat"
                 ],
-                "answer": "Previewed moving your EXTERNAL_AI threshold run from Thu to Fri (site TRAININGLOADAI and third-party sessions stay untouched). After your confirmation, apply_calendar_change saved the update with receipt #cal_94f2 and projected Friday TSB moves from −9 to −4."
+                "answer": "Simulei a mudança da corrida EXTERNAL_AI para sexta sem alterar treinos de TRAININGLOADAI ou terceiros. Após sua confirmação, apply_calendar_change salvou a mudança (#cal_94f2). O TSB previsto para sexta passa de −9 para −4."
               },
               {
-                "label": "03 Fitness",
-                "question": "Has my running fitness actually improved this block?",
+                "label": "03 Forma",
+                "question": "Minha forma na corrida melhorou neste bloco?",
                 "callDetails": [
-                  "Find recent steady & threshold running activities",
-                  "Inspect zone time, lap splits, and aerobic pacing drift",
-                  "Read 12-week effective VO2max and threshold trend"
+                  "Buscar corridas recentes de ritmo constante e de limiar",
+                  "Examinar zonas, parciais e deriva aeróbica",
+                  "Consultar 12 semanas de VO2max efetivo e limiar"
                 ],
-                "answer": "Effective running VO2max rose from 49.2 to 51.0 over 12 weeks, and Zone 2 pace at matching heart rate improved from 4:58/km to 4:46/km with 2.1% lower second-half drift. That confirms stronger aerobic efficiency across recorded sessions."
+                "answer": "Seu VO2max efetivo subiu de 49,2 para 51,0 em 12 semanas. Com a mesma frequência cardíaca, o ritmo na zona 2 passou de 4:58 para 4:46/km e a deriva na segunda metade caiu 2,1 %. Sua eficiência aeróbica melhorou."
               }
             ]
           },
@@ -7632,38 +7632,64 @@
       ]
     },
     "openSource": {
-      "eyebrow": "Código aberto · Auto-hospedável",
       "title": "Seu treino continua nas suas mãos.",
-      "body": "O Trainingload.ai reúne planos, treinos realizados, carga e recuperação em um sistema de código aberto. Use o serviço oficial na nuvem ou faça sua própria implantação; a lógica de treino continua transparente, e você mantém o controle dos seus dados e de como usa o produto.",
-      "repositoryLabel": "Repositório público",
-      "licenseLabel": "AGPL-3.0-only",
-      "sourceCta": "Ver código no GitHub",
-      "docsCta": "Ler guia de auto-hospedagem",
-      "items": [
-        {
-          "title": "Entenda por que uma recomendação mudou",
-          "description": "A lógica de treino é pública, para que carga, recuperação e ajustes do plano não sejam uma caixa-preta."
-        },
-        {
-          "title": "Escolha onde seus dados ficam",
-          "description": "Use a praticidade da nuvem ou seu próprio servidor. Armazenamento, backups e migração continuam sendo sua escolha."
-        },
-        {
-          "title": "Sem ficar preso a uma plataforma",
-          "description": "Código aberto e documentação completa reduzem dependência e permitem que a comunidade revise, melhore e contribua."
-        }
-      ]
+      "body": "Planos, carga e recuperação usam o mesmo núcleo de código aberto. Comece grátis na nuvem, no Mac ou no seu servidor.",
+      "cloud": {
+        "title": "Nuvem oficial",
+        "tag": "Sem instalação",
+        "description": "Comece grátis, sincronize relógios de várias marcas, acompanhe a carga e envie treinos ao relógio automaticamente.",
+        "start": "Começar grátis"
+      },
+      "mac": {
+        "title": "macOS Pessoal",
+        "tag": "Apple Silicon · arm64",
+        "description": "Rode sem Docker no Mac com chip da Apple. Seus treinos e o banco de dados ficam no próprio Mac.",
+        "download": "Baixar última versão",
+        "notes": "Novidades"
+      },
+      "selfHost": {
+        "title": "Hospedagem própria",
+        "tag": "AGPL-3.0-only",
+        "description": "Confira os cálculos de carga e recuperação em <repo>trainingload-ai/trainingloadai</repo>. Controle a instalação, os backups e a migração.",
+        "source": "Código no GitHub",
+        "docs": "Guia de instalação"
+      }
     },
     "mcpShowcase": {
-      "eyebrow": "Trainingload.ai MCP",
       "title": "TrainingLoad.ai MCP",
       "description": "Conecte o Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy em 30 segundos para consultar seu plano de treino, suas atividades, sua carga de treino e os dados das suas provas.",
       "primary": "Conhecer o MCP",
       "secondary": "Guia de conexão",
-      "points": [
-        "23 ferramentas MCP",
-        "11 escopos OAuth granulares",
-        "Somente leitura por padrão; escrita requer confirmação"
+      "account": {
+        "title": "Criar conta gratuita",
+        "tag": "Grátis",
+        "description": "Configure sua conta gratuita da TrainingLoad.ai para ganhar 30 dias de PLUS e 1.000 créditos.",
+        "action": "Criar conta"
+      },
+      "platform": {
+        "title": "Conectar app de esporte",
+        "description": "Conecte Garmin, COROS, Strava, Intervals.icu ou Saúde da Apple (iOS) uma só vez, ou envie arquivos FIT.",
+        "action": "Plataformas compatíveis"
+      },
+      "setup": {
+        "title": "Configurar o MCP",
+        "description": "Cole a instrução no seu cliente de IA e autorize o acesso via OAuth no navegador para começar a conversar.",
+        "copy": "Copiar instrução",
+        "guide": "Guia de configuração"
+      },
+      "stats": [
+        {
+          "value": "23",
+          "label": "Ferramentas MCP"
+        },
+        {
+          "value": "11",
+          "label": "Escopos OAuth"
+        },
+        {
+          "value": "100%",
+          "label": "Gravações confirmadas"
+        }
       ]
     }
   },
@@ -9868,7 +9894,8 @@
           "Treinador de IA ao seu lado, com sugestões dinâmicas de ajuste",
           "Análise de atividade individual no chat do Treinador IA",
           "Análises mais profundas de condicionamento e zonas"
-        ]
+        ],
+        "turnEstimate": "Cerca de 85–110 interações padrão (25–45 no modo profundo)"
       },
       "pro": {
         "name": "PRO",
@@ -9885,7 +9912,8 @@
           "{credits} créditos de assinatura por mês",
           "Os modos padrão (1×) e profundo (3×) estão disponíveis",
           "Mais créditos para usar o treinador de IA com maior frequência"
-        ]
+        ],
+        "turnEstimate": "Cerca de 210–280 interações padrão (60–110 no modo profundo)"
       }
     },
     "featureCompare": {
@@ -10044,6 +10072,7 @@
       ]
     },
     "creditNote": "Os créditos dependem da entrada, cache e saída reais. O modo padrão usa 1× e o profundo 3×. As conversas com o Treinador IA consomem créditos conforme o uso real e nunca gastam créditos automaticamente em segundo plano.",
+    "estimateNote": "A análise de uma atividade com IA costuma usar cerca de 7 créditos. A estimativa de interações se baseia em conversas reais recentes e varia conforme o tamanho do contexto.",
     "creditPacks": {
       "title": "Pacotes de créditos",
       "subtitle": "Adicione créditos quando precisar sem mudar sua assinatura.",
