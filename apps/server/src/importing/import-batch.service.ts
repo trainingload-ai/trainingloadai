@@ -8,7 +8,14 @@ import type { IntervalsAuthorization } from '@/integrations/intervals-icu/interv
 import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'crypto';
 import { importLogId } from './import-log-id';
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { PrismaService } from '@/prisma/prisma.service';
 import { ImportingJobService } from './importing-job.service';
 import { UserQueryService } from '@/api/user/user-query.service';
@@ -542,18 +549,34 @@ export class ImportBatchService {
       summary: Record<string, unknown>;
     },
     tx?: Prisma.TransactionClient,
-  ) {
+  ): Promise<ImportBatchJob> {
+    if (!tx)
+      return this.prisma.$transaction((client) =>
+        this.createExternalArchiveImportBatch(args, client),
+      );
     await this.assertUserCanImport(args.userId, tx);
     const jobs = this.importJobs.batchJobs(tx);
-    const active = await jobs.findFirst({
-      where: {
-        userId: args.userId,
-        sourceKind: args.sourceKind,
-        status: { in: ['QUEUED', 'RUNNING', 'POST_PROCESSING'] },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    if (active) return active;
+    const requestContext = importJsonValue(toSafeJson(args.requestContext));
+    // Anonymous submissions cannot prove they are resuming the same archive.
+    const archive = asImportJsonRecord(args.requestContext.archive);
+    const identity = archive.scanId ?? archive.fileKey;
+    if (typeof identity === 'string' && identity.trim()) {
+      await acquireHashtextAdvisoryXactLock(
+        tx,
+        `archive-create:${args.userId}:${args.sourceKind}`,
+      );
+      const active = await jobs.findFirst({
+        where: {
+          userId: args.userId,
+          sourceKind: args.sourceKind,
+          status: { in: ['QUEUED', 'RUNNING'] },
+          summary: { path: ['archiveScanInProgress'], equals: true },
+          requestContext: { equals: requestContext },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (active) return active;
+    }
 
     return jobs.create({
       data: {
@@ -561,9 +584,7 @@ export class ImportBatchService {
         sourceKind: args.sourceKind,
         status: 'QUEUED',
         totalCount: 0,
-        requestContext: toSafeJson(
-          args.requestContext,
-        ) as Prisma.InputJsonValue,
+        requestContext,
         summary: importJsonValue(
           toSafeJson({
             ...args.summary,
@@ -575,31 +596,43 @@ export class ImportBatchService {
     });
   }
 
-  /** A completed source can be imported again after explicit deactivation. */
   private async archiveSourcesToSkip(
-    userId: string,
-    sourceKind: ImportSourceKind,
+    { userId, sourceKind }: Pick<ArchivePage, 'userId' | 'sourceKind'>,
     sourceUids: string[],
-    batchJobId?: string,
     tx?: Prisma.TransactionClient,
+    batch?: ImportBatchJob,
   ) {
-    // Probe indexed identities once per input, including health files without
-    // an activity mapping. FAILED is still in retry backoff.
+    const sealed = batch && !canAppendArchive(batch);
+    // Materialize only this page before probing child items by source object.
+    // Split items can use different UIDs but share the file and its storage key.
+    // An active mapping can precede DEAD. Only DONE proves success, including
+    // health files with no mapping. FAILED is still in retry backoff.
     const rows = await (tx ?? this.prisma).$queryRaw<{ uid: string }[]>`
-      SELECT f.uid
-      FROM unnest(${sourceUids}::text[]) AS f(uid)
-      LEFT JOIN t_activity_source a
-        ON a.user_id = ${userId} AND a.source_kind = ${sourceKind}::enum_import_source_kind
-        AND a.source_uid = f.uid
-      WHERE a.is_active OR EXISTS (
+      WITH files AS MATERIALIZED (
+        SELECT f.uid, s.id FROM unnest(${sourceUids}::text[]) AS f(uid)
+        JOIN t_import_source_object s ON s.user_id = ${userId}
+          AND s.source_kind = ${sourceKind}::enum_import_source_kind AND s.source_uid = f.uid
+      )
+      SELECT uid FROM files
+      WHERE EXISTS (
         SELECT 1 FROM t_import_item_job i
-        WHERE i.user_id = ${userId} AND i.source_kind = ${sourceKind}::enum_import_source_kind
-          AND i.source_uid = f.uid
-          AND (i.batch_job_id = ${batchJobId ?? null}
-            OR i.status NOT IN ('DONE', 'DEAD', 'SKIPPED')
-            OR (i.status = 'DONE' AND a.is_active IS DISTINCT FROM false))
+        WHERE i.source_object_id = files.id
+          AND (i.batch_job_id = ${batch?.id ?? null} OR (${!sealed} AND (
+            i.status NOT IN ('DONE', 'DEAD', 'SKIPPED')
+            OR (i.status = 'DONE' AND COALESCE(
+              (SELECT bool_or(a.is_active) FROM t_activity_source a
+               WHERE a.source_object_id = i.source_object_id),
+              (SELECT a.is_active FROM t_activity_source a
+               WHERE a.source_object_id IS NULL AND a.user_id = i.user_id
+                 AND a.source_kind = i.source_kind AND a.source_uid = i.source_uid),
+              true
+            ))
+          )))
       )
     `;
+    // A sealed scan accepts only replays of its own registered files.
+    if (sealed && rows.length !== sourceUids.length)
+      throw new ConflictException('ARCHIVE_SCAN_CLOSED');
     return new Set(rows.map(({ uid }) => uid));
   }
 
@@ -608,9 +641,7 @@ export class ImportBatchService {
     sourceKind: ImportSourceKind;
     sourceUid: string;
   }) {
-    const skip = await this.archiveSourcesToSkip(args.userId, args.sourceKind, [
-      args.sourceUid,
-    ]);
+    const skip = await this.archiveSourcesToSkip(args, [args.sourceUid]);
     return !skip.has(args.sourceUid);
   }
 
@@ -681,14 +712,12 @@ export class ImportBatchService {
         const batch = await this.lockArchiveBatch(args, tx);
         if (batch.sourceKind !== sourceKind)
           throw new Error('IMPORT_SOURCE_MISMATCH');
-        if (!canAppendArchive(batch)) return { batch, added: 0 };
         await this.assertUserCanImport(userId, tx);
         const skip = await this.archiveSourcesToSkip(
-          userId,
-          sourceKind,
+          args,
           sourceUids,
-          batchJobId,
           tx,
+          batch,
         );
         const pending = files.filter(({ sourceUid }) => {
           if (skip.has(sourceUid)) return false;

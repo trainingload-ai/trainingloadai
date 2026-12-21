@@ -899,10 +899,10 @@ postgres('external archive registration', () => {
     service.finalizeExternalArchiveScan({ batchJobId, ...completion });
   const read = () =>
     db.importBatchJob.findUniqueOrThrow({ where: { id: batchJobId } });
-  const create = () =>
+  const create = (fileKey = 'archive-a') =>
     service.createExternalArchiveImportBatch({
       ...identity,
-      requestContext: {},
+      requestContext: fileKey ? { archive: { fileKey } } : {},
       summary: {},
     });
 
@@ -960,6 +960,42 @@ postgres('external archive registration', () => {
       },
     });
     batchJobId = (await create()).id;
+  });
+
+  it('only resumes the same open archive and rejects unregistered files after EOF', async () => {
+    await append(files(1));
+    const [b, replayB] = await Promise.all([
+      create('archive-b'),
+      create('archive-b'),
+    ]);
+    expect(b.id).not.toBe(batchJobId);
+    expect(replayB.id).toBe(b.id);
+    expect((await create()).id).toBe(batchJobId);
+    expect(
+      await service.finalizeExternalArchiveScan({
+        ...completion,
+        batchJobId,
+        completedRequestContext: { archive: { fileKey: 'archive-a' } },
+      }),
+    ).toMatchObject({ status: 'RUNNING' });
+    expect(await append(files(1, 1), b.id)).toMatchObject({
+      newlyQueuedCount: 1,
+    });
+    expect(await append(files(1))).toMatchObject({ newlyQueuedCount: 0 });
+    // The second UID exists in a different batch. It was never registered in A.
+    await expect(append(files(2))).rejects.toThrow('ARCHIVE_SCAN_CLOSED');
+    await expect(append(files(1, 2))).rejects.toThrow('ARCHIVE_SCAN_CLOSED');
+    expect(await read()).toMatchObject({
+      totalCount: 1,
+      summary: { archiveScanInProgress: false },
+    });
+    const next = await create();
+    expect(next.id).not.toBe(batchJobId);
+    expect(next.id).not.toBe(b.id);
+    expect(await append(files(1, 2), next.id)).toMatchObject({
+      newlyQueuedCount: 1,
+    });
+    expect((await create('')).id).not.toBe((await create('')).id);
   });
 
   it.each([true, false])(
@@ -1058,7 +1094,8 @@ postgres('external archive registration', () => {
     const worker = new ImportItemWorkerService(
       ...(args as ConstructorParameters<typeof ImportItemWorkerService>),
     );
-    await append(files(1));
+    const [file] = files(1);
+    await append([file]);
     const [parent] = await worker['claimBatch'](1);
     worker['activeLeaseTokens'].set(parent.id, parent.lockToken);
     await Promise.all([
@@ -1067,9 +1104,11 @@ postgres('external archive registration', () => {
         batchJobId,
         userId,
         sourceObjectId: parent.sourceObjectId,
-        payloads: ['child1', 'child2'].map((sourceUid) => ({
-          source: { kind: 'FILE', sourceUid },
-        })) as never,
+        payloads: [`${file.sourceUid}#0`, `${file.sourceUid}#1`].map(
+          (sourceUid) => ({
+            source: { kind: 'FILE', sourceUid },
+          }),
+        ) as never,
       }),
       append(files(200, 1)),
     ]);
@@ -1081,16 +1120,38 @@ postgres('external archive registration', () => {
     expect(
       await db.importItemJob.count({ where: { batchJobId, status: 'QUEUED' } }),
     ).toBe(202);
+    const other = await create('archive-b');
+    const replay = () =>
+      append([{ ...file, fileKey: 'replacement' }], other.id);
+    expect(await replay()).toMatchObject({ newlyQueuedCount: 0 });
+    await db.importItemJob.updateMany({
+      where: { sourceObjectId: parent.sourceObjectId, status: 'QUEUED' },
+      data: { status: 'DONE' },
+    });
+    const activity = await db.activity.create({
+      data: { userId, hashId: 'split', sportType: 'RUN' },
+    });
+    await db.activitySource.create({
+      data: {
+        ...identity,
+        sourceUid: `${file.sourceUid}#0`,
+        sourceObjectId: parent.sourceObjectId,
+        activityId: activity.id,
+      },
+    });
+    expect(await replay()).toMatchObject({ newlyQueuedCount: 0 });
+    expect(
+      await db.importSourceObject.findUniqueOrThrow({
+        where: { id: parent.sourceObjectId },
+      }),
+    ).toMatchObject({
+      fileKey: file.fileKey,
+      rawStorageKey: file.fileKey,
+    });
   }, 15_000);
 
   it('deduplicates concurrent overlapping scans without replacing live file pointers', async () => {
-    const other = await db.importBatchJob.create({
-      data: {
-        userId,
-        sourceKind: 'FILE',
-        summary: { archiveScanInProgress: true },
-      },
-    });
+    const other = await create('archive-b');
     const [left, right] = await Promise.all([
       append(files(200)),
       append(files(200, 100).reverse(), other.id),
@@ -1150,50 +1211,105 @@ postgres('external archive registration', () => {
     });
   }, 30_000);
 
-  it('protects active sources and refreshes the storage key after deletion', async () => {
-    const [file] = files(1);
+  it.each([false, true])(
+    'honors activity deactivation for direct and mapped UIDs (mapped = %s)',
+    async (mapped) => {
+      const [file] = files(1);
+      await append([file]);
+      await db.importItemJob.updateMany({ data: { status: 'DONE' } });
+      const activity = await db.activity.create({
+        data: { userId, hashId: 'archive-fixture', sportType: 'RUN' },
+      });
+      const item = await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId },
+      });
+      const mapping = await db.activitySource.create({
+        data: {
+          ...identity,
+          sourceUid: mapped ? `${file.sourceUid}#0` : file.sourceUid,
+          sourceObjectId: mapped ? item.sourceObjectId : null,
+          activityId: activity.id,
+        },
+      });
+      const other = await create('archive-b');
+      const changed = [{ ...file, fileKey: 'reuploaded' }];
+      const shouldQueue = () =>
+        service.shouldQueueExternalArchiveSource({
+          ...identity,
+          sourceUid: file.sourceUid,
+        });
+      expect(await shouldQueue()).toBe(false);
+      expect(await append(changed, other.id)).toMatchObject({
+        newlyQueuedCount: 0,
+        skippedCount: 1,
+      });
+      await db.activitySource.update({
+        where: { id: mapping.id },
+        data: { isActive: false },
+      });
+      expect(await shouldQueue()).toBe(true);
+      expect(await append(changed, other.id)).toMatchObject({
+        newlyQueuedCount: 1,
+        queuedCount: 1,
+      });
+      expect(await db.importSourceObject.findMany()).toMatchObject([
+        { fileKey: 'reuploaded', rawStorageKey: 'reuploaded' },
+      ]);
+    },
+  );
+
+  it('retries a DEAD item with an early active mapping but keeps DONE health files deduplicated', async () => {
+    const [file, health] = files(2);
     await append([file]);
-    await db.importItemJob.updateMany({ data: { status: 'DONE' } });
-    const activity = await db.activity.create({
-      data: { userId, hashId: 'archive-fixture', sportType: 'RUN' },
+    await service.registerExternalArchiveFiles({
+      ...identity,
+      batchJobId,
+      archiveScanInProgress: true,
+      files: [{ ...health, objectType: 'third_party_health_file' }],
     });
-    const mapping = await db.activitySource.create({
+    const item = await db.importItemJob.findFirstOrThrow({
+      where: { sourceUid: file.sourceUid },
+    });
+    const activity = await db.activity.create({
+      data: { userId, hashId: 'early', sportType: 'RUN' },
+    });
+    await db.activitySource.create({
       data: {
         ...identity,
         sourceUid: file.sourceUid,
+        sourceObjectId: item.sourceObjectId,
         activityId: activity.id,
       },
     });
-    const other = await db.importBatchJob.create({
-      data: {
-        userId,
-        sourceKind: 'FILE',
-        summary: { archiveScanInProgress: true },
-      },
+    await db.importItemJob.update({
+      where: { id: item.id },
+      data: { status: 'DEAD' },
     });
-    const changed = [{ ...file, fileKey: 'reuploaded' }];
-    const shouldQueue = () =>
-      service.shouldQueueExternalArchiveSource({
+    await db.importItemJob.updateMany({
+      where: { sourceUid: health.sourceUid },
+      data: { status: 'DONE' },
+    });
+    expect(await append([file])).toMatchObject({ newlyQueuedCount: 0 });
+    expect(
+      await service.shouldQueueExternalArchiveSource({
         ...identity,
         sourceUid: file.sourceUid,
-      });
-    expect(await shouldQueue()).toBe(false);
-    expect(await append(changed, other.id)).toMatchObject({
-      newlyQueuedCount: 0,
+      }),
+    ).toBe(true);
+    expect(
+      await service.shouldQueueExternalArchiveSource({
+        ...identity,
+        sourceUid: health.sourceUid,
+      }),
+    ).toBe(false);
+    const other = await create('archive-b');
+    expect(await append([file, health], other.id)).toMatchObject({
+      newlyQueuedCount: 1,
       skippedCount: 1,
     });
-    await db.activitySource.update({
-      where: { id: mapping.id },
-      data: { isActive: false },
-    });
-    expect(await shouldQueue()).toBe(true);
-    expect(await append(changed, other.id)).toMatchObject({
-      newlyQueuedCount: 1,
-      queuedCount: 1,
-    });
-    expect(await db.importSourceObject.findMany()).toMatchObject([
-      { fileKey: 'reuploaded', rawStorageKey: 'reuploaded' },
-    ]);
+    expect(
+      await db.importItemJob.findMany({ where: { batchJobId: other.id } }),
+    ).toMatchObject([{ sourceUid: file.sourceUid, status: 'QUEUED' }]);
   });
 
   it('automatically closes an empty one-shot registration without notifying', async () => {

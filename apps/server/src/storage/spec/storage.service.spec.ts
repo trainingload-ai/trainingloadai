@@ -148,6 +148,50 @@ describe('StorageService privacy and bounded deletion', () => {
     }
   });
 
+  it('delegates the entire list to native bulk deletion and evicts cached copies even on partial failure', async () => {
+    const { service, remoteStorage, localStoragePath, cleanup } =
+      await createService('unused');
+    const logs = logger();
+    Object.assign(service, { logger: logs });
+    const keys = Array.from({ length: 1001 }, (_, i) => `private-${i}.fit`);
+    const options = { silent: true, bucketName: 'archive' };
+    remoteStorage.deleteFiles = jest.fn(async () => undefined);
+    try {
+      await service.deleteFiles([], options);
+      expect(remoteStorage.deleteFiles).not.toHaveBeenCalled();
+      await fsp.writeFile(path.join(localStoragePath, keys[0]), 'cache');
+      await service.deleteFiles(keys, options);
+      expect(remoteStorage.deleteFiles).toHaveBeenCalledTimes(1);
+      expect(remoteStorage.deleteFiles).toHaveBeenCalledWith(keys, options);
+      expect(await fsp.readdir(localStoragePath)).toEqual([]);
+
+      await fsp.writeFile(path.join(localStoragePath, keys[0]), 'cache');
+      remoteStorage.deleteFiles.mockRejectedValueOnce(
+        new Error('Storage deletion total=2 failed=1'),
+      );
+      await expect(
+        service.deleteFiles(keys.slice(0, 2), 'public'),
+      ).rejects.toThrow('total=2 failed=1');
+      expect(remoteStorage.deleteFiles).toHaveBeenLastCalledWith(
+        keys.slice(0, 2),
+        'public',
+      );
+      expect(await fsp.readdir(localStoragePath)).toEqual([]);
+      remoteStorage.deleteFiles.mockRejectedValueOnce(
+        new Error('private-0.fit'),
+      );
+      await expect(
+        service.deleteFiles(keys.slice(0, 1), options),
+      ).rejects.toThrow('failed=unknown');
+      expect(remoteStorage.delete).not.toHaveBeenCalled();
+      expect(
+        JSON.stringify(Object.values(logs).map((log) => log.mock.calls)),
+      ).not.toContain('private-');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('caps remote concurrency, preserves bucket routing and finishes after errors', async () => {
     const { service, remoteStorage, localStoragePath, cleanup } =
       await createService('unused');

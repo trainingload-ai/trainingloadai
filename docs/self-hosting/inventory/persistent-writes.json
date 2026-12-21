@@ -466,49 +466,49 @@
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 859,
+      "line": 878,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fsp.unlink(fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 944,
+      "line": 963,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await handle.writeFile(buffer);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 948,
+      "line": 967,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.rename(stagingPath, fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 952,
+      "line": 971,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.unlink(stagingPath).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 966,
+      "line": 985,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "fs.createWriteStream(stagingPath, { flags: 'wx', mode: 0o600 }),"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 974,
+      "line": 993,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.rename(stagingPath, fullPath);"
     },
     {
       "file": "apps/server/src/storage/storage.service.ts",
-      "line": 977,
+      "line": 996,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fsp.unlink(stagingPath).catch(() => undefined);"

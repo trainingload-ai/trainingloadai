@@ -1,6 +1,10 @@
 import type { Readable } from 'node:stream';
 
-import type { StorageBucketTarget, StorageMultipartPart } from './storage.port';
+import type {
+  StorageBucketTarget,
+  StorageDeleteOptions,
+  StorageMultipartPart,
+} from './storage.port';
 
 export type RemoteObjectUpload = {
   fileKey: string;
@@ -54,6 +58,10 @@ export interface RemoteObjectStoragePort {
     target?: StorageBucketTarget,
   ): Promise<Readable>;
   delete(fileKey: string, target?: StorageBucketTarget): Promise<void>;
+  deleteFiles?(
+    keys: readonly string[],
+    options?: StorageDeleteOptions,
+  ): Promise<void>;
   publicAssetUrl(
     fileKey: string,
     target?: StorageBucketTarget,
