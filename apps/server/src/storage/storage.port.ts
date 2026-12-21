@@ -23,6 +23,14 @@ export type StorageUploadOptions = {
   skipLocalCache?: boolean;
 };
 
+export type StorageDeleteFilesResult = {
+  total: number;
+  succeeded: number;
+  failed: number;
+  failedKeys?: string[];
+  errorCodes?: string[];
+};
+
 /** Durable object/file operations required by Core. */
 export interface StoragePort {
   uploadFile(
@@ -96,7 +104,10 @@ export interface StoragePort {
     bucket?: StorageBucketTarget,
   ): Promise<Buffer[]>;
   deleteFile(fileKey: string, bucket?: StorageBucketTarget): Promise<void>;
-  deleteFiles(fileKeys: string[], bucket?: StorageBucketTarget): Promise<void>;
+  deleteFiles(
+    fileKeys: string[],
+    bucket?: StorageBucketTarget,
+  ): Promise<StorageDeleteFilesResult>;
   publicAssetUrl(fileKey: string, baseUrl?: string | null): string | null;
 }
 

@@ -20,6 +20,7 @@ import {
   assertReadableStoragePath,
   DEFAULT_LOCAL_STORAGE_PATH,
   ensureSecureStorageParent,
+  extractAllowedStorageExtension,
   localStorageKey,
   LOCAL_PRIVATE_NAMESPACE,
   LOCAL_PUBLIC_NAMESPACE,
@@ -31,6 +32,7 @@ import {
 import { toStorageBusinessException } from './storage-error';
 import {
   type StorageBucketTarget,
+  type StorageDeleteFilesResult,
   type StorageMultipartPart,
   type StoragePort,
   type StorageUploadOptions,
@@ -44,30 +46,62 @@ import { forEachWithConcurrency } from '@/utils/async-concurrency.util';
 
 export type {
   StorageBucketTarget,
+  StorageDeleteFilesResult,
   StorageMultipartPart,
   StorageUploadOptions,
   StorageVisibility,
 } from './storage.port';
-export { redactStorageKeyForLog } from './storage-path';
+export type { RemoteDeleteManyResult } from './remote-object-storage.port';
+export {
+  ALLOWED_STORAGE_EXTENSIONS,
+  extractAllowedStorageExtension,
+  redactStorageKeyForLog,
+} from './storage-path';
 
 const REMOTE_DELETE_BATCH_SIZE = 1000;
 const BULK_DELETE_CONCURRENCY = 16;
 const BULK_TRANSFER_CONCURRENCY = 8;
 const BULK_EVENT_LOOP_YIELD_INTERVAL = 200;
-const SAFE_FILE_EXTENSION_PATTERN = /^\.[a-z0-9]{1,16}$/;
+const SAFE_ERROR_TOKEN_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 
 function yieldEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
+function extractSafeStorageErrorCode(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (
+      typeof code === 'string' &&
+      SAFE_ERROR_TOKEN_PATTERN.test(code.trim())
+    ) {
+      return code.trim();
+    }
+    const name = (error as { name?: unknown }).name;
+    if (
+      typeof name === 'string' &&
+      SAFE_ERROR_TOKEN_PATTERN.test(name.trim())
+    ) {
+      return name.trim();
+    }
+  }
+  return 'UNKNOWN';
+}
+
 function formatStorageErrorForLog(error: unknown): string {
   if (error && typeof error === 'object') {
     const code = (error as NodeJS.ErrnoException).code;
-    if (typeof code === 'string' && code.trim()) {
+    if (
+      typeof code === 'string' &&
+      SAFE_ERROR_TOKEN_PATTERN.test(code.trim())
+    ) {
       return `code=${code.trim()}`;
     }
     const name = (error as { name?: unknown }).name;
-    if (typeof name === 'string' && name.trim()) {
+    if (
+      typeof name === 'string' &&
+      SAFE_ERROR_TOKEN_PATTERN.test(name.trim())
+    ) {
       return `error=${name.trim()}`;
     }
   }
@@ -166,9 +200,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       () =>
         this.cleanupTempFiles().catch((e) =>
           this.logger.error(
-            `[startTempCleanupScheduler] 清理临时文件失败：${
-              e instanceof Error ? e.message : String(e)
-            }`,
+            `[startTempCleanupScheduler] Failed to clean expired cache files (${formatStorageErrorForLog(e)})`,
           ),
         ),
       this.CLEANUP_INTERVAL_MS,
@@ -553,7 +585,7 @@ export class StorageService implements OnModuleDestroy, StoragePort {
           `Failed to read local cache for ${redactStorageKeyForLog(key)} (${formatStorageErrorForLog(error)}); falling back to remote storage`,
         );
       }
-      this.logger.log(
+      this.logger.debug(
         `Downloading object from remote storage: ${redactStorageKeyForLog(key)}`,
       );
       const buffer = await this.downloadFileFromRemote(key, bucket);
@@ -620,18 +652,34 @@ export class StorageService implements OnModuleDestroy, StoragePort {
   /**
    * Delete multiple objects using batched remote deletes (up to 1,000 keys per
    * request) or bounded concurrency fallback, followed by silent bounded local
-   * cache cleanup and a single summary log entry.
+   * cache cleanup and a single redacted summary log entry. Propagates partial
+   * remote failures accurately in the returned result.
    */
   async deleteFiles(
     fileKeys: string[],
     bucket?: StorageBucketTarget,
-  ): Promise<void> {
-    if (fileKeys.length === 0) return;
+  ): Promise<StorageDeleteFilesResult> {
+    if (fileKeys.length === 0) {
+      return { total: 0, succeeded: 0, failed: 0 };
+    }
 
     const startedAt = Date.now();
     let succeeded = 0;
     let failed = 0;
-    let firstError: unknown = null;
+    const failedKeys: string[] = [];
+    const errorCodeSet = new Set<string>();
+
+    const recordSafeErrorCodes = (codes?: readonly string[]) => {
+      if (!codes) return;
+      for (const code of codes) {
+        if (
+          typeof code === 'string' &&
+          SAFE_ERROR_TOKEN_PATTERN.test(code.trim())
+        ) {
+          errorCodeSet.add(code.trim());
+        }
+      }
+    };
 
     if (this.usesRemoteStorage) {
       const remote = this.remote();
@@ -646,11 +694,34 @@ export class StorageService implements OnModuleDestroy, StoragePort {
             offset + REMOTE_DELETE_BATCH_SIZE,
           );
           try {
-            await remote.deleteMany(chunk, bucket);
-            succeeded += chunk.length;
+            const batchResult = await remote.deleteMany(chunk, bucket);
+            if (batchResult && typeof batchResult === 'object') {
+              const normalizedDeleted = Math.max(
+                0,
+                Math.min(
+                  chunk.length,
+                  Math.trunc(batchResult.deletedCount ?? 0),
+                ),
+              );
+              const normalizedFailed = Math.max(
+                0,
+                Math.trunc(batchResult.failedCount ?? 0),
+                batchResult.failedKeys?.length ?? 0,
+                chunk.length - normalizedDeleted,
+              );
+              succeeded += normalizedDeleted;
+              failed += normalizedFailed;
+              if (batchResult.failedKeys?.length) {
+                failedKeys.push(...batchResult.failedKeys);
+              }
+              recordSafeErrorCodes(batchResult.errorCodes);
+            } else {
+              succeeded += chunk.length;
+            }
           } catch (error) {
             failed += chunk.length;
-            firstError ??= error;
+            failedKeys.push(...chunk);
+            errorCodeSet.add(extractSafeStorageErrorCode(error));
           }
           if (offset + REMOTE_DELETE_BATCH_SIZE < fileKeys.length) {
             await yieldEventLoop();
@@ -666,7 +737,8 @@ export class StorageService implements OnModuleDestroy, StoragePort {
               succeeded += 1;
             } catch (error) {
               failed += 1;
-              firstError ??= error;
+              failedKeys.push(key);
+              errorCodeSet.add(extractSafeStorageErrorCode(error));
             }
             if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
               await yieldEventLoop();
@@ -697,7 +769,8 @@ export class StorageService implements OnModuleDestroy, StoragePort {
             succeeded += 1;
           } catch (error) {
             failed += 1;
-            firstError ??= error;
+            failedKeys.push(key);
+            errorCodeSet.add(extractSafeStorageErrorCode(error));
           }
           if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
             await yieldEventLoop();
@@ -706,13 +779,25 @@ export class StorageService implements OnModuleDestroy, StoragePort {
       );
     }
 
-    this.logger.log(
-      `Bulk delete completed: total=${fileKeys.length} succeeded=${succeeded} failed=${failed} durationMs=${Date.now() - startedAt}`,
-    );
-
-    if (firstError) {
-      throw firstError;
+    const errorCodes = Array.from(errorCodeSet);
+    const durationMs = Date.now() - startedAt;
+    if (failed > 0) {
+      this.logger.warn(
+        `Bulk delete completed with failures: total=${fileKeys.length} succeeded=${succeeded} failed=${failed} errorCodes=${errorCodes.join(',') || 'none'} durationMs=${durationMs}`,
+      );
+    } else {
+      this.logger.log(
+        `Bulk delete completed: total=${fileKeys.length} succeeded=${succeeded} failed=0 durationMs=${durationMs}`,
+      );
     }
+
+    return {
+      total: fileKeys.length,
+      succeeded,
+      failed,
+      ...(failedKeys.length > 0 ? { failedKeys } : {}),
+      ...(errorCodes.length > 0 ? { errorCodes } : {}),
+    };
   }
 
   /**
@@ -762,22 +847,15 @@ export class StorageService implements OnModuleDestroy, StoragePort {
     return `${year}/${month}/${day}`;
   }
 
-  private extractSafeExtension(originalName?: string): string {
-    if (!originalName) return '';
-    const portableName = originalName.replace(/\\/g, '/');
-    const baseName = path.posix.basename(portableName).trim();
-    const ext = path.posix.extname(baseName).toLowerCase();
-    return SAFE_FILE_EXTENSION_PATTERN.test(ext) ? ext : '';
-  }
-
   /**
-   * Generate a date-partitioned object key using a random UUID and safe
-   * extension only so original filenames (which may contain emails or phone
-   * numbers) are never embedded in storage keys.
+   * Generate a date-partitioned object key using a random UUID and an
+   * allowlisted lowercase extension only so original filenames (which may
+   * contain emails, phone numbers, or numeric pseudo-extensions) are never
+   * embedded in storage keys.
    */
   private generateFileKey(originalName?: string): string {
     const datePath = this.generateDatePath();
-    const safeExt = this.extractSafeExtension(originalName);
+    const safeExt = extractAllowedStorageExtension(originalName);
     return normalizeStorageKey(`${datePath}/${uuidv4()}${safeExt}`);
   }
 
@@ -1187,7 +1265,9 @@ export class StorageService implements OnModuleDestroy, StoragePort {
 
       return await streamToBuffer(body);
     } catch (err) {
-      this.logger.error('文件下载失败', err);
+      this.logger.error(
+        `Failed to download object from remote storage: ${redactStorageKeyForLog(fileKey)} (${formatStorageErrorForLog(err)})`,
+      );
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message: this.i18n.t('error.common.internal_server_error'),

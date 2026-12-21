@@ -422,7 +422,45 @@ describe('StorageService provider initialization', () => {
 });
 
 describe('StorageService PII redaction, skipLocalCache, and bounded bulk operations', () => {
-  it('generates UUID-only file keys with safe extensions and no original filename PII', async () => {
+  function serializeLoggerArg(arg: unknown, depth = 0): string {
+    if (depth > 4) return '[max-depth]';
+    if (arg instanceof Error) {
+      return JSON.stringify({
+        name: arg.name,
+        message: arg.message,
+        stack: arg.stack,
+        code: (arg as { code?: unknown }).code,
+        cause: arg.cause ? serializeLoggerArg(arg.cause, depth + 1) : undefined,
+      });
+    }
+    if (arg && typeof arg === 'object') {
+      try {
+        return JSON.stringify(arg);
+      } catch {
+        return String(arg);
+      }
+    }
+    return String(arg);
+  }
+
+  function serializeAllLoggerCalls(logger: {
+    log: jest.Mock;
+    warn: jest.Mock;
+    error: jest.Mock;
+    debug: jest.Mock;
+  }): string {
+    return [
+      ...logger.log.mock.calls,
+      ...logger.warn.mock.calls,
+      ...logger.error.mock.calls,
+      ...logger.debug.mock.calls,
+    ]
+      .flat()
+      .map((arg) => serializeLoggerArg(arg))
+      .join('\n');
+  }
+
+  it('generates UUID-only file keys with allowlisted extensions and rejects numeric phone pseudo-extensions', async () => {
     const { service, cleanup } = await createLocalService('unused');
     const internal = service as unknown as {
       generateFileKey: (originalName?: string) => string;
@@ -438,6 +476,11 @@ describe('StorageService PII redaction, skipLocalCache, and bounded bulk operati
         'nested/path/8613800138000_run.GPX',
       );
       const noExtKey = internal.generateFileKey('alice@example.com_raw');
+      const numericPhoneExtKey = internal.generateFileKey('backup.13800138000');
+      const emailPhoneExtKey = internal.generateFileKey(
+        'user@example.com.13800138000',
+      );
+      const emailOnlyKey = internal.generateFileKey('alice@example.com');
 
       const uuidKeyPattern =
         /^\d{4}\/\d{2}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.[a-z0-9]{1,16})?$/;
@@ -458,6 +501,18 @@ describe('StorageService PII redaction, skipLocalCache, and bounded bulk operati
 
       expect(noExtKey).toMatch(uuidKeyPattern);
       expect(noExtKey).not.toContain('alice');
+
+      expect(numericPhoneExtKey).toMatch(
+        /^\d{4}\/\d{2}\/\d{2}\/[0-9a-f-]{36}$/,
+      );
+      expect(numericPhoneExtKey).not.toContain('13800138000');
+
+      expect(emailPhoneExtKey).toMatch(/^\d{4}\/\d{2}\/\d{2}\/[0-9a-f-]{36}$/);
+      expect(emailPhoneExtKey).not.toContain('13800138000');
+      expect(emailPhoneExtKey).not.toContain('example');
+
+      expect(emailOnlyKey).toMatch(/^\d{4}\/\d{2}\/\d{2}\/[0-9a-f-]{36}$/);
+      expect(emailOnlyKey).not.toContain('.com');
     } finally {
       await cleanup();
     }
@@ -508,8 +563,13 @@ describe('StorageService PII redaction, skipLocalCache, and bounded bulk operati
     }
 
     try {
-      await service.deleteFiles(keys, 'private');
+      const summary = await service.deleteFiles(keys, 'private');
 
+      expect(summary).toEqual({
+        total: 2500,
+        succeeded: 2500,
+        failed: 0,
+      });
       expect(deleteMany).toHaveBeenCalledTimes(3);
       expect(deleteMany.mock.calls[0]?.[0]).toHaveLength(1000);
       expect(deleteMany.mock.calls[1]?.[0]).toHaveLength(1000);
@@ -537,17 +597,95 @@ describe('StorageService PII redaction, skipLocalCache, and bounded bulk operati
         'total=2500 succeeded=2500 failed=0',
       );
 
-      const allLogOutput = [
-        ...logger.log.mock.calls,
-        ...logger.warn.mock.calls,
-        ...logger.error.mock.calls,
-        ...logger.debug.mock.calls,
-      ]
-        .flat()
-        .map(String)
-        .join('\n');
+      const allLogOutput = serializeAllLoggerCalls(logger);
       expect(allLogOutput).not.toContain('user@example.com');
       expect(allLogOutput).not.toContain('13800138000');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('propagates AccessDenied partial failures from deleteMany and logs redacted warning with errorCodes', async () => {
+    const { service, remoteStorage, cleanup } = await createService('unused');
+    const failedKey = '2026/12/21/uuid-1-alice@example.com_13800138000.fit';
+    const okKey = '2026/12/21/uuid-2-ok.fit';
+    remoteStorage.deleteMany = jest.fn(async () => ({
+      deletedCount: 1,
+      failedCount: 1,
+      failedKeys: [failedKey],
+      errorCodes: ['AccessDenied'],
+    }));
+
+    try {
+      const result = await service.deleteFiles([failedKey, okKey], 'private');
+      expect(result).toEqual({
+        total: 2,
+        succeeded: 1,
+        failed: 1,
+        failedKeys: [failedKey],
+        errorCodes: ['AccessDenied'],
+      });
+
+      const logger = (
+        service as unknown as {
+          logger: {
+            log: jest.Mock;
+            warn: jest.Mock;
+            error: jest.Mock;
+            debug: jest.Mock;
+          };
+        }
+      ).logger;
+      expect(logger.log).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      const allLogs = serializeAllLoggerCalls(logger);
+      expect(allLogs).toContain('succeeded=1 failed=1');
+      expect(allLogs).toContain('AccessDenied');
+      expect(allLogs).not.toContain('alice@example.com');
+      expect(allLogs).not.toContain('13800138000');
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('redacts PII from all logger arguments on remote download failure and logs remote download start at debug level', async () => {
+    const legacyKey =
+      '2026/12/21/uuid-alice.runner@example.com_13800138000.fit';
+    const { service, remoteStorage, cleanup } = await createService(legacyKey);
+    (service as unknown as Record<string, unknown>).i18n = {
+      t: jest.fn(() => 'internal error'),
+    };
+    remoteStorage.openReadStream.mockRejectedValueOnce(
+      Object.assign(new Error(`Stored file has no body: ${legacyKey}`), {
+        code: 'NoSuchKey',
+      }),
+    );
+
+    try {
+      await expect(
+        service.getFileWithKey(legacyKey, 'private'),
+      ).rejects.toThrow();
+
+      const logger = (
+        service as unknown as {
+          logger: {
+            log: jest.Mock;
+            warn: jest.Mock;
+            error: jest.Mock;
+            debug: jest.Mock;
+          };
+        }
+      ).logger;
+      // Remote download start is downgraded to debug (non-blocking #3).
+      expect(logger.log).not.toHaveBeenCalled();
+      expect(logger.debug).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalledTimes(1);
+      // Error logger must receive only a single redacted message, never a raw Error object with PII.
+      expect(logger.error.mock.calls[0]).toHaveLength(1);
+      const allLogs = serializeAllLoggerCalls(logger);
+      expect(allLogs).toContain('code=NoSuchKey');
+      expect(allLogs).not.toContain('alice.runner@example.com');
+      expect(allLogs).not.toContain('13800138000');
     } finally {
       await cleanup();
     }

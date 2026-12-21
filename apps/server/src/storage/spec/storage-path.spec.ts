@@ -128,5 +128,11 @@ describe('local storage path contract', () => {
     expect(combined).not.toContain('13800138000');
     expect(combined).not.toContain('/data/cache/storage');
     expect(redactStorageKeyForLog('')).toBe('[redacted:empty]');
+    expect(redactStorageKeyForLog('2026/12/21/backup.13800138000')).toMatch(
+      /^2026\/12\/21\/\[redacted:[0-9a-f]{8}\]$/,
+    );
+    expect(
+      redactStorageKeyForLog('2026/12/21/user@example.com.13800138000'),
+    ).not.toContain('13800138000');
   });
 });

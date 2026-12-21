@@ -10,6 +10,13 @@ export type RemoteObjectUpload = {
   target?: StorageBucketTarget;
 };
 
+export type RemoteDeleteManyResult = {
+  deletedCount: number;
+  failedCount: number;
+  failedKeys?: string[];
+  errorCodes?: string[];
+};
+
 /**
  * Private deployments may supply a remote object-store adapter. Core and
  * Self-host know only this protocol and never import a provider SDK.
@@ -54,7 +61,10 @@ export interface RemoteObjectStoragePort {
     target?: StorageBucketTarget,
   ): Promise<Readable>;
   delete(fileKey: string, target?: StorageBucketTarget): Promise<void>;
-  deleteMany?(fileKeys: string[], target?: StorageBucketTarget): Promise<void>;
+  deleteMany?(
+    fileKeys: string[],
+    target?: StorageBucketTarget,
+  ): Promise<RemoteDeleteManyResult | void>;
   publicAssetUrl(
     fileKey: string,
     target?: StorageBucketTarget,

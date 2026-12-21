@@ -68,6 +68,7 @@ describe('ImportItemWorkerService leases', () => {
     ]);
     const [sql, now, limit, token, leaseExpiresAt] =
       $queryRawUnsafe.mock.calls[0];
+    expect(sql).toContain("COALESCE(b.summary->>'stage', '') <> 'REGISTERING'");
     expect(sql).toContain("status IN ('NORMALIZING','DEDUPING'");
     expect(sql).toContain('lease_expires_at IS NULL');
     expect(sql).toContain(

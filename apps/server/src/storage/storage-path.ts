@@ -165,9 +165,50 @@ export function storageKeyToUrlPath(rawKey: string): string {
     .join('/');
 }
 
-const SAFE_LOG_EXTENSION_PATTERN = /^\.[a-z0-9]{1,16}$/;
+export const ALLOWED_STORAGE_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.fit',
+  '.gpx',
+  '.tcx',
+  '.kml',
+  '.igc',
+  '.pwx',
+  '.hrm',
+  '.srm',
+  '.zip',
+  '.gz',
+  '.tgz',
+  '.parquet',
+  '.json',
+  '.ndjson',
+  '.csv',
+  '.xml',
+  '.txt',
+  '.bin',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.svg',
+  '.pdf',
+]);
+
 const SAFE_DATE_PREFIX_PATTERN =
   /(?:^|\/)((?:(?:public|private)\/)?\d{4}\/\d{2}\/\d{2})\/[^/]+$/;
+
+/**
+ * Extracts a lowercase file extension only if it is in the explicit business
+ * allowlist. Rejects numeric phone-number pseudo-extensions (e.g. `.13800138000`)
+ * and arbitrary unknown suffixes so PII cannot enter generated storage keys or logs.
+ */
+export function extractAllowedStorageExtension(nameOrPath?: string): string {
+  if (!nameOrPath || typeof nameOrPath !== 'string') return '';
+  const portable = nameOrPath.trim().replace(/\\/g, '/');
+  if (!portable) return '';
+  const baseName = path.posix.basename(portable);
+  const rawExt = path.posix.extname(baseName).toLowerCase();
+  return ALLOWED_STORAGE_EXTENSIONS.has(rawExt) ? rawExt : '';
+}
 
 /**
  * Redacts an object storage key or local storage path for logging so legacy
@@ -183,9 +224,7 @@ export function redactStorageKeyForLog(keyOrPath: string): string {
     .update(normalized)
     .digest('hex')
     .slice(0, 8);
-  const baseName = path.posix.basename(normalized);
-  const rawExt = path.posix.extname(baseName).toLowerCase();
-  const safeExt = SAFE_LOG_EXTENSION_PATTERN.test(rawExt) ? rawExt : '';
+  const safeExt = extractAllowedStorageExtension(normalized);
 
   const datePrefixMatch = normalized.match(SAFE_DATE_PREFIX_PATTERN);
   if (datePrefixMatch?.[1]) {

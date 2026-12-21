@@ -172,6 +172,7 @@ function postProcessBatchReadySql(batchIdSql: string) {
   return `EXISTS (
     SELECT 1 FROM t_import_batch_job b
     WHERE b.id = ${batchIdSql}
+      AND COALESCE(b.summary->>'stage', '') <> 'REGISTERING'
       AND (SELECT COUNT(*) FROM t_import_item_job i WHERE i.batch_job_id = b.id) >= b.total_count
       AND NOT EXISTS (
         SELECT 1 FROM t_import_item_job i

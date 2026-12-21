@@ -445,6 +445,7 @@ export class ImportingJobRepository {
           SELECT b.id
           FROM t_import_batch_job b
           WHERE b.status IN ('QUEUED', 'RUNNING')
+            AND COALESCE(b.summary->>'stage', '') <> 'REGISTERING'
             AND (SELECT COUNT(*) FROM t_import_item_job i
               WHERE i.batch_job_id = b.id) >= GREATEST(b.total_count, 1)
             AND NOT EXISTS (
@@ -556,12 +557,19 @@ export class ImportingJobRepository {
         id: true,
         userId: true,
         totalCount: true,
+        summary: true,
         startedAt: true,
         completedAt: true,
         postProcessJobs: { where: { status: 'DEAD' }, select: { id: true }, take: 1 },
       },
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
+
+    const isRegistering =
+      Boolean(batch.summary) &&
+      typeof batch.summary === 'object' &&
+      !Array.isArray(batch.summary) &&
+      (batch.summary as Record<string, unknown>).stage === 'REGISTERING';
 
     const statuses = await this.itemJobs(tx).groupBy({
       by: ['status'],
@@ -585,11 +593,21 @@ export class ImportingJobRepository {
     // doing so can start post-processing before the remaining files exist.
     const totalCount = Math.max(batch.totalCount, actualTotalCount);
     const postProcessDead = Boolean(batch.postProcessJobs?.length);
-    const nextStatus = postProcessDead
-      ? (successCount > 0 ? 'PARTIAL_FAILED' : 'FAILED')
-      : summarizeBatchStatus({ totalCount, successCount, failedCount, skippedCount });
+    const nextStatus = isRegistering
+      ? 'RUNNING'
+      : postProcessDead
+        ? (successCount > 0 ? 'PARTIAL_FAILED' : 'FAILED')
+        : summarizeBatchStatus({
+            totalCount,
+            successCount,
+            failedCount,
+            skippedCount,
+          });
     const isTerminal =
-      nextStatus === 'COMPLETED' || nextStatus === 'PARTIAL_FAILED' || nextStatus === 'FAILED';
+      !isRegistering &&
+      (nextStatus === 'COMPLETED' ||
+        nextStatus === 'PARTIAL_FAILED' ||
+        nextStatus === 'FAILED');
 
     const updated = await this.batchJobs(tx).update({
       where: { id: batchJobId },

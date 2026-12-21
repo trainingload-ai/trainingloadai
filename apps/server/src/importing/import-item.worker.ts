@@ -243,7 +243,13 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       WITH picked AS (
         SELECT id
         FROM t_import_item_job
-        WHERE (
+        WHERE EXISTS (
+          SELECT 1
+          FROM t_import_batch_job b
+          WHERE b.id = t_import_item_job.batch_job_id
+            AND COALESCE(b.summary->>'stage', '') <> 'REGISTERING'
+        )
+        AND (
           (status IN ('QUEUED','FAILED') AND available_at <= ${IMPORT_ITEM_NOW_SQL})
           OR (
             status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
