@@ -32,7 +32,6 @@ import {
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_SLUGS,
   MCP_CLIENT_ACCOUNT_HREF,
-  type McpClientPageSlug,
 } from "@/lib/mcp-client-pages";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
@@ -54,7 +53,17 @@ import { McpClientFlowDiagram } from "@/components/mcp/McpClientFlowDiagram";
 import styles from "@/components/mcp/mcp-client-page.module.css";
 
 type PageMessages = typeof messages.mcpClientPages;
-type ClientPageCopy = PageMessages["clients"][McpClientPageSlug];
+type BaseClientPageCopy = PageMessages["clients"][keyof PageMessages["clients"]];
+type ClientPageCopy = BaseClientPageCopy & {
+  hero: BaseClientPageCopy["hero"] & {
+    lead?: string;
+    scenes?: PageMessages["common"]["demo"]["scenes"];
+  };
+  setupSteps?: readonly [string, string, string];
+  manualSummary?: string;
+  relatedPageNote?: string;
+  relatedPageLinkLabel?: string;
+};
 
 function siteUrl(): string {
   return (
@@ -145,6 +154,14 @@ export default async function McpClientLandingPage({
   const baseUrl = siteUrl();
   const pageUrl = absoluteLocalizedUrl(baseUrl, "en", config.routePath);
   const { charts, setup } = common;
+  const visualByKey = {
+    week: <WeekPreview key="week" copy={charts} />,
+    fuel: <FuelPreview key="long" copy={charts} />,
+    recovery: <RecoveryPreview key="recovery" copy={charts} />,
+  };
+  const previewVisuals = (
+    config.visualOrder ?? (["week", "fuel", "recovery"] as const)
+  ).map((key) => visualByKey[key]);
   const decisions = [
     <CalendarPreview key="plan" copy={charts} />,
     <FuelPreview key="race" copy={charts} race />,
@@ -219,7 +236,7 @@ export default async function McpClientLandingPage({
             <span aria-current="page">{copy.breadcrumbLabel}</span>
           </nav>
           <h1>{copy.hero.h1}</h1>
-          <p className={styles.lead}>{common.lead}</p>
+          <p className={styles.lead}>{copy.hero.lead ?? common.lead}</p>
           <div className={styles.actions}>
             {startFree}
             <McpCopyAction
@@ -242,12 +259,9 @@ export default async function McpClientLandingPage({
           client={copy.shortName}
           icon={config.iconId}
           copy={common.demo}
+          scenes={copy.hero.scenes}
           replies={copy.hero.replies}
-          visuals={[
-            <WeekPreview key="week" copy={charts} />,
-            <FuelPreview key="long" copy={charts} />,
-            <RecoveryPreview key="recovery" copy={charts} />,
-          ]}
+          visuals={previewVisuals}
         />
         <section id="setup">
           <h2>{t("common.setup.title", name)}</h2>
@@ -289,7 +303,7 @@ export default async function McpClientLandingPage({
                 />
               </div>
               <h3>{setup.watchTitle}</h3>
-              <p>{setup.signIn}</p>
+              <p>{copy.setupSteps?.[0] ?? setup.signIn}</p>
             </li>
             <li>
               <div className={styles.mini}>
@@ -312,10 +326,11 @@ export default async function McpClientLandingPage({
               </div>
               <h3>{setup.promptTitleStep}</h3>
               <p>
-                {t("common.setup.paste", {
-                  client: copy.setupClient,
-                  endpoint: config.endpointUrl,
-                })}
+                {copy.setupSteps?.[1] ??
+                  t("common.setup.paste", {
+                    client: copy.setupClient,
+                    endpoint: config.endpointUrl,
+                  })}
               </p>
             </li>
             <li>
@@ -336,7 +351,7 @@ export default async function McpClientLandingPage({
                 </div>
               </div>
               <h3>{setup.approveTitle}</h3>
-              <p>{setup.approve}</p>
+              <p>{copy.setupSteps?.[2] ?? setup.approve}</p>
             </li>
           </ol>
           <div className={styles.strip}>
@@ -345,7 +360,7 @@ export default async function McpClientLandingPage({
               {t("common.setup.server", { id: config.serverId })}
             </p>
             <details className={styles.manual}>
-              <summary>{common.setup.manual}</summary>
+              <summary>{copy.manualSummary ?? common.setup.manual}</summary>
               {config.manualSnippets.map((snippet) => (
                 <CodeBlock
                   key={snippet.id}
@@ -366,6 +381,19 @@ export default async function McpClientLandingPage({
                   {common.setup.guide}
                 </Link>
               </p>
+              {config.relatedPageHref &&
+                copy.relatedPageNote &&
+                copy.relatedPageLinkLabel && (
+                  <p>
+                    {copy.relatedPageNote}{" "}
+                    <Link
+                      href={config.relatedPageHref}
+                      className={styles.textLink}
+                    >
+                      {copy.relatedPageLinkLabel}
+                    </Link>
+                  </p>
+                )}
               <CodeBlock
                 title={common.setup.promptTitle}
                 className="border-0 shadow-none"
@@ -394,7 +422,7 @@ export default async function McpClientLandingPage({
           <h2>{common.data.title}</h2>
           <p className={styles.lead}>{common.data.description}</p>
           <McpClientFlowDiagram
-            currentClientId={config.iconId}
+            currentClientSlug={client}
             copy={common.data}
           />
           <div className={styles.pillars}>

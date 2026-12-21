@@ -25,6 +25,7 @@ import {
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_PATHS,
   MCP_CLIENT_PAGE_SLUGS,
+  MCP_DIAGRAM_SUBPAGE_HREFS,
   type McpClientPageSlug,
 } from "@/lib/mcp-client-pages";
 import { normalizeSchemaFaqItems } from "@/lib/seo-schema";
@@ -100,7 +101,9 @@ const EXPECTED_SEO: Record<
     title: string;
     description: string;
     h1: string;
-    cliCommand: string;
+    lead?: string;
+    cliCommand?: string;
+    manualSnippetToken: string;
   }
 > = {
   "claude-code": {
@@ -111,6 +114,8 @@ const EXPECTED_SEO: Record<
     h1: "Train with Claude Code on your real watch data",
     cliCommand:
       "claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp",
+    manualSnippetToken:
+      "claude mcp add --transport http --scope user trainingloadai https://api.trainingload.ai/mcp",
   },
   codex: {
     canonical: "https://www.trainingload.ai/features/mcp/codex",
@@ -119,6 +124,8 @@ const EXPECTED_SEO: Record<
       "Connect OpenAI Codex CLI to Garmin, COROS & Strava with TrainingLoad.ai MCP. Paste one setup prompt for OAuth 2.1, 23 load & plan tools, and safe edits.",
     h1: "Train with Codex on your real watch data",
     cliCommand:
+      "codex mcp add trainingloadai --url https://api.trainingload.ai/mcp",
+    manualSnippetToken:
       "codex mcp add trainingloadai --url https://api.trainingload.ai/mcp",
   },
   gemini: {
@@ -129,6 +136,44 @@ const EXPECTED_SEO: Record<
     h1: "Train with Gemini on your real watch data",
     cliCommand:
       "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp",
+    manualSnippetToken:
+      "gemini mcp add --transport http trainingloadai https://api.trainingload.ai/mcp",
+  },
+  claude: {
+    canonical: "https://www.trainingload.ai/features/mcp/claude",
+    title: "Claude MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
+    description:
+      "Connect Claude Desktop or Web to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Plan your week, dial in race fueling, and confirm watch updates.",
+    h1: "AI endurance coaching with Claude",
+    lead: "Connect TrainingLoad.ai to Claude to plan your week, rehearse race fueling, and check recovery using your watch data.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  chatgpt: {
+    canonical: "https://www.trainingload.ai/features/mcp/chatgpt",
+    title: "ChatGPT MCP for Garmin & Running Data | TrainingLoad.ai MCP",
+    description:
+      "Connect ChatGPT to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Turn your real training load and workouts into weekly plans and fueling advice.",
+    h1: "AI endurance coaching with ChatGPT",
+    lead: "Connect ChatGPT to TrainingLoad.ai and ask how your latest workouts, sleep, and heart rate should shape your next run.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  grok: {
+    canonical: "https://www.trainingload.ai/features/mcp/grok",
+    title: "Grok MCP for Garmin, COROS & Strava | TrainingLoad.ai MCP",
+    description:
+      "Connect Grok to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Plan your training week, check fatigue, dial in fueling, and sync to your watch.",
+    h1: "AI endurance coaching with Grok",
+    lead: "Bring your Garmin, COROS, or Strava workouts into Grok with TrainingLoad.ai. Adjust your week and sync approved changes to your watch.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  cursor: {
+    canonical: "https://www.trainingload.ai/features/mcp/cursor",
+    title: "Cursor MCP for Garmin & Training Load | TrainingLoad.ai MCP",
+    description:
+      "Connect Cursor to Garmin, COROS & Strava for free with TrainingLoad.ai MCP. Paste one setup prompt to configure ~/.cursor/mcp.json and review training load.",
+    h1: "AI endurance coaching in Cursor",
+    lead: "Connect TrainingLoad.ai to review workouts, check fatigue, and update your plan in Cursor. Access is read-only by default.",
+    manualSnippetToken: '"trainingloadai"',
   },
 };
 
@@ -167,7 +212,7 @@ function routeExistsInDocs(href: string): boolean {
   return fs.existsSync(pagePath);
 }
 
-describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", () => {
+describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini,claude,chatgpt,grok,cursor})", () => {
   it("enforces exact TDK, unique H1, zero 'Hub', zero forbidden labels, and zero bare trainingload in en.json", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
@@ -222,7 +267,12 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       expect(clientCopy.metadata.title).toBe(expected.title);
       expect(clientCopy.metadata.description).toBe(expected.description);
       expect(clientCopy.hero.h1).toBe(expected.h1);
-      expect(config.cliCommand).toBe(expected.cliCommand);
+      if (expected.lead) {
+        expect(clientCopy.hero.lead).toBe(expected.lead);
+      }
+      if (expected.cliCommand) {
+        expect(config.cliCommand).toBe(expected.cliCommand);
+      }
       expect(config.endpointUrl).toBe(MCP_ENDPOINT_URL);
       expect(config.setupGuideUrl).toBe(MCP_SETUP_GUIDE_URL);
       expect(config.serverId).toBe("trainingloadai");
@@ -248,8 +298,8 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       }
     }
 
-    expect(seenTitles.size).toBe(3);
-    expect(seenH1s.size).toBe(3);
+    expect(seenTitles.size).toBe(7);
+    expect(seenH1s.size).toBe(7);
   });
 
   it("returns exact Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
@@ -303,7 +353,7 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const config = MCP_CLIENT_PAGE_CONFIGS[slug];
       const snippets = collectClientPageSnippets(config);
-      expect(snippets.length).toBeGreaterThanOrEqual(3);
+      expect(snippets.length).toBeGreaterThanOrEqual(1);
       for (const snippet of snippets) {
         expect(snippet.code).toContain(MCP_ENDPOINT_URL);
         expect(snippet.code).not.toMatch(/\btrainingload\b(?!\.ai)/i);
@@ -312,13 +362,29 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
         }
       }
     }
+
+    expect(MCP_DIAGRAM_SUBPAGE_HREFS).toEqual({
+      claude: "/features/mcp/claude",
+      codex: "/features/mcp/codex",
+      gemini: "/features/mcp/gemini",
+      chatgpt: "/features/mcp/chatgpt",
+      grok: "/features/mcp/grok",
+      cursor: "/features/mcp/cursor",
+    });
+    for (const href of Object.values(MCP_DIAGRAM_SUBPAGE_HREFS)) {
+      expect(routeExistsInDocs(href)).toBe(true);
+    }
   });
 
-  it("registers /features/mcp/* as strictly English-only (+3 EN URLs, 0 old /mcp/* URLs, 0 non-EN URLs)", async () => {
+  it("registers /features/mcp/* as strictly English-only (7 EN URLs, 0 old /mcp/* URLs, 0 non-EN URLs)", async () => {
     expect(MCP_CLIENT_PAGE_PATHS).toEqual([
       "/features/mcp/claude-code",
       "/features/mcp/codex",
       "/features/mcp/gemini",
+      "/features/mcp/claude",
+      "/features/mcp/chatgpt",
+      "/features/mcp/grok",
+      "/features/mcp/cursor",
     ]);
 
     expect(
@@ -329,6 +395,10 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       "/mcp/claude-code",
       "/mcp/codex",
       "/mcp/gemini",
+      "/mcp/claude",
+      "/mcp/chatgpt",
+      "/mcp/grok",
+      "/mcp/cursor",
     ]) {
       expect(ENGLISH_ONLY_ROUTES).not.toContain(legacyPath);
       expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(legacyPath);
@@ -338,6 +408,10 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       { lang: "en", client: "claude-code" },
       { lang: "en", client: "codex" },
       { lang: "en", client: "gemini" },
+      { lang: "en", client: "claude" },
+      { lang: "en", client: "chatgpt" },
+      { lang: "en", client: "grok" },
+      { lang: "en", client: "cursor" },
     ]);
 
     const entries = await sitemap();
@@ -357,9 +431,13 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       .filter((u) => /\/features\/mcp\/[^/]+$/.test(new URL(u).pathname))
       .sort();
     expect(subpageUrls).toEqual([
+      "https://www.trainingload.ai/features/mcp/chatgpt",
+      "https://www.trainingload.ai/features/mcp/claude",
       "https://www.trainingload.ai/features/mcp/claude-code",
       "https://www.trainingload.ai/features/mcp/codex",
+      "https://www.trainingload.ai/features/mcp/cursor",
       "https://www.trainingload.ai/features/mcp/gemini",
+      "https://www.trainingload.ai/features/mcp/grok",
     ]);
 
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
@@ -435,20 +513,17 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       expect(doc.querySelector("header button")?.textContent).toBe(
         "Copy 30s setup prompt",
       );
+      const expectedScenes = copy.hero.scenes ?? common.demo.scenes;
       const tabs = doc.querySelectorAll("[role=tablist] [role=tab]");
-      expect([...tabs].map((tab) => tab.textContent)).toEqual([
-        "Reshape my week",
-        "Marathon fueling",
-        "Fatigue & HRV check",
-      ]);
+      expect([...tabs].map((tab) => tab.textContent)).toEqual(
+        expectedScenes.map((scene: { label: string }) => scene.label),
+      );
       tabs.forEach((tab, index) => {
         const panel = doc.getElementById(tab.getAttribute("aria-controls")!);
         expect(panel?.getAttribute("aria-labelledby")).toBe(tab.id);
         expect(tab.getAttribute("aria-selected")).toBe(String(index === 0));
         expect(panel?.hidden).toBe(index !== 0);
-        expect(panel?.textContent).toContain(
-          common.demo.scenes[index].question,
-        );
+        expect(panel?.textContent).toContain(expectedScenes[index].question);
         expect(panel?.textContent).toContain(copy.hero.replies[index]);
         expect(panel?.textContent).toContain("Confirm & sync");
         expect(panel?.querySelector("svg[viewBox]")).not.toBeNull();
@@ -461,7 +536,14 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
         doc.querySelector("#setup li:nth-child(2) button")?.textContent,
       ).toBe("Copy prompt");
       const manual = doc.querySelector("#setup details:not([open])");
-      expect(manual?.textContent).toContain(EXPECTED_SEO[client].cliCommand);
+      expect(manual?.textContent).toContain(
+        EXPECTED_SEO[client].manualSnippetToken,
+      );
+      if (config.relatedPageHref) {
+        expect(
+          manual?.querySelector(`a[href="${config.relatedPageHref}"]`),
+        ).not.toBeNull();
+      }
       const examples = [...(manual?.querySelectorAll("pre") ?? [])].map(
         (el) => el.textContent,
       );
@@ -485,7 +567,7 @@ describe("MCP client landing pages (/features/mcp/{claude-code,codex,gemini})", 
       expect(
         doc.querySelectorAll("#data-ownership ul:first-child li"),
       ).toHaveLength(8);
-      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(6);
+      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(8);
       expect(
         doc
           .querySelector("#data-ownership a[aria-current=page]")

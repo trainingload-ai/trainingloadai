@@ -279,11 +279,10 @@ export function McpClientConfigurator({
   const activeTabId = `${baseId}-tab-${activeConfig.id}`;
 
   const dedicatedHref =
-    lang === "en" &&
-    (selectedClient === "gemini" ||
-      selectedClient === "codex" ||
-      selectedClient === "claude")
-      ? MCP_DIAGRAM_SUBPAGE_HREFS[selectedClient]
+    lang === "en"
+      ? selectedClient === "claude" && activeVariantId === "code"
+        ? "/features/mcp/claude-code"
+        : MCP_DIAGRAM_SUBPAGE_HREFS[selectedClient]
       : undefined;
 
   return (
