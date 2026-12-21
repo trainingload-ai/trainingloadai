@@ -205,7 +205,82 @@ function registrationLeaseExpiry() {
   return new Date(Date.now() + 5 * 60_000).toISOString();
 }
 
-function unpublished(batch: ImportBatchJob): ExternalArchiveRegistrationResult {
+function isAbandonedRegistrationState(state: Record<string, unknown>): boolean {
+  return state.registrationAbandoned === true || state.retryable === false;
+}
+
+function isAbandonedUnpublishedBatch(
+  batch?: {
+    status?: ImportBatchJobStatus | null;
+    summary?: unknown;
+  } | null,
+): boolean {
+  if (batch?.status !== 'FAILED') return false;
+  const state = asImportJsonRecord(batch.summary);
+  return (
+    state.registrationPublished === false && isAbandonedRegistrationState(state)
+  );
+}
+
+/**
+ * Merge updated archive requestContext while preserving unfinished deferred
+ * cleanup metadata written by deployment adapters (e.g. `pendingOrphanCleanup`
+ * or `archive.archiveCleanupPending`). Completed/retired transient fields such
+ * as download ciphertexts are not copied forward.
+ */
+function mergeExternalArchiveRequestContext(
+  existingRequestContext: unknown,
+  incomingRequestContext: Record<string, unknown>,
+): Record<string, unknown> {
+  const existing = asImportJsonRecord(existingRequestContext);
+  const merged: Record<string, unknown> = {
+    ...incomingRequestContext,
+  };
+
+  if (
+    !('pendingOrphanCleanup' in incomingRequestContext) &&
+    existing.pendingOrphanCleanup != null
+  ) {
+    merged.pendingOrphanCleanup = existing.pendingOrphanCleanup;
+  }
+
+  const existingArchive = asImportJsonRecord(existing.archive);
+  if (existingArchive.archiveCleanupPending === true) {
+    const incomingArchive = asImportJsonRecord(incomingRequestContext.archive);
+    if (!('archiveCleanupPending' in incomingArchive)) {
+      merged.archive = {
+        ...incomingArchive,
+        archiveCleanupPending: true,
+        ...(existingArchive.fileKey != null && !('fileKey' in incomingArchive)
+          ? { fileKey: existingArchive.fileKey }
+          : {}),
+        ...(existingArchive.archiveCleanupAttempts != null &&
+        !('archiveCleanupAttempts' in incomingArchive)
+          ? { archiveCleanupAttempts: existingArchive.archiveCleanupAttempts }
+          : {}),
+        ...(existingArchive.archiveCleanupClaimUntil != null &&
+        !('archiveCleanupClaimUntil' in incomingArchive)
+          ? {
+              archiveCleanupClaimUntil:
+                existingArchive.archiveCleanupClaimUntil,
+            }
+          : {}),
+        ...(existingArchive.archiveRetainedUntil != null &&
+        !('archiveRetainedUntil' in incomingArchive)
+          ? { archiveRetainedUntil: existingArchive.archiveRetainedUntil }
+          : {}),
+      };
+    }
+  }
+
+  return merged;
+}
+
+function unpublished(
+  batch: ImportBatchJob,
+  unusedFileKeys: string[] = [],
+): ExternalArchiveRegistrationResult {
+  const state = asImportJsonRecord(batch.summary);
   return {
     ...batch,
     published: false,
@@ -213,10 +288,11 @@ function unpublished(batch: ImportBatchJob): ExternalArchiveRegistrationResult {
       NON_REGISTERABLE_BATCH_STATUSES.has(batch.status) &&
       !(
         batch.status === 'FAILED' &&
-        asImportJsonRecord(batch.summary).registrationPublished === false
+        state.registrationPublished === false &&
+        !isAbandonedRegistrationState(state)
       ),
     newlyQueuedCount: 0,
-    unusedFileKeys: [],
+    unusedFileKeys,
   };
 }
 
@@ -492,7 +568,7 @@ export class ImportBatchService {
           status: true,
           sourceRevision: true,
           batchJobId: true,
-          batchJob: { select: { status: true } },
+          batchJob: { select: { status: true, summary: true } },
           outcome: true,
           lastErrorCode: true,
         },
@@ -541,8 +617,12 @@ export class ImportBatchService {
     for (const item of itemJobs) {
       const baseUid = resolveBaseSourceUid(item);
       if (!baseUid) continue;
+      const abandonedUnpublished = isAbandonedUnpublishedBatch(item.batchJob);
       if (
-        ACTIVE_IMPORT_ITEM_STATUSES.some((status) => status === item.status) ||
+        (!abandonedUnpublished &&
+          ACTIVE_IMPORT_ITEM_STATUSES.some(
+            (status) => status === item.status,
+          )) ||
         item.batchJob?.status === 'POST_PROCESSING'
       )
         runningSourceUids.add(baseUid);
@@ -844,6 +924,7 @@ export class ImportBatchService {
   async findReferencedStorageKeys(args: {
     userId: string;
     fileKeys: readonly string[];
+    tx?: Prisma.TransactionClient;
   }): Promise<string[]> {
     const uniqueKeys = Array.from(new Set(args.fileKeys.filter(Boolean)));
     if (uniqueKeys.length === 0) return [];
@@ -859,7 +940,7 @@ export class ImportBatchService {
         offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE,
       );
       const chunkSet = new Set(chunk);
-      const rows = await this.importJobs.sourceObjects().findMany({
+      const rows = await this.importJobs.sourceObjects(args.tx).findMany({
         where: {
           userId: args.userId,
           OR: [{ fileKey: { in: chunk } }, { rawStorageKey: { in: chunk } }],
@@ -880,7 +961,10 @@ export class ImportBatchService {
           referenced.add(row.rawStorageKey);
         }
       }
-      if (offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE < uniqueKeys.length) {
+      if (
+        !args.tx &&
+        offset + EXTERNAL_ARCHIVE_DISCOVERY_CHUNK_SIZE < uniqueKeys.length
+      ) {
         await yieldEventLoop();
       }
     }
@@ -908,15 +992,18 @@ export class ImportBatchService {
       metadata: toSafeJson(file.metadata ?? {}) as Prisma.InputJsonValue,
       discoveredAt: now,
     });
-    await this.importJobs.sourceObjects(tx).createMany({
-      data: chunk.map((file) => ({
-        userId: args.userId,
-        sourceKind: args.sourceKind,
-        sourceUid: file.sourceUid,
-        ...sourceData(file),
-      })),
-      skipDuplicates: true,
-    });
+    const filesWithKey = chunk.filter((file) => Boolean(file.fileKey));
+    if (filesWithKey.length > 0) {
+      await this.importJobs.sourceObjects(tx).createMany({
+        data: filesWithKey.map((file) => ({
+          userId: args.userId,
+          sourceKind: args.sourceKind,
+          sourceUid: file.sourceUid,
+          ...sourceData(file),
+        })),
+        skipDuplicates: true,
+      });
+    }
 
     // Read after INSERT ON CONFLICT, including any rows won by concurrent writers.
     const discovery = await this.loadImportDiscoveryState({
@@ -944,17 +1031,18 @@ export class ImportBatchService {
     for (const [index, file] of chunk.entries()) {
       const uid = file.sourceUid;
       const source = discovery.sourceObjectsByUid.get(uid);
-      if (!source) throw new Error('IMPORT_SOURCE_MISSING');
       if (
         registered.has(uid) ||
         discovery.runningSourceUids.has(uid) ||
         discovery.completedSourceUids.has(uid)
       ) {
-        if (registered.has(uid)) expected.set(source.id, uid);
-        if (source.fileKey) committedKeys.add(source.fileKey);
-        if (source.rawStorageKey) committedKeys.add(source.rawStorageKey);
+        if (registered.has(uid) && source) expected.set(source.id, uid);
+        if (source?.fileKey) committedKeys.add(source.fileKey);
+        if (source?.rawStorageKey) committedKeys.add(source.rawStorageKey);
         continue;
       }
+      if (!file.fileKey) throw new Error('IMPORT_SOURCE_FILE_KEY_MISSING');
+      if (!source) throw new Error('IMPORT_SOURCE_MISSING');
       if (
         source.fileKey !== file.fileKey ||
         source.rawStorageKey !== file.fileKey ||
@@ -1002,11 +1090,97 @@ export class ImportBatchService {
     return { queued: items.length, committedKeys, expected };
   }
 
-  /** Persist a failure only while the caller still owns this registration. */
+  /**
+   * Atomically terminate all active unpublished items for an abandoned batch
+   * inside the caller's batch-locked transaction so their sourceUids are
+   * released for future re-uploads while keeping registrationPublished=false.
+   */
+  private async abandonUnpublishedBatchInTx(
+    tx: Prisma.TransactionClient,
+    batch: ImportBatchJob,
+    state: Record<string, unknown>,
+    args: {
+      batchJobId: string;
+      registrationToken?: string;
+      summary?: Record<string, unknown>;
+      requestContext?: Record<string, unknown>;
+    },
+  ): Promise<number> {
+    const now = new Date();
+    const terminated = await this.importJobs.itemJobs(tx).updateMany({
+      where: {
+        batchJobId: args.batchJobId,
+        status: { in: ACTIVE_IMPORT_ITEM_STATUSES },
+      },
+      data: {
+        status: ImportItemJobStatus.DEAD,
+        outcome: 'REGISTRATION_ABANDONED',
+        lastErrorCode: 'IMPORT_REGISTRATION_ABANDONED',
+        completedAt: now,
+        lockToken: null,
+        leaseExpiresAt: null,
+      },
+    });
+    const terminatedCount = terminated?.count ?? 0;
+    const countedDead = await this.importJobs.itemJobs(tx).count({
+      where: {
+        batchJobId: args.batchJobId,
+        status: ImportItemJobStatus.DEAD,
+      },
+    });
+    const deadCount =
+      typeof countedDead === 'number' && Number.isFinite(countedDead)
+        ? countedDead
+        : terminatedCount;
+    const failedCount =
+      deadCount > 0 ? deadCount : Math.max(batch.failedCount ?? 0, 1);
+
+    await this.importJobs.batchJobs(tx).update({
+      where: { id: args.batchJobId },
+      data: {
+        status: 'FAILED',
+        failedCount,
+        completedAt: now,
+        ...(args.requestContext
+          ? {
+              requestContext: toSafeJson(
+                mergeExternalArchiveRequestContext(
+                  batch.requestContext,
+                  args.requestContext,
+                ),
+              ) as Prisma.InputJsonValue,
+            }
+          : {}),
+        summary: toSafeJson({
+          ...state,
+          ...args.summary,
+          stage: 'FAILED',
+          retryable: false,
+          registrationPublished: false,
+          registrationAbandoned: true,
+          ...(args.registrationToken
+            ? { registrationToken: args.registrationToken }
+            : {}),
+          registrationExpectedCount: state.registrationExpectedCount,
+          registrationManifestHash: state.registrationManifestHash,
+          registrationLeaseExpiresAt: now.toISOString(),
+        }) as Prisma.InputJsonValue,
+      },
+    });
+    return terminatedCount;
+  }
+
+  /**
+   * Persist a failure only while the caller still owns this registration.
+   * When `abandon` is true or `summary.retryable === false`, atomically
+   * terminates all unpublished in-flight items so their sourceUids are
+   * immediately released for subsequent uploads.
+   */
   async failExternalArchiveRegistration(args: {
     batchJobId: string;
     userId: string;
     registrationToken: string;
+    abandon?: boolean;
     summary?: Record<string, unknown>;
     requestContext?: Record<string, unknown>;
   }): Promise<boolean> {
@@ -1017,12 +1191,19 @@ export class ImportBatchService {
       });
       const state = asImportJsonRecord(batch?.summary);
       if (
-        batch?.status !== 'RUNNING' ||
+        !batch ||
+        batch.status !== 'RUNNING' ||
         state.registrationPublished !== false ||
         !args.registrationToken ||
         state.registrationToken !== args.registrationToken
       )
         return false;
+
+      if (args.abandon === true || args.summary?.retryable === false) {
+        await this.abandonUnpublishedBatchInTx(tx, batch, state, args);
+        return true;
+      }
+
       await this.importJobs.batchJobs(tx).update({
         where: { id: args.batchJobId },
         data: {
@@ -1031,7 +1212,10 @@ export class ImportBatchService {
           ...(args.requestContext
             ? {
                 requestContext: toSafeJson(
-                  args.requestContext,
+                  mergeExternalArchiveRequestContext(
+                    batch.requestContext,
+                    args.requestContext,
+                  ),
                 ) as Prisma.InputJsonValue,
               }
             : {}),
@@ -1048,6 +1232,60 @@ export class ImportBatchService {
         },
       });
       return true;
+    });
+  }
+
+  /**
+   * Atomically abandon an unpublished external archive batch (including
+   * pre-registration failures or TTL expirations without an active token) and
+   * terminate any previously written unpublished items so their sourceUids are
+   * released for future re-uploads. Never mutates an already published batch or
+   * an actively leased registration owned by another writer.
+   */
+  async abandonExternalArchiveRegistration(args: {
+    batchJobId: string;
+    userId: string;
+    registrationToken?: string;
+    summary?: Record<string, unknown>;
+    requestContext?: Record<string, unknown>;
+  }): Promise<{ abandoned: boolean; terminatedItemCount: number }> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.importJobs.lockBatch(args.batchJobId, tx);
+      const batch = await this.importJobs.batchJobs(tx).findUnique({
+        where: { id: args.batchJobId, userId: args.userId },
+      });
+      if (!batch) {
+        return { abandoned: false, terminatedItemCount: 0 };
+      }
+      const state = asImportJsonRecord(batch.summary);
+      const unpublishedFailed =
+        batch.status === 'FAILED' && state.registrationPublished === false;
+      if (
+        state.registrationPublished === true ||
+        (NON_REGISTERABLE_BATCH_STATUSES.has(batch.status) &&
+          !unpublishedFailed)
+      ) {
+        return { abandoned: false, terminatedItemCount: 0 };
+      }
+      if (args.registrationToken) {
+        if (state.registrationToken !== args.registrationToken) {
+          return { abandoned: false, terminatedItemCount: 0 };
+        }
+      } else if (
+        batch.status === 'RUNNING' &&
+        typeof state.registrationLeaseExpiresAt === 'string' &&
+        Date.parse(state.registrationLeaseExpiresAt) > Date.now()
+      ) {
+        return { abandoned: false, terminatedItemCount: 0 };
+      }
+
+      const terminatedItemCount = await this.abandonUnpublishedBatchInTx(
+        tx,
+        batch,
+        state,
+        args,
+      );
+      return { abandoned: true, terminatedItemCount };
     });
   }
 
@@ -1078,7 +1316,30 @@ export class ImportBatchService {
         .map(({ sourceUid, checksum }) => JSON.stringify([sourceUid, checksum]))
         .sort(),
     );
-    const unusedFileKeys = new Set(args.files.map((file) => file.fileKey));
+    const unusedFileKeys = new Set(
+      args.files.map((file) => file.fileKey).filter(Boolean),
+    );
+    const filterUnreferencedKeys = async (
+      keys: Iterable<string>,
+      tx?: Prisma.TransactionClient,
+    ): Promise<string[]> => {
+      const candidates = Array.from(keys).filter(Boolean);
+      if (candidates.length === 0) return [];
+      const referenced = new Set(
+        await this.findReferencedStorageKeys({
+          userId: args.userId,
+          fileKeys: candidates,
+          tx,
+        }),
+      );
+      return candidates.filter((key) => !referenced.has(key));
+    };
+    const rejectUnpublished = async (
+      batch: ImportBatchJob,
+      tx?: Prisma.TransactionClient,
+    ): Promise<ExternalArchiveRegistrationResult> =>
+      unpublished(batch, await filterUnreferencedKeys(unusedFileKeys, tx));
+
     const entry = await this.prisma.$transaction(
       async (tx) => {
         await this.importJobs.lockBatch(args.batchJobId, tx);
@@ -1096,7 +1357,9 @@ export class ImportBatchService {
         }
         const state = asImportJsonRecord(batch.summary);
         const recovering =
-          batch.status === 'FAILED' && state.registrationPublished === false;
+          batch.status === 'FAILED' &&
+          state.registrationPublished === false &&
+          !isAbandonedRegistrationState(state);
         const leased =
           typeof state.registrationLeaseExpiresAt === 'string' &&
           Date.parse(state.registrationLeaseExpiresAt) > Date.now();
@@ -1109,7 +1372,7 @@ export class ImportBatchService {
           (state.registrationManifestHash != null &&
             state.registrationManifestHash !== registrationManifestHash)
         )
-          return unpublished(batch);
+          return rejectUnpublished(batch, tx);
 
         const existingBatchItemCount = await this.importJobs
           .itemJobs(tx)
@@ -1123,7 +1386,7 @@ export class ImportBatchService {
             leased ||
             state.stage === 'REGISTERING'
           ) {
-            return unpublished(batch);
+            return rejectUnpublished(batch, tx);
           }
           const completed = await this.importJobs.batchJobs(tx).update({
             where: { id: args.batchJobId },
@@ -1132,7 +1395,10 @@ export class ImportBatchService {
               totalCount: 0,
               completedAt: new Date(),
               requestContext: toSafeJson(
-                args.completedRequestContext,
+                mergeExternalArchiveRequestContext(
+                  batch.requestContext,
+                  args.completedRequestContext,
+                ),
               ) as Prisma.InputJsonValue,
               summary: toSafeJson({
                 ...args.emptySummary,
@@ -1154,7 +1420,7 @@ export class ImportBatchService {
           !state.registrationManifestHash &&
           uniqueFiles.length < batch.totalCount
         ) {
-          return unpublished(batch);
+          return rejectUnpublished(batch, tx);
         }
         await this.importJobs.batchJobs(tx).update({
           where: { id: args.batchJobId },
@@ -1186,7 +1452,11 @@ export class ImportBatchService {
     );
     if (entry) return entry;
 
-    const lockRegistration = async (tx: Prisma.TransactionClient) => {
+    const lockRegistration = async (
+      tx: Prisma.TransactionClient,
+    ): Promise<
+      { lost: ExternalArchiveRegistrationResult } | { batch: ImportBatchJob }
+    > => {
       await this.importJobs.lockBatch(args.batchJobId, tx);
       const current = await this.importJobs.batchJobs(tx).findUnique({
         where: { id: args.batchJobId },
@@ -1203,9 +1473,9 @@ export class ImportBatchService {
         state.registrationManifestHash !== registrationManifestHash ||
         state.registrationExpectedCount !== args.files.length
       ) {
-        return unpublished(current);
+        return { lost: await rejectUnpublished(current, tx) };
       }
-      return null;
+      return { batch: current };
     };
 
     let newlyQueuedCount = 0;
@@ -1228,8 +1498,8 @@ export class ImportBatchService {
 
         const chunkResult = await this.prisma.$transaction(
           async (tx) => {
-            const lost = await lockRegistration(tx);
-            if (lost) return lost;
+            const locked = await lockRegistration(tx);
+            if ('lost' in locked) return locked.lost;
             return this.importJobs.withSourceLocks(
               {
                 userId: args.userId,
@@ -1273,8 +1543,8 @@ export class ImportBatchService {
 
       finalizedBatch = await this.prisma.$transaction(
         async (tx) => {
-          const lost = await lockRegistration(tx);
-          if (lost) return lost;
+          const locked = await lockRegistration(tx);
+          if ('lost' in locked) return locked.lost;
           const expectedIds = Array.from(expectedSourceObjectIds.keys());
           const verifiedSourceIds = new Set<string>();
           for (
@@ -1309,6 +1579,10 @@ export class ImportBatchService {
             where: { batchJobId: args.batchJobId },
           });
           const empty = finalItemCount === 0;
+          const safeUnusedFileKeys = await filterUnreferencedKeys(
+            unusedFileKeys,
+            tx,
+          );
           const batch = await this.importJobs.batchJobs(tx).update({
             where: { id: args.batchJobId },
             data: {
@@ -1316,7 +1590,10 @@ export class ImportBatchService {
               totalCount: finalItemCount,
               completedAt: empty ? new Date() : null,
               requestContext: toSafeJson(
-                args.completedRequestContext,
+                mergeExternalArchiveRequestContext(
+                  locked.batch.requestContext,
+                  args.completedRequestContext,
+                ),
               ) as Prisma.InputJsonValue,
               summary: toSafeJson({
                 ...(empty ? args.emptySummary : args.runningSummary),
@@ -1335,7 +1612,7 @@ export class ImportBatchService {
             ...batch,
             published: true,
             newlyQueuedCount,
-            unusedFileKeys: Array.from(unusedFileKeys),
+            unusedFileKeys: safeUnusedFileKeys,
           };
         },
         {

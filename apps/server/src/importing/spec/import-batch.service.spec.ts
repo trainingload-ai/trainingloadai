@@ -48,6 +48,7 @@ describe('ImportBatchService', () => {
         createMany: jest.fn(async (args: { data?: unknown[] }) => ({
           count: args.data?.length ?? 0,
         })),
+        updateMany: jest.fn(async () => ({ count: 0 })),
       },
       importEventLog: {
         create: jest.fn(async () => ({ id: 'event-1' })),
@@ -848,6 +849,15 @@ describe('ImportBatchService', () => {
     );
 
     prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
+      if (args.where.OR) {
+        const requestedKeys = new Set<string>(args.where.OR[0].fileKey.in);
+        return Array.from(storedSources.values())
+          .filter((entry) => requestedKeys.has(entry.fileKey))
+          .map((entry) => ({
+            fileKey: entry.fileKey,
+            rawStorageKey: entry.fileKey,
+          }));
+      }
       const requested = args.where.sourceUid.in as string[];
       return requested
         .map((uid) => storedSources.get(uid))
@@ -1191,7 +1201,10 @@ describe('ImportBatchService', () => {
       objectType: 'third_party_activity_file' as const,
     }));
 
-    const storedSources = new Map<string, { id: string; sourceUid: string }>();
+    const storedSources = new Map<
+      string,
+      { id: string; sourceUid: string; fileKey: string }
+    >();
     // Pre-populate first 200 items plus two derived child items occupying positions 200 and 201!
     const storedItems: Array<{
       sourceUid: string;
@@ -1202,6 +1215,7 @@ describe('ImportBatchService', () => {
       storedSources.set(files[i]!.sourceUid, {
         id: `src-${i}`,
         sourceUid: files[i]!.sourceUid,
+        fileKey: files[i]!.fileKey,
       });
       storedItems.push({
         sourceUid: files[i]!.sourceUid,
@@ -1223,18 +1237,31 @@ describe('ImportBatchService', () => {
     );
 
     simulateBatch(prisma, 'batch-derived', 202);
-    prisma.importSourceObject.findMany.mockImplementation(async (args: any) =>
-      (args.where.sourceUid.in as string[])
+    prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
+      if (args.where.OR) {
+        const requestedKeys = new Set<string>(args.where.OR[0].fileKey.in);
+        return Array.from(storedSources.values())
+          .filter((entry) => requestedKeys.has(entry.fileKey))
+          .map((entry) => ({
+            fileKey: entry.fileKey,
+            rawStorageKey: entry.fileKey,
+          }));
+      }
+      return (args.where.sourceUid.in as string[])
         .map((uid) => storedSources.get(uid))
-        .filter(Boolean),
-    );
+        .filter(Boolean);
+    });
     prisma.importSourceObject.createMany.mockImplementation(
       async (args: any) => {
-        for (const row of args.data as Array<{ sourceUid: string }>) {
+        for (const row of args.data as Array<{
+          sourceUid: string;
+          fileKey: string;
+        }>) {
           if (storedSources.has(row.sourceUid)) continue;
           storedSources.set(row.sourceUid, {
             id: `src-${row.sourceUid}`,
             sourceUid: row.sourceUid,
+            fileKey: row.fileKey,
           });
         }
         return { count: args.data.length };
@@ -1528,5 +1555,827 @@ describe('ImportBatchService', () => {
     } finally {
       logSpy.mockRestore();
     }
+  });
+
+  it('atomically terminates chunk-1 QUEUED items on terminal failExternalArchiveRegistration so re-uploads are not blocked', async () => {
+    const { prisma, service } = createService();
+    const files = Array.from({ length: 202 }, (_, index) => ({
+      sourceUid: `garmin:user-1:abandon-${index}`,
+      fileName: `abandon-${index}.fit`,
+      fileKey: `2026/12/21/abandon-${index}.fit`,
+      checksum: `sum-${index}`,
+      size: 100,
+      archivePath: `abandon-${index}.fit`,
+      objectType: 'third_party_activity_file' as const,
+    }));
+
+    const storedSources = new Map<
+      string,
+      { id: string; sourceUid: string; fileKey: string; rawStorageKey: string }
+    >();
+    const storedItems: Array<{
+      batchJobId: string;
+      sourceUid: string;
+      sourceObjectId: string;
+      position: number;
+      status: string;
+      outcome?: string | null;
+      lastErrorCode?: string | null;
+    }> = [];
+    const batches = new Map<string, Record<string, unknown>>([
+      [
+        'batch-abandon',
+        {
+          id: 'batch-abandon',
+          userId: 'user-1',
+          sourceKind: 'GARMIN',
+          status: 'RUNNING',
+          totalCount: 0,
+          failedCount: 0,
+          requestContext: {
+            source: 'garmin_history',
+            pendingOrphanCleanup: {
+              keys: ['2026/12/21/pending-orphan.fit'],
+              attempts: 1,
+              nextRetryAt: '2026-12-21T10:00:00.000Z',
+            },
+          },
+          summary: { stage: 'SCANNING', registrationPublished: false },
+        },
+      ],
+      [
+        'batch-reupload',
+        {
+          id: 'batch-reupload',
+          userId: 'user-1',
+          sourceKind: 'GARMIN',
+          status: 'RUNNING',
+          totalCount: 0,
+          failedCount: 0,
+          requestContext: { source: 'garmin_history' },
+          summary: { stage: 'SCANNING', registrationPublished: false },
+        },
+      ],
+    ]);
+
+    prisma.importBatchJob.findFirst.mockImplementation(
+      async (args: any) => batches.get(args.where.id) ?? null,
+    );
+    prisma.importBatchJob.findUnique.mockImplementation(
+      async (args: any) => batches.get(args.where.id) ?? null,
+    );
+    prisma.importBatchJob.update.mockImplementation(async (args: any) => {
+      const next = { ...batches.get(args.where.id), ...args.data };
+      batches.set(args.where.id, next);
+      return next;
+    });
+    prisma.importSourceObject.createMany.mockImplementation(
+      async (args: any) => {
+        for (const row of args.data as Array<{
+          sourceUid: string;
+          fileKey: string;
+        }>) {
+          if (!storedSources.has(row.sourceUid)) {
+            storedSources.set(row.sourceUid, {
+              id: `src-${row.sourceUid}`,
+              sourceUid: row.sourceUid,
+              fileKey: row.fileKey,
+              rawStorageKey: row.fileKey,
+            });
+          }
+        }
+        return { count: args.data.length };
+      },
+    );
+    prisma.importSourceObject.update.mockImplementation(async (args: any) => {
+      for (const entry of storedSources.values()) {
+        if (entry.id === args.where.id) {
+          entry.fileKey = args.data.fileKey;
+          entry.rawStorageKey = args.data.rawStorageKey;
+        }
+      }
+      return { id: args.where.id };
+    });
+    prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
+      if (args.where.OR) {
+        const requestedKeys = new Set<string>(args.where.OR[0].fileKey.in);
+        return Array.from(storedSources.values())
+          .filter(
+            (s) =>
+              requestedKeys.has(s.fileKey) ||
+              requestedKeys.has(s.rawStorageKey),
+          )
+          .map((s) => ({ fileKey: s.fileKey, rawStorageKey: s.rawStorageKey }));
+      }
+      const uids = args.where.sourceUid.in as string[];
+      return uids
+        .map((uid) => storedSources.get(uid))
+        .filter((s): s is NonNullable<typeof s> => Boolean(s));
+    });
+    prisma.importItemJob.createMany.mockImplementation(async (args: any) => {
+      for (const row of args.data as Array<{
+        batchJobId: string;
+        sourceUid: string;
+        sourceObjectId: string;
+        position: number;
+        status: string;
+      }>) {
+        storedItems.push({ ...row });
+      }
+      return { count: args.data.length };
+    });
+    prisma.importItemJob.updateMany.mockImplementation(async (args: any) => {
+      let count = 0;
+      const allowed = new Set<string>(args.where.status?.in ?? []);
+      for (const item of storedItems) {
+        if (
+          item.batchJobId === args.where.batchJobId &&
+          allowed.has(item.status)
+        ) {
+          Object.assign(item, args.data);
+          count += 1;
+        }
+      }
+      return { count };
+    });
+    prisma.importItemJob.count.mockImplementation(async (args: any) => {
+      return storedItems.filter(
+        (item) =>
+          item.batchJobId === args.where.batchJobId &&
+          (!args.where.status || item.status === args.where.status),
+      ).length;
+    });
+    prisma.importItemJob.findMany.mockImplementation(async (args: any) => {
+      const matches = storedItems.filter((item) => {
+        if (args.where.batchJobId && item.batchJobId !== args.where.batchJobId)
+          return false;
+        if (args.where.sourceObjectId?.in) {
+          return args.where.sourceObjectId.in.includes(item.sourceObjectId);
+        }
+        if (args.where.OR) {
+          const orClauses = args.where.OR as Array<{
+            sourceUid?: { in: string[] };
+            sourceObjectId?: { in: string[] };
+            position?: { in: number[] };
+          }>;
+          return orClauses.some(
+            (clause) =>
+              clause.sourceUid?.in.includes(item.sourceUid) ||
+              clause.sourceObjectId?.in.includes(item.sourceObjectId) ||
+              clause.position?.in.includes(item.position),
+          );
+        }
+        return true;
+      });
+      return matches.map((item) => ({
+        ...item,
+        batchJob: batches.get(item.batchJobId) ?? null,
+      }));
+    });
+
+    let chunkTx = 0;
+    prisma.$transaction.mockImplementation(
+      async (work: (tx: unknown) => Promise<unknown>, options?: any) => {
+        if (options?.timeout === 30_000) {
+          chunkTx += 1;
+          if (chunkTx === 2) {
+            throw Object.assign(new Error('Transaction not found'), {
+              code: 'P2028',
+            });
+          }
+        }
+        return work(prisma);
+      },
+    );
+
+    let regError: ExternalArchiveRegistrationError | undefined;
+    try {
+      await service.registerExternalArchiveFiles({
+        batchJobId: 'batch-abandon',
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        provider: 'garmin' as never,
+        files,
+        completedRequestContext: { archive: { stage: 'COMPLETED' } },
+        emptySummary: { stage: 'COMPLETED' },
+        runningSummary: { stage: 'IMPORTING' },
+      });
+    } catch (error) {
+      regError = error as ExternalArchiveRegistrationError;
+    }
+
+    expect(regError).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect(storedItems).toHaveLength(200);
+    expect(storedItems.every((item) => item.status === 'QUEUED')).toBe(true);
+
+    // While still unregistered/recoverable, the 200 chunk-1 sources remain protected as in-flight.
+    const queueableBeforeAbandon =
+      await service.filterQueueableExternalArchiveSources({
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        sourceUids: files.map((f) => f.sourceUid),
+      });
+    expect(queueableBeforeAbandon).toEqual([
+      files[200]!.sourceUid,
+      files[201]!.sourceUid,
+    ]);
+
+    // Terminal abandonment atomically marks all 200 QUEUED items DEAD and releases their sourceUids.
+    const abandoned = await service.failExternalArchiveRegistration({
+      batchJobId: 'batch-abandon',
+      userId: 'user-1',
+      registrationToken: regError!.registrationToken!,
+      summary: { retryable: false, error: 'DATABASE_ERROR' },
+      requestContext: {
+        source: 'garmin_history',
+        archive: { stage: 'FAILED', retryable: false },
+      },
+    });
+    expect(abandoned).toBe(true);
+    expect(
+      storedItems.every(
+        (item) =>
+          item.status === 'DEAD' &&
+          item.outcome === 'REGISTRATION_ABANDONED' &&
+          item.lastErrorCode === 'IMPORT_REGISTRATION_ABANDONED',
+      ),
+    ).toBe(true);
+    expect(batches.get('batch-abandon')).toMatchObject({
+      status: 'FAILED',
+      failedCount: 200,
+      requestContext: {
+        source: 'garmin_history',
+        archive: { stage: 'FAILED', retryable: false },
+        pendingOrphanCleanup: {
+          keys: ['2026/12/21/pending-orphan.fit'],
+          attempts: 1,
+          nextRetryAt: '2026-12-21T10:00:00.000Z',
+        },
+      },
+      summary: {
+        stage: 'FAILED',
+        retryable: false,
+        registrationPublished: false,
+        registrationAbandoned: true,
+      },
+    });
+
+    // Replaying the abandoned batch must be rejected as already terminal.
+    const replayAbandoned = await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-abandon',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files: [
+        {
+          ...files[0]!,
+          fileKey: '2026/12/21/late-orphan.fit',
+        },
+      ],
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING' },
+    });
+    expect(replayAbandoned).toMatchObject({
+      published: false,
+      alreadyTerminal: true,
+      unusedFileKeys: ['2026/12/21/late-orphan.fit'],
+    });
+
+    // All 202 sources are now immediately queueable again and succeed in a fresh re-upload batch.
+    const queueableAfterAbandon =
+      await service.filterQueueableExternalArchiveSources({
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        sourceUids: files.map((f) => f.sourceUid),
+      });
+    expect(queueableAfterAbandon).toHaveLength(202);
+
+    prisma.$transaction.mockImplementation(
+      async (work: (tx: unknown) => Promise<unknown>) => work(prisma),
+    );
+    const reuploadFiles = files.map((file, index) => ({
+      ...file,
+      fileKey: `2026/12/21/reupload-${index}.fit`,
+    }));
+    const reuploadResult = await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-reupload',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files: reuploadFiles,
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING' },
+    });
+    expect(reuploadResult).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 202,
+      newlyQueuedCount: 202,
+      unusedFileKeys: [],
+    });
+  });
+
+  it('supports abandonExternalArchiveRegistration without a token for expired/pre-registration failures while protecting published and leased batches', async () => {
+    const { prisma, service } = createService();
+    const batches = new Map<string, Record<string, unknown>>([
+      [
+        'batch-published',
+        {
+          id: 'batch-published',
+          userId: 'user-1',
+          status: 'RUNNING',
+          summary: { stage: 'IMPORTING', registrationPublished: true },
+        },
+      ],
+      [
+        'batch-leased',
+        {
+          id: 'batch-leased',
+          userId: 'user-1',
+          status: 'RUNNING',
+          summary: {
+            stage: 'REGISTERING',
+            registrationPublished: false,
+            registrationLeaseExpiresAt: new Date(
+              Date.now() + 60_000,
+            ).toISOString(),
+          },
+        },
+      ],
+      [
+        'batch-expired',
+        {
+          id: 'batch-expired',
+          userId: 'user-1',
+          status: 'FAILED',
+          failedCount: 0,
+          requestContext: {
+            source: 'garmin_history',
+            pendingOrphanCleanup: { keys: ['2026/12/21/orphan.fit'] },
+          },
+          summary: {
+            stage: 'FAILED',
+            retryable: true,
+            registrationPublished: false,
+          },
+        },
+      ],
+    ]);
+
+    prisma.importBatchJob.findUnique.mockImplementation(
+      async (args: any) => batches.get(args.where.id) ?? null,
+    );
+    prisma.importBatchJob.update.mockImplementation(async (args: any) => {
+      const next = { ...batches.get(args.where.id), ...args.data };
+      batches.set(args.where.id, next);
+      return next;
+    });
+    prisma.importItemJob.updateMany.mockResolvedValue({ count: 3 });
+    prisma.importItemJob.count.mockResolvedValue(3);
+
+    await expect(
+      service.abandonExternalArchiveRegistration({
+        batchJobId: 'batch-published',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({ abandoned: false, terminatedItemCount: 0 });
+    await expect(
+      service.abandonExternalArchiveRegistration({
+        batchJobId: 'batch-leased',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({ abandoned: false, terminatedItemCount: 0 });
+
+    const expiredResult = await service.abandonExternalArchiveRegistration({
+      batchJobId: 'batch-expired',
+      userId: 'user-1',
+      requestContext: {
+        source: 'garmin_history',
+        archive: { stage: 'EXPIRED_CLEANED', retryable: false },
+      },
+    });
+    expect(expiredResult).toEqual({ abandoned: true, terminatedItemCount: 3 });
+    expect(batches.get('batch-expired')).toMatchObject({
+      status: 'FAILED',
+      failedCount: 3,
+      requestContext: {
+        source: 'garmin_history',
+        archive: { stage: 'EXPIRED_CLEANED', retryable: false },
+        pendingOrphanCleanup: { keys: ['2026/12/21/orphan.fit'] },
+      },
+      summary: {
+        stage: 'FAILED',
+        retryable: false,
+        registrationPublished: false,
+        registrationAbandoned: true,
+      },
+    });
+  });
+
+  it('treats legacy abandoned unpublished FAILED batches as non-running while keeping recoverable unpublished batches protected', async () => {
+    const { prisma, service } = createService();
+    prisma.importSourceObject.findMany.mockResolvedValueOnce([] as never);
+    prisma.importItemJob.findMany.mockResolvedValueOnce([
+      {
+        sourceUid: 'uid-abandoned',
+        sourceObjectId: null,
+        status: 'QUEUED',
+        batchJob: {
+          status: 'FAILED',
+          summary: {
+            stage: 'FAILED',
+            registrationPublished: false,
+            retryable: false,
+          },
+        },
+      },
+      {
+        sourceUid: 'uid-recoverable',
+        sourceObjectId: null,
+        status: 'QUEUED',
+        batchJob: {
+          status: 'FAILED',
+          summary: {
+            stage: 'FAILED',
+            registrationPublished: false,
+            retryable: true,
+          },
+        },
+      },
+      {
+        sourceUid: 'uid-registering',
+        sourceObjectId: null,
+        status: 'QUEUED',
+        batchJob: {
+          status: 'RUNNING',
+          summary: {
+            stage: 'REGISTERING',
+            registrationPublished: false,
+          },
+        },
+      },
+    ] as never);
+    prisma.activitySource.findMany.mockResolvedValueOnce([] as never);
+
+    await expect(
+      service.filterQueueableExternalArchiveSources({
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        sourceUids: ['uid-abandoned', 'uid-recoverable', 'uid-registering'],
+      }),
+    ).resolves.toEqual(['uid-abandoned']);
+  });
+
+  it('preserves pendingOrphanCleanup and archiveCleanupPending in requestContext on successful publish and empty archive completion', async () => {
+    const { prisma, service } = createService();
+    const initialContext = {
+      source: 'garmin_history',
+      region: 'international',
+      pendingOrphanCleanup: {
+        keys: ['2026/12/21/orphan-a.fit'],
+        attempts: 2,
+        nextRetryAt: '2026-12-21T12:00:00.000Z',
+      },
+      archive: {
+        stage: 'RETRYABLE_FAILED',
+        fileKey: '2026/12/21/archive.zip',
+        downloadUrlCiphertext: 'secret-cipher',
+        archiveCleanupPending: true,
+        archiveCleanupAttempts: 1,
+        archiveRetainedUntil: '2026-12-22T00:00:00.000Z',
+      },
+    };
+    let batchState: Record<string, unknown> = {
+      id: 'batch-merge',
+      userId: 'user-1',
+      sourceKind: 'GARMIN',
+      status: 'RUNNING',
+      totalCount: 0,
+      requestContext: initialContext,
+      summary: { stage: 'SCANNING', registrationPublished: false },
+    };
+    const storedSources = new Map<
+      string,
+      { id: string; sourceUid: string; fileKey: string }
+    >();
+    const storedItems: Array<{
+      sourceObjectId: string;
+      sourceUid: string;
+      position: number;
+    }> = [];
+
+    prisma.importBatchJob.findFirst.mockImplementation(async () => batchState);
+    prisma.importBatchJob.findUnique.mockImplementation(async () => batchState);
+    prisma.importBatchJob.update.mockImplementation(async (args: any) => {
+      batchState = { ...batchState, ...args.data };
+      return batchState;
+    });
+    prisma.importSourceObject.createMany.mockImplementation(
+      async (args: any) => {
+        for (const row of args.data as Array<{
+          sourceUid: string;
+          fileKey: string;
+        }>) {
+          storedSources.set(row.sourceUid, {
+            id: `src-${row.sourceUid}`,
+            sourceUid: row.sourceUid,
+            fileKey: row.fileKey,
+          });
+        }
+        return { count: args.data.length };
+      },
+    );
+    prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
+      if (args.where.OR) return [];
+      return (args.where.sourceUid.in as string[])
+        .map((uid) => storedSources.get(uid))
+        .filter(Boolean);
+    });
+    prisma.importItemJob.createMany.mockImplementation(async (args: any) => {
+      for (const row of args.data as Array<{
+        sourceObjectId: string;
+        sourceUid: string;
+        position: number;
+      }>) {
+        storedItems.push(row);
+      }
+      return { count: args.data.length };
+    });
+    prisma.importItemJob.findMany.mockImplementation(async () => storedItems);
+    prisma.importItemJob.count.mockImplementation(
+      async () => storedItems.length,
+    );
+
+    const published = await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-merge',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files: [
+        {
+          sourceUid: 'garmin:user-1:merge-1',
+          fileName: 'merge-1.fit',
+          fileKey: '2026/12/21/merge-1.fit',
+          checksum: 'sum-1',
+          size: 50,
+          archivePath: 'merge-1.fit',
+          objectType: 'third_party_activity_file',
+        },
+      ],
+      completedRequestContext: {
+        source: 'garmin_history',
+        region: 'international',
+        archive: { stage: 'COMPLETED' },
+      },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING' },
+    });
+
+    expect(published.published).toBe(true);
+    expect(published.requestContext).toEqual({
+      source: 'garmin_history',
+      region: 'international',
+      pendingOrphanCleanup: initialContext.pendingOrphanCleanup,
+      archive: {
+        stage: 'COMPLETED',
+        archiveCleanupPending: true,
+        fileKey: '2026/12/21/archive.zip',
+        archiveCleanupAttempts: 1,
+        archiveRetainedUntil: '2026-12-22T00:00:00.000Z',
+      },
+    });
+    expect(JSON.stringify(published.requestContext)).not.toContain(
+      'secret-cipher',
+    );
+  });
+
+  it('returns unreferenced orphan keys on unpublished rejection while protecting keys referenced by other batches', async () => {
+    const { prisma, service } = createService();
+    prisma.importBatchJob.findFirst.mockResolvedValueOnce({
+      id: 'batch-done',
+      userId: 'user-1',
+      status: 'COMPLETED',
+      totalCount: 1,
+      summary: { stage: 'COMPLETED', registrationPublished: true },
+    });
+    prisma.importSourceObject.findMany.mockResolvedValueOnce([
+      {
+        fileKey: '2026/12/21/shared-referenced.fit',
+        rawStorageKey: '2026/12/21/shared-referenced.fit',
+      },
+    ] as never);
+
+    const rejected = await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-done',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files: [
+        {
+          sourceUid: 'uid-shared',
+          fileName: 'shared.fit',
+          fileKey: '2026/12/21/shared-referenced.fit',
+          checksum: 'c1',
+          size: 10,
+          archivePath: 'shared.fit',
+          objectType: 'third_party_activity_file',
+        },
+        {
+          sourceUid: 'uid-orphan',
+          fileName: 'orphan.fit',
+          fileKey: '2026/12/21/orphan-upload.fit',
+          checksum: 'c2',
+          size: 10,
+          archivePath: 'orphan.fit',
+          objectType: 'third_party_activity_file',
+        },
+      ],
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING' },
+    });
+
+    expect(rejected).toMatchObject({
+      published: false,
+      alreadyTerminal: true,
+      unusedFileKeys: ['2026/12/21/orphan-upload.fit'],
+    });
+  });
+
+  it('allows full-manifest replay when a source was claimed by another batch (including empty fileKey skip-upload) without stalling publication', async () => {
+    const { prisma, service } = createService();
+    const storedSources = new Map<
+      string,
+      { id: string; sourceUid: string; fileKey: string; rawStorageKey: string }
+    >([
+      [
+        'uid-claimed',
+        {
+          id: 'src-claimed',
+          sourceUid: 'uid-claimed',
+          fileKey: '2026/12/21/other-batch-key.fit',
+          rawStorageKey: '2026/12/21/other-batch-key.fit',
+        },
+      ],
+    ]);
+    const storedItems: Array<{
+      batchJobId: string;
+      sourceObjectId: string;
+      sourceUid: string;
+      position: number;
+      status: string;
+    }> = [
+      {
+        batchJobId: 'other-batch',
+        sourceObjectId: 'src-claimed',
+        sourceUid: 'uid-claimed',
+        position: 0,
+        status: 'NORMALIZING',
+      },
+    ];
+    simulateBatch(prisma, 'batch-replay-claimed');
+    prisma.importSourceObject.createMany.mockImplementation(
+      async (args: any) => {
+        for (const row of args.data as Array<{
+          sourceUid: string;
+          fileKey: string;
+        }>) {
+          expect(row.fileKey).toBeTruthy();
+          if (!storedSources.has(row.sourceUid)) {
+            storedSources.set(row.sourceUid, {
+              id: `src-${row.sourceUid}`,
+              sourceUid: row.sourceUid,
+              fileKey: row.fileKey,
+              rawStorageKey: row.fileKey,
+            });
+          }
+        }
+        return { count: args.data.length };
+      },
+    );
+    prisma.importSourceObject.findMany.mockImplementation(async (args: any) => {
+      if (args.where.OR) {
+        const requested = new Set<string>(args.where.OR[0].fileKey.in);
+        return Array.from(storedSources.values())
+          .filter((s) => requested.has(s.fileKey))
+          .map((s) => ({ fileKey: s.fileKey, rawStorageKey: s.rawStorageKey }));
+      }
+      return (args.where.sourceUid.in as string[])
+        .map((uid) => storedSources.get(uid))
+        .filter(Boolean);
+    });
+    prisma.importItemJob.createMany.mockImplementation(async (args: any) => {
+      for (const row of args.data as Array<{
+        batchJobId: string;
+        sourceObjectId: string;
+        sourceUid: string;
+        position: number;
+        status: string;
+      }>) {
+        storedItems.push(row);
+      }
+      return { count: args.data.length };
+    });
+    prisma.importItemJob.findMany.mockImplementation(async (args: any) => {
+      return storedItems.filter((item) => {
+        if (args.where.batchJobId && item.batchJobId !== args.where.batchJobId)
+          return false;
+        if (args.where.sourceObjectId?.in) {
+          return args.where.sourceObjectId.in.includes(item.sourceObjectId);
+        }
+        return true;
+      });
+    });
+    prisma.importItemJob.count.mockImplementation(
+      async (args: any) =>
+        storedItems.filter((item) => item.batchJobId === args.where.batchJobId)
+          .length,
+    );
+
+    const published = await service.registerExternalArchiveFiles({
+      batchJobId: 'batch-replay-claimed',
+      userId: 'user-1',
+      sourceKind: 'GARMIN' as never,
+      provider: 'garmin' as never,
+      files: [
+        {
+          sourceUid: 'uid-own',
+          fileName: 'own.fit',
+          fileKey: '2026/12/21/own.fit',
+          checksum: 'sum-own',
+          size: 10,
+          archivePath: 'own.fit',
+          objectType: 'third_party_activity_file',
+        },
+        {
+          sourceUid: 'uid-claimed',
+          fileName: 'claimed.fit',
+          fileKey: '',
+          checksum: 'sum-claimed',
+          size: 10,
+          archivePath: 'claimed.fit',
+          objectType: 'third_party_activity_file',
+        },
+      ],
+      completedRequestContext: { archive: { stage: 'COMPLETED' } },
+      emptySummary: { stage: 'COMPLETED' },
+      runningSummary: { stage: 'IMPORTING' },
+    });
+
+    expect(published).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 1,
+      newlyQueuedCount: 1,
+      unusedFileKeys: [],
+    });
+    expect(storedSources.get('uid-claimed')?.fileKey).toBe(
+      '2026/12/21/other-batch-key.fit',
+    );
+  });
+
+  it('rejects empty-fileKey replay entries if the source is no longer claimed by another batch so sources are never silently dropped', async () => {
+    const { prisma, service } = createService();
+    simulateBatch(prisma, 'batch-unclaimed-empty-key');
+    prisma.importSourceObject.findMany.mockResolvedValue([]);
+    prisma.importItemJob.findMany.mockResolvedValue([]);
+
+    let caught: unknown;
+    try {
+      await service.registerExternalArchiveFiles({
+        batchJobId: 'batch-unclaimed-empty-key',
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        provider: 'garmin' as never,
+        files: [
+          {
+            sourceUid: 'uid-released',
+            fileName: 'released.fit',
+            fileKey: '',
+            checksum: 'sum-released',
+            size: 10,
+            archivePath: 'released.fit',
+            objectType: 'third_party_activity_file',
+          },
+        ],
+        completedRequestContext: { archive: { stage: 'COMPLETED' } },
+        emptySummary: { stage: 'COMPLETED' },
+        runningSummary: { stage: 'IMPORTING' },
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect((caught as ExternalArchiveRegistrationError).cause).toBeInstanceOf(
+      Error,
+    );
+    expect(
+      ((caught as ExternalArchiveRegistrationError).cause as Error).message,
+    ).toBe('IMPORT_SOURCE_FILE_KEY_MISSING');
+    expect(prisma.importSourceObject.createMany).not.toHaveBeenCalled();
+    expect(prisma.importItemJob.createMany).not.toHaveBeenCalled();
   });
 });

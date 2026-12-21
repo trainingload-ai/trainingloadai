@@ -936,5 +936,277 @@ databaseTests('External archive registration on PostgreSQL', () => {
     });
 
     expect(queueable).toEqual([uidBrandNew]);
+    await finish(batch.id);
   }, 30_000);
+
+  it('atomically terminates chunk-1 QUEUED items on terminal abandonment, releases all 200 sourceUids for re-upload, and preserves unpublished isolation for recoverable batches', async () => {
+    const abandonedBatch = await db.importBatchJob.create({
+      data: {
+        userId,
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 0,
+        requestContext: {
+          source: 'archive_pg_abandon',
+          pendingOrphanCleanup: {
+            keys: ['2026/12/21/prior-orphan.fit'],
+            attempts: 1,
+            nextRetryAt: '2026-12-22T00:00:00.000Z',
+          },
+          archive: {
+            stage: 'SCANNING',
+            fileKey: '2026/12/21/retained.zip',
+            archiveCleanupPending: true,
+            archiveCleanupAttempts: 1,
+            archiveRetainedUntil: '2026-12-22T00:00:00.000Z',
+          },
+        },
+        summary: { stage: 'SCANNING', registrationPublished: false },
+      },
+    });
+    const files = archiveFiles('abandon', 202);
+
+    const originalTx = db.$transaction.bind(db);
+    let chunkTx = 0;
+    db.$transaction = (async (arg: any, options?: any) => {
+      if (options?.timeout === 30_000) {
+        chunkTx += 1;
+        if (chunkTx === 2) {
+          throw Object.assign(new Error('Transaction not found'), {
+            code: 'P2028',
+          });
+        }
+      }
+      return originalTx(arg, options);
+    }) as typeof db.$transaction;
+
+    let regError: ExternalArchiveRegistrationError | undefined;
+    try {
+      await batches.registerExternalArchiveFiles(
+        registration(abandonedBatch.id, files),
+      );
+    } catch (error) {
+      regError = error as ExternalArchiveRegistrationError;
+    } finally {
+      db.$transaction = originalTx;
+    }
+
+    expect(regError).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect(regError!.committedFileKeys).toHaveLength(200);
+    expect(
+      (await claim(202)).filter((row) => row.batchJobId === abandonedBatch.id),
+    ).toHaveLength(0);
+
+    // Terminal failure atomically moves all 200 chunk-1 QUEUED items to DEAD.
+    expect(
+      await batches.failExternalArchiveRegistration({
+        batchJobId: abandonedBatch.id,
+        userId,
+        registrationToken: regError!.registrationToken!,
+        summary: { retryable: false, error: 'DATABASE_ERROR' },
+        requestContext: {
+          source: 'archive_pg_abandon',
+          archive: { stage: 'FAILED', retryable: false },
+        },
+      }),
+    ).toBe(true);
+
+    const [abandonedRow, deadCount, activeCount] = await Promise.all([
+      db.importBatchJob.findUniqueOrThrow({ where: { id: abandonedBatch.id } }),
+      db.importItemJob.count({
+        where: { batchJobId: abandonedBatch.id, status: 'DEAD' },
+      }),
+      db.importItemJob.count({
+        where: { batchJobId: abandonedBatch.id, status: 'QUEUED' },
+      }),
+    ]);
+    expect(deadCount).toBe(200);
+    expect(activeCount).toBe(0);
+    expect(abandonedRow).toMatchObject({
+      status: 'FAILED',
+      failedCount: 200,
+      requestContext: {
+        source: 'archive_pg_abandon',
+        pendingOrphanCleanup: {
+          keys: ['2026/12/21/prior-orphan.fit'],
+          attempts: 1,
+          nextRetryAt: '2026-12-22T00:00:00.000Z',
+        },
+        archive: {
+          stage: 'FAILED',
+          retryable: false,
+          archiveCleanupPending: true,
+          fileKey: '2026/12/21/retained.zip',
+          archiveCleanupAttempts: 1,
+          archiveRetainedUntil: '2026-12-22T00:00:00.000Z',
+        },
+      },
+      summary: {
+        stage: 'FAILED',
+        retryable: false,
+        registrationPublished: false,
+        registrationAbandoned: true,
+      },
+    });
+    expect(
+      (await claim(202)).filter((row) => row.batchJobId === abandonedBatch.id),
+    ).toHaveLength(0);
+    expect(await jobs.recoverFinishedBatches()).toBe(0);
+    expect(await jobs.createPostProcessJob(abandonedBatch.id)).toBeNull();
+    expect(
+      await db.userPostProcessJob.count({
+        where: { batchJobId: abandonedBatch.id },
+      }),
+    ).toBe(0);
+
+    // All 202 sources are fully released for subsequent re-uploads.
+    expect(
+      await batches.filterQueueableExternalArchiveSources({
+        userId,
+        sourceKind: 'FILE',
+        sourceUids: files.map((f) => f.sourceUid),
+      }),
+    ).toHaveLength(202);
+
+    const freshBatch = await db.importBatchJob.create({
+      data: {
+        userId,
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 0,
+        requestContext: {
+          source: 'archive_pg_reupload',
+          pendingOrphanCleanup: {
+            keys: ['2026/12/21/pending-before-publish.fit'],
+            attempts: 0,
+          },
+        },
+        summary: { stage: 'SCANNING', registrationPublished: false },
+      },
+    });
+    const reuploadFiles = archiveFiles('abandon', 202);
+    const reupload = await batches.registerExternalArchiveFiles(
+      registration(freshBatch.id, reuploadFiles),
+    );
+    expect(reupload).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 202,
+      newlyQueuedCount: 202,
+      unusedFileKeys: [],
+      requestContext: {
+        archive: { stage: 'COMPLETED' },
+        pendingOrphanCleanup: {
+          keys: ['2026/12/21/pending-before-publish.fit'],
+          attempts: 0,
+        },
+      },
+    });
+    expect(
+      (await claim(202)).filter((row) => row.batchJobId === freshBatch.id),
+    ).toHaveLength(202);
+    await finish(freshBatch.id);
+  }, 60_000);
+
+  it('publishes a full-manifest recovery replay when one source was claimed by another batch and returns safe unusedFileKeys on rejections', async () => {
+    const batch = await db.importBatchJob.create({
+      data: {
+        userId,
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 0,
+        requestContext: { source: 'archive_pg_claimed_replay' },
+        summary: { stage: 'SCANNING', registrationPublished: false },
+      },
+    });
+    const files = archiveFiles('claimed-replay', 202);
+
+    // Chunk 1 commits 200 items, chunk 2 fails transiently.
+    const originalTx = db.$transaction.bind(db);
+    let chunkTx = 0;
+    db.$transaction = (async (arg: any, options?: any) => {
+      if (options?.timeout === 30_000) {
+        chunkTx += 1;
+        if (chunkTx === 2) {
+          throw Object.assign(new Error('Transaction not found'), {
+            code: 'P2028',
+          });
+        }
+      }
+      return originalTx(arg, options);
+    }) as typeof db.$transaction;
+
+    let regError: ExternalArchiveRegistrationError | undefined;
+    try {
+      await batches.registerExternalArchiveFiles(registration(batch.id, files));
+    } catch (error) {
+      regError = error as ExternalArchiveRegistrationError;
+    } finally {
+      db.$transaction = originalTx;
+    }
+
+    expect(
+      await batches.failExternalArchiveRegistration({
+        batchJobId: batch.id,
+        userId,
+        registrationToken: regError!.registrationToken!,
+        summary: { retryable: true },
+      }),
+    ).toBe(true);
+
+    // Another batch claims file #201 before recovery replay.
+    const otherBatch = await second.importBatchJob.create({
+      data: { userId, sourceKind: 'FILE' },
+    });
+    const otherFileKey = `2026/12/21/other-claimed-${randomUUID()}.fit`;
+    await secondBatches.registerExternalArchiveFiles(
+      registration(otherBatch.id, [{ ...files[201]!, fileKey: otherFileKey }]),
+    );
+
+    // Subset rejection must return only unreferenced new upload keys (never chunk-1 committed keys or other batch keys).
+    const orphanRejectKey = `2026/12/21/rejected-orphan-${randomUUID()}.fit`;
+    const rejectedSubset = await batches.registerExternalArchiveFiles(
+      registration(batch.id, [
+        files[0]!,
+        { ...files[200]!, fileKey: orphanRejectKey },
+        { ...files[201]!, fileKey: otherFileKey },
+      ]),
+    );
+    expect(rejectedSubset).toMatchObject({
+      published: false,
+      unusedFileKeys: [orphanRejectKey],
+    });
+
+    // Full-manifest replay succeeds even though file #201 was claimed by otherBatch (and skips uploading #201 with empty fileKey).
+    const retryFile200Key = `2026/12/21/retry-200-${randomUUID()}.fit`;
+    const replayFiles = [
+      ...files.slice(0, 200),
+      { ...files[200]!, fileKey: retryFile200Key },
+      { ...files[201]!, fileKey: '' },
+    ];
+    const recovered = await secondBatches.registerExternalArchiveFiles(
+      registration(batch.id, replayFiles),
+    );
+    expect(recovered).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 201,
+      newlyQueuedCount: 1,
+      unusedFileKeys: [],
+    });
+
+    const claimedSource = await db.importSourceObject.findUniqueOrThrow({
+      where: {
+        import_source_object_identity_unique: {
+          userId,
+          sourceKind: 'FILE',
+          sourceUid: files[201]!.sourceUid,
+        },
+      },
+    });
+    expect(claimedSource.fileKey).toBe(otherFileKey);
+
+    await finish(batch.id);
+    await finish(otherBatch.id);
+  }, 60_000);
 });

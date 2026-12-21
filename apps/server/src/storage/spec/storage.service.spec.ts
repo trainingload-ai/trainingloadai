@@ -833,4 +833,131 @@ describe('StorageService PII redaction, skipLocalCache, and bounded bulk operati
       await cleanup();
     }
   });
+
+  it('suppresses per-item error logs during LOCAL silent bulk delete failures and emits one redacted summary warning', async () => {
+    const { service, localStoragePath, cleanup } =
+      await createLocalService('unused');
+    const keys = Array.from({ length: 50 }, (_, index) =>
+      index % 2 === 0
+        ? `2026/12/21/uuid-${index}-alice@example.com.fit`
+        : `2026/12/21/uuid-${index}-13800138000.fit`,
+    );
+    for (const key of keys) {
+      const fullPath = path.join(localStoragePath, 'private', key);
+      await fsp.mkdir(path.dirname(fullPath), { recursive: true });
+      await fsp.writeFile(fullPath, 'fit');
+    }
+    const unlinkSpy = jest.spyOn(fsp, 'unlink').mockRejectedValue(
+      Object.assign(new Error('EACCES: alice@example.com 13800138000'), {
+        code: 'EACCES',
+      }),
+    );
+
+    try {
+      const result = await service.deleteFiles(keys, 'private');
+      expect(result).toMatchObject({
+        total: 50,
+        succeeded: 0,
+        failed: 50,
+        errorCodes: ['SELF_HOST_STORAGE_NOT_WRITABLE'],
+      });
+      expect([...(result.failedKeys ?? [])].sort()).toEqual([...keys].sort());
+
+      const logger = (
+        service as unknown as {
+          logger: Parameters<typeof serializeAllLoggerCalls>[0];
+        }
+      ).logger;
+      expect(logger.error).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      const allLogs = serializeAllLoggerCalls(logger);
+      expect(allLogs).toContain('total=50 succeeded=0 failed=50');
+      expect(allLogs).toContain('SELF_HOST_STORAGE_NOT_WRITABLE');
+      expect(allLogs).not.toContain('alice@example.com');
+      expect(allLogs).not.toContain('13800138000');
+    } finally {
+      unlinkSpy.mockRestore();
+      await cleanup();
+    }
+  });
+
+  it('summarizes silent local cache cleanup failures during REMOTE bulk delete without per-item error log spam', async () => {
+    const { service, remoteStorage, localStoragePath, cleanup } =
+      await createService('unused');
+    remoteStorage.deleteMany = jest.fn(async () => undefined);
+    const keys = Array.from(
+      { length: 40 },
+      (_, index) =>
+        `2026/12/21/uuid-${index}-runner13800138000@example.com.fit`,
+    );
+    for (const key of keys) {
+      const fullPath = path.join(localStoragePath, key);
+      await fsp.mkdir(path.dirname(fullPath), { recursive: true });
+      await fsp.writeFile(fullPath, 'cached');
+    }
+    const unlinkSpy = jest.spyOn(fsp, 'unlink').mockRejectedValue(
+      Object.assign(new Error('EACCES: runner13800138000@example.com'), {
+        code: 'EACCES',
+      }),
+    );
+
+    try {
+      const result = await service.deleteFiles(keys, 'private');
+      expect(result).toEqual({
+        total: 40,
+        succeeded: 40,
+        failed: 0,
+      });
+
+      const logger = (
+        service as unknown as {
+          logger: Parameters<typeof serializeAllLoggerCalls>[0];
+        }
+      ).logger;
+      expect(logger.error).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.log).toHaveBeenCalledTimes(1);
+      const allLogs = serializeAllLoggerCalls(logger);
+      expect(allLogs).toContain('total=40 failed=40');
+      expect(allLogs).toContain('SELF_HOST_STORAGE_NOT_WRITABLE');
+      expect(allLogs).not.toContain('runner13800138000@example.com');
+      expect(allLogs).not.toContain('13800138000');
+    } finally {
+      unlinkSpy.mockRestore();
+      await cleanup();
+    }
+  });
+
+  it('still logs a single redacted error and throws BusinessException on non-silent single local delete failure', async () => {
+    const legacyKey = '2026/12/21/uuid-alice@example.com_13800138000.fit';
+    const { service, localStoragePath, cleanup } =
+      await createLocalService(legacyKey);
+    const fullPath = path.join(localStoragePath, 'private', legacyKey);
+    await fsp.mkdir(path.dirname(fullPath), { recursive: true });
+    await fsp.writeFile(fullPath, 'fit');
+    const unlinkSpy = jest.spyOn(fsp, 'unlink').mockRejectedValueOnce(
+      Object.assign(new Error(`EACCES: ${legacyKey}`), {
+        code: 'EACCES',
+      }),
+    );
+
+    try {
+      await expect(service.deleteFile(legacyKey, 'private')).rejects.toThrow(
+        'SELF_HOST_STORAGE_NOT_WRITABLE',
+      );
+      const logger = (
+        service as unknown as {
+          logger: Parameters<typeof serializeAllLoggerCalls>[0];
+        }
+      ).logger;
+      expect(logger.error).toHaveBeenCalledTimes(1);
+      const allLogs = serializeAllLoggerCalls(logger);
+      expect(allLogs).toContain('code=EACCES');
+      expect(allLogs).not.toContain('alice@example.com');
+      expect(allLogs).not.toContain('13800138000');
+    } finally {
+      unlinkSpy.mockRestore();
+      await cleanup();
+    }
+  });
 });

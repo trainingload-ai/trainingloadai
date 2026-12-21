@@ -90,6 +90,11 @@ const STORAGE_ERROR_CODES = new Set([
   'ECONNREFUSED',
   'ENOTFOUND',
   'EAI_AGAIN',
+  'SELF_HOST_STORAGE_INVALID_PATH',
+  'SELF_HOST_STORAGE_FILE_NOT_FOUND',
+  'SELF_HOST_STORAGE_NOT_WRITABLE',
+  'SELF_HOST_STORAGE_NO_SPACE',
+  'SELF_HOST_STORAGE_IO_ERROR',
 ]);
 
 function safeStorageCode(value: unknown): string | undefined {
@@ -104,6 +109,18 @@ function yieldEventLoop(): Promise<void> {
 
 function extractSafeStorageErrorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return 'UNKNOWN';
+  if (error instanceof BusinessException) {
+    const response = error.getResponse();
+    const responseMessage =
+      response && typeof response === 'object'
+        ? (response as { message?: unknown }).message
+        : response;
+    return (
+      safeStorageCode(responseMessage) ??
+      safeStorageCode(error.message) ??
+      'UNKNOWN'
+    );
+  }
   const { code, name } = error as NodeJS.ErrnoException;
   return safeStorageCode(code) ?? safeStorageCode(name) ?? 'UNKNOWN';
 }
@@ -746,18 +763,30 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         );
       }
 
+      let localCacheFailed = 0;
+      const localCacheErrorCodeSet = new Set<string>();
       await forEachWithConcurrency(
         fileKeys,
         BULK_DELETE_CONCURRENCY,
         async (key, index) => {
-          await this.deleteFileFromLocal(key, undefined, {
-            silent: true,
-          }).catch(() => undefined);
+          try {
+            await this.deleteFileFromLocal(key, undefined, {
+              silent: true,
+            });
+          } catch (error) {
+            localCacheFailed += 1;
+            localCacheErrorCodeSet.add(extractSafeStorageErrorCode(error));
+          }
           if (index > 0 && index % BULK_EVENT_LOOP_YIELD_INTERVAL === 0) {
             await yieldEventLoop();
           }
         },
       );
+      if (localCacheFailed > 0) {
+        this.logger.warn(
+          `Bulk delete local cache cleanup completed with failures: total=${fileKeys.length} failed=${localCacheFailed} errorCodes=${Array.from(localCacheErrorCodeSet).join(',') || 'UNKNOWN'}`,
+        );
+      }
     } else {
       await forEachWithConcurrency(
         fileKeys,
@@ -1082,9 +1111,11 @@ export class StorageService implements OnModuleDestroy, StoragePort {
         }
       }
     } catch (err) {
-      this.logger.error(
-        `Failed to delete local object: ${redactStorageKeyForLog(fileKey)} (${formatStorageErrorForLog(err)})`,
-      );
+      if (!options?.silent) {
+        this.logger.error(
+          `Failed to delete local object: ${redactStorageKeyForLog(fileKey)} (${formatStorageErrorForLog(err)})`,
+        );
+      }
       throw toStorageBusinessException(err);
     }
   }
