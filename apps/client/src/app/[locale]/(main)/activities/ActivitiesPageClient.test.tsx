@@ -9,7 +9,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zhMessages from "../../../../../../../packages/messages/client-core/zh.json";
-import type { ActivityTimelineItem } from "@/api/v2-activities";
+import { clearActivityFeedCaches, type ActivityTimelineItem } from "@/api/v2-activities";
 import { ActivitiesPageClient } from "./ActivitiesPageClient";
 
 const mocks = vi.hoisted(() => ({
@@ -266,5 +266,26 @@ describe("ActivitiesPageClient", () => {
     expect(mocks.lastVirtualizerOptions?.estimateSize(1)).toBe(112);
     expect(mocks.lastVirtualizerOptions?.getItemKey(0)).toBe("mirror:mirror-1");
     expect(mocks.lastVirtualizerOptions?.getItemKey(1)).toBe("activity:1:hash-1");
+  });
+
+  it("refreshes retained and remounted server items after a title change", async () => {
+    const initialItems = makeItems(1);
+    const updated = makeItems(1);
+    if (updated[0].kind === "activity") updated[0].activity.title = "Updated run";
+    mocks.getActivityTimeline.mockResolvedValue({ items: updated, nextCursor: null });
+    const page = (
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <ActivitiesPageClient initialItems={initialItems} initialNextCursor={null}
+          initialStatsPreview={{ rows: [] } as never}
+          statsPreviewRange={{ start: "2026-11-01", end: "2026-12-14" }} />
+      </NextIntlClientProvider>
+    );
+    const view = render(page);
+    expect(screen.getByText("Activity 1")).toBeVisible();
+    act(() => clearActivityFeedCaches({ titlesChanged: true }));
+    expect(await screen.findByText("Updated run")).toBeVisible();
+    view.unmount();
+    render(page);
+    expect(await screen.findByText("Updated run")).toBeVisible();
   });
 });

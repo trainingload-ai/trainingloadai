@@ -20,7 +20,11 @@ import type {
   ActivityTimelineItem,
   V2ActivityListItem,
 } from "@/api/v2-activities";
-import { getActivityTimeline } from "@/api/v2-activities";
+import {
+  getActivityTimeline,
+  getActivityTitleRevision,
+  subscribeActivityTitleChanges,
+} from "@/api/v2-activities";
 import { useTranslations } from "next-intl";
 import { ActivityUploadCard } from "@/components/activities/ActivityUploadCard";
 import { ActivitiesEmptyState } from "@/components/activities/ActivitiesEmptyState";
@@ -318,6 +322,25 @@ export function ActivitiesPageClient({
   });
   const virtualItems = virtualizer.getVirtualItems();
 
+  // A retained tab or a back navigation may still have pre-mutation RSC items.
+  const titleRevision = React.useSyncExternalStore(
+    subscribeActivityTitleChanges, getActivityTitleRevision, () => 0,
+  );
+  React.useEffect(() => {
+    if (!titleRevision) return;
+    let cancelled = false;
+    void getActivityTimeline({ limit: V2_ACTIVITIES_FEED_PAGE_SIZE })
+      .then((page) => {
+        if (cancelled || titleRevision !== getActivityTitleRevision()) return;
+        setItems(injectDevelopmentTimelineFixture(page.items, publicDemo.active));
+        setNextCursor(page.nextCursor);
+      })
+      .catch(() => {
+        // Keep the last successful page available for manual refresh.
+      });
+    return () => { cancelled = true; };
+  }, [titleRevision, publicDemo.active]);
+
   const refreshFeed = React.useCallback(async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
@@ -331,13 +354,14 @@ export function ActivitiesPageClient({
         ),
         refetchStatsPreview().catch(() => undefined),
       ]);
+      if (titleRevision !== getActivityTitleRevision()) return;
       setItems(injectDevelopmentTimelineFixture(res.items, publicDemo.active));
       setNextCursor(res.nextCursor);
       getFeedScrollElement()?.scrollTo({ top: 0 });
     } finally {
       setIsRefreshing(false);
     }
-  }, [getFeedScrollElement, isRefreshing, publicDemo.active, refetchStatsPreview]);
+  }, [getFeedScrollElement, isRefreshing, publicDemo.active, refetchStatsPreview, titleRevision]);
 
   const demoHydratedRef = React.useRef(false);
   React.useEffect(() => {
@@ -363,6 +387,7 @@ export function ActivitiesPageClient({
         cursor: nextCursor,
         limit: V2_ACTIVITIES_FEED_PAGE_SIZE,
       });
+      if (titleRevision !== getActivityTitleRevision()) return;
       setItems((prev) => {
         const merged = appendUniqueTimelineItems(prev, res.items);
         if (merged.length >= V2_ACTIVITIES_FEED_MAX_ITEMS) {
@@ -375,7 +400,7 @@ export function ActivitiesPageClient({
     } finally {
       setIsFetchingMore(false);
     }
-  }, [items.length, isFetchingMore, nextCursor]);
+  }, [items.length, isFetchingMore, nextCursor, titleRevision]);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
     if (!isMobile) return;

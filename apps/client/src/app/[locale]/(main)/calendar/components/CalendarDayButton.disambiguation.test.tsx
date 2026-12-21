@@ -6,6 +6,8 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import zhMessages from "../../../../../../../../packages/messages/client-core/zh.json";
 import type { Activity } from "@/api/activities";
+import DayCell from "./DayCell";
+import type { PlanWorkout } from "@/api/plans";
 import { CalendarDayButton } from "./CalendarDayButton";
 import { MobileCalendarDayContent } from "./MobileCalendarSessionCards";
 
@@ -42,6 +44,7 @@ function renderDayButton(activities: Activity[]) {
           isPast={false}
           isToday={false}
           isSelected={false}
+          onSelect={vi.fn()}
           activities={activities}
           planWorkouts={[]}
         />
@@ -51,6 +54,27 @@ function renderDayButton(activities: Activity[]) {
 }
 
 describe("Calendar same-day duplicate title time disambiguation", () => {
+  it("shows the time in the legacy cell only for duplicate standalone titles", () => {
+    const run: Activity = {
+      id: 1, hashId: "one", sportType: "RUN", activityName: "Trail",
+      titleSource: "USER_CUSTOM", startTime: "2026-12-20T12:15:00",
+    };
+    const second = { ...run, id: 2, hashId: "two", startTime: "2026-12-20T13:30:00" };
+    const cell = (planWorkouts: PlanWorkout[]) => (
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <DayCell date={dayjs("2026-12-20")} isToday={false} isPast
+          activities={[run, second]} planWorkouts={planWorkouts} />
+      </NextIntlClientProvider>
+    );
+    const view = render(cell([]));
+    expect(screen.getByRole("link")).toHaveTextContent("12:15");
+    view.rerender(cell([{
+      id: "workout", sportType: "RUN", name: "Tempo",
+      links: [{ role: "PRIMARY", activityId: 2, unlinkedAt: null }],
+    } as PlanWorkout]));
+    expect(screen.getByRole("link")).not.toHaveTextContent("12:15");
+  });
+
   it("prepends local HH:mm inline only when 2+ same-day standalone activities share the same displayTitle", () => {
     const { container } = renderDayButton([
       {

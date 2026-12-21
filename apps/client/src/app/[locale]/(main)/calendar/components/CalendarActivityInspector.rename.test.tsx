@@ -1,4 +1,7 @@
 import React from "react";
+import dayjs from "dayjs";
+import { CalendarDayButton } from "./CalendarDayButton";
+import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -15,6 +18,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { CalendarActivityInspector } from "./CalendarActivityInspector";
 
 const mocks = vi.hoisted(() => ({
+  demo: false,
+  fetchActivity: vi.fn(),
   updateActivityTitle: vi.fn(),
   deleteActivity: vi.fn(),
   openWithPrompt: vi.fn(),
@@ -26,7 +31,7 @@ vi.mock("@/api/activities", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/api/activities")>();
   return {
     ...original,
-    fetchActivity: vi.fn(),
+    fetchActivity: mocks.fetchActivity,
     updateActivityTitle: (...args: unknown[]) =>
       mocks.updateActivityTitle(...args),
   };
@@ -64,7 +69,7 @@ vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
 }));
 
 vi.mock("@/public-demo/public-demo-provider", () => ({
-  usePublicDemo: () => ({ active: false }),
+  usePublicDemo: () => ({ active: mocks.demo }),
 }));
 
 vi.mock("@/components/activities/map-thumbnail", () => ({
@@ -80,6 +85,7 @@ vi.mock("sonner", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.demo = false;
 });
 
 afterEach(() => {
@@ -87,6 +93,64 @@ afterEach(() => {
 });
 
 describe("CalendarActivityInspector inline activity rename", () => {
+  const run: Activity = {
+    id: 901, hashId: "run", activityName: "Evening Run", titleSource: "AUTO",
+    sportType: "RUN", startTime: "2026-12-20T19:00:00", timezone: "Asia/Shanghai",
+  };
+
+  it.each([
+    { writable: true, demo: false, editable: true },
+    { writable: false, demo: false, editable: false },
+    { writable: true, demo: true, editable: false },
+  ])("shows the localized subtitle and gates editing for %j", ({ writable, demo, editable }) => {
+    mocks.demo = demo;
+    mocks.fetchActivity.mockImplementation(() => new Promise(() => {}));
+    const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <MobileActivityDetailSheetContent
+            allowTitleEdit={writable}
+            previewActivity={{
+              ...run, linkedPlanWorkout: {
+                planId: "p", workoutId: "w", sportType: "RUN", name: "Tempo", source: "MANUAL",
+              },
+            }}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Tempo" })).toBeVisible();
+    expect(screen.getByTitle("晚间跑步")).toBeVisible();
+    expect(Boolean(screen.queryByRole("button", { name: "重命名活动" }))).toBe(editable);
+  });
+
+  it("uses the first Escape for editing and the second for the day popover", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+    client.setQueryData(queryKeys.activity.detail("run"), run);
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <CalendarDayButton
+            date={dayjs("2026-12-20")} isPast={false} isToday={false}
+            isSelected={false} onSelect={vi.fn()} activities={[run]} planWorkouts={[]}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(container.querySelector('[data-calendar-activity="run"]')!);
+    fireEvent.click(await screen.findByRole("button", { name: "重命名活动" }));
+    const input = screen.getByLabelText("活动标题");
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByLabelText("活动标题")).not.toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "重命名活动" });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(mocks.updateActivityTitle).not.toHaveBeenCalled();
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    await waitFor(() => expect(trigger).not.toBeInTheDocument());
+  });
+
   it("opens inline rename editor, saves custom title, updates header and Ask AI prompt immediately", async () => {
     const activity: Activity = {
       id: 901,
@@ -105,6 +169,9 @@ describe("CalendarActivityInspector inline activity rename", () => {
     });
     queryClient.setQueryData(queryKeys.activity.detail("cal-act-901"), activity);
 
+    mocks.fetchActivity.mockResolvedValue({
+      ...activity, activityName: "河滨慢跑 5K", titleSource: "USER_CUSTOM",
+    });
     mocks.updateActivityTitle.mockResolvedValueOnce({
       hashId: "cal-act-901",
       activityId: 901,
@@ -146,6 +213,7 @@ describe("CalendarActivityInspector inline activity rename", () => {
       expect(screen.getByRole("heading", { name: "河滨慢跑 5K" })).toBeVisible();
     });
 
+    expect(screen.getByRole("button", { name: "重命名活动" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "问 Trainingload AI" }));
     expect(onAskCoach).toHaveBeenCalledWith(
       expect.stringContaining("「河滨慢跑 5K」"),

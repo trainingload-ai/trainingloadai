@@ -275,6 +275,18 @@ export function normalizeActivityTitle(
   return trimmed.length > 0 ? trimmed : null;
 }
 
+/** User input only. Imported provider titles use the legacy normalization above. */
+export function isValidActivityTitleInput(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const title = value.trim();
+  if (title.length > ACTIVITY_TITLE_MAX_LENGTH) return false;
+  for (let i = 0; i < title.length; i++) {
+    const code = title.charCodeAt(i);
+    if (code < 32 || code === 127) return false;
+  }
+  return true;
+}
+
 export function normalizeActivityTitleMatchKey(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
@@ -444,7 +456,7 @@ function extractActivityLocalHourMinute(
 
   if (typeof startTime === "string") {
     const trimmed = startTime.trim();
-    if (WALL_CLOCK_TIME_PATTERN.test(trimmed)) {
+    if (WALL_CLOCK_TIME_PATTERN.test(trimmed) || ISO_LOCAL_NAIVE_PATTERN.test(trimmed)) {
       return parseWallClockHourMinute(trimmed);
     }
   }
@@ -578,7 +590,8 @@ function firstValidTitleCandidate(
 ): string | null {
   for (const candidate of [input?.title, input?.activityName]) {
     const trimmed = normalizeActivityTitle(candidate);
-    if (!trimmed || isLegacyUnknownActivityTitle(trimmed)) continue;
+    if (!trimmed) continue;
+    if (input?.titleSource == null && isLegacyUnknownActivityTitle(trimmed)) continue;
     return trimmed;
   }
   return null;

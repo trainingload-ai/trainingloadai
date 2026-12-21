@@ -37,7 +37,6 @@ export type ActivityTitleInlineEditorProps = {
   surfaceVariant?: "card" | "muted";
   onClose: () => void;
   onUpdated?: (result: UpdateActivityTitleResult) => void;
-  returnFocusRef?: React.RefObject<HTMLElement | null>;
   className?: string;
 };
 
@@ -59,6 +58,20 @@ function resolveInitialDraft({
   return localizedActivityTitle;
 }
 
+// The trigger is unmounted while editing. Only the parent can restore focus
+// after React commits the replacement button.
+export function useTitleEditTrigger(editing: boolean) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  React.useLayoutEffect(() => {
+    if (wasEditing.current && !editing && document.activeElement === document.body) {
+      trigger.current?.focus({ preventScroll: true });
+    }
+    wasEditing.current = editing;
+  }, [editing]);
+  return trigger;
+}
+
 export function ActivityTitleInlineEditor({
   hashId,
   currentActivityName,
@@ -68,7 +81,6 @@ export function ActivityTitleInlineEditor({
   surfaceVariant = "card",
   onClose,
   onUpdated,
-  returnFocusRef,
   className,
 }: ActivityTitleInlineEditorProps) {
   const t = useTranslations("ActivityTitle.rename");
@@ -97,14 +109,6 @@ export function ActivityTitleInlineEditor({
     input.select();
   }, []);
 
-  const restoreTriggerFocus = () => {
-    const target = returnFocusRef?.current;
-    if (!target) return;
-    requestAnimationFrame(() => {
-      target.focus({ preventScroll: true });
-    });
-  };
-
   const mutation = useMutation({
     mutationFn: (nextTitle: string | null) =>
       updateActivityTitle(hashId, nextTitle),
@@ -117,7 +121,6 @@ export function ActivityTitleInlineEditor({
       setPendingAction(null);
       onUpdated?.(result);
       onClose();
-      restoreTriggerFocus();
     },
     onError: (error: Error) => {
       setPendingAction(null);
@@ -129,7 +132,6 @@ export function ActivityTitleInlineEditor({
     if (mutation.isPending) return;
     setErrorMessage(null);
     onClose();
-    restoreTriggerFocus();
   };
 
   const submitDraft = () => {
@@ -150,7 +152,6 @@ export function ActivityTitleInlineEditor({
       trimmed === (currentActivityName?.trim() ?? "")
     ) {
       onClose();
-      restoreTriggerFocus();
       return;
     }
     setPendingAction("save");
@@ -170,11 +171,6 @@ export function ActivityTitleInlineEditor({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      handleCancel();
-      return;
-    }
     if (event.key === "Enter") {
       event.preventDefault();
       // Guard CJK/IME confirmation keystrokes (including Safari keyCode 229).
@@ -192,6 +188,13 @@ export function ActivityTitleInlineEditor({
 
   return (
     <form
+      data-activity-title-editor=""
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        handleCancel();
+      }}
       onSubmit={handleFormSubmit}
       noValidate
       className={cn("flex w-full min-w-0 flex-col gap-2", className)}

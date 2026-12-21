@@ -19,6 +19,33 @@ import {
 } from '../../../../packages/shared/activity-title';
 
 describe('@shared/activity-title SSOT', () => {
+  it.each(['USER_CUSTOM', 'PROVIDER_CUSTOM'])(
+    'keeps explicit Unknown for %s',
+    (titleSource) => {
+      expect(
+        resolveActivityTitleDescriptor({
+          activityName: 'Unknown',
+          titleSource,
+        }),
+      ).toEqual({ kind: 'literal', text: 'Unknown' });
+      expect(
+        resolveActivityTitleDescriptor({ activityName: 'Unknown' }),
+      ).toEqual({ kind: 'untitled' });
+    },
+  );
+
+  it('treats offset-free ISO strings as local clock times in every zone', () => {
+    for (const zone of ['UTC', 'Asia/Shanghai', 'America/New_York']) {
+      expect(formatActivityLocalTimeHHmm('2026-12-20T12:15:00', zone)).toBe(
+        '12:15',
+      );
+      expect(extractActivityLocalHour('2026-12-20T12:15:00', zone)).toBe(12);
+    }
+    expect(
+      formatActivityLocalTimeHHmm('2026-12-20T12:15:00Z', 'Asia/Shanghai'),
+    ).toBe('20:15');
+  });
+
   describe('titleSource type guard', () => {
     it('accepts only the 4 canonical ActivityTitleSource values', () => {
       for (const source of ACTIVITY_TITLE_SOURCES) {

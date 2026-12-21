@@ -2,7 +2,7 @@
 
 import { useGuestAccessText } from "@deployment/managed-ui";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Select,
@@ -63,7 +63,7 @@ import {
 import { getActivityDetailPolicy } from "@/lib/activity-detail-policy";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
-import { ActivityTitleInlineEditor } from "@/components/activities/ActivityTitleInlineEditor";
+import { ActivityTitleInlineEditor, useTitleEditTrigger } from "@/components/activities/ActivityTitleInlineEditor";
 import { getActivitySportVisual } from "@shared/activity-visual";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -138,7 +138,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
   const { data: profile } = useUserProfile();
   const [isEditing, setIsEditing] = useState(false);
   const [isRenamingTitle, setIsRenamingTitle] = useState(false);
-  const editTitleTriggerRef = useRef<HTMLButtonElement>(null);
+  const editTitleTriggerRef = useTitleEditTrigger(isRenamingTitle);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingSport, setPendingSport] = useState<SportDefinition | null>(
     null,
@@ -285,7 +285,6 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
               usesLinkedWorkoutTitle={titleDisplay.usesLinkedWorkoutTitle}
               surfaceVariant="card"
               onClose={() => setIsRenamingTitle(false)}
-              returnFocusRef={editTitleTriggerRef}
               className="max-w-xl"
             />
           ) : (

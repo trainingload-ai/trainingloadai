@@ -254,10 +254,23 @@ function setBoundedCacheEntry<T extends { expiresAt: number }>(
   cache.set(key, entry);
 }
 
-export function clearActivityFeedCaches(): void {
+// The server-seeded timeline also keeps its own paginated React state.
+let titleRevision = 0;
+const titleListeners = new Set<() => void>();
+export const getActivityTitleRevision = () => titleRevision;
+export function subscribeActivityTitleChanges(listener: () => void) {
+  titleListeners.add(listener);
+  return () => { titleListeners.delete(listener); };
+}
+
+export function clearActivityFeedCaches(options?: { titlesChanged?: boolean }): void {
   cacheEpoch += 1;
   feedCache.clear();
   timelineCache.clear();
+  if (options?.titlesChanged) {
+    titleRevision += 1;
+    titleListeners.forEach((notify) => notify());
+  }
 }
 
 export function setActivityFeedCacheUser(userId: string | null): void {

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, jest } from '@jest/globals';
 import { $Enums } from '@prisma/client';
 import { createGlobalValidationPipe } from '@/bootstrap/runtime-safety';
@@ -19,7 +19,15 @@ function createActivityServiceForTitleTests() {
   const i18n = { t: jest.fn((key: string) => key) };
 
   const service = new ActivityService(
-    { activity: { findFirst, update } } as never,
+    {
+      activity: {
+        findFirst,
+        updateManyAndReturn: async (args: unknown) => {
+          const row = await update(args);
+          return row ? [row] : [];
+        },
+      },
+    } as never,
     {} as never,
     {} as never,
     {} as never,
@@ -52,6 +60,26 @@ function createActivityServiceForTitleTests() {
     initializeFromAvailableSignals,
   };
 }
+
+describe.each([UpdateActivityTitleDto, CommitActivityImportDraftDto])(
+  '%p title characters',
+  (metatype) => {
+    const pipe = createGlobalValidationPipe();
+    it.each(['a\nb', '\u0000', 'a\u0001b', 'a\tb', 'a\u001fb', '\u007f'])(
+      'rejects %j with HTTP 400',
+      async (activityName) => {
+        await expect(
+          pipe.transform({ activityName }, { type: 'body', metatype }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      },
+    );
+    it('allows whitespace removed by trim', async () => {
+      await expect(
+        pipe.transform({ activityName: '\tRun\n' }, { type: 'body', metatype }),
+      ).resolves.toBeInstanceOf(metatype);
+    });
+  },
+);
 
 describe('UpdateActivityTitleDto validation', () => {
   const pipe = createGlobalValidationPipe();
@@ -162,7 +190,12 @@ describe('ActivityService.updateActivityTitleByHash', () => {
 
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 77 },
+        where: {
+          AND: expect.arrayContaining([
+            { id: 77, userId: 'user-1', hashId: 'act-hash-1' },
+            { state: 1, mergedIntoActivityId: null },
+          ]),
+        },
         data: {
           activityName: '奥森节奏跑 10K',
           titleSource: $Enums.ActivityTitleSource.USER_CUSTOM,
@@ -335,6 +368,32 @@ describe('ActivityService.updateActivityTitleByHash', () => {
     });
   });
 
+  it('returns the same not-found code when a reset loses the write race', async () => {
+    const { service, findFirst, update } = createActivityServiceForTitleTests();
+    findFirst.mockResolvedValue({ id: 82, originalTitle: 'Original' });
+    update.mockResolvedValue(null);
+    await expect(
+      service.updateActivityTitleByHash('user-1', 'hash', null),
+    ).rejects.toMatchObject({
+      response: { code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND },
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: expect.arrayContaining([
+            {
+              id: 82,
+              userId: 'user-1',
+              hashId: 'hash',
+              originalTitle: 'Original',
+            },
+            { state: 1, mergedIntoActivityId: null },
+          ]),
+        },
+      }),
+    );
+  });
+
   it('rejects non-owned, missing, soft-deleted, or merged activities with 404 ACTIVITY_NOT_FOUND', async () => {
     const { service, findFirst, update } = createActivityServiceForTitleTests();
     findFirst.mockResolvedValue(null);
@@ -407,13 +466,33 @@ describe('ActivityImportDraftService.commitDraft custom activityName', () => {
     const queryRaw = jest
       .fn<(...args: unknown[]) => Promise<unknown>>()
       .mockResolvedValueOnce([readyRow])
-      .mockResolvedValueOnce([committedRow]);
+      .mockResolvedValue([committedRow]);
     const executeRaw = jest
       .fn<(...args: unknown[]) => Promise<number>>()
       .mockResolvedValueOnce(1);
-    const activityUpdate = jest
-      .fn<(...args: unknown[]) => Promise<unknown>>()
-      .mockResolvedValue({});
+    const activity = {
+      id: 501,
+      hashId: 'act-501',
+      state: 1,
+      userId: readyRow.userId,
+      mergedIntoActivityId: null as number | null,
+      activityName: 'Evening Run',
+      titleSource: $Enums.ActivityTitleSource.AUTO,
+      originalTitle: null,
+      sportType: 'RUN',
+      timezone: 'Asia/Shanghai',
+      startTime: new Date(readyRow.payload.summary.startTime),
+    };
+    const activityUpdate = jest.fn(async ({ data }: { data: object }) =>
+      Object.assign(activity, data),
+    );
+    const findFirst = jest.fn(async ({ where }: { where: object }) =>
+      Object.entries(where).every(
+        ([key, value]) => activity[key as keyof typeof activity] === value,
+      )
+        ? { ...activity }
+        : null,
+    );
     const itemUpdateMany = jest
       .fn<(...args: unknown[]) => Promise<{ count: number }>>()
       .mockResolvedValue({ count: 1 });
@@ -429,7 +508,7 @@ describe('ActivityImportDraftService.commitDraft custom activityName', () => {
     const tx = {
       $queryRaw: queryRaw,
       $executeRaw: executeRaw,
-      activity: { update: activityUpdate },
+      activity: { update: activityUpdate, findFirst },
     };
     const prisma = {
       $queryRaw: queryRaw,
@@ -454,7 +533,7 @@ describe('ActivityImportDraftService.commitDraft custom activityName', () => {
       {} as never,
       { materialize } as never,
       {} as never,
-      { findHashIdById: jest.fn() } as never,
+      { findFirst } as never,
       { refreshBatchProgress: jest.fn() } as never,
       { t: jest.fn((key: string) => key) } as never,
       importJobs as never,
@@ -462,8 +541,108 @@ describe('ActivityImportDraftService.commitDraft custom activityName', () => {
       { emit: jest.fn() } as never,
     );
 
-    return { service, activityUpdate, materialize };
+    return { service, activityUpdate, materialize, activity, findFirst };
   }
+
+  const request = {
+    draftId: 'draft_1',
+    userId: 'user-1',
+    sessionRpe: null,
+    activityName: 'Draft title',
+  };
+
+  it.each([
+    ['Later title', 'Later title', 'USER_CUSTOM'],
+    [null, 'Evening Run', 'AUTO'],
+  ])(
+    'never re-applies a submitted title after PATCH %p',
+    async (edited, expectedName, expectedSource) => {
+      const { service, activityUpdate, activity } = createCommitHarness();
+      const first = await service.commitDraft(request);
+      expect(first.preview.activityName).toBe(request.activityName);
+      const patch = createActivityServiceForTitleTests();
+      patch.findFirst.mockResolvedValue({ ...activity });
+      patch.update.mockImplementation(async (arg) =>
+        Object.assign(activity, (arg as { data: object }).data),
+      );
+      await patch.service.updateActivityTitleByHash(
+        request.userId,
+        activity.hashId,
+        edited,
+      );
+      expect(activity).toMatchObject({
+        activityName: expectedName,
+        titleSource: expectedSource,
+      });
+      const replay = await service.commitDraft(request);
+      expect(activityUpdate).toHaveBeenCalledTimes(1);
+      expect(activity).toMatchObject({
+        activityName: expectedName,
+        titleSource: expectedSource,
+      });
+      expect(replay).toMatchObject({
+        activityHashId: activity.hashId,
+        batchId: '',
+        importItemId: '',
+        preview: { activityName: expectedName },
+      });
+      const omitted = await service.commitDraft({
+        ...request,
+        activityName: undefined,
+      });
+      expect(omitted.preview.activityName).toBe(expectedName);
+      expect(await service.getDraftPreview(request)).toMatchObject({
+        activityName: expectedName,
+        committedActivityHashId: activity.hashId,
+      });
+    },
+  );
+
+  it.each([
+    { state: 0 },
+    { mergedIntoActivityId: 999 },
+    { userId: 'someone-else' },
+  ])('rejects replay and safely falls back on GET for %j', async (change) => {
+    const { service, activityUpdate, activity, findFirst } =
+      createCommitHarness();
+    await service.commitDraft(request);
+    Object.assign(activity, change, { activityName: 'Private' });
+    await expect(service.commitDraft(request)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(
+      service.commitDraft({ ...request, sessionRpe: 7 }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await service.getDraftPreview(request)).toMatchObject({
+      activityName: null,
+      committedActivityHashId: null,
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 501,
+          userId: request.userId,
+          state: 1,
+          mergedIntoActivityId: null,
+        },
+      }),
+    );
+    expect(activityUpdate).toHaveBeenCalledTimes(1);
+    expect(activity.activityName).toBe('Private');
+  });
+
+  it('rejects controls at both service boundaries before reading or writing', async () => {
+    const { service, activityUpdate } = createCommitHarness();
+    const patch = createActivityServiceForTitleTests();
+    await expect(
+      service.commitDraft({ ...request, activityName: 'x\0y' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      patch.service.updateActivityTitleByHash('user-1', 'act-501', 'x\ny'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(activityUpdate).not.toHaveBeenCalled();
+    expect(patch.findFirst).not.toHaveBeenCalled();
+  });
 
   it('persists trimmed custom activityName as USER_CUSTOM on commit and reflects it in preview', async () => {
     const { service, activityUpdate } = createCommitHarness();
@@ -476,7 +655,12 @@ describe('ActivityImportDraftService.commitDraft custom activityName', () => {
     });
 
     expect(activityUpdate).toHaveBeenCalledWith({
-      where: { id: 501 },
+      where: {
+        id: 501,
+        userId: 'user-1',
+        state: 1,
+        mergedIntoActivityId: null,
+      },
       data: {
         sessionRpe: 7,
         activityName: 'Evening Tempo 10K',

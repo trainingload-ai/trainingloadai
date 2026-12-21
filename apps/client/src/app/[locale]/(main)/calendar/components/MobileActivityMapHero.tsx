@@ -61,6 +61,7 @@ type HeroProps = {
   showMap?: boolean;
   compact?: boolean;
   title: string;
+  subtitle?: string | null;
   onEditTitle?: () => void;
   editTitleLabel?: string;
   editTitleButtonRef?: React.RefObject<HTMLButtonElement | null>;
@@ -79,6 +80,7 @@ function ActivityHero({
   showMap = true,
   compact = false,
   title,
+  subtitle,
   onEditTitle,
   editTitleLabel,
   editTitleButtonRef,
@@ -240,6 +242,11 @@ function ActivityHero({
               </button>
             ) : null}
           </div>
+          {subtitle ? (
+            <p className="mt-1 truncate text-body text-muted-foreground" title={subtitle}>
+              {subtitle}
+            </p>
+          ) : null}
           <p className="mt-1 truncate text-body font-medium text-muted-foreground">
             {[sportLabel, distanceLabel].filter(Boolean).join(" · ")}
           </p>

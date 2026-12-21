@@ -1,31 +1,34 @@
+import { BadRequestException } from '@nestjs/common';
 import {
   IsDefined,
   IsString,
   Validate,
   ValidateIf,
   ValidatorConstraint,
-  type ValidationArguments,
   type ValidatorConstraintInterface,
 } from 'class-validator';
-import { ACTIVITY_TITLE_MAX_LENGTH } from '@shared/activity-title';
+import {
+  ACTIVITY_TITLE_MAX_LENGTH,
+  isValidActivityTitleInput,
+} from '@shared/activity-title';
 
-@ValidatorConstraint({ name: 'trimmedMaxLength', async: false })
-export class TrimmedMaxLengthConstraint implements ValidatorConstraintInterface {
-  validate(value: unknown, args: ValidationArguments): boolean {
-    if (typeof value !== 'string') return false;
-    const maxLength =
-      typeof args.constraints?.[0] === 'number'
-        ? args.constraints[0]
-        : ACTIVITY_TITLE_MAX_LENGTH;
-    return value.trim().length <= maxLength;
+const invalidTitleMessage = `activityName must be a string with at most ${ACTIVITY_TITLE_MAX_LENGTH} characters and no ASCII control characters after trimming`;
+
+export function normalizeTitleInput(raw: string | null): string | null {
+  if (raw === null) return null;
+  if (!isValidActivityTitleInput(raw))
+    throw new BadRequestException(invalidTitleMessage);
+  return raw.trim() || null;
+}
+
+@ValidatorConstraint({ name: 'activityTitle', async: false })
+export class ActivityTitleConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return isValidActivityTitleInput(value);
   }
 
-  defaultMessage(args: ValidationArguments): string {
-    const maxLength =
-      typeof args.constraints?.[0] === 'number'
-        ? args.constraints[0]
-        : ACTIVITY_TITLE_MAX_LENGTH;
-    return `${args.property} must be shorter than or equal to ${maxLength} characters after trimming`;
+  defaultMessage(): string {
+    return invalidTitleMessage;
   }
 }
 
@@ -39,6 +42,6 @@ export class UpdateActivityTitleDto {
   @ValidateIf((_object, value) => value !== null)
   @IsDefined()
   @IsString()
-  @Validate(TrimmedMaxLengthConstraint, [ACTIVITY_TITLE_MAX_LENGTH])
+  @Validate(ActivityTitleConstraint)
   activityName!: string | null;
 }

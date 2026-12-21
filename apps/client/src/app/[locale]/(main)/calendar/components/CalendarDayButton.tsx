@@ -453,6 +453,12 @@ function ActivityPopoverCard({
         onFocusOutside={onFocusOutside}
         onInteractOutside={onInteractOutside}
         onCloseAutoFocus={onCloseAutoFocus}
+        onEscapeKeyDown={(event) => {
+          // Radix sees Escape in document capture before the editor's handler.
+          if (event.target instanceof Element && event.target.closest("[data-activity-title-editor]")) {
+            event.preventDefault();
+          }
+        }}
         onClick={(e) => e.stopPropagation()}
         className="flex h-[46rem] max-h-[min(76dvh,var(--radix-popover-content-available-height))] w-[390px] flex-col overflow-hidden rounded-popover bg-popover p-0 text-popover-foreground shadow-popover"
       >

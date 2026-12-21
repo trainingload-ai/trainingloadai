@@ -1,4 +1,4 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
 import type {
   ActivitiesResponse,
   Activity,
@@ -46,20 +46,49 @@ export async function invalidateUserMetricCaches(client: QueryClient, bodyType?:
   ]);
 }
 
-/**
- * Synchronize renamed activity title across detail, monthly calendar, feed,
- * and home caches immediately without waiting for a full page reload.
- */
+// A numeric ID or an old hash can also resolve to the canonical activity.
+// Until the first GET settles we cannot identify an alias, so restart any
+// pending detail with no data. Never patch a different activity's data.
+function activityTitleQueries(qc: QueryClient, ids: string[]) {
+  const targets = new Set(ids);
+  const details = qc.getQueryCache().findAll({
+    queryKey: queryKeys.root.activity,
+    predicate: ({ queryKey, state }) => {
+      if (queryKey.length !== 2) return false;
+      const activity = state.data as Activity | undefined;
+      return targets.has(String(queryKey[1])) ||
+        (activity?.hashId != null && targets.has(activity.hashId)) ||
+        (activity?.id != null && targets.has(String(activity.id))) ||
+        (!activity && state.fetchStatus === "fetching");
+    },
+  });
+  const detailFilter: QueryFilters = {
+    queryKey: queryKeys.root.activity,
+    predicate: (query) => details.includes(query),
+  };
+  const filters: QueryFilters[] = [
+    detailFilter,
+    { queryKey: queryKeys.root.activities },
+    { queryKey: queryKeys.root.activitiesMonthly },
+    { queryKey: queryKeys.home.recentActivities() },
+    { queryKey: queryKeys.coach.recentActivities() },
+  ];
+  return { filters, detailFilter, targets };
+}
+
 export async function syncRenamedActivityCaches(
   qc: QueryClient,
   hashId: string,
-  updated: Pick<
-    UpdateActivityTitleResult,
-    "activityName" | "titleSource" | "originalTitle"
-  >,
+  updated: UpdateActivityTitleResult,
 ) {
-  qc.setQueryData<Activity | undefined>(
-    queryKeys.activity.detail(hashId),
+  const { filters, detailFilter, targets } = activityTitleQueries(qc, [
+    hashId, updated.hashId, String(updated.activityId),
+  ]);
+  filters.push({ queryKey: queryKeys.home.v2() });
+  await Promise.all(filters.map((filter) => qc.cancelQueries(filter)));
+
+  qc.setQueriesData<Activity | undefined>(
+    detailFilter,
     (prev) =>
       prev
         ? {
@@ -78,7 +107,7 @@ export async function syncRenamedActivityCaches(
         ? {
             ...prev,
             activities: prev.activities.map((item) =>
-              item.hashId === hashId
+              (item.hashId && targets.has(item.hashId)) || item.id === updated.activityId
                 ? {
                     ...item,
                     activityName: updated.activityName,
@@ -98,7 +127,7 @@ export async function syncRenamedActivityCaches(
         ? {
             ...prev,
             items: prev.items.map((item) =>
-              item.hashId === hashId
+              (item.hashId && targets.has(item.hashId)) || item.id === updated.activityId
                 ? {
                     ...item,
                     title: updated.activityName,
@@ -111,17 +140,8 @@ export async function syncRenamedActivityCaches(
         : prev,
   );
 
-  clearActivityFeedCaches();
-
-  await Promise.all([
-    qc.invalidateQueries({ queryKey: queryKeys.activity.detail(hashId) }),
-    qc.invalidateQueries({ queryKey: queryKeys.root.activities }),
-    qc.invalidateQueries({ queryKey: queryKeys.root.activitiesMonthly }),
-    qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
-    qc.invalidateQueries({ queryKey: queryKeys.home.recentActivities() }),
-    qc.invalidateQueries({ queryKey: queryKeys.home.v2() }),
-    qc.invalidateQueries({ queryKey: queryKeys.coach.recentActivities() }),
-  ]);
+  clearActivityFeedCaches({ titlesChanged: true });
+  await Promise.all(filters.map((filter) => qc.invalidateQueries(filter)));
 }
 
 /**
@@ -236,9 +256,10 @@ const PLAN_MUTATION_CHANNEL = "trainingload-plan-sync";
 type PlanMutationBroadcastMessage = {
   type: "plan-mutated";
   planId?: string;
+  activityHashIds?: string[];
 };
 
-function broadcastPlanMutation(planId?: string) {
+function broadcastPlanMutation(planId?: string, activityHashIds?: string[]) {
   if (
     typeof window === "undefined" ||
     typeof BroadcastChannel === "undefined"
@@ -249,6 +270,7 @@ function broadcastPlanMutation(planId?: string) {
     const channel = new BroadcastChannel(PLAN_MUTATION_CHANNEL);
     const message: PlanMutationBroadcastMessage = {
       type: "plan-mutated",
+      activityHashIds,
       ...(planId ? { planId } : {}),
     };
     channel.postMessage(message);
@@ -271,6 +293,7 @@ export function subscribePlanMutationBroadcast(qc: QueryClient): () => void {
       if (event.data?.type !== "plan-mutated") return;
       void invalidateAfterPlanMutation(qc, {
         planId: event.data.planId,
+        activityHashIds: event.data.activityHashIds,
         skipBroadcast: true,
       });
       // Mark coach conversation caches stale without immediately refetching inactive threads.
@@ -295,6 +318,7 @@ export async function invalidateAfterPlanMutation(
   options?: {
     planId?: string;
     workout?: { planId: string; workoutId: string };
+    activityHashIds?: string[];
     /** Defaults to true only when no specific planId/workout target is passed. */
     includePlanDetailTrees?: boolean;
     /** Internal: avoid cross-tab broadcast loops. */
@@ -305,12 +329,21 @@ export async function invalidateAfterPlanMutation(
 ) {
   const hasSpecificTarget = Boolean(options?.planId || options?.workout);
   const includeTrees = options?.includePlanDetailTrees ?? !hasSpecificTarget;
+  const titleFilters = options?.activityHashIds?.length
+    ? activityTitleQueries(qc, options.activityHashIds).filters
+    : [];
+  if (titleFilters.length) {
+    await Promise.all(titleFilters.map((filter) => qc.cancelQueries(filter)));
+    clearActivityFeedCaches({ titlesChanged: true });
+  }
 
   const tasks: Promise<unknown>[] = [
     qc.invalidateQueries({ queryKey: ["scheduled-workouts"] }),
     qc.invalidateQueries({ queryKey: ["coach-calendar-move"] }),
     qc.invalidateQueries({ queryKey: ["calendar-adjustments"] }),
-    qc.invalidateQueries({ queryKey: queryKeys.activity.cards() }),
+    ...(titleFilters.length
+      ? titleFilters.map((filter) => qc.invalidateQueries(filter))
+      : [qc.invalidateQueries({ queryKey: queryKeys.activity.cards() })]),
     qc.invalidateQueries({ queryKey: queryKeys.activity.planLink() }),
     qc.invalidateQueries({ queryKey: queryKeys.root.planAutomation }),
     qc.invalidateQueries({ queryKey: ["ai-plan-execution-advice"] }),
@@ -365,7 +398,7 @@ export async function invalidateAfterPlanMutation(
 
   await Promise.all(tasks);
   if (!options?.skipBroadcast) {
-    broadcastPlanMutation(options?.planId);
+    broadcastPlanMutation(options?.planId, options?.activityHashIds);
   }
 }
 

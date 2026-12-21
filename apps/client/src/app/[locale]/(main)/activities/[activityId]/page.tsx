@@ -212,6 +212,7 @@ const ActivityDetailPage = () => {
   if (isMobile) {
     return (
       <MobileActivityDetailPageContent
+        allowTitleEdit
         previewActivity={activity}
         initialSection={initialSection}
       />

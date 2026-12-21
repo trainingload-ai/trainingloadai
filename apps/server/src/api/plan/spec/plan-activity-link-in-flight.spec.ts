@@ -361,5 +361,20 @@ describe('BUG-05: in-flight activity plan-workout linking', () => {
       'getActivityPlanLinkByHash',
       'wakeImportWorker',
     ]);
+
+    timeline.length = 0;
+    committed.batchId = '';
+    committed.importItemId = '';
+    const replay = await controller.commitActivityImportDraft(
+      'draft_201',
+      'user_1',
+      { sessionRpe: 6, workoutId: 'wo_1' },
+    );
+    expect(replay.planLinkStatus).toBe('linked');
+    expect(timeline).toEqual([
+      'commitDraft:defer=true',
+      'bindRecordedActivityToWorkout',
+      'getActivityPlanLinkByHash',
+    ]);
   });
 });

@@ -8,8 +8,7 @@ import {
   Validate,
   ValidateIf,
 } from 'class-validator';
-import { ACTIVITY_TITLE_MAX_LENGTH } from '@shared/activity-title';
-import { TrimmedMaxLengthConstraint } from './update-activity-title.dto';
+import { ActivityTitleConstraint } from './update-activity-title.dto';
 
 export class CommitActivityImportDraftDto {
   @ValidateIf((_o, v) => v != null)
@@ -25,6 +24,6 @@ export class CommitActivityImportDraftDto {
 
   @ValidateIf((_o, v) => v !== undefined && v !== null)
   @IsString()
-  @Validate(TrimmedMaxLengthConstraint, [ACTIVITY_TITLE_MAX_LENGTH])
+  @Validate(ActivityTitleConstraint)
   activityName?: string | null;
 }

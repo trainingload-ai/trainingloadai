@@ -30,7 +30,7 @@ import { useStore } from "@/lib/store";
 import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
-import { ActivityTitleInlineEditor } from "@/components/activities/ActivityTitleInlineEditor";
+import { ActivityTitleInlineEditor, useTitleEditTrigger } from "@/components/activities/ActivityTitleInlineEditor";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { MobileActivitySkeleton } from "./MobileActivitySkeleton";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
@@ -297,7 +297,7 @@ export function MobileActivityDetailSheetContent({
   const activity = detailQuery.data ?? previewActivity;
   const { data: profile } = useUserProfile();
   const [isRenamingTitle, setIsRenamingTitle] = React.useState(false);
-  const editTitleButtonRef = React.useRef<HTMLButtonElement>(null);
+  const editTitleButtonRef = useTitleEditTrigger(isRenamingTitle);
   React.useEffect(() => {
     setIsRenamingTitle(false);
   }, [activityId]);
@@ -314,7 +314,7 @@ export function MobileActivityDetailSheetContent({
   });
   const title = titleDisplay.primaryTitle;
   const canEditTitle =
-    allowTitleEdit && !publicDemo.active && Boolean(activity.hashId);
+    allowTitleEdit && !publicDemo.loading && !publicDemo.active && Boolean(activity.hashId);
   const startLabel = activity.startTime
     ? new Intl.DateTimeFormat(locale, {
         month: "short",
@@ -505,6 +505,7 @@ export function MobileActivityDetailSheetContent({
         distanceLabel={distanceLabel}
         showMap={showAnalysis && detailPolicy.showMap}
         title={title}
+        subtitle={titleDisplay.secondaryTitle}
         compact={embeddedInPopover}
         onEditTitle={
           canEditTitle && !isRenamingTitle
@@ -530,7 +531,6 @@ export function MobileActivityDetailSheetContent({
             usesLinkedWorkoutTitle={titleDisplay.usesLinkedWorkoutTitle}
             surfaceVariant="card"
             onClose={() => setIsRenamingTitle(false)}
-            returnFocusRef={editTitleButtonRef}
           />
         </div>
       ) : null}

@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  HttpException,
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { BusinessException } from '@/filters/business-exception/business.exception';
@@ -86,10 +80,10 @@ import {
   readyActivityWhere,
 } from '@/utils/activity-ready-where';
 import {
-  ACTIVITY_TITLE_MAX_LENGTH,
   classifyProviderActivityTitle,
   normalizeActivityTitle,
 } from '@shared/activity-title';
+import { normalizeTitleInput } from './dto/update-activity-title.dto';
 import { buildFallbackActivityName } from '@/importing/canonical-activity.materializer';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
@@ -1190,16 +1184,14 @@ export class ActivityService {
     originalTitle: string | null;
   }> {
     const normalizedHashId = hashId.trim();
-    if (rawActivityName !== null && typeof rawActivityName !== 'string') {
-      throw new BadRequestException('activityName must be a string or null');
-    }
-    const trimmed =
-      typeof rawActivityName === 'string' ? rawActivityName.trim() : '';
-    if (trimmed.length > ACTIVITY_TITLE_MAX_LENGTH) {
-      throw new BadRequestException(
-        `activityName must be shorter than or equal to ${ACTIVITY_TITLE_MAX_LENGTH} characters after trimming`,
-      );
-    }
+    const trimmed = normalizeTitleInput(rawActivityName);
+    const notFound = () =>
+      new BusinessException({
+        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
+        message: this.i18n.t(
+          'common.error.activity_not_found_or_no_permission',
+        ),
+      });
 
     const activity = await this.prisma.activity.findFirst({
       where: linkableActivityWhere({ hashId: normalizedHashId, userId }),
@@ -1215,19 +1207,12 @@ export class ActivityService {
         timezone: true,
       },
     });
-    if (!activity) {
-      throw new BusinessException({
-        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
-        message: this.i18n.t(
-          'common.error.activity_not_found_or_no_permission',
-        ),
-      });
-    }
+    if (!activity) throw notFound();
 
     let nextActivityName: string;
     let nextTitleSource: $Enums.ActivityTitleSource;
 
-    if (trimmed.length > 0) {
+    if (trimmed) {
       nextActivityName = trimmed;
       nextTitleSource = $Enums.ActivityTitleSource.USER_CUSTOM;
     } else {
@@ -1260,8 +1245,13 @@ export class ActivityService {
       }
     }
 
-    const updated = await this.prisma.activity.update({
-      where: { id: activity.id },
+    const [updated] = await this.prisma.activity.updateManyAndReturn({
+      where: linkableActivityWhere({
+        id: activity.id,
+        hashId: normalizedHashId,
+        userId,
+        ...(!trimmed ? { originalTitle: activity.originalTitle } : {}),
+      }),
       data: {
         activityName: nextActivityName,
         titleSource: nextTitleSource,
@@ -1275,6 +1265,7 @@ export class ActivityService {
       },
     });
 
+    if (!updated) throw notFound();
     return {
       hashId: updated.hashId,
       activityId: updated.id,
