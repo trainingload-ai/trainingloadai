@@ -480,7 +480,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 184
+          "line": 182
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -508,11 +508,11 @@
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 273
+          "line": 228
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 404
+          "line": 350
         },
         {
           "file": "apps/docs/src/components/DistancePlanExperience.tsx",
@@ -532,11 +532,11 @@
         },
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
-          "line": 53
+          "line": 38
         },
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
-          "line": 58
+          "line": 43
         },
         {
           "file": "apps/docs/src/lib/features-overview.ts",
@@ -919,8 +919,8 @@
       "url": "https://discord.gg/m3asfGU7G",
       "references": [
         {
-          "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 22
+          "file": "apps/docs/src/components/Footer.tsx",
+          "line": 18
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1397,11 +1397,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 265
+          "line": 264
         },
         {
-          "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 24
+          "file": "apps/docs/src/components/Footer.tsx",
+          "line": 15
         },
         {
           "file": "scripts/selfhost/release-artifact.mjs",
@@ -3987,11 +3987,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 129
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
-          "line": 180
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
@@ -4520,26 +4520,6 @@
           "line": 11
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 128
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 211
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 238
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 305
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx",
-          "line": 331
-        },
-        {
           "file": "apps/docs/src/components/page-actions.tsx",
           "line": 155
         },
@@ -4654,8 +4634,8 @@
       "url": "https://x.com/trainingloadai",
       "references": [
         {
-          "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 25
+          "file": "apps/docs/src/components/Footer.tsx",
+          "line": 19
         }
       ],
       "capability": "web-asset-or-tooling",

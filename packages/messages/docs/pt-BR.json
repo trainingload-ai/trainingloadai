@@ -1090,6 +1090,8 @@
     "tools": "Ferramentas",
     "pricing": "Preços",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Empresa",
     "privacyPolicy": "Política de privacidade",
     "termsAndConditions": "Termos e condições",
@@ -7172,7 +7174,16 @@
       "title": "Conecte os dispositivos e plataformas que você já usa",
       "eyebrow": "Conexões de treino",
       "subtitle": "Sincronize treinos do Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto e Polar, ou envie arquivos FIT, GPX e TCX diretamente.",
-      "comingSoonLabel": "Em breve",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Comece pelas entradas que mais importam: sincronização de plataforma e envio de arquivos devem ser claros, confiáveis e rastreáveis.",
       "cards": {
         "strava": {
@@ -7326,9 +7337,9 @@
     },
     "heroVisible": {
       "eyebrow": "PLANOS GRÁTIS · CARGA DE TREINO · TREINADOR DE IA",
-      "subtitleBefore": "O Trainingload.ai é baseado em um ",
+      "subtitleBefore": "Nosso ",
       "subtitleHighlight": "núcleo de treinamento de código aberto",
-      "subtitleAfter": " que reúne planos, treinos realizados, carga e recuperação para corrida e ciclismo. Você enxerga os desvios e decide o que ajustar com base nos dados. Assinantes também recebem sugestões personalizadas do treinador de IA.",
+      "subtitleAfter": " mede carga e recuperação na corrida e no pedal. Assinantes recebem dicas do treinador de IA.",
       "watermark": "KEEP MOVING",
       "prefix": "Planos e carga de treino para",
       "planCta": "Ver planos gratuitos",
@@ -7347,8 +7358,7 @@
       "match": "92% correspondente",
       "adjustment": "Manter volume aeróbico, reduzir fadiga",
       "worksWith": {
-        "label": "Compatível com",
-        "more": "e mais…"
+        "label": "Compatível com"
       },
       "sportWords": [
         "Corrida",
@@ -7356,7 +7366,6 @@
         "Natação",
         "Triathlon"
       ],
-      "iphoneSupport": "Disponível para iPhone",
       "appStoreCta": "Baixar na App Store"
     },
     "planSpotlight": {

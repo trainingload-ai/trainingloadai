@@ -2,11 +2,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { EmailOff } from "@/components/EmailOff";
+import { SiDiscord, SiGithub, SiX } from "@icons-pack/react-simple-icons";
 import { Apple, ArrowRight, ArrowUpRight } from "lucide-react";
 import { withLocalePath } from "@/lib/locale-url";
 import { IOS_APP_STORE_URL } from "@/lib/app-links";
 
 type FooterLink = { href: string; title: string };
+
+const socialLinks = [
+  {
+    key: "github",
+    href: "https://github.com/trainingload-ai/trainingloadai",
+    Icon: SiGithub,
+  },
+  { key: "discord", href: "https://discord.gg/m3asfGU7G", Icon: SiDiscord },
+  { key: "x", href: "https://x.com/trainingloadai", Icon: SiX },
+] as const;
 
 const linkClassName =
   "inline-block py-1 text-sm leading-6 text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-secondary motion-reduce:transition-none";
@@ -103,7 +114,7 @@ export async function Footer({ lang }: { lang: string }) {
 
   return (
     <footer className="bg-background px-4 pb-4 pt-4 md:px-6 md:pb-6">
-      <div className="mx-auto grid max-w-[1440px] gap-8 rounded-feature bg-secondary px-5 py-8 text-foreground ring-1 ring-border/70 sm:px-8 md:py-10 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-12 xl:px-10">
+      <div className="mx-auto grid max-w-[1440px] gap-8 rounded-feature bg-secondary px-5 py-8 text-foreground sm:px-8 md:py-10 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-12 xl:px-10">
         <div className="flex max-w-sm flex-col items-start">
           <Link
             href={withLocalePath(lang, "/")}
@@ -133,7 +144,7 @@ export async function Footer({ lang }: { lang: string }) {
             href={IOS_APP_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="group mt-6 inline-flex items-center gap-3 rounded-control bg-card px-3 py-2.5 text-foreground ring-1 ring-border transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+            className="group mt-6 inline-flex items-center gap-3 rounded-control bg-card px-3 py-2.5 text-foreground shadow-card transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
           >
             <Apple className="size-5 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
@@ -149,12 +160,29 @@ export async function Footer({ lang }: { lang: string }) {
               </span>
             </span>
           </a>
-          <p className="mt-6 text-xs leading-5 text-muted-foreground">
+          <div className="-ml-2.5 mt-4 flex items-center gap-1">
+            {socialLinks.map(({ key, href, Icon }) => (
+              <a
+                key={key}
+                href={href}
+                aria-label={t(key)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex size-10 items-center justify-center rounded-control text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+              >
+                <Icon
+                  aria-hidden="true"
+                  className={key === "x" ? "size-4" : "size-[18px]"}
+                />
+              </a>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">
             {t("copyright", { year })}
           </p>
         </div>
 
-        <div className="min-w-0 border-t border-border pt-8 xl:border-t-0 xl:pt-0">
+        <div className="min-w-0">
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
             <FooterLinkGroup
               id="footer-running-plans"
@@ -180,10 +208,7 @@ export async function Footer({ lang }: { lang: string }) {
             />
           </div>
 
-          <nav
-            aria-label={t("company")}
-            className="mt-8 border-t border-border pt-4"
-          >
+          <nav aria-label={t("company")} className="mt-8">
             <ul className="flex flex-wrap gap-x-6 gap-y-1">
               {[
                 localizedLink("/contact", t("contact")),

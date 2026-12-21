@@ -49,7 +49,7 @@ export async function HomeMcpShowcase({
   const stats = mcpStatCopy(lang);
 
   return (
-    <section id="mcp" className={styles.section}>
+    <section id="mcp" className={`${styles.section} ${styles.band}`}>
       <div
         className={`${styles.shell} grid gap-10 lg:grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] lg:items-center lg:gap-14`}
       >

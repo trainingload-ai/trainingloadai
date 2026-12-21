@@ -1,7 +1,24 @@
 .page {
+  --home-space: clamp(4.75rem, 7.5vw, 7rem);
+  --home-surface-band: color-mix(
+    in oklab,
+    var(--foreground) 3.2%,
+    var(--background)
+  );
+  --mcp-apple-health-surface: rgb(244 63 94 / 10%);
   background: var(--background);
   color: var(--foreground);
   overflow-x: clip;
+}
+
+:global(.dark) .page {
+  --card: #151517;
+  --home-surface-band: color-mix(
+    in oklab,
+    var(--foreground) 3.4%,
+    var(--background)
+  );
+  --mcp-apple-health-surface: rgb(244 63 94 / 16%);
 }
 
 .shell {
@@ -17,25 +34,18 @@
   }
 }
 
-.bleed {
-  inline-size: 100%;
-}
-
-/* Uniform generous vertical rhythm across all homepage sections:
- * Desktop (1440px): ~80px top + ~80px bottom = 160px clear open space (within 148-176px)
- * Mobile (390px):   ~46px top + ~46px bottom = 92px clear open space (within 84-104px)
- * No content-visibility:auto so full-page captures and rapid scrolling never blank out.
- */
 .section {
-  scroll-margin-top: 5.5rem;
-  padding-block: clamp(2.875rem, 5.5vw, 5rem);
+  scroll-margin-top: 4rem;
+  padding-block: var(--home-space);
 }
 
-/* Feathered contour hero aligned with /features (zero hard edge or gray band) */
+.band {
+  background: var(--home-surface-band);
+}
+
+/* The gift notice occupies the first part of the hero's top spacing. */
 .heroHeader {
-  position: relative;
-  overflow: visible;
-  padding-block: 0 clamp(2.875rem, 5.5vw, 5rem);
+  padding-block: clamp(1.5rem, 3vw, 2.75rem) var(--home-space);
 }
 
 .heroBanner {
@@ -64,26 +74,27 @@
   );
 }
 
-.atmosphereGlow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 58% 68% at 50% 18%,
-    color-mix(in oklab, var(--brand) 7%, transparent),
-    transparent 72%
-  );
-}
-
 .heroTitle {
   margin-inline: auto;
   max-width: 56rem;
   font-family: var(--tl-font-display);
   font-size: clamp(2.25rem, 1.5rem + 2.6vw, 4rem);
-  line-height: 1.06;
+  line-height: 1.08;
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
   color: var(--foreground);
+}
+
+.heroTitle:is(:lang(zh), :lang(ja), :lang(ko)) {
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 40rem) {
+  .heroTitle:is(:lang(de), :lang(es), :lang(fr), :lang(it), :lang(pt)) {
+    font-size: clamp(1.75rem, 1.25rem + 2.9vw, 2.25rem);
+  }
 }
 
 .heroTitleSecondary {
@@ -91,19 +102,124 @@
 }
 
 .heroSubtitle {
-  margin-inline: auto;
-  margin-top: 1.25rem;
-  max-width: 52ch;
-  font-size: 0.9375rem;
-  line-height: 1.72;
+  margin: 1.375rem auto 0;
+  max-width: 38.75rem;
+  font-size: clamp(0.9375rem, 0.875rem + 0.25vw, 1.0625rem);
+  line-height: 1.6;
   color: var(--muted-foreground);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
-@media (min-width: 640px) {
-  .heroSubtitle {
-    font-size: 1.0625rem;
-    line-height: 1.72;
+.worksWith {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.worksWith::before,
+.worksWith::after {
+  content: "";
+  inline-size: 2.5rem;
+  block-size: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in oklab, var(--foreground) 20%, transparent)
+  );
+}
+
+.worksWith::after {
+  transform: scaleX(-1);
+}
+
+.platformStrip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1.125rem;
+  margin: 1rem auto 0;
+  font-size: 0.875rem;
+}
+
+.platformGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin-inline: auto;
+  max-width: 60rem;
+  font-size: 0.9375rem;
+}
+
+.platform {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--foreground) 74%, transparent);
+}
+
+.platform > span {
+  opacity: 0.92;
+}
+
+.platformGrid .platform {
+  padding: 1.25rem 0.5rem;
+  overflow-wrap: anywhere;
+  background: var(--card);
+  border-radius: var(--tl-radius-card);
+  box-shadow: var(--tl-shadow-card);
+}
+
+@media (min-width: 40rem) {
+  .platformStrip {
+    gap: 0.875rem 1.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .platformGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .platformGrid .platform {
+    padding-block: 1.625rem;
+  }
+}
+
+@media (min-width: 32rem) and (max-width: 65rem) {
+  .platformStrip {
+    max-width: 34rem;
+  }
+}
+
+@media (hover: hover) {
+  .platform:hover {
+    color: var(--foreground);
+  }
+
+  .platform:hover > span {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .platform {
+    transition:
+      transform 275ms ease,
+      color 275ms ease;
+  }
+
+  .platform > span {
+    transition: opacity 275ms ease;
+  }
+
+  .platform:hover {
+    transform: translateY(-2px);
   }
 }
 
@@ -143,59 +259,47 @@
   color: var(--foreground);
 }
 
-/* Monochrome primary & borderless secondary buttons (Scheme A) */
-.primaryButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 42px;
-  padding: 0.625rem 1.25rem;
-  border-radius: var(--tl-radius-control);
-  border: 0;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
-  text-wrap: balance;
-  transition:
-    background-color 150ms ease,
-    opacity 150ms ease;
-}
-
-.primaryButton:hover {
-  opacity: 0.88;
-}
-
-.primaryButton:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-
+.primaryButton,
 .secondaryButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 42px;
-  padding: 0.625rem 1.125rem;
-  border-radius: var(--tl-radius-control);
+  min-height: 2.875rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--tl-radius-control-lg);
   border: 0;
-  background: var(--secondary);
-  color: var(--foreground);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.35;
   text-align: center;
-  transition: background-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.primaryButton {
+  padding-inline: 1.5rem;
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: 0 2px 5px rgb(9 9 11 / 12%);
+}
+
+.primaryButton:hover {
+  background: color-mix(in oklab, var(--foreground) 88%, var(--background));
+}
+
+.secondaryButton {
+  background: color-mix(in oklab, var(--foreground) 4.5%, transparent);
+  color: color-mix(in oklab, var(--foreground) 85%, transparent);
 }
 
 .secondaryButton:hover {
-  background: var(--muted);
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  color: var(--foreground);
 }
 
+.primaryButton:focus-visible,
 .secondaryButton:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
@@ -209,7 +313,11 @@
   font-weight: 600;
   color: var(--foreground);
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+  text-decoration-color: color-mix(
+    in oklab,
+    var(--foreground) 25%,
+    transparent
+  );
   text-underline-offset: 4px;
   transition:
     color 150ms ease,
@@ -227,12 +335,11 @@
 }
 
 /* Calm centered narrow FAQ using native <details> (borderless, hairline dividers only) */
-.faqList {
+.faqList details + details {
   border-top: 1px solid var(--divider);
 }
 
 .faqList details {
-  border-bottom: 1px solid var(--divider);
   padding-block: 1.25rem;
 }
 
@@ -313,32 +420,6 @@
 .closingSection {
   position: relative;
   overflow: clip;
-  padding-block: clamp(2.875rem, 5.5vw, 5rem) clamp(3.5rem, 6vw, 5.5rem);
-}
-
-.closingAtmosphere {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 68% 62% at 50% 30%,
-    color-mix(in oklab, var(--brand) 9%, transparent),
-    transparent 74%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 18%,
-    black 86%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 18%,
-    black 86%,
-    transparent 100%
-  );
 }
 
 .closingStage {

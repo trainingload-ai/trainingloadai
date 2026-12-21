@@ -1,5 +1,3 @@
-"use client";
-
 import { useId } from "react";
 import type {
   McpClientId,
@@ -14,7 +12,7 @@ import { cn } from "@/lib/utils";
  *
  * Asset provenance:
  * - Garmin, Strava, Claude, Cursor, MCP: `@icons-pack/react-simple-icons` (v13.13.0)
- * - Intervals.icu, Polar, Suunto: `apps/docs/src/app/[lang]/(home)/_components/HomeIntegrationLogos.tsx`
+ * - Intervals.icu, Polar, Suunto: `apps/docs/public/logo/`
  * - Apple Health: `apps/client/public/logo/providers/apple-health.svg`
  * - COROS: 3-blade hexagonal vector extracted from `apps/client/public/logo/providers/coros.png`
  * - Gemini, Grok, Codex, ChatGPT (OpenAI), DeepSeek (DSH), WorkBuddy, OpenCode:

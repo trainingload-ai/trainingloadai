@@ -1090,6 +1090,8 @@
     "tools": "Outils",
     "pricing": "Tarifs",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Entreprise",
     "privacyPolicy": "Politique de confidentialité",
     "termsAndConditions": "Conditions générales",
@@ -7172,7 +7174,16 @@
       "title": "Connectez vos appareils et plateformes habituels",
       "eyebrow": "Connexions d’entraînement",
       "subtitle": "Synchronisez vos données depuis Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto et Polar, ou importez directement vos fichiers FIT, GPX et TCX.",
-      "comingSoonLabel": "Bientôt disponible",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Commencez par les entrées les plus importantes : synchronisation de plateforme et import de fichiers doivent être clairs, fiables et traçables.",
       "cards": {
         "strava": {
@@ -7326,9 +7337,9 @@
     },
     "heroVisible": {
       "eyebrow": "PLANS GRATUITS · CHARGE D’ENTRAÎNEMENT · COACH IA",
-      "subtitleBefore": "Trainingload.ai repose sur un ",
+      "subtitleBefore": "Notre ",
       "subtitleHighlight": "cœur d’entraînement open source",
-      "subtitleAfter": " qui réunit plans, séances réalisées, charge et récupération pour la course à pied et le cyclisme. Vous repérez les écarts et ajustez à partir de données concrètes. Les abonnés reçoivent aussi des recommandations personnalisées du coach IA.",
+      "subtitleAfter": " suit votre charge et votre récupération en course et à vélo. Le coach IA conseille les abonnés.",
       "watermark": "KEEP MOVING",
       "prefix": "Plans et charge d'entraînement pour",
       "planCta": "Voir les plans gratuits",
@@ -7347,8 +7358,7 @@
       "match": "92 % de correspondance",
       "adjustment": "Conserver le volume aérobie, réduire la fatigue",
       "worksWith": {
-        "label": "Compatible avec",
-        "more": "et plus…"
+        "label": "Compatible avec"
       },
       "sportWords": [
         "Course à pied",
@@ -7356,7 +7366,6 @@
         "Natation",
         "Triathlon"
       ],
-      "iphoneSupport": "Disponible sur iPhone",
       "appStoreCta": "Télécharger dans l’App Store"
     },
     "planSpotlight": {

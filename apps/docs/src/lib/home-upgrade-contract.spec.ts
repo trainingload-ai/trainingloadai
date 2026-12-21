@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { integrationPlatforms } from "../app/[lang]/(home)/_components/HomeIntegrationLogos";
+import { HomeIntegrationLogos } from "../app/[lang]/(home)/_components/HomeIntegrationLogos";
 
 const locales = [
   "en",
@@ -18,7 +20,10 @@ const locales = [
 function readDocsMessage(locale: string) {
   return JSON.parse(
     readFileSync(
-      new URL(`../../../../packages/messages/docs/${locale}.json`, import.meta.url),
+      new URL(
+        `../../../../packages/messages/docs/${locale}.json`,
+        import.meta.url,
+      ),
       "utf8",
     ),
   );
@@ -41,23 +46,31 @@ describe("homepage visual and factual upgrade contract", () => {
     },
   );
 
-  it("includes COROS among live homepage integration logos", () => {
-    const liveIds = integrationPlatforms
-      .filter((p) => p.status === "live")
-      .map((p) => p.id);
-
-    expect(liveIds).toEqual(
-      expect.arrayContaining([
-        "garmin",
-        "coros",
-        "strava",
-        "intervals",
-        "wahoo",
-        "suunto",
-        "polar",
-      ]),
-    );
-  });
+  it.each(locales)(
+    "shows the same eight named integrations in both lists in %s",
+    (locale) => {
+      const { names } = readDocsMessage(locale).home.platforms;
+      for (const variant of ["hero", "grid"] as const) {
+        const html = renderToStaticMarkup(
+          createElement(HomeIntegrationLogos, { names, variant }),
+        );
+        const labels = [...html.matchAll(/<li\b[^>]*>(.*?)<\/li>/g)].map(
+          ([, content]) => content.replace(/<[^>]+>/g, ""),
+        );
+        expect(labels).toEqual([
+          "Garmin",
+          "Strava",
+          "Apple Health",
+          "COROS",
+          "Intervals.icu",
+          "Wahoo",
+          "Suunto",
+          "Polar",
+        ]);
+        expect(html.match(/<svg [^>]*aria-hidden="true"/g)).toHaveLength(8);
+      }
+    },
+  );
 
   it("removes legacy green highlighter hero, zebra bands, and third-party directory badges", () => {
     const page = readFileSync(
@@ -121,7 +134,9 @@ describe("homepage visual and factual upgrade contract", () => {
     expect(productShowcase).not.toContain("pauseAnimation");
     expect(productShowcase).not.toContain("resumeAnimation");
     expect(productShowcase).toContain("bg-transparent p-0");
-    expect(productShowcase).not.toContain("rounded-overlay border-0 bg-surface");
+    expect(productShowcase).not.toContain(
+      "rounded-overlay border-0 bg-surface",
+    );
 
     expect(mcpStage).not.toContain("rounded-overlay border-0 bg-surface");
     expect(mcpStage).not.toContain("实时工具轨迹与写入确认闸门");

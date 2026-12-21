@@ -20,8 +20,8 @@ import {
 } from "@/lib/seo-schema";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
-  HomeHeroWorksWith,
-  HomePlatformShowcase,
+  HomeIntegrationLogos,
+  type PlatformNames,
 } from "./_components/HomeIntegrationLogos";
 import {
   HomeClosingProductPreview,
@@ -67,8 +67,7 @@ type HeroVisibleCopy = {
   planCta: string;
   startCta: string;
   demoPreview: HomeHeroDemoCopy;
-  iphoneSupport: string;
-  worksWith: { label: string; more: string };
+  worksWith: { label: string };
 };
 
 type FeatureMatrixItemCopy = {
@@ -89,7 +88,6 @@ const PAGE_MODULE_ORDER = [2, 1, 3, 0] as const;
 function HeroContourBackdrop() {
   return (
     <div aria-hidden="true" className={styles.atmosphere}>
-      <div className={styles.atmosphereGlow} />
       <svg
         viewBox="0 0 1440 420"
         preserveAspectRatio="xMidYMid slice"
@@ -190,6 +188,7 @@ export default async function HomePage({
   const visibleFaqs = faqs.slice(0, 6);
 
   const heroVisible = t.raw("heroVisible") as HeroVisibleCopy;
+  const platformNames = t.raw("platforms.names") as PlatformNames;
   const planSpotlight = t.raw("planSpotlight") as HomeTrainingPlanSpotlightCopy;
   const openSource = t.raw("openSource") as HomeOpenSourceCopy;
   const gift = newUserGiftValues(process.env);
@@ -329,11 +328,11 @@ export default async function HomePage({
 
       {/* Hero: Feathered Contour Backdrop aligned with /features + Monochrome CTAs + Official Logo Bar + Crisp Demo Stage */}
       <header className={styles.heroHeader}>
-        <div className={`${styles.bleed} ${styles.heroBanner}`}>
+        <div className={styles.heroBanner}>
           <HeroContourBackdrop />
-          <div className={`${styles.shell} relative z-10 pt-10 pb-2 text-center md:pt-14`}>
+          <div className={`${styles.shell} relative z-10 text-center`}>
             <h1 className={styles.heroTitle}>
-              <span className="flex flex-col items-center gap-1 md:gap-1.5">
+              <span className="flex flex-col items-center">
                 <span>{heroTitleLines[0]}</span>
                 <span className={styles.heroTitleSecondary}>
                   {heroTitleLines[1]}
@@ -366,21 +365,14 @@ export default async function HomePage({
                 className={`${styles.secondaryButton} w-full sm:w-auto`}
               >
                 <span>{heroVisible.planCta}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </TrackedLink>
             </div>
-
-            <p className="mt-4 text-xs font-medium text-muted-foreground">
-              {heroVisible.iphoneSupport}
-            </p>
           </div>
         </div>
 
-        <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
-          <HomeHeroWorksWith
-            label={heroVisible.worksWith.label}
-            moreLabel={heroVisible.worksWith.more}
-          />
+        <div className={`${styles.shell} relative z-10 mt-8 md:mt-10`}>
+          <p className={styles.worksWith}>{heroVisible.worksWith.label}</p>
+          <HomeIntegrationLogos names={platformNames} variant="hero" />
         </div>
 
         <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
@@ -409,7 +401,7 @@ export default async function HomePage({
 
       <HomeOpenSourceSection copy={openSource} lang={lang} />
 
-      <section id="platforms" className={styles.section}>
+      <section id="platforms" className={`${styles.section} ${styles.band}`}>
         <div className={styles.shell}>
           <div className="mx-auto max-w-2xl text-center">
             <h2 className={styles.sectionTitle}>{t("platforms.title")}</h2>
@@ -418,9 +410,7 @@ export default async function HomePage({
             </p>
           </div>
           <div className="mt-10">
-            <HomePlatformShowcase
-              comingSoonLabel={t("platforms.comingSoonLabel")}
-            />
+            <HomeIntegrationLogos names={platformNames} variant="grid" />
           </div>
         </div>
       </section>
@@ -431,7 +421,7 @@ export default async function HomePage({
       <section
         id="faq"
         aria-labelledby="home-faq-heading"
-        className={styles.section}
+        className={`${styles.section} ${styles.band}`}
       >
         <div className={styles.shell}>
           <div className="mx-auto max-w-3xl">
@@ -465,9 +455,8 @@ export default async function HomePage({
       <section
         id="closing-cta"
         data-testid="home-closing-section"
-        className={`${styles.bleed} ${styles.closingSection}`}
+        className={`${styles.section} ${styles.closingSection}`}
       >
-        <div aria-hidden="true" className={styles.closingAtmosphere} />
         <div className={`${styles.shell} relative z-10`}>
           <div className="mx-auto max-w-2xl text-center">
             <h2 className={styles.sectionTitle}>{t("bottomCta.title")}</h2>

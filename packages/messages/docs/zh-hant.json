@@ -1093,6 +1093,8 @@
       "cssCalculator": "臨界泳速計算機"
     },
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "公司",
     "contact": "聯絡",
     "privacyPolicy": "隱私政策",
@@ -6890,7 +6892,16 @@
       "title": "連接熟悉的裝置與平台",
       "eyebrow": "訓練資料連接",
       "subtitle": "支援連線 Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto 與 Polar，也可直接上傳 FIT、GPX 與 TCX 檔案。",
-      "comingSoonLabel": "即將開放",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "先把最常用的資料入口做好：平台同步和檔案上傳都應該清楚、可靠、可追溯。",
       "cards": {
         "strava": {
@@ -7044,9 +7055,9 @@
     },
     "heroVisible": {
       "eyebrow": "免費計畫 · 訓練負荷 · 智能教練",
-      "subtitleBefore": "Trainingload.ai 以",
+      "subtitleBefore": "用",
       "subtitleHighlight": "開源訓練核心",
-      "subtitleAfter": "為基礎，將跑步與騎乘的訓練計畫、實際訓練、訓練負荷與恢復狀態放在一起，幫助你看清偏差並有依據地調整。會員還可透過智能教練取得基於這些資訊的個人化調整建議。",
+      "subtitleAfter": "比對跑步與騎乘計畫和實際表現，追蹤訓練負荷與恢復。會員還可取得智能教練的個人化建議。",
       "watermark": "KEEP MOVING",
       "prefix": "訓練計畫與負荷：",
       "planCta": "查看免費計畫",
@@ -7065,8 +7076,7 @@
       "match": "完成匹配 92%",
       "adjustment": "保留有氧量，降低疲勞",
       "worksWith": {
-        "label": "相容平台",
-        "more": "等平台…"
+        "label": "相容平台"
       },
       "sportWords": [
         "跑步",
@@ -7074,7 +7084,6 @@
         "游泳",
         "鐵三"
       ],
-      "iphoneSupport": "支援 iPhone",
       "appStoreCta": "從 App Store 下載"
     },
     "planSpotlight": {

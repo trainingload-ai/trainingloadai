@@ -53,7 +53,20 @@ describe("compact footer navigation", () => {
       const links = [...html.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(
         (match) => match[1],
       );
-      expect(links.length).toBeLessThanOrEqual(31);
+      const socialLinks = [
+        ["GitHub", "https://github.com/trainingload-ai/trainingloadai"],
+        ["Discord", "https://discord.gg/m3asfGU7G"],
+        ["X", "https://x.com/trainingloadai"],
+      ];
+      for (const [name, href] of socialLinks) {
+        const anchor = html
+          .match(/<a [^>]*>/g)
+          ?.find((tag) => tag.includes(`href="${href}"`));
+        expect(anchor).toContain(`aria-label="${name}"`);
+        expect(anchor).toContain('target="_blank"');
+        expect(anchor).toContain('rel="noopener noreferrer"');
+      }
+      expect(links.length - socialLinks.length).toBeLessThanOrEqual(31);
       expect(new Set(links).size).toBe(links.length);
       expect(html.match(/<nav\s/g)).toHaveLength(5);
       expect(html).not.toMatch(/<button|<details/);
