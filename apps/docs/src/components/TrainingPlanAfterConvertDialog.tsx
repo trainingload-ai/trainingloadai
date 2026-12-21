@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, type RefObject } from "react";
-import { CalendarDays, Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
+import { CoachIcon, PlanIcon } from "@/components/icons/client-icons";
 import { trackMarketingEvent } from "@/lib/analytics";
 import { trackToolEvent, type ToolId } from "@/lib/tool-analytics";
 
@@ -98,7 +99,7 @@ export function TrainingPlanAfterConvertDialog({
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-2 text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">
           <span className="grid size-7 place-items-center rounded-compact bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">
-            <Sparkles className="size-4" />
+            <CoachIcon className="size-4" />
           </span>
           {copy.eyebrow}
         </div>
@@ -124,7 +125,7 @@ export function TrainingPlanAfterConvertDialog({
           {copy.body}
         </p>
         <div className="flex items-center gap-2 rounded-compact border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-medium text-neutral-600 dark:border-border dark:bg-neutral-900/40 dark:text-neutral-300">
-          <CalendarDays className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+          <PlanIcon className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
           {copy.note}
         </div>
       </div>

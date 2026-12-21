@@ -1,4 +1,5 @@
-import { Check, RefreshCw, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Check, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { CoachIcon } from "@/components/icons/client-icons";
 import { EndurancePlatformBrandIcon } from "./EnduranceHubBrandIcons";
 import styles from "./endurance-hub.module.css";
 import { cn } from "@/lib/utils";
@@ -80,7 +81,7 @@ export function CoachingStepMicroStage({
     return (
       <div className="flex h-16 flex-col justify-between">
         <div className="inline-flex max-w-full items-center gap-1.5 self-start rounded-full bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground">
-          <Sparkles aria-hidden="true" className="size-3 shrink-0 text-brand" />
+          <CoachIcon aria-hidden="true" className="size-3 shrink-0 text-brand" />
           <span className="truncate" translate="no">
             Tempo 14 km · +6 bpm
           </span>

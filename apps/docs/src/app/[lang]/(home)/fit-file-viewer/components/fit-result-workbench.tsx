@@ -5,7 +5,6 @@ import { ToolActionButton } from "@/components/ToolActionButton";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity,
   CheckCircle2,
   ChartNoAxesCombined,
   ChevronLeft,
@@ -14,18 +13,21 @@ import {
   Database,
   Download,
   FileSearch,
-  Gauge,
-  Heart,
   Loader2,
   Map as MapIcon,
-  Mountain,
   RotateCcw,
-  Route,
   Search,
   ShieldCheck,
-  Timer,
-  Zap,
 } from "lucide-react";
+import {
+  ActivityIcon,
+  ClimbIcon,
+  DistanceIcon,
+  DurationIcon,
+  HeartRateIcon,
+  PaceIcon,
+  PowerIcon,
+} from "@/components/icons/client-icons";
 import { ToolTabsList } from "@/components/ToolTabsList";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
@@ -200,7 +202,7 @@ function Metric({
   value,
   detail,
 }: {
-  icon: typeof Activity;
+  icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: string;
   detail?: string;
@@ -907,7 +909,7 @@ function Overview({
   // Conditional telemetry highlights — gracefully omit metrics missing from the file (no "Not in file" clutter)
   const telemetryHighlights: Array<{
     key: string;
-    icon: typeof Heart;
+    icon: typeof HeartRateIcon;
     iconClass: string;
     label: string;
     value: string;
@@ -920,7 +922,7 @@ function Overview({
   ) {
     telemetryHighlights.push({
       key: "ascent",
-      icon: Mountain,
+      icon: ClimbIcon,
       iconClass: "text-warning",
       label: r.elevationMetric,
       value: `+${numFmt.format(Math.round(model.summary.totalAscentMeters))} m`,
@@ -931,7 +933,7 @@ function Overview({
   if (avgSpeedMps != null && avgSpeedMps >= 0.45) {
     telemetryHighlights.push({
       key: "speedOrPace",
-      icon: Gauge,
+      icon: PaceIcon,
       iconClass: "text-brand-text",
       label: isRunningSport ? r.paceMetric : r.speedMetric,
       value: isRunningSport
@@ -946,7 +948,7 @@ function Overview({
   ) {
     telemetryHighlights.push({
       key: "hr",
-      icon: Heart,
+      icon: HeartRateIcon,
       iconClass: "text-destructive",
       label: r.heartRate,
       value:
@@ -959,7 +961,7 @@ function Overview({
   if (model.summary.averagePower != null || model.summary.maxPower != null) {
     telemetryHighlights.push({
       key: "power",
-      icon: Zap,
+      icon: PowerIcon,
       iconClass: "text-info",
       label: r.power,
       value:
@@ -1002,13 +1004,13 @@ function Overview({
       {/* 1. Top KPI Bento Grid (4 crisp borderless surface cards) */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
-          icon={Activity}
+          icon={ActivityIcon}
           label={r.sport}
           value={sportDisplay}
           detail={activityTypeLabel ?? undefined}
         />
         <Metric
-          icon={Timer}
+          icon={DurationIcon}
           label={r.elapsed}
           value={formatDuration(model.summary.elapsedSeconds, unknown)}
           detail={
@@ -1018,7 +1020,7 @@ function Overview({
           }
         />
         <Metric
-          icon={Route}
+          icon={DistanceIcon}
           label={r.distance}
           value={formatDistance(model.summary.distanceMeters, unknown)}
           detail={distanceDetail}
@@ -1416,7 +1418,7 @@ export function FitResultWorkbench({
                 value: "overview",
                 label: (
                   <>
-                    <Activity aria-hidden="true" className="size-4" />
+                    <ActivityIcon aria-hidden="true" className="size-4" />
                     {r.overview}
                   </>
                 ),

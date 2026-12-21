@@ -7,15 +7,13 @@ import { optimizeSeoText } from "@/lib/seo-metadata";
 import { JsonLd } from "@/components/JsonLd";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
   ClipboardCheck,
   Database,
-  LineChart,
-  MessagesSquare,
   Scale,
   ShieldCheck,
 } from "lucide-react";
+import { ChatIcon, CoachIcon, LoadIcon } from "@/components/icons/client-icons";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import { i18n } from "@/lib/i18n";
@@ -164,7 +162,7 @@ export default async function AiCoachSportPage({
         <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(360px,0.62fr)] lg:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-compact border border-emerald-500/20 bg-white/75 px-3 py-1 text-xs font-semibold uppercase text-emerald-700 backdrop-blur dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-emerald-200">
-              <Bot className="size-3.5" />
+              <CoachIcon className="size-3.5" />
               {page.eyebrow}
             </div>
             <h1 className="mt-6 max-w-4xl text-4xl font-black tracking-tight md:text-6xl">
@@ -234,7 +232,7 @@ export default async function AiCoachSportPage({
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
         <div className="max-w-3xl">
-          <LineChart className="size-6 text-emerald-600 dark:text-emerald-300" />
+          <LoadIcon className="size-6 text-emerald-600 dark:text-emerald-300" />
           <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
             {page.signalsTitle}
           </h2>
@@ -333,7 +331,7 @@ export default async function AiCoachSportPage({
       <section className="border-y border-neutral-200/70 bg-white/70 px-4 py-12 md:px-6 md:py-16 dark:border-white/10 dark:bg-card/50">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1fr]">
           <div>
-            <MessagesSquare className="size-6 text-emerald-600 dark:text-emerald-300" />
+            <ChatIcon className="size-6 text-emerald-600 dark:text-emerald-300" />
             <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
               {page.useCasesTitle}
             </h2>
@@ -509,7 +507,7 @@ export default async function AiCoachSportPage({
       <section className="px-4 py-12 md:px-6 md:py-16">
         <div className="mx-auto grid max-w-7xl gap-6 rounded-compact bg-emerald-500 p-8 text-neutral-950 shadow-2xl shadow-emerald-500/20 md:p-12 lg:grid-cols-[1fr_auto] lg:items-center dark:text-neutral-950">
           <div>
-            <Bot className="size-6" />
+            <CoachIcon className="size-6" />
             <h2 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
               {page.ctaTitle}
             </h2>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { Activity, HeartPulse } from "lucide-react";
+import { HeartRateIcon, LoadIcon } from "@/components/icons/client-icons";
 import { cn } from "@/lib/utils";
 import styles from "./features-overview.module.css";
 
@@ -650,7 +650,7 @@ export function FeaturesLoadRecoveryShowcase({
 
         <div className="mt-5 border-t border-divider pt-4">
           <h3 className="inline-flex items-center gap-2 font-display text-base font-bold tracking-[-0.015em] text-foreground sm:text-lg">
-            <Activity
+            <LoadIcon
               className="size-4 shrink-0"
               style={{ color: "var(--chart-fitness)" }}
               aria-hidden="true"
@@ -772,7 +772,7 @@ export function FeaturesLoadRecoveryShowcase({
 
         <div className="mt-4 border-t border-divider pt-4">
           <h3 className="inline-flex items-center gap-2 font-display text-base font-bold tracking-[-0.015em] text-foreground sm:text-lg">
-            <HeartPulse
+            <HeartRateIcon
               className="size-4 shrink-0"
               style={{ color: "var(--chart-recovery)" }}
               aria-hidden="true"

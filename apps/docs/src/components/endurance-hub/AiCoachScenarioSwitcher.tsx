@@ -2,16 +2,19 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, Check, Watch } from "lucide-react";
 import {
-  Activity,
-  ArrowRight,
-  Bike,
-  Check,
-  Footprints,
-  Sparkles,
-  Watch,
-  Waves,
-} from "lucide-react";
+  ActivityIcon,
+  BodyBatteryIcon,
+  CoachIcon,
+  FormIcon,
+  HeartRateIcon,
+  HrvIcon,
+  PowerIcon,
+  SleepIcon,
+  sportIcons,
+} from "@/components/icons/client-icons";
+import { DayMarkerBadge } from "@/components/icons/DayMarkerBadge";
 import type { AiCoachScenarioItem } from "@/lib/ai-coach-hub";
 import {
   EndurancePlatformBrandIcon,
@@ -25,7 +28,12 @@ export type ResolvedAiCoachScenario = AiCoachScenarioItem & {
 };
 
 type TelemetryPreset = {
-  chips: ReadonlyArray<{ label: string; value: string }>;
+  chips: ReadonlyArray<{
+    label: string;
+    value: string;
+    Icon?: typeof ActivityIcon;
+    sick?: boolean;
+  }>;
   beforeSession: string;
   afterSession: string;
   watchTargets: ReadonlyArray<{ id: EndurancePlatformIconId; name: string }>;
@@ -34,9 +42,9 @@ type TelemetryPreset = {
 const TELEMETRY_PRESETS: Record<AiCoachScenarioItem["id"], TelemetryPreset> = {
   running: {
     chips: [
-      { label: "ATL", value: "+11 / 5d" },
-      { label: "HRV", value: "-14%" },
-      { label: "Drift", value: "+6 bpm" },
+      { label: "ATL", Icon: PowerIcon, value: "+11 / 5d" },
+      { label: "HRV", Icon: HrvIcon, value: "-14%" },
+      { label: "Drift", Icon: ActivityIcon, value: "+6 bpm" },
     ],
     beforeSession: "14 km Tempo · Z4",
     afterSession: "45 min Z2 + 4×20s",
@@ -47,9 +55,9 @@ const TELEMETRY_PRESETS: Record<AiCoachScenarioItem["id"], TelemetryPreset> = {
   },
   cycling: {
     chips: [
-      { label: "TSB", value: "-24" },
-      { label: "Sleep", value: "61" },
-      { label: "Decoupling", value: "9.2%" },
+      { label: "TSB", Icon: FormIcon, value: "-24" },
+      { label: "Sleep", Icon: SleepIcon, value: "61" },
+      { label: "Decoupling", Icon: ActivityIcon, value: "9.2%" },
     ],
     beforeSession: "5×5 min VO2 · 115%",
     afterSession: "60 min Z2 Endurance",
@@ -60,9 +68,9 @@ const TELEMETRY_PRESETS: Record<AiCoachScenarioItem["id"], TelemetryPreset> = {
   },
   triathlon: {
     chips: [
-      { label: "RHR", value: "+7 bpm" },
-      { label: "Body Battery", value: "< 40" },
-      { label: "Status", value: "70.3 · Sick" },
+      { label: "RHR", Icon: HeartRateIcon, value: "+7 bpm" },
+      { label: "Body Battery", Icon: BodyBatteryIcon, value: "< 40" },
+      { label: "Status", value: "70.3", sick: true },
     ],
     beforeSession: "Brick Intervals · Z4",
     afterSession: "Easy Swim + Recovery",
@@ -72,18 +80,6 @@ const TELEMETRY_PRESETS: Record<AiCoachScenarioItem["id"], TelemetryPreset> = {
     ],
   },
 };
-
-function SportIcon({
-  id,
-  className,
-}: {
-  id: AiCoachScenarioItem["id"];
-  className?: string;
-}) {
-  if (id === "running") return <Footprints aria-hidden="true" className={className} />;
-  if (id === "cycling") return <Bike aria-hidden="true" className={className} />;
-  return <Waves aria-hidden="true" className={className} />;
-}
 
 export function AiCoachScenarioSwitcher({
   scenarios,
@@ -145,6 +141,7 @@ export function AiCoachScenarioSwitcher({
           className={styles.tabList}
         >
           {scenarios.map((scenario, index) => {
+            const SportIcon = sportIcons[scenario.id];
             const selected = scenario.id === activeId;
             return (
               <button
@@ -175,7 +172,7 @@ export function AiCoachScenarioSwitcher({
                   }
                 }}
               >
-                <SportIcon id={scenario.id} className="size-4 shrink-0" />
+                <SportIcon className="size-4 shrink-0" />
                 <span>{scenario.sport}</span>
               </button>
             );
@@ -219,7 +216,7 @@ export function AiCoachScenarioSwitcher({
                 >
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <Activity
+                      <ActivityIcon
                         aria-hidden="true"
                         className="size-3.5 text-brand-text"
                       />
@@ -236,7 +233,8 @@ export function AiCoachScenarioSwitcher({
                         key={chip.label}
                         className="flex items-center justify-between py-2.5 text-xs first:pt-0"
                       >
-                        <dt className="font-medium text-muted-foreground">
+                        <dt className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                          {chip.Icon ? <chip.Icon className="size-3.5" /> : null}
                           {chip.label}
                         </dt>
                         <dd
@@ -245,7 +243,16 @@ export function AiCoachScenarioSwitcher({
                             "font-semibold text-foreground",
                           )}
                         >
-                          {chip.value}
+                          {chip.sick && scenario.statusTags?.[1] ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              {chip.value}
+                              <DayMarkerBadge type="SICK">
+                                {scenario.statusTags[1]}
+                              </DayMarkerBadge>
+                            </span>
+                          ) : (
+                            chip.value
+                          )}
                         </dd>
                       </div>
                     ))}
@@ -269,7 +276,7 @@ export function AiCoachScenarioSwitcher({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                        <Sparkles
+                        <CoachIcon
                           aria-hidden="true"
                           className="size-3.5 text-brand-text"
                         />

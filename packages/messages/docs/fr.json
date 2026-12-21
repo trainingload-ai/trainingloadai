@@ -4448,12 +4448,12 @@
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
         "calendarBody": "Un calendrier glissant ancré sur aujourd'hui pour course, vélo, natation, renforcement et mobilité.",
-        "statusTagsLabel": "Daily life status tags",
+        "statusTagsLabel": "Repères du jour",
         "statusTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation",
+          "Repos",
+          "Maladie",
+          "Blessure",
+          "Vacances",
           "Note"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
@@ -4484,7 +4484,8 @@
           {
             "day": "Fri",
             "title": "Life Status",
-            "meta": "Rest · Recovery Day"
+            "marker": "REST",
+            "meta": "Repos · Récupération"
           }
         ],
         "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
@@ -13091,12 +13092,12 @@
         "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
-        "lifeTagsLabel": "Life status tags",
+        "lifeTagsLabel": "Repères du jour",
         "lifeTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation"
+          "Repos",
+          "Maladie",
+          "Blessure",
+          "Vacances"
         ],
         "specialistsLabel": "Sport-specific deep dives",
         "runningCta": "AI Running Coach",
@@ -13160,10 +13161,10 @@
             "title": "Rebalance swim-bike-run when sick",
             "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
             "statusTags": [
-              "Rest",
-              "Sick",
-              "Injured",
-              "Vacation"
+              "Repos",
+              "Maladie",
+              "Blessure",
+              "Vacances"
             ],
             "steps": [
               {

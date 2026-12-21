@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
-import { BarChart3 } from "lucide-react";
+import { LoadIcon } from "@/components/icons/client-icons";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   FeatureIntentPage,
@@ -117,7 +117,7 @@ export default async function PmcFitnessChartPage({
       primaryHref={appPmcHref}
       secondaryHref={`${prefix}/ai-training-plan`}
       pageKey="pmc-fitness-chart"
-      icon={<BarChart3 aria-hidden="true" className="size-3.5" />}
+      icon={<LoadIcon aria-hidden="true" className="size-3.5" />}
       variant={guide ? "editorial" : "default"}
       heroAside={
         guide ? (

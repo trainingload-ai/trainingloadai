@@ -4448,13 +4448,13 @@
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
         "calendarBody": "Un calendario continuo anclado en hoy para correr, ciclismo, natación, fuerza y movilidad.",
-        "statusTagsLabel": "Daily life status tags",
+        "statusTagsLabel": "Marcadores diarios",
         "statusTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation",
-          "Note"
+          "Descanso",
+          "Enfermedad",
+          "Lesión",
+          "Vacaciones",
+          "Nota"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
         "autoPushBody": "Sincroniza actividades y envía automáticamente 7 días de sesiones a Garmin, Intervals.icu, Wahoo, COROS y Suunto.",
@@ -4484,7 +4484,8 @@
           {
             "day": "Fri",
             "title": "Life Status",
-            "meta": "Rest · Recovery Day"
+            "marker": "REST",
+            "meta": "Descanso · Recuperación"
           }
         ],
         "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
@@ -13093,12 +13094,12 @@
         "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
-        "lifeTagsLabel": "Life status tags",
+        "lifeTagsLabel": "Marcadores diarios",
         "lifeTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation"
+          "Descanso",
+          "Enfermedad",
+          "Lesión",
+          "Vacaciones"
         ],
         "specialistsLabel": "Sport-specific deep dives",
         "runningCta": "AI Running Coach",
@@ -13162,10 +13163,10 @@
             "title": "Rebalance swim-bike-run when sick",
             "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
             "statusTags": [
-              "Rest",
-              "Sick",
-              "Injured",
-              "Vacation"
+              "Descanso",
+              "Enfermedad",
+              "Lesión",
+              "Vacaciones"
             ],
             "steps": [
               {

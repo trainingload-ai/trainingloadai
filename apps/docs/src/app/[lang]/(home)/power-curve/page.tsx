@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
-import { LineChart } from "lucide-react";
+import { LoadIcon } from "@/components/icons/client-icons";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   FeatureIntentPage,
@@ -94,7 +94,7 @@ export default async function PowerCurvePage({
       primaryHref={`${prefix}/critical-power-calculator`}
       secondaryHref={`${prefix}/ftp-calculator`}
       pageKey="power-curve"
-      icon={<LineChart className="size-3.5" />}
+      icon={<LoadIcon className="size-3.5" />}
     />
   );
 }

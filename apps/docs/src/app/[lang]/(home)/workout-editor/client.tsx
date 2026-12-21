@@ -9,8 +9,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   Download,
-  Flame,
-  Footprints,
   Loader2,
   Pause,
   Plus,
@@ -22,6 +20,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { StrainIcon, sportIcons } from "@/components/icons/client-icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -99,12 +98,10 @@ const PACE_OPTIONS: {
 const FILE_LIMIT_BYTES = 20 * 1024 * 1024;
 
 const STEP_ICONS = {
-  warmup: Flame,
-  work: Footprints,
+  warmup: StrainIcon,
   recovery: RotateCcw,
   rest: Pause,
   cooldown: Snowflake,
-  other: Footprints,
 } as const;
 
 function Field({
@@ -186,12 +183,8 @@ function updateModules(
   return { ...draft, modules: updater(draft.modules) };
 }
 
-function StepTypeIcon({ stepType }: { stepType: WorkoutStepType }) {
-  const Icon = STEP_ICONS[stepType];
-  return <Icon className="size-3.5" />;
-}
-
 function StepFields({
+  sport,
   step,
   ftp,
   onChange,
@@ -199,6 +192,7 @@ function StepFields({
   onNeedFtp,
   t,
 }: {
+  sport: WorkoutSport;
   step: WorkoutStep;
   ftp: number | null;
   onChange: (step: WorkoutStep) => void;
@@ -206,6 +200,9 @@ function StepFields({
   onNeedFtp: () => void;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const StepIcon = step.stepType === "work" || step.stepType === "other"
+    ? sportIcons[sport]
+    : STEP_ICONS[step.stepType];
   const durationId = `${step.id}-duration`;
   const targetId = `${step.id}-target`;
   const durationInvalid =
@@ -223,7 +220,7 @@ function StepFields({
       <div className={styles.stepTop}>
         <div className={styles.stepName}>
           <span className={styles.stepIcon}>
-            <StepTypeIcon stepType={step.stepType} />
+            <StepIcon className="size-3.5" aria-hidden="true" />
           </span>
           <span>{t(`builder.stepTypes.${step.stepType}`)}</span>
         </div>
@@ -880,6 +877,7 @@ export function WorkoutEditorClient({
                 <div className={styles.stepStack}>
                   {block.steps.map((step) => (
                     <StepFields
+                      sport={draft.sport}
                       key={step.id}
                       step={step}
                       ftp={ftpValue}
@@ -948,6 +946,7 @@ export function WorkoutEditorClient({
 
           return (
             <StepFields
+              sport={draft.sport}
               key={block.id}
               step={block}
               ftp={ftpValue}

@@ -8,13 +8,8 @@ import { JsonLd } from "@/components/JsonLd";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ContentFreshness } from "@/components/ContentFreshness";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
-import {
-  ArrowRight,
-  Bot,
-  CalendarDays,
-  CheckCircle2,
-  Target,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, Target } from "lucide-react";
+import { CoachIcon, PlanIcon } from "@/components/icons/client-icons";
 import {
   breadcrumbSchema,
   schemaGraph,
@@ -175,7 +170,7 @@ export default async function AiMarathonPlanPage({
         />
         <div className="relative mx-auto max-w-7xl">
           <div className="inline-flex items-center gap-2 rounded-compact border border-emerald-500/20 bg-white/75 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 backdrop-blur dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-emerald-200">
-            <Bot className="size-3.5" />
+            <CoachIcon className="size-3.5" />
             {ui.eyebrow}
           </div>
           <h1 className="mt-6 max-w-4xl text-4xl font-black tracking-tight md:text-6xl">
@@ -354,7 +349,7 @@ export default async function AiMarathonPlanPage({
             )}
           >
             {ui.primary}
-            <CalendarDays className="ml-2 size-4" />
+            <PlanIcon className="ml-2 size-4" />
           </Link>
         </div>
       </section>

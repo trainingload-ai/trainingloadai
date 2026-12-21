@@ -1,4 +1,5 @@
-import { CalendarDays, Check, Sparkles, Watch } from "lucide-react";
+import { Check, Watch } from "lucide-react";
+import { CoachIcon, PlanIcon } from "@/components/icons/client-icons";
 import styles from "./plan-landing.module.css";
 
 type StageLocaleCopy = {
@@ -304,7 +305,7 @@ export function PlanWorkflowStage({ lang }: { lang: string }) {
         <div className="pb-5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-              <CalendarDays className="size-3.5 text-muted-foreground" />
+              <PlanIcon className="size-3.5 text-muted-foreground" />
               <span>{stage.step1Label}</span>
             </div>
             <span className="text-[11px] font-semibold text-brand-text">
@@ -370,7 +371,7 @@ export function PlanWorkflowStage({ lang }: { lang: string }) {
         <div className="pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-              <Sparkles className="size-3.5 text-brand-text" />
+              <CoachIcon className="size-3.5 text-brand-text" />
               <span>{stage.step3Label}</span>
             </div>
             <span className="text-[11px] font-medium text-muted-foreground">

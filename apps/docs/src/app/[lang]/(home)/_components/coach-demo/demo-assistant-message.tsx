@@ -1,14 +1,12 @@
 "use client";
 
+import { ArrowRight, Check, CheckCircle2, PencilLine } from "lucide-react";
 import {
-  Activity,
-  ArrowRight,
-  BarChart3,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  PencilLine,
-} from "lucide-react";
+  ActivityIcon,
+  LoadIcon,
+  PlanIcon,
+} from "@/components/icons/client-icons";
+import { DayMarkerBadge } from "@/components/icons/DayMarkerBadge";
 import type {
   AskUserQuestionData,
   CoachPlanDraftData,
@@ -36,11 +34,11 @@ function DemoReadToolCard({
 }) {
   const icon =
     card.name === "PlanDayView" ? (
-      <CalendarDays className="h-4 w-4" />
+      <PlanIcon className="h-4 w-4" />
     ) : card.name === "ActivityRecent" ? (
-      <Activity className="h-4 w-4" />
+      <ActivityIcon className="h-4 w-4" />
     ) : (
-      <BarChart3 className="h-4 w-4" />
+      <LoadIcon className="h-4 w-4" />
     );
 
   const title = card.subtitle ? (
@@ -366,9 +364,7 @@ function DemoPlanDraftCalendar({
                               ))}
                             </div>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground/70">
-                              {ui.restLabel}
-                            </span>
+                            <DayMarkerBadge type="REST">{ui.restLabel}</DayMarkerBadge>
                           )}
                         </div>
                       );

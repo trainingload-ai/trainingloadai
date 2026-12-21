@@ -1,6 +1,7 @@
 "use client";
 
-import { Activity, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ActivityIcon } from "@/components/icons/client-icons";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -116,7 +117,7 @@ export function DashboardDemoSubHeader({ copy }: { copy: DashboardDemoCopy }) {
     <div className="mb-1">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-compact bg-neutral-100 px-2.5 py-2 dark:bg-muted/45">
         <div className="inline-flex h-8 items-center gap-2 rounded-compact bg-background px-3 text-xs font-medium">
-          <Activity className="size-3.5 text-muted-foreground" />
+          <ActivityIcon className="size-3.5 text-muted-foreground" />
           {sportFilter}
         </div>
         <Button
