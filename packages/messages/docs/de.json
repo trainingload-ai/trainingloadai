@@ -936,7 +936,8 @@
       "ariaLabel": "Vorteil für neue Nutzer",
       "eyebrow": "Neue Nutzer",
       "message": "Kontoeinrichtung abschließen und {days} Tage PLUS sowie {credits} KI-Credits erhalten.",
-      "mobileMessage": "{days} Tage PLUS + {credits} KI-Credits sichern.",
+      "mobileMessage": "{days} Tage PLUS + {credits} KI-Credits",
+      "mobileCta": "Loslegen",
       "cta": "Kostenlos starten"
     }
   },
@@ -1089,6 +1090,8 @@
     "tools": "Werkzeuge",
     "pricing": "Preise",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Unternehmen",
     "privacyPolicy": "Datenschutzerklärung",
     "termsAndConditions": "Nutzungsbedingungen",
@@ -7172,7 +7175,19 @@
       "title": "Nutze deine gewohnten Geräte und Plattformen weiter",
       "eyebrow": "Trainingsdaten verbinden",
       "subtitle": "Synchronisiere Daten von Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto und Polar oder lade FIT-, GPX- und TCX-Dateien direkt hoch.",
-      "comingSoonLabel": "Demnächst",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Beginne mit den wichtigsten Quellen: Plattform-Synchronisierung und Datei-Uploads sollen klar, zuverlässig und nachvollziehbar sein.",
       "cards": {
         "strava": {
@@ -7326,9 +7341,9 @@
     },
     "heroVisible": {
       "eyebrow": "KOSTENLOSE PLÄNE · TRAININGSBELASTUNG · KI-COACH",
-      "subtitleBefore": "Trainingload.ai basiert auf einem ",
-      "subtitleHighlight": "offenen Trainingskern",
-      "subtitleAfter": " und führt Trainingsplan, absolvierte Einheiten, Trainingsbelastung und Erholung für Lauf- und Radtraining zusammen. So erkennst du Abweichungen und kannst fundiert anpassen. Mitglieder erhalten zusätzlich individuelle Vorschläge vom KI-Coach.",
+      "subtitleBefore": "Unser ",
+      "subtitleHighlight": "offener Trainingskern",
+      "subtitleAfter": " erfasst Belastung und Erholung beim Laufen und Radfahren. Mitglieder erhalten Tipps vom KI-Coach.",
       "watermark": "KEEP MOVING",
       "prefix": "Trainingspläne und Belastung für",
       "planCta": "Kostenlose Pläne ansehen",
@@ -7347,8 +7362,7 @@
       "match": "92 % übereinstimmend",
       "adjustment": "Aerobes Volumen beibehalten, Ermüdung reduzieren",
       "worksWith": {
-        "label": "Kompatibel mit",
-        "more": "& mehr…"
+        "label": "Kompatibel mit"
       },
       "sportWords": [
         "Laufen",
@@ -7356,7 +7370,6 @@
         "Schwimmen",
         "Triathlon"
       ],
-      "iphoneSupport": "Für iPhone",
       "appStoreCta": "Im App Store laden"
     },
     "planSpotlight": {

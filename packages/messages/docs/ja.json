@@ -920,7 +920,8 @@
       "ariaLabel": "新規ユーザー限定特典",
       "eyebrow": "新規ユーザー",
       "message": "アカウント設定を完了すると、PLUS {days}日間とAIクレジット{credits}を受け取れます。",
-      "mobileMessage": "PLUS {days}日間 + AIクレジット{credits}を獲得。",
+      "mobileMessage": "PLUS {days}日間 + AIクレジット{credits}",
+      "mobileCta": "無料で始める",
       "cta": "無料で始める"
     }
   },
@@ -1074,6 +1075,8 @@
     "tools": "ツール",
     "pricing": "料金",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "会社情報",
     "privacyPolicy": "プライバシーポリシー",
     "termsAndConditions": "利用規約",
@@ -6887,7 +6890,19 @@
       "title": "使い慣れたデバイスやプラットフォームと連携",
       "eyebrow": "トレーニングデータ連携",
       "subtitle": "Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto、Polarと連携し、FIT・GPX・TCXファイルの直接アップロードにも対応します。",
-      "comingSoonLabel": "まもなく提供",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "まず大事な入力を整えます。プラットフォーム同期とファイルアップロードは、わかりやすく、信頼でき、あとから確認できる形であるべきです。",
       "cards": {
         "strava": {
@@ -7041,9 +7056,9 @@
     },
     "heroVisible": {
       "eyebrow": "無料プラン · トレーニング負荷 · AIコーチ",
-      "subtitleBefore": "Trainingload.ai は",
+      "subtitleBefore": "ランと自転車の計画・実績・負荷・回復を",
       "subtitleHighlight": "オープンソースのトレーニングコア",
-      "subtitleAfter": "を基盤に、ランニングとサイクリングのプラン、実績、負荷、回復をひとつにまとめます。計画との差を確認して根拠に基づいて調整でき、メンバーはAIコーチから個別の提案も受け取れます。",
+      "subtitleAfter": "で管理。会員にはAIコーチが調整を提案します。",
       "watermark": "KEEP MOVING",
       "prefix": "トレーニング計画と負荷：",
       "planCta": "無料プランを見る",
@@ -7062,8 +7077,7 @@
       "match": "92% 一致",
       "adjustment": "有酸素量を保ち、疲労を抑える",
       "worksWith": {
-        "label": "対応プラットフォーム",
-        "more": "など"
+        "label": "対応プラットフォーム"
       },
       "sportWords": [
         "ランニング",
@@ -7071,7 +7085,6 @@
         "スイミング",
         "トライアスロン"
       ],
-      "iphoneSupport": "iPhone に対応",
       "appStoreCta": "App Store からダウンロード"
     },
     "planSpotlight": {

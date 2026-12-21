@@ -937,7 +937,8 @@
       "ariaLabel": "Ventaja para nuevos usuarios",
       "eyebrow": "Nuevos usuarios",
       "message": "Completa la configuración de tu cuenta y recibe {days} días de PLUS y {credits} créditos de IA.",
-      "mobileMessage": "Recibe {days} días de PLUS + {credits} créditos de IA.",
+      "mobileMessage": "{days} días de PLUS + {credits} créditos IA",
+      "mobileCta": "Empezar",
       "cta": "Empezar gratis"
     }
   },
@@ -1090,6 +1091,8 @@
     "tools": "Herramientas",
     "pricing": "Precios",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Empresa",
     "privacyPolicy": "Política de privacidad",
     "termsAndConditions": "Términos y condiciones",
@@ -7173,7 +7176,19 @@
       "title": "Conecta tus dispositivos y plataformas habituales",
       "eyebrow": "Conexiones de entrenamiento",
       "subtitle": "Sincroniza entrenamientos desde Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto y Polar, o sube archivos FIT, GPX y TCX.",
-      "comingSoonLabel": "Próximamente",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Empieza por las entradas que más importan: la sincronización de plataformas y la subida de archivos deben ser claras, fiables y trazables.",
       "cards": {
         "strava": {
@@ -7327,9 +7342,9 @@
     },
     "heroVisible": {
       "eyebrow": "PLANES GRATIS · CARGA DE ENTRENAMIENTO · ENTRENADOR CON IA",
-      "subtitleBefore": "Trainingload.ai se basa en un ",
+      "subtitleBefore": "Nuestro ",
       "subtitleHighlight": "núcleo de entrenamiento de código abierto",
-      "subtitleAfter": " que reúne planes, sesiones realizadas, carga y recuperación para running y ciclismo. Detectas los desajustes y decides qué cambiar con datos. Los suscriptores también reciben recomendaciones personalizadas del entrenador con IA.",
+      "subtitleAfter": " mide tu carga y recuperación al correr y pedalear. Los socios reciben consejos del entrenador con IA.",
       "watermark": "KEEP MOVING",
       "prefix": "Planes y carga para",
       "planCta": "Ver planes gratis",
@@ -7348,8 +7363,7 @@
       "match": "92 % de coincidencia",
       "adjustment": "Mantener volumen aeróbico, reducir fatiga",
       "worksWith": {
-        "label": "Compatible con",
-        "more": "y más…"
+        "label": "Compatible con"
       },
       "sportWords": [
         "Running",
@@ -7357,7 +7371,6 @@
         "Natación",
         "Triatlón"
       ],
-      "iphoneSupport": "Disponible para iPhone",
       "appStoreCta": "Descargar en App Store"
     },
     "planSpotlight": {

@@ -937,6 +937,7 @@
       "eyebrow": "신규 사용자",
       "message": "계정 설정을 완료하고 PLUS {days}일과 AI 크레딧 {credits}을 받으세요.",
       "mobileMessage": "PLUS {days}일 + AI 크레딧 {credits} 받기.",
+      "mobileCta": "무료로 시작",
       "cta": "무료로 시작"
     }
   },
@@ -1089,6 +1090,8 @@
     "tools": "도구",
     "pricing": "요금",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "회사",
     "privacyPolicy": "개인정보 처리방침",
     "termsAndConditions": "이용 약관",
@@ -7172,7 +7175,19 @@
       "title": "익숙한 기기와 플랫폼을 연결하세요",
       "eyebrow": "훈련 데이터 연결",
       "subtitle": "Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto, Polar와 연동하거나 FIT, GPX, TCX 파일을 직접 업로드할 수 있습니다.",
-      "comingSoonLabel": "곧 제공",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "가장 중요한 입력부터 시작하세요. 플랫폼 동기화와 파일 업로드는 명확하고 안정적이며 추적 가능해야 합니다.",
       "cards": {
         "strava": {
@@ -7326,9 +7341,9 @@
     },
     "heroVisible": {
       "eyebrow": "무료 플랜 · 훈련 부하 · AI 코치",
-      "subtitleBefore": "Trainingload.ai는 ",
+      "subtitleBefore": "Trainingload.ai의 ",
       "subtitleHighlight": "오픈 소스 훈련 코어",
-      "subtitleAfter": "를 기반으로 계획, 실제 훈련, 훈련 부하와 회복 상태를 한곳에 모읍니다. 러닝과 사이클링의 계획과 수행 차이를 확인하고 근거 있게 조정할 수 있으며, 회원은 AI 코치의 개인화된 제안도 받을 수 있습니다.",
+      "subtitleAfter": "로 러닝과 사이클링 계획을 실제 기록과 비교하고 훈련 부하와 회복을 확인하세요. 회원은 AI 코치의 맞춤 조언도 받을 수 있습니다.",
       "watermark": "KEEP MOVING",
       "prefix": "다음을 위한 훈련 계획과 부하:",
       "planCta": "무료 플랜 보기",
@@ -7347,8 +7362,7 @@
       "match": "92% 일치",
       "adjustment": "유산소 볼륨 유지, 피로 감소",
       "worksWith": {
-        "label": "호환 플랫폼",
-        "more": "등"
+        "label": "호환 플랫폼"
       },
       "sportWords": [
         "러닝",
@@ -7356,7 +7370,6 @@
         "수영",
         "트라이애슬론"
       ],
-      "iphoneSupport": "iPhone 지원",
       "appStoreCta": "App Store에서 다운로드"
     },
     "planSpotlight": {

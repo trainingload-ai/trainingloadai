@@ -1070,7 +1070,8 @@
       "ariaLabel": "New user benefit",
       "eyebrow": "New user",
       "message": "Complete account setup to unlock {days} days of PLUS and {credits} AI credits.",
-      "mobileMessage": "Unlock {days} days of PLUS + {credits} AI credits.",
+      "mobileMessage": "{days} days of PLUS + {credits} AI credits",
+      "mobileCta": "Start free",
       "cta": "Start free"
     }
   },
@@ -1243,6 +1244,8 @@
       "cssCalculator": "CSS Calculator"
     },
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Company",
     "contact": "Contact",
     "privacyPolicy": "Privacy Policy",
@@ -7062,7 +7065,19 @@
       "title": "Bring in data from the devices and platforms you already use",
       "eyebrow": "Training data connections",
       "subtitle": "Sync workouts from Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto, and Polar—or upload FIT, GPX, and TCX files directly.",
-      "comingSoonLabel": "Coming soon",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Start with the inputs that matter most: platform sync and file uploads should be clear, reliable, and traceable.",
       "cards": {
         "strava": {
@@ -7216,9 +7231,9 @@
     },
     "heroVisible": {
       "eyebrow": "FREE PLANS · TRAINING LOAD · AI COACH",
-      "subtitleBefore": "Trainingload.ai is built on an ",
+      "subtitleBefore": "Our ",
       "subtitleHighlight": "open-source training core",
-      "subtitleAfter": " that brings plans, completed workouts, training load, and recovery together—so runners and cyclists can see what changed and adjust with confidence. Members also get personalized guidance from AI Coach.",
+      "subtitleAfter": " helps runners and cyclists track training load and recovery. Members get advice from AI Coach.",
       "watermark": "KEEP MOVING",
       "prefix": "Training plans and load for",
       "planCta": "View free plans",
@@ -7237,8 +7252,7 @@
       "match": "92% matched",
       "adjustment": "Keep aerobic volume, reduce fatigue",
       "worksWith": {
-        "label": "Works with",
-        "more": "& more..."
+        "label": "Works with"
       },
       "sportWords": [
         "Running",
@@ -7246,7 +7260,6 @@
         "Swimming",
         "Triathlon"
       ],
-      "iphoneSupport": "Available on iPhone",
       "appStoreCta": "Download on the App Store"
     },
     "planSpotlight": {

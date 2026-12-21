@@ -937,7 +937,8 @@
       "ariaLabel": "Vantaggio per i nuovi utenti",
       "eyebrow": "Nuovi utenti",
       "message": "Completa la configurazione dell’account e ricevi {days} giorni di PLUS e {credits} crediti AI.",
-      "mobileMessage": "Ricevi {days} giorni di PLUS + {credits} crediti AI.",
+      "mobileMessage": "{days} giorni di PLUS + {credits} crediti AI",
+      "mobileCta": "Inizia gratis",
       "cta": "Inizia gratis"
     }
   },
@@ -1090,6 +1091,8 @@
     "tools": "Strumenti",
     "pricing": "Prezzi",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Azienda",
     "privacyPolicy": "Informativa sulla privacy",
     "termsAndConditions": "Termini e condizioni",
@@ -7173,7 +7176,19 @@
       "title": "Collega i dispositivi e le piattaforme che usi già",
       "eyebrow": "Connessioni di allenamento",
       "subtitle": "Sincronizza dati da Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto e Polar, oppure carica direttamente file FIT, GPX e TCX.",
-      "comingSoonLabel": "In arrivo",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Parti dagli input più importanti: sincronizzazione della piattaforma e caricamento file devono essere chiari, affidabili e tracciabili.",
       "cards": {
         "strava": {
@@ -7327,9 +7342,9 @@
     },
     "heroVisible": {
       "eyebrow": "PIANI GRATIS · CARICO DI ALLENAMENTO · COACH AI",
-      "subtitleBefore": "Trainingload.ai si basa su un ",
+      "subtitleBefore": "Con il nostro ",
       "subtitleHighlight": "nucleo di allenamento open source",
-      "subtitleAfter": " che riunisce piano, allenamenti svolti, carico e recupero per corsa e ciclismo. Ti aiuta a capire le differenze e a decidere cosa adattare in base ai dati. Gli abbonati ricevono anche consigli personalizzati dal coach AI.",
+      "subtitleAfter": " segui carico e recupero nella corsa e in bici. Gli abbonati ricevono consigli dal coach AI.",
       "watermark": "KEEP MOVING",
       "prefix": "Piani e carico di allenamento per",
       "planCta": "Vedi i piani gratuiti",
@@ -7348,8 +7363,7 @@
       "match": "92% corrispondente",
       "adjustment": "Mantenere volume aerobico, ridurre la fatica",
       "worksWith": {
-        "label": "Compatibile con",
-        "more": "e altro…"
+        "label": "Compatibile con"
       },
       "sportWords": [
         "Corsa",
@@ -7357,7 +7371,6 @@
         "Nuoto",
         "Triathlon"
       ],
-      "iphoneSupport": "Disponibile per iPhone",
       "appStoreCta": "Scarica su App Store"
     },
     "planSpotlight": {

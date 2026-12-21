@@ -929,6 +929,7 @@
       "eyebrow": "新用户礼遇",
       "message": "完成账户设置，领取 {days} 天 PLUS 会员和 {credits} 积分。",
       "mobileMessage": "完成设置，领取 {days} 天 PLUS + {credits} 积分。",
+      "mobileCta": "免费开始",
       "cta": "免费开始"
     }
   },
@@ -1101,6 +1102,8 @@
       "cssCalculator": "临界泳速计算器"
     },
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "公司",
     "contact": "联系",
     "privacyPolicy": "隐私政策",
@@ -6897,7 +6900,19 @@
       "title": "连接熟悉的设备与平台",
       "eyebrow": "训练数据连接",
       "subtitle": "支持连接 Garmin、COROS、Strava、Intervals.icu、Wahoo、Suunto 与 Polar，也可直接上传 FIT、GPX 和 TCX 文件。",
-      "comingSoonLabel": "即将开放",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "先把最常用的数据入口做好：平台同步和文件上传都应该清楚、可靠、可追溯。",
       "cards": {
         "strava": {
@@ -7051,9 +7066,9 @@
     },
     "heroVisible": {
       "eyebrow": "免费计划 · 训练负荷 · 智能教练",
-      "subtitleBefore": "Trainingload.ai 以",
+      "subtitleBefore": "用",
       "subtitleHighlight": "开源训练核心",
-      "subtitleAfter": "为基础，将跑步与骑行的训练计划、实际训练、训练负荷与恢复状态放在一起，帮助你看清偏差，并有依据地调整。会员还可通过智能教练获得基于这些信息的个性化调整建议。",
+      "subtitleAfter": "对照跑步和骑行计划与实际表现，跟踪训练负荷与恢复。会员还可获得智能教练的个性化建议。",
       "watermark": "KEEP MOVING",
       "prefix": "训练计划与负荷：",
       "planCta": "查看免费计划",
@@ -7072,8 +7087,7 @@
       "match": "完成匹配 92%",
       "adjustment": "保留有氧量，降低疲劳",
       "worksWith": {
-        "label": "兼容平台",
-        "more": "等平台…"
+        "label": "兼容平台"
       },
       "sportWords": [
         "跑步",
@@ -7081,7 +7095,6 @@
         "游泳",
         "铁三"
       ],
-      "iphoneSupport": "支持 iPhone",
       "appStoreCta": "在 App Store 下载"
     },
     "planSpotlight": {
