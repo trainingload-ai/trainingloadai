@@ -204,4 +204,88 @@ describe('SERVER_ERROR_REPORTER integration', () => {
       warnSpy.mockRestore();
     }
   });
+
+  it('deduplicates repeated reports for the same error object and swallows rejected promises', async () => {
+    const captureException = jest.fn(async () => {
+      throw new Error('async reporter boom');
+    });
+    const reporter: ServerErrorReporterPort = { captureException };
+    const sharedError = new Error('shared failure');
+
+    expect(() => {
+      reportServerErrorSafely(reporter, sharedError, {
+        source: 'http_exception',
+        statusCode: 500,
+      });
+      reportServerErrorSafely(reporter, sharedError, {
+        source: 'unhandled_exception',
+        statusCode: 500,
+      });
+    }).not.toThrow();
+
+    await new Promise((r) => setTimeout(r, 10));
+    expect(captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrubs stack and query details when reporting personal provider 5xx errors and falls back to req.requestId', () => {
+    const logger = { warn: jest.fn(), error: jest.fn(), log: jest.fn() };
+    const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
+    const httpFilter = new HttpExceptionFilter(
+      logger as unknown as Logger,
+      reporter,
+    );
+    const allFilter = new AllExceptionsFilter(
+      logger as unknown as Logger,
+      reporter,
+    );
+
+    const req1 = {
+      method: 'GET',
+      url: '/api/garmin-personal/callback?code=secret-oauth-code',
+      path: '/api/garmin-personal/callback',
+      requestId: 'req-fallback-001',
+    };
+    const res1 = {
+      statusCode: 200,
+      status: jest.fn().mockReturnThis(),
+      header: jest.fn().mockReturnThis(),
+      json: jest.fn().mockReturnThis(),
+    };
+    httpFilter.catch(
+      new InternalServerErrorException({
+        code: 'GARMIN_SYNC_FAILED',
+        message: 'secret-token-leak',
+      }),
+      {
+        switchToHttp: () => ({ getRequest: () => req1, getResponse: () => res1 }),
+      } as never,
+    );
+
+    const req2 = {
+      method: 'POST',
+      url: '/api/coros-mcp/token?token=secret-coros-token',
+      path: '/api/coros-mcp/token',
+      requestId: 'req-fallback-002',
+    };
+    const res2 = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn().mockReturnThis(),
+    };
+    allFilter.catch(new Error('raw-secret-coros-payload'), {
+      switchToHttp: () => ({ getRequest: () => req2, getResponse: () => res2 }),
+    } as never);
+
+    expect(reporter.captureException).toHaveBeenCalledTimes(2);
+    const [err1, ctx1] = (reporter.captureException as jest.Mock).mock.calls[0] as [Error, Record<string, unknown>];
+    expect(err1.stack).toBeUndefined();
+    expect(err1.message).toBe('GARMIN_SYNC_FAILED');
+    expect(ctx1.requestId).toBe('req-fallback-001');
+    expect(ctx1.route).toBe('/api/garmin-personal/callback');
+
+    const [err2, ctx2] = (reporter.captureException as jest.Mock).mock.calls[1] as [Error, Record<string, unknown>];
+    expect(err2.stack).toBeUndefined();
+    expect(err2.message).not.toContain('raw-secret-coros-payload');
+    expect(ctx2.requestId).toBe('req-fallback-002');
+    expect(ctx2.route).toBe('/api/coros-mcp/token');
+  });
 });

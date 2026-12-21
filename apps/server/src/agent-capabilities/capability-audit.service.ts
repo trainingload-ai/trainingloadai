@@ -3,6 +3,7 @@ import { createHmac } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import type { AgentCapabilityContext } from './capability.types';
+import { NON_BUSINESS_MCP_TOOLS } from './ports/mcp-analytics.port';
 
 export type McpAuditLogStatus = 'success' | 'denied' | 'error';
 
@@ -80,11 +81,8 @@ export class CapabilityAuditService {
    */
   async countSuccessfulBusinessToolCalls(
     userId: string,
-    excludedTools: readonly string[] = [
-      'get_connection_status',
-      'get_bridge_guide',
-    ],
-  ): Promise<number> {
+    excludedTools: readonly string[] = NON_BUSINESS_MCP_TOOLS,
+  ): Promise<number | null> {
     if (!userId) return 0;
     try {
       const rows = await this.prisma.mcpCapabilityAudit.findMany({
@@ -103,7 +101,7 @@ export class CapabilityAuditService {
           error instanceof Error ? error.message : 'unknown error'
         }`,
       );
-      return 0;
+      return null;
     }
   }
 

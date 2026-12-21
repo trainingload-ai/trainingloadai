@@ -362,16 +362,21 @@ export class McpController {
       (this.bearer.hasOAuthSupport?.() === false
         ? 'personal_access_token'
         : 'unknown');
-    void Promise.resolve()
-      .then(() =>
-        this.mcpAnalytics?.trackAuthFailed({
-          reason: verification.reason,
-          authMethod,
-          missingScopeCount: verification.missingScopes?.length ?? 0,
-          requestId: getRequestId(),
-        }),
-      )
-      .catch(() => undefined);
+    // Unauthenticated first probes trigger RFC 9728 / OAuth 2.1 discovery and are not auth failures.
+    if (!initial || verification.reason === 'verification_unavailable') {
+      void Promise.resolve()
+        .then(() =>
+          this.mcpAnalytics?.trackAuthFailed({
+            reason: verification.reason,
+            authMethod,
+            missingScopeCount: verification.missingScopes?.length ?? 0,
+            requestId:
+              getRequestId() ??
+              (req as Request & { requestId?: string }).requestId,
+          }),
+        )
+        .catch(() => undefined);
+    }
     if (verification.reason === 'verification_unavailable') {
       const actionable = buildActionableErrorMetadata(
         'TEMPORARILY_UNAVAILABLE',

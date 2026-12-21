@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { AppErrorState } from "@/components/app-error-state";
 import { captureException } from "@/lib/analytics";
@@ -13,7 +13,7 @@ export default function MainError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const requestId = extractErrorRequestId(error);
+  const requestId = useMemo(() => extractErrorRequestId(error), [error]);
 
   useEffect(() => {
     console.error(error);

@@ -1,6 +1,7 @@
 import {
   isLocalAnalyticsHostname,
   isSelfHostOperationEventName,
+  sanitizeAnalyticsUrl,
   toSelfHostGa4OperationName,
 } from "@shared/product-analytics";
 
@@ -44,5 +45,23 @@ describe("self-host operation analytics contract", () => {
 
   it("maps page views to a route-free operation", () => {
     expect(toSelfHostGa4OperationName("$pageview")).toBe("screen_opened");
+  });
+});
+
+describe("sanitizeAnalyticsUrl", () => {
+  it("keeps allowlisted attribution params, strips secrets and hash, and drops poisoned values", () => {
+    expect(
+      sanitizeAnalyticsUrl(
+        "https://www.trainingload.ai/en/tools?utm_source=google&UTM_MEDIUM=cpc&utm_campaign=spring&utm_term=vo2&utm_content=hero&utm_id=42&gclid=g1&fbclid=f1&msclkid=m1&ref=docs&token=tl_mcp_secret&code=abc&email=a@b.com&callbackURL=https://evil.test#section",
+      ),
+    ).toBe(
+      "https://www.trainingload.ai/en/tools?utm_source=google&utm_medium=cpc&utm_campaign=spring&utm_term=vo2&utm_content=hero&utm_id=42&gclid=g1&fbclid=f1&msclkid=m1&ref=docs",
+    );
+    expect(
+      sanitizeAnalyticsUrl(
+        "/en/signup?utm_source=athlete@example.com&utm_campaign=sk-proj-1234567890abcdef&ref=safe_partner&state=xyz#frag",
+      ),
+    ).toBe("/en/signup?ref=safe_partner");
+    expect(sanitizeAnalyticsUrl("$direct")).toBe("$direct");
   });
 });

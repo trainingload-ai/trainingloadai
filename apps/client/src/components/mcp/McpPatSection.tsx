@@ -175,9 +175,7 @@ export function McpPatSection({
       });
       trackMcpEvent("mcp_token_created", {
         permission_preset:
-          mode === "cloud"
-            ? cloudPreset
-            : (permissionPreset(effectiveScopes) ?? "custom"),
+          permissionPreset(effectiveScopes, { patOnly: true }) ?? "custom",
         expires_in_days: expiresInDays ?? 0,
         never_expires: expiresInDays === null,
         deployment_mode: mode,
@@ -197,7 +195,8 @@ export function McpPatSection({
     try {
       await revokeTokenMutation.mutateAsync(revokeTarget.id);
       trackMcpEvent("mcp_token_revoked", {
-        permission_preset: permissionPreset(revokeTarget.scopes) ?? "custom",
+        permission_preset:
+          permissionPreset(revokeTarget.scopes, { patOnly: true }) ?? "custom",
         deployment_mode: mode,
       });
       toast.success(t("tokens.revokedToast"));

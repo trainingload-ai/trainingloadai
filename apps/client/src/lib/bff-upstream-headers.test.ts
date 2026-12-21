@@ -70,12 +70,16 @@ describe("BFF upstream header policy", () => {
 
   it("preserves the ingress-only identity across an internal BFF hop", () => {
     const upstream = buildBffInternalHeaders(
-      new Headers({ [BFF_INGRESS_CLIENT_IP_HEADER]: "192.0.2.12" }),
+      new Headers({
+        [BFF_INGRESS_CLIENT_IP_HEADER]: "192.0.2.12",
+        "x-request-id": "internal-trace-001",
+      }),
       { [BACKEND_CLIENT_IP_HEADER]: "198.51.100.2" },
     );
 
     expect(upstream.get(BFF_INGRESS_CLIENT_IP_HEADER)).toBe("192.0.2.12");
     expect(upstream.has(BACKEND_CLIENT_IP_HEADER)).toBe(false);
+    expect(upstream.get("x-request-id")).toBe("internal-trace-001");
   });
 
   it("replaces browser-provided desktop credentials with the process secret", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ThemeProvider } from "next-themes";
 
@@ -16,7 +16,7 @@ export default function RootGlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const requestId = extractErrorRequestId(error);
+  const requestId = useMemo(() => extractErrorRequestId(error), [error]);
   const primaryRef = requestId || error.digest;
 
   useEffect(() => {

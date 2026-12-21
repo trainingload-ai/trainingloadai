@@ -26,7 +26,10 @@ export type ServerErrorReportContext = {
 };
 
 export interface ServerErrorReporterPort {
-  captureException(error: unknown, context: ServerErrorReportContext): void;
+  captureException(
+    error: unknown,
+    context: ServerErrorReportContext,
+  ): void | Promise<void>;
   flush?(timeoutMs?: number): Promise<void>;
 }
 
@@ -34,14 +37,26 @@ export const NOOP_SERVER_ERROR_REPORTER: ServerErrorReporterPort = {
   captureException() {},
 };
 
+const reportedErrors = new WeakSet<object>();
+
 export function reportServerErrorSafely(
   reporter: ServerErrorReporterPort | undefined,
   error: unknown,
   context: ServerErrorReportContext,
 ): void {
   if (!reporter) return;
+  if (error && typeof error === 'object') {
+    if (reportedErrors.has(error)) return;
+    reportedErrors.add(error);
+  }
   try {
-    reporter.captureException(error, context);
+    const result = reporter.captureException(error, context);
+    if (
+      result &&
+      typeof (result as PromiseLike<unknown>).then === 'function'
+    ) {
+      void Promise.resolve(result).catch(() => undefined);
+    }
   } catch {
     // Error reporting must never interfere with exception filters or workers.
   }

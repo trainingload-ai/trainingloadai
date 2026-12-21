@@ -71,17 +71,31 @@ function getApiFetchBaseUrl(): string {
 async function readApiEnvelope<T>(
   response: Response,
   suppressNotification = false,
+  requestId?: string,
+  meta?: { url: string; method: string; startedAt: number },
 ): Promise<ApiEnvelope<T>> {
   const raw = await response.text();
   const parsed = parseApiEnvelopeText<T>(raw);
   if (!parsed) {
     if (!response.ok) return {};
+    if (requestId) setLastApiRequestId(requestId);
+    if (meta) {
+      reportApiFailureSafely({
+        url: meta.url,
+        method: meta.method,
+        status: 502,
+        durationMs: Date.now() - meta.startedAt,
+        requestId,
+        errorCode: "INVALID_RESPONSE",
+      });
+    }
     throw new ApiFetchError(
       "Invalid response from server",
       502,
       "INVALID_RESPONSE",
       undefined,
       suppressNotification,
+      requestId,
     );
   }
 
@@ -226,13 +240,13 @@ export const apiFetch = async <T = unknown>(
 
   const requestId =
     normalizeRequestId(response.headers.get("x-request-id")) ?? undefined;
-  if (requestId) setLastApiRequestId(requestId);
 
   if (response.ok && responseFormat === "raw-json") {
     const raw = await response.text();
     try {
       return JSON.parse(raw) as T;
     } catch {
+      if (requestId) setLastApiRequestId(requestId);
       reportApiFailureSafely({
         url,
         method,
@@ -252,9 +266,14 @@ export const apiFetch = async <T = unknown>(
     }
   }
 
-  const res = await readApiEnvelope<T>(response, suppressErrorToast);
+  const res = await readApiEnvelope<T>(response, suppressErrorToast, requestId, {
+    url,
+    method,
+    startedAt,
+  });
 
   if (response.status === 401) {
+    if (requestId) setLastApiRequestId(requestId);
     const error = new ApiFetchError(
       res.message || "Unauthorized",
       response.status,
@@ -269,6 +288,7 @@ export const apiFetch = async <T = unknown>(
   }
 
   if (!response.ok) {
+    if (requestId) setLastApiRequestId(requestId);
     const msg =
       (typeof res?.message === "string" && res.message) ||
       `Request failed (${response.status})`;
@@ -300,6 +320,8 @@ export const apiDownloadFetch = async (url: string, options?: RequestInit) => {
     typeof window === "undefined" ? undefined : getPendingAuthFailure();
   if (pendingAuthFailure) return pendingAuthFailure;
 
+  const method = (options?.method ?? "GET").toUpperCase();
+  const startedAt = Date.now();
   // 下载接口保留原始 blob，不走统一 response.data 解包。
   let response: Response;
   try {
@@ -326,24 +348,57 @@ export const apiDownloadFetch = async (url: string, options?: RequestInit) => {
     }
   } catch (error) {
     if (isAbortError(error)) throw error;
+    reportApiFailureSafely({
+      url,
+      method,
+      status: 0,
+      durationMs: Date.now() - startedAt,
+      errorCode: "NETWORK_ERROR",
+    });
     throw new ApiFetchError("Network request failed", 0, "NETWORK_ERROR");
   }
+  const requestId =
+    normalizeRequestId(response.headers.get("x-request-id")) ?? undefined;
   if (response.status === 401) {
-    const error = new ApiFetchError("Unauthorized", 401, "UNAUTHORIZED");
+    if (requestId) setLastApiRequestId(requestId);
+    const error = new ApiFetchError(
+      "Unauthorized",
+      401,
+      "UNAUTHORIZED",
+      undefined,
+      false,
+      requestId,
+    );
     if (typeof window !== "undefined" && !isPublicDemoBrowser())
       return handleUnauthorized(error);
     throw error;
   }
   if (!response.ok) {
-    const res = await readApiEnvelope<unknown>(response);
+    if (requestId) setLastApiRequestId(requestId);
+    const res = await readApiEnvelope<unknown>(response, false, requestId, {
+      url,
+      method,
+      startedAt,
+    });
+    const errorCode = envelopeErrorCode(res);
+    reportApiFailureSafely({
+      url,
+      method,
+      status: response.status,
+      durationMs: Date.now() - startedAt,
+      requestId,
+      errorCode,
+    });
     throw new ApiFetchError(
       httpErrorMessage(
         response.status,
         res.message || `API request failed (${response.status})`,
       ),
       response.status,
-      envelopeErrorCode(res),
+      errorCode,
       res.data,
+      false,
+      requestId,
     );
   }
   const blob = await response.blob();

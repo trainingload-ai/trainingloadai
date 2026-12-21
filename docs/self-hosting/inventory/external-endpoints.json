@@ -1186,6 +1186,20 @@
       ]
     },
     {
+      "host": "eu.posthog.com",
+      "url": "https://eu.posthog.com",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 21
+        }
+      ],
+      "capability": "telemetry",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
       "host": "fellrnr.com",
       "url": "https://fellrnr.com/wiki/TRIMP#TRIMPexp_Exponential_Heart_Rate_Scaling",
       "references": [
@@ -2739,20 +2753,6 @@
       ]
     },
     {
-      "host": "self-host.invalid",
-      "url": "https://self-host.invalid/",
-      "references": [
-        {
-          "file": "apps/client/src/deployment/analytics.ts",
-          "line": 52
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "server:3001",
       "url": "http://server:3001",
       "references": [
@@ -3052,7 +3052,25 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 39
+          "line": 11
+        }
+      ],
+      "capability": "telemetry",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "us.posthog.com",
+      "url": "https://us.posthog.com",
+      "references": [
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 16
+        },
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 22
         }
       ],
       "capability": "telemetry",

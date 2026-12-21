@@ -309,14 +309,22 @@ async function readBoundedStream(
   return { ok: true, bytes: merged };
 }
 
-function payloadTooLargeResponse(): NextResponse {
+function payloadTooLargeResponse(
+  requestId?: string,
+  normalizedOrigin: string | null = null,
+): NextResponse {
+  const headers = new Headers({
+    "Cache-Control": "no-store",
+    ...(requestId ? { [REQUEST_ID_HEADER]: requestId } : {}),
+  });
+  applySafeCorsHeaders(headers, normalizedOrigin);
   return NextResponse.json(
     {
       jsonrpc: "2.0",
       error: { code: -32600, message: "MCP request body exceeds 1 MiB" },
       id: null,
     },
-    { status: 413, headers: { "Cache-Control": "no-store" } },
+    { status: 413, headers },
   );
 }
 
@@ -354,6 +362,11 @@ export async function proxyMcpRequest(
       contentType !== "application/json"
     ) {
       await request.body.cancel().catch(() => undefined);
+      const headers = new Headers({
+        "Cache-Control": "no-store",
+        ...(requestId ? { [REQUEST_ID_HEADER]: requestId } : {}),
+      });
+      applySafeCorsHeaders(headers, validation.normalizedOrigin);
       return NextResponse.json(
         {
           jsonrpc: "2.0",
@@ -363,7 +376,7 @@ export async function proxyMcpRequest(
           },
           id: null,
         },
-        { status: 415, headers: { "Cache-Control": "no-store" } },
+        { status: 415, headers },
       );
     }
 
@@ -373,7 +386,7 @@ export async function proxyMcpRequest(
       declaredLength > MAX_MCP_REQUEST_BYTES
     ) {
       await request.body.cancel().catch(() => undefined);
-      return payloadTooLargeResponse();
+      return payloadTooLargeResponse(requestId, validation.normalizedOrigin);
     }
 
     const bounded = await readBoundedStream(
@@ -381,7 +394,7 @@ export async function proxyMcpRequest(
       MAX_MCP_REQUEST_BYTES,
     );
     if (!bounded.ok) {
-      return payloadTooLargeResponse();
+      return payloadTooLargeResponse(requestId, validation.normalizedOrigin);
     }
     options.body = bounded.bytes;
   }
@@ -391,8 +404,16 @@ export async function proxyMcpRequest(
     upstream = await fetch(upstreamUrl, options);
   } catch {
     if (request.signal.aborted) {
-      return new NextResponse(null, { status: 499 });
+      return new NextResponse(null, {
+        status: 499,
+        headers: requestId ? { [REQUEST_ID_HEADER]: requestId } : undefined,
+      });
     }
+    const headers = new Headers({
+      "Cache-Control": "no-store",
+      ...(requestId ? { [REQUEST_ID_HEADER]: requestId } : {}),
+    });
+    applySafeCorsHeaders(headers, validation.normalizedOrigin);
     return NextResponse.json(
       {
         error: "upstream_unavailable",
@@ -400,10 +421,7 @@ export async function proxyMcpRequest(
       },
       {
         status: 502,
-        headers: {
-          "Cache-Control": "no-store",
-          ...(requestId ? { [REQUEST_ID_HEADER]: requestId } : {}),
-        },
+        headers,
       },
     );
   }

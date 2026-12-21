@@ -16,6 +16,8 @@ import { McpController } from '../mcp.controller';
 import { CapabilityExecutorService } from '../capability-executor.service';
 import { CapabilityObservabilityService } from '../capability-observability.service';
 import { McpServerService } from '../mcp-server.service';
+import { CapabilityAuditService } from '../capability-audit.service';
+import { NON_BUSINESS_MCP_TOOLS } from '../ports/mcp-analytics.port';
 import { runWithRequestContext } from '@/observability/request-context';
 import { z } from 'zod';
 
@@ -273,5 +275,146 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
       requestId: 'mcp-init-req-003',
     });
     await service.onModuleDestroy();
+  });
+
+  it('skips trackAuthFailed for initial unauthenticated discovery probes', async () => {
+    const analytics: McpAnalyticsPort = {
+      trackInitialized: jest.fn(),
+      trackToolCalled: jest.fn(),
+      trackAuthFailed: jest.fn(),
+    };
+    const bearer = {
+      verifyRequestDetailed: jest.fn(async () => ({
+        ok: false as const,
+        reason: 'invalid_token' as const,
+        authMethod: 'oauth2' as const,
+      })),
+      unauthorizedHeader: jest.fn(() => 'Bearer resource_metadata="..."'),
+      hasOAuthSupport: () => true,
+    };
+    const controller = new McpController(
+      bearer as never,
+      { handle: jest.fn() } as never,
+      'cloud',
+      analytics,
+    );
+
+    const status = jest.fn().mockReturnThis();
+    const setHeader = jest.fn().mockReturnThis();
+    const json = jest.fn().mockReturnThis();
+    await controller.handle(
+      undefined,
+      {
+        headers: {
+          'content-type': 'application/json',
+          host: 'api.trainingload.ai',
+        },
+        requestId: 'mcp-probe-req-004',
+      } as never,
+      { status, setHeader, json } as never,
+    );
+
+    expect(status).toHaveBeenCalledWith(401);
+    expect(analytics.trackAuthFailed).not.toHaveBeenCalled();
+  });
+
+  it('propagates requestId and emits trackToolCalled error analytics from auditSdkFailure', async () => {
+    const analytics: McpAnalyticsPort = {
+      trackInitialized: jest.fn(),
+      trackToolCalled: jest.fn(),
+      trackAuthFailed: jest.fn(),
+    };
+    const audit = {
+      record: jest.fn(async () => undefined),
+    };
+    const definition = {
+      name: 'review_training',
+      title: 'Review training',
+      description: 'Review training load',
+      inputSchema: z.object({ days: z.number() }),
+      outputSchema: z.object({ summary: z.string() }),
+      requiredScopes: ['training:read'],
+    };
+    const service = new McpServerService(
+      { get: () => definition, definitions: () => [], listTools: () => [] } as never,
+      { get: () => definition, definitions: () => [], listTools: () => [] } as never,
+      audit as never,
+      analytics,
+    );
+
+    await (
+      service as unknown as {
+        auditSdkFailure: (
+          body: unknown,
+          auth: unknown,
+          response: Response,
+        ) => Promise<void>;
+      }
+    ).auditSdkFailure(
+      {
+        method: 'tools/call',
+        params: { name: 'review_training', arguments: { days: 'bad' } },
+      },
+      {
+        clientId: 'claude-oauth',
+        scopes: ['training:read'],
+        extra: {
+          userId: 'user-sdk',
+          authMethod: 'personal_access_token',
+          tokenId: 'pat-123',
+          requestId: 'mcp-sdk-req-005',
+          userAgent: 'ClaudeDesktop/1.0',
+        },
+      },
+      new Response(JSON.stringify({ error: 'invalid' }), { status: 400 }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        context: expect.objectContaining({ requestId: 'mcp-sdk-req-005' }),
+        toolName: 'review_training',
+        errorCode: 'INVALID_REQUEST',
+      }),
+    );
+    expect(analytics.trackToolCalled).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-sdk',
+        clientId: 'claude-oauth',
+        tokenId: 'pat-123',
+        toolName: 'review_training',
+        authMethod: 'personal_access_token',
+        outcome: 'error',
+        errorCode: 'INVALID_REQUEST',
+        durationMs: 0,
+        requestId: 'mcp-sdk-req-005',
+        isBusinessTool: true,
+      }),
+    );
+    await service.onModuleDestroy();
+  });
+
+  it('returns null from countSuccessfulBusinessToolCalls on DB failure and excludes NON_BUSINESS_MCP_TOOLS', async () => {
+    const findMany = jest
+      .fn<() => Promise<Array<{ id: string }>>>()
+      .mockResolvedValueOnce([{ id: 'row-1' }])
+      .mockRejectedValueOnce(new Error('db down'));
+    const auditService = new CapabilityAuditService({
+      mcpCapabilityAudit: { findMany },
+    } as never);
+
+    expect(await auditService.countSuccessfulBusinessToolCalls('user-1')).toBe(
+      1,
+    );
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          toolName: { notIn: [...NON_BUSINESS_MCP_TOOLS] },
+        }),
+      }),
+    );
+    expect(
+      await auditService.countSuccessfulBusinessToolCalls('user-1'),
+    ).toBeNull();
   });
 });

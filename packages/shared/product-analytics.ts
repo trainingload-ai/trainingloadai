@@ -23,6 +23,103 @@ export function resolveGa4MeasurementId(value: string | null | undefined) {
   return candidate && /^G-[A-Z0-9]+$/.test(candidate) ? candidate : null;
 }
 
+export const ATTRIBUTION_QUERY_ALLOWLIST = new Set([
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "utm_id",
+  "gclid",
+  "fbclid",
+  "msclkid",
+  "ref",
+]);
+
+const ATTRIBUTION_VALUE_MAX_LENGTH = 128;
+const SENSITIVE_EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const SENSITIVE_EMAIL_GLOBAL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const SENSITIVE_BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]+/i;
+const SENSITIVE_BEARER_GLOBAL_PATTERN = /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi;
+const SENSITIVE_MCP_PAT_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/i;
+const SENSITIVE_MCP_PAT_GLOBAL_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/gi;
+const SENSITIVE_SK_KEY_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/i;
+const SENSITIVE_SK_KEY_GLOBAL_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/gi;
+const SENSITIVE_PLATFORM_KEY_PATTERN =
+  /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|ph[cx]_[A-Za-z0-9._-]{8,}|AKIA[A-Z0-9]{16})\b/;
+const SENSITIVE_PLATFORM_KEY_GLOBAL_PATTERN =
+  /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|ph[cx]_[A-Za-z0-9._-]{8,}|AKIA[A-Z0-9]{16})\b/g;
+const SENSITIVE_JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/;
+const SENSITIVE_JWT_GLOBAL_PATTERN = /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
+
+function hasSensitivePattern(value: string): boolean {
+  return (
+    SENSITIVE_EMAIL_PATTERN.test(value) ||
+    SENSITIVE_BEARER_PATTERN.test(value) ||
+    SENSITIVE_MCP_PAT_PATTERN.test(value) ||
+    SENSITIVE_SK_KEY_PATTERN.test(value) ||
+    SENSITIVE_PLATFORM_KEY_PATTERN.test(value) ||
+    SENSITIVE_JWT_PATTERN.test(value)
+  );
+}
+
+function scrubUrlPathSegments(pathname: string): string {
+  return pathname
+    .replace(SENSITIVE_BEARER_GLOBAL_PATTERN, "$1 [REDACTED]")
+    .replace(SENSITIVE_MCP_PAT_GLOBAL_PATTERN, "tl_mcp_[REDACTED]")
+    .replace(SENSITIVE_SK_KEY_GLOBAL_PATTERN, "sk-[REDACTED]")
+    .replace(SENSITIVE_PLATFORM_KEY_GLOBAL_PATTERN, "[REDACTED_KEY]")
+    .replace(SENSITIVE_JWT_GLOBAL_PATTERN, "[REDACTED_JWT]")
+    .replace(SENSITIVE_EMAIL_GLOBAL_PATTERN, "[REDACTED_EMAIL]");
+}
+
+function filterAttributionSearchParams(rawSearch: string): string {
+  if (!rawSearch) return "";
+  const input = new URLSearchParams(rawSearch);
+  const kept = new URLSearchParams();
+  for (const [rawKey, rawVal] of input.entries()) {
+    const key = rawKey.trim().toLowerCase();
+    if (!ATTRIBUTION_QUERY_ALLOWLIST.has(key)) continue;
+    const value = rawVal.trim().slice(0, ATTRIBUTION_VALUE_MAX_LENGTH);
+    if (!value || hasSensitivePattern(value)) continue;
+    kept.append(key, value);
+  }
+  const serialized = kept.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+/**
+ * Strips `#hash` and non-allowlisted query parameters while keeping safe
+ * campaign attribution parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`, `ref`).
+ */
+export function sanitizeAnalyticsUrl(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.startsWith("$")) return value;
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      parsed.hash = "";
+      parsed.pathname = scrubUrlPathSegments(parsed.pathname);
+      parsed.search = filterAttributionSearchParams(parsed.search);
+      return parsed.toString();
+    } catch {
+      const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
+      const [base = "", query = ""] = withoutHash.split("?", 2);
+      return `${scrubUrlPathSegments(base)}${filterAttributionSearchParams(query)}`;
+    }
+  }
+
+  if (trimmed.startsWith("/")) {
+    const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
+    const [pathPart = "/", query = ""] = withoutHash.split("?", 2);
+    return `${scrubUrlPathSegments(pathPart)}${filterAttributionSearchParams(query)}`;
+  }
+
+  return scrubUrlPathSegments(trimmed.split("#", 1)[0] ?? trimmed);
+}
+
 // Self-host analytics has a deliberately smaller contract than the managed
 // product. Only these fixed operation names may leave the browser. Call-site
 // properties are never forwarded, so training values, record identifiers,

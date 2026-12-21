@@ -113,16 +113,24 @@ describe("AppErrorState", () => {
     expect(screen.getByText("digest-only-99")).toBeInTheDocument();
   });
 
-  it("captures exceptions with extracted requestId in MainError boundary", () => {
+  it("captures exceptions with extracted requestId in MainError boundary and freezes requestId across rerenders", () => {
     setLastApiRequestId("req-boundary-77");
     const err = Object.assign(new Error("crash"), { digest: "dig-77" });
 
-    render(
+    const { rerender } = render(
       <NextIntlClientProvider locale="zh" messages={messages}>
         <MainError error={err} reset={() => undefined} />
       </NextIntlClientProvider>,
     );
 
+    setLastApiRequestId("req-boundary-99");
+    rerender(
+      <NextIntlClientProvider locale="zh" messages={messages}>
+        <MainError error={err} reset={() => undefined} />
+      </NextIntlClientProvider>,
+    );
+
+    expect(captureExceptionMock).toHaveBeenCalledTimes(1);
     expect(captureExceptionMock).toHaveBeenCalledWith(err, {
       boundary: "main",
       digest: "dig-77",

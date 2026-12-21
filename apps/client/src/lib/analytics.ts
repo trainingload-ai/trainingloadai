@@ -4,6 +4,7 @@ export {
   captureException,
   cleanAnalyticsProperties,
   identify,
+  initializeDeploymentAnalytics,
   isAnalyticsEnabled,
   resetAnalytics,
   track,

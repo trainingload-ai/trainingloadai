@@ -48,6 +48,30 @@ function isStructuredObject(
   );
 }
 
+function looksLikeStackTrace(text: string): boolean {
+  return (text.includes('\n') && /^\s+at\s/m.test(text)) || /^\s*at\s/.test(text);
+}
+
+function extractRedactedStack(value: Error): string {
+  const raw = value.stack?.trim()
+    ? value.stack
+    : `${value.name || 'Error'}: ${value.message}`;
+  return redactLogText(raw);
+}
+
+function safeJsonStringify(
+  entry: Record<string, unknown>,
+  fallback: Record<string, unknown>,
+): string {
+  const replacer = (_key: string, value: unknown) =>
+    typeof value === 'bigint' ? value.toString() : value;
+  try {
+    return `${JSON.stringify(entry, replacer)}\n`;
+  } catch {
+    return `${JSON.stringify(fallback, replacer)}\n`;
+  }
+}
+
 export class StructuredJsonLogger implements LoggerService {
   private readonly enabledLevels: Set<LogLevel>;
   private readonly writeStdout: (line: string) => void;
@@ -102,20 +126,46 @@ export class StructuredJsonLogger implements LoggerService {
     const reqCtx = getRequestContext();
     let context: string | undefined;
     let stack: string | undefined;
+    const isErrorLevel = level === 'error' || level === 'fatal';
+    let remaining: unknown[] = optionalParams;
 
-    if (optionalParams.length > 0) {
-      const last = optionalParams[optionalParams.length - 1];
-      if (typeof last === 'string') {
-        context = last;
+    if (optionalParams.length === 1) {
+      const only = optionalParams[0];
+      if (isErrorLevel && only instanceof Error) {
+        stack = extractRedactedStack(only);
+        remaining = [];
+      } else if (
+        isErrorLevel &&
+        typeof only === 'string' &&
+        looksLikeStackTrace(only)
+      ) {
+        stack = redactLogText(only);
+        remaining = [];
+      } else if (typeof only === 'string') {
+        context = only;
+        remaining = [];
       }
-      if (level === 'error' || level === 'fatal') {
-        const maybeStack =
-          optionalParams.length >= 2 ? optionalParams[0] : undefined;
-        if (typeof maybeStack === 'string' && maybeStack.trim()) {
-          stack = redactLogText(maybeStack);
+    } else if (optionalParams.length >= 2) {
+      const last = optionalParams[optionalParams.length - 1];
+      if (typeof last === 'string' && !looksLikeStackTrace(last)) {
+        context = last;
+        remaining = optionalParams.slice(0, -1);
+      }
+      if (isErrorLevel && remaining.length > 0) {
+        const first = remaining[0];
+        if (first instanceof Error) {
+          stack = extractRedactedStack(first);
+          remaining = remaining.slice(1);
+        } else if (typeof first === 'string' && first.trim()) {
+          stack = redactLogText(first);
+          remaining = remaining.slice(1);
         }
       }
     }
+
+    const extraMeta = remaining
+      .filter((item) => item !== undefined && item !== null)
+      .map((item) => redactLogObject(item));
 
     const entry: Record<string, unknown> = {
       timestamp: new Date().toISOString(),
@@ -153,8 +203,22 @@ export class StructuredJsonLogger implements LoggerService {
     if (stack) {
       entry.stack = stack;
     }
+    if (extraMeta.length === 1) {
+      entry.meta = extraMeta[0];
+    } else if (extraMeta.length > 1) {
+      entry.meta = extraMeta;
+    }
 
-    const line = `${JSON.stringify(entry)}\n`;
+    const line = safeJsonStringify(entry, {
+      timestamp: entry.timestamp,
+      level,
+      ...(context ? { context } : {}),
+      ...(reqCtx?.requestId ? { requestId: reqCtx.requestId } : {}),
+      message:
+        typeof rawMessage === 'string'
+          ? redactLogText(rawMessage)
+          : '[unserializable log entry]',
+    });
     if (LEVEL_RANK[level] <= LEVEL_RANK.warn) {
       this.writeStderr(line);
     } else {

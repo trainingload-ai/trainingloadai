@@ -12,13 +12,25 @@ import { isPersonalProviderPath, personalProviderDiagnosticUrl } from '@/utils/p
 import {
   extractRequestUserId,
   getRequestId,
+  normalizeDynamicRouteSegments,
   resolveMatchedRouteTemplate,
+  type RequestWithContext,
 } from '@/observability/request-context';
 import { sanitizeRoutePath } from '@/observability/log-redaction';
 import {
   reportServerErrorSafely,
   type ServerErrorReporterPort,
 } from '@/observability/server-error-reporter.port';
+
+function createPersonalProviderSafeError(
+  status: number,
+  code: string | null,
+): Error {
+  const err = new Error(code ?? `PROVIDER_REQUEST_FAILED_${status}`);
+  err.name = 'PersonalProviderError';
+  delete err.stack;
+  return err;
+}
 
 type StructuredExceptionResponse = Record<string, unknown> & {
   code?: unknown;
@@ -338,16 +350,26 @@ export class HttpExceptionFilter implements ExceptionFilter {
     };
 
     if (status >= 500) {
+      const isPersonalProvider = isPersonalProviderPath(request.url);
       this.logger.error(
         `[HTTP异常] ${request.method} ${diagnosticUrl}`,
-        isPersonalProviderPath(request.url) ? stableCode ?? 'PROVIDER_REQUEST_FAILED' : exception.stack,
+        isPersonalProvider ? stableCode ?? 'PROVIDER_REQUEST_FAILED' : exception.stack,
         'HTTP异常过滤器',
       );
-      const route = sanitizeRoutePath(resolveMatchedRouteTemplate(request));
+      const route = sanitizeRoutePath(
+        isPersonalProvider
+          ? normalizeDynamicRouteSegments(diagnosticUrl)
+          : resolveMatchedRouteTemplate(request),
+      );
+      const requestId =
+        getRequestId() ?? (request as RequestWithContext).requestId;
       const userId = extractRequestUserId(request);
-      reportServerErrorSafely(this.errorReporter, exception, {
+      const reportedError = isPersonalProvider
+        ? createPersonalProviderSafeError(status, stableCode)
+        : exception;
+      reportServerErrorSafely(this.errorReporter, reportedError, {
         source: 'http_exception',
-        requestId: getRequestId(),
+        requestId,
         route,
         method: request.method,
         statusCode: status,
@@ -404,16 +426,26 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : String(request.url ?? '').split('?', 1)[0];
 
     if (status >= 500) {
+      const isPersonalProvider = isPersonalProviderPath(request.url);
       this.logger.error(
-        isPersonalProviderPath(request.url) ? `[未捕获异常] ${request.method} ${diagnosticUrl} - ${status}` : `[未捕获异常] ${rawMessage}`,
-        !isPersonalProviderPath(request.url) && exception instanceof Error ? exception.stack : null,
+        isPersonalProvider ? `[未捕获异常] ${request.method} ${diagnosticUrl} - ${status}` : `[未捕获异常] ${rawMessage}`,
+        !isPersonalProvider && exception instanceof Error ? exception.stack : null,
         '全局异常过滤器',
       );
-      const route = sanitizeRoutePath(resolveMatchedRouteTemplate(request));
+      const route = sanitizeRoutePath(
+        isPersonalProvider
+          ? normalizeDynamicRouteSegments(diagnosticUrl)
+          : resolveMatchedRouteTemplate(request),
+      );
+      const requestId =
+        getRequestId() ?? (request as RequestWithContext).requestId;
       const userId = extractRequestUserId(request);
-      reportServerErrorSafely(this.errorReporter, exception, {
+      const reportedError = isPersonalProvider
+        ? createPersonalProviderSafeError(status, null)
+        : exception;
+      reportServerErrorSafely(this.errorReporter, reportedError, {
         source: 'unhandled_exception',
-        requestId: getRequestId(),
+        requestId,
         route,
         method: request.method,
         statusCode: status,

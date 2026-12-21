@@ -1790,7 +1790,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
-          "line": 284
+          "line": 282
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
@@ -2627,7 +2627,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 182
+          "line": 201
         }
       ]
     },
@@ -2844,7 +2844,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 282
+          "line": 301
         }
       ]
     },
@@ -3194,7 +3194,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 266
+          "line": 285
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3338,7 +3338,7 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
-          "line": 284
+          "line": 282
         },
         {
           "file": "apps/server/src/api/user/oauth-authorizations.service.ts",
@@ -3669,6 +3669,23 @@
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
           "line": 92
+        }
+      ]
+    },
+    {
+      "name": "NEXT_PUBLIC_ANALYTICS_LOCAL_ENABLED",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 85
         }
       ]
     },
@@ -4583,7 +4600,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 39
+          "line": 257
         }
       ]
     },
@@ -4600,11 +4617,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 16
+          "line": 104
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 37
+          "line": 255
         }
       ]
     },
@@ -4621,7 +4638,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 110
+          "line": 109
         }
       ]
     },
@@ -4784,7 +4801,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/layout.tsx",
-          "line": 109
+          "line": 108
         },
         {
           "file": "apps/client/src/i18n/request.ts",
@@ -4808,7 +4825,7 @@
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 13
+          "line": 100
         },
         {
           "file": "apps/docs/src/lib/product-releases.ts",
@@ -4816,7 +4833,7 @@
         },
         {
           "file": "apps/server/src/agent-capabilities/capability-audit.service.ts",
-          "line": 286
+          "line": 284
         },
         {
           "file": "apps/server/src/agent-capabilities/mcp-cursor.service.ts",
@@ -4852,11 +4869,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 66
+          "line": 69
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 259
+          "line": 278
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4876,11 +4893,11 @@
         },
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
-          "line": 168
+          "line": 232
         },
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
-          "line": 183
+          "line": 247
         }
       ]
     },
@@ -5295,7 +5312,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 282
+          "line": 301
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6600,7 +6617,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 183
+          "line": 202
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",

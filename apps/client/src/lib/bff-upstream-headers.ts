@@ -148,5 +148,11 @@ export function buildBffInternalHeaders(
   const clientIp = trustedIngressClientIp(source);
   if (clientIp) headers.set(BFF_INGRESS_CLIENT_IP_HEADER, clientIp);
   else headers.delete(BFF_INGRESS_CLIENT_IP_HEADER);
+  headers.set(
+    REQUEST_ID_HEADER,
+    resolveOrGenerateRequestId(
+      headers.get(REQUEST_ID_HEADER) ?? source.get(REQUEST_ID_HEADER),
+    ),
+  );
   return headers;
 }

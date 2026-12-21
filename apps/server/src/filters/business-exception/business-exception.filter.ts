@@ -52,6 +52,7 @@ import {
   extractRequestUserId,
   getRequestId,
   resolveMatchedRouteTemplate,
+  type RequestWithContext,
 } from '@/observability/request-context';
 import { sanitizeRoutePath } from '@/observability/log-redaction';
 import {
@@ -94,7 +95,7 @@ export class BusinessExceptionFilter implements ExceptionFilter {
       this.logger.error(logMessage, exception.stack);
       reportServerErrorSafely(this.errorReporter, exception, {
         source: 'business_exception',
-        requestId: getRequestId(),
+        requestId: getRequestId() ?? (request as RequestWithContext).requestId,
         route,
         method: request.method,
         statusCode: status,

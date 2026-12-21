@@ -1,17 +1,5 @@
 "use client";
 
-import {
-  isSelfHostOperationEventName,
-  toSelfHostGa4OperationName,
-} from "@shared/product-analytics";
-
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void;
-    __trainingloadTelemetryConsent?: boolean;
-  }
-}
-
 type AnalyticsValue =
   | string
   | number
@@ -30,33 +18,17 @@ export function cleanAnalyticsProperties(properties: AnalyticsProperties = {}) {
   ) as AnalyticsProperties;
 }
 
+// Public app builds send no external product telemetry or GA4 hits.
 export function isAnalyticsEnabled() {
-  return (
-    typeof window !== "undefined" &&
-    window.__trainingloadTelemetryConsent === true &&
-    typeof window.gtag === "function"
-  );
+  return false;
 }
 
 export function track(
-  eventName: string,
+  _eventName: string,
   _properties: AnalyticsProperties = {},
-) {
-  if (!isAnalyticsEnabled()) return;
-  if (!isSelfHostOperationEventName(eventName)) return;
+) {}
 
-  // Intentionally do not forward call-site properties. Self-host telemetry is
-  // an operation counter, not a channel for product, account, or training data.
-  window.gtag?.("event", toSelfHostGa4OperationName(eventName), {
-    deployment: "self_host",
-    page_location: "https://self-host.invalid/",
-    page_referrer: "",
-  });
-}
-
-export function trackPageView(properties: AnalyticsProperties = {}) {
-  track("$pageview", properties);
-}
+export function trackPageView(_properties: AnalyticsProperties = {}) {}
 
 export function identify(
   _userId: string | null | undefined,
@@ -127,6 +99,3 @@ export function trackMcpEvent<Name extends McpFunnelEventName>(
 ) {}
 
 export function initializeDeploymentAnalytics() {}
-
-// Public builds do not load a hosted analytics SDK or project identifier.
-export function GoogleAnalytics() { return null; }

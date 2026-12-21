@@ -567,4 +567,24 @@ describe("Local McpHubClient, McpDesktopPortCard & McpSettingsEntryCard", () => 
     expect(warning.textContent).toContain('"configuredPort":43212');
     expect(warning.textContent).toContain('"activePort":54321');
   });
+
+  it("emits consistent patOnly permission_preset for local token creation and revocation", async () => {
+    renderWithQuery(<McpHubClient deploymentMode="local" />);
+    const revokeBtn = await screen.findByRole("button", {
+      name: "McpHub.actions.revoke",
+    });
+    fireEvent.click(revokeBtn);
+    const revokeDialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(revokeDialog).getByRole("button", {
+        name: "McpHub.actions.confirmRevoke",
+      }),
+    );
+    await waitFor(() =>
+      expect(trackMcpEventMock).toHaveBeenCalledWith("mcp_token_revoked", {
+        permission_preset: "basic",
+        deployment_mode: "local",
+      }),
+    );
+  });
 });

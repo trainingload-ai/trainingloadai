@@ -41,9 +41,6 @@ vi.mock("../ReactScan", () => ({ ReactScan: () => null }));
 vi.mock("@/components/analytics/AnalyticsProvider", () => ({
   AnalyticsProvider: () => null,
 }));
-vi.mock("@/components/analytics/GoogleAnalytics", () => ({
-  GoogleAnalytics: () => null,
-}));
 vi.mock("@/providers/QueryProvider", () => ({
   default: ({ children }: { children: ReactNode }) => children,
 }));
@@ -157,5 +154,19 @@ describe("LocaleLayout font preloading", () => {
     );
     expect(toasterNode).not.toBeNull();
     expect(toasterNode?.props).toMatchObject({ position: "top-center" });
+  });
+
+  it("does not mount GoogleAnalytics in the app layout", async () => {
+    const tree = await LocaleLayout({
+      params: Promise.resolve({ locale: "en" }),
+      children: null,
+    });
+    const gaNode = findElement(
+      tree,
+      (el) =>
+        typeof el.type === "function" &&
+        el.type.name === "GoogleAnalytics",
+    );
+    expect(gaNode).toBeNull();
   });
 });

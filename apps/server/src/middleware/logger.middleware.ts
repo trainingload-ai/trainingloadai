@@ -6,6 +6,7 @@ import {
   getRequestId,
   resolveMatchedRouteTemplate,
   setRequestContextRoute,
+  type RequestWithContext,
 } from '@/observability/request-context';
 import { resolveLogFormat } from '@/observability/structured-json.logger';
 
@@ -132,7 +133,7 @@ export class LoggerMiddleware implements NestMiddleware {
       if (resolveLogFormat() === 'json') {
         const entry = {
           message: logMessage,
-          requestId: getRequestId(),
+          requestId: getRequestId() ?? (req as RequestWithContext).requestId,
           method,
           route,
           statusCode,

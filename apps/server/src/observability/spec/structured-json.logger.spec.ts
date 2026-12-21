@@ -120,4 +120,85 @@ describe('StructuredJsonLogger', () => {
     expect(stdout).toHaveLength(1);
     expect(JSON.parse(stdout[0]).message).toBe('visible info');
   });
+
+  it('handles circular arrays, BigInt values, throwing toJSON, and mixed query secrets without crashing', () => {
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const logger = new StructuredJsonLogger({
+      levels: ['error', 'warn', 'log'],
+      writeStdout: (line) => stdout.push(line),
+      writeStderr: (line) => stderr.push(line),
+    });
+
+    const circularArr: unknown[] = ['ok'];
+    circularArr.push(circularArr);
+
+    logger.log(
+      {
+        message:
+          'Mixed https://x.test/a?key=sk-proj-1234567890abcdef&b=1 and /cb?token=tl_mcp_secret123456&code=abc',
+        items: circularArr,
+        bigId: BigInt('9007199254740993'),
+        route: undefined,
+      },
+      'HTTP',
+    );
+
+    const unserializable = {
+      toJSON() {
+        throw new Error('boom toJSON');
+      },
+    };
+    logger.error('Failed to serialize', unserializable);
+
+    expect(stdout).toHaveLength(1);
+    const parsed = JSON.parse(stdout[0].trim()) as Record<string, unknown>;
+    expect(parsed.items).toEqual(['ok', '[CIRCULAR]']);
+    expect(parsed.bigId).toBe('9007199254740993');
+    expect(parsed).not.toHaveProperty('route');
+    expect(String(parsed.message)).not.toContain('sk-proj-1234567890abcdef');
+    expect(String(parsed.message)).not.toContain('tl_mcp_secret123456');
+    expect(String(parsed.message)).not.toContain('code=abc');
+    expect(String(parsed.message)).toContain('https://x.test/a');
+    expect(String(parsed.message)).toContain('/cb');
+
+    expect(stderr).toHaveLength(1);
+    const errParsed = JSON.parse(stderr[0].trim()) as Record<string, unknown>;
+    expect(errParsed.level).toBe('error');
+    expect(errParsed.message).toBe('Failed to serialize');
+  });
+
+  it('classifies single Error/stack optionalParams as stack instead of context and keeps extra params in meta', () => {
+    const stderr: string[] = [];
+    const logger = new StructuredJsonLogger({
+      levels: ['error', 'warn', 'log'],
+      writeStdout: () => undefined,
+      writeStderr: (line) => stderr.push(line),
+    });
+
+    const err = new Error('inner sk-ant-123456789012345');
+    logger.error('Caught error object', err);
+    logger.error(
+      'Caught stack string',
+      'Error: boom\n    at Service.run (/app/service.ts:12:5)',
+    );
+    logger.error(
+      'With meta object',
+      { token: 'tl_mcp_SECRET_999', attempt: 2 },
+      'Worker',
+    );
+
+    expect(stderr).toHaveLength(3);
+    const first = JSON.parse(stderr[0].trim()) as Record<string, unknown>;
+    expect(first.context).toBeUndefined();
+    expect(String(first.stack)).toContain('sk-[REDACTED]');
+
+    const second = JSON.parse(stderr[1].trim()) as Record<string, unknown>;
+    expect(second.context).toBeUndefined();
+    expect(String(second.stack)).toContain('Service.run');
+
+    const third = JSON.parse(stderr[2].trim()) as Record<string, unknown>;
+    expect(third.context).toBe('Worker');
+    expect(third.meta).toEqual({ token: '[REDACTED]', attempt: 2 });
+  });
 });

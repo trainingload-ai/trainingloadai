@@ -313,6 +313,7 @@ describe('LoggerMiddleware response logging', () => {
           originalUrl: '/api/activities/998877?include=raw',
           path: '/',
           query: {},
+          requestId: 'req-mw-fallback-01',
           user: { id: 'usr_abc_123' },
         } as never,
         {
@@ -328,6 +329,7 @@ describe('LoggerMiddleware response logging', () => {
 
       expect(logger.warn).toHaveBeenCalledWith(
         expect.objectContaining({
+          requestId: 'req-mw-fallback-01',
           method: 'GET',
           route: '/api/activities/:id',
           statusCode: 200,

@@ -86,6 +86,30 @@ describe('request-context', () => {
     finishListeners.forEach((fn) => fn());
   });
 
+  it('normalizes dynamic segments on initialRoute before finish fires', async () => {
+    const req = {
+      headers: { [REQUEST_ID_HEADER]: 'obs-trace-id-002' },
+      method: 'GET',
+      originalUrl:
+        '/api/activities/123456/items/550e8400-e29b-41d4-a716-446655440000?token=secret',
+      path: '/',
+    };
+    const res = {
+      setHeader: () => undefined,
+      on: () => undefined,
+    };
+
+    let initialRoute: string | undefined;
+    await new Promise<void>((resolve) => {
+      requestContextMiddleware(req as never, res as never, () => {
+        initialRoute = getRequestContext()?.route;
+        resolve();
+      });
+    });
+
+    expect(initialRoute).toBe('/api/activities/:id/items/:uuid');
+  });
+
   it('isolates concurrent request contexts with AsyncLocalStorage', async () => {
     const results = await Promise.all([
       new Promise<string | undefined>((resolve) => {
@@ -190,5 +214,26 @@ describe('log-redaction', () => {
       ok: 42,
     });
     expect(input.authorization).toBe('Bearer secret');
+  });
+
+  it('strips query before token redaction, handles circular arrays and BigInt, and avoids ReDoS', () => {
+    const mixed = redactLogText(
+      'GET /oauth/cb?token=tl_mcp_secret999999&state=xyz Bearer abcdefghij',
+    );
+    expect(mixed).not.toContain('tl_mcp_secret999999');
+    expect(mixed).not.toContain('state=xyz');
+    expect(mixed).not.toContain('abcdefghij');
+    expect(mixed).toContain('GET /oauth/cb Bearer [REDACTED]');
+
+    const longPath = `/${'a'.repeat(50000)}`;
+    const started = Date.now();
+    expect(redactLogText(longPath)).toBe(longPath);
+    expect(Date.now() - started).toBeLessThan(200);
+
+    const circular: unknown[] = [];
+    circular.push(circular, BigInt(42));
+    expect(
+      redactLogObject({ arr: circular, route: undefined, big: BigInt(99) }),
+    ).toEqual({ arr: ['[CIRCULAR]', '42'], big: '99' });
   });
 });

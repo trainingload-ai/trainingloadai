@@ -12,10 +12,12 @@ vi.mock("@deployment/analytics", async () => {
 });
 
 import { ApiFetchError, sanitizeApiEndpoint } from "./api-error";
-import { apiFetch } from "./api";
+import { apiDownloadFetch, apiFetch } from "./api";
 import {
   clearLastApiRequestIdForTest,
+  extractErrorRequestId,
   getLastApiRequestId,
+  setLastApiRequestId,
 } from "./request-id";
 
 describe("api telemetry & requestId handling", () => {
@@ -121,6 +123,77 @@ describe("api telemetry & requestId handling", () => {
         endpoint: "/dashboard",
         status: 0,
         errorCode: "NETWORK_ERROR",
+      }),
+    );
+  });
+
+  it("records lastApiRequestId only on failures, expires after TTL, and reports 502/download failures", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ code: 200, data: { ok: true } }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "x-request-id": "srv-ok-ignore-01",
+        },
+      }),
+    );
+    await apiFetch("/dashboard");
+    expect(getLastApiRequestId()).toBeUndefined();
+
+    // TTL expiry check
+    setLastApiRequestId("srv-ttl-trace-01", 1_000);
+    expect(getLastApiRequestId(25_000)).toBe("srv-ttl-trace-01");
+    expect(extractErrorRequestId(new Error("boom"), 32_000)).toBeUndefined();
+
+    // 502 invalid envelope on 200 response
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("not-json", {
+        status: 200,
+        headers: { "x-request-id": "srv-502-trace-02" },
+      }),
+    );
+    let caught502: unknown;
+    try {
+      await apiFetch("/plans/123");
+    } catch (error) {
+      caught502 = error;
+    }
+    expect((caught502 as ApiFetchError).status).toBe(502);
+    expect((caught502 as ApiFetchError).requestId).toBe("srv-502-trace-02");
+    expect(trackApiFailureMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "/plans/:id",
+        status: 502,
+        requestId: "srv-502-trace-02",
+        errorCode: "INVALID_RESPONSE",
+      }),
+    );
+
+    // apiDownloadFetch failure carries requestId and reports telemetry
+    trackApiFailureMock.mockReset();
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ error_code: "EXPORT_FAILED", message: "boom" }),
+        {
+          status: 500,
+          headers: { "x-request-id": "srv-dl-trace-03" },
+        },
+      ),
+    );
+    let caughtDl: unknown;
+    try {
+      await apiDownloadFetch("/activities/42/export");
+    } catch (error) {
+      caughtDl = error;
+    }
+    expect((caughtDl as ApiFetchError).requestId).toBe("srv-dl-trace-03");
+    expect(getLastApiRequestId()).toBe("srv-dl-trace-03");
+    expect(trackApiFailureMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "/activities/:id/export",
+        status: 500,
+        requestId: "srv-dl-trace-03",
+        errorCode: "EXPORT_FAILED",
       }),
     );
   });

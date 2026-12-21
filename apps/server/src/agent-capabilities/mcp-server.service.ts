@@ -32,6 +32,7 @@ import {
   normalizeInboundRequestId,
 } from '@/observability/request-context';
 import {
+  isBusinessMcpTool,
   MCP_ANALYTICS_PORT,
   type McpAnalyticsPort,
 } from './ports/mcp-analytics.port';
@@ -513,14 +514,56 @@ export class McpServerService implements OnModuleDestroy {
     };
     if (call.method !== 'tools/call' || typeof call.params?.name !== 'string')
       return;
+    const requestId =
+      typeof auth.extra?.requestId === 'string'
+        ? auth.extra.requestId
+        : getRequestId();
+    const tokenId =
+      typeof auth.extra?.tokenId === 'string' ? auth.extra.tokenId : undefined;
+    const userAgent =
+      typeof auth.extra?.userAgent === 'string'
+        ? auth.extra.userAgent
+        : undefined;
+    const userId = auth.extra.userId;
+    const emitToolError = (
+      toolName: string,
+      errorCode: string,
+      authMethod: AgentAuthMethod,
+    ) => {
+      if (!this.mcpAnalytics) return;
+      void Promise.resolve()
+        .then(() =>
+          this.mcpAnalytics?.trackToolCalled({
+            userId,
+            clientId: auth.clientId ?? null,
+            tokenId,
+            userAgent,
+            toolName,
+            authMethod,
+            outcome: 'error',
+            errorCode,
+            durationMs: 0,
+            requestId,
+            isBusinessTool: isBusinessMcpTool(toolName),
+          }),
+        )
+        .catch(() => undefined);
+    };
     const definition = this.catalog.get(call.params.name);
     if (!definition) {
       if (retiredNames.has(call.params.name)) {
+        const authMethod: AgentAuthMethod =
+          auth.extra.authMethod === 'personal_access_token'
+            ? 'personal_access_token'
+            : 'oauth2';
         await this.audit.record({
           context: {
-            userId: auth.extra.userId,
+            userId,
             clientId: auth.clientId,
             scopes: auth.scopes,
+            authMethod,
+            tokenId,
+            requestId,
             authChallenge: () => '',
           },
           toolName: call.params.name,
@@ -530,10 +573,14 @@ export class McpServerService implements OnModuleDestroy {
           durationMs: 0,
           outputBytes: 0,
         });
+        emitToolError(call.params.name, 'TOOL_NOT_FOUND', authMethod);
       }
       return;
     }
     const personal = auth.extra.authMethod === 'personal_access_token';
+    const authMethod: AgentAuthMethod = personal
+      ? 'personal_access_token'
+      : 'oauth2';
     const hidden = missingReadScopes(definition, auth.scopes).length > 0;
     const denied = response.status === 403 || (response.ok && hidden);
     if (
@@ -542,22 +589,26 @@ export class McpServerService implements OnModuleDestroy {
       definition.inputSchema.safeParse(call.params.arguments ?? {}).success
     )
       return;
+    const errorCode = denied ? 'INSUFFICIENT_SCOPE' : 'INVALID_REQUEST';
     await this.audit.record({
       context: {
-        userId: auth.extra.userId,
+        userId,
         clientId: auth.clientId,
         scopes: auth.scopes,
-        authMethod: personal ? 'personal_access_token' : 'oauth2',
+        authMethod,
+        tokenId,
+        requestId,
         authChallenge: (scopes) =>
           this.scopeChallenge(auth.resourceMetadataUrl, scopes),
       },
       toolName: definition.name,
       input: {},
       outcome: 'error',
-      errorCode: denied ? 'INSUFFICIENT_SCOPE' : 'INVALID_REQUEST',
+      errorCode,
       durationMs: 0,
       outputBytes: 0,
     });
+    emitToolError(definition.name, errorCode, authMethod);
   }
 
   private async requestBody(request: globalThis.Request, parsedBody?: unknown) {

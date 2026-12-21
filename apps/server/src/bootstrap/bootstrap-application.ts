@@ -30,7 +30,10 @@ import { registerPlanBodyParser } from './plan-body-parser';
 import { createGlobalValidationPipe } from './runtime-safety';
 import { resolveTrustProxySetting } from './self-host-network-security';
 import { MANAGED_STARTUP, type ManagedStartup } from './managed-startup.port';
-import { requestContextMiddleware } from '@/observability/request-context';
+import {
+  getRequestId,
+  requestContextMiddleware,
+} from '@/observability/request-context';
 import {
   createApplicationLogger,
   installBootstrapLoggerOverride,
@@ -70,6 +73,12 @@ export function applicationLogLevels(
     : ['error', 'warn', 'log', 'debug', 'verbose'];
 }
 
+function normalizeThrownError(value: unknown, fallback: string): Error {
+  if (value instanceof Error) return value;
+  if (typeof value === 'string' && value.trim()) return new Error(value);
+  return new Error(fallback);
+}
+
 export function installProcessExceptionHandlers(
   errorReporter: ServerErrorReporterPort,
   logger: Logger,
@@ -79,41 +88,51 @@ export function installProcessExceptionHandlers(
   let handlingUncaught = false;
 
   const onUnhandledRejection = (reason: unknown) => {
-    const error =
-      reason instanceof Error
-        ? reason
-        : new Error(typeof reason === 'string' ? reason : 'Unhandled promise rejection');
-    logger.error(
-      `[process] unhandledRejection code=UNHANDLED_REJECTION message=${error.message}`,
-      error.stack,
-      'Bootstrap',
-    );
+    const error = normalizeThrownError(reason, 'Unhandled promise rejection');
+    const requestId = getRequestId();
+    try {
+      logger.error(
+        `[process] unhandledRejection code=UNHANDLED_REJECTION message=${error.message}`,
+        error.stack,
+      );
+    } catch {
+      // Logging must never block error reporting.
+    }
     reportServerErrorSafely(errorReporter, error, {
       source: 'unhandled_exception',
       errorCode: 'UNHANDLED_REJECTION',
+      ...(requestId ? { requestId } : {}),
     });
   };
 
-  const onUncaughtException = (error: Error) => {
+  const onUncaughtException = (rawError: unknown) => {
     if (handlingUncaught) return;
     handlingUncaught = true;
-    logger.error(
-      `[process] uncaughtException code=UNCAUGHT_EXCEPTION message=${error.message}`,
-      error.stack,
-      'Bootstrap',
-    );
+    const error = normalizeThrownError(rawError, 'Uncaught exception');
+    const requestId = getRequestId();
+    try {
+      logger.error(
+        `[process] uncaughtException code=UNCAUGHT_EXCEPTION message=${error.message}`,
+        error.stack,
+      );
+    } catch {
+      // Logging must never prevent reporting, flushing, or exiting.
+    }
     reportServerErrorSafely(errorReporter, error, {
       source: 'unhandled_exception',
       errorCode: 'UNCAUGHT_EXCEPTION',
+      ...(requestId ? { requestId } : {}),
     });
     const flushPromise = Promise.resolve()
       .then(() => errorReporter.flush?.(2000))
       .catch(() => undefined);
+    let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 2000);
+      timer = setTimeout(resolve, 2000);
       timer.unref?.();
     });
     void Promise.race([flushPromise, timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
       if (exitOnUncaught) {
         process.exit(1);
       }

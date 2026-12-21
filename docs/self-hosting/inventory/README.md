@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 285 |
-| External URL literals | 243 |
+| Environment variables | 286 |
+| External URL literals | 244 |
 | Filesystem write sites | 230 |
-| Runtime variables missing from configuration docs | 219 |
+| Runtime variables missing from configuration docs | 220 |
 
 ## Undocumented runtime variables
 
@@ -160,6 +160,7 @@
 - `NEXT_BUILD_SOURCEMAPS` — apps
 - `NEXT_DIST_DIR` — apps
 - `NEXT_PUBLIC_AI_TODAY_WEATHER_ENABLED` — apps
+- `NEXT_PUBLIC_ANALYTICS_LOCAL_ENABLED` — apps
 - `NEXT_PUBLIC_APP_VERSION` — apps
 - `NEXT_PUBLIC_ASSET_BASE_URL` — apps
 - `NEXT_PUBLIC_BASE_URL` — apps

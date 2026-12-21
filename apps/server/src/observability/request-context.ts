@@ -116,9 +116,9 @@ export function requestContextMiddleware(
   next: NextFunction,
 ): void {
   const requestId = resolveOrGenerateRequestId(req.headers?.[REQUEST_ID_HEADER]);
-  const initialRoute = (req.originalUrl || req.url || req.path || '/')
-    .split('#', 1)[0]
-    ?.split('?', 1)[0];
+  const initialRoute = normalizeDynamicRouteSegments(
+    req.originalUrl || req.url || req.path || '/',
+  );
 
   req.requestId = requestId;
   res.setHeader(REQUEST_ID_HEADER, requestId);
