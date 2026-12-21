@@ -54,6 +54,7 @@ import { ActivityCardFooter } from "@/components/activities/activity-card-footer
 import { Link } from "@/i18n/navigation";
 import { getSportDisplayName, type SportDefinition } from "@/api/sports";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
 import { activitySupportsDistance } from "@/lib/activity-presentation";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { ManagedActivityExportMenuItems } from "@deployment/managed-ui";
@@ -102,11 +103,17 @@ export function ActivityFeedCard({
   const publicDemo = usePublicDemo();
   const queryClient = useQueryClient();
   const sportLabel = getSportDisplayName(sportCatalog, activity, tSports);
-  const displayTitle = getLocalizedActivityTitle(
+  const localizedActivityTitle = getLocalizedActivityTitle(
     activity,
     tActivityTitle,
     t("common.untitledActivity"),
   );
+  const titleDisplay = resolveLinkedActivityTitleDisplay({
+    localizedActivityTitle,
+    activityName: activity.title,
+    titleSource: activity.titleSource,
+    linkedWorkoutName: activity.linkedPlanWorkout?.name,
+  });
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
@@ -183,7 +190,8 @@ export function ActivityFeedCard({
   return (
     <>
       <ActivitySummaryCard
-        title={displayTitle}
+        title={titleDisplay.primaryTitle}
+        subtitle={titleDisplay.secondaryTitle}
         sportType={activity.sportType}
         subSportType={activity.subSportType}
         sportLabel={sportLabel}

@@ -60,6 +60,20 @@
         "moved": "Reprogramada",
         "skipped": "Omitida"
       }
+    },
+    "rename": {
+      "editButton": "Renombrar actividad",
+      "inputLabel": "Título de la actividad",
+      "placeholder": "Introduce el título de la actividad",
+      "save": "Guardar",
+      "saving": "Guardando...",
+      "cancel": "Cancelar",
+      "resetDefault": "Restablecer predeterminado",
+      "linkedWorkoutHint": "Edita el título propio de esta actividad sin cambiar el nombre de la sesión vinculada.",
+      "saved": "Título de la actividad actualizado",
+      "resetSuccess": "Título predeterminado restablecido",
+      "failed": "No se pudo actualizar el título de la actividad",
+      "tooLong": "El título debe tener como máximo {max} caracteres"
     }
   },
   "ColorPicker": {

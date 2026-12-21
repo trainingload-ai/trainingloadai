@@ -65,6 +65,20 @@
         "postponedDay": "Demo シナリオ：トレーニングを1日延期しました。",
         "shortened": "Demo シナリオ：予定していたトレーニングを短縮しました。"
       }
+    },
+    "rename": {
+      "editButton": "アクティビティ名を変更",
+      "inputLabel": "アクティビティタイトル",
+      "placeholder": "アクティビティタイトルを入力",
+      "save": "保存",
+      "saving": "保存中...",
+      "cancel": "キャンセル",
+      "resetDefault": "デフォルトに戻す",
+      "linkedWorkoutHint": "アクティビティ自身のタイトルを編集します。紐づいたワークアウト名は変更されません。",
+      "saved": "アクティビティタイトルを更新しました",
+      "resetSuccess": "デフォルトタイトルに戻しました",
+      "failed": "アクティビティタイトルの更新に失敗しました",
+      "tooLong": "タイトルは{max}文字以内で入力してください"
     }
   },
   "ColorPicker": {

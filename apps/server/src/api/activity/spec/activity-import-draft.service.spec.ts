@@ -61,7 +61,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
   const recomputeCreate = jest.fn();
   const tx = {
     $executeRaw: executeRaw,
-    activity: { findFirst: activityFindFirst, update: activityUpdate },
+    activity: { findFirst: activityFindFirst, updateMany: activityUpdate },
     activityImportDraft: { update: draftUpdate },
     activityRecomputeJob: { create: recomputeCreate },
   };
@@ -71,7 +71,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
     }
     return Promise.all(callback as Promise<unknown>[]);
   });
-  const findHashIdById = jest.fn();
+  const findCommittedActivity = jest.fn();
   const service = new ActivityImportDraftService(
     {
       $queryRaw: queryRaw,
@@ -82,7 +82,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
     {} as never,
     {} as never,
     {} as never,
-    { findHashIdById } as never,
+    { findFirst: findCommittedActivity } as never,
     { refreshBatchProgress: jest.fn() } as never,
     { t: jest.fn((key: string) => key) } as never,
     {
@@ -103,7 +103,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
     batchCreate,
     draftUpdate,
     executeRaw,
-    findHashIdById,
+    findCommittedActivity,
     itemCreate,
     recomputeCreate,
     service,
@@ -221,7 +221,7 @@ describe('ActivityImportDraftService idempotency', () => {
       activityFindFirst,
       activityUpdate,
       draftUpdate,
-      findHashIdById,
+      findCommittedActivity,
       recomputeCreate,
       service,
     } = createService([[committed], [updated]]);
@@ -229,24 +229,30 @@ describe('ActivityImportDraftService idempotency', () => {
       id: 42,
       startTime: new Date('2026-08-19T10:00:00.000Z'),
     });
-    activityUpdate.mockResolvedValue({ id: 42 });
+    activityUpdate.mockResolvedValue({ count: 1 });
     draftUpdate.mockResolvedValue({ id: committed.id });
     recomputeCreate.mockResolvedValue({ id: 'replay-rpe' });
-    findHashIdById.mockResolvedValue('activity-hash');
+    findCommittedActivity.mockResolvedValue({
+      hashId: 'activity-hash',
+      activityName: 'New name',
+    });
 
     const result = await service.commitDraft({
       draftId: committed.id,
       sessionRpe: 6,
+      activityName: 'Old draft name',
       userId,
     });
 
+    expect(result.preview.activityName).toBe('New name');
     expect(activityUpdate).toHaveBeenCalledWith({
-      where: { id: 42 },
-      data: expect.objectContaining({
+      where: { id: 42, userId, state: 1, mergedIntoActivityId: null },
+      data: {
         sessionRpe: 6,
         processingStatus: 'ANALYZING',
+        processingUpdatedAt: expect.any(Date),
         readyAt: null,
-      }),
+      },
     });
     expect(recomputeCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -271,7 +277,7 @@ describe('ActivityImportDraftService idempotency', () => {
       activityFindFirst,
       activityUpdate,
       draftUpdate,
-      findHashIdById,
+      findCommittedActivity,
       recomputeCreate,
       service,
     } = createService([[committed], [updated]]);
@@ -280,9 +286,9 @@ describe('ActivityImportDraftService idempotency', () => {
       startTime: new Date('2026-08-19T10:00:00.000Z'),
       processingStatus: $Enums.ActivityProcessingStatus.MATERIALIZED,
     });
-    activityUpdate.mockResolvedValue({ id: 43 });
+    activityUpdate.mockResolvedValue({ count: 1 });
     draftUpdate.mockResolvedValue({ id: committed.id });
-    findHashIdById.mockResolvedValue('activity-hash-43');
+    findCommittedActivity.mockResolvedValue({ hashId: 'activity-hash-43' });
 
     const result = await service.commitDraft({
       draftId: committed.id,
@@ -291,7 +297,7 @@ describe('ActivityImportDraftService idempotency', () => {
     });
 
     expect(activityUpdate).toHaveBeenCalledWith({
-      where: { id: 43 },
+      where: { id: 43, userId, state: 1, mergedIntoActivityId: null },
       data: { sessionRpe: 7 },
     });
     expect(recomputeCreate).not.toHaveBeenCalled();
@@ -303,14 +309,16 @@ describe('ActivityImportDraftService idempotency', () => {
     const executeRaw = jest.fn<() => Promise<number>>();
     const uploadFile = jest.fn(async () => ({ fileKey: 'uploads/mobile.fit' }));
     const upsertSourceObject = jest.fn(async () => ({ id: 'src_mobile_1' }));
-    const normalize = jest.fn(async (input: { metadata?: Record<string, unknown> }) => ({
-      payloads: [
-        {
-          ...buildCanonicalPayload(),
-          metadata: { ...(input.metadata ?? {}) },
-        },
-      ],
-    }));
+    const normalize = jest.fn(
+      async (input: { metadata?: Record<string, unknown> }) => ({
+        payloads: [
+          {
+            ...buildCanonicalPayload(),
+            metadata: { ...(input.metadata ?? {}) },
+          },
+        ],
+      }),
+    );
     const resolveSportDefinitionCode = jest.fn(async () => 'ROAD_RUNNING');
     queryRaw.mockResolvedValueOnce([
       {
@@ -1682,13 +1690,15 @@ describe('ActivityImportDraftService commitDraft async handoff and fence state m
     const harness = createRealFenceHarness();
     const originalTransaction = harness.prisma.$transaction;
     let failedOnce = false;
-    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-      if (!failedOnce && harness.activities.size > 0) {
-        failedOnce = true;
-        throw new Error('transient commit transaction error');
-      }
-      return originalTransaction(callback);
-    });
+    harness.prisma.$transaction = jest.fn(
+      async (callback: (tx: any) => Promise<unknown>) => {
+        if (!failedOnce && harness.activities.size > 0) {
+          failedOnce = true;
+          throw new Error('transient commit transaction error');
+        }
+        return originalTransaction(callback);
+      },
+    );
 
     await expect(
       harness.service.commitDraft({
@@ -1790,13 +1800,15 @@ describe('ActivityImportDraftService commitDraft async handoff and fence state m
       });
     const originalTransaction = harness.prisma.$transaction;
     let threw = false;
-    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-      if (!threw && harness.activities.size > 0) {
-        threw = true;
-        throw new Error('db error after concurrent source attached');
-      }
-      return originalTransaction(callback);
-    });
+    harness.prisma.$transaction = jest.fn(
+      async (callback: (tx: any) => Promise<unknown>) => {
+        if (!threw && harness.activities.size > 0) {
+          threw = true;
+          throw new Error('db error after concurrent source attached');
+        }
+        return originalTransaction(callback);
+      },
+    );
 
     await expect(
       harness.service.commitDraft({
@@ -1827,13 +1839,15 @@ describe('ActivityImportDraftService commitDraft async handoff and fence state m
       });
     const originalTransaction = harness.prisma.$transaction;
     let threw = false;
-    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-      if (!threw && harness.activities.size > 0) {
-        threw = true;
-        throw new Error('late failure after draft takeover');
-      }
-      return originalTransaction(callback);
-    });
+    harness.prisma.$transaction = jest.fn(
+      async (callback: (tx: any) => Promise<unknown>) => {
+        if (!threw && harness.activities.size > 0) {
+          threw = true;
+          throw new Error('late failure after draft takeover');
+        }
+        return originalTransaction(callback);
+      },
+    );
 
     await expect(
       harness.service.commitDraft({
@@ -1854,13 +1868,15 @@ describe('ActivityImportDraftService commitDraft async handoff and fence state m
     const harness = createRealFenceHarness();
     const originalTransaction = harness.prisma.$transaction;
     let threw = false;
-    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-      if (!threw && harness.activities.size > 0) {
-        threw = true;
-        throw new Error('commit transaction timeout');
-      }
-      return originalTransaction(callback);
-    });
+    harness.prisma.$transaction = jest.fn(
+      async (callback: (tx: any) => Promise<unknown>) => {
+        if (!threw && harness.activities.size > 0) {
+          threw = true;
+          throw new Error('commit transaction timeout');
+        }
+        return originalTransaction(callback);
+      },
+    );
 
     await expect(
       harness.service.commitDraft({
@@ -1882,13 +1898,15 @@ describe('ActivityImportDraftService commitDraft async handoff and fence state m
     const harness = createRealFenceHarness();
     const originalTransaction = harness.prisma.$transaction;
     let threw = false;
-    harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-      if (!threw && harness.activities.size > 0) {
-        threw = true;
-        throw new Error('primary commit failure');
-      }
-      return originalTransaction(callback);
-    });
+    harness.prisma.$transaction = jest.fn(
+      async (callback: (tx: any) => Promise<unknown>) => {
+        if (!threw && harness.activities.size > 0) {
+          threw = true;
+          throw new Error('primary commit failure');
+        }
+        return originalTransaction(callback);
+      },
+    );
     harness.prisma.activity.deleteMany.mockImplementationOnce(async () => {
       harness.cleanupTimeline.push(
         `activity.deleteMany:${harness.getDraft().status}`,
@@ -1921,13 +1939,15 @@ describe('ActivityImportDraftService commitDraft async handoff and fence state m
       const harness = createRealFenceHarness();
       const originalTransaction = harness.prisma.$transaction;
       let threw = false;
-      harness.prisma.$transaction = jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
-        if (!threw && harness.activities.size > 0) {
-          threw = true;
-          throw new Error(conflictMessage);
-        }
-        return originalTransaction(callback);
-      });
+      harness.prisma.$transaction = jest.fn(
+        async (callback: (tx: any) => Promise<unknown>) => {
+          if (!threw && harness.activities.size > 0) {
+            threw = true;
+            throw new Error(conflictMessage);
+          }
+          return originalTransaction(callback);
+        },
+      );
 
       let thrown: unknown;
       try {

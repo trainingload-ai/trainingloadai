@@ -185,9 +185,12 @@ export function PlanWorkoutActivityLinkControl({
     };
   }, [menuOpen, presentation, scheduledDateKey, sportType, loadVersion, linkedActivity?.hashId]);
 
-  const invalidatePlans = React.useCallback(async () => {
-    await invalidateAfterPlanMutation(queryClient);
-  }, [queryClient]);
+  const invalidatePlans = (nextHashId?: string) =>
+    invalidateAfterPlanMutation(queryClient, {
+      activityHashIds: [linkedActivity?.hashId, nextHashId].filter(
+        (id): id is string => Boolean(id),
+      ),
+    });
 
   const runReplace = async (
     activity: V2ActivityListItem,
@@ -213,12 +216,12 @@ export function PlanWorkoutActivityLinkControl({
         expectedCurrentWorkoutId: other?.workoutId ?? null,
         expectedTargetActivityHashId: linkedActivity?.hashId ?? null,
       });
-      await invalidatePlans();
+      await invalidatePlans(activity.hashId);
       toast.success(t("toast.linkSuccess"));
       setMenuOpen(false);
       onPageBack?.();
     } catch {
-      await invalidatePlans().catch(() => undefined);
+      await invalidatePlans(activity.hashId).catch(() => undefined);
       setLoadVersion((value) => value + 1);
       toast.error(t("toast.linkFailed"));
     } finally {

@@ -28,6 +28,7 @@ import {
   trackProductFunnelEvent,
 } from "@deployment/managed-ui";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
 import { resolveActivityDetailSectionParam } from "@/lib/activity-detail-policy";
 
 const CommonActivityDetail = dynamic(
@@ -167,11 +168,19 @@ const ActivityDetailPage = () => {
     title: tMobile("activityDetail"),
     backHref: "/activities",
   });
-  const activityDisplayTitle = getLocalizedActivityTitle(
+  const localizedActivityTitle = getLocalizedActivityTitle(
     activity,
     tActivityTitle,
     t("title"),
   );
+  const activityDisplayTitle = activity
+    ? resolveLinkedActivityTitleDisplay({
+        localizedActivityTitle,
+        activityName: activity.activityName,
+        titleSource: activity.titleSource,
+        linkedWorkoutName: activity.linkedPlanWorkout?.name,
+      }).primaryTitle
+    : localizedActivityTitle;
   useEffect(() => {
     if (isLoading) {
       document.title = t("loading");
@@ -203,6 +212,7 @@ const ActivityDetailPage = () => {
   if (isMobile) {
     return (
       <MobileActivityDetailPageContent
+        allowTitleEdit
         previewActivity={activity}
         initialSection={initialSection}
       />

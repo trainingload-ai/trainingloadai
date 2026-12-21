@@ -51,6 +51,21 @@ const REQUIRED_SPORT_KEYS = [
   "other",
 ] as const;
 
+const REQUIRED_RENAME_KEYS = [
+  "editButton",
+  "inputLabel",
+  "placeholder",
+  "save",
+  "saving",
+  "cancel",
+  "resetDefault",
+  "linkedWorkoutHint",
+  "saved",
+  "resetSuccess",
+  "failed",
+  "tooLong",
+] as const;
+
 function loadLocaleActivityTitleMessages(locale: string) {
   const filePath = resolve(
     process.cwd(),
@@ -61,6 +76,7 @@ function loadLocaleActivityTitleMessages(locale: string) {
       untitled: string;
       periods: Record<string, string>;
       sports: Record<string, string>;
+      rename: Record<string, string>;
       demo: {
         base: Record<string, string>;
         detail: Record<string, string>;
@@ -115,6 +131,13 @@ describe("ActivityTitle message bundles across all 10 locales", () => {
         expect(typeof label).toBe("string");
         expect(label.trim().length).toBeGreaterThan(0);
       }
+
+      for (const key of REQUIRED_RENAME_KEYS) {
+        const value = bundle.rename[key];
+        expect(typeof value).toBe("string");
+        expect(value.trim().length).toBeGreaterThan(0);
+      }
+      expect(bundle.rename.tooLong).toContain("{max}");
     },
   );
 });

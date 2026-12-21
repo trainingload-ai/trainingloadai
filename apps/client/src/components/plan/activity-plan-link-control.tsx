@@ -13,6 +13,7 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Activity } from "@/api/activities";
 import type { V2ActivityListItem } from "@/api/v2-activities";
 import {
   getActivityPlanCandidates,
@@ -102,7 +103,9 @@ export function ActivityPlanLinkControl({
       setPending(true);
       const res = await replaceActivityPlanLink(activity.hashId, c.workoutId);
       const next = res?.linkedPlanWorkout;
-      await invalidateAfterPlanMutation(queryClient);
+      await invalidateAfterPlanMutation(queryClient, {
+        activityHashIds: [activity.hashId, ...(c.occupiedBy ? [c.occupiedBy.hashId] : [])],
+      });
       if (next) {
         onLinkedPlanWorkoutChange?.(next);
         toast.success(t("toast.linkSuccess"));
@@ -126,7 +129,7 @@ export function ActivityPlanLinkControl({
     try {
       setPending(true);
       await removeActivityPlanLink(activity.hashId);
-      await invalidateAfterPlanMutation(queryClient);
+      await invalidateAfterPlanMutation(queryClient, { activityHashIds: [activity.hashId] });
       onLinkedPlanWorkoutChange?.(null);
       toast.success(t("toast.unlinkSuccess"));
       setMenuOpen(false);
@@ -318,6 +321,24 @@ export function ActivityDetailPlanLinkControl({
       }}
       onLinkedPlanWorkoutChange={(linkedPlanWorkout) => {
         queryClient.setQueryData(queryKey, { linkedPlanWorkout });
+        queryClient.setQueryData<Activity | undefined>(
+          queryKeys.activity.detail(hashId),
+          (prev) =>
+            prev
+              ? {
+                  ...prev,
+                  linkedPlanWorkout: linkedPlanWorkout
+                    ? {
+                        planId: linkedPlanWorkout.planId ?? "",
+                        workoutId: linkedPlanWorkout.workoutId,
+                        name: linkedPlanWorkout.name,
+                        sportType: linkedPlanWorkout.sportType,
+                        source: linkedPlanWorkout.source,
+                      }
+                    : null,
+                }
+              : prev,
+        );
       }}
     />
   );

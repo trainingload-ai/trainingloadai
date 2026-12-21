@@ -340,6 +340,17 @@ const ACTIVITY_DETAIL_INCLUDE = {
       { targetScaleValue: 'asc' as const },
     ],
   },
+  planWorkoutLinks: {
+    where: { unlinkedAt: null },
+    take: 1,
+    orderBy: { linkedAt: 'desc' as const },
+    select: {
+      source: true,
+      planWorkout: {
+        select: { id: true, name: true, sportType: true, planId: true },
+      },
+    },
+  },
   activitySources: {
     where: { isActive: true },
     orderBy: [{ isPrimary: 'desc' as const }, { createdAt: 'asc' as const }],
@@ -1273,6 +1284,15 @@ export class ActivityQueryService {
       subSport: number | null;
       avgSpeed: number | null;
       thirdPartyProvider?: string | null;
+      planWorkoutLinks?: ReadonlyArray<{
+        source: string;
+        planWorkout?: {
+          id: string;
+          name: string | null;
+          sportType: $Enums.SportType;
+          planId: string | null;
+        } | null;
+      }>;
       activitySources?: ReadonlyArray<{
         isPrimary?: boolean | null;
         metadata?: unknown;
@@ -1285,11 +1305,27 @@ export class ActivityQueryService {
     const sanitizedSources = Array.isArray(activity.activitySources)
       ? activity.activitySources.map(({ metadata: _metadata, ...rest }) => rest)
       : undefined;
+    const { planWorkoutLinks, ...restActivity } = activity;
+    const primaryLink = Array.isArray(planWorkoutLinks)
+      ? planWorkoutLinks[0]
+      : undefined;
+    const linkedWorkout = primaryLink?.planWorkout;
+    const linkedPlanWorkout =
+      primaryLink && linkedWorkout
+        ? {
+            planId: linkedWorkout.planId,
+            workoutId: linkedWorkout.id,
+            name: linkedWorkout.name,
+            sportType: linkedWorkout.sportType,
+            source: primaryLink.source,
+          }
+        : null;
     return {
-      ...activity,
+      ...restActivity,
       ...(sanitizedSources !== undefined
         ? { activitySources: sanitizedSources }
         : {}),
+      ...(planWorkoutLinks !== undefined ? { linkedPlanWorkout } : {}),
       subSportType: activity.sportDefinitionCode ?? null,
       fitSubSport: activity.subSport ?? null,
       averageSpeed: activity.avgSpeed ?? null,

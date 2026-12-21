@@ -97,6 +97,7 @@ import { formatSecondsToTime } from "@/utils/timeFormatter";
 import type { SportType } from "@/api/activities";
 import { getHomeWeekRange } from "./home-week-range";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
 import { AiDataConsentReminder } from "@/components/ai-consent/AiDataConsentReminder";
 import { PlanWorkoutListRow } from "@/components/plan/plan-workout-list-row";
 import { WorkoutMiniChart } from "@/components/plan/mobile-plan-workout-row";
@@ -1336,6 +1337,20 @@ function RecentActivityPanel({
             <div className="space-y-3">
               {list.map((activity, index) => {
                 const statusText = statusLabel(activity.status);
+                const localizedTitle = getLocalizedActivityTitle(
+                  activity,
+                  tActivityTitle,
+                  t("recentActivity.untitled"),
+                );
+                const titleDisplay = resolveLinkedActivityTitleDisplay({
+                  localizedActivityTitle: localizedTitle,
+                  activityName: activity.title,
+                  titleSource: activity.titleSource,
+                  linkedWorkoutName: activity.linkedPlanWorkout?.name,
+                });
+                const timeLabel = activity.startTime
+                  ? formatLocalMonthDayClock(activity.startTime, timeFormat)
+                  : homeData.recentActivity.time;
                 return (
                   <Link
                     key={`${activity.id}-${activity.hashId}`}
@@ -1356,16 +1371,12 @@ function RecentActivityPanel({
                     />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">
-                        {getLocalizedActivityTitle(
-                          activity,
-                          tActivityTitle,
-                          t("recentActivity.untitled"),
-                        )}
+                        {titleDisplay.primaryTitle}
                       </div>
-                      <div className="mt-1 text-caption text-muted-foreground">
-                        {activity.startTime
-                          ? formatLocalMonthDayClock(activity.startTime, timeFormat)
-                          : homeData.recentActivity.time}
+                      <div className="mt-1 truncate text-caption text-muted-foreground">
+                        {[titleDisplay.secondaryTitle, timeLabel]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </div>
                       <div className="mt-1 truncate text-caption text-muted-foreground">
                         {typeof activity.distance === "number" && typeof activity.duration === "number"
