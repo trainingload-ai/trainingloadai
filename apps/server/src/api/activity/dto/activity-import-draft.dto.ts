@@ -5,8 +5,10 @@ import {
   IsString,
   Max,
   Min,
+  Validate,
   ValidateIf,
 } from 'class-validator';
+import { ActivityTitleConstraint } from './update-activity-title.dto';
 
 export class CommitActivityImportDraftDto {
   @ValidateIf((_o, v) => v != null)
@@ -19,4 +21,9 @@ export class CommitActivityImportDraftDto {
   @IsOptional()
   @IsString()
   workoutId?: string;
+
+  @ValidateIf((_o, v) => v !== undefined && v !== null)
+  @IsString()
+  @Validate(ActivityTitleConstraint)
+  activityName?: string | null;
 }

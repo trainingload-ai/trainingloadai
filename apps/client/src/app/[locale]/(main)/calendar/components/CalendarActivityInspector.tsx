@@ -28,6 +28,8 @@ import {
   useCoachDetailHost,
 } from "@/app/[locale]/(main)/ai-coach/coach-preview-panel";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { useGetActivity } from "@/hooks/useActivities";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { cn } from "@/lib/utils";
 import { MobileActivityDetailSheetContent } from "./MobileActivityDetailSheetContent";
 
@@ -51,6 +53,7 @@ export function CalendarActivityInspector({
   const tMobile = useTranslations("MobileCalendarTimeline");
   const zh = locale.startsWith("zh");
   const queryClient = useQueryClient();
+  const publicDemo = usePublicDemo();
   const coachPanel = useCoachPanel();
   const detailHost = useCoachDetailHost();
   const inlineAskCoach = useContext(CoachInlineAskContext);
@@ -85,8 +88,10 @@ export function CalendarActivityInspector({
   };
 
   const activityId = activity.hashId ?? String(activity.id ?? "");
+  const detailQuery = useGetActivity(activityId);
+  const resolvedActivity = detailQuery.data ?? activity;
   const title = getLocalizedActivityTitle(
-    activity,
+    resolvedActivity,
     tActivityTitle,
     zh ? "活动" : "Activity",
   );
@@ -140,6 +145,7 @@ export function CalendarActivityInspector({
         <MobileActivityDetailSheetContent
           previewActivity={activity}
           embeddedInPopover
+          allowTitleEdit={!publicDemo.active}
         />
       </div>
 

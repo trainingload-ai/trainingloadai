@@ -152,6 +152,7 @@ export function CalendarWorkoutActivity({
               <div className="-mx-4">
                 <MobileActivityDetailSheetContent
                   previewActivity={activity}
+                  allowTitleEdit={!readOnly}
                   embeddedInPopover
                 />
               </div>

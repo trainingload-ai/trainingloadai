@@ -29,6 +29,9 @@ import { queryKeys } from "@/lib/query-keys";
 import { useStore } from "@/lib/store";
 import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
+import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
+import { ActivityTitleInlineEditor, useTitleEditTrigger } from "@/components/activities/ActivityTitleInlineEditor";
+import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { MobileActivitySkeleton } from "./MobileActivitySkeleton";
 import { MobileActivityMapHero } from "./MobileActivityMapHero";
 import { getActivityDetailState } from "@shared/activity-detail";
@@ -269,11 +272,13 @@ export function MobileActivityDetailSheetContent({
   previewActivity,
   showAnalysis = true,
   embeddedInPopover = false,
+  allowTitleEdit = false,
   initialSection,
 }: {
   previewActivity: Activity;
   showAnalysis?: boolean;
   embeddedInPopover?: boolean;
+  allowTitleEdit?: boolean;
   initialSection?: ActivityDetailSection;
 }) {
   const locale = useLocale();
@@ -281,19 +286,35 @@ export function MobileActivityDetailSheetContent({
   const tCalendar = useTranslations("CalendarExperience");
   const tDetail = useTranslations("ActivityDetail");
   const tActivityTitle = useTranslations("ActivityTitle");
+  const tRename = useTranslations("ActivityTitle.rename");
   const tOverview = useTranslations("Overview.stats");
   const tSports = useTranslations("SportCatalog");
+  const publicDemo = usePublicDemo();
   const { systemUnit } = useStore();
   const { data: sportCatalog = [] } = useSportCatalog();
   const activityId = previewActivity.hashId ?? String(previewActivity.id ?? "");
   const detailQuery = useGetActivity(activityId);
   const activity = detailQuery.data ?? previewActivity;
   const { data: profile } = useUserProfile();
-  const title = getLocalizedActivityTitle(
+  const [isRenamingTitle, setIsRenamingTitle] = React.useState(false);
+  const editTitleButtonRef = useTitleEditTrigger(isRenamingTitle);
+  React.useEffect(() => {
+    setIsRenamingTitle(false);
+  }, [activityId]);
+  const localizedActivityTitle = getLocalizedActivityTitle(
     activity,
     tActivityTitle,
     tDetail("untitledActivity"),
   );
+  const titleDisplay = resolveLinkedActivityTitleDisplay({
+    localizedActivityTitle,
+    activityName: activity.activityName,
+    titleSource: activity.titleSource,
+    linkedWorkoutName: activity.linkedPlanWorkout?.name,
+  });
+  const title = titleDisplay.primaryTitle;
+  const canEditTitle =
+    allowTitleEdit && !publicDemo.loading && !publicDemo.active && Boolean(activity.hashId);
   const startLabel = activity.startTime
     ? new Intl.DateTimeFormat(locale, {
         month: "short",
@@ -484,8 +505,35 @@ export function MobileActivityDetailSheetContent({
         distanceLabel={distanceLabel}
         showMap={showAnalysis && detailPolicy.showMap}
         title={title}
+        subtitle={titleDisplay.secondaryTitle}
         compact={embeddedInPopover}
+        onEditTitle={
+          canEditTitle && !isRenamingTitle
+            ? () => setIsRenamingTitle(true)
+            : undefined
+        }
+        editTitleLabel={tRename("editButton")}
+        editTitleButtonRef={editTitleButtonRef}
       />
+
+      {canEditTitle && isRenamingTitle && activity.hashId ? (
+        <div
+          className={cn(
+            "px-3 pt-3",
+            !embeddedInPopover && "bg-card",
+          )}
+        >
+          <ActivityTitleInlineEditor
+            hashId={activity.hashId}
+            currentActivityName={activity.activityName}
+            currentTitleSource={activity.titleSource}
+            localizedActivityTitle={localizedActivityTitle}
+            usesLinkedWorkoutTitle={titleDisplay.usesLinkedWorkoutTitle}
+            surfaceVariant="card"
+            onClose={() => setIsRenamingTitle(false)}
+          />
+        </div>
+      ) : null}
 
       <div
         className={cn(

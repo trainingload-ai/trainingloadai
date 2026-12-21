@@ -480,6 +480,28 @@ export function McpClientBrandGlyph({
   }
 }
 
+export function McpClientIconStrip({ overlap = false }: { overlap?: boolean }) {
+  const clients = ["claude", "chatgpt", "gemini", "grok"] as const;
+  const visible = overlap ? clients.slice(0, 3) : clients;
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("flex shrink-0", overlap ? "-space-x-[5px]" : "gap-1")}
+    >
+      {visible.map((id) => (
+        <McpClientBrandGlyph
+          key={id}
+          id={id}
+          className={cn(
+            "size-[22px] rounded-md bg-muted p-1 text-foreground",
+            overlap && "ring-1 ring-(--panel) not-last:ps-0.5 not-last:pe-1.5",
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
  * Balanced 26×26 rounded badge framing each official AI client brand mark
  * inside the Hub-and-Spoke diagram pills (works cleanly in light & dark mode).

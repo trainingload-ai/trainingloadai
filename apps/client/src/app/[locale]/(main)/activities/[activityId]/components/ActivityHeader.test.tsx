@@ -152,4 +152,66 @@ describe("ActivityHeader sport type chip", () => {
     expect(screen.getByText("Trainingload.ai")).toBeVisible();
     expect(screen.queryByText("手动上传")).not.toBeInTheDocument();
   });
+
+  it("promotes linked workout title for AUTO activities and opens inline rename targeting the activity title", () => {
+    render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          activityName: "Evening Run",
+          titleSource: "AUTO",
+          linkedPlanWorkout: {
+            planId: "plan-1",
+            workoutId: "workout-1",
+            name: "轻松跑 · 20 分钟",
+            sportType: "RUN",
+            source: "AUTO",
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "轻松跑 · 20 分钟" }),
+    ).toBeVisible();
+    const renameTrigger = screen.getByRole("button", {
+      name: "ActivityTitle.rename.editButton",
+    });
+    expect(renameTrigger).toBeVisible();
+
+    fireEvent.click(renameTrigger);
+
+    const input = screen.getByLabelText(
+      "ActivityTitle.rename.inputLabel",
+    ) as HTMLInputElement;
+    expect(input).toBeVisible();
+    expect(input.value).not.toBe("轻松跑 · 20 分钟");
+    expect(
+      screen.getByText("ActivityTitle.rename.linkedWorkoutHint"),
+    ).toBeVisible();
+  });
+
+  it("keeps USER_CUSTOM title primary when linked to a workout", () => {
+    render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          activityName: "奥森 10km 节奏跑",
+          titleSource: "USER_CUSTOM",
+          linkedPlanWorkout: {
+            planId: "plan-1",
+            workoutId: "workout-1",
+            name: "轻松跑 · 20 分钟",
+            sportType: "RUN",
+            source: "MANUAL",
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "奥森 10km 节奏跑" }),
+    ).toBeVisible();
+    expect(screen.queryByText("轻松跑 · 20 分钟")).not.toBeInTheDocument();
+  });
 });

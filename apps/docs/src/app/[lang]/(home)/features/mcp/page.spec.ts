@@ -275,7 +275,7 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
   });
 
   it.each(ALL_LOCALES)(
-    "renders locale-safe client destinations in %s",
+    "renders locale-safe source and client destinations in %s",
     (lang) => {
       const { landing } = JSON.parse(
         fs.readFileSync(path.join(MESSAGES_DIR, `${lang}.json`), "utf8"),
@@ -284,7 +284,19 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         createElement(McpHubDiagram, { lang, copy: landing.hero.architecture }),
       );
       const doc = new DOMParser().parseFromString(html, "text/html");
-      const clients = Array.from(doc.querySelectorAll("figure a"));
+      const groups = doc.querySelectorAll("figure > div");
+      const sourceLinks = Array.from(groups[0].querySelectorAll("a"));
+      expect(sourceLinks.map((link) => link.getAttribute("href"))).toEqual(
+        lang === "en"
+          ? [
+              "/features/mcp/garmin",
+              "/features/mcp/strava",
+              "/features/mcp/intervals-icu",
+              "/features/mcp/apple-health",
+            ]
+          : [],
+      );
+      const clients = Array.from(groups[2].querySelectorAll("a"));
       expect(clients.slice(-3).map((link) => link.textContent?.trim())).toEqual(
         ["DSH", "WorkBuddy", landing.hero.architecture.anyMcpLabel],
       );

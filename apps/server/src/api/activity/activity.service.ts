@@ -75,7 +75,16 @@ import {
   computePolylineBoundsAndCenter,
   MAX_OVERVIEW_POLYLINE_POINTS,
 } from '@/utils/activity-polyline.util';
-import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  linkableActivityWhere,
+  readyActivityWhere,
+} from '@/utils/activity-ready-where';
+import {
+  classifyProviderActivityTitle,
+  normalizeActivityTitle,
+} from '@shared/activity-title';
+import { normalizeTitleInput } from './dto/update-activity-title.dto';
+import { buildFallbackActivityName } from '@/importing/canonical-activity.materializer';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
 
@@ -1158,6 +1167,115 @@ export class ActivityService {
   }
 
   /**
+   * Update or safely reset an activity's display title by hashId.
+   * Non-empty trimmed titles save as USER_CUSTOM while preserving originalTitle.
+   * Empty/whitespace or null inputs never store empty strings: they restore
+   * originalTitle (reclassified via shared SSOT) or regenerate the AUTO fallback.
+   */
+  async updateActivityTitleByHash(
+    userId: string,
+    hashId: string,
+    rawActivityName: string | null,
+  ): Promise<{
+    hashId: string;
+    activityId: number;
+    activityName: string;
+    titleSource: $Enums.ActivityTitleSource;
+    originalTitle: string | null;
+  }> {
+    const normalizedHashId = hashId.trim();
+    const trimmed = normalizeTitleInput(rawActivityName);
+    const notFound = () =>
+      new BusinessException({
+        code: BUSINESS_ERROR_CODE.ACTIVITY_NOT_FOUND,
+        message: this.i18n.t(
+          'common.error.activity_not_found_or_no_permission',
+        ),
+      });
+
+    const activity = await this.prisma.activity.findFirst({
+      where: linkableActivityWhere({ hashId: normalizedHashId, userId }),
+      select: {
+        id: true,
+        hashId: true,
+        activityName: true,
+        titleSource: true,
+        originalTitle: true,
+        sportType: true,
+        sportDefinitionCode: true,
+        startTime: true,
+        timezone: true,
+      },
+    });
+    if (!activity) throw notFound();
+
+    let nextActivityName: string;
+    let nextTitleSource: $Enums.ActivityTitleSource;
+
+    if (trimmed) {
+      nextActivityName = trimmed;
+      nextTitleSource = $Enums.ActivityTitleSource.USER_CUSTOM;
+    } else {
+      const restoredOriginal = normalizeActivityTitle(activity.originalTitle);
+      if (restoredOriginal) {
+        nextActivityName = restoredOriginal;
+        const classified = classifyProviderActivityTitle(restoredOriginal);
+        nextTitleSource =
+          classified === 'PROVIDER_DEFAULT'
+            ? $Enums.ActivityTitleSource.PROVIDER_DEFAULT
+            : $Enums.ActivityTitleSource.PROVIDER_CUSTOM;
+      } else {
+        const timezone =
+          activity.timezone?.trim() ||
+          (
+            await this.timezoneInitializer.initializeFromAvailableSignals(
+              userId,
+            )
+          ).timezone;
+        nextActivityName = buildFallbackActivityName({
+          name: null,
+          sportType: activity.sportType,
+          subSportType: activity.sportDefinitionCode,
+          startTime: activity.startTime
+            ? activity.startTime.toISOString()
+            : null,
+          timezone,
+        });
+        nextTitleSource = $Enums.ActivityTitleSource.AUTO;
+      }
+    }
+
+    const [updated] = await this.prisma.activity.updateManyAndReturn({
+      where: linkableActivityWhere({
+        id: activity.id,
+        hashId: normalizedHashId,
+        userId,
+        ...(!trimmed ? { originalTitle: activity.originalTitle } : {}),
+      }),
+      data: {
+        activityName: nextActivityName,
+        titleSource: nextTitleSource,
+      },
+      select: {
+        id: true,
+        hashId: true,
+        activityName: true,
+        titleSource: true,
+        originalTitle: true,
+      },
+    });
+
+    if (!updated) throw notFound();
+    return {
+      hashId: updated.hashId,
+      activityId: updated.id,
+      activityName: updated.activityName,
+      titleSource: updated.titleSource ?? nextTitleSource,
+      originalTitle: updated.originalTitle ?? null,
+    };
+  }
+
+  /**
    * 校验 Session RPE 值是否有效（1–10 或清除）。
    */
   private static normalizeSessionRpePayload(
@@ -2032,9 +2150,11 @@ export class ActivityService {
     const lengths = sensorLength.map((row, idx) => {
       totalElapsedTime += row.totalElapsedTime ?? 0;
       const resolvedTotalStrokes =
-        typeof row.totalStrokes === 'number' && Number.isFinite(row.totalStrokes)
+        typeof row.totalStrokes === 'number' &&
+        Number.isFinite(row.totalStrokes)
           ? row.totalStrokes
-          : typeof row.strokeCount === 'number' && Number.isFinite(row.strokeCount)
+          : typeof row.strokeCount === 'number' &&
+              Number.isFinite(row.strokeCount)
             ? row.strokeCount
             : null;
       return {

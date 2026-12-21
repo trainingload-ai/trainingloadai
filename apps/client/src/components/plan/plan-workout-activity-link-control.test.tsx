@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlanWorkoutActivityLinkControl, isWorkoutActivityCandidate } from "./plan-workout-activity-link-control";
 import { MobileViewWorkoutDialog } from "./mobile-view-workout-dialog";
 import { MobileSheet } from "@/components/mobile-app/components/MobileSheet";
-import { getV2ActivitiesFeed } from "@/api/v2-activities";
-import { replaceActivityPlanLink } from "@/api/activity-plan-link";
+import { getV2ActivitiesFeed, clearActivityFeedCaches } from "@/api/v2-activities";
+import { replaceActivityPlanLink, removeActivityPlanLink } from "@/api/activity-plan-link";
 import type { PlanWorkout } from "@/api/plans";
 
 vi.mock("next-intl", () => ({
@@ -41,6 +41,7 @@ vi.mock("@/api/activity-plan-link", () => ({
 
 vi.mock("@/api/v2-activities", () => ({
   getV2ActivitiesFeed: vi.fn(),
+  clearActivityFeedCaches: vi.fn(),
 }));
 
 describe("PlanWorkoutActivityLinkControl", () => {
@@ -87,6 +88,42 @@ describe("PlanWorkoutActivityLinkControl", () => {
       </QueryClientProvider>,
     );
   }
+
+  it.each(["bind", "replace", "unlink"])("refreshes activity title surfaces after %s", async (action) => {
+    const client = new QueryClient();
+    const existing = action !== "bind";
+    const keys = [
+      ["activities-monthly", "2026-12"],
+      ["v2-home-recent-activities"],
+      ...(existing ? [["activity", "old"]] : []),
+      ...(action === "unlink" ? [] : [["activity", "new"]]),
+    ];
+    for (const key of keys) client.setQueryData(key, {});
+    vi.mocked(getV2ActivitiesFeed).mockResolvedValue({
+      items: [{ hashId: "new", title: "New run", sportType: "RUN" }],
+    } as Awaited<ReturnType<typeof getV2ActivitiesFeed>>);
+    render(
+      <QueryClientProvider client={client}>
+        <PlanWorkoutActivityLinkControl
+          presentation="panel" workoutId="workout-one" sportType="RUN"
+          scheduledDateKey="2026-12-05"
+          links={existing ? [{
+            id: "link", planId: "plan", planWorkoutId: "workout-one", activityId: 12,
+            source: "MANUAL", role: "PRIMARY", linkedAt: "2026-12-05",
+            unlinkedAt: null, activity: { hashId: "old", title: "Old run" },
+          }] : []}
+        />
+      </QueryClientProvider>,
+    );
+    const candidate = await screen.findByRole("button", { name: /New run/ });
+    fireEvent.click(action === "unlink"
+      ? screen.getByRole("button", { name: "dropdown.removeLink" })
+      : candidate);
+    await waitFor(() => expect(clearActivityFeedCaches).toHaveBeenCalledWith({ titlesChanged: true }));
+    if (action === "unlink") expect(removeActivityPlanLink).toHaveBeenCalledWith("old");
+    else expect(replaceActivityPlanLink).toHaveBeenCalledWith("new", "workout-one", expect.anything());
+    for (const key of keys) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
 
   it("centers the mobile action icon and label as one group", () => {
     const queryClient = new QueryClient({

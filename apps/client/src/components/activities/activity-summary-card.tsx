@@ -33,6 +33,7 @@ export type ActivitySummaryCardSport =
 
 type ActivitySummaryCardProps = {
   title: string;
+  subtitle?: string | null;
   sportType: ActivitySummaryCardSport;
   subSportType?: string | null;
   sportLabel?: string | null;
@@ -155,6 +156,7 @@ function ActivityThumbnail({
 
 export function ActivitySummaryCard({
   title,
+  subtitle,
   sportType,
   subSportType,
   sportLabel,
@@ -236,6 +238,11 @@ export function ActivitySummaryCard({
                   <span className="block truncate">{title}</span>
                 )}
               </h2>
+              {subtitle ? (
+                <p className="mt-0.5 truncate text-mobile-caption text-muted-foreground pc:text-caption">
+                  {subtitle}
+                </p>
+              ) : null}
               {meta.length > 0 ? (
                 <div className="mt-1 text-mobile-caption pc:text-caption tabular-nums text-muted-foreground">
                   {meta.join(" · ")}

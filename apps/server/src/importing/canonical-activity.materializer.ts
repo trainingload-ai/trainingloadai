@@ -209,7 +209,7 @@ function sportLabel(
   }
 }
 
-function buildFallbackActivityName(summary: {
+export function buildFallbackActivityName(summary: {
   name?: string | null;
   sportType?: string | null;
   subSportType?: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   isWorkoutActivityCandidate,
@@ -27,6 +27,7 @@ vi.mock("@/api/activity-plan-link", () => ({
 
 vi.mock("@/api/v2-activities", () => ({
   getV2ActivitiesFeed: (...args: unknown[]) => feedMock(...args),
+  clearActivityFeedCaches: vi.fn(),
 }));
 
 vi.mock("@deployment/managed-ui", () => ({
@@ -96,6 +97,7 @@ describe("Codex Batch 3B — Web PlanWorkoutActivityLinkControl (MA01, MA06, MA1
 
   it("MA14: disables unlink for recorded-locked AUTO link while allowing AUTO_MATCH and MANUAL unlink", async () => {
     const qc = new QueryClient();
+    qc.setQueryData(["activity", "act-inferred"], { hashId: "act-inferred" });
     const { rerender } = render(
       <QueryClientProvider client={qc}>
         <PlanWorkoutActivityLinkControl
@@ -151,5 +153,8 @@ describe("Codex Batch 3B — Web PlanWorkoutActivityLinkControl (MA01, MA06, MA1
     expect(unlockedBtn.disabled).toBe(false);
     fireEvent.click(unlockedBtn);
     expect(removeMock).toHaveBeenCalledWith("act-inferred");
+    await waitFor(() => {
+      expect(qc.getQueryState(["activity", "act-inferred"])?.isInvalidated).toBe(true);
+    });
   });
 });
