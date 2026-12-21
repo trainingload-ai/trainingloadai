@@ -27,6 +27,7 @@ export const ROOT_INTL_PATHS = withDeploymentPaths("root", [
   "SettingsPage",
   "MobileApp",
   "notifications",
+  "ActivityTitle",
   "AiCoachPage.fitnessAssessment",
   "AiCoachPage.history",
   "AiCoachPage.actions",

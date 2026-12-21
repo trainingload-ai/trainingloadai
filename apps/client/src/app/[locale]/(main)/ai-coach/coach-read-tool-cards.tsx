@@ -713,7 +713,11 @@ function ActivitySummaryList({
               : undefined;
         const title = getLocalizedActivityTitle(
           {
-            title: String(item.title ?? item.activityName ?? ""),
+            title: typeof item.title === "string" ? item.title : undefined,
+            activityName:
+              typeof item.activityName === "string"
+                ? item.activityName
+                : undefined,
             sportType,
             startTime: typeof item.startTime === "string" ? item.startTime : undefined,
             timezone: typeof item.timezone === "string" ? item.timezone : undefined,

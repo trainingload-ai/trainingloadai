@@ -81,6 +81,7 @@ import { CALENDAR_MARKER_QUERY_KEY } from "@/api/calendar-markers";
 import {
   CoachPendingProposalList,
   formatActivityDeleteMeta,
+  localizeDeleteProposalActivityTitle,
 } from "./CoachPendingProposalItems";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -396,6 +397,7 @@ export function CoachPendingChangesBar({
   const demoReadOnly = publicDemo.active;
   const t = useTranslations("CalendarMove.workingDraft");
   const schedule = useTranslations("CalendarSchedule.types");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const [expanded, setExpanded] = useState(false);
   const [conflictReview, setConflictReview] = useState<ConflictReview | null>(
     null,
@@ -1700,7 +1702,11 @@ export function CoachPendingChangesBar({
                   className="rounded-control bg-destructive-soft px-3 py-2 text-destructive"
                 >
                   <p className="font-medium">
-                    {item.payload.activityName || item.summary}
+                    {localizeDeleteProposalActivityTitle(
+                      item.payload,
+                      tActivityTitle,
+                      item.summary,
+                    )}
                   </p>
                   {meta ? (
                     <p className="mt-1 text-caption tabular-nums">{meta}</p>

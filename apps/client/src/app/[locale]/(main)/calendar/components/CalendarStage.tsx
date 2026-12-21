@@ -34,6 +34,7 @@ import {
   type ScheduleDialogMarkerType,
 } from "./CalendarScheduleItemDialog";
 import { resolveEditableMarkerRange } from "@/components/calendar/calendar-schedule-model";
+import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { cn } from "@/lib/utils";
 import { useCalendarWeekStartsOn } from "@/lib/calendar-week-start";
 import { startOfCalendarWeek, type CalendarDateWindowYmd } from "./utils";
@@ -203,6 +204,7 @@ export function CalendarStage({
   const locale = useLocale();
   const weekStartsOn = useCalendarWeekStartsOn();
   const t = useTranslations("CalendarExperience");
+  const tActivityTitle = useTranslations("ActivityTitle");
   const u = useTranslations();
   const tMove = useTranslations("CalendarMove");
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
@@ -370,12 +372,16 @@ export function CalendarStage({
 
   const askCoachForActivity = React.useCallback(
     (activity: Activity) => {
-      const label = activity.activityName || t("interactions.activityFallback");
+      const label = getLocalizedActivityTitle(
+        activity,
+        tActivityTitle,
+        t("interactions.activityFallback"),
+      );
       coachPanel.openWithPrompt({
         prompt: t("interactions.coachActivityPrompt", { name: label }),
       });
     },
-    [coachPanel, t],
+    [coachPanel, t, tActivityTitle],
   );
 
   const queryClient = useQueryClient();

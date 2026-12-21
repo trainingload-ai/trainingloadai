@@ -13,10 +13,7 @@ export type ActivityTitleTranslationKey =
   | "periods.afternoon"
   | "periods.evening"
   | "periods.night"
-  | "sports.run"
-  | "sports.ride"
-  | "sports.swim"
-  | "sports.workout"
+  | `sports.${ActivitySport}`
   | `demo.base.${DemoActivityBase}`
   | `demo.detail.${DemoActivityDetail}`
   | `demo.note.${DemoWorkoutNote}`;
@@ -28,7 +25,26 @@ export type ActivityTitleTranslator = (
 
 type ActivityPeriod = "morning" | "noon" | "afternoon" | "evening" | "night";
 
-type ActivitySport = "run" | "ride" | "swim" | "workout";
+type ActivitySport =
+  | "run"
+  | "ride"
+  | "swim"
+  | "workout"
+  | "walk"
+  | "hike"
+  | "strength"
+  | "trailRun"
+  | "treadmillRun"
+  | "virtualRide"
+  | "indoorCycling"
+  | "gravelRide"
+  | "mountainBikeRide"
+  | "poolSwim"
+  | "openWaterSwim"
+  | "yoga"
+  | "stretchingMobility"
+  | "taiChi"
+  | "other";
 
 type DemoActivityBase =
   | "recoveryWalk"
@@ -86,10 +102,60 @@ const DEMO_WORKOUT_NOTES: Record<string, DemoWorkoutNote> = {
   "Demo scenario: athlete shortened the prescribed session.": "shortened",
 };
 
-const GENERATED_ACTIVITY_TITLE_PATTERN =
-  /^(Morning|Noon|Afternoon|Evening|Night)\s+(Run|Ride|Swim|Workout)$/i;
+const PERIOD_PREFIX_PATTERN =
+  /^(morning|noon|lunch|afternoon|evening|night)\s+(.+)$/i;
 
-function sportFromType(sportType: string | null | undefined) {
+// Exact full-string default sport titles emitted by backend fallbacks, Strava,
+// Apple Health, Garmin, and Polar. Lookup keys are lowercased with collapsed
+// internal whitespace so matching stays strictly anchored to the whole title.
+const DEFAULT_SPORT_KEYS: Record<string, ActivitySport> = {
+  run: "run",
+  running: "run",
+  ride: "ride",
+  cycling: "ride",
+  swim: "swim",
+  swimming: "swim",
+  workout: "workout",
+  walk: "walk",
+  walking: "walk",
+  hike: "hike",
+  hiking: "hike",
+  strength: "strength",
+  "strength training": "strength",
+  "weight training": "strength",
+  "trail run": "trailRun",
+  "trail running": "trailRun",
+  "treadmill run": "treadmillRun",
+  "treadmill running": "treadmillRun",
+  "virtual ride": "virtualRide",
+  "virtual cycling": "virtualRide",
+  "indoor cycling": "indoorCycling",
+  "gravel ride": "gravelRide",
+  "gravel cycling": "gravelRide",
+  "mountain bike ride": "mountainBikeRide",
+  "mountain biking": "mountainBikeRide",
+  "pool swim": "poolSwim",
+  "pool swimming": "poolSwim",
+  "lap swimming": "poolSwim",
+  "open water swim": "openWaterSwim",
+  "open water swimming": "openWaterSwim",
+  yoga: "yoga",
+  "stretching & mobility": "stretchingMobility",
+  "tai chi": "taiChi",
+  other: "other",
+};
+
+const COARSE_SPORT_FAMILIES: Partial<Record<ActivitySport, string>> = {
+  run: "RUN",
+  ride: "CYCLING",
+  swim: "SWIM",
+  strength: "STRENGTH",
+  workout: "WORKOUT",
+};
+
+function sportFromType(
+  sportType: string | null | undefined,
+): ActivitySport | null {
   switch (
     String(sportType ?? "")
       .trim()
@@ -101,22 +167,61 @@ function sportFromType(sportType: string | null | undefined) {
       return "ride";
     case "SWIM":
       return "swim";
-    case "STRETCHING":
     case "STRENGTH":
+      return "strength";
+    case "STRETCHING":
       return "workout";
     default:
       return null;
   }
 }
 
-function parseGeneratedActivityTitle(value: string) {
-  const match = value.match(GENERATED_ACTIVITY_TITLE_PATTERN);
-  if (!match) return null;
+function resolveLocalizedSport(
+  parsedSport: ActivitySport,
+  sportType: string | null | undefined,
+): ActivitySport {
+  // Only replace coarse fallback sports when the activity's current sportType
+  // belongs to a different top-level sport family (e.g. a stale "Morning Run"
+  // changed to CYCLING). Specific sub-sports stay intact.
+  const coarseFamily = COARSE_SPORT_FAMILIES[parsedSport];
+  if (!coarseFamily) return parsedSport;
 
-  return {
-    period: match[1].toLowerCase() as ActivityPeriod,
-    sport: match[2].toLowerCase() as ActivitySport,
-  };
+  const resolved = sportFromType(sportType);
+  if (!resolved) return parsedSport;
+  const resolvedFamily = COARSE_SPORT_FAMILIES[resolved];
+  if (resolvedFamily && resolvedFamily !== coarseFamily) {
+    return resolved;
+  }
+  return parsedSport;
+}
+
+type ParsedDefaultTitle = {
+  period: ActivityPeriod | null;
+  sport: ActivitySport;
+};
+
+function normalizeMatchKey(value: string): string {
+  return value.replace(/\s+/g, " ").toLowerCase();
+}
+
+function parseDefaultActivityTitle(value: string): ParsedDefaultTitle | null {
+  const normalized = normalizeMatchKey(value);
+  const periodMatch = normalized.match(PERIOD_PREFIX_PATTERN);
+  if (periodMatch) {
+    const sport = DEFAULT_SPORT_KEYS[periodMatch[2]];
+    if (!sport) return null;
+    const rawPeriod = periodMatch[1].toLowerCase();
+    const period: ActivityPeriod =
+      rawPeriod === "lunch" ? "noon" : (rawPeriod as ActivityPeriod);
+    return { period, sport };
+  }
+
+  const standaloneSport = DEFAULT_SPORT_KEYS[normalized];
+  if (standaloneSport) {
+    return { period: null, sport: standaloneSport };
+  }
+
+  return null;
 }
 
 function localizeDemoActivityTitle(
@@ -149,6 +254,15 @@ function localizeDemoActivityTitle(
   return `${translate(`demo.base.${base}`)} · ${detail}`;
 }
 
+export function getLocalizedDemoWorkoutTitle(
+  title: string | null | undefined,
+  translate: ActivityTitleTranslator,
+) {
+  const value = String(title ?? "").trim();
+  if (!value) return "";
+  return localizeDemoActivityTitle(value, translate) ?? value;
+}
+
 export function getLocalizedDemoWorkoutNote(
   note: string | null | undefined,
   translate: ActivityTitleTranslator,
@@ -166,15 +280,20 @@ function periodFromHour(hour: number): ActivityPeriod {
   return "night";
 }
 
-function periodFromActivityTime(
-  startTime: string | Date | null | undefined,
-  timezone: string | null | undefined,
-): ActivityPeriod | null {
-  const normalizedTimezone = timezone?.trim();
-  if (!startTime || !normalizedTimezone) return null;
+function parseValidDate(
+  value: string | Date | null | undefined,
+): Date | null {
+  if (value == null || value === "") return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
-  const date = startTime instanceof Date ? startTime : new Date(startTime);
-  if (Number.isNaN(date.getTime())) return null;
+function hourInTimezone(
+  date: Date,
+  timezone: string | null | undefined,
+): number | null {
+  const normalizedTimezone = timezone?.trim();
+  if (!normalizedTimezone) return null;
 
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
@@ -183,16 +302,34 @@ function periodFromActivityTime(
       timeZone: normalizedTimezone,
     }).formatToParts(date);
     const hour = Number(parts.find((part) => part.type === "hour")?.value);
-    return Number.isFinite(hour) ? periodFromHour(hour) : null;
+    return Number.isFinite(hour) ? hour % 24 : null;
   } catch {
     return null;
   }
 }
 
+function periodFromActivityTime(
+  startTime: string | Date | null | undefined,
+  timezone: string | null | undefined,
+  allowLocalFallback = false,
+): ActivityPeriod | null {
+  const date = parseValidDate(startTime);
+  if (!date) return null;
+
+  const tzHour = hourInTimezone(date, timezone);
+  if (tzHour !== null) return periodFromHour(tzHour);
+
+  if (allowLocalFallback) {
+    return periodFromHour(date.getHours());
+  }
+  return null;
+}
+
 /**
- * Localizes only exact server-generated fallback titles. User and provider
- * supplied titles remain untouched, including longer names that merely start
- * with a generated-looking phrase.
+ * Localizes exact server-generated fallback titles and exact provider default
+ * template titles (Strava, Apple Health, Garmin, Polar). User and provider
+ * custom titles remain untouched, including longer names that merely start with
+ * a default-looking phrase.
  */
 export function getLocalizedActivityTitle(
   activity: ActivityTitleInput | null | undefined,
@@ -203,16 +340,26 @@ export function getLocalizedActivityTitle(
     const value = candidate?.trim();
     if (!value || value.toUpperCase() === "UNKNOWN") continue;
 
-    const generated = parseGeneratedActivityTitle(value);
-    if (!generated) return localizeDemoActivityTitle(value, translate) ?? value;
+    const parsed = parseDefaultActivityTitle(value);
+    if (!parsed) return localizeDemoActivityTitle(value, translate) ?? value;
 
-    const sport = sportFromType(activity?.sportType) ?? generated.sport;
-    const period =
-      periodFromActivityTime(activity?.startTime, activity?.timezone) ??
-      generated.period;
-    return translate(`periods.${period}`, {
-      sport: translate(`sports.${sport}`),
-    });
+    const sport = resolveLocalizedSport(parsed.sport, activity?.sportType);
+    const localizedSport = translate(`sports.${sport}`);
+
+    if (parsed.period) {
+      const period =
+        periodFromActivityTime(activity?.startTime, activity?.timezone, false) ??
+        parsed.period;
+      return translate(`periods.${period}`, { sport: localizedSport });
+    }
+
+    const derivedPeriod = periodFromActivityTime(
+      activity?.startTime,
+      activity?.timezone,
+      true,
+    );
+    if (!derivedPeriod) return localizedSport;
+    return translate(`periods.${derivedPeriod}`, { sport: localizedSport });
   }
 
   return fallback;

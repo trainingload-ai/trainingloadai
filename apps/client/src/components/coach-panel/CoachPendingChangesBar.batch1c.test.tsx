@@ -15,7 +15,10 @@ import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
 import { CoachPendingChangesBar } from "./CoachPendingChangesBar";
-import { formatMetricNumber } from "./CoachPendingProposalItems";
+import {
+  formatMetricNumber,
+  localizeDeleteProposalActivityTitle,
+} from "./CoachPendingProposalItems";
 import { useWorkoutDetailCommands } from "@/components/plan/use-workout-detail-commands";
 import { CalendarWorkingEditor } from "@/app/[locale]/(main)/calendar/components/calendar-working-editor";
 
@@ -720,5 +723,63 @@ describe("Batch 1C Web confirmation bar, focus, diff display, and manual deletio
         data.CalendarMove.workingDraft.issues.CALENDAR_REVIEW_FAILED,
       ).not.toBe(en.CalendarMove.workingDraft.issues.CALENDAR_REVIEW_FAILED);
     }
+  });
+
+  it("localizes activity delete proposal titles including standalone Apple Health defaults while preserving custom names", () => {
+    const zhMap: Record<string, string> = {
+      untitled: "未命名活动",
+      "periods.morning": "上午{sport}",
+      "periods.noon": "中午{sport}",
+      "periods.afternoon": "下午{sport}",
+      "periods.evening": "晚间{sport}",
+      "periods.night": "夜间{sport}",
+      "sports.run": "跑步",
+      "sports.treadmillRun": "跑步机跑",
+    };
+    const tActivityTitle = (
+      key: string,
+      values?: Record<string, string | number>,
+    ) => (zhMap[key] ?? key).replace("{sport}", String(values?.sport ?? ""));
+
+    expect(
+      localizeDeleteProposalActivityTitle(
+        {
+          kind: "activity_delete",
+          hashId: "act-1",
+          activityName: "Evening Run",
+          sportType: "RUN",
+        },
+        tActivityTitle,
+        "fallback",
+      ),
+    ).toBe("晚间跑步");
+
+    expect(
+      localizeDeleteProposalActivityTitle(
+        {
+          kind: "activity_delete",
+          hashId: "act-2",
+          activityName: "Treadmill Run",
+          sportType: "RUN",
+          activityDate: "2026-12-20",
+          activityTime: "19:30",
+        },
+        tActivityTitle,
+        "fallback",
+      ),
+    ).toBe("晚间跑步机跑");
+
+    expect(
+      localizeDeleteProposalActivityTitle(
+        {
+          kind: "activity_delete",
+          hashId: "act-3",
+          activityName: "Morning tempo with club",
+          sportType: "RUN",
+        },
+        tActivityTitle,
+        "fallback",
+      ),
+    ).toBe("Morning tempo with club");
   });
 });

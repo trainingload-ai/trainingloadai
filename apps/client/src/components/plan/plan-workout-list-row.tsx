@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import type { PlanWorkoutDisplayKind } from "@/components/plan/detail/plan-detail-utils";
 import { getWeekWorkoutCardChrome } from "@/components/plan/detail/plan-detail-utils";
 import {
-  getLocalizedActivityTitle,
   getLocalizedDemoWorkoutNote,
+  getLocalizedDemoWorkoutTitle,
 } from "@/lib/activity-title";
 import { cn } from "@/lib/utils";
 
@@ -96,11 +96,7 @@ export function PlanWorkoutListRow({
   title: string;
 }) {
   const tActivityTitle = useTranslations("ActivityTitle");
-  const localizedTitle = getLocalizedActivityTitle(
-    { title },
-    tActivityTitle,
-    title,
-  );
+  const localizedTitle = getLocalizedDemoWorkoutTitle(title, tActivityTitle) || title;
   const localizedSubtitle = getLocalizedDemoWorkoutNote(
     subtitle,
     tActivityTitle,

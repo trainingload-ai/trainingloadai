@@ -268,10 +268,10 @@ describe("Item 140: 3-tier /ai-coach container convergence & full-page preview l
     fireEvent.click(activitiesLink);
 
     // activity_delete WITH hashId opens right-hand split panel with red warning + activities/:hashId target
-    fireEvent.click(screen.getByRole("button", { name: /^删除 Morning Run/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^删除 上午跑步/ }));
     expect(openLocal).toHaveBeenCalledWith(
       "pending-proposal:prop-del-with-hash",
-      "Morning Run",
+      "上午跑步",
       expect.anything(),
       { kind: "activities", hashId: "act-del-1" },
     );

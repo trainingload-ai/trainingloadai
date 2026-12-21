@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ActivityType } from 'trackswap';
 import type {
   ImportSourceAdapter,
   SourceNormalizeInput,
@@ -6,6 +7,16 @@ import type {
 } from './source-adapter.interface';
 import { mapTrackSwapActivityToCanonicalPayload } from './trackswap-canonical.mapper';
 import { decodeTrackFile } from '../trackswap-file';
+
+type TrackSwapActivityWithTitle = ActivityType & {
+  activityName?: string;
+};
+
+function readNonEmptyString(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
 
 @Injectable()
 export class IntervalsIcuSourceAdapter implements ImportSourceAdapter {
@@ -26,6 +37,12 @@ export class IntervalsIcuSourceAdapter implements ImportSourceAdapter {
       throw new Error('Intervals.icu 活动文件中没有找到活动');
     }
 
+    // Decoded FIT files typically omit activity titles; fall back to the
+    // upstream list title captured during discovery when present.
+    const listActivityName = readNonEmptyString(
+      input.metadata?.listActivityName,
+    );
+
     return {
       sourceUid: input.sourceUid,
       sourceKind: this.kind,
@@ -36,11 +53,19 @@ export class IntervalsIcuSourceAdapter implements ImportSourceAdapter {
         extensionMismatch: decoded.extensionMismatch,
         originalFileName: input.activityFile.originalname,
       },
-      payloads: activities.map((activity, index) =>
-        mapTrackSwapActivityToCanonicalPayload({
+      payloads: activities.map((activity, index) => {
+        const existingTitle = readNonEmptyString(
+          (activity as TrackSwapActivityWithTitle).activityName,
+        );
+        const normalizedActivity: TrackSwapActivityWithTitle =
+          !existingTitle && listActivityName
+            ? { ...activity, activityName: listActivityName }
+            : activity;
+
+        return mapTrackSwapActivityToCanonicalPayload({
           kind: this.kind,
           sourceUid: input.sourceUid,
-          activity,
+          activity: normalizedActivity,
           provider: input.provider ?? 'intervals_icu',
           accountRef: input.accountRef,
           externalId: input.externalId,
@@ -51,8 +76,8 @@ export class IntervalsIcuSourceAdapter implements ImportSourceAdapter {
           metadata: input.metadata,
           activityIndex: index,
           activityCount: activities.length,
-        }),
-      ),
+        });
+      }),
     };
   }
 }

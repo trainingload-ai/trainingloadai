@@ -419,9 +419,11 @@ function formatLocalizedMutationSummary(
     const rawTitle =
       readStringField(payload, "activityName", "title") ?? legacy?.title;
     const sportType = readStringField(payload, "sportType");
+    const startTime = readStringField(payload, "startTime");
+    const timezone = readStringField(payload, "timezone");
     const localizedTitle = rawTitle
       ? getLocalizedActivityTitle(
-          { activityName: rawTitle, sportType },
+          { activityName: rawTitle, sportType, startTime, timezone },
           tActivityTitle,
           rawTitle,
         )
@@ -459,9 +461,11 @@ function formatLocalizedMutationSummary(
     const rawTitle =
       readStringField(payload, "activityName", "title") ?? legacy?.title;
     const sportType = readStringField(payload, "sportType");
+    const startTime = readStringField(payload, "startTime");
+    const timezone = readStringField(payload, "timezone");
     const localizedTitle = rawTitle
       ? getLocalizedActivityTitle(
-          { activityName: rawTitle, sportType },
+          { activityName: rawTitle, sportType, startTime, timezone },
           tActivityTitle,
           rawTitle,
         )
