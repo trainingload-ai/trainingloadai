@@ -8,6 +8,8 @@
 
 <h1 align="center">Trainingload.ai — Open-source training analysis and AI coaching</h1>
 
+[![mcptry](https://mcptry.com/badge/io.github.trainingload-ai/trainingloadai)](https://mcptry.com/servers/io.github.trainingload-ai/trainingloadai)
+
 <p align="center">
   A self-hosted endurance training platform for runners, cyclists, and multi-sport athletes.
 </p>
