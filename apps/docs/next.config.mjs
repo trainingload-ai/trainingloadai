@@ -85,6 +85,7 @@ const config = {
   enablePrerenderSourceMaps: false,
   reactStrictMode: true,
   experimental: {
+    optimizePackageImports: ["@hugeicons/core-free-icons"],
     // Next defaults to the host CPU count. Production builds run on the same
     // 8 GB self-hosted machine as the live containers, so keep build workers
     // explicitly bounded when the Dockerfile supplies NEXT_BUILD_CPUS.

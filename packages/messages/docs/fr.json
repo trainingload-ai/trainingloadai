@@ -4448,12 +4448,12 @@
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
         "calendarBody": "Un calendrier glissant ancré sur aujourd'hui pour course, vélo, natation, renforcement et mobilité.",
-        "statusTagsLabel": "Daily life status tags",
+        "statusTagsLabel": "Repères du jour",
         "statusTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation",
+          "Repos",
+          "Maladie",
+          "Blessure",
+          "Vacances",
           "Note"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
@@ -4484,7 +4484,8 @@
           {
             "day": "Fri",
             "title": "Life Status",
-            "meta": "Rest · Recovery Day"
+            "marker": "REST",
+            "meta": "Repos · Récupération"
           }
         ],
         "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
@@ -7642,8 +7643,8 @@
     },
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
-      "title": "Vos données d’entraînement n’ont pas à rester enfermées dans Trainingload.ai.",
-      "description": "Connectez-vous une fois via https://api.trainingload.ai/mcp pour consulter vos plans, séances, charge et courses dans Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy. Lecture seule par défaut ; toute écriture exige votre confirmation.",
+      "title": "TrainingLoad.ai MCP",
+      "description": "Connectez Gemini, Grok, Codex, Claude, ChatGPT, DSH ou WorkBuddy en 30 secondes pour consulter votre plan d’entraînement, vos séances, votre charge d’entraînement et les détails de vos courses.",
       "primary": "Découvrir MCP",
       "secondary": "Guide de connexion",
       "points": [
@@ -9249,7 +9250,6 @@
       "title": "Suivez charge et récupération — puis transformez les chiffres en meilleurs plans",
       "subtitle": "Unifie CTL, ATL, TSB, PMC 7d/14d/30d et sommeil/VFC sur Garmin, COROS, Strava et Intervals.icu.",
       "primary": "Démarrer gratuitement (30 jours PLUS + 1 000 crédits IA)",
-      "secondary": "Ouvrir le calculateur gratuit de charge",
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
       "anchorsAria": "Page sections",
       "anchors": {
@@ -13095,12 +13095,12 @@
         "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
-        "lifeTagsLabel": "Life status tags",
+        "lifeTagsLabel": "Repères du jour",
         "lifeTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation"
+          "Repos",
+          "Maladie",
+          "Blessure",
+          "Vacances"
         ],
         "specialistsLabel": "Sport-specific deep dives",
         "runningCta": "AI Running Coach",
@@ -13164,10 +13164,10 @@
             "title": "Rebalance swim-bike-run when sick",
             "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
             "statusTags": [
-              "Rest",
-              "Sick",
-              "Injured",
-              "Vacation"
+              "Repos",
+              "Maladie",
+              "Blessure",
+              "Vacances"
             ],
             "steps": [
               {

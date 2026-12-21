@@ -10,16 +10,13 @@ import { ContentFreshness } from "@/components/ContentFreshness";
 import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import {
   ArrowRight,
-  Bot,
-  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   FileText,
-  MessageCircle,
   RefreshCcw,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
+import { ChatIcon, CoachIcon, PlanIcon } from "@/components/icons/client-icons";
 import {
   breadcrumbSchema,
   FREE_WEB_OFFER,
@@ -171,7 +168,7 @@ export default async function AiTrainingPlanPage({
         <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(420px,0.72fr)] lg:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-compact border border-emerald-500/20 bg-white/75 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 backdrop-blur dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-emerald-200">
-              <Bot className="size-3.5" />
+              <CoachIcon className="size-3.5" />
               {ui.eyebrow}
             </div>
             <h1 className="mt-6 max-w-4xl text-4xl font-black tracking-tight md:text-6xl">
@@ -209,7 +206,7 @@ export default async function AiTrainingPlanPage({
           <div className="rounded-compact border border-neutral-200 bg-white p-4 shadow-xl shadow-neutral-900/10 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="rounded-compact bg-neutral-950 p-4 text-white">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="size-4 text-emerald-300" />
+                <CoachIcon className="size-4 text-emerald-300" />
                 {ui.draftTitle}
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center">
@@ -241,7 +238,7 @@ export default async function AiTrainingPlanPage({
           </p>
         </div>
         <div className="mt-8 grid gap-3 md:grid-cols-4">
-          {[FileText, CalendarDays, MessageCircle, ClipboardCheck].map(
+          {[FileText, PlanIcon, ChatIcon, ClipboardCheck].map(
             (Icon, index) => (
               <div
                 key={workflow[index][0]}

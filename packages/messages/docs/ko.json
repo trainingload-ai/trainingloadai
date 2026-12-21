@@ -4447,13 +4447,13 @@
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
         "calendarBody": "오늘을 기준으로 러닝·사이클·수영·근력·모빌리티를 한곳에 담는 연속 주간 캘린더.",
-        "statusTagsLabel": "Daily life status tags",
+        "statusTagsLabel": "일일 상태 표시",
         "statusTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation",
-          "Note"
+          "휴식",
+          "질병",
+          "부상",
+          "휴가",
+          "메모"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
         "autoPushBody": "활동을 자동 동기화하고 향후 7일 워크아웃을 Garmin·Intervals.icu·Wahoo·COROS·Suunto로 자동 전송합니다.",
@@ -4483,7 +4483,8 @@
           {
             "day": "Fri",
             "title": "Life Status",
-            "meta": "Rest · Recovery Day"
+            "marker": "REST",
+            "meta": "휴식 · 회복일"
           }
         ],
         "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
@@ -7641,8 +7642,8 @@
     },
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
-      "title": "훈련 데이터를 Trainingload.ai 안에만 둘 필요는 없습니다.",
-      "description": "https://api.trainingload.ai/mcp 에 한 번만 연결하면 Gemini, Grok, Codex, Claude, ChatGPT, DSH, WorkBuddy에서 훈련 계획, 활동, 부하, 대회 정보를 조회할 수 있습니다. 기본값은 읽기 전용이며 쓰기는 대화 확인이 필요합니다.",
+      "title": "TrainingLoad.ai MCP",
+      "description": "30초 만에 Gemini, Grok, Codex, Claude, ChatGPT, DSH 또는 WorkBuddy를 연결해 훈련 계획, 운동 기록, 훈련 부하와 대회 정보를 바로 확인하세요.",
       "primary": "MCP 알아보기",
       "secondary": "연결 가이드",
       "points": [
@@ -9247,7 +9248,6 @@
       "title": "훈련 부하와 24×7 회복을 추적하고, 숫자를 더 나은 계획으로 바꾸세요",
       "subtitle": "Garmin, COROS, Strava, Intervals.icu의 CTL, ATL, TSB, 7d/14d/30d PMC와 수면·HRV 회복을 하나로 통합합니다.",
       "primary": "무료로 시작 (30일 PLUS + 1,000 AI 크레딧)",
-      "secondary": "무료 훈련 부하 도구 열기",
       "heroScreenshotAlt": "TrainingLoad.ai PMC Performance Chart showing Fitness CTL, Fatigue ATL, Form TSB, and 7d/14d/30d volume trends",
       "anchorsAria": "Page sections",
       "anchors": {
@@ -13098,12 +13098,12 @@
         "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
-        "lifeTagsLabel": "Life status tags",
+        "lifeTagsLabel": "일일 상태 표시",
         "lifeTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation"
+          "휴식",
+          "질병",
+          "부상",
+          "휴가"
         ],
         "specialistsLabel": "Sport-specific deep dives",
         "runningCta": "AI Running Coach",
@@ -13167,10 +13167,10 @@
             "title": "Rebalance swim-bike-run when sick",
             "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
             "statusTags": [
-              "Rest",
-              "Sick",
-              "Injured",
-              "Vacation"
+              "휴식",
+              "질병",
+              "부상",
+              "휴가"
             ],
             "steps": [
               {

@@ -4271,6 +4271,7 @@
           {
             "day": "週五",
             "title": "日常狀態標記",
+            "marker": "REST",
             "meta": "休息 Rest · 主動恢復"
           }
         ],
@@ -7360,8 +7361,8 @@
     },
     "mcpShowcase": {
       "eyebrow": "Trainingload.ai MCP",
-      "title": "訓練資料，不必只留在 Trainingload.ai 裡",
-      "description": "連線一次 https://api.trainingload.ai/mcp，即可在 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy 中讀取你的訓練計畫、活動、負荷與比賽資訊。預設唯讀，寫入須對話確認。",
+      "title": "TrainingLoad.ai MCP",
+      "description": "只要 30 秒，就能連接 Gemini、Grok、Codex、Claude、ChatGPT、DSH 或 WorkBuddy，直接讀取你的訓練計畫、活動、訓練負荷與比賽資訊。",
       "primary": "了解 MCP",
       "secondary": "查看連線指南",
       "points": [
@@ -8907,7 +8908,6 @@
       "title": "把訓練負荷與 24×7 恢復訊號，直接轉化為下一堂課的決策",
       "subtitle": "統一追蹤 CTL、ATL、TSB、7d/14d/30d PMC 與睡眠/HRV 恢復，串接 Garmin、COROS、Strava 與 Intervals.icu。",
       "primary": "免費開始（30 天 PLUS + 1,000 AI 積分）",
-      "secondary": "免費試用訓練負荷線上工具",
       "heroScreenshotAlt": "TrainingLoad.ai PMC 狀態管理曲線與 7/14/30 天負荷及區間分布畫面",
       "anchorsAria": "頁面區段",
       "anchors": {

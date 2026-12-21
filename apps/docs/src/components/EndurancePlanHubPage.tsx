@@ -1,18 +1,18 @@
 import Script from "next/script";
 import {
   ArrowRight,
-  Bike,
   BookOpenCheck,
-  Bot,
-  CalendarDays,
   CheckCircle2,
-  Gauge,
   ListChecks,
   Route,
-  Sparkles,
   Target,
-  Waves,
 } from "lucide-react";
+import {
+  CoachIcon,
+  PaceIcon,
+  PlanIcon,
+  sportIcons,
+} from "@/components/icons/client-icons";
 import { TrackedLink } from "@/components/TrackedLink";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { isEnglishOnlyIndexedPath, localePrefix } from "@/lib/locale-url";
@@ -53,6 +53,7 @@ export function EndurancePlanHubPage({
   const appUrl = `https://app.trainingload.ai/${lang}`;
   const routePath = page.routePath;
   const pageUrl = `${siteUrl}${prefix}${routePath}`;
+  const SportIcon = sportIcons[page.appIntent];
   const appCreateUrl = (placement: string) =>
     `${appUrl}/plans/create?source=${encodeURIComponent(page.slug)}&sport=${encodeURIComponent(page.appIntent)}&placement=${encodeURIComponent(placement)}`;
   const coachHref =
@@ -133,7 +134,7 @@ export function EndurancePlanHubPage({
         <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,0.55fr)] lg:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-compact border border-emerald-500/20 bg-white/75 px-3 py-1 text-xs font-semibold uppercase text-emerald-700 backdrop-blur dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-emerald-200">
-              <Bot className="size-3.5" />
+              <CoachIcon className="size-3.5" />
               {page.eyebrow}
             </div>
             <h1 className="mt-6 max-w-4xl text-4xl font-black tracking-tight md:text-6xl">
@@ -176,13 +177,7 @@ export function EndurancePlanHubPage({
           <div className="rounded-compact border border-neutral-200 bg-white/85 p-6 shadow-2xl shadow-neutral-950/5 backdrop-blur dark:border-white/10 dark:bg-white/[0.05]">
             <div className="flex items-center gap-3">
               <div className="flex size-11 items-center justify-center rounded-compact bg-emerald-500 text-neutral-950 dark:text-neutral-950">
-                {page.appIntent === "cycling" ? (
-                  <Bike className="size-5" />
-                ) : page.appIntent === "swimming" ? (
-                  <Waves className="size-5" />
-                ) : (
-                  <Route className="size-5" />
-                )}
+                <SportIcon className="size-5" />
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase text-neutral-500 dark:text-neutral-400">
@@ -305,7 +300,7 @@ export function EndurancePlanHubPage({
       >
         <div className="mx-auto max-w-7xl">
           <div className="max-w-3xl">
-            <CalendarDays className="size-6 text-emerald-600 dark:text-emerald-300" />
+            <PlanIcon className="size-6 text-emerald-600 dark:text-emerald-300" />
             <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
               {page.phaseTitle}
             </h2>
@@ -412,7 +407,7 @@ export function EndurancePlanHubPage({
         className="scroll-mt-24 mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16"
       >
         <div className="max-w-3xl">
-          <Sparkles className="size-6 text-emerald-600 dark:text-emerald-300" />
+          <CoachIcon className="size-6 text-emerald-600 dark:text-emerald-300" />
           <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
             {page.aiTitle}
           </h2>
@@ -426,7 +421,7 @@ export function EndurancePlanHubPage({
               key={title}
               className="rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
             >
-              <Gauge className="size-5 text-emerald-600 dark:text-emerald-300" />
+              <PaceIcon className="size-5 text-emerald-600 dark:text-emerald-300" />
               <h3 className="mt-4 text-lg font-black">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
                 {text}
@@ -515,7 +510,7 @@ export function EndurancePlanHubPage({
       <section className="px-4 py-12 md:px-6 md:py-16">
         <div className="mx-auto grid max-w-7xl gap-6 rounded-compact bg-emerald-500 p-8 text-neutral-950 shadow-2xl shadow-emerald-500/20 md:p-12 lg:grid-cols-[1fr_auto] lg:items-center dark:text-neutral-950">
           <div>
-            <Bot className="size-6" />
+            <CoachIcon className="size-6" />
             <h2 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
               {page.finalTitle}
             </h2>

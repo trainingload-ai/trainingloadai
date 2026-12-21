@@ -3,16 +3,17 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   ArrowRight,
-  Bike,
   BookOpenCheck,
-  CalendarDays,
   ChevronDown,
-  Clock3,
   Plus,
   Table2,
-  Waves,
-  Workflow,
 } from "lucide-react";
+import {
+  DurationIcon,
+  PlanIcon,
+  TriathlonIcon,
+  sportIcons,
+} from "@/components/icons/client-icons";
 import { i18n } from "@/lib/i18n";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { JsonLd } from "@/components/JsonLd";
@@ -525,7 +526,7 @@ export default async function PlanCollectionPage({
                       <dl className="relative mt-auto grid grid-cols-2 gap-2 pt-4 text-xs sm:pt-6">
                         <div className="rounded-control bg-card/85 p-2.5 dark:bg-card/75 sm:p-3">
                           <dt className="flex items-center gap-1.5 text-muted-foreground">
-                            <Clock3
+                            <DurationIcon
                               aria-hidden="true"
                               className="size-3.5 shrink-0"
                             />
@@ -537,7 +538,7 @@ export default async function PlanCollectionPage({
                         </div>
                         <div className="rounded-control bg-card/85 p-2.5 dark:bg-card/75 sm:p-3">
                           <dt className="flex items-center gap-1.5 text-muted-foreground">
-                            <CalendarDays
+                            <PlanIcon
                               aria-hidden="true"
                               className="size-3.5 shrink-0"
                             />
@@ -749,7 +750,7 @@ export default async function PlanCollectionPage({
                   TRI
                 </span>
                 <div className="relative flex flex-wrap items-center gap-2.5 text-xs font-semibold text-muted-foreground">
-                  <Workflow
+                  <TriathlonIcon
                     aria-hidden="true"
                     className="size-4 text-foreground"
                   />
@@ -776,12 +777,7 @@ export default async function PlanCollectionPage({
             ) : null}
 
             {hubs.map((hub) => {
-              const HubIcon =
-                hub.appIntent === "cycling"
-                  ? Bike
-                  : hub.appIntent === "swimming"
-                    ? Waves
-                    : Workflow;
+              const HubIcon = sportIcons[hub.appIntent];
               return (
                 <TrackedLink
                   key={hub.slug}

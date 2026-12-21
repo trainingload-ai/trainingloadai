@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import {
-  Activity,
   AlertCircle,
   ArrowRight,
   Check,
@@ -14,15 +13,18 @@ import {
   Download,
   FileCode2,
   Loader2,
-  Mountain,
   RotateCcw,
-  Route,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Timer,
   Upload,
 } from "lucide-react";
+import {
+  ActivityIcon,
+  ClimbIcon,
+  DistanceIcon,
+  DurationIcon,
+} from "@/components/icons/client-icons";
 import type { ConverterDirection } from "@/lib/converter-directions";
 import { ConverterRelatedTools } from "@/components/ConverterRelatedTools";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -198,7 +200,7 @@ function KpiTile({
   label,
   value,
 }: {
-  icon: typeof Activity;
+  icon: typeof ActivityIcon;
   label: string;
   value: string;
 }) {
@@ -668,7 +670,7 @@ export function TcxToFitClient({
                       className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
                     />
                   ) : (
-                    <Mountain
+                    <ClimbIcon
                       aria-hidden="true"
                       className="size-4 shrink-0 text-muted-foreground"
                     />
@@ -766,19 +768,19 @@ export function TcxToFitClient({
                 )}
               >
                 <KpiTile
-                  icon={Activity}
+                  icon={ActivityIcon}
                   label={t("kpi.sport")}
                   value={t(`sports.${completed.result.summary.sportKey}`)}
                 />
                 <KpiTile
-                  icon={Route}
+                  icon={DistanceIcon}
                   label={t("kpi.distance")}
                   value={formatActivityDistance(
                     completed.result.summary.distanceMeters,
                   )}
                 />
                 <KpiTile
-                  icon={Timer}
+                  icon={DurationIcon}
                   label={t("kpi.duration")}
                   value={formatActivityDuration(
                     completed.result.summary.durationSeconds,
@@ -786,7 +788,7 @@ export function TcxToFitClient({
                 />
                 {completed.result.summary.ascentMeters !== null ? (
                   <KpiTile
-                    icon={Mountain}
+                    icon={ClimbIcon}
                     label={t("kpi.ascent")}
                     value={`+${new Intl.NumberFormat(lang).format(completed.result.summary.ascentMeters)} m`}
                   />
@@ -1103,7 +1105,7 @@ export function TcxToFitClient({
                     aria-hidden="true"
                     className="grid size-9 shrink-0 place-items-center rounded-control bg-muted text-foreground"
                   >
-                    <Mountain className="size-4" />
+                    <ClimbIcon className="size-4" />
                   </span>
                   <div className="min-w-0">
                     <p className="text-subheading text-balance text-foreground">

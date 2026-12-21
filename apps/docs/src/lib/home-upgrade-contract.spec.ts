@@ -26,14 +26,19 @@ function readDocsMessage(locale: string) {
 
 describe("homepage visual and factual upgrade contract", () => {
   it.each(locales)(
-    "publishes accurate MCP 23-tool / 11-scope copy with zero legacy strings in %s",
+    "introduces the MCP clients in order and keeps the tool and scope counts in %s",
     (locale) => {
       const { home } = readDocsMessage(locale);
       const mcpText = JSON.stringify(home.mcpShowcase);
 
       expect(mcpText).toContain("23");
       expect(mcpText).toContain("11");
-      expect(mcpText).toContain("https://api.trainingload.ai/mcp");
+      expect(home.mcpShowcase.title).toBe("TrainingLoad.ai MCP");
+      expect(home.mcpShowcase.description).toContain("30");
+      expect(home.mcpShowcase.description).toMatch(
+        /Gemini.*Grok.*Codex.*Claude.*ChatGPT.*DSH.*WorkBuddy/,
+      );
+      expect(home.mcpShowcase.description).not.toMatch(/https?:|[.。]\s*\S/);
       expect(mcpText).not.toMatch(/\b24\b/);
       expect(mcpText).not.toMatch(/\bv4\b/i);
       expect(JSON.stringify(home)).not.toMatch(/中枢|中樞/);

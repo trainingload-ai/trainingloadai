@@ -5,20 +5,27 @@ import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import { i18n } from "@/lib/i18n";
 import { CustomHeader } from "./CustomHeader";
+import { DocsHeader } from "./DocsHeader";
 import { LocalePreferenceSync } from "./LocalePreferenceSync";
 import { LocaleSuggestion } from "./LocaleSuggestion";
 
 const push = vi.fn();
+let routeLang = "en";
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ lang: "en" }),
+  useParams: () => ({ lang: routeLang }),
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.search),
   useRouter: () => ({ push }),
 }));
+vi.mock("fumadocs-ui/contexts/sidebar", () => ({
+  useSidebar: () => ({ open: false, setOpen: vi.fn() }),
+}));
 
 let root: Root;
 beforeEach(() => {
+  routeLang = "en";
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({
@@ -66,6 +73,34 @@ const button = (selector: string) =>
   document.querySelector<HTMLButtonElement>(selector);
 const click = async (selector: string) =>
   act(async () => button(selector)!.click());
+
+it.each(i18n.languages)(
+  "links the docs logo to the %s homepage and keeps separate docs links",
+  async (lang) => {
+    routeLang = lang;
+    const prefix = lang === "en" ? "" : `/${lang}`;
+    const docs = `${prefix}/docs`;
+    history.replaceState(null, "", `${docs}/metrics`);
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider locale={lang} messages={en} timeZone="UTC">
+          <DocsHeader />
+        </NextIntlClientProvider>,
+      );
+    });
+
+    const logo = document
+      .querySelector('nav img[alt="Trainingload.ai"]')
+      ?.closest("a");
+    expect(logo?.getAttribute("href")).toBe(prefix || "/");
+    expect(document.querySelectorAll(`nav a[href="${docs}"]`)).toHaveLength(2);
+    await click('[aria-controls="docs-mobile-menu"]');
+    expect(
+      document.querySelector(`#docs-mobile-menu a[href="${docs}"]`),
+    ).not.toBeNull();
+    expect(document.querySelector("a a")).toBeNull();
+  },
+);
 
 it.each([
   "/running-times/3k",

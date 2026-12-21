@@ -3,16 +3,18 @@
 import dayjs from "dayjs";
 import {
   ArrowLeft,
-  Bike,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   FileUp,
-  Footprints,
   Link2,
-  MessageCircle,
-  ShieldCheck,
 } from "lucide-react";
+import {
+  ChatIcon,
+  PlanIcon,
+  RideIcon,
+  RunIcon,
+  StrengthIcon,
+} from "@/components/icons/client-icons";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -42,9 +44,9 @@ function SportIcon({
 }: {
   sport: DayPlanDemoData["workouts"][number]["sport"];
 }) {
-  if (sport === "bike") return <Bike className="h-4 w-4" />;
-  if (sport === "strength") return <ShieldCheck className="h-4 w-4" />;
-  return <Footprints className="h-4 w-4" />;
+  if (sport === "bike") return <RideIcon className="h-4 w-4" />;
+  if (sport === "strength") return <StrengthIcon className="h-4 w-4" />;
+  return <RunIcon className="h-4 w-4" />;
 }
 
 function sportClassName(sport: DayPlanDemoData["workouts"][number]["sport"]) {
@@ -116,7 +118,7 @@ export function HomeDayDemoHeader({
       </div>
       <section className="rounded-compact bg-neutral-100 p-2.5 dark:bg-muted/45">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+          <PlanIcon className="h-3.5 w-3.5" aria-hidden />
           <span className="truncate">
             {copy.todayPlanMeta
               .replace("{date}", dayPlanData.dateLabel)
@@ -292,7 +294,7 @@ export function HomeDayDemoCoachCard({
             disabled
             className="inline-flex items-center gap-1 rounded-compact bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground opacity-60 dark:bg-black/20"
           >
-            <MessageCircle className="h-3 w-3" />
+            <ChatIcon className="h-3 w-3" />
             {dayPlanData.coach.askCoach}
           </button>
         </div>

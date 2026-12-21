@@ -1,14 +1,14 @@
 "use client";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { HelpCircle } from "lucide-react";
 import {
-  Battery,
-  Dumbbell,
-  HelpCircle,
-  Repeat,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
+  FitnessIcon,
+  FormIcon,
+  MonotonyIcon,
+  PowerIcon,
+  TrendIcon,
+} from "@/components/icons/client-icons";
 import {
   Popover,
   PopoverContent,
@@ -91,7 +91,7 @@ export function AtlStatPreviewCard({
       <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm font-medium">{metricLabel}</CardTitle>
         <div className="rounded-full bg-muted">
-          <Zap className="h-4 w-4 text-muted-foreground" />
+          <PowerIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardHeader>
       <CardContent className="p-2">
@@ -263,7 +263,7 @@ export function CtlStatPreviewCard({
       <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm font-medium">{metricLabel}</CardTitle>
         <div className="rounded-full bg-muted">
-          <Dumbbell className="h-4 w-4 text-muted-foreground" />
+          <FitnessIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardHeader>
       <CardContent className="p-2">
@@ -484,7 +484,7 @@ export function TsbStatPreviewCard({
       <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm font-medium">{metricLabel}</CardTitle>
         <div className="rounded-full bg-muted">
-          <Battery className="h-4 w-4 text-muted-foreground" />
+          <FormIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardHeader>
       <CardContent className="p-2">
@@ -740,7 +740,7 @@ export function AcRatioStatPreviewCard({
       <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm font-medium">{metricLabel}</CardTitle>
         <div className="rounded-full bg-muted">
-          <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <TrendIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardHeader>
       <CardContent className="p-2">
@@ -961,7 +961,7 @@ export function MonotonyStatPreviewCard({
       <CardHeader className="p-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm font-medium">{metricLabel}</CardTitle>
         <div className="rounded-full bg-muted">
-          <Repeat className="h-4 w-4 text-muted-foreground" />
+          <MonotonyIcon className="h-4 w-4 text-muted-foreground" />
         </div>
       </CardHeader>
       <CardContent className="p-2">

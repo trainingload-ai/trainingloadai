@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
-import { Map as MapIcon, Mountain } from "lucide-react";
+import { Map as MapIcon } from "lucide-react";
+import { ClimbIcon } from "@/components/icons/client-icons";
 import { fitViewModelToRouteTerrainTrack } from "../fit-route-adapter";
 import type { FitFileViewerPageMessages } from "../fit-view-copy";
 import type { FitViewModel } from "../fit-view-model";
@@ -85,7 +86,7 @@ export function FitRoutePanel({
           </div>
           <div>
             <dt className="flex items-center gap-1 text-muted-foreground">
-              <Mountain aria-hidden="true" className="size-3.5" />
+              <ClimbIcon aria-hidden="true" className="size-3.5" />
               {r.elevationRange}
             </dt>
             <dd className="mt-1 font-mono text-body font-semibold tabular-nums text-foreground">

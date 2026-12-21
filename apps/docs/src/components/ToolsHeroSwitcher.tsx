@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Activity, ArrowRight, Gauge, Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { PaceIcon, PowerIcon, Vo2Icon } from "@/components/icons/client-icons";
 
 type HeroTool = {
   key: string;
@@ -25,9 +26,9 @@ type ToolsHeroSwitcherProps = {
 };
 
 const iconMap = {
-  vdotCalculator: Gauge,
-  vo2MaxCalculator: Activity,
-  estimateCp: Zap,
+  vdotCalculator: PaceIcon,
+  vo2MaxCalculator: Vo2Icon,
+  estimateCp: PowerIcon,
 };
 
 const INTERVAL_MS = 5_000;
@@ -48,7 +49,7 @@ export function ToolsHeroSwitcher({ tools, labels }: ToolsHeroSwitcherProps) {
 
   if (!activeTool) return null;
 
-  const Icon = iconMap[activeTool.key as keyof typeof iconMap] ?? Gauge;
+  const Icon = iconMap[activeTool.key as keyof typeof iconMap] ?? PaceIcon;
 
   return (
     <div className="relative z-10 sm:h-[508px]">
@@ -63,7 +64,7 @@ export function ToolsHeroSwitcher({ tools, labels }: ToolsHeroSwitcherProps) {
 
       <div className="mb-3 flex flex-wrap items-center gap-2 sm:h-9 sm:flex-nowrap">
         {tools.map((tool, index) => {
-          const ToolIcon = iconMap[tool.key as keyof typeof iconMap] ?? Gauge;
+          const ToolIcon = iconMap[tool.key as keyof typeof iconMap] ?? PaceIcon;
           const active = index === activeIndex;
           return (
             <button

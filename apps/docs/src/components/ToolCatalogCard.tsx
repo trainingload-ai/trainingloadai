@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, type LucideIcon } from "lucide-react";
-import type { ComponentProps, CSSProperties } from "react";
+import { ArrowRight } from "lucide-react";
+import type { ComponentProps, ComponentType, CSSProperties } from "react";
 import { TrackedLink } from "@/components/TrackedLink";
 
 export type ToolCatalogCardProps = {
   href: string;
   title: string;
   description: string;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   signal: string;
   tone?: string;
   toolKey?: string;
