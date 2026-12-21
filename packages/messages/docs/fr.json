@@ -13307,6 +13307,11 @@
           ],
           "athletePrompt": "Sortie longue de 26 km manquée samedi — garder le seuil 4 × 8 min mardi ?",
           "coachReply": "CTL à 68 et ATL à 74 (TSB −6) avec +4 % de dérive cardiaque sur le tempo de jeudi. Déplacez le 4 × 8 min @ 4:05/km à mercredi, faites 45 min faciles en Z2 mardi et gardez les 26 km dimanche.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "Déplacer 4 × 8 min à mer + mar 45m Z2 → Garmin",
           "confirmedSummary": "Mercredi 4 × 8 min + mardi 45m Z2 en file pour Garmin",
           "skippedSummary": "Brouillon ignoré — seuil du mardi conservé"
@@ -13411,6 +13416,10 @@
           ],
           "athletePrompt": "Jambes lourdes après les 110 km de dimanche (182 TSS). Garder le sweet-spot 3 × 20 min mardi ?",
           "coachReply": "Votre ATL est montée à 86 face à un CTL de 74 (TSB −12) après la sortie à 0,84 IF. Remplacez le 3 × 20 min @ 90 % FTP (261 W) mardi par 60 min Z2 à 185 W (88–92 rpm) et décalez le sweet-spot à jeudi.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
           "previewSummary": "Mardi en 60m Z2 (185 W) + 3 × 20m à jeu → Wahoo / Garmin",
           "confirmedSummary": "Mardi 60m Z2 (185 W) + jeudi 3 × 20m en file pour Wahoo / Garmin",
           "skippedSummary": "Brouillon ignoré — sweet-spot 3 × 20 min du mardi conservé"

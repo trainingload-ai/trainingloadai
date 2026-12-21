@@ -201,7 +201,11 @@ export default async function AiCoachSportPage({
             </div>
           </div>
 
-          <AiCoachHeroCard card={page.heroCard} labels={labels} />
+          <AiCoachHeroCard
+            card={page.heroCard}
+            labels={labels}
+            repetitions={slug === "running-coach" ? 4 : 3}
+          />
         </div>
       </header>
 
@@ -224,8 +228,10 @@ export default async function AiCoachSportPage({
               const Icon = bentoIcons[index];
               return (
                 <article key={item.title} className={styles.bentoCard}>
-                  <Icon aria-hidden="true" className={styles.bentoIcon} />
-                  <h3 className={styles.bentoCardTitle}>{item.title}</h3>
+                  <h3 className={styles.bentoCardTitle}>
+                    <Icon aria-hidden="true" className={styles.bentoIcon} />
+                    {item.title}
+                  </h3>
                   <p className={styles.bentoCardBody}>{item.body}</p>
                 </article>
               );

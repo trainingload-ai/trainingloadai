@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CalendarClock, Check, RotateCcw } from "lucide-react";
+import { Fragment, useRef, useState } from "react";
+import { ArrowRight, CalendarClock, Check, RotateCcw } from "lucide-react";
 import type { AiCoachPage, AiCoachPageLabels } from "@/lib/ai-coach-pages";
 import styles from "./ai-coach-sport.module.css";
 
@@ -10,8 +10,10 @@ type ConfirmState = "pending" | "confirmed" | "skipped";
 export function AiCoachHeroCard({
   card,
   labels,
+  repetitions,
 }: {
   card: AiCoachPage["heroCard"];
+  repetitions: 3 | 4;
   labels: Pick<
     AiCoachPageLabels,
     | "athleteLabel"
@@ -48,7 +50,9 @@ export function AiCoachHeroCard({
       <dl className={styles.telemetryStrip}>
         {card.telemetry.map((metric) => (
           <div key={metric.label} className={styles.telemetryCell}>
-            <dt className={styles.telemetryLabel}>{metric.label}</dt>
+            <dt className={styles.telemetryLabel} data-metric={metric.label}>
+              {metric.label}
+            </dt>
             <dd className={styles.telemetryValue}>{metric.value}</dd>
           </div>
         ))}
@@ -63,6 +67,25 @@ export function AiCoachHeroCard({
         <div>
           <div className={styles.turnMeta}>{labels.coachLabel}</div>
           <p className={styles.turnReply}>{card.coachReply}</p>
+        </div>
+
+        <div className={styles.workoutStrip} aria-hidden="true">
+          <div className={styles.aerobic}>{card.workout.endurance}</div>
+          <ArrowRight size={14} className="shrink-0" />
+          <div className={styles.intervals}>
+            <div className={styles.intervalBars}>
+              {Array.from({ length: repetitions }, (_, index) => (
+                <Fragment key={index}>
+                  {index > 0 && <span className={styles.recovery} />}
+                  <span className={styles.effort} />
+                </Fragment>
+              ))}
+            </div>
+            {card.workout.intervals}
+          </div>
+          {card.workout.longRun && (
+            <div className={styles.aerobic}>{card.workout.longRun}</div>
+          )}
         </div>
       </div>
 

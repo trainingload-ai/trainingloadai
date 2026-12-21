@@ -13309,6 +13309,11 @@
           ],
           "athletePrompt": "Me perdí la tirada larga de 26 km del sábado: ¿mantengo el umbral 4 × 8 min del martes?",
           "coachReply": "Tu CTL es 68 y ATL 74 (TSB −6), con +4 % de deriva cardíaca en el tempo del jueves. Pasa el umbral 4 × 8 min @ 4:05/km al miércoles, corre 45 min suaves en Z2 el martes y conserva los 26 km del domingo.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "Mover 4 × 8 min a mié + mar 45m Z2 → Garmin",
           "confirmedSummary": "Miércoles 4 × 8 min + martes 45m Z2 en cola para Garmin",
           "skippedSummary": "Borrador descartado — se mantiene el umbral del martes"
@@ -13413,6 +13418,10 @@
           ],
           "athletePrompt": "Piernas cargadas tras 110 km el domingo (182 TSS). ¿Hago igual el sweet-spot 3 × 20 min del martes?",
           "coachReply": "Tu ATL subió a 86 frente a CTL 74 (TSB −12) tras la salida de 0,84 IF del domingo. Cambia el 3 × 20 min @ 90 % FTP (261 W) del martes por 60 min Z2 a 185 W (88–92 rpm) y mueve el sweet-spot al jueves.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
           "previewSummary": "Cambiar mar a 60m Z2 (185 W) + mover 3 × 20m a jue → Wahoo / Garmin",
           "confirmedSummary": "Martes 60m Z2 (185 W) + jueves 3 × 20m en cola para Wahoo / Garmin",
           "skippedSummary": "Borrador descartado — se mantiene el sweet-spot 3 × 20 min del martes"

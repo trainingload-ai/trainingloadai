@@ -13310,6 +13310,11 @@
           ],
           "athletePrompt": "토요일 26 km 장거리 런을 놓쳤어요. 화요일 4 × 8분 역치 훈련을 그대로 할까요?",
           "coachReply": "CTL 68 대비 ATL 74(TSB −6)이며 목요일 템포에서 심박 드리프트가 +4%였습니다. 4 × 8분 @ 4:05/km 역치는 수요일로 옮기고, 화요일은 45분 Z2 가벼운 조깅으로 바꿔 다음 일요일 26 km를 지키세요.",
+          "workout": {
+            "endurance": "Z2 · 45분",
+            "intervals": "4×8분 · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "4 × 8분 수요일 이동 + 화요일 45분 Z2 → Garmin",
           "confirmedSummary": "수요일 4 × 8분 + 화요일 45분 Z2 Garmin 동기화 예약됨",
           "skippedSummary": "초안 취소 — 화요일 역치 세션 유지"
@@ -13414,6 +13419,10 @@
           ],
           "athletePrompt": "일요일 110 km 라이딩(182 TSS) 후 다리가 무거워요. 화요일 3 × 20분 스윗스팟을 그대로 할까요?",
           "coachReply": "일요일 0.84 IF 라이딩 후 ATL이 86으로 올라 CTL 74를 넘었습니다(TSB −12). 화요일 3 × 20분 @ 90% FTP(261 W)는 185 W(88–92 rpm) 60분 Z2 지구력으로 바꾸고 스윗스팟은 목요일로 옮기세요.",
+          "workout": {
+            "endurance": "Z2 · 60분 · 185 W",
+            "intervals": "3×20분 · 261 W"
+          },
           "previewSummary": "화요일 60분 Z2(185 W) 변경 + 3 × 20분 목요일 이동 → Wahoo / Garmin",
           "confirmedSummary": "화요일 60분 Z2(185 W) + 목요일 3 × 20분 Wahoo / Garmin 동기화 예약됨",
           "skippedSummary": "초안 취소 — 화요일 3 × 20분 스윗스팟 유지"

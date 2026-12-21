@@ -84,6 +84,11 @@ export type AiCoachPage = {
     ];
     athletePrompt: string;
     coachReply: string;
+    workout: {
+      endurance: string;
+      intervals: string;
+      longRun?: string;
+    };
     previewSummary: string;
     confirmedSummary: string;
     skippedSummary: string;

@@ -13307,6 +13307,11 @@
           ],
           "athletePrompt": "26-km-Lauf am Samstag verpasst — Dienstag 4 × 8 min Schwelle behalten?",
           "coachReply": "CTL liegt bei 68, ATL bei 74 (TSB −6) mit +4 % HF-Drift beim Donnerstagstempo. Verschiebe 4 × 8 min @ 4:05/km auf Mittwoch, laufe Dienstag 45 min locker in Z2 und behalte die 26 km am Sonntag bei.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "4 × 8 min auf Mi + Di 45m Z2 → Garmin",
           "confirmedSummary": "Mi 4 × 8 min + Di 45m Z2 für Garmin eingereiht",
           "skippedSummary": "Entwurf verworfen — Dienstagsschwelle bleibt bestehen"
@@ -13411,6 +13416,10 @@
           ],
           "athletePrompt": "Schwere Beine nach 110 km am Sonntag (182 TSS). Dienstag trotzdem 3 × 20 min Sweet-Spot?",
           "coachReply": "Nach der 0,84-IF-Fahrt am Sonntag stieg die ATL auf 86 gegenüber CTL 74 (TSB −12). Tausche Dienstag 3 × 20 min @ 90 % FTP (261 W) gegen 60 min Z2-Ausdauer bei 185 W (88–92 rpm) und verschiebe Sweet-Spot auf Donnerstag.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
           "previewSummary": "Di auf 60m Z2 (185 W) + 3 × 20m auf Do → Wahoo / Garmin",
           "confirmedSummary": "Di 60m Z2 (185 W) + Do 3 × 20m für Wahoo / Garmin eingereiht",
           "skippedSummary": "Entwurf verworfen — Dienstag 3 × 20 min Sweet-Spot bleibt bestehen"

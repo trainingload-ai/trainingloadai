@@ -13307,6 +13307,11 @@
           ],
           "athletePrompt": "Saltato il lungo da 26 km di sabato: tengo il 4 × 8 min di soglia martedì?",
           "coachReply": "CTL è 68 e ATL 74 (TSB −6) con +4% di deriva cardiaca nel tempo di giovedì. Sposta il 4 × 8 min @ 4:05/km a mercoledì, corri 45 min facili in Z2 martedì e proteggi i 26 km di domenica.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "Sposta 4 × 8 min a mer + mar 45m Z2 → Garmin",
           "confirmedSummary": "Mercoledì 4 × 8 min + martedì 45m Z2 in coda per Garmin",
           "skippedSummary": "Bozza scartata — soglia di martedì mantenuta"
@@ -13411,6 +13416,10 @@
           ],
           "athletePrompt": "Gambe pesanti dopo i 110 km di domenica (182 TSS). Faccio comunque il 3 × 20 min sweet-spot martedì?",
           "coachReply": "Dopo l'uscita da 0,84 IF di domenica l'ATL è salita a 86 contro CTL 74 (TSB −12). Sostituisci il 3 × 20 min @ 90% FTP (261 W) di martedì con 60 min Z2 a 185 W (88–92 rpm) e sposta lo sweet-spot a giovedì.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
           "previewSummary": "Cambia mar in 60m Z2 (185 W) + sposta 3 × 20m a gio → Wahoo / Garmin",
           "confirmedSummary": "Martedì 60m Z2 (185 W) + giovedì 3 × 20m in coda per Wahoo / Garmin",
           "skippedSummary": "Bozza scartata — sweet-spot 3 × 20 min di martedì mantenuto"

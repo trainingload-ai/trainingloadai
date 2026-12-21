@@ -12976,6 +12976,11 @@
           ],
           "athletePrompt": "周六漏掉了 26 km 长距离——周二的 4 × 8 分钟乳酸阈值还要照常跑吗？",
           "coachReply": "当前 CTL 68、ATL 74（TSB −6），且周四节奏跑出现 +4% 心率漂移。建议将 4 × 8 分钟 @ 4:05/km 阈值课移至周三，周二改为 45 分钟 Z2 轻松跑，完整保留下周日 26 km 长距离。",
+          "workout": {
+            "endurance": "Z2 · 45 分钟",
+            "intervals": "4×8 分钟 · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "将 4 × 8 分钟移至周三 + 周二 45 分钟 Z2 → Garmin",
           "confirmedSummary": "已加入同步队列：周三 4 × 8 分钟 + 周二 45 分钟 Z2 → Garmin",
           "skippedSummary": "已放弃草案，保留原定周二阈值课"
@@ -13081,6 +13086,10 @@
           ],
           "athletePrompt": "周日骑完 110 km（182 TSS）后腿很沉，周二的 3 × 20 分钟甜蜜区还照做吗？",
           "coachReply": "周日 0.84 IF 的长骑后，ATL 升至 86、高于 CTL 74（TSB −12）。建议把周二的 3 × 20 分钟 @ 90% FTP（261 W）替换为 60 分钟 Z2 有氧耐力 185 W（88–92 rpm），将甜蜜区顺延至周四。",
+          "workout": {
+            "endurance": "Z2 · 60 分钟 · 185 W",
+            "intervals": "3×20 分钟 · 261 W"
+          },
           "previewSummary": "周二改为 60 分钟 Z2（185 W）+ 3 × 20 分钟移至周四 → Wahoo / Garmin",
           "confirmedSummary": "已加入同步队列：周二 60 分钟 Z2（185 W）+ 周四 3 × 20 分钟 → Wahoo / Garmin",
           "skippedSummary": "已放弃草案，保留原定周二 3 × 20 分钟甜蜜区课表"

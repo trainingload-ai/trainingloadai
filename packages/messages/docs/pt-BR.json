@@ -13308,6 +13308,11 @@
           ],
           "athletePrompt": "Perdi o longão de 26 km no sábado — mantenho o limiar 4 × 8 min na terça?",
           "coachReply": "Seu CTL está em 68 e ATL em 74 (TSB −6), com +4% de deriva cardíaca no tempo de quinta. Mova o 4 × 8 min @ 4:05/km para quarta, faça 45 min leves em Z2 na terça e preserve os 26 km de domingo.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "Mover 4 × 8 min para qua + ter 45m Z2 → Garmin",
           "confirmedSummary": "Quarta 4 × 8 min + terça 45m Z2 na fila para Garmin",
           "skippedSummary": "Rascunho descartado — limiar de terça mantido"
@@ -13412,6 +13417,10 @@
           ],
           "athletePrompt": "Pernas pesadas após 110 km no domingo (182 TSS). Ainda faço o sweet-spot 3 × 20 min na terça?",
           "coachReply": "Sua ATL subiu para 86 contra CTL 74 (TSB −12) após o pedal de 0,84 IF no domingo. Troque o 3 × 20 min @ 90% FTP (261 W) de terça por 60 min Z2 a 185 W (88–92 rpm) e mova o sweet-spot para quinta.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
           "previewSummary": "Trocar ter para 60m Z2 (185 W) + mover 3 × 20m para qui → Wahoo / Garmin",
           "confirmedSummary": "Terça 60m Z2 (185 W) + quinta 3 × 20m na fila para Wahoo / Garmin",
           "skippedSummary": "Rascunho descartado — sweet-spot 3 × 20 min de terça mantido"

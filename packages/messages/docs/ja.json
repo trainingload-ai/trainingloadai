@@ -12963,6 +12963,11 @@
           ],
           "athletePrompt": "土曜の 26 km ロング走を飛ばしました。火曜の 4 × 8 分閾値走は予定どおり実施すべき？",
           "coachReply": "CTL 68 に対し ATL 74（TSB −6）、木曜のテンポ走でも +4% の心拍ドリフトが出ています。4 × 8 分 @ 4:05/km の閾値走は水曜へ移し、火曜は 45 分の Z2 イージージョグにして、来週日曜の 26 km を守りましょう。",
+          "workout": {
+            "endurance": "Z2 · 45 分",
+            "intervals": "4×8 分 · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "4 × 8 分を水曜へ移動 + 火曜 45 分 Z2 → Garmin",
           "confirmedSummary": "水曜 4 × 8 分 + 火曜 45 分 Z2 を Garmin へ同期予約",
           "skippedSummary": "下書きを破棄しました — 火曜の閾値走は予定どおり保持"
@@ -13068,6 +13073,10 @@
           ],
           "athletePrompt": "日曜の 110 km ライド（182 TSS）で脚が重いです。火曜のスイートスポット 3 × 20 分は予定どおりやるべき？",
           "coachReply": "日曜の 0.84 IF ライド後に ATL が 86 まで上昇し、CTL 74 を上回っています（TSB −12）。火曜の 3 × 20 分 @ 90% FTP（261 W）は 185 W（88–92 rpm）の 60 分 Z2 エンデュランスへ差し替え、スイートスポットは木曜へ移しましょう。",
+          "workout": {
+            "endurance": "Z2 · 60 分 · 185 W",
+            "intervals": "3×20 分 · 261 W"
+          },
           "previewSummary": "火曜を 60 分 Z2（185 W）へ変更 + 3 × 20 分を木曜へ移動 → Wahoo / Garmin",
           "confirmedSummary": "火曜 60 分 Z2（185 W）+ 木曜 3 × 20 分を Wahoo / Garmin へ同期予約",
           "skippedSummary": "下書きを破棄しました — 火曜の 3 × 20 分スイートスポットを保持"

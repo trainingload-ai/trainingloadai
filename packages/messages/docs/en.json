@@ -13158,6 +13158,11 @@
           ],
           "athletePrompt": "Missed Saturday's 26 km long run—keep Tuesday's 4 × 8 min threshold?",
           "coachReply": "CTL is 68 and ATL 74 (TSB −6) with +4% HR drift on Thursday's tempo. Move the 4 × 8 min @ 4:05/km threshold to Wednesday, run 45 min easy Z2 Tuesday, and keep next Sunday's 26 km intact.",
+          "workout": {
+            "endurance": "Z2 · 45m",
+            "intervals": "4×8m · Z4",
+            "longRun": "26 km"
+          },
           "previewSummary": "Shift 4 × 8 min to Wed + Tue 45m Z2 → Garmin",
           "confirmedSummary": "Wednesday 4 × 8 min + Tuesday 45m Z2 queued to Garmin",
           "skippedSummary": "Draft discarded — Tuesday threshold kept as planned"
@@ -13263,6 +13268,10 @@
           ],
           "athletePrompt": "Heavy legs after Sunday's 110 km ride (182 TSS). Still do Tuesday's sweet-spot 3 × 20 min?",
           "coachReply": "ATL jumped to 86 vs CTL 74 (TSB −12) after Sunday's 0.84 IF ride. Swap Tuesday's 3 × 20 min @ 90% FTP (261 W) for 60 min Z2 endurance at 185 W (88–92 rpm), and move sweet-spot to Thursday.",
+          "workout": {
+            "endurance": "Z2 · 60m · 185 W",
+            "intervals": "3×20m · 261 W"
+          },
           "previewSummary": "Swap Tue to 60m Z2 (185 W) + Move 3 × 20m to Thu → Wahoo / Garmin",
           "confirmedSummary": "Tuesday 60m Z2 (185 W) + Thursday 3 × 20m queued to Wahoo / Garmin",
           "skippedSummary": "Draft discarded — Tuesday 3 × 20 min sweet-spot kept as planned"

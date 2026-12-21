@@ -143,13 +143,20 @@ describe("/[lang]/ai-coach/[coach] 5-screen specialist contract", () => {
         expect(page.faq).toHaveLength(5);
         expect(page.relatedLinks.length).toBeGreaterThanOrEqual(3);
 
+        const { workout } = page.heroCard;
         if (slug === "running-coach") {
+          expect(workout.endurance).toMatch(/Z2.*45/);
+          expect(workout.intervals).toMatch(/4×8.*Z4/);
+          expect(workout.longRun).toBe("26 km");
           expect(page.heroCard.coachReply).toContain("68");
           expect(page.heroCard.coachReply).toContain("74");
           expect(page.heroCard.coachReply).toContain("−6");
           expect(page.heroCard.coachReply).toContain("4:05/km");
           expect(page.heroCard.previewSummary).toContain("Garmin");
         } else {
+          expect(workout.endurance).toMatch(/Z2.*60.*185 W/);
+          expect(workout.intervals).toMatch(/3×20.*261 W/);
+          expect(workout.longRun).toBeUndefined();
           expect(page.heroCard.coachReply).toContain("86");
           expect(page.heroCard.coachReply).toContain("74");
           expect(page.heroCard.coachReply).toContain("−12");
