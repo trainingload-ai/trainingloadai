@@ -121,7 +121,7 @@ jobs:
       - *store
       - *restore
       - *install
-      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/2
+      - run: pnpm --dir apps/client test:selfhost --shard=${{ matrix.shard }}/2 --maxWorkers=4
 
   server-selfhost-db:
     needs: changes
