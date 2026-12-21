@@ -46,6 +46,55 @@ function first(...values: unknown[]): unknown {
   return values.find((value) => value !== undefined && value !== null);
 }
 
+function firstPositiveOrDefined(...values: unknown[]): unknown {
+  let fallback: unknown;
+  for (const value of values) {
+    if (value === undefined || value === null) continue;
+    if (int(value) > 0) return value;
+    if (fallback === undefined) fallback = value;
+  }
+  return fallback;
+}
+
+function collectInputDetails(
+  usage: Record<string, unknown>,
+): Record<string, unknown>[] {
+  const candidates = [
+    usage.prompt_tokens_details,
+    usage.promptTokensDetails,
+    usage.input_tokens_details,
+    usage.inputTokensDetails,
+    usage.input_token_details,
+    usage.inputTokenDetails,
+  ];
+  const details: Record<string, unknown>[] = [];
+  for (const candidate of candidates) {
+    const normalized = record(candidate);
+    if (normalized) details.push(normalized);
+  }
+  return details;
+}
+
+function extractCachedInputRaw(usage: Record<string, unknown>): unknown {
+  const detailsList = collectInputDetails(usage);
+  return firstPositiveOrDefined(
+    usage.prompt_cache_hit_tokens,
+    usage.promptCacheHitTokens,
+    usage.cached_input_tokens,
+    usage.cachedInputTokens,
+    usage.cached_tokens,
+    usage.cachedTokens,
+    usage.input_cached_tokens,
+    usage.inputCachedTokens,
+    ...detailsList.flatMap((details) => [
+      details.cache_read_tokens,
+      details.cacheReadTokens,
+      details.cached_tokens,
+      details.cachedTokens,
+    ]),
+  );
+}
+
 /** Normalizes OpenAI, AI SDK and DeepSeek-compatible usage payloads. */
 export function parseOpenAIUsage(raw: unknown): ParsedAiUsage {
   const usage = record(raw);
@@ -57,27 +106,26 @@ export function parseOpenAIUsage(raw: unknown): ParsedAiUsage {
       reported: false,
     };
   }
-  const details = record(
-    usage.prompt_tokens_details ??
-      usage.promptTokensDetails ??
-      usage.input_tokens_details ??
-      usage.inputTokensDetails,
-  );
-  const cachedRaw = first(
-    usage.prompt_cache_hit_tokens,
-    usage.promptCacheHitTokens,
-    usage.cached_tokens,
-    usage.cachedTokens,
-    usage.input_cached_tokens,
-    usage.inputCachedTokens,
-    details?.cached_tokens,
-    details?.cachedTokens,
-  );
+  const detailsList = collectInputDetails(usage);
+  const topCachedRaw = extractCachedInputRaw(usage);
+  const nestedRaw = record(usage.raw);
+  const nestedCachedRaw =
+    (topCachedRaw === undefined || int(topCachedRaw) === 0) && nestedRaw
+      ? extractCachedInputRaw(nestedRaw)
+      : undefined;
+  const cachedRaw =
+    nestedCachedRaw !== undefined && int(nestedCachedRaw) > 0
+      ? nestedCachedRaw
+      : topCachedRaw;
   const missRaw = first(
     usage.prompt_cache_miss_tokens,
     usage.promptCacheMissTokens,
     usage.input_cache_miss_tokens,
     usage.inputCacheMissTokens,
+    ...detailsList.flatMap((details) => [
+      details.no_cache_tokens,
+      details.noCacheTokens,
+    ]),
   );
   const inputRaw = first(
     usage.prompt_tokens,
