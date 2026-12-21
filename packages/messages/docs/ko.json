@@ -13340,7 +13340,6 @@
         "showcaseCoachAlt": "실제 러닝 부하를 바탕으로 조정안을 제안하는 TrainingLoad.ai AI 러닝 코치",
         "showcaseCalendarAlt": "승인된 러닝 워크아웃이 표시된 TrainingLoad.ai 실시간 캘린더",
         "platformsEyebrow": "러닝 기기 및 플랫폼과 연동",
-        "platformsNote": "승인된 구조화 워크아웃은 Garmin, COROS, Intervals.icu, Suunto, Wahoo로 자동 전송됩니다. Strava와 Polar는 부하·존 분석용 활동을 동기화하며, Apple Health는 무료 TrainingLoad.ai iOS 앱(선택 동의)으로 동기화됩니다.",
         "mcpLine": "Claude, ChatGPT, Gemini 안에서 코칭을 원하시나요?",
         "mcpLinkLabel": "TrainingLoad.ai MCP로 무료 연결",
         "relatedLinks": [
@@ -13448,7 +13447,6 @@
         "showcaseCoachAlt": "파워 부하를 바탕으로 스윗스팟 인터벌을 조정하는 TrainingLoad.ai AI 사이클링 코치",
         "showcaseCalendarAlt": "구조화 사이클링 워크아웃을 보여주는 TrainingLoad.ai 실시간 캘린더",
         "platformsEyebrow": "사이클링 기기 및 플랫폼과 연동",
-        "platformsNote": "승인된 구조화 워크아웃은 Garmin, Wahoo, Intervals.icu, COROS, Suunto로 자동 전송됩니다. Strava와 Polar는 파워·부하 분석용 라이딩 기록을 동기화하며, Apple Health는 무료 TrainingLoad.ai iOS 앱(선택 동의)으로 동기화됩니다.",
         "mcpLine": "Claude, ChatGPT, Gemini 안에서 코칭을 원하시나요?",
         "mcpLinkLabel": "TrainingLoad.ai MCP로 무료 연결",
         "relatedLinks": [

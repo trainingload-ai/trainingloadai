@@ -13188,7 +13188,6 @@
         "showcaseCoachAlt": "TrainingLoad.ai AI Running Coach reviewing running load and proposing a calendar edit",
         "showcaseCalendarAlt": "TrainingLoad.ai live training calendar showing confirmed running workouts",
         "platformsEyebrow": "Syncs with your running ecosystem",
-        "platformsNote": "Auto-push confirmed structured workouts to Garmin, COROS, Intervals.icu, Suunto, and Wahoo. Strava and Polar sync activities into TrainingLoad.ai for load and zone analysis; Apple Health syncs via the free TrainingLoad.ai iOS app (opt-in).",
         "mcpLine": "Prefer coaching inside Claude, ChatGPT, or Gemini?",
         "mcpLinkLabel": "Connect free via TrainingLoad.ai MCP",
         "relatedLinks": [
@@ -13297,7 +13296,6 @@
         "showcaseCoachAlt": "TrainingLoad.ai AI Cycling Coach adjusting sweet-spot intervals from live power load",
         "showcaseCalendarAlt": "TrainingLoad.ai live training calendar showing structured cycling workouts",
         "platformsEyebrow": "Syncs with your cycling ecosystem",
-        "platformsNote": "Auto-push confirmed structured workouts to Garmin, Wahoo, Intervals.icu, COROS, and Suunto. Strava and Polar sync activities into TrainingLoad.ai for power and load tracking; Apple Health syncs via the free TrainingLoad.ai iOS app (opt-in).",
         "mcpLine": "Prefer coaching inside Claude, ChatGPT, or Gemini?",
         "mcpLinkLabel": "Connect free via TrainingLoad.ai MCP",
         "relatedLinks": [

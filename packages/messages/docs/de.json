@@ -13337,7 +13337,6 @@
         "showcaseCoachAlt": "TrainingLoad.ai KI-Laufcoach prüft Laufbelastung und schlägt eine Kalenderänderung vor",
         "showcaseCalendarAlt": "TrainingLoad.ai Live-Trainingskalender mit bestätigten Laufeinheiten",
         "platformsEyebrow": "Synchronisiert mit deinem Lauf-Ökosystem",
-        "platformsNote": "Bestätigte strukturierte Einheiten werden automatisch an Garmin, COROS, Intervals.icu, Suunto und Wahoo übertragen. Strava und Polar synchronisieren Aktivitäten für die Belastungsanalyse; Apple Health synchronisiert über die kostenlose TrainingLoad.ai iOS-App (Opt-in).",
         "mcpLine": "Lieber Coaching in Claude, ChatGPT oder Gemini?",
         "mcpLinkLabel": "Kostenlos über TrainingLoad.ai MCP verbinden",
         "relatedLinks": [
@@ -13445,7 +13444,6 @@
         "showcaseCoachAlt": "TrainingLoad.ai KI-Radcoach passt Sweet-Spot-Intervalle an die Leistungsbelastung an",
         "showcaseCalendarAlt": "TrainingLoad.ai Live-Kalender mit strukturierten Radeinheiten",
         "platformsEyebrow": "Synchronisiert mit deinem Rad-Ökosystem",
-        "platformsNote": "Bestätigte strukturierte Workouts werden automatisch an Garmin, Wahoo, Intervals.icu, COROS und Suunto gesendet. Strava und Polar synchronisieren Fahrten für die Leistungs- und Belastungsanalyse; Apple Health synchronisiert über die kostenlose TrainingLoad.ai iOS-App (Opt-in).",
         "mcpLine": "Lieber Coaching in Claude, ChatGPT oder Gemini?",
         "mcpLinkLabel": "Kostenlos über TrainingLoad.ai MCP verbinden",
         "relatedLinks": [

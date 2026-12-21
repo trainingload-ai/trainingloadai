@@ -101,7 +101,6 @@ export type AiCoachPage = {
   showcaseCoachAlt: string;
   showcaseCalendarAlt: string;
   platformsEyebrow: string;
-  platformsNote: string;
   mcpLine: string;
   mcpLinkLabel: string;
   relatedLinks: AiCoachCrossLink[];

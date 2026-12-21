@@ -6,7 +6,7 @@ import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
 import { resolveCoachScreenshotLocale } from "@/lib/ai-coach-pages";
 import styles from "./ai-coach-sport.module.css";
 
-type SurfaceView = "coach" | "calendar";
+type SurfaceView = "calendar" | "coach";
 
 export function AiCoachProductShowcase({
   lang,
@@ -24,7 +24,7 @@ export function AiCoachProductShowcase({
   calendarAlt: string;
 }) {
   const id = useId();
-  const [view, setView] = useState<SurfaceView>("coach");
+  const [view, setView] = useState<SurfaceView>("calendar");
   const screenshotLocale = resolveCoachScreenshotLocale(lang);
 
   const views: ReadonlyArray<{
@@ -35,17 +35,6 @@ export function AiCoachProductShowcase({
     darkSrc: string;
   }> = [
     {
-      id: "coach",
-      label: coachTabLabel,
-      alt: coachAlt,
-      lightSrc: productScreenshotUrl(
-        `/5k-training-plan/web-coach-v2-${screenshotLocale}.png`,
-      ),
-      darkSrc: productScreenshotUrl(
-        `/5k-training-plan/web-coach-dark-v2-${screenshotLocale}.png`,
-      ),
-    },
-    {
       id: "calendar",
       label: calendarTabLabel,
       alt: calendarAlt,
@@ -54,6 +43,17 @@ export function AiCoachProductShowcase({
       ),
       darkSrc: productScreenshotUrl(
         `/5k-training-plan/web-calendar-dark-v2-${screenshotLocale}.png`,
+      ),
+    },
+    {
+      id: "coach",
+      label: coachTabLabel,
+      alt: coachAlt,
+      lightSrc: productScreenshotUrl(
+        `/5k-training-plan/web-coach-v2-${screenshotLocale}.png`,
+      ),
+      darkSrc: productScreenshotUrl(
+        `/5k-training-plan/web-coach-dark-v2-${screenshotLocale}.png`,
       ),
     },
   ];

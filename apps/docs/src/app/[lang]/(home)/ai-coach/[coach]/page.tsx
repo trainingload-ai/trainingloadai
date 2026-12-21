@@ -285,8 +285,6 @@ export default async function AiCoachSportPage({
             ))}
           </ul>
 
-          <p className={styles.platformsNote}>{page.platformsNote}</p>
-
           <div className={styles.crossLinks}>
             <p className={styles.mcpRow}>
               {page.mcpLine}{" "}

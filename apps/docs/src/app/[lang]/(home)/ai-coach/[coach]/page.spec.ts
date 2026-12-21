@@ -138,6 +138,7 @@ describe("/[lang]/ai-coach/[coach] 5-screen specialist contract", () => {
       for (const slug of aiCoachSlugs) {
         const page = pages[slug];
         expect(page.slug).toBe(slug);
+        expect("platformsNote" in page).toBe(false);
         expect(page.bentoItems).toHaveLength(3);
         expect(page.heroCard.telemetry).toHaveLength(4);
         expect(page.faq).toHaveLength(5);
@@ -260,8 +261,14 @@ describe("/[lang]/ai-coach/[coach] 5-screen specialist contract", () => {
       /<summary[\s\S]*?<h[1-6]\b[\s\S]*?<\/summary>/,
     );
 
+    expect(PAGE_SOURCE).not.toContain("platformsNote");
     expect(HERO_CARD_SOURCE).not.toContain("●");
     expect(HERO_CARD_SOURCE).not.toMatch(/<select\b/);
+    expect(SHOWCASE_SOURCE).toContain('useState<SurfaceView>("calendar")');
+    expect(SHOWCASE_SOURCE.indexOf('id: "calendar"')).toBeGreaterThan(-1);
+    expect(SHOWCASE_SOURCE.indexOf('id: "coach"')).toBeGreaterThan(
+      SHOWCASE_SOURCE.indexOf('id: "calendar"'),
+    );
     expect(SHOWCASE_SOURCE).toContain("<Image");
     expect(SHOWCASE_SOURCE).toContain("dark:hidden");
     expect(SHOWCASE_SOURCE).toContain("hidden h-auto w-full dark:block");

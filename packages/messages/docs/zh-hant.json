@@ -12997,7 +12997,6 @@
         "showcaseCoachAlt": "TrainingLoad.ai 跑步智能教練根據真實負荷提出調表草案",
         "showcaseCalendarAlt": "TrainingLoad.ai 即時訓練日曆顯示已確認的跑步結構化課表",
         "platformsEyebrow": "與你的跑步裝置與平台無縫協作",
-        "platformsNote": "確認後的結構化課表支援自動推送至 Garmin、COROS、Intervals.icu、Suunto 與 Wahoo；Strava 與 Polar 用於同步活動以分析負荷與區間；Apple Health 透過免費的 TrainingLoad.ai iOS App 按需授權同步（預設關閉）。",
         "mcpLine": "習慣在 Claude、ChatGPT 或 Gemini 中交流？",
         "mcpLinkLabel": "透過 TrainingLoad.ai MCP 免費連接",
         "relatedLinks": [
@@ -13106,7 +13105,6 @@
         "showcaseCoachAlt": "TrainingLoad.ai 騎行智能教練根據功率與 TSS 疲勞調整間歇課表",
         "showcaseCalendarAlt": "TrainingLoad.ai 即時訓練日曆顯示結構化騎行功率課表",
         "platformsEyebrow": "與你的騎行裝置與平台無縫協作",
-        "platformsNote": "確認後的結構化課表支援自動推送至 Garmin、Wahoo、Intervals.icu、COROS 與 Suunto；Strava 與 Polar 用於同步騎乘活動以分析功率與負荷；Apple Health 透過免費的 TrainingLoad.ai iOS App 按需授權同步（預設關閉）。",
         "mcpLine": "習慣在 Claude、ChatGPT 或 Gemini 中覆盤訓練？",
         "mcpLinkLabel": "透過 TrainingLoad.ai MCP 免費連接",
         "relatedLinks": [

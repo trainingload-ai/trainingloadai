@@ -674,16 +674,6 @@
   }
 }
 
-.platformsNote {
-  margin: 1.5rem auto 0;
-  max-width: 58ch;
-  text-align: center;
-  font-size: 0.84375rem;
-  line-height: 1.62;
-  color: var(--muted-foreground);
-  text-wrap: pretty;
-}
-
 .crossLinks {
   margin: 2.5rem auto 0;
   max-width: 56rem;

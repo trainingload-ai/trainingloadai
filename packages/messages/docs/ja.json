@@ -12993,7 +12993,6 @@
         "showcaseCoachAlt": "実際のランニング負荷をもとに調整案を提示する TrainingLoad.ai AI ランニングコーチ",
         "showcaseCalendarAlt": "承認済みランニングワークアウトを表示する TrainingLoad.ai カレンダー",
         "platformsEyebrow": "ランニング連携プラットフォーム",
-        "platformsNote": "承認済みの構造化ワークアウトは Garmin、COROS、Intervals.icu、Suunto、Wahoo へ自動配信できます。Strava と Polar はアクティビティを同期して負荷・ゾーン分析に活用し、Apple Health は無料の TrainingLoad.ai iOS アプリ経由（任意オプトイン）で同期します。",
         "mcpLine": "Claude・ChatGPT・Gemini 上でコーチングを使いたいですか？",
         "mcpLinkLabel": "TrainingLoad.ai MCP で無料接続",
         "relatedLinks": [
@@ -13102,7 +13101,6 @@
         "showcaseCoachAlt": "パワーと TSS 疲労からスイートスポットを調整する TrainingLoad.ai AI サイクリングコーチ",
         "showcaseCalendarAlt": "構造化サイクリングワークアウトを表示する TrainingLoad.ai カレンダー",
         "platformsEyebrow": "サイクリング連携プラットフォーム",
-        "platformsNote": "承認済みの構造化ワークアウトは Garmin、Wahoo、Intervals.icu、COROS、Suunto へ自動配信できます。Strava と Polar はアクティビティを同期してパワー・負荷分析に活用し、Apple Health は無料の TrainingLoad.ai iOS アプリ経由（任意オプトイン）で同期します。",
         "mcpLine": "Claude・ChatGPT・Gemini 上でコーチングを使いたいですか？",
         "mcpLinkLabel": "TrainingLoad.ai MCP で無料接続",
         "relatedLinks": [

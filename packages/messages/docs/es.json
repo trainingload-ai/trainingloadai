@@ -13339,7 +13339,6 @@
         "showcaseCoachAlt": "Entrenador IA de running de TrainingLoad.ai revisando carga y proponiendo un cambio en el calendario",
         "showcaseCalendarAlt": "Calendario de TrainingLoad.ai con entrenamientos de running confirmados",
         "platformsEyebrow": "Sincroniza con tu ecosistema de running",
-        "platformsNote": "Envío automático de entrenamientos confirmados a Garmin, COROS, Intervals.icu, Suunto y Wahoo. Strava y Polar sincronizan actividades para análisis de carga y zonas; Apple Health sincroniza mediante la app gratuita de TrainingLoad.ai para iOS (opcional).",
         "mcpLine": "¿Prefieres entrenar desde Claude, ChatGPT o Gemini?",
         "mcpLinkLabel": "Conectar gratis vía TrainingLoad.ai MCP",
         "relatedLinks": [
@@ -13447,7 +13446,6 @@
         "showcaseCoachAlt": "Entrenador IA de ciclismo de TrainingLoad.ai ajustando intervalos según la fatiga",
         "showcaseCalendarAlt": "Calendario de TrainingLoad.ai con entrenamientos estructurados de ciclismo",
         "platformsEyebrow": "Sincroniza con tu ecosistema de ciclismo",
-        "platformsNote": "Envío automático de entrenamientos confirmados a Garmin, Wahoo, Intervals.icu, COROS y Suunto. Strava y Polar sincronizan actividades para análisis de potencia y carga; Apple Health sincroniza mediante la app gratuita de TrainingLoad.ai para iOS (opcional).",
         "mcpLine": "¿Prefieres entrenar desde Claude, ChatGPT o Gemini?",
         "mcpLinkLabel": "Conectar gratis vía TrainingLoad.ai MCP",
         "relatedLinks": [
