@@ -278,6 +278,7 @@ const ACTIVITY_FOR_AI_INCLUDE = {
   coggan: true,
   bikeScore: true,
   fitnessMetricsSnapshot: true,
+  planWorkoutLinks: ACTIVITY_LIST_SELECT.planWorkoutLinks,
   activitySources: {
     where: { isActive: true },
     orderBy: [
@@ -1367,7 +1368,10 @@ export class ActivityQueryService {
       }),
       orderBy: { startTime: 'desc' },
       take,
-      select: ACTIVITY_AI_SUMMARY_SELECT,
+      select: {
+        ...ACTIVITY_AI_SUMMARY_SELECT,
+        planWorkoutLinks: ACTIVITY_LIST_SELECT.planWorkoutLinks,
+      },
     });
     return this.enrichAiActivityRows(userId, rows);
   }

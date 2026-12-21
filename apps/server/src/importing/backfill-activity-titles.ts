@@ -3,6 +3,7 @@ import {
   isActivityTitleSource,
   isAppleHealthDefaultActivityTitle,
   isBackendAutoFallbackActivityTitle,
+  isLegacyUnknownActivityTitle,
   normalizeActivityTitle,
   type ActivityTitleSource,
 } from '@shared/activity-title';
@@ -12,6 +13,7 @@ export type ActivityTitleBackfillBucket =
   | 'STRAVA_RECOVERED'
   | 'APPLE_HEALTH_DEFAULT'
   | 'REMAINING_AUTO'
+  | 'REMAINING_PROVIDER_DEFAULT'
   | 'REMAINING_PROVIDER_CUSTOM'
   | 'SKIPPED_USER_CUSTOM'
   | 'ALREADY_CLASSIFIED';
@@ -151,13 +153,15 @@ function hasPrimaryAppleHealthSource(
 /**
  * Deterministic 4-bucket backfill planner for historical `t_activity` titles.
  * - Strictly skips `USER_CUSTOM`.
- * - Bucket 1: Intervals.icu `metadata.listActivityName` recovery when current
- *   title matches backend English fallback.
- * - Bucket 2: Strava `metadata.activityName` recovery when current title
- *   matches backend English fallback.
+ * - Bucket 1/2: Recovers Intervals.icu `metadata.listActivityName` and Strava
+ *   `metadata.activityName` when current title matches backend English fallback
+ *   (or legacy `"UNKNOWN"`). When both exist, prefers `PROVIDER_CUSTOM` over
+ *   `PROVIDER_DEFAULT`, breaking ties in favor of Intervals.icu.
  * - Bucket 3: Apple Health primary source with one of the 13 `defaultName`s.
- * - Bucket 4: Remaining unclassified rows -> `AUTO` if matching backend
- *   fallback, otherwise conservatively `PROVIDER_CUSTOM`.
+ * - Bucket 4: Remaining unclassified rows aligned with
+ *   `inferEffectiveActivityTitleSource()` -> `AUTO` (fallback / `"UNKNOWN"`),
+ *   `PROVIDER_DEFAULT` (exact provider default template), or
+ *   `PROVIDER_CUSTOM` (any other non-empty title).
  */
 export function planActivityTitleBackfill(
   row: ActivityTitleBackfillCandidate,
@@ -178,51 +182,74 @@ export function planActivityTitleBackfill(
     };
   }
 
+  const isLegacyUnknown = isLegacyUnknownActivityTitle(currentName);
   const matchesBackendFallback =
-    currentName === null || isBackendAutoFallbackActivityTitle(currentName);
+    currentName === null ||
+    isLegacyUnknown ||
+    isBackendAutoFallbackActivityTitle(currentName);
 
-  // Bucket 1: Intervals.icu metadata.listActivityName recovery
+  // Bucket 1 & 2: Intervals.icu / Strava metadata title recovery
   if (matchesBackendFallback) {
     const intervalsTitle = findSourceMetadataTitle(
       row.activitySources,
       'INTERVALS_ICU',
       'listActivityName',
     );
-    if (intervalsTitle) {
-      const nextTitleSource =
-        classifyProviderActivityTitle(intervalsTitle) ?? 'PROVIDER_CUSTOM';
-      const shouldUpdate =
-        intervalsTitle !== row.activityName ||
-        nextTitleSource !== storedSource ||
-        intervalsTitle !== currentOriginal;
-      return {
-        bucket: 'INTERVALS_ICU_RECOVERED',
-        shouldUpdate,
-        nextActivityName: intervalsTitle,
-        nextTitleSource,
-        nextOriginalTitle: intervalsTitle,
-      };
-    }
-
-    // Bucket 2: Strava metadata.activityName recovery
     const stravaTitle = findSourceMetadataTitle(
       row.activitySources,
       'STRAVA',
       'activityName',
     );
-    if (stravaTitle) {
-      const nextTitleSource =
-        classifyProviderActivityTitle(stravaTitle) ?? 'PROVIDER_CUSTOM';
+    const intervalsSource = intervalsTitle
+      ? (classifyProviderActivityTitle(intervalsTitle) ?? 'PROVIDER_CUSTOM')
+      : null;
+    const stravaSource = stravaTitle
+      ? (classifyProviderActivityTitle(stravaTitle) ?? 'PROVIDER_CUSTOM')
+      : null;
+
+    const chosen: {
+      bucket: 'INTERVALS_ICU_RECOVERED' | 'STRAVA_RECOVERED';
+      title: string;
+      source: ActivityTitleSource;
+    } | null =
+      intervalsTitle && stravaTitle
+        ? stravaSource === 'PROVIDER_CUSTOM' &&
+          intervalsSource !== 'PROVIDER_CUSTOM'
+          ? {
+              bucket: 'STRAVA_RECOVERED',
+              title: stravaTitle,
+              source: stravaSource,
+            }
+          : {
+              bucket: 'INTERVALS_ICU_RECOVERED',
+              title: intervalsTitle,
+              source: intervalsSource!,
+            }
+        : intervalsTitle
+          ? {
+              bucket: 'INTERVALS_ICU_RECOVERED',
+              title: intervalsTitle,
+              source: intervalsSource!,
+            }
+          : stravaTitle
+            ? {
+                bucket: 'STRAVA_RECOVERED',
+                title: stravaTitle,
+                source: stravaSource!,
+              }
+            : null;
+
+    if (chosen) {
       const shouldUpdate =
-        stravaTitle !== row.activityName ||
-        nextTitleSource !== storedSource ||
-        stravaTitle !== currentOriginal;
+        chosen.title !== row.activityName ||
+        chosen.source !== storedSource ||
+        chosen.title !== currentOriginal;
       return {
-        bucket: 'STRAVA_RECOVERED',
+        bucket: chosen.bucket,
         shouldUpdate,
-        nextActivityName: stravaTitle,
-        nextTitleSource,
-        nextOriginalTitle: stravaTitle,
+        nextActivityName: chosen.title,
+        nextTitleSource: chosen.source,
+        nextOriginalTitle: chosen.title,
       };
     }
   }
@@ -258,7 +285,7 @@ export function planActivityTitleBackfill(
     };
   }
 
-  // Bucket 4: Unclassified remaining rows
+  // Bucket 4: Unclassified remaining rows (aligned with inferEffectiveActivityTitleSource)
   if (matchesBackendFallback) {
     return {
       bucket: 'REMAINING_AUTO',
@@ -266,6 +293,16 @@ export function planActivityTitleBackfill(
       nextActivityName: row.activityName,
       nextTitleSource: 'AUTO',
       nextOriginalTitle: currentOriginal,
+    };
+  }
+
+  if (classifyProviderActivityTitle(currentName) === 'PROVIDER_DEFAULT') {
+    return {
+      bucket: 'REMAINING_PROVIDER_DEFAULT',
+      shouldUpdate: true,
+      nextActivityName: currentName,
+      nextTitleSource: 'PROVIDER_DEFAULT',
+      nextOriginalTitle: currentOriginal ?? currentName,
     };
   }
 
@@ -357,6 +394,7 @@ export async function runActivityTitleBackfill(options: {
     STRAVA_RECOVERED: 0,
     APPLE_HEALTH_DEFAULT: 0,
     REMAINING_AUTO: 0,
+    REMAINING_PROVIDER_DEFAULT: 0,
     REMAINING_PROVIDER_CUSTOM: 0,
     SKIPPED_USER_CUSTOM: 0,
     ALREADY_CLASSIFIED: 0,

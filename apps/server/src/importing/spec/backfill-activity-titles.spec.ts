@@ -183,9 +183,9 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
         nextOriginalTitle: 'Morning tempo with club',
       });
 
-      const bothSourcesPlan = planActivityTitleBackfill({
+      const bothCustomPlan = planActivityTitleBackfill({
         id: 21,
-        hashId: 'multi-source',
+        hashId: 'multi-source-both-custom',
         activityName: 'Evening Run',
         titleSource: null,
         originalTitle: null,
@@ -202,12 +202,41 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
           },
         ],
       });
-      expect(bothSourcesPlan).toEqual({
+      expect(bothCustomPlan).toEqual({
         bucket: 'INTERVALS_ICU_RECOVERED',
         shouldUpdate: true,
         nextActivityName: 'Intervals Title',
         nextTitleSource: 'PROVIDER_CUSTOM',
         nextOriginalTitle: 'Intervals Title',
+      });
+
+      // P2-1: When Intervals has a PROVIDER_DEFAULT template and Strava has PROVIDER_CUSTOM,
+      // prefer Strava's PROVIDER_CUSTOM title over Intervals's generic template.
+      const customBeatsDefaultPlan = planActivityTitleBackfill({
+        id: 22,
+        hashId: 'multi-source-custom-wins',
+        activityName: 'Evening Run',
+        titleSource: null,
+        originalTitle: null,
+        activitySources: [
+          {
+            sourceKind: 'INTERVALS_ICU',
+            isPrimary: true,
+            metadata: { listActivityName: 'Morning Run' },
+          },
+          {
+            sourceKind: 'STRAVA',
+            isPrimary: false,
+            metadata: { activityName: '奥森 10km 节奏跑' },
+          },
+        ],
+      });
+      expect(customBeatsDefaultPlan).toEqual({
+        bucket: 'STRAVA_RECOVERED',
+        shouldUpdate: true,
+        nextActivityName: '奥森 10km 节奏跑',
+        nextTitleSource: 'PROVIDER_CUSTOM',
+        nextOriginalTitle: '奥森 10km 节奏跑',
       });
     });
 
@@ -231,7 +260,7 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
       });
     });
 
-    it('Bucket 4: marks remaining backend fallback titles as AUTO and all other unclassified titles conservatively as PROVIDER_CUSTOM', () => {
+    it('Bucket 4: classifies backend fallback & legacy UNKNOWN as AUTO, provider templates as PROVIDER_DEFAULT, and custom titles as PROVIDER_CUSTOM', () => {
       expect(
         planActivityTitleBackfill({
           id: 40,
@@ -250,6 +279,85 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
         nextTitleSource: 'AUTO',
         nextOriginalTitle: null,
       });
+
+      // Legacy "UNKNOWN" placeholder maps to AUTO (never PROVIDER_CUSTOM)
+      expect(
+        planActivityTitleBackfill({
+          id: 42,
+          hashId: 'legacy-unknown',
+          activityName: 'UNKNOWN',
+          titleSource: null,
+          originalTitle: null,
+          activitySources: [
+            { sourceKind: 'GARMIN', isPrimary: true, metadata: {} },
+          ],
+        }),
+      ).toEqual({
+        bucket: 'REMAINING_AUTO',
+        shouldUpdate: true,
+        nextActivityName: 'UNKNOWN',
+        nextTitleSource: 'AUTO',
+        nextOriginalTitle: null,
+      });
+
+      // P1-1: Non-Apple-Health provider templates and non-primary Apple Health defaults -> PROVIDER_DEFAULT
+      const providerDefaultCases: Array<{
+        title: string;
+        sourceKind: string;
+        isPrimary: boolean;
+      }> = [
+        { title: 'Running', sourceKind: 'GARMIN', isPrimary: true },
+        { title: 'Indoor Cycling', sourceKind: 'GARMIN', isPrimary: true },
+        { title: 'Treadmill Running', sourceKind: 'GARMIN', isPrimary: true },
+        { title: 'Lap Swimming', sourceKind: 'GARMIN', isPrimary: true },
+        { title: 'Lunch Run', sourceKind: 'STRAVA', isPrimary: true },
+        {
+          title: 'Evening Weight Training',
+          sourceKind: 'STRAVA',
+          isPrimary: true,
+        },
+        { title: 'Morning Trail Run', sourceKind: 'STRAVA', isPrimary: true },
+        {
+          title: 'Afternoon Virtual Ride',
+          sourceKind: 'STRAVA',
+          isPrimary: true,
+        },
+        {
+          title: 'Treadmill Run',
+          sourceKind: 'APPLE_HEALTH',
+          isPrimary: false,
+        },
+        { title: 'Pool Swim', sourceKind: 'APPLE_HEALTH', isPrimary: false },
+        {
+          title: 'Stretching & Mobility',
+          sourceKind: 'APPLE_HEALTH',
+          isPrimary: false,
+        },
+      ];
+      for (const [index, sample] of providerDefaultCases.entries()) {
+        expect(
+          planActivityTitleBackfill({
+            id: 100 + index,
+            hashId: `provider-default-${index}`,
+            activityName: sample.title,
+            titleSource: null,
+            originalTitle: null,
+            activitySources: [
+              {
+                sourceKind: sample.sourceKind,
+                isPrimary: sample.isPrimary,
+                metadata: {},
+              },
+            ],
+          }),
+        ).toEqual({
+          bucket: 'REMAINING_PROVIDER_DEFAULT',
+          shouldUpdate: true,
+          nextActivityName: sample.title,
+          nextTitleSource: 'PROVIDER_DEFAULT',
+          nextOriginalTitle: sample.title,
+        });
+      }
 
       expect(
         planActivityTitleBackfill({
@@ -346,6 +454,26 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
           },
         ],
       },
+      {
+        id: 7,
+        hashId: 'ghijkl789012',
+        activityName: 'Evening Weight Training',
+        titleSource: null,
+        originalTitle: null,
+        activitySources: [
+          { sourceKind: 'STRAVA', isPrimary: true, metadata: {} },
+        ],
+      },
+      {
+        id: 8,
+        hashId: 'hijklm890123',
+        activityName: 'UNKNOWN',
+        titleSource: null,
+        originalTitle: null,
+        activitySources: [
+          { sourceKind: 'GARMIN', isPrimary: true, metadata: {} },
+        ],
+      },
     ];
 
     it('performs zero DB writes in --dry-run mode and redacts custom titles and hashIds in samples', async () => {
@@ -358,16 +486,17 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
       });
 
       expect(report.mode).toBe('dry-run');
-      expect(report.batches).toBe(3); // 3 non-empty cursor batches of 2 rows each
-      expect(report.scanned).toBe(6);
-      expect(report.plannedUpdates).toBe(5);
+      expect(report.batches).toBe(4); // 4 non-empty cursor batches of 2 rows each
+      expect(report.scanned).toBe(8);
+      expect(report.plannedUpdates).toBe(7);
       expect(report.appliedUpdates).toBe(0);
       expect(updateMany).not.toHaveBeenCalled();
       expect(report.buckets).toEqual({
         INTERVALS_ICU_RECOVERED: 1,
         STRAVA_RECOVERED: 1,
         APPLE_HEALTH_DEFAULT: 1,
-        REMAINING_AUTO: 1,
+        REMAINING_AUTO: 2,
+        REMAINING_PROVIDER_DEFAULT: 1,
         REMAINING_PROVIDER_CUSTOM: 1,
         SKIPPED_USER_CUSTOM: 1,
         ALREADY_CLASSIFIED: 0,
@@ -395,9 +524,9 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
         batchSize: 2,
       });
       expect(firstRun.mode).toBe('apply');
-      expect(firstRun.plannedUpdates).toBe(5);
-      expect(firstRun.appliedUpdates).toBe(5);
-      expect(updateMany).toHaveBeenCalledTimes(5);
+      expect(firstRun.plannedUpdates).toBe(7);
+      expect(firstRun.appliedUpdates).toBe(7);
+      expect(updateMany).toHaveBeenCalledTimes(7);
 
       expect(rows[0]).toMatchObject({
         activityName: '奥森 10km 节奏跑',
@@ -427,6 +556,16 @@ describe('Activity title historical backfill (4-bucket idempotent planner & runn
       expect(rows[5]).toMatchObject({
         activityName: 'Evening Run',
         titleSource: 'USER_CUSTOM',
+        originalTitle: null,
+      });
+      expect(rows[6]).toMatchObject({
+        activityName: 'Evening Weight Training',
+        titleSource: 'PROVIDER_DEFAULT',
+        originalTitle: 'Evening Weight Training',
+      });
+      expect(rows[7]).toMatchObject({
+        activityName: 'UNKNOWN',
+        titleSource: 'AUTO',
         originalTitle: null,
       });
 

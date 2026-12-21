@@ -2435,19 +2435,25 @@ export class CoachToolsService {
     const limit = Math.max(1, Math.min(20, Math.floor(limitRaw)));
     const sportType = String(input?.sportType ?? '').trim() || undefined;
 
-    const [activities, profile] = await Promise.all([
+    const [activities, profile, athleteTimezone] = await Promise.all([
       this.activityQuery.getRecentActivitiesForAi({
         userId,
         limit,
         sportType,
       }),
       ctx.userService.getComposedUserProfile(userId, SportType.RUN),
+      ctx.currentTurnCalendar?.timezone
+        ? Promise.resolve(ctx.currentTurnCalendar.timezone)
+        : typeof ctx.userService?.getPreferredTimezone === 'function'
+          ? ctx.userService.getPreferredTimezone(userId).catch(() => null)
+          : Promise.resolve(null),
     ]);
     const thumbUrlMap = await this.getActivityThumbUrlMap(userId, activities);
 
     return {
       items: activities.map((a) =>
         this.mapActivityListItem(a, {
+          calendarTimezone: athleteTimezone ?? undefined,
           mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
           locale: ctx.lang,
           vo2MaxPreference: profile?.defaultVdotSource,

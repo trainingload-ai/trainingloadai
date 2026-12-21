@@ -237,6 +237,48 @@ type ResolvedIncomingActivityTitle = {
   originalTitle: string | null;
 };
 
+function readPreviousSourceTitle(
+  source:
+    | {
+        metadata?: unknown;
+        canonicalSnapshot?: { payload?: unknown } | null;
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!source) return null;
+  const snapshotSummaryName = (
+    source.canonicalSnapshot?.payload as
+      | { summary?: { name?: unknown } }
+      | null
+      | undefined
+  )?.summary?.name;
+  if (typeof snapshotSummaryName === 'string') {
+    const normalized = normalizeActivityTitle(snapshotSummaryName);
+    if (normalized) return normalized;
+  }
+  const meta =
+    source.metadata &&
+    typeof source.metadata === 'object' &&
+    !Array.isArray(source.metadata)
+      ? (source.metadata as Record<string, unknown>)
+      : null;
+  if (!meta) return null;
+  for (const key of [
+    'canonicalTitle',
+    'activityName',
+    'listActivityName',
+    'title',
+  ]) {
+    const candidate = meta[key];
+    if (typeof candidate === 'string') {
+      const normalized = normalizeActivityTitle(candidate);
+      if (normalized) return normalized;
+    }
+  }
+  return null;
+}
+
 @Injectable()
 export class CanonicalActivityMaterializer {
   private readonly logger = new Logger(CanonicalActivityMaterializer.name);
@@ -311,6 +353,7 @@ export class CanonicalActivityMaterializer {
 
   private resolveIncomingTitleSync(
     summary: CanonicalActivityPayload['summary'],
+    fallbackTimezone?: string | null,
   ): ResolvedIncomingActivityTitle {
     const explicitName = normalizeActivityTitle(summary.name);
     if (explicitName) {
@@ -325,7 +368,10 @@ export class CanonicalActivityMaterializer {
       };
     }
     return {
-      activityName: buildFallbackActivityName(summary),
+      activityName: buildFallbackActivityName({
+        ...summary,
+        timezone: summary.timezone ?? fallbackTimezone ?? null,
+      }),
       titleSource: ActivityTitleSource.AUTO,
       originalTitle: null,
     };
@@ -363,6 +409,9 @@ export class CanonicalActivityMaterializer {
         ? (previous?.metadata as Record<string, unknown> | null)
             ?.materializationVersion
         : undefined;
+    const sourceCanonicalTitle = normalizeActivityTitle(
+      args.payload.summary.name,
+    );
     return this.ingest.activitySource(args.client).upsert({
       where: {
         activity_source_identity_unique: {
@@ -390,6 +439,9 @@ export class CanonicalActivityMaterializer {
           materializationVersion: sameVersion ?? 0,
           checksumAlgorithm: 'sha256',
           ...(args.quality ? { datasetQuality: args.quality } : {}),
+          ...(sourceCanonicalTitle
+            ? { canonicalTitle: sourceCanonicalTitle }
+            : {}),
         } as Prisma.InputJsonValue,
         isPrimary: args.isPrimary,
         isActive: true,
@@ -418,6 +470,9 @@ export class CanonicalActivityMaterializer {
           materializationVersion: sameVersion ?? 0,
           checksumAlgorithm: 'sha256',
           ...(args.quality ? { datasetQuality: args.quality } : {}),
+          ...(sourceCanonicalTitle
+            ? { canonicalTitle: sourceCanonicalTitle }
+            : {}),
         } as Prisma.InputJsonValue,
         isPrimary: args.isPrimary,
         isActive: true,
@@ -936,7 +991,23 @@ export class CanonicalActivityMaterializer {
         currentPrimary.sourceKind === args.payload.source.kind &&
         currentPrimary.sourceUid === args.payload.source.sourceUid,
       );
-      const incomingTitle = this.resolveIncomingTitleSync(args.payload.summary);
+      let rebuildFallbackTimezone =
+        args.payload.summary.timezone ?? activity.timezone ?? null;
+      if (
+        !rebuildFallbackTimezone &&
+        !normalizeActivityTitle(args.payload.summary.name) &&
+        !normalizeActivityTitle(activity.activityName)
+      ) {
+        rebuildFallbackTimezone = (
+          await this.timezoneInitializer.initializeFromAvailableSignals(
+            args.userId,
+          )
+        ).timezone;
+      }
+      const incomingTitle = this.resolveIncomingTitleSync(
+        args.payload.summary,
+        rebuildFallbackTimezone,
+      );
       const mergedTitle = resolveMergedActivityTitle({
         existing: {
           activityName: activity.activityName,
@@ -1341,6 +1412,11 @@ export class CanonicalActivityMaterializer {
               sourceUid: args.payload.source.sourceUid,
             },
           },
+          include: {
+            canonicalSnapshot: {
+              select: { payload: true },
+            },
+          },
         }),
         this.prisma.activitySource.findFirst({
           where: { activityId: activity.id, isPrimary: true, isActive: true },
@@ -1621,10 +1697,22 @@ export class CanonicalActivityMaterializer {
       const incomingSessionRpe = normalizeCanonicalSessionRpe(
         args.payload.summary.sessionRpe,
       );
-      const sameAssociatedSource = Boolean(
+      const previousSecondaryTitle = readPreviousSourceTitle(existingSource);
+      const existingTitleAnchor =
+        normalizeActivityTitle(activity.originalTitle) ??
+        normalizeActivityTitle(activity.activityName);
+      const secondaryContributedCurrentTitle = Boolean(
         existingSource &&
-        currentPrimary &&
-        existingSource.id === currentPrimary.id,
+        existingSource.activityId === activity.id &&
+        previousSecondaryTitle &&
+        existingTitleAnchor &&
+        previousSecondaryTitle === existingTitleAnchor,
+      );
+      const sameAssociatedSource = Boolean(
+        (existingSource &&
+          currentPrimary &&
+          existingSource.id === currentPrimary.id) ||
+        secondaryContributedCurrentTitle,
       );
       const hasExistingTitleMetadata =
         activity.activityName !== undefined ||

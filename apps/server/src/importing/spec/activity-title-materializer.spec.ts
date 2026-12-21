@@ -463,4 +463,170 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     expect(prisma.activity.updateMany).not.toHaveBeenCalled();
     expect(protectedRes.activity.activityName).toBe('Evening Run');
   });
+
+  it('P2-2: allows a secondary source that contributed PROVIDER_CUSTOM to update its own title while blocking cross-source overrides', async () => {
+    const { prisma, association, materializer } = createHarness();
+    const primaryGarminSource = {
+      id: 'source-garmin',
+      activityId: 42,
+      sourceKind: 'GARMIN',
+      sourceUid: 'garmin:user-1:g1',
+      isPrimary: true,
+      isActive: true,
+      sourceChecksum: 'checksum-garmin',
+      canonicalSnapshotId: 'snap-garmin',
+      metadata: {
+        datasetQuality: {
+          version: 2,
+          recordCount: 3600,
+          hasHeartRate: true,
+          hasPower: true,
+          hasGps: true,
+          hasCadence: true,
+          hasElevation: true,
+          hasPace: true,
+          lapCount: 5,
+          strengthSetCount: 0,
+        },
+      },
+      canonicalSnapshot: { payload: null, itemJob: null },
+    };
+
+    const activityWithStravaTitle = {
+      id: 42,
+      userId: 'user-1',
+      activityName: 'Morning Run A',
+      titleSource: ActivityTitleSource.PROVIDER_CUSTOM,
+      originalTitle: 'Morning Run A',
+      sessionRpe: 6,
+      processingStatus: 'READY',
+      sportType: 'RUN',
+      sportDefinitionCode: 'ROAD_RUNNING',
+    };
+
+    // 1. Same secondary Strava source renames "Morning Run A" -> "Morning Run B"
+    association.resolve.mockResolvedValueOnce({
+      activity: activityWithStravaTitle,
+      reason: 'source_identity',
+      mappingType: 'EXTERNAL_ID',
+      confidence: 1,
+      matchingFields: {},
+    });
+    prisma.activitySource.findUnique.mockResolvedValueOnce({
+      id: 'source-strava',
+      activityId: 42,
+      sourceKind: 'STRAVA',
+      sourceUid: 'strava:user-1:s1',
+      isPrimary: false,
+      isActive: true,
+      metadata: { canonicalTitle: 'Morning Run A' },
+      canonicalSnapshot: { payload: { summary: { name: 'Morning Run A' } } },
+    });
+    prisma.activitySource.findFirst.mockResolvedValueOnce(primaryGarminSource);
+
+    const renamed = await materializer.materialize({
+      userId: 'user-1',
+      payload: makePayload({
+        kind: 'STRAVA',
+        sourceUid: 'strava:user-1:s1',
+        name: 'Morning Run B',
+      }),
+    });
+    expect(renamed.outcome).toBe('ASSOCIATED_NO_REBUILD');
+    expect(prisma.activity.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 42,
+        userId: 'user-1',
+        OR: [
+          { titleSource: null },
+          { titleSource: { not: ActivityTitleSource.USER_CUSTOM } },
+        ],
+      },
+      data: {
+        activityName: 'Morning Run B',
+        titleSource: ActivityTitleSource.PROVIDER_CUSTOM,
+        originalTitle: 'Morning Run B',
+      },
+    });
+
+    // 2. A different cross-source (Intervals.icu) must NOT overwrite Strava's "Morning Run B"
+    prisma.activity.updateMany.mockClear();
+    association.resolve.mockResolvedValueOnce({
+      activity: {
+        ...activityWithStravaTitle,
+        activityName: 'Morning Run B',
+        originalTitle: 'Morning Run B',
+      },
+      reason: 'cross_source_window',
+      mappingType: 'AUTO_TIME_WINDOW',
+      confidence: 0.95,
+      matchingFields: {},
+    });
+    prisma.activitySource.findUnique.mockResolvedValueOnce(null);
+    prisma.activitySource.findFirst.mockResolvedValueOnce(primaryGarminSource);
+
+    const blocked = await materializer.materialize({
+      userId: 'user-1',
+      payload: makePayload({
+        kind: 'INTERVALS_ICU',
+        sourceUid: 'intervals_icu:user-1:i99',
+        name: 'Intervals Override Attempt',
+      }),
+    });
+    expect(blocked.outcome).toBe('ASSOCIATED_NO_REBUILD');
+    expect(prisma.activity.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('P2-4: uses activity/user fallback timezone during PRIMARY_REBUILT when existing title and summary timezone are empty', async () => {
+    const { prisma, materializer } = createHarness();
+    prisma.activity.findFirst.mockResolvedValueOnce({
+      id: 42,
+      userId: 'user-1',
+      activityName: null,
+      titleSource: ActivityTitleSource.AUTO,
+      originalTitle: null,
+      timezone: null,
+      sessionRpe: null,
+      sportType: 'RUN',
+      sportDefinitionCode: 'ROAD_RUNNING',
+      subSport: null,
+      state: 1,
+    });
+    prisma.activitySource.findFirst.mockResolvedValueOnce({
+      id: 'source-garmin',
+      sourceKind: 'GARMIN',
+      sourceUid: 'garmin:user-1:g1',
+      canonicalSnapshot: { payload: null },
+    });
+
+    await materializer.commitStagedDataset({
+      token: {
+        activityId: 42,
+        expectedPrimarySourceId: 'source-garmin',
+        canonicalSnapshotId: 'snapshot-4',
+        sportDefinitionCode: 'ROAD_RUNNING',
+        provider: 'garmin',
+        quality: {} as never,
+        matchingFields: {},
+      },
+      userId: 'user-1',
+      payload: makePayload({
+        kind: 'GARMIN',
+        sourceUid: 'garmin:user-1:g1',
+        name: null,
+        timezone: null,
+        startTime: '2026-12-20T12:00:00.000Z',
+      }),
+      stagedParquetFiles: [],
+    });
+
+    expect(prisma.activity.update).toHaveBeenLastCalledWith({
+      where: { id: 42 },
+      data: expect.objectContaining({
+        activityName: 'Evening Run',
+        titleSource: ActivityTitleSource.AUTO,
+        originalTitle: null,
+      }),
+    });
+  });
 });

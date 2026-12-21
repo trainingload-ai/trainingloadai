@@ -12,6 +12,7 @@ import {
 } from '@/agent-capabilities/context/contract';
 import { projectActivity } from '@/agent-capabilities/context/inspection';
 import { AgentUpdatesQueryService } from '@/agent-capabilities/updates/agent-updates-query.service';
+import { CoachToolsService } from '@/api/ai/core/coach-tools.service';
 
 describe('Server activity title localization (AI Coach & MCP)', () => {
   describe('localizeServerActivityTitle across all 10 locales', () => {
@@ -366,6 +367,138 @@ describe('Server activity title localization (AI Coach & MCP)', () => {
           },
         }),
       ]);
+    });
+
+    it('P2-3: aligns MCP get_activity and list_activities displayTitle (with user timezone fallback) and linkedWorkout', async () => {
+      const sharedRow = {
+        id: 77,
+        hashId: 'act-no-tz',
+        activityName: 'Run',
+        titleSource: 'PROVIDER_DEFAULT',
+        sportType: 'RUN',
+        sportDefinitionCode: 'TREADMILL_RUNNING',
+        startTime: new Date('2026-12-20T12:00:00.000Z'),
+        timezone: null,
+        timerTime: 1800,
+        elapsedTime: 1800,
+        distance: 5000,
+        avgHeartRate: 150,
+        avgPower: null,
+        aiLoad: 42,
+        actualLoad: 42,
+        description: null,
+        maxHeartRate: 168,
+        coggan: null,
+        enhancedAscent: null,
+        calories: 320,
+        processingStatus: 'READY',
+        planWorkoutLinks: [
+          {
+            planWorkout: {
+              id: 'w-77',
+              planId: 'p-1',
+              name: '跑步机轻松跑',
+            },
+          },
+        ],
+      };
+      const activities = {
+        searchActivitiesForAi: jest.fn(async () => [sharedRow]),
+        getActivityByHashIdForAi: jest.fn(async () => sharedRow),
+      };
+      const cursors = {
+        decode: jest.fn(() => 0),
+        encode: jest.fn(() => 'cursor-next'),
+      };
+      const users = {
+        getPreferredLocale: jest.fn(async () => 'zh'),
+        getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      };
+      const provider = new ActivityCapabilityProvider(
+        activities as never,
+        cursors as never,
+        users as never,
+      );
+      const defs = provider.definitions();
+      const listDef = defs.find((d) => d.name === 'list_activities')!;
+      const getDef = defs.find((d) => d.name === 'get_activity')!;
+
+      const listRes = (await listDef.execute(
+        { userId: 'user-1', scopes: ['activity:read'] } as never,
+        { limit: 10, sortBy: 'startTime', order: 'desc' },
+      )) as { items: Array<Record<string, unknown>> };
+      const getRes = (await getDef.execute(
+        { userId: 'user-1', scopes: ['activity:read'] } as never,
+        { hashId: 'act-no-tz' },
+      )) as { activity: Record<string, unknown> };
+
+      expect(() => listDef.outputSchema.parse(listRes)).not.toThrow();
+      expect(() => getDef.outputSchema.parse(getRes)).not.toThrow();
+      expect(listRes.items[0]).toMatchObject({
+        hashId: 'act-no-tz',
+        displayTitle: '晚间跑步机跑',
+        titleSource: 'PROVIDER_DEFAULT',
+        linkedWorkout: { id: 'w-77', planId: 'p-1', name: '跑步机轻松跑' },
+      });
+      expect(getRes.activity).toMatchObject({
+        hashId: 'act-no-tz',
+        displayTitle: '晚间跑步机跑',
+        titleSource: 'PROVIDER_DEFAULT',
+        linkedWorkout: { id: 'w-77', planId: 'p-1', name: '跑步机轻松跑' },
+      });
+    });
+
+    it('P2-4: CoachToolsService.recentActivities falls back to user timezone so timezone-less activities retain local period', async () => {
+      const activityQuery = {
+        getRecentActivitiesForAi: jest.fn(async () => [
+          {
+            id: 88,
+            hashId: 'act-recent-no-tz',
+            activityName: 'Run',
+            titleSource: 'PROVIDER_DEFAULT',
+            sportType: 'RUN',
+            sportDefinitionCode: 'ROAD_RUNNING',
+            startTime: new Date('2026-12-20T12:00:00.000Z'),
+            timezone: null,
+            timerTime: 1800,
+            elapsedTime: 1800,
+            distance: 5000,
+            planWorkoutLinks: [],
+          },
+        ]),
+      };
+      const activityService = {
+        getMapThumbnailUrlsForAi: jest.fn(async () => new Map()),
+      };
+      const service = new CoachToolsService(
+        activityService as never,
+        activityQuery as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      const res = await service.recentActivities(
+        {
+          lang: 'zh',
+          session: { user: { id: 'user-1' } },
+          i18n: { t: (k: string) => k },
+          userService: {
+            getComposedUserProfile: jest.fn(async () => ({})),
+            getPreferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+          },
+        } as never,
+        { limit: 5 },
+      );
+
+      expect(res.items[0]).toMatchObject({
+        hashId: 'act-recent-no-tz',
+        title: '晚间跑步',
+        displayTitle: '晚间跑步',
+        titleSource: 'PROVIDER_DEFAULT',
+        activityDate: '2026-12-20',
+      });
     });
   });
 });

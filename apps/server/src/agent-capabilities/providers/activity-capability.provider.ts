@@ -359,14 +359,20 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
         });
         const hasMore = activities.length > input.limit;
         const page = activities.slice(0, input.limit);
-        const [limitations, preferredLocale] = await Promise.all([
-          this.loadActivityDataLimitations(
-            page
-              .map((a) => (a as { id?: number }).id)
-              .filter((id): id is number => typeof id === 'number'),
-          ),
-          this.resolveUserLocale(context.userId),
-        ]);
+        const [limitations, preferredLocale, fallbackTimezone] =
+          await Promise.all([
+            this.loadActivityDataLimitations(
+              page
+                .map((a) => (a as { id?: number }).id)
+                .filter((id): id is number => typeof id === 'number'),
+            ),
+            this.resolveUserLocale(context.userId),
+            localZone
+              ? Promise.resolve(localZone)
+              : page.some((a) => !(a as { timezone?: string | null }).timezone)
+                ? this.resolveUserTimezone(context.userId)
+                : Promise.resolve(null),
+          ]);
         return {
           ...(input.day && localZone
             ? { day: input.day, timezone: localZone }
@@ -378,7 +384,7 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
             return {
               ...this.summaryForMcp(activity, {
                 locale: preferredLocale,
-                fallbackTimezone: localZone ?? null,
+                fallbackTimezone,
               }),
               ...(limitation ? { dataLimitation: limitation } : {}),
             };
@@ -412,20 +418,28 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
           input.hashId,
           context.userId,
         );
-        const [extras, strengthDetail, limitations, preferredLocale] =
-          await Promise.all([
-            this.loadActivityExtras(activity.id),
-            String(activity.sportType ?? '').toUpperCase() === 'STRENGTH' &&
-            this.strengthActivities
-              ? this.strengthActivities
-                  .get(activity.hashId, context.userId)
-                  .catch(() => null)
-              : Promise.resolve(null),
-            typeof activity.id === 'number'
-              ? this.loadActivityDataLimitations([activity.id])
-              : Promise.resolve(new Map()),
-            this.resolveUserLocale(context.userId),
-          ]);
+        const [
+          extras,
+          strengthDetail,
+          limitations,
+          preferredLocale,
+          fallbackTimezone,
+        ] = await Promise.all([
+          this.loadActivityExtras(activity.id),
+          String(activity.sportType ?? '').toUpperCase() === 'STRENGTH' &&
+          this.strengthActivities
+            ? this.strengthActivities
+                .get(activity.hashId, context.userId)
+                .catch(() => null)
+            : Promise.resolve(null),
+          typeof activity.id === 'number'
+            ? this.loadActivityDataLimitations([activity.id])
+            : Promise.resolve(new Map()),
+          this.resolveUserLocale(context.userId),
+          activity.timezone
+            ? Promise.resolve(null)
+            : this.resolveUserTimezone(context.userId),
+        ]);
         const dataLimitation =
           typeof activity.id === 'number'
             ? (limitations.get(activity.id) ?? null)
@@ -469,7 +483,7 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
           activity: {
             ...this.summaryForMcp(
               { ...activity, aiLoad: activity.actualLoad },
-              { locale: preferredLocale },
+              { locale: preferredLocale, fallbackTimezone },
             ),
             description: activity.description ?? null,
             elapsedMinutes:
@@ -790,6 +804,13 @@ export class ActivityCapabilityProvider implements AgentCapabilityProvider {
   private async resolveUserLocale(userId: string): Promise<string | null> {
     if (typeof this.users?.getPreferredLocale === 'function') {
       return this.users.getPreferredLocale(userId).catch(() => null);
+    }
+    return null;
+  }
+
+  private async resolveUserTimezone(userId: string): Promise<string | null> {
+    if (typeof this.users?.getPreferredTimezone === 'function') {
+      return this.users.getPreferredTimezone(userId).catch(() => null);
     }
     return null;
   }
