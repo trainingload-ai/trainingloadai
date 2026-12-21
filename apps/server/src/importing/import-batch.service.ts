@@ -3,6 +3,7 @@ import {
   IMPORT_ACTIVITY_START_IN_FUTURE,
   ImportSourceObjectType,
   importJsonValue,
+  readImportString,
 } from './import-item-job.types';
 import type { IntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
 import { setImmediate } from 'node:timers/promises';
@@ -559,8 +560,7 @@ export class ImportBatchService {
     const requestContext = importJsonValue(toSafeJson(args.requestContext));
     // Anonymous submissions cannot prove they are resuming the same archive.
     const archive = asImportJsonRecord(args.requestContext.archive);
-    const identity = archive.scanId ?? archive.fileKey;
-    if (typeof identity === 'string' && identity.trim()) {
+    if (readImportString(archive.scanId, archive.fileKey)) {
       await acquireHashtextAdvisoryXactLock(
         tx,
         `archive-create:${args.userId}:${args.sourceKind}`,
@@ -605,8 +605,8 @@ export class ImportBatchService {
     const sealed = batch && !canAppendArchive(batch);
     // Materialize only this page before probing child items by source object.
     // Split items can use different UIDs but share the file and its storage key.
-    // An active mapping can precede DEAD. Only DONE proves success, including
-    // health files with no mapping. FAILED is still in retry backoff.
+    // A mapping can be reactivated before DEAD. Match DONE to its current batch,
+    // activity and child UID. An unsplit file may normalize to a different UID.
     const rows = await (tx ?? this.prisma).$queryRaw<{ uid: string }[]>`
       WITH files AS MATERIALIZED (
         SELECT f.uid, s.id FROM unnest(${sourceUids}::text[]) AS f(uid)
@@ -620,12 +620,20 @@ export class ImportBatchService {
           AND (i.batch_job_id = ${batch?.id ?? null} OR (${!sealed} AND (
             i.status NOT IN ('DONE', 'DEAD', 'SKIPPED')
             OR (i.status = 'DONE' AND COALESCE(
-              (SELECT bool_or(a.is_active) FROM t_activity_source a
-               WHERE a.source_object_id = i.source_object_id),
-              (SELECT a.is_active FROM t_activity_source a
+              (SELECT bool_or(
+                 a.is_active
+                 AND (a.batch_job_id IS NULL OR a.batch_job_id = i.batch_job_id)
+                 AND (i.activity_id IS NULL OR a.activity_id = i.activity_id)
+                 AND (i.source_uid = files.uid OR a.source_uid = i.source_uid)
+               )
+               FROM t_activity_source a WHERE a.source_object_id = i.source_object_id),
+              (SELECT a.is_active
+                 AND (a.batch_job_id IS NULL OR a.batch_job_id = i.batch_job_id)
+                 AND (i.activity_id IS NULL OR a.activity_id = i.activity_id)
+               FROM t_activity_source a
                WHERE a.source_object_id IS NULL AND a.user_id = i.user_id
                  AND a.source_kind = i.source_kind AND a.source_uid = i.source_uid),
-              true
+              true -- Completed health files have no activity mapping.
             ))
           )))
       )

@@ -479,6 +479,21 @@ describe('ImportBatchService', () => {
     expect(prisma.importBatchJob.update).not.toHaveBeenCalled();
   });
 
+  it.each(['', '  '])(
+    'resumes by file key when scanId is %j',
+    async (scanId) => {
+      const { service, prisma } = createService();
+      const batch = await service.createExternalArchiveImportBatch({
+        userId: 'user-1',
+        sourceKind: 'FILE',
+        requestContext: { archive: { scanId, fileKey: 'archive-a' } },
+        summary: {},
+      });
+      expect(batch).toMatchObject({ id: 'batch-1' });
+      expect(prisma.importBatchJob.create).not.toHaveBeenCalled();
+    },
+  );
+
   it('yields between bounded archive pages even when all items are duplicates', async () => {
     const { service, prisma } = createService();
     prisma.importBatchJob.findFirst.mockResolvedValue({
@@ -1085,7 +1100,7 @@ postgres('external archive registration', () => {
     20_000,
   );
 
-  it('allocates distinct positions to a worker fan-out and a concurrent scan page', async () => {
+  it('allocates distinct positions during fan-out and matches successful children to their own mappings', async () => {
     const args: unknown[] = Array.from({ length: 19 }, () => ({}));
     args[0] = db;
     args[1] = { get: () => undefined };
@@ -1124,21 +1139,29 @@ postgres('external archive registration', () => {
     const replay = () =>
       append([{ ...file, fileKey: 'replacement' }], other.id);
     expect(await replay()).toMatchObject({ newlyQueuedCount: 0 });
-    await db.importItemJob.updateMany({
-      where: { sourceObjectId: parent.sourceObjectId, status: 'QUEUED' },
-      data: { status: 'DONE' },
-    });
     const activity = await db.activity.create({
       data: { userId, hashId: 'split', sportType: 'RUN' },
     });
-    await db.activitySource.create({
-      data: {
-        ...identity,
-        sourceUid: `${file.sourceUid}#0`,
-        sourceObjectId: parent.sourceObjectId,
-        activityId: activity.id,
-      },
-    });
+    // Even two children of the same activity need their own successful item.
+    for (const index of [0, 1]) {
+      const sourceUid = `${file.sourceUid}#${index}`;
+      await db.activitySource.create({
+        data: {
+          ...identity,
+          batchJobId,
+          sourceUid,
+          sourceObjectId: parent.sourceObjectId,
+          activityId: activity.id,
+        },
+      });
+      await db.importItemJob.updateMany({
+        where: { batchJobId, sourceUid },
+        data: {
+          status: index === 0 ? 'DONE' : 'DEAD',
+          activityId: activity.id,
+        },
+      });
+    }
     expect(await replay()).toMatchObject({ newlyQueuedCount: 0 });
     expect(
       await db.importSourceObject.findUniqueOrThrow({
@@ -1148,6 +1171,11 @@ postgres('external archive registration', () => {
       fileKey: file.fileKey,
       rawStorageKey: file.fileKey,
     });
+    await db.activitySource.updateMany({
+      where: { batchJobId, sourceUid: `${file.sourceUid}#0` },
+      data: { isActive: false },
+    });
+    expect(await replay()).toMatchObject({ newlyQueuedCount: 1 });
   }, 15_000);
 
   it('deduplicates concurrent overlapping scans without replacing live file pointers', async () => {
@@ -1212,13 +1240,15 @@ postgres('external archive registration', () => {
   }, 30_000);
 
   it.each([false, true])(
-    'honors activity deactivation for direct and mapped UIDs (mapped = %s)',
+    'retries after deactivation and a failed reactivation (mapped = %s)',
     async (mapped) => {
       const [file] = files(1);
       await append([file]);
-      await db.importItemJob.updateMany({ data: { status: 'DONE' } });
       const activity = await db.activity.create({
         data: { userId, hashId: 'archive-fixture', sportType: 'RUN' },
+      });
+      await db.importItemJob.updateMany({
+        data: { status: 'DONE', activityId: activity.id },
       });
       const item = await db.importItemJob.findFirstOrThrow({
         where: { batchJobId },
@@ -1255,6 +1285,21 @@ postgres('external archive registration', () => {
       expect(await db.importSourceObject.findMany()).toMatchObject([
         { fileKey: 'reuploaded', rawStorageKey: 'reuploaded' },
       ]);
+
+      // B reactivates A's mapping for the same activity, then its dataset build fails.
+      await db.activitySource.update({
+        where: { id: mapping.id },
+        data: { isActive: true, batchJobId: other.id },
+      });
+      await db.importItemJob.updateMany({
+        where: { batchJobId: other.id },
+        data: { status: 'DEAD', activityId: activity.id },
+      });
+      expect(await shouldQueue()).toBe(true);
+      const retry = await create('archive-c');
+      expect(await append([file], retry.id)).toMatchObject({
+        newlyQueuedCount: 1,
+      });
     },
   );
 
