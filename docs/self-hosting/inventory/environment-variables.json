@@ -5706,7 +5706,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-client:1.4.6",
+      "exampleDefault": "trainingload-selfhost-client:1.4.7",
       "owners": [
         "compose.yml"
       ],
@@ -5932,7 +5932,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-migrate:1.4.6",
+      "exampleDefault": "trainingload-selfhost-migrate:1.4.7",
       "owners": [
         "compose.yml"
       ],
@@ -6128,7 +6128,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-server:1.4.6",
+      "exampleDefault": "trainingload-selfhost-server:1.4.7",
       "owners": [
         "compose.yml"
       ],
@@ -6278,7 +6278,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "1.4.6",
+      "exampleDefault": "1.4.7",
       "owners": [
         "compose.build.yml",
         "compose.yml"
