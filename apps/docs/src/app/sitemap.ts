@@ -318,6 +318,10 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/features/mcp/chatgpt": "2026-12-21",
   "/features/mcp/grok": "2026-12-21",
   "/features/mcp/cursor": "2026-12-21",
+  "/features/mcp/garmin": "2026-12-21",
+  "/features/mcp/apple-health": "2026-12-21",
+  "/features/mcp/intervals-icu": "2026-12-21",
+  "/features/mcp/strava": "2026-12-21",
 };
 
 async function safeStatMtimeMs(filePath: string) {

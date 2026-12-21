@@ -1,10 +1,16 @@
 import type messages from "@trainingloadai/messages/docs/en.json";
 import Image from "next/image";
 import Link from "next/link";
-import { MCP_DIAGRAM_SOURCES } from "@/lib/mcp-landing";
 import {
+  MCP_DIAGRAM_SOURCES,
+  type McpDiagramSourceId,
+} from "@/lib/mcp-landing";
+import {
+  MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
   MCP_DIAGRAM_SUBPAGE_HREFS,
+  type McpAiClientPageSlug,
   type McpClientPageSlug,
+  type McpDataSourcePageSlug,
 } from "@/lib/mcp-client-pages";
 import {
   McpClientBrandGlyph,
@@ -14,10 +20,17 @@ import {
 import styles from "./mcp-client-page.module.css";
 
 type FlowClientNode = {
-  id: McpClientPageSlug | "anyMcp";
+  id: McpAiClientPageSlug | "anyMcp";
   iconId: McpAnyClientIconId;
   href: string;
   fixedLabel?: string;
+};
+
+const SOURCE_ID_BY_SLUG: Record<McpDataSourcePageSlug, McpDiagramSourceId> = {
+  garmin: "garmin",
+  "apple-health": "appleHealth",
+  "intervals-icu": "intervals",
+  strava: "strava",
 };
 
 const FLOW_CLIENTS: readonly FlowClientNode[] = [
@@ -74,7 +87,7 @@ function Connections({
   active,
 }: {
   nodes: readonly { id: string }[];
-  active?: McpClientPageSlug;
+  active?: string;
 }) {
   return (
     <svg
@@ -113,6 +126,12 @@ export function McpClientFlowDiagram({
   currentClientSlug: McpClientPageSlug;
   copy: typeof messages.mcpClientPages.common.data;
 }) {
+  const activeSourceId =
+    currentClientSlug in SOURCE_ID_BY_SLUG
+      ? SOURCE_ID_BY_SLUG[currentClientSlug as McpDataSourcePageSlug]
+      : undefined;
+  const activeClientId = activeSourceId ? undefined : currentClientSlug;
+
   return (
     <figure
       aria-label={copy.diagram}
@@ -120,14 +139,30 @@ export function McpClientFlowDiagram({
       data-testid="mcp-client-flow-diagram"
     >
       <ul role="list">
-        {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => (
-          <li key={id}>
-            <McpSourceBrandIcon id={id} />
-            {fixedLabel ?? copy.files}
-          </li>
-        ))}
+        {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
+          const href = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+          const label = fixedLabel ?? copy.files;
+          return (
+            <li key={id}>
+              {href ? (
+                <Link
+                  href={href}
+                  aria-current={id === activeSourceId ? "page" : undefined}
+                >
+                  <McpSourceBrandIcon id={id} />
+                  {label}
+                </Link>
+              ) : (
+                <span className={styles.flowStaticNode}>
+                  <McpSourceBrandIcon id={id} />
+                  {label}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      <Connections nodes={MCP_DIAGRAM_SOURCES} />
+      <Connections nodes={MCP_DIAGRAM_SOURCES} active={activeSourceId} />
       <div className={styles.archive}>
         <Image
           src="/LOGO.png"
@@ -143,13 +178,13 @@ export function McpClientFlowDiagram({
           ))}
         </div>
       </div>
-      <Connections nodes={FLOW_CLIENTS} active={currentClientSlug} />
+      <Connections nodes={FLOW_CLIENTS} active={activeClientId} />
       <ul role="list">
         {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => (
           <li key={id}>
             <Link
               href={href}
-              aria-current={id === currentClientSlug ? "page" : undefined}
+              aria-current={id === activeClientId ? "page" : undefined}
             >
               <McpClientBrandGlyph id={iconId} className="size-5" />
               {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}

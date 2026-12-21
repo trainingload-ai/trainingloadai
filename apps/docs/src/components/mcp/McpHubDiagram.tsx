@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { MCP_DIAGRAM_SUBPAGE_HREFS } from "@/lib/mcp-client-pages";
+import {
+  MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
+  MCP_DIAGRAM_SUBPAGE_HREFS,
+} from "@/lib/mcp-client-pages";
 import {
   MCP_DIAGRAM_CLIENTS,
   MCP_DIAGRAM_SOURCES,
@@ -83,12 +86,26 @@ export function McpHubDiagram({
       <div className={styles.nodeGroup}>
         <p>{copy.sourcesHeading}</p>
         <ul role="list">
-          {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => (
-            <li key={id} className={styles.node}>
-              <McpSourceBrandIcon id={id} className="size-7" />
-              {fixedLabel ?? copy.fitFilesLabel}
-            </li>
-          ))}
+          {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
+            const href =
+              lang === "en" ? MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id] : undefined;
+            const label = fixedLabel ?? copy.fitFilesLabel;
+            return (
+              <li key={id}>
+                {href ? (
+                  <a className={styles.node} href={href}>
+                    <McpSourceBrandIcon id={id} className="size-7" />
+                    {label}
+                  </a>
+                ) : (
+                  <span className={styles.node}>
+                    <McpSourceBrandIcon id={id} className="size-7" />
+                    {label}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
       <Connections nodes={MCP_DIAGRAM_SOURCES} />

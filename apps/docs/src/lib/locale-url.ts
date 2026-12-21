@@ -62,6 +62,10 @@ export const ENGLISH_ONLY_ROUTES = [
   "/features/mcp/chatgpt",
   "/features/mcp/grok",
   "/features/mcp/cursor",
+  "/features/mcp/garmin",
+  "/features/mcp/apple-health",
+  "/features/mcp/intervals-icu",
+  "/features/mcp/strava",
 ] as const;
 
 /** Bilingual EN + JA pilot routes; all other 8 locales return HTTP 404. */
