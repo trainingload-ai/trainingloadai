@@ -1171,7 +1171,7 @@ export class ImportBatchService {
       file: ExternalArchiveImportFile;
       sourceId: string;
       resolvedFileKey: string;
-      updateSourceWithFile: boolean;
+      updateSourceWithResolvedKey: boolean;
       fillSourceKeyFromFallback: boolean;
     }> = [];
     const contestedRegisteredUids: string[] = [];
@@ -1209,36 +1209,67 @@ export class ImportBatchService {
           existingItem.outcome === 'SUPERSEDED'
         ) {
           // The competing batch that previously superseded this reservation
-          // failed without materializing the source; restore this item to
-          // QUEUED only when a non-empty storage key is available.
+          // failed without materializing the source. Only reuse the shared
+          // sourceObject key when its rawChecksum matches this manifest entry;
+          // otherwise restore A's own checksum-verified key or require a fresh
+          // upload instead of binding B's file to A or overwriting B's checksum.
           if (!source) throw new Error('IMPORT_SOURCE_MISSING');
           const incomingKey = (file.fileKey || '').trim();
-          const sourceKey = (
-            source.fileKey ||
-            source.rawStorageKey ||
-            ''
-          ).trim();
+          const sourceFileKey = (source.fileKey || '').trim();
+          const sourceRawStorageKey = (source.rawStorageKey || '').trim();
+          const sourceKey = sourceFileKey || sourceRawStorageKey;
+          const sourceMatchesChecksum =
+            Boolean(sourceKey) &&
+            Boolean(source.rawChecksum) &&
+            source.rawChecksum === file.checksum;
+          const incomingPointsToMismatchedSource =
+            Boolean(incomingKey) &&
+            !sourceMatchesChecksum &&
+            (incomingKey === sourceFileKey ||
+              incomingKey === sourceRawStorageKey);
           const existingRef = asImportJsonRecord(existingItem.sourceRef);
           const existingRefKey =
             typeof existingRef.fileKey === 'string'
               ? existingRef.fileKey.trim()
               : '';
-          const resolvedFileKey = incomingKey || sourceKey || existingRefKey;
-          if (!resolvedFileKey) {
+          const existingRefChecksum =
+            typeof existingRef.checksum === 'string'
+              ? existingRef.checksum.trim()
+              : '';
+          const trustedOwnRefKey =
+            existingRefKey &&
+            existingRefKey !== sourceFileKey &&
+            existingRefKey !== sourceRawStorageKey &&
+            existingRefChecksum === file.checksum
+              ? existingRefKey
+              : '';
+
+          let resolvedFileKey = '';
+          let updateSourceWithResolvedKey = false;
+          let fillSourceKeyFromFallback = false;
+
+          if (incomingKey && !incomingPointsToMismatchedSource) {
+            resolvedFileKey = incomingKey;
+            updateSourceWithResolvedKey =
+              source.fileKey !== incomingKey ||
+              source.rawStorageKey !== incomingKey ||
+              source.rawChecksum !== file.checksum;
+          } else if (sourceMatchesChecksum) {
+            resolvedFileKey = sourceKey;
+            fillSourceKeyFromFallback =
+              !source.fileKey || !source.rawStorageKey;
+          } else if (trustedOwnRefKey) {
+            resolvedFileKey = trustedOwnRefKey;
+            updateSourceWithResolvedKey = true;
+          } else {
             throw new Error('IMPORT_SOURCE_FILE_KEY_MISSING');
           }
-          const updateSourceWithFile =
-            Boolean(incomingKey) &&
-            (source.fileKey !== incomingKey ||
-              source.rawStorageKey !== incomingKey ||
-              source.rawChecksum !== file.checksum);
-          const fillSourceKeyFromFallback =
-            !incomingKey && (!source.fileKey || !source.rawStorageKey);
+
           toRestore.push({
             file,
             sourceId: source.id,
             resolvedFileKey,
-            updateSourceWithFile,
+            updateSourceWithResolvedKey,
             fillSourceKeyFromFallback,
           });
           committedKeys.add(resolvedFileKey);
@@ -1297,6 +1328,7 @@ export class ImportBatchService {
           fileName: file.fileName,
           fileKey: file.fileKey,
           externalId: file.externalId ?? null,
+          checksum: file.checksum,
         },
       });
     }
@@ -1327,10 +1359,13 @@ export class ImportBatchService {
       if (retired.count) skippedCountChanged = true;
     }
     for (const entry of toRestore) {
-      if (entry.updateSourceWithFile) {
+      if (entry.updateSourceWithResolvedKey) {
         await this.importJobs.sourceObjects(tx).update({
           where: { id: entry.sourceId },
-          data: sourceData(entry.file),
+          data: sourceData({
+            ...entry.file,
+            fileKey: entry.resolvedFileKey,
+          }),
         });
       } else if (entry.fillSourceKeyFromFallback) {
         await this.importJobs.sourceObjects(tx).update({
@@ -1362,6 +1397,7 @@ export class ImportBatchService {
             fileName: entry.file.fileName,
             fileKey: entry.resolvedFileKey,
             externalId: entry.file.externalId ?? null,
+            checksum: entry.file.checksum,
           },
         },
       });

@@ -3114,6 +3114,345 @@ describe('ImportBatchService', () => {
     ).toMatchObject({ status: 'SKIPPED', outcome: 'SUPERSEDED' });
   });
 
+  it('never binds a checksum-mismatched shared fileKey or overwrites its rawChecksum on SKIPPED/SUPERSEDED restoration, restores verified own key when available, and reuses shared key when checksum matches', async () => {
+    const setupScenario = (opts: {
+      sourceRawChecksum: string;
+      sourceFileKey: string;
+      ownRefKey?: string;
+      ownRefChecksum?: string;
+    }) => {
+      const { prisma, service } = createService();
+      const fileX = {
+        sourceUid: 'garmin:user-1:restore-x',
+        fileName: 'restore-x.fit',
+        fileKey: '2026/12/21/a-restore-x.fit',
+        checksum: 'sum-restore-x',
+        size: 100,
+        archivePath: 'restore-x.fit',
+        objectType: 'third_party_activity_file' as const,
+      };
+      const storedSources = new Map<
+        string,
+        {
+          id: string;
+          sourceUid: string;
+          fileKey: string | null;
+          rawStorageKey: string | null;
+          rawChecksum: string | null;
+        }
+      >([
+        [
+          fileX.sourceUid,
+          {
+            id: 'src-restore-x',
+            sourceUid: fileX.sourceUid,
+            fileKey: opts.sourceFileKey,
+            rawStorageKey: opts.sourceFileKey,
+            rawChecksum: opts.sourceRawChecksum,
+          },
+        ],
+      ]);
+      const batches = new Map<string, Record<string, unknown>>([
+        [
+          'batch-a-restore',
+          {
+            id: 'batch-a-restore',
+            userId: 'user-1',
+            sourceKind: 'GARMIN',
+            status: 'FAILED',
+            totalCount: 1,
+            failedCount: 0,
+            skippedCount: 1,
+            requestContext: { source: 'garmin_history' },
+            summary: {
+              stage: 'FAILED',
+              retryable: true,
+              registrationPublished: false,
+              registrationExpectedCount: 1,
+            },
+          },
+        ],
+        [
+          'batch-b-dead',
+          {
+            id: 'batch-b-dead',
+            userId: 'user-1',
+            sourceKind: 'GARMIN',
+            status: 'FAILED',
+            totalCount: 1,
+            failedCount: 1,
+            skippedCount: 0,
+            summary: { stage: 'FAILED', registrationPublished: true },
+          },
+        ],
+      ]);
+      const storedItems: Array<{
+        batchJobId: string;
+        sourceObjectId: string;
+        sourceUid: string;
+        position: number;
+        status: string;
+        outcome?: string | null;
+        completedAt?: Date | null;
+        sourceRef?: Record<string, unknown>;
+      }> = [
+        {
+          batchJobId: 'batch-a-restore',
+          sourceObjectId: 'src-restore-x',
+          sourceUid: fileX.sourceUid,
+          position: 0,
+          status: 'SKIPPED',
+          outcome: 'SUPERSEDED',
+          completedAt: new Date(),
+          sourceRef: {
+            fileName: fileX.fileName,
+            fileKey: opts.ownRefKey ?? '2026/12/21/old-a-x.fit',
+            externalId: null,
+            ...(opts.ownRefChecksum ? { checksum: opts.ownRefChecksum } : {}),
+          },
+        },
+        {
+          batchJobId: 'batch-b-dead',
+          sourceObjectId: 'src-restore-x',
+          sourceUid: fileX.sourceUid,
+          position: 0,
+          status: 'DEAD',
+          outcome: null,
+          completedAt: new Date(),
+        },
+      ];
+
+      prisma.importBatchJob.findFirst.mockImplementation(
+        async (args: any) => batches.get(args.where.id) ?? null,
+      );
+      prisma.importBatchJob.findUnique.mockImplementation(
+        async (args: any) => batches.get(args.where.id) ?? null,
+      );
+      prisma.importBatchJob.update.mockImplementation(async (args: any) => {
+        const next = { ...batches.get(args.where.id), ...args.data };
+        batches.set(args.where.id, next);
+        return next;
+      });
+      prisma.importSourceObject.update.mockImplementation(async (args: any) => {
+        for (const entry of storedSources.values()) {
+          if (entry.id === args.where.id) {
+            if ('fileKey' in args.data) entry.fileKey = args.data.fileKey;
+            if ('rawStorageKey' in args.data)
+              entry.rawStorageKey = args.data.rawStorageKey;
+            if ('rawChecksum' in args.data)
+              entry.rawChecksum = args.data.rawChecksum;
+          }
+        }
+        return { id: args.where.id };
+      });
+      prisma.importSourceObject.findMany.mockImplementation(
+        async (args: any) => {
+          if (args.where.OR) {
+            const requested = new Set<string>(args.where.OR[0].fileKey.in);
+            return Array.from(storedSources.values())
+              .filter(
+                (s) =>
+                  (s.fileKey && requested.has(s.fileKey)) ||
+                  (s.rawStorageKey && requested.has(s.rawStorageKey)),
+              )
+              .map((s) => ({
+                fileKey: s.fileKey,
+                rawStorageKey: s.rawStorageKey,
+              }));
+          }
+          return (args.where.sourceUid.in as string[])
+            .map((uid) => storedSources.get(uid))
+            .filter(Boolean);
+        },
+      );
+      prisma.importItemJob.updateMany.mockImplementation(async (args: any) => {
+        let count = 0;
+        for (const item of storedItems) {
+          const uidMatches =
+            !args.where.sourceUid ||
+            (typeof args.where.sourceUid === 'string'
+              ? item.sourceUid === args.where.sourceUid
+              : args.where.sourceUid.in.includes(item.sourceUid));
+          const statusMatches =
+            !args.where.status || item.status === args.where.status;
+          const outcomeMatches =
+            args.where.outcome === undefined ||
+            item.outcome === args.where.outcome;
+          if (
+            item.batchJobId === args.where.batchJobId &&
+            uidMatches &&
+            statusMatches &&
+            outcomeMatches
+          ) {
+            Object.assign(item, args.data);
+            count += 1;
+          }
+        }
+        return { count };
+      });
+      prisma.importItemJob.findMany.mockImplementation(async (args: any) => {
+        const matches = storedItems.filter((item) => {
+          if (
+            args.where.batchJobId &&
+            item.batchJobId !== args.where.batchJobId
+          )
+            return false;
+          if (args.where.sourceObjectId?.in) {
+            return args.where.sourceObjectId.in.includes(item.sourceObjectId);
+          }
+          return true;
+        });
+        return matches.map((item) => ({
+          ...item,
+          batchJob: batches.get(item.batchJobId) ?? null,
+        }));
+      });
+      prisma.importItemJob.count.mockImplementation(
+        async (args: any) =>
+          storedItems.filter(
+            (item) =>
+              item.batchJobId === args.where.batchJobId &&
+              (!args.where.status || item.status === args.where.status),
+          ).length,
+      );
+
+      return { prisma, service, fileX, storedSources, storedItems };
+    };
+
+    // 1. Different rawChecksum (B's b-dead-x.fit) without checksum-verified ownRef:
+    //    both empty fileKey and echoed b-dead-x.fit MUST be rejected without binding B's key
+    //    or mutating B's rawChecksum.
+    for (const incomingKey of ['', '2026/12/21/b-dead-x.fit']) {
+      const { prisma, service, fileX, storedSources, storedItems } =
+        setupScenario({
+          sourceFileKey: '2026/12/21/b-dead-x.fit',
+          sourceRawChecksum: 'sum-b-dead',
+        });
+
+      let caught: unknown;
+      try {
+        await service.registerExternalArchiveFiles({
+          batchJobId: 'batch-a-restore',
+          userId: 'user-1',
+          sourceKind: 'GARMIN' as never,
+          provider: 'garmin' as never,
+          files: [{ ...fileX, fileKey: incomingKey }],
+          completedRequestContext: { archive: { stage: 'COMPLETED' } },
+          emptySummary: { stage: 'COMPLETED' },
+          runningSummary: { stage: 'IMPORTING' },
+        });
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(ExternalArchiveRegistrationError);
+      expect(
+        ((caught as ExternalArchiveRegistrationError).cause as Error).message,
+      ).toBe('IMPORT_SOURCE_FILE_KEY_MISSING');
+      expect(prisma.importSourceObject.update).not.toHaveBeenCalled();
+      expect(storedSources.get(fileX.sourceUid)).toMatchObject({
+        fileKey: '2026/12/21/b-dead-x.fit',
+        rawStorageKey: '2026/12/21/b-dead-x.fit',
+        rawChecksum: 'sum-b-dead',
+      });
+      expect(
+        storedItems.find((item) => item.batchJobId === 'batch-a-restore'),
+      ).toMatchObject({
+        status: 'SKIPPED',
+        outcome: 'SUPERSEDED',
+        sourceRef: { fileKey: '2026/12/21/old-a-x.fit' },
+      });
+    }
+
+    // 2. Different rawChecksum WITH checksum-verified ownRef on A's item:
+    //    both empty fileKey and echoed b-dead-x.fit restore A's own verified key and metadata
+    //    (never binding b-dead-x.fit to A).
+    for (const incomingKey of ['', '2026/12/21/b-dead-x.fit']) {
+      const { service, fileX, storedSources, storedItems } = setupScenario({
+        sourceFileKey: '2026/12/21/b-dead-x.fit',
+        sourceRawChecksum: 'sum-b-dead',
+        ownRefKey: '2026/12/21/old-a-x.fit',
+        ownRefChecksum: 'sum-restore-x',
+      });
+
+      const published = await service.registerExternalArchiveFiles({
+        batchJobId: 'batch-a-restore',
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        provider: 'garmin' as never,
+        files: [{ ...fileX, fileKey: incomingKey }],
+        completedRequestContext: { archive: { stage: 'COMPLETED' } },
+        emptySummary: { stage: 'COMPLETED' },
+        runningSummary: { stage: 'IMPORTING' },
+      });
+
+      expect(published).toMatchObject({
+        published: true,
+        status: 'RUNNING',
+        totalCount: 1,
+        skippedCount: 0,
+      });
+      expect(storedSources.get(fileX.sourceUid)).toMatchObject({
+        fileKey: '2026/12/21/old-a-x.fit',
+        rawStorageKey: '2026/12/21/old-a-x.fit',
+        rawChecksum: 'sum-restore-x',
+      });
+      expect(
+        storedItems.find((item) => item.batchJobId === 'batch-a-restore'),
+      ).toMatchObject({
+        status: 'QUEUED',
+        outcome: null,
+        sourceRef: {
+          fileKey: '2026/12/21/old-a-x.fit',
+          checksum: 'sum-restore-x',
+        },
+      });
+    }
+
+    // 3. Matching rawChecksum: reusing the shared key succeeds for both empty fileKey
+    //    and echoed shared key without rewriting rawChecksum.
+    for (const incomingKey of ['', '2026/12/21/b-same-x.fit']) {
+      const { prisma, service, fileX, storedSources, storedItems } =
+        setupScenario({
+          sourceFileKey: '2026/12/21/b-same-x.fit',
+          sourceRawChecksum: 'sum-restore-x',
+        });
+
+      const published = await service.registerExternalArchiveFiles({
+        batchJobId: 'batch-a-restore',
+        userId: 'user-1',
+        sourceKind: 'GARMIN' as never,
+        provider: 'garmin' as never,
+        files: [{ ...fileX, fileKey: incomingKey }],
+        completedRequestContext: { archive: { stage: 'COMPLETED' } },
+        emptySummary: { stage: 'COMPLETED' },
+        runningSummary: { stage: 'IMPORTING' },
+      });
+
+      expect(published).toMatchObject({
+        published: true,
+        status: 'RUNNING',
+        totalCount: 1,
+        skippedCount: 0,
+      });
+      expect(prisma.importSourceObject.update).not.toHaveBeenCalled();
+      expect(storedSources.get(fileX.sourceUid)).toMatchObject({
+        fileKey: '2026/12/21/b-same-x.fit',
+        rawChecksum: 'sum-restore-x',
+      });
+      expect(
+        storedItems.find((item) => item.batchJobId === 'batch-a-restore'),
+      ).toMatchObject({
+        status: 'QUEUED',
+        outcome: null,
+        sourceRef: {
+          fileKey: '2026/12/21/b-same-x.fit',
+          checksum: 'sum-restore-x',
+        },
+      });
+    }
+  });
+
   it('chunks unpublished-conflict rechecks into <= 500 sourceUids per query to stay below PostgreSQL bind-parameter limits', async () => {
     const { prisma, service } = createService();
     const count = 1250;
