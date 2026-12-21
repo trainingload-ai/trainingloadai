@@ -10,13 +10,11 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
-  Bike,
   Check,
   CheckCircle2,
-  Footprints,
   Share2,
-  Waves,
 } from "lucide-react";
+import { RideIcon, RunIcon, SwimIcon } from "@/components/icons/client-icons";
 import { useTranslations } from "next-intl";
 import { FieldErrorAnnouncement } from "@/components/FieldErrorAnnouncement";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
@@ -440,7 +438,7 @@ export function TriathlonPlanMatcherClient() {
           <div className={styles.splitGrid}>
             <div className={styles.splitTile} data-testid="split-swim">
               <span className={styles.splitTileHead}>
-                <Waves className="size-3.5 shrink-0" aria-hidden="true" />
+                <SwimIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("results.splitSwim")}</span>
               </span>
               <span className={styles.splitTileHours}>
@@ -462,7 +460,7 @@ export function TriathlonPlanMatcherClient() {
 
             <div className={styles.splitTile} data-testid="split-bike">
               <span className={styles.splitTileHead}>
-                <Bike className="size-3.5 shrink-0" aria-hidden="true" />
+                <RideIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("results.splitBike")}</span>
               </span>
               <span className={styles.splitTileHours}>
@@ -484,7 +482,7 @@ export function TriathlonPlanMatcherClient() {
 
             <div className={styles.splitTile} data-testid="split-run">
               <span className={styles.splitTileHead}>
-                <Footprints className="size-3.5 shrink-0" aria-hidden="true" />
+                <RunIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("results.splitRun")}</span>
               </span>
               <span className={styles.splitTileHours}>

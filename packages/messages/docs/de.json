@@ -936,7 +936,8 @@
       "ariaLabel": "Vorteil für neue Nutzer",
       "eyebrow": "Neue Nutzer",
       "message": "Kontoeinrichtung abschließen und {days} Tage PLUS sowie {credits} KI-Credits erhalten.",
-      "mobileMessage": "{days} Tage PLUS + {credits} KI-Credits sichern.",
+      "mobileMessage": "{days} Tage PLUS + {credits} KI-Credits",
+      "mobileCta": "Loslegen",
       "cta": "Kostenlos starten"
     }
   },
@@ -1089,6 +1090,8 @@
     "tools": "Werkzeuge",
     "pricing": "Preise",
     "github": "GitHub",
+    "discord": "Discord",
+    "x": "X",
     "company": "Unternehmen",
     "privacyPolicy": "Datenschutzerklärung",
     "termsAndConditions": "Nutzungsbedingungen",
@@ -4447,13 +4450,13 @@
         "subtitle": "Plan running, cycling, swimming, strength, and life events on one infinite weekly calendar — with automatic two-way sync across major watch platforms.",
         "calendarTitle": "Single Continuous Primary Plan & Infinite Weekly Calendar",
         "calendarBody": "Ein fortlaufender Wochenkalender für Laufen, Radfahren, Schwimmen, Kraft und Mobility.",
-        "statusTagsLabel": "Daily life status tags",
+        "statusTagsLabel": "Tagesmarkierungen",
         "statusTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation",
-          "Note"
+          "Ruhetag",
+          "Krank",
+          "Verletzt",
+          "Urlaub",
+          "Notiz"
         ],
         "autoPushTitle": "5-Platform Bidirectional Activity Sync & 7-Day Auto Workout Push",
         "autoPushBody": "Aktivitäten automatisch einsynchronisieren und 7 Tage Workouts an Garmin, Intervals.icu, Wahoo, COROS und Suunto pushen.",
@@ -4483,7 +4486,8 @@
           {
             "day": "Fri",
             "title": "Life Status",
-            "meta": "Rest · Recovery Day"
+            "marker": "REST",
+            "meta": "Ruhetag · Erholungstag"
           }
         ],
         "pushPlatformsLabel": "Bidirectional Activity Sync + 7-Day Auto Workout Push",
@@ -7171,7 +7175,19 @@
       "title": "Nutze deine gewohnten Geräte und Plattformen weiter",
       "eyebrow": "Trainingsdaten verbinden",
       "subtitle": "Synchronisiere Daten von Garmin, COROS, Strava, Intervals.icu, Wahoo, Suunto und Polar oder lade FIT-, GPX- und TCX-Dateien direkt hoch.",
-      "comingSoonLabel": "Demnächst",
+      "destination": "TrainingLoad.ai",
+      "formats": "FIT · GPX · TCX",
+      "metrics": "CTL · ATL · TSB",
+      "names": {
+        "garmin": "Garmin",
+        "strava": "Strava",
+        "appleHealth": "Apple Health",
+        "coros": "COROS",
+        "intervals": "Intervals.icu",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "polar": "Polar"
+      },
       "note": "Beginne mit den wichtigsten Quellen: Plattform-Synchronisierung und Datei-Uploads sollen klar, zuverlässig und nachvollziehbar sein.",
       "cards": {
         "strava": {
@@ -7325,9 +7341,9 @@
     },
     "heroVisible": {
       "eyebrow": "KOSTENLOSE PLÄNE · TRAININGSBELASTUNG · KI-COACH",
-      "subtitleBefore": "Trainingload.ai basiert auf einem ",
-      "subtitleHighlight": "offenen Trainingskern",
-      "subtitleAfter": " und führt Trainingsplan, absolvierte Einheiten, Trainingsbelastung und Erholung für Lauf- und Radtraining zusammen. So erkennst du Abweichungen und kannst fundiert anpassen. Mitglieder erhalten zusätzlich individuelle Vorschläge vom KI-Coach.",
+      "subtitleBefore": "Unser ",
+      "subtitleHighlight": "offener Trainingskern",
+      "subtitleAfter": " erfasst Belastung und Erholung beim Laufen und Radfahren. Mitglieder erhalten Tipps vom KI-Coach.",
       "watermark": "KEEP MOVING",
       "prefix": "Trainingspläne und Belastung für",
       "planCta": "Kostenlose Pläne ansehen",
@@ -7346,8 +7362,7 @@
       "match": "92 % übereinstimmend",
       "adjustment": "Aerobes Volumen beibehalten, Ermüdung reduzieren",
       "worksWith": {
-        "label": "Kompatibel mit",
-        "more": "& mehr…"
+        "label": "Kompatibel mit"
       },
       "sportWords": [
         "Laufen",
@@ -7355,7 +7370,6 @@
         "Schwimmen",
         "Triathlon"
       ],
-      "iphoneSupport": "Für iPhone",
       "appStoreCta": "Im App Store laden"
     },
     "planSpotlight": {
@@ -13039,16 +13053,19 @@
   "aiCoachPages": {
     "labels": {
       "home": "Startseite",
-      "aiCoach": "AI Coach",
-      "signal": "Signal",
-      "useCase": "Anwendungsfall",
-      "workflow": "Ablauf",
-      "dataPoint": "Datenpunkt",
-      "dataReason": "Warum das wichtig ist",
-      "dataAction": "Coach-Aktion",
-      "example": "Beispiel",
-      "comparison": "Vergleich",
-      "definition": "Definition des AI Coach"
+      "aiCoach": "KI-Coach",
+      "breadcrumbAria": "Brotkrumennavigation",
+      "athleteLabel": "Athlet",
+      "coachLabel": "TrainingLoad.ai Coach",
+      "previewPrefix": "Vorschau",
+      "syncedPrefix": "Synchronisiert",
+      "skippedPrefix": "Übersprungen",
+      "skipButton": "Überspringen",
+      "confirmButton": "Bestätigen & senden",
+      "resetButton": "Zurücksetzen",
+      "showcaseTabAria": "Produktansichten",
+      "showcaseCoachTab": "KI-Coach",
+      "showcaseCalendarTab": "Live-Kalender"
     },
     "collection": {
       "metaTitle": "KI-Ausdauercoach-App für Laufen, Radfahren & Triathlon | TrainingLoad.ai",
@@ -13120,12 +13137,12 @@
         "eyebrow": "Multi-Sport Coaching in Action",
         "title": "Concrete coaching adjustments across running, cycling & triathlon",
         "subtitle": "One evidence chain tailored to sport stress and real-life status tags.",
-        "lifeTagsLabel": "Life status tags",
+        "lifeTagsLabel": "Tagesmarkierungen",
         "lifeTags": [
-          "Rest",
-          "Sick",
-          "Injured",
-          "Vacation"
+          "Ruhetag",
+          "Krank",
+          "Verletzt",
+          "Urlaub"
         ],
         "specialistsLabel": "Sport-specific deep dives",
         "runningCta": "AI Running Coach",
@@ -13189,10 +13206,10 @@
             "title": "Rebalance swim-bike-run when sick",
             "summary": "Adapts cleanly to Rest, Sick, Injured, or Vacation tags.",
             "statusTags": [
-              "Rest",
-              "Sick",
-              "Injured",
-              "Vacation"
+              "Ruhetag",
+              "Krank",
+              "Verletzt",
+              "Urlaub"
             ],
             "steps": [
               {
@@ -13298,430 +13315,218 @@
     "pages": {
       "running-coach": {
         "slug": "running-coach",
-        "sport": "Laufen",
-        "metaTitle": "AI Laufcoach für Trainingsbelastung und Pläne | Trainingload.ai",
-        "metaDescription": "Nutzen Sie Trainingload.ai als AI Laufcoach, um absolvierte Läufe zu prüfen, Trainingsbelastung zu steuern, Workouts anzupassen und Pace, Herzfrequenz und Planumsetzung zu verbinden.",
+        "sport": "Lauf-Coach",
+        "metaTitle": "KI-Laufcoach für Belastung, Pace & Pläne | TrainingLoad.ai",
+        "metaDescription": "Trainiere mit einem KI-Laufcoach, der echte CTL/ATL/TSB-Belastung, Pace, Herzfrequenzdrift und deinen Kalender liest und bestätigte Einheiten an deine Uhr sendet.",
         "keywords": [
-          "AI Laufcoach",
-          "Laufcoach App",
-          "AI Marathon Coach",
-          "AI Halbmarathon Coach",
-          "adaptiver Laufplan",
-          "Trainingsbelastung Laufen",
-          "Lauftraining Review",
-          "Laufplan Anpassung"
+          "ki laufcoach",
+          "adaptiver laufcoach",
+          "lauftrainingsbelastung",
+          "marathon ki coach"
         ],
-        "eyebrow": "AI Laufcoach",
-        "title": "Ein AI Laufcoach sollte Ihren Plan, Ihre Läufe und Ihre Ermüdung kennen.",
-        "subtitle": "Trainingload.ai hilft Läufern, Planumsetzung, Trainingsbelastung, Pace, Herzfrequenz und effective VO2max-Trends zu prüfen, bevor Anpassungen entworfen werden.",
-        "primary": "Meine Läufe besprechen",
-        "secondary": "AI Trainingspläne ansehen",
-        "definitionTitle": "Was ist ein AI Laufcoach?",
-        "definitionText": "Ein AI Laufcoach ist Software, die den Plan eines Läufers, absolvierte Läufe, Trainingsbelastung, Pace, Herzfrequenz und aktuelle Leistungsreaktion prüft, um die nächste Trainingsentscheidung vorzuschlagen. Die nützliche Version ist nicht nur ein Chatbot: Sie verbindet echte Workout-Daten mit Plananpassungen, die Läufer oder Coach bestätigen können.",
-        "promise": "Guter Lauf-Rat verbindet Umfang, Intensität, Aufprallstress und Erholung, bevor das nächste Workout geändert wird.",
-        "exampleTitle": "Beispiel für ein AI-Laufreview",
-        "exampleSubtitle": "Ein konkretes Review-Muster zeigt, wie AI-Coaching funktioniert, statt nur den Funktionsnamen zu erklären.",
-        "exampleSteps": [
-          [
-            "Trainingskontext",
-            "Der Läufer hat den langen Lauf am Sonntag verpasst, zwei lockere Läufe absolviert und morgen noch eine Schwellen-Einheit geplant."
+        "title": "Ein KI-Laufcoach auf echter Belastung",
+        "subtitle": "Liest deine reale CTL-, ATL-, TSB-Belastung, Pace und Herzfrequenzdrift und schlägt bestätigte Kalenderänderungen direkt für deine Uhr vor.",
+        "primaryCta": "Kostenlos starten",
+        "parentLinkLabel": "Gesamten KI-Coach entdecken",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "CTL",
+              "value": "68"
+            },
+            {
+              "label": "ATL",
+              "value": "74"
+            },
+            {
+              "label": "TSB",
+              "value": "−6"
+            },
+            {
+              "label": "eVO₂max",
+              "value": "54,2"
+            }
           ],
-          [
-            "Geprüfte Signale",
-            "ATL steigt schneller als geplant, TSB ist noch negativ, der Herzfrequenzdrift war beim letzten lockeren Lauf hoch und effective VO2max hat sich diese Woche nicht verbessert."
-          ],
-          [
-            "Anpassungsentwurf",
-            "Die Laufhäufigkeit beibehalten, die Schwellen-Einheit durch 35-45 Minuten locker ersetzen und die Schlüsseleinheit nur verschieben, wenn der nächste lockere Lauf stabil ist."
-          ],
-          [
-            "Menschliche Bestätigung",
-            "Die Änderung bleibt ein Entwurf, bis Athlet oder Coach sie mit Rennzeitplan, Muskelkater, Schlaf und Verletzungsrisiko abgleicht."
-          ]
+          "athletePrompt": "26-km-Lauf am Samstag verpasst — Dienstag 4 × 8 min Schwelle behalten?",
+          "coachReply": "CTL liegt bei 68, ATL bei 74 (TSB −6) mit +4 % HF-Drift beim Donnerstagstempo. Verschiebe 4 × 8 min @ 4:05/km auf Mittwoch, laufe Dienstag 45 min locker in Z2 und behalte die 26 km am Sonntag bei.",
+          "workout": {
+            "endurance": "Z2 · 45 min",
+            "intervals": "4×8 min · Z4",
+            "longRun": "26 km"
+          },
+          "previewSummary": "4 × 8 min auf Mi + Di 45m Z2 → Garmin",
+          "confirmedSummary": "Mi 4 × 8 min + Di 45m Z2 für Garmin eingereiht",
+          "skippedSummary": "Entwurf verworfen — Dienstagsschwelle bleibt bestehen"
+        },
+        "bentoTitle": "Gemacht für echte Laufwochen",
+        "bentoSubtitle": "Jede Empfehlung basiert auf deiner synchronisierten Trainingsbelastung statt auf einem starren Plan.",
+        "bentoItems": [
+          {
+            "title": "Verpasste Läufe & Reisewochen",
+            "body": "Ordne deine Woche bei Dienstreisen oder verpassten langen Läufen neu, ohne verletzungsträchtige Nachholkilometer."
+          },
+          {
+            "title": "Pace, GAP & Herzfrequenzdrift",
+            "body": "Bewerte Pace, steigungsbereinigte Pace, Herzfrequenzdrift und effektive VO₂max im gesamten Wochenkontext."
+          },
+          {
+            "title": "Wettkampf-Taper & Verpflegung",
+            "body": "Stimme Taper, Renntempo und Kohlenhydratzufuhr von 5 km bis Marathon ab und bestätige Einheiten direkt für Garmin, COROS oder deinen Kalender."
+          }
         ],
-        "dataTitle": "Daten, die ein AI Laufcoach nutzen sollte",
-        "dataSubtitle": "Eine starke Laufcoach-Seite sollte zeigen, welche Eingaben zu einer Trainingsentscheidung werden.",
-        "dataPoints": [
-          [
-            "Geplantes Workout",
-            "Zeigt den beabsichtigten Reiz und wo die Einheit in der Trainingswoche liegt.",
-            "Entscheiden, ob das Workout beibehalten, verschoben, reduziert oder ersetzt wird."
-          ],
-          [
-            "Absolvierter Lauf",
-            "Zeigt tatsächliche Dauer, Distanz, Pace, Herzfrequenz und ob die Einheit zum Plan passte.",
-            "Plan und Umsetzung vergleichen, bevor Belastung interpretiert wird."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Trennt kurzfristige Ermüdung, längerfristige Belastung und Frische.",
-            "Keine zusätzliche Intensität geben, wenn die Ermüdung dem Plan bereits voraus ist."
-          ],
-          [
-            "Pace und höhenkorrigierte Pace",
-            "Terrain und Anstiege können derselben Pace einen anderen Trainingsstress geben.",
-            "Beurteilen, ob der Lauf wirklich locker, steady, Schwelle oder zu hart war."
-          ],
-          [
-            "Herzfrequenzdrift",
-            "Steigende Herzfrequenz bei stabiler Pace kann Hitze, Ermüdung oder schwache aerobe Haltbarkeit anzeigen.",
-            "Intensität senken oder Erholung verlängern, bevor die nächste Schlüsseleinheit kommt."
-          ],
-          [
-            "effective VO2max-Trend",
-            "Verbindet Leistungsreaktion mit aktueller Belastung, statt nur einen einzelnen Lauf zu bewerten.",
-            "Entscheiden, ob der nächste Mikrozyklus aufbauen, halten oder erholen sollte."
-          ]
-        ],
-        "signalsTitle": "Laufsignale, die der AI Coach lesen sollte",
-        "signalsSubtitle": "Laufen ist nicht nur Wochenkilometer. Der Coach sollte Belastung, Pace, Terrain und Erholung gemeinsam interpretieren.",
-        "signals": [
-          [
-            "Plan vs. absolvierte Läufe",
-            "Verpasste lange Läufe, gekürzte Intervalle und verschobene lockere Tage verändern, was die nächste Woche sicher verkraften kann."
-          ],
-          [
-            "Laufbelastung und Frische",
-            "ATL, CTL und TSB helfen zu erkennen, ob Ermüdung schneller steigt als Fitness oder ob der Plan weiter aufgebaut werden kann."
-          ],
-          [
-            "Pace, Steigung und Herzfrequenzdrift",
-            "Flache Pace, höhenkorrigierte Pace und aerobe Entkopplung zeigen, ob ein lockerer Lauf wirklich locker blieb oder teuer wurde."
-          ],
-          [
-            "effective VO2max-Reaktion",
-            "Der Leistungstrend zeigt, ob der Block wirkt, stagniert oder von Ermüdung verdeckt wird."
-          ]
-        ],
-        "useCasesTitle": "Typische Anwendungsfälle für einen AI Laufcoach",
-        "comparisonTitle": "AI Laufcoach vs. statischer Laufplan",
-        "comparisonSubtitle": "Das ist der Vergleich, den viele Suchende wirklich machen: einem fixen Plan folgen, einen Chatbot fragen oder ein planbewusstes Trainingssystem nutzen.",
-        "comparisons": [
-          [
-            "Statischer Plan",
-            "Ein fixer Plan sagt, was passieren sollte, wenn der Athlet jedes Workout wie erwartet absolviert.",
-            "Trainingload.ai vergleicht den Plan mit den absolvierten Läufen, bevor eine Änderung vorgeschlagen wird."
-          ],
-          [
-            "Allgemeiner AI Chat",
-            "Ein Chatbot kann Laufkonzepte erklären, kennt aber meist nicht den aktuellen Plan, die Belastung und die Workout-Historie.",
-            "Trainingload.ai hält aktiven Plan, aktuelle Aktivitäten und Belastungssignale im Coaching-Kreislauf."
-          ],
-          [
-            "Automatische Neuschreibung",
-            "Vollautomatische Anpassungen können den Kompromiss verbergen, der zur Änderung geführt hat.",
-            "Trainingload.ai zeigt Anpassungsentwürfe, damit Athlet oder Coach vor dem Aktualisieren bestätigt."
-          ]
-        ],
-        "safetyTitle": "Ein sichererer AI Laufcoach lässt die finale Entscheidung beim Athleten",
-        "safetyText": "Laufen hat Aufprallstress, Verletzungsrisiko und Lebenskontext, den Software nicht vollständig kennen kann. AI sollte Evidenz ordnen und Optionen entwerfen, nicht den Plan still überschreiben.",
-        "safetyItems": [
-          [
-            "Keine stille Plan-Neuschreibung",
-            "Die Seite sollte klar machen, dass vorgeschlagene Änderungen Entwürfe bleiben, bis sie bestätigt werden."
-          ],
-          [
-            "Eine Hauptvariable auf einmal",
-            "Die meisten Anpassungen sollten vermeiden, Umfang, Intensität und Häufigkeit gleichzeitig zu ändern."
-          ],
-          [
-            "Keine medizinische Beratung",
-            "Schmerz, Verletzungssymptome, Krankheit und medizinische Einschränkungen brauchen weiterhin professionelle Beurteilung."
-          ]
-        ],
-        "useCases": [
-          [
-            "Morgiges Workout anpassen",
-            "Eine harte Einheit in einen lockeren Lauf ändern, Intervallumfang reduzieren oder ein Workout verschieben, wenn die Ermüdung zu hoch ist."
-          ],
-          [
-            "Marathon- oder Halbmarathon-Fortschritt prüfen",
-            "Lange Läufe, Schwellenarbeit und Wochenbelastung mit dem Rennzeitplan vergleichen."
-          ],
-          [
-            "Verpasste Läufe einordnen",
-            "Verpasste Intensität nicht stapeln, sondern die Woche um die wichtigste verbleibende Einheit neu aufbauen."
-          ],
-          [
-            "Trainingssignale erklären",
-            "CTL, ATL, TSB, Pace-Zonen und aktuelle Leistung in eine praktische Empfehlung übersetzen."
-          ]
-        ],
-        "workflowTitle": "So funktioniert der AI-Laufcoach-Kreislauf",
-        "workflow": [
-          [
-            "Mit einem Plan starten",
-            "Einen Laufplan mit Zielen, Wochenstruktur, Schlüsseleinheiten und Einschränkungen verwenden."
-          ],
-          [
-            "Absolvierte Läufe zurückholen",
-            "Aktivitäten synchronisieren oder hochladen, damit der Coach Plan und Umsetzung vergleichen kann."
-          ],
-          [
-            "Belastung und Reaktion prüfen",
-            "Trainingsbelastung, Pace, Herzfrequenz und effective VO2max lesen, bevor Umfang oder Intensität geändert werden."
-          ],
-          [
-            "Anpassung bestätigen",
-            "Die Workout-Änderung vorab ansehen und bestätigen, bevor der gespeicherte Plan aktualisiert wird."
-          ]
-        ],
-        "relatedTitle": "Verwandte Laufcoach-Seiten",
+        "showcaseTitle": "Direkt neben deinem Live-Kalender",
+        "showcaseSubtitle": "Prüfe Belastungsauswirkungen und Terminkonflikte vorab — jede Änderung bleibt von dir bestätigt.",
+        "showcaseCoachAlt": "TrainingLoad.ai KI-Laufcoach prüft Laufbelastung und schlägt eine Kalenderänderung vor",
+        "showcaseCalendarAlt": "TrainingLoad.ai Live-Trainingskalender mit bestätigten Laufeinheiten",
+        "platformsEyebrow": "Synchronisiert mit deinem Lauf-Ökosystem",
+        "mcpLine": "Lieber Coaching in Claude, ChatGPT oder Gemini?",
+        "mcpLinkLabel": "Kostenlos über TrainingLoad.ai MCP verbinden",
         "relatedLinks": [
-          [
-            "AI-Halbmarathon-Trainingsplan",
-            "/ai-half-marathon-training-plan",
-            "Planen und passen Sie einen Halbmarathon-Block mit AI-Review an."
-          ],
-          [
-            "AI Marathon-Trainingsplan",
-            "/ai-marathon-training-plan",
-            "Einen Marathonblock mit AI-Review planen und anpassen."
-          ],
-          [
-            "5K-Trainingsplan",
-            "/5k-training-plan",
-            "Einen kürzeren Laufplan mit Coach-Review erstellen."
-          ],
-          [
-            "VDOT-Rechner",
-            "/vdot-calculator",
-            "Laufpaces aus einer Rennleistung schätzen."
-          ]
+          {
+            "label": "KI-Radcoach",
+            "href": "/ai-coach/cycling-coach"
+          },
+          {
+            "label": "Laufpace-Rechner",
+            "href": "/running-pace-calculator"
+          },
+          {
+            "label": "Wettkampfzeit-Rechner",
+            "href": "/race-time-predictor"
+          }
         ],
-        "faqTitle": "AI Laufcoach FAQ",
-        "faqSubtitle": "Praktische Antworten für Läufer, die AI-Coaching für Belastung, Rennpläne und Workout-Anpassungen prüfen.",
+        "faqTitle": "Häufige Fragen",
         "faq": [
           [
-            "Kann ein AI Laufcoach einen Marathonplan erstellen?",
-            "Ja, aber der nützliche Teil ist nicht nur das Generieren des Plans. Er sollte auch absolvierte lange Läufe, Belastungsaufbau und Erholung prüfen, bevor Anpassungen entworfen werden."
+            "Wie unterscheidet sich der KI-Laufcoach von TrainingLoad.ai von einem statischen Plan?",
+            "Ein statischer Plan ignoriert Ermüdung, Reisen und Herzfrequenzdrift. TrainingLoad.ai liest echte CTL-, ATL-, TSB-Werte, Splits und deinen Kalender und ändert nichts ohne deine Bestätigung."
           ],
           [
-            "Was unterscheidet Laufen im AI-Coaching vom Radfahren?",
-            "Laufbelastung enthält Aufprallstress. Ein ähnlicher TSS kann beim Laufen stärker belasten als beim Radfahren, daher brauchen Erholung und Häufigkeit eine sportartspezifische Interpretation."
+            "Welche Laufmetriken liest der KI-Coach vor einer Anpassung?",
+            "Er analysiert CTL, ATL, TSB, Wochenumfang, Pace, steigungsbereinigte Pace (GAP), Herzfrequenzdrift, effektive VO₂max sowie absolvierte und geplante Kalendereinheiten."
           ],
           [
-            "Sollte AI ein verpasstes Lauf-Workout automatisch ändern?",
-            "Nein. Sicherer ist, den Kompromiss zu erklären, die Änderung zu entwerfen und Athlet oder Coach bestätigen zu lassen."
+            "Kann der KI-Laufcoach meine Woche nach einem verpassten langen Lauf anpassen?",
+            "Ja. Sag dem Coach, was sich geändert hat, und er verteilt die verbleibenden Reize neu, ohne riskante Nachholkilometer anzuhäufen."
           ],
           [
-            "Welche Laufmetriken zählen am meisten?",
-            "Planerfüllung, Entwicklung der langen Läufe, Kontrolle lockerer Läufe, Schwellenarbeit, ATL/CTL/TSB, Pace-Zonen, Herzfrequenzdrift und effective VO2max sind gemeinsam nützlich."
+            "Werden bestätigte Laufeinheiten an Garmin, COROS und Apple Watch gesendet?",
+            "Bestätigte strukturierte Einheiten werden automatisch an Garmin, COROS, Suunto, Wahoo und Intervals.icu übertragen. Apple Health synchronisiert Workouts und Gesundheitsdaten über die kostenlose TrainingLoad.ai iOS-App (health:read standardmäßig aus, Opt-in); Strava und Polar liefern Aktivitäten ohne automatischen Workout-Push."
+          ],
+          [
+            "Kann ich meine Laufdaten per MCP auch in Claude, ChatGPT oder Gemini nutzen?",
+            "Ja. TrainingLoad.ai MCP verbindet deine Laufhistorie, Belastungswerte und deinen Kalender kostenlos mit Claude, ChatGPT, Gemini, Codex und weiteren MCP-Clients."
           ]
         ],
-        "ctaTitle": "Lassen Sie Ihren Laufplan auf die Läufe reagieren, die Sie wirklich absolvieren.",
-        "ctaText": "Nutzen Sie AI-Review, um die Woche zu verstehen, die nächste Anpassung zu entwerfen und die finale Entscheidung in der Hand zu behalten."
+        "closingTitle": "Smarter laufen auf Basis echter Belastung",
+        "closingSubtitle": "Uhr verbinden, Belastungstrend prüfen und die nächste Laufwoche in Minuten bestätigen."
       },
       "cycling-coach": {
         "slug": "cycling-coach",
-        "sport": "Radfahren",
-        "metaTitle": "AI Radsport Coach für FTP, Leistung und Trainingsbelastung | Trainingload.ai",
-        "metaDescription": "Nutzen Sie Trainingload.ai als AI Radsport Coach, um Fahrten, FTP und Leistungszonen, CTL, ATL, TSB und adaptive Workout-Anpassungen zu prüfen.",
+        "sport": "Rad-Coach",
+        "metaTitle": "KI-Radcoach für FTP, Leistung & Belastung | TrainingLoad.ai",
+        "metaDescription": "Trainiere mit einem KI-Radcoach für FTP, Leistungszonen, TSS und CTL/ATL/TSB-Ermüdung — mit bestätigten strukturierten Einheiten für Garmin, Wahoo & Intervals.icu.",
         "keywords": [
-          "AI Radsport Coach",
-          "Radsport Coach App",
-          "AI Bike Coach",
-          "adaptiver Radplan",
-          "Trainingsbelastung Radfahren",
-          "FTP Trainingsplan",
-          "Coach für Leistungszonen",
-          "Ride Review"
+          "ki radcoach",
+          "ftp ki coach",
+          "leistungsbasiertes radtraining",
+          "tss trainingsbelastung"
         ],
-        "eyebrow": "AI Radsport Coach",
-        "title": "Ein AI Radsport Coach sollte FTP, Leistungszonen und Fahrtermüdung verstehen.",
-        "subtitle": "Trainingload.ai hilft Radfahrern, geplante Fahrten, absolvierte Leistungsdaten, Trainingsbelastung und Erholungssignale zu verbinden, bevor Anpassungen entworfen werden.",
-        "primary": "Meine Fahrten besprechen",
-        "secondary": "AI Trainingspläne ansehen",
-        "definitionTitle": "Was ist ein AI Radsport Coach?",
-        "definitionText": "Ein AI Radsport Coach ist Software, die Plan, absolvierte Fahrten, FTP oder Critical Power, Leistungszonen, Trainingsbelastung und Fahrtermüdung prüft, um die nächste Trainingsentscheidung vorzuschlagen. Die nützliche Version verbindet Leistungsdaten und Planumsetzung mit Anpassungsentwürfen, die Fahrer oder Coach bestätigen können.",
-        "promise": "Guter Radsport-Rat verbindet Leistungsziele, Variabilität der Fahrt, Ermüdung und Blockziele, bevor die nächste Einheit geändert wird.",
-        "exampleTitle": "Beispiel für ein AI-Radsportreview",
-        "exampleSubtitle": "Radfahrer brauchen oft AI, um unübersichtliche Fahrtdaten in eine praktische Entscheidung für die nächste Einheit zu übersetzen.",
-        "exampleSteps": [
-          [
-            "Trainingskontext",
-            "Der Fahrer hat eine ungeplante harte Gruppenfahrt mit wiederholten Antritten absolviert und morgen noch VO2max-Intervalle geplant."
+        "title": "Ein KI-Radcoach auf echter Leistung",
+        "subtitle": "Verfolgt deine echte FTP, Leistungszonen, TSS und CTL/ATL/TSB-Ermüdung und erstellt bestätigte strukturierte Fahrten für deinen Radcomputer.",
+        "primaryCta": "Kostenlos starten",
+        "parentLinkLabel": "Gesamten KI-Coach entdecken",
+        "heroCard": {
+          "telemetry": [
+            {
+              "label": "FTP",
+              "value": "290 W"
+            },
+            {
+              "label": "CTL",
+              "value": "74"
+            },
+            {
+              "label": "ATL",
+              "value": "86"
+            },
+            {
+              "label": "TSB",
+              "value": "−12"
+            }
           ],
-          [
-            "Geprüfte Signale",
-            "Normalized Power war hoch, der Variabilitätsindex erhöht, ATL stieg stärker als geplant und TSB ist vor der nächsten Schlüsseleinheit gedrückt."
-          ],
-          [
-            "Anpassungsentwurf",
-            "Die VO2max-Einheit um 24-48 Stunden verschieben, morgen durch Ausdauer oder Erholung ersetzen und die nächste harte Einheit nur halten, wenn Frische zurückkommt."
-          ],
-          [
-            "Menschliche Bestätigung",
-            "Die Änderung bleibt als Entwurf sichtbar, damit Fahrer oder Coach Rennprioritäten, Verpflegung, Muskelkater und Zeitplan berücksichtigen können."
-          ]
+          "athletePrompt": "Schwere Beine nach 110 km am Sonntag (182 TSS). Dienstag trotzdem 3 × 20 min Sweet-Spot?",
+          "coachReply": "Nach der 0,84-IF-Fahrt am Sonntag stieg die ATL auf 86 gegenüber CTL 74 (TSB −12). Tausche Dienstag 3 × 20 min @ 90 % FTP (261 W) gegen 60 min Z2-Ausdauer bei 185 W (88–92 rpm) und verschiebe Sweet-Spot auf Donnerstag.",
+          "workout": {
+            "endurance": "Z2 · 60 min · 185 W",
+            "intervals": "3×20 min · 261 W"
+          },
+          "previewSummary": "Di auf 60m Z2 (185 W) + 3 × 20m auf Do → Wahoo / Garmin",
+          "confirmedSummary": "Di 60m Z2 (185 W) + Do 3 × 20m für Wahoo / Garmin eingereiht",
+          "skippedSummary": "Entwurf verworfen — Dienstag 3 × 20 min Sweet-Spot bleibt bestehen"
+        },
+        "bentoTitle": "Entwickelt für Wattwerte und Ermüdung",
+        "bentoSubtitle": "Strukturierte Intervalle, TSS-Balance und nahtlose Wechsel zwischen Rolle und Straße auf deiner echten Leistungskurve.",
+        "bentoItems": [
+          {
+            "title": "FTP, Zonen & TSS/IF-Balance",
+            "body": "Steuere Intensität anhand realer FTP, Leistungszonen, NP/IF/TSS und 7d/14d/30d-PMC-Kurven."
+          },
+          {
+            "title": "Strukturierte Leistungs- & Trittfrequenzeinheiten",
+            "body": "Erstelle Einheiten mit Watt- und Trittfrequenzzielen für Smart-Trainer und Ausfahrten draußen."
+          },
+          {
+            "title": "Bestätigte Synchronisation an Radcomputer",
+            "body": "Prüfe jeden Entwurf und Konfliktcheck vorab und übertrage bestätigte Workouts automatisch an Garmin, Wahoo und Intervals.icu."
+          }
         ],
-        "dataTitle": "Daten, die ein AI Radsport Coach nutzen sollte",
-        "dataSubtitle": "Radsport-Coaching wird stärker, wenn Leistung, Belastung und Umsetzung gemeinsam interpretiert werden.",
-        "dataPoints": [
-          [
-            "Geplante Fahrt",
-            "Zeigt geplante Dauer, Intensität und Position in der Trainingswoche.",
-            "Entscheiden, ob die nächste Fahrt hart bleibt, Ausdauer wird oder verschoben wird."
-          ],
-          [
-            "Absolvierte Fahrt",
-            "Zeigt tatsächliche Dauer, Leistung, Herzfrequenz und ob die Fahrt den beabsichtigten Reiz traf.",
-            "Geplanten und tatsächlichen Stress vergleichen, bevor der Rest der Woche geändert wird."
-          ],
-          [
-            "FTP / CP",
-            "Schwellenanker machen Leistungsziele und Zonen aussagekräftig.",
-            "Prüfen, ob Intervalle wirklich Ausdauer, Tempo, Schwelle oder VO2max waren."
-          ],
-          [
-            "Normalized Power und VI",
-            "Eine stark variable Fahrt kann mehr Stress erzeugen, als die Durchschnittsleistung vermuten lässt.",
-            "Ungeplante Antritte als echte Belastung behandeln, bevor eine weitere harte Fahrt vorgeschlagen wird."
-          ],
-          [
-            "ATL / CTL / TSB",
-            "Belastungstrends zeigen aktuelle Ermüdung, längerfristige Fitness und Frische.",
-            "Aufbauen, halten, erholen oder Intensität reduzieren, passend zum aktuellen Zustand des Fahrers."
-          ],
-          [
-            "Aktuelle Bestleistungen",
-            "Leistungs-Dauer-Veränderungen zeigen, ob der Fahrer stärker wird, stagniert oder Ermüdung trägt.",
-            "Ziele oder Erholung anpassen, bevor höhere Wattwerte gejagt werden."
-          ]
-        ],
-        "signalsTitle": "Radsport-Signale, die der AI Coach lesen sollte",
-        "signalsSubtitle": "Radsport-Entscheidungen hängen oft vom Leistungskontext ab: FTP, CP, Zonen, Fahrvariabilität und die Ermüdung über die Woche.",
-        "signals": [
-          [
-            "FTP, CP und Zonen",
-            "Schwellenanker helfen zu interpretieren, ob Ausdauer, Tempo, Schwelle oder VO2max den geplanten Reiz getroffen haben."
-          ],
-          [
-            "Leistung und Variabilität",
-            "Normalized Power, Durchschnittsleistung und Variabilitätsindex zeigen, ob eine Fahrt gleichmäßig, antrittsreich oder teurer als geplant war."
-          ],
-          [
-            "CTL, ATL und TSB",
-            "Belastungstrends helfen zu entscheiden, ob vor der nächsten Schlüsselfahrt aufgebaut, gehalten, erholt oder Intensität reduziert werden sollte."
-          ],
-          [
-            "Planumsetzung",
-            "Ausgelassene Fahrten, zusätzliche Gruppenfahrten und längere Ausdauerarbeit als geplant verändern den Rest der Trainingswoche."
-          ]
-        ],
-        "comparisonTitle": "AI Radsport Coach vs. reines Leistungstool",
-        "comparisonSubtitle": "Radfahrer vergleichen AI-Coaching oft mit FTP-Rechnern, statischen Leistungszonenplänen und adaptiven Tools. Der Unterschied ist, ob Plan, Fahrt und Belastungskontext verbunden bleiben.",
-        "comparisons": [
-          [
-            "FTP-Rechner",
-            "Eine FTP-Schätzung hilft beim Setzen von Zonen, weiß aber nicht, was diese Woche passiert ist.",
-            "Trainingload.ai nutzt FTP oder CP innerhalb eines Planreviews, das auch absolvierte Fahrten und Belastung liest."
-          ],
-          [
-            "Statischer Leistungszonenplan",
-            "Ein Zonenplan gibt Ziele vor, setzt aber voraus, dass der Fahrer das Training wie erwartet verkraftet.",
-            "Trainingload.ai prüft, ob realer Fahrstress zum geplanten Reiz passt, bevor angepasst wird."
-          ],
-          [
-            "Automatisches adaptives Tool",
-            "Automatisierung kann nützlich sein, kann aber auch verbergen, warum das nächste Workout geändert wurde.",
-            "Trainingload.ai hält Begründung, Vorher/Nachher-Workout und Bestätigungsschritt sichtbar."
-          ]
-        ],
-        "safetyTitle": "Ein sichererer AI Radsport Coach erklärt den Kompromiss, bevor er den Plan ändert",
-        "safetyText": "Leistungsdaten machen Radfahren messbar, aber Ermüdung hängt weiterhin von Kontext ab: Hitze, Verpflegung, Schlaf, Terrain, Antritte in Gruppenfahrten und kommende Ziele. AI sollte evidenzbasierte Optionen entwerfen, nicht still das Coach-Urteil ersetzen.",
-        "safetyItems": [
-          [
-            "Ungeplante Fahrten als echte Belastung behandeln",
-            "Eine harte Gruppenfahrt sollte das nächste Workout beeinflussen, auch wenn sie nicht im ursprünglichen Plan stand."
-          ],
-          [
-            "Schlüsseleinheiten schützen",
-            "Der Coach sollte Füllintensität reduzieren, wenn dadurch die wichtigste Einheit geschützt wird."
-          ],
-          [
-            "Bestätigung sichtbar halten",
-            "Leistungsbasierte Anpassungen sollten Grund und geänderte Felder zeigen, bevor der Plan aktualisiert wird."
-          ]
-        ],
-        "useCasesTitle": "Typische Anwendungsfälle für einen AI Radsport Coach",
-        "useCases": [
-          [
-            "Intervall-Workouts anpassen",
-            "Wiederholungen reduzieren, Ziel-Leistung senken oder VO2max-Arbeit verschieben, wenn Belastung und Ermüdung zu hoch sind."
-          ],
-          [
-            "FTP-basiertes Training prüfen",
-            "Prüfen, ob Workouts zu FTP, Leistungszonen, aktuellen Bestleistungen und Blockzielen passen."
-          ],
-          [
-            "Eine harte Gruppenfahrt einordnen",
-            "Ungeplante Antritte und hohe Variabilität in eine praktische Änderung für die nächste Fahrt übersetzen."
-          ],
-          [
-            "Ausdauer und Intensität ausbalancieren",
-            "Schlüsseleinheiten schützen, indem die Belastungsverteilung über Ausdauer, Tempo, Schwelle und hohe Intensität gelesen wird."
-          ]
-        ],
-        "workflowTitle": "So funktioniert der AI-Radsportcoach-Kreislauf",
-        "workflow": [
-          [
-            "Mit Zielen starten",
-            "FTP, CP, Leistungszonen und Blockziele am Plan halten."
-          ],
-          [
-            "Fahrten zurückholen",
-            "Absolvierte Fahrten synchronisieren oder hochladen, damit der Coach Leistung, Dauer und Umsetzung vergleichen kann."
-          ],
-          [
-            "Belastung und Leistungsreaktion prüfen",
-            "CTL, ATL, TSB, Fahrvariabilität und aktuellen Leistungstrend lesen, bevor angepasst wird."
-          ],
-          [
-            "Anpassung bestätigen",
-            "Die Workout-Änderung vorab ansehen und bestätigen, bevor der gespeicherte Plan aktualisiert wird."
-          ]
-        ],
-        "relatedTitle": "Verwandte Radsport-Coach-Seiten",
+        "showcaseTitle": "Direkt neben deinem Live-Kalender",
+        "showcaseSubtitle": "Prüfe Leistungszonen, TSS-Effekt und Konflikte vor der Freigabe — jede Änderung bleibt von dir bestätigt.",
+        "showcaseCoachAlt": "TrainingLoad.ai KI-Radcoach passt Sweet-Spot-Intervalle an die Leistungsbelastung an",
+        "showcaseCalendarAlt": "TrainingLoad.ai Live-Kalender mit strukturierten Radeinheiten",
+        "platformsEyebrow": "Synchronisiert mit deinem Rad-Ökosystem",
+        "mcpLine": "Lieber Coaching in Claude, ChatGPT oder Gemini?",
+        "mcpLinkLabel": "Kostenlos über TrainingLoad.ai MCP verbinden",
         "relatedLinks": [
-          [
-            "FTP-Rechner",
-            "/ftp-calculator",
-            "FTP aus Aktivitätsdateien schätzen."
-          ],
-          [
-            "Leistungszonenrechner",
-            "/power-zones-calculator",
-            "Leistungszonen für das Training erzeugen."
-          ],
-          [
-            "Leistungskurve",
-            "/features/power-curve",
-            "Leistungs-Dauer-Performance prüfen."
-          ]
+          {
+            "label": "KI-Laufcoach",
+            "href": "/ai-coach/running-coach"
+          },
+          {
+            "label": "FTP-Rechner",
+            "href": "/ftp-calculator"
+          },
+          {
+            "label": "Leistungszonen-Rechner",
+            "href": "/power-zones-calculator"
+          }
         ],
-        "faqTitle": "AI Radsport Coach FAQ",
-        "faqSubtitle": "Praktische Antworten für Radfahrer, die AI-Coaching für FTP-Arbeit, Trainingsbelastung und Fahranpassungen prüfen.",
+        "faqTitle": "Häufige Fragen",
         "faq": [
           [
-            "Kann ein AI Radsport Coach FTP nutzen?",
-            "Ja. FTP und CP helfen, Leistungszonen, Workout-Ziele und Belastungsinterpretation zu verankern, besonders bei Schwellen- und VO2max-Arbeit."
+            "Wie nutzt ein KI-Radcoach FTP, TSS und CTL/ATL/TSB zur Anpassung?",
+            "Er verfolgt FTP, Normalized Power, Intensity Factor (IF), TSS und 7d/14d/30d-CTL/ATL/TSB-Verläufe, um akute Ermüdung früh zu erkennen und Schwellen- oder VO₂max-Blöcke anzupassen."
           ],
           [
-            "Welche Radsportdaten sollte AI prüfen?",
-            "Nützliche Eingaben sind geplante Fahrziele, absolvierte Dauer, Durchschnittsleistung, Normalized Power, Variabilität, Herzfrequenz, FTP oder CP und Belastungstrends."
+            "Unterstützt TrainingLoad.ai strukturierte Rad-Workouts mit Watt- und Trittfrequenzzielen?",
+            "Ja. Der KI-Radcoach erstellt mehrstufige Intervalle mit %FTP- oder Wattbereichen plus Trittfrequenzzielen für Rolle und Straße."
           ],
           [
-            "Wie sollte AI mit einer ungeplanten harten Gruppenfahrt umgehen?",
-            "Sie sollte die Fahrt als echten Trainingsstress behandeln, den Kompromiss erklären und eine Erholungs- oder Intensitätsanpassung für die nächste Einheit entwerfen."
+            "Kann der KI-Coach meine Woche nach einer langen Wochenendfahrt neu ausbalancieren?",
+            "Ja. Nach einer Fahrt mit hohem TSS oder einer verpassten Einheit schlägt er Z2-Ausdauer am Dienstag vor und verschiebt Schlüsselintervalle erst nach deiner Bestätigung."
           ],
           [
-            "Ist Radsportbelastung leichter vergleichbar als Laufbelastung?",
-            "Leistung macht Radsportbelastung messbarer, aber Ermüdung hängt weiterhin von Kontext, Verpflegung, Terrain, Hitze und aktueller Trainingshistorie ab."
+            "Welche Radcomputer und Plattformen synchronisieren mit dem KI-Radcoach?",
+            "Bestätigte strukturierte Einheiten gehen automatisch an Garmin, Wahoo, Intervals.icu, COROS und Suunto. Strava und Polar liefern absolvierte Fahrten zur Belastungsanalyse; Apple Health synchronisiert über die kostenlose TrainingLoad.ai iOS-App (health:read Opt-in)."
+          ],
+          [
+            "Kann ich meine Radbelastung per TrainingLoad.ai MCP in Claude, ChatGPT oder Codex analysieren?",
+            "Ja. Verbinde TrainingLoad.ai MCP kostenlos, um Leistungszonen, TSS, PMC-Kurven und Kalender direkt in Claude, ChatGPT, Codex oder Gemini abzufragen."
           ]
         ],
-        "ctaTitle": "Lassen Sie Ihren Radplan auf die Fahrten reagieren, die Sie wirklich absolvieren.",
-        "ctaText": "Nutzen Sie AI-Review, um Leistung, Belastung und Planumsetzung zu verbinden, bevor das nächste Workout geändert wird."
+        "closingTitle": "Mehr Watt aufbauen, ohne Ermüdung zu raten",
+        "closingSubtitle": "Fahrten synchronisieren, PMC-Belastung prüfen und bestätigte strukturierte Einheiten an deinen Radcomputer senden."
       }
     }
   },

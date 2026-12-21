@@ -5,24 +5,25 @@ import type { ComponentType, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  Battery,
-  BedDouble,
-  CalendarDays,
-  CalendarRange,
   ChevronRight,
-  Clock3,
-  Dumbbell,
   FileUp,
-  Flame,
-  Heart,
-  HeartPulse,
   Link2,
-  MessageCircle,
-  Route,
   Settings,
-  TrendingUp,
-  Zap,
 } from "lucide-react";
+import {
+  ChatIcon,
+  DurationIcon,
+  FitnessIcon,
+  FormIcon,
+  HeartRateIcon,
+  LoadIcon,
+  PaceIcon,
+  PlanIcon,
+  PowerIcon,
+  RestDaysIcon,
+  StrainIcon,
+  Vo2Icon,
+} from "@/components/icons/client-icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { resolveDemoCopy } from "@/lib/demo-i18n";
 import { cn } from "@/lib/utils";
@@ -188,7 +189,7 @@ const enCopy: DemoCopy = {
       details:
         "ATL reflects short-term fatigue from recent training. Rising ATL usually means you have stacked several hard sessions close together.",
       percent: 76,
-      icon: Zap,
+      icon: PowerIcon,
       color: "text-violet-500",
       bgColor: "bg-violet-100 dark:bg-violet-900/30",
     },
@@ -201,7 +202,7 @@ const enCopy: DemoCopy = {
       details:
         "CTL is a longer-term fitness signal built from sustained training load. It rises slowly with consistent work and falls when you back off.",
       percent: 72,
-      icon: Dumbbell,
+      icon: FitnessIcon,
       color: "text-sky-500",
       bgColor: "bg-sky-100 dark:bg-sky-900/30",
     },
@@ -214,7 +215,7 @@ const enCopy: DemoCopy = {
       details:
         "TSB compares fitness and fatigue. Negative values suggest you are carrying more fatigue than freshness.",
       percent: 45,
-      icon: Battery,
+      icon: FormIcon,
       color: "text-slate-500",
       bgColor: "bg-slate-100 dark:bg-slate-900/30",
     },
@@ -228,7 +229,7 @@ const enCopy: DemoCopy = {
         "VO2 Max estimates your aerobic ceiling. In Training Load it is tracked as a trend rather than a single-day spike.",
       level: "Excellent",
       percent: 90,
-      icon: Heart,
+      icon: Vo2Icon,
       color: "text-red-500",
       bgColor: "bg-red-100 dark:bg-red-900/30",
     },
@@ -239,7 +240,7 @@ const enCopy: DemoCopy = {
       description: "Load metric",
       details:
         "Training strain summarizes how demanding recent sessions have been relative to your current capacity.",
-      icon: Flame,
+      icon: StrainIcon,
       color: "text-rose-500",
       bgColor: "bg-rose-100 dark:bg-rose-900/30",
     },
@@ -251,7 +252,7 @@ const enCopy: DemoCopy = {
       description: "Until TSB reaches 0",
       details:
         "Suggested rest estimates how many easier days you may need before fatigue and fitness rebalance around TSB = 0.",
-      icon: BedDouble,
+      icon: RestDaysIcon,
       color: "text-indigo-500",
       bgColor: "bg-indigo-100 dark:bg-indigo-900/30",
     },
@@ -279,7 +280,7 @@ const enCopy: DemoCopy = {
         label: "Load",
         value: "CTL 72 · ATL 76",
         hint: "TSB -4",
-        icon: TrendingUp,
+        icon: LoadIcon,
       },
       {
         key: "power",
@@ -287,7 +288,7 @@ const enCopy: DemoCopy = {
         label: "FTP",
         value: "FTP 286W",
         hint: "CP 302W",
-        icon: Zap,
+        icon: PowerIcon,
       },
       {
         key: "speed",
@@ -295,7 +296,7 @@ const enCopy: DemoCopy = {
         label: "Pace",
         value: "TP 4:18/km",
         hint: "CS 4:05/km",
-        icon: Route,
+        icon: PaceIcon,
       },
       {
         key: "hr",
@@ -303,7 +304,7 @@ const enCopy: DemoCopy = {
         label: "BPM",
         value: "Resting 48 bpm",
         hint: "Max 188 bpm",
-        icon: HeartPulse,
+        icon: HeartRateIcon,
       },
     ],
   },
@@ -392,7 +393,7 @@ const zhCopy: DemoCopy = {
       description: "急性训练负荷",
       details: "ATL 反映近期训练带来的短期疲劳，连续高强度训练后通常会上升。",
       percent: 76,
-      icon: Zap,
+      icon: PowerIcon,
       color: "text-violet-500",
       bgColor: "bg-violet-100 dark:bg-violet-900/30",
     },
@@ -405,7 +406,7 @@ const zhCopy: DemoCopy = {
       details:
         "CTL 反映长期体能积累，需要持续训练才会缓慢上升，停训后会逐渐下降。",
       percent: 72,
-      icon: Dumbbell,
+      icon: FitnessIcon,
       color: "text-sky-500",
       bgColor: "bg-sky-100 dark:bg-sky-900/30",
     },
@@ -417,7 +418,7 @@ const zhCopy: DemoCopy = {
       description: "训练压力平衡",
       details: "TSB 对比体能与疲劳，负值通常表示当前疲劳高于新鲜度。",
       percent: 45,
-      icon: Battery,
+      icon: FormIcon,
       color: "text-slate-500",
       bgColor: "bg-slate-100 dark:bg-slate-900/30",
     },
@@ -430,7 +431,7 @@ const zhCopy: DemoCopy = {
       details: "最大摄氧量反映有氧能力上限，更适合看趋势而不是单日波动。",
       level: "极好",
       percent: 90,
-      icon: Heart,
+      icon: Vo2Icon,
       color: "text-red-500",
       bgColor: "bg-red-100 dark:bg-red-900/30",
     },
@@ -440,7 +441,7 @@ const zhCopy: DemoCopy = {
       value: "684",
       description: "Training Strain",
       details: "训练压力汇总近期训练强度，帮助你判断当前负荷是否偏高。",
-      icon: Flame,
+      icon: StrainIcon,
       color: "text-rose-500",
       bgColor: "bg-rose-100 dark:bg-rose-900/30",
     },
@@ -452,7 +453,7 @@ const zhCopy: DemoCopy = {
       description: "达到 TSB=0",
       details:
         "建议休息天数估算你需要多少轻松日，才能让疲劳与体能重新接近平衡。",
-      icon: BedDouble,
+      icon: RestDaysIcon,
       color: "text-indigo-500",
       bgColor: "bg-indigo-100 dark:bg-indigo-900/30",
     },
@@ -480,7 +481,7 @@ const zhCopy: DemoCopy = {
         label: "负荷",
         value: "CTL 72 · ATL 76",
         hint: "TSB -4",
-        icon: TrendingUp,
+        icon: LoadIcon,
       },
       {
         key: "power",
@@ -488,7 +489,7 @@ const zhCopy: DemoCopy = {
         label: "FTP",
         value: "FTP 286W",
         hint: "CP 302W",
-        icon: Zap,
+        icon: PowerIcon,
       },
       {
         key: "speed",
@@ -496,7 +497,7 @@ const zhCopy: DemoCopy = {
         label: "配速",
         value: "TP 4:18/km",
         hint: "CS 4:05/km",
-        icon: Route,
+        icon: PaceIcon,
       },
       {
         key: "hr",
@@ -504,7 +505,7 @@ const zhCopy: DemoCopy = {
         label: "BPM",
         value: "静息 48 bpm",
         hint: "最大 188 bpm",
-        icon: HeartPulse,
+        icon: HeartRateIcon,
       },
     ],
   },
@@ -2418,7 +2419,7 @@ function TodayExecutionWorkoutCard({
         <div className="mt-1 flex min-w-0 items-center gap-3 text-xs text-muted-foreground">
           <span className="shrink-0">{copy.todayExecution.sport}</span>
           <span className="flex shrink-0 items-center gap-1">
-            <Clock3 className="h-3.5 w-3.5" />
+            <DurationIcon className="h-3.5 w-3.5" />
             {copy.todayExecution.duration}
           </span>
           <span className="truncate">{copy.todayExecution.focus}</span>
@@ -2702,7 +2703,7 @@ function CoachSuggestionPreview({
     <section className="min-w-0 space-y-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pr-10 md:pr-0">
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <PlanIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">
             {copy.today.title} · {copy.today.date} · {copy.today.weekday}
           </span>
@@ -2712,7 +2713,7 @@ function CoachSuggestionPreview({
             href={`/${lang}/ai-coach`}
             className="pointer-events-auto inline-flex h-8 max-w-36 shrink-0 items-center gap-1.5 rounded-compact bg-foreground px-3 text-[11px] font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:max-w-none"
           >
-            <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+            <ChatIcon className="h-3.5 w-3.5" aria-hidden />
             <span className="truncate">{copy.today.askCoach}</span>
           </a>
         </div>
@@ -2745,7 +2746,7 @@ function CurrentPlanPreview({ copy, lang }: { copy: DemoCopy; lang: string }) {
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <PlanIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="truncate">{copy.currentPlan.title}</span>
       </div>
 

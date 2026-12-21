@@ -1,38 +1,47 @@
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { optimizeSeoText } from "@/lib/seo-metadata";
-import { JsonLd } from "@/components/JsonLd";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight, Plus, Watch } from "lucide-react";
 import {
-  ArrowRight,
-  Bot,
-  CheckCircle2,
-  ClipboardCheck,
-  Database,
-  LineChart,
-  MessagesSquare,
-  Scale,
-  ShieldCheck,
-} from "lucide-react";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
+  HeartRateIcon,
+  PaceIcon,
+  RaceIcon,
+  RideIcon,
+  RunIcon,
+} from "@/components/icons/client-icons";
+import { JsonLd } from "@/components/JsonLd";
+import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
+import { AiCoachHeroCard } from "@/components/ai-coach-sport/AiCoachHeroCard";
+import { AiCoachProductShowcase } from "@/components/ai-coach-sport/AiCoachProductShowcase";
+import { AiCoachPlatformIcon } from "@/components/ai-coach-sport/AiCoachSportIcons";
+import {
+  absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  robotsForPublicPath,
+  withLocalePath,
+} from "@/lib/locale-url";
 import { i18n } from "@/lib/i18n";
 import {
+  AI_COACH_SPORT_PLATFORMS,
   aiCoachSlugs,
   isAiCoachSlug,
   type AiCoachPage,
   type AiCoachPageLabels,
+  type AiCoachSlug,
 } from "@/lib/ai-coach-pages";
 import {
   breadcrumbSchema,
   faqPageSchema,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
   schemaGraph,
   schemaId,
   webApplicationSchema,
   webPageSchema,
 } from "@/lib/seo-schema";
+import styles from "@/components/ai-coach-sport/ai-coach-sport.module.css";
+import { cn } from "@/lib/utils";
 
 function getSiteUrl() {
   const raw = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai";
@@ -49,6 +58,7 @@ async function getCoachPage(lang: string, coach: string) {
   if (!isAiCoachSlug(coach)) notFound();
   const t = await getTranslations({ locale: lang, namespace: "aiCoachPages" });
   return {
+    slug: coach as AiCoachSlug,
     labels: t.raw("labels") as AiCoachPageLabels,
     page: t.raw(`pages.${coach}`) as AiCoachPage,
   };
@@ -60,37 +70,40 @@ export async function generateMetadata({
   params: Promise<{ lang: string; coach: string }>;
 }): Promise<Metadata> {
   const { lang, coach } = await params;
-  const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const { page } = await getCoachPage(lang, coach);
-  const seo = optimizeSeoText({
-    locale: lang,
-    context: "product",
-    title: page.metaTitle,
-    description: page.metaDescription,
-  });
+  const routePath = `/ai-coach/${page.slug}`;
+  const canonical = absoluteLocalizedUrl(siteUrl, lang, routePath);
 
   return {
-    title: seo.title,
-    description: seo.description,
+    title: page.metaTitle,
+    description: page.metaDescription,
     keywords: page.keywords,
     alternates: {
-      canonical: `${siteUrl}${prefix}/ai-coach/${page.slug}`,
-      languages: absoluteAlternatesForPath(siteUrl, `/ai-coach/${page.slug}`),
+      canonical,
+      languages: absoluteAlternatesForPath(siteUrl, routePath),
     },
     openGraph: {
-      title: seo.title,
-      description: seo.description,
+      title: page.metaTitle,
+      description: page.metaDescription,
       type: "website",
-      url: `${siteUrl}${prefix}/ai-coach/${page.slug}`,
+      locale: openGraphLocale(lang),
+      siteName: "TrainingLoad.ai",
+      url: canonical,
     },
     twitter: {
       card: "summary_large_image",
-      title: seo.title,
-      description: seo.description,
+      title: page.metaTitle,
+      description: page.metaDescription,
     },
+    robots: robotsForPublicPath(lang, routePath),
   };
 }
+
+const BENTO_ICONS = {
+  "running-coach": [RunIcon, HeartRateIcon, RaceIcon],
+  "cycling-coach": [PaceIcon, RideIcon, Watch],
+} as const;
 
 export default async function AiCoachSportPage({
   params,
@@ -98,435 +111,248 @@ export default async function AiCoachSportPage({
   params: Promise<{ lang: string; coach: string }>;
 }) {
   const { lang, coach } = await params;
-  const prefix = localePrefix(lang);
+  setRequestLocale(lang);
+
   const siteUrl = getSiteUrl();
-  const { labels, page } = await getCoachPage(lang, coach);
+  const { slug, labels, page } = await getCoachPage(lang, coach);
+  const routePath = `/ai-coach/${page.slug}`;
   const appUrl = `https://app.trainingload.ai/${lang}/ai-coach?from=docs-${page.slug}&intent=${page.slug}`;
-  const pageUrl = `${siteUrl}${prefix}/ai-coach/${page.slug}`;
-  const appId = schemaId(siteUrl, "app");
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, routePath);
+  const appId = schemaId(pageUrl, "application");
   const webpageId = schemaId(pageUrl, "webpage");
+  const bentoIcons = BENTO_ICONS[slug];
+  const platforms = AI_COACH_SPORT_PLATFORMS[slug];
 
   const jsonLd = schemaGraph([
     webApplicationSchema({
       id: appId,
       url: appUrl,
-      name: "Trainingload.ai",
+      name: "TrainingLoad.ai",
       description: page.metaDescription,
       applicationCategory: "HealthApplication",
-      featureList: page.signals.map(([title]) => title),
+      featureList: page.bentoItems.map((item) => item.title),
     }),
     {
       ...webPageSchema({
         id: webpageId,
         url: pageUrl,
-        name: page.metaTitle.replace(" | Trainingload.ai", ""),
+        name: page.metaTitle.replace(/\s*\|\s*Training[Ll]oad\.ai$/i, ""),
         description: page.metaDescription,
         lang,
         mainEntityId: appId,
       }),
       about: { "@id": appId },
     },
-    faqPageSchema({
-      id: schemaId(pageUrl, "faq"),
-      mainEntity: page.faq.map(([question, answer]) => ({
-        "@type": "Question",
-        name: question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: answer,
-        },
-      })),
-    }),
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: labels.home, item: `${siteUrl}${prefix}/` },
-        { name: labels.aiCoach, item: `${siteUrl}${prefix}/ai-coach` },
+        { name: labels.home, item: absoluteLocalizedUrl(siteUrl, lang, "/") },
+        {
+          name: labels.aiCoach,
+          item: absoluteLocalizedUrl(siteUrl, lang, "/ai-coach"),
+        },
         { name: page.sport, item: pageUrl },
       ],
+    }),
+    faqPageSchema({
+      id: schemaId(pageUrl, "faq"),
+      mainEntity: normalizeSchemaFaqItems(
+        page.faq.map(([question, answer]) => ({ question, answer })),
+      ),
     }),
   ]);
 
   return (
-    <div className="overflow-x-hidden bg-background text-neutral-950 dark:bg-background dark:text-white">
+    <div className={styles.page} data-coach-sport={slug}>
       <JsonLd id={`${page.slug}-structured-data`} data={jsonLd} />
 
-      <section className="relative overflow-hidden border-b border-neutral-200/70 px-4 py-12 md:px-6 md:py-16 dark:border-white/10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.2]"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, rgba(15,23,42,0.22) 0 1px, transparent 1px), linear-gradient(0deg, rgba(15,23,42,0.14) 0 1px, transparent 1px)",
-            backgroundSize: "76px 76px",
-          }}
-        />
-        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(360px,0.62fr)] lg:items-center">
+      {/* Screen 1: Minimalist Marketing Hero */}
+      <header className={styles.hero} data-coach-screen="hero">
+        <TopographicContourBackdrop />
+        <div className={cn(styles.shell, styles.heroGrid)}>
           <div>
-            <div className="inline-flex items-center gap-2 rounded-compact border border-emerald-500/20 bg-white/75 px-3 py-1 text-xs font-semibold uppercase text-emerald-700 backdrop-blur dark:border-emerald-500/30 dark:bg-emerald-400/10 dark:text-emerald-200">
-              <Bot className="size-3.5" />
-              {page.eyebrow}
-            </div>
-            <h1 className="mt-6 max-w-4xl text-4xl font-black tracking-tight md:text-6xl">
-              {page.title}
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300 md:text-lg">
-              {page.subtitle}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href={appUrl}
-                className={cn(
-                  buttonVariants({}),
-                  "h-11 rounded-compact bg-emerald-500 px-5 text-sm font-bold text-neutral-950 hover:bg-emerald-600 dark:text-neutral-950 dark:hover:bg-emerald-400",
-                )}
-              >
-                {page.primary}
-                <ArrowRight className="ml-2 size-4" />
+            <nav aria-label={labels.breadcrumbAria} className={styles.breadcrumb}>
+              <Link href={withLocalePath(lang, "/")}>{labels.home}</Link>
+              <span aria-hidden="true">/</span>
+              <Link href={withLocalePath(lang, "/ai-coach")}>
+                {labels.aiCoach}
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{page.sport}</span>
+            </nav>
+
+            <h1 className={styles.heroTitle}>{page.title}</h1>
+            <p className={styles.heroSubtitle}>{page.subtitle}</p>
+
+            <div className={styles.heroActions}>
+              <Link href={appUrl} className={styles.primaryButton}>
+                <span>{page.primaryCta}</span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
               </Link>
               <Link
-                href={`${prefix}/ai-training-plan`}
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "h-11 rounded-compact border-neutral-300 bg-white/80 px-5 text-sm font-semibold backdrop-blur hover:bg-white dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10",
-                )}
+                href={withLocalePath(lang, "/ai-coach")}
+                className={styles.parentLink}
               >
-                {page.secondary}
+                <span>{page.parentLinkLabel}</span>
+                <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
               </Link>
             </div>
           </div>
 
-          <div className="rounded-compact border border-neutral-200 bg-white p-5 shadow-xl shadow-neutral-900/10 dark:border-white/10 dark:bg-white/[0.04]">
-            <ShieldCheck className="size-6 text-emerald-600 dark:text-emerald-300" />
-            <p className="mt-4 text-lg font-black leading-snug">
-              {page.promise}
+          <AiCoachHeroCard
+            card={page.heroCard}
+            labels={labels}
+            repetitions={slug === "running-coach" ? 4 : 3}
+          />
+        </div>
+      </header>
+
+      {/* Screen 2 (surface-band): 3 Sport-Specific Pain-Point Bento Cards */}
+      <section
+        aria-labelledby="coach-scenarios-heading"
+        data-coach-screen="bento"
+        className={cn(styles.section, styles.band)}
+      >
+        <div className={styles.shell}>
+          <div className={styles.sectionHeader}>
+            <h2 id="coach-scenarios-heading" className={styles.sectionTitle}>
+              {page.bentoTitle}
+            </h2>
+            <p className={styles.sectionCopy}>{page.bentoSubtitle}</p>
+          </div>
+
+          <div className={styles.bentoGrid}>
+            {page.bentoItems.map((item, index) => {
+              const Icon = bentoIcons[index];
+              return (
+                <article key={item.title} className={styles.bentoCard}>
+                  <h3 className={styles.bentoCardTitle}>
+                    <Icon aria-hidden="true" className={styles.bentoIcon} />
+                    {item.title}
+                  </h3>
+                  <p className={styles.bentoCardBody}>{item.body}</p>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 3 (Primary Surface): Real Dark/Light Product Screenshots */}
+      <section
+        aria-labelledby="coach-product-heading"
+        data-coach-screen="showcase"
+        className={styles.section}
+      >
+        <div className={styles.shell}>
+          <div className={styles.sectionHeaderCentered}>
+            <h2 id="coach-product-heading" className={styles.sectionTitle}>
+              {page.showcaseTitle}
+            </h2>
+            <p className={styles.sectionCopy}>{page.showcaseSubtitle}</p>
+          </div>
+
+          <AiCoachProductShowcase
+            lang={lang}
+            tabAriaLabel={labels.showcaseTabAria}
+            coachTabLabel={labels.showcaseCoachTab}
+            calendarTabLabel={labels.showcaseCalendarTab}
+            coachAlt={page.showcaseCoachAlt}
+            calendarAlt={page.showcaseCalendarAlt}
+          />
+        </div>
+      </section>
+
+      {/* Screen 4 (surface-band): Platform Sync Strip + TrainingLoad.ai MCP & Internal Links */}
+      <section
+        aria-labelledby="coach-platforms-heading"
+        data-coach-screen="platforms"
+        className={cn(styles.section, styles.band)}
+      >
+        <div className={styles.shell}>
+          <h2 id="coach-platforms-heading" className={styles.worksWith}>
+            {page.platformsEyebrow}
+          </h2>
+
+          <ul translate="no" className={styles.platformStrip}>
+            {platforms.map((platform) => (
+              <li key={platform.id} className={styles.platformItem}>
+                <AiCoachPlatformIcon id={platform.id} />
+                <span>{platform.name}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className={styles.crossLinks}>
+            <p className={styles.mcpRow}>
+              {page.mcpLine}{" "}
+              <Link
+                href={withLocalePath(lang, "/features/mcp")}
+                className={styles.inlineLink}
+              >
+                <span>{page.mcpLinkLabel}</span>
+                <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+              </Link>
             </p>
-            <div className="mt-5 grid gap-3">
-              {page.workflow.slice(0, 3).map(([title, text]) => (
-                <div key={title} className="flex gap-3">
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                  <div>
-                    <div className="text-sm font-black">{title}</div>
-                    <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-                      {text}
-                    </p>
-                  </div>
-                </div>
+
+            <nav aria-label={page.sport} className={styles.relatedRow}>
+              {page.relatedLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={withLocalePath(lang, item.href)}
+                  className={styles.relatedLink}
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 5 (Primary Surface): Collapsible 5-Question FAQ + Centered Closing CTA */}
+      <section
+        id="faq"
+        aria-labelledby="coach-faq-heading"
+        data-coach-screen="faq"
+        className={styles.section}
+      >
+        <div className={styles.shell}>
+          <div className={styles.faqWrap}>
+            <h2
+              id="coach-faq-heading"
+              className={cn(styles.sectionTitle, "text-center")}
+            >
+              {page.faqTitle}
+            </h2>
+
+            <div className={styles.faqList}>
+              {page.faq.map(([question, answer]) => (
+                <details key={question} className={styles.faqItem}>
+                  <summary className={styles.faqSummary}>
+                    <span>{question}</span>
+                    <Plus
+                      aria-hidden="true"
+                      className={cn("size-4", styles.faqIcon)}
+                    />
+                  </summary>
+                  <p className={styles.faqAnswer}>{answer}</p>
+                </details>
               ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
-        <div className="rounded-compact border border-neutral-200 bg-white p-6 dark:border-white/10 dark:bg-white/[0.04] md:p-8">
-          <div className="text-sm font-bold uppercase text-emerald-700 dark:text-emerald-300">
-            {page.sport} {labels.definition}
-          </div>
-          <h2 className="mt-3 text-2xl font-black tracking-tight md:text-3xl">
-            {page.definitionTitle}
-          </h2>
-          <p className="mt-4 max-w-4xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-            {page.definitionText}
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
-        <div className="max-w-3xl">
-          <LineChart className="size-6 text-emerald-600 dark:text-emerald-300" />
-          <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-            {page.signalsTitle}
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-            {page.signalsSubtitle}
-          </p>
-        </div>
-        <div className="mt-8 grid gap-3 md:grid-cols-2">
-          {page.signals.map(([title, text]) => (
-            <article
-              key={title}
-              className="rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
-            >
-              <div className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">
-                {labels.signal}
-              </div>
-              <h3 className="mt-3 text-lg font-black">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                {text}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-neutral-200/70 bg-white/70 px-4 py-12 md:px-6 md:py-16 dark:border-white/10 dark:bg-card/50">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1fr]">
-          <div>
-            <ClipboardCheck className="size-6 text-emerald-600 dark:text-emerald-300" />
-            <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-              {page.exampleTitle}
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-              {page.exampleSubtitle}
-            </p>
-          </div>
-          <div className="grid gap-3">
-            {page.exampleSteps.map(([title, text], index) => (
-              <article
-                key={title}
-                className="grid gap-4 rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04] sm:grid-cols-[auto_1fr]"
-              >
-                <div className="flex size-9 items-center justify-center rounded-compact bg-emerald-100 text-sm font-black text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">
-                  {index + 1}
-                </div>
-                <div>
-                  <div className="text-xs font-bold uppercase text-neutral-500 dark:text-neutral-400">
-                    {labels.example}
-                  </div>
-                  <h3 className="mt-2 text-lg font-black">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                    {text}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
-        <div className="max-w-3xl">
-          <Database className="size-6 text-emerald-600 dark:text-emerald-300" />
-          <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-            {page.dataTitle}
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-            {page.dataSubtitle}
-          </p>
-        </div>
-        <div className="mt-8 overflow-hidden rounded-compact border border-neutral-200 bg-white dark:border-white/10 dark:bg-white/[0.04]">
-          <div className="grid bg-neutral-100 text-xs font-black uppercase text-neutral-600 dark:bg-white/10 dark:text-neutral-300 md:grid-cols-[0.55fr_0.7fr_1fr]">
-            <div className="px-4 py-3">{labels.dataPoint}</div>
-            <div className="hidden px-4 py-3 md:block">{labels.dataReason}</div>
-            <div className="hidden px-4 py-3 md:block">{labels.dataAction}</div>
-          </div>
-          <div className="divide-y divide-neutral-200 dark:divide-white/10">
-            {page.dataPoints.map(([name, reason, action]) => (
-              <article
-                key={name}
-                className="grid gap-2 px-4 py-4 md:grid-cols-[0.55fr_0.7fr_1fr] md:gap-4"
-              >
-                <h3 className="text-sm font-black">{name}</h3>
-                <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                  {reason}
-                </p>
-                <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                  {action}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-neutral-200/70 bg-white/70 px-4 py-12 md:px-6 md:py-16 dark:border-white/10 dark:bg-card/50">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1fr]">
-          <div>
-            <MessagesSquare className="size-6 text-emerald-600 dark:text-emerald-300" />
-            <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-              {page.useCasesTitle}
-            </h2>
-          </div>
-          <div className="grid gap-3">
-            {page.useCases.map(([title, text]) => (
-              <article
-                key={title}
-                className="rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
-              >
-                <div className="text-xs font-bold uppercase text-neutral-500 dark:text-neutral-400">
-                  {labels.useCase}
-                </div>
-                <h3 className="mt-3 text-lg font-black">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                  {text}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
-        <div className="grid gap-8 lg:grid-cols-[0.7fr_1fr]">
-          <div>
-            <Scale className="size-6 text-emerald-600 dark:text-emerald-300" />
-            <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-              {page.comparisonTitle}
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-              {page.comparisonSubtitle}
-            </p>
-          </div>
-          <div className="grid gap-3">
-            {page.comparisons.map(([title, generic, trainingload]) => (
-              <article
-                key={title}
-                className="rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
-              >
-                <div className="text-xs font-bold uppercase text-neutral-500 dark:text-neutral-400">
-                  {labels.comparison}
-                </div>
-                <h3 className="mt-3 text-lg font-black">{title}</h3>
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  <p className="rounded-compact bg-neutral-100 p-3 text-sm leading-relaxed text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
-                    {generic}
-                  </p>
-                  <p className="rounded-compact bg-emerald-100 p-3 text-sm leading-relaxed text-emerald-950 dark:bg-emerald-400/15 dark:text-emerald-100">
-                    {trainingload}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-neutral-200/70 bg-white/70 px-4 py-12 md:px-6 md:py-16 dark:border-white/10 dark:bg-card/50">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1fr]">
-          <div>
-            <ShieldCheck className="size-6 text-emerald-600 dark:text-emerald-300" />
-            <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-              {page.safetyTitle}
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-              {page.safetyText}
-            </p>
-          </div>
-          <div className="grid gap-3">
-            {page.safetyItems.map(([title, text]) => (
-              <article
-                key={title}
-                className="flex gap-3 rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
-              >
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                <div>
-                  <h3 className="font-black">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                    {text}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
-        <div className="grid gap-8 lg:grid-cols-[0.65fr_1fr]">
-          <div>
-            <ClipboardCheck className="size-6 text-emerald-600 dark:text-emerald-300" />
-            <h2 className="mt-4 text-3xl font-black tracking-tight md:text-4xl">
-              {page.workflowTitle}
-            </h2>
-          </div>
-          <div className="grid gap-3">
-            {page.workflow.map(([title, text], index) => (
-              <article
-                key={title}
-                className="grid gap-4 rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04] sm:grid-cols-[auto_1fr]"
-              >
-                <div className="flex size-9 items-center justify-center rounded-compact bg-neutral-950 text-sm font-black text-white dark:bg-white dark:text-neutral-950">
-                  {index + 1}
-                </div>
-                <div>
-                  <h3 className="text-lg font-black">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                    {text}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="faq"
-        className="border-y border-neutral-200/70 bg-white/70 px-4 py-12 md:px-6 md:py-16 dark:border-white/10 dark:bg-card/50"
-      >
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-3xl">
-            <h2 className="text-3xl font-black tracking-tight md:text-4xl">
-              {page.faqTitle}
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-              {page.faqSubtitle}
-            </p>
-          </div>
-          <div className="mt-8 grid gap-3 md:grid-cols-2">
-            {page.faq.map(([question, answer]) => (
-              <article
-                key={question}
-                className="rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
-              >
-                <h3 className="text-lg font-black">{question}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                  {answer}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
-        <h2 className="text-3xl font-black tracking-tight md:text-4xl">
-          {page.relatedTitle}
-        </h2>
-        <div className="mt-8 grid gap-3 md:grid-cols-3">
-          {page.relatedLinks.map(([title, href, text]) => (
-            <article
-              key={href}
-              className="rounded-compact border border-neutral-200 bg-card p-5 dark:border-white/10 dark:bg-white/[0.04]"
-            >
-              <h3 className="text-lg font-black">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                {text}
-              </p>
-              <Link
-                href={`${prefix}${href}`}
-                className="mt-4 inline-flex items-center text-sm font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
-              >
-                {title}
-                <ArrowRight className="ml-2 size-4" />
+          <div className={styles.closing} data-coach-screen="closing">
+            <h2 className={styles.closingTitle}>{page.closingTitle}</h2>
+            <p className={styles.closingSubtitle}>{page.closingSubtitle}</p>
+            <div className={styles.closingActions}>
+              <Link href={appUrl} className={styles.primaryButton}>
+                <span>{page.primaryCta}</span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
               </Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="px-4 py-12 md:px-6 md:py-16">
-        <div className="mx-auto grid max-w-7xl gap-6 rounded-compact bg-emerald-500 p-8 text-neutral-950 shadow-2xl shadow-emerald-500/20 md:p-12 lg:grid-cols-[1fr_auto] lg:items-center dark:text-neutral-950">
-          <div>
-            <Bot className="size-6" />
-            <h2 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
-              {page.ctaTitle}
-            </h2>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-neutral-950/85 dark:text-neutral-950/85">
-              {page.ctaText}
-            </p>
+            </div>
           </div>
-          <Link
-            href={appUrl}
-            className={cn(
-              buttonVariants({}),
-              "h-12 rounded-compact bg-white px-6 text-sm font-bold text-emerald-700 hover:bg-emerald-50 dark:bg-card dark:text-white dark:hover:bg-accent",
-            )}
-          >
-            {page.primary}
-            <ArrowRight className="ml-2 size-4" />
-          </Link>
         </div>
       </section>
     </div>

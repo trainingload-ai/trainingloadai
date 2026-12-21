@@ -1,3 +1,4 @@
+import { DayMarkerBadge } from "@/components/icons/DayMarkerBadge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -408,7 +409,11 @@ export default async function TriathlonTrainingPlanPage({
                         ) : null}
                       </th>
                       <td className={styles.strongCell}>
-                        {tPage(`sprintProgram.days.${row.id}.discipline`)}
+                        {row.isRest ? (
+                          <DayMarkerBadge type="REST">
+                            {tPage(`sprintProgram.days.${row.id}.discipline`)}
+                          </DayMarkerBadge>
+                        ) : tPage(`sprintProgram.days.${row.id}.discipline`)}
                       </td>
                       <td className={styles.wrapCell}>
                         {tPage(`sprintProgram.days.${row.id}.workout`)}

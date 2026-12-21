@@ -1,10 +1,5 @@
-import {
-  ArrowRight,
-  CalendarDays,
-  Check,
-  Moon,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { PlanIcon, SleepIcon } from "@/components/icons/client-icons";
 import { MCP_CAPABILITY_COUNTS, type McpPromptCardId } from "@/lib/mcp-landing";
 import { McpSourceBrandIcon } from "./McpBrandIcons";
 import {
@@ -142,7 +137,7 @@ function Readiness({ scopes }: { scopes?: string }) {
     <>
       <div className="grid grid-cols-2 items-center gap-x-6 gap-y-2">
         <div className="flex items-center gap-2">
-          <Moon size={15} />
+          <SleepIcon size={15} />
           <b>7h 48m</b>
         </div>
         <div>
@@ -236,7 +231,7 @@ export function McpTelemetry({
           <>
             <div className={styles.metrics}>
               <span>
-                <CalendarDays size={16} />
+                <PlanIcon size={16} />
                 {weekday.format(Date.UTC(2026, 0, capability ? 6 : 8))}
                 <b>4 × 8m Z4</b>
                 {!capability && (

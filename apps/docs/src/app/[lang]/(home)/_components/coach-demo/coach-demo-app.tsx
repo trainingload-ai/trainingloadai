@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUp, History, Plus, Sparkles } from "lucide-react";
+import { ArrowUp, History, Plus } from "lucide-react";
+import { CoachIcon } from "@/components/icons/client-icons";
 import { cn } from "@/lib/utils";
 
 import { useCoachDemoCopy } from "./copy";
@@ -92,7 +93,7 @@ export function CoachDemoApp({
       <aside className="flex h-full w-60 shrink-0 flex-col border-r border-border/70 bg-background">
         <div className="shrink-0 px-3 pb-2 pt-3">
           <div className="flex h-9 w-full items-center justify-start gap-2 rounded-compact px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-neutral-100 dark:hover:bg-muted/45">
-            <Sparkles className="h-4 w-4 text-muted-foreground" />
+            <CoachIcon className="h-4 w-4 text-muted-foreground" />
             <span>{copy.review}</span>
           </div>
         </div>

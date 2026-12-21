@@ -5,16 +5,18 @@ import React from "react";
 import dayjs, { type Dayjs } from "dayjs";
 import {
   ArrowRight,
-  Bike,
-  CalendarDays,
   CalendarSync,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  FlameKindling,
   Plus,
-  Waves,
 } from "lucide-react";
+import {
+  CyclingActivityIcon,
+  PlanIcon,
+  RunningActivityIcon,
+  SwimmingActivityIcon,
+} from "@/components/icons/client-icons";
 import { Button } from "@/components/ui/button";
 import { DemoWorkoutPlanChart } from "@/components/charts/demo-workout-plan-chart";
 import { cn } from "@/lib/utils";
@@ -922,12 +924,12 @@ function getSportTintClass(type?: DemoSport) {
 function getSportIcon(type?: DemoSport) {
   switch (type) {
     case "CYCLING":
-      return Bike;
+      return CyclingActivityIcon;
     case "SWIM":
-      return Waves;
+      return SwimmingActivityIcon;
     case "RUN":
     default:
-      return FlameKindling;
+      return RunningActivityIcon;
   }
 }
 
@@ -1282,7 +1284,7 @@ function CalendarDemoDaySheet({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="hidden items-center gap-2 text-xs text-muted-foreground md:flex">
-                <CalendarDays className="size-3.5" />
+                <PlanIcon className="size-3.5" />
                 <span>{copy.selectedDateLabel}</span>
               </div>
               <div className="flex min-w-0 items-baseline gap-2 md:mt-1">

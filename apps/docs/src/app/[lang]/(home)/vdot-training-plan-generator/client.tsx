@@ -3,15 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  CalendarDays,
   ChevronDown,
   Download,
   ExternalLink,
   LoaderCircle,
   Printer,
-  Sparkles,
   TriangleAlert,
 } from "lucide-react";
+import { CoachIcon, PlanIcon } from "@/components/icons/client-icons";
 import {
   VDOT_GOAL_DISTANCES,
   VdotPlanGenerationError,
@@ -636,7 +635,7 @@ export default function VdotPlanGeneratorClient({
             onClick={generate}
             className="inline-flex h-12 items-center justify-center rounded-compact bg-emerald-600 px-6 text-sm font-black text-white transition hover:bg-emerald-700 dark:bg-emerald-400 dark:text-neutral-950 dark:hover:bg-emerald-300"
           >
-            <Sparkles className="mr-2 size-4" />
+            <CoachIcon className="mr-2 size-4" />
             {draft ? copy.actions.regenerate : copy.actions.generate}
           </button>
           <Link
@@ -767,7 +766,7 @@ export default function VdotPlanGeneratorClient({
 
           <div className="mt-10">
             <div className="flex items-center gap-2">
-              <CalendarDays className="size-5 text-emerald-600" />
+              <PlanIcon className="size-5 text-emerald-600" />
               <h3 className="text-xl font-black">{copy.result.schedule}</h3>
             </div>
             <div className="mt-5 space-y-5">

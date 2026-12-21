@@ -441,6 +441,26 @@
   transition: background-color 150ms ease, color 150ms ease;
 }
 
+@media (max-width: 40rem) {
+  .tabList {
+    width: 100%;
+    align-items: stretch;
+    border-radius: var(--tl-radius-control-lg);
+  }
+
+  .tabButton {
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--tl-radius-control);
+    font-size: 0.8125rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .tabButton:hover {
   color: var(--foreground);
 }

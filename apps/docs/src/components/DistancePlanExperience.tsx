@@ -2,14 +2,13 @@ import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import {
   ArrowRight,
-  BarChart3,
   Check,
   CheckCircle2,
-  Footprints,
   Goal,
   Route,
   ShieldCheck,
 } from "lucide-react";
+import { LoadIcon, RunIcon } from "@/components/icons/client-icons";
 import { RunningPlanSchedule } from "@/components/RunningPlanSchedule";
 import { RunningPlanIntentGuide } from "@/components/RunningPlanIntentGuide";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -49,7 +48,7 @@ function withLocalePath(prefix: string, href: string) {
   return `${prefix}${normalized}`;
 }
 
-const WORKFLOW_ICONS = [Goal, Footprints, BarChart3, ShieldCheck] as const;
+const WORKFLOW_ICONS = [Goal, RunIcon, LoadIcon, ShieldCheck] as const;
 
 export async function DistancePlanExperience({
   lang,

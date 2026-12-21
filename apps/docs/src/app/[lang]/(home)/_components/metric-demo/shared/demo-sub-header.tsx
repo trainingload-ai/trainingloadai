@@ -1,24 +1,24 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import {
-  Activity,
-  Bike,
-  ChevronDown,
-  FlameKindling,
-  Waves,
-} from "lucide-react";
+  ActivityIcon,
+  RideIcon,
+  RunIcon,
+  SwimIcon,
+} from "@/components/icons/client-icons";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { DemoSportType, DemoTimeKey } from "./demo-types";
 
-const SPORT_ICONS: Record<DemoSportType, typeof Activity> = {
-  all: Activity,
-  RUN: FlameKindling,
-  CYCLING: Bike,
-  SWIM: Waves,
+const SPORT_ICONS: Record<DemoSportType, typeof ActivityIcon> = {
+  all: ActivityIcon,
+  RUN: RunIcon,
+  CYCLING: RideIcon,
+  SWIM: SwimIcon,
 };
 
 export function useDemoFilters(defaults?: {
@@ -76,7 +76,7 @@ export function DemoSportFilter({
   );
   const current =
     filtered.find((option) => option.value === value) ?? filtered[0]!;
-  const Icon = SPORT_ICONS[current.value] ?? Activity;
+  const Icon = SPORT_ICONS[current.value] ?? ActivityIcon;
 
   return (
     <div className="relative">
@@ -92,7 +92,7 @@ export function DemoSportFilter({
       {open ? (
         <div className="absolute left-0 top-full z-20 mt-1 min-w-[140px] rounded-compact border border-border/70 bg-background p-1 shadow-lg">
           {filtered.map((option) => {
-            const OptionIcon = SPORT_ICONS[option.value] ?? Activity;
+            const OptionIcon = SPORT_ICONS[option.value] ?? ActivityIcon;
             return (
               <button
                 key={option.value}

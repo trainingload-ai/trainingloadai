@@ -1,7 +1,6 @@
 "use client";
 
 import { Menu, X, ChevronDown } from "lucide-react";
-import { SiDiscord, SiGithub, SiX } from "@icons-pack/react-simple-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,48 +17,6 @@ import { useTranslations } from "next-intl";
 import { localePrefix } from "@/lib/locale-url";
 import { canSwitchLocale, LOCALE_OPTIONS } from "@/lib/locale-options";
 import type { NewUserGiftValues } from "@/lib/offer-content";
-
-const DISCORD_INVITE_URL = "https://discord.gg/m3asfGU7G";
-const GITHUB_REPOSITORY_URL =
-  "https://github.com/trainingload-ai/trainingloadai";
-const X_PROFILE_URL = "https://x.com/trainingloadai";
-
-function SocialLinks() {
-  return (
-    <>
-      <a
-        href={GITHUB_REPOSITORY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="GitHub"
-        title="GitHub"
-        className="inline-flex size-9 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <SiGithub aria-hidden="true" className="size-[18px]" />
-      </a>
-      <a
-        href={DISCORD_INVITE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Discord"
-        title="Discord"
-        className="inline-flex size-9 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <SiDiscord aria-hidden="true" className="size-[18px]" />
-      </a>
-      <a
-        href={X_PROFILE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="X"
-        title="X"
-        className="inline-flex size-9 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <SiX aria-hidden="true" className="size-4" />
-      </a>
-    </>
-  );
-}
 
 export function CustomHeader({
   heightCssVariable,
@@ -150,10 +107,10 @@ export function CustomHeader({
   const currentLocale =
     LOCALE_OPTIONS.find((option) => option.key === lang) ?? LOCALE_OPTIONS[0];
 
-  return (
+  const navigation = (
     <header
       ref={headerRef}
-      className="client-demo-radius sticky top-0 z-50 w-full border-b border-border/80 bg-card/95 backdrop-blur-md"
+      className="client-demo-radius sticky top-0 z-50 w-full bg-background/95 backdrop-blur-md"
     >
       {/* <BlackFridayBanner /> */}
       <nav
@@ -263,8 +220,6 @@ export function CustomHeader({
             showIcon
           />
 
-          <SocialLinks />
-
           {/* Theme Switcher */}
           <ThemeSwitcher groupLabel={tHeader("theme")} />
 
@@ -281,7 +236,6 @@ export function CustomHeader({
 
         {/* Mobile menu button */}
         <div className="flex items-center gap-1 lg:hidden">
-          <SocialLinks />
           <button
             type="button"
             ref={menuTriggerRef}
@@ -305,19 +259,11 @@ export function CustomHeader({
         </div>
       </nav>
 
-      {newUserGift ? (
-        <ReleaseBanner
-          lang={lang}
-          className="relative z-10"
-          newUserGift={newUserGift}
-        />
-      ) : null}
-
       {/* Mobile menu */}
       {mobileMenuOpen && (
         <div
           id="site-mobile-menu"
-          className="max-h-[calc(100dvh-var(--docs-global-header-height,7.5rem))] overflow-y-auto overscroll-contain bg-background lg:hidden"
+          className="max-h-[calc(100dvh-var(--docs-global-header-height,4rem))] overflow-y-auto overscroll-contain bg-background lg:hidden"
         >
           <div className="space-y-1 px-4 pb-4 pt-2">
             <Link
@@ -476,5 +422,18 @@ export function CustomHeader({
         </div>
       )}
     </header>
+  );
+
+  return (
+    <>
+      {navigation}
+      {newUserGift ? (
+        <ReleaseBanner
+          lang={lang}
+          className="relative z-10"
+          newUserGift={newUserGift}
+        />
+      ) : null}
+    </>
   );
 }

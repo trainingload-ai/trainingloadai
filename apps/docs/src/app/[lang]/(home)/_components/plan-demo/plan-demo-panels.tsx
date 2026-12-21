@@ -2,22 +2,24 @@
 
 import type { ComponentType } from "react";
 import {
-  Bike,
-  CalendarDays,
   CheckCircle2,
   ChevronRight,
-  CircleGauge,
-  Clock3,
-  Footprints,
   Info,
   Link2,
   MoreHorizontal,
-  Mountain,
   Plus,
-  Sparkles,
   Target,
-  Waves,
 } from "lucide-react";
+import {
+  ClimbIcon,
+  CoachIcon,
+  DurationIcon,
+  PaceIcon,
+  PlanIcon,
+  RideIcon,
+  RunIcon,
+  SwimIcon,
+} from "@/components/icons/client-icons";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -77,9 +79,9 @@ function SectionTitle({
 }
 
 function SportIcon({ sport }: { sport: PlanDemoSport }) {
-  if (sport === "bike") return <Bike className="h-4 w-4" />;
-  if (sport === "swim") return <Waves className="h-4 w-4" />;
-  return <Footprints className="h-4 w-4" />;
+  if (sport === "bike") return <RideIcon className="h-4 w-4" />;
+  if (sport === "swim") return <SwimIcon className="h-4 w-4" />;
+  return <RunIcon className="h-4 w-4" />;
 }
 
 function sportClassName(sport: PlanDemoSport) {
@@ -116,7 +118,7 @@ export function PlanDemoHeader({ copy }: { copy: PlanDemoCopy }) {
       <section className="rounded-compact bg-neutral-100 p-2.5 dark:bg-muted/45">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <CalendarDays className="h-3.5 w-3.5" />
+            <PlanIcon className="h-3.5 w-3.5" />
             <span>{header.cycleLabel}</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -476,11 +478,11 @@ function PlanDemoTodayWorkoutBody({
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
           <div className="rounded-compact bg-background px-2.5 py-2">
-            <Clock3 className="mb-1 h-3.5 w-3.5" />
+            <DurationIcon className="mb-1 h-3.5 w-3.5" />
             {workout.dateLabel}
           </div>
           <div className="rounded-compact bg-background px-2.5 py-2">
-            <CircleGauge className="mb-1 h-3.5 w-3.5" />
+            <PaceIcon className="mb-1 h-3.5 w-3.5" />
             {workout.loadLabel}
           </div>
         </div>
@@ -505,7 +507,7 @@ export function PlanDemoWeekGoal({ copy }: { copy: PlanDemoCopy }) {
     [
       copy.goal.progressTo,
       copy.goal.dayNumber(weekGoal.currentDayIndex),
-      Mountain,
+      ClimbIcon,
     ],
   ];
 
@@ -533,7 +535,7 @@ export function PlanDemoCoachAdvice({ copy }: { copy: PlanDemoCopy }) {
     <Panel className="p-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+          <CoachIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
           <span className="truncate">{coach.title}</span>
         </div>
         <p className="mt-1 line-clamp-5 indent-[2em] text-sm leading-5 text-muted-foreground">

@@ -19,7 +19,10 @@ import {
   schemaLanguage,
 } from "@/lib/seo-schema";
 import { TrackedLink } from "@/components/TrackedLink";
-import { HomeHeroWorksWith } from "./_components/HomeIntegrationLogos";
+import {
+  HomeIntegrationLogos,
+  type PlatformNames,
+} from "./_components/HomeIntegrationLogos";
 import {
   HomeClosingProductPreview,
   HomeProductShowcase,
@@ -61,8 +64,7 @@ type HeroVisibleCopy = {
   planCta: string;
   startCta: string;
   demoPreview: HomeHeroDemoCopy;
-  iphoneSupport: string;
-  worksWith: { label: string; more: string };
+  worksWith: { label: string };
 };
 
 type FeatureMatrixItemCopy = {
@@ -83,7 +85,6 @@ const PAGE_MODULE_ORDER = [2, 1, 3, 0] as const;
 function HeroContourBackdrop() {
   return (
     <div aria-hidden="true" className={styles.atmosphere}>
-      <div className={styles.atmosphereGlow} />
       <svg
         viewBox="0 0 1440 420"
         preserveAspectRatio="xMidYMid slice"
@@ -184,6 +185,7 @@ export default async function HomePage({
   const visibleFaqs = faqs.slice(0, 6);
 
   const heroVisible = t.raw("heroVisible") as HeroVisibleCopy;
+  const platformNames = t.raw("platforms.names") as PlatformNames;
   const planSpotlight = t.raw("planSpotlight") as HomeTrainingPlanSpotlightCopy;
   const gift = newUserGiftValues(process.env);
   const bottomTrialNote = t("bottomTrialNote", {
@@ -320,13 +322,13 @@ export default async function HomePage({
     <div className={styles.page}>
       <JsonLd id="home-structured-data" data={structuredData} />
 
-      {/* Hero: Feathered Contour Backdrop aligned with /features + Monochrome CTAs + Official Logo Bar + Crisp Demo Stage */}
+      {/* Hero */}
       <header className={styles.heroHeader}>
-        <div className={`${styles.bleed} ${styles.heroBanner}`}>
+        <div className={styles.heroBanner}>
           <HeroContourBackdrop />
-          <div className={`${styles.shell} relative z-10 pt-10 pb-2 text-center md:pt-14`}>
+          <div className={`${styles.shell} relative z-10 text-center`}>
             <h1 className={styles.heroTitle}>
-              <span className="flex flex-col items-center gap-1 md:gap-1.5">
+              <span className="flex flex-col items-center">
                 <span>{heroTitleLines[0]}</span>
                 <span className={styles.heroTitleSecondary}>
                   {heroTitleLines[1]}
@@ -342,7 +344,7 @@ export default async function HomePage({
               {heroVisible.subtitleAfter}
             </p>
 
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-[26px] flex flex-col items-center justify-center gap-3 sm:flex-row md:mt-[38px]">
               <Link
                 href={appUrl}
                 data-testid="home-hero-primary-cta"
@@ -359,30 +361,23 @@ export default async function HomePage({
                 className={`${styles.secondaryButton} w-full sm:w-auto`}
               >
                 <span>{heroVisible.planCta}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </TrackedLink>
             </div>
-
-            <p className="mt-4 text-xs font-medium text-muted-foreground">
-              {heroVisible.iphoneSupport}
-            </p>
           </div>
         </div>
 
-        <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
-          <HomeHeroWorksWith
-            label={heroVisible.worksWith.label}
-            moreLabel={heroVisible.worksWith.more}
-          />
-        </div>
-
-        <div className={`${styles.shell} relative z-10 mt-10 md:mt-12`}>
+        <div className={`${styles.shell} relative z-10 mt-10 md:mt-16`}>
           <HomeHeroDemoPreview
             key={demoUrl}
             copy={heroVisible.demoPreview}
             demoUrl={demoUrl}
             lang={lang}
           />
+        </div>
+
+        <div className={`${styles.shell} mt-11 md:mt-[68px]`}>
+          <p className={styles.worksWith}>{heroVisible.worksWith.label}</p>
+          <HomeIntegrationLogos names={platformNames} />
         </div>
       </header>
 

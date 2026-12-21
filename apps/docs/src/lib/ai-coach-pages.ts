@@ -6,24 +6,63 @@ export function isAiCoachSlug(value: string): value is AiCoachSlug {
   return (aiCoachSlugs as readonly string[]).includes(value);
 }
 
-export type AiCoachCollectionCopy = {
-  metaTitle: string;
-  metaDescription: string;
-  keywords: string[];
-  eyebrow: string;
+export type AiCoachPlatformId =
+  | "garmin"
+  | "wahoo"
+  | "intervals"
+  | "strava"
+  | "appleHealth"
+  | "coros"
+  | "suunto"
+  | "polar";
+
+export const AI_COACH_SPORT_PLATFORMS: Record<
+  AiCoachSlug,
+  ReadonlyArray<{ id: AiCoachPlatformId; name: string }>
+> = {
+  "running-coach": [
+    { id: "garmin", name: "Garmin" },
+    { id: "strava", name: "Strava" },
+    { id: "appleHealth", name: "Apple Health" },
+    { id: "coros", name: "COROS" },
+    { id: "intervals", name: "Intervals.icu" },
+    { id: "suunto", name: "Suunto" },
+    { id: "polar", name: "Polar" },
+  ],
+  "cycling-coach": [
+    { id: "garmin", name: "Garmin" },
+    { id: "wahoo", name: "Wahoo" },
+    { id: "intervals", name: "Intervals.icu" },
+    { id: "strava", name: "Strava" },
+    { id: "appleHealth", name: "Apple Health" },
+    { id: "coros", name: "COROS" },
+    { id: "suunto", name: "Suunto" },
+    { id: "polar", name: "Polar" },
+  ],
+};
+
+export function resolveCoachScreenshotLocale(
+  lang: string,
+): "en" | "zh" | "zh-hant" | "ja" {
+  if (lang === "zh" || lang === "zh-hant" || lang === "ja") {
+    return lang;
+  }
+  return "en";
+}
+
+export type AiCoachMetricChip = {
+  label: string;
+  value: string;
+};
+
+export type AiCoachBentoItem = {
   title: string;
-  subtitle: string;
-  primary: string;
-  secondary: string;
-  groupTitle: string;
-  groupSubtitle: string;
-  cardPrimary: string;
-  cardSecondary: string;
-  differenceTitle: string;
-  differences: Array<[string, string]>;
-  faqTitle: string;
-  faqSubtitle: string;
-  faq: Array<[string, string]>;
+  body: string;
+};
+
+export type AiCoachCrossLink = {
+  label: string;
+  href: string;
 };
 
 export type AiCoachPage = {
@@ -32,52 +71,64 @@ export type AiCoachPage = {
   metaTitle: string;
   metaDescription: string;
   keywords: string[];
-  eyebrow: string;
   title: string;
   subtitle: string;
-  primary: string;
-  secondary: string;
-  definitionTitle: string;
-  definitionText: string;
-  promise: string;
-  exampleTitle: string;
-  exampleSubtitle: string;
-  exampleSteps: Array<[string, string]>;
-  dataTitle: string;
-  dataSubtitle: string;
-  dataPoints: Array<[string, string, string]>;
-  signalsTitle: string;
-  signalsSubtitle: string;
-  signals: Array<[string, string]>;
-  comparisonTitle: string;
-  comparisonSubtitle: string;
-  comparisons: Array<[string, string, string]>;
-  safetyTitle: string;
-  safetyText: string;
-  safetyItems: Array<[string, string]>;
-  useCasesTitle: string;
-  useCases: Array<[string, string]>;
-  workflowTitle: string;
-  workflow: Array<[string, string]>;
-  relatedTitle: string;
-  relatedLinks: Array<[string, string, string]>;
+  primaryCta: string;
+  parentLinkLabel: string;
+  heroCard: {
+    telemetry: [
+      AiCoachMetricChip,
+      AiCoachMetricChip,
+      AiCoachMetricChip,
+      AiCoachMetricChip,
+    ];
+    athletePrompt: string;
+    coachReply: string;
+    workout: {
+      endurance: string;
+      intervals: string;
+      longRun?: string;
+    };
+    previewSummary: string;
+    confirmedSummary: string;
+    skippedSummary: string;
+  };
+  bentoTitle: string;
+  bentoSubtitle: string;
+  bentoItems: [AiCoachBentoItem, AiCoachBentoItem, AiCoachBentoItem];
+  showcaseTitle: string;
+  showcaseSubtitle: string;
+  showcaseCoachAlt: string;
+  showcaseCalendarAlt: string;
+  platformsEyebrow: string;
+  mcpLine: string;
+  mcpLinkLabel: string;
+  relatedLinks: AiCoachCrossLink[];
   faqTitle: string;
-  faqSubtitle: string;
-  faq: Array<[string, string]>;
-  ctaTitle: string;
-  ctaText: string;
+  faq: [
+    [string, string],
+    [string, string],
+    [string, string],
+    [string, string],
+    [string, string],
+  ];
+  closingTitle: string;
+  closingSubtitle: string;
 };
 
 export type AiCoachPageLabels = {
   home: string;
   aiCoach: string;
-  signal: string;
-  useCase: string;
-  workflow: string;
-  dataPoint: string;
-  dataReason: string;
-  dataAction: string;
-  example: string;
-  comparison: string;
-  definition: string;
+  breadcrumbAria: string;
+  athleteLabel: string;
+  coachLabel: string;
+  previewPrefix: string;
+  syncedPrefix: string;
+  skippedPrefix: string;
+  skipButton: string;
+  confirmButton: string;
+  resetButton: string;
+  showcaseTabAria: string;
+  showcaseCoachTab: string;
+  showcaseCalendarTab: string;
 };
