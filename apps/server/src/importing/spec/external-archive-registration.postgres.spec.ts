@@ -1689,4 +1689,128 @@ databaseTests('External archive registration on PostgreSQL', () => {
     await finish(legacyNull.batch.id);
     await finish(legacyImporting.batch.id);
   }, 30_000);
+
+  it('atomically restores SKIPPED/SUPERSEDED items to QUEUED and resets skippedCount after a second interruption when the competing batch dies without materializing', async () => {
+    const prefix = 'restore-superseded';
+    // 1. Batch A commits chunk 1 (200 items including X = files[0]) and fails chunk 2 recoverably.
+    const interruptedA = await interruptRegistration(prefix);
+    const failedA = await failRegistration(interruptedA);
+    const sourceX = interruptedA.files[0]!;
+
+    // 2. Batch B claims X and publishes cleanly.
+    const batchB = await second.importBatchJob.create({
+      data: { userId, sourceKind: 'FILE' },
+    });
+    const fileBX = {
+      ...sourceX,
+      fileKey: `2026/12/21/b-published-x-${randomUUID()}.fit`,
+    };
+    expect(
+      await secondBatches.registerExternalArchiveFiles(
+        registration(batchB.id, [fileBX]),
+      ),
+    ).toMatchObject({ published: true, newlyQueuedCount: 1 });
+
+    // 3. Batch A's first recovery marks A's X as SKIPPED/SUPERSEDED in chunk 1, then fails chunk 2 again!
+    const originalTx = db.$transaction.bind(db);
+    let recoveryChunkTx = 0;
+    db.$transaction = (async (arg: any, options?: any) => {
+      if (options?.timeout === 30_000) {
+        recoveryChunkTx += 1;
+        if (recoveryChunkTx === 2) {
+          throw Object.assign(new Error('Transaction not found'), {
+            code: 'P2028',
+          });
+        }
+      }
+      return originalTx(arg, options);
+    }) as typeof db.$transaction;
+
+    const firstReplayFiles = archiveFiles(prefix, 202);
+    let secondInterruptErr: ExternalArchiveRegistrationError | undefined;
+    try {
+      await batches.registerExternalArchiveFiles(
+        registration(failedA.id, firstReplayFiles),
+      );
+    } catch (error) {
+      secondInterruptErr = error as ExternalArchiveRegistrationError;
+    } finally {
+      db.$transaction = originalTx;
+    }
+    expect(secondInterruptErr).toBeInstanceOf(ExternalArchiveRegistrationError);
+    expect(
+      await batches.failExternalArchiveRegistration({
+        batchJobId: failedA.id,
+        userId,
+        registrationToken: secondInterruptErr!.registrationToken!,
+        summary: { retryable: true },
+      }),
+    ).toBe(true);
+
+    // Verify A's X is currently SKIPPED/SUPERSEDED and batch A has skippedCount=1.
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: failedA.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({ status: 'SKIPPED', outcome: 'SUPERSEDED' });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({ where: { id: failedA.id } }),
+    ).toMatchObject({ skippedCount: 1 });
+
+    // 4. Batch B's X fails terminally (DEAD) without materializing any ActivitySource.
+    await db.importItemJob.updateMany({
+      where: { batchJobId: batchB.id },
+      data: { status: 'DEAD', completedAt: new Date() },
+    });
+    await db.importBatchJob.update({
+      where: { id: batchB.id },
+      data: { status: 'FAILED', failedCount: 1, completedAt: new Date() },
+    });
+
+    // 5. Batch A replays again: A's X must be atomically restored to QUEUED,
+    //    skippedCount reset to 0, and all 202 items published & claimable.
+    const secondReplayFiles = archiveFiles(prefix, 202);
+    const recoveredA = await batches.registerExternalArchiveFiles(
+      registration(failedA.id, secondReplayFiles),
+    );
+    expect(recoveredA).toMatchObject({
+      published: true,
+      status: 'RUNNING',
+      totalCount: 202,
+      skippedCount: 0,
+      newlyQueuedCount: 2,
+    });
+    expect(recoveredA.unusedFileKeys).not.toContain(
+      secondReplayFiles[0]!.fileKey,
+    );
+    expect(
+      await db.importItemJob.findFirstOrThrow({
+        where: { batchJobId: failedA.id, sourceUid: sourceX.sourceUid },
+      }),
+    ).toMatchObject({
+      status: 'QUEUED',
+      outcome: null,
+      completedAt: null,
+      sourceRef: { fileKey: secondReplayFiles[0]!.fileKey },
+    });
+    expect(
+      await db.importSourceObject.findUniqueOrThrow({
+        where: {
+          import_source_object_identity_unique: {
+            userId,
+            sourceKind: 'FILE',
+            sourceUid: sourceX.sourceUid,
+          },
+        },
+      }),
+    ).toMatchObject({
+      fileKey: secondReplayFiles[0]!.fileKey,
+      rawStorageKey: secondReplayFiles[0]!.fileKey,
+    });
+    expect(
+      (await claim(202)).filter((row) => row.batchJobId === failedA.id),
+    ).toHaveLength(202);
+
+    await finish(failedA.id);
+  }, 60_000);
 });
