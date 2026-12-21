@@ -1,9 +1,11 @@
 import {
+  asImportJsonRecord,
   IMPORT_ACTIVITY_START_IN_FUTURE,
   ImportSourceObjectType,
   importJsonValue,
 } from './import-item-job.types';
 import type { IntervalsAuthorization } from '@/integrations/intervals-icu/intervals-icu-authorization';
+import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'crypto';
 import { importLogId } from './import-log-id';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -140,6 +142,38 @@ export type ExternalArchiveImportFile = {
   metadata?: Record<string, unknown>;
 };
 
+const ARCHIVE_PAGE_SIZE = 200;
+
+type ArchivePage = {
+  batchJobId: string;
+  userId: string;
+  sourceKind: ImportSourceKind;
+  provider: ThirdPartyProvider;
+  accountRef?: string | null;
+  files: ExternalArchiveImportFile[];
+};
+
+type ArchiveCompletion = {
+  batchJobId: string;
+  userId: string;
+  completedRequestContext: Record<string, unknown>;
+  emptySummary: Record<string, unknown>;
+  runningSummary: Record<string, unknown>;
+};
+
+function canAppendArchive(batch: ImportBatchJob) {
+  const scanning = asImportJsonRecord(batch.summary).archiveScanInProgress;
+  return (
+    (batch.status === 'QUEUED' || batch.status === 'RUNNING') &&
+    (scanning === true || (scanning == null && batch.totalCount === 0))
+  );
+}
+
+function archiveQueuedCount(batch: ImportBatchJob) {
+  const count = asImportJsonRecord(batch.summary).queuedCount;
+  return typeof count === 'number' ? count : batch.totalCount;
+}
+
 export type ExternalProviderImportCandidate = {
   sourceUid: string;
   externalId: string;
@@ -274,26 +308,6 @@ export class ImportBatchService {
     if (!user || user.accountDeletionRequestedAt) {
       throw new Error('ACCOUNT_DELETION_IN_PROGRESS');
     }
-  }
-
-  private async isMaterializedSourceActive(args: {
-    userId: string;
-    sourceKind: ImportSourceKind;
-    sourceUid: string;
-  }) {
-    const source = await this.prisma.activitySource.findUnique({
-      where: {
-        activity_source_identity_unique: {
-          userId: args.userId,
-          sourceKind: args.sourceKind,
-          sourceUid: args.sourceUid,
-        },
-      },
-      select: {
-        isActive: true,
-      },
-    });
-    return source?.isActive === true;
   }
 
   /**
@@ -550,170 +564,266 @@ export class ImportBatchService {
         requestContext: toSafeJson(
           args.requestContext,
         ) as Prisma.InputJsonValue,
-        summary: toSafeJson(args.summary) as Prisma.InputJsonValue,
+        summary: importJsonValue(
+          toSafeJson({
+            ...args.summary,
+            archiveScanInProgress: true,
+            queuedCount: 0,
+          }),
+        ),
       },
     });
   }
 
-  /** 判断外部归档中的源对象是否需要再次入队。 */
+  /** A completed source can be imported again after explicit deactivation. */
+  private async archiveSourcesToSkip(
+    userId: string,
+    sourceKind: ImportSourceKind,
+    sourceUids: string[],
+    batchJobId?: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const where = { userId, sourceKind, sourceUid: { in: sourceUids } };
+    const items = await this.importJobs.itemJobs(tx).findMany({
+      where: {
+        ...where,
+        OR: [
+          ...(batchJobId ? [{ batchJobId }] : []),
+          { status: { notIn: ['DEAD', 'SKIPPED'] } },
+        ],
+      },
+      select: { sourceUid: true, status: true, batchJobId: true },
+    });
+    const sources = await (tx ?? this.prisma).activitySource.findMany({
+      where,
+      select: { sourceUid: true, isActive: true },
+    });
+    const active = new Map(sources.map((s) => [s.sourceUid, s.isActive]));
+    const skip = new Set(
+      sources.filter((s) => s.isActive).map((s) => s.sourceUid),
+    );
+    for (const item of items) {
+      // This also covers health files without an ActivitySource and retries in backoff.
+      if (
+        (batchJobId && item.batchJobId === batchJobId) ||
+        item.status !== 'DONE' ||
+        active.get(item.sourceUid) !== false
+      )
+        skip.add(item.sourceUid);
+    }
+    return skip;
+  }
+
   async shouldQueueExternalArchiveSource(args: {
     userId: string;
     sourceKind: ImportSourceKind;
     sourceUid: string;
   }) {
-    const [completed, running] = await Promise.all([
-      this.importJobs.itemJobs().findFirst({
-        where: {
-          userId: args.userId,
-          sourceKind: args.sourceKind,
-          sourceUid: args.sourceUid,
-          status: 'DONE',
-        },
-        select: { id: true },
-      }),
-      this.importJobs.itemJobs().findFirst({
-        where: {
-          userId: args.userId,
-          sourceKind: args.sourceKind,
-          sourceUid: args.sourceUid,
-          status: {
-            in: ACTIVE_IMPORT_ITEM_STATUSES,
-          },
-        },
-        select: { id: true },
-      }),
+    const skip = await this.archiveSourcesToSkip(args.userId, args.sourceKind, [
+      args.sourceUid,
     ]);
-    if (
-      completed &&
-      (await this.isMaterializedSourceActive({
-        userId: args.userId,
-        sourceKind: args.sourceKind,
-        sourceUid: args.sourceUid,
-      }))
-    )
-      return false;
+    return !skip.has(args.sourceUid);
+  }
 
-    return !running;
+  private async lockArchiveBatch(
+    { batchJobId, userId }: { batchJobId: string; userId: string },
+    tx: Prisma.TransactionClient,
+  ) {
+    await this.importJobs.lockBatch(batchJobId, tx);
+    const batch = await this.importJobs.batchJobs(tx).findFirst({
+      where: { id: batchJobId, userId },
+    });
+    if (!batch)
+      throw new NotFoundException(
+        this.i18n.t('common.error.import_batch_not_found'),
+      );
+    return batch;
   }
 
   /**
-   * 登记由部署适配器解析出的归档文件。
-   * provider 专属上下文和统计信息以不透明 JSON 传入并原样持久化。
+   * Streaming callers pass archiveScanInProgress: true for each page and finalize
+   * once at EOF. A legacy one-shot call automatically finalizes its last page.
+   * queuedCount counts files in the batch, the other counts describe this call.
    */
-  async registerExternalArchiveFiles(args: {
-    batchJobId: string;
-    userId: string;
-    sourceKind: ImportSourceKind;
-    provider: ThirdPartyProvider;
-    accountRef?: string | null;
-    files: ExternalArchiveImportFile[];
-    completedRequestContext: Record<string, unknown>;
-    emptySummary: Record<string, unknown>;
-    runningSummary: Record<string, unknown>;
-  }) {
-    await this.assertBatchOwnership(args.batchJobId, args.userId);
-
-    if (args.files.length === 0) {
-      return this.importJobs.batchJobs().update({
-        where: { id: args.batchJobId },
-        data: {
-          status: 'COMPLETED',
-          totalCount: 0,
-          completedAt: new Date(),
-          requestContext: toSafeJson(
-            args.completedRequestContext,
-          ) as Prisma.InputJsonValue,
-          summary: toSafeJson(args.emptySummary) as Prisma.InputJsonValue,
-        },
-      });
+  async registerExternalArchiveFiles(
+    args: ArchivePage &
+      (
+        | { archiveScanInProgress: true }
+        | (ArchiveCompletion & { archiveScanInProgress?: false })
+      ),
+  ) {
+    let batch: ImportBatchJob;
+    let newlyQueuedCount = 0;
+    for (
+      let offset = 0;
+      offset < args.files.length;
+      offset += ARCHIVE_PAGE_SIZE
+    ) {
+      if (offset) await setImmediate();
+      const files = args.files.slice(offset, offset + ARCHIVE_PAGE_SIZE);
+      const page = await this.enqueueArchivePage(args, files);
+      batch = page.batch;
+      newlyQueuedCount += page.added;
     }
+    if (args.archiveScanInProgress !== true) {
+      batch = await this.finalizeExternalArchiveScan(args);
+    } else if (!args.files.length) {
+      batch = await this.prisma.$transaction((tx) =>
+        this.lockArchiveBatch(args, tx),
+      );
+    }
+    return {
+      ...batch,
+      queuedCount: archiveQueuedCount(batch),
+      newlyQueuedCount,
+      skippedCount: args.files.length - newlyQueuedCount,
+    };
+  }
 
-    return this.prisma.$transaction(async (tx) => {
-      let position = 0;
-      for (const file of args.files) {
-        const sourceObject = await this.importJobs.sourceObjects(tx).upsert({
-          where: {
-            import_source_object_identity_unique: {
-              userId: args.userId,
-              sourceKind: args.sourceKind,
-              sourceUid: file.sourceUid,
-            },
-          },
-          create: {
-            userId: args.userId,
-            sourceKind: args.sourceKind,
-            provider: args.provider,
-            sourceUid: file.sourceUid,
-            accountRef: args.accountRef ?? undefined,
-            externalId: file.externalId ?? undefined,
-            objectType: file.objectType,
-            fileName: file.fileName,
-            fileKey: file.fileKey,
-            rawStorageKey: file.fileKey,
-            rawChecksum: file.checksum,
-            metadata: toSafeJson(file.metadata ?? {}) as Prisma.InputJsonValue,
-            discoveredAt: new Date(),
-          },
-          update: {
-            provider: args.provider,
-            accountRef: args.accountRef ?? undefined,
-            externalId: file.externalId ?? undefined,
-            objectType: file.objectType,
-            fileName: file.fileName,
-            fileKey: file.fileKey,
-            rawStorageKey: file.fileKey,
-            rawChecksum: file.checksum,
-            metadata: toSafeJson(file.metadata ?? {}) as Prisma.InputJsonValue,
-            discoveredAt: new Date(),
-          },
+  private enqueueArchivePage(
+    args: ArchivePage,
+    files: ExternalArchiveImportFile[],
+  ) {
+    const { batchJobId, userId, sourceKind } = args;
+    const sourceUids = files.map((file) => file.sourceUid);
+    return this.importJobs.withSourceLocks(
+      { userId, sourceKind, sourceUids },
+      async (tx) => {
+        const batch = await this.lockArchiveBatch(args, tx);
+        if (batch.sourceKind !== sourceKind)
+          throw new Error('IMPORT_SOURCE_MISMATCH');
+        if (!canAppendArchive(batch)) return { batch, added: 0 };
+        await this.assertUserCanImport(userId, tx);
+        const skip = await this.archiveSourcesToSkip(
+          userId,
+          sourceKind,
+          sourceUids,
+          batchJobId,
+          tx,
+        );
+        const pending = files.filter(({ sourceUid }) => {
+          if (skip.has(sourceUid)) return false;
+          skip.add(sourceUid);
+          return true;
         });
+        if (!pending.length) return { batch, added: 0 };
 
-        const item = await this.importJobs.itemJobs(tx).create({
-          data: {
-            batchJobId: args.batchJobId,
-            userId: args.userId,
-            sourceObjectId: sourceObject.id,
-            sourceKind: args.sourceKind,
+        const ids = await this.upsertArchiveSources(args, pending, tx);
+        const jobs = this.importJobs.itemJobs(tx);
+        const { _max } = await jobs.aggregate({
+          where: { batchJobId },
+          _max: { position: true },
+        });
+        const first = (_max.position ?? -1) + 1;
+        const { count } = await jobs.createMany({
+          data: pending.map((file, index) => ({
+            batchJobId,
+            userId,
+            sourceKind,
             sourceUid: file.sourceUid,
-            position,
-            status: 'QUEUED',
+            sourceObjectId: ids.get(file.sourceUid),
+            position: first + index,
+            status: 'QUEUED' as const,
             sourceRef: {
               fileName: file.fileName,
               fileKey: file.fileKey,
               externalId: file.externalId ?? null,
-            } as Prisma.InputJsonValue,
-          },
+            },
+          })),
         });
-        position += 1;
-
         await tx.importEventLog.create({
           data: {
-            batchJobId: args.batchJobId,
-            itemJobId: item.id,
-            userId: args.userId,
+            batchJobId,
+            userId,
             stage: 'SOURCE_REGISTERED',
-            level: 'INFO',
-            message: `Registered external archive item: ${file.fileName}`,
+            message: 'Registered external archive files',
             data: {
-              fileName: file.fileName,
-              sourceUid: file.sourceUid,
-            } as Prisma.InputJsonValue,
+              firstPosition: first,
+              count,
+              sourceUids: pending.map((file) => importLogId(file.sourceUid)),
+            },
           },
         });
-      }
+        const updated = await this.importJobs.batchJobs(tx).update({
+          where: { id: batchJobId },
+          data: {
+            status: 'RUNNING',
+            totalCount: first + count,
+            summary: importJsonValue({
+              ...asImportJsonRecord(batch.summary),
+              archiveScanInProgress: true,
+              queuedCount: archiveQueuedCount(batch) + count,
+            }),
+          },
+        });
+        return { batch: updated, added: count };
+      },
+    );
+  }
 
-      return this.importJobs.batchJobs(tx).update({
-        where: { id: args.batchJobId },
-        data: {
-          status: 'RUNNING',
-          totalCount: args.files.length,
-          requestContext: toSafeJson(
-            args.completedRequestContext,
-          ) as Prisma.InputJsonValue,
-          summary: toSafeJson(args.runningSummary) as Prisma.InputJsonValue,
-        },
-      });
-    });
+  // A reimport after deletion must replace the old storage key and metadata.
+  private async upsertArchiveSources(
+    args: ArchivePage,
+    pending: ExternalArchiveImportFile[],
+    tx: Prisma.TransactionClient,
+  ) {
+    const now = new Date();
+    const { userId, sourceKind } = args;
+    const sources = await tx.$queryRaw<{ id: string; sourceUid: string }[]>`
+        INSERT INTO t_import_source_object
+          (id, user_id, source_kind, provider, source_uid, account_ref, external_id,
+           object_type, file_name, file_key, raw_storage_key, raw_checksum, metadata,
+           discovered_at, updated_at)
+        SELECT gen_random_uuid()::text, ${userId}, ${sourceKind}::enum_import_source_kind,
+          ${args.provider}::enum_third_party_provider, f."sourceUid", ${args.accountRef ?? null},
+          f."externalId", f."objectType", f."fileName", f."fileKey", f."fileKey",
+          f.checksum, COALESCE(f.metadata, '{}'::jsonb), ${now}, ${now}
+        FROM jsonb_to_recordset(${JSON.stringify(pending)}::jsonb) AS f(
+          "sourceUid" text, "externalId" text, "objectType" text, "fileName" text,
+          "fileKey" text, checksum text, metadata jsonb)
+        ON CONFLICT (user_id, source_kind, source_uid) DO UPDATE SET
+          provider = EXCLUDED.provider, account_ref = COALESCE(EXCLUDED.account_ref, t_import_source_object.account_ref),
+          external_id = COALESCE(EXCLUDED.external_id, t_import_source_object.external_id),
+          object_type = EXCLUDED.object_type, file_name = EXCLUDED.file_name, file_key = EXCLUDED.file_key,
+          raw_storage_key = EXCLUDED.raw_storage_key, raw_checksum = EXCLUDED.raw_checksum,
+          metadata = EXCLUDED.metadata, discovered_at = EXCLUDED.discovered_at, updated_at = EXCLUDED.updated_at
+        RETURNING id, source_uid AS "sourceUid"
+      `;
+    return new Map(sources.map((source) => [source.sourceUid, source.id]));
+  }
+
+  async finalizeExternalArchiveScan(args: ArchiveCompletion) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const batch = await this.lockArchiveBatch(args, tx);
+        if (!canAppendArchive(batch)) return batch;
+        const empty = batch.totalCount === 0;
+        const jobs = this.importJobs.batchJobs(tx);
+        const updated = await jobs.update({
+          where: { id: batch.id },
+          data: {
+            ...(empty && {
+              status: 'COMPLETED' as const,
+              completedAt: new Date(),
+            }),
+            requestContext: importJsonValue(
+              toSafeJson(args.completedRequestContext),
+            ),
+            summary: importJsonValue(
+              toSafeJson({
+                ...(empty ? args.emptySummary : args.runningSummary),
+                archiveScanInProgress: false,
+                queuedCount: archiveQueuedCount(batch),
+              }),
+            ),
+          },
+        });
+        if (empty) return updated;
+        await this.importJobs.refreshBatchProgress(batch.id, tx);
+        return jobs.findUniqueOrThrow({ where: { id: batch.id } });
+      },
+      { timeout: 15_000 },
+    );
   }
 
   /**
