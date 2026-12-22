@@ -113,6 +113,129 @@ function asImportSourceKind(value: string): ImportSourceKind {
 
 export const HEALTH_LOCK_BUSY_MAX_WAIT_MS = 20 * 60_000;
 
+const CLAIM_PRIORITY_TIER_SQL = `CASE
+  WHEN b.request_context->>'source' = 'garmin_history'
+    OR b.request_context->'archive' IS NOT NULL
+    OR b.summary->'archiveScanInProgress' IS NOT NULL
+  THEN 1
+  ELSE 0
+END`;
+
+const CLAIMABLE_ITEM_PREDICATE_SQL = `(
+  (j.status IN ('QUEUED','FAILED') AND j.available_at <= ${IMPORT_ITEM_NOW_SQL})
+  OR (
+    j.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+    AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
+  )
+)`;
+
+const NO_ACTIVE_USER_ITEM_SQL = `NOT EXISTS (
+  SELECT 1
+  FROM t_import_item_job active
+  WHERE active.user_id = j.user_id
+    AND active.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+    AND active.lease_expires_at IS NOT NULL
+    AND active.lease_expires_at > ${IMPORT_ITEM_NOW_SQL}
+)`;
+
+/**
+ * Statement 1 of claimBatch: materialize candidate users in strict priority
+ * order and acquire per-user transaction-scoped advisory locks without joining
+ * in the outer query, preventing planner re-ordering or excess lock calls.
+ */
+export const CLAIM_LOCK_USERS_SQL = `
+WITH eligible AS (
+  SELECT
+    j.id,
+    j.user_id,
+    j.position,
+    j.created_at,
+    ${CLAIM_PRIORITY_TIER_SQL} AS priority_tier
+  FROM t_import_item_job j
+  JOIN t_import_batch_job b ON b.id = j.batch_job_id
+  WHERE ${CLAIMABLE_ITEM_PREDICATE_SQL}
+    AND ${NO_ACTIVE_USER_ITEM_SQL}
+),
+per_user AS (
+  SELECT DISTINCT ON (user_id)
+    id,
+    user_id,
+    priority_tier,
+    position,
+    created_at
+  FROM eligible
+  ORDER BY user_id, priority_tier ASC, position ASC, created_at ASC, id ASC
+),
+ordered_users AS MATERIALIZED (
+  SELECT user_id
+  FROM per_user
+  ORDER BY priority_tier ASC, position ASC, created_at ASC, id ASC
+)
+SELECT user_id
+FROM ordered_users
+WHERE pg_try_advisory_xact_lock(
+  hashtextextended('trainingload:import-item-claim:' || user_id, 0)
+)
+LIMIT $2;
+`;
+
+/**
+ * Statement 2 of claimBatch (same transaction): executes under a fresh
+ * READ COMMITTED snapshot taken AFTER Statement 1 holds each user's advisory
+ * lock, re-verifying NO active item across all rows for each locked user before
+ * locking and claiming the highest-priority item.
+ */
+export const CLAIM_LOCKED_USERS_ITEMS_SQL = `
+WITH eligible AS (
+  SELECT
+    j.id,
+    j.user_id,
+    j.position,
+    j.created_at,
+    ${CLAIM_PRIORITY_TIER_SQL} AS priority_tier
+  FROM t_import_item_job j
+  JOIN t_import_batch_job b ON b.id = j.batch_job_id
+  WHERE j.user_id = ANY($2::text[])
+    AND ${CLAIMABLE_ITEM_PREDICATE_SQL}
+    AND ${NO_ACTIVE_USER_ITEM_SQL}
+),
+chosen AS (
+  SELECT DISTINCT ON (user_id)
+    id
+  FROM eligible
+  ORDER BY user_id, priority_tier ASC, position ASC, created_at ASC, id ASC
+),
+picked AS (
+  SELECT j.id
+  FROM chosen c
+  JOIN t_import_item_job j ON j.id = c.id
+  WHERE ${CLAIMABLE_ITEM_PREDICATE_SQL}
+  FOR UPDATE OF j SKIP LOCKED
+)
+UPDATE t_import_item_job j
+SET status='NORMALIZING',
+    started_at=COALESCE(j.started_at, ${IMPORT_ITEM_NOW_SQL}),
+    lock_token=$3,
+    lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC'),
+    source_revision=COALESCE(source_revision, CASE WHEN source_ref->>'kind'='canonical_payload'
+      THEN 'legacy-unversioned-canonical' ELSE (SELECT import_revision FROM t_import_source_object s WHERE s.id=j.source_object_id) END),
+    updated_at=${IMPORT_ITEM_NOW_SQL}
+FROM picked
+WHERE j.id = picked.id
+RETURNING j.id, j.batch_job_id, j.user_id, j.source_object_id, j.source_kind, j.lock_token, j.source_revision, j.started_at;
+`;
+
+type ClaimedImportItemRow = {
+  id: string;
+  batch_job_id: string;
+  user_id: string;
+  source_object_id: string;
+  source_kind: string;
+  lock_token: string;
+  source_revision: string | null;
+  started_at?: Date | string | null;
+};
+
 /** claimBatch 原生 SQL 领到的一行。sourceKind 在映射时收成枚举。 */
 type ClaimedImportItemJob = {
   id: string;
@@ -242,106 +365,47 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
    * @returns 待处理的导入项任务列表
    */
   private async claimBatch(batchSize: number) {
+    if (batchSize <= 0) return [];
     const now = new Date();
     const lockToken = randomUUID();
     const leaseExpiresAt = new Date(now.getTime() + this.itemLeaseMs());
-    const rows = await this.prisma.$queryRawUnsafe<
-      Array<{
-        id: string;
-        batch_job_id: string;
-        user_id: string;
-        source_object_id: string;
-        source_kind: string;
-        lock_token: string;
-        source_revision: string | null;
-        started_at?: Date | string | null;
-      }>
-    >(
-      // source_kind is a PostgreSQL enum; map the returned text back to ImportSourceKind.
-      // Enforce strict per-user serialization (at most 1 active leased item per userId
-      // across the cluster) and prioritize realtime uploads/webhooks ahead of historical
-      // archive batches.
-      `
-      WITH eligible AS (
-        SELECT
-          j.id,
-          j.user_id,
-          j.position,
-          j.created_at,
-          CASE
-            WHEN b.request_context->>'source' = 'garmin_history'
-              OR b.request_context->'archive' IS NOT NULL
-              OR b.summary->'archiveScanInProgress' IS NOT NULL
-            THEN 1
-            ELSE 0
-          END AS priority_tier
-        FROM t_import_item_job j
-        JOIN t_import_batch_job b ON b.id = j.batch_job_id
-        WHERE (
-          (j.status IN ('QUEUED','FAILED') AND j.available_at <= ${IMPORT_ITEM_NOW_SQL})
-          OR (
-            j.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
-            AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
-          )
-        )
-          AND NOT EXISTS (
-            SELECT 1
-            FROM t_import_item_job active
-            WHERE active.user_id = j.user_id
-              AND active.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
-              AND active.lease_expires_at IS NOT NULL
-              AND active.lease_expires_at > ${IMPORT_ITEM_NOW_SQL}
-          )
-      ),
-      per_user AS (
-        SELECT DISTINCT ON (user_id)
-          id,
-          user_id,
-          priority_tier,
-          position,
-          created_at
-        FROM eligible
-        ORDER BY user_id, priority_tier ASC, position ASC, created_at ASC, id ASC
-      ),
-      ordered_users AS (
-        SELECT id, user_id
-        FROM per_user
-        ORDER BY priority_tier ASC, position ASC, created_at ASC, id ASC
-      ),
-      picked AS (
-        SELECT j.id
-        FROM ordered_users o
-        JOIN t_import_item_job j ON j.id = o.id
-        WHERE (
-          (j.status IN ('QUEUED','FAILED') AND j.available_at <= ${IMPORT_ITEM_NOW_SQL})
-          OR (
-            j.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
-            AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
-          )
-        )
-          AND pg_try_advisory_xact_lock(
-            hashtextextended('trainingload:import-item-claim:' || o.user_id, 0)
-          )
-        LIMIT $2
-        FOR UPDATE OF j SKIP LOCKED
-      )
-      UPDATE t_import_item_job j
-      SET status='NORMALIZING',
-          started_at=COALESCE(j.started_at, ${IMPORT_ITEM_NOW_SQL}),
-          lock_token=$3,
-          lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC'),
-          source_revision=COALESCE(source_revision, CASE WHEN source_ref->>'kind'='canonical_payload'
-            THEN 'legacy-unversioned-canonical' ELSE (SELECT import_revision FROM t_import_source_object s WHERE s.id=j.source_object_id) END),
-          updated_at=${IMPORT_ITEM_NOW_SQL}
-      FROM picked
-      WHERE j.id = picked.id
-      RETURNING j.id, j.batch_job_id, j.user_id, j.source_object_id, j.source_kind, j.lock_token, j.source_revision, j.started_at;
-      `,
-      now,
-      batchSize,
-      lockToken,
-      leaseExpiresAt,
-    );
+    // Two-statement claim inside one short READ COMMITTED transaction:
+    // 1) Materialize candidate users in strict priority order and acquire
+    //    per-user advisory xact locks without joining in the outer query.
+    // 2) Take a fresh post-lock snapshot to re-verify NOT EXISTS (active)
+    //    across all rows for each locked user (preventing cross-row TOCTOU
+    //    where PostgreSQL EPQ cannot recheck a sibling row), then claim the
+    //    highest-priority eligible item per locked user.
+    const runClaim = async (
+      client: PrismaService | Prisma.TransactionClient,
+    ): Promise<ClaimedImportItemRow[]> => {
+      const lockedUsers = await client.$queryRawUnsafe<
+        Array<{ user_id: string }>
+      >(CLAIM_LOCK_USERS_SQL, now, batchSize);
+      const lockedUserIds = lockedUsers.map((row) => row.user_id);
+      if (!lockedUserIds.length) return [];
+      const claimed = await client.$queryRawUnsafe<ClaimedImportItemRow[]>(
+        CLAIM_LOCKED_USERS_ITEMS_SQL,
+        now,
+        lockedUserIds,
+        lockToken,
+        leaseExpiresAt,
+      );
+      const order = new Map<string, number>(
+        lockedUserIds.map((userId, index) => [userId, index]),
+      );
+      return [...claimed].sort(
+        (left, right) =>
+          (order.get(left.user_id) ?? Number.MAX_SAFE_INTEGER) -
+          (order.get(right.user_id) ?? Number.MAX_SAFE_INTEGER),
+      );
+    };
+    const rows =
+      typeof this.prisma.$transaction === 'function'
+        ? await this.prisma.$transaction((tx) => runClaim(tx), {
+            timeout: 15_000,
+          })
+        : await runClaim(this.prisma);
 
     return rows.map(
       (row): ClaimedImportItemJob => ({

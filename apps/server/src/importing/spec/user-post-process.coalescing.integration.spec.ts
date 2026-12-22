@@ -13,7 +13,11 @@ import { resolve } from 'node:path';
 import { Prisma, PrismaClient, type ImportSourceKind } from '@prisma/client';
 import { ImportingJobService } from '../importing-job.service';
 import { ImportBatchService } from '../import-batch.service';
-import { ImportItemWorkerService } from '../import-item.worker';
+import {
+  CLAIM_LOCK_USERS_SQL,
+  CLAIM_LOCKED_USERS_ITEMS_SQL,
+  ImportItemWorkerService,
+} from '../import-item.worker';
 import { UserPostProcessWorkerService } from '../user-post-process.worker';
 import { FitnessEvidenceRevisionDriftError } from '@/analyze/chronological-activity-replay.service';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
@@ -1934,4 +1938,215 @@ describe('durable user post-process coalescing', () => {
     const third = await completion().claimBatch(1);
     expect(third.map((row) => row.id)).toEqual([archiveItem.id]);
   });
+
+  it('materializes ordered_users in Statement 1 without an outer join so EXPLAIN enforces Limit -> CTE Scan -> pg_try_advisory_xact_lock', async () => {
+    const now = new Date();
+    const planRows = await db.$queryRawUnsafe<
+      Array<{ 'QUERY PLAN': Array<{ Plan: Record<string, unknown> }> }>
+    >(`EXPLAIN (FORMAT JSON) ${CLAIM_LOCK_USERS_SQL}`, now, 1);
+
+    const rootPlan = planRows[0]?.['QUERY PLAN']?.[0]?.Plan as {
+      'Node Type'?: string;
+      Plans?: Array<Record<string, unknown>>;
+    };
+    expect(rootPlan?.['Node Type']).toBe('Limit');
+    const children = rootPlan?.Plans ?? [];
+    const outerScan = children.find(
+      (node) => node['Parent Relationship'] === 'Outer',
+    );
+    expect(outerScan?.['Node Type']).toBe('CTE Scan');
+    expect(outerScan?.['CTE Name']).toBe('ordered_users');
+    expect(String(outerScan?.Filter ?? '')).toContain(
+      'pg_try_advisory_xact_lock',
+    );
+    // Verify ordered_users itself is materialized with its Sort subplan intact.
+    const serializedPlan = JSON.stringify(rootPlan);
+    expect(serializedPlan).toContain('"Subplan Name":"CTE ordered_users"');
+    expect(serializedPlan).toContain('"Node Type":"Sort"');
+  });
+
+  concurrent(
+    'prevents cross-row READ COMMITTED TOCTOU and concurrent multi-worker double claims for the same user on PostgreSQL',
+    async () => {
+      const earlier = new Date('2026-01-01T00:00:00.000Z');
+      const later = new Date('2026-01-02T00:00:00.000Z');
+      const archiveBatch = await db.importBatchJob.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          status: 'RUNNING',
+          totalCount: 6,
+          requestContext: {
+            source: 'garmin_history',
+            archive: { fileKey: 'history.zip' },
+          },
+          summary: { archiveScanInProgress: false },
+          createdAt: earlier,
+        },
+      });
+      const realtimeBatch = await db.importBatchJob.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          status: 'QUEUED',
+          totalCount: 1,
+          requestContext: { source: 'upload', fileCount: 1 },
+          createdAt: later,
+        },
+      });
+      const archiveSource = await db.importSourceObject.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-hist-a',
+        },
+      });
+      const realtimeSource = await db.importSourceObject.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-rt-b',
+        },
+      });
+      const itemA = await db.importItemJob.create({
+        data: {
+          batchJobId: archiveBatch.id,
+          userId: 'athlete-a',
+          sourceObjectId: archiveSource.id,
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-hist-a',
+          position: 0,
+          status: 'QUEUED',
+          createdAt: earlier,
+        },
+      });
+      const itemB = await db.importItemJob.create({
+        data: {
+          batchJobId: realtimeBatch.id,
+          userId: 'athlete-a',
+          sourceObjectId: realtimeSource.id,
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-rt-b',
+          position: 0,
+          status: 'QUEUED',
+          createdAt: later,
+        },
+      });
+
+      // Part 1: Deterministic cross-row TOCTOU interleaving.
+      // Session 2 executes Statement 1 before Session 1 commits sibling row B
+      // into NORMALIZING with a live lease. Because Statement 2 acquires a
+      // fresh READ COMMITTED snapshot after the advisory lock is held, it sees
+      // committed row B and refuses to claim row A.
+      const now = new Date();
+      const liveLease = new Date(now.getTime() + 5 * 60_000);
+      const session2Claimed = await db.$transaction(
+        async (tx2) => {
+          const lockedUsers = await tx2.$queryRawUnsafe<
+            Array<{ user_id: string }>
+          >(CLAIM_LOCK_USERS_SQL, now, 4);
+          expect(lockedUsers.map((row) => row.user_id)).toEqual(['athlete-a']);
+
+          // Session 1 commits sibling row B as NORMALIZING on a separate connection.
+          await db.importItemJob.update({
+            where: { id: itemB.id },
+            data: {
+              status: 'NORMALIZING',
+              lockToken: 'session-1-token',
+              leaseExpiresAt: liveLease,
+              startedAt: now,
+            },
+          });
+
+          // Session 2 runs Statement 2 in the same transaction: fresh snapshot sees B!
+          return tx2.$queryRawUnsafe<Array<{ id: string }>>(
+            CLAIM_LOCKED_USERS_ITEMS_SQL,
+            now,
+            lockedUsers.map((row) => row.user_id),
+            'session-2-token',
+            liveLease,
+          );
+        },
+        { timeout: 15_000 },
+      );
+
+      expect(session2Claimed).toEqual([]);
+      expect(
+        (await db.importItemJob.findUniqueOrThrow({ where: { id: itemA.id } }))
+          .status,
+      ).toBe('QUEUED');
+      expect(
+        await db.importItemJob.count({
+          where: {
+            userId: 'athlete-a',
+            status: {
+              in: [
+                'NORMALIZING',
+                'DEDUPING',
+                'MATERIALIZING',
+                'PARQUET_BUILDING',
+                'ANALYZING',
+              ],
+            },
+          },
+        }),
+      ).toBe(1);
+
+      // Part 2: Reset both rows plus extra archive siblings to QUEUED and hammer
+      // claimBatch with 8 concurrent workers simultaneously.
+      await db.importItemJob.update({
+        where: { id: itemB.id },
+        data: {
+          status: 'QUEUED',
+          lockToken: null,
+          leaseExpiresAt: null,
+          startedAt: null,
+        },
+      });
+      for (let i = 1; i <= 5; i += 1) {
+        const extraSource = await db.importSourceObject.create({
+          data: {
+            userId: 'athlete-a',
+            sourceKind: 'FILE',
+            sourceUid: `toctou-hist-extra-${i}`,
+          },
+        });
+        await db.importItemJob.create({
+          data: {
+            batchJobId: archiveBatch.id,
+            userId: 'athlete-a',
+            sourceObjectId: extraSource.id,
+            sourceKind: 'FILE',
+            sourceUid: `toctou-hist-extra-${i}`,
+            position: i,
+            status: 'QUEUED',
+            createdAt: earlier,
+          },
+        });
+      }
+
+      const concurrentResults = await Promise.all(
+        Array.from({ length: 8 }, () => completion().claimBatch(4)),
+      );
+      const allClaimed = concurrentResults.flat();
+      expect(allClaimed).toHaveLength(1);
+      expect(allClaimed[0]?.id).toBe(itemB.id);
+      expect(
+        await db.importItemJob.count({
+          where: {
+            userId: 'athlete-a',
+            status: {
+              in: [
+                'NORMALIZING',
+                'DEDUPING',
+                'MATERIALIZING',
+                'PARQUET_BUILDING',
+                'ANALYZING',
+              ],
+            },
+          },
+        }),
+      ).toBe(1);
+    },
+  );
 });
