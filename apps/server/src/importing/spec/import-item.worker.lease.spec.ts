@@ -104,9 +104,17 @@ describe('ImportItemWorkerService leases', () => {
   });
 
   it('reports terminal failures without forwarding the provider exception or its stack', async () => {
-    const update = jest.fn(async () => ({ attempts: 6, activityId: null }));
+    const update = jest.fn(async () => ({ count: 1 }));
+    const importItemJob = {
+      updateMany: update,
+      update,
+      findUnique: async () => ({ attempts: 6, activityId: null }),
+    };
     const service = createService(
-      { importItemJob: { update } },
+      {
+        $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+          work({ importItemJob }),
+      },
       { get: () => 6 },
     );
     const captureException = jest.fn();
@@ -231,6 +239,8 @@ describe('import worker polling', () => {
     const service = createService(
       {
         $queryRawUnsafe: claim,
+        $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+          work({ importItemJob: { updateMany } }),
         importItemJob: { count: async () => 0, updateMany },
       },
       {
@@ -253,6 +263,37 @@ describe('import worker polling', () => {
     });
     return { service, claim, updateMany, preprocess, row };
   }
+
+  it.each([
+    { code: 'HEALTH_USER_LOCK_BUSY' },
+    { code: 'P2010', meta: { code: '55P03' } },
+  ])(
+    'requeues a busy health writer ($code) without spending an attempt or reporting failure',
+    async (error) => {
+      const { service, claim, row, preprocess, updateMany } = polling();
+      claim.mockResolvedValueOnce([row('a')]);
+      preprocess.mockRejectedValueOnce(error);
+      const now = Date.now();
+      service.onModuleInit();
+      await jest.advanceTimersByTimeAsync(100);
+      await service.onModuleDestroy();
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { id: 'a', userId: 'user', lockToken: 'token-a' },
+        data: {
+          status: 'QUEUED',
+          availableAt: expect.any(Date),
+          lockToken: null,
+          leaseExpiresAt: null,
+        },
+      });
+      expect(
+        (
+          updateMany.mock.calls[0][0] as { data: { availableAt: Date } }
+        ).data.availableAt.getTime(),
+      ).toBeGreaterThan(now);
+      expect(Logger.prototype.error).not.toHaveBeenCalled();
+    },
+  );
 
   it('catches a failed first claim and resumes on one poll timer', async () => {
     const { service, claim } = polling();

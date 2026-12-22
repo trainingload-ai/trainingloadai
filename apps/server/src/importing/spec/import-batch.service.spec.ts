@@ -896,6 +896,7 @@ function files(count: number, start = 0) {
 }
 
 postgres('external archive registration', () => {
+  let progressScans = 0;
   let database: ChildProcess;
   let db: PrismaClient;
   let repository: ReturnType<typeof importingJobRepository>;
@@ -939,7 +940,15 @@ postgres('external archive registration', () => {
         fail(new Error(`Test database exited: ${code}`)),
       );
     });
-    db = new PrismaClient({ datasourceUrl });
+    const client = new PrismaClient({
+      datasourceUrl,
+      log: [{ level: 'query', emit: 'event' }],
+    });
+    client.$on('query', ({ query }) => {
+      if (query.includes('t_import_item_job') && query.includes('GROUP BY'))
+        progressScans++;
+    });
+    db = client;
     repository = importingJobRepository(db as never);
     jobs = new ImportingJobService(repository);
     service = new ImportBatchService(
@@ -1018,14 +1027,33 @@ postgres('external archive registration', () => {
     async (finalizeFirst) => {
       const close = jest.spyOn(repository, 'createPostProcessJob');
       await append(files(200));
-      const finish = async () => {
-        await db.importItemJob.updateMany({
-          where: { batchJobId },
-          data: { status: 'DONE' },
-        });
-        await jobs.refreshBatchProgress(batchJobId);
+      const args: unknown[] = Array.from({ length: 19 }, () => ({}));
+      args[0] = db;
+      args[1] = { get: () => undefined };
+      args[5] = {
+        supportsPreprocess: () => true,
+        preprocess: async () => ({ finished: true }),
       };
+      args[12] = service;
+      args[16] = jobs;
+      const importer = new ImportItemWorkerService(
+        ...(args as ConstructorParameters<typeof ImportItemWorkerService>),
+      );
+      const finish = async () => {
+        const items = await importer['claimBatch'](200);
+        for (let i = 0; i < items.length; i += 4) {
+          await Promise.all(
+            items.slice(i, i + 4).map((item) => importer['processJob'](item)),
+          );
+          if (i === 0 && items.length > 4) {
+            expect((await read()).successCount).toBe(4);
+            expect(progressScans).toBe(0);
+          }
+        }
+      };
+      progressScans = 0;
       await finish();
+      expect(progressScans).toBe(1);
       expect(await jobs.recoverFinishedBatches()).toBe(0);
       expect(await read()).toMatchObject({
         status: 'RUNNING',
@@ -1046,6 +1074,7 @@ postgres('external archive registration', () => {
       expect(await db.userPostProcessJob.count()).toBe(0);
       if (finalizeFirst) await finish();
       else await finalize();
+      expect(progressScans).toBe(3);
       await Promise.all([finalize(), jobs.refreshBatchProgress(batchJobId)]);
       expect(await db.userPostProcessJob.count()).toBe(1);
       expect(await read()).toMatchObject({

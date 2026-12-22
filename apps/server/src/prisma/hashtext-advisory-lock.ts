@@ -1,8 +1,7 @@
 export const HASHTEXT_ADVISORY_XACT_LOCK_SQL =
   'SELECT pg_advisory_xact_lock(hashtext($1))::text AS lock';
 
-export const REGISTERED_ADVISORY_XACT_LOCK_SQL =
-  `SELECT pg_advisory_xact_lock(
+export const REGISTERED_ADVISORY_XACT_LOCK_SQL = `SELECT pg_advisory_xact_lock(
     (hashtextextended('trainingload:advisory:v1:' || $1::text, 0) & 4611686018427387903::bigint)
     | 4611686018427387904::bigint
   )::text AS lock`;
@@ -25,4 +24,10 @@ export async function acquireHashtextAdvisoryXactLock(
   if (!execute) return;
   await execute.call(client, HASHTEXT_ADVISORY_XACT_LOCK_SQL, key);
   await execute.call(client, REGISTERED_ADVISORY_XACT_LOCK_SQL, key);
+}
+
+export function isLockNotAvailable(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const { code, meta } = error as { code?: unknown; meta?: { code?: unknown } };
+  return code === '55P03' || (code === 'P2010' && meta?.code === '55P03');
 }

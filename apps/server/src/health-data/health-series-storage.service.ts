@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import type {
   DuckDBConnection,
   DuckDBInstance,
-  DuckDBPreparedStatement,
+  DuckDBAppender,
 } from '@duckdb/node-api';
 import { createHash, randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
@@ -18,12 +18,15 @@ import {
   HealthSeriesValueType,
   StorageStrategy,
   type HealthDataProvider,
+  type HealthSeriesFile,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
 import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import { setImmediate as yieldToLoop } from 'node:timers/promises';
+import { healthSeriesParquetScan } from './health-series-parquet';
 import { mapParquetReads } from '@/sensor/parquet-reads';
 
 const HEALTH_SERIES_READ_CONCURRENCY = 4;
@@ -110,7 +113,10 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
   /** 延迟创建进程内用于 Parquet IO 的 DuckDB。 */
   private duckDB() {
     this.duckDBPromise ??= loadDuckDBModule().then(({ DuckDBInstance }) =>
-      DuckDBInstance.create(':memory:'),
+      DuckDBInstance.create(':memory:', {
+        memory_limit: '256MB',
+        threads: '2',
+      }),
     );
     return this.duckDBPromise;
   }
@@ -121,40 +127,41 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
     duckDB?.closeSync();
   }
 
-  private bindValue(
-    prepared: DuckDBPreparedStatement,
-    index: number,
-    value: unknown,
-    type: 'bigint' | 'integer' | 'double' | 'varchar',
-  ) {
-    if (value === undefined || value === null) {
-      prepared.bindNull(index);
-      return;
-    }
-    switch (type) {
-      case 'bigint':
-        prepared.bindBigInt(index, BigInt(Math.trunc(Number(value))));
-        return;
-      case 'integer':
-        prepared.bindInteger(index, Math.trunc(Number(value)));
-        return;
-      case 'double':
-        prepared.bindDouble(index, Number(value));
-        return;
-      case 'varchar':
-        prepared.bindVarchar(index, String(value));
-    }
+  private appendText(appender: DuckDBAppender, value?: string) {
+    if (value == null) appender.appendNull();
+    else appender.appendVarchar(value);
   }
 
-  /** 将规范记录序列化为临时的 ZSTD 压缩 Parquet 文件。 */
-  private async toParquet(rows: HealthSeriesParquetRow[]) {
-    if (rows.length === 0) throw new Error('No health series rows to store');
+  private appendRow(appender: DuckDBAppender, row: HealthSeriesParquetRow) {
+    appender.appendBigInt(BigInt(Math.trunc(row.timestampUtcMs)));
+    if (row.endTimestampUtcMs == null) appender.appendNull();
+    else appender.appendBigInt(BigInt(Math.trunc(row.endTimestampUtcMs)));
+    this.appendText(appender, row.localTimestamp);
+    if (row.offsetSeconds == null) appender.appendNull();
+    else appender.appendInteger(Math.trunc(row.offsetSeconds));
+    if (row.value == null) appender.appendNull();
+    else appender.appendDouble(row.value);
+    appender.appendVarchar(row.status);
+    if (row.quality == null) appender.appendNull();
+    else appender.appendDouble(row.quality);
+    this.appendText(appender, row.aggregation);
+    this.appendText(appender, row.activityType);
+    this.appendText(appender, row.intensity);
+    appender.appendVarchar(row.sourceMessage);
+    appender.appendInteger(Math.trunc(row.sourceIndex));
+    this.appendText(
+      appender,
+      row.attributes ? JSON.stringify(row.attributes) : undefined,
+    );
+  }
+
+  private async toParquet(partitions: readonly HealthSeriesPartition[]) {
+    const shared = partitions.length > 1;
     const duckDB = await this.duckDB();
     const connection = await duckDB.connect();
     const suffix = randomUUID().replace(/-/g, '');
     const tableName = `health_series_${suffix}`;
     const outputPath = path.join(tmpdir(), `${tableName}.parquet`);
-    let prepared: DuckDBPreparedStatement | undefined;
     try {
       await connection.run(`
         CREATE TEMP TABLE ${tableName} (
@@ -171,31 +178,22 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           source_message VARCHAR NOT NULL,
           source_index INTEGER NOT NULL,
           attributes_json VARCHAR
+          ${shared ? ', snapshot_id VARCHAR NOT NULL' : ''}
         )
       `);
-      prepared = await connection.prepare(
-        `INSERT INTO ${tableName} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      );
-      for (const row of rows) {
-        this.bindValue(prepared, 1, row.timestampUtcMs, 'bigint');
-        this.bindValue(prepared, 2, row.endTimestampUtcMs, 'bigint');
-        this.bindValue(prepared, 3, row.localTimestamp, 'varchar');
-        this.bindValue(prepared, 4, row.offsetSeconds, 'integer');
-        this.bindValue(prepared, 5, row.value, 'double');
-        this.bindValue(prepared, 6, row.status, 'varchar');
-        this.bindValue(prepared, 7, row.quality, 'double');
-        this.bindValue(prepared, 8, row.aggregation, 'varchar');
-        this.bindValue(prepared, 9, row.activityType, 'varchar');
-        this.bindValue(prepared, 10, row.intensity, 'varchar');
-        this.bindValue(prepared, 11, row.sourceMessage, 'varchar');
-        this.bindValue(prepared, 12, row.sourceIndex, 'integer');
-        this.bindValue(
-          prepared,
-          13,
-          row.attributes ? JSON.stringify(row.attributes) : undefined,
-          'varchar',
-        );
-        await prepared.run();
+      const appender = await connection.createAppender(tableName);
+      try {
+        let count = 0;
+        for (const partition of partitions) {
+          for (const row of partition.rows) {
+            this.appendRow(appender, row);
+            if (shared) appender.appendVarchar(partition.snapshotId);
+            appender.endRow();
+            if (++count % 2048 === 0) await yieldToLoop();
+          }
+        }
+      } finally {
+        appender.closeSync();
       }
       const escapedPath = outputPath.replace(/'/g, "''");
       await connection.run(
@@ -203,10 +201,6 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       );
       return await fs.readFile(outputPath);
     } finally {
-      prepared?.destroySync?.();
-      await connection
-        .run(`DROP TABLE IF EXISTS ${tableName}`)
-        .catch(() => undefined);
       connection.disconnectSync?.();
       await fs.unlink(outputPath).catch(() => undefined);
     }
@@ -217,11 +211,67 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
    * 将已上传的孤儿对象加入垃圾回收队列。
    */
   async storePartition(partition: HealthSeriesPartition) {
-    const rows = [...partition.rows].sort(
-      (a, b) =>
-        a.timestampUtcMs - b.timestampUtcMs || a.sourceIndex - b.sourceIndex,
+    const [file] = await this.storeGroup([partition]);
+    return file;
+  }
+
+  /** Complete snapshot partitions in, manifests in the same order out. */
+  async storePartitionsBatch(
+    partitions: readonly HealthSeriesPartition[],
+  ): Promise<HealthSeriesFile[]> {
+    const groups = new Map<string, number[]>();
+    const identities = new Set<string>();
+    partitions.forEach((p, i) => {
+      const date = p.localDate.toISOString().slice(0, 10);
+      const identity = [p.metricCode, date, p.part ?? 0];
+      const key = JSON.stringify([
+        p.userId,
+        p.provider,
+        p.valueType,
+        p.unit,
+        ...identity,
+      ]);
+      const manifest = JSON.stringify([p.snapshotId, ...identity]);
+      if (identities.has(manifest))
+        throw new Error('Duplicate health series partition');
+      identities.add(manifest);
+      const group = groups.get(key) ?? [];
+      group.push(i);
+      groups.set(key, group);
+    });
+    if (!partitions.length) return [];
+    const owners = await this.health.snapshots().findMany({
+      where: { id: { in: [...new Set(partitions.map((p) => p.snapshotId))] } },
+      select: { id: true, userId: true },
+    });
+    const ownerBySnapshot = new Map(owners.map((s) => [s.id, s.userId]));
+    if (partitions.some((p) => ownerBySnapshot.get(p.snapshotId) !== p.userId))
+      throw new Error('Invalid health series snapshot owner');
+    const result = new Array<HealthSeriesFile>(partitions.length);
+    for (const indexes of groups.values()) {
+      const files = await this.storeGroup(indexes.map((i) => partitions[i]));
+      indexes.forEach((i, j) => {
+        result[i] = files[j];
+      });
+      await yieldToLoop();
+    }
+    return result;
+  }
+
+  private async storeGroup(partitions: readonly HealthSeriesPartition[]) {
+    const partition = partitions[0];
+    if (partitions.some((p) => !p.rows.length))
+      throw new Error('No health series rows to store');
+    const buffer = await this.toParquet(
+      partitions.map((p) => ({
+        ...p,
+        rows: [...p.rows].sort(
+          (a, b) =>
+            a.timestampUtcMs - b.timestampUtcMs ||
+            a.sourceIndex - b.sourceIndex,
+        ),
+      })),
     );
-    const buffer = await this.toParquet(rows);
     const checksum = createHash('sha256').update(buffer).digest('hex');
     const part = partition.part ?? 0;
     const localDate = partition.localDate.toISOString().slice(0, 10);
@@ -232,81 +282,101 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       size: buffer.length,
     } as Express.Multer.File);
     try {
-      const values = rows
-        .filter((row) => row.status === 'valid')
-        .map((row) => row.value)
-        .filter((value): value is number => Number.isFinite(value));
-      const data = {
-        userId: partition.userId,
-        snapshotId: partition.snapshotId,
-        provider: partition.provider,
-        sourceNamespace: partition.sourceNamespace,
-        metricCode: partition.metricCode,
-        valueType: partition.valueType,
-        unit: partition.unit,
-        localDate: partition.localDate,
-        startTime: new Date(Math.min(...rows.map((row) => row.timestampUtcMs))),
-        endTime: new Date(
-          Math.max(
-            ...rows.map((row) => row.endTimestampUtcMs ?? row.timestampUtcMs),
+      const dataRows = partitions.map((partition) => {
+        const rows = partition.rows;
+        const values = rows
+          .filter((row) => row.status === 'valid')
+          .map((row) => row.value)
+          .filter((value): value is number => Number.isFinite(value));
+        return {
+          userId: partition.userId,
+          snapshotId: partition.snapshotId,
+          provider: partition.provider,
+          sourceNamespace: partition.sourceNamespace,
+          metricCode: partition.metricCode,
+          valueType: partition.valueType,
+          unit: partition.unit,
+          localDate: partition.localDate,
+          startTime: new Date(
+            Math.min(...rows.map((row) => row.timestampUtcMs)),
           ),
-        ),
-        offsetSeconds: partition.offsetSeconds,
-        timezone: partition.timezone,
-        part,
-        pointCount: rows.length,
-        validPointCount: rows.filter((row) => row.status === 'valid').length,
-        minValue: values.length > 0 ? Math.min(...values) : undefined,
-        maxValue: values.length > 0 ? Math.max(...values) : undefined,
-        parquetPath: uploaded.fileKey,
-        parquetSchemaVersion: 'v1',
-        fileSize: buffer.length,
-        checksum,
-        storageStrategy: (this.config.get('STORAGE_STRATEGY') ??
-          StorageStrategy.LOCAL) as StorageStrategy,
-      };
-      return await this.health.runTransaction(async (tx) => {
-        const existing = await this.health.seriesFiles(tx).findFirst({
-          where: {
-            snapshotId: partition.snapshotId,
-            metricCode: partition.metricCode,
-            localDate: partition.localDate,
-            part,
-          },
-        });
-        const record = existing
-          ? await this.health.seriesFiles(tx).update({
-              where: { id: existing.id },
-              data,
-            })
-          : await this.health.seriesFiles(tx).create({ data });
-        if (
-          existing?.parquetPath &&
-          existing.parquetPath !== uploaded.fileKey
-        ) {
-          await this.garbageCollector.enqueueObjects(
-            [{ objectKey: existing.parquetPath }],
-            'health_series_manifest_replaced',
-            60 * 60 * 1000,
-            tx,
-          );
-        }
-        return record;
+          endTime: new Date(
+            Math.max(
+              ...rows.map((row) => row.endTimestampUtcMs ?? row.timestampUtcMs),
+            ),
+          ),
+          offsetSeconds: partition.offsetSeconds,
+          timezone: partition.timezone,
+          part,
+          pointCount: rows.length,
+          validPointCount: rows.filter((row) => row.status === 'valid').length,
+          minValue: values.length > 0 ? Math.min(...values) : undefined,
+          maxValue: values.length > 0 ? Math.max(...values) : undefined,
+          parquetPath: uploaded.fileKey,
+          parquetSchemaVersion: partitions.length > 1 ? 'v2' : 'v1',
+          fileSize: buffer.length,
+          checksum,
+          storageStrategy: (this.config.get('STORAGE_STRATEGY') ??
+            StorageStrategy.LOCAL) as StorageStrategy,
+        };
       });
+      return await this.health.runTransaction(
+        async (tx) => {
+          const records: HealthSeriesFile[] = [];
+          const replaced = new Set<string>();
+          const files = this.health.seriesFiles(tx);
+          const previous = await files.findMany({
+            where: {
+              snapshotId: { in: dataRows.map((data) => data.snapshotId) },
+              metricCode: partition.metricCode,
+              localDate: partition.localDate,
+              part,
+            },
+            select: { id: true, snapshotId: true, parquetPath: true },
+          });
+          const bySnapshot = new Map(
+            previous.map((file) => [file.snapshotId, file]),
+          );
+          for (const data of dataRows) {
+            const existing = bySnapshot.get(data.snapshotId);
+            const record = existing
+              ? await files.update({
+                  where: { id: existing.id },
+                  data,
+                })
+              : await files.create({ data });
+            if (
+              existing?.parquetPath &&
+              existing.parquetPath !== uploaded.fileKey
+            ) {
+              replaced.add(existing.parquetPath);
+            }
+            records.push(record);
+          }
+          if (replaced.size) {
+            await this.garbageCollector.enqueueObjects(
+              [...replaced].map((objectKey) => ({ objectKey })),
+              'health_series_manifest_replaced',
+              60 * 60 * 1000,
+              tx,
+            );
+          }
+          return records;
+        },
+        { timeout: 30000 },
+      );
     } catch (error) {
       try {
         await this.storage.deleteFile(uploaded.fileKey);
-      } catch (cleanupError) {
+      } catch {
         await this.garbageCollector
           .enqueueObjects(
             [{ objectKey: uploaded.fileKey }],
             'health_series_manifest_write_failed',
             0,
           )
-          .catch((enqueueError) =>
-            this.logger.error(
-              `[health-series] failed to queue orphan object path=${uploaded.fileKey} deleteError=${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)} enqueueError=${enqueueError instanceof Error ? enqueueError.message : String(enqueueError)}`,
-            ),
+          .catch(() =>
+            this.logger.error('[health-series] failed to queue orphan object'),
           );
       }
       throw error;
@@ -343,6 +413,8 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       ],
       select: {
         parquetPath: true,
+        snapshotId: true,
+        parquetSchemaVersion: true,
         valueType: true,
         pointCount: true,
         validPointCount: true,
@@ -354,38 +426,25 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
     await fs.mkdir(readDir, { recursive: true });
     let connection: DuckDBConnection | undefined;
     try {
-      const partitions = await mapParquetReads(
-        files,
+      const paths = [...new Set(files.map((file) => file.parquetPath))];
+      const reads = await mapParquetReads(
+        paths,
         HEALTH_SERIES_READ_CONCURRENCY,
-        async (file, index) => {
-          const buffer = await this.storage.getFileWithKey(file.parquetPath);
+        async (key, index) => {
+          const buffer = await this.storage.getFileWithKey(key);
           if (!buffer) {
             this.logger.warn('[health-series] Parquet object missing');
             return null;
           }
           const localPath = path.join(readDir, `${index}.parquet`);
           await fs.writeFile(localPath, buffer);
-          return {
-            fileOrder: index,
-            path: localPath,
-            valueType: file.valueType,
-            datasetCoverage: file.validPointCount,
-            datasetQuality:
-              file.pointCount > 0 ? file.validPointCount / file.pointCount : 0,
-          };
+          return [key, localPath] as const;
         },
       );
-      const localPaths = partitions.filter((file) => file != null);
-      if (!localPaths.length) return [];
+      const localPaths = new Map(reads.filter((file) => file != null));
+      if (!localPaths.size) return [];
+      const readable = files.filter((file) => localPaths.has(file.parquetPath));
       connection = await (await this.duckDB()).connect();
-
-      const localFileByOrder = new Map(
-        localPaths.map((file) => [file.fileOrder, file] as const),
-      );
-
-      const parquetPaths = localPaths
-        .map(({ path: localPath }) => `'${localPath.replace(/'/g, "''")}'`)
-        .join(', ');
       const result = await connection.run(`
         SELECT
           timestamp_utc_ms,
@@ -401,8 +460,8 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           source_message,
           source_index,
           attributes_json,
-          filename
-        FROM read_parquet([${parquetPaths}], union_by_name=true, filename=true)
+          file_order
+        FROM ${healthSeriesParquetScan(readable, localPaths)}
         WHERE status = 'valid'
         ORDER BY timestamp_utc_ms, source_index
       `);
@@ -437,13 +496,12 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           sourceIndex: Number(values[11]),
           attributes: this.parseAttributes(values[12]),
         };
-        const filename = values[13] == null ? '' : String(values[13]);
-        const fileOrder = Number(path.basename(filename, '.parquet'));
-        const stableFileOrder = Number.isFinite(fileOrder) ? fileOrder : -1;
-        const localFile = localFileByOrder.get(stableFileOrder);
-        const valueType = localFile?.valueType;
-        const datasetQuality = localFile?.datasetQuality ?? 0;
-        const datasetCoverage = localFile?.datasetCoverage ?? 0;
+        const stableFileOrder = Number(values[13]);
+        const localFile = readable[stableFileOrder];
+        const valueType = localFile.valueType;
+        const datasetCoverage = localFile.validPointCount;
+        const datasetQuality =
+          localFile.pointCount > 0 ? datasetCoverage / localFile.pointCount : 0;
         // Point 指标每个时刻最多选中一条记录；interval 在同一时间范围内可能合法地
         // 包含多个来源事件，因此来源指针属于事件身份。
         const key =

@@ -221,7 +221,15 @@ export class ImportingJobRepository {
               data: { completedImportRevision: source.importRevision },
             });
         }
-        await this.refreshBatchProgress(item.batchJobId, tx);
+        const status =
+          changed && args.data.status !== 'DONE'
+            ? 'SKIPPED'
+            : typeof args.data.status === 'string'
+              ? args.data.status
+              : args.data.status?.set;
+        if (status === 'DONE' || status === 'SKIPPED' || status === 'DEAD') {
+          await this.refreshBatchProgress(item.batchJobId, tx, status);
+        }
         return { requeued: Boolean(changed), successorItemId };
       },
       transaction,
@@ -544,10 +552,11 @@ export class ImportingJobRepository {
     });
   }
 
-  /** Publish aggregate progress in the transaction that changes item state. */
+  /** Supply a delta only in the transaction that won the item's lease fence. */
   async refreshBatchProgress(
     batchJobId: string,
     tx?: Prisma.TransactionClient,
+    completed?: 'DONE' | 'SKIPPED' | 'DEAD',
   ) {
     if (!tx) {
       return this.prisma.$transaction(
@@ -563,6 +572,9 @@ export class ImportingJobRepository {
         id: true,
         userId: true,
         totalCount: true,
+        successCount: true,
+        skippedCount: true,
+        failedCount: true,
         summary: true,
         startedAt: true,
         completedAt: true,
@@ -570,6 +582,28 @@ export class ImportingJobRepository {
       },
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
+
+    // Probe the (batchJobId, status) index instead of counting every item.
+    // Do not rely on the cached totals to detect closure after a restart.
+    if (completed && !batch.postProcessJobs?.length) {
+      const active = await this.itemJobs(tx).findFirst({
+        where: { batchJobId, status: { in: [...ACTIVE_REVISION_STATUSES] } },
+        select: { status: true },
+        orderBy: { status: 'asc' },
+      });
+      if (active) {
+        return this.batchJobs(tx).update({
+          where: { id: batchJobId },
+          data: {
+            status: 'RUNNING',
+            startedAt: batch.startedAt ?? new Date(),
+            successCount: batch.successCount + Number(completed === 'DONE'),
+            skippedCount: batch.skippedCount + Number(completed === 'SKIPPED'),
+            failedCount: batch.failedCount + Number(completed === 'DEAD'),
+          },
+        });
+      }
+    }
 
     const statuses = await this.itemJobs(tx).groupBy({
       by: ['status'],

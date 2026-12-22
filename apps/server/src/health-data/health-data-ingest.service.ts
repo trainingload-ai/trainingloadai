@@ -19,6 +19,7 @@ import {
  * provider 内合并，再根据 provider 优先级选择每日投影；`sourceBreakdown` 会保留
  * 每个有效 provider 的结果。任何软删除都会触发确定性重建。
  */
+import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
 import {
   HealthMetricType,
@@ -96,6 +97,29 @@ export type ExternalHealthMetricCandidate = {
   /** 对绝不能参与每日聚合的原始 point 设置为 `false`。 */
   projectToDaily?: boolean;
 };
+
+export type HealthSnapshotPublication = {
+  snapshotId: string;
+  /** Reject stale staged input if a newer revision replaced the snapshot. */
+  canonicalChecksum?: string;
+  /** Complete current facts. An empty list withdraws every fact of this snapshot. */
+  candidates: readonly ExternalHealthMetricCandidate[];
+  /** Publication metadata for the already staged canonical snapshot. */
+  manifest: Prisma.InputJsonObject;
+};
+
+function sampleIdentity(
+  candidate: Pick<
+    ExternalHealthMetricCandidate,
+    'provider' | 'metricType' | 'externalId'
+  >,
+) {
+  return JSON.stringify([
+    candidate.provider,
+    candidate.metricType,
+    candidate.externalId,
+  ]);
+}
 
 type DailyCandidateReplacement = {
   userId: string;
@@ -389,76 +413,57 @@ export class HealthDataIngestService {
     },
   ) {
     const { candidate } = args;
-    const contract = assertHealthMetricCandidate(candidate);
+    const data = this.sampleData(args.userId, candidate);
+    const { userId, provider, metricType, externalId, ...values } = data;
     return this.health.samples(db).upsert({
       where: {
         userId_provider_metricType_externalId: {
-          userId: args.userId,
-          provider: candidate.provider,
-          metricType: asHealthMetricType(candidate.metricType),
-          externalId: candidate.externalId,
+          userId,
+          provider,
+          metricType,
+          externalId,
         },
       },
-      create: {
-        userId: args.userId,
-        provider: candidate.provider,
-        connectionId: candidate.connectionId ?? undefined,
-        sourceObjectId: candidate.sourceObjectId ?? undefined,
-        snapshotId: candidate.snapshotId ?? undefined,
-        sourceNamespace: candidate.sourceNamespace ?? undefined,
-        metricType: asHealthMetricType(candidate.metricType),
-        externalId: candidate.externalId,
-        startTime: candidate.startTime,
-        endTime: candidate.endTime,
-        localDate: candidate.localDate,
-        timezone: candidate.timezone ?? undefined,
-        value: candidate.value,
-        unit: candidate.unit,
-        sourceName: candidate.sourceName ?? undefined,
-        sourcePriority: candidatePriority(candidate),
-        aggregation: contract.aggregation,
-        sourceUpdatedAt: candidate.sourceUpdatedAt ?? undefined,
-        projectToDaily: candidate.projectToDaily !== false,
-        rawPayload:
-          candidate.rawPayload === null
-            ? Prisma.DbNull
-            : (candidate.rawPayload as Prisma.InputJsonValue | undefined),
-        metadata:
-          candidate.metadata === null
-            ? Prisma.DbNull
-            : (candidate.metadata as Prisma.InputJsonValue | undefined),
-      },
-      update: {
-        connectionId: candidate.connectionId ?? undefined,
-        sourceObjectId: candidate.sourceObjectId ?? undefined,
-        snapshotId: candidate.snapshotId ?? undefined,
-        sourceNamespace: candidate.sourceNamespace ?? undefined,
-        startTime: candidate.startTime,
-        endTime: candidate.endTime,
-        localDate: candidate.localDate,
-        timezone: candidate.timezone ?? undefined,
-        value: candidate.value,
-        unit: candidate.unit,
-        sourceName: candidate.sourceName ?? undefined,
-        sourcePriority: candidatePriority(candidate),
-        aggregation: contract.aggregation,
-        sourceUpdatedAt: candidate.sourceUpdatedAt ?? undefined,
-        projectToDaily: candidate.projectToDaily !== false,
-        rawPayload:
-          candidate.rawPayload === null
-            ? Prisma.DbNull
-            : (candidate.rawPayload as Prisma.InputJsonValue | undefined),
-        metadata:
-          candidate.metadata === null
-            ? Prisma.DbNull
-            : (candidate.metadata as Prisma.InputJsonValue | undefined),
-        deletedAt: null,
-      },
+      create: data,
+      update: { ...values, deletedAt: null },
       select: {
         id: true,
         dailyMetricId: true,
       },
     });
+  }
+
+  private sampleData(userId: string, candidate: ExternalHealthMetricCandidate) {
+    const contract = assertHealthMetricCandidate(candidate);
+    return {
+      userId,
+      provider: candidate.provider,
+      connectionId: candidate.connectionId ?? undefined,
+      sourceObjectId: candidate.sourceObjectId ?? undefined,
+      snapshotId: candidate.snapshotId ?? undefined,
+      sourceNamespace: candidate.sourceNamespace ?? undefined,
+      metricType: asHealthMetricType(candidate.metricType),
+      externalId: candidate.externalId,
+      startTime: candidate.startTime,
+      endTime: candidate.endTime,
+      localDate: candidate.localDate,
+      timezone: candidate.timezone ?? undefined,
+      value: candidate.value,
+      unit: candidate.unit,
+      sourceName: candidate.sourceName ?? undefined,
+      sourcePriority: candidatePriority(candidate),
+      aggregation: contract.aggregation,
+      sourceUpdatedAt: candidate.sourceUpdatedAt ?? undefined,
+      projectToDaily: candidate.projectToDaily !== false,
+      rawPayload:
+        candidate.rawPayload === null
+          ? Prisma.DbNull
+          : (candidate.rawPayload as Prisma.InputJsonValue | undefined),
+      metadata:
+        candidate.metadata === null
+          ? Prisma.DbNull
+          : (candidate.metadata as Prisma.InputJsonValue | undefined),
+    };
   }
 
   /** 校验并幂等 upsert 单条 provider 事实，但不执行投影。 */
@@ -494,10 +499,14 @@ export class HealthDataIngestService {
         { timeout: 30_000 },
       );
     }
-    await acquireHashtextAdvisoryXactLock(
-      db,
-      `health-daily-user|${args.userId}`,
-    );
+    await this.health.lockDailyUser(db, args.userId);
+    return this.rebuildLockedDailyMetric(args, db);
+  }
+
+  private async rebuildLockedDailyMetric(
+    args: { userId: string; localDate: Date; metricType: string },
+    db: PrismaTx,
+  ) {
     await acquireHashtextAdvisoryXactLock(
       db,
       `health-daily|${args.userId}|${args.localDate.toISOString().slice(0, 10)}|${args.metricType}`,
@@ -757,8 +766,150 @@ export class HealthDataIngestService {
     return { selectedProvider: selected.provider };
   }
 
+  /**
+   * Publish one bounded batch after staging series and sessions. An exception
+   * rolls back every READY transition, withdrawal and projection together.
+   */
+  async publishSnapshotBatch(args: {
+    userId: string;
+    snapshots: readonly HealthSnapshotPublication[];
+    afterPublish?: (tx: PrismaTx) => Promise<void>;
+  }) {
+    const { userId, snapshots } = args;
+    if (!snapshots.length)
+      return { sampleCount: 0, deletedCount: 0, rebuiltCount: 0 };
+    const ids = snapshots.map((s) => s.snapshotId);
+    if (
+      ids.length > 1000 ||
+      snapshots.reduce((n, s) => n + s.candidates.length, 0) > 5000
+    )
+      throw new Error('Health snapshot batch exceeds publication limit');
+    const result = await this.health.runDailyPublicationTransaction(
+      userId,
+      async (tx) => {
+        const staged = await this.health.snapshots(tx).findMany({
+          where: { userId, id: { in: ids } },
+          select: { id: true, sourceObjectId: true },
+        });
+        if (staged.length !== ids.length)
+          throw new Error('Invalid health snapshot batch');
+        const sourceIds = new Map(staged.map((s) => [s.id, s.sourceObjectId]));
+        const incoming = new Map<string, ExternalHealthMetricCandidate>();
+        for (const { snapshotId, candidates } of snapshots) {
+          const sourceObjectId = sourceIds.get(snapshotId)!;
+          for (const candidate of candidates) {
+            const key = sampleIdentity(candidate);
+            if (
+              (candidate.snapshotId && candidate.snapshotId !== snapshotId) ||
+              (candidate.sourceObjectId &&
+                candidate.sourceObjectId !== sourceObjectId) ||
+              (incoming.has(key) &&
+                incoming.get(key)!.snapshotId !== snapshotId)
+            )
+              throw new Error('Health candidate outside snapshot scope');
+            incoming.set(key, { ...candidate, snapshotId, sourceObjectId });
+          }
+        }
+        const samples = this.health.samples(tx);
+        const previous = await samples.findMany({
+          where: { userId, snapshotId: { in: ids } },
+          select: {
+            id: true,
+            provider: true,
+            metricType: true,
+            externalId: true,
+            snapshotId: true,
+            localDate: true,
+            deletedAt: true,
+            projectToDaily: true,
+            dailyMetricId: true,
+          },
+        });
+        const keys: Array<{ localDate: Date; metricType: string }> = [];
+        const existing = new Map(
+          previous.map((fact) => [sampleIdentity(fact), fact]),
+        );
+        const retired: string[] = [];
+        for (const fact of previous) {
+          if (!fact.deletedAt && !incoming.has(sampleIdentity(fact)))
+            retired.push(fact.id);
+          if (
+            fact.dailyMetricId ||
+            (!fact.deletedAt &&
+              fact.projectToDaily &&
+              isHealthDailyFactSource(fact))
+          )
+            keys.push({
+              localDate: fact.localDate,
+              metricType: fact.metricType,
+            });
+        }
+        if (retired.length)
+          await samples.updateMany({
+            where: { userId, id: { in: retired } },
+            data: { deletedAt: new Date() },
+          });
+        const created: Prisma.ExternalHealthSampleCreateManyInput[] = [];
+        for (const [key, candidate] of incoming) {
+          const stored = existing.get(key);
+          if (stored && stored.snapshotId !== candidate.snapshotId)
+            throw new Error('Health candidate belongs to another snapshot');
+          if (stored)
+            await this.upsertExternalSampleWith(tx, { userId, candidate });
+          else created.push(this.sampleData(userId, candidate));
+          if (
+            candidate.projectToDaily !== false &&
+            isHealthDailyFactSource(candidate)
+          )
+            keys.push({
+              localDate: candidate.localDate,
+              metricType: candidate.metricType,
+            });
+        }
+        if (created.length) await samples.createMany({ data: created });
+        const manifests = snapshots.map(
+          ({ snapshotId, canonicalChecksum, manifest }) => ({
+            id: snapshotId,
+            checksum: canonicalChecksum,
+            manifest: { ...manifest, status: 'READY' },
+          }),
+        );
+        const published = await tx.$executeRaw`
+        UPDATE t_canonical_health_snapshot AS s
+        SET manifest = m.manifest, updated_at = (clock_timestamp() AT TIME ZONE 'UTC')
+        FROM jsonb_to_recordset(${JSON.stringify(manifests)}::jsonb) AS m(id text, checksum text, manifest jsonb)
+        WHERE s.user_id = ${userId} AND s.id = m.id
+          AND (m.checksum IS NULL OR m.checksum = s.canonical_checksum)
+      `;
+        if (published !== manifests.length)
+          throw new Error('Health snapshot publication conflict');
+        const rebuilt = await this.rebuildDailyKeys({ userId, keys }, tx);
+        await args.afterPublish?.(tx);
+        return {
+          sampleCount: incoming.size,
+          deletedCount: retired.length,
+          ...rebuilt,
+        };
+      },
+    );
+    await yieldToLoop();
+    return result;
+  }
+
   /** 对多个每日指标键去重并确定性重建。 */
   async rebuildDailyMetrics(
+    args: {
+      userId: string;
+      keys: Array<{ localDate: Date; metricType: string }>;
+    },
+    db?: PrismaTx,
+  ) {
+    if (db && args.keys.length)
+      await this.health.lockDailyUser(db, args.userId);
+    return this.rebuildDailyKeys(args, db);
+  }
+
+  private async rebuildDailyKeys(
     args: {
       userId: string;
       keys: Array<{ localDate: Date; metricType: string }>;
@@ -778,7 +929,9 @@ export class HealthDataIngestService {
         left.metricType.localeCompare(right.metricType),
     );
     for (const key of orderedKeys) {
-      await this.rebuildDailyMetric({ userId: args.userId, ...key }, db);
+      const identity = { userId: args.userId, ...key };
+      if (db) await this.rebuildLockedDailyMetric(identity, db);
+      else await this.rebuildDailyMetric(identity);
     }
     return { rebuiltCount: unique.size };
   }
@@ -871,10 +1024,7 @@ export class HealthDataIngestService {
     metricTypes: string[],
   ) {
     const dateKey = args.localDate.toISOString().slice(0, 10);
-    await acquireHashtextAdvisoryXactLock(
-      tx,
-      `health-daily-user|${args.userId}`,
-    );
+    await this.health.lockDailyUser(tx, args.userId);
     for (const metricType of [...metricTypes].sort()) {
       await acquireHashtextAdvisoryXactLock(
         tx,
@@ -1047,7 +1197,7 @@ export class HealthDataIngestService {
         })),
       );
     }
-    return this.rebuildDailyMetrics({ userId: args.userId, keys }, tx);
+    return this.rebuildDailyKeys({ userId: args.userId, keys }, tx);
   }
 
   /**
@@ -1088,10 +1238,7 @@ export class HealthDataIngestService {
 
     return this.health.runTransaction(
       async (tx) => {
-        await acquireHashtextAdvisoryXactLock(
-          tx,
-          `health-daily-user|${args.userId}`,
-        );
+        await this.health.lockDailyUser(tx, args.userId);
         const scopeWhere = {
           userId: args.userId,
           provider: args.provider,
@@ -1172,7 +1319,10 @@ export class HealthDataIngestService {
             left.localDate.valueOf() - right.localDate.valueOf() ||
             left.metricType.localeCompare(right.metricType),
         )) {
-          await this.rebuildDailyMetric({ userId: args.userId, ...key }, tx);
+          await this.rebuildLockedDailyMetric(
+            { userId: args.userId, ...key },
+            tx,
+          );
         }
         return {
           sampleCount: args.candidates.length,

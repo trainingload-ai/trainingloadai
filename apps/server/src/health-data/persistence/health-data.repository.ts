@@ -1,12 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
-import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import {
+  acquireHashtextAdvisoryXactLock,
+  isLockNotAvailable,
+} from '@/prisma/hashtext-advisory-lock';
 import {
   prismaModel,
   type PrismaClientSlice,
   type PrismaTx,
 } from '@/prisma/prisma-db';
+
+export class HealthUserLockBusyError extends Error {
+  readonly code = 'HEALTH_USER_LOCK_BUSY';
+
+  constructor(readonly cause: unknown) {
+    super('HEALTH_USER_LOCK_BUSY');
+  }
+}
 
 @Injectable()
 export class HealthDataRepository {
@@ -17,7 +28,7 @@ export class HealthDataRepository {
   }
 
   observations(tx?: PrismaClientSlice<'externalHealthObservation'>) {
-    return prismaModel(this.prisma,tx).externalHealthObservation;
+    return prismaModel(this.prisma, tx).externalHealthObservation;
   }
 
   samples(tx?: PrismaClientSlice<'externalHealthSample'>) {
@@ -50,17 +61,38 @@ export class HealthDataRepository {
 
   runTransaction<T>(
     fn: (tx: PrismaTx) => Promise<T>,
-    options?: { maxWait?: number; timeout?: number; isolationLevel?: Prisma.TransactionIsolationLevel },
+    options?: {
+      maxWait?: number;
+      timeout?: number;
+      isolationLevel?: Prisma.TransactionIsolationLevel;
+    },
   ): Promise<T> {
     return this.prisma.$transaction(fn, options);
   }
 
-  /** Serialize source registration with publication for the same athlete. */
-  runDailyPublicationTransaction<T>(userId: string, fn: (tx: PrismaTx) => Promise<T>) {
-    return this.runTransaction(async (tx) => {
+  async lockDailyUser(tx: PrismaTx, userId: string) {
+    // Bound each of the two advisory lock statements even in caller-owned transactions.
+    await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '1500ms'");
+    try {
       await acquireHashtextAdvisoryXactLock(tx, `health-daily-user|${userId}`);
-      return fn(tx);
-    });
+    } catch (error) {
+      if (isLockNotAvailable(error)) throw new HealthUserLockBusyError(error);
+      throw error;
+    }
+  }
+
+  /** Serialize source registration with publication for the same athlete. */
+  runDailyPublicationTransaction<T>(
+    userId: string,
+    fn: (tx: PrismaTx) => Promise<T>,
+  ) {
+    return this.runTransaction(
+      async (tx) => {
+        await this.lockDailyUser(tx, userId);
+        return fn(tx);
+      },
+      { timeout: 30_000 },
+    );
   }
 
   transaction(operations: Prisma.PrismaPromise<unknown>[]) {

@@ -543,11 +543,18 @@ describe('HealthDataIngestService', () => {
         }),
       }),
     );
-    expect(prisma.$executeRawUnsafe.mock.calls.slice(0, 4)).toEqual([
+    expect(prisma.$executeRawUnsafe.mock.calls.slice(0, 5)).toEqual([
+      ["SET LOCAL lock_timeout = '1500ms'"],
       [HASHTEXT_ADVISORY_XACT_LOCK_SQL, 'health-daily-user|user-1'],
       [REGISTERED_ADVISORY_XACT_LOCK_SQL, 'health-daily-user|user-1'],
-      [HASHTEXT_ADVISORY_XACT_LOCK_SQL, 'health-daily|user-1|2026-06-20|STEP_COUNT'],
-      [REGISTERED_ADVISORY_XACT_LOCK_SQL, 'health-daily|user-1|2026-06-20|STEP_COUNT'],
+      [
+        HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+        'health-daily|user-1|2026-06-20|STEP_COUNT',
+      ],
+      [
+        REGISTERED_ADVISORY_XACT_LOCK_SQL,
+        'health-daily|user-1|2026-06-20|STEP_COUNT',
+      ],
     ]);
   });
 

@@ -172,42 +172,42 @@
     },
     {
       "file": "apps/server/src/health-data/health-series-storage.service.ts",
-      "line": 156,
+      "line": 164,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "const outputPath = path.join(tmpdir(), `${tableName}.parquet`);"
     },
     {
       "file": "apps/server/src/health-data/health-series-storage.service.ts",
-      "line": 211,
+      "line": 205,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.unlink(outputPath).catch(() => undefined);"
     },
     {
       "file": "apps/server/src/health-data/health-series-storage.service.ts",
-      "line": 353,
+      "line": 425,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "const readDir = path.join(tmpdir(), `health-series-read-${randomUUID()}`);"
     },
     {
       "file": "apps/server/src/health-data/health-series-storage.service.ts",
-      "line": 354,
+      "line": 426,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(readDir, { recursive: true });"
     },
     {
       "file": "apps/server/src/health-data/health-series-storage.service.ts",
-      "line": 367,
+      "line": 440,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.writeFile(localPath, buffer);"
     },
     {
       "file": "apps/server/src/health-data/health-series-storage.service.ts",
-      "line": 495,
+      "line": 553,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.rm(readDir, { recursive: true, force: true });"
@@ -543,147 +543,147 @@
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 341,
+      "line": 342,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "const workingDirectory = await fs.mkdtemp("
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 342,
+      "line": 343,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "path.join(tmpdir(), 'trainingload-user-export-'),"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 372,
+      "line": 373,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(root, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 458,
+      "line": 459,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.rm(workingDirectory, { recursive: true, force: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 464,
+      "line": 465,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.rm(result.workingDirectory, { recursive: true, force: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 468,
+      "line": 469,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "const directory = tmpdir();"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 482,
+      "line": 483,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.rm(workingDirectory, { recursive: true, force: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 497,
+      "line": 498,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(schemaDirectory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 498,
+      "line": 499,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(guideDirectory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 504,
+      "line": 505,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.writeFile("
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 509,
+      "line": 510,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.writeFile("
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 514,
+      "line": 515,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.writeFile("
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1346,
+      "line": 1353,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(directory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1375,
+      "line": 1382,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.rm(destination, { force: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1901,
+      "line": 1908,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(recordOutputDirectory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1902,
+      "line": 1909,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(lengthOutputDirectory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1903,
+      "line": 1910,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fs.mkdir(stagingDirectory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1941,
+      "line": 1948,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.rm(localParquet, { force: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 1952,
+      "line": 1959,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fs.rm(stagingDirectory, { recursive: true, force: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 2088,
+      "line": 2095,
       "owner": "apps",
       "classification": "authoritative-or-export",
       "expression": "await fs.mkdir(outputDirectory, { recursive: true });"
     },
     {
       "file": "apps/server/src/user-data-export/user-data-export-archive.service.ts",
-      "line": 2089,
+      "line": 2096,
       "owner": "apps",
       "classification": "ephemeral",
       "expression": "await fs.mkdir(stagingDirectory, { recursive: true });"

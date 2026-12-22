@@ -1,6 +1,7 @@
 import { OnEvent } from '@nestjs/event-emitter';
 import { IMPORT_ITEM_WAKE_EVENT } from './importing.events';
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
+import { isLockNotAvailable } from '@/prisma/hashtext-advisory-lock';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { inheritedImportAuthorization } from './import-publication-authorization';
@@ -338,39 +339,34 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async markStatus(
+  private async markStatus(id: string, status: ImportItemJobStatus) {
+    await this.updateClaimedItem(id, { status });
+  }
+
+  private async finishItem(
     id: string,
-    status: ImportItemJobStatus,
-    extra?: ImportItemJobStatusExtra,
+    batchJobId: string,
+    status: 'DONE' | 'SKIPPED',
+    extra: ImportItemJobStatusExtra,
     tx?: Prisma.TransactionClient,
   ) {
-    const terminal = ['DONE', 'SKIPPED', 'DEAD'].includes(status);
     const lockToken = this.activeLeaseTokens.get(id);
-    if (terminal && lockToken && this.revisionedItems.has(id)) {
-      await this.importJobs.finishRevisionedItem(
-        {
-          id,
-          lockToken,
-          data: {
-            status,
-            ...extra,
-            lockToken: null,
-            leaseExpiresAt: null,
-          },
-        },
-        tx,
-      );
+    const data = { status, ...extra, lockToken: null, leaseExpiresAt: null };
+    if (lockToken && this.revisionedItems.has(id)) {
+      await this.importJobs.finishRevisionedItem({ id, lockToken, data }, tx);
       return;
     }
-    await this.updateClaimedItem(
-      id,
-      {
-        status,
-        ...extra,
-        ...(terminal ? { lockToken: null, leaseExpiresAt: null } : {}),
-      },
-      tx,
-    );
+    const publish = async (transaction: Prisma.TransactionClient) => {
+      await this.updateClaimedItem(id, data, transaction);
+      await this.importBatchService.refreshBatchProgress(
+        batchJobId,
+        transaction,
+        lockToken ? status : undefined,
+      );
+    };
+    if (tx) return publish(tx);
+    if (!lockToken) return this.updateClaimedItem(id, data);
+    return this.prisma.$transaction(publish, { timeout: 15_000 });
   }
 
   // A direct importer can lose its lease after persisting the input but before
@@ -524,14 +520,11 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     directInput?: ImportItemJobWithSource,
   ) {
     const finish = async (transaction: Prisma.TransactionClient) => {
-      await this.markStatus(
+      await this.finishItem(
         jobId,
+        batchJobId,
         'DONE',
         await this.completionData(transaction, directInput),
-        transaction,
-      );
-      await this.importBatchService.refreshBatchProgress(
-        batchJobId,
         transaction,
       );
     };
@@ -913,8 +906,15 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             } as ImportItemSourceRef),
           })),
         });
-      await this.markStatus(
+      if (tx && args.payloads.length) {
+        await this.importJobs.batchJobs(tx).update({
+          where: { id: args.batchJobId },
+          data: { totalCount: { increment: args.payloads.length } },
+        });
+      }
+      await this.finishItem(
         args.jobId,
+        args.batchJobId,
         'SKIPPED',
         {
           completedAt: new Date(),
@@ -1062,8 +1062,9 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
               thirdPartyActivityId,
               tx,
             );
-          await this.markStatus(
+          await this.finishItem(
             args.jobId,
+            args.batchJobId,
             'DONE',
             await this.completionData(tx, args.directInput),
             tx,
@@ -1203,11 +1204,16 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         });
       }
       if (preprocessing?.finished) {
-        await this.markStatus(job.id, $Enums.ImportItemJobStatus.DONE, {
-          completedAt: new Date(),
-          lastError: null,
-          lastErrorCode: null,
-        });
+        await this.finishItem(
+          job.id,
+          job.batchJobId,
+          $Enums.ImportItemJobStatus.DONE,
+          {
+            completedAt: new Date(),
+            lastError: null,
+            lastErrorCode: null,
+          },
+        );
         return;
       }
 
@@ -1217,6 +1223,26 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         startedAt,
       });
     } catch (error) {
+      // A competing publisher owns the user lock. Return only our lease and
+      // leave the failure budget intact, including for revisioned sources.
+      if (
+        job.lockToken &&
+        (isLockNotAvailable(error) ||
+          (error as { code?: unknown })?.code === 'HEALTH_USER_LOCK_BUSY')
+      ) {
+        await this.importJobs.itemJobs().updateMany({
+          where: { id: job.id, userId: job.userId, lockToken: job.lockToken },
+          data: {
+            status: 'QUEUED',
+            availableAt: new Date(
+              Date.now() + 1000 + Math.floor(Math.random() * 2000),
+            ),
+            lockToken: null,
+            leaseExpiresAt: null,
+          },
+        });
+        return;
+      }
       // 失败时重试
       await this.failClaimedItem(job, error, thirdPartyActivityId);
     } finally {
@@ -1224,8 +1250,6 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       clearInterval(heartbeat);
       this.activeLeaseTokens.delete(job.id);
       this.revisionedItems.delete(job.id);
-      // 刷新批次进度
-      await this.importBatchService.refreshBatchProgress(job.batchJobId);
     }
   }
 
@@ -1279,11 +1303,16 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
 
       // 0 条 → SKIPPED；多条 → 拆成子 item；1 条 → 物化
       if (normalized.payloads.length === 0) {
-        await this.markStatus(job.id, $Enums.ImportItemJobStatus.SKIPPED, {
-          completedAt: new Date(),
-          lastErrorCode: 'no_payloads',
-          lastError: '适配器未返回标准活动载荷',
-        });
+        await this.finishItem(
+          job.id,
+          job.batchJobId,
+          $Enums.ImportItemJobStatus.SKIPPED,
+          {
+            completedAt: new Date(),
+            lastErrorCode: 'no_payloads',
+            lastError: '适配器未返回标准活动载荷',
+          },
+        );
       } else if (normalized.payloads.length > 1) {
         // 多条 → 拆成子 item
         await this.fanOutCanonicalPayloads({
@@ -1403,6 +1432,11 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           tx,
         );
       }
+      await this.importBatchService.refreshBatchProgress(
+        job.batchJobId,
+        tx,
+        'SKIPPED',
+      );
       return true;
     };
     const identity =
@@ -1612,50 +1646,58 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       sourceFetch?.code;
     const msg = error instanceof Error ? error.message : String(error);
     const lockToken = this.activeLeaseTokens.get(job.id);
-    let row: { attempts: number; activityId: number | null } | null;
-    if (lockToken) {
-      const result = await this.importJobs.itemJobs().updateMany({
-        where: { id: job.id, lockToken },
-        data: {
-          status: permanent ? 'DEAD' : 'FAILED',
-          attempts: { increment: 1 },
-          lastError: msg,
-          outcome: fetchOutcome,
-          ...(errorCode && { lastErrorCode: errorCode }),
-          completedAt: permanent ? new Date() : null,
-          availableAt: new Date(Date.now() + 30 * 60_000),
-          lockToken: null,
-          leaseExpiresAt: null,
-        },
-      });
-      row =
-        result.count === 1
-          ? await this.importJobs.itemJobs().findUnique({
-              where: { id: job.id },
-              select: { attempts: true, activityId: true },
-            })
-          : null;
-    } else {
-      row = await this.importJobs.itemJobs().update({
-        where: { id: job.id },
-        data: {
-          status: permanent ? 'DEAD' : 'FAILED',
-          attempts: { increment: 1 },
-          lastError: msg,
-          outcome: fetchOutcome,
-          ...(errorCode && { lastErrorCode: errorCode }),
-          completedAt: permanent ? new Date() : null,
-        },
-        select: { attempts: true, activityId: true },
-      });
-    }
+    const maxAttempts =
+      this.configService.get<number>('importItemWorker.maxAttempts') ?? 6;
+    const row = await this.prisma.$transaction(
+      async (tx) => {
+        const items = this.importJobs.itemJobs(tx);
+        const result = await items.updateMany({
+          where: { id: job.id, ...(lockToken ? { lockToken } : {}) },
+          data: {
+            status: permanent ? 'DEAD' : 'FAILED',
+            attempts: { increment: 1 },
+            lastError: msg,
+            outcome: fetchOutcome,
+            ...(errorCode && { lastErrorCode: errorCode }),
+            completedAt: permanent ? new Date() : null,
+            lockToken: null,
+            leaseExpiresAt: null,
+          },
+        });
+        if (result.count !== 1) return null;
+        const current = await items.findUnique({
+          where: { id: job.id },
+          select: { attempts: true, activityId: true },
+        });
+        if (!current) return null;
+        const terminal = permanent || current.attempts >= maxAttempts;
+        if (!permanent) {
+          await items.update({
+            where: { id: job.id },
+            data: terminal
+              ? { status: 'DEAD', completedAt: new Date() }
+              : {
+                  availableAt: new Date(
+                    Date.now() + backoffMs(current.attempts),
+                  ),
+                },
+          });
+        }
+        if (terminal)
+          await this.importBatchService.refreshBatchProgress(
+            job.batchJobId,
+            tx,
+            lockToken ? 'DEAD' : undefined,
+          );
+        return current;
+      },
+      { timeout: 15_000 },
+    );
     if (!row) {
       this.logger.warn(`[导入项] 失败结果未写入：租约已转移，item=${job.id}`);
       return;
     }
     const attempts = row.attempts ?? 0;
-    const maxAttempts =
-      this.configService.get<number>('importItemWorker.maxAttempts') ?? 6;
 
     const terminal = permanent || attempts >= maxAttempts;
 
@@ -1723,24 +1765,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           sourceKind: job.sourceKind,
         });
       }
-      await this.importJobs.itemJobs().update({
-        where: { id: job.id },
-        data: {
-          status: 'DEAD',
-          completedAt: new Date(),
-          lockToken: null,
-          leaseExpiresAt: null,
-        },
-      });
-      return;
     }
-
-    await this.importJobs.itemJobs().update({
-      where: { id: job.id },
-      data: {
-        availableAt: new Date(Date.now() + backoffMs(attempts)),
-      },
-    });
   }
   /**
    * 处理导入项任务队列中的任务

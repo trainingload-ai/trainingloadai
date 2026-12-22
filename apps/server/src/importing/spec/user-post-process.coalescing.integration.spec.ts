@@ -235,7 +235,9 @@ describe('durable user post-process coalescing', () => {
       failedProviders: [],
       failedCount: 0,
     }));
-    const notifications = new NotificationDomainService(new NotificationRepository(db as never));
+    const notifications = new NotificationDomainService(
+      new NotificationRepository(db as never),
+    );
     const service = new UserPostProcessWorkerService(
       db as never,
       { get: () => undefined } as never,
@@ -676,9 +678,9 @@ describe('durable user post-process coalescing', () => {
           analysisFailedActivities: 0,
         },
       });
-      expect(await db.notification.findMany({ select: notificationSelect })).toMatchObject([
-        { kind: 'IMPORT_BATCH_PARTIAL_FAILED' },
-      ]);
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toMatchObject([{ kind: 'IMPORT_BATCH_PARTIAL_FAILED' }]);
       expect(
         (await batches.getBatchItems(row.batch.id, 'athlete-a')).items[3],
       ).toMatchObject({
@@ -859,15 +861,26 @@ describe('durable user post-process coalescing', () => {
         .spyOn(batches, 'refreshBatchProgress')
         .mockRejectedValueOnce(new Error('worker stopped before aggregation'));
       try {
-        await expect(importer.processJob(claimed)).rejects.toThrow(
-          'worker stopped before aggregation',
-        );
+        await importer.processJob(claimed);
+        expect(
+          await db.importItemJob.findUnique({ where: { id: claimed.id } }),
+        ).toMatchObject({
+          status: 'FAILED',
+          attempts: 1,
+          completedAt: null,
+        });
       } finally {
         interrupted.mockRestore();
       }
-      expect(
-        await db.importItemJob.findUnique({ where: { id: available.item.id } }),
-      ).toMatchObject({ status: 'SKIPPED', lastErrorCode: 'no_payloads' });
+      // Simulate a legacy writer that committed the item before its counter.
+      await db.importItemJob.update({
+        where: { id: available.item.id },
+        data: {
+          status: 'SKIPPED',
+          lastErrorCode: 'no_payloads',
+          completedAt: now,
+        },
+      });
       expect(
         await db.importBatchJob.findUnique({
           where: { id: available.batch.id },
@@ -1165,16 +1178,30 @@ describe('durable user post-process coalescing', () => {
   it('commits a DEAD job, partial failure and one notification together after worker reclaim', async () => {
     const now = new Date();
     const row = await seed({ createdAt: at(now, -20_000) });
-    const ready = await seed({ createdAt: at(now, -19_000), pendingItem: true });
-    const legacyReady = await seed({ createdAt: at(now, -18_000), pendingItem: true });
+    const ready = await seed({
+      createdAt: at(now, -19_000),
+      pendingItem: true,
+    });
+    const legacyReady = await seed({
+      createdAt: at(now, -18_000),
+      pendingItem: true,
+    });
     for (const [index, entry] of [ready, legacyReady].entries()) {
       await db.activity.update({
         where: { id: entry.activity.id },
-        data: { processingStatus: index === 0 ? 'READY' : 'ANALYZING', readyAt: now },
+        data: {
+          processingStatus: index === 0 ? 'READY' : 'ANALYZING',
+          readyAt: now,
+        },
       });
       await db.importItemJob.update({
         where: { id: entry.item.id },
-        data: { batchJobId: row.batch.id, position: index + 1, status: 'DONE', lockToken: null },
+        data: {
+          batchJobId: row.batch.id,
+          position: index + 1,
+          status: 'DONE',
+          lockToken: null,
+        },
       });
     }
     await db.importBatchJob.update({
@@ -1186,23 +1213,42 @@ describe('durable user post-process coalescing', () => {
       data: { attempts: 5 },
     });
 
-    const failedReplay = jest.fn(async (_request: Record<string, unknown>): Promise<never> => {
-      throw new Error('synthetic post-processing failure');
-    });
+    const failedReplay = jest.fn(
+      async (_request: Record<string, unknown>): Promise<never> => {
+        throw new Error('synthetic post-processing failure');
+      },
+    );
     const first = scheduler(failedReplay);
-    const publish = first.notifications.ensureNotification.bind(first.notifications);
-    jest.spyOn(first.notifications, 'ensureNotification').mockImplementationOnce(async (...args) => {
-      await publish(...args);
-      throw new Error('synthetic interruption after notification insertion');
-    });
+    const publish = first.notifications.ensureNotification.bind(
+      first.notifications,
+    );
+    jest
+      .spyOn(first.notifications, 'ensureNotification')
+      .mockImplementationOnce(async (...args) => {
+        await publish(...args);
+        throw new Error('synthetic interruption after notification insertion');
+      });
     const [original] = await first.worker.claimBatch(1, now);
-    await expect(first.worker.processJob(original)).rejects.toThrow('synthetic interruption');
-    expect(await db.userPostProcessJob.findUniqueOrThrow({ where: { id: original.id } }))
-      .toMatchObject({ status: 'RUNNING', attempts: 5, lockToken: original.lockToken });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: row.batch.id } }))
-      .toMatchObject({ status: 'POST_PROCESSING', notificationSentAt: null });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }))
-      .toMatchObject({ processingStatus: 'ANALYZING' });
+    await expect(first.worker.processJob(original)).rejects.toThrow(
+      'synthetic interruption',
+    );
+    expect(
+      await db.userPostProcessJob.findUniqueOrThrow({
+        where: { id: original.id },
+      }),
+    ).toMatchObject({
+      status: 'RUNNING',
+      attempts: 5,
+      lockToken: original.lockToken,
+    });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: row.batch.id },
+      }),
+    ).toMatchObject({ status: 'POST_PROCESSING', notificationSentAt: null });
+    expect(
+      await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }),
+    ).toMatchObject({ processingStatus: 'ANALYZING' });
     expect(await db.notification.count()).toBe(0);
 
     const second = scheduler(failedReplay);
@@ -1214,68 +1260,97 @@ describe('durable user post-process coalescing', () => {
     await scheduler().worker.drain();
     await jobs.refreshBatchProgress(row.batch.id);
 
-    expect(await db.userPostProcessJob.findUniqueOrThrow({ where: { id: original.id } }))
-      .toMatchObject({ status: 'DEAD', attempts: 6 });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: row.batch.id } }))
-      .toMatchObject({ status: 'PARTIAL_FAILED', successCount: 3, failedCount: 0, notificationSentAt: expect.any(Date) });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }))
-      .toMatchObject({ processingStatus: 'FAILED' });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: ready.activity.id } }))
-      .toMatchObject({ processingStatus: 'READY', readyAt: now });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: legacyReady.activity.id } }))
-      .toMatchObject({ processingStatus: 'ANALYZING', readyAt: now });
-    expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
+    expect(
+      await db.userPostProcessJob.findUniqueOrThrow({
+        where: { id: original.id },
+      }),
+    ).toMatchObject({ status: 'DEAD', attempts: 6 });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: row.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'PARTIAL_FAILED',
+      successCount: 3,
+      failedCount: 0,
+      notificationSentAt: expect.any(Date),
+    });
+    expect(
+      await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }),
+    ).toMatchObject({ processingStatus: 'FAILED' });
+    expect(
+      await db.activity.findUniqueOrThrow({ where: { id: ready.activity.id } }),
+    ).toMatchObject({ processingStatus: 'READY', readyAt: now });
+    expect(
+      await db.activity.findUniqueOrThrow({
+        where: { id: legacyReady.activity.id },
+      }),
+    ).toMatchObject({ processingStatus: 'ANALYZING', readyAt: now });
+    expect(
+      await db.notification.findMany({ select: notificationSelect }),
+    ).toEqual([
       expect.objectContaining({
         kind: 'IMPORT_BATCH_PARTIAL_FAILED',
         dedupeKey: `import-batch:${row.batch.id}`,
-        bodyMarkdown: expect.stringContaining('Activity analysis could not finish'),
-        data: expect.objectContaining({ batchStatus: 'PARTIAL_FAILED', postProcessingFailed: true }),
+        bodyMarkdown: expect.stringContaining(
+          'Activity analysis could not finish',
+        ),
+        data: expect.objectContaining({
+          batchStatus: 'PARTIAL_FAILED',
+          postProcessingFailed: true,
+        }),
       }),
     ]);
   });
 
-  concurrent('waits on the fitness lock before locking a failed batch or its activities', async () => {
-    const now = new Date();
-    const row = await seed({ createdAt: at(now, -20_000) });
-    await db.userPostProcessJob.update({
-      where: { id: row.post!.id },
-      data: { attempts: 5 },
-    });
-    const { worker } = scheduler(jest.fn(async (): Promise<never> => {
-      throw new Error('synthetic post-processing failure');
-    }));
-    const [job] = await worker.claimBatch(1, now);
+  concurrent(
+    'waits on the fitness lock before locking a failed batch or its activities',
+    async () => {
+      const now = new Date();
+      const row = await seed({ createdAt: at(now, -20_000) });
+      await db.userPostProcessJob.update({
+        where: { id: row.post!.id },
+        data: { attempts: 5 },
+      });
+      const { worker } = scheduler(
+        jest.fn(async (): Promise<never> => {
+          throw new Error('synthetic post-processing failure');
+        }),
+      );
+      const [job] = await worker.claimBatch(1, now);
 
       const locked = lockSignal();
       const release = lockSignal();
-    const replay = db.$transaction(async (tx) => {
-      await lockFitnessUser(tx, job.userId);
-      locked.resolve();
-      await release.promise;
-      await tx.$queryRaw`SELECT id FROM t_import_batch_job WHERE id = ${row.batch.id} FOR UPDATE NOWAIT`;
-      await tx.$queryRaw`SELECT id FROM t_activity WHERE id = ${row.activity.id} FOR UPDATE NOWAIT`;
-    });
-    await Promise.race([locked.promise, replay]);
-    const failure = worker.processJob(job);
-    try {
-      let waitingForLock = false;
-      for (let attempt = 0; attempt < 50 && !waitingForLock; attempt++) {
-        const [lock] = await db.$queryRaw<Array<{ waiting: boolean }>>`
+      const replay = db.$transaction(async (tx) => {
+        await lockFitnessUser(tx, job.userId);
+        locked.resolve();
+        await release.promise;
+        await tx.$queryRaw`SELECT id FROM t_import_batch_job WHERE id = ${row.batch.id} FOR UPDATE NOWAIT`;
+        await tx.$queryRaw`SELECT id FROM t_activity WHERE id = ${row.activity.id} FOR UPDATE NOWAIT`;
+      });
+      await Promise.race([locked.promise, replay]);
+      const failure = worker.processJob(job);
+      try {
+        let waitingForLock = false;
+        for (let attempt = 0; attempt < 50 && !waitingForLock; attempt++) {
+          const [lock] = await db.$queryRaw<Array<{ waiting: boolean }>>`
           SELECT EXISTS(SELECT 1 FROM pg_locks
             WHERE locktype = 'advisory' AND NOT granted) AS waiting
         `;
-        waitingForLock = lock.waiting;
-        if (!waitingForLock)
-          await new Promise((done) => setTimeout(done, 10));
+          waitingForLock = lock.waiting;
+          if (!waitingForLock)
+            await new Promise((done) => setTimeout(done, 10));
+        }
+        expect(waitingForLock).toBe(true);
+      } finally {
+        release.resolve();
+        await Promise.all([replay, failure]);
       }
-      expect(waitingForLock).toBe(true);
-    } finally {
-      release.resolve();
-      await Promise.all([replay, failure]);
-    }
-    expect(await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }))
-      .toMatchObject({ processingStatus: 'FAILED' });
-  });
+      expect(
+        await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }),
+      ).toMatchObject({ processingStatus: 'FAILED' });
+    },
+  );
 
   it('recovers old unpublished DEAD batches, retaining the maintenance silence policy', async () => {
     const now = new Date();
@@ -1296,11 +1371,26 @@ describe('durable user post-process coalescing', () => {
 
     await scheduler().worker.drain();
     await scheduler().worker.drain();
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: failed.batch.id } }))
-      .toMatchObject({ status: 'FAILED', failedCount: 1, notificationSentAt: expect.any(Date) });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: silent.batch.id } }))
-      .toMatchObject({ status: 'PARTIAL_FAILED', notificationSentAt: expect.any(Date) });
-    expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: failed.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'FAILED',
+      failedCount: 1,
+      notificationSentAt: expect.any(Date),
+    });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: silent.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'PARTIAL_FAILED',
+      notificationSentAt: expect.any(Date),
+    });
+    expect(
+      await db.notification.findMany({ select: notificationSelect }),
+    ).toEqual([
       expect.objectContaining({
         dedupeKey: `import-batch:${failed.batch.id}`,
         data: expect.objectContaining({ batchStatus: 'FAILED' }),
@@ -1325,10 +1415,19 @@ describe('durable user post-process coalescing', () => {
       data: { activityId: failed.activity.id },
     });
     await scheduler().worker.drain();
-    expect(await db.activity.findUniqueOrThrow({ where: { id: failed.activity.id } }))
-      .toMatchObject({ processingStatus: 'ANALYZING' });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: failed.batch.id } }))
-      .toMatchObject({ status: 'PARTIAL_FAILED', notificationSentAt: expect.any(Date) });
+    expect(
+      await db.activity.findUniqueOrThrow({
+        where: { id: failed.activity.id },
+      }),
+    ).toMatchObject({ processingStatus: 'ANALYZING' });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: failed.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'PARTIAL_FAILED',
+      notificationSentAt: expect.any(Date),
+    });
   });
 
   it.each([false, true])(
@@ -1342,7 +1441,10 @@ describe('durable user post-process coalescing', () => {
       });
       await db.importBatchJob.update({
         where: { id: row.batch.id },
-        data: { status: 'PARTIAL_FAILED', notificationSentAt: markerWritten ? now : null },
+        data: {
+          status: 'PARTIAL_FAILED',
+          notificationSentAt: markerWritten ? now : null,
+        },
       });
       const previous = await db.notification.create({
         select: { id: true },
@@ -1355,12 +1457,17 @@ describe('durable user post-process coalescing', () => {
       });
       await scheduler().worker.drain();
       await scheduler().worker.drain();
-      expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toEqual([
         expect.objectContaining({
           id: previous.id,
           kind: 'IMPORT_BATCH_PARTIAL_FAILED',
           cancelledAt: null,
-          data: expect.objectContaining({ batchStatus: 'PARTIAL_FAILED', postProcessingFailed: true }),
+          data: expect.objectContaining({
+            batchStatus: 'PARTIAL_FAILED',
+            postProcessingFailed: true,
+          }),
         }),
       ]);
     },

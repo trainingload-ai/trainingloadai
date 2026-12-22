@@ -13,6 +13,7 @@ import { ActivityService } from '@/api/activity/activity.service';
 import { RUNNING_PACE_ESTIMATE } from '@/algorithm/GOVSS';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
+import { healthSeriesParquetScan } from '@/health-data/health-series-parquet';
 import { HealthFileQueryService } from '@/health-data/health-file-query.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
@@ -664,7 +665,11 @@ export class UserDataExportArchiveService {
         'User-configurable application preferences without generated AI content or entitlement metadata.',
       primaryKey: ['category'],
       rows: settings
-        .filter((item) => isPublicUserSettingCategory(item.category) || item.category === 'STRENGTH_EXERCISE_LIBRARY')
+        .filter(
+          (item) =>
+            isPublicUserSettingCategory(item.category) ||
+            item.category === 'STRENGTH_EXERCISE_LIBRARY',
+        )
         .map((item) => ({
           category: item.category,
           value: item.value,
@@ -684,7 +689,9 @@ export class UserDataExportArchiveService {
         'Source message identifiers, raw conversation text, extraction jobs, and model reasoning are excluded.',
       ],
       rows: athleteMemoryDocuments.map((item) => ({
-        name: 'athlete.md', markdown: item.markdown, version: item.version,
+        name: 'athlete.md',
+        markdown: item.markdown,
+        version: item.version,
         updatedAt: item.updatedAt.toISOString(),
       })),
     });
@@ -2119,31 +2126,27 @@ export class UserDataExportArchiveService {
     const logEvery = Math.max(1, Math.ceil(groupedFiles.length / 10));
     try {
       for (const [groupIndex, [groupKey, group]] of groupedFiles.entries()) {
-        const localPaths = group.files.map((_, fileIndex) =>
+        const keys = [...new Set(group.files.map((file) => file.parquetPath))];
+        const localPaths = keys.map((_, fileIndex) =>
           path.join(stagingDirectory, `${groupIndex}-${fileIndex}.parquet`),
         );
-        const available = new Array<boolean>(group.files.length).fill(false);
+        const available = new Map<string, string>();
         try {
           await forEachWithConcurrency(
-            group.files,
+            keys,
             SERIES_DOWNLOAD_CONCURRENCY,
-            async (file, fileIndex) => {
+            async (key, fileIndex) => {
+              const localPath = localPaths[fileIndex]!;
               try {
-                await this.storage.copyFileToPath(
-                  file.parquetPath,
-                  localPaths[fileIndex]!,
-                );
-                available[fileIndex] = true;
+                await this.storage.copyFileToPath(key, localPath);
+                available.set(key, localPath);
               } catch {
-                available[fileIndex] = false;
+                // Missing objects are reported by logical partition below.
               }
             },
           );
-          const readablePaths = localPaths.filter(
-            (_, fileIndex) => available[fileIndex],
-          );
-          const readableFiles = group.files.filter(
-            (_, fileIndex) => available[fileIndex],
+          const readableFiles = group.files.filter((file) =>
+            available.has(file.parquetPath),
           );
           const missingCount = group.files.length - readableFiles.length;
           if (missingCount > 0) {
@@ -2151,7 +2154,7 @@ export class UserDataExportArchiveService {
               `${missingCount} health series partition(s) are unavailable for ${group.metricCode} in ${group.month}.`,
             );
           }
-          if (readablePaths.length === 0) continue;
+          if (readableFiles.length === 0) continue;
 
           const suffix = createHash('sha256')
             .update(groupKey)
@@ -2161,9 +2164,6 @@ export class UserDataExportArchiveService {
             outputDirectory,
             `${safePathPart(group.metricCode, 'metric')}-${group.month}-${safePathPart(group.provider, 'provider')}-${suffix}.csv`,
           );
-          const parquetList = `[${readablePaths
-            .map((filePath) => sqlString(filePath))
-            .join(', ')}]`;
           await connection.run(`
             COPY (
               SELECT
@@ -2185,7 +2185,7 @@ export class UserDataExportArchiveService {
                 source_message AS sourceMessage,
                 source_index AS sourceIndex,
                 attributes_json AS metadata
-              FROM read_parquet(${parquetList}, union_by_name=true)
+              FROM ${healthSeriesParquetScan(readableFiles, available)}
               ORDER BY timestamp_utc_ms, source_index
             ) TO ${sqlString(outputPath)} (FORMAT CSV, HEADER true)
           `);

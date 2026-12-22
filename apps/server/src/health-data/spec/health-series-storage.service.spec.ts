@@ -90,6 +90,71 @@ describe('HealthSeriesStorageService', () => {
     expect(duckDB).not.toHaveBeenCalled();
   });
 
+  it('shares one object per day while retaining snapshot eligibility and coverage', async () => {
+    const buffers = new Map<string, Buffer>();
+    const uploadFile = jest.fn(async ({ buffer }: Express.Multer.File) => {
+      const fileKey = String(buffers.size);
+      buffers.set(fileKey, buffer);
+      return { fileKey };
+    });
+    const getFileWithKey = jest.fn(async (key: string) => buffers.get(key));
+    const manifests = new Map<string, Record<string, unknown>>();
+    const prisma = {
+      canonicalHealthSnapshot: {
+        findMany: async () =>
+          ['a', 'b', 'c'].map((id) => ({ id, userId: query.userId })),
+      },
+      healthSeriesFile: {
+        create: async ({ data }: { data: Record<string, unknown> }) => {
+          manifests.set(String(data.snapshotId), data);
+          return data;
+        },
+        findMany: async ({ where }: { where: { snapshotId?: unknown } }) =>
+          where.snapshotId ? [] : [...manifests.values()],
+      },
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback(prisma),
+    };
+    service = new HealthSeriesStorageService(
+      prisma as never,
+      { uploadFile, getFileWithKey } as never,
+      { get: () => 'LOCAL' } as never,
+      {} as never,
+      new HealthDataRepository(prisma as never),
+    );
+    const partitions = ['a', 'b', 'c'].map((snapshotId, index) => ({
+      userId: query.userId,
+      snapshotId,
+      provider: 'GARMIN' as const,
+      sourceNamespace: 'test',
+      metricCode: query.metricCode,
+      valueType: 'POINT' as const,
+      unit: 'bpm',
+      localDate: new Date(+query.localDates[0] + (index === 1 ? 86400000 : 0)),
+      rows: Array.from({ length: index === 0 ? 2 : 1 }, (_, i) => ({
+        timestampUtcMs: (index === 1 ? 3000 : 1000) + i * 1000,
+        value: 60 + index,
+        sourceMessage: 'test',
+        sourceIndex: i,
+        status: 'valid',
+      })),
+    }));
+    await expect(
+      service.storePartitionsBatch([{ ...partitions[0], userId: 'different' }]),
+    ).rejects.toThrow('owner');
+    const files = await service.storePartitionsBatch(partitions);
+    expect(uploadFile).toHaveBeenCalledTimes(2);
+    expect(files.map((file) => file.snapshotId)).toEqual(['a', 'b', 'c']);
+    expect(
+      (await service.readMetricRows(query)).map((row) => row.value),
+    ).toEqual([60, 60, 61]);
+    expect(getFileWithKey).toHaveBeenCalledTimes(2);
+    manifests.delete('a');
+    expect(
+      (await service.readMetricRows(query)).map((row) => row.value),
+    ).toEqual([62, 61]);
+  });
+
   it('writes parquet and applies point/interval-specific deduplication', async () => {
     let uploadedBuffer: Buffer | undefined;
     let uploadIndex = 0;
@@ -109,10 +174,6 @@ describe('HealthSeriesStorageService', () => {
     };
     const prisma = {
       healthSeriesFile: {
-        findFirst: jest.fn(async () => ({
-          id: 'series-1',
-          parquetPath: 'health/old.parquet',
-        })),
         create: jest.fn(
           async ({ data }: { data: Record<string, unknown> }) => ({
             id: 'series-1',
@@ -125,26 +186,37 @@ describe('HealthSeriesStorageService', () => {
             ...data,
           }),
         ),
-        findMany: jest.fn(async () => [
-          {
-            parquetPath: 'health/missing.parquet',
-            valueType: 'POINT',
-            pointCount: 1,
-            validPointCount: 1,
-          },
-          {
-            parquetPath: 'health/test-0.parquet',
-            valueType: 'INTERVAL',
-            pointCount: 3,
-            validPointCount: 2,
-          },
-          {
-            parquetPath: 'health/test-0.parquet',
-            valueType: 'INTERVAL',
-            pointCount: 3,
-            validPointCount: 2,
-          },
-        ]),
+        findMany: jest.fn(
+          async ({ where }: { where: { snapshotId?: unknown } }) =>
+            where.snapshotId
+              ? [
+                  {
+                    id: 'series-1',
+                    snapshotId: 'snapshot-1',
+                    parquetPath: 'health/old.parquet',
+                  },
+                ]
+              : [
+                  {
+                    parquetPath: 'health/missing.parquet',
+                    valueType: 'POINT',
+                    pointCount: 1,
+                    validPointCount: 1,
+                  },
+                  {
+                    parquetPath: 'health/test-0.parquet',
+                    valueType: 'INTERVAL',
+                    pointCount: 3,
+                    validPointCount: 2,
+                  },
+                  {
+                    parquetPath: 'health/test-0.parquet',
+                    valueType: 'INTERVAL',
+                    pointCount: 3,
+                    validPointCount: 2,
+                  },
+                ],
+        ),
       },
       $transaction: jest.fn(async (callback: (client: never) => unknown) =>
         callback(prisma as never),
