@@ -9,7 +9,7 @@ vi.mock("fumadocs-core/i18n/middleware", () => ({
 }));
 
 const PROXY_MATCHER =
-  "/((?!api|monitoring|_next/static|_next/image|favicon.ico).*)";
+  "/((?!api/|api$|monitoring/|monitoring$|_next/static|_next/image|favicon.ico).*)";
 const proxyMatcher = new RegExp(`^${PROXY_MATCHER}$`);
 const event = {} as NextFetchEvent;
 
@@ -695,10 +695,31 @@ describe("locale proxy", () => {
     expect(proxyMatcher.test("/")).toBe(true);
     expect(proxyMatcher.test("/docs")).toBe(true);
     expect(proxyMatcher.test("/zh/docs/guide/product-tour.mdx")).toBe(true);
+    expect(proxyMatcher.test("/api")).toBe(false);
     expect(proxyMatcher.test("/api/search")).toBe(false);
+    expect(proxyMatcher.test("/api/proxy/public/convert")).toBe(false);
+    expect(proxyMatcher.test("/api/docs-markdown/en")).toBe(false);
     expect(proxyMatcher.test("/monitoring")).toBe(false);
+    expect(proxyMatcher.test("/monitoring/tunnel")).toBe(false);
+    expect(proxyMatcher.test("/api-foo/docs")).toBe(true);
+    expect(proxyMatcher.test("/monitoring-foo/docs")).toBe(true);
     expect(proxyMatcher.test("/_next/static/chunk.js")).toBe(false);
     expect(proxyMatcher.test("/favicon.ico")).toBe(false);
+  });
+
+  it("rewrites paths starting with api- or monitoring- prefixes to the default locale", () => {
+    for (const path of ["/api-foo/docs", "/monitoring-foo/docs"]) {
+      const response = proxy(
+        new NextRequest(`https://www.trainingload.ai${path}`),
+        event,
+      ) as Response;
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        `https://www.trainingload.ai/en${path}`,
+      );
+      expect(response.headers.get("location")).toBeNull();
+    }
   });
 
   it("rewrites an unprefixed English URL once without redirecting it to itself", () => {
@@ -714,8 +735,8 @@ describe("locale proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("lets the marked internal locale rewrite reach the App Router", () => {
-    const response = proxy(
+  it("lets the marked internal locale rewrite reach the App Router only for default-locale paths", () => {
+    const allowed = proxy(
       new NextRequest("https://www.trainingload.ai/en/docs", {
         headers: {
           "x-trainingload-internal-locale-rewrite": "1",
@@ -724,9 +745,24 @@ describe("locale proxy", () => {
       event,
     ) as Response;
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("x-middleware-next")).toBe("1");
-    expect(response.headers.get("location")).toBeNull();
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get("x-middleware-next")).toBe("1");
+    expect(allowed.headers.get("location")).toBeNull();
+
+    const spoofed = proxy(
+      new NextRequest("https://www.trainingload.ai/invalid-locale/docs", {
+        headers: {
+          "x-trainingload-internal-locale-rewrite": "1",
+        },
+      }),
+      event,
+    ) as Response;
+
+    expect(spoofed.status).toBe(200);
+    expect(spoofed.headers.get("x-middleware-next")).toBeNull();
+    expect(spoofed.headers.get("x-middleware-rewrite")).toBe(
+      "https://www.trainingload.ai/en/invalid-locale/docs",
+    );
   });
 
   it("canonicalizes an external /en URL to the unprefixed form", () => {

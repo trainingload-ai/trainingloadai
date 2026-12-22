@@ -40,3 +40,11 @@ export const i18n = defineI18n({
   ],
   parser: "dir",
 });
+
+export type DocsLocale = (typeof i18n.languages)[number];
+
+const SUPPORTED_LOCALE_SET = new Set<string>(i18n.languages);
+
+export function isSupportedLocale(value: string): value is DocsLocale {
+  return SUPPORTED_LOCALE_SET.has(value);
+}

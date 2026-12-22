@@ -1,4 +1,5 @@
-import { permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { isSupportedLocale } from "@/lib/i18n";
 import { localePrefix } from "@/lib/locale-url";
 
 export default async function EstimateCpRedirectPage({
@@ -7,5 +8,6 @@ export default async function EstimateCpRedirectPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  if (!isSupportedLocale(lang)) notFound();
   permanentRedirect(`${localePrefix(lang)}/ftp-calculator`);
 }

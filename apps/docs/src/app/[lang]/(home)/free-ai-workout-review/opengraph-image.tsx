@@ -1,10 +1,23 @@
 import { ImageResponse } from "next/og";
+import { isSupportedLocale } from "@/lib/i18n";
 
 export const alt = "Free AI Workout Review by Trainingload.ai";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (!isSupportedLocale(lang)) {
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "cache-control": "no-store" },
+    });
+  }
+
   return new ImageResponse(
     <div
       style={{

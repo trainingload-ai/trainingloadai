@@ -1,7 +1,6 @@
-import { i18n } from "@/lib/i18n";
+import { i18n, isSupportedLocale } from "@/lib/i18n";
 import { getLLMText, source } from "@/lib/source";
 
-const LOCALES = new Set<string>(i18n.languages);
 const SAFE_SEGMENT = /^[a-z0-9-]+$/i;
 
 function getSiteUrl() {
@@ -16,7 +15,7 @@ export async function GET(
 ) {
   const { lang, slug = [] } = await context.params;
   if (
-    !LOCALES.has(lang) ||
+    !isSupportedLocale(lang) ||
     slug.some((segment) => !SAFE_SEGMENT.test(segment))
   ) {
     return new Response("Not Found", { status: 404 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   blogIndexAlternates,
   blogPageContentLanguage,
@@ -11,7 +12,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { localePrefix, withLocalePath } from "@/lib/locale-url";
 import { dateLocale, openGraphLocale, schemaLanguage } from "@/lib/seo-schema";
-import { i18n } from "@/lib/i18n";
+import { i18n, isSupportedLocale } from "@/lib/i18n";
 import { rssFeedAlternates } from "@/lib/rss";
 
 const OPTIMIZED_IMAGE_HOSTS = new Set([
@@ -39,6 +40,7 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  if (!isSupportedLocale(lang)) notFound();
   const hasNativeContent = getNativeBlogPages(lang).length > 0;
   const contentLanguage = hasNativeContent ? lang : i18n.defaultLanguage;
   const prefix = localePrefix(contentLanguage);
@@ -78,6 +80,7 @@ export default async function BlogPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  if (!isSupportedLocale(lang)) notFound();
   const posts = getBlogPagesWithFallback(lang).filter(
     (post) => !post.data.draft,
   );

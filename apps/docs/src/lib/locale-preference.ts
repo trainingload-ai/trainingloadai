@@ -1,4 +1,6 @@
-import { i18n } from "@/lib/i18n";
+import { isSupportedLocale, type DocsLocale } from "@/lib/i18n";
+
+export type { DocsLocale };
 
 export const LOCALE_STORAGE_KEY = "preferred-locale";
 export const LOCALE_COOKIE_NAME = "NEXT_LOCALE";
@@ -6,19 +8,13 @@ export const LOCALE_SUGGESTION_COOKIE_NAME = "tl-locale-suggestion-dismissed";
 // Version 1 also recorded manual language changes, so it cannot prove dismissal.
 const LOCALE_SUGGESTION_DISMISSAL_VERSION = "2";
 
-export type DocsLocale = (typeof i18n.languages)[number];
-
-function isLocale(value: string): value is DocsLocale {
-  return i18n.languages.includes(value as DocsLocale);
-}
-
 export function getStoredLocale(): DocsLocale | null {
   if (typeof window === "undefined") {
     return null;
   }
 
   const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)?.trim();
-  return stored && isLocale(stored) ? stored : null;
+  return stored && isSupportedLocale(stored) ? stored : null;
 }
 
 export function hasDismissedLocaleSuggestion() {

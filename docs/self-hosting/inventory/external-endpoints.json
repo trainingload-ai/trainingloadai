@@ -2654,19 +2654,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 297
+          "line": 300
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 481
+          "line": 484
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 498
+          "line": 501
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 237
+          "line": 238
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -4211,11 +4211,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 45
+          "line": 46
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
-          "line": 50
+          "line": 52
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -4223,11 +4223,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
-          "line": 46
+          "line": 52
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
-          "line": 9
+          "line": 8
         },
         {
           "file": "apps/docs/src/app/llms-full.txt/route.ts",

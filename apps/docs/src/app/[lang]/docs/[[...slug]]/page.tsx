@@ -27,7 +27,7 @@ import {
   schemaLanguage,
   webPageSchema,
 } from "@/lib/seo-schema";
-import { i18n, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
+import { i18n, isSupportedLocale, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import { docsMarkdownApiPath } from "@/lib/public-html-url";
 import { DocsTableOfContentsPopover } from "@/components/DocsTableOfContentsPopover";
@@ -210,6 +210,7 @@ export default async function Page(props: {
   params: Promise<{ lang: string; slug?: string[] }>;
 }) {
   const { slug, lang } = await props.params;
+  if (!isSupportedLocale(lang)) notFound();
   const docsPath = getDocsPath(slug);
   if (isEnglishOnlyIndexedPath(docsPath) && lang !== i18n.defaultLanguage) {
     notFound();
@@ -334,6 +335,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const params = await props.params;
   const { lang, slug } = params;
+  if (!isSupportedLocale(lang)) notFound();
   const siteUrl = getSiteUrl();
 
   // Docs index: /{lang}/docs
@@ -341,6 +343,7 @@ export async function generateMetadata(props: {
     const canonical = `${siteUrl}${localePrefix(lang)}/docs`;
     const isReviewedLocale = isReviewedDocsLocale(lang, slug);
     const indexPage = source.getPage([], lang);
+    if (!indexPage) notFound();
     const keywords = normalizeKeywords(indexPage?.data.keywords);
     const hasExplicitSeoTitle = Boolean(indexPage?.data.seoTitle);
     const hasExplicitSeoDescription = Boolean(indexPage?.data.seoDescription);

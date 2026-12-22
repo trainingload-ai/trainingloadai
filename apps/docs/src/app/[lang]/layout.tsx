@@ -3,8 +3,13 @@ import "@/app/global.css";
 // imports so CJK locales avoid unused Latin font preloads and duplicate faces.
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import type { Translations } from "fumadocs-ui/i18n";
-import { isSeoIndexedLanguage, SEO_INDEXED_LANGUAGES } from "@/lib/i18n";
+import {
+  isSeoIndexedLanguage,
+  isSupportedLocale,
+  SEO_INDEXED_LANGUAGES,
+} from "@/lib/i18n";
 import { LOCALE_OPTIONS } from "@/lib/locale-options";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -37,7 +42,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
-  const lang = (await params).lang;
+  const { lang } = await params;
+  if (!lang || !isSupportedLocale(lang)) notFound();
   const t = await getTranslations({ locale: lang, namespace: "metadata" });
   const title = t("title");
   const description = t("description");
@@ -105,7 +111,8 @@ export default async function Layout({
   params: Promise<{ lang?: string }>;
   children: ReactNode;
 }) {
-  const lang = (await params).lang || "en";
+  const { lang } = await params;
+  if (!lang || !isSupportedLocale(lang)) notFound();
   const messages = await getMessages({ locale: lang });
   const isProd = process.env.NODE_ENV === "production";
   const telemetryEnabled = isDocsTelemetryEnabled();

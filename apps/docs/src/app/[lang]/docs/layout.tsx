@@ -1,7 +1,9 @@
 import "katex/dist/katex.css";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
+import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { baseOptions } from "@/app/layout.config";
+import { isSupportedLocale } from "@/lib/i18n";
 import { getDocsPageTree } from "@/lib/source";
 import { DocsHeader } from "@/components/DocsHeader";
 import {
@@ -38,6 +40,7 @@ export default async function Layout({
   children: ReactNode;
 }) {
   const { lang } = await params;
+  if (!isSupportedLocale(lang)) notFound();
   const tree = getDocsPageTree(lang);
   const options = baseOptions(lang);
 

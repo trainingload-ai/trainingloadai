@@ -59,11 +59,18 @@ function filterTreeNodes(
   return filtered;
 }
 
+function emptyDocsPageTree(): PageTree.Root {
+  return { name: "", children: [] };
+}
+
 /** Recursively strip English-only pages from a non-English Fumadocs page tree (including fallback roots). */
 export function filterDocsPageTree(
-  tree: PageTree.Root,
+  tree: PageTree.Root | undefined,
   lang: string,
 ): PageTree.Root {
+  if (!tree || !Array.isArray(tree.children)) {
+    return emptyDocsPageTree();
+  }
   if (lang === i18n.defaultLanguage) return tree;
   const children = filterTreeNodes(tree.children, lang);
   const fallback = tree.fallback
@@ -81,7 +88,9 @@ export function filterDocsPageTree(
 
 /** Return the docs page tree while hiding English-only pages from non-English sidebars. */
 export function getDocsPageTree(lang: string): PageTree.Root {
-  return filterDocsPageTree(source.getPageTree(lang), lang);
+  const tree = source.getPageTree(lang) as PageTree.Root | undefined;
+  if (!tree) return emptyDocsPageTree();
+  return filterDocsPageTree(tree, lang);
 }
 
 export async function getLLMText(page: SourcePage, siteUrl = "") {
