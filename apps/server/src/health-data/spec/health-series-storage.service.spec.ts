@@ -99,10 +99,18 @@ describe('HealthSeriesStorageService', () => {
     });
     const getFileWithKey = jest.fn(async (key: string) => buffers.get(key));
     const manifests = new Map<string, Record<string, unknown>>();
+    const snapshotRows = ['a', 'b', 'c'].map((id) => ({
+      id,
+      userId: query.userId,
+      sourceObjectId: `src-${id}`,
+      canonicalChecksum: `checksum-${id}`,
+      manifest: { status: 'WRITING' },
+      manifestStatus: 'WRITING',
+    }));
     const prisma = {
+      $queryRaw: jest.fn(async () => snapshotRows),
       canonicalHealthSnapshot: {
-        findMany: async () =>
-          ['a', 'b', 'c'].map((id) => ({ id, userId: query.userId })),
+        findMany: async () => snapshotRows,
       },
       healthSeriesFile: {
         create: async ({ data }: { data: Record<string, unknown> }) => {
@@ -119,12 +127,13 @@ describe('HealthSeriesStorageService', () => {
       prisma as never,
       { uploadFile, getFileWithKey } as never,
       { get: () => 'LOCAL' } as never,
-      {} as never,
+      { enqueueObjects: jest.fn(async () => undefined) } as never,
       new HealthDataRepository(prisma as never),
     );
     const partitions = ['a', 'b', 'c'].map((snapshotId, index) => ({
       userId: query.userId,
       snapshotId,
+      canonicalChecksum: `checksum-${snapshotId}`,
       provider: 'GARMIN' as const,
       sourceNamespace: 'test',
       metricCode: query.metricCode,
@@ -173,6 +182,29 @@ describe('HealthSeriesStorageService', () => {
       ),
     };
     const prisma = {
+      $queryRaw: jest.fn(async () => [
+        {
+          id: 'snapshot-1',
+          userId: 'user-1',
+          sourceObjectId: 'src-1',
+          canonicalChecksum: 'checksum-1',
+          manifestStatus: 'WRITING',
+        },
+        {
+          id: 'snapshot-2',
+          userId: 'user-1',
+          sourceObjectId: 'src-2',
+          canonicalChecksum: 'checksum-2',
+          manifestStatus: 'WRITING',
+        },
+        {
+          id: 'snapshot-3',
+          userId: 'user-1',
+          sourceObjectId: 'src-3',
+          canonicalChecksum: 'checksum-3',
+          manifestStatus: 'WRITING',
+        },
+      ]),
       healthSeriesFile: {
         create: jest.fn(
           async ({ data }: { data: Record<string, unknown> }) => ({
@@ -390,5 +422,128 @@ describe('HealthSeriesStorageService', () => {
         }),
       }),
     );
+  });
+
+  it('locks snapshots before reading old paths, rejects READY/stale revisions, and routes rollbacks through GC without direct delete', async () => {
+    const events: string[] = [];
+    const uploadFile = jest.fn(async () => ({
+      fileKey: 'health/staged-new.parquet',
+    }));
+    const deleteFile = jest.fn(async () => undefined);
+    const enqueueObjects = jest.fn(async () => undefined);
+    const lockedState = {
+      id: 'snap-1',
+      userId: 'user-1',
+      sourceObjectId: 'src-1',
+      canonicalChecksum: 'rev-2',
+      manifestStatus: 'READY',
+    };
+    const prisma = {
+      $queryRaw: jest.fn(async () => {
+        events.push('lockSnapshots');
+        return [lockedState];
+      }),
+      canonicalHealthSnapshot: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'snap-1',
+            userId: 'user-1',
+            canonicalChecksum: 'rev-1',
+            manifest: { status: 'WRITING' },
+          },
+        ]),
+      },
+      healthSeriesFile: {
+        findMany: jest.fn(async () => {
+          events.push('readPrevious');
+          return [
+            {
+              id: 'series-1',
+              snapshotId: 'snap-1',
+              parquetPath: 'health/old.parquet',
+            },
+          ];
+        }),
+        update: jest.fn(
+          async ({ data }: { data: Record<string, unknown> }) => ({
+            id: 'series-1',
+            ...data,
+          }),
+        ),
+        create: jest.fn(
+          async ({ data }: { data: Record<string, unknown> }) => ({
+            id: 'series-1',
+            ...data,
+          }),
+        ),
+      },
+      $transaction: jest.fn(
+        async (callback: (tx: unknown) => Promise<unknown>) => callback(prisma),
+      ),
+    };
+    service = new HealthSeriesStorageService(
+      prisma as never,
+      { uploadFile, deleteFile } as never,
+      { get: () => 'LOCAL' } as never,
+      { enqueueObjects } as never,
+      new HealthDataRepository(prisma as never),
+    );
+    const basePartition = {
+      userId: 'user-1',
+      snapshotId: 'snap-1',
+      canonicalChecksum: 'rev-1',
+      provider: 'GARMIN' as const,
+      sourceNamespace: 'garmin',
+      metricCode: 'heart_rate',
+      valueType: 'POINT' as const,
+      unit: 'bpm',
+      localDate: new Date('2026-07-18T00:00:00.000Z'),
+      rows: [
+        {
+          timestampUtcMs: new Date('2026-07-18T01:00:00.000Z').valueOf(),
+          status: 'off_wrist',
+          sourceMessage: 'monitoringMesgs',
+          sourceIndex: 0,
+        },
+      ],
+    };
+
+    // Stale worker races after snapshot already moved to READY / rev-2.
+    await expect(service.storePartitionsBatch([basePartition])).rejects.toThrow(
+      'revision conflict',
+    );
+    expect(prisma.healthSeriesFile.update).not.toHaveBeenCalled();
+    expect(prisma.healthSeriesFile.create).not.toHaveBeenCalled();
+    expect(deleteFile).not.toHaveBeenCalled();
+    expect(enqueueObjects).toHaveBeenCalledWith(
+      [{ objectKey: 'health/staged-new.parquet' }],
+      'health_series_manifest_write_failed',
+      0,
+    );
+
+    // Writable matching revision locks before reading old path and writes explicit nulls for missing extrema/tz.
+    events.length = 0;
+    enqueueObjects.mockClear();
+    lockedState.canonicalChecksum = 'rev-1';
+    lockedState.manifestStatus = 'WRITING';
+    await service.storePartition(basePartition);
+    expect(events).toEqual(['lockSnapshots', 'readPrevious']);
+    expect(prisma.healthSeriesFile.update).toHaveBeenCalledWith({
+      where: { id: 'series-1' },
+      data: expect.objectContaining({
+        minValue: null,
+        maxValue: null,
+        offsetSeconds: null,
+        timezone: null,
+        validPointCount: 0,
+      }),
+    });
+    expect(enqueueObjects).toHaveBeenCalledWith(
+      [{ objectKey: 'health/old.parquet' }],
+      'health_series_manifest_replaced',
+      60 * 60 * 1000,
+      prisma,
+    );
+    expect(deleteFile).not.toHaveBeenCalled();
   });
 });

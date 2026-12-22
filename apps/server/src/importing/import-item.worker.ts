@@ -1,7 +1,7 @@
 import { OnEvent } from '@nestjs/event-emitter';
 import { IMPORT_ITEM_WAKE_EVENT } from './importing.events';
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
-import { isLockNotAvailable } from '@/prisma/hashtext-advisory-lock';
+import { isHealthUserLockBusy } from '@/health-data/persistence/health-data.repository';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { inheritedImportAuthorization } from './import-publication-authorization';
@@ -879,13 +879,20 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             .itemJobs(tx)
             .findUnique({ where: { id: args.jobId } })
         : null;
-      // Archive producers may append files while this item fans out.
+      // Archive and multi-file producers may still register remaining files while this item fans out.
       if (tx) await this.importJobs.lockBatch(args.batchJobId, tx);
+      const batch = await this.importJobs.batchJobs(tx)?.findUnique({
+        where: { id: args.batchJobId },
+        select: { totalCount: true },
+      });
       const maxPositionRow = await this.importJobs.itemJobs(tx).aggregate({
         where: { batchJobId: args.batchJobId },
         _max: { position: true },
       });
-      const firstPosition = (maxPositionRow._max.position ?? 0) + 1;
+      const firstPosition = Math.max(
+        batch?.totalCount ?? 0,
+        (maxPositionRow._max.position ?? -1) + 1,
+      );
       if (args.payloads.length)
         await this.importJobs.itemJobs(tx).createMany({
           data: args.payloads.map((payload, index) => ({
@@ -1225,11 +1232,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       // A competing publisher owns the user lock. Return only our lease and
       // leave the failure budget intact, including for revisioned sources.
-      if (
-        job.lockToken &&
-        (isLockNotAvailable(error) ||
-          (error as { code?: unknown })?.code === 'HEALTH_USER_LOCK_BUSY')
-      ) {
+      if (job.lockToken && isHealthUserLockBusy(error)) {
         await this.importJobs.itemJobs().updateMany({
           where: { id: job.id, userId: job.userId, lockToken: job.lockToken },
           data: {

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
 import {
   afterEach,
@@ -206,6 +207,106 @@ describe('ImportItemWorkerService leases', () => {
       }),
     });
   });
+
+  it('allocates fan-out child positions past batch.totalCount when later files are unregistered', async () => {
+    const findUnique = jest.fn(async () => ({ totalCount: 10 }));
+    const batchUpdate = jest.fn(async () => ({
+      id: 'batch-1',
+      totalCount: 12,
+    }));
+    const aggregate = jest.fn(async () => ({ _max: { position: 0 } }));
+    const createMany = jest.fn(async () => ({ count: 2 }));
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const itemFindUnique = jest.fn(async () => ({
+      id: 'parent-item',
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      sourceObjectId: 'source-1',
+      sourceRevision: null,
+      sourceRef: null,
+      sourceObject: {
+        id: 'source-1',
+        sourceUid: 'uid-0',
+        importRevokedAt: null,
+        importRevision: null,
+      },
+    }));
+    const itemFindFirst = jest.fn(async () => ({
+      id: 'parent-item',
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      sourceObjectId: 'source-1',
+      sourceRevision: null,
+      sourceRef: null,
+      sourceObject: {
+        id: 'source-1',
+        sourceUid: 'uid-0',
+        importRevokedAt: null,
+        importRevision: null,
+      },
+    }));
+    const tx = {
+      $executeRaw: jest.fn(async () => 0),
+      $queryRaw: jest.fn(async () => [{ id: 'batch-1' }]),
+      t_user: {
+        findUnique: jest.fn(async () => ({ id: 'user-1', deletedAt: null })),
+      },
+      importBatchJob: { findUnique, update: batchUpdate },
+      importSourceObject: { update: jest.fn(async () => ({})) },
+      importItemJob: {
+        findUnique: itemFindUnique,
+        findFirst: itemFindFirst,
+        aggregate,
+        createMany,
+        updateMany,
+      },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(
+        async (work: (client: unknown) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const service = createService(prisma);
+    (
+      service as unknown as { activeLeaseTokens: Map<string, string> }
+    ).activeLeaseTokens.set('parent-item', 'lease-1');
+
+    await (
+      service as unknown as {
+        fanOutCanonicalPayloads: (...args: unknown[]) => Promise<void>;
+      }
+    ).fanOutCanonicalPayloads({
+      jobId: 'parent-item',
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      sourceObjectId: 'source-1',
+      payloads: [
+        { source: { kind: 'FILE', sourceUid: 'activity-1' } },
+        { source: { kind: 'FILE', sourceUid: 'activity-2' } },
+      ],
+    });
+
+    expect(tx.$queryRaw).toHaveBeenCalled();
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          sourceUid: 'activity-1',
+          position: 10,
+          status: 'QUEUED',
+        }),
+        expect.objectContaining({
+          sourceUid: 'activity-2',
+          position: 11,
+          status: 'QUEUED',
+        }),
+      ],
+    });
+    expect(batchUpdate).toHaveBeenCalledWith({
+      where: { id: 'batch-1' },
+      data: { totalCount: { increment: 2 } },
+    });
+  });
 });
 
 describe('import worker polling', () => {
@@ -265,11 +366,27 @@ describe('import worker polling', () => {
   }
 
   it.each([
-    { code: 'HEALTH_USER_LOCK_BUSY' },
-    { code: 'P2010', meta: { code: '55P03' } },
+    ['HEALTH_USER_LOCK_BUSY', { code: 'HEALTH_USER_LOCK_BUSY' }],
+    ['P2010/55P03', { code: 'P2010', meta: { code: '55P03' } }],
+    [
+      'Prisma 6 unknown 55P03',
+      new Prisma.PrismaClientUnknownRequestError(
+        'Invalid `tx.$executeRawUnsafe()` invocation:\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "canceling statement due to lock timeout", severity: "ERROR", detail: None }), transient: false })',
+        { clientVersion: '6.19.3' },
+      ),
+    ],
+    [
+      'nested cause Prisma 6 unknown 55P03',
+      new Error('wrapped lock timeout', {
+        cause: new Prisma.PrismaClientUnknownRequestError(
+          'Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "lock not available", severity: "ERROR", detail: None }), transient: false })',
+          { clientVersion: '6.19.3' },
+        ),
+      }),
+    ],
   ])(
-    'requeues a busy health writer ($code) without spending an attempt or reporting failure',
-    async (error) => {
+    'requeues a busy health writer (%s) without spending an attempt or reporting failure',
+    async (_label, error) => {
       const { service, claim, row, preprocess, updateMany } = polling();
       claim.mockResolvedValueOnce([row('a')]);
       preprocess.mockRejectedValueOnce(error);

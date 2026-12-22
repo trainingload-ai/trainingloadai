@@ -571,6 +571,7 @@ export class ImportingJobRepository {
       select: {
         id: true,
         userId: true,
+        status: true,
         totalCount: true,
         successCount: true,
         skippedCount: true,
@@ -582,6 +583,9 @@ export class ImportingJobRepository {
       },
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
+    if (batch.status === 'CANCELLED') {
+      return batch;
+    }
 
     // Probe the (batchJobId, status) index instead of counting every item.
     // Do not rely on the cached totals to detect closure after a restart.
@@ -629,6 +633,20 @@ export class ImportingJobRepository {
     const counts = { totalCount, successCount, failedCount, skippedCount };
     const scan = asImportJsonRecord(batch.summary).archiveScanInProgress;
     const postProcess = batch.postProcessJobs?.[0];
+    // Sealed 0-item batches have nothing to post-process; keep terminal COMPLETED.
+    if (totalCount === 0 && scan !== true) {
+      if (batch.status === 'COMPLETED') {
+        return batch;
+      }
+      return this.batchJobs(tx).update({
+        where: { id: batchJobId },
+        data: {
+          ...counts,
+          status: 'COMPLETED',
+          completedAt: batch.completedAt ?? new Date(),
+        },
+      });
+    }
     // A worker's final refresh can follow the one that already closed this scan.
     if (scan === false && postProcess && postProcess.status !== 'DEAD') {
       return this.batchJobs(tx).update({

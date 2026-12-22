@@ -30,6 +30,44 @@ import { healthSeriesParquetScan } from './health-series-parquet';
 import { mapParquetReads } from '@/sensor/parquet-reads';
 
 const HEALTH_SERIES_READ_CONCURRENCY = 4;
+const HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE = 500;
+
+function snapshotManifestStatus(manifest: unknown): string | null {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return null;
+  }
+  const status = (manifest as { status?: unknown }).status;
+  return typeof status === 'string' ? status : null;
+}
+
+function assertWritableSnapshot(
+  partition: Pick<
+    HealthSeriesPartition,
+    'userId' | 'snapshotId' | 'canonicalChecksum'
+  >,
+  snapshot:
+    | {
+        userId: string;
+        canonicalChecksum: string;
+        manifestStatus: string | null;
+      }
+    | undefined,
+) {
+  if (!snapshot || snapshot.userId !== partition.userId) {
+    throw new Error('Invalid health series snapshot owner');
+  }
+  if (snapshot.manifestStatus !== 'WRITING') {
+    throw new Error('Health series snapshot revision conflict');
+  }
+  if (
+    partition.canonicalChecksum !== undefined &&
+    (typeof partition.canonicalChecksum !== 'string' ||
+      partition.canonicalChecksum.trim().length === 0 ||
+      snapshot.canonicalChecksum !== partition.canonicalChecksum)
+  ) {
+    throw new Error('Health series snapshot revision conflict');
+  }
+}
 
 /**
  * 健康时序 Parquet 分区中的单条规范记录。
@@ -71,6 +109,8 @@ export type HealthSeriesPartition = {
   userId: string;
   /** 生成本次不可变分区版本的规范快照。 */
   snapshotId: string;
+  /** 可选的预期规范快照校验和；传入时必须在锁内严格匹配才允许写入。 */
+  canonicalChecksum?: string;
   /** 来源 provider。 */
   provider: HealthDataProvider;
   /** 稳定的 provider、账号或导出命名空间。 */
@@ -112,18 +152,23 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
 
   /** 延迟创建进程内用于 Parquet IO 的 DuckDB。 */
   private duckDB() {
-    this.duckDBPromise ??= loadDuckDBModule().then(({ DuckDBInstance }) =>
-      DuckDBInstance.create(':memory:', {
-        memory_limit: '256MB',
-        threads: '2',
-      }),
-    );
+    this.duckDBPromise ??= loadDuckDBModule()
+      .then(({ DuckDBInstance }) =>
+        DuckDBInstance.create(':memory:', {
+          memory_limit: '256MB',
+          threads: '2',
+        }),
+      )
+      .catch((error) => {
+        this.duckDBPromise = undefined;
+        throw error;
+      });
     return this.duckDBPromise;
   }
 
   /** 应用关闭时释放延迟创建的内存 DuckDB 实例。 */
   async onModuleDestroy() {
-    const duckDB = await this.duckDBPromise;
+    const duckDB = await this.duckDBPromise?.catch(() => undefined);
     duckDB?.closeSync();
   }
 
@@ -240,13 +285,46 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       groups.set(key, group);
     });
     if (!partitions.length) return [];
-    const owners = await this.health.snapshots().findMany({
-      where: { id: { in: [...new Set(partitions.map((p) => p.snapshotId))] } },
-      select: { id: true, userId: true },
-    });
-    const ownerBySnapshot = new Map(owners.map((s) => [s.id, s.userId]));
-    if (partitions.some((p) => ownerBySnapshot.get(p.snapshotId) !== p.userId))
-      throw new Error('Invalid health series snapshot owner');
+    const uniqueSnapshotIds = [
+      ...new Set<string>(partitions.map((p) => p.snapshotId)),
+    ];
+    const snapshotById = new Map<
+      string,
+      {
+        userId: string;
+        canonicalChecksum: string;
+        manifestStatus: string | null;
+      }
+    >();
+    for (
+      let offset = 0;
+      offset < uniqueSnapshotIds.length;
+      offset += HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE
+    ) {
+      const idChunk = uniqueSnapshotIds.slice(
+        offset,
+        offset + HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE,
+      );
+      const snapshots = await this.health.snapshots().findMany({
+        where: { id: { in: idChunk } },
+        select: {
+          id: true,
+          userId: true,
+          canonicalChecksum: true,
+          manifest: true,
+        },
+      });
+      for (const snapshot of snapshots) {
+        snapshotById.set(snapshot.id, {
+          userId: snapshot.userId,
+          canonicalChecksum: snapshot.canonicalChecksum,
+          manifestStatus: snapshotManifestStatus(snapshot.manifest),
+        });
+      }
+    }
+    for (const partition of partitions) {
+      assertWritableSnapshot(partition, snapshotById.get(partition.snapshotId));
+    }
     const result = new Array<HealthSeriesFile>(partitions.length);
     for (const indexes of groups.values()) {
       const files = await this.storeGroup(indexes.map((i) => partitions[i]));
@@ -305,13 +383,13 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
               ...rows.map((row) => row.endTimestampUtcMs ?? row.timestampUtcMs),
             ),
           ),
-          offsetSeconds: partition.offsetSeconds,
-          timezone: partition.timezone,
+          offsetSeconds: partition.offsetSeconds ?? null,
+          timezone: partition.timezone ?? null,
           part,
           pointCount: rows.length,
           validPointCount: rows.filter((row) => row.status === 'valid').length,
-          minValue: values.length > 0 ? Math.min(...values) : undefined,
-          maxValue: values.length > 0 ? Math.max(...values) : undefined,
+          minValue: values.length > 0 ? Math.min(...values) : null,
+          maxValue: values.length > 0 ? Math.max(...values) : null,
           parquetPath: uploaded.fileKey,
           parquetSchemaVersion: partitions.length > 1 ? 'v2' : 'v1',
           fileSize: buffer.length,
@@ -320,21 +398,51 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
             StorageStrategy.LOCAL) as StorageStrategy,
         };
       });
+      const snapshotIds = [
+        ...new Set<string>(dataRows.map((data) => data.snapshotId)),
+      ].sort();
       return await this.health.runTransaction(
         async (tx) => {
+          const lockedSnapshots = await this.health.lockSnapshots(
+            tx,
+            snapshotIds,
+          );
+          const lockedById = new Map<string, (typeof lockedSnapshots)[number]>(
+            lockedSnapshots.map((snapshot) => [snapshot.id, snapshot]),
+          );
+          for (const item of partitions) {
+            assertWritableSnapshot(item, lockedById.get(item.snapshotId));
+          }
           const records: HealthSeriesFile[] = [];
           const replaced = new Set<string>();
           const files = this.health.seriesFiles(tx);
-          const previous = await files.findMany({
-            where: {
-              snapshotId: { in: dataRows.map((data) => data.snapshotId) },
-              metricCode: partition.metricCode,
-              localDate: partition.localDate,
-              part,
-            },
-            select: { id: true, snapshotId: true, parquetPath: true },
-          });
-          const bySnapshot = new Map(
+          // Read previous paths only after locking target snapshots.
+          const previous: Array<{
+            id: string;
+            snapshotId: string;
+            parquetPath: string;
+          }> = [];
+          for (
+            let offset = 0;
+            offset < snapshotIds.length;
+            offset += HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE
+          ) {
+            const idChunk = snapshotIds.slice(
+              offset,
+              offset + HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE,
+            );
+            const rows = await files.findMany({
+              where: {
+                snapshotId: { in: idChunk },
+                metricCode: partition.metricCode,
+                localDate: partition.localDate,
+                part,
+              },
+              select: { id: true, snapshotId: true, parquetPath: true },
+            });
+            previous.push(...rows);
+          }
+          const bySnapshot = new Map<string, (typeof previous)[number]>(
             previous.map((file) => [file.snapshotId, file]),
           );
           for (const data of dataRows) {
@@ -366,19 +474,17 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
         { timeout: 30000 },
       );
     } catch (error) {
-      try {
-        await this.storage.deleteFile(uploaded.fileKey);
-      } catch {
-        await this.garbageCollector
-          .enqueueObjects(
-            [{ objectKey: uploaded.fileKey }],
-            'health_series_manifest_write_failed',
-            0,
-          )
-          .catch(() =>
-            this.logger.error('[health-series] failed to queue orphan object'),
-          );
-      }
+      // Always route rollback orphans through reference-checked GC rather than
+      // blind direct deletion, protecting live objects on ambiguous failures.
+      await this.garbageCollector
+        .enqueueObjects(
+          [{ objectKey: uploaded.fileKey }],
+          'health_series_manifest_write_failed',
+          0,
+        )
+        .catch(() =>
+          this.logger.error('[health-series] failed to queue orphan object'),
+        );
       throw error;
     }
   }

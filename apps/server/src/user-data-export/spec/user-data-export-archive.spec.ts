@@ -1,5 +1,5 @@
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { DuckDBInstance } from '@duckdb/node-api';
 import Ajv2020 from 'ajv/dist/2020';
 import { createHash } from 'node:crypto';
@@ -21,6 +21,17 @@ import { HealthDataRepository } from '../../health-data/persistence/health-data.
 import { SensorFileRepository } from '../../sensor/persistence/sensor-file.repository';
 
 type ArchiveInternals = {
+  exportActivitySeries(
+    job: {
+      id: string;
+      userId: string;
+      dataCutoffAt: Date;
+      locationPrivacy: string;
+    },
+    root: string,
+    catalog: Array<Record<string, unknown>>,
+    warnings: string[],
+  ): Promise<unknown>;
   exportHealthSeries(
     job: { id: string; userId: string; dataCutoffAt: Date },
     root: string,
@@ -741,6 +752,71 @@ describe('UserDataExportArchiveService', () => {
     } finally {
       connection.disconnectSync?.();
       duckdb.closeSync();
+    }
+  });
+
+  it('closes the DuckDB instance and cleans staging when connect() throws during health or activity series export', async () => {
+    const workingDirectory = await fs.mkdtemp(
+      path.join(tmpdir(), 'duckdb-connect-fail-test-'),
+    );
+    const root = path.join(workingDirectory, 'archive');
+    const now = new Date('2026-08-11T12:00:00.000Z');
+    const prisma = {
+      healthSeriesFile: { findMany: async () => [] },
+      activityParquetFile: { findMany: async () => [] },
+    };
+    const service = new UserDataExportArchiveService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      ...archiveDependencies(prisma),
+    );
+    const closeSync = jest.fn();
+    const createSpy = jest.spyOn(DuckDBInstance, 'create').mockImplementation(
+      async () =>
+        ({
+          connect: jest.fn(async () => {
+            throw new Error('duckdb connect boom');
+          }),
+          closeSync,
+        }) as never,
+    );
+    try {
+      await expect(
+        (service as unknown as ArchiveInternals).exportHealthSeries(
+          { id: 'export-h', userId: 'user-id', dataCutoffAt: now },
+          root,
+          [],
+          [],
+        ),
+      ).rejects.toThrow('duckdb connect boom');
+      expect(closeSync).toHaveBeenCalledTimes(1);
+      await expect(
+        fs.access(path.join(workingDirectory, 'health-series-staging')),
+      ).rejects.toThrow();
+
+      await expect(
+        (service as unknown as ArchiveInternals).exportActivitySeries(
+          {
+            id: 'export-a',
+            userId: 'user-id',
+            dataCutoffAt: now,
+            locationPrivacy: 'EXACT',
+          },
+          root,
+          [],
+          [],
+        ),
+      ).rejects.toThrow('duckdb connect boom');
+      expect(closeSync).toHaveBeenCalledTimes(2);
+      await expect(
+        fs.access(path.join(workingDirectory, 'series-staging')),
+      ).rejects.toThrow();
+    } finally {
+      createSpy.mockRestore();
+      await fs.rm(workingDirectory, { recursive: true, force: true });
     }
   });
 });

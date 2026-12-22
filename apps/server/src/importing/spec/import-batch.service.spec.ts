@@ -1404,6 +1404,98 @@ postgres('external archive registration', () => {
     expect(await db.userPostProcessJob.count()).toBe(0);
   });
 
+  it('allocates fan-out child positions past reserved totalCount so unregistered files never collide and batch closes cleanly', async () => {
+    const args: unknown[] = Array.from({ length: 19 }, () => ({}));
+    args[0] = db;
+    args[1] = { get: () => undefined };
+    args[12] = service;
+    args[16] = jobs;
+    const worker = new ImportItemWorkerService(
+      ...(args as ConstructorParameters<typeof ImportItemWorkerService>),
+    );
+    const reservedBatch = await db.importBatchJob.create({
+      data: {
+        userId,
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 5,
+      },
+    });
+    const source0 = await db.importSourceObject.create({
+      data: { userId, sourceKind: 'FILE', sourceUid: 'reserved-file-0' },
+    });
+    await db.importItemJob.create({
+      data: {
+        batchJobId: reservedBatch.id,
+        userId,
+        sourceKind: 'FILE',
+        sourceUid: source0.sourceUid,
+        sourceObjectId: source0.id,
+        position: 0,
+        status: 'QUEUED',
+      },
+    });
+    const [parent] = await worker['claimBatch'](1);
+    worker['activeLeaseTokens'].set(parent.id, parent.lockToken);
+
+    // Fan out while positions 1..4 are still unregistered.
+    await worker['fanOutCanonicalPayloads']({
+      jobId: parent.id,
+      batchJobId: reservedBatch.id,
+      userId,
+      sourceObjectId: parent.sourceObjectId,
+      payloads: ['reserved-file-0#0', 'reserved-file-0#1'].map((sourceUid) => ({
+        source: { kind: 'FILE', sourceUid },
+      })) as never,
+    });
+
+    const children = await db.importItemJob.findMany({
+      where: { batchJobId: reservedBatch.id, status: 'QUEUED' },
+      orderBy: { position: 'asc' },
+      select: { position: true },
+    });
+    expect(children.map((c) => c.position)).toEqual([5, 6]);
+
+    // Now register remaining files at reserved positions 1..4 -> zero unique-key collision.
+    for (let position = 1; position <= 4; position += 1) {
+      const source = await db.importSourceObject.create({
+        data: {
+          userId,
+          sourceKind: 'FILE',
+          sourceUid: `reserved-file-${position}`,
+        },
+      });
+      await db.importItemJob.create({
+        data: {
+          batchJobId: reservedBatch.id,
+          userId,
+          sourceKind: 'FILE',
+          sourceUid: source.sourceUid,
+          sourceObjectId: source.id,
+          position,
+          status: 'DONE',
+          completedAt: new Date(),
+        },
+      });
+    }
+    await db.importItemJob.updateMany({
+      where: { batchJobId: reservedBatch.id, status: 'QUEUED' },
+      data: { status: 'DONE', completedAt: new Date() },
+    });
+
+    await jobs.refreshBatchProgress(reservedBatch.id);
+    const closed = await db.importBatchJob.findUniqueOrThrow({
+      where: { id: reservedBatch.id },
+    });
+    expect(closed).toMatchObject({
+      totalCount: 7,
+      successCount: 6,
+      skippedCount: 1,
+      failedCount: 0,
+      status: 'POST_PROCESSING',
+    });
+  });
+
   it('registers 30,000 files in bounded transactions and replays without duplicates', async () => {
     const all = files(30_000);
     const pages = jest.spyOn(jobs, 'withSourceLocks');

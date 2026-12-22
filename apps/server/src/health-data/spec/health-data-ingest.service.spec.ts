@@ -1,5 +1,6 @@
 import { AthleteStateUpdates } from '@/athlete-state/updates/athlete-state-updates.service';
 import { describe, expect, it, jest } from '@jest/globals';
+import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -13,7 +14,11 @@ import {
   consolidateHealthCandidates,
   HealthDataIngestService,
 } from '../health-data-ingest.service';
-import { HealthDataRepository } from '../persistence/health-data.repository';
+import {
+  HealthDataRepository,
+  HealthUserLockBusyError,
+  MAX_DAILY_LOCK_ATTEMPTS,
+} from '../persistence/health-data.repository';
 
 function createService() {
   const prisma = {
@@ -853,5 +858,146 @@ describe('HealthDataIngestService', () => {
         },
       }),
     });
+  });
+
+  it('writes explicit null and DbNull when replacing a sample with omitted optional quality/metadata fields', async () => {
+    const { prisma, service } = createService();
+    prisma.externalHealthSample.upsert.mockResolvedValueOnce({
+      id: 'sample-1',
+      dailyMetricId: null,
+    });
+
+    await service.upsertExternalSample({
+      userId: 'user-1',
+      candidate: {
+        provider: 'GARMIN',
+        metricType: 'STEP_COUNT',
+        externalId: 'garmin:steps:1',
+        localDate: new Date('2026-06-20T00:00:00.000Z'),
+        startTime: new Date('2026-06-20T00:00:00.000Z'),
+        endTime: new Date('2026-06-21T00:00:00.000Z'),
+        value: 4500,
+        unit: 'count',
+      },
+    });
+
+    expect(prisma.externalHealthSample.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          connectionId: null,
+          sourceObjectId: null,
+          snapshotId: null,
+          sourceNamespace: null,
+          timezone: null,
+          sourceName: null,
+          sourceUpdatedAt: null,
+          rawPayload: Prisma.DbNull,
+          metadata: Prisma.DbNull,
+          deletedAt: null,
+        }),
+      }),
+    );
+  });
+
+  it('retries daily user lock contention outside the transaction with bounded attempts and rethrows on exhaustion', async () => {
+    const wait = jest.fn(async () => undefined);
+    const repo = new HealthDataRepository({} as never);
+    const unknown55p03 = new Prisma.PrismaClientUnknownRequestError(
+      'Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "canceling statement due to lock timeout", severity: "ERROR", detail: None }), transient: false })',
+      { clientVersion: '6.19.3' },
+    );
+
+    const transientWork = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new HealthUserLockBusyError())
+      .mockRejectedValueOnce(unknown55p03)
+      .mockResolvedValueOnce('ok');
+    await expect(
+      repo.withDailyLockRetry(transientWork, { wait }),
+    ).resolves.toBe('ok');
+    expect(transientWork).toHaveBeenCalledTimes(3);
+    expect(wait).toHaveBeenCalledTimes(2);
+
+    wait.mockClear();
+    const busy = new HealthUserLockBusyError();
+    const exhaustedWork = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(busy);
+    await expect(repo.withDailyLockRetry(exhaustedWork, { wait })).rejects.toBe(
+      busy,
+    );
+    expect(exhaustedWork).toHaveBeenCalledTimes(MAX_DAILY_LOCK_ATTEMPTS);
+    expect(wait).toHaveBeenCalledTimes(MAX_DAILY_LOCK_ATTEMPTS - 1);
+
+    wait.mockClear();
+    const nonLockError = new Error('constraint violation');
+    const nonLockWork = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(nonLockError);
+    await expect(repo.withDailyLockRetry(nonLockWork, { wait })).rejects.toBe(
+      nonLockError,
+    );
+    expect(nonLockWork).toHaveBeenCalledTimes(1);
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it('chunks large daily key rebuilds into bounded set-based batches under parameter limits', async () => {
+    const dailyFindMany = jest.fn(async () => []);
+    const dailyCreateMany = jest.fn(async () => ({ count: 0 }));
+    const revisionCreateMany = jest.fn(async () => ({ count: 0 }));
+    const sampleFindMany = jest.fn(async () => []);
+    const sampleUpdateMany = jest.fn(async () => ({ count: 0 }));
+    const $executeRaw = jest.fn(async () => 0);
+    const $executeRawUnsafe = jest.fn(async () => 0);
+    const $queryRawUnsafe = jest.fn(async () => [{ locked: true }]);
+    const tx = {
+      $executeRaw,
+      $executeRawUnsafe,
+      $queryRawUnsafe,
+      userDailyHealthMetric: {
+        findMany: dailyFindMany,
+        createMany: dailyCreateMany,
+        findUnique: jest.fn(),
+        upsert: jest.fn(),
+      },
+      healthDailyFactRevision: {
+        createMany: revisionCreateMany,
+      },
+      externalHealthSample: {
+        findMany: sampleFindMany,
+        updateMany: sampleUpdateMany,
+      },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(
+        async (work: (client: unknown) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const service = new HealthDataIngestService(
+      prisma as never,
+      new HealthDataRepository(prisma as never),
+      { requestUpdate: jest.fn(async () => ({})) } as never,
+    );
+    const baseMs = Date.UTC(2020, 0, 1);
+    const keys = Array.from({ length: 1250 }, (_, index) => ({
+      localDate: new Date(baseMs + index * 86_400_000),
+      metricType: 'STEP_COUNT',
+    }));
+
+    await expect(
+      service.rebuildDailyMetrics({ userId: 'user-1', keys }),
+    ).resolves.toEqual({ rebuiltCount: 1250 });
+
+    // 1250 keys / 200 per chunk = 7 bounded transactions & 7 set-based queries.
+    expect(prisma.$transaction).toHaveBeenCalledTimes(7);
+    expect(dailyFindMany).toHaveBeenCalledTimes(7);
+    expect(sampleFindMany).toHaveBeenCalledTimes(7);
+    expect(tx.userDailyHealthMetric.findUnique).not.toHaveBeenCalled();
+    for (const call of dailyFindMany.mock.calls as Array<
+      [{ where: { date: { in: Date[] } } }]
+    >) {
+      expect(call[0].where.date.in.length).toBeLessThanOrEqual(200);
+    }
   });
 });
