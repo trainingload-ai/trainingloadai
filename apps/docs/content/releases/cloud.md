@@ -7,6 +7,22 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-22
+
+### en
+
+Version 1.4.8.
+
+- **More reliable large history imports with priority for live sync.** Import jobs now run one at a time per account so concurrent imports do not contend with each other. Single-file uploads and routine live platform syncs take priority over background historical archive imports, keeping everyday workouts moving smoothly. **Garmin** historical export archive imports now focus on workout activity files (FIT, GPX, and TCX) and filter out health-only and non-activity files during scanning, while everyday live health sync stays unchanged. Batch progress tracking and completion checks are more accurate, allowing cancelled batches and empty archives with no activities to finish cleanly.
+- **Health write and analytics engine stability.** The analytics engine now enforces explicit memory and concurrency limits and releases resources promptly after each run, reducing memory spikes during sustained or frequent analysis. Concurrent health data writes now wait and retry automatically more reliably, with cleaner handling of empty snapshots and redundant file cleanup to reduce write timeouts and transient errors under load.
+
+### zh-Hans
+
+1.4.8 版本更新。
+
+- **大规模历史导入更稳健，实时同步优先。** 同一账户的导入任务改为串行处理，避免并发导入相互抢占冲突。单文件上传与日常实时平台同步优先于后台大批量历史导入执行，日常运动记录不会被大包导入拖慢。**Garmin** 历史导出压缩包导入现在专注于运动活动文件（FIT、GPX、TCX），在扫描阶段直接过滤健康与非活动文件，日常实时健康同步保持不变。导入批次的进度统计与收尾核对也更准确，已取消的批次与不含活动的空压缩包都能干净结束。
+- **健康数据写入与数据分析稳定性加固。** 为数据分析引擎设置了明确的内存与并发上限，并在每次处理完成后及时释放资源，降低长时间或高频分析下的内存波动。同时强化了健康数据并发写入的等待与自动重试机制，规范空快照清理与冗余文件回收，显著减少高并发场景下的写入超时与异常。
+
 ## 2026-12-21
 
 ### en
