@@ -29,19 +29,9 @@ import {
   loadDuckDBModule,
 } from '@/runtime/duckdb-runtime';
 import { setImmediate as yieldToLoop } from 'node:timers/promises';
-import { healthSeriesParquetScan } from './health-series-parquet';
 import { mapParquetReads } from '@/sensor/parquet-reads';
 
 const HEALTH_SERIES_READ_CONCURRENCY = 4;
-const HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE = 500;
-
-function snapshotManifestStatus(manifest: unknown): string | null {
-  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
-    return null;
-  }
-  const status = (manifest as { status?: unknown }).status;
-  return typeof status === 'string' ? status : null;
-}
 
 function assertWritableSnapshot(
   partition: Pick<
@@ -200,8 +190,7 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
     );
   }
 
-  private async toParquet(partitions: readonly HealthSeriesPartition[]) {
-    const shared = partitions.length > 1;
+  private async toParquet(rows: readonly HealthSeriesParquetRow[]) {
     const duckDB = await this.duckDB();
     const connection = await duckDB.connect();
     const suffix = randomUUID().replace(/-/g, '');
@@ -223,19 +212,15 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           source_message VARCHAR NOT NULL,
           source_index INTEGER NOT NULL,
           attributes_json VARCHAR
-          ${shared ? ', snapshot_id VARCHAR NOT NULL' : ''}
         )
       `);
       const appender = await connection.createAppender(tableName);
       try {
         let count = 0;
-        for (const partition of partitions) {
-          for (const row of partition.rows) {
-            this.appendRow(appender, row);
-            if (shared) appender.appendVarchar(partition.snapshotId);
-            appender.endRow();
-            if (++count % 2048 === 0) await yieldToLoop();
-          }
+        for (const row of rows) {
+          this.appendRow(appender, row);
+          appender.endRow();
+          if (++count % 2048 === 0) await yieldToLoop();
         }
       } finally {
         appender.closeSync();
@@ -253,103 +238,19 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
 
   /**
    * 写入完整分区，记录有效数、总数、最小值和最大值；数据库写入失败时，
-   * 将已上传的孤儿对象加入垃圾回收队列。
+   * 将已上传的孤儿对象加入带引用检查的垃圾回收队列。
    */
-  async storePartition(partition: HealthSeriesPartition) {
-    const [file] = await this.storeGroup([partition]);
-    return file;
-  }
-
-  /** Complete snapshot partitions in, manifests in the same order out. */
-  async storePartitionsBatch(
-    partitions: readonly HealthSeriesPartition[],
-  ): Promise<HealthSeriesFile[]> {
-    const groups = new Map<string, number[]>();
-    const identities = new Set<string>();
-    partitions.forEach((p, i) => {
-      const date = p.localDate.toISOString().slice(0, 10);
-      const identity = [p.metricCode, date, p.part ?? 0];
-      const key = JSON.stringify([
-        p.userId,
-        p.provider,
-        p.valueType,
-        p.unit,
-        ...identity,
-      ]);
-      const manifest = JSON.stringify([p.snapshotId, ...identity]);
-      if (identities.has(manifest))
-        throw new Error('Duplicate health series partition');
-      identities.add(manifest);
-      const group = groups.get(key) ?? [];
-      group.push(i);
-      groups.set(key, group);
-    });
-    if (!partitions.length) return [];
-    const uniqueSnapshotIds = [
-      ...new Set<string>(partitions.map((p) => p.snapshotId)),
-    ];
-    const snapshotById = new Map<
-      string,
-      {
-        userId: string;
-        canonicalChecksum: string;
-        manifestStatus: string | null;
-      }
-    >();
-    for (
-      let offset = 0;
-      offset < uniqueSnapshotIds.length;
-      offset += HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE
-    ) {
-      const idChunk = uniqueSnapshotIds.slice(
-        offset,
-        offset + HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE,
-      );
-      const snapshots = await this.health.snapshots().findMany({
-        where: { id: { in: idChunk } },
-        select: {
-          id: true,
-          userId: true,
-          canonicalChecksum: true,
-          manifest: true,
-        },
-      });
-      for (const snapshot of snapshots) {
-        snapshotById.set(snapshot.id, {
-          userId: snapshot.userId,
-          canonicalChecksum: snapshot.canonicalChecksum,
-          manifestStatus: snapshotManifestStatus(snapshot.manifest),
-        });
-      }
-    }
-    for (const partition of partitions) {
-      assertWritableSnapshot(partition, snapshotById.get(partition.snapshotId));
-    }
-    const result = new Array<HealthSeriesFile>(partitions.length);
-    for (const indexes of groups.values()) {
-      const files = await this.storeGroup(indexes.map((i) => partitions[i]));
-      indexes.forEach((i, j) => {
-        result[i] = files[j];
-      });
-      await yieldToLoop();
-    }
-    return result;
-  }
-
-  private async storeGroup(partitions: readonly HealthSeriesPartition[]) {
-    const partition = partitions[0];
-    if (partitions.some((p) => !p.rows.length))
+  async storePartition(
+    partition: HealthSeriesPartition,
+  ): Promise<HealthSeriesFile> {
+    if (!partition.rows.length) {
       throw new Error('No health series rows to store');
-    const buffer = await this.toParquet(
-      partitions.map((p) => ({
-        ...p,
-        rows: [...p.rows].sort(
-          (a, b) =>
-            a.timestampUtcMs - b.timestampUtcMs ||
-            a.sourceIndex - b.sourceIndex,
-        ),
-      })),
+    }
+    const rows = [...partition.rows].sort(
+      (a, b) =>
+        a.timestampUtcMs - b.timestampUtcMs || a.sourceIndex - b.sourceIndex,
     );
+    const buffer = await this.toParquet(rows);
     const checksum = createHash('sha256').update(buffer).digest('hex');
     const part = partition.part ?? 0;
     const localDate = partition.localDate.toISOString().slice(0, 10);
@@ -360,116 +261,75 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       size: buffer.length,
     } as Express.Multer.File);
     try {
-      const dataRows = partitions.map((partition) => {
-        const rows = partition.rows;
-        const values = rows
-          .filter((row) => row.status === 'valid')
-          .map((row) => row.value)
-          .filter((value): value is number => Number.isFinite(value));
-        return {
-          userId: partition.userId,
-          snapshotId: partition.snapshotId,
-          provider: partition.provider,
-          sourceNamespace: partition.sourceNamespace,
-          metricCode: partition.metricCode,
-          valueType: partition.valueType,
-          unit: partition.unit,
-          localDate: partition.localDate,
-          startTime: new Date(
-            Math.min(...rows.map((row) => row.timestampUtcMs)),
+      const values = rows
+        .filter((row) => row.status === 'valid')
+        .map((row) => row.value)
+        .filter((value): value is number => Number.isFinite(value));
+      const data = {
+        userId: partition.userId,
+        snapshotId: partition.snapshotId,
+        provider: partition.provider,
+        sourceNamespace: partition.sourceNamespace,
+        metricCode: partition.metricCode,
+        valueType: partition.valueType,
+        unit: partition.unit,
+        localDate: partition.localDate,
+        startTime: new Date(Math.min(...rows.map((row) => row.timestampUtcMs))),
+        endTime: new Date(
+          Math.max(
+            ...rows.map((row) => row.endTimestampUtcMs ?? row.timestampUtcMs),
           ),
-          endTime: new Date(
-            Math.max(
-              ...rows.map((row) => row.endTimestampUtcMs ?? row.timestampUtcMs),
-            ),
-          ),
-          offsetSeconds: partition.offsetSeconds ?? null,
-          timezone: partition.timezone ?? null,
-          part,
-          pointCount: rows.length,
-          validPointCount: rows.filter((row) => row.status === 'valid').length,
-          minValue: values.length > 0 ? Math.min(...values) : null,
-          maxValue: values.length > 0 ? Math.max(...values) : null,
-          parquetPath: uploaded.fileKey,
-          parquetSchemaVersion: partitions.length > 1 ? 'v2' : 'v1',
-          fileSize: buffer.length,
-          checksum,
-          storageStrategy: (this.config.get('STORAGE_STRATEGY') ??
-            StorageStrategy.LOCAL) as StorageStrategy,
-        };
-      });
-      const snapshotIds = [
-        ...new Set<string>(dataRows.map((data) => data.snapshotId)),
-      ].sort();
+        ),
+        offsetSeconds: partition.offsetSeconds ?? null,
+        timezone: partition.timezone ?? null,
+        part,
+        pointCount: rows.length,
+        validPointCount: rows.filter((row) => row.status === 'valid').length,
+        minValue: values.length > 0 ? Math.min(...values) : null,
+        maxValue: values.length > 0 ? Math.max(...values) : null,
+        parquetPath: uploaded.fileKey,
+        parquetSchemaVersion: 'v1',
+        fileSize: buffer.length,
+        checksum,
+        storageStrategy: (this.config.get('STORAGE_STRATEGY') ??
+          StorageStrategy.LOCAL) as StorageStrategy,
+      };
       return await this.health.runTransaction(
         async (tx) => {
-          const lockedSnapshots = await this.health.lockSnapshots(
-            tx,
-            snapshotIds,
-          );
-          const lockedById = new Map<string, (typeof lockedSnapshots)[number]>(
-            lockedSnapshots.map((snapshot) => [snapshot.id, snapshot]),
-          );
-          for (const item of partitions) {
-            assertWritableSnapshot(item, lockedById.get(item.snapshotId));
-          }
-          const records: HealthSeriesFile[] = [];
-          const replaced = new Set<string>();
+          const [lockedSnapshot] = await this.health.lockSnapshots(tx, [
+            partition.snapshotId,
+          ]);
+          assertWritableSnapshot(partition, lockedSnapshot);
           const files = this.health.seriesFiles(tx);
-          // Read previous paths only after locking target snapshots.
-          const previous: Array<{
-            id: string;
-            snapshotId: string;
-            parquetPath: string;
-          }> = [];
-          for (
-            let offset = 0;
-            offset < snapshotIds.length;
-            offset += HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE
+          // Read previous path only after locking the target snapshot.
+          const [existing] = await files.findMany({
+            where: {
+              snapshotId: partition.snapshotId,
+              metricCode: partition.metricCode,
+              localDate: partition.localDate,
+              part,
+            },
+            select: { id: true, parquetPath: true },
+            take: 1,
+          });
+          const record = existing
+            ? await files.update({
+                where: { id: existing.id },
+                data,
+              })
+            : await files.create({ data });
+          if (
+            existing?.parquetPath &&
+            existing.parquetPath !== uploaded.fileKey
           ) {
-            const idChunk = snapshotIds.slice(
-              offset,
-              offset + HEALTH_SERIES_SNAPSHOT_QUERY_CHUNK_SIZE,
-            );
-            const rows = await files.findMany({
-              where: {
-                snapshotId: { in: idChunk },
-                metricCode: partition.metricCode,
-                localDate: partition.localDate,
-                part,
-              },
-              select: { id: true, snapshotId: true, parquetPath: true },
-            });
-            previous.push(...rows);
-          }
-          const bySnapshot = new Map<string, (typeof previous)[number]>(
-            previous.map((file) => [file.snapshotId, file]),
-          );
-          for (const data of dataRows) {
-            const existing = bySnapshot.get(data.snapshotId);
-            const record = existing
-              ? await files.update({
-                  where: { id: existing.id },
-                  data,
-                })
-              : await files.create({ data });
-            if (
-              existing?.parquetPath &&
-              existing.parquetPath !== uploaded.fileKey
-            ) {
-              replaced.add(existing.parquetPath);
-            }
-            records.push(record);
-          }
-          if (replaced.size) {
             await this.garbageCollector.enqueueObjects(
-              [...replaced].map((objectKey) => ({ objectKey })),
+              [{ objectKey: existing.parquetPath }],
               'health_series_manifest_replaced',
               60 * 60 * 1000,
               tx,
             );
           }
-          return records;
+          return record;
         },
         { timeout: 30000 },
       );
@@ -519,8 +379,6 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       ],
       select: {
         parquetPath: true,
-        snapshotId: true,
-        parquetSchemaVersion: true,
         valueType: true,
         pointCount: true,
         validPointCount: true,
@@ -532,46 +390,61 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
     await fs.mkdir(readDir, { recursive: true });
     let connection: DuckDBConnection | undefined;
     try {
-      const paths = [...new Set(files.map((file) => file.parquetPath))];
-      const reads = await mapParquetReads(
-        paths,
+      const partitions = await mapParquetReads(
+        files,
         HEALTH_SERIES_READ_CONCURRENCY,
-        async (key, index) => {
-          const buffer = await this.storage.getFileWithKey(key);
+        async (file, index) => {
+          const buffer = await this.storage.getFileWithKey(file.parquetPath);
           if (!buffer) {
             this.logger.warn('[health-series] Parquet object missing');
             return null;
           }
           const localPath = path.join(readDir, `${index}.parquet`);
           await fs.writeFile(localPath, buffer);
-          return [key, localPath] as const;
+          return {
+            fileOrder: index,
+            path: localPath,
+            valueType: file.valueType,
+            datasetCoverage: file.validPointCount,
+            datasetQuality:
+              file.pointCount > 0 ? file.validPointCount / file.pointCount : 0,
+          };
         },
       );
-      const localPaths = new Map(reads.filter((file) => file != null));
-      if (!localPaths.size) return [];
-      const readable = files.filter((file) => localPaths.has(file.parquetPath));
+      const localPaths = partitions.filter((file) => file != null);
+      if (!localPaths.length) return [];
       connection = await (await this.duckDB()).connect();
+      const queries = localPaths.map((file) => {
+        const escapedPath = file.path.replace(/'/g, "''");
+        return `
+          SELECT
+            timestamp_utc_ms,
+            end_timestamp_utc_ms,
+            local_timestamp,
+            offset_seconds,
+            value,
+            status,
+            quality,
+            aggregation,
+            activity_type,
+            intensity,
+            source_message,
+            source_index,
+            attributes_json,
+            ${file.fileOrder} AS file_order
+          FROM read_parquet('${escapedPath}')
+          WHERE status = 'valid'
+        `;
+      });
       const result = await connection.run(`
-        SELECT
-          timestamp_utc_ms,
-          end_timestamp_utc_ms,
-          local_timestamp,
-          offset_seconds,
-          value,
-          status,
-          quality,
-          aggregation,
-          activity_type,
-          intensity,
-          source_message,
-          source_index,
-          attributes_json,
-          file_order
-        FROM ${healthSeriesParquetScan(readable, localPaths)}
-        WHERE status = 'valid'
+        SELECT *
+        FROM (${queries.join(' UNION ALL ')})
         ORDER BY timestamp_utc_ms, source_index
       `);
       const rows = await result.getRows();
+      const byFileOrder = new Map(
+        localPaths.map((file) => [file.fileOrder, file]),
+      );
       const deduped = new Map<
         string,
         {
@@ -603,11 +476,10 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           attributes: this.parseAttributes(values[12]),
         };
         const stableFileOrder = Number(values[13]);
-        const localFile = readable[stableFileOrder];
-        const valueType = localFile.valueType;
-        const datasetCoverage = localFile.validPointCount;
-        const datasetQuality =
-          localFile.pointCount > 0 ? datasetCoverage / localFile.pointCount : 0;
+        const localFile = byFileOrder.get(stableFileOrder);
+        const valueType = localFile?.valueType ?? HealthSeriesValueType.POINT;
+        const datasetCoverage = localFile?.datasetCoverage ?? 0;
+        const datasetQuality = localFile?.datasetQuality ?? 0;
         // Point 指标每个时刻最多选中一条记录；interval 在同一时间范围内可能合法地
         // 包含多个来源事件，因此来源指针属于事件身份。
         const key =

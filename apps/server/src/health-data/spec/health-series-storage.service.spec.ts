@@ -96,80 +96,6 @@ describe('HealthSeriesStorageService', () => {
     expect(duckDB).not.toHaveBeenCalled();
   });
 
-  it('shares one object per day while retaining snapshot eligibility and coverage', async () => {
-    const buffers = new Map<string, Buffer>();
-    const uploadFile = jest.fn(async ({ buffer }: Express.Multer.File) => {
-      const fileKey = String(buffers.size);
-      buffers.set(fileKey, buffer);
-      return { fileKey };
-    });
-    const getFileWithKey = jest.fn(async (key: string) => buffers.get(key));
-    const manifests = new Map<string, Record<string, unknown>>();
-    const snapshotRows = ['a', 'b', 'c'].map((id) => ({
-      id,
-      userId: query.userId,
-      sourceObjectId: `src-${id}`,
-      canonicalChecksum: `checksum-${id}`,
-      manifest: { status: 'WRITING' },
-      manifestStatus: 'WRITING',
-    }));
-    const prisma = {
-      $queryRaw: jest.fn(async () => snapshotRows),
-      canonicalHealthSnapshot: {
-        findMany: async () => snapshotRows,
-      },
-      healthSeriesFile: {
-        create: async ({ data }: { data: Record<string, unknown> }) => {
-          manifests.set(String(data.snapshotId), data);
-          return data;
-        },
-        findMany: async ({ where }: { where: { snapshotId?: unknown } }) =>
-          where.snapshotId ? [] : [...manifests.values()],
-      },
-      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
-        callback(prisma),
-    };
-    service = new HealthSeriesStorageService(
-      prisma as never,
-      { uploadFile, getFileWithKey } as never,
-      { get: () => 'LOCAL' } as never,
-      { enqueueObjects: jest.fn(async () => undefined) } as never,
-      new HealthDataRepository(prisma as never),
-    );
-    const partitions = ['a', 'b', 'c'].map((snapshotId, index) => ({
-      userId: query.userId,
-      snapshotId,
-      canonicalChecksum: `checksum-${snapshotId}`,
-      provider: 'GARMIN' as const,
-      sourceNamespace: 'test',
-      metricCode: query.metricCode,
-      valueType: 'POINT' as const,
-      unit: 'bpm',
-      localDate: new Date(+query.localDates[0] + (index === 1 ? 86400000 : 0)),
-      rows: Array.from({ length: index === 0 ? 2 : 1 }, (_, i) => ({
-        timestampUtcMs: (index === 1 ? 3000 : 1000) + i * 1000,
-        value: 60 + index,
-        sourceMessage: 'test',
-        sourceIndex: i,
-        status: 'valid',
-      })),
-    }));
-    await expect(
-      service.storePartitionsBatch([{ ...partitions[0], userId: 'different' }]),
-    ).rejects.toThrow('owner');
-    const files = await service.storePartitionsBatch(partitions);
-    expect(uploadFile).toHaveBeenCalledTimes(2);
-    expect(files.map((file) => file.snapshotId)).toEqual(['a', 'b', 'c']);
-    expect(
-      (await service.readMetricRows(query)).map((row) => row.value),
-    ).toEqual([60, 60, 61]);
-    expect(getFileWithKey).toHaveBeenCalledTimes(2);
-    manifests.delete('a');
-    expect(
-      (await service.readMetricRows(query)).map((row) => row.value),
-    ).toEqual([62, 61]);
-  });
-
   it('writes parquet and applies point/interval-specific deduplication', async () => {
     let uploadedBuffer: Buffer | undefined;
     let uploadIndex = 0;
@@ -515,7 +441,7 @@ describe('HealthSeriesStorageService', () => {
     };
 
     // Stale worker races after snapshot already moved to READY / rev-2.
-    await expect(service.storePartitionsBatch([basePartition])).rejects.toThrow(
+    await expect(service.storePartition(basePartition)).rejects.toThrow(
       'revision conflict',
     );
     expect(prisma.healthSeriesFile.update).not.toHaveBeenCalled();

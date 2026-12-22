@@ -173,7 +173,6 @@ jobs:
         run: >-
           pnpm --dir apps/server test:core --runTestsByPath
           src/analyze/spec/activity-recompute-concurrency.postgres.spec.ts
-          src/health-data/spec/health-publication.postgres.spec.ts
           src/importing/spec/activity-account-rebind.postgres.spec.ts
           src/importing/spec/import-batch.service.spec.ts
           src/importing/spec/light-metrics-publication.postgres.spec.ts

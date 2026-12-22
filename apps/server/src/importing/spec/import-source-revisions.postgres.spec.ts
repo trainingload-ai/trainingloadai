@@ -6,7 +6,14 @@ import { ActivityDatasetSelectorService } from '../activity-dataset-selector.ser
 import { ActivityIngestService } from '@/api/activity/activity-ingest.service';
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
 import { SensorFileRepository } from '@/sensor/persistence/sensor-file.repository';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from '@jest/globals';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { ImportBatchService } from '../import-batch.service';
@@ -143,6 +150,22 @@ databaseTests('Source revision handoff on PostgreSQL', () => {
       },
     });
   });
+  beforeEach(async () => {
+    // Under strict per-user serial claiming, settle leftover queue items from earlier tests.
+    await db.importItemJob.updateMany({
+      where: {
+        userId,
+        status: { notIn: ['DONE', 'SKIPPED', 'DEAD'] },
+      },
+      data: {
+        status: 'SKIPPED',
+        lockToken: null,
+        leaseExpiresAt: null,
+        completedAt: new Date(),
+      },
+    });
+  });
+
   afterAll(async () => {
     await db.t_user.deleteMany({ where: { id: userId } });
     await db.sportDefinition.deleteMany({ where: { code: sportCode } });

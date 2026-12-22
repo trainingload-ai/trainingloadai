@@ -13,7 +13,6 @@ import { ActivityService } from '@/api/activity/activity.service';
 import { RUNNING_PACE_ESTIMATE } from '@/algorithm/GOVSS';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import { CompetitionQueryService } from '@/api/competition/application/competition-query.service';
-import { healthSeriesParquetScan } from '@/health-data/health-series-parquet';
 import { HealthFileQueryService } from '@/health-data/health-file-query.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
@@ -2194,6 +2193,14 @@ export class UserDataExportArchiveService {
                 outputDirectory,
                 `${safePathPart(group.metricCode, 'metric')}-${group.month}-${safePathPart(group.provider, 'provider')}-${suffix}.csv`,
               );
+              const readablePaths = [
+                ...new Set<string>(
+                  readableFiles.map((file) => available.get(file.parquetPath)!),
+                ),
+              ];
+              const parquetList = `[${readablePaths
+                .map((filePath) => sqlString(filePath))
+                .join(', ')}]`;
               await connection.run(`
                 COPY (
                   SELECT
@@ -2215,7 +2222,7 @@ export class UserDataExportArchiveService {
                     source_message AS sourceMessage,
                     source_index AS sourceIndex,
                     attributes_json AS metadata
-                  FROM ${healthSeriesParquetScan(readableFiles, available)}
+                  FROM read_parquet(${parquetList}, union_by_name=true)
                   ORDER BY timestamp_utc_ms, source_index
                 ) TO ${sqlString(outputPath)} (FORMAT CSV, HEADER true)
               `);

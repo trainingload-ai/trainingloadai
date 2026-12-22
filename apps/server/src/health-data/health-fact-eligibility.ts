@@ -9,7 +9,7 @@ import {
   HEALTH_FACT_PROVIDERS,
 } from './health-data-provider-policy.port';
 
-export const GARMIN_EXCLUDED_METRICS = Object.values(HealthMetricType).filter(
+const GARMIN_EXCLUDED_METRICS = Object.values(HealthMetricType).filter(
   (metric) =>
     /^(STRESS_|REST_STRESS_|BODY_BATTERY_|RESPIRATION_|DIETARY_)/.test(
       metric,
