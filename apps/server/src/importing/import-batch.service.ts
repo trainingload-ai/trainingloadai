@@ -1781,8 +1781,9 @@ export class ImportBatchService {
   async refreshBatchProgress(
     batchJobId: string,
     tx?: Prisma.TransactionClient,
+    completed?: 'DONE' | 'SKIPPED' | 'DEAD',
   ) {
-    return this.importJobs.refreshBatchProgress(batchJobId, tx);
+    return this.importJobs.refreshBatchProgress(batchJobId, tx, completed);
   }
 }
 

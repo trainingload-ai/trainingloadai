@@ -388,77 +388,57 @@ export class HealthDataIngestService {
       candidate: ExternalHealthMetricCandidate;
     },
   ) {
-    const { candidate } = args;
-    const contract = assertHealthMetricCandidate(candidate);
+    const data = this.sampleData(args.userId, args.candidate);
+    const { userId, provider, metricType, externalId, ...values } = data;
     return this.health.samples(db).upsert({
       where: {
         userId_provider_metricType_externalId: {
-          userId: args.userId,
-          provider: candidate.provider,
-          metricType: asHealthMetricType(candidate.metricType),
-          externalId: candidate.externalId,
+          userId,
+          provider,
+          metricType,
+          externalId,
         },
       },
-      create: {
-        userId: args.userId,
-        provider: candidate.provider,
-        connectionId: candidate.connectionId ?? undefined,
-        sourceObjectId: candidate.sourceObjectId ?? undefined,
-        snapshotId: candidate.snapshotId ?? undefined,
-        sourceNamespace: candidate.sourceNamespace ?? undefined,
-        metricType: asHealthMetricType(candidate.metricType),
-        externalId: candidate.externalId,
-        startTime: candidate.startTime,
-        endTime: candidate.endTime,
-        localDate: candidate.localDate,
-        timezone: candidate.timezone ?? undefined,
-        value: candidate.value,
-        unit: candidate.unit,
-        sourceName: candidate.sourceName ?? undefined,
-        sourcePriority: candidatePriority(candidate),
-        aggregation: contract.aggregation,
-        sourceUpdatedAt: candidate.sourceUpdatedAt ?? undefined,
-        projectToDaily: candidate.projectToDaily !== false,
-        rawPayload:
-          candidate.rawPayload === null
-            ? Prisma.DbNull
-            : (candidate.rawPayload as Prisma.InputJsonValue | undefined),
-        metadata:
-          candidate.metadata === null
-            ? Prisma.DbNull
-            : (candidate.metadata as Prisma.InputJsonValue | undefined),
-      },
-      update: {
-        connectionId: candidate.connectionId ?? undefined,
-        sourceObjectId: candidate.sourceObjectId ?? undefined,
-        snapshotId: candidate.snapshotId ?? undefined,
-        sourceNamespace: candidate.sourceNamespace ?? undefined,
-        startTime: candidate.startTime,
-        endTime: candidate.endTime,
-        localDate: candidate.localDate,
-        timezone: candidate.timezone ?? undefined,
-        value: candidate.value,
-        unit: candidate.unit,
-        sourceName: candidate.sourceName ?? undefined,
-        sourcePriority: candidatePriority(candidate),
-        aggregation: contract.aggregation,
-        sourceUpdatedAt: candidate.sourceUpdatedAt ?? undefined,
-        projectToDaily: candidate.projectToDaily !== false,
-        rawPayload:
-          candidate.rawPayload === null
-            ? Prisma.DbNull
-            : (candidate.rawPayload as Prisma.InputJsonValue | undefined),
-        metadata:
-          candidate.metadata === null
-            ? Prisma.DbNull
-            : (candidate.metadata as Prisma.InputJsonValue | undefined),
-        deletedAt: null,
-      },
+      create: data,
+      update: { ...values, deletedAt: null },
       select: {
         id: true,
         dailyMetricId: true,
       },
     });
+  }
+
+  private sampleData(userId: string, candidate: ExternalHealthMetricCandidate) {
+    const contract = assertHealthMetricCandidate(candidate);
+    return {
+      userId,
+      provider: candidate.provider,
+      connectionId: candidate.connectionId ?? null,
+      sourceObjectId: candidate.sourceObjectId ?? null,
+      snapshotId: candidate.snapshotId ?? null,
+      sourceNamespace: candidate.sourceNamespace ?? null,
+      metricType: asHealthMetricType(candidate.metricType),
+      externalId: candidate.externalId,
+      startTime: candidate.startTime,
+      endTime: candidate.endTime,
+      localDate: candidate.localDate,
+      timezone: candidate.timezone ?? null,
+      value: candidate.value,
+      unit: candidate.unit,
+      sourceName: candidate.sourceName ?? null,
+      sourcePriority: candidatePriority(candidate),
+      aggregation: contract.aggregation,
+      sourceUpdatedAt: candidate.sourceUpdatedAt ?? null,
+      projectToDaily: candidate.projectToDaily !== false,
+      rawPayload:
+        candidate.rawPayload == null
+          ? Prisma.DbNull
+          : (candidate.rawPayload as Prisma.InputJsonValue),
+      metadata:
+        candidate.metadata == null
+          ? Prisma.DbNull
+          : (candidate.metadata as Prisma.InputJsonValue),
+    };
   }
 
   /** 校验并幂等 upsert 单条 provider 事实，但不执行投影。 */
@@ -471,8 +451,10 @@ export class HealthDataIngestService {
       args.candidate.projectToDaily === false
     )
       return this.upsertExternalSampleWith(this.prisma, args);
-    return this.health.runDailyPublicationTransaction(args.userId, (tx) =>
-      this.upsertExternalSampleWith(tx, args),
+    return this.health.runDailyPublicationTransaction(
+      args.userId,
+      (tx) => this.upsertExternalSampleWith(tx, args),
+      { retryOnLockBusy: true },
     );
   }
 
@@ -489,15 +471,13 @@ export class HealthDataIngestService {
     db?: PrismaTx,
   ) {
     if (!db) {
-      return this.health.runTransaction(
-        (tx) => this.rebuildDailyMetric(args, tx),
-        { timeout: 30_000 },
+      return this.health.withDailyLockRetry(() =>
+        this.health.runTransaction((tx) => this.rebuildDailyMetric(args, tx), {
+          timeout: 30_000,
+        }),
       );
     }
-    await acquireHashtextAdvisoryXactLock(
-      db,
-      `health-daily-user|${args.userId}`,
-    );
+    await this.health.lockDailyUser(db, args.userId);
     await acquireHashtextAdvisoryXactLock(
       db,
       `health-daily|${args.userId}|${args.localDate.toISOString().slice(0, 10)}|${args.metricType}`,
@@ -798,37 +778,39 @@ export class HealthDataIngestService {
     // Replacing a daily record (including backfills and unchanged polls) is
     // not itself a request to run a paid AI assessment. Activity, Review and
     // athlete feedback own the explicit coaching triggers.
-    return this.health.runTransaction(
-      async (tx) => {
-        await this.lockDailyReplacement(tx, args, metricTypes);
-        const replacement = await this.replaceDailySamples(
-          tx,
-          args,
-          metricTypes,
-        );
-        const formalMetrics = metricTypes.filter((metricType) =>
-          isHealthDailyFactSource({
-            provider: args.provider,
-            metricType,
-            externalId: args.externalIdPrefix ?? '',
-          }),
-        );
-        const rebuilt = formalMetrics.length
-          ? await this.rebuildReplacementDailyMetrics(
-              tx,
-              args,
-              formalMetrics,
-              replacement.previousDailyMetricIds,
-            )
-          : { rebuiltCount: 0 };
-        return {
-          sampleCount: args.candidates.length,
-          previousCount: replacement.previousCount,
-          deletedCount: replacement.deletedCount,
-          rebuiltCount: rebuilt.rebuiltCount,
-        };
-      },
-      { timeout: 30_000 },
+    return this.health.withDailyLockRetry(() =>
+      this.health.runTransaction(
+        async (tx) => {
+          await this.lockDailyReplacement(tx, args, metricTypes);
+          const replacement = await this.replaceDailySamples(
+            tx,
+            args,
+            metricTypes,
+          );
+          const formalMetrics = metricTypes.filter((metricType) =>
+            isHealthDailyFactSource({
+              provider: args.provider,
+              metricType,
+              externalId: args.externalIdPrefix ?? '',
+            }),
+          );
+          const rebuilt = formalMetrics.length
+            ? await this.rebuildReplacementDailyMetrics(
+                tx,
+                args,
+                formalMetrics,
+                replacement.previousDailyMetricIds,
+              )
+            : { rebuiltCount: 0 };
+          return {
+            sampleCount: args.candidates.length,
+            previousCount: replacement.previousCount,
+            deletedCount: replacement.deletedCount,
+            rebuiltCount: rebuilt.rebuiltCount,
+          };
+        },
+        { timeout: 30_000 },
+      ),
     );
   }
 
@@ -871,10 +853,7 @@ export class HealthDataIngestService {
     metricTypes: string[],
   ) {
     const dateKey = args.localDate.toISOString().slice(0, 10);
-    await acquireHashtextAdvisoryXactLock(
-      tx,
-      `health-daily-user|${args.userId}`,
-    );
+    await this.health.lockDailyUser(tx, args.userId);
     for (const metricType of [...metricTypes].sort()) {
       await acquireHashtextAdvisoryXactLock(
         tx,
@@ -1086,102 +1065,103 @@ export class HealthDataIngestService {
       }
     });
 
-    return this.health.runTransaction(
-      async (tx) => {
-        await acquireHashtextAdvisoryXactLock(
-          tx,
-          `health-daily-user|${args.userId}`,
-        );
-        const scopeWhere = {
-          userId: args.userId,
-          provider: args.provider,
-          ...(args.connectionId !== undefined
-            ? { connectionId: args.connectionId }
-            : {}),
-          ...(args.externalIdPrefix ? {} : { localDate: args.localDate }),
-          metricType: { in: asHealthMetricTypes(metricTypes) },
-          projectToDaily: false,
-        };
-        const previous = await this.health.samples(tx).findMany({
-          where: {
-            ...scopeWhere,
-            ...(args.externalIdPrefix
-              ? { externalId: { startsWith: args.externalIdPrefix } }
-              : {}),
-            deletedAt: null,
-          },
-          select: { externalId: true, dailyMetricId: true },
-        });
-        const previousDailyMetricIds = new Set<string>(
-          previous
-            .map((sample) => sample.dailyMetricId)
-            .filter((id): id is string => Boolean(id)),
-        );
-        for (const candidate of args.candidates) {
-          const stored = await this.upsertExternalSampleWith(tx, {
+    return this.health.withDailyLockRetry(() =>
+      this.health.runTransaction(
+        async (tx) => {
+          await this.health.lockDailyUser(tx, args.userId);
+          const scopeWhere = {
             userId: args.userId,
-            candidate,
-          });
-          if (stored?.dailyMetricId) {
-            previousDailyMetricIds.add(stored.dailyMetricId);
-          }
-        }
-        const currentExternalIds = args.candidates.map(
-          (candidate) => candidate.externalId,
-        );
-        const deleted = await this.health.samples(tx).updateMany({
-          where: {
-            ...scopeWhere,
-            ...(args.externalIdPrefix || currentExternalIds.length > 0
-              ? {
-                  externalId: {
-                    ...(args.externalIdPrefix
-                      ? { startsWith: args.externalIdPrefix }
-                      : {}),
-                    ...(currentExternalIds.length > 0
-                      ? { notIn: currentExternalIds }
-                      : {}),
-                  },
-                }
+            provider: args.provider,
+            ...(args.connectionId !== undefined
+              ? { connectionId: args.connectionId }
               : {}),
-            deletedAt: null,
-          },
-          data: { deletedAt: new Date() },
-        });
-        const rebuildKeys = new Map<
-          string,
-          { localDate: Date; metricType: string }
-        >();
-        if (previousDailyMetricIds.size > 0) {
-          const previousMetrics = await this.health.dailyMetrics(tx).findMany({
-            where: { id: { in: [...previousDailyMetricIds] } },
-            select: { date: true, metricType: true },
+            ...(args.externalIdPrefix ? {} : { localDate: args.localDate }),
+            metricType: { in: asHealthMetricTypes(metricTypes) },
+            projectToDaily: false,
+          };
+          const previous = await this.health.samples(tx).findMany({
+            where: {
+              ...scopeWhere,
+              ...(args.externalIdPrefix
+                ? { externalId: { startsWith: args.externalIdPrefix } }
+                : {}),
+              deletedAt: null,
+            },
+            select: { externalId: true, dailyMetricId: true },
           });
-          previousMetrics.forEach((metric) =>
-            rebuildKeys.set(
-              `${metric.date.toISOString().slice(0, 10)}|${metric.metricType}`,
-              {
-                localDate: metric.date,
-                metricType: String(metric.metricType),
-              },
-            ),
+          const previousDailyMetricIds = new Set<string>(
+            previous
+              .map((sample) => sample.dailyMetricId)
+              .filter((id): id is string => Boolean(id)),
           );
-        }
-        for (const key of [...rebuildKeys.values()].sort(
-          (left, right) =>
-            left.localDate.valueOf() - right.localDate.valueOf() ||
-            left.metricType.localeCompare(right.metricType),
-        )) {
-          await this.rebuildDailyMetric({ userId: args.userId, ...key }, tx);
-        }
-        return {
-          sampleCount: args.candidates.length,
-          previousCount: previous.length,
-          deletedCount: deleted.count,
-          rebuiltCount: rebuildKeys.size,
-        };
-      },
-      { timeout: 30_000 },
+          for (const candidate of args.candidates) {
+            const stored = await this.upsertExternalSampleWith(tx, {
+              userId: args.userId,
+              candidate,
+            });
+            if (stored?.dailyMetricId) {
+              previousDailyMetricIds.add(stored.dailyMetricId);
+            }
+          }
+          const currentExternalIds = args.candidates.map(
+            (candidate) => candidate.externalId,
+          );
+          const deleted = await this.health.samples(tx).updateMany({
+            where: {
+              ...scopeWhere,
+              ...(args.externalIdPrefix || currentExternalIds.length > 0
+                ? {
+                    externalId: {
+                      ...(args.externalIdPrefix
+                        ? { startsWith: args.externalIdPrefix }
+                        : {}),
+                      ...(currentExternalIds.length > 0
+                        ? { notIn: currentExternalIds }
+                        : {}),
+                    },
+                  }
+                : {}),
+              deletedAt: null,
+            },
+            data: { deletedAt: new Date() },
+          });
+          const rebuildKeys = new Map<
+            string,
+            { localDate: Date; metricType: string }
+          >();
+          if (previousDailyMetricIds.size > 0) {
+            const previousMetrics = await this.health
+              .dailyMetrics(tx)
+              .findMany({
+                where: { id: { in: [...previousDailyMetricIds] } },
+                select: { date: true, metricType: true },
+              });
+            previousMetrics.forEach((metric) =>
+              rebuildKeys.set(
+                `${metric.date.toISOString().slice(0, 10)}|${metric.metricType}`,
+                {
+                  localDate: metric.date,
+                  metricType: String(metric.metricType),
+                },
+              ),
+            );
+          }
+          for (const key of [...rebuildKeys.values()].sort(
+            (left, right) =>
+              left.localDate.valueOf() - right.localDate.valueOf() ||
+              left.metricType.localeCompare(right.metricType),
+          )) {
+            await this.rebuildDailyMetric({ userId: args.userId, ...key }, tx);
+          }
+          return {
+            sampleCount: args.candidates.length,
+            previousCount: previous.length,
+            deletedCount: deleted.count,
+            rebuiltCount: rebuildKeys.size,
+          };
+        },
+        { timeout: 30_000 },
+      ),
     );
   }
 

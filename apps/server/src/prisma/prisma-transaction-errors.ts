@@ -7,6 +7,37 @@ type PrismaLikeError = {
 
 export const MAX_SERIALIZABLE_ATTEMPTS = 3;
 
+const CONNECTOR_DIAGNOSTIC_MARKER = 'Error occurred during query execution:';
+const CONNECTOR_POSTGRES_CODE_RE =
+  /^ConnectorError\(ConnectorError \{\s*user_facing_error: None,\s*kind: QueryError\(PostgresError \{\s*code: "([0-9A-Z]{5})",/;
+
+/**
+ * Prisma 6 can expose a PostgreSQL error as PrismaClientUnknownRequestError
+ * without structured metadata. Extract the SQLSTATE only from the connector
+ * diagnostic tail, never from query arguments or generic Error messages.
+ */
+export function extractPrismaConnectorPostgresCode(
+  error: unknown,
+): string | null {
+  if (!error || typeof error !== 'object') return null;
+  const candidate = error as PrismaLikeError;
+  if (
+    candidate.name !== 'PrismaClientUnknownRequestError' ||
+    typeof candidate.message !== 'string'
+  ) {
+    return null;
+  }
+  const diagnosticAt = candidate.message.lastIndexOf(
+    CONNECTOR_DIAGNOSTIC_MARKER,
+  );
+  if (diagnosticAt < 0) return null;
+  const diagnostic = candidate.message
+    .slice(diagnosticAt + CONNECTOR_DIAGNOSTIC_MARKER.length)
+    .trimStart();
+  const match = CONNECTOR_POSTGRES_CODE_RE.exec(diagnostic);
+  return match ? match[1] : null;
+}
+
 /**
  * Prisma normally maps a Serializable conflict to P2034. Conflicts raised by
  * an explicit $queryRaw lock can instead be wrapped as P2010 with PostgreSQL's
@@ -30,24 +61,8 @@ export function isPrismaSerializableConflict(error: unknown): boolean {
       String((candidate.meta as { code?: unknown }).code),
     );
   }
-
-  // Prisma 6 can expose a trigger's PostgreSQL error as an unknown request
-  // error without structured metadata. Inspect only the connector diagnostic,
-  // never SQLSTATE-like text in the query arguments or a generic error message.
-  if (
-    candidate.name !== 'PrismaClientUnknownRequestError' ||
-    typeof candidate.message !== 'string'
-  )
-    return false;
-  const marker = 'Error occurred during query execution:';
-  const diagnosticAt = candidate.message.lastIndexOf(marker);
-  if (diagnosticAt < 0) return false;
-  const diagnostic = candidate.message
-    .slice(diagnosticAt + marker.length)
-    .trimStart();
-  return /^ConnectorError\(ConnectorError \{\s*user_facing_error: None,\s*kind: QueryError\(PostgresError \{\s*code: "(?:40001|40P01)",/.test(
-    diagnostic,
-  );
+  const connectorCode = extractPrismaConnectorPostgresCode(error);
+  return connectorCode === '40001' || connectorCode === '40P01';
 }
 
 /** Bounded exponential backoff plus jitter for SERIALIZABLE retries. */

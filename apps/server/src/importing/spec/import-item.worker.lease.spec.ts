@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
 import {
   afterEach,
@@ -8,7 +9,12 @@ import {
   jest,
 } from '@jest/globals';
 import { Logger } from '@nestjs/common';
-import { ImportItemWorkerService } from '../import-item.worker';
+import {
+  CLAIM_LOCK_USERS_SQL,
+  CLAIM_LOCKED_USERS_ITEMS_SQL,
+  HEALTH_LOCK_BUSY_MAX_WAIT_MS,
+  ImportItemWorkerService,
+} from '../import-item.worker';
 import { ImportingJobService } from '../importing-job.service';
 
 function createService(prisma: unknown, config: unknown = {}) {
@@ -36,19 +42,27 @@ function createService(prisma: unknown, config: unknown = {}) {
 }
 
 describe('ImportItemWorkerService leases', () => {
-  it('reclaims expired in-progress items with a fresh lease', async () => {
-    const $queryRawUnsafe = jest.fn(async (..._args: unknown[]) => [
-      {
-        id: 'item-1',
-        batch_job_id: 'batch-1',
-        user_id: 'user-1',
-        source_object_id: 'source-1',
-        source_kind: 'UNKNOWN',
-        lock_token: 'claimed-token',
-      },
-    ]);
+  it('reclaims expired in-progress items with a fresh lease using two-statement transactional locking', async () => {
+    const $queryRawUnsafe = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValueOnce([{ user_id: 'user-1' }])
+      .mockResolvedValueOnce([
+        {
+          id: 'item-1',
+          batch_job_id: 'batch-1',
+          user_id: 'user-1',
+          source_object_id: 'source-1',
+          source_kind: 'UNKNOWN',
+          lock_token: 'claimed-token',
+        },
+      ]);
+    const $transaction = jest.fn(
+      async (
+        work: (tx: { $queryRawUnsafe: typeof $queryRawUnsafe }) => unknown,
+      ) => work({ $queryRawUnsafe }),
+    );
     const service = createService(
-      { $queryRawUnsafe },
+      { $transaction, $queryRawUnsafe },
       { get: jest.fn(() => 60_000) },
     );
 
@@ -66,22 +80,72 @@ describe('ImportItemWorkerService leases', () => {
         lockToken: 'claimed-token',
       },
     ]);
-    const [sql, now, limit, token, leaseExpiresAt] =
-      $queryRawUnsafe.mock.calls[0];
-    expect(sql).toContain("status IN ('NORMALIZING','DEDUPING'");
-    expect(sql).toContain('lease_expires_at IS NULL');
-    expect(sql).toContain(
+    expect($transaction).toHaveBeenCalledTimes(1);
+    expect($queryRawUnsafe).toHaveBeenCalledTimes(2);
+
+    const [lockSql, lockNow, limit] = $queryRawUnsafe.mock.calls[0];
+    expect(lockSql).toContain('ordered_users AS MATERIALIZED');
+    expect(lockSql).toContain("status IN ('NORMALIZING','DEDUPING'");
+    expect(lockSql).toContain('lease_expires_at IS NULL');
+    expect(lockSql).toContain('DISTINCT ON (user_id)');
+    expect(lockSql).toContain('NOT EXISTS');
+    expect(lockSql).toContain('pg_try_advisory_xact_lock');
+    expect(lockSql).toContain("request_context->>'source' = 'garmin_history'");
+    expect(lockSql).toContain(
+      'priority_tier ASC, position ASC, created_at ASC',
+    );
+    expect(lockSql).not.toContain('NOW()');
+    expect(lockNow).toBeInstanceOf(Date);
+    expect(limit).toBe(2);
+
+    const [claimSql, claimNow, lockedUserIds, token, leaseExpiresAt] =
+      $queryRawUnsafe.mock.calls[1];
+    expect(claimSql).toContain('j.user_id = ANY($2::text[])');
+    expect(claimSql).toContain('NOT EXISTS');
+    expect(claimSql).toContain('FOR UPDATE OF j SKIP LOCKED');
+    expect(claimSql).toContain(
       "started_at=COALESCE(j.started_at, ($1::timestamptz AT TIME ZONE 'UTC'))",
     );
-    expect(sql).toContain(
+    expect(claimSql).toContain(
       "lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC')",
     );
-    expect(sql).toContain("updated_at=($1::timestamptz AT TIME ZONE 'UTC')");
-    expect(sql).not.toContain('NOW()');
-    expect(now).toBeInstanceOf(Date);
-    expect(limit).toBe(2);
+    expect(claimSql).toContain(
+      "updated_at=($1::timestamptz AT TIME ZONE 'UTC')",
+    );
+    expect(claimSql).not.toContain('NOW()');
+    expect(claimNow).toBe(lockNow);
+    expect(lockedUserIds).toEqual(['user-1']);
     expect(typeof token).toBe('string');
     expect(leaseExpiresAt).toBeInstanceOf(Date);
+  });
+
+  it('returns early without executing the second claim statement when no users are locked or batchSize <= 0', async () => {
+    const $queryRawUnsafe = jest.fn(async () => []);
+    const $transaction = jest.fn(
+      async (
+        work: (tx: { $queryRawUnsafe: typeof $queryRawUnsafe }) => unknown,
+      ) => work({ $queryRawUnsafe }),
+    );
+    const service = createService(
+      { $transaction, $queryRawUnsafe },
+      { get: jest.fn(() => 60_000) },
+    );
+
+    await expect(
+      (
+        service as unknown as { claimBatch: (...args: unknown[]) => unknown }
+      ).claimBatch(0),
+    ).resolves.toEqual([]);
+    expect($transaction).not.toHaveBeenCalled();
+    expect($queryRawUnsafe).not.toHaveBeenCalled();
+
+    await expect(
+      (
+        service as unknown as { claimBatch: (...args: unknown[]) => unknown }
+      ).claimBatch(3),
+    ).resolves.toEqual([]);
+    expect($transaction).toHaveBeenCalledTimes(1);
+    expect($queryRawUnsafe).toHaveBeenCalledTimes(1);
   });
 
   it('rejects status writes after another worker owns the item', async () => {
@@ -104,9 +168,17 @@ describe('ImportItemWorkerService leases', () => {
   });
 
   it('reports terminal failures without forwarding the provider exception or its stack', async () => {
-    const update = jest.fn(async () => ({ attempts: 6, activityId: null }));
+    const update = jest.fn(async () => ({ count: 1 }));
+    const importItemJob = {
+      updateMany: update,
+      update,
+      findUnique: async () => ({ attempts: 6, activityId: null }),
+    };
     const service = createService(
-      { importItemJob: { update } },
+      {
+        $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+          work({ importItemJob }),
+      },
       { get: () => 6 },
     );
     const captureException = jest.fn();
@@ -198,6 +270,106 @@ describe('ImportItemWorkerService leases', () => {
       }),
     });
   });
+
+  it('allocates fan-out child positions past batch.totalCount when later files are unregistered', async () => {
+    const findUnique = jest.fn(async () => ({ totalCount: 10 }));
+    const batchUpdate = jest.fn(async () => ({
+      id: 'batch-1',
+      totalCount: 12,
+    }));
+    const aggregate = jest.fn(async () => ({ _max: { position: 0 } }));
+    const createMany = jest.fn(async () => ({ count: 2 }));
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const itemFindUnique = jest.fn(async () => ({
+      id: 'parent-item',
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      sourceObjectId: 'source-1',
+      sourceRevision: null,
+      sourceRef: null,
+      sourceObject: {
+        id: 'source-1',
+        sourceUid: 'uid-0',
+        importRevokedAt: null,
+        importRevision: null,
+      },
+    }));
+    const itemFindFirst = jest.fn(async () => ({
+      id: 'parent-item',
+      userId: 'user-1',
+      sourceKind: 'FILE',
+      sourceObjectId: 'source-1',
+      sourceRevision: null,
+      sourceRef: null,
+      sourceObject: {
+        id: 'source-1',
+        sourceUid: 'uid-0',
+        importRevokedAt: null,
+        importRevision: null,
+      },
+    }));
+    const tx = {
+      $executeRaw: jest.fn(async () => 0),
+      $queryRaw: jest.fn(async () => [{ id: 'batch-1' }]),
+      t_user: {
+        findUnique: jest.fn(async () => ({ id: 'user-1', deletedAt: null })),
+      },
+      importBatchJob: { findUnique, update: batchUpdate },
+      importSourceObject: { update: jest.fn(async () => ({})) },
+      importItemJob: {
+        findUnique: itemFindUnique,
+        findFirst: itemFindFirst,
+        aggregate,
+        createMany,
+        updateMany,
+      },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(
+        async (work: (client: unknown) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const service = createService(prisma);
+    (
+      service as unknown as { activeLeaseTokens: Map<string, string> }
+    ).activeLeaseTokens.set('parent-item', 'lease-1');
+
+    await (
+      service as unknown as {
+        fanOutCanonicalPayloads: (...args: unknown[]) => Promise<void>;
+      }
+    ).fanOutCanonicalPayloads({
+      jobId: 'parent-item',
+      batchJobId: 'batch-1',
+      userId: 'user-1',
+      sourceObjectId: 'source-1',
+      payloads: [
+        { source: { kind: 'FILE', sourceUid: 'activity-1' } },
+        { source: { kind: 'FILE', sourceUid: 'activity-2' } },
+      ],
+    });
+
+    expect(tx.$queryRaw).toHaveBeenCalled();
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          sourceUid: 'activity-1',
+          position: 10,
+          status: 'QUEUED',
+        }),
+        expect.objectContaining({
+          sourceUid: 'activity-2',
+          position: 11,
+          status: 'QUEUED',
+        }),
+      ],
+    });
+    expect(batchUpdate).toHaveBeenCalledWith({
+      where: { id: 'batch-1' },
+      data: { totalCount: { increment: 2 } },
+    });
+  });
 });
 
 describe('import worker polling', () => {
@@ -213,7 +385,16 @@ describe('import worker polling', () => {
   });
 
   function polling() {
-    function row(id: string) {
+    function row(id: string): {
+      id: string;
+      user_id: string;
+      batch_job_id: string;
+      source_object_id: string;
+      source_kind: string;
+      lock_token: string;
+      source_revision: string | null;
+      started_at?: Date | null;
+    } {
       return {
         id,
         user_id: 'user',
@@ -227,10 +408,30 @@ describe('import worker polling', () => {
     const claim = jest
       .fn<(...args: unknown[]) => Promise<ReturnType<typeof row>[]>>()
       .mockResolvedValue([]);
+    let pendingClaimRows: ReturnType<typeof row>[] = [];
+    const queryRawUnsafe = async (sql: string, ...args: unknown[]) => {
+      if (sql === CLAIM_LOCK_USERS_SQL) {
+        const rows = await claim(sql, ...args);
+        pendingClaimRows = rows;
+        const userIds = Array.from(new Set(rows.map((item) => item.user_id)));
+        return userIds.map((user_id) => ({ user_id }));
+      }
+      if (sql === CLAIM_LOCKED_USERS_ITEMS_SQL) {
+        const rows = pendingClaimRows;
+        pendingClaimRows = [];
+        return rows;
+      }
+      throw new Error(`Unexpected raw query in polling test: ${sql}`);
+    };
     const updateMany = jest.fn(async (_args: unknown) => ({ count: 1 }));
     const service = createService(
       {
-        $queryRawUnsafe: claim,
+        $queryRawUnsafe: queryRawUnsafe,
+        $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+          work({
+            $queryRawUnsafe: queryRawUnsafe,
+            importItemJob: { updateMany },
+          }),
         importItemJob: { count: async () => 0, updateMany },
       },
       {
@@ -253,6 +454,116 @@ describe('import worker polling', () => {
     });
     return { service, claim, updateMany, preprocess, row };
   }
+
+  it.each([
+    ['HEALTH_USER_LOCK_BUSY', { code: 'HEALTH_USER_LOCK_BUSY' }],
+    ['P2010/55P03', { code: 'P2010', meta: { code: '55P03' } }],
+    [
+      'Prisma 6 unknown 55P03',
+      new Prisma.PrismaClientUnknownRequestError(
+        'Invalid `tx.$executeRawUnsafe()` invocation:\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "canceling statement due to lock timeout", severity: "ERROR", detail: None }), transient: false })',
+        { clientVersion: '6.19.3' },
+      ),
+    ],
+    [
+      'nested cause Prisma 6 unknown 55P03',
+      Object.assign(new Error('wrapped lock timeout'), {
+        cause: new Prisma.PrismaClientUnknownRequestError(
+          'Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "lock not available", severity: "ERROR", detail: None }), transient: false })',
+          { clientVersion: '6.19.3' },
+        ),
+      }),
+    ],
+  ])(
+    'requeues a busy health writer (%s) without spending an attempt or reporting failure',
+    async (_label, error) => {
+      const { service, claim, row, preprocess, updateMany } = polling();
+      claim.mockResolvedValueOnce([row('a')]);
+      preprocess.mockRejectedValueOnce(error);
+      const now = Date.now();
+      service.onModuleInit();
+      await jest.advanceTimersByTimeAsync(100);
+      await service.onModuleDestroy();
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { id: 'a', userId: 'user', lockToken: 'token-a' },
+        data: {
+          status: 'QUEUED',
+          availableAt: expect.any(Date),
+          lockToken: null,
+          leaseExpiresAt: null,
+        },
+      });
+      expect(
+        (
+          updateMany.mock.calls[0][0] as { data: { availableAt: Date } }
+        ).data.availableAt.getTime(),
+      ).toBeGreaterThan(now);
+      expect(Logger.prototype.error).not.toHaveBeenCalled();
+    },
+  );
+
+  it('bounds continuous 55P03 lock-busy requeues by startedAt wait window, logs a sanitized warning, and degrades to failClaimedItem', async () => {
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const { service, claim, row, preprocess, updateMany } = polling();
+    const failClaimedItem = jest.fn(async () => undefined);
+    Object.assign(service, { failClaimedItem });
+    const lockError = new Prisma.PrismaClientUnknownRequestError(
+      'Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "canceling statement due to lock timeout", severity: "ERROR", detail: None }), transient: false })',
+      { clientVersion: '6.19.3' },
+    );
+
+    // 1) Within budget: requeued without spending attempts or warning.
+    claim.mockResolvedValueOnce([
+      {
+        ...row('within'),
+        started_at: new Date(
+          Date.now() - (HEALTH_LOCK_BUSY_MAX_WAIT_MS - 60_000),
+        ),
+      },
+    ]);
+    preprocess.mockRejectedValueOnce(lockError);
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(100);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'within', userId: 'user', lockToken: 'token-within' },
+        data: expect.objectContaining({ status: 'QUEUED', lockToken: null }),
+      }),
+    );
+    expect(failClaimedItem).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    // 2) Exceeding budget: logs sanitized warn (no PII) and falls back to failClaimedItem.
+    updateMany.mockClear();
+    claim.mockResolvedValueOnce([
+      {
+        ...row('expired'),
+        started_at: new Date(
+          Date.now() - (HEALTH_LOCK_BUSY_MAX_WAIT_MS + 1_000),
+        ),
+      },
+    ]);
+    preprocess.mockRejectedValueOnce(lockError);
+    await jest.advanceTimersByTimeAsync(1_000);
+    await service.onModuleDestroy();
+
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(failClaimedItem).toHaveBeenCalledTimes(1);
+    expect(failClaimedItem).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'expired', lockToken: 'token-expired' }),
+      lockError,
+      undefined,
+    );
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(String(warnSpy.mock.calls[0]?.[0])).toContain(
+      'Health user lock wait budget exceeded',
+    );
+    expect(String(warnSpy.mock.calls[0]?.[0])).not.toMatch(
+      /55P03|PostgresError|ConnectorError/,
+    );
+  });
 
   it('catches a failed first claim and resumes on one poll timer', async () => {
     const { service, claim } = polling();

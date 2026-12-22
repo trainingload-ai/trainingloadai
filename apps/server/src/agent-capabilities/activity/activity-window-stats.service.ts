@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { activityParquetFileDelegate } from '@/sensor/persistence/sensor-file.repository';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
 import {
   STORAGE_PORT,
   type StoragePort,
@@ -516,72 +519,78 @@ export class ActivityWindowStatsService {
     localPath: string,
   ): Promise<ActivityStreamSample[]> {
     const duckdb = await loadDuckDBModule();
-    const instance = await duckdb.DuckDBInstance.create(':memory:');
-    const connection = await instance.connect();
+    const instance = await duckdb.DuckDBInstance.create(
+      ':memory:',
+      defaultDuckDBOptions(),
+    );
     try {
-      const escaped = localPath.replace(/'/g, "''");
-      const describeReader = await connection.runAndReadAll(
-        `DESCRIBE SELECT * FROM read_parquet('${escaped}')`,
-      );
-      const available = new Set<string>();
-      for (const row of describeReader.getRows()) {
-        if (typeof row[0] === 'string') available.add(row[0]);
+      const connection = await instance.connect();
+      try {
+        const escaped = localPath.replace(/'/g, "''");
+        const describeReader = await connection.runAndReadAll(
+          `DESCRIBE SELECT * FROM read_parquet('${escaped}')`,
+        );
+        const available = new Set<string>();
+        for (const row of describeReader.getRows()) {
+          if (typeof row[0] === 'string') available.add(row[0]);
+        }
+
+        if (!available.has('timestamp')) {
+          return [];
+        }
+
+        const numCol = (name: string) =>
+          available.has(name) ? `try_cast("${name}" AS DOUBLE)` : 'NULL';
+        const speedExpr = available.has('enhancedSpeed')
+          ? available.has('speed')
+            ? 'COALESCE(try_cast("enhancedSpeed" AS DOUBLE), try_cast("speed" AS DOUBLE))'
+            : 'try_cast("enhancedSpeed" AS DOUBLE)'
+          : numCol('speed');
+
+        // Intentionally NEVER selects positionLat / positionLong / GPS coordinates.
+        const reader = await connection.runAndReadAll(`
+          SELECT
+            epoch_ms(try_cast("timestamp" AS TIMESTAMP)) / 1000.0 AS epochSec,
+            ${numCol('distance')} AS distanceMeters,
+            ${numCol('power')} AS powerWatts,
+            ${numCol('heartRate')} AS heartRateBpm,
+            ${speedExpr} AS speedMps,
+            ${numCol('cadence')} AS cadence,
+            ${available.has('paused') ? 'try_cast("paused" AS BOOLEAN)' : available.has('isPaused') ? 'try_cast("isPaused" AS BOOLEAN)' : available.has('timerRunning') ? 'NOT try_cast("timerRunning" AS BOOLEAN)' : 'NULL'} AS paused
+          FROM read_parquet('${escaped}')
+          WHERE try_cast("timestamp" AS TIMESTAMP) IS NOT NULL
+          ORDER BY try_cast("timestamp" AS TIMESTAMP) ASC
+          LIMIT ${MAX_PARQUET_ROWS}
+        `);
+        const rows = reader.getRows();
+        if (!rows.length) return [];
+
+        let baseEpoch: number | null = null;
+        const samples: ActivityStreamSample[] = [];
+        for (const row of rows) {
+          const epoch = row[0] == null ? null : Number(row[0]);
+          if (epoch === null || !Number.isFinite(epoch)) continue;
+          if (baseEpoch === null) baseEpoch = epoch;
+          const toNum = (v: unknown) => {
+            if (v === null || v === undefined) return null;
+            const n = Number(v);
+            return Number.isFinite(n) ? n : null;
+          };
+          samples.push({
+            elapsedSec: Math.max(0, epoch - baseEpoch),
+            paused: typeof row[6] === 'boolean' ? row[6] : undefined,
+            distanceMeters: toNum(row[1]),
+            powerWatts: toNum(row[2]),
+            heartRateBpm: toNum(row[3]),
+            speedMps: toNum(row[4]),
+            cadence: toNum(row[5]),
+          });
+        }
+        return samples;
+      } finally {
+        connection.closeSync();
       }
-
-      if (!available.has('timestamp')) {
-        return [];
-      }
-
-      const numCol = (name: string) =>
-        available.has(name) ? `try_cast("${name}" AS DOUBLE)` : 'NULL';
-      const speedExpr = available.has('enhancedSpeed')
-        ? available.has('speed')
-          ? 'COALESCE(try_cast("enhancedSpeed" AS DOUBLE), try_cast("speed" AS DOUBLE))'
-          : 'try_cast("enhancedSpeed" AS DOUBLE)'
-        : numCol('speed');
-
-      // Intentionally NEVER selects positionLat / positionLong / GPS coordinates.
-      const reader = await connection.runAndReadAll(`
-        SELECT
-          epoch_ms(try_cast("timestamp" AS TIMESTAMP)) / 1000.0 AS epochSec,
-          ${numCol('distance')} AS distanceMeters,
-          ${numCol('power')} AS powerWatts,
-          ${numCol('heartRate')} AS heartRateBpm,
-          ${speedExpr} AS speedMps,
-          ${numCol('cadence')} AS cadence,
-          ${available.has('paused') ? 'try_cast("paused" AS BOOLEAN)' : available.has('isPaused') ? 'try_cast("isPaused" AS BOOLEAN)' : available.has('timerRunning') ? 'NOT try_cast("timerRunning" AS BOOLEAN)' : 'NULL'} AS paused
-        FROM read_parquet('${escaped}')
-        WHERE try_cast("timestamp" AS TIMESTAMP) IS NOT NULL
-        ORDER BY try_cast("timestamp" AS TIMESTAMP) ASC
-        LIMIT ${MAX_PARQUET_ROWS}
-      `);
-      const rows = reader.getRows();
-      if (!rows.length) return [];
-
-      let baseEpoch: number | null = null;
-      const samples: ActivityStreamSample[] = [];
-      for (const row of rows) {
-        const epoch = row[0] == null ? null : Number(row[0]);
-        if (epoch === null || !Number.isFinite(epoch)) continue;
-        if (baseEpoch === null) baseEpoch = epoch;
-        const toNum = (v: unknown) => {
-          if (v === null || v === undefined) return null;
-          const n = Number(v);
-          return Number.isFinite(n) ? n : null;
-        };
-        samples.push({
-          elapsedSec: Math.max(0, epoch - baseEpoch),
-          paused: typeof row[6] === 'boolean' ? row[6] : undefined,
-          distanceMeters: toNum(row[1]),
-          powerWatts: toNum(row[2]),
-          heartRateBpm: toNum(row[3]),
-          speedMps: toNum(row[4]),
-          cadence: toNum(row[5]),
-        });
-      }
-      return samples;
     } finally {
-      connection.closeSync();
       instance.closeSync();
     }
   }

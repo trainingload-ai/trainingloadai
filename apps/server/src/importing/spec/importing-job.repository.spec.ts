@@ -124,3 +124,141 @@ describe('ImportingJobRepository.ensurePostProcessJob', () => {
     ).rejects.toBe(conflict);
   });
 });
+
+describe('ImportingJobRepository.refreshBatchProgress', () => {
+  async function createRefreshHarness(batchRow: Record<string, unknown>) {
+    const batchFindUnique = jest.fn<AsyncFn>(async () => batchRow);
+    const batchUpdate = jest.fn<AsyncFn>(
+      async ({ data }: { data: unknown }) => ({
+        ...batchRow,
+        ...(data as Record<string, unknown>),
+      }),
+    );
+    const itemFindFirst = jest.fn<AsyncFn>(async () => ({ status: 'QUEUED' }));
+    const itemGroupBy = jest.fn<AsyncFn>(async () => []);
+    const postProcessUpsert = jest.fn<AsyncFn>(async () => ({
+      id: 'post-1',
+      status: 'PENDING',
+    }));
+    const tx = {
+      $queryRaw: jest.fn<AsyncFn>(async () => [{ id: batchRow.id }]),
+      importBatchJob: { findUnique: batchFindUnique, update: batchUpdate },
+      importItemJob: { findFirst: itemFindFirst, groupBy: itemGroupBy },
+      userPostProcessJob: { upsert: postProcessUpsert },
+    };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn(
+        async (work: (client: unknown) => Promise<unknown>) => work(tx),
+      ),
+    };
+    const moduleRef = await Test.createTestingModule({
+      imports: [ImportingJobModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+    return {
+      repository: moduleRef.get(ImportingJobRepository),
+      tx,
+      batchUpdate,
+      itemFindFirst,
+      itemGroupBy,
+      postProcessUpsert,
+    };
+  }
+
+  it('preserves terminal CANCELLED status on both fast-path and full late refreshes without creating postProcess', async () => {
+    const batch = {
+      id: 'batch-cancelled',
+      userId: 'user-1',
+      status: 'CANCELLED',
+      totalCount: 5,
+      successCount: 1,
+      skippedCount: 0,
+      failedCount: 1,
+      summary: { archiveScanInProgress: false },
+      startedAt: new Date('2026-08-01T00:00:00.000Z'),
+      completedAt: new Date('2026-08-01T00:05:00.000Z'),
+      postProcessJobs: [],
+    };
+    const {
+      repository,
+      tx,
+      batchUpdate,
+      itemFindFirst,
+      itemGroupBy,
+      postProcessUpsert,
+    } = await createRefreshHarness(batch);
+
+    await expect(
+      repository.refreshBatchProgress('batch-cancelled', tx as never, 'DONE'),
+    ).resolves.toMatchObject({ status: 'CANCELLED' });
+    await expect(
+      repository.refreshBatchProgress('batch-cancelled', tx as never),
+    ).resolves.toMatchObject({ status: 'CANCELLED' });
+
+    expect(batchUpdate).not.toHaveBeenCalled();
+    expect(itemFindFirst).not.toHaveBeenCalled();
+    expect(itemGroupBy).not.toHaveBeenCalled();
+    expect(postProcessUpsert).not.toHaveBeenCalled();
+  });
+
+  it('preserves a sealed empty 0-item COMPLETED batch without triggering postProcess', async () => {
+    const completedAt = new Date('2026-08-01T00:05:00.000Z');
+    const batch = {
+      id: 'batch-empty-sealed',
+      userId: 'user-1',
+      status: 'COMPLETED',
+      totalCount: 0,
+      successCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      summary: { archiveScanInProgress: false, empty: true },
+      startedAt: null,
+      completedAt,
+      postProcessJobs: [],
+    };
+    const { repository, tx, batchUpdate, postProcessUpsert } =
+      await createRefreshHarness(batch);
+
+    await expect(
+      repository.refreshBatchProgress('batch-empty-sealed', tx as never),
+    ).resolves.toMatchObject({ status: 'COMPLETED', completedAt });
+
+    expect(batchUpdate).not.toHaveBeenCalled();
+    expect(postProcessUpsert).not.toHaveBeenCalled();
+  });
+
+  it('closes an unsealed 0-item batch as COMPLETED without creating a postProcess job', async () => {
+    const batch = {
+      id: 'batch-empty-running',
+      userId: 'user-1',
+      status: 'RUNNING',
+      totalCount: 0,
+      successCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      summary: { archiveScanInProgress: false },
+      startedAt: new Date('2026-08-01T00:00:00.000Z'),
+      completedAt: null,
+      postProcessJobs: [],
+    };
+    const { repository, tx, batchUpdate, postProcessUpsert } =
+      await createRefreshHarness(batch);
+
+    await expect(
+      repository.refreshBatchProgress('batch-empty-running', tx as never),
+    ).resolves.toMatchObject({ status: 'COMPLETED', totalCount: 0 });
+
+    expect(batchUpdate).toHaveBeenCalledWith({
+      where: { id: 'batch-empty-running' },
+      data: expect.objectContaining({
+        status: 'COMPLETED',
+        totalCount: 0,
+        completedAt: expect.any(Date),
+      }),
+    });
+    expect(postProcessUpsert).not.toHaveBeenCalled();
+  });
+});

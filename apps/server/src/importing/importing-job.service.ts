@@ -41,8 +41,9 @@ export class ImportingJobService {
   refreshBatchProgress(
     batchJobId: string,
     tx?: import('@prisma/client').Prisma.TransactionClient,
+    completed?: 'DONE' | 'SKIPPED' | 'DEAD',
   ) {
-    return this.jobs.refreshBatchProgress(batchJobId, tx);
+    return this.jobs.refreshBatchProgress(batchJobId, tx, completed);
   }
 
   recoverFinishedBatches() {

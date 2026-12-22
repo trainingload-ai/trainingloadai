@@ -1,4 +1,10 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { DuckDBInstance } from '@duckdb/node-api';
+import {
+  createBoundedDuckDBInstance,
+  DEFAULT_DUCKDB_MEMORY_LIMIT,
+  DEFAULT_DUCKDB_THREADS,
+} from '@/runtime/duckdb-runtime';
 import { HealthSeriesStorageService } from '../health-series-storage.service';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 
@@ -108,11 +114,30 @@ describe('HealthSeriesStorageService', () => {
       ),
     };
     const prisma = {
+      $queryRaw: jest.fn(async () => [
+        {
+          id: 'snapshot-1',
+          userId: 'user-1',
+          sourceObjectId: 'src-1',
+          canonicalChecksum: 'checksum-1',
+          manifestStatus: 'WRITING',
+        },
+        {
+          id: 'snapshot-2',
+          userId: 'user-1',
+          sourceObjectId: 'src-2',
+          canonicalChecksum: 'checksum-2',
+          manifestStatus: 'WRITING',
+        },
+        {
+          id: 'snapshot-3',
+          userId: 'user-1',
+          sourceObjectId: 'src-3',
+          canonicalChecksum: 'checksum-3',
+          manifestStatus: 'WRITING',
+        },
+      ]),
       healthSeriesFile: {
-        findFirst: jest.fn(async () => ({
-          id: 'series-1',
-          parquetPath: 'health/old.parquet',
-        })),
         create: jest.fn(
           async ({ data }: { data: Record<string, unknown> }) => ({
             id: 'series-1',
@@ -125,26 +150,37 @@ describe('HealthSeriesStorageService', () => {
             ...data,
           }),
         ),
-        findMany: jest.fn(async () => [
-          {
-            parquetPath: 'health/missing.parquet',
-            valueType: 'POINT',
-            pointCount: 1,
-            validPointCount: 1,
-          },
-          {
-            parquetPath: 'health/test-0.parquet',
-            valueType: 'INTERVAL',
-            pointCount: 3,
-            validPointCount: 2,
-          },
-          {
-            parquetPath: 'health/test-0.parquet',
-            valueType: 'INTERVAL',
-            pointCount: 3,
-            validPointCount: 2,
-          },
-        ]),
+        findMany: jest.fn(
+          async ({ where }: { where: { snapshotId?: unknown } }) =>
+            where.snapshotId
+              ? [
+                  {
+                    id: 'series-1',
+                    snapshotId: 'snapshot-1',
+                    parquetPath: 'health/old.parquet',
+                  },
+                ]
+              : [
+                  {
+                    parquetPath: 'health/missing.parquet',
+                    valueType: 'POINT',
+                    pointCount: 1,
+                    validPointCount: 1,
+                  },
+                  {
+                    parquetPath: 'health/test-0.parquet',
+                    valueType: 'INTERVAL',
+                    pointCount: 3,
+                    validPointCount: 2,
+                  },
+                  {
+                    parquetPath: 'health/test-0.parquet',
+                    valueType: 'INTERVAL',
+                    pointCount: 3,
+                    validPointCount: 2,
+                  },
+                ],
+        ),
       },
       $transaction: jest.fn(async (callback: (client: never) => unknown) =>
         callback(prisma as never),
@@ -318,5 +354,205 @@ describe('HealthSeriesStorageService', () => {
         }),
       }),
     );
+  });
+
+  it('locks snapshots before reading old paths, rejects READY/stale revisions, and routes rollbacks through GC without direct delete', async () => {
+    const events: string[] = [];
+    const uploadFile = jest.fn(async () => ({
+      fileKey: 'health/staged-new.parquet',
+    }));
+    const deleteFile = jest.fn(async () => undefined);
+    const enqueueObjects = jest.fn(async () => undefined);
+    const lockedState = {
+      id: 'snap-1',
+      userId: 'user-1',
+      sourceObjectId: 'src-1',
+      canonicalChecksum: 'rev-2',
+      manifestStatus: 'READY',
+    };
+    const prisma = {
+      $queryRaw: jest.fn(async () => {
+        events.push('lockSnapshots');
+        return [lockedState];
+      }),
+      canonicalHealthSnapshot: {
+        findMany: jest.fn(async () => [
+          {
+            id: 'snap-1',
+            userId: 'user-1',
+            canonicalChecksum: 'rev-1',
+            manifest: { status: 'WRITING' },
+          },
+        ]),
+      },
+      healthSeriesFile: {
+        findMany: jest.fn(async () => {
+          events.push('readPrevious');
+          return [
+            {
+              id: 'series-1',
+              snapshotId: 'snap-1',
+              parquetPath: 'health/old.parquet',
+            },
+          ];
+        }),
+        update: jest.fn(
+          async ({ data }: { data: Record<string, unknown> }) => ({
+            id: 'series-1',
+            ...data,
+          }),
+        ),
+        create: jest.fn(
+          async ({ data }: { data: Record<string, unknown> }) => ({
+            id: 'series-1',
+            ...data,
+          }),
+        ),
+      },
+      $transaction: jest.fn(
+        async (callback: (tx: unknown) => Promise<unknown>) => callback(prisma),
+      ),
+    };
+    service = new HealthSeriesStorageService(
+      prisma as never,
+      { uploadFile, deleteFile } as never,
+      { get: () => 'LOCAL' } as never,
+      { enqueueObjects } as never,
+      new HealthDataRepository(prisma as never),
+    );
+    const basePartition = {
+      userId: 'user-1',
+      snapshotId: 'snap-1',
+      canonicalChecksum: 'rev-1',
+      provider: 'GARMIN' as const,
+      sourceNamespace: 'garmin',
+      metricCode: 'heart_rate',
+      valueType: 'POINT' as const,
+      unit: 'bpm',
+      localDate: new Date('2026-07-18T00:00:00.000Z'),
+      rows: [
+        {
+          timestampUtcMs: new Date('2026-07-18T01:00:00.000Z').valueOf(),
+          status: 'off_wrist',
+          sourceMessage: 'monitoringMesgs',
+          sourceIndex: 0,
+        },
+      ],
+    };
+
+    // Stale worker races after snapshot already moved to READY / rev-2.
+    await expect(service.storePartition(basePartition)).rejects.toThrow(
+      'revision conflict',
+    );
+    expect(prisma.healthSeriesFile.update).not.toHaveBeenCalled();
+    expect(prisma.healthSeriesFile.create).not.toHaveBeenCalled();
+    expect(deleteFile).not.toHaveBeenCalled();
+    expect(enqueueObjects).toHaveBeenCalledWith(
+      [{ objectKey: 'health/staged-new.parquet' }],
+      'health_series_manifest_write_failed',
+      0,
+    );
+
+    // Writable matching revision locks before reading old path and writes explicit nulls for missing extrema/tz.
+    events.length = 0;
+    enqueueObjects.mockClear();
+    lockedState.canonicalChecksum = 'rev-1';
+    lockedState.manifestStatus = 'WRITING';
+    await service.storePartition(basePartition);
+    expect(events).toEqual(['lockSnapshots', 'readPrevious']);
+    expect(prisma.healthSeriesFile.update).toHaveBeenCalledWith({
+      where: { id: 'series-1' },
+      data: expect.objectContaining({
+        minValue: null,
+        maxValue: null,
+        offsetSeconds: null,
+        timezone: null,
+        validPointCount: 0,
+      }),
+    });
+    expect(enqueueObjects).toHaveBeenCalledWith(
+      [{ objectKey: 'health/old.parquet' }],
+      'health_series_manifest_replaced',
+      60 * 60 * 1000,
+      prisma,
+    );
+    expect(deleteFile).not.toHaveBeenCalled();
+  });
+
+  it('applies explicit DuckDB memory_limit and threads caps and closes connection/instance on success and error', async () => {
+    // 1) Verify real DuckDB applies bounded threads & memory_limit and closes cleanly.
+    const realInstance = await createBoundedDuckDBInstance();
+    try {
+      const conn = await realInstance.connect();
+      try {
+        const res = await conn.run(
+          "SELECT current_setting('threads') AS threads, current_setting('memory_limit') AS memory_limit",
+        );
+        const rows = await res.getRows();
+        expect(Number(rows[0]?.[0])).toBe(Number(DEFAULT_DUCKDB_THREADS));
+        expect(String(rows[0]?.[1])).toMatch(/244\.1\s*MiB|256(?:\.0)?\s*MB/i);
+      } finally {
+        conn.disconnectSync?.();
+      }
+    } finally {
+      realInstance.closeSync();
+    }
+
+    // 2) Verify HealthSeriesStorageService passes explicit caps and closes connection/instance on error and destroy.
+    const disconnectSync = jest.fn();
+    const closeSync = jest.fn();
+    const run = jest.fn(async () => {
+      throw new Error('duckdb query boom');
+    });
+    const createSpy = jest
+      .spyOn(DuckDBInstance, 'create')
+      .mockResolvedValueOnce({
+        connect: jest.fn(async () => ({ run, disconnectSync })),
+        closeSync,
+      } as never);
+    try {
+      const prisma = {
+        healthSeriesFile: { findMany: jest.fn(async () => []) },
+      };
+      service = new HealthSeriesStorageService(
+        prisma as never,
+        {} as never,
+        { get: () => 'LOCAL' } as never,
+        { enqueueObjects: jest.fn(async () => undefined) } as never,
+        new HealthDataRepository(prisma as never),
+      );
+      await expect(
+        service.storePartition({
+          userId: 'user-1',
+          snapshotId: 'snap-1',
+          provider: 'GARMIN',
+          sourceNamespace: 'garmin',
+          metricCode: 'heart_rate',
+          valueType: 'POINT',
+          unit: 'bpm',
+          localDate: new Date('2026-07-18T00:00:00.000Z'),
+          rows: [
+            {
+              timestampUtcMs: 1_700_000_000_000,
+              value: 60,
+              status: 'valid',
+              sourceMessage: 'monitoringMesgs',
+              sourceIndex: 0,
+            },
+          ],
+        }),
+      ).rejects.toThrow('duckdb query boom');
+
+      expect(createSpy).toHaveBeenCalledWith(':memory:', {
+        memory_limit: DEFAULT_DUCKDB_MEMORY_LIMIT,
+        threads: DEFAULT_DUCKDB_THREADS,
+      });
+      expect(disconnectSync).toHaveBeenCalledTimes(1);
+      await service.onModuleDestroy();
+      service = undefined;
+      expect(closeSync).toHaveBeenCalledTimes(1);
+    } finally {
+      createSpy.mockRestore();
+    }
   });
 });

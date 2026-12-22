@@ -221,7 +221,15 @@ export class ImportingJobRepository {
               data: { completedImportRevision: source.importRevision },
             });
         }
-        await this.refreshBatchProgress(item.batchJobId, tx);
+        const status =
+          changed && args.data.status !== 'DONE'
+            ? 'SKIPPED'
+            : typeof args.data.status === 'string'
+              ? args.data.status
+              : args.data.status?.set;
+        if (status === 'DONE' || status === 'SKIPPED' || status === 'DEAD') {
+          await this.refreshBatchProgress(item.batchJobId, tx, status);
+        }
         return { requeued: Boolean(changed), successorItemId };
       },
       transaction,
@@ -544,10 +552,11 @@ export class ImportingJobRepository {
     });
   }
 
-  /** Publish aggregate progress in the transaction that changes item state. */
+  /** Supply a delta only in the transaction that won the item's lease fence. */
   async refreshBatchProgress(
     batchJobId: string,
     tx?: Prisma.TransactionClient,
+    completed?: 'DONE' | 'SKIPPED' | 'DEAD',
   ) {
     if (!tx) {
       return this.prisma.$transaction(
@@ -562,7 +571,11 @@ export class ImportingJobRepository {
       select: {
         id: true,
         userId: true,
+        status: true,
         totalCount: true,
+        successCount: true,
+        skippedCount: true,
+        failedCount: true,
         summary: true,
         startedAt: true,
         completedAt: true,
@@ -570,6 +583,31 @@ export class ImportingJobRepository {
       },
     });
     if (!batch) throw new Error(`Import batch not found: ${batchJobId}`);
+    if (batch.status === 'CANCELLED') {
+      return batch;
+    }
+
+    // Probe the (batchJobId, status) index instead of counting every item.
+    // Do not rely on the cached totals to detect closure after a restart.
+    if (completed && !batch.postProcessJobs?.length) {
+      const active = await this.itemJobs(tx).findFirst({
+        where: { batchJobId, status: { in: [...ACTIVE_REVISION_STATUSES] } },
+        select: { status: true },
+        orderBy: { status: 'asc' },
+      });
+      if (active) {
+        return this.batchJobs(tx).update({
+          where: { id: batchJobId },
+          data: {
+            status: 'RUNNING',
+            startedAt: batch.startedAt ?? new Date(),
+            successCount: batch.successCount + Number(completed === 'DONE'),
+            skippedCount: batch.skippedCount + Number(completed === 'SKIPPED'),
+            failedCount: batch.failedCount + Number(completed === 'DEAD'),
+          },
+        });
+      }
+    }
 
     const statuses = await this.itemJobs(tx).groupBy({
       by: ['status'],
@@ -595,6 +633,20 @@ export class ImportingJobRepository {
     const counts = { totalCount, successCount, failedCount, skippedCount };
     const scan = asImportJsonRecord(batch.summary).archiveScanInProgress;
     const postProcess = batch.postProcessJobs?.[0];
+    // Sealed 0-item batches have nothing to post-process; keep terminal COMPLETED.
+    if (totalCount === 0 && scan !== true) {
+      if (batch.status === 'COMPLETED') {
+        return batch;
+      }
+      return this.batchJobs(tx).update({
+        where: { id: batchJobId },
+        data: {
+          ...counts,
+          status: 'COMPLETED',
+          completedAt: batch.completedAt ?? new Date(),
+        },
+      });
+    }
     // A worker's final refresh can follow the one that already closed this scan.
     if (scan === false && postProcess && postProcess.status !== 'DEAD') {
       return this.batchJobs(tx).update({

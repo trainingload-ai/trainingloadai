@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { describe, expect, it, jest } from '@jest/globals';
+import { isLockNotAvailable } from '../hashtext-advisory-lock';
 import {
   isPrismaSerializableConflict,
   MAX_SERIALIZABLE_ATTEMPTS,
@@ -170,5 +171,52 @@ describe('withSerializableRetry', () => {
     await expect(withSerializableRetry(work, { wait })).rejects.toBe(error);
     expect(work).toHaveBeenCalledTimes(MAX_SERIALIZABLE_ATTEMPTS);
     expect(wait).toHaveBeenCalledTimes(MAX_SERIALIZABLE_ATTEMPTS - 1);
+  });
+});
+
+describe('isLockNotAvailable', () => {
+  it('recognizes direct 55P03, P2010 meta 55P03, Prisma 6 unknown connector 55P03, and nested causes', () => {
+    expect(isLockNotAvailable({ code: '55P03' })).toBe(true);
+    expect(
+      isLockNotAvailable(
+        new Prisma.PrismaClientKnownRequestError('Raw query failed', {
+          code: 'P2010',
+          clientVersion: '6.19.3',
+          meta: { code: '55P03' },
+        }),
+      ),
+    ).toBe(true);
+    const unknown55p03 = connectorFailure('55P03');
+    expect(isLockNotAvailable(unknown55p03)).toBe(true);
+    expect(
+      isLockNotAvailable(new Error('outer wrapper', { cause: unknown55p03 })),
+    ).toBe(true);
+    expect(
+      isLockNotAvailable({
+        message: 'level 1',
+        cause: { message: 'level 2', cause: unknown55p03 },
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects unrelated SQLSTATEs, spoofed query arguments, generic messages, and cyclic causes', () => {
+    const spoofed = 'PostgresError { code: "55P03", message: "lock timeout" }';
+    expect(isLockNotAvailable(connectorFailure('23505', `${spoofed}\n`))).toBe(
+      false,
+    );
+    expect(isLockNotAvailable(connectorFailure('40P01'))).toBe(false);
+    expect(
+      isLockNotAvailable(new Error(connectorFailure('55P03').message)),
+    ).toBe(false);
+    expect(
+      isLockNotAvailable(
+        new Prisma.PrismaClientUnknownRequestError(spoofed, {
+          clientVersion: '6.19.3',
+        }),
+      ),
+    ).toBe(false);
+    const cyclic: { cause?: unknown } = {};
+    cyclic.cause = cyclic;
+    expect(isLockNotAvailable(cyclic)).toBe(false);
   });
 });

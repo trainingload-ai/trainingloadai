@@ -6,7 +6,14 @@ import { ActivityDatasetSelectorService } from '../activity-dataset-selector.ser
 import { ActivityIngestService } from '@/api/activity/activity-ingest.service';
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
 import { SensorFileRepository } from '@/sensor/persistence/sensor-file.repository';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from '@jest/globals';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { ImportBatchService } from '../import-batch.service';
@@ -143,6 +150,22 @@ databaseTests('Source revision handoff on PostgreSQL', () => {
       },
     });
   });
+  beforeEach(async () => {
+    // Under strict per-user serial claiming, settle leftover queue items from earlier tests.
+    await db.importItemJob.updateMany({
+      where: {
+        userId,
+        status: { notIn: ['DONE', 'SKIPPED', 'DEAD'] },
+      },
+      data: {
+        status: 'SKIPPED',
+        lockToken: null,
+        leaseExpiresAt: null,
+        completedAt: new Date(),
+      },
+    });
+  });
+
   afterAll(async () => {
     await db.t_user.deleteMany({ where: { id: userId } });
     await db.sportDefinition.deleteMany({ where: { code: sportCode } });
@@ -457,18 +480,25 @@ databaseTests('Source revision handoff on PostgreSQL', () => {
         },
       })),
     });
-    const children = (await control.claimBatch(100)).filter(
-      (row: any) => row.batchJobId === first.batch!.id,
-    );
-    expect(children).toHaveLength(2);
-    for (const child of children) {
+    const children: any[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const child = (await control.claimBatch(100)).find(
+        (row: any) => row.batchJobId === first.batch!.id,
+      );
+      expect(child).toBeDefined();
+      children.push(child);
       await expect(
         jobs.withCurrentImport(
           { itemJobId: child.id, userId, lockToken: child.lockToken },
           async (tx) => {
             await tx.importItemJob.update({
               where: { id: child.id },
-              data: { analysisRequired: false },
+              data: {
+                analysisRequired: false,
+                status: 'DONE',
+                completedAt: new Date(),
+                lockToken: null,
+              },
             });
             return 'published';
           },
@@ -476,6 +506,7 @@ databaseTests('Source revision handoff on PostgreSQL', () => {
       ).resolves.toBe('published');
       expect(child.sourceRevision).toBe(parent.sourceRevision);
     }
+    expect(children).toHaveLength(2);
     worker.onModuleDestroy();
   });
 
@@ -512,11 +543,11 @@ databaseTests('Source revision handoff on PostgreSQL', () => {
     );
     await submit('fanout', 'r2');
     const worker = createWorker({});
-    const claims = await (worker as any).claimBatch(100);
     expect(
       await db.importItemJob.count({ where: { sourceObjectId: source.id } }),
     ).toBe(3);
     for (const child of children) {
+      const claims = await (worker as any).claimBatch(100);
       const claim = claims.find((row: any) => row.id === child.id);
       expect(claim.sourceRevision).toBe(source.importRevision);
       await expect(

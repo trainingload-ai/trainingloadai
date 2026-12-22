@@ -23,7 +23,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { isPublicUserSettingCategory } from '@/api/user/public-user-setting-policy';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { forEachWithConcurrency } from '@/utils/async-concurrency.util';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
 import {
   USER_DATA_EXPORT_ANALYSIS_GUIDE,
   USER_DATA_EXPORT_EXCLUSIONS,
@@ -664,7 +667,11 @@ export class UserDataExportArchiveService {
         'User-configurable application preferences without generated AI content or entitlement metadata.',
       primaryKey: ['category'],
       rows: settings
-        .filter((item) => isPublicUserSettingCategory(item.category) || item.category === 'STRENGTH_EXERCISE_LIBRARY')
+        .filter(
+          (item) =>
+            isPublicUserSettingCategory(item.category) ||
+            item.category === 'STRENGTH_EXERCISE_LIBRARY',
+        )
         .map((item) => ({
           category: item.category,
           value: item.value,
@@ -684,7 +691,9 @@ export class UserDataExportArchiveService {
         'Source message identifiers, raw conversation text, extraction jobs, and model reasoning are excluded.',
       ],
       rows: athleteMemoryDocuments.map((item) => ({
-        name: 'athlete.md', markdown: item.markdown, version: item.version,
+        name: 'athlete.md',
+        markdown: item.markdown,
+        version: item.version,
         updatedAt: item.updatedAt.toISOString(),
       })),
     });
@@ -1901,54 +1910,71 @@ export class UserDataExportArchiveService {
     await fs.mkdir(recordOutputDirectory, { recursive: true });
     await fs.mkdir(lengthOutputDirectory, { recursive: true });
     await fs.mkdir(stagingDirectory, { recursive: true });
-    const { DuckDBInstance } = await loadDuckDBModule();
-    const duckdb = await DuckDBInstance.create(':memory:');
-    const connection = await duckdb.connect();
     let recordCount = 0;
     let lengthCount = 0;
     const exportedFiles: typeof files = [];
     try {
-      for (const [index, file] of files.entries()) {
-        const localParquet = path.join(stagingDirectory, `${index}.parquet`);
+      const { DuckDBInstance } = await loadDuckDBModule();
+      const duckdb = await DuckDBInstance.create(
+        ':memory:',
+        defaultDuckDBOptions(),
+      );
+      try {
+        const connection = await duckdb.connect();
         try {
-          await this.storage.copyFileToPath(file.parquetPath, localParquet);
-          const columns = await this.parquetColumns(connection, localParquet);
-          const type = file.type === 'length' ? 'length' : 'record';
-          const outputPath = path.join(
-            type === 'record' ? recordOutputDirectory : lengthOutputDirectory,
-            `${safePathPart(file.activity.hashId, String(file.activityId))}-${type}.csv`,
-          );
-          const query =
-            type === 'record'
-              ? this.activityRecordSelect({
-                  columns,
-                  activityId: file.activity.hashId,
-                  privacy: job.locationPrivacy,
-                  totalDistance: file.activity.distance,
-                })
-              : this.activityLengthSelect(columns, file.activity.hashId);
-          await connection.run(
-            `COPY (${query} FROM read_parquet(${sqlString(localParquet)}, union_by_name=true)) TO ${sqlString(outputPath)} (FORMAT CSV, HEADER true)`,
-          );
-          if (type === 'record') recordCount += file.pointCount;
-          else lengthCount += file.pointCount;
-          exportedFiles.push(file);
-        } catch {
-          warnings.push(
-            `Activity series is unavailable for activity ${file.activity.hashId}.`,
-          );
+          for (const [index, file] of files.entries()) {
+            const localParquet = path.join(
+              stagingDirectory,
+              `${index}.parquet`,
+            );
+            try {
+              await this.storage.copyFileToPath(file.parquetPath, localParquet);
+              const columns = await this.parquetColumns(
+                connection,
+                localParquet,
+              );
+              const type = file.type === 'length' ? 'length' : 'record';
+              const outputPath = path.join(
+                type === 'record'
+                  ? recordOutputDirectory
+                  : lengthOutputDirectory,
+                `${safePathPart(file.activity.hashId, String(file.activityId))}-${type}.csv`,
+              );
+              const query =
+                type === 'record'
+                  ? this.activityRecordSelect({
+                      columns,
+                      activityId: file.activity.hashId,
+                      privacy: job.locationPrivacy,
+                      totalDistance: file.activity.distance,
+                    })
+                  : this.activityLengthSelect(columns, file.activity.hashId);
+              await connection.run(
+                `COPY (${query} FROM read_parquet(${sqlString(localParquet)}, union_by_name=true)) TO ${sqlString(outputPath)} (FORMAT CSV, HEADER true)`,
+              );
+              if (type === 'record') recordCount += file.pointCount;
+              else lengthCount += file.pointCount;
+              exportedFiles.push(file);
+            } catch {
+              warnings.push(
+                `Activity series is unavailable for activity ${file.activity.hashId}.`,
+              );
+            } finally {
+              await fs.rm(localParquet, { force: true });
+            }
+            if (shouldLogProgress(index, files.length)) {
+              this.logger.log(
+                `Export activity series progress job=${job.id} files=${index + 1}/${files.length} recordPoints=${recordCount} lengthPoints=${lengthCount}`,
+              );
+            }
+          }
         } finally {
-          await fs.rm(localParquet, { force: true });
+          connection.disconnectSync?.();
         }
-        if (shouldLogProgress(index, files.length)) {
-          this.logger.log(
-            `Export activity series progress job=${job.id} files=${index + 1}/${files.length} recordPoints=${recordCount} lengthPoints=${lengthCount}`,
-          );
-        }
+      } finally {
+        duckdb.closeSync();
       }
     } finally {
-      connection.disconnectSync?.();
-      duckdb.closeSync();
       await fs.rm(stagingDirectory, { recursive: true, force: true });
     }
     catalog.push(
@@ -2087,9 +2113,6 @@ export class UserDataExportArchiveService {
     );
     await fs.mkdir(outputDirectory, { recursive: true });
     await fs.mkdir(stagingDirectory, { recursive: true });
-    const { DuckDBInstance } = await loadDuckDBModule();
-    const duckdb = await DuckDBInstance.create(':memory:');
-    const connection = await duckdb.connect();
     let exportedCount = 0;
     const exportedFiles: typeof files = [];
     const groups = new Map<
@@ -2118,104 +2141,122 @@ export class UserDataExportArchiveService {
     const groupedFiles = [...groups.entries()];
     const logEvery = Math.max(1, Math.ceil(groupedFiles.length / 10));
     try {
-      for (const [groupIndex, [groupKey, group]] of groupedFiles.entries()) {
-        const localPaths = group.files.map((_, fileIndex) =>
-          path.join(stagingDirectory, `${groupIndex}-${fileIndex}.parquet`),
-        );
-        const available = new Array<boolean>(group.files.length).fill(false);
+      const { DuckDBInstance } = await loadDuckDBModule();
+      const duckdb = await DuckDBInstance.create(
+        ':memory:',
+        defaultDuckDBOptions(),
+      );
+      try {
+        const connection = await duckdb.connect();
         try {
-          await forEachWithConcurrency(
-            group.files,
-            SERIES_DOWNLOAD_CONCURRENCY,
-            async (file, fileIndex) => {
-              try {
-                await this.storage.copyFileToPath(
-                  file.parquetPath,
-                  localPaths[fileIndex]!,
-                );
-                available[fileIndex] = true;
-              } catch {
-                available[fileIndex] = false;
-              }
-            },
-          );
-          const readablePaths = localPaths.filter(
-            (_, fileIndex) => available[fileIndex],
-          );
-          const readableFiles = group.files.filter(
-            (_, fileIndex) => available[fileIndex],
-          );
-          const missingCount = group.files.length - readableFiles.length;
-          if (missingCount > 0) {
-            warnings.push(
-              `${missingCount} health series partition(s) are unavailable for ${group.metricCode} in ${group.month}.`,
+          for (const [
+            groupIndex,
+            [groupKey, group],
+          ] of groupedFiles.entries()) {
+            const keys = [
+              ...new Set<string>(group.files.map((file) => file.parquetPath)),
+            ];
+            const localPaths = keys.map((_, fileIndex) =>
+              path.join(stagingDirectory, `${groupIndex}-${fileIndex}.parquet`),
             );
-          }
-          if (readablePaths.length === 0) continue;
+            const available = new Map<string, string>();
+            try {
+              await forEachWithConcurrency(
+                keys,
+                SERIES_DOWNLOAD_CONCURRENCY,
+                async (key, fileIndex) => {
+                  const localPath = localPaths[fileIndex]!;
+                  try {
+                    await this.storage.copyFileToPath(key, localPath);
+                    available.set(key, localPath);
+                  } catch {
+                    // Missing objects are reported by logical partition below.
+                  }
+                },
+              );
+              const readableFiles = group.files.filter((file) =>
+                available.has(file.parquetPath),
+              );
+              const missingCount = group.files.length - readableFiles.length;
+              if (missingCount > 0) {
+                warnings.push(
+                  `${missingCount} health series partition(s) are unavailable for ${group.metricCode} in ${group.month}.`,
+                );
+              }
+              if (readableFiles.length === 0) continue;
 
-          const suffix = createHash('sha256')
-            .update(groupKey)
-            .digest('hex')
-            .slice(0, 8);
-          const outputPath = path.join(
-            outputDirectory,
-            `${safePathPart(group.metricCode, 'metric')}-${group.month}-${safePathPart(group.provider, 'provider')}-${suffix}.csv`,
-          );
-          const parquetList = `[${readablePaths
-            .map((filePath) => sqlString(filePath))
-            .join(', ')}]`;
-          await connection.run(`
-            COPY (
-              SELECT
-                ${sqlString(group.metricCode)} AS metricType,
-                strftime(
-                  to_timestamp(timestamp_utc_ms / 1000.0) AT TIME ZONE 'UTC',
-                  '%Y-%m-%dT%H:%M:%S.%fZ'
-                ) AS timestamp,
-                CASE WHEN end_timestamp_utc_ms IS NULL THEN NULL
-                  ELSE strftime(
-                    to_timestamp(end_timestamp_utc_ms / 1000.0) AT TIME ZONE 'UTC',
-                    '%Y-%m-%dT%H:%M:%S.%fZ'
-                  ) END AS endTime,
-                value,
-                ${sqlString(group.unit)} AS unit,
-                ${sqlString(group.provider)} AS provider,
-                status,
-                quality,
-                source_message AS sourceMessage,
-                source_index AS sourceIndex,
-                attributes_json AS metadata
-              FROM read_parquet(${parquetList}, union_by_name=true)
-              ORDER BY timestamp_utc_ms, source_index
-            ) TO ${sqlString(outputPath)} (FORMAT CSV, HEADER true)
-          `);
-          exportedCount += readableFiles.reduce(
-            (sum, file) => sum + file.pointCount,
-            0,
-          );
-          exportedFiles.push(...readableFiles);
-        } catch {
-          warnings.push(
-            `Health series is unavailable for ${group.metricCode} from ${group.provider} in ${group.month}.`,
-          );
+              const suffix = createHash('sha256')
+                .update(groupKey)
+                .digest('hex')
+                .slice(0, 8);
+              const outputPath = path.join(
+                outputDirectory,
+                `${safePathPart(group.metricCode, 'metric')}-${group.month}-${safePathPart(group.provider, 'provider')}-${suffix}.csv`,
+              );
+              const readablePaths = [
+                ...new Set<string>(
+                  readableFiles.map((file) => available.get(file.parquetPath)!),
+                ),
+              ];
+              const parquetList = `[${readablePaths
+                .map((filePath) => sqlString(filePath))
+                .join(', ')}]`;
+              await connection.run(`
+                COPY (
+                  SELECT
+                    ${sqlString(group.metricCode)} AS metricType,
+                    strftime(
+                      to_timestamp(timestamp_utc_ms / 1000.0) AT TIME ZONE 'UTC',
+                      '%Y-%m-%dT%H:%M:%S.%fZ'
+                    ) AS timestamp,
+                    CASE WHEN end_timestamp_utc_ms IS NULL THEN NULL
+                      ELSE strftime(
+                        to_timestamp(end_timestamp_utc_ms / 1000.0) AT TIME ZONE 'UTC',
+                        '%Y-%m-%dT%H:%M:%S.%fZ'
+                      ) END AS endTime,
+                    value,
+                    ${sqlString(group.unit)} AS unit,
+                    ${sqlString(group.provider)} AS provider,
+                    status,
+                    quality,
+                    source_message AS sourceMessage,
+                    source_index AS sourceIndex,
+                    attributes_json AS metadata
+                  FROM read_parquet(${parquetList}, union_by_name=true)
+                  ORDER BY timestamp_utc_ms, source_index
+                ) TO ${sqlString(outputPath)} (FORMAT CSV, HEADER true)
+              `);
+              exportedCount += readableFiles.reduce(
+                (sum, file) => sum + file.pointCount,
+                0,
+              );
+              exportedFiles.push(...readableFiles);
+            } catch {
+              warnings.push(
+                `Health series is unavailable for ${group.metricCode} from ${group.provider} in ${group.month}.`,
+              );
+            } finally {
+              await Promise.all(
+                localPaths.map((filePath) => fs.rm(filePath, { force: true })),
+              );
+            }
+            if (
+              groupIndex === 0 ||
+              groupIndex + 1 === groupedFiles.length ||
+              (groupIndex + 1) % logEvery === 0
+            ) {
+              this.logger.log(
+                `Export health series progress job=${job.id} groups=${groupIndex + 1}/${groupedFiles.length} sourceFiles=${files.length} exportedPoints=${exportedCount}`,
+              );
+            }
+          }
         } finally {
-          await Promise.all(
-            localPaths.map((filePath) => fs.rm(filePath, { force: true })),
-          );
+          connection.disconnectSync?.();
         }
-        if (
-          groupIndex === 0 ||
-          groupIndex + 1 === groupedFiles.length ||
-          (groupIndex + 1) % logEvery === 0
-        ) {
-          this.logger.log(
-            `Export health series progress job=${job.id} groups=${groupIndex + 1}/${groupedFiles.length} sourceFiles=${files.length} exportedPoints=${exportedCount}`,
-          );
-        }
+      } finally {
+        duckdb.closeSync();
       }
     } finally {
-      connection.disconnectSync?.();
-      duckdb.closeSync();
       await fs.rm(stagingDirectory, { recursive: true, force: true });
     }
     catalog.push(

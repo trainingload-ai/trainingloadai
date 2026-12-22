@@ -1,21 +1,28 @@
 import { AthleteStateUpdates } from '@/athlete-state/updates/athlete-state-updates.service';
 import { describe, expect, it, jest } from '@jest/globals';
+import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
   HASHTEXT_ADVISORY_XACT_LOCK_SQL,
   REGISTERED_ADVISORY_XACT_LOCK_SQL,
+  TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL,
 } from '@/prisma/hashtext-advisory-lock';
 import { ATHLETE_STATE_REASSESS_REQUESTED_EVENT } from '@/athlete-state/athlete-state.events';
 import {
   consolidateHealthCandidates,
   HealthDataIngestService,
 } from '../health-data-ingest.service';
-import { HealthDataRepository } from '../persistence/health-data.repository';
+import {
+  HealthDataRepository,
+  HealthUserLockBusyError,
+  MAX_DAILY_LOCK_ATTEMPTS,
+} from '../persistence/health-data.repository';
 
 function createService() {
   const prisma = {
+    $queryRawUnsafe: jest.fn(async () => [{ locked: true }]),
     $executeRawUnsafe: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     externalHealthSample: {
       upsert: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -543,11 +550,20 @@ describe('HealthDataIngestService', () => {
         }),
       }),
     );
-    expect(prisma.$executeRawUnsafe.mock.calls.slice(0, 4)).toEqual([
-      [HASHTEXT_ADVISORY_XACT_LOCK_SQL, 'health-daily-user|user-1'],
-      [REGISTERED_ADVISORY_XACT_LOCK_SQL, 'health-daily-user|user-1'],
-      [HASHTEXT_ADVISORY_XACT_LOCK_SQL, 'health-daily|user-1|2026-06-20|STEP_COUNT'],
-      [REGISTERED_ADVISORY_XACT_LOCK_SQL, 'health-daily|user-1|2026-06-20|STEP_COUNT'],
+    expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(
+      TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+      'health-daily-user|user-1',
+    );
+    expect(prisma.$executeRawUnsafe.mock.calls.slice(0, 3)).toEqual([
+      ["SET LOCAL lock_timeout = '1500ms'"],
+      [
+        HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+        'health-daily|user-1|2026-06-20|STEP_COUNT',
+      ],
+      [
+        REGISTERED_ADVISORY_XACT_LOCK_SQL,
+        'health-daily|user-1|2026-06-20|STEP_COUNT',
+      ],
     ]);
   });
 
@@ -842,5 +858,86 @@ describe('HealthDataIngestService', () => {
         },
       }),
     });
+  });
+
+  it('writes explicit null and DbNull when replacing a sample with omitted optional quality/metadata fields', async () => {
+    const { prisma, service } = createService();
+    prisma.externalHealthSample.upsert.mockResolvedValueOnce({
+      id: 'sample-1',
+      dailyMetricId: null,
+    });
+
+    await service.upsertExternalSample({
+      userId: 'user-1',
+      candidate: {
+        provider: 'GARMIN',
+        metricType: 'STEP_COUNT',
+        externalId: 'garmin:steps:1',
+        localDate: new Date('2026-06-20T00:00:00.000Z'),
+        startTime: new Date('2026-06-20T00:00:00.000Z'),
+        endTime: new Date('2026-06-21T00:00:00.000Z'),
+        value: 4500,
+        unit: 'count',
+      },
+    });
+
+    expect(prisma.externalHealthSample.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          connectionId: null,
+          sourceObjectId: null,
+          snapshotId: null,
+          sourceNamespace: null,
+          timezone: null,
+          sourceName: null,
+          sourceUpdatedAt: null,
+          rawPayload: Prisma.DbNull,
+          metadata: Prisma.DbNull,
+          deletedAt: null,
+        }),
+      }),
+    );
+  });
+
+  it('retries daily user lock contention outside the transaction with bounded attempts and rethrows on exhaustion', async () => {
+    const wait = jest.fn(async () => undefined);
+    const repo = new HealthDataRepository({} as never);
+    const unknown55p03 = new Prisma.PrismaClientUnknownRequestError(
+      'Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "canceling statement due to lock timeout", severity: "ERROR", detail: None }), transient: false })',
+      { clientVersion: '6.19.3' },
+    );
+
+    const transientWork = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new HealthUserLockBusyError())
+      .mockRejectedValueOnce(unknown55p03)
+      .mockResolvedValueOnce('ok');
+    await expect(
+      repo.withDailyLockRetry(transientWork, { wait }),
+    ).resolves.toBe('ok');
+    expect(transientWork).toHaveBeenCalledTimes(3);
+    expect(wait).toHaveBeenCalledTimes(2);
+
+    wait.mockClear();
+    const busy = new HealthUserLockBusyError();
+    const exhaustedWork = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(busy);
+    await expect(repo.withDailyLockRetry(exhaustedWork, { wait })).rejects.toBe(
+      busy,
+    );
+    expect(exhaustedWork).toHaveBeenCalledTimes(MAX_DAILY_LOCK_ATTEMPTS);
+    expect(wait).toHaveBeenCalledTimes(MAX_DAILY_LOCK_ATTEMPTS - 1);
+
+    wait.mockClear();
+    const nonLockError = new Error('constraint violation');
+    const nonLockWork = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(nonLockError);
+    await expect(repo.withDailyLockRetry(nonLockWork, { wait })).rejects.toBe(
+      nonLockError,
+    );
+    expect(nonLockWork).toHaveBeenCalledTimes(1);
+    expect(wait).not.toHaveBeenCalled();
   });
 });

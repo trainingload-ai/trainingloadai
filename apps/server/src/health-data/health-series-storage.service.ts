@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import type {
   DuckDBConnection,
   DuckDBInstance,
-  DuckDBPreparedStatement,
+  DuckDBAppender,
 } from '@duckdb/node-api';
 import { createHash, randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
@@ -18,15 +18,49 @@ import {
   HealthSeriesValueType,
   StorageStrategy,
   type HealthDataProvider,
+  type HealthSeriesFile,
 } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
+import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import { mapParquetReads } from '@/sensor/parquet-reads';
 
 const HEALTH_SERIES_READ_CONCURRENCY = 4;
+
+function assertWritableSnapshot(
+  partition: Pick<
+    HealthSeriesPartition,
+    'userId' | 'snapshotId' | 'canonicalChecksum'
+  >,
+  snapshot:
+    | {
+        userId: string;
+        canonicalChecksum: string;
+        manifestStatus: string | null;
+      }
+    | undefined,
+) {
+  if (!snapshot || snapshot.userId !== partition.userId) {
+    throw new Error('Invalid health series snapshot owner');
+  }
+  if (snapshot.manifestStatus !== 'WRITING') {
+    throw new Error('Health series snapshot revision conflict');
+  }
+  if (
+    partition.canonicalChecksum !== undefined &&
+    (typeof partition.canonicalChecksum !== 'string' ||
+      partition.canonicalChecksum.trim().length === 0 ||
+      snapshot.canonicalChecksum !== partition.canonicalChecksum)
+  ) {
+    throw new Error('Health series snapshot revision conflict');
+  }
+}
 
 /**
  * 健康时序 Parquet 分区中的单条规范记录。
@@ -68,6 +102,8 @@ export type HealthSeriesPartition = {
   userId: string;
   /** 生成本次不可变分区版本的规范快照。 */
   snapshotId: string;
+  /** 可选的预期规范快照校验和；传入时必须在锁内严格匹配才允许写入。 */
+  canonicalChecksum?: string;
   /** 来源 provider。 */
   provider: HealthDataProvider;
   /** 稳定的 provider、账号或导出命名空间。 */
@@ -109,52 +145,57 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
 
   /** 延迟创建进程内用于 Parquet IO 的 DuckDB。 */
   private duckDB() {
-    this.duckDBPromise ??= loadDuckDBModule().then(({ DuckDBInstance }) =>
-      DuckDBInstance.create(':memory:'),
-    );
+    this.duckDBPromise ??= loadDuckDBModule()
+      .then(({ DuckDBInstance }) =>
+        DuckDBInstance.create(':memory:', defaultDuckDBOptions()),
+      )
+      .catch((error) => {
+        this.duckDBPromise = undefined;
+        throw error;
+      });
     return this.duckDBPromise;
   }
 
   /** 应用关闭时释放延迟创建的内存 DuckDB 实例。 */
   async onModuleDestroy() {
-    const duckDB = await this.duckDBPromise;
+    const duckDB = await this.duckDBPromise?.catch(() => undefined);
     duckDB?.closeSync();
   }
 
-  private bindValue(
-    prepared: DuckDBPreparedStatement,
-    index: number,
-    value: unknown,
-    type: 'bigint' | 'integer' | 'double' | 'varchar',
-  ) {
-    if (value === undefined || value === null) {
-      prepared.bindNull(index);
-      return;
-    }
-    switch (type) {
-      case 'bigint':
-        prepared.bindBigInt(index, BigInt(Math.trunc(Number(value))));
-        return;
-      case 'integer':
-        prepared.bindInteger(index, Math.trunc(Number(value)));
-        return;
-      case 'double':
-        prepared.bindDouble(index, Number(value));
-        return;
-      case 'varchar':
-        prepared.bindVarchar(index, String(value));
-    }
+  private appendText(appender: DuckDBAppender, value?: string) {
+    if (value == null) appender.appendNull();
+    else appender.appendVarchar(value);
   }
 
-  /** 将规范记录序列化为临时的 ZSTD 压缩 Parquet 文件。 */
-  private async toParquet(rows: HealthSeriesParquetRow[]) {
-    if (rows.length === 0) throw new Error('No health series rows to store');
+  private appendRow(appender: DuckDBAppender, row: HealthSeriesParquetRow) {
+    appender.appendBigInt(BigInt(Math.trunc(row.timestampUtcMs)));
+    if (row.endTimestampUtcMs == null) appender.appendNull();
+    else appender.appendBigInt(BigInt(Math.trunc(row.endTimestampUtcMs)));
+    this.appendText(appender, row.localTimestamp);
+    if (row.offsetSeconds == null) appender.appendNull();
+    else appender.appendInteger(Math.trunc(row.offsetSeconds));
+    if (row.value == null) appender.appendNull();
+    else appender.appendDouble(row.value);
+    appender.appendVarchar(row.status);
+    if (row.quality == null) appender.appendNull();
+    else appender.appendDouble(row.quality);
+    this.appendText(appender, row.aggregation);
+    this.appendText(appender, row.activityType);
+    this.appendText(appender, row.intensity);
+    appender.appendVarchar(row.sourceMessage);
+    appender.appendInteger(Math.trunc(row.sourceIndex));
+    this.appendText(
+      appender,
+      row.attributes ? JSON.stringify(row.attributes) : undefined,
+    );
+  }
+
+  private async toParquet(rows: readonly HealthSeriesParquetRow[]) {
     const duckDB = await this.duckDB();
     const connection = await duckDB.connect();
     const suffix = randomUUID().replace(/-/g, '');
     const tableName = `health_series_${suffix}`;
     const outputPath = path.join(tmpdir(), `${tableName}.parquet`);
-    let prepared: DuckDBPreparedStatement | undefined;
     try {
       await connection.run(`
         CREATE TEMP TABLE ${tableName} (
@@ -173,29 +214,16 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           attributes_json VARCHAR
         )
       `);
-      prepared = await connection.prepare(
-        `INSERT INTO ${tableName} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      );
-      for (const row of rows) {
-        this.bindValue(prepared, 1, row.timestampUtcMs, 'bigint');
-        this.bindValue(prepared, 2, row.endTimestampUtcMs, 'bigint');
-        this.bindValue(prepared, 3, row.localTimestamp, 'varchar');
-        this.bindValue(prepared, 4, row.offsetSeconds, 'integer');
-        this.bindValue(prepared, 5, row.value, 'double');
-        this.bindValue(prepared, 6, row.status, 'varchar');
-        this.bindValue(prepared, 7, row.quality, 'double');
-        this.bindValue(prepared, 8, row.aggregation, 'varchar');
-        this.bindValue(prepared, 9, row.activityType, 'varchar');
-        this.bindValue(prepared, 10, row.intensity, 'varchar');
-        this.bindValue(prepared, 11, row.sourceMessage, 'varchar');
-        this.bindValue(prepared, 12, row.sourceIndex, 'integer');
-        this.bindValue(
-          prepared,
-          13,
-          row.attributes ? JSON.stringify(row.attributes) : undefined,
-          'varchar',
-        );
-        await prepared.run();
+      const appender = await connection.createAppender(tableName);
+      try {
+        let count = 0;
+        for (const row of rows) {
+          this.appendRow(appender, row);
+          appender.endRow();
+          if (++count % 2048 === 0) await yieldToLoop();
+        }
+      } finally {
+        appender.closeSync();
       }
       const escapedPath = outputPath.replace(/'/g, "''");
       await connection.run(
@@ -203,10 +231,6 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       );
       return await fs.readFile(outputPath);
     } finally {
-      prepared?.destroySync?.();
-      await connection
-        .run(`DROP TABLE IF EXISTS ${tableName}`)
-        .catch(() => undefined);
       connection.disconnectSync?.();
       await fs.unlink(outputPath).catch(() => undefined);
     }
@@ -214,9 +238,14 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
 
   /**
    * 写入完整分区，记录有效数、总数、最小值和最大值；数据库写入失败时，
-   * 将已上传的孤儿对象加入垃圾回收队列。
+   * 将已上传的孤儿对象加入带引用检查的垃圾回收队列。
    */
-  async storePartition(partition: HealthSeriesPartition) {
+  async storePartition(
+    partition: HealthSeriesPartition,
+  ): Promise<HealthSeriesFile> {
+    if (!partition.rows.length) {
+      throw new Error('No health series rows to store');
+    }
     const rows = [...partition.rows].sort(
       (a, b) =>
         a.timestampUtcMs - b.timestampUtcMs || a.sourceIndex - b.sourceIndex,
@@ -251,13 +280,13 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
             ...rows.map((row) => row.endTimestampUtcMs ?? row.timestampUtcMs),
           ),
         ),
-        offsetSeconds: partition.offsetSeconds,
-        timezone: partition.timezone,
+        offsetSeconds: partition.offsetSeconds ?? null,
+        timezone: partition.timezone ?? null,
         part,
         pointCount: rows.length,
         validPointCount: rows.filter((row) => row.status === 'valid').length,
-        minValue: values.length > 0 ? Math.min(...values) : undefined,
-        maxValue: values.length > 0 ? Math.max(...values) : undefined,
+        minValue: values.length > 0 ? Math.min(...values) : null,
+        maxValue: values.length > 0 ? Math.max(...values) : null,
         parquetPath: uploaded.fileKey,
         parquetSchemaVersion: 'v1',
         fileSize: buffer.length,
@@ -265,50 +294,57 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
         storageStrategy: (this.config.get('STORAGE_STRATEGY') ??
           StorageStrategy.LOCAL) as StorageStrategy,
       };
-      return await this.health.runTransaction(async (tx) => {
-        const existing = await this.health.seriesFiles(tx).findFirst({
-          where: {
-            snapshotId: partition.snapshotId,
-            metricCode: partition.metricCode,
-            localDate: partition.localDate,
-            part,
-          },
-        });
-        const record = existing
-          ? await this.health.seriesFiles(tx).update({
-              where: { id: existing.id },
-              data,
-            })
-          : await this.health.seriesFiles(tx).create({ data });
-        if (
-          existing?.parquetPath &&
-          existing.parquetPath !== uploaded.fileKey
-        ) {
-          await this.garbageCollector.enqueueObjects(
-            [{ objectKey: existing.parquetPath }],
-            'health_series_manifest_replaced',
-            60 * 60 * 1000,
-            tx,
-          );
-        }
-        return record;
-      });
+      return await this.health.runTransaction(
+        async (tx) => {
+          const [lockedSnapshot] = await this.health.lockSnapshots(tx, [
+            partition.snapshotId,
+          ]);
+          assertWritableSnapshot(partition, lockedSnapshot);
+          const files = this.health.seriesFiles(tx);
+          // Read previous path only after locking the target snapshot.
+          const [existing] = await files.findMany({
+            where: {
+              snapshotId: partition.snapshotId,
+              metricCode: partition.metricCode,
+              localDate: partition.localDate,
+              part,
+            },
+            select: { id: true, parquetPath: true },
+            take: 1,
+          });
+          const record = existing
+            ? await files.update({
+                where: { id: existing.id },
+                data,
+              })
+            : await files.create({ data });
+          if (
+            existing?.parquetPath &&
+            existing.parquetPath !== uploaded.fileKey
+          ) {
+            await this.garbageCollector.enqueueObjects(
+              [{ objectKey: existing.parquetPath }],
+              'health_series_manifest_replaced',
+              60 * 60 * 1000,
+              tx,
+            );
+          }
+          return record;
+        },
+        { timeout: 30000 },
+      );
     } catch (error) {
-      try {
-        await this.storage.deleteFile(uploaded.fileKey);
-      } catch (cleanupError) {
-        await this.garbageCollector
-          .enqueueObjects(
-            [{ objectKey: uploaded.fileKey }],
-            'health_series_manifest_write_failed',
-            0,
-          )
-          .catch((enqueueError) =>
-            this.logger.error(
-              `[health-series] failed to queue orphan object path=${uploaded.fileKey} deleteError=${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)} enqueueError=${enqueueError instanceof Error ? enqueueError.message : String(enqueueError)}`,
-            ),
-          );
-      }
+      // Always route rollback orphans through reference-checked GC rather than
+      // blind direct deletion, protecting live objects on ambiguous failures.
+      await this.garbageCollector
+        .enqueueObjects(
+          [{ objectKey: uploaded.fileKey }],
+          'health_series_manifest_write_failed',
+          0,
+        )
+        .catch(() =>
+          this.logger.error('[health-series] failed to queue orphan object'),
+        );
       throw error;
     }
   }
@@ -378,35 +414,37 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
       const localPaths = partitions.filter((file) => file != null);
       if (!localPaths.length) return [];
       connection = await (await this.duckDB()).connect();
-
-      const localFileByOrder = new Map(
-        localPaths.map((file) => [file.fileOrder, file] as const),
-      );
-
-      const parquetPaths = localPaths
-        .map(({ path: localPath }) => `'${localPath.replace(/'/g, "''")}'`)
-        .join(', ');
+      const queries = localPaths.map((file) => {
+        const escapedPath = file.path.replace(/'/g, "''");
+        return `
+          SELECT
+            timestamp_utc_ms,
+            end_timestamp_utc_ms,
+            local_timestamp,
+            offset_seconds,
+            value,
+            status,
+            quality,
+            aggregation,
+            activity_type,
+            intensity,
+            source_message,
+            source_index,
+            attributes_json,
+            ${file.fileOrder} AS file_order
+          FROM read_parquet('${escapedPath}')
+          WHERE status = 'valid'
+        `;
+      });
       const result = await connection.run(`
-        SELECT
-          timestamp_utc_ms,
-          end_timestamp_utc_ms,
-          local_timestamp,
-          offset_seconds,
-          value,
-          status,
-          quality,
-          aggregation,
-          activity_type,
-          intensity,
-          source_message,
-          source_index,
-          attributes_json,
-          filename
-        FROM read_parquet([${parquetPaths}], union_by_name=true, filename=true)
-        WHERE status = 'valid'
+        SELECT *
+        FROM (${queries.join(' UNION ALL ')})
         ORDER BY timestamp_utc_ms, source_index
       `);
       const rows = await result.getRows();
+      const byFileOrder = new Map(
+        localPaths.map((file) => [file.fileOrder, file]),
+      );
       const deduped = new Map<
         string,
         {
@@ -437,13 +475,11 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
           sourceIndex: Number(values[11]),
           attributes: this.parseAttributes(values[12]),
         };
-        const filename = values[13] == null ? '' : String(values[13]);
-        const fileOrder = Number(path.basename(filename, '.parquet'));
-        const stableFileOrder = Number.isFinite(fileOrder) ? fileOrder : -1;
-        const localFile = localFileByOrder.get(stableFileOrder);
-        const valueType = localFile?.valueType;
-        const datasetQuality = localFile?.datasetQuality ?? 0;
+        const stableFileOrder = Number(values[13]);
+        const localFile = byFileOrder.get(stableFileOrder);
+        const valueType = localFile?.valueType ?? HealthSeriesValueType.POINT;
         const datasetCoverage = localFile?.datasetCoverage ?? 0;
+        const datasetQuality = localFile?.datasetQuality ?? 0;
         // Point 指标每个时刻最多选中一条记录；interval 在同一时间范围内可能合法地
         // 包含多个来源事件，因此来源指针属于事件身份。
         const key =

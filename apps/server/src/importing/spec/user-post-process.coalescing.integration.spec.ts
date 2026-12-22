@@ -13,7 +13,11 @@ import { resolve } from 'node:path';
 import { Prisma, PrismaClient, type ImportSourceKind } from '@prisma/client';
 import { ImportingJobService } from '../importing-job.service';
 import { ImportBatchService } from '../import-batch.service';
-import { ImportItemWorkerService } from '../import-item.worker';
+import {
+  CLAIM_LOCK_USERS_SQL,
+  CLAIM_LOCKED_USERS_ITEMS_SQL,
+  ImportItemWorkerService,
+} from '../import-item.worker';
 import { UserPostProcessWorkerService } from '../user-post-process.worker';
 import { FitnessEvidenceRevisionDriftError } from '@/analyze/chronological-activity-replay.service';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
@@ -235,7 +239,9 @@ describe('durable user post-process coalescing', () => {
       failedProviders: [],
       failedCount: 0,
     }));
-    const notifications = new NotificationDomainService(new NotificationRepository(db as never));
+    const notifications = new NotificationDomainService(
+      new NotificationRepository(db as never),
+    );
     const service = new UserPostProcessWorkerService(
       db as never,
       { get: () => undefined } as never,
@@ -290,9 +296,21 @@ describe('durable user post-process coalescing', () => {
     'keeps active import leases and retry times in UTC in database timezone %s',
     async (timezone) => {
       const now = new Date();
-      const inline = await seed({ createdAt: now, pendingItem: true });
-      const expired = await seed({ createdAt: now, pendingItem: true });
-      const retry = await seed({ createdAt: now, pendingItem: true });
+      const inline = await seed({
+        user: 'athlete-a',
+        createdAt: now,
+        pendingItem: true,
+      });
+      const expired = await seed({
+        user: 'athlete-b',
+        createdAt: now,
+        pendingItem: true,
+      });
+      const retry = await seed({
+        user: 'athlete-b',
+        createdAt: now,
+        pendingItem: true,
+      });
       await db.importItemJob.update({
         where: { id: inline.item.id },
         data: {
@@ -313,11 +331,11 @@ describe('durable user post-process coalescing', () => {
       await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT set_config('TimeZone', ${timezone}, true)`;
         const queuedItem = {
-          batchJobId: inline.batch.id,
-          userId: inline.batch.userId,
-          sourceObjectId: inline.item.sourceObjectId,
+          batchJobId: expired.batch.id,
+          userId: expired.batch.userId,
+          sourceObjectId: expired.item.sourceObjectId,
           sourceKind: 'FILE' as const,
-          sourceUid: inline.item.sourceUid,
+          sourceUid: expired.item.sourceUid,
         };
         const queued = await tx.importItemJob.create({
           data: { ...queuedItem, position: 1 },
@@ -328,11 +346,9 @@ describe('durable user post-process coalescing', () => {
         });
 
         const claimStartedAt = Date.now();
-        const claims = await completion(tx).claimBatch(10);
+        const firstClaims = await completion(tx).claimBatch(10);
         const claimFinishedAt = Date.now();
-        expect(claims.map(({ id }) => id).sort()).toEqual(
-          [expired.item.id, queued.id, bulkItemId].sort(),
-        );
+        expect(firstClaims.map(({ id }) => id)).toEqual([expired.item.id]);
         const claimed = await tx.importItemJob.findUniqueOrThrow({
           where: { id: expired.item.id },
         });
@@ -346,6 +362,26 @@ describe('durable user post-process coalescing', () => {
         expect(claimed.leaseExpiresAt).toEqual(
           at(claimed.updatedAt, 15 * 60_000),
         );
+
+        // Mark each item DONE sequentially to verify create & createMany UTC available_at defaults.
+        await tx.importItemJob.update({
+          where: { id: expired.item.id },
+          data: { status: 'DONE', completedAt: new Date() },
+        });
+        const secondClaims = await completion(tx).claimBatch(10);
+        expect(secondClaims.map(({ id }) => id)).toEqual([queued.id]);
+        await tx.importItemJob.update({
+          where: { id: queued.id },
+          data: { status: 'DONE', completedAt: new Date() },
+        });
+        const thirdClaims = await completion(tx).claimBatch(10);
+        expect(thirdClaims.map(({ id }) => id)).toEqual([bulkItemId]);
+        await tx.importItemJob.update({
+          where: { id: bulkItemId },
+          data: { status: 'DONE', completedAt: new Date() },
+        });
+        // Future retry and athlete-a's active inline lease must remain unclaimed.
+        expect(await completion(tx).claimBatch(10)).toEqual([]);
       });
     },
   );
@@ -676,9 +712,9 @@ describe('durable user post-process coalescing', () => {
           analysisFailedActivities: 0,
         },
       });
-      expect(await db.notification.findMany({ select: notificationSelect })).toMatchObject([
-        { kind: 'IMPORT_BATCH_PARTIAL_FAILED' },
-      ]);
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toMatchObject([{ kind: 'IMPORT_BATCH_PARTIAL_FAILED' }]);
       expect(
         (await batches.getBatchItems(row.batch.id, 'athlete-a')).items[3],
       ).toMatchObject({
@@ -859,15 +895,26 @@ describe('durable user post-process coalescing', () => {
         .spyOn(batches, 'refreshBatchProgress')
         .mockRejectedValueOnce(new Error('worker stopped before aggregation'));
       try {
-        await expect(importer.processJob(claimed)).rejects.toThrow(
-          'worker stopped before aggregation',
-        );
+        await importer.processJob(claimed);
+        expect(
+          await db.importItemJob.findUnique({ where: { id: claimed.id } }),
+        ).toMatchObject({
+          status: 'FAILED',
+          attempts: 1,
+          completedAt: null,
+        });
       } finally {
         interrupted.mockRestore();
       }
-      expect(
-        await db.importItemJob.findUnique({ where: { id: available.item.id } }),
-      ).toMatchObject({ status: 'SKIPPED', lastErrorCode: 'no_payloads' });
+      // Simulate a legacy writer that committed the item before its counter.
+      await db.importItemJob.update({
+        where: { id: available.item.id },
+        data: {
+          status: 'SKIPPED',
+          lastErrorCode: 'no_payloads',
+          completedAt: now,
+        },
+      });
       expect(
         await db.importBatchJob.findUnique({
           where: { id: available.batch.id },
@@ -1165,16 +1212,30 @@ describe('durable user post-process coalescing', () => {
   it('commits a DEAD job, partial failure and one notification together after worker reclaim', async () => {
     const now = new Date();
     const row = await seed({ createdAt: at(now, -20_000) });
-    const ready = await seed({ createdAt: at(now, -19_000), pendingItem: true });
-    const legacyReady = await seed({ createdAt: at(now, -18_000), pendingItem: true });
+    const ready = await seed({
+      createdAt: at(now, -19_000),
+      pendingItem: true,
+    });
+    const legacyReady = await seed({
+      createdAt: at(now, -18_000),
+      pendingItem: true,
+    });
     for (const [index, entry] of [ready, legacyReady].entries()) {
       await db.activity.update({
         where: { id: entry.activity.id },
-        data: { processingStatus: index === 0 ? 'READY' : 'ANALYZING', readyAt: now },
+        data: {
+          processingStatus: index === 0 ? 'READY' : 'ANALYZING',
+          readyAt: now,
+        },
       });
       await db.importItemJob.update({
         where: { id: entry.item.id },
-        data: { batchJobId: row.batch.id, position: index + 1, status: 'DONE', lockToken: null },
+        data: {
+          batchJobId: row.batch.id,
+          position: index + 1,
+          status: 'DONE',
+          lockToken: null,
+        },
       });
     }
     await db.importBatchJob.update({
@@ -1186,23 +1247,42 @@ describe('durable user post-process coalescing', () => {
       data: { attempts: 5 },
     });
 
-    const failedReplay = jest.fn(async (_request: Record<string, unknown>): Promise<never> => {
-      throw new Error('synthetic post-processing failure');
-    });
+    const failedReplay = jest.fn(
+      async (_request: Record<string, unknown>): Promise<never> => {
+        throw new Error('synthetic post-processing failure');
+      },
+    );
     const first = scheduler(failedReplay);
-    const publish = first.notifications.ensureNotification.bind(first.notifications);
-    jest.spyOn(first.notifications, 'ensureNotification').mockImplementationOnce(async (...args) => {
-      await publish(...args);
-      throw new Error('synthetic interruption after notification insertion');
-    });
+    const publish = first.notifications.ensureNotification.bind(
+      first.notifications,
+    );
+    jest
+      .spyOn(first.notifications, 'ensureNotification')
+      .mockImplementationOnce(async (...args) => {
+        await publish(...args);
+        throw new Error('synthetic interruption after notification insertion');
+      });
     const [original] = await first.worker.claimBatch(1, now);
-    await expect(first.worker.processJob(original)).rejects.toThrow('synthetic interruption');
-    expect(await db.userPostProcessJob.findUniqueOrThrow({ where: { id: original.id } }))
-      .toMatchObject({ status: 'RUNNING', attempts: 5, lockToken: original.lockToken });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: row.batch.id } }))
-      .toMatchObject({ status: 'POST_PROCESSING', notificationSentAt: null });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }))
-      .toMatchObject({ processingStatus: 'ANALYZING' });
+    await expect(first.worker.processJob(original)).rejects.toThrow(
+      'synthetic interruption',
+    );
+    expect(
+      await db.userPostProcessJob.findUniqueOrThrow({
+        where: { id: original.id },
+      }),
+    ).toMatchObject({
+      status: 'RUNNING',
+      attempts: 5,
+      lockToken: original.lockToken,
+    });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: row.batch.id },
+      }),
+    ).toMatchObject({ status: 'POST_PROCESSING', notificationSentAt: null });
+    expect(
+      await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }),
+    ).toMatchObject({ processingStatus: 'ANALYZING' });
     expect(await db.notification.count()).toBe(0);
 
     const second = scheduler(failedReplay);
@@ -1214,68 +1294,97 @@ describe('durable user post-process coalescing', () => {
     await scheduler().worker.drain();
     await jobs.refreshBatchProgress(row.batch.id);
 
-    expect(await db.userPostProcessJob.findUniqueOrThrow({ where: { id: original.id } }))
-      .toMatchObject({ status: 'DEAD', attempts: 6 });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: row.batch.id } }))
-      .toMatchObject({ status: 'PARTIAL_FAILED', successCount: 3, failedCount: 0, notificationSentAt: expect.any(Date) });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }))
-      .toMatchObject({ processingStatus: 'FAILED' });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: ready.activity.id } }))
-      .toMatchObject({ processingStatus: 'READY', readyAt: now });
-    expect(await db.activity.findUniqueOrThrow({ where: { id: legacyReady.activity.id } }))
-      .toMatchObject({ processingStatus: 'ANALYZING', readyAt: now });
-    expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
+    expect(
+      await db.userPostProcessJob.findUniqueOrThrow({
+        where: { id: original.id },
+      }),
+    ).toMatchObject({ status: 'DEAD', attempts: 6 });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: row.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'PARTIAL_FAILED',
+      successCount: 3,
+      failedCount: 0,
+      notificationSentAt: expect.any(Date),
+    });
+    expect(
+      await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }),
+    ).toMatchObject({ processingStatus: 'FAILED' });
+    expect(
+      await db.activity.findUniqueOrThrow({ where: { id: ready.activity.id } }),
+    ).toMatchObject({ processingStatus: 'READY', readyAt: now });
+    expect(
+      await db.activity.findUniqueOrThrow({
+        where: { id: legacyReady.activity.id },
+      }),
+    ).toMatchObject({ processingStatus: 'ANALYZING', readyAt: now });
+    expect(
+      await db.notification.findMany({ select: notificationSelect }),
+    ).toEqual([
       expect.objectContaining({
         kind: 'IMPORT_BATCH_PARTIAL_FAILED',
         dedupeKey: `import-batch:${row.batch.id}`,
-        bodyMarkdown: expect.stringContaining('Activity analysis could not finish'),
-        data: expect.objectContaining({ batchStatus: 'PARTIAL_FAILED', postProcessingFailed: true }),
+        bodyMarkdown: expect.stringContaining(
+          'Activity analysis could not finish',
+        ),
+        data: expect.objectContaining({
+          batchStatus: 'PARTIAL_FAILED',
+          postProcessingFailed: true,
+        }),
       }),
     ]);
   });
 
-  concurrent('waits on the fitness lock before locking a failed batch or its activities', async () => {
-    const now = new Date();
-    const row = await seed({ createdAt: at(now, -20_000) });
-    await db.userPostProcessJob.update({
-      where: { id: row.post!.id },
-      data: { attempts: 5 },
-    });
-    const { worker } = scheduler(jest.fn(async (): Promise<never> => {
-      throw new Error('synthetic post-processing failure');
-    }));
-    const [job] = await worker.claimBatch(1, now);
+  concurrent(
+    'waits on the fitness lock before locking a failed batch or its activities',
+    async () => {
+      const now = new Date();
+      const row = await seed({ createdAt: at(now, -20_000) });
+      await db.userPostProcessJob.update({
+        where: { id: row.post!.id },
+        data: { attempts: 5 },
+      });
+      const { worker } = scheduler(
+        jest.fn(async (): Promise<never> => {
+          throw new Error('synthetic post-processing failure');
+        }),
+      );
+      const [job] = await worker.claimBatch(1, now);
 
       const locked = lockSignal();
       const release = lockSignal();
-    const replay = db.$transaction(async (tx) => {
-      await lockFitnessUser(tx, job.userId);
-      locked.resolve();
-      await release.promise;
-      await tx.$queryRaw`SELECT id FROM t_import_batch_job WHERE id = ${row.batch.id} FOR UPDATE NOWAIT`;
-      await tx.$queryRaw`SELECT id FROM t_activity WHERE id = ${row.activity.id} FOR UPDATE NOWAIT`;
-    });
-    await Promise.race([locked.promise, replay]);
-    const failure = worker.processJob(job);
-    try {
-      let waitingForLock = false;
-      for (let attempt = 0; attempt < 50 && !waitingForLock; attempt++) {
-        const [lock] = await db.$queryRaw<Array<{ waiting: boolean }>>`
+      const replay = db.$transaction(async (tx) => {
+        await lockFitnessUser(tx, job.userId);
+        locked.resolve();
+        await release.promise;
+        await tx.$queryRaw`SELECT id FROM t_import_batch_job WHERE id = ${row.batch.id} FOR UPDATE NOWAIT`;
+        await tx.$queryRaw`SELECT id FROM t_activity WHERE id = ${row.activity.id} FOR UPDATE NOWAIT`;
+      });
+      await Promise.race([locked.promise, replay]);
+      const failure = worker.processJob(job);
+      try {
+        let waitingForLock = false;
+        for (let attempt = 0; attempt < 50 && !waitingForLock; attempt++) {
+          const [lock] = await db.$queryRaw<Array<{ waiting: boolean }>>`
           SELECT EXISTS(SELECT 1 FROM pg_locks
             WHERE locktype = 'advisory' AND NOT granted) AS waiting
         `;
-        waitingForLock = lock.waiting;
-        if (!waitingForLock)
-          await new Promise((done) => setTimeout(done, 10));
+          waitingForLock = lock.waiting;
+          if (!waitingForLock)
+            await new Promise((done) => setTimeout(done, 10));
+        }
+        expect(waitingForLock).toBe(true);
+      } finally {
+        release.resolve();
+        await Promise.all([replay, failure]);
       }
-      expect(waitingForLock).toBe(true);
-    } finally {
-      release.resolve();
-      await Promise.all([replay, failure]);
-    }
-    expect(await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }))
-      .toMatchObject({ processingStatus: 'FAILED' });
-  });
+      expect(
+        await db.activity.findUniqueOrThrow({ where: { id: row.activity.id } }),
+      ).toMatchObject({ processingStatus: 'FAILED' });
+    },
+  );
 
   it('recovers old unpublished DEAD batches, retaining the maintenance silence policy', async () => {
     const now = new Date();
@@ -1296,11 +1405,26 @@ describe('durable user post-process coalescing', () => {
 
     await scheduler().worker.drain();
     await scheduler().worker.drain();
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: failed.batch.id } }))
-      .toMatchObject({ status: 'FAILED', failedCount: 1, notificationSentAt: expect.any(Date) });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: silent.batch.id } }))
-      .toMatchObject({ status: 'PARTIAL_FAILED', notificationSentAt: expect.any(Date) });
-    expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: failed.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'FAILED',
+      failedCount: 1,
+      notificationSentAt: expect.any(Date),
+    });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: silent.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'PARTIAL_FAILED',
+      notificationSentAt: expect.any(Date),
+    });
+    expect(
+      await db.notification.findMany({ select: notificationSelect }),
+    ).toEqual([
       expect.objectContaining({
         dedupeKey: `import-batch:${failed.batch.id}`,
         data: expect.objectContaining({ batchStatus: 'FAILED' }),
@@ -1325,10 +1449,19 @@ describe('durable user post-process coalescing', () => {
       data: { activityId: failed.activity.id },
     });
     await scheduler().worker.drain();
-    expect(await db.activity.findUniqueOrThrow({ where: { id: failed.activity.id } }))
-      .toMatchObject({ processingStatus: 'ANALYZING' });
-    expect(await db.importBatchJob.findUniqueOrThrow({ where: { id: failed.batch.id } }))
-      .toMatchObject({ status: 'PARTIAL_FAILED', notificationSentAt: expect.any(Date) });
+    expect(
+      await db.activity.findUniqueOrThrow({
+        where: { id: failed.activity.id },
+      }),
+    ).toMatchObject({ processingStatus: 'ANALYZING' });
+    expect(
+      await db.importBatchJob.findUniqueOrThrow({
+        where: { id: failed.batch.id },
+      }),
+    ).toMatchObject({
+      status: 'PARTIAL_FAILED',
+      notificationSentAt: expect.any(Date),
+    });
   });
 
   it.each([false, true])(
@@ -1342,7 +1475,10 @@ describe('durable user post-process coalescing', () => {
       });
       await db.importBatchJob.update({
         where: { id: row.batch.id },
-        data: { status: 'PARTIAL_FAILED', notificationSentAt: markerWritten ? now : null },
+        data: {
+          status: 'PARTIAL_FAILED',
+          notificationSentAt: markerWritten ? now : null,
+        },
       });
       const previous = await db.notification.create({
         select: { id: true },
@@ -1355,12 +1491,17 @@ describe('durable user post-process coalescing', () => {
       });
       await scheduler().worker.drain();
       await scheduler().worker.drain();
-      expect(await db.notification.findMany({ select: notificationSelect })).toEqual([
+      expect(
+        await db.notification.findMany({ select: notificationSelect }),
+      ).toEqual([
         expect.objectContaining({
           id: previous.id,
           kind: 'IMPORT_BATCH_PARTIAL_FAILED',
           cancelledAt: null,
-          data: expect.objectContaining({ batchStatus: 'PARTIAL_FAILED', postProcessingFailed: true }),
+          data: expect.objectContaining({
+            batchStatus: 'PARTIAL_FAILED',
+            postProcessingFailed: true,
+          }),
         }),
       ]);
     },
@@ -1604,6 +1745,408 @@ describe('durable user post-process coalescing', () => {
           })
         ).recomputeFrom,
       ).toEqual(trainingTime(10));
+    },
+  );
+
+  it('enforces strict per-user serialization across claimBatch slots, active leases, and expiry', async () => {
+    const batchA = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 3,
+      },
+    });
+    const batchB = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-b',
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 1,
+      },
+    });
+    const sourceA = await db.importSourceObject.create({
+      data: { userId: 'athlete-a', sourceKind: 'FILE', sourceUid: 'serial-a' },
+    });
+    const sourceB = await db.importSourceObject.create({
+      data: { userId: 'athlete-b', sourceKind: 'FILE', sourceUid: 'serial-b' },
+    });
+    const itemsA = await Promise.all(
+      [0, 1, 2].map((position) =>
+        db.importItemJob.create({
+          data: {
+            batchJobId: batchA.id,
+            userId: 'athlete-a',
+            sourceObjectId: sourceA.id,
+            sourceKind: 'FILE',
+            sourceUid: `serial-a-${position}`,
+            position,
+            status: 'QUEUED',
+          },
+        }),
+      ),
+    );
+    const itemB = await db.importItemJob.create({
+      data: {
+        batchJobId: batchB.id,
+        userId: 'athlete-b',
+        sourceObjectId: sourceB.id,
+        sourceKind: 'FILE',
+        sourceUid: 'serial-b-0',
+        position: 0,
+        status: 'QUEUED',
+      },
+    });
+
+    // Claiming 3 slots concurrently across two workers returns at most 1 item for athlete-a + 1 item for athlete-b.
+    const [batchOne, batchTwo] = await Promise.all([
+      completion().claimBatch(3),
+      completion().claimBatch(3),
+    ]);
+    const firstBatch = [...batchOne, ...batchTwo];
+    expect(firstBatch).toHaveLength(2);
+    expect(firstBatch.map((row) => row.id).sort()).toEqual(
+      [itemsA[0]!.id, itemB.id].sort(),
+    );
+
+    // While athlete-a's first item holds an active lease, another claimBatch must NOT claim item 2.
+    expect(await completion().claimBatch(3)).toEqual([]);
+
+    // Completing item 1 allows item 2 to be claimed (still at most 1 for athlete-a).
+    await db.importItemJob.update({
+      where: { id: itemsA[0]!.id },
+      data: { status: 'DONE', completedAt: new Date(), lockToken: null },
+    });
+    const secondBatch = await completion().claimBatch(3);
+    expect(secondBatch.map((row) => row.id)).toEqual([itemsA[1]!.id]);
+
+    // Expiring item 2's lease allows reclaiming item 2, without claiming item 3 concurrently.
+    await db.importItemJob.update({
+      where: { id: itemsA[1]!.id },
+      data: { leaseExpiresAt: new Date(Date.now() - 60_000) },
+    });
+    const reclaimed = await completion().claimBatch(3);
+    expect(reclaimed.map((row) => row.id)).toEqual([itemsA[1]!.id]);
+    await db.importItemJob.update({
+      where: { id: itemsA[1]!.id },
+      data: { status: 'DONE', completedAt: new Date(), lockToken: null },
+    });
+    const thirdBatch = await completion().claimBatch(3);
+    expect(thirdBatch.map((row) => row.id)).toEqual([itemsA[2]!.id]);
+  });
+
+  it('prioritizes realtime uploads and webhooks ahead of earlier historical archive batches', async () => {
+    const earlier = new Date('2026-06-01T00:00:00.000Z');
+    const later = new Date('2026-06-01T01:00:00.000Z');
+    const archiveBatch = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 2,
+        requestContext: {
+          source: 'garmin_history',
+          archive: { fileKey: 'history.zip' },
+        },
+        summary: { archiveScanInProgress: false },
+        createdAt: earlier,
+      },
+    });
+    const realtimeUploadBatch = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-b',
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 1,
+        requestContext: { source: 'upload', fileCount: 1 },
+        createdAt: later,
+      },
+    });
+    const realtimeWebhookBatch = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'INTERVALS_ICU',
+        status: 'QUEUED',
+        totalCount: 1,
+        requestContext: { source: 'webhook' },
+        createdAt: later,
+      },
+    });
+    const archiveSource = await db.importSourceObject.create({
+      data: { userId: 'athlete-a', sourceKind: 'FILE', sourceUid: 'hist-1' },
+    });
+    const uploadSource = await db.importSourceObject.create({
+      data: { userId: 'athlete-b', sourceKind: 'FILE', sourceUid: 'upload-1' },
+    });
+    const webhookSource = await db.importSourceObject.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'INTERVALS_ICU',
+        sourceUid: 'webhook-1',
+      },
+    });
+    const archiveItem = await db.importItemJob.create({
+      data: {
+        batchJobId: archiveBatch.id,
+        userId: 'athlete-a',
+        sourceObjectId: archiveSource.id,
+        sourceKind: 'FILE',
+        sourceUid: 'hist-1',
+        position: 0,
+        status: 'QUEUED',
+        createdAt: earlier,
+      },
+    });
+    const uploadItem = await db.importItemJob.create({
+      data: {
+        batchJobId: realtimeUploadBatch.id,
+        userId: 'athlete-b',
+        sourceObjectId: uploadSource.id,
+        sourceKind: 'FILE',
+        sourceUid: 'upload-1',
+        position: 5,
+        status: 'QUEUED',
+        createdAt: later,
+      },
+    });
+    const webhookItem = await db.importItemJob.create({
+      data: {
+        batchJobId: realtimeWebhookBatch.id,
+        userId: 'athlete-a',
+        sourceObjectId: webhookSource.id,
+        sourceKind: 'INTERVALS_ICU',
+        sourceUid: 'webhook-1',
+        position: 10,
+        status: 'QUEUED',
+        createdAt: later,
+      },
+    });
+
+    // Even with a single worker slot (limit=1), realtime items jump ahead of the earlier archive item.
+    const first = await completion().claimBatch(1);
+    expect(first.map((row) => row.id)).toEqual([uploadItem.id]);
+
+    // For athlete-a, the later realtime webhook jumps ahead of athlete-a's own earlier historical archive item.
+    const second = await completion().claimBatch(1);
+    expect(second.map((row) => row.id)).toEqual([webhookItem.id]);
+
+    // Complete athlete-a's realtime webhook -> now athlete-a's historical archive item is claimed.
+    await db.importItemJob.update({
+      where: { id: webhookItem.id },
+      data: { status: 'DONE', completedAt: new Date(), lockToken: null },
+    });
+    const third = await completion().claimBatch(1);
+    expect(third.map((row) => row.id)).toEqual([archiveItem.id]);
+  });
+
+  it('materializes ordered_users in Statement 1 without an outer join so EXPLAIN enforces Limit -> CTE Scan -> pg_try_advisory_xact_lock', async () => {
+    const now = new Date();
+    const planRows = await db.$queryRawUnsafe<
+      Array<{ 'QUERY PLAN': Array<{ Plan: Record<string, unknown> }> }>
+    >(`EXPLAIN (FORMAT JSON) ${CLAIM_LOCK_USERS_SQL}`, now, 1);
+
+    const rootPlan = planRows[0]?.['QUERY PLAN']?.[0]?.Plan as {
+      'Node Type'?: string;
+      Plans?: Array<Record<string, unknown>>;
+    };
+    expect(rootPlan?.['Node Type']).toBe('Limit');
+    const children = rootPlan?.Plans ?? [];
+    const outerScan = children.find(
+      (node) => node['Parent Relationship'] === 'Outer',
+    );
+    expect(outerScan?.['Node Type']).toBe('CTE Scan');
+    expect(outerScan?.['CTE Name']).toBe('ordered_users');
+    expect(String(outerScan?.Filter ?? '')).toContain(
+      'pg_try_advisory_xact_lock',
+    );
+    // Verify ordered_users itself is materialized with its Sort subplan intact.
+    const serializedPlan = JSON.stringify(rootPlan);
+    expect(serializedPlan).toContain('"Subplan Name":"CTE ordered_users"');
+    expect(serializedPlan).toContain('"Node Type":"Sort"');
+  });
+
+  concurrent(
+    'prevents cross-row READ COMMITTED TOCTOU and concurrent multi-worker double claims for the same user on PostgreSQL',
+    async () => {
+      const earlier = new Date('2026-01-01T00:00:00.000Z');
+      const later = new Date('2026-01-02T00:00:00.000Z');
+      const archiveBatch = await db.importBatchJob.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          status: 'RUNNING',
+          totalCount: 6,
+          requestContext: {
+            source: 'garmin_history',
+            archive: { fileKey: 'history.zip' },
+          },
+          summary: { archiveScanInProgress: false },
+          createdAt: earlier,
+        },
+      });
+      const realtimeBatch = await db.importBatchJob.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          status: 'QUEUED',
+          totalCount: 1,
+          requestContext: { source: 'upload', fileCount: 1 },
+          createdAt: later,
+        },
+      });
+      const archiveSource = await db.importSourceObject.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-hist-a',
+        },
+      });
+      const realtimeSource = await db.importSourceObject.create({
+        data: {
+          userId: 'athlete-a',
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-rt-b',
+        },
+      });
+      const itemA = await db.importItemJob.create({
+        data: {
+          batchJobId: archiveBatch.id,
+          userId: 'athlete-a',
+          sourceObjectId: archiveSource.id,
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-hist-a',
+          position: 0,
+          status: 'QUEUED',
+          createdAt: earlier,
+        },
+      });
+      const itemB = await db.importItemJob.create({
+        data: {
+          batchJobId: realtimeBatch.id,
+          userId: 'athlete-a',
+          sourceObjectId: realtimeSource.id,
+          sourceKind: 'FILE',
+          sourceUid: 'toctou-rt-b',
+          position: 0,
+          status: 'QUEUED',
+          createdAt: later,
+        },
+      });
+
+      // Part 1: Deterministic cross-row TOCTOU interleaving.
+      // Session 2 executes Statement 1 before Session 1 commits sibling row B
+      // into NORMALIZING with a live lease. Because Statement 2 acquires a
+      // fresh READ COMMITTED snapshot after the advisory lock is held, it sees
+      // committed row B and refuses to claim row A.
+      const now = new Date();
+      const liveLease = new Date(now.getTime() + 5 * 60_000);
+      const session2Claimed = await db.$transaction(
+        async (tx2) => {
+          const lockedUsers = await tx2.$queryRawUnsafe<
+            Array<{ user_id: string }>
+          >(CLAIM_LOCK_USERS_SQL, now, 4);
+          expect(lockedUsers.map((row) => row.user_id)).toEqual(['athlete-a']);
+
+          // Session 1 commits sibling row B as NORMALIZING on a separate connection.
+          await db.importItemJob.update({
+            where: { id: itemB.id },
+            data: {
+              status: 'NORMALIZING',
+              lockToken: 'session-1-token',
+              leaseExpiresAt: liveLease,
+              startedAt: now,
+            },
+          });
+
+          // Session 2 runs Statement 2 in the same transaction: fresh snapshot sees B!
+          return tx2.$queryRawUnsafe<Array<{ id: string }>>(
+            CLAIM_LOCKED_USERS_ITEMS_SQL,
+            now,
+            lockedUsers.map((row) => row.user_id),
+            'session-2-token',
+            liveLease,
+          );
+        },
+        { timeout: 15_000 },
+      );
+
+      expect(session2Claimed).toEqual([]);
+      expect(
+        (await db.importItemJob.findUniqueOrThrow({ where: { id: itemA.id } }))
+          .status,
+      ).toBe('QUEUED');
+      expect(
+        await db.importItemJob.count({
+          where: {
+            userId: 'athlete-a',
+            status: {
+              in: [
+                'NORMALIZING',
+                'DEDUPING',
+                'MATERIALIZING',
+                'PARQUET_BUILDING',
+                'ANALYZING',
+              ],
+            },
+          },
+        }),
+      ).toBe(1);
+
+      // Part 2: Reset both rows plus extra archive siblings to QUEUED and hammer
+      // claimBatch with 8 concurrent workers simultaneously.
+      await db.importItemJob.update({
+        where: { id: itemB.id },
+        data: {
+          status: 'QUEUED',
+          lockToken: null,
+          leaseExpiresAt: null,
+          startedAt: null,
+        },
+      });
+      for (let i = 1; i <= 5; i += 1) {
+        const extraSource = await db.importSourceObject.create({
+          data: {
+            userId: 'athlete-a',
+            sourceKind: 'FILE',
+            sourceUid: `toctou-hist-extra-${i}`,
+          },
+        });
+        await db.importItemJob.create({
+          data: {
+            batchJobId: archiveBatch.id,
+            userId: 'athlete-a',
+            sourceObjectId: extraSource.id,
+            sourceKind: 'FILE',
+            sourceUid: `toctou-hist-extra-${i}`,
+            position: i,
+            status: 'QUEUED',
+            createdAt: earlier,
+          },
+        });
+      }
+
+      const concurrentResults = await Promise.all(
+        Array.from({ length: 8 }, () => completion().claimBatch(4)),
+      );
+      const allClaimed = concurrentResults.flat();
+      expect(allClaimed).toHaveLength(1);
+      expect(allClaimed[0]?.id).toBe(itemB.id);
+      expect(
+        await db.importItemJob.count({
+          where: {
+            userId: 'athlete-a',
+            status: {
+              in: [
+                'NORMALIZING',
+                'DEDUPING',
+                'MATERIALIZING',
+                'PARQUET_BUILDING',
+                'ANALYZING',
+              ],
+            },
+          },
+        }),
+      ).toBe(1);
     },
   );
 });

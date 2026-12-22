@@ -1,6 +1,7 @@
 import { OnEvent } from '@nestjs/event-emitter';
 import { IMPORT_ITEM_WAKE_EVENT } from './importing.events';
 import { acquireActivityWriteLock } from '@/prisma/activity-write-lock';
+import { isHealthUserLockBusy } from '@/health-data/persistence/health-data.repository';
 import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
 import { inheritedImportAuthorization } from './import-publication-authorization';
@@ -110,6 +111,131 @@ function asImportSourceKind(value: string): ImportSourceKind {
   return value as ImportSourceKind;
 }
 
+export const HEALTH_LOCK_BUSY_MAX_WAIT_MS = 20 * 60_000;
+
+const CLAIM_PRIORITY_TIER_SQL = `CASE
+  WHEN b.request_context->>'source' = 'garmin_history'
+    OR b.request_context->'archive' IS NOT NULL
+    OR b.summary->'archiveScanInProgress' IS NOT NULL
+  THEN 1
+  ELSE 0
+END`;
+
+const CLAIMABLE_ITEM_PREDICATE_SQL = `(
+  (j.status IN ('QUEUED','FAILED') AND j.available_at <= ${IMPORT_ITEM_NOW_SQL})
+  OR (
+    j.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+    AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
+  )
+)`;
+
+const NO_ACTIVE_USER_ITEM_SQL = `NOT EXISTS (
+  SELECT 1
+  FROM t_import_item_job active
+  WHERE active.user_id = j.user_id
+    AND active.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+    AND active.lease_expires_at IS NOT NULL
+    AND active.lease_expires_at > ${IMPORT_ITEM_NOW_SQL}
+)`;
+
+/**
+ * Statement 1 of claimBatch: materialize candidate users in strict priority
+ * order and acquire per-user transaction-scoped advisory locks without joining
+ * in the outer query, preventing planner re-ordering or excess lock calls.
+ */
+export const CLAIM_LOCK_USERS_SQL = `
+WITH eligible AS (
+  SELECT
+    j.id,
+    j.user_id,
+    j.position,
+    j.created_at,
+    ${CLAIM_PRIORITY_TIER_SQL} AS priority_tier
+  FROM t_import_item_job j
+  JOIN t_import_batch_job b ON b.id = j.batch_job_id
+  WHERE ${CLAIMABLE_ITEM_PREDICATE_SQL}
+    AND ${NO_ACTIVE_USER_ITEM_SQL}
+),
+per_user AS (
+  SELECT DISTINCT ON (user_id)
+    id,
+    user_id,
+    priority_tier,
+    position,
+    created_at
+  FROM eligible
+  ORDER BY user_id, priority_tier ASC, position ASC, created_at ASC, id ASC
+),
+ordered_users AS MATERIALIZED (
+  SELECT user_id
+  FROM per_user
+  ORDER BY priority_tier ASC, position ASC, created_at ASC, id ASC
+)
+SELECT user_id
+FROM ordered_users
+WHERE pg_try_advisory_xact_lock(
+  hashtextextended('trainingload:import-item-claim:' || user_id, 0)
+)
+LIMIT $2;
+`;
+
+/**
+ * Statement 2 of claimBatch (same transaction): executes under a fresh
+ * READ COMMITTED snapshot taken AFTER Statement 1 holds each user's advisory
+ * lock, re-verifying NO active item across all rows for each locked user before
+ * locking and claiming the highest-priority item.
+ */
+export const CLAIM_LOCKED_USERS_ITEMS_SQL = `
+WITH eligible AS (
+  SELECT
+    j.id,
+    j.user_id,
+    j.position,
+    j.created_at,
+    ${CLAIM_PRIORITY_TIER_SQL} AS priority_tier
+  FROM t_import_item_job j
+  JOIN t_import_batch_job b ON b.id = j.batch_job_id
+  WHERE j.user_id = ANY($2::text[])
+    AND ${CLAIMABLE_ITEM_PREDICATE_SQL}
+    AND ${NO_ACTIVE_USER_ITEM_SQL}
+),
+chosen AS (
+  SELECT DISTINCT ON (user_id)
+    id
+  FROM eligible
+  ORDER BY user_id, priority_tier ASC, position ASC, created_at ASC, id ASC
+),
+picked AS (
+  SELECT j.id
+  FROM chosen c
+  JOIN t_import_item_job j ON j.id = c.id
+  WHERE ${CLAIMABLE_ITEM_PREDICATE_SQL}
+  FOR UPDATE OF j SKIP LOCKED
+)
+UPDATE t_import_item_job j
+SET status='NORMALIZING',
+    started_at=COALESCE(j.started_at, ${IMPORT_ITEM_NOW_SQL}),
+    lock_token=$3,
+    lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC'),
+    source_revision=COALESCE(source_revision, CASE WHEN source_ref->>'kind'='canonical_payload'
+      THEN 'legacy-unversioned-canonical' ELSE (SELECT import_revision FROM t_import_source_object s WHERE s.id=j.source_object_id) END),
+    updated_at=${IMPORT_ITEM_NOW_SQL}
+FROM picked
+WHERE j.id = picked.id
+RETURNING j.id, j.batch_job_id, j.user_id, j.source_object_id, j.source_kind, j.lock_token, j.source_revision, j.started_at;
+`;
+
+type ClaimedImportItemRow = {
+  id: string;
+  batch_job_id: string;
+  user_id: string;
+  source_object_id: string;
+  source_kind: string;
+  lock_token: string;
+  source_revision: string | null;
+  started_at?: Date | string | null;
+};
+
 /** claimBatch 原生 SQL 领到的一行。sourceKind 在映射时收成枚举。 */
 type ClaimedImportItemJob = {
   id: string;
@@ -119,6 +245,7 @@ type ClaimedImportItemJob = {
   sourceKind: ImportSourceKind;
   lockToken?: string;
   sourceRevision?: string;
+  startedAt?: Date;
 };
 
 function backoffMs(attempts: number) {
@@ -238,53 +365,47 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
    * @returns 待处理的导入项任务列表
    */
   private async claimBatch(batchSize: number) {
+    if (batchSize <= 0) return [];
     const now = new Date();
     const lockToken = randomUUID();
     const leaseExpiresAt = new Date(now.getTime() + this.itemLeaseMs());
-    const rows = await this.prisma.$queryRawUnsafe<
-      Array<{
-        id: string;
-        batch_job_id: string;
-        user_id: string;
-        source_object_id: string;
-        source_kind: string;
-        lock_token: string;
-        source_revision: string | null;
-      }>
-    >(
-      // source_kind 是 PG 枚举，queryRaw 只能给出 string，下面再收成 ImportSourceKind。
-      `
-      WITH picked AS (
-        SELECT id
-        FROM t_import_item_job
-        WHERE (
-          (status IN ('QUEUED','FAILED') AND available_at <= ${IMPORT_ITEM_NOW_SQL})
-          OR (
-            status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
-            AND (lease_expires_at IS NULL OR lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
-          )
-        )
-        ORDER BY position ASC, created_at ASC
-        LIMIT $2
-        FOR UPDATE SKIP LOCKED
-      )
-      UPDATE t_import_item_job j
-      SET status='NORMALIZING',
-          started_at=COALESCE(j.started_at, ${IMPORT_ITEM_NOW_SQL}),
-          lock_token=$3,
-          lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC'),
-          source_revision=COALESCE(source_revision, CASE WHEN source_ref->>'kind'='canonical_payload'
-            THEN 'legacy-unversioned-canonical' ELSE (SELECT import_revision FROM t_import_source_object s WHERE s.id=j.source_object_id) END),
-          updated_at=${IMPORT_ITEM_NOW_SQL}
-      FROM picked
-      WHERE j.id = picked.id
-      RETURNING j.id, j.batch_job_id, j.user_id, j.source_object_id, j.source_kind, j.lock_token, j.source_revision;
-      `,
-      now,
-      batchSize,
-      lockToken,
-      leaseExpiresAt,
-    );
+    // Two-statement claim inside one short READ COMMITTED transaction:
+    // 1) Materialize candidate users in strict priority order and acquire
+    //    per-user advisory xact locks without joining in the outer query.
+    // 2) Take a fresh post-lock snapshot to re-verify NOT EXISTS (active)
+    //    across all rows for each locked user (preventing cross-row TOCTOU
+    //    where PostgreSQL EPQ cannot recheck a sibling row), then claim the
+    //    highest-priority eligible item per locked user.
+    const runClaim = async (
+      client: PrismaService | Prisma.TransactionClient,
+    ): Promise<ClaimedImportItemRow[]> => {
+      const lockedUsers = await client.$queryRawUnsafe<
+        Array<{ user_id: string }>
+      >(CLAIM_LOCK_USERS_SQL, now, batchSize);
+      const lockedUserIds = lockedUsers.map((row) => row.user_id);
+      if (!lockedUserIds.length) return [];
+      const claimed = await client.$queryRawUnsafe<ClaimedImportItemRow[]>(
+        CLAIM_LOCKED_USERS_ITEMS_SQL,
+        now,
+        lockedUserIds,
+        lockToken,
+        leaseExpiresAt,
+      );
+      const order = new Map<string, number>(
+        lockedUserIds.map((userId, index) => [userId, index]),
+      );
+      return [...claimed].sort(
+        (left, right) =>
+          (order.get(left.user_id) ?? Number.MAX_SAFE_INTEGER) -
+          (order.get(right.user_id) ?? Number.MAX_SAFE_INTEGER),
+      );
+    };
+    const rows =
+      typeof this.prisma.$transaction === 'function'
+        ? await this.prisma.$transaction((tx) => runClaim(tx), {
+            timeout: 15_000,
+          })
+        : await runClaim(this.prisma);
 
     return rows.map(
       (row): ClaimedImportItemJob => ({
@@ -295,8 +416,27 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         sourceKind: asImportSourceKind(row.source_kind),
         lockToken: row.lock_token,
         ...(row.source_revision ? { sourceRevision: row.source_revision } : {}),
+        ...(row.started_at != null
+          ? {
+              startedAt:
+                row.started_at instanceof Date
+                  ? row.started_at
+                  : new Date(row.started_at),
+            }
+          : {}),
       }),
     );
+  }
+
+  private healthLockBusyMaxWaitMs() {
+    const configured = this.configService?.get?.<number>(
+      'importItemWorker.healthLockBusyMaxWaitMs',
+    );
+    return typeof configured === 'number' &&
+      Number.isFinite(configured) &&
+      configured >= 0
+      ? configured
+      : HEALTH_LOCK_BUSY_MAX_WAIT_MS;
   }
 
   private itemLeaseMs() {
@@ -338,39 +478,34 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async markStatus(
+  private async markStatus(id: string, status: ImportItemJobStatus) {
+    await this.updateClaimedItem(id, { status });
+  }
+
+  private async finishItem(
     id: string,
-    status: ImportItemJobStatus,
-    extra?: ImportItemJobStatusExtra,
+    batchJobId: string,
+    status: 'DONE' | 'SKIPPED',
+    extra: ImportItemJobStatusExtra,
     tx?: Prisma.TransactionClient,
   ) {
-    const terminal = ['DONE', 'SKIPPED', 'DEAD'].includes(status);
     const lockToken = this.activeLeaseTokens.get(id);
-    if (terminal && lockToken && this.revisionedItems.has(id)) {
-      await this.importJobs.finishRevisionedItem(
-        {
-          id,
-          lockToken,
-          data: {
-            status,
-            ...extra,
-            lockToken: null,
-            leaseExpiresAt: null,
-          },
-        },
-        tx,
-      );
+    const data = { status, ...extra, lockToken: null, leaseExpiresAt: null };
+    if (lockToken && this.revisionedItems.has(id)) {
+      await this.importJobs.finishRevisionedItem({ id, lockToken, data }, tx);
       return;
     }
-    await this.updateClaimedItem(
-      id,
-      {
-        status,
-        ...extra,
-        ...(terminal ? { lockToken: null, leaseExpiresAt: null } : {}),
-      },
-      tx,
-    );
+    const publish = async (transaction: Prisma.TransactionClient) => {
+      await this.updateClaimedItem(id, data, transaction);
+      await this.importBatchService.refreshBatchProgress(
+        batchJobId,
+        transaction,
+        lockToken ? status : undefined,
+      );
+    };
+    if (tx) return publish(tx);
+    if (!lockToken) return this.updateClaimedItem(id, data);
+    return this.prisma.$transaction(publish, { timeout: 15_000 });
   }
 
   // A direct importer can lose its lease after persisting the input but before
@@ -524,14 +659,11 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     directInput?: ImportItemJobWithSource,
   ) {
     const finish = async (transaction: Prisma.TransactionClient) => {
-      await this.markStatus(
+      await this.finishItem(
         jobId,
+        batchJobId,
         'DONE',
         await this.completionData(transaction, directInput),
-        transaction,
-      );
-      await this.importBatchService.refreshBatchProgress(
-        batchJobId,
         transaction,
       );
     };
@@ -886,13 +1018,20 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             .itemJobs(tx)
             .findUnique({ where: { id: args.jobId } })
         : null;
-      // Archive producers may append files while this item fans out.
+      // Archive and multi-file producers may still register remaining files while this item fans out.
       if (tx) await this.importJobs.lockBatch(args.batchJobId, tx);
+      const batch = await this.importJobs.batchJobs(tx)?.findUnique({
+        where: { id: args.batchJobId },
+        select: { totalCount: true },
+      });
       const maxPositionRow = await this.importJobs.itemJobs(tx).aggregate({
         where: { batchJobId: args.batchJobId },
         _max: { position: true },
       });
-      const firstPosition = (maxPositionRow._max.position ?? 0) + 1;
+      const firstPosition = Math.max(
+        batch?.totalCount ?? 0,
+        (maxPositionRow._max.position ?? -1) + 1,
+      );
       if (args.payloads.length)
         await this.importJobs.itemJobs(tx).createMany({
           data: args.payloads.map((payload, index) => ({
@@ -913,8 +1052,15 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             } as ImportItemSourceRef),
           })),
         });
-      await this.markStatus(
+      if (tx && args.payloads.length) {
+        await this.importJobs.batchJobs(tx).update({
+          where: { id: args.batchJobId },
+          data: { totalCount: { increment: args.payloads.length } },
+        });
+      }
+      await this.finishItem(
         args.jobId,
+        args.batchJobId,
         'SKIPPED',
         {
           completedAt: new Date(),
@@ -1062,8 +1208,9 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
               thirdPartyActivityId,
               tx,
             );
-          await this.markStatus(
+          await this.finishItem(
             args.jobId,
+            args.batchJobId,
             'DONE',
             await this.completionData(tx, args.directInput),
             tx,
@@ -1203,11 +1350,16 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         });
       }
       if (preprocessing?.finished) {
-        await this.markStatus(job.id, $Enums.ImportItemJobStatus.DONE, {
-          completedAt: new Date(),
-          lastError: null,
-          lastErrorCode: null,
-        });
+        await this.finishItem(
+          job.id,
+          job.batchJobId,
+          $Enums.ImportItemJobStatus.DONE,
+          {
+            completedAt: new Date(),
+            lastError: null,
+            lastErrorCode: null,
+          },
+        );
         return;
       }
 
@@ -1217,6 +1369,41 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         startedAt,
       });
     } catch (error) {
+      // A competing publisher owns the user lock. Return only our lease and
+      // leave the failure budget intact while within the independent lock-wait
+      // window; once exceeded, warn and fall back to failClaimedItem.
+      if (job.lockToken && isHealthUserLockBusy(error)) {
+        const startedAtMs = job.startedAt?.getTime();
+        const maxWaitMs = this.healthLockBusyMaxWaitMs();
+        const waitedMs =
+          typeof startedAtMs === 'number' && Number.isFinite(startedAtMs)
+            ? Math.max(0, Date.now() - startedAtMs)
+            : 0;
+        if (waitedMs < maxWaitMs) {
+          await this.importJobs.itemJobs().updateMany({
+            where: { id: job.id, userId: job.userId, lockToken: job.lockToken },
+            data: {
+              status: 'QUEUED',
+              availableAt: new Date(
+                Date.now() + 1000 + Math.floor(Math.random() * 2000),
+              ),
+              lockToken: null,
+              leaseExpiresAt: null,
+            },
+          });
+          return;
+        }
+        this.logImportPipelineEvent({
+          batchJobId: job.batchJobId,
+          itemJobId: job.id,
+          userId: job.userId,
+          stage: $Enums.ImportPipelineStage.FAILED,
+          level: 'WARN',
+          message:
+            'Health user lock wait budget exceeded; falling back to item failure handling',
+          data: { waitedMs, maxWaitMs },
+        });
+      }
       // 失败时重试
       await this.failClaimedItem(job, error, thirdPartyActivityId);
     } finally {
@@ -1224,8 +1411,6 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       clearInterval(heartbeat);
       this.activeLeaseTokens.delete(job.id);
       this.revisionedItems.delete(job.id);
-      // 刷新批次进度
-      await this.importBatchService.refreshBatchProgress(job.batchJobId);
     }
   }
 
@@ -1279,11 +1464,16 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
 
       // 0 条 → SKIPPED；多条 → 拆成子 item；1 条 → 物化
       if (normalized.payloads.length === 0) {
-        await this.markStatus(job.id, $Enums.ImportItemJobStatus.SKIPPED, {
-          completedAt: new Date(),
-          lastErrorCode: 'no_payloads',
-          lastError: '适配器未返回标准活动载荷',
-        });
+        await this.finishItem(
+          job.id,
+          job.batchJobId,
+          $Enums.ImportItemJobStatus.SKIPPED,
+          {
+            completedAt: new Date(),
+            lastErrorCode: 'no_payloads',
+            lastError: '适配器未返回标准活动载荷',
+          },
+        );
       } else if (normalized.payloads.length > 1) {
         // 多条 → 拆成子 item
         await this.fanOutCanonicalPayloads({
@@ -1403,6 +1593,11 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           tx,
         );
       }
+      await this.importBatchService.refreshBatchProgress(
+        job.batchJobId,
+        tx,
+        'SKIPPED',
+      );
       return true;
     };
     const identity =
@@ -1612,71 +1807,78 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       sourceFetch?.code;
     const msg = error instanceof Error ? error.message : String(error);
     const lockToken = this.activeLeaseTokens.get(job.id);
-    let row: { attempts: number; activityId: number | null } | null;
-    if (lockToken) {
-      const result = await this.importJobs.itemJobs().updateMany({
-        where: { id: job.id, lockToken },
-        data: {
-          status: permanent ? 'DEAD' : 'FAILED',
-          attempts: { increment: 1 },
-          lastError: msg,
-          outcome: fetchOutcome,
-          ...(errorCode && { lastErrorCode: errorCode }),
-          completedAt: permanent ? new Date() : null,
-          availableAt: new Date(Date.now() + 30 * 60_000),
-          lockToken: null,
-          leaseExpiresAt: null,
-        },
-      });
-      row =
-        result.count === 1
-          ? await this.importJobs.itemJobs().findUnique({
-              where: { id: job.id },
-              select: { attempts: true, activityId: true },
-            })
-          : null;
-    } else {
-      row = await this.importJobs.itemJobs().update({
-        where: { id: job.id },
-        data: {
-          status: permanent ? 'DEAD' : 'FAILED',
-          attempts: { increment: 1 },
-          lastError: msg,
-          outcome: fetchOutcome,
-          ...(errorCode && { lastErrorCode: errorCode }),
-          completedAt: permanent ? new Date() : null,
-        },
-        select: { attempts: true, activityId: true },
-      });
-    }
+    const maxAttempts =
+      this.configService.get<number>('importItemWorker.maxAttempts') ?? 6;
+    const row = await this.prisma.$transaction(
+      async (tx) => {
+        const items = this.importJobs.itemJobs(tx);
+        const result = await items.updateMany({
+          where: { id: job.id, ...(lockToken ? { lockToken } : {}) },
+          data: {
+            status: permanent ? 'DEAD' : 'FAILED',
+            attempts: { increment: 1 },
+            lastError: msg,
+            outcome: fetchOutcome,
+            ...(errorCode && { lastErrorCode: errorCode }),
+            completedAt: permanent ? new Date() : null,
+            lockToken: null,
+            leaseExpiresAt: null,
+          },
+        });
+        if (result.count !== 1) return null;
+        const current = await items.findUnique({
+          where: { id: job.id },
+          select: { attempts: true, activityId: true },
+        });
+        if (!current) return null;
+        const terminal = permanent || current.attempts >= maxAttempts;
+        if (!permanent) {
+          await items.update({
+            where: { id: job.id },
+            data: terminal
+              ? { status: 'DEAD', completedAt: new Date() }
+              : {
+                  availableAt: new Date(
+                    Date.now() + backoffMs(current.attempts),
+                  ),
+                },
+          });
+        }
+        if (terminal)
+          await this.importBatchService.refreshBatchProgress(
+            job.batchJobId,
+            tx,
+            lockToken ? 'DEAD' : undefined,
+          );
+        if (current.activityId) {
+          // Keep READY activities visible when staging fails; update in-flight
+          // activity state inside the same transaction after batch locking.
+          await tx.activity.updateMany({
+            where: {
+              id: current.activityId,
+              userId: job.userId,
+              processingStatus: { not: $Enums.ActivityProcessingStatus.READY },
+            },
+            data: {
+              processingStatus: terminal
+                ? $Enums.ActivityProcessingStatus.FAILED
+                : $Enums.ActivityProcessingStatus.PARTIAL_FAILED,
+              processingUpdatedAt: new Date(),
+              readyAt: null,
+            },
+          });
+        }
+        return current;
+      },
+      { timeout: 15_000 },
+    );
     if (!row) {
       this.logger.warn(`[导入项] 失败结果未写入：租约已转移，item=${job.id}`);
       return;
     }
     const attempts = row.attempts ?? 0;
-    const maxAttempts =
-      this.configService.get<number>('importItemWorker.maxAttempts') ?? 6;
 
     const terminal = permanent || attempts >= maxAttempts;
-
-    if (row.activityId) {
-      // staging 失败时旧 Activity 仍是 READY，不能把它隐藏；只有已经进入
-      // 新建/提交处理态的 Activity 才随 item 标记为未完成或最终失败。
-      await this.prisma.activity.updateMany({
-        where: {
-          id: row.activityId,
-          userId: job.userId,
-          processingStatus: { not: $Enums.ActivityProcessingStatus.READY },
-        },
-        data: {
-          processingStatus: terminal
-            ? $Enums.ActivityProcessingStatus.FAILED
-            : $Enums.ActivityProcessingStatus.PARTIAL_FAILED,
-          processingUpdatedAt: new Date(),
-          readyAt: null,
-        },
-      });
-    }
 
     if (thirdPartyActivityId && !identityConflict) {
       await this.thirdPartyActivityService.markImportFailed(
@@ -1723,24 +1925,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           sourceKind: job.sourceKind,
         });
       }
-      await this.importJobs.itemJobs().update({
-        where: { id: job.id },
-        data: {
-          status: 'DEAD',
-          completedAt: new Date(),
-          lockToken: null,
-          leaseExpiresAt: null,
-        },
-      });
-      return;
     }
-
-    await this.importJobs.itemJobs().update({
-      where: { id: job.id },
-      data: {
-        availableAt: new Date(Date.now() + backoffMs(attempts)),
-      },
-    });
   }
   /**
    * 处理导入项任务队列中的任务
