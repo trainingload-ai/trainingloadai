@@ -1,4 +1,4 @@
-import { i18n } from "@/lib/i18n";
+import { isSupportedLocale } from "@/lib/i18n";
 import { withLocalePath } from "@/lib/locale-url";
 import {
   getDesktopReleases,
@@ -10,8 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ lang: string }> },
 ) {
   const { lang } = await params;
-  if (!i18n.languages.some((locale) => locale === lang))
-    return new Response(null, { status: 404 });
+  if (!isSupportedLocale(lang)) return new Response(null, { status: 404 });
 
   const download = getLatestDesktopDownload((await getDesktopReleases()) ?? []);
   return new Response(null, {

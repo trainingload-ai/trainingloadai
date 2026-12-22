@@ -22,6 +22,7 @@ import { ClientMessages } from "@/components/ClientMessages";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
+import { isSupportedLocale } from "@/lib/i18n";
 import { isEnglishOnlyIndexedPath, localePrefix } from "@/lib/locale-url";
 import {
   breadcrumbSchema,
@@ -61,6 +62,7 @@ export async function generateMetadata(props: {
   params: Promise<{ slug: string[]; lang: string }>;
 }): Promise<Metadata> {
   const params = await props.params;
+  if (!isSupportedLocale(params.lang)) notFound();
   const slugPath = params.slug.join("/");
   if (
     isEnglishOnlyIndexedPath(`/blog/${slugPath}`) &&
@@ -147,6 +149,7 @@ export default async function BlogPostPage(props: {
 }) {
   const params = await props.params;
   const { lang } = params;
+  if (!isSupportedLocale(lang)) notFound();
   const slugPath = params.slug.join("/");
   if (isEnglishOnlyIndexedPath(`/blog/${slugPath}`) && lang !== "en") {
     notFound();

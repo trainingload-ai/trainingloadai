@@ -1,5 +1,5 @@
 import { createI18nMiddleware } from "fumadocs-core/i18n/middleware";
-import { i18n } from "@/lib/i18n";
+import { i18n, isSupportedLocale } from "@/lib/i18n";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { LOCALE_COOKIE_NAME } from "@/lib/locale-preference";
@@ -10,7 +10,6 @@ import {
 } from "@/lib/public-html-url";
 
 const DEFAULT_LOCALE = i18n.defaultLanguage;
-const LOCALES = new Set<string>(i18n.languages);
 const INTERNAL_LOCALE_REWRITE_HEADER = "x-trainingload-internal-locale-rewrite";
 
 function isPrefetchRequest(request: NextRequest): boolean {
@@ -22,7 +21,7 @@ function isPrefetchRequest(request: NextRequest): boolean {
 
 function getPreferredLocale(request: NextRequest): string | null {
   const locale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
-  return locale && LOCALES.has(locale) ? locale : null;
+  return locale && isSupportedLocale(locale) ? locale : null;
 }
 
 function rewriteToInternalLocale(request: NextRequest, url: URL) {
@@ -55,8 +54,13 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 
   // Next may pass an internal rewrite through the proxy a second time. Let the
   // rewritten /en/* request reach the App Router instead of canonicalizing it
-  // back to the public URL and creating a self-redirect loop.
-  if (request.headers.get(INTERNAL_LOCALE_REWRITE_HEADER) === "1") {
+  // back to the public URL and creating a self-redirect loop. Restrict bypass
+  // strictly to default-locale paths so spoofed headers cannot skip validation.
+  if (
+    request.headers.get(INTERNAL_LOCALE_REWRITE_HEADER) === "1" &&
+    (pathname === `/${DEFAULT_LOCALE}` ||
+      pathname.startsWith(`/${DEFAULT_LOCALE}/`))
+  ) {
     return withXRobotsTag(NextResponse.next());
   }
 
@@ -92,7 +96,12 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
     const segments = pathname.split("/").filter(Boolean);
     const first = segments[0];
     const second = segments[1];
-    if (first && second && LOCALES.has(first) && LOCALES.has(second)) {
+    if (
+      first &&
+      second &&
+      isSupportedLocale(first) &&
+      isSupportedLocale(second)
+    ) {
       const url = request.nextUrl.clone();
       const rest = segments.slice(2).join("/");
       const prefix = second === DEFAULT_LOCALE ? "" : `/${second}`;
@@ -115,7 +124,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 
     const segments = pathname.split("/").filter(Boolean);
     const first = segments[0];
-    if (first && LOCALES.has(first) && segments.length > 1) {
+    if (first && isSupportedLocale(first) && segments.length > 1) {
       const url = request.nextUrl.clone();
       url.pathname = `/${segments.slice(1).join("/")}`;
       return withXRobotsTag(NextResponse.rewrite(url));
@@ -129,7 +138,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
   {
     const segments = pathname.split("/").filter(Boolean);
     const first = segments[0];
-    const hasLocalePrefix = first ? LOCALES.has(first) : false;
+    const hasLocalePrefix = first ? isSupportedLocale(first) : false;
     if (!hasLocalePrefix) {
       const preferredLocale = getPreferredLocale(request);
       if (
@@ -199,5 +208,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ["/((?!api|monitoring|_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!api/|api$|monitoring/|monitoring$|_next/static|_next/image|favicon.ico).*)",
+  ],
 };

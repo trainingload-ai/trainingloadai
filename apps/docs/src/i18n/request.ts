@@ -1,14 +1,6 @@
-import { i18n } from "@/lib/i18n";
+import { i18n, isSupportedLocale } from "@/lib/i18n";
 import { getRequestConfig } from "next-intl/server";
 import { notFound } from "next/navigation";
-
-const languages = i18n.languages as readonly string[];
-
-function isSupportedLocale(
-  value: string,
-): value is (typeof i18n.languages)[number] {
-  return languages.includes(value);
-}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
