@@ -793,6 +793,10 @@ describe('UserDataExportArchiveService', () => {
         ),
       ).rejects.toThrow('duckdb connect boom');
       expect(closeSync).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenNthCalledWith(1, ':memory:', {
+        memory_limit: '256MB',
+        threads: '2',
+      });
       await expect(
         fs.access(path.join(workingDirectory, 'health-series-staging')),
       ).rejects.toThrow();
@@ -811,6 +815,10 @@ describe('UserDataExportArchiveService', () => {
         ),
       ).rejects.toThrow('duckdb connect boom');
       expect(closeSync).toHaveBeenCalledTimes(2);
+      expect(createSpy).toHaveBeenNthCalledWith(2, ':memory:', {
+        memory_limit: '256MB',
+        threads: '2',
+      });
       await expect(
         fs.access(path.join(workingDirectory, 'series-staging')),
       ).rejects.toThrow();

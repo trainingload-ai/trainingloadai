@@ -13,7 +13,10 @@ import { round } from 'lodash';
 import { ConfigService } from '@nestjs/config';
 import { SensorFileQueryService } from './sensor-file-query.service';
 import { SeriesStatistics } from './series-statistics';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
 import { mapParquetReads } from './parquet-reads';
 import type {
   TimelineTrackPoint,
@@ -162,9 +165,10 @@ export class SensorDataService implements OnModuleDestroy {
     try {
       // Keep the native binding lazy so processes without Parquet work can start without it.
       const { DuckDBInstance, DuckDBTimestampValue } = await loadDuckDBModule();
-      const instance = await DuckDBInstance.create(':memory:', {
-        // threads:'2'
-      });
+      const instance = await DuckDBInstance.create(
+        ':memory:',
+        defaultDuckDBOptions(),
+      );
       try {
         this.connection = await instance.connect();
       } catch (connectError) {

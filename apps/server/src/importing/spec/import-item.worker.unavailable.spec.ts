@@ -26,13 +26,14 @@ function setup(attempts = 0, claimed = true) {
       activityId: 42,
     })),
   };
-  const tx = { importItemJob: items };
   const activityUpdate = jest.fn(async () => ({ count: 0 }));
+  const outerActivityUpdate = jest.fn(async () => ({ count: 0 }));
+  const tx = { importItemJob: items, activity: { updateMany: activityUpdate } };
   const prisma = {
     $transaction: jest.fn(async (work: (client: unknown) => unknown) =>
       work(tx),
     ),
-    activity: { updateMany: activityUpdate },
+    activity: { updateMany: outerActivityUpdate },
   };
   const router = {
     keepUnavailableSource: jest.fn(async () => undefined),
@@ -41,11 +42,12 @@ function setup(attempts = 0, claimed = true) {
     })),
   };
   const mirrors = { markOriginImportFailed: jest.fn(async () => undefined) };
+  const refreshBatchProgress = jest.fn(async () => undefined);
   const args: unknown[] = Array.from({ length: 19 }, () => ({}));
   args[5] = undefined;
   args[0] = prisma;
   args[1] = { get: () => 3 };
-  args[12] = { refreshBatchProgress: jest.fn(async () => undefined) };
+  args[12] = { refreshBatchProgress };
   args[16] = { itemJobs: () => items };
   args[17] = mirrors;
   args[18] = router;
@@ -57,7 +59,17 @@ function setup(attempts = 0, claimed = true) {
     failClaimedItem: (item: unknown, error: unknown) => Promise<void>;
   };
   worker.activeLeaseTokens.set(job.id, 'lease');
-  return { worker, items, tx, prisma, router, mirrors, activityUpdate };
+  return {
+    worker,
+    items,
+    tx,
+    prisma,
+    router,
+    mirrors,
+    activityUpdate,
+    outerActivityUpdate,
+    refreshBatchProgress,
+  };
 }
 
 describe('unavailable import source completion', () => {
@@ -239,4 +251,36 @@ it('terminates an ownership conflict immediately without retrying or changing a 
       data: expect.objectContaining({ availableAt: expect.any(Date) }),
     }),
   );
+});
+
+it('updates activity processingStatus inside the same failure transaction after refreshBatchProgress for non-revisioned items', async () => {
+  const h = setup();
+  const order: string[] = [];
+  h.refreshBatchProgress.mockImplementation(async () => {
+    order.push('refreshBatchProgress');
+  });
+  h.activityUpdate.mockImplementation(async () => {
+    order.push('tx.activity.updateMany');
+    return { count: 1 };
+  });
+
+  await h.worker.failClaimedItem(
+    job,
+    new ImportSourceFetchError(
+      'STRAVA_ACTIVITY_DETAIL_ACCESS_DENIED',
+      'activity_detail',
+      false,
+      403,
+    ),
+  );
+
+  expect(order).toEqual(['refreshBatchProgress', 'tx.activity.updateMany']);
+  expect(h.refreshBatchProgress).toHaveBeenCalledWith('batch', h.tx, 'DEAD');
+  expect(h.activityUpdate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { id: 42, userId: 'owner', processingStatus: { not: 'READY' } },
+      data: expect.objectContaining({ processingStatus: 'FAILED' }),
+    }),
+  );
+  expect(h.outerActivityUpdate).not.toHaveBeenCalled();
 });

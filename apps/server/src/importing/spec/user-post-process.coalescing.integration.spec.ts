@@ -292,9 +292,21 @@ describe('durable user post-process coalescing', () => {
     'keeps active import leases and retry times in UTC in database timezone %s',
     async (timezone) => {
       const now = new Date();
-      const inline = await seed({ createdAt: now, pendingItem: true });
-      const expired = await seed({ createdAt: now, pendingItem: true });
-      const retry = await seed({ createdAt: now, pendingItem: true });
+      const inline = await seed({
+        user: 'athlete-a',
+        createdAt: now,
+        pendingItem: true,
+      });
+      const expired = await seed({
+        user: 'athlete-b',
+        createdAt: now,
+        pendingItem: true,
+      });
+      const retry = await seed({
+        user: 'athlete-b',
+        createdAt: now,
+        pendingItem: true,
+      });
       await db.importItemJob.update({
         where: { id: inline.item.id },
         data: {
@@ -315,11 +327,11 @@ describe('durable user post-process coalescing', () => {
       await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT set_config('TimeZone', ${timezone}, true)`;
         const queuedItem = {
-          batchJobId: inline.batch.id,
-          userId: inline.batch.userId,
-          sourceObjectId: inline.item.sourceObjectId,
+          batchJobId: expired.batch.id,
+          userId: expired.batch.userId,
+          sourceObjectId: expired.item.sourceObjectId,
           sourceKind: 'FILE' as const,
-          sourceUid: inline.item.sourceUid,
+          sourceUid: expired.item.sourceUid,
         };
         const queued = await tx.importItemJob.create({
           data: { ...queuedItem, position: 1 },
@@ -330,11 +342,9 @@ describe('durable user post-process coalescing', () => {
         });
 
         const claimStartedAt = Date.now();
-        const claims = await completion(tx).claimBatch(10);
+        const firstClaims = await completion(tx).claimBatch(10);
         const claimFinishedAt = Date.now();
-        expect(claims.map(({ id }) => id).sort()).toEqual(
-          [expired.item.id, queued.id, bulkItemId].sort(),
-        );
+        expect(firstClaims.map(({ id }) => id)).toEqual([expired.item.id]);
         const claimed = await tx.importItemJob.findUniqueOrThrow({
           where: { id: expired.item.id },
         });
@@ -348,6 +358,26 @@ describe('durable user post-process coalescing', () => {
         expect(claimed.leaseExpiresAt).toEqual(
           at(claimed.updatedAt, 15 * 60_000),
         );
+
+        // Mark each item DONE sequentially to verify create & createMany UTC available_at defaults.
+        await tx.importItemJob.update({
+          where: { id: expired.item.id },
+          data: { status: 'DONE', completedAt: new Date() },
+        });
+        const secondClaims = await completion(tx).claimBatch(10);
+        expect(secondClaims.map(({ id }) => id)).toEqual([queued.id]);
+        await tx.importItemJob.update({
+          where: { id: queued.id },
+          data: { status: 'DONE', completedAt: new Date() },
+        });
+        const thirdClaims = await completion(tx).claimBatch(10);
+        expect(thirdClaims.map(({ id }) => id)).toEqual([bulkItemId]);
+        await tx.importItemJob.update({
+          where: { id: bulkItemId },
+          data: { status: 'DONE', completedAt: new Date() },
+        });
+        // Future retry and athlete-a's active inline lease must remain unclaimed.
+        expect(await completion(tx).claimBatch(10)).toEqual([]);
       });
     },
   );
@@ -1713,4 +1743,195 @@ describe('durable user post-process coalescing', () => {
       ).toEqual(trainingTime(10));
     },
   );
+
+  it('enforces strict per-user serialization across claimBatch slots, active leases, and expiry', async () => {
+    const batchA = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 3,
+      },
+    });
+    const batchB = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-b',
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 1,
+      },
+    });
+    const sourceA = await db.importSourceObject.create({
+      data: { userId: 'athlete-a', sourceKind: 'FILE', sourceUid: 'serial-a' },
+    });
+    const sourceB = await db.importSourceObject.create({
+      data: { userId: 'athlete-b', sourceKind: 'FILE', sourceUid: 'serial-b' },
+    });
+    const itemsA = await Promise.all(
+      [0, 1, 2].map((position) =>
+        db.importItemJob.create({
+          data: {
+            batchJobId: batchA.id,
+            userId: 'athlete-a',
+            sourceObjectId: sourceA.id,
+            sourceKind: 'FILE',
+            sourceUid: `serial-a-${position}`,
+            position,
+            status: 'QUEUED',
+          },
+        }),
+      ),
+    );
+    const itemB = await db.importItemJob.create({
+      data: {
+        batchJobId: batchB.id,
+        userId: 'athlete-b',
+        sourceObjectId: sourceB.id,
+        sourceKind: 'FILE',
+        sourceUid: 'serial-b-0',
+        position: 0,
+        status: 'QUEUED',
+      },
+    });
+
+    // Claiming 3 slots concurrently across two workers returns at most 1 item for athlete-a + 1 item for athlete-b.
+    const [batchOne, batchTwo] = await Promise.all([
+      completion().claimBatch(3),
+      completion().claimBatch(3),
+    ]);
+    const firstBatch = [...batchOne, ...batchTwo];
+    expect(firstBatch).toHaveLength(2);
+    expect(firstBatch.map((row) => row.id).sort()).toEqual(
+      [itemsA[0]!.id, itemB.id].sort(),
+    );
+
+    // While athlete-a's first item holds an active lease, another claimBatch must NOT claim item 2.
+    expect(await completion().claimBatch(3)).toEqual([]);
+
+    // Completing item 1 allows item 2 to be claimed (still at most 1 for athlete-a).
+    await db.importItemJob.update({
+      where: { id: itemsA[0]!.id },
+      data: { status: 'DONE', completedAt: new Date(), lockToken: null },
+    });
+    const secondBatch = await completion().claimBatch(3);
+    expect(secondBatch.map((row) => row.id)).toEqual([itemsA[1]!.id]);
+
+    // Expiring item 2's lease allows reclaiming item 2, without claiming item 3 concurrently.
+    await db.importItemJob.update({
+      where: { id: itemsA[1]!.id },
+      data: { leaseExpiresAt: new Date(Date.now() - 60_000) },
+    });
+    const reclaimed = await completion().claimBatch(3);
+    expect(reclaimed.map((row) => row.id)).toEqual([itemsA[1]!.id]);
+    await db.importItemJob.update({
+      where: { id: itemsA[1]!.id },
+      data: { status: 'DONE', completedAt: new Date(), lockToken: null },
+    });
+    const thirdBatch = await completion().claimBatch(3);
+    expect(thirdBatch.map((row) => row.id)).toEqual([itemsA[2]!.id]);
+  });
+
+  it('prioritizes realtime uploads and webhooks ahead of earlier historical archive batches', async () => {
+    const earlier = new Date('2026-06-01T00:00:00.000Z');
+    const later = new Date('2026-06-01T01:00:00.000Z');
+    const archiveBatch = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'FILE',
+        status: 'RUNNING',
+        totalCount: 2,
+        requestContext: {
+          source: 'garmin_history',
+          archive: { fileKey: 'history.zip' },
+        },
+        summary: { archiveScanInProgress: false },
+        createdAt: earlier,
+      },
+    });
+    const realtimeUploadBatch = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-b',
+        sourceKind: 'FILE',
+        status: 'QUEUED',
+        totalCount: 1,
+        requestContext: { source: 'upload', fileCount: 1 },
+        createdAt: later,
+      },
+    });
+    const realtimeWebhookBatch = await db.importBatchJob.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'INTERVALS_ICU',
+        status: 'QUEUED',
+        totalCount: 1,
+        requestContext: { source: 'webhook' },
+        createdAt: later,
+      },
+    });
+    const archiveSource = await db.importSourceObject.create({
+      data: { userId: 'athlete-a', sourceKind: 'FILE', sourceUid: 'hist-1' },
+    });
+    const uploadSource = await db.importSourceObject.create({
+      data: { userId: 'athlete-b', sourceKind: 'FILE', sourceUid: 'upload-1' },
+    });
+    const webhookSource = await db.importSourceObject.create({
+      data: {
+        userId: 'athlete-a',
+        sourceKind: 'INTERVALS_ICU',
+        sourceUid: 'webhook-1',
+      },
+    });
+    const archiveItem = await db.importItemJob.create({
+      data: {
+        batchJobId: archiveBatch.id,
+        userId: 'athlete-a',
+        sourceObjectId: archiveSource.id,
+        sourceKind: 'FILE',
+        sourceUid: 'hist-1',
+        position: 0,
+        status: 'QUEUED',
+        createdAt: earlier,
+      },
+    });
+    const uploadItem = await db.importItemJob.create({
+      data: {
+        batchJobId: realtimeUploadBatch.id,
+        userId: 'athlete-b',
+        sourceObjectId: uploadSource.id,
+        sourceKind: 'FILE',
+        sourceUid: 'upload-1',
+        position: 5,
+        status: 'QUEUED',
+        createdAt: later,
+      },
+    });
+    const webhookItem = await db.importItemJob.create({
+      data: {
+        batchJobId: realtimeWebhookBatch.id,
+        userId: 'athlete-a',
+        sourceObjectId: webhookSource.id,
+        sourceKind: 'INTERVALS_ICU',
+        sourceUid: 'webhook-1',
+        position: 10,
+        status: 'QUEUED',
+        createdAt: later,
+      },
+    });
+
+    // Even with a single worker slot (limit=1), realtime items jump ahead of the earlier archive item.
+    const first = await completion().claimBatch(1);
+    expect(first.map((row) => row.id)).toEqual([uploadItem.id]);
+
+    // For athlete-a, the later realtime webhook jumps ahead of athlete-a's own earlier historical archive item.
+    const second = await completion().claimBatch(1);
+    expect(second.map((row) => row.id)).toEqual([webhookItem.id]);
+
+    // Complete athlete-a's realtime webhook -> now athlete-a's historical archive item is claimed.
+    await db.importItemJob.update({
+      where: { id: webhookItem.id },
+      data: { status: 'DONE', completedAt: new Date(), lockToken: null },
+    });
+    const third = await completion().claimBatch(1);
+    expect(third.map((row) => row.id)).toEqual([archiveItem.id]);
+  });
 });

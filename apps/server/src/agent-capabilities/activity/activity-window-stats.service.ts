@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { activityParquetFileDelegate } from '@/sensor/persistence/sensor-file.repository';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
 import {
   STORAGE_PORT,
   type StoragePort,
@@ -516,7 +519,10 @@ export class ActivityWindowStatsService {
     localPath: string,
   ): Promise<ActivityStreamSample[]> {
     const duckdb = await loadDuckDBModule();
-    const instance = await duckdb.DuckDBInstance.create(':memory:');
+    const instance = await duckdb.DuckDBInstance.create(
+      ':memory:',
+      defaultDuckDBOptions(),
+    );
     try {
       const connection = await instance.connect();
       try {

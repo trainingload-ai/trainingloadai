@@ -1040,12 +1040,14 @@ postgres('external archive registration', () => {
         ...(args as ConstructorParameters<typeof ImportItemWorkerService>),
       );
       const finish = async () => {
-        const items = await importer['claimBatch'](200);
-        for (let i = 0; i < items.length; i += 4) {
-          await Promise.all(
-            items.slice(i, i + 4).map((item) => importer['processJob'](item)),
-          );
-          if (i === 0 && items.length > 4) {
+        let processed = 0;
+        while (true) {
+          const items = await importer['claimBatch'](200);
+          expect(items.length).toBeLessThanOrEqual(1);
+          if (!items.length) break;
+          await importer['processJob'](items[0]!);
+          processed += 1;
+          if (processed === 4) {
             expect((await read()).successCount).toBe(4);
             expect(progressScans).toBe(0);
           }

@@ -24,7 +24,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { isPublicUserSettingCategory } from '@/api/user/public-user-setting-policy';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { forEachWithConcurrency } from '@/utils/async-concurrency.util';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
 import {
   USER_DATA_EXPORT_ANALYSIS_GUIDE,
   USER_DATA_EXPORT_EXCLUSIONS,
@@ -1913,7 +1916,10 @@ export class UserDataExportArchiveService {
     const exportedFiles: typeof files = [];
     try {
       const { DuckDBInstance } = await loadDuckDBModule();
-      const duckdb = await DuckDBInstance.create(':memory:');
+      const duckdb = await DuckDBInstance.create(
+        ':memory:',
+        defaultDuckDBOptions(),
+      );
       try {
         const connection = await duckdb.connect();
         try {
@@ -2137,7 +2143,10 @@ export class UserDataExportArchiveService {
     const logEvery = Math.max(1, Math.ceil(groupedFiles.length / 10));
     try {
       const { DuckDBInstance } = await loadDuckDBModule();
-      const duckdb = await DuckDBInstance.create(':memory:');
+      const duckdb = await DuckDBInstance.create(
+        ':memory:',
+        defaultDuckDBOptions(),
+      );
       try {
         const connection = await duckdb.connect();
         try {

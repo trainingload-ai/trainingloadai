@@ -24,7 +24,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 import { STORAGE_PORT, type StoragePort } from '@/storage/storage.port';
 import { StorageObjectGarbageCollectorService } from '@/sensor/parquet-garbage-collector.service';
-import { loadDuckDBModule } from '@/runtime/duckdb-runtime';
+import {
+  defaultDuckDBOptions,
+  loadDuckDBModule,
+} from '@/runtime/duckdb-runtime';
 import { setImmediate as yieldToLoop } from 'node:timers/promises';
 import { healthSeriesParquetScan } from './health-series-parquet';
 import { mapParquetReads } from '@/sensor/parquet-reads';
@@ -154,10 +157,7 @@ export class HealthSeriesStorageService implements OnModuleDestroy {
   private duckDB() {
     this.duckDBPromise ??= loadDuckDBModule()
       .then(({ DuckDBInstance }) =>
-        DuckDBInstance.create(':memory:', {
-          memory_limit: '256MB',
-          threads: '2',
-        }),
+        DuckDBInstance.create(':memory:', defaultDuckDBOptions()),
       )
       .catch((error) => {
         this.duckDBPromise = undefined;

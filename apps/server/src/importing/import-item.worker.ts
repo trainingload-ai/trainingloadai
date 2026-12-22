@@ -111,6 +111,8 @@ function asImportSourceKind(value: string): ImportSourceKind {
   return value as ImportSourceKind;
 }
 
+export const HEALTH_LOCK_BUSY_MAX_WAIT_MS = 20 * 60_000;
+
 /** claimBatch 原生 SQL 领到的一行。sourceKind 在映射时收成枚举。 */
 type ClaimedImportItemJob = {
   id: string;
@@ -120,6 +122,7 @@ type ClaimedImportItemJob = {
   sourceKind: ImportSourceKind;
   lockToken?: string;
   sourceRevision?: string;
+  startedAt?: Date;
 };
 
 function backoffMs(attempts: number) {
@@ -251,23 +254,76 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         source_kind: string;
         lock_token: string;
         source_revision: string | null;
+        started_at?: Date | string | null;
       }>
     >(
-      // source_kind 是 PG 枚举，queryRaw 只能给出 string，下面再收成 ImportSourceKind。
+      // source_kind is a PostgreSQL enum; map the returned text back to ImportSourceKind.
+      // Enforce strict per-user serialization (at most 1 active leased item per userId
+      // across the cluster) and prioritize realtime uploads/webhooks ahead of historical
+      // archive batches.
       `
-      WITH picked AS (
-        SELECT id
-        FROM t_import_item_job
+      WITH eligible AS (
+        SELECT
+          j.id,
+          j.user_id,
+          j.position,
+          j.created_at,
+          CASE
+            WHEN b.request_context->>'source' = 'garmin_history'
+              OR b.request_context->'archive' IS NOT NULL
+              OR b.summary->'archiveScanInProgress' IS NOT NULL
+            THEN 1
+            ELSE 0
+          END AS priority_tier
+        FROM t_import_item_job j
+        JOIN t_import_batch_job b ON b.id = j.batch_job_id
         WHERE (
-          (status IN ('QUEUED','FAILED') AND available_at <= ${IMPORT_ITEM_NOW_SQL})
+          (j.status IN ('QUEUED','FAILED') AND j.available_at <= ${IMPORT_ITEM_NOW_SQL})
           OR (
-            status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
-            AND (lease_expires_at IS NULL OR lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
+            j.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+            AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
           )
         )
-        ORDER BY position ASC, created_at ASC
+          AND NOT EXISTS (
+            SELECT 1
+            FROM t_import_item_job active
+            WHERE active.user_id = j.user_id
+              AND active.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+              AND active.lease_expires_at IS NOT NULL
+              AND active.lease_expires_at > ${IMPORT_ITEM_NOW_SQL}
+          )
+      ),
+      per_user AS (
+        SELECT DISTINCT ON (user_id)
+          id,
+          user_id,
+          priority_tier,
+          position,
+          created_at
+        FROM eligible
+        ORDER BY user_id, priority_tier ASC, position ASC, created_at ASC, id ASC
+      ),
+      ordered_users AS (
+        SELECT id, user_id
+        FROM per_user
+        ORDER BY priority_tier ASC, position ASC, created_at ASC, id ASC
+      ),
+      picked AS (
+        SELECT j.id
+        FROM ordered_users o
+        JOIN t_import_item_job j ON j.id = o.id
+        WHERE (
+          (j.status IN ('QUEUED','FAILED') AND j.available_at <= ${IMPORT_ITEM_NOW_SQL})
+          OR (
+            j.status IN ('NORMALIZING','DEDUPING','MATERIALIZING','PARQUET_BUILDING','ANALYZING')
+            AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= ${IMPORT_ITEM_NOW_SQL})
+          )
+        )
+          AND pg_try_advisory_xact_lock(
+            hashtextextended('trainingload:import-item-claim:' || o.user_id, 0)
+          )
         LIMIT $2
-        FOR UPDATE SKIP LOCKED
+        FOR UPDATE OF j SKIP LOCKED
       )
       UPDATE t_import_item_job j
       SET status='NORMALIZING',
@@ -279,7 +335,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           updated_at=${IMPORT_ITEM_NOW_SQL}
       FROM picked
       WHERE j.id = picked.id
-      RETURNING j.id, j.batch_job_id, j.user_id, j.source_object_id, j.source_kind, j.lock_token, j.source_revision;
+      RETURNING j.id, j.batch_job_id, j.user_id, j.source_object_id, j.source_kind, j.lock_token, j.source_revision, j.started_at;
       `,
       now,
       batchSize,
@@ -296,8 +352,27 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         sourceKind: asImportSourceKind(row.source_kind),
         lockToken: row.lock_token,
         ...(row.source_revision ? { sourceRevision: row.source_revision } : {}),
+        ...(row.started_at != null
+          ? {
+              startedAt:
+                row.started_at instanceof Date
+                  ? row.started_at
+                  : new Date(row.started_at),
+            }
+          : {}),
       }),
     );
+  }
+
+  private healthLockBusyMaxWaitMs() {
+    const configured = this.configService?.get?.<number>(
+      'importItemWorker.healthLockBusyMaxWaitMs',
+    );
+    return typeof configured === 'number' &&
+      Number.isFinite(configured) &&
+      configured >= 0
+      ? configured
+      : HEALTH_LOCK_BUSY_MAX_WAIT_MS;
   }
 
   private itemLeaseMs() {
@@ -1231,20 +1306,39 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       });
     } catch (error) {
       // A competing publisher owns the user lock. Return only our lease and
-      // leave the failure budget intact, including for revisioned sources.
+      // leave the failure budget intact while within the independent lock-wait
+      // window; once exceeded, warn and fall back to failClaimedItem.
       if (job.lockToken && isHealthUserLockBusy(error)) {
-        await this.importJobs.itemJobs().updateMany({
-          where: { id: job.id, userId: job.userId, lockToken: job.lockToken },
-          data: {
-            status: 'QUEUED',
-            availableAt: new Date(
-              Date.now() + 1000 + Math.floor(Math.random() * 2000),
-            ),
-            lockToken: null,
-            leaseExpiresAt: null,
-          },
+        const startedAtMs = job.startedAt?.getTime();
+        const maxWaitMs = this.healthLockBusyMaxWaitMs();
+        const waitedMs =
+          typeof startedAtMs === 'number' && Number.isFinite(startedAtMs)
+            ? Math.max(0, Date.now() - startedAtMs)
+            : 0;
+        if (waitedMs < maxWaitMs) {
+          await this.importJobs.itemJobs().updateMany({
+            where: { id: job.id, userId: job.userId, lockToken: job.lockToken },
+            data: {
+              status: 'QUEUED',
+              availableAt: new Date(
+                Date.now() + 1000 + Math.floor(Math.random() * 2000),
+              ),
+              lockToken: null,
+              leaseExpiresAt: null,
+            },
+          });
+          return;
+        }
+        this.logImportPipelineEvent({
+          batchJobId: job.batchJobId,
+          itemJobId: job.id,
+          userId: job.userId,
+          stage: $Enums.ImportPipelineStage.FAILED,
+          level: 'WARN',
+          message:
+            'Health user lock wait budget exceeded; falling back to item failure handling',
+          data: { waitedMs, maxWaitMs },
         });
-        return;
       }
       // 失败时重试
       await this.failClaimedItem(job, error, thirdPartyActivityId);
@@ -1692,6 +1786,24 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             tx,
             lockToken ? 'DEAD' : undefined,
           );
+        if (current.activityId) {
+          // Keep READY activities visible when staging fails; update in-flight
+          // activity state inside the same transaction after batch locking.
+          await tx.activity.updateMany({
+            where: {
+              id: current.activityId,
+              userId: job.userId,
+              processingStatus: { not: $Enums.ActivityProcessingStatus.READY },
+            },
+            data: {
+              processingStatus: terminal
+                ? $Enums.ActivityProcessingStatus.FAILED
+                : $Enums.ActivityProcessingStatus.PARTIAL_FAILED,
+              processingUpdatedAt: new Date(),
+              readyAt: null,
+            },
+          });
+        }
         return current;
       },
       { timeout: 15_000 },
@@ -1703,25 +1815,6 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     const attempts = row.attempts ?? 0;
 
     const terminal = permanent || attempts >= maxAttempts;
-
-    if (row.activityId) {
-      // staging 失败时旧 Activity 仍是 READY，不能把它隐藏；只有已经进入
-      // 新建/提交处理态的 Activity 才随 item 标记为未完成或最终失败。
-      await this.prisma.activity.updateMany({
-        where: {
-          id: row.activityId,
-          userId: job.userId,
-          processingStatus: { not: $Enums.ActivityProcessingStatus.READY },
-        },
-        data: {
-          processingStatus: terminal
-            ? $Enums.ActivityProcessingStatus.FAILED
-            : $Enums.ActivityProcessingStatus.PARTIAL_FAILED,
-          processingUpdatedAt: new Date(),
-          readyAt: null,
-        },
-      });
-    }
 
     if (thirdPartyActivityId && !identityConflict) {
       await this.thirdPartyActivityService.markImportFailed(

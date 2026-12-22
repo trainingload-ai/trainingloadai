@@ -1,4 +1,10 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { DuckDBInstance } from '@duckdb/node-api';
+import {
+  createBoundedDuckDBInstance,
+  DEFAULT_DUCKDB_MEMORY_LIMIT,
+  DEFAULT_DUCKDB_THREADS,
+} from '@/runtime/duckdb-runtime';
 import { HealthSeriesStorageService } from '../health-series-storage.service';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 
@@ -545,5 +551,82 @@ describe('HealthSeriesStorageService', () => {
       prisma,
     );
     expect(deleteFile).not.toHaveBeenCalled();
+  });
+
+  it('applies explicit DuckDB memory_limit and threads caps and closes connection/instance on success and error', async () => {
+    // 1) Verify real DuckDB applies bounded threads & memory_limit and closes cleanly.
+    const realInstance = await createBoundedDuckDBInstance();
+    try {
+      const conn = await realInstance.connect();
+      try {
+        const res = await conn.run(
+          "SELECT current_setting('threads') AS threads, current_setting('memory_limit') AS memory_limit",
+        );
+        const rows = await res.getRows();
+        expect(Number(rows[0]?.[0])).toBe(Number(DEFAULT_DUCKDB_THREADS));
+        expect(String(rows[0]?.[1])).toMatch(/244\.1\s*MiB|256(?:\.0)?\s*MB/i);
+      } finally {
+        conn.disconnectSync?.();
+      }
+    } finally {
+      realInstance.closeSync();
+    }
+
+    // 2) Verify HealthSeriesStorageService passes explicit caps and closes connection/instance on error and destroy.
+    const disconnectSync = jest.fn();
+    const closeSync = jest.fn();
+    const run = jest.fn(async () => {
+      throw new Error('duckdb query boom');
+    });
+    const createSpy = jest
+      .spyOn(DuckDBInstance, 'create')
+      .mockResolvedValueOnce({
+        connect: jest.fn(async () => ({ run, disconnectSync })),
+        closeSync,
+      } as never);
+    try {
+      const prisma = {
+        healthSeriesFile: { findMany: jest.fn(async () => []) },
+      };
+      service = new HealthSeriesStorageService(
+        prisma as never,
+        {} as never,
+        { get: () => 'LOCAL' } as never,
+        { enqueueObjects: jest.fn(async () => undefined) } as never,
+        new HealthDataRepository(prisma as never),
+      );
+      await expect(
+        service.storePartition({
+          userId: 'user-1',
+          snapshotId: 'snap-1',
+          provider: 'GARMIN',
+          sourceNamespace: 'garmin',
+          metricCode: 'heart_rate',
+          valueType: 'POINT',
+          unit: 'bpm',
+          localDate: new Date('2026-07-18T00:00:00.000Z'),
+          rows: [
+            {
+              timestampUtcMs: 1_700_000_000_000,
+              value: 60,
+              status: 'valid',
+              sourceMessage: 'monitoringMesgs',
+              sourceIndex: 0,
+            },
+          ],
+        }),
+      ).rejects.toThrow('duckdb query boom');
+
+      expect(createSpy).toHaveBeenCalledWith(':memory:', {
+        memory_limit: DEFAULT_DUCKDB_MEMORY_LIMIT,
+        threads: DEFAULT_DUCKDB_THREADS,
+      });
+      expect(disconnectSync).toHaveBeenCalledTimes(1);
+      await service.onModuleDestroy();
+      service = undefined;
+      expect(closeSync).toHaveBeenCalledTimes(1);
+    } finally {
+      createSpy.mockRestore();
+    }
   });
 });

@@ -1202,33 +1202,86 @@ export class HealthDataIngestService {
       return { rebuiltCount: 1 };
     }
     const chunks = chunkArray(orderedKeys, HEALTH_DAILY_KEY_CHUNK_SIZE);
-    let stateUpdateDone = false;
+    const changedStateKeys: Array<{ localDate: Date; metricType: string }> = [];
     if (db) {
       for (const chunk of chunks) {
-        stateUpdateDone = await this.rebuildLockedDailyMetricChunk(
-          { userId: args.userId, keys: chunk, stateUpdateDone },
+        const chunkChanged = await this.rebuildLockedDailyMetricChunk(
+          { userId: args.userId, keys: chunk },
           db,
         );
+        changedStateKeys.push(...chunkChanged);
       }
+      await this.requestDeferredStateUpdates(args.userId, changedStateKeys, db);
       return { rebuiltCount: orderedKeys.length };
     }
     for (let index = 0; index < chunks.length; index += 1) {
       const chunk = chunks[index]!;
-      stateUpdateDone = await this.health.withDailyLockRetry(() =>
+      const chunkChanged = await this.health.withDailyLockRetry(() =>
         this.health.runTransaction(
           async (tx) => {
             await this.health.lockDailyUser(tx, args.userId);
             return this.rebuildLockedDailyMetricChunk(
-              { userId: args.userId, keys: chunk, stateUpdateDone },
+              { userId: args.userId, keys: chunk },
               tx,
             );
           },
           { timeout: 30_000 },
         ),
       );
+      changedStateKeys.push(...chunkChanged);
       if (index + 1 < chunks.length) await yieldToLoop();
     }
+    await this.requestDeferredStateUpdates(args.userId, changedStateKeys);
     return { rebuiltCount: orderedKeys.length };
+  }
+
+  /**
+   * Trigger Athlete State update once after all chunks complete, trying the
+   * newest changed dates within the evidence window first.
+   */
+  private async requestDeferredStateUpdates(
+    userId: string,
+    changedStateKeys: ReadonlyArray<{ localDate: Date; metricType: string }>,
+    db?: PrismaTx,
+  ): Promise<void> {
+    if (!changedStateKeys.length) return;
+    const nowMs = Date.now();
+    const windowStartMs =
+      nowMs - (ATHLETE_STATE_POLICY.physiologyDays + 2) * 86_400_000;
+    const windowEndMs = nowMs + 2 * 86_400_000;
+    const recentByDate = new Map<
+      string,
+      { localDate: Date; metricType: string }
+    >();
+    for (const item of changedStateKeys) {
+      const ts = item.localDate.valueOf();
+      if (ts < windowStartMs || ts > windowEndMs) continue;
+      const dateKey = item.localDate.toISOString().slice(0, 10);
+      if (!recentByDate.has(dateKey)) {
+        recentByDate.set(dateKey, item);
+      }
+    }
+    const recentOrdered = [...recentByDate.values()].sort(
+      (left, right) => right.localDate.valueOf() - left.localDate.valueOf(),
+    );
+    for (const item of recentOrdered) {
+      const outcome = await this.stateUpdates.requestUpdate(
+        {
+          userId,
+          triggerType: 'HEALTH_FACT_CHANGED',
+          healthDate: item.localDate,
+          triggerRef: `${item.localDate.toISOString().slice(0, 10)}:${item.metricType}`,
+        },
+        db,
+      );
+      if (
+        !outcome ||
+        outcome.status !== 'SKIPPED' ||
+        outcome.reason !== AthleteStateUpdateSkipReason.OUTSIDE_EVIDENCE_WINDOW
+      ) {
+        break;
+      }
+    }
   }
 
   /**
@@ -1240,10 +1293,9 @@ export class HealthDataIngestService {
     args: {
       userId: string;
       keys: ReadonlyArray<{ localDate: Date; metricType: string }>;
-      stateUpdateDone: boolean;
     },
     db: PrismaTx,
-  ): Promise<boolean> {
+  ): Promise<Array<{ localDate: Date; metricType: string }>> {
     const canBatchWrite =
       typeof db.$executeRaw === 'function' &&
       typeof this.health.dailyMetrics(db)?.createMany === 'function' &&
@@ -1255,7 +1307,7 @@ export class HealthDataIngestService {
           db,
         );
       }
-      return args.stateUpdateDone;
+      return [];
     }
 
     await acquireHashtextAdvisoryXactLocks(
@@ -1626,50 +1678,7 @@ export class HealthDataIngestService {
       `;
     }
 
-    let stateUpdateDone = args.stateUpdateDone;
-    if (!stateUpdateDone && changedStateKeys.length > 0) {
-      const nowMs = Date.now();
-      const windowStartMs =
-        nowMs - (ATHLETE_STATE_POLICY.physiologyDays + 2) * 86_400_000;
-      const windowEndMs = nowMs + 2 * 86_400_000;
-      const recentByDate = new Map<
-        string,
-        { localDate: Date; metricType: string }
-      >();
-      for (const item of changedStateKeys) {
-        const ts = item.localDate.valueOf();
-        if (ts < windowStartMs || ts > windowEndMs) continue;
-        const dateKey = item.localDate.toISOString().slice(0, 10);
-        if (!recentByDate.has(dateKey)) {
-          recentByDate.set(dateKey, item);
-        }
-      }
-      const recentOrdered = [...recentByDate.values()].sort(
-        (left, right) => right.localDate.valueOf() - left.localDate.valueOf(),
-      );
-      for (const item of recentOrdered) {
-        const outcome = await this.stateUpdates.requestUpdate(
-          {
-            userId: args.userId,
-            triggerType: 'HEALTH_FACT_CHANGED',
-            healthDate: item.localDate,
-            triggerRef: `${item.localDate.toISOString().slice(0, 10)}:${item.metricType}`,
-          },
-          db,
-        );
-        if (
-          !outcome ||
-          outcome.status !== 'SKIPPED' ||
-          outcome.reason !==
-            AthleteStateUpdateSkipReason.OUTSIDE_EVIDENCE_WINDOW
-        ) {
-          stateUpdateDone = true;
-          break;
-        }
-      }
-    }
-
-    return stateUpdateDone;
+    return changedStateKeys;
   }
 
   /**

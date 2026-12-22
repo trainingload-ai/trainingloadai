@@ -9,7 +9,10 @@ import {
   jest,
 } from '@jest/globals';
 import { Logger } from '@nestjs/common';
-import { ImportItemWorkerService } from '../import-item.worker';
+import {
+  HEALTH_LOCK_BUSY_MAX_WAIT_MS,
+  ImportItemWorkerService,
+} from '../import-item.worker';
 import { ImportingJobService } from '../importing-job.service';
 
 function createService(prisma: unknown, config: unknown = {}) {
@@ -71,6 +74,11 @@ describe('ImportItemWorkerService leases', () => {
       $queryRawUnsafe.mock.calls[0];
     expect(sql).toContain("status IN ('NORMALIZING','DEDUPING'");
     expect(sql).toContain('lease_expires_at IS NULL');
+    expect(sql).toContain('DISTINCT ON (user_id)');
+    expect(sql).toContain('NOT EXISTS');
+    expect(sql).toContain('pg_try_advisory_xact_lock');
+    expect(sql).toContain("request_context->>'source' = 'garmin_history'");
+    expect(sql).toContain('priority_tier ASC, position ASC, created_at ASC');
     expect(sql).toContain(
       "started_at=COALESCE(j.started_at, ($1::timestamptz AT TIME ZONE 'UTC'))",
     );
@@ -411,6 +419,69 @@ describe('import worker polling', () => {
       expect(Logger.prototype.error).not.toHaveBeenCalled();
     },
   );
+
+  it('bounds continuous 55P03 lock-busy requeues by startedAt wait window, logs a sanitized warning, and degrades to failClaimedItem', async () => {
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const { service, claim, row, preprocess, updateMany } = polling();
+    const failClaimedItem = jest.fn(async () => undefined);
+    Object.assign(service, { failClaimedItem });
+    const lockError = new Prisma.PrismaClientUnknownRequestError(
+      'Error occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "55P03", message: "canceling statement due to lock timeout", severity: "ERROR", detail: None }), transient: false })',
+      { clientVersion: '6.19.3' },
+    );
+
+    // 1) Within budget: requeued without spending attempts or warning.
+    claim.mockResolvedValueOnce([
+      {
+        ...row('within'),
+        started_at: new Date(
+          Date.now() - (HEALTH_LOCK_BUSY_MAX_WAIT_MS - 60_000),
+        ),
+      },
+    ]);
+    preprocess.mockRejectedValueOnce(lockError);
+    service.onModuleInit();
+    await jest.advanceTimersByTimeAsync(100);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'within', userId: 'user', lockToken: 'token-within' },
+        data: expect.objectContaining({ status: 'QUEUED', lockToken: null }),
+      }),
+    );
+    expect(failClaimedItem).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    // 2) Exceeding budget: logs sanitized warn (no PII) and falls back to failClaimedItem.
+    updateMany.mockClear();
+    claim.mockResolvedValueOnce([
+      {
+        ...row('expired'),
+        started_at: new Date(
+          Date.now() - (HEALTH_LOCK_BUSY_MAX_WAIT_MS + 1_000),
+        ),
+      },
+    ]);
+    preprocess.mockRejectedValueOnce(lockError);
+    await jest.advanceTimersByTimeAsync(1_000);
+    await service.onModuleDestroy();
+
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(failClaimedItem).toHaveBeenCalledTimes(1);
+    expect(failClaimedItem).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'expired', lockToken: 'token-expired' }),
+      lockError,
+      undefined,
+    );
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(String(warnSpy.mock.calls[0]?.[0])).toContain(
+      'Health user lock wait budget exceeded',
+    );
+    expect(String(warnSpy.mock.calls[0]?.[0])).not.toMatch(
+      /55P03|PostgresError|ConnectorError/,
+    );
+  });
 
   it('catches a failed first claim and resumes on one poll timer', async () => {
     const { service, claim } = polling();
