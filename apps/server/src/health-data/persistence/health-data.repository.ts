@@ -1,8 +1,9 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import {
-  acquireHashtextAdvisoryXactLock,
+  TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL,
   isLockNotAvailable,
 } from '@/prisma/hashtext-advisory-lock';
 import {
@@ -14,7 +15,7 @@ import {
 export class HealthUserLockBusyError extends Error {
   readonly code = 'HEALTH_USER_LOCK_BUSY';
 
-  constructor(readonly cause: unknown) {
+  constructor(readonly cause?: unknown) {
     super('HEALTH_USER_LOCK_BUSY');
   }
 }
@@ -71,10 +72,20 @@ export class HealthDataRepository {
   }
 
   async lockDailyUser(tx: PrismaTx, userId: string) {
-    // Bound each of the two advisory lock statements even in caller-owned transactions.
+    // Bound subsequent blocking statements even in caller-owned transactions.
+    // Try the user lock without raising a PostgreSQL error on every collision:
+    // Prisma logs SQL errors before a worker can catch and requeue them.
     await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '1500ms'");
     try {
-      await acquireHashtextAdvisoryXactLock(tx, `health-daily-user|${userId}`);
+      for (const waitMs of [0, 10, 30, 90, 270, 500, 600]) {
+        if (waitMs) await delay(waitMs);
+        const [lock] = await tx.$queryRawUnsafe<Array<{ locked: boolean }>>(
+          TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+          `health-daily-user|${userId}`,
+        );
+        if (lock.locked) return;
+      }
+      throw new HealthUserLockBusyError();
     } catch (error) {
       if (isLockNotAvailable(error)) throw new HealthUserLockBusyError(error);
       throw error;

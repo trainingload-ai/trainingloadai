@@ -1,10 +1,20 @@
 export const HASHTEXT_ADVISORY_XACT_LOCK_SQL =
   'SELECT pg_advisory_xact_lock(hashtext($1))::text AS lock';
 
-export const REGISTERED_ADVISORY_XACT_LOCK_SQL = `SELECT pg_advisory_xact_lock(
+const registeredKey = `
     (hashtextextended('trainingload:advisory:v1:' || $1::text, 0) & 4611686018427387903::bigint)
-    | 4611686018427387904::bigint
+    | 4611686018427387904::bigint`;
+
+export const REGISTERED_ADVISORY_XACT_LOCK_SQL = `SELECT pg_advisory_xact_lock(${registeredKey}
   )::text AS lock`;
+
+// CASE enforces legacy-first acquisition. A false result requires a retry in
+// the same transaction or a rollback to release a partially acquired pair.
+export const TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL = `
+  SELECT CASE WHEN pg_try_advisory_xact_lock(hashtext($1))
+    THEN pg_try_advisory_xact_lock(${registeredKey})
+    ELSE false
+  END AS locked`;
 
 type AdvisoryLockClient = {
   $executeRawUnsafe?: (...args: unknown[]) => Promise<unknown>;

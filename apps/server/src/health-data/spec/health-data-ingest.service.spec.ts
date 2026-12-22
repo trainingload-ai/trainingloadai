@@ -6,6 +6,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import {
   HASHTEXT_ADVISORY_XACT_LOCK_SQL,
   REGISTERED_ADVISORY_XACT_LOCK_SQL,
+  TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL,
 } from '@/prisma/hashtext-advisory-lock';
 import { ATHLETE_STATE_REASSESS_REQUESTED_EVENT } from '@/athlete-state/athlete-state.events';
 import {
@@ -16,6 +17,7 @@ import { HealthDataRepository } from '../persistence/health-data.repository';
 
 function createService() {
   const prisma = {
+    $queryRawUnsafe: jest.fn(async () => [{ locked: true }]),
     $executeRawUnsafe: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     externalHealthSample: {
       upsert: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -543,10 +545,12 @@ describe('HealthDataIngestService', () => {
         }),
       }),
     );
-    expect(prisma.$executeRawUnsafe.mock.calls.slice(0, 5)).toEqual([
+    expect(prisma.$queryRawUnsafe).toHaveBeenCalledWith(
+      TRY_HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+      'health-daily-user|user-1',
+    );
+    expect(prisma.$executeRawUnsafe.mock.calls.slice(0, 3)).toEqual([
       ["SET LOCAL lock_timeout = '1500ms'"],
-      [HASHTEXT_ADVISORY_XACT_LOCK_SQL, 'health-daily-user|user-1'],
-      [REGISTERED_ADVISORY_XACT_LOCK_SQL, 'health-daily-user|user-1'],
       [
         HASHTEXT_ADVISORY_XACT_LOCK_SQL,
         'health-daily|user-1|2026-06-20|STEP_COUNT',

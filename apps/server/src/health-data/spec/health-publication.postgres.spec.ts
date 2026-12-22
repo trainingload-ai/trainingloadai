@@ -13,6 +13,7 @@ const url = process.env.CORE_MIGRATION_TEST_POSTGRES_URL;
 (url ? describe : describe.skip)('Health publication on PostgreSQL', () => {
   let database: ChildProcess;
   let db: PrismaClient;
+  let prismaErrors = 0;
   let repository: HealthDataRepository;
   const userId = randomUUID();
   beforeAll(async () => {
@@ -30,7 +31,14 @@ const url = process.env.CORE_MIGRATION_TEST_POSTGRES_URL;
         fail(new Error(`Test database exited: ${code}`)),
       );
     });
-    db = new PrismaClient({ datasourceUrl });
+    const client = new PrismaClient({
+      datasourceUrl,
+      log: [{ emit: 'event', level: 'error' }],
+    });
+    client.$on('error', () => {
+      prismaErrors++;
+    });
+    db = client;
     repository = new HealthDataRepository(db as never);
   }, 30000);
 
@@ -181,6 +189,7 @@ const url = process.env.CORE_MIGRATION_TEST_POSTGRES_URL;
       { timeout: 15000 },
     );
     await ready;
+    const baseline = prismaErrors;
     const publish = () =>
       repository.runDailyPublicationTransaction(userId, async () => true);
     try {
@@ -188,10 +197,16 @@ const url = process.env.CORE_MIGRATION_TEST_POSTGRES_URL;
         [publish(), publish()].map((write) =>
           expect(write).rejects.toMatchObject({
             code: 'HEALTH_USER_LOCK_BUSY',
-            cause: { meta: { code: '55P03' } },
           }),
         ),
       );
+      expect(prismaErrors).toBe(baseline);
+      // Exercise the database safety net separately from ordinary contention.
+      await expect(
+        repository.runDailyPublicationTransaction(randomUUID(), (tx) =>
+          acquireHashtextAdvisoryXactLock(tx, `health-daily-user|${userId}`),
+        ),
+      ).rejects.toMatchObject({ code: 'P2010', meta: { code: '55P03' } });
     } finally {
       await holder;
     }
