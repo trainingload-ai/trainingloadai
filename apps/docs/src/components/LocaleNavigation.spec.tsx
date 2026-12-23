@@ -10,6 +10,7 @@ import { CustomHeader } from "./CustomHeader";
 import { DocsHeader } from "./DocsHeader";
 import { LocalePreferenceSync } from "./LocalePreferenceSync";
 import { LocaleSuggestion } from "./LocaleSuggestion";
+import { SiteErrorState } from "./site-error-state";
 
 const push = vi.fn();
 let routeLang = "en";
@@ -164,5 +165,95 @@ it.each(["/running-times/3k", "/grade-adjusted-pace-calculator"])(
     expect(push).not.toHaveBeenCalled();
     expect(localStorage.getItem("preferred-locale")).toBe("en");
     expect(document.cookie).toContain("NEXT_LOCALE=en");
+  },
+);
+
+it.each(["plan", "pricing", "converter"])(
+  "ignores polluted optimistic route param lang=%s in CustomHeader, DocsHeader, and SiteErrorState",
+  async (pollutedLang) => {
+    routeLang = pollutedLang;
+    history.replaceState(null, "", `/${pollutedLang}`);
+
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <CustomHeader
+            newUserGift={{ accessDays: 30, bonusCredits: 1000 }}
+          />
+        </NextIntlClientProvider>,
+      );
+    });
+
+    expect(document.querySelector('nav a[href="/plan"]')).not.toBeNull();
+    expect(document.querySelector('nav a[href="/docs"]')).not.toBeNull();
+    expect(
+      document.querySelector(`a[href="/${pollutedLang}/plan"]`),
+    ).toBeNull();
+    expect(
+      document.querySelector(`a[href="/${pollutedLang}/docs"]`),
+    ).toBeNull();
+    expect(
+      document.querySelector('a[href="https://app.trainingload.ai/en"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector(
+        `a[href="https://app.trainingload.ai/${pollutedLang}"]`,
+      ),
+    ).toBeNull();
+    expect(document.body.textContent).toContain("1,000");
+
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <DocsHeader />
+        </NextIntlClientProvider>,
+      );
+    });
+
+    const docsLogo = document
+      .querySelector('nav img[alt="Trainingload.ai"]')
+      ?.closest("a");
+    expect(docsLogo?.getAttribute("href")).toBe("/");
+    expect(document.querySelectorAll('nav a[href="/docs"]')).toHaveLength(2);
+    expect(
+      document.querySelector(`a[href="/${pollutedLang}/"]`),
+    ).toBeNull();
+    expect(
+      document.querySelector(`a[href="/${pollutedLang}/docs"]`),
+    ).toBeNull();
+    expect(
+      document.querySelector('a[href="https://app.trainingload.ai/en"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector(
+        `a[href="https://app.trainingload.ai/${pollutedLang}"]`,
+      ),
+    ).toBeNull();
+
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <SiteErrorState kind="server-error" />
+        </NextIntlClientProvider>,
+      );
+    });
+
+    expect(document.querySelector('a[href="/"]')).not.toBeNull();
+    expect(document.querySelector(`a[href="/${pollutedLang}/"]`)).toBeNull();
+
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <SiteErrorState kind="not-found" />
+        </NextIntlClientProvider>,
+      );
+    });
+
+    expect(document.querySelector('a[href="/"]')).not.toBeNull();
+    expect(document.querySelector('a[href="/docs"]')).not.toBeNull();
+    expect(document.querySelector(`a[href="/${pollutedLang}/"]`)).toBeNull();
+    expect(
+      document.querySelector(`a[href="/${pollutedLang}/docs"]`),
+    ).toBeNull();
   },
 );

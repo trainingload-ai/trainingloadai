@@ -15,8 +15,8 @@ import { InputSource } from "@/components/calculators/input-source";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { resolveDocsLocale } from "@/lib/i18n";
 import { Printer, Share2 } from "lucide-react";
 import { TrackedLink } from "@/components/TrackedLink";
 import { Button } from "@/components/ui/button";
@@ -70,14 +70,6 @@ const FORMULA_SHORT: Record<MaxHrFormulaKey, string> = {
   fox: "Fox",
 };
 
-function useLang() {
-  const params = useParams();
-  const langParam = params?.lang;
-  if (typeof langParam === "string") return langParam;
-  if (Array.isArray(langParam) && langParam[0]) return langParam[0];
-  return "en";
-}
-
 export function MaxHeartRateCalculatorClient({
   hero,
   methods,
@@ -88,7 +80,7 @@ export function MaxHeartRateCalculatorClient({
   initialInputs: MaxHeartRateInputs;
 }) {
   const t = useTranslations("maxHeartRateCalculator.page");
-  const lang = useLang();
+  const lang = resolveDocsLocale(useLocale());
   const prefix = localePrefix(lang);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

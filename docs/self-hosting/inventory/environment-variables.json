@@ -3579,7 +3579,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/offer-content.ts",
-          "line": 13
+          "line": 15
         }
       ]
     },
@@ -3596,7 +3596,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/offer-content.ts",
-          "line": 14
+          "line": 16
         }
       ]
     },

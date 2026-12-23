@@ -48,3 +48,9 @@ const SUPPORTED_LOCALE_SET = new Set<string>(i18n.languages);
 export function isSupportedLocale(value: string): value is DocsLocale {
   return SUPPORTED_LOCALE_SET.has(value);
 }
+
+export function resolveDocsLocale(value: unknown): DocsLocale {
+  return typeof value === "string" && isSupportedLocale(value)
+    ? value
+    : i18n.defaultLanguage;
+}

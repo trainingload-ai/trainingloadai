@@ -504,11 +504,11 @@
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 228
+          "line": 222
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
-          "line": 350
+          "line": 344
         },
         {
           "file": "apps/docs/src/components/DistancePlanExperience.tsx",
@@ -516,11 +516,11 @@
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 166
+          "line": 160
         },
         {
           "file": "apps/docs/src/components/DocsHeader.tsx",
-          "line": 257
+          "line": 251
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
@@ -2262,7 +2262,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/client.tsx",
-          "line": 546
+          "line": 538
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",

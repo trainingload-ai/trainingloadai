@@ -11,8 +11,8 @@ import {
   RouteOff,
   ShieldAlert,
 } from "lucide-react";
-import { useParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { resolveDocsLocale } from "@/lib/i18n";
 
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -34,14 +34,7 @@ const outlineButtonClass =
 
 export function SiteErrorState({ kind, digest, onRetry }: SiteErrorStateProps) {
   const t = useTranslations("SiteError");
-  const params = useParams();
-  const langParam = params?.lang;
-  const lang =
-    typeof langParam === "string"
-      ? langParam
-      : Array.isArray(langParam)
-        ? langParam[0]
-        : "en";
+  const lang = resolveDocsLocale(useLocale());
   const prefix = localePrefix(lang);
   const isNotFound = kind === "not-found";
   const copyKey = isNotFound ? "notFound" : "serverError";
