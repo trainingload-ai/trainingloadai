@@ -127,12 +127,20 @@ describe("half-marathon-target-paces", () => {
     expect(getTargetPageHrefForParentRow("half-marathon", 105 * 60)).toBe(
       "/pace-charts/half-marathon/1-45",
     );
-    expect(getTargetPageHrefForParentRow("half-marathon", 90 * 60)).toBeNull();
+    expect(getTargetPageHrefForParentRow("half-marathon", 100 * 60)).toBe(
+      "/pace-charts/half-marathon/1-40",
+    );
+    expect(getTargetPageHrefForParentRow("half-marathon", 90 * 60)).toBe(
+      "/pace-charts/half-marathon/1-30",
+    );
     expect(getTargetPageHrefForParentRow("marathon", 175 * 60)).toBe(
       "/pace-charts/marathon/2-55",
     );
     expect(getTargetPageHrefForParentRow("marathon", 180 * 60)).toBe(
       "/pace-charts/marathon/3-00",
+    );
+    expect(getTargetPageHrefForParentRow("marathon", 195 * 60)).toBe(
+      "/pace-charts/marathon/3-15",
     );
     expect(getTargetPageHrefForParentRow("marathon", 210 * 60)).toBe(
       "/pace-charts/marathon/3-30",
@@ -143,6 +151,37 @@ describe("half-marathon-target-paces", () => {
     expect(getTargetPageHrefForParentRow("marathon", 240 * 60)).toBe(
       "/pace-charts/marathon/4-00",
     );
+    expect(getTargetPageHrefForParentRow("marathon", 270 * 60)).toBe(
+      "/pace-charts/marathon/4-30",
+    );
+  });
+
+  it("computes exact 1:30 and 1:40 half marathon paces and checkpoints", () => {
+    const hm130 = getHalfMarathonTargetMetrics(
+      HALF_MARATHON_TARGET_CONFIGS["1-30"].targetSeconds,
+    );
+    expect(hm130.roundedPacePerKm).toBe("4:16");
+    expect(hm130.roundedPacePerMile).toBe("6:52");
+    expect(hm130.checkpoints).toEqual([
+      { id: "5k", km: 5, elapsed: "21:20" },
+      { id: "10k", km: 10, elapsed: "42:40" },
+      { id: "15k", km: 15, elapsed: "1:03:59" },
+      { id: "20k", km: 20, elapsed: "1:25:19" },
+      { id: "finish21k", km: HALF_MARATHON_KM, elapsed: "1:30:00" },
+    ]);
+
+    const hm140 = getHalfMarathonTargetMetrics(
+      HALF_MARATHON_TARGET_CONFIGS["1-40"].targetSeconds,
+    );
+    expect(hm140.roundedPacePerKm).toBe("4:44");
+    expect(hm140.roundedPacePerMile).toBe("7:38");
+    expect(hm140.checkpoints).toEqual([
+      { id: "5k", km: 5, elapsed: "23:42" },
+      { id: "10k", km: 10, elapsed: "47:24" },
+      { id: "15k", km: 15, elapsed: "1:11:06" },
+      { id: "20k", km: 20, elapsed: "1:34:48" },
+      { id: "finish21k", km: HALF_MARATHON_KM, elapsed: "1:40:00" },
+    ]);
   });
 
   it("computes exact 1:45:00 (6300s) half marathon paces, checkpoints, GPS buffer, and negative split", () => {

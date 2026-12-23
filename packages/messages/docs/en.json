@@ -18480,7 +18480,12 @@
           "marathonStandards": "Average Marathon Time by Age & Gender (BQ & VDOT)",
           "runningPaceCalculator": "Running Pace Calculator",
           "preRunFueling": "What to Eat Before a Run",
-          "runningElectrolytes": "Running Electrolytes & Sweat Sodium Calculator"
+          "runningElectrolytes": "Running Electrolytes & Sweat Sodium Calculator",
+          "halfMarathon130": "1:30 Half Marathon Pace Chart (4:16/km · 6:52/mi)",
+          "marathon315ParentCard": "3:15 Marathon Pace Chart (4:37/km · 7:26/mi)",
+          "marathon430ParentCard": "4:30 Marathon Pace Chart (6:24/km · 10:18/mi)",
+          "halfMarathon130ParentCard": "1:30 Half Marathon Pace Chart (4:16/km · 6:52/mi)",
+          "halfMarathon140ParentCard": "1:40 Half Marathon Pace Chart (4:44/km · 7:38/mi)"
         }
       }
     },
@@ -18722,7 +18727,8 @@
         ],
         "siblingLabels": {
           "2-55": "← 2:55 Marathon Pace Chart",
-          "3-30": "3:30 Marathon Pace Chart →"
+          "3-30": "3:30 Marathon Pace Chart →",
+          "3-15": "3:15 Marathon Pace Chart →"
         }
       },
       "3-25": {
@@ -19188,6 +19194,246 @@
           }
         ],
         "siblingLabels": {
+          "3-45": "← 3:45 Marathon Pace Chart",
+          "4-30": "4:30 Marathon Pace Chart →"
+        }
+      },
+      "3-15": {
+        "shortLabel": "3:15 Marathon",
+        "breadcrumbLabel": "3:15 Marathon",
+        "roundingNoteTitle": "Why holding 4:38/km finishes in 3:15:30 (30 seconds slow)",
+        "roundingNoteBody": "A 3:15:00 marathon requires exactly 4:37.3/km (277.28 s/km) or 7:26.2/mi. Rounding up to 4:38/km (278 s/km) adds 0.72 s per kilometer—278 × 42.195 = 11,730.21 s, or 3:15:30 (30 seconds over target). Use the exact splits below or switch to the 30-second GPS buffer (3:14:30 · 4:36.6/km · 7:25.1/mi) to lock in your finish time.",
+        "metadata": {
+          "title": "3:15 Marathon Pace Chart: 4:37/km & 7:26/mi | TrainingLoad.ai",
+          "description": "Hit a 3:15 marathon at 4:37/km (7:26/mi). Complete km & mile splits, halfway 1:37:30 checkpoint, even vs negative split options, and free pace band.",
+          "keywords": [
+            "3:15 marathon pace",
+            "3 15 marathon pace",
+            "3:15 marathon pace chart",
+            "3 hour 15 minute marathon pace",
+            "3:15 marathon splits",
+            "bq 3:15 marathon pace"
+          ]
+        },
+        "h1": "3:15 Marathon Pace Chart (4:37/km & 7:26/mi)",
+        "subtitle": "To finish a 3:15:00 marathon (42.195 km / 26.22 mi), average 4:37.3/km (7:26.2/mi) and pass 5K in 23:06, 10K in 46:13, Halfway in 1:37:30, and 30K in 2:18:39. Compare even splits, negative splits, and a 30-second GPS buffer below.",
+        "benchmarks": [
+          {
+            "distance": "5K",
+            "targetRange": "19:55 – 20:15",
+            "note": "Speed reserve benchmark (~4:00/km or 6:26/mi)"
+          },
+          {
+            "distance": "10K",
+            "targetRange": "41:20 – 41:55",
+            "note": "Aerobic threshold indicator (~4:09/km or 6:41/mi)"
+          },
+          {
+            "distance": "Half Marathon",
+            "targetRange": "1:31:30 – 1:33:00",
+            "note": "Strongest 3:15 predictor paired with consistent marathon volume"
+          }
+        ],
+        "trainingPaces": [
+          {
+            "zone": "Easy / Recovery",
+            "pacePerMile": "8:25 – 9:05 /mi",
+            "pacePerKm": "5:14 – 5:39 /km",
+            "purpose": "Build aerobic durability and recover between key workouts"
+          },
+          {
+            "zone": "Marathon Pace (MP)",
+            "pacePerMile": "7:25 – 7:26 /mi",
+            "pacePerKm": "4:36 – 4:37 /km",
+            "purpose": "Rehearse 3:15 race rhythm, stride efficiency, and race fueling"
+          },
+          {
+            "zone": "Lactate Threshold (T)",
+            "pacePerMile": "6:54 – 7:00 /mi",
+            "pacePerKm": "4:17 – 4:21 /km",
+            "purpose": "20–35 minute tempo runs and cruise intervals to raise sustainable pace"
+          },
+          {
+            "zone": "VO2max Intervals (I)",
+            "pacePerMile": "6:20 – 6:28 /mi",
+            "pacePerKm": "3:56 – 4:01 /km",
+            "purpose": "800m–1200m track repeats to lift aerobic ceiling and economy"
+          }
+        ],
+        "tips": [
+          {
+            "title": "Hit key checkpoints without early surging",
+            "body": "On even 3:15:00 pace, cross 5K in 23:06, 10K in 46:13, Halfway in 1:37:30, 30K in 2:18:39, and 40K in 3:04:51. Banking 15 seconds per mile early almost always costs minutes after 32K."
+          },
+          {
+            "title": "Use a 1:38:15 / 1:36:45 negative split option",
+            "body": "Starting 2–3 seconds per kilometer easier over the first half protects glycogen for the final 10K. Toggle Negative Split above to inspect exact per-km and per-mile adjustments.",
+            "link": {
+              "label": "Check your 3:15 readiness in the Race Time Predictor",
+              "href": "/race-time-predictor"
+            }
+          },
+          {
+            "title": "Protect your finish with a 30-second GPS buffer",
+            "body": "Crowded corners and aid stations often add 200–350 meters to GPS watches. The 3:14:30 buffer preset (4:36.6/km · 7:25.1/mi) keeps you comfortably under 3:15 on official mats.",
+            "link": {
+              "label": "Follow a structured marathon training plan",
+              "href": "/marathon-training-plan"
+            }
+          }
+        ],
+        "faqs": [
+          {
+            "question": "What pace per km and per mile is a 3:15 marathon?",
+            "answer": "A 3:15:00 marathon (42.195 km / 26.22 miles) requires an exact average pace of 4:37.3 per kilometer (rounded 4:37/km) or 7:26.2 per mile (rounded 7:26/mi), equal to 12.98 km/h or 8.07 mph."
+          },
+          {
+            "question": "What are the 5K, 10K, halfway, and 30K splits for a 3:15 marathon?",
+            "answer": "At even 3:15:00 pace, your checkpoints are 5K in 23:06, 10K in 46:13, Half Marathon (21.1K) in 1:37:30, 30K in 2:18:39, and 40K in 3:04:51 before finishing in 3:15:00."
+          },
+          {
+            "question": "Is 3:15 a Boston Marathon qualifying (BQ) time?",
+            "answer": "Yes for several age brackets—under BAA 2026 standards, 3:15:00 meets the Men 45–49 qualifying mark and clears all Women 40+ qualifying brackets, though final acceptance always depends on the annual cutoff buffer."
+          },
+          {
+            "question": "What half marathon time do I need for a 3:15 marathon?",
+            "answer": "A 3:15:00 marathon corresponds to approximately VDOT 48.7, which typically requires a 1:31:30–1:33:00 half marathon and consistent weekly aerobic mileage with marathon-pace long runs.",
+            "link": {
+              "label": "Open the 1:30 Half Marathon Pace Chart",
+              "href": "/pace-charts/half-marathon/1-30"
+            }
+          },
+          {
+            "question": "Should I run even splits or a negative split for a 3:15 marathon?",
+            "answer": "Either even pacing (1:37:30 / 1:37:30) or a modest negative split (1:38:15 first half, 1:36:45 second half) works well. Avoid running the opening 10K faster than 45:45 so glycogen lasts past 30K.",
+            "link": {
+              "label": "Customize your 3:15 marathon pace band",
+              "href": "/pace-band-generator?distance=marathon&time=3%3A15%3A00&unit=km&strategy=even&cushion=0"
+            }
+          }
+        ],
+        "siblingLabels": {
+          "3-00": "← Sub-3 Marathon Pace Chart",
+          "3-25": "3:25 Marathon Pace Chart →",
+          "3-30": "3:30 Marathon Pace Chart →"
+        }
+      },
+      "4-30": {
+        "shortLabel": "4:30 Marathon",
+        "breadcrumbLabel": "4:30 Marathon",
+        "roundingNoteTitle": "Why holding 6:24/km finishes right on 4:30:02 (2 seconds over)",
+        "roundingNoteBody": "A 4:30:00 marathon requires exactly 6:23.9/km (383.93 s/km) or 10:17.9/mi. Holding a rounded 6:24/km (384 s/km) finishes in 4:30:02—just two seconds over 4:30. Switch to the 30-second GPS buffer (4:29:30 · 6:23.2/km · 10:16.8/mi) to absorb water stations and wide corners comfortably.",
+        "metadata": {
+          "title": "4:30 Marathon Pace Chart: 6:24/km & 10:18/mi | TrainingLoad.ai",
+          "description": "Run a 4:30 marathon at 6:24/km (10:18/mi). Full km & mile split chart, 5K checkpoints, negative-split strategy, and printable pace band—free.",
+          "keywords": [
+            "4 30 marathon pace",
+            "4:30 marathon pace",
+            "4:30 marathon pace chart",
+            "4 hour 30 minute marathon pace",
+            "4:30 marathon splits",
+            "4:30 marathon pace km"
+          ]
+        },
+        "h1": "4:30 Marathon Pace Chart (6:24/km & 10:18/mi)",
+        "subtitle": "To run a 4:30:00 marathon (42.195 km / 26.22 mi), average 6:23.9/km (10:17.9/mi) and pass 5K in 32:00, 10K in 1:03:59, Halfway in 2:15:00, and 30K in 3:11:58. Toggle miles/km, negative split, and printable pace bands below.",
+        "benchmarks": [
+          {
+            "distance": "5K",
+            "targetRange": "28:00 – 29:15",
+            "note": "Aerobic speed reserve (~5:36–5:51/km or 9:01–9:25/mi)"
+          },
+          {
+            "distance": "10K",
+            "targetRange": "58:30 – 1:01:00",
+            "note": "Steady endurance check (~5:51–6:06/km or 9:25–9:49/mi)"
+          },
+          {
+            "distance": "Half Marathon",
+            "targetRange": "2:06:00 – 2:11:00",
+            "note": "Strongest 4:30 marathon readiness benchmark with consistent long runs"
+          }
+        ],
+        "trainingPaces": [
+          {
+            "zone": "Easy / Recovery",
+            "pacePerMile": "11:15 – 12:00 /mi",
+            "pacePerKm": "7:00 – 7:27 /km",
+            "purpose": "Build time-on-feet durability and steady aerobic base"
+          },
+          {
+            "zone": "Marathon Pace (MP)",
+            "pacePerMile": "10:16 – 10:18 /mi",
+            "pacePerKm": "6:23 – 6:24 /km",
+            "purpose": "Rehearse 4:30 race rhythm, hydration, and carb intake"
+          },
+          {
+            "zone": "Lactate Threshold (T)",
+            "pacePerMile": "9:35 – 9:48 /mi",
+            "pacePerKm": "5:57 – 6:05 /km",
+            "purpose": "Short tempo segments to make 6:24/km feel relaxed and sustainable"
+          },
+          {
+            "zone": "VO2max Intervals (I)",
+            "pacePerMile": "8:50 – 9:05 /mi",
+            "pacePerKm": "5:29 – 5:39 /km",
+            "purpose": "Occasional 400m–800m repeats to improve running economy"
+          }
+        ],
+        "tips": [
+          {
+            "title": "Use 5K checkpoints to stay relaxed early",
+            "body": "At even 4:30:00 pace, hit 5K in 32:00, 10K in 1:03:59, Halfway in 2:15:00, 30K in 3:11:58, and 40K in 4:15:57. Treat the opening 10K as an extended warm-up while race-day adrenaline settles."
+          },
+          {
+            "title": "Fuel early for 4.5 hours on your feet",
+            "body": "Because a 4:30 marathon lasts 270 minutes, aim for 50–65 grams of carbohydrates per hour starting at 30–35 minutes, plus steady fluids and electrolytes at every aid station.",
+            "link": {
+              "label": "Plan hydration with our Running Electrolytes Guide",
+              "href": "/blog/running-electrolytes"
+            }
+          },
+          {
+            "title": "Build a 30-second cushion for aid stations",
+            "body": "Walking briskly through water tables takes 10–15 seconds each. Use the 4:29:30 buffer preset (6:23.2/km · 10:16.8/mi) or the 2:16:00 / 2:14:00 negative split toggle above.",
+            "link": {
+              "label": "Follow our 18-Week Marathon Training Plan",
+              "href": "/marathon-training-plan"
+            }
+          }
+        ],
+        "faqs": [
+          {
+            "question": "What pace per km and per mile is a 4:30 marathon?",
+            "answer": "A 4:30:00 marathon (42.195 km / 26.22 miles) requires an exact average pace of 6:23.9 per kilometer (rounded 6:24/km) or 10:17.9 per mile (rounded 10:18/mi), equal to 9.38 km/h or 5.83 mph."
+          },
+          {
+            "question": "What are the 5K, 10K, halfway, and 30K splits for a 4:30 marathon?",
+            "answer": "On even splits for 4:30:00, pass 5K in 32:00, 10K in 1:03:59, Halfway (21.1K) in 2:15:00, 30K in 3:11:58, and 40K in 4:15:57 before crossing the finish in 4:30:00."
+          },
+          {
+            "question": "Is a 4:30 marathon a good time for a first marathon?",
+            "answer": "Yes—4:30:00 sits right around global mass-participation marathon averages (~4:25–4:35) and is a very popular, achievable goal for first-time marathoners who complete consistent long runs."
+          },
+          {
+            "question": "What half marathon time predicts a 4:30 marathon?",
+            "answer": "A 4:30:00 marathon aligns with roughly VDOT 32.8, which typically corresponds to a 2:06:00–2:11:00 half marathon paired with steady long-run volume up to 18–20 miles.",
+            "link": {
+              "label": "Estimate your marathon time in the Race Time Predictor",
+              "href": "/race-time-predictor"
+            }
+          },
+          {
+            "question": "How should I pace a 4:30 marathon to avoid hitting the wall?",
+            "answer": "Start conservatively—aim for 2:15:00 to 2:16:00 at halfway rather than banking fast early miles—and take carbohydrates plus fluids from kilometer 5 onward so energy lasts past 30K.",
+            "link": {
+              "label": "Customize your 4:30 marathon pace band",
+              "href": "/pace-band-generator?distance=marathon&time=4%3A30%3A00&unit=km&strategy=even&cushion=0"
+            }
+          }
+        ],
+        "siblingLabels": {
+          "4-00": "← 4-Hour Marathon Pace Chart",
           "3-45": "← 3:45 Marathon Pace Chart"
         }
       }
@@ -23032,6 +23278,1283 @@
             "Project equivalent 5K, 10K, and half marathon times with Riegel's formula",
             "Browse full SSR Male and Female marathon standards tables plus BAA 2026 BQ overview"
           ]
+        }
+      },
+      "1k": {
+        "metadata": {
+          "title": "Average 1K Run Time by Age & Gender | TrainingLoad.ai",
+          "description": "Find average and good 1K (1000m) run times by age and gender from beginner to elite. Enter your 1K time to check pace, age-graded tier, and 5K projection.",
+          "ogAlt": "Average 1K and 1000m run time standards by age and gender from beginner to elite",
+          "keywords": [
+            "average 1k time",
+            "average 1km run time",
+            "good 1k run time",
+            "1000m run time by age",
+            "1k running standards",
+            "1km pace chart"
+          ]
+        },
+        "breadcrumbCurrent": "1K Running Times",
+        "calculator": {
+          "heading": "Check your 1K (1000m) run time standard",
+          "timeLabel": "1K time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 4:00 or 4:45).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}.",
+          "ctaTrainingPlan": "Build Speed with 5K Plan"
+        },
+        "hero": {
+          "h1": "Average 1K Run Time by Age & Gender",
+          "subtitle": "A 1K run is 1,000 meters—0.62 miles (2.5 laps on a standard 400m track)—and takes an intermediate adult runner roughly 4:00 to 4:40. Enter your gender, age, and 1K time below for exact min/km and min/mile pace, 400m track split, WMA age-graded score, Daniels VDOT, and 5K race projection.",
+          "quickAnswerTitle": "Quick facts: 1K distance, track laps & average time",
+          "quickAnswerItems": [
+            {
+              "label": "1K distance",
+              "value": "0.62 miles",
+              "detail": "1,000 meters = 0.6214 miles · 2.5 laps on a 400m track"
+            },
+            {
+              "label": "Average Men",
+              "value": "4:00",
+              "detail": "Intermediate adult (20–35) · 4:00/km · 6:26/mi · 1:36/400m"
+            },
+            {
+              "label": "Average Women",
+              "value": "4:40",
+              "detail": "Intermediate adult (20–35) · 4:40/km · 7:31/mi · 1:52/400m"
+            },
+            {
+              "label": "Beginner 1K range",
+              "value": "5:41 – 6:26",
+              "detail": "Men 5:41 (9:09/mi) · Women 6:26 (10:21/mi)"
+            }
+          ]
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 1K (1000m)?",
+          "intro": "Because 1 kilometer equals 2.5 laps of a standard 400-meter track, the 1K distance is a classic VO2max speed check, school fitness benchmark, and 5K interval pacing test. Typical times span from brisk walking around 9–11 minutes down to competitive track times under 3:30.",
+          "cards": [
+            {
+              "badge": "Beginner / Easy Jog",
+              "range": "5:40 – 6:30",
+              "pace": "5:40–6:30/km · 9:07–10:28/mi",
+              "body": "Comfortable conversational effort for newer runners building continuous running endurance."
+            },
+            {
+              "badge": "Average Regular Runner",
+              "range": "4:00 – 4:45",
+              "pace": "4:00–4:45/km · 6:26–7:39/mi",
+              "body": "Solid intermediate 1K benchmark for recreational runners training 2–4 times per week."
+            },
+            {
+              "badge": "Advanced / Club Runner",
+              "range": "3:25 – 4:05",
+              "pace": "3:25–4:05/km · 5:30–6:34/mi",
+              "body": "Fast 1,000m interval or time-trial speed backed by consistent threshold and track work."
+            },
+            {
+              "badge": "Elite Track Standard",
+              "range": "Under 3:10",
+              "pace": "Sub-3:10/km · Sub-5:06/mi",
+              "body": "High-level competitive middle-distance output demanding strong anaerobic speed reserve."
+            }
+          ],
+          "comparisonNote": "Your 1K time is a direct 1:1 reading of min/km pace and equals 2.5 laps on a 400m track (multiply your 400m lap split by 2.5).",
+          "ctaPrompt": "Want to see how your 1K speed projects across a full 5K?",
+          "ctaHref": "/running-times/5k",
+          "ctaLink": "Compare 5K Running Times by Age"
+        },
+        "standardsSection": {
+          "h2": "1K (1000m) Running Time Standards by Age & Gender",
+          "intro": "The calculator grades your 1K using your exact age from 15 to 80. The tables show reference times every five years from 15 to 70 across Beginner, Novice, Intermediate, Advanced, and Elite tiers.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 1K Times by Age (15–70)",
+          "maleCaption": "Male 1K reference times by age from Beginner to Elite",
+          "femaleHeading": "Female 1K Times by Age (15–70)",
+          "femaleCaption": "Female 1K reference times by age from Beginner to Elite",
+          "tableFootnote": "Reference times use WMA-aligned age progression curves scaled from adult 20–35 benchmarks. Use the calculator above for exact single-year age grading.",
+          "chartHeading": "1K Running Time Chart by Age & Gender (PNG)",
+          "chartAlt": "Average 1K run time chart by age and gender from beginner to elite",
+          "chartCaption": "Downloadable male and female 1K (1000m) running time reference chart (ages 15–70).",
+          "chartDownload": "Download 1K Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "Popular 1K Benchmarks: Sub-6 to Sub-3 Minutes",
+          "intro": "Compare common 1K time goals with exact min/km pace, min/mile pace, Riegel-projected 5K finish time, and equivalent Daniels VDOT.",
+          "tableCaption": "Popular 1K running benchmarks with pace and 5K projection",
+          "colMilestone": "1K Milestone",
+          "colPacePrimary": "Pace (/km)",
+          "colPaceSecondary": "Pace (/mi)",
+          "colEquivalent": "Projected 5K",
+          "colVdot": "VDOT",
+          "colLevel": "Typical Runner Profile",
+          "rows": {
+            "sub6": {
+              "label": "6:00 1K (Sub-6)",
+              "level": "Beginner milestone & steady aerobic jog"
+            },
+            "sub5": {
+              "label": "5:00 1K (Sub-5)",
+              "level": "Novice benchmark · solid fitness foundation"
+            },
+            "sub4": {
+              "label": "4:00 1K (Sub-4)",
+              "level": "Intermediate men / Advanced women speed check"
+            },
+            "sub330": {
+              "label": "3:30 1K (Sub-3:30)",
+              "level": "Advanced club runner · strong VO2max capacity"
+            },
+            "sub3": {
+              "label": "3:00 1K (Sub-3)",
+              "level": "Elite track & regional competitive standard"
+            }
+          },
+          "note": "5K projections use the Riegel formula (T2 = T1 × 5^1.06) assuming specific endurance preparation for 5,000 meters.",
+          "pacePrompt": "Build custom kilometer splits or race predictions:",
+          "paceLink": "Running Pace Calculator",
+          "predictorLink": "Race Time Predictor"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is an average 1K run time?",
+              "answer": "For adult recreational runners aged 20–35, an intermediate 1K time is around 4:00 for men (6:26/mi) and 4:40 for women (7:31/mi). Beginners typically finish 1 kilometer in 5:40 to 6:30."
+            },
+            {
+              "question": "What is considered a good 1K time?",
+              "answer": "Running under 4:00 for men or under 4:40 for women places you in the Intermediate tier or higher. Breaking 3:30 (men) or 4:06 (women) reaches the Advanced club-runner level."
+            },
+            {
+              "question": "How many miles and track laps is a 1K run?",
+              "answer": "1K equals 1,000 meters, which is 0.6214 miles—or exactly 2.5 laps around lane one of a standard 400-meter outdoor running track."
+            },
+            {
+              "question": "How does a 1K time predict my 5K time?",
+              "answer": "Using the Riegel endurance formula, a 5K takes roughly 5.51 times your all-out 1K time when you have aerobic endurance. For example, a 4:00 1K projects to around a 22:02 5K."
+            },
+            {
+              "question": "How can I improve my 1K run time?",
+              "answer": "Combine 3–4 weekly easy aerobic runs with one track session such as 6–8 × 400m at goal 1K pace (with 90s jog recovery) plus weekly strides to improve stride efficiency and VO2max."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards & Pace Tools",
+          "items": [
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average 1 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/1-5-mile",
+              "label": "Average 1.5 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/2-mile",
+              "label": "Average 2 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Run Time by Age"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Run Time by Age"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "WMA Age Grading Calculator"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "1K Running Time Standards Calculator",
+          "featureList": [
+            "Age-graded 1K (1000m) running time grading for ages 15 to 80",
+            "Beginner to Elite male and female 1K benchmark tables",
+            "Exact min/km, min/mile, and 400m track lap split calculation",
+            "Daniels VDOT score and Riegel 5K/10K/half/marathon projections"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "1K · 1,000 METERS · 0.62 MILES (2.5 TRACK LAPS)",
+            "title": "Average 1K Run Time by Age & Gender",
+            "subtitle": "1,000m running benchmarks (MM:SS) from Beginner to Elite · Reference ages 15–70",
+            "banner": "Adult 20–35 intermediate targets · Men 4:00 (6:26/mi) · Women 4:40 (7:31/mi) · WMA-style age progression",
+            "maleTitle": "MALE 1K STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 1K STANDARDS (MM:SS)"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 1K Time",
+              "By Age & Gender"
+            ],
+            "description": "1,000m · Beginner to Elite times, 400m laps & 5K projection",
+            "screenTitle": "1K (1000m) running benchmarks",
+            "metric": "4:00",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 4:00 · Women 4:40",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "VDOT"
+            ],
+            "paceRows": [
+              [
+                "5:00/km",
+                "5:00",
+                0.8
+              ],
+              [
+                "4:30/km",
+                "4:30",
+                0.72
+              ],
+              [
+                "4:00/km",
+                "4:00",
+                0.64
+              ]
+            ]
+          }
+        }
+      },
+      "1-5-mile": {
+        "metadata": {
+          "title": "Average 1.5 Mile Run Time by Age & Gender | TrainingLoad.ai",
+          "description": "Check average and good 1.5 mile run times by age and gender—including military and fitness test benchmarks. Enter your time for instant pace and tier grading.",
+          "ogAlt": "Average 1.5 mile run time standards by age and gender including military fitness test benchmarks",
+          "keywords": [
+            "average 1.5 mile run time",
+            "good 1.5 mile run time",
+            "1.5 mile run time by age",
+            "military 1.5 mile run standards",
+            "cooper 1.5 mile run time",
+            "1.5 mile pace chart"
+          ]
+        },
+        "breadcrumbCurrent": "1.5 Mile Running Times",
+        "calculator": {
+          "heading": "Check your 1.5 mile run time standard",
+          "timeLabel": "1.5 mile time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 11:00 or 12:30).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}.",
+          "ctaTrainingPlan": "Build Speed with 5K Plan"
+        },
+        "hero": {
+          "h1": "Average 1.5 Mile Run Time by Age & Gender",
+          "subtitle": "A 1.5 mile run equals 2,414 meters (2.41 km, or 6 laps on a 400m track) and is the primary aerobic test for U.S. Air Force, Navy, Coast Guard, police academies, and the Cooper 1.5-mile protocol. Enter your gender, age, and finish time below for instant pace, fitness tier, age-graded score, and VDOT.",
+          "quickAnswerTitle": "Quick facts: 1.5 mile distance, laps & fitness test averages",
+          "quickAnswerItems": [
+            {
+              "label": "1.5 mile distance",
+              "value": "2.41 km",
+              "detail": "2,414.016 meters = 1.50 miles · 6.03 laps on a 400m track"
+            },
+            {
+              "label": "Average Men",
+              "value": "11:03",
+              "detail": "Intermediate adult (20–35) · 7:22/mi · 4:35/km · 1:50/400m"
+            },
+            {
+              "label": "Average Women",
+              "value": "12:54",
+              "detail": "Intermediate adult (20–35) · 8:36/mi · 5:21/km · 2:08/400m"
+            },
+            {
+              "label": "Fitness test passing",
+              "value": "12:00 – 15:00",
+              "detail": "Common police & military academy pass range by age & gender"
+            }
+          ]
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 1.5 Miles?",
+          "intro": "Sitting halfway between a 1-mile speed test and a 3K race, the 1.5-mile run (2.41 km) is short enough to test VO2max directly while requiring disciplined pacing across six track laps.",
+          "cards": [
+            {
+              "badge": "Beginner / Academy Baseline",
+              "range": "15:00 – 17:30",
+              "pace": "10:00–11:40/mi · 6:13–7:15/km",
+              "body": "Entry-level continuous jogging pace for new runners preparing for a first timed 1.5-mile check."
+            },
+            {
+              "badge": "Average Regular Runner",
+              "range": "11:00 – 13:00",
+              "pace": "7:20–8:40/mi · 4:33–5:23/km",
+              "body": "Strong intermediate aerobic fitness that comfortably clears most service and law-enforcement minimums."
+            },
+            {
+              "badge": "Advanced / High-Score PFT",
+              "range": "9:30 – 11:10",
+              "pace": "6:20–7:27/mi · 3:56–4:38/km",
+              "body": "Competitive fitness-test performance earning top-tier points in Air Force, Navy, and academy rubrics."
+            },
+            {
+              "badge": "Elite Standard",
+              "range": "Under 9:00",
+              "pace": "Sub-6:00/mi · Sub-3:44/km",
+              "body": "Max-score military and competitive club benchmark demanding high aerobic power and track speed."
+            }
+          ],
+          "comparisonNote": "Because 1.5 miles is 2,414 meters (just over 6 laps on a 400m track), dividing your target time by 6 gives your target 400m split.",
+          "ctaPrompt": "Testing VO2 max with the Cooper 12-minute or 1.5-mile protocol?",
+          "ctaHref": "/cooper-test-calculator",
+          "ctaLink": "Open the Cooper Test Calculator"
+        },
+        "standardsSection": {
+          "h2": "1.5 Mile Run Time Standards by Age & Gender",
+          "intro": "The calculator evaluates your exact age from 15 to 80. The reference tables show 5-year age checkpoints from 15 to 70 across Beginner, Novice, Intermediate, Advanced, and Elite tiers.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 1.5 Mile Times by Age (15–70)",
+          "maleCaption": "Male 1.5 mile reference times by age from Beginner to Elite",
+          "femaleHeading": "Female 1.5 Mile Times by Age (15–70)",
+          "femaleCaption": "Female 1.5 mile reference times by age from Beginner to Elite",
+          "tableFootnote": "Benchmarks use WMA-aligned age progression curves from adult 20–35 standards. Official military and police cutoffs vary by branch and academy.",
+          "chartHeading": "1.5 Mile Run Time Chart by Age & Gender (PNG)",
+          "chartAlt": "Average 1.5 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "Downloadable male and female 1.5-mile running time standards chart (ages 15–70).",
+          "chartDownload": "Download 1.5 Mile Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "Popular 1.5-Mile Benchmarks: Sub-15 to Sub-9 Minutes",
+          "intro": "Check exact per-mile pace, per-kilometer pace, Riegel 5K projection, and Daniels VDOT for the most common military, academy, and recreational 1.5-mile targets.",
+          "tableCaption": "Popular 1.5 mile benchmarks with pace and 5K projection",
+          "colMilestone": "1.5-Mile Goal",
+          "colPacePrimary": "Pace (/mi)",
+          "colPaceSecondary": "Pace (/km)",
+          "colEquivalent": "Projected 5K",
+          "colVdot": "VDOT",
+          "colLevel": "Benchmark Context",
+          "rows": {
+            "sub15": {
+              "label": "15:00 (10:00/mi)",
+              "level": "Beginner milestone & common entry fitness cutoff"
+            },
+            "sub1330": {
+              "label": "13:30 (9:00/mi)",
+              "level": "Solid novice pace & standard academy pass zone"
+            },
+            "sub12": {
+              "label": "12:00 (8:00/mi)",
+              "level": "Good overall fitness · 2:00 per 400m track lap"
+            },
+            "sub1030": {
+              "label": "10:30 (7:00/mi)",
+              "level": "Strong military PFT score · Advanced aerobic fitness"
+            },
+            "sub9": {
+              "label": "9:00 (6:00/mi)",
+              "level": "Elite fitness test benchmark · max-point standard"
+            }
+          },
+          "note": "5K projections use the Riegel formula (T2 = T1 × (5000 / 2414.016)^1.06) assuming adequate 5K endurance mileage.",
+          "pacePrompt": "Build exact 400m lap splits or predict longer race times:",
+          "paceLink": "Running Pace Calculator",
+          "predictorLink": "Race Time Predictor"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is an average 1.5 mile run time?",
+              "answer": "For regular adult runners aged 20–35, an intermediate 1.5 mile run time is 11:03 for men (7:22/mi) and 12:54 for women (8:36/mi). Beginners typically finish between 15:00 and 17:30."
+            },
+            {
+              "question": "What is a good 1.5 mile run time for military or police fitness tests?",
+              "answer": "Most U.S. Air Force, Navy, and police academy standards place passing times between 11:30 and 15:30 depending on age and gender, while running under 10:30 (men) or 12:00 (women) scores in the top fitness tier."
+            },
+            {
+              "question": "How many laps on a track is 1.5 miles?",
+              "answer": "1.5 miles equals 2,414.016 meters, which is 6.035 laps on a standard 400-meter track (six full laps plus 14 meters)."
+            },
+            {
+              "question": "What pace do I need to run 1.5 miles in 12 minutes?",
+              "answer": "A 12:00 1.5-mile run requires exactly 8:00 per mile or 4:58 per kilometer, which is about 1:59 per 400-meter track lap."
+            },
+            {
+              "question": "How do I shave a minute off my 1.5 mile time?",
+              "answer": "Build 3 easy runs per week (20–35 minutes) for aerobic base and add one structured interval workout such as 6 × 400m or 4 × 800m at your target 1.5-mile pace with equal jog recovery."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards & Pace Tools",
+          "items": [
+            {
+              "href": "/running-times/1k",
+              "label": "Average 1K Run Time by Age"
+            },
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average 1 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/2-mile",
+              "label": "Average 2 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Run Time by Age"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age"
+            },
+            {
+              "href": "/cooper-test-calculator",
+              "label": "Cooper Test VO2 Max Calculator"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "1.5 Mile Running Time Standards Calculator",
+          "featureList": [
+            "Age-graded 1.5 mile (2,414m) run time standards for ages 15 to 80",
+            "Beginner to Elite male and female benchmark tables and fitness test tiers",
+            "Instant min/mile, min/km, and 400m track lap split calculation",
+            "Daniels VDOT score and Riegel 5K/10K/half/marathon projections"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "1.5 MILES · 2.41 KM · FITNESS & MILITARY TEST BENCHMARKS",
+            "title": "Average 1.5 Mile Run Time by Age & Gender",
+            "subtitle": "1.5-mile standards (MM:SS) from Beginner to Elite · Reference ages 15–70",
+            "banner": "Adult 20–35 intermediate targets · Men 11:03 (7:22/mi) · Women 12:54 (8:36/mi) · WMA-style age progression",
+            "maleTitle": "MALE 1.5-MILE STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 1.5-MILE STANDARDS (MM:SS)"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 1.5 Mile Time",
+              "By Age & Gender"
+            ],
+            "description": "2.41 km · Military & academy benchmarks, pace & VDOT",
+            "screenTitle": "1.5-mile running benchmarks",
+            "metric": "11:03",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 11:03 · Women 12:54",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "VDOT"
+            ],
+            "paceRows": [
+              [
+                "10:00/mi",
+                "15:00",
+                0.8
+              ],
+              [
+                "8:00/mi",
+                "12:00",
+                0.7
+              ],
+              [
+                "7:00/mi",
+                "10:30",
+                0.6
+              ]
+            ]
+          }
+        }
+      },
+      "2-mile": {
+        "metadata": {
+          "title": "Average 2 Mile Run Time by Age & Gender | TrainingLoad.ai",
+          "description": "Check average and good 2 mile run times by age and gender from beginner to elite. Enter your 2-mile finish time to get your exact pace and fitness percentile.",
+          "ogAlt": "Average 2 mile run time standards by age and gender from beginner to elite",
+          "keywords": [
+            "average 2 mile time",
+            "average 2 mile run time",
+            "good 2 mile run time",
+            "2 mile run time by age",
+            "2 mile running standards",
+            "acft 2 mile run time"
+          ]
+        },
+        "breadcrumbCurrent": "2 Mile Running Times",
+        "calculator": {
+          "heading": "Check your 2 mile run time standard",
+          "timeLabel": "2 mile time (MM:SS)",
+          "timeHint": "Format: MM:SS (for example 15:00 or 17:30).",
+          "timeError": "Enter a valid MM:SS time between {min} and {max}.",
+          "ctaTrainingPlan": "Build Speed with 5K Plan"
+        },
+        "hero": {
+          "h1": "Average 2 Mile Run Time by Age & Gender",
+          "subtitle": "A 2 mile run equals 3,218.7 meters (3.22 km, or 8.05 laps on a 400m track)—slightly longer than a 3K and the signature U.S. Army ACFT endurance test. Enter your gender, age, and 2-mile finish time below for exact min/mile and min/km pace, 400m split, fitness percentile, age-graded score, and VDOT.",
+          "quickAnswerTitle": "Quick facts: 2 mile distance, pace & average finish times",
+          "quickAnswerItems": [
+            {
+              "label": "2 mile distance",
+              "value": "3.22 km",
+              "detail": "3,218.688 meters = 2.00 miles · 8.05 laps on a 400m track"
+            },
+            {
+              "label": "Average Men",
+              "value": "15:00",
+              "detail": "Intermediate adult (20–35) · 7:30/mi · 4:40/km · 1:52/400m"
+            },
+            {
+              "label": "Average Women",
+              "value": "17:30",
+              "detail": "Intermediate adult (20–35) · 8:45/mi · 5:26/km · 2:10/400m"
+            },
+            {
+              "label": "Beginner 2-mile range",
+              "value": "20–24 min",
+              "detail": "Men 20:23 (10:12/mi) · Women 23:48 (11:54/mi)"
+            }
+          ]
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 2 Miles?",
+          "intro": "Running 2 miles (3.22 km) takes most beginners 20 to 24 minutes, intermediate runners 15 to 18 minutes, and competitive high-school, club, or military athletes under 13 minutes.",
+          "cards": [
+            {
+              "badge": "Beginner / Steady Jog",
+              "range": "20:00 – 24:00",
+              "pace": "10:00–12:00/mi · 6:13–7:27/km",
+              "body": "Comfortable pace for newer runners building continuous 20-minute aerobic endurance."
+            },
+            {
+              "badge": "Average Regular Runner",
+              "range": "15:00 – 17:30",
+              "pace": "7:30–8:45/mi · 4:40–5:26/km",
+              "body": "Consistent intermediate 2-mile standard for runners training several days each week."
+            },
+            {
+              "badge": "Advanced / Strong ACFT",
+              "range": "13:00 – 15:10",
+              "pace": "6:30–7:35/mi · 4:02–4:43/km",
+              "body": "High-scoring military fitness test and competitive club-level 2-mile output."
+            },
+            {
+              "badge": "Elite Track Standard",
+              "range": "Under 12:00",
+              "pace": "Sub-6:00/mi · Sub-3:44/km",
+              "body": "Fast 3200m/2-mile race benchmark backed by high VO2max and threshold economy."
+            }
+          ],
+          "comparisonNote": "A 2-mile run (3,218.7m) is 7.3% longer than a 3K (3,000m) and 64.4% of a 5K race.",
+          "ctaPrompt": "Compare your 2-mile fitness against metric 3K standards:",
+          "ctaHref": "/running-times/3k",
+          "ctaLink": "Check Average 3K Run Times"
+        },
+        "standardsSection": {
+          "h2": "2 Mile Run Time Standards by Age & Gender",
+          "intro": "The calculator grades your 2-mile time using your exact age from 15 to 80. The reference tables list 5-year age checkpoints from 15 to 70 across Beginner to Elite levels.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 2 Mile Times by Age (15–70)",
+          "maleCaption": "Male 2 mile reference times by age from Beginner to Elite",
+          "femaleHeading": "Female 2 Mile Times by Age (15–70)",
+          "femaleCaption": "Female 2 mile reference times by age from Beginner to Elite",
+          "tableFootnote": "Benchmarks use WMA-aligned age progression scaled from adult 20–35 standards. Use the calculator above for your exact single-year age.",
+          "chartHeading": "2 Mile Run Time Chart by Age & Gender (PNG)",
+          "chartAlt": "Average 2 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "Downloadable male and female 2-mile running time standards chart (ages 15–70).",
+          "chartDownload": "Download 2 Mile Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "Popular 2-Mile Benchmarks: Sub-20 to Sub-12 Minutes",
+          "intro": "Compare popular 2-mile targets with exact per-mile pace, per-kilometer pace, Riegel 5K equivalent, and Daniels VDOT.",
+          "tableCaption": "Popular 2 mile running benchmarks with pace and 5K projection",
+          "colMilestone": "2-Mile Goal",
+          "colPacePrimary": "Pace (/mi)",
+          "colPaceSecondary": "Pace (/km)",
+          "colEquivalent": "Projected 5K",
+          "colVdot": "VDOT",
+          "colLevel": "Benchmark Context",
+          "rows": {
+            "sub20": {
+              "label": "20:00 (10:00/mi)",
+              "level": "Beginner milestone · steady aerobic run"
+            },
+            "sub18": {
+              "label": "18:00 (9:00/mi)",
+              "level": "Novice milestone · consistent weekly running"
+            },
+            "sub16": {
+              "label": "16:00 (8:00/mi)",
+              "level": "Strong recreational & solid ACFT score"
+            },
+            "sub14": {
+              "label": "14:00 (7:00/mi)",
+              "level": "Advanced fitness · high-point military standard"
+            },
+            "sub12": {
+              "label": "12:00 (6:00/mi)",
+              "level": "Elite recreational & competitive track benchmark"
+            }
+          },
+          "note": "5K projections use the Riegel formula (T2 = T1 × (5000 / 3218.688)^1.06) assuming specific 5K endurance.",
+          "pacePrompt": "Build custom mile splits or project longer races:",
+          "paceLink": "Running Pace Calculator",
+          "predictorLink": "Race Time Predictor"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is an average 2 mile run time?",
+              "answer": "For adult runners aged 20–35 who run regularly, an intermediate 2-mile time is 15:00 for men (7:30/mi) and 17:30 for women (8:45/mi). Beginners typically finish 2 miles in 20 to 24 minutes."
+            },
+            {
+              "question": "What is a good 2 mile run time?",
+              "answer": "Finishing under 15:00 for men or under 17:30 for women puts you at or above the Intermediate standard. Breaking 13:00 (men) or 15:10 (women) reaches the Advanced tier."
+            },
+            {
+              "question": "How many kilometers is a 2 mile run?",
+              "answer": "2 miles equals exactly 3.218688 kilometers (3,218.7 meters), which is 218.7 meters longer than a 3K and about 8.05 laps around a standard 400-meter track."
+            },
+            {
+              "question": "What pace is a 16-minute 2 mile run?",
+              "answer": "Running 2 miles in 16:00 requires an even pace of 8:00 per mile or 4:58 per kilometer, which works out to roughly 1:59 per 400-meter track lap."
+            },
+            {
+              "question": "How do I train to run a faster 2 mile?",
+              "answer": "Build 3–4 easy aerobic runs per week and include one weekly quality session—alternating 800m–1000m intervals at goal 2-mile pace with 20-minute tempo runs to lift lactate threshold."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards & Pace Tools",
+          "items": [
+            {
+              "href": "/running-times/1-mile",
+              "label": "Average 1 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/1-5-mile",
+              "label": "Average 1.5 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/3k",
+              "label": "Average 3K Run Time by Age"
+            },
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Run Time by Age"
+            },
+            {
+              "href": "/running-times/5-mile",
+              "label": "Average 5 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor"
+            },
+            {
+              "href": "/5k-training-plan",
+              "label": "8-Week 5K Training Plan"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "2 Mile Running Time Standards Calculator",
+          "featureList": [
+            "Age-graded 2 mile (3,218.688m) running time grading for ages 15 to 80",
+            "Beginner to Elite male and female 2-mile benchmark tables",
+            "Instant min/mile, min/km, and 400m track lap split calculation",
+            "Daniels VDOT score and Riegel 5K/10K/half/marathon projections"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "2 MILES · 3.22 KM · 8.05 TRACK LAPS",
+            "title": "Average 2 Mile Run Time by Age & Gender",
+            "subtitle": "2-mile running standards (MM:SS) from Beginner to Elite · Reference ages 15–70",
+            "banner": "Adult 20–35 intermediate targets · Men 15:00 (7:30/mi) · Women 17:30 (8:45/mi) · WMA-style age progression",
+            "maleTitle": "MALE 2-MILE STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 2-MILE STANDARDS (MM:SS)"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 2 Mile Time",
+              "By Age & Gender"
+            ],
+            "description": "3.22 km · Good 2-mile standards, pace, percentile & VDOT",
+            "screenTitle": "2-mile running benchmarks",
+            "metric": "15:00",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 15:00 · Women 17:30",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "VDOT"
+            ],
+            "paceRows": [
+              [
+                "10:00/mi",
+                "20:00",
+                0.8
+              ],
+              [
+                "8:00/mi",
+                "16:00",
+                0.68
+              ],
+              [
+                "7:00/mi",
+                "14:00",
+                0.58
+              ]
+            ]
+          }
+        }
+      },
+      "5-mile": {
+        "metadata": {
+          "title": "Average 5 Mile Run Time by Age & Gender | TrainingLoad.ai",
+          "description": "See average and good 5 mile run times by age and gender from beginner to elite. Enter your finish time to check your per-mile pace, percentile, and next goal.",
+          "ogAlt": "Average 5 mile run time standards by age and gender from beginner to elite",
+          "keywords": [
+            "average 5 mile run time",
+            "average 5 mile time",
+            "good 5 mile run time",
+            "5 mile run time by age",
+            "5 mile running standards",
+            "8k run time equivalent"
+          ]
+        },
+        "breadcrumbCurrent": "5 Mile Running Times",
+        "calculator": {
+          "heading": "Check your 5 mile run time standard",
+          "timeLabel": "5 mile time (MM:SS or H:MM:SS)",
+          "timeHint": "Format: MM:SS (for example 38:30 or 44:00).",
+          "timeError": "Enter a valid time between {min} and {max}.",
+          "ctaPaceChart": "Open 10K Pace Chart",
+          "ctaTrainingPlan": "Explore 10K Training Plan"
+        },
+        "hero": {
+          "h1": "Average 5 Mile Run Time by Age & Gender",
+          "subtitle": "A 5 mile run equals 8,046.7 meters (8.05 km)—almost identical to an 8K road race and a classic bridge between 5K speed and 10K endurance. Enter your gender, age, and 5-mile finish time below for exact per-mile and per-km pace, fitness percentile, age-graded score, VDOT, and 10K projection.",
+          "quickAnswerTitle": "Quick facts: 5 mile distance, pace & average finish times",
+          "quickAnswerItems": [
+            {
+              "label": "5 mile distance",
+              "value": "8.05 km",
+              "detail": "8,046.72 meters = 5.00 miles · 80.5% of a 10K race"
+            },
+            {
+              "label": "Average Men",
+              "value": "38:30",
+              "detail": "Intermediate adult (20–35) · 7:42/mi · 4:47/km"
+            },
+            {
+              "label": "Average Women",
+              "value": "44:40",
+              "detail": "Intermediate adult (20–35) · 8:56/mi · 5:33/km"
+            },
+            {
+              "label": "Beginner 5-mile range",
+              "value": "52–60 min",
+              "detail": "Men 51:50 (10:22/mi) · Women 1:00:06 (12:01/mi)"
+            }
+          ]
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 5 Miles?",
+          "intro": "Most runners complete 5 miles (8.05 km) in 38 to 55 minutes depending on training volume, age, and race effort. Because 5 miles sits right at aerobic-threshold duration, pacing discipline over the first two miles pays major dividends.",
+          "cards": [
+            {
+              "badge": "Beginner / Easy Run",
+              "range": "50:00 – 60:00",
+              "pace": "10:00–12:00/mi · 6:13–7:27/km",
+              "body": "Steady endurance pace for newer runners building up from 5K to 10K distance."
+            },
+            {
+              "badge": "Average Regular Runner",
+              "range": "38:30 – 45:00",
+              "pace": "7:42–9:00/mi · 4:47–5:36/km",
+              "body": "Intermediate 5-mile race standard for consistent recreational runners."
+            },
+            {
+              "badge": "Advanced / Club Runner",
+              "range": "33:25 – 39:00",
+              "pace": "6:41–7:48/mi · 4:09–4:51/km",
+              "body": "Strong lactate-threshold fitness supported by tempo runs and 25+ miles per week."
+            },
+            {
+              "badge": "Elite Standard",
+              "range": "Under 30:00",
+              "pace": "Sub-6:00/mi · Sub-3:44/km",
+              "body": "Competitive regional road-race standard (sub-6:00/mile across five straight miles)."
+            }
+          ],
+          "comparisonNote": "5 miles (8.05 km) is just 46.7 meters longer than a standard 8K road race and 80.5% of a 10K.",
+          "ctaPrompt": "Stepping up from 5 miles to a 10K?",
+          "ctaHref": "/running-times/10k",
+          "ctaLink": "Compare Average 10K Run Times"
+        },
+        "standardsSection": {
+          "h2": "5 Mile Run Time Standards by Age & Gender",
+          "intro": "The calculator grades your 5-mile time at your exact age from 15 to 80. The reference tables below display 5-year age rows from 15 to 70 across five performance tiers.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 5 Mile Times by Age (15–70)",
+          "maleCaption": "Male 5 mile reference times by age from Beginner to Elite",
+          "femaleHeading": "Female 5 Mile Times by Age (15–70)",
+          "femaleCaption": "Female 5 mile reference times by age from Beginner to Elite",
+          "tableFootnote": "Standards reflect WMA-aligned age progression scaled from adult 20–35 benchmarks. Enter your exact age above for personalized grading.",
+          "chartHeading": "5 Mile Run Time Chart by Age & Gender (PNG)",
+          "chartAlt": "Average 5 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "Downloadable male and female 5-mile running time standards chart (ages 15–70).",
+          "chartDownload": "Download 5 Mile Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "Popular 5-Mile Benchmarks: Sub-50 to Sub-30 Minutes",
+          "intro": "Compare milestone 5-mile finish goals with exact min/mile pace, min/km pace, Riegel-projected 10K finish time, and equivalent Daniels VDOT.",
+          "tableCaption": "Popular 5 mile running benchmarks with pace and 10K projection",
+          "colMilestone": "5-Mile Goal",
+          "colPacePrimary": "Pace (/mi)",
+          "colPaceSecondary": "Pace (/km)",
+          "colEquivalent": "Projected 10K",
+          "colVdot": "VDOT",
+          "colLevel": "Benchmark Context",
+          "rows": {
+            "sub50": {
+              "label": "50:00 (10:00/mi)",
+              "level": "Beginner goal · steady 10-minute miles"
+            },
+            "sub45": {
+              "label": "45:00 (9:00/mi)",
+              "level": "Novice men / Intermediate women benchmark"
+            },
+            "sub40": {
+              "label": "40:00 (8:00/mi)",
+              "level": "Sub-40 classic milestone · strong club pace"
+            },
+            "sub35": {
+              "label": "35:00 (7:00/mi)",
+              "level": "Advanced road racer · ~44:06 10K equivalent"
+            },
+            "sub30": {
+              "label": "30:00 (6:00/mi)",
+              "level": "Elite regional benchmark · ~37:48 10K equivalent"
+            }
+          },
+          "note": "10K projections use the Riegel formula (T2 = T1 × (10000 / 8046.72)^1.06).",
+          "pacePrompt": "Plan exact mile splits or predict your next 10K:",
+          "paceLink": "Running Pace Calculator",
+          "predictorLink": "Race Time Predictor"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is an average 5 mile run time?",
+              "answer": "For regular adult runners aged 20–35, an intermediate 5-mile time is 38:30 for men (7:42/mi) and 44:40 for women (8:56/mi). Beginners typically finish 5 miles in 52 to 60 minutes."
+            },
+            {
+              "question": "Is running 5 miles in 45 minutes good?",
+              "answer": "Yes—45:00 averages exactly 9:00 per mile (5:36/km), placing adult women right at the Intermediate standard and adult men solidly in the Novice-to-Intermediate range."
+            },
+            {
+              "question": "How many kilometers is a 5 mile run?",
+              "answer": "5 miles equals 8.04672 kilometers (8,046.7 meters), which is almost identical to an 8K road race and 80.5% of a 10K."
+            },
+            {
+              "question": "What pace do I need to run 5 miles in 40 minutes?",
+              "answer": "A 40:00 5-mile run requires an even pace of 8:00 per mile or 4:58 per kilometer (7.50 mph / 12.07 km/h), equivalent to roughly a 50:23 10K."
+            },
+            {
+              "question": "How does a 5 mile race predict my 10K time?",
+              "answer": "Multiply your 5-mile finish time by roughly 1.259 (using the Riegel 1.06 exponent). For instance, a 40:00 5-mile run projects to about 50:23 for a 10K."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards & Pace Tools",
+          "items": [
+            {
+              "href": "/running-times/3-mile",
+              "label": "Average 3 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/5k",
+              "label": "Average 5K Run Time by Age"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Run Time by Age"
+            },
+            {
+              "href": "/running-times/10-mile",
+              "label": "Average 10 Mile Run Time by Age"
+            },
+            {
+              "href": "/pace-charts/10k",
+              "label": "10K Pace Chart (Miles & KM)"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "WMA Age Grading Calculator"
+            },
+            {
+              "href": "/10k-training-plan",
+              "label": "10-Week 10K Training Plan"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "5 Mile Running Time Standards Calculator",
+          "featureList": [
+            "Age-graded 5 mile (8,046.72m) running time grading for ages 15 to 80",
+            "Beginner to Elite male and female 5-mile benchmark tables",
+            "Instant min/mile and min/km pace plus peer percentile grading",
+            "Daniels VDOT score and Riegel 5K/10K/half/marathon projections"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "5 MILES · 8.05 KM · 8K EQUIVALENT STANDARDS",
+            "title": "Average 5 Mile Run Time by Age & Gender",
+            "subtitle": "5-mile running standards (MM:SS) from Beginner to Elite · Reference ages 15–70",
+            "banner": "Adult 20–35 intermediate targets · Men 38:30 (7:42/mi) · Women 44:40 (8:56/mi) · WMA-style age progression",
+            "maleTitle": "MALE 5-MILE STANDARDS (MM:SS)",
+            "femaleTitle": "FEMALE 5-MILE STANDARDS (MM:SS)"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 5 Mile Time",
+              "By Age & Gender"
+            ],
+            "description": "8.05 km · Good 5-mile standards, pace, percentile & 10K goal",
+            "screenTitle": "5-mile running benchmarks",
+            "metric": "38:30",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 38:30 · Women 44:40",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "10K PRED"
+            ],
+            "paceRows": [
+              [
+                "10:00/mi",
+                "50:00",
+                0.8
+              ],
+              [
+                "8:00/mi",
+                "40:00",
+                0.68
+              ],
+              [
+                "7:00/mi",
+                "35:00",
+                0.58
+              ]
+            ]
+          }
+        }
+      },
+      "10-mile": {
+        "metadata": {
+          "title": "Average 10 Mile Run Time by Age & Gender | TrainingLoad.ai",
+          "description": "Compare average and good 10 mile run times by age and gender across five fitness tiers. Calculate your exact pace, percentile, and half-marathon equivalent.",
+          "ogAlt": "Average 10 mile run time standards by age and gender across five fitness tiers",
+          "keywords": [
+            "average 10 mile run time",
+            "average 10 mile time",
+            "good 10 mile run time",
+            "10 mile run time by age",
+            "10 mile running standards",
+            "10 mile to half marathon equivalent"
+          ]
+        },
+        "breadcrumbCurrent": "10 Mile Running Times",
+        "calculator": {
+          "heading": "Check your 10 mile run time standard",
+          "timeLabel": "10 mile time (H:MM:SS or MM:SS)",
+          "timeHint": "Format: H:MM:SS or MM:SS (for example 1:20:00 or 75:00).",
+          "timeError": "Enter a valid time between {min} and {max}.",
+          "ctaPaceChart": "Open 10-Mile Pace Chart",
+          "ctaTrainingPlan": "Half Marathon Training Plan"
+        },
+        "hero": {
+          "h1": "Average 10 Mile Run Time by Age & Gender",
+          "subtitle": "A 10 mile race equals 16.09 kilometers (16,093.44 m)—roughly 76% of a half marathon and a premier spring road-race benchmark (Broad Street Run, Cherry Blossom 10 Mile, Great South Run). Enter your gender, age, and 10-mile time below for exact pace, fitness percentile, VDOT, and half-marathon equivalent.",
+          "quickAnswerTitle": "Quick facts: 10 mile distance, pace & average finish times",
+          "quickAnswerItems": [
+            {
+              "label": "10 mile distance",
+              "value": "16.09 km",
+              "detail": "16,093.44 meters = 10.00 miles · 76.3% of a half marathon"
+            },
+            {
+              "label": "Average Men",
+              "value": "1:20:16",
+              "detail": "Intermediate adult (20–35) · 8:02/mi · 4:59/km"
+            },
+            {
+              "label": "Average Women",
+              "value": "1:33:07",
+              "detail": "Intermediate adult (20–35) · 9:19/mi · 5:47/km"
+            },
+            {
+              "label": "Beginner 10-mile range",
+              "value": "1:48 – 2:05",
+              "detail": "Men 1:48:05 (10:49/mi) · Women 2:05:18 (12:32/mi)"
+            }
+          ]
+        },
+        "durationSection": {
+          "h2": "How Long Does It Take to Run 10 Miles?",
+          "intro": "At 16.09 kilometers, a 10-mile race rewards sustained aerobic strength and smart fueling. Regular runners typically finish between 1:10 and 1:40, while first-time 10-milers often target 1:40 to 2:05.",
+          "cards": [
+            {
+              "badge": "Beginner / First 10-Miler",
+              "range": "1:45 – 2:05",
+              "pace": "10:30–12:30/mi · 6:31–7:46/km",
+              "body": "Sustainable endurance pace for runners stepping up beyond 10K for the first time."
+            },
+            {
+              "badge": "Average Regular Runner",
+              "range": "1:20 – 1:35",
+              "pace": "8:00–9:30/mi · 4:58–5:54/km",
+              "body": "Intermediate 10-mile benchmark aligned with 1:47 to 2:07 half marathon readiness."
+            },
+            {
+              "badge": "Advanced / Club Runner",
+              "range": "1:09 – 1:21",
+              "pace": "6:54–8:06/mi · 4:17–5:02/km",
+              "body": "Strong half-marathon-caliber aerobic threshold backed by structured long runs."
+            },
+            {
+              "badge": "Elite Road Standard",
+              "range": "Under 1:02",
+              "pace": "Sub-6:12/mi · Sub-3:51/km",
+              "body": "Competitive front-pack road performance equivalent to a sub-1:22 half marathon."
+            }
+          ],
+          "comparisonNote": "10 miles (16.09 km) is 61% longer than a 10K (6.21 mi) and 3.1 miles shorter than a half marathon (13.11 mi).",
+          "ctaPrompt": "Need exact per-mile and per-km race splits for 10 miles?",
+          "ctaHref": "/pace-charts/10-miles",
+          "ctaLink": "Open the 10 Mile Pace Chart"
+        },
+        "standardsSection": {
+          "h2": "10 Mile Run Time Standards by Age & Gender",
+          "intro": "The calculator evaluates your exact age from 15 to 80. The reference tables show 5-year age rows from 15 to 70 across Beginner, Novice, Intermediate, Advanced, and Elite tiers.",
+          "exactAgeNote": "{gender}, age {age} · Intermediate standard {time}",
+          "selectedRowBadge": "Your age",
+          "maleHeading": "Male 10 Mile Times by Age (15–70)",
+          "maleCaption": "Male 10 mile reference times by age from Beginner to Elite",
+          "femaleHeading": "Female 10 Mile Times by Age (15–70)",
+          "femaleCaption": "Female 10 mile reference times by age from Beginner to Elite",
+          "tableFootnote": "Standards use WMA-aligned age progression scaled from adult 20–35 benchmarks. Enter your exact age above for personalized grading.",
+          "chartHeading": "10 Mile Run Time Chart by Age & Gender (PNG)",
+          "chartAlt": "Average 10 mile run time chart by age and gender from beginner to elite",
+          "chartCaption": "Downloadable male and female 10-mile running time standards chart (ages 15–70).",
+          "chartDownload": "Download 10 Mile Chart PNG"
+        },
+        "milestonesSection": {
+          "h2": "Popular 10-Mile Benchmarks: Sub-1:40 to Sub-60",
+          "intro": "Compare popular 10-mile race milestones with exact per-mile pace, per-kilometer pace, Riegel half-marathon equivalent, and Daniels VDOT.",
+          "tableCaption": "Popular 10 mile running benchmarks with pace and half marathon projection",
+          "colMilestone": "10-Mile Goal",
+          "colPacePrimary": "Pace (/mi)",
+          "colPaceSecondary": "Pace (/km)",
+          "colEquivalent": "Projected Half",
+          "colVdot": "VDOT",
+          "colLevel": "Benchmark Context",
+          "rows": {
+            "sub140": {
+              "label": "1:40:00 (10:00/mi)",
+              "level": "Classic 10-minute mile milestone · ~2:13:19 half"
+            },
+            "sub130": {
+              "label": "1:30:00 (9:00/mi)",
+              "level": "Sub-90 goal · ~2:00:00 half marathon equivalent"
+            },
+            "sub120": {
+              "label": "1:20:00 (8:00/mi)",
+              "level": "Intermediate men / Advanced women · ~1:46:40 half"
+            },
+            "sub110": {
+              "label": "1:10:00 (7:00/mi)",
+              "level": "Advanced club racer · ~1:33:20 half equivalent"
+            },
+            "sub60": {
+              "label": "1:00:00 (6:00/mi)",
+              "level": "Elite sub-hour 10-miler · ~1:20:00 half equivalent"
+            }
+          },
+          "note": "Half marathon equivalents use the Riegel formula (T2 = T1 × (21097.5 / 16093.44)^1.06 ≈ T1 × 1.333).",
+          "pacePrompt": "Build custom 10-mile splits or predict your half marathon:",
+          "paceLink": "Running Pace Calculator",
+          "predictorLink": "Race Time Predictor"
+        },
+        "faq": {
+          "h2": "Frequently Asked Questions",
+          "items": [
+            {
+              "question": "What is an average 10 mile run time?",
+              "answer": "For regular adult runners aged 20–35, an intermediate 10-mile time is 1:20:16 for men (8:02/mi) and 1:33:07 for women (9:19/mi). Beginners typically finish 10 miles in 1:48 to 2:05."
+            },
+            {
+              "question": "What is a good 10 mile run time?",
+              "answer": "Running under 1:20:00 (8:00/mi) for men or under 1:33:00 (9:18/mi) for women beats the Intermediate standard. Breaking 1:10:00 (men) or 1:21:15 (women) reaches the Advanced tier."
+            },
+            {
+              "question": "How does a 10 mile run time convert to a half marathon?",
+              "answer": "Multiply your 10-mile race time by approximately 1.333 using the Riegel formula. For example, a 1:20:00 10-mile run projects to about 1:46:40 for a half marathon, and 1:30:00 projects to roughly 2:00:00."
+            },
+            {
+              "question": "What pace do I need to run 10 miles in 1 hour 30 minutes?",
+              "answer": "A 1:30:00 10-mile race equals exactly 9:00 per mile or 5:36 per kilometer (6.67 mph / 10.73 km/h), passing 5 miles in 45:00."
+            },
+            {
+              "question": "Should I take gels during a 10-mile race?",
+              "answer": "If your 10-mile race takes longer than 75–80 minutes, taking 1 energy gel around 40–45 minutes with water helps maintain steady pace through miles 8–10."
+            }
+          ]
+        },
+        "related": {
+          "title": "Related Running Standards & Pace Tools",
+          "items": [
+            {
+              "href": "/running-times/5-mile",
+              "label": "Average 5 Mile Run Time by Age"
+            },
+            {
+              "href": "/running-times/10k",
+              "label": "Average 10K Run Time by Age"
+            },
+            {
+              "href": "/running-times/half-marathon",
+              "label": "Average Half Marathon Time by Age"
+            },
+            {
+              "href": "/pace-charts/10-miles",
+              "label": "10 Mile Pace Chart (Miles & KM)"
+            },
+            {
+              "href": "/pace-charts/half-marathon",
+              "label": "Half Marathon Pace Chart"
+            },
+            {
+              "href": "/running-pace-calculator",
+              "label": "Running Pace Calculator"
+            },
+            {
+              "href": "/race-time-predictor",
+              "label": "Race Time Predictor"
+            },
+            {
+              "href": "/age-grading-calculator",
+              "label": "WMA Age Grading Calculator"
+            },
+            {
+              "href": "/half-marathon-training-plan",
+              "label": "14-Week Half Marathon Plan"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "10 Mile Running Time Standards Calculator",
+          "featureList": [
+            "Age-graded 10 mile (16,093.44m) running time grading for ages 15 to 80",
+            "Beginner to Elite male and female 10-mile benchmark tables",
+            "Instant min/mile and min/km pace plus peer percentile grading",
+            "Daniels VDOT score and Riegel half-marathon and marathon equivalents"
+          ]
+        },
+        "assets": {
+          "chart": {
+            "kicker": "10 MILES · 16.09 KM · HALF-MARATHON BRIDGE BENCHMARKS",
+            "title": "Average 10 Mile Run Time by Age & Gender",
+            "subtitle": "10-mile running standards (H:MM:SS) from Beginner to Elite · Reference ages 15–70",
+            "banner": "Adult 20–35 intermediate targets · Men 1:20:16 (8:02/mi) · Women 1:33:07 (9:19/mi) · WMA-style age progression",
+            "maleTitle": "MALE 10-MILE STANDARDS",
+            "femaleTitle": "FEMALE 10-MILE STANDARDS"
+          },
+          "og": {
+            "kicker": "RUNNING STANDARDS",
+            "title": [
+              "Average 10 Mile Time",
+              "By Age & Gender"
+            ],
+            "description": "16.09 km · Five fitness tiers, pace, percentile & half equivalent",
+            "screenTitle": "10-mile running benchmarks",
+            "metric": "1:20:16",
+            "unit": "MEN · 20–35",
+            "detail": "Intermediate · Men 1:20:16 · Women 1:33:07",
+            "tabs": [
+              "STANDARDS",
+              "PACE",
+              "HALF PRED"
+            ],
+            "paceRows": [
+              [
+                "10:00/mi",
+                "1:40:00",
+                0.8
+              ],
+              [
+                "9:00/mi",
+                "1:30:00",
+                0.7
+              ],
+              [
+                "8:00/mi",
+                "1:20:00",
+                0.6
+              ]
+            ]
+          }
         }
       }
     }
@@ -29398,6 +30921,200 @@
             }
           ]
         }
+      },
+      "coros": {
+        "shortName": "COROS",
+        "breadcrumbLabel": "COROS",
+        "pasteTarget": "your AI app",
+        "previewClient": "Any AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "weekPushLabel": "7-day watch push",
+        "weekPushTargets": "COROS",
+        "closingTitle": "Bring your COROS training into any AI",
+        "metadata": {
+          "title": "COROS MCP Server for Claude, Gemini & ChatGPT | TrainingLoad.ai",
+          "description": "Connect COROS to Claude, Gemini, ChatGPT, Grok or Codex for free with TrainingLoad.ai MCP. Sync EvoLab runs, check load, and push 7-day watch workouts.",
+          "keywords": [
+            "coros mcp",
+            "coros mcp server",
+            "gemini coros",
+            "connect coros to gemini",
+            "coros claude mcp",
+            "coros chatgpt",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Official COROS two-way activity sync with zero passwords shared with AI",
+            "Automatic 7-day structured workout push back to your COROS watch after confirmation",
+            "One remote HTTPS MCP endpoint for Claude, Gemini, ChatGPT, Grok, Codex, and Cursor",
+            "Read-only by default with OAuth 2.1 and confirmation-gated calendar updates"
+          ],
+          "applicationName": "COROS MCP Server for Claude, Gemini, ChatGPT & Grok"
+        },
+        "hero": {
+          "h1": "Connect COROS to any AI",
+          "lead": "Sync COROS once with TrainingLoad.ai—no scripts or passwords. Ask Claude, Gemini, ChatGPT, or Grok to plan and push watch workouts.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "I’m traveling Wednesday. Can we move my COROS threshold run and keep Sunday’s 26 km?",
+              "change": "Move 4 × 8 min to Tuesday → COROS",
+              "done": "Tuesday’s workout synced to COROS"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "My COROS run showed 2.8% heart-rate drift at 166 bpm. How should I fuel Sunday’s 26 km?",
+              "change": "Add fueling plan to Sunday’s 26 km",
+              "done": "Sunday’s fueling plan saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "My COROS shows 7h 48m sleep and 64 ms HRV, but easy runs feel heavy. Skip Thursday’s tempo?",
+              "change": "Swap tempo for 45 min Z2 → COROS",
+              "done": "Thursday’s Z2 run synced to COROS"
+            }
+          ],
+          "replies": [
+            "Move your 4 × 8 min @ 4:05/km threshold run to Tuesday and rest Wednesday. At CTL 68 and TSB −6, an easy 45 min Z2 Friday keeps Sunday’s 26 km intact.",
+            "At 18°C, aim for 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium. Take gels at 25, 50, 75, and 100 minutes across your 26 km rehearsal.",
+            "ATL 74 is ahead of CTL 68 (TSB −6) with HRV at 64 ms. Swap Thursday’s tempo for 45 min easy in Z2 and push the updated session to your COROS watch."
+          ]
+        },
+        "setupClient": "Claude, Gemini, ChatGPT, Grok, Codex, or Cursor",
+        "setupStepTitles": [
+          "1. Connect COROS",
+          "2. Paste the setup prompt",
+          "3. Approve in your browser"
+        ],
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and connect COROS once (two-way sync + 7-day watch delivery).",
+          "Paste https://api.trainingload.ai/mcp (or our one-click setup prompt) into Claude, Gemini, ChatGPT, Grok, Codex, or Cursor.",
+          "Approve OAuth access in your browser and ask about your load, recovery, or next week’s plan."
+        ],
+        "manualSummary": "Need the MCP endpoint or JSON snippet?",
+        "manualSignIn": "Connect COROS once inside Account → Third Party Connections, then authorize trainingloadai in your AI client via browser OAuth 2.1.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect COROS to Gemini, Claude, or ChatGPT via MCP?",
+              "answer": "Create a free TrainingLoad.ai account, connect COROS once under Account → Third Party Connections, and paste https://api.trainingload.ai/mcp (or the one-click setup prompt using https://api.trainingload.ai/mcp/setup.md) into Gemini, Claude, ChatGPT, Grok, Codex, or Cursor. Complete browser OAuth 2.1 sign-in and start asking about your workouts and load."
+            },
+            {
+              "question": "Do I need to run a local script or share my COROS password with AI models?",
+              "answer": "No. COROS connects via official OAuth inside TrainingLoad.ai, and AI clients connect over HTTPS using OAuth 2.1 with PKCE and rotating refresh tokens. You never share your COROS password with an AI chat or maintain a local script."
+            },
+            {
+              "question": "Can my AI push confirmed structured workouts back to my COROS watch?",
+              "answer": "Yes. Connections start read-only by default. Once you enable calendar write permissions and turn on workout export for COROS, your AI previews every change and waits for your explicit confirmation before TrainingLoad.ai automatically pushes the next 7 days of structured workouts to your COROS watch."
+            },
+            {
+              "question": "Is TrainingLoad.ai COROS MCP free to use?",
+              "answer": "Yes. Linking COROS and connecting TrainingLoad.ai MCP to Claude, Gemini, ChatGPT, Grok, Codex, Claude Code, or Cursor is free with a TrainingLoad.ai account."
+            },
+            {
+              "question": "Can I combine COROS runs with Strava, Apple Health, or Wahoo rides in one MCP connection?",
+              "answer": "Yes. TrainingLoad.ai unifies your COROS runs with Strava, Apple Health, Garmin, Intervals.icu, and Wahoo rides into one CTL/ATL/TSB load model and calendar—so any AI client reads your full multi-sport training picture over a single MCP connection."
+            }
+          ]
+        }
+      },
+      "wahoo": {
+        "shortName": "Wahoo",
+        "breadcrumbLabel": "Wahoo",
+        "pasteTarget": "your AI app",
+        "previewClient": "Any AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "weekPushLabel": "7-day workout push",
+        "weekPushTargets": "Wahoo ELEMNT",
+        "closingTitle": "Bring your Wahoo training into any AI",
+        "metadata": {
+          "title": "Wahoo MCP Server for Claude, ChatGPT & Gemini | TrainingLoad.ai",
+          "description": "Connect Wahoo ELEMNT & KICKR workouts to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Analyze load and push 7-day workouts.",
+          "keywords": [
+            "wahoo mcp",
+            "wahoo claude mcp",
+            "wahoo elemnt ai coach",
+            "wahoo chatgpt",
+            "wahoo mcp server",
+            "wahoo kickr mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Official Wahoo two-way activity sync for ELEMNT bike computers and KICKR trainers",
+            "Automatic 7-day structured workout push back to Wahoo ELEMNT after confirmation",
+            "One remote HTTPS MCP endpoint for Claude, ChatGPT, Gemini, Grok, Codex, and Cursor",
+            "Read-only by default with OAuth 2.1 and confirmation-gated calendar updates"
+          ],
+          "applicationName": "Wahoo MCP Server for Claude, ChatGPT, Gemini & Grok"
+        },
+        "hero": {
+          "h1": "Connect Wahoo to any AI",
+          "lead": "Sync Wahoo ELEMNT and KICKR workouts once with TrainingLoad.ai—no FIT exports. Ask Claude, ChatGPT, Gemini, or Grok to plan and push workouts.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "I’m traveling Wednesday. Can we move my Wahoo 4 × 8 min threshold session and keep Sunday’s 26 km?",
+              "change": "Move 4 × 8 min to Tuesday → Wahoo",
+              "done": "Tuesday’s workout synced to Wahoo"
+            },
+            {
+              "label": "Endurance fueling",
+              "question": "My Wahoo session showed 2.8% heart-rate drift at 166 bpm. How should I fuel Sunday’s 26 km?",
+              "change": "Add fueling plan to Sunday’s 26 km",
+              "done": "Sunday’s fueling plan saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "Sleep is 7h 48m and HRV is 64 ms, but my legs feel heavy after Wahoo blocks. Skip Thursday’s tempo?",
+              "change": "Swap tempo for 45 min Z2 → Wahoo",
+              "done": "Thursday’s Z2 session synced to Wahoo"
+            }
+          ],
+          "replies": [
+            "Move your 4 × 8 min threshold session to Tuesday and rest Wednesday. At CTL 68 and TSB −6, an easy 45 min Z2 Friday keeps Sunday’s long session intact.",
+            "At 18°C, aim for 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium. Take fuel at 25, 50, 75, and 100 minutes across your endurance rehearsal.",
+            "ATL 74 is ahead of CTL 68 (TSB −6) with HRV at 64 ms. Swap Thursday’s tempo for 45 min easy in Z2 and push the updated session to Wahoo."
+          ]
+        },
+        "setupClient": "Claude, ChatGPT, Gemini, Grok, Codex, or Cursor",
+        "setupStepTitles": [
+          "1. Connect Wahoo",
+          "2. Paste the setup prompt",
+          "3. Approve in your browser"
+        ],
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and connect Wahoo once (two-way sync + 7-day ELEMNT delivery).",
+          "Paste https://api.trainingload.ai/mcp (or our one-click setup prompt) into Claude, ChatGPT, Gemini, Grok, Codex, or Cursor.",
+          "Approve OAuth access in your browser and ask about your load, recovery, or next week’s workouts."
+        ],
+        "manualSummary": "Need the MCP endpoint or JSON snippet?",
+        "manualSignIn": "Connect Wahoo once inside Account → Third Party Connections, then authorize trainingloadai in your AI client via browser OAuth 2.1.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect Wahoo to Claude, ChatGPT, or Gemini using MCP?",
+              "answer": "Create a free TrainingLoad.ai account, link Wahoo once under Account → Third Party Connections, and paste https://api.trainingload.ai/mcp (or the one-click setup prompt using https://api.trainingload.ai/mcp/setup.md) into Claude, ChatGPT, Gemini, Grok, Codex, or Cursor. Approve browser OAuth 2.1 sign-in to start reviewing your Wahoo workouts and training load."
+            },
+            {
+              "question": "Does TrainingLoad.ai push confirmed structured workouts back to Wahoo ELEMNT?",
+              "answer": "Yes. MCP access starts read-only by default. Once you enable calendar write permissions and workout export for Wahoo, your AI previews every plan edit and waits for your explicit confirmation before TrainingLoad.ai delivers the next 7 days of structured workouts to Wahoo ELEMNT."
+            },
+            {
+              "question": "Do I need to export FIT files from Wahoo manually for AI coaching?",
+              "answer": "No. Once Wahoo is connected via OAuth in TrainingLoad.ai, new ELEMNT and KICKR workouts sync automatically into your training load, power/HR zones, and calendar—ready for Claude, ChatGPT, Gemini, Grok, or Codex with zero manual FIT uploads."
+            },
+            {
+              "question": "Can I combine Wahoo cycling data with Garmin, COROS, or Intervals.icu in one MCP connection?",
+              "answer": "Yes. TrainingLoad.ai aggregates Wahoo rides alongside Garmin, COROS, Intervals.icu, Strava, and Apple Health into one unified CTL/ATL/TSB load history and calendar over a single MCP endpoint."
+            },
+            {
+              "question": "Is TrainingLoad.ai Wahoo MCP free to connect?",
+              "answer": "Yes. Connecting Wahoo and linking TrainingLoad.ai MCP to Claude, ChatGPT, Gemini, Grok, Codex, Claude Code, or Cursor is free with a TrainingLoad.ai account."
+            }
+          ]
+        }
       }
     }
   },
@@ -29924,5 +31641,357 @@
         "answer": "An A-skip focuses purely on vertical knee drive, dorsiflexion, and landing straight down beneath the hip. A B-skip adds an extra phase at the top of the knee lift: the lower leg briefly unfolds forward before the hamstring actively snaps the foot down and back into the ground (pawback)."
       }
     ]
+  },
+  "paceChartHalfMarathon130": {
+    "metadata": {
+      "title": "1:30 Half Marathon Pace: 4:16/km & 6:52/mi | TrainingLoad.ai",
+      "description": "Break 1:30 in the half marathon at 4:16/km (6:52/mi). Full km & mile split table, 5K/10K/15K checkpoints, negative-split pacing, and printable pace band.",
+      "keywords": [
+        "1 30 half marathon pace",
+        "1:30 half marathon pace",
+        "sub 90 half marathon pace",
+        "1:30 half marathon pace chart",
+        "1:30 half marathon splits",
+        "4:16 km pace half marathon"
+      ],
+      "openGraph": {
+        "title": "1:30 Half Marathon Pace: 4:16/km & 6:52/mi | TrainingLoad.ai",
+        "description": "Break 1:30 in the half marathon at 4:16/km (6:52/mi). Full km & mile split table, 5K/10K/15K checkpoints, negative-split pacing, and printable pace band."
+      }
+    },
+    "jsonLd": {
+      "calculatorName": "1:30 Half Marathon Pace & Split Chart",
+      "featureList": [
+        "Exact 1:30:00 half marathon per-km (4:16.0/km) and per-mile (6:51.9/mi) split table",
+        "5K (21:20), 10K (42:40), 15K (1:03:59), and 20K (1:25:19) checkpoint chart",
+        "Even split, 43:00 / 46:50 negative split, and 1:29:40 GPS buffer presets",
+        "Printable 1:30 Half pace band PNG and wristband export"
+      ]
+    },
+    "page": {
+      "shortLabel": "1:30 Half Marathon",
+      "bandLabel": "Sub-1:30 Half",
+      "breadcrumbLabel": "1:30 Half Marathon",
+      "parentBreadcrumbLabel": "Half Marathon Pace Chart",
+      "parentPlanLabel": "Half Marathon Training Plan",
+      "title": "1:30 Half Marathon Pace Chart (4:16/km & 6:52/mi)",
+      "subtitle": "To break 1:30 in the half marathon (21.0975 km / 13.11 mi), average 4:16.0/km (6:51.9/mi) and hit 5K in 21:20, 10K in 42:40, and 15K in 1:03:59. Compare even splits, negative splits, and a 20-second GPS cushion below.",
+      "milesToggleLabel": "Miles (1–13.11)",
+      "kmToggleLabel": "Kilometers (1–21.1)",
+      "splitSectionLead": "Switch between miles and kilometers or toggle the 43:00 / 46:50 negative split and 1:29:40 GPS buffer (4:15/km) to protect your sub-90 finish.",
+      "summaryThirdLabel": "10K Checkpoint & VDOT",
+      "quickChartAlt": "1:30 half marathon pace chart showing 5K, 10K, 15K, 20K, and finish checkpoints",
+      "roundingNoteTitle": "Why holding 4:15/km (6:51/mi) protects a sub-1:30 finish",
+      "roundingNoteBody": "Exact 1:30:00 pace is 4:16.0/km (255.95 s/km) or 6:51.9/mi. Holding a rounded 4:16/km finishes in 1:30:01 (one second over), and GPS courses commonly measure 100–250 m long. Averaging 4:15/km finishes in 1:29:40—giving you a 20-second sub-90 cushion.",
+      "benchmarks": [
+        {
+          "distance": "5K",
+          "targetRange": "19:20 – 19:45",
+          "note": "Speed reserve benchmark (~3:52–3:57/km or 6:13–6:21/mi)"
+        },
+        {
+          "distance": "10K",
+          "targetRange": "40:20 – 41:00",
+          "note": "Strongest sub-90 threshold indicator (~4:02–4:06/km)"
+        },
+        {
+          "distance": "Full Marathon",
+          "targetRange": "3:08:00 – 3:14:00",
+          "note": "Equivalent marathon potential with dedicated high-mileage prep"
+        }
+      ],
+      "trainingPaces": [
+        {
+          "zone": "Easy / Recovery",
+          "pacePerMile": "7:50 – 8:30 /mi",
+          "pacePerKm": "4:52 – 5:17 /km",
+          "purpose": "Build aerobic volume and recover between quality sessions"
+        },
+        {
+          "zone": "Half Marathon Pace (HMP)",
+          "pacePerMile": "6:50 – 6:52 /mi",
+          "pacePerKm": "4:15 – 4:16 /km",
+          "purpose": "Lock into sub-90 rhythm, cadence, and mid-race gel timing"
+        },
+        {
+          "zone": "Lactate Threshold (T)",
+          "pacePerMile": "6:38 – 6:45 /mi",
+          "pacePerKm": "4:07 – 4:12 /km",
+          "purpose": "20–30 minute tempo runs and cruise intervals to lift LT2"
+        },
+        {
+          "zone": "VO2max Intervals (I)",
+          "pacePerMile": "6:05 – 6:15 /mi",
+          "pacePerKm": "3:47 – 3:53 /km",
+          "purpose": "800m–1200m repeats to expand aerobic ceiling and stride economy"
+        }
+      ],
+      "tips": [
+        {
+          "title": "Keep the opening 5K controlled at 21:20–21:30",
+          "body": "Going out at 4:08/km burns anaerobic reserves before kilometer 12. Crossing 10K in 43:00 on a negative split lets you lift to 4:13/km over the final 11.1K for a strong 1:29:50 finish."
+        },
+        {
+          "title": "Aim for 4:15/km or 6:51/mi to beat GPS drift",
+          "body": "Tangents and start-line weaving often add 150 meters on city courses. Holding 4:15/km produces a 1:29:40 finish—verify elapsed time at 5K (21:15), 10K (42:31), and 15K (1:03:46)."
+        },
+        {
+          "title": "Take 1–2 gels across 90 minutes near threshold",
+          "body": "Even though 90 minutes feels short, running near lactate threshold relies heavily on muscle glycogen. Take a gel at 30 and 60 minutes with water to stay sharp through 20K.",
+          "link": {
+            "label": "Read our pre-run fueling & carb timing guide",
+            "href": "/blog/what-to-eat-before-running"
+          }
+        }
+      ],
+      "faqs": [
+        {
+          "question": "What pace do I need for a 1:30 half marathon?",
+          "answer": "A 1:30:00 half marathon (21.0975 km / 13.11 miles) requires an exact average pace of 4:16.0 per kilometer (rounded 4:16/km) or 6:51.9 per mile (rounded 6:52/mi), equal to 14.07 km/h or 8.74 mph."
+        },
+        {
+          "question": "What are the 5K, 10K, and 15K splits for a 1:30 half marathon?",
+          "answer": "At even 1:30:00 pace, pass 5K in 21:20, 10K in 42:40, 15K in 1:03:59, and 20K in 1:25:19 before crossing the finish line in 1:30:00."
+        },
+        {
+          "question": "Does holding 4:16/km break 1:30 in a half marathon?",
+          "answer": "Holding exactly 4:16/km (256 s/km) across 21.0975 km finishes in 1:30:01—one second over 1:30:00. Target 4:15/km (1:29:40) or 6:51/mi (1:29:48) to build a reliable sub-90 buffer."
+        },
+        {
+          "question": "What 5K and 10K times do I need to break 1:30 in a half marathon?",
+          "answer": "A 1:30:00 half marathon aligns with roughly VDOT 51.0—typically backed by a 19:20–19:45 5K or a 40:20–41:00 10K alongside steady weekly endurance volume.",
+          "link": {
+            "label": "Calculate your exact VDOT ~51.0 training paces",
+            "href": "/vdot-calculator"
+          }
+        },
+        {
+          "question": "Is a 1:30 half marathon a good time?",
+          "answer": "Yes—breaking 90 minutes beats the adult male Advanced standard (1:32:30) and adult female Elite standard (1:36:03), placing near the top 5–10% of mass-participation half marathon fields.",
+          "link": {
+            "label": "Compare half marathon standards by age & gender",
+            "href": "/running-times/half-marathon"
+          }
+        }
+      ],
+      "relatedLinks": [
+        {
+          "href": "/pace-charts/half-marathon",
+          "label": "Full Half Marathon Pace Chart (1:10 – 3:15)"
+        },
+        {
+          "href": "/pace-charts/half-marathon/1-40",
+          "label": "1:40 Half Marathon Pace Chart →"
+        },
+        {
+          "href": "/pace-charts/half-marathon/1-45",
+          "label": "1:45 Half Marathon Pace Chart →"
+        },
+        {
+          "href": "/pace-charts/marathon/3-15",
+          "label": "3:15 Marathon Pace Chart (Equivalent Marathon Goal)"
+        },
+        {
+          "href": "/running-times/half-marathon",
+          "label": "Average Half Marathon Time by Age & Gender"
+        },
+        {
+          "href": "/half-marathon-training-plan",
+          "label": "Half Marathon Training Plan"
+        },
+        {
+          "href": "/vdot-calculator",
+          "label": "VDOT Training Pace Calculator"
+        },
+        {
+          "href": "/running-pace-calculator",
+          "label": "Running Pace Calculator"
+        },
+        {
+          "href": "/race-time-predictor",
+          "label": "Race Time Predictor"
+        },
+        {
+          "href": "/blog/what-to-eat-before-running",
+          "label": "What to Eat Before a Run"
+        }
+      ]
+    }
+  },
+  "paceChartHalfMarathon140": {
+    "metadata": {
+      "title": "1:40 Half Marathon Pace: 4:44/km & 7:38/mi | TrainingLoad.ai",
+      "description": "Run a 1:40 half marathon at 4:44/km (7:38/mi). Exact km & mile splits, 5K/10K/15K checkpoints, even & negative split options, and free printable pace band.",
+      "keywords": [
+        "1 40 half marathon pace",
+        "1:40 half marathon pace",
+        "1:40 half marathon pace chart",
+        "1 hour 40 minute half marathon pace",
+        "1:40 half marathon splits",
+        "4:44 km pace half marathon"
+      ],
+      "openGraph": {
+        "title": "1:40 Half Marathon Pace: 4:44/km & 7:38/mi | TrainingLoad.ai",
+        "description": "Run a 1:40 half marathon at 4:44/km (7:38/mi). Exact km & mile splits, 5K/10K/15K checkpoints, even & negative split options, and free printable pace band."
+      }
+    },
+    "jsonLd": {
+      "calculatorName": "1:40 Half Marathon Pace & Split Chart",
+      "featureList": [
+        "Exact 1:40:00 half marathon per-km (4:44.4/km) and per-mile (7:37.7/mi) split table",
+        "5K (23:42), 10K (47:24), 15K (1:11:06), and 20K (1:34:48) checkpoint chart",
+        "Even split, 47:45 / 52:05 negative split, and 1:39:40 GPS buffer presets",
+        "Printable 1:40 Half pace band PNG and wristband export"
+      ]
+    },
+    "page": {
+      "shortLabel": "1:40 Half Marathon",
+      "bandLabel": "1:40 Half",
+      "breadcrumbLabel": "1:40 Half Marathon",
+      "parentBreadcrumbLabel": "Half Marathon Pace Chart",
+      "parentPlanLabel": "Half Marathon Training Plan",
+      "title": "1:40 Half Marathon Pace Chart (4:44/km & 7:38/mi)",
+      "subtitle": "To run a 1:40:00 half marathon (21.0975 km / 13.11 mi), average 4:44.4/km (7:37.7/mi) and pass 5K in 23:42, 10K in 47:24, and 15K in 1:11:06. Switch between km/mile splits, negative splits, and printable pace bands below.",
+      "milesToggleLabel": "Miles (1–13.11)",
+      "kmToggleLabel": "Kilometers (1–21.1)",
+      "splitSectionLead": "Toggle miles or kilometers and compare even splits against the 47:45 / 52:05 negative split and 1:39:40 GPS cushion (4:43.5/km).",
+      "summaryThirdLabel": "10K Checkpoint & VDOT",
+      "quickChartAlt": "1:40 half marathon pace chart showing 5K, 10K, 15K, 20K, and finish checkpoints",
+      "roundingNoteTitle": "Why 4:45/km finishes 13 seconds slow (1:40:13)",
+      "roundingNoteBody": "Exact 1:40:00 pace is 4:44.4/km (284.39 s/km) or 7:37.7/mi. Rounding up to 4:45/km adds 0.61 s/km and finishes in 1:40:13; holding 4:44/km finishes in 1:39:52 (8 seconds ahead). Use the 1:39:40 GPS buffer (4:43.5/km · 7:36.2/mi) for extra margin on city courses.",
+      "benchmarks": [
+        {
+          "distance": "5K",
+          "targetRange": "21:40 – 22:05",
+          "note": "Speed reserve benchmark (~4:20–4:25/km or 6:58–7:06/mi)"
+        },
+        {
+          "distance": "10K",
+          "targetRange": "45:00 – 45:45",
+          "note": "Aerobic threshold indicator (~4:30–4:35/km or 7:15–7:22/mi)"
+        },
+        {
+          "distance": "Full Marathon",
+          "targetRange": "3:28:00 – 3:35:00",
+          "note": "Equivalent marathon goal with dedicated long-run progression"
+        }
+      ],
+      "trainingPaces": [
+        {
+          "zone": "Easy / Recovery",
+          "pacePerMile": "8:35 – 9:15 /mi",
+          "pacePerKm": "5:20 – 5:45 /km",
+          "purpose": "Build aerobic endurance and recover between tempo sessions"
+        },
+        {
+          "zone": "Half Marathon Pace (HMP)",
+          "pacePerMile": "7:36 – 7:38 /mi",
+          "pacePerKm": "4:43 – 4:44 /km",
+          "purpose": "Dial in 1:40 race cadence, breathing rhythm, and gel intake"
+        },
+        {
+          "zone": "Lactate Threshold (T)",
+          "pacePerMile": "7:22 – 7:30 /mi",
+          "pacePerKm": "4:35 – 4:40 /km",
+          "purpose": "20-minute tempos and cruise intervals to extend sustainable pace"
+        },
+        {
+          "zone": "VO2max Intervals (I)",
+          "pacePerMile": "6:45 – 6:55 /mi",
+          "pacePerKm": "4:12 – 4:18 /km",
+          "purpose": "800m–1000m repeats to lift aerobic ceiling and efficiency"
+        }
+      ],
+      "tips": [
+        {
+          "title": "Pass 10K controlled around 47:24–47:45",
+          "body": "Keep the opening 5K relaxed at 23:42–23:55 so legs stay springy past kilometer 15. On a negative split (47:45 / 52:05), lift to 4:41/km over the final 11.1K for a 1:39:50 finish."
+        },
+        {
+          "title": "Hold 4:44/km or 7:37/mi for a built-in cushion",
+          "body": "Running 4:44/km finishes in 1:39:52 (8 seconds ahead) and 7:37/mi finishes in 1:39:51. Verify elapsed splits at 5K (23:42), 10K (47:24), 15K (1:11:06), and 20K (1:34:48)."
+        },
+        {
+          "title": "Fuel consistently across 100 minutes of racing",
+          "body": "Eat a familiar high-carb breakfast 2–3 hours before the gun and take 2 energy gels around 35 and 70 minutes with water to avoid late-race fade.",
+          "link": {
+            "label": "Read our pre-run fueling & carb timing guide",
+            "href": "/blog/what-to-eat-before-running"
+          }
+        }
+      ],
+      "faqs": [
+        {
+          "question": "What pace do I need for a 1:40 half marathon?",
+          "answer": "A 1:40:00 half marathon (21.0975 km / 13.11 miles) requires an exact average pace of 4:44.4 per kilometer (rounded 4:44/km) or 7:37.7 per mile (rounded 7:38/mi), equal to 12.66 km/h or 7.87 mph."
+        },
+        {
+          "question": "What are the 5K, 10K, and 15K splits for a 1:40 half marathon?",
+          "answer": "On even splits for 1:40:00, pass 5K in 23:42, 10K in 47:24, 15K in 1:11:06, and 20K in 1:34:48 before crossing the finish in 1:40:00."
+        },
+        {
+          "question": "Does running 4:44/km break 1:40 in a half marathon?",
+          "answer": "Yes—holding exactly 4:44/km across 21.0975 km finishes in 1:39:52 (8 seconds under 1:40:00). By contrast, rounding up to 4:45/km finishes in 1:40:13."
+        },
+        {
+          "question": "What 5K and 10K times match a 1:40 half marathon?",
+          "answer": "A 1:40:00 half marathon aligns with roughly VDOT 45.1, equivalent to a 21:40–22:05 5K, a 45:00–45:45 10K, or a 3:28:00–3:35:00 full marathon with appropriate endurance mileage.",
+          "link": {
+            "label": "Calculate your exact VDOT ~45.1 training paces",
+            "href": "/vdot-calculator"
+          }
+        },
+        {
+          "question": "Is a 1:40 half marathon a good time?",
+          "answer": "Yes—a 1:40:00 half marathon beats the adult male Intermediate standard (1:45:48) and comfortably clears the adult female Advanced standard (1:47:50).",
+          "link": {
+            "label": "Compare half marathon standards by age & gender",
+            "href": "/running-times/half-marathon"
+          }
+        }
+      ],
+      "relatedLinks": [
+        {
+          "href": "/pace-charts/half-marathon",
+          "label": "Full Half Marathon Pace Chart (1:10 – 3:15)"
+        },
+        {
+          "href": "/pace-charts/half-marathon/1-30",
+          "label": "← 1:30 Half Marathon Pace Chart"
+        },
+        {
+          "href": "/pace-charts/half-marathon/1-45",
+          "label": "1:45 Half Marathon Pace Chart →"
+        },
+        {
+          "href": "/pace-charts/marathon/3-30",
+          "label": "3:30 Marathon Pace Chart (Equivalent Marathon Goal)"
+        },
+        {
+          "href": "/running-times/half-marathon",
+          "label": "Average Half Marathon Time by Age & Gender"
+        },
+        {
+          "href": "/half-marathon-training-plan",
+          "label": "Half Marathon Training Plan"
+        },
+        {
+          "href": "/vdot-calculator",
+          "label": "VDOT Training Pace Calculator"
+        },
+        {
+          "href": "/running-pace-calculator",
+          "label": "Running Pace Calculator"
+        },
+        {
+          "href": "/race-time-predictor",
+          "label": "Race Time Predictor"
+        },
+        {
+          "href": "/blog/what-to-eat-before-running",
+          "label": "What to Eat Before a Run"
+        }
+      ]
+    }
   }
 }

@@ -4038,7 +4038,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 122
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
@@ -4154,7 +4154,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 417
+          "line": 411
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
@@ -4162,7 +4162,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 188
+          "line": 182
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
@@ -4251,6 +4251,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
           "line": 95
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/[distance]/page.tsx",
+          "line": 54
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",

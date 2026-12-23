@@ -163,11 +163,16 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/walking-calorie-calculator" &&
         pathname !== "/running-calorie-calculator" &&
         pathname !== "/pace-band-generator" &&
+        pathname !== "/running-times/1k" &&
         pathname !== "/running-times/1-mile" &&
+        pathname !== "/running-times/1-5-mile" &&
         pathname !== "/running-times/3k" &&
+        pathname !== "/running-times/2-mile" &&
         pathname !== "/running-times/3-mile" &&
         pathname !== "/running-times/5k" &&
+        pathname !== "/running-times/5-mile" &&
         pathname !== "/running-times/10k" &&
+        pathname !== "/running-times/10-mile" &&
         pathname !== "/running-times/half-marathon" &&
         pathname !== "/running-times/marathon" &&
         pathname !== "/docs/guide/garmin-connect-alternative-for-training-load" &&

@@ -652,7 +652,16 @@ describe("sitemap", () => {
     for (const path of [
       "/rowing-calorie-calculator",
       "/hiking-calorie-calculator",
+      "/pace-charts/marathon/3-15",
       "/pace-charts/marathon/3-25",
+      "/pace-charts/marathon/4-30",
+      "/pace-charts/half-marathon/1-30",
+      "/pace-charts/half-marathon/1-40",
+      "/running-times/1k",
+      "/running-times/1-5-mile",
+      "/running-times/2-mile",
+      "/running-times/5-mile",
+      "/running-times/10-mile",
       "/track-split-calculator",
     ]) {
       const fullUrl = `https://www.trainingload.ai${path}`;
@@ -664,6 +673,26 @@ describe("sitemap", () => {
         "x-default": fullUrl,
       });
       expect(entries.some((entry) => entry.url.endsWith(`/zh${path}`))).toBe(
+        false,
+      );
+      expect(entries.some((entry) => entry.url.endsWith(`/ja${path}`))).toBe(
+        false,
+      );
+    }
+
+    for (const mcpPath of ["/features/mcp/coros", "/features/mcp/wahoo"]) {
+      const fullUrl = `https://www.trainingload.ai${mcpPath}`;
+      const found = entries.find((entry) => entry.url === fullUrl);
+      expect(found).toBeDefined();
+      expect(found?.priority).toBe(0.86);
+      expect(found?.alternates?.languages).toEqual({
+        en: fullUrl,
+        "x-default": fullUrl,
+      });
+      expect(entries.some((entry) => entry.url.endsWith(`/zh${mcpPath}`))).toBe(
+        false,
+      );
+      expect(entries.some((entry) => entry.url.endsWith(`/ja${mcpPath}`))).toBe(
         false,
       );
     }

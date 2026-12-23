@@ -28,9 +28,11 @@ type FlowClientNode = {
 
 const SOURCE_ID_BY_SLUG: Record<McpDataSourcePageSlug, McpDiagramSourceId> = {
   garmin: "garmin",
+  coros: "coros",
   "apple-health": "appleHealth",
   "intervals-icu": "intervals",
   strava: "strava",
+  wahoo: "wahoo",
 };
 
 const FLOW_CLIENTS: readonly FlowClientNode[] = [

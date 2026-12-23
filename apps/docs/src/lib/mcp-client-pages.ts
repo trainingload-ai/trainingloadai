@@ -19,9 +19,11 @@ export const MCP_AI_CLIENT_PAGE_SLUGS = [
 
 export const MCP_DATA_SOURCE_PAGE_SLUGS = [
   "garmin",
+  "coros",
   "apple-health",
   "intervals-icu",
   "strava",
+  "wahoo",
 ] as const;
 
 export const MCP_CLIENT_PAGE_SLUGS = [
@@ -53,9 +55,11 @@ export const MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS: Partial<
   Record<McpDiagramSourceId, `/features/mcp/${McpDataSourcePageSlug}`>
 > = {
   garmin: "/features/mcp/garmin",
+  coros: "/features/mcp/coros",
   strava: "/features/mcp/strava",
   intervals: "/features/mcp/intervals-icu",
   appleHealth: "/features/mcp/apple-health",
+  wahoo: "/features/mcp/wahoo",
 };
 
 export type McpClientVisualKey = "week" | "fuel" | "recovery";
@@ -92,9 +96,11 @@ const CLIENT_DOCS_HREFS: Record<McpClientPageSlug, string> = {
   grok: "/docs/mcp/connect",
   cursor: "/docs/mcp/clients/cursor",
   garmin: "/docs/guide/connect-third-party-platforms",
+  coros: "/docs/guide/connect-third-party-platforms",
   "apple-health": "/docs/guide/workout-sync-to-devices",
   "intervals-icu": "/docs/guide/connect-third-party-platforms",
   strava: "/docs/guide/connect-third-party-platforms",
+  wahoo: "/docs/guide/connect-third-party-platforms",
 };
 
 function createDataSourceSnippets(slug: McpDataSourcePageSlug): readonly McpClientSnippet[] {
@@ -359,6 +365,19 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     visualOrder: ["week", "fuel", "recovery"],
     manualSnippets: createDataSourceSnippets("garmin"),
   },
+  coros: {
+    slug: "coros",
+    kind: "data-source",
+    routePath: "/features/mcp/coros",
+    iconId: "anyMcp",
+    sourceIconId: "coros",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.coros,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: createDataSourceSnippets("coros"),
+  },
   "apple-health": {
     slug: "apple-health",
     kind: "data-source",
@@ -397,6 +416,19 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     docsGuideHref: CLIENT_DOCS_HREFS.strava,
     visualOrder: ["week", "fuel", "recovery"],
     manualSnippets: createDataSourceSnippets("strava"),
+  },
+  wahoo: {
+    slug: "wahoo",
+    kind: "data-source",
+    routePath: "/features/mcp/wahoo",
+    iconId: "anyMcp",
+    sourceIconId: "wahoo",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.wahoo,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: createDataSourceSnippets("wahoo"),
   },
 } as const;
 

@@ -192,20 +192,29 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/pace-charts/15k" ||
     pathname === "/pace-charts/10-miles" ||
     pathname === "/pace-charts/half-marathon" ||
+    pathname === "/pace-charts/half-marathon/1-30" ||
+    pathname === "/pace-charts/half-marathon/1-40" ||
     pathname === "/pace-charts/half-marathon/1-45" ||
     pathname === "/pace-charts/half-marathon/2-00" ||
     pathname === "/pace-charts/marathon" ||
     pathname === "/pace-charts/marathon/2-55" ||
     pathname === "/pace-charts/marathon/3-00" ||
+    pathname === "/pace-charts/marathon/3-15" ||
     pathname === "/pace-charts/marathon/3-25" ||
     pathname === "/pace-charts/marathon/3-30" ||
     pathname === "/pace-charts/marathon/3-45" ||
     pathname === "/pace-charts/marathon/4-00" ||
+    pathname === "/pace-charts/marathon/4-30" ||
+    pathname === "/running-times/1k" ||
     pathname === "/running-times/1-mile" ||
+    pathname === "/running-times/1-5-mile" ||
     pathname === "/running-times/3k" ||
+    pathname === "/running-times/2-mile" ||
     pathname === "/running-times/3-mile" ||
     pathname === "/running-times/5k" ||
+    pathname === "/running-times/5-mile" ||
     pathname === "/running-times/10k" ||
+    pathname === "/running-times/10-mile" ||
     pathname === "/running-times/half-marathon" ||
     pathname === "/running-times/marathon" ||
     pathname === "/age-grading-calculator" ||
@@ -282,21 +291,30 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/pace-charts/10k": "2026-12-04",
   "/pace-charts/15k": "2026-12-05",
   "/pace-charts/half-marathon": "2026-12-04",
+  "/pace-charts/half-marathon/1-30": "2026-12-23",
+  "/pace-charts/half-marathon/1-40": "2026-12-23",
   "/pace-charts/half-marathon/1-45": "2026-12-12",
   "/pace-charts/half-marathon/2-00": "2026-12-09",
   "/pace-charts/marathon": "2026-12-04",
   "/pace-charts/marathon/2-55": "2026-12-15",
+  "/pace-charts/marathon/3-15": "2026-12-23",
   "/pace-charts/marathon/3-25": "2026-12-19",
   "/pace-charts/marathon/3-45": "2026-12-12",
+  "/pace-charts/marathon/4-30": "2026-12-23",
   "/fit-to-csv": "2026-12-09",
   "/combine-fit-files": "2026-12-09",
   "/combine-gpx-files": "2026-12-12",
   "/fit-file-repair": "2026-12-12",
+  "/running-times/1k": "2026-12-23",
   "/running-times/1-mile": "2026-12-09",
+  "/running-times/1-5-mile": "2026-12-23",
   "/running-times/3k": "2026-12-15",
+  "/running-times/2-mile": "2026-12-23",
   "/running-times/3-mile": "2026-12-15",
   "/running-times/5k": "2026-12-09",
+  "/running-times/5-mile": "2026-12-23",
   "/running-times/10k": "2026-12-09",
+  "/running-times/10-mile": "2026-12-23",
   "/running-times/half-marathon": "2026-12-10",
   "/running-times/marathon": "2026-12-10",
   "/docs/guide/garmin-connect-alternative-for-training-load": "2026-12-12",
@@ -319,9 +337,11 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/features/mcp/grok": "2026-12-21",
   "/features/mcp/cursor": "2026-12-21",
   "/features/mcp/garmin": "2026-12-21",
+  "/features/mcp/coros": "2026-12-23",
   "/features/mcp/apple-health": "2026-12-21",
   "/features/mcp/intervals-icu": "2026-12-21",
   "/features/mcp/strava": "2026-12-21",
+  "/features/mcp/wahoo": "2026-12-23",
 };
 
 async function safeStatMtimeMs(filePath: string) {
