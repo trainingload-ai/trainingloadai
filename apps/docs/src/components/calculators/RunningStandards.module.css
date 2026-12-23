@@ -312,26 +312,152 @@
 }
 
 .inputGrid {
+  --control-height: 2.75rem;
   display: grid;
-  gap: 1.15rem;
+  column-gap: 1.15rem;
+  row-gap: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
 }
 
-.inputGrid input {
+.inputGrid > [data-slot="field"] {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: auto var(--control-height) auto;
+  grid-template-rows: subgrid;
+  gap: 0;
+  min-width: 0;
+}
+
+.fieldHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.fieldMetaHint {
+  padding-inline: 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
 }
 
-.ageControlStack {
-  display: grid;
-  gap: 0.5rem;
+.inputGrid [data-slot="tool-choice-group"] {
+  min-block-size: var(--control-height);
+  block-size: var(--control-height);
+  align-items: stretch;
+  padding: 0.25rem;
+  background: color-mix(in srgb, var(--foreground) 6%, var(--surface));
 }
 
-.rangeSlider {
-  width: 100%;
-  background-color: var(--card);
-  accent-color: var(--foreground);
+.inputGrid [data-slot="tool-choice-group"] button {
+  min-block-size: 0;
+}
+
+:global(.dark) .inputGrid [data-slot="tool-choice-group"] {
+  background: #0e0e12;
+}
+
+:global(.dark)
+  .inputGrid
+  [data-slot="tool-choice-group"]
+  [data-state="checked"] {
+  background: #24242b;
+}
+
+.inputGrid input {
+  font-size: 1.02rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.ageStepper,
+.inputGrid .timeInput {
+  block-size: var(--control-height);
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  box-shadow: var(--tl-shadow-card);
+}
+
+.inputGrid .timeInput {
+  padding-inline: 0.9rem;
+}
+
+.ageStepper {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  padding-inline: 0.25rem;
+  color: var(--foreground);
+}
+
+.ageStepper:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ageStepper:has([aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
+}
+
+.inputGrid .ageStepper input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  block-size: 100%;
+  padding-inline: 0;
+  text-align: center;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  border: 0;
+}
+
+.ageStepper input::-webkit-inner-spin-button,
+.ageStepper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ageStepper button {
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+  border-radius: var(--tl-radius-compact);
+  color: var(--muted-foreground);
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ageStepper button:enabled:hover,
+.ageStepper button:focus-visible {
+  color: var(--foreground);
+  background: var(--surface);
+}
+
+.ageStepper button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.ageStepper button:enabled:active {
+  background: var(--muted);
+}
+
+.ageStepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .ageStepper,
+  .inputGrid .timeInput {
+    border: 1px solid ButtonText;
+  }
 }
 
 .fieldError {
@@ -358,36 +484,144 @@
 
 .resultTop {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--divider);
+  gap: 1.25rem;
 }
 
 .resultEyebrow {
   font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--brand-text);
+  font-weight: 600;
+  text-transform: none;
+  color: var(--muted-foreground);
 }
 
 .tierHeadline {
   font-family: var(--tl-font-display);
-  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-  font-weight: 700;
+  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  font-weight: 750;
   letter-spacing: -0.025em;
   line-height: 1.15;
   margin-top: 0.2rem;
 }
 
 .nextTierNote {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--muted-foreground);
   margin-top: 0.3rem;
   font-variant-numeric: tabular-nums;
+}
+
+.resultPanel [data-tier="beginner"] {
+  --tier-color: #64748b;
+  --tier-dark: #94a3b8;
+}
+
+.resultPanel [data-tier="novice"] {
+  --tier-color: #0ea5e9;
+  --tier-dark: #38bdf8;
+}
+
+.resultPanel [data-tier="intermediate"] {
+  --tier-color: #10b981;
+  --tier-dark: #34d399;
+}
+
+.resultPanel [data-tier="advanced"] {
+  --tier-color: #f59e0b;
+  --tier-dark: #fbbf24;
+}
+
+.resultPanel [data-tier="elite"] {
+  --tier-color: #f97316;
+  --tier-dark: #fb923c;
+}
+
+:global(.dark) .resultPanel [data-tier] {
+  --tier-color: var(--tier-dark);
+}
+
+.tierBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tier-color) 13%, transparent);
+  color: color-mix(in srgb, var(--tier-color) 42%, var(--foreground));
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tierBadge::before {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--tier-color);
+}
+
+.tierSpectrum {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.tierSegment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.1rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.tierSegment progress {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 8px;
+  margin-bottom: 0.35rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+.tierSegment progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.tierSegment progress::-webkit-progress-value {
+  background: var(--tier-color);
+  border-radius: 999px;
+}
+
+.tierSegment progress::-moz-progress-bar {
+  background: var(--tier-color);
+  border-radius: 999px;
+}
+
+.tierName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.tierSegment[data-active] .tierName {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tierCutoff {
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tierSegment:is([data-active], [data-next]) .tierCutoff {
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 .metricsRow {
@@ -398,6 +632,8 @@
 
 .metricBox {
   display: grid;
+  align-content: start;
+  min-width: 0;
   gap: 0.25rem;
   padding: 0.95rem 1.05rem;
   background: var(--surface);
@@ -412,9 +648,24 @@
 
 .metricValue {
   font-family: var(--tl-font-display);
-  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
-  font-weight: 700;
+  font-size: clamp(1.4rem, 2.2vw, 1.7rem);
+  font-weight: 750;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metricSuffix {
+  margin-inline-start: 0.18rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.unavailable {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .metricMeta {
@@ -912,6 +1163,15 @@
 }
 
 @media (max-width: 900px) {
+  .inputGrid {
+    row-gap: 1rem;
+  }
+
+  .inputGrid > [data-slot="field"] {
+    grid-row: auto;
+    grid-template-rows: auto var(--control-height) auto;
+  }
+
   .inputGrid,
   .durationGrid,
   .tipsGrid {
@@ -950,10 +1210,60 @@
     font-size: 0.82rem;
     line-height: 1.42;
   }
+
+  .tierSpectrum {
+    gap: 0.3rem;
+  }
+}
+
+@media (380px < width <= 640px) {
+  .resultTop {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.2rem 0.5rem;
+  }
+
+  .verdict {
+    display: contents;
+  }
+
+  .tierBadge {
+    grid-area: 1 / 2;
+  }
+
+  .tierHeadline,
+  .nextTierNote {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 520px) {
+  .tierName {
+    font-size: 0.66rem;
+  }
+
+  .tierCutoff {
+    font-size: 0.64rem;
+  }
+
   .metricsRow {
     grid-template-columns: 1fr;
+  }
+
+  .ctaRow a {
+    max-inline-size: 100%;
+    block-size: auto;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 380px) {
+  .resultTop {
+    flex-direction: column;
+    gap: 0.6rem;
   }
 }
