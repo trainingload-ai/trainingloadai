@@ -253,10 +253,6 @@
 .subBox {
   display: grid;
   gap: 0.65rem;
-  padding: 0.9rem;
-  border: 0;
-  border-radius: var(--tl-radius-control);
-  background: var(--card);
 }
 
 .resultsCol {

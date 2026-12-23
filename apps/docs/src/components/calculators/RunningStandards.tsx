@@ -13,6 +13,7 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { TrackedLink } from "@/components/TrackedLink";
+import formStyles from "@/components/tool-form-controls.module.css";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Field,
@@ -259,7 +260,7 @@ export function RunningStandards({
           {liveAnnouncement}
         </div>
 
-        <FieldGroup className={styles.inputGrid}>
+        <FieldGroup className={`${styles.inputGrid} ${formStyles.fields}`}>
           <Field>
             <FieldLabel>{tCommon("genderLabel")}</FieldLabel>
             <ToolChoiceGroup

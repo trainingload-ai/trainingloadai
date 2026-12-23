@@ -523,7 +523,6 @@
 .flow {
   display: grid;
   grid-template-columns: 186px 1fr 248px 1fr 176px;
-  height: 380px;
   margin-top: 52px;
   font-size: 14px;
   background: radial-gradient(
@@ -765,7 +764,6 @@
   }
   .flow {
     grid-template-columns: 1fr;
-    height: auto;
     font-size: 13px;
     background-size: 100% 70%;
     background-position: center;

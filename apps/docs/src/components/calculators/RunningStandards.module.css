@@ -329,6 +329,7 @@
 
 .rangeSlider {
   width: 100%;
+  background-color: var(--card);
   accent-color: var(--foreground);
   cursor: pointer;
 }

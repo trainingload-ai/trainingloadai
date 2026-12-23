@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
+import formStyles from "@/components/tool-form-controls.module.css";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -437,7 +438,7 @@ export function StepsToMilesClient({
     <>
       <div className={styles.workbench}>
         <section
-          className={styles.panel}
+          className={`${styles.panel} ${formStyles.fields}`}
           aria-labelledby="steps-calculator-title"
         >
           <div className={styles.panelHead}>

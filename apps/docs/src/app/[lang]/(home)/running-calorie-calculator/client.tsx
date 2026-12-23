@@ -565,7 +565,7 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
     >
       <FieldErrorAnnouncement message={liveErrorAnnouncement} />
 
-      <div className={styles.panel}>
+      <div className={`${styles.panel} ${formStyles.fields}`}>
         <div className={styles.panelHead}>
           <h2 className={styles.panelTitle}>{t("panelTitle")}</h2>
           <button
@@ -642,7 +642,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
                   }))
                 }
                 onBlur={(e) => committed.commit("distance", e.target.value)}
-                className={formStyles.input}
               />
               {distanceErrorText ? (
                 <p id="running-distance-error" className={styles.fieldError}>
@@ -695,7 +694,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
                   }))
                 }
                 onBlur={(e) => committed.commit("duration", e.target.value)}
-                className={formStyles.input}
               />
               {durationErrorText ? (
                 <p id="running-duration-error" className={styles.fieldError}>
@@ -784,7 +782,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
                     `${e.target.value}:${state.paceSecText}`,
                   )
                 }
-                className={formStyles.input}
               />
             </div>
             <div className={styles.paceFieldSub}>
@@ -814,7 +811,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
                     `${state.paceMinText}:${e.target.value}`,
                   )
                 }
-                className={formStyles.input}
               />
             </div>
           </div>
@@ -868,7 +864,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
               }))
             }
             onBlur={(e) => committed.commit("weight", e.target.value)}
-            className={formStyles.input}
           />
           {weightErrorText ? (
             <p id="running-weight-error" className={styles.fieldError}>
@@ -932,7 +927,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
                   }))
                 }
                 onBlur={(e) => committed.commit("grade", e.target.value)}
-                className={formStyles.input}
               />
               {gradeErrorText ? (
                 <p id="running-grade-error" className={styles.fieldError}>
@@ -1015,7 +1009,6 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
                   }))
                 }
                 onBlur={(e) => committed.commit("elevation", e.target.value)}
-                className={formStyles.input}
               />
               {elevationErrorText ? (
                 <p id="running-elevation-error" className={styles.fieldError}>
