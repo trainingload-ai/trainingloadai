@@ -91,6 +91,7 @@ export const ACTIVITY_PRESETS: readonly ActivityPreset[] = [
 ] as const;
 
 export const STEP_PRESETS = [2000, 5000, 7000, 8000, 10000, 15000] as const;
+export const METRIC_STEP_PRESETS = [5000, 8000, 10000, 15000, 20000] as const;
 
 export function getActivityPreset(mode: StepActivityMode): ActivityPreset {
   return (
@@ -363,6 +364,47 @@ export function buildHeightReferenceTable(): HeightReferenceRow[] {
       run5kMiles: run5k.miles,
       walk10kMiles: walk10k.miles,
       stepsPerMileWalk: walk5k.stepsPerMile,
+    };
+  });
+}
+
+export interface MetricHeightReferenceRow {
+  heightCm: number;
+  strideCm: number;
+  walk5kKm: number;
+  walk10kKm: number;
+  run5kKm: number;
+  stepsPerKmWalk: number;
+}
+
+export function buildMetricHeightReferenceTable(): MetricHeightReferenceRow[] {
+  const cmList = [150, 155, 160, 165, 170, 175, 180, 185];
+  return cmList.map((heightCm) => {
+    const walk5k = calculateStepsToDistance({
+      steps: 5000,
+      heightCm,
+      sex: "average",
+      mode: "average_walk",
+    })!;
+    const walk10k = calculateStepsToDistance({
+      steps: 10000,
+      heightCm,
+      sex: "average",
+      mode: "average_walk",
+    })!;
+    const run5k = calculateStepsToDistance({
+      steps: 5000,
+      heightCm,
+      sex: "average",
+      mode: "run",
+    })!;
+    return {
+      heightCm,
+      strideCm: walk5k.stepLengthCm,
+      walk5kKm: walk5k.kilometers,
+      walk10kKm: walk10k.kilometers,
+      run5kKm: run5k.kilometers,
+      stepsPerKmWalk: walk5k.stepsPerKm,
     };
   });
 }

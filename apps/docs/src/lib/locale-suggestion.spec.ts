@@ -64,7 +64,6 @@ describe("browser language suggestions", () => {
     "/running-times/5k",
     "/running-times/10k",
     "/running-times/half-marathon",
-    "/running-times/marathon",
     "/cooper-test-calculator",
     "/swimming-calorie-calculator",
     "/stationary-bike-calorie-calculator",
@@ -90,13 +89,18 @@ describe("browser language suggestions", () => {
     );
   });
 
-  it("only suggests JA or EN on bilingual marathon pace chart routes", () => {
-    expect(
-      buildLocaleSuggestionHref("/pace-charts/marathon/4-00", "ja"),
-    ).toBe("/ja/pace-charts/marathon/4-00");
-    expect(
-      buildLocaleSuggestionHref("/pace-charts/marathon/4-00", "zh"),
-    ).toBeNull();
+  it("only suggests JA or EN on bilingual EN+JA routes", () => {
+    for (const path of [
+      "/pace-charts/marathon/4-00",
+      "/running-times/marathon",
+      "/steps-to-miles-calculator",
+      "/walking-calorie-calculator",
+      "/running-calorie-calculator",
+      "/features/mcp/garmin",
+    ]) {
+      expect(buildLocaleSuggestionHref(path, "ja")).toBe(`/ja${path}`);
+      expect(buildLocaleSuggestionHref(path, "zh")).toBeNull();
+    }
     expect(buildLocaleSuggestionHref("/pace-charts/5k", "ja")).toBeNull();
   });
 });

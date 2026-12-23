@@ -251,6 +251,11 @@ describe("sitemap", () => {
       "/pace-charts/marathon/3-00",
       "/pace-charts/marathon/3-30",
       "/pace-charts/marathon/4-00",
+      "/running-times/marathon",
+      "/steps-to-miles-calculator",
+      "/walking-calorie-calculator",
+      "/running-calorie-calculator",
+      "/features/mcp/garmin",
     ]);
 
     for (const path of BILINGUAL_EN_JA_PATHS) {
@@ -261,12 +266,13 @@ describe("sitemap", () => {
         ja: jaUrl,
         "x-default": enUrl,
       };
+      const expectedPriority = path.startsWith("/features/mcp/") ? 0.86 : 0.8;
       const enEntry = entries.find((entry) => entry.url === enUrl);
       const jaEntry = entries.find((entry) => entry.url === jaUrl);
       expect(enEntry).toBeDefined();
       expect(jaEntry).toBeDefined();
-      expect(enEntry?.priority).toBe(0.8);
-      expect(jaEntry?.priority).toBe(0.8);
+      expect(enEntry?.priority).toBe(expectedPriority);
+      expect(jaEntry?.priority).toBe(expectedPriority);
       expect(enEntry?.alternates?.languages).toEqual(expectedAlternates);
       expect(jaEntry?.alternates?.languages).toEqual(expectedAlternates);
       for (const blocked of [
@@ -337,6 +343,7 @@ describe("sitemap", () => {
     expect(walkingEntry).toBeDefined();
     expect(Object.keys(walkingEntry?.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
 
@@ -349,7 +356,7 @@ describe("sitemap", () => {
     expect(runningCalorieEntry?.priority).toBe(0.8);
     expect(
       Object.keys(runningCalorieEntry?.alternates?.languages ?? {}),
-    ).toEqual(["en", "x-default"]);
+    ).toEqual(["en", "ja", "x-default"]);
     expect(
       entries.some((entry) =>
         entry.url.endsWith("/zh/running-calorie-calculator"),
@@ -431,7 +438,7 @@ describe("sitemap", () => {
     expect(marathonStandardsEntry?.priority).toBe(0.8);
     expect(
       Object.keys(marathonStandardsEntry?.alternates?.languages ?? {}),
-    ).toEqual(["en", "x-default"]);
+    ).toEqual(["en", "ja", "x-default"]);
     expect(
       entries.some((entry) => entry.url.endsWith("/zh/running-times/marathon")),
     ).toBe(false);

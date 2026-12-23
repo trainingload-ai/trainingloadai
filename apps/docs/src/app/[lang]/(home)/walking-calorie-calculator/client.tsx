@@ -73,6 +73,7 @@ import {
   type StrideUnit,
   type WalkingInputMode,
   type WalkingQueryState,
+  type WalkingUnitSystem,
   type WeightUnit,
 } from "@/lib/walking-calories";
 import styles from "./walking-calorie-calculator.module.css";
@@ -94,12 +95,14 @@ function clamp(value: number, min: number, max: number): number {
 
 export function WalkingCalorieClient({
   stepsCalculatorHref,
+  unitSystem = "imperial",
 }: {
   stepsCalculatorHref: string;
+  unitSystem?: WalkingUnitSystem;
 }) {
   const t = useTranslations("walkingCalorieCalculator.client");
   const [state, setState] = useState<WalkingQueryState>(() =>
-    createDefaultWalkingQueryState(),
+    createDefaultWalkingQueryState(unitSystem),
   );
   const [urlReady, setUrlReady] = useState(false);
   const committed = useCommittedFields();
@@ -112,20 +115,20 @@ export function WalkingCalorieClient({
     const search = window.location.search;
     /* eslint-disable react-hooks/set-state-in-effect -- restore shared URL query after SSR */
     if (search) {
-      setState(parseWalkingQuery(search));
+      setState(parseWalkingQuery(search, unitSystem));
     }
     setUrlReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [unitSystem]);
 
   useEffect(() => {
     if (!urlReady) return;
-    const nextSearch = serializeWalkingQuery(state);
+    const nextSearch = serializeWalkingQuery(state, unitSystem);
     if (window.location.search !== nextSearch) {
       const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
       window.history.replaceState(window.history.state, "", nextUrl);
     }
-  }, [state, urlReady]);
+  }, [state, unitSystem, urlReady]);
 
   const weightMin =
     state.weightUnit === "kg" ? MIN_WEIGHT_KG : MIN_WEIGHT_LBS;
@@ -653,7 +656,7 @@ export function WalkingCalorieClient({
           <button
             type="button"
             className={styles.resetButton}
-            onClick={() => setState(createDefaultWalkingQueryState())}
+            onClick={() => setState(createDefaultWalkingQueryState(unitSystem))}
           >
             <RotateCcw className="mr-1 inline size-3.5" aria-hidden="true" />
             {t("reset")}

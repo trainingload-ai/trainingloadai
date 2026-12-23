@@ -65,7 +65,6 @@ it.each([
   "/running-times/5k",
   "/running-times/10k",
   "/running-times/half-marathon",
-  "/running-times/marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
@@ -94,6 +93,11 @@ it.each([
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/4-00",
+  "/running-times/marathon",
+  "/steps-to-miles-calculator",
+  "/walking-calorie-calculator",
+  "/running-calorie-calculator",
+  "/features/mcp/garmin",
 ])("restricts locale switching to EN and JA on %s", (path) => {
   expect(canSwitchLocale(path)).toBe(true);
   expect(buildLocalePathname(path, "en")).toBe(path);

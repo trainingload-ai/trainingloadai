@@ -9,6 +9,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import {
+  BILINGUAL_EN_JA_PATHS,
   BILINGUAL_EN_ZH_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   ENGLISH_ONLY_ROUTES,
@@ -69,6 +70,12 @@ const enMessages = JSON.parse(
     "utf8",
   ),
 );
+const jaMessages = JSON.parse(
+  fs.readFileSync(
+    path.resolve(process.cwd(), "../../packages/messages/docs/ja.json"),
+    "utf8",
+  ),
+);
 
 const zhMessages = JSON.parse(
   fs.readFileSync(
@@ -83,7 +90,12 @@ vi.mock("next-intl/server", () => ({
     async ({ locale = "en", namespace }: { locale?: string; namespace?: string }) =>
       createTranslator({
         locale,
-        messages: locale === "zh" ? zhMessages : enMessages,
+        messages:
+          locale === "ja"
+            ? jaMessages
+            : locale === "zh"
+              ? zhMessages
+              : enMessages,
         namespace,
       }),
   ),
@@ -440,9 +452,10 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     expect(intervalsText).toMatch(/API key/i);
   });
 
-  it("returns exact Metadata for EN (+ ZH for deepseek) and throws notFound() for blocked locales and unknown slugs", async () => {
+  it("returns exact Metadata for EN (+ JA for garmin, + ZH for deepseek) and throws notFound() for blocked locales and unknown slugs", async () => {
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const expected = EXPECTED_SEO[slug];
+      const isJaAllowed = slug === "garmin";
       const metadata = await generateMetadata({
         params: Promise.resolve({ lang: "en", client: slug }),
       });
@@ -451,8 +464,13 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       expect(metadata.description).toBe(expected.description);
       expect(metadata.alternates).toEqual({
         canonical: expected.canonical,
-        languages:
-          slug === "deepseek"
+        languages: isJaAllowed
+          ? {
+              en: expected.canonical,
+              ja: "https://www.trainingload.ai/ja/features/mcp/garmin",
+              "x-default": expected.canonical,
+            }
+          : slug === "deepseek"
             ? {
                 en: expected.canonical,
                 "zh-Hans":
@@ -470,13 +488,37 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       });
 
       const blockedLocales =
-        slug === "deepseek" ? NON_BILINGUAL_EN_ZH_LOCALES : NON_ENGLISH_LOCALES;
+        slug === "deepseek"
+          ? NON_BILINGUAL_EN_ZH_LOCALES
+          : isJaAllowed
+            ? NON_ENGLISH_LOCALES.filter((l) => l !== "ja")
+            : NON_ENGLISH_LOCALES;
       for (const locale of blockedLocales) {
         await expect(
           generateMetadata({
             params: Promise.resolve({ lang: locale, client: slug }),
           }),
         ).rejects.toThrow("NEXT_NOT_FOUND");
+      }
+
+      if (isJaAllowed) {
+        const jaMeta = await generateMetadata({
+          params: Promise.resolve({ lang: "ja", client: slug }),
+        });
+        expect(jaMeta.title).toBe(
+          "Garmin MCP サーバー（Claude・ChatGPT・Gemini 無料連携）｜TrainingLoad.ai",
+        );
+        expect(jaMeta.description).toBe(
+          "Garmin Connect を Claude・ChatGPT・Gemini・Grok・Codex に無料連携できるリモート MCP サーバー。パスワード共有やローカルスクリプト不要で負荷分析からワークアウト同期まで完結。",
+        );
+        expect(jaMeta.alternates).toEqual({
+          canonical: "https://www.trainingload.ai/ja/features/mcp/garmin",
+          languages: {
+            en: expected.canonical,
+            ja: "https://www.trainingload.ai/ja/features/mcp/garmin",
+            "x-default": expected.canonical,
+          },
+        });
       }
     }
 
@@ -613,6 +655,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       { lang: "en", client: "deepseek" },
       { lang: "zh", client: "deepseek" },
       { lang: "en", client: "garmin" },
+      { lang: "ja", client: "garmin" },
       { lang: "en", client: "coros" },
       { lang: "en", client: "apple-health" },
       { lang: "en", client: "intervals-icu" },
@@ -651,32 +694,73 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "https://www.trainingload.ai/features/mcp/intervals-icu",
       "https://www.trainingload.ai/features/mcp/strava",
       "https://www.trainingload.ai/features/mcp/wahoo",
+      "https://www.trainingload.ai/ja/features/mcp/garmin",
       "https://www.trainingload.ai/zh/features/mcp/deepseek",
     ]);
 
     for (const slug of ENGLISH_ONLY_MCP_CLIENT_SLUGS) {
       const routePath = `/features/mcp/${slug}`;
       const canonical = EXPECTED_SEO[slug].canonical;
+      const isJaAllowed = slug === "garmin";
 
-      expect(ENGLISH_ONLY_ROUTES).toContain(routePath);
-      expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(routePath);
-      expect(isLocaleAllowedForPath("en", routePath)).toBe(true);
-      expect(seoIndexedLanguagesForPath(routePath)).toEqual(["en"]);
-      expect(
-        absoluteAlternatesForPath("https://www.trainingload.ai", routePath),
-      ).toEqual({
-        en: canonical,
-        "x-default": canonical,
-      });
+      if (isJaAllowed) {
+        expect(BILINGUAL_EN_JA_PATHS).toContain(routePath);
+        expect(isLocaleAllowedForPath("en", routePath)).toBe(true);
+        expect(isLocaleAllowedForPath("ja", routePath)).toBe(true);
+        expect(seoIndexedLanguagesForPath(routePath)).toEqual(["en", "ja"]);
+        expect(
+          absoluteAlternatesForPath("https://www.trainingload.ai", routePath),
+        ).toEqual({
+          en: canonical,
+          ja: `https://www.trainingload.ai/ja${routePath}`,
+          "x-default": canonical,
+        });
+      } else {
+        expect(ENGLISH_ONLY_ROUTES).toContain(routePath);
+        expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(routePath);
+        expect(isLocaleAllowedForPath("en", routePath)).toBe(true);
+        expect(seoIndexedLanguagesForPath(routePath)).toEqual(["en"]);
+        expect(
+          absoluteAlternatesForPath("https://www.trainingload.ai", routePath),
+        ).toEqual({
+          en: canonical,
+          "x-default": canonical,
+        });
+      }
 
       const entry = entries.find((item) => item.url === canonical);
       expect(entry).toBeDefined();
-      expect(entry?.alternates?.languages).toEqual({
-        en: canonical,
-        "x-default": canonical,
-      });
+      expect(entry?.alternates?.languages).toEqual(
+        isJaAllowed
+          ? {
+              en: canonical,
+              ja: `https://www.trainingload.ai/ja${routePath}`,
+              "x-default": canonical,
+            }
+          : {
+              en: canonical,
+              "x-default": canonical,
+            },
+      );
 
       for (const locale of NON_ENGLISH_LOCALES) {
+        if (isJaAllowed && locale === "ja") {
+          expect(isLocaleAllowedForPath("ja", routePath)).toBe(true);
+          expect(urls).toContain(
+            `https://www.trainingload.ai/ja${routePath}`,
+          );
+          const jaResp = proxy(
+            new NextRequest(`https://www.trainingload.ai${routePath}`, {
+              headers: { cookie: "NEXT_LOCALE=ja" },
+            }),
+            {} as never,
+          ) as Response;
+          expect(jaResp.status).toBe(307);
+          expect(jaResp.headers.get("location")).toBe(
+            `https://www.trainingload.ai/ja${routePath}`,
+          );
+          continue;
+        }
         expect(isLocaleAllowedForPath(locale, routePath)).toBe(false);
         expect(urls).not.toContain(
           `https://www.trainingload.ai/${locale}${routePath}`,
@@ -752,6 +836,52 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
         `https://www.trainingload.ai/en${deepseekPath}`,
       );
     }
+  });
+
+  it("renders /ja/features/mcp/garmin with exact Japanese H1, 1:1 telemetry, bidirectional setup icon, 5 FAQs, and zero dead /ja/* links", async () => {
+    const html = renderToStaticMarkup(
+      await McpClientLandingPage({
+        params: Promise.resolve({ lang: "ja", client: "garmin" }),
+      }),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelectorAll("h1")).toHaveLength(1);
+    expect(doc.querySelector("h1")?.textContent).toBe(
+      "Garmin を、すべての AI へ",
+    );
+    expect(html).toContain("CTL 68");
+    expect(html).toContain("ATL 74");
+    expect(html).toContain("TSB −6");
+    expect(html).toContain("4×8分 @ 4:05/km");
+    expect(html).toContain("日曜 26 km");
+    expect(html).toContain("65 g/hr");
+    expect(html).toContain("HRV 64 ms");
+    expect(html).toContain("25分 · 50分 · 75分 · 100分");
+    expect(html).not.toContain("25m · 50m");
+    expect(html).toContain(
+      "ブラウザの OAuth 2.1 画面で trainingloadai の連携を承認してください。",
+    );
+    expect(html).toContain("自動で Garmin ウォッチへ送信します。");
+    expect(
+      doc.querySelector("#setup li:first-child .lucide-arrow-right-left"),
+    ).not.toBeNull();
+    expect(
+      doc.querySelector('footer a[href="/ja/features/mcp"]'),
+    ).not.toBeNull();
+    expect(doc.querySelector('footer a[href="/ja/ai-coach"]')).not.toBeNull();
+    expect(
+      doc.querySelector('footer a[href="/ja/training-load"]'),
+    ).not.toBeNull();
+    expect(html).not.toContain("/ja/features/mcp/claude");
+    expect(html).not.toContain("/features/mcp/claude");
+    expect(doc.querySelectorAll("#faq details")).toHaveLength(5);
+    const graph = JSON.parse(
+      doc.querySelector('script[type="application/ld+json"]')!.textContent!,
+    )["@graph"];
+    expect(graph[3].mainEntity).toHaveLength(5);
+    doc.querySelectorAll("script, details").forEach((el) => el.remove());
+    expect(doc.body.textContent).not.toMatch(/\bHub\b|ハブ|\bv4\b|\bBeta\b/i);
+    expect(doc.body.textContent).not.toContain("Trainingload.ai");
   });
 
   it.each(MCP_CLIENT_PAGE_SLUGS)(

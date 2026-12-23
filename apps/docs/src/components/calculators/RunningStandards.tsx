@@ -9,19 +9,16 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { TrackedLink } from "@/components/TrackedLink";
+import formStyles from "@/components/tool-form-controls.module.css";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { trackMarketingEvent } from "@/lib/analytics";
+import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import {
   RUNNING_STANDARDS_MAX_AGE,
   RUNNING_STANDARDS_MIN_AGE,
@@ -37,6 +34,7 @@ import {
   runningStandardsToolId,
   type BostonQualifyingEvaluation,
   type RiegelTargetKey,
+  type RunningStandardEvaluation,
   type RunningStandardsDistanceId,
   type RunningStandardsGender,
   type RunningStandardsTier,
@@ -77,16 +75,83 @@ function riegelLabelKey(
   return "raceMarathon";
 }
 
+function localizeHref(lang: string, href: string): string {
+  if (lang === "en") return href;
+  const queryIndex = href.indexOf("?");
+  const pathname = queryIndex >= 0 ? href.slice(0, queryIndex) : href;
+  const search = queryIndex >= 0 ? href.slice(queryIndex) : "";
+  if (!isLocaleAllowedForPath(lang, pathname)) return href;
+  return `${withLocalePath(lang, pathname)}${search}`;
+}
+
+function TierSpectrum({
+  evaluation,
+  tierLabels,
+}: {
+  evaluation: RunningStandardEvaluation;
+  tierLabels: Record<RunningStandardsTier, string>;
+}) {
+  const { tier, nextTier, benchmarks, timeSeconds } = evaluation;
+  const activeIndex =
+    tier === "below_beginner" ? -1 : RUNNING_STANDARDS_TIERS.indexOf(tier);
+
+  function fillPercent(index: number) {
+    if (tier === "below_beginner") {
+      const progress = Math.round((benchmarks.beginner / timeSeconds) * 65);
+      return index === 0 ? Math.max(14, Math.min(82, progress)) : 0;
+    }
+    if (index < activeIndex || !nextTier) return 100;
+    if (index > activeIndex) return 0;
+
+    const current = benchmarks[tier];
+    const target = benchmarks[nextTier];
+    const ratio =
+      current > target ? (current - timeSeconds) / (current - target) : 0.5;
+    return Math.round(Math.max(0.18, Math.min(0.94, ratio)) * 100);
+  }
+
+  return (
+    <div
+      className={styles.tierSpectrum}
+      data-testid="tier-spectrum"
+      aria-hidden="true"
+    >
+      {RUNNING_STANDARDS_TIERS.map((level, index) => (
+        <div
+          key={level}
+          className={styles.tierSegment}
+          data-tier={level}
+          data-active={level === tier || undefined}
+          data-next={level === nextTier || undefined}
+        >
+          <progress
+            max={100}
+            value={fillPercent(index)}
+            aria-label={tierLabels[level]}
+          />
+          <span className={styles.tierName}>{tierLabels[level]}</span>
+          <span className={styles.tierCutoff}>
+            {formatDurationClock(benchmarks[level])}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function RunningStandards({
   distanceId,
+  lang = "en",
   betweenCalculatorAndTables,
 }: {
   distanceId: RunningStandardsDistanceId;
+  lang?: string;
   betweenCalculatorAndTables?: ReactNode;
 }) {
   const tCommon = useTranslations("runningStandards.common");
   const tDistance = useTranslations(`runningStandards.distances.${distanceId}`);
   const config = getDistanceConfig(distanceId);
+  const preferredPaceUnit = lang === "ja" ? "km" : config.defaultPaceUnit;
   const minAge = config.minAge ?? RUNNING_STANDARDS_MIN_AGE;
   const tableAges = getTableAgesForDistance(distanceId);
   const plusBracketAge = tableAges[tableAges.length - 1];
@@ -103,6 +168,7 @@ export function RunningStandards({
   const started = useRef(false);
 
   const parsedAge = parseAgeInput(ageText, minAge);
+  const stepperAge = parsedAge ?? config.defaultInput.age;
   const parsedTime = parseTimeToSeconds(timeText);
   const validTime =
     parsedTime != null && isTimeInRange(distanceId, parsedTime)
@@ -127,7 +193,7 @@ export function RunningStandards({
 
   const highlightedAge = config.exactTableAges
     ? evaluation?.highlightedTableAge
-    : nearestTableAge(parsedAge ?? config.defaultInput.age, distanceId);
+    : nearestTableAge(stepperAge, distanceId);
   const maleRows = useMemo(
     () => buildStandardsTableRows(distanceId, "male"),
     [distanceId],
@@ -153,6 +219,11 @@ export function RunningStandards({
     advanced: tCommon("tiers.advanced"),
     elite: tCommon("tiers.elite"),
   };
+
+  const rawPercentile = evaluation
+    ? tCommon("percentileValue", { percentile: evaluation.percentile })
+    : "";
+  const percentileParts = rawPercentile.match(/^(\d+)(.*)$/);
 
   const tableLabelVars = {
     "--label-1": JSON.stringify(tierLabels.beginner),
@@ -246,9 +317,11 @@ export function RunningStandards({
           {liveAnnouncement}
         </div>
 
-        <FieldGroup className={styles.inputGrid}>
+        <FieldGroup className={`${styles.inputGrid} ${formStyles.fields}`}>
           <Field>
-            <FieldLabel>{tCommon("genderLabel")}</FieldLabel>
+            <div className={styles.fieldHeader}>
+              <FieldLabel>{tCommon("genderLabel")}</FieldLabel>
+            </div>
             <ToolChoiceGroup
               value={gender}
               onValueChange={(next) => {
@@ -265,14 +338,31 @@ export function RunningStandards({
           </Field>
 
           <Field data-invalid={showAgeError || undefined}>
-            <FieldLabel htmlFor={ageInputId}>{tCommon("ageLabel")}</FieldLabel>
-            <FieldDescription id={ageHintId}>
-              {tCommon("ageHint", {
-                min: minAge,
-                max: RUNNING_STANDARDS_MAX_AGE,
-              })}
-            </FieldDescription>
-            <div className={styles.ageControlStack}>
+            <div className={styles.fieldHeader}>
+              <FieldLabel htmlFor={ageInputId}>
+                {tCommon("ageLabel")}
+              </FieldLabel>
+              <span className={styles.fieldMetaHint} aria-hidden="true">
+                {minAge}–{RUNNING_STANDARDS_MAX_AGE}
+              </span>
+              <span id={ageHintId} className={styles.visuallyHidden}>
+                {tCommon("ageHint", {
+                  min: minAge,
+                  max: RUNNING_STANDARDS_MAX_AGE,
+                })}
+              </span>
+            </div>
+            <div className={styles.ageStepper}>
+              <button
+                type="button"
+                aria-label={`${tCommon("ageLabel")} -1`}
+                disabled={stepperAge <= minAge}
+                onClick={() =>
+                  handleAgeChange(String(Math.max(minAge, stepperAge - 1)))
+                }
+              >
+                <Minus className="size-3.5" aria-hidden="true" />
+              </button>
               <Input
                 id={ageInputId}
                 name="running-standards-age"
@@ -289,19 +379,18 @@ export function RunningStandards({
                 onChange={(event) => handleAgeChange(event.target.value)}
                 onBlur={handleAgeBlur}
               />
-              <input
-                type="range"
-                min={minAge}
-                max={RUNNING_STANDARDS_MAX_AGE}
-                step={1}
-                value={parsedAge ?? config.defaultInput.age}
-                aria-label={tCommon("ageSliderAria", {
-                  min: minAge,
-                  max: RUNNING_STANDARDS_MAX_AGE,
-                })}
-                className={styles.rangeSlider}
-                onChange={(event) => handleAgeChange(event.target.value)}
-              />
+              <button
+                type="button"
+                aria-label={`${tCommon("ageLabel")} +1`}
+                disabled={stepperAge >= RUNNING_STANDARDS_MAX_AGE}
+                onClick={() =>
+                  handleAgeChange(
+                    String(Math.min(RUNNING_STANDARDS_MAX_AGE, stepperAge + 1)),
+                  )
+                }
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+              </button>
             </div>
             {showAgeError ? (
               <p id={ageErrorId} className={styles.fieldError}>
@@ -314,14 +403,18 @@ export function RunningStandards({
           </Field>
 
           <Field data-invalid={showTimeError || undefined}>
-            <FieldLabel htmlFor={timeInputId}>
-              {tDistance("calculator.timeLabel")}
-            </FieldLabel>
-            <FieldDescription id={timeHintId}>
-              {tDistance("calculator.timeHint")}
-            </FieldDescription>
+            <div className={styles.fieldHeader}>
+              <FieldLabel htmlFor={timeInputId}>
+                {tDistance("calculator.timeLabel")}
+              </FieldLabel>
+              <span id={timeHintId} className={styles.visuallyHidden}>
+                {tDistance("calculator.timeHint")}
+              </span>
+            </div>
             <Input
               id={timeInputId}
+              className={styles.timeInput}
+              placeholder={config.defaultInput.timeText}
               name="running-standards-time"
               type="text"
               inputMode="text"
@@ -351,7 +444,7 @@ export function RunningStandards({
           {evaluation ? (
             <>
               <div className={styles.resultTop}>
-                <div>
+                <div className={styles.verdict}>
                   <p className={styles.resultEyebrow}>
                     {tCommon("resultTitle")}
                   </p>
@@ -393,7 +486,18 @@ export function RunningStandards({
                         })}
                   </p>
                 </div>
+                {evaluation.tier !== "below_beginner" && (
+                  <span
+                    className={styles.tierBadge}
+                    data-tier={evaluation.tier}
+                  >
+                    {tierLabels[evaluation.tier]} ·{" "}
+                    {formatDurationClock(evaluation.timeSeconds)}
+                  </span>
+                )}
               </div>
+
+              <TierSpectrum evaluation={evaluation} tierLabels={tierLabels} />
 
               <div className={styles.metricsRow}>
                 <div className={styles.metricBox}>
@@ -404,7 +508,7 @@ export function RunningStandards({
                     className={styles.metricValue}
                     data-testid="average-pace"
                   >
-                    {config.defaultPaceUnit === "km"
+                    {preferredPaceUnit === "km"
                       ? tCommon("pacePerKm", {
                           pace: formatDurationClock(evaluation.paceSecPerKm),
                         })
@@ -416,7 +520,7 @@ export function RunningStandards({
                     className={styles.metricMeta}
                     data-testid="average-pace-secondary"
                   >
-                    {config.defaultPaceUnit === "km"
+                    {preferredPaceUnit === "km"
                       ? tCommon("pacePerMi", {
                           pace: formatDurationClock(evaluation.paceSecPerMile),
                         })
@@ -461,9 +565,16 @@ export function RunningStandards({
                     className={styles.metricValue}
                     data-testid="peer-percentile"
                   >
-                    {tCommon("percentileValue", {
-                      percentile: evaluation.percentile,
-                    })}
+                    {percentileParts ? (
+                      <>
+                        <span>{percentileParts[1]}</span>
+                        <span className={styles.metricSuffix}>
+                          {percentileParts[2]}
+                        </span>
+                      </>
+                    ) : (
+                      rawPercentile
+                    )}
                   </span>
                   <span className={styles.metricMeta}>
                     {tCommon("percentileMeta", {
@@ -478,7 +589,14 @@ export function RunningStandards({
                   <span className={styles.metricLabel}>
                     {tCommon("vdotLabel")}
                   </span>
-                  <span className={styles.metricValue} data-testid="vdot-score">
+                  <span
+                    className={
+                      evaluation.vdot == null
+                        ? styles.unavailable
+                        : styles.metricValue
+                    }
+                    data-testid="vdot-score"
+                  >
                     {evaluation.vdot != null
                       ? evaluation.vdot.toFixed(1)
                       : tCommon("vdotUnavailable")}
@@ -566,14 +684,14 @@ export function RunningStandards({
 
               <div className={styles.ctaRow}>
                 <TrackedLink
-                  href={evaluation.vdotHref}
+                  href={localizeHref(lang, evaluation.vdotHref)}
                   className={buttonVariants({ size: "default" })}
                   data-slot="button"
                   data-testid="cta-vdot"
                   eventName="related_tool_clicked"
                   eventProperties={{
                     tool_id: toolId,
-                    href: evaluation.vdotHref,
+                    href: localizeHref(lang, evaluation.vdotHref),
                     location: "running_standards_result",
                     label: tCommon("ctaVdot"),
                   }}
@@ -582,14 +700,14 @@ export function RunningStandards({
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </TrackedLink>
                 <TrackedLink
-                  href={evaluation.racePredictorHref}
+                  href={localizeHref(lang, evaluation.racePredictorHref)}
                   className={buttonVariants({ variant: "outline", size: "default" })}
                   data-slot="button"
                   data-testid="cta-predictor"
                   eventName="related_tool_clicked"
                   eventProperties={{
                     tool_id: toolId,
-                    href: evaluation.racePredictorHref,
+                    href: localizeHref(lang, evaluation.racePredictorHref),
                     location: "running_standards_result",
                     label: tCommon("ctaPredictor"),
                   }}
@@ -599,7 +717,7 @@ export function RunningStandards({
                 </TrackedLink>
                 {evaluation.paceChartHref ? (
                   <TrackedLink
-                    href={evaluation.paceChartHref}
+                    href={localizeHref(lang, evaluation.paceChartHref)}
                     className={buttonVariants({
                       variant: "outline",
                       size: "default",
@@ -609,7 +727,7 @@ export function RunningStandards({
                     eventName="related_tool_clicked"
                     eventProperties={{
                       tool_id: toolId,
-                      href: evaluation.paceChartHref,
+                      href: localizeHref(lang, evaluation.paceChartHref),
                       location: "running_standards_result",
                       label: tDistance("calculator.ctaPaceChart"),
                     }}
@@ -620,7 +738,7 @@ export function RunningStandards({
                 ) : null}
                 {evaluation.trainingPlanHref ? (
                   <TrackedLink
-                    href={evaluation.trainingPlanHref}
+                    href={localizeHref(lang, evaluation.trainingPlanHref)}
                     className={buttonVariants({
                       variant: "outline",
                       size: "default",
@@ -630,7 +748,7 @@ export function RunningStandards({
                     eventName="related_tool_clicked"
                     eventProperties={{
                       tool_id: toolId,
-                      href: evaluation.trainingPlanHref,
+                      href: localizeHref(lang, evaluation.trainingPlanHref),
                       location: "running_standards_result",
                       label: tDistance("calculator.ctaTrainingPlan"),
                     }}

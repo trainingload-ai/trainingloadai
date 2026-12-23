@@ -65,6 +65,12 @@ import { McpClientFlowDiagram } from "@/components/mcp/McpClientFlowDiagram";
 import styles from "@/components/mcp/mcp-client-page.module.css";
 
 type PageMessages = typeof messages.mcpClientPages;
+type CommonCopy = PageMessages["common"] & {
+  closing: PageMessages["common"]["closing"] & {
+    aiCoachLink?: string;
+    trainingLoadLink?: string;
+  };
+};
 type BaseClientPageCopy = PageMessages["clients"][keyof PageMessages["clients"]];
 type ClientPageCopy = BaseClientPageCopy & {
   hero: BaseClientPageCopy["hero"] & {
@@ -177,7 +183,7 @@ export async function generateMetadata({
       description: copy.metadata.description,
       type: "website",
       locale: openGraphLocale(lang),
-      siteName: "Trainingload.ai",
+      siteName: "TrainingLoad.ai",
       url: pageUrl,
     },
     twitter: {
@@ -211,7 +217,7 @@ export default async function McpClientLandingPage({
     highlightMcpSnippetList(collectClientPageSnippets(config)),
   ]);
 
-  const common = t.raw("common") as PageMessages["common"];
+  const common = t.raw("common") as CommonCopy;
   const copy = t.raw(`clients.${client}`) as ClientPageCopy;
 
   const baseUrl = siteUrl();
@@ -307,7 +313,7 @@ export default async function McpClientLandingPage({
   ]);
 
   return (
-    <div className={styles.page} data-mcp-client={client}>
+    <div className={styles.page} data-mcp-client={client} lang={lang}>
       <JsonLd data={jsonLd} id={`features-mcp-${client}-jsonld`} />
 
       <header className={styles.hero}>
@@ -576,6 +582,25 @@ export default async function McpClientLandingPage({
               {common.closing.overview}
             </Link>
           </div>
+          {lang === "ja" &&
+            common.closing.aiCoachLink &&
+            common.closing.trainingLoadLink && (
+              <p className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
+                <Link
+                  href={withLocalePath(lang, "/ai-coach")}
+                  className={styles.textLink}
+                >
+                  {common.closing.aiCoachLink}
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link
+                  href={withLocalePath(lang, "/training-load")}
+                  className={styles.textLink}
+                >
+                  {common.closing.trainingLoadLink}
+                </Link>
+              </p>
+            )}
           <Image
             src={`/docs/daily/${screenshotLocale}/getting-started-home.webp`}
             alt={common.closing.alt}

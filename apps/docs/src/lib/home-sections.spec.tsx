@@ -138,9 +138,11 @@ describe("homepage visual and factual upgrade contract", () => {
               "claude-code",
               "deepseek",
             ].map((slug) => `/features/mcp/${slug}`)
-          : lang === "zh"
-            ? ["/zh/features/mcp/deepseek"]
-            : [],
+          : lang === "ja"
+            ? ["/ja/features/mcp/garmin"]
+            : lang === "zh"
+              ? ["/zh/features/mcp/deepseek"]
+              : [],
       );
     },
   );

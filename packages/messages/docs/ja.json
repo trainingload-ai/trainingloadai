@@ -1062,7 +1062,7 @@
       "rpeScale": "RPE 自覚的運動強度",
       "appComparisons": "アプリ比較"
     },
-    "copyright": "© {year} Trainingload.ai. 無断転載を禁じます。",
+    "copyright": "© {year} TrainingLoad.ai. 無断転載を禁じます。",
     "aiPlans": "AIコーチ",
     "blog": "ブログ",
     "documentation": "ドキュメント",
@@ -14030,7 +14030,7 @@
         "title": "計算したペースを、次のランへ。",
         "lead": "区間ごとの目標を決め、実際の距離とタイムを振り返りましょう。",
         "actionTitle": "ペース表から練習計画へ",
-        "actionBody": "Trainingload.ai で練習を計画・記録し、最近の負荷を参考に次の距離と強度を調整できます。",
+        "actionBody": "TrainingLoad.ai で練習を計画・記録し、最近の負荷を参考に次の距離と強度を調整できます。",
         "steps": [
           {
             "title": "今回の結果を残す",
@@ -17553,7 +17553,7 @@
     "fitnessAlt": "Trainingload.ai ネイティブアプリの有酸素能力の推移例。VDOT の結果ではありません",
     "cta": "トレーニングを管理する",
     "demoNote": "画面はサンプルデータです。計算結果はアカウントに自動保存されません。",
-    "learnMore": "Trainingload.ai を見る"
+    "learnMore": "TrainingLoad.ai を見る"
   },
   "toolExperience": {
     "load": {
@@ -18539,6 +18539,1424 @@
         "siblingLabels": {
           "3-30": "サブ3.5（3:30）ペース表を見る",
           "4-00": "サブ4（4:00）ペース表を見る"
+        }
+      }
+    }
+  },
+  "runningStandards": {
+    "common": {
+      "breadcrumbAria": "パンくずリスト",
+      "breadcrumbHome": "ホーム",
+      "breadcrumbTools": "計算ツール",
+      "onThisPageAria": "このページの目次",
+      "reciprocalMileLabel": "1マイル平均タイム（年齢・性別）",
+      "reciprocalFiveKLabel": "5km平均タイム（年齢・性別）",
+      "reciprocalFiveKDescription": "5km完走タイムを男女・年齢別に初心者からエリートまで5段階で判定。1kmペースとVDOTも同時算出。",
+      "reciprocal10kLabel": "10km平均タイム（年齢・性別）",
+      "reciprocalHalfMarathonLabel": "ハーフマラソン平均タイム（年齢・性別）",
+      "reciprocalHalfMarathonDescription": "ハーフマラソン完走タイムを男女・年齢別に5段階で判定し、フルマラソン予測タイムまで自動算出。",
+      "reciprocalMarathonLabel": "フルマラソン平均タイム（男女・年齢別）",
+      "reciprocalMarathonDescription": "フルマラソン（42.195km）の完走タイムを男女・年齢別に5段階で比較。1kmペース、VDOT、BQ基準差も算出。",
+      "calculatorLead": "性別・年齢・完走タイムを入力すると、5段階レベル判定、1km平均ペース、年齢補正スコア、VDOT、他距離の予測タイムを即座に計算します。",
+      "genderLabel": "性別",
+      "genderMale": "男性",
+      "genderFemale": "女性",
+      "ageLabel": "年齢",
+      "ageHint": "{min}〜{max}歳の間で入力してください。",
+      "ageSliderAria": "{min}歳から{max}歳まで年齢を選択",
+      "ageError": "{min}〜{max}歳の整数で入力してください。",
+      "errorPrefix": "エラー",
+      "resultTitle": "あなたのレベル判定結果",
+      "tierLabel": "走力レベル",
+      "tierProgression": "{current} → {next}",
+      "nextTierGap": "次のレベル「{next}」（{target}）まであと {gap}",
+      "nextTierPaceNote": "（目標ペース {paceKm}/km・{paceMi}/mi）",
+      "eliteStatus": "同年齢区分のエリート基準（{target}）を達成・上回っています。",
+      "paceLabel": "平均ペース",
+      "pacePerKm": "{pace}/km",
+      "pacePerMi": "{pace}/mi",
+      "pacePer400m": "{pace} / 400m",
+      "ageGradedLabel": "年齢補正スコア",
+      "ageGradedMeta": "年齢係数 {factor}×",
+      "percentileLabel": "同年代での推定順位",
+      "percentileValue": "{percentile}パーセンタイル",
+      "percentileMeta": "{age}歳・{gender}ランナーの上位 {topPercent}%",
+      "vdotLabel": "相当 VDOT",
+      "vdotUnavailable": "20〜85の範囲外",
+      "vdotMeta": "ダニエルズ・ギルバート式",
+      "predictionsHeading": "リーゲル式による他距離の予測タイム",
+      "predictionsNote": "リーゲル指数（1.06）を用い、各距離に向けた適切な持久トレーニングを前提として算出しています。",
+      "raceMile": "1マイル",
+      "race5k": "5km",
+      "race10k": "10km",
+      "raceHalf": "ハーフマラソン",
+      "raceMarathon": "フルマラソン",
+      "ctaVdot": "VDOT計算ツールで練習ペースを見る",
+      "ctaPredictor": "レースタイム予測で詳しく計算",
+      "invalidPrompt": "赤枠の入力値を修正すると、レベル判定・1kmペース・VDOT・予測タイムが再計算されます。",
+      "tableAgeHeader": "年齢",
+      "tableAgePlus": "{age}歳以上",
+      "selectedRowBadge": "あなたの区分",
+      "highlightedNote": "ハイライト行は選択中の年齢区分（{ageLabel}・{gender}）の基準タイムです。",
+      "tiers": {
+        "below_beginner": "基礎づくり",
+        "beginner": "初心者",
+        "novice": "初級者",
+        "intermediate": "中級者",
+        "advanced": "上級者",
+        "elite": "エリート"
+      }
+    },
+    "distances": {
+      "marathon": {
+        "metadata": {
+          "title": "フルマラソン平均タイム一覧（男女・年齢別）＆レベル判定｜TrainingLoad.ai",
+          "description": "フルマラソン（42.195km）の男女別・年齢別平均タイムを初心者から上級者まで5段階で比較。完走タイムを入力するだけで1kmペース・レベル判定・次大会の目標タイムを無料計算。",
+          "ogAlt": "フルマラソン平均タイムの男女別・年齢別5段階基準一覧とボストンマラソン参加標準記録（BQ）比較チャート",
+          "keywords": [
+            "フルマラソン 平均タイム",
+            "フルマラソン 平均タイム 男性",
+            "フルマラソン 平均タイム 女性",
+            "マラソン 年齢別 平均タイム",
+            "フルマラソン レベル判定",
+            "サブ4 ペース",
+            "初マラソン 目標タイム",
+            "ボストンマラソン 標準記録"
+          ]
+        },
+        "breadcrumbCurrent": "フルマラソン平均タイム",
+        "calculator": {
+          "heading": "完走タイムからレベル判定・1kmペース・BQ差を計算",
+          "timeLabel": "フルマラソン完走タイム（時間:分:秒）",
+          "timeHint": "入力形式：H:MM:SS（例：3:55:00 や 4:22:30）",
+          "timeError": "{min}〜{max}の範囲で H:MM:SS 形式で入力してください。",
+          "ctaPaceChart": "フルマラソンペース表を見る",
+          "ctaTrainingPlan": "18週間マラソン計画を見る"
+        },
+        "bq": {
+          "eyebrow": "ボストンマラソン参加標準記録（BQ 2026）・{gender} {bracket}",
+          "standardBadge": "標準記録：{standard}",
+          "gapOff": "標準記録 {standard} まであと {gap}",
+          "gapUnder": "標準記録 {standard} より {gap} 速い",
+          "gapExact": "標準記録 {standard} と同タイム",
+          "cutoffNote": "BAA 2026公式標準記録はエントリー資格の基準です。応募者が定員を超える年は、標準記録からさらに数分のカットオフ（余裕分）を上回るタイムが必要になります。"
+        },
+        "jump": {
+          "calculator": "レベル判定ツール",
+          "tables": "男女・年齢別一覧",
+          "firstMarathon": "初マラソンの目安",
+          "milestones": "サブ4〜サブ3＆BQ",
+          "faq": "よくある質問"
+        },
+        "hero": {
+          "h1": "フルマラソン平均タイム（男女・年齢別）",
+          "subtitle": "フルマラソン（42.195km）の完走タイムを、大規模大会の一般平均と継続トレーニング層の男女・年齢別5段階基準（初心者〜エリート）で比較。1kmあたりのキロペース、VDOT、ボストンマラソン2026標準記録との差を即座に確認できます。",
+          "quickAnswerTitle": "フルマラソン距離と平均タイムの要点",
+          "quickAnswerItems": [
+            {
+              "label": "公式距離",
+              "value": "42.195 km（26.2マイル）",
+              "detail": "公認ロードコースの公式距離は 42,195 m"
+            },
+            {
+              "label": "一般大会の完走平均",
+              "value": "約 4:21〜4:32",
+              "detail": "大規模市民マラソン全体では男性 約4:15〜4:21・女性 約4:42〜4:48（日本国内の大型大会も男性 約4時間20分前後・女性 約4時間50分前後）"
+            },
+            {
+              "label": "継続ランナー中級基準",
+              "value": "男性 3:42 / 女性 4:19",
+              "detail": "20〜35歳の中級基準：男性 3:42:39（5:17/km）・女性 4:19:06（6:08/km）"
+            }
+          ]
+        },
+        "standardsSection": {
+          "h2": "男女別・年齢別 フルマラソン基準タイム一覧（18〜75歳以上）",
+          "intro": "20〜35歳の標準モデルにWMA準拠の年齢係数を適用し、18歳から75歳以上まで5段階で算出しています。上の計算ツールで性別・年齢・タイムを調整すると、該当区分がハイライト表示されます。",
+          "maleHeading": "男性 フルマラソン年齢別タイム一覧（18〜75歳以上）",
+          "maleCaption": "男性のフルマラソン完走タイム基準（H:MM:SS・初心者〜エリート）",
+          "femaleHeading": "女性 フルマラソン年齢別タイム一覧（18〜75歳以上）",
+          "femaleCaption": "女性のフルマラソン完走タイム基準（H:MM:SS・初心者〜エリート）",
+          "tableFootnote": "20〜35歳基準は継続的に練習するランナーの5段階分布（男性：初心者 5:12:01〜エリート 2:47:42／女性：初心者 5:54:42〜エリート 3:15:48）を反映しています。初マラソンや市民大会の完走ボリューム層は初心者〜初級者帯に集中します。",
+          "chartHeading": "印刷・保存用 フルマラソン年齢別タイム早見チャート",
+          "chartAlt": "男女別・年齢別フルマラソン平均タイム5段階基準チャート（18〜75歳以上）",
+          "chartCaption": "18〜75歳以上の男女別フルマラソン基準タイム（初心者〜エリート）一覧。",
+          "chartDownload": "早見チャートPNGをダウンロード（1200 × 900）"
+        },
+        "firstMarathonSection": {
+          "h2": "初マラソンの現実的な目標タイムとペースは？",
+          "intro": "「フルマラソンの平均タイム」を調べると数値に差が出るのは、市民大会全体の平均と、計画的に走り込むランナーの中央値が異なるためです。両方の基準を知っておくと、初レースのペース配分で無理をしにくくなります。",
+          "cards": [
+            {
+              "badge": "一般市民大会の全体平均",
+              "range": "約 4:21 〜 4:32",
+              "pace": "6:11〜6:27/km",
+              "body": "世界中の大規模大会データを集計すると全体平均は4時間21分〜32分前後（男性 約4:15〜4:21、女性 約4:42〜4:48）。初挑戦や完走重視のランナー、気象条件の影響も含めた現実的な中央ゾーンです。"
+            },
+            {
+              "badge": "継続ランナーの中級基準",
+              "range": "男性 3:42 / 女性 4:19",
+              "pace": "5:17〜6:08/km",
+              "body": "16〜20週間の計画的な練習を積む層では、20〜35歳の中級基準が男性 3:42:39・女性 4:19:06となり、一般大会平均より約35〜40分速い水準になります。"
+            },
+            {
+              "badge": "初マラソンのおすすめ目標",
+              "range": "4:30 〜 5:30",
+              "pace": "6:24〜7:49/km",
+              "body": "初挑戦で最も大切なのは30kmの壁で大失速せず笑顔で完走すること。ハーフ2時間切り経験者なら4:10〜4:30、初めての42.195kmなら4:30〜5:30（初心者〜初級者帯）が再現性の高い目標です。"
+            }
+          ],
+          "dualBenchmarkNote": "初マラソンの鉄則：前半ハーフは目標ペースより1kmあたり5〜10秒抑えて入り、5km以降から1時間あたり糖質60g以上を補給すると、終盤10kmの粘りが大きく変わります。",
+          "planPrompt": "目標タイムから逆算した18週間の段階的ロング走＆テーパリング計画を始めますか？",
+          "planLink": "無料の18週間マラソン練習計画を見る"
+        },
+        "milestonesSection": {
+          "h2": "サブ4・サブ3.5・サブ3など主要目標のキロペース＆VDOT一覧",
+          "intro": "多くの市民ランナーが指標にする主要マイルストーンごとのイーブンペース（min/km・min/mi）、相当VDOT、各ターゲット別の5km通過タイム表へのリンクをまとめました。",
+          "tableCaption": "フルマラソン主要マイルストーン別の1kmペース、マイルペース、相当VDOT、走力位置づけとラップ表リンク",
+          "colMilestone": "目標タイム",
+          "colPaceKm": "キロペース（/km）",
+          "colPaceMi": "マイルペース（/mi）",
+          "colVdot": "VDOT",
+          "colLevel": "走力の目安",
+          "colSplits": "通過タイム表",
+          "rows": {
+            "sub430": {
+              "label": "サブ4.5（4:30:00）",
+              "level": "一般大会の平均ゾーン。初マラソンで歩かず走り切る堅実な目標。",
+              "linkLabel": "フルマラソンペース表"
+            },
+            "sub400": {
+              "label": "サブ4（4:00:00）",
+              "level": "市民ランナー憧れの節目。男性は初級〜中級、女性は中級〜上級相当。",
+              "linkLabel": "サブ4通過ラップ表"
+            },
+            "sub345": {
+              "label": "3時間45分切り（3:45:00）",
+              "level": "成人男性の中級基準（3:42:39）および成人女性の上級基準（3:43:39）に近接。",
+              "linkLabel": "フルマラソンペース表"
+            },
+            "sub330": {
+              "label": "サブ3.5（3:30:00）",
+              "level": "競技志向の市民ランナー上位層。女性35〜39歳のBQ 2026標準記録に到達。",
+              "linkLabel": "サブ3.5通過ラップ表"
+            },
+            "sub300": {
+              "label": "サブ3（3:00:00）",
+              "level": "市民ランナー屈指のステータス。男性35〜39歳のBQ 2026標準記録に到達。",
+              "linkLabel": "サブ3通過ラップ表"
+            }
+          },
+          "paceChartPrompt": "2:30〜5:45の幅広い目標タイムで5km通過表とリストバンドを作りたい方はこちら。",
+          "paceChartLink": "フルマラソンペース早見表を開く",
+          "bqSubHeading": "ボストンマラソン参加標準記録（BQ 2026）年齢区分別一覧",
+          "bqIntro": "BAAは2026年大会から18〜59歳の参加標準記録を5分引き締めました。標準記録の突破は応募条件であり、実際の出場枠獲得には毎年のカットオフ余裕分（数分）の上乗せが推奨されます。",
+          "bqTableCaption": "BAA 2026ボストンマラソン公式参加標準記録（18〜80歳以上・男女別タイムと必要キロペース）",
+          "bqColAgeGroup": "年齢区分",
+          "bqColMen": "男性 BQ",
+          "bqColMenPace": "男性ペース",
+          "bqColWomen": "女性 BQ",
+          "bqColWomenPace": "女性ペース",
+          "bqFootnote": "BAA 2026公式標準記録（ノンバイナリー区分は女性基準と同一）。エントリー確実性を高めるには標準記録より5〜7分速い目標設定が現実的です。"
+        },
+        "faq": {
+          "h2": "フルマラソン平均タイムに関するよくある質問",
+          "items": [
+            {
+              "question": "フルマラソンの日本人平均タイムは男性・女性でどれくらいですか？",
+              "answer": "国内の主要市民マラソン集計および世界の大型大会統計を合わせると、完走者の全体平均はおおむね男性が4時間15分〜4時間25分前後（約6:03〜6:17/km）、女性が4時間45分〜5時間00分前後（約6:45〜7:07/km）です。一方、定期的に練習を積む層（20〜35歳の中級基準）では男性 3:42:39（5:17/km）・女性 4:19:06（6:08/km）が目安になります。"
+            },
+            {
+              "question": "初マラソンで目標にすべき現実的な完走タイムとペースは？",
+              "answer": "初マラソンではまず完走を最優先にし、4時間30分〜5時間30分（キロ6:24〜7:49/km）を現実的なレンジに設定するのがおすすめです。すでにハーフマラソンを2時間以内で余裕をもって完走できる方なら、平坦コースで補給を計画すれば4時間10分〜4時間30分（約5:55〜6:24/km）も十分射程に入ります。"
+            },
+            {
+              "question": "サブ4（4時間切り）やサブ3.5は全体の上位何％に入りますか？",
+              "answer": "大規模市民マラソンの完走者全体で見ると、サブ4（4:00:00・5:41/km・VDOT 37.9）は男性の上位約25〜30%・女性の上位約10〜15%に相当する大きな節目です。サブ3.5（3:30:00・4:59/km・VDOT 44.6）は男性でも上位約10〜12%・女性で上位約3〜5%、サブ3（3:00:00・4:16/km）は全体の約3%前後のトップ市民ランナー水準です。"
+            },
+            {
+              "question": "年齢を重ねるとフルマラソンの平均タイムはどのくらい変わりますか？",
+              "answer": "マラソンは有酸素持久力とペース戦略の比重が高いため、20〜35歳前後でピークを長く維持しやすく、35歳以降は最大酸素摂取量（VO2max）や筋弾性の変化に伴い年あたり約0.5〜1%ずつ緩やかに変化します。年齢補正基準では、たとえば55歳男性の4:13:49は35歳男性の3:42:39と同等の中級レベルと評価されます。"
+            },
+            {
+              "question": "フルマラソンの完走タイムを縮めるために最も効果的な練習は？",
+              "answer": "最も再現性が高いのは、①週間の有酸素ジョグ（ゾーン2）の総距離を無理なく積み上げること、②20〜30kmのロング走で終盤の脂質代謝と脚の持久力を養うこと、③週1回の閾値走（Tペース走）やマラソンペース走で巡航スピードを引き上げることの3本柱です。さらにレース本番の糖質補給（1時間あたり60g前後）をロング走で試しておくと、30km以降の失速を大きく防げます。"
+            }
+          ]
+        },
+        "related": {
+          "title": "関連するマラソン計算ツール＆ペース表",
+          "items": [
+            {
+              "href": "/ja/pace-charts/marathon",
+              "label": "フルマラソンペース表 — 2:30〜5:45の5km通過ラップ一覧"
+            },
+            {
+              "href": "/ja/pace-charts/marathon/4-00",
+              "label": "サブ4（4時間切り）ペース表 — 5:41/kmの精密5kmラップ"
+            },
+            {
+              "href": "/ja/pace-charts/marathon/3-30",
+              "label": "サブ3.5（3時間30分）ペース表 — 4:59/kmの精密5kmラップ"
+            },
+            {
+              "href": "/ja/pace-charts/marathon/3-00",
+              "label": "サブ3（3時間切り）ペース表 — 4:16/kmの精密5kmラップ"
+            },
+            {
+              "href": "/ja/race-time-predictor",
+              "label": "レースタイム予測ツール — 5km・10km・ハーフからフルを予測"
+            },
+            {
+              "href": "/ja/running-pace-calculator",
+              "label": "ランニングペース計算ツール — 距離・タイムからキロペースを算出"
+            },
+            {
+              "href": "/ja/vdot-calculator",
+              "label": "VDOT計算ツール — フルマラソンタイムから最適な練習ペースを算出"
+            },
+            {
+              "href": "/ja/marathon-training-plan",
+              "label": "18週間フルマラソン練習計画 — 初心者〜完走・記録更新向け"
+            }
+          ]
+        },
+        "schema": {
+          "appName": "フルマラソン平均タイム・レベル判定＆BQ計算ツール",
+          "featureList": [
+            "18〜75歳以上の男女別フルマラソン基準タイム（初心者〜エリート5段階）を比較",
+            "完走タイムから1kmペース（min/km）と次のレベルまでの差を自動算出",
+            "ボストンマラソン2026（BQ）公式参加標準記録との差を計算",
+            "WMA準拠の年齢補正スコア、同年代順位、ダニエルズVDOTを算出",
+            "リーゲル式で5km・10km・ハーフマラソンの相当タイムを自動予測"
+          ]
+        }
+      }
+    }
+  },
+  "stepsToMilesCalculator": {
+    "metadata": {
+      "title": "1万歩は何キロ？歩数・距離(km)計算ツール｜10000歩の距離・時間を自動換算",
+      "description": "1万歩（10000歩）・5000歩は何キロ？歩数と身長（または歩幅cm）からウォーキング・ランニングの距離(km)と所要時間・消費カロリーを無料計算。男女別の平均歩幅早見表付き。",
+      "keywords": [
+        "10000歩 何キロ",
+        "歩数 距離 計算",
+        "5000歩 何キロ",
+        "歩幅 計算 身長",
+        "1km 何歩",
+        "ウォーキング 歩数 換算"
+      ]
+    },
+    "page": {
+      "home": "ホーム",
+      "tools": "計算ツール",
+      "h1": "歩数から距離（km）を自動計算",
+      "subtitle": "歩数と身長（または実測の歩幅 cm）から、ウォーキング・ジョギング・ランニングの距離（km／マイル）、所要時間、消費カロリー目安を即座に計算。距離（km）から必要歩数への逆算にも対応しています。",
+      "methodTitle": "計算ロジックと歩幅の目安",
+      "methodLead": "身長ベースの歩幅は標準係数（身長×約0.414、歩く・走るペース補正あり）で推定します。実測の歩幅（cm）を入力するとさらに高精度になります。10,000歩は歩幅 70〜75 cm の大人で約 7.0〜7.5 km が目安です。消費カロリーは 身体活動メッツ表（2024 Compendium of Physical Activities）のMETs値を用い、METs × 体重(kg) × 時間(h) で算出（純消費カロリーは安静時分を差し引き）しています。",
+      "faqTitle": "歩数・距離換算に関するよくある質問",
+      "faqs": [
+        {
+          "question": "1万歩（10000歩）は何キロ（km）になりますか？",
+          "answer": "一般的な成人（歩幅 70〜75 cm）が普段のペースで歩く場合、1万歩（10,000歩）は約 7.0〜7.5 km（約 4.3〜4.7 マイル）になります。身長160 cm前後では約 6.6 km（歩幅約66 cm）、身長170 cm前後では約 7.0 km（歩幅約70 cm）、身長175 cm前後では約 7.2〜7.3 km（歩幅約72〜73 cm）が目安です。"
+        },
+        {
+          "question": "身長から自分の正確な歩幅（cm）を計算する方法は？",
+          "answer": "普段のウォーキングの目安は「身長（cm）× 0.414〜0.45」（例：身長170 cmなら約70〜76 cm）です。より正確に知りたい場合は、直線コースでいつもの歩調のまま20歩歩き、進んだ総距離（cm）を20で割った実測値を上の「歩幅を直接入力（cm）」に入力してください。"
+        },
+        {
+          "question": "10000歩歩くと時間と消費カロリーはどれくらいですか？",
+          "answer": "普段の歩行速度（時速4.8 km・毎分約110歩）なら、10,000歩の所要時間は約85〜95分（約1時間30分）です。体重65 kgの場合、総消費カロリーは約370〜390 kcal（安静時を除いた純消費は約270〜285 kcal）が目安になります。早歩き（時速6.1 km）にすると約70〜75分に短縮されます。"
+        },
+        {
+          "question": "ウォーキングとランニングでは同じ10000歩でも距離が変わりますか？",
+          "answer": "はい、大きく変わります。ランニングは両足が地面から離れる滞空時間があるため1歩あたりのストライドが歩行より約45〜50%長くなります。身長170 cmの場合、10,000歩はウォーキングで約7.0 kmですが、ランニングでは約10.5〜10.7 kmに達します。"
+        },
+        {
+          "question": "1km歩くのに必要な歩数の目安はどれくらいですか？",
+          "answer": "成人の普段歩き（歩幅 70〜75 cm）では、1kmあたり約 1,330〜1,430歩が目安です。小柄な方（身長155 cm・歩幅約64 cm）は約1,560歩、背が高い方（身長180 cm・歩幅約75 cm）は約1,340歩になります。ランニングでは歩幅が広がるため、1kmあたり約900〜1,050歩まで少なくなります。"
+        }
+      ],
+      "relatedTitle": "関連するウォーキング＆ランニング計算ツール",
+      "related": [
+        {
+          "href": "/ja/walking-calorie-calculator",
+          "label": "ウォーキング消費カロリー計算 — 時間・距離・歩数・傾斜から算出"
+        },
+        {
+          "href": "/ja/running-calorie-calculator",
+          "label": "ランニング消費カロリー計算 — 距離・ペース・体重・補給目安"
+        },
+        {
+          "href": "/ja/running-pace-calculator",
+          "label": "ランニングペース計算ツール — タイム・距離からキロペースを自動計算"
+        },
+        {
+          "href": "/ja/zone-2-heart-rate-calculator",
+          "label": "ゾーン2心拍数計算ツール — 脂肪燃焼・有酸素ベースの適正心拍数"
+        },
+        {
+          "href": "/ja/running-times/marathon",
+          "label": "フルマラソン平均タイム（男女・年齢別）＆レベル判定"
+        },
+        {
+          "href": "/ja/vo2-max-calculator",
+          "label": "VO2max（最大酸素摂取量）計算ツール — 持久力レベルをチェック"
+        }
+      ],
+      "schemaFeatureList": [
+        "歩数から歩行・ランニング距離（km／マイル）を身長または実測歩幅(cm)で自動換算",
+        "目標距離（km／マイル）から必要歩数への逆算モードを搭載",
+        "ゆっくり歩き・普段歩き・早歩き・ジョギング・ランニングの5段階ペース切替",
+        "所要時間、ピッチ（歩/分）、METs基準の総消費・純消費カロリーを同時算出",
+        "1,000〜20,000歩の早見表と身長別（150〜185 cm）の平均歩幅・距離一覧"
+      ]
+    },
+    "client": {
+      "panelTitle": "歩数・距離の換算設定",
+      "heightUnitLabel": "身長・歩幅の単位",
+      "directionLabel": "換算モード",
+      "directionStepsToDistance": "歩数 → 距離（km）",
+      "directionDistanceToSteps": "距離（km） → 歩数",
+      "stepsLabel": "歩数",
+      "stepsPresetsAria": "よく使う歩数プリセット",
+      "stepsUnitSuffix": "歩",
+      "distanceLabel": "目標距離",
+      "distanceUnitLabel": "距離の単位",
+      "activityLabel": "運動タイプ・ペース",
+      "activityAria": "運動タイプとペース",
+      "activities": {
+        "casual_walk": "ゆっくり歩き",
+        "average_walk": "普段歩き",
+        "brisk_walk": "早歩き",
+        "jog": "ジョギング",
+        "run": "ランニング"
+      },
+      "stepSourceLabel": "歩幅の設定",
+      "stepSourceHeight": "身長から自動計算",
+      "stepSourceCustom": "歩幅を直接入力（cm）",
+      "heightCmAria": "身長（cm）",
+      "feetLabel": "フィート",
+      "inchesLabel": "インチ",
+      "sexLabel": "歩幅プロファイル（性別）",
+      "sexFemale": "女性",
+      "sexAverage": "平均",
+      "sexMale": "男性",
+      "customStepCmAria": "歩幅（cm）",
+      "customStepInAria": "歩幅（インチ）",
+      "weightLabel": "体重（消費カロリー計算用）",
+      "weightUnitLabel": "体重の単位",
+      "primaryDistanceLabel": "換算距離（km）",
+      "primaryStepsLabel": "推定歩数",
+      "secondaryMilesLabel": "マイル換算",
+      "timeLabel": "所要時間目安",
+      "caloriesLabel": "消費カロリー目安",
+      "invalidShort": "正しい数値を入力してください",
+      "stepsPerKmUnit": "歩 / km",
+      "stepsPerMileUnit": "歩 / マイル",
+      "metricFallbackSub": "マイル表記",
+      "timeFallbackSub": "選択ペース基準",
+      "caloriesFallbackSub": "METs法による目安",
+      "netCaloriesSub": "純消費（安静時除く）約 {net} kcal",
+      "cadenceUnit": "歩/分",
+      "summaryStepsPerKm": "1kmあたりの歩数",
+      "summaryStepLength": "推定歩幅",
+      "summarySpeed": "移動速度",
+      "summaryCadence": "ピッチ（ケイデンス）",
+      "calloutPrompt": "傾斜（坂道）や体重・歩行時間から消費カロリーをさらに詳しく計算しますか？",
+      "calloutLink": "ウォーキング消費カロリー計算ツールを開く →",
+      "stepsChartTitle": "歩数別 距離（km）・時間・消費カロリー早見表（設定に連動）",
+      "stepsChartLead": "現在の身長・歩幅・ペース・体重に合わせて自動更新されます。一般的な成人の基準では 10,000歩 ≈ 7.0〜7.5 km（歩幅 70〜75 cm）、5,000歩 ≈ 3.5〜3.8 km が目安です。",
+      "colSteps": "歩数",
+      "colKm": "距離（km）",
+      "colMiles": "マイル",
+      "colTime": "所要時間",
+      "colGrossKcal": "総消費カロリー",
+      "colNetKcal": "純消費カロリー",
+      "heightChartTitle": "身長別 歩幅（cm）・5,000歩／10,000歩の距離早見表",
+      "heightChartLead": "身長が高いほど1歩の歩幅が長くなり、同じ10,000歩でも距離が伸びます。歩幅 70〜75 cm（身長170〜180 cm）の普段歩きで 10,000歩 ≈ 7.0〜7.5 km です。",
+      "colHeight": "身長",
+      "colStrideCm": "平均歩幅",
+      "colWalk5kKm": "5,000歩（歩行）",
+      "colWalk10kKm": "10,000歩（歩行）",
+      "colRun5kKm": "5,000歩（ラン）",
+      "colStepsPerKm": "1kmあたり歩数",
+      "errors": {
+        "steps": "1以上の整数で歩数を入力してください。",
+        "distance": "0より大きい距離を入力してください。",
+        "height": "身長は 120〜240 cm の範囲で入力してください。",
+        "customStep": "歩幅は 20〜250 cm の範囲で入力してください。",
+        "weight": "体重は 30〜250 kg の範囲で入力してください。"
+      },
+      "durationUnderMinute": "1分未満",
+      "durationMinutesOnly": "{minutes}分",
+      "durationHoursOnly": "{hours}時間",
+      "durationHoursMinutes": "{hours}時間{minutes}分"
+    }
+  },
+  "walkingCalorieCalculator": {
+    "metadata": {
+      "title": "ウォーキング 消費カロリー計算【無料】時間・距離・歩数・体重から自動計算",
+      "description": "ウォーキングの消費カロリーを体重(kg)・時間・距離(km)・歩行速度・傾斜（METs法）から無料計算。30分・1時間・10000歩の消費カロリー早見表と脂肪燃焼の目安も掲載。",
+      "ogAlt": "ウォーキング消費カロリー早見表（時間・距離・歩数・体重・傾斜別の総消費・純消費kcal）",
+      "keywords": [
+        "ウォーキング 消費カロリー 計算",
+        "ウォーキング カロリー 計算",
+        "歩く 消費カロリー",
+        "ウォーキング 30分 消費カロリー",
+        "ウォーキング 1時間 消費カロリー",
+        "10000歩 消費カロリー",
+        "早歩き 消費カロリー",
+        "坂道 ウォーキング カロリー"
+      ]
+    },
+    "page": {
+      "breadcrumb": {
+        "ariaLabel": "パンくずリスト",
+        "home": "ホーム",
+        "tools": "計算ツール",
+        "current": "ウォーキング消費カロリー計算ツール"
+      },
+      "h1": "ウォーキング消費カロリー計算ツール",
+      "subtitle": "体重（kg）・時間・距離（km）・歩数・歩行速度（km/h）・傾斜（%）から、ACSM代謝式（METs法）でウォーキングの総消費カロリーと純消費カロリーを無料計算。リュック荷重（ラッキング）にも対応しています。",
+      "jumpLinks": {
+        "ariaLabel": "このページの目次",
+        "calculator": "計算ツール",
+        "chart": "消費カロリー早見表",
+        "factors": "速度・傾斜・荷重の影響",
+        "comparison": "ウォーキング vs ランニング",
+        "faq": "よくある質問"
+      },
+      "reciprocalLinkLabel": "ウォーキング消費カロリー計算 — 時間・距離・歩数・傾斜から算出",
+      "chartSection": {
+        "title": "ウォーキング消費カロリー早見表（時間・距離・10000歩×体重別）",
+        "lead": "平坦路（傾斜0%・荷物なし）でやや速めのウォーキング（時速5.1 km・歩幅72 cm）を行った場合のACSM代謝式による目安です。上段が総消費カロリー（安静時含む）、下段が運動による純消費カロリーです。",
+        "tableAriaLabel": "時間・距離・歩数と体重別のウォーキング消費カロリー早見表",
+        "tableCaption": "時速5.1 km・平坦（傾斜0%）・荷物なし（上段：総消費 kcal / 下段：純消費 kcal）",
+        "colActivity": "ウォーキング目安",
+        "colDetail": "時間・距離",
+        "colWeight": "{kg} kg",
+        "cellGross": "{gross} kcal",
+        "cellNet": "純消費 {net} kcal",
+        "detailFormat": "{duration}・{km} km（{miles} mi）",
+        "rows": {
+          "dist_1mi": "約1.6 km（1マイル）",
+          "dist_2mi": "約3.2 km（2マイル）",
+          "dist_3mi": "約4.8 km（3マイル）",
+          "dist_5mi": "約8.0 km（5マイル）",
+          "time_30m": "30分ウォーキング",
+          "time_60m": "1時間ウォーキング",
+          "steps_5k": "5,000歩",
+          "steps_10k": "10,000歩"
+        },
+        "pngHeading": "保存・印刷用 ウォーキング消費カロリー早見チャート（PNG）",
+        "pngAlt": "距離・時間・歩数と体重別のウォーキング消費カロリー早見チャート",
+        "pngCaption": "ACSM歩行代謝式（時速5.1 km・平坦0%・歩幅0.72 m）に基づく1200×900 px早見チャート。",
+        "downloadPng": "チャートPNGをダウンロード",
+        "printChart": "印刷 / PDF保存"
+      },
+      "factorsSection": {
+        "title": "歩行速度・傾斜（坂道）・体重で消費カロリーはどう変わる？",
+        "lead": "ウォーキングの消費エネルギーは「運ぶ総重量」「歩行速度」「傾斜（登り勾配）」「時間」で決まります。平坦路で少し速く歩く以上に、坂道やトレッドミル傾斜を付けると消費カロリーが大きく跳ね上がります。",
+        "cards": [
+          {
+            "title": "歩行速度と時間あたりの消費効率",
+            "body": "平坦路では同じ距離を歩く場合の純消費カロリー差は緩やかですが、1時間あたりの消費量は早歩き（時速5.1〜6.4 km）ほど大きくなります。30分や1時間など決まった時間で脂肪燃焼を狙う場合は早歩きが効率的です。"
+          },
+          {
+            "title": "傾斜（坂道・トレッドミル）の大きな上乗せ効果",
+            "body": "ACSM代謝式では登坂項（1.8 × 速度 × 勾配）の寄与が非常に大きく、約4.8 kmの歩行でも傾斜0%から3%にするだけで総消費が+38%、傾斜8%の上り坂では+102%（2倍超）まで増加します。"
+          },
+          {
+            "title": "体重とリュック荷重（ラッキング）",
+            "body": "消費カロリーは体重と荷物重量の合計に比例します。体重70 kgの人が約9 kgのリュックを背負うと、平坦路で約+13%、傾斜8%と組み合わせると平坦無負荷比で+128%の消費になります。"
+          }
+        ],
+        "formulaHeading": "ACSM ウォーキング代謝式（METs法の根拠式）",
+        "formulaCode": "VO2 = 3.5 + (0.1 × v) + (1.8 × v × grade)   |   総消費 kcal = (VO2 × 総重量kg / 1000) × 5.0 × 分",
+        "formulaBody": "v は歩行速度（m/分＝km/h × 16.67）、grade は傾斜（例：5%なら0.05）、総重量kg は体重＋リュック重量です。安静時酸素摂取量（3.5 mL/kg/分＝1 MET）を差し引いた値が、運動で純粋に上乗せされた「純消費カロリー」になります。",
+        "comparisonHeading": "傾斜とリュック荷重による消費カロリー比較（約4.8 km・体重70 kg・時速5.1 km）",
+        "comparisonTableAriaLabel": "傾斜とリュック荷重別のウォーキング消費カロリー比較表",
+        "colScenario": "地形・荷重条件",
+        "colGross": "総消費 kcal",
+        "colNet": "純消費 kcal",
+        "colVsFlat": "平坦（荷物なし）比",
+        "baselineLabel": "基準",
+        "deltaFormat": "+{percent}%",
+        "scenarios": {
+          "flat_no_pack": "平坦（0%）・荷物なし",
+          "rolling_no_pack": "緩い坂（3%）・荷物なし",
+          "steep_no_pack": "急坂（8%）・荷物なし",
+          "flat_ruck_20": "平坦（0%）・リュック約9 kg",
+          "rolling_ruck_20": "緩い坂（3%）・リュック約9 kg",
+          "steep_ruck_20": "急坂（8%）・リュック約9 kg"
+        }
+      },
+      "vsRunningSection": {
+        "title": "ウォーキング vs ランニング：同じ距離の消費カロリー比較",
+        "lead": "同じ距離を進む場合、ランニングは重心を上下に大きく運ぶ滞空動作が加わるため、平坦路ではウォーキングより総消費で約58%多く、純消費では約2倍近いエネルギーを消費します。",
+        "tableAriaLabel": "体重別のウォーキングとランニングの1マイルあたり消費カロリー比較",
+        "tableCaption": "平坦路での1マイル（約1.61 km）あたり比較：早歩き（5.1 km/h）vs ゆっくりラン（9.7 km/h）",
+        "colWeight": "体重",
+        "colWalkGross": "歩行 総消費/mi",
+        "colWalkNet": "歩行 純消費/mi",
+        "colRunGross": "ラン 総消費/mi",
+        "colRunNet": "ラン 純消費/mi",
+        "colRatio": "ラン / 歩行比",
+        "ratioFormat": "{ratio}倍",
+        "summary": "一方、ウォーキングは膝や足首への衝撃が小さく毎日続けやすいのが最大の強みです。5〜8%の傾斜や早歩きを取り入れれば、関節負荷を抑えながらランニングに近い消費量に近づけられます。",
+        "paceLinkLabel": "ランニングペース計算ツールで目標ペースを比較する"
+      },
+      "faqSection": {
+        "title": "ウォーキング消費カロリーに関するよくある質問",
+        "items": [
+          {
+            "question": "ウォーキングの消費カロリーはどうやって計算しますか？（METs計算式）",
+            "answer": "標準的なMETs法では「消費カロリー(kcal) ＝ METs × 体重(kg) × 時間(h) × 1.05」で概算します。本ツールはさらに傾斜と速度を連続反映できるACSM歩行代謝式（VO2 ＝ 3.5 ＋ 0.1v ＋ 1.8v × 勾配）を採用し、安静時分を含む総消費と運動上乗せ分の純消費の両方を正確に算出します。"
+          },
+          {
+            "question": "ウォーキング30分・1時間の消費カロリー目安はどれくらいですか？",
+            "answer": "平坦路でやや速め（時速5.1 km・約3.5〜3.8 METs）に歩いた場合、体重55 kg前後なら30分で約100 kcal・1時間で約200 kcal、体重68 kgなら30分で約125 kcal・1時間で約248 kcal、体重82 kgなら30分で約149 kcal・1時間で約298 kcalが総消費の目安です。"
+          },
+          {
+            "question": "早歩きや坂道ウォーキングにすると消費カロリーはどのくらい増えますか？",
+            "answer": "時速3.2 kmのゆっくり歩きから時速5.1 kmの早歩きに上げると1時間あたりの消費カロリーは約36%増え、時速6.4 kmのパワーウォーキングでは約60%増えます。さらに傾斜を3%付けると平坦比で約+38%、傾斜8%の上り坂やトレッドミル傾斜では約+102%（2倍超）まで跳ね上がります。"
+          },
+          {
+            "question": "体重1kg分の体脂肪を落とすにはウォーキング何時間必要ですか？",
+            "answer": "体脂肪1 kgを消費するには約7,200 kcalのエネルギー収支マイナスが必要です。体重60〜70 kgの人が時速5.1 kmで1時間歩くと純消費は約160〜180 kcal（総消費は約220〜250 kcal）のため、ウォーキング単体では約40〜45時間（毎日1時間なら約1.5か月）が目安になります。食事管理と組み合わせると無理なく続けられます。"
+          },
+          {
+            "question": "ウォーキングとランニングはどちらがダイエットに向いていますか？",
+            "answer": "短時間で大きくカロリーを消費したい場合はランニング（同じ時間ならウォーキングの約2〜3倍消費）が有利です。一方、ウォーキングは関節への衝撃が少なく疲労も残りにくいため、運動初心者や毎日コツコツ習慣化したい方の脂肪燃焼（ゾーン2有酸素運動）に最適です。継続できる方を選ぶのが最も効果的です。"
+          }
+        ]
+      },
+      "relatedSection": {
+        "title": "関連するウォーキング＆消費カロリー計算ツール",
+        "allTools": "すべての無料トレーニング計算ツールを見る",
+        "links": [
+          {
+            "href": "/ja/steps-to-miles-calculator",
+            "label": "歩数・距離(km)計算ツール — 1万歩（10000歩）は何キロ？歩幅から計算"
+          },
+          {
+            "href": "/ja/running-calorie-calculator",
+            "label": "ランニング消費カロリー計算 — 距離・ペース・体重から算出"
+          },
+          {
+            "href": "/ja/zone-2-heart-rate-calculator",
+            "label": "ゾーン2心拍数計算ツール — 脂肪燃焼に最適な有酸素心拍ゾーン"
+          },
+          {
+            "href": "/ja/running-pace-calculator",
+            "label": "ランニングペース計算ツール — 距離・タイムからキロペースを算出"
+          },
+          {
+            "href": "/ja/running-times/marathon",
+            "label": "フルマラソン平均タイム（男女・年齢別）＆レベル判定"
+          },
+          {
+            "href": "/ja/vo2-max-calculator",
+            "label": "VO2max（最大酸素摂取量）計算ツール — 持久力指標を自動推定"
+          }
+        ]
+      },
+      "schema": {
+        "featureList": [
+          "距離（km）・時間（分）・歩数の3モードでウォーキング消費カロリーを自動計算",
+          "ACSM歩行代謝式（METs法）で0〜15%の傾斜（坂道・トレッドミル）に対応",
+          "0〜18 kgのリュック荷重（ラッキング）による消費カロリー上乗せに対応",
+          "総消費・純消費カロリー、1kmあたり消費、1時間あたり消費、推定歩数を即時表示",
+          "30分・1時間・10000歩の体重別早見表と保存用PNGチャートを収録"
+        ]
+      },
+      "promo": {
+        "title": "毎日のウォーキングを持久力データとして積み上げよう。",
+        "lead": "ウォーキング・ハイキング・ランニングの記録を一元管理し、週間トレーニング負荷と体力推移を TrainingLoad.ai で可視化できます。",
+        "actionTitle": "日々の歩行と有酸素ボリュームを自動分析",
+        "actionBody": "GarminやApple Watch、FIT/GPXファイルを取り込むだけで、無理のない負荷推移とコンディション変化をひと目で確認できます。",
+        "steps": [
+          {
+            "title": "歩行もランも同じカレンダーで管理",
+            "body": "屋外ウォーキング、トレッドミル、ジョギングを1つのログに集約。"
+          },
+          {
+            "title": "週間ボリュームと負荷を見える化",
+            "body": "時間・距離・有酸素負荷の伸びを確認しながら安全にステップアップ。"
+          },
+          {
+            "title": "次の目標へ無理なくステップアップ",
+            "body": "早歩き習慣から5kmやマラソン計画へ自然に発展させられます。"
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "ウォーキング設定",
+      "reset": "リセット",
+      "modeLabel": "計算モード",
+      "modes": {
+        "distance": "距離から計算",
+        "time": "時間から計算",
+        "steps": "歩数から計算"
+      },
+      "weightLabel": "体重",
+      "weightUnitsLabel": "体重の単位",
+      "weightUnits": {
+        "lbs": "lbs",
+        "kg": "kg"
+      },
+      "distanceLabel": "歩行距離",
+      "distanceUnitsLabel": "距離の単位",
+      "distanceUnits": {
+        "mi": "mi",
+        "km": "km"
+      },
+      "distancePresetUnitMi": "{value} mi",
+      "distancePresetUnitKm": "{value} km",
+      "durationLabel": "歩行時間",
+      "durationUnit": "分",
+      "durationPresetLabel": "{value}分",
+      "stepsLabel": "歩数",
+      "stepsPresetLabel": "{value}歩",
+      "strideHeading": "歩幅設定（任意）",
+      "strideModesLabel": "歩幅の指定方法",
+      "strideModes": {
+        "default": "標準（0.72 m / 72 cm）",
+        "height": "身長から計算",
+        "custom": "カスタム"
+      },
+      "strideDefaultNote": "標準歩幅 0.72 m（72 cm）で計算します。身長またはカスタムに切り替えるとより正確になります。",
+      "heightLabel": "身長",
+      "heightUnitsLabel": "身長の単位",
+      "heightUnits": {
+        "imperial": "ft / in",
+        "metric": "cm"
+      },
+      "feetLabel": "フィート",
+      "inchesLabel": "インチ",
+      "cmLabel": "センチ（cm）",
+      "customStrideLabel": "歩幅",
+      "strideUnitsLabel": "歩幅の単位",
+      "strideUnits": {
+        "in": "in",
+        "m": "m"
+      },
+      "effectiveStrideNote": "適用中の歩幅：{meters} m（{inches} in）",
+      "speedLabel": "歩行速度",
+      "speedUnitsLabel": "速度の単位",
+      "speedUnits": {
+        "mph": "mph",
+        "kph": "km/h"
+      },
+      "speedPresetsLabel": "歩行速度プリセット",
+      "speedPresets": {
+        "leisure": "ゆっくり",
+        "casual": "普通",
+        "moderate": "やや速め",
+        "brisk": "早歩き",
+        "power": "パワーウォーク"
+      },
+      "terrainLabel": "傾斜（坂道・トレッドミル）",
+      "terrainPresetsLabel": "傾斜プリセット",
+      "terrainPresets": {
+        "flat": "平坦 0%",
+        "rolling": "緩い坂 3%",
+        "steep": "急坂 8%"
+      },
+      "inclineLabel": "傾斜を細かく指定（%）",
+      "inclineUnit": "%",
+      "packLabel": "リュック重量（任意）",
+      "packHint": "荷物の重さ：0〜{max} {unit}",
+      "packPresetLabel": "{value} {unit}",
+      "resultsHeading": "推定消費カロリー",
+      "grossLabel": "総消費カロリー",
+      "grossSub": "安静時代謝を含む合計",
+      "netLabel": "純消費カロリー",
+      "netSub": "運動で上乗せされた消費分",
+      "kcalUnit": "kcal",
+      "perMileLabel": "1マイルあたり",
+      "perKmLabel": "1kmあたり",
+      "perHourLabel": "1時間あたり",
+      "perUnitNetSub": "純消費 {net} kcal",
+      "durationResultLabel": "推定所要時間",
+      "distanceResultLabel": "推定距離",
+      "stepsResultLabel": "推定歩数",
+      "effectiveLoadLabel": "総重量（体重＋荷物）",
+      "metLabel": "運動強度（METs）",
+      "durationHoursMinutes": "{hours}時間{minutes}分",
+      "durationHoursOnly": "{hours}時間",
+      "durationMinutesOnly": "{minutes}分",
+      "durationUnderMinute": "1分未満",
+      "distanceSummaryValue": "{km} km（{miles} mi）",
+      "effectiveLoadValue": "{total} {unit}",
+      "effectiveLoadWithPack": "{body} ＋ 荷物 {pack} {unit}",
+      "metValue": "{met} METs",
+      "acsmNote": "ACSM歩行代謝式（VO2 = 3.5 + 0.1v + 1.8v × 傾斜）で総重量 {effectiveKg} kg として算出しています。",
+      "invalidPrompt": "赤枠の入力値を修正すると消費カロリーが再計算されます。",
+      "copySummary": "結果をコピー",
+      "copied": "コピーしました",
+      "copyError": "コピーできませんでした",
+      "shareLink": "リンクをコピー",
+      "linkCopied": "リンクをコピーしました",
+      "printButton": "印刷",
+      "summaryClipboard": "ウォーキング消費カロリー計算結果 — 総消費 {gross} kcal（純消費 {net} kcal）｜{distance}・{duration}（約{steps}歩）・{speed} {speedUnit}・傾斜{grade}%・荷物{pack} {weightUnit}",
+      "stepsCalloutPrompt": "身長や歩幅（cm）から歩数と距離（km）を詳しく換算したいですか？",
+      "stepsCalloutLink": "歩数・距離(km)計算ツールを開く",
+      "errors": {
+        "weight": "体重は {min}〜{max} {unit} の範囲で入力してください。",
+        "distance": "距離は {min}〜{max} {unit} の範囲で入力してください。",
+        "duration": "時間は {min}〜{max} 分の範囲で入力してください。",
+        "steps": "歩数は {min}〜{max} 歩の範囲で入力してください。",
+        "speed": "歩行速度は {min}〜{max} {unit} の範囲で入力してください。",
+        "incline": "傾斜は {min}%〜{max}% の範囲で入力してください。",
+        "pack": "リュック重量は 0〜{max} {unit} の範囲で入力してください。",
+        "heightMetric": "身長は 120〜240 cm の範囲で入力してください。",
+        "heightImperial": "身長は 4'0\"〜7'10\" の範囲で入力してください。",
+        "stride": "歩幅は {min}〜{max} {unit} の範囲で入力してください。"
+      }
+    }
+  },
+  "runningCalorieCalculator": {
+    "metadata": {
+      "title": "ランニング 消費カロリー計算【無料】距離・時間・体重・ペースから自動計算",
+      "description": "ランニング・ジョギングの消費カロリーを体重(kg)・距離(km)・ペース・傾斜から無料計算。5km・10km・フルマラソンの消費カロリー早見表と補給目安（糖質g）も確認可能。",
+      "keywords": [
+        "ランニング 消費カロリー 計算",
+        "ジョギング 消費カロリー 計算",
+        "ランニング 5km 消費カロリー",
+        "ランニング 10km 消費カロリー",
+        "フルマラソン 消費カロリー",
+        "ジョギング 30分 カロリー",
+        "ランニング 糖質 補給"
+      ],
+      "ogTitle": "ランニング 消費カロリー計算【無料】距離・時間・体重・ペースから自動計算",
+      "ogDescription": "体重(kg)・距離(km)・ペース(min/km)・傾斜からACSM代謝式でランニングの総消費・純消費カロリーと糖質補給目安（g/hr）を無料計算。",
+      "ogAlt": "ランニング消費カロリー早見表（5km・10km・ハーフ・フルマラソン×体重別の総消費・純消費kcal）"
+    },
+    "page": {
+      "breadcrumb": {
+        "ariaLabel": "パンくずリスト",
+        "home": "ホーム",
+        "tools": "計算ツール",
+        "current": "ランニング消費カロリー計算ツール"
+      },
+      "h1": "ランニング消費カロリー計算ツール",
+      "subtitle": "体重（kg）・距離（km）または時間（分）・ペース（min/km）・傾斜（または獲得標高m）から、ACSMランニング代謝式で総消費カロリーと純消費カロリーを正確に算出。5km・10km・ハーフ・フルマラソンのワンクリックプリセットと糖質補給目安も同時に確認できます。",
+      "reciprocalLinkLabel": "ランニング消費カロリー計算 — 距離・ペース・体重・補給目安",
+      "jumpLinks": {
+        "ariaLabel": "このページの目次",
+        "calculator": "計算ツール",
+        "chart": "距離別早見表",
+        "paceVsBurn": "ペースと消費量の関係",
+        "fueling": "糖質・補給目安",
+        "faq": "よくある質問"
+      },
+      "chartSection": {
+        "title": "距離別 ランニング消費カロリー早見表（5km・10km・ハーフ・フル）",
+        "lead": "平坦路（傾斜0%）をキロ5分30秒（5:30/km）で走った場合の距離別・体重別目安です。上段が総消費カロリー（安静時含む）、下段がランニングによる純消費カロリー（約1.0 kcal/kg/km）です。",
+        "tableAriaLabel": "距離別・体重別のランニング消費カロリー早見表",
+        "tableCaption": "ACSMランニング代謝式（5:30/km・平坦0%）。上段は総消費 kcal、下段は安静時を除いた純消費 kcal。",
+        "colDistance": "距離",
+        "colDetail": "タイム・距離",
+        "colWeight": "{kg} kg",
+        "detailFormat": "{duration}・{km} km（{miles} mi）",
+        "cellGross": "{gross} kcal",
+        "cellNet": "純消費 {net} kcal",
+        "rows": {
+          "dist_1mi": "1マイル（1.6 km）",
+          "dist_5k": "5km ラン",
+          "dist_10k": "10km ラン",
+          "dist_10mi": "10マイル（16.1 km）",
+          "dist_half": "ハーフマラソン",
+          "dist_marathon": "フルマラソン"
+        },
+        "pngHeading": "保存・印刷用 ランニング消費カロリー早見チャート（PNG）",
+        "downloadPng": "チャートPNGをダウンロード",
+        "pngAlt": "5km・10km・ハーフ・フルマラソンの体重別ランニング消費カロリー早見チャート",
+        "pngCaption": "ACSMランニング代謝式（5:30/km・平坦0%）に基づく1200×900 px早見チャート。"
+      },
+      "paceSection": {
+        "title": "ペースを上げると同じ距離でも消費カロリーは増える？",
+        "lead": "速く走るほど1分・1時間あたりの消費カロリーは大きく上がりますが、平坦路で同じ距離を走った場合の純消費カロリーはペースによらずほぼ一定（約1.0 kcal × 体重kg × 距離km）です。速く走ると走行時間が短くなるため、安静時消費を含めた総消費はむしろわずかに少なくなります。",
+        "formulaHeading": "ACSM ランニング代謝式（計算根拠）",
+        "formulaCode": "VO2 (ml/kg/min) = 3.5 + (0.2 × v) + (0.9 × v × grade)   |   総消費 kcal = (VO2 × kg / 1000) × 5.0 × 分",
+        "formulaBody": "v は走行速度（m/分、例：5:00/km ＝ 200 m/分）、grade は上り傾斜（5% ＝ 0.05）。安静時酸素摂取量（3.5 ml/kg/min）を除いた純消費カロリーは、式を整理すると (1.0 ＋ 4.5 × 傾斜) × 体重(kg) × 距離(km) と簡潔に一致します。",
+        "tableHeading": "10kmランニングのペース別 消費カロリー比較（体重70 kg・平坦0%）",
+        "tableAriaLabel": "10kmランニングのペース別消費カロリー比較表",
+        "tableCaption": "体重70 kgの10km純消費はいずれのペースでも700 kcalで一定。一方、1時間あたりの消費速度は674〜1,124 kcal/時と大きく変化します。",
+        "colPace": "キロペース",
+        "colDuration": "10kmタイム",
+        "colRate": "1時間あたり消費",
+        "colGross": "10km 総消費",
+        "colNet": "10km 純消費",
+        "colPerMile": "1マイルあたり（総/純）",
+        "paceFormat": "{km}/km（{mi}/mi）",
+        "rateFormat": "{kcal} kcal/時",
+        "perMileFormat": "{gross} / {net} kcal",
+        "cards": [
+          {
+            "title": "「時間あたりの消費」は速いほど増える",
+            "body": "7:00/kmから4:00/kmへペースを上げると1時間あたりの消費は674→1,124 kcal/時（+67%）に増加。30分など限られた時間で多く消費したいときに高効率です。"
+          },
+          {
+            "title": "上り坂・トレイルの傾斜は距離単価を引き上げる",
+            "body": "速度と異なり、登り傾斜は1kmあたりの消費を大きく増やします。平均5%の上り坂では純消費が+22.5%（1.225 kcal/kg/km）、10%の急登では+45%になります。"
+          },
+          {
+            "title": "体重に比例して消費量が増える",
+            "body": "ランニングのエネルギー消費は体を前上方へ運ぶ仕事量が中心のため、同じ距離・ペースでも体重が重いランナーほど比例して多く消費します。"
+          }
+        ],
+        "paceCalcLink": "ランニングペース計算ツールで目標ラップを算出する",
+        "marathonChartLink": "フルマラソンペース表で5km通過タイムを見る"
+      },
+      "fuelingSection": {
+        "title": "消費カロリーから逆算する糖質（補給食・ジェル）目安",
+        "lead": "筋肉と肝臓に蓄えられるグリコーゲンは約350〜500 g（約1,400〜2,000 kcal）です。60分未満のジョギングなら体内貯蔵分で十分ですが、ハーフマラソンやフルマラソンでは早めの糖質補給が後半の失速を防ぎます。",
+        "tableAriaLabel": "レース距離別の消費糖質量と補給食ジェル目安表",
+        "tableCaption": "体重70 kg・5:30/km（平坦0%）走行時の推定糖質消費量とレース中補給目安。",
+        "colDistance": "距離",
+        "colDuration": "目安時間",
+        "colGross": "総消費",
+        "colCarbsBurned": "消費糖質目安",
+        "colIntakeRate": "走行中の補給目安",
+        "colGels": "ジェル本数（25g換算）",
+        "noFuelNeeded": "水分・電解質のみ",
+        "intakeRateFormat": "{rate} g/時（合計 {total} g）",
+        "gelsFormat": "約 {gels} 本",
+        "gramsFormat": "{grams} g",
+        "cards": [
+          {
+            "title": "60分未満（5km・多くの10km）",
+            "body": "体重70 kgの5km（27:30）は約384 kcal（糖質約67 g）。走行中のジェル補給は基本的に不要で、事前の水分補給と軽い補食で十分です。"
+          },
+          {
+            "title": "60〜150分（ロング走・ハーフマラソン）",
+            "body": "開始30〜40分頃から1時間あたり30〜60 gの糖質（ジェル1〜2.5本/時）を水と一緒に摂ると、終盤のペースダウンを抑えられます。"
+          },
+          {
+            "title": "150分以上（フルマラソン・ウルトラ）",
+            "body": "体重70 kgのフルマラソンは約3,238 kcal（糖質約567 g）を消費します。1時間あたり60〜90 g（標準モデル75 g/時＝約3本/時）を普段のロング走で胃腸に慣らしておきましょう。"
+          }
+        ],
+        "preRunGuideCta": "フルマラソン平均タイムと目標ペース目安を確認する"
+      },
+      "faqSection": {
+        "title": "ランニング消費カロリーに関するよくある質問",
+        "items": [
+          {
+            "question": "ランニングの消費カロリーはどう計算しますか？（体重×距離の簡易式との違い）",
+            "answer": "よく使われる簡易式「体重(kg) × 距離(km)」は、平坦路を走ったときの「純消費カロリー（約1.0 kcal/kg/km）」に非常に近い値になります。本ツールが採用するACSMランニング代謝式では、さらに走行時間に応じた安静時代謝（総消費と純消費の差）および上り傾斜・獲得標高による負荷増加（傾斜1%ごとに純消費+4.5%）まで正確に反映します。"
+          },
+          {
+            "question": "5km・10km・フルマラソンを走ると何kcal消費しますか？",
+            "answer": "平坦路をキロ5分30秒（5:30/km）で走る場合、体重60 kgなら5kmで約329 kcal（純300 kcal）、10kmで約659 kcal（純600 kcal）、フルマラソンで約2,775 kcal（純2,532 kcal）です。体重70 kgでは5kmで約384 kcal（純350 kcal）、10kmで約768 kcal（純700 kcal）、フルマラソンで約3,238 kcal（純2,954 kcal）が目安になります。"
+          },
+          {
+            "question": "走るスピード（ペース）を上げると同じ距離でも消費カロリーは増えますか？",
+            "answer": "平坦路で同じ距離（例：10km）を走る場合、純消費カロリーはペースを上げてもほとんど変わりません（体重70 kgならどのペースでも約700 kcal）。一方、1時間あたりの消費速度は速く走るほど大きく上がるため、「30分だけ走る」のように時間が決まっている場合はペースを上げた方が多く消費できます。"
+          },
+          {
+            "question": "ジョギング30分で消費できるカロリーと脂肪燃焼の目安は？",
+            "answer": "キロ6分00秒〜6分30秒のゆったりジョギングを30分行うと距離は約4.6〜5.0 kmとなり、体重60 kgで約300〜330 kcal、体重70 kgで約350〜385 kcalを消費します。会話できる程度の強度（ゾーン2）では脂質と糖質がバランスよく使われるため、継続的な体脂肪減少に適しています。"
+          },
+          {
+            "question": "ロング走やマラソンでの消費カロリーに応じた補給食の目安は？",
+            "answer": "60分未満のランでは水分補給のみで十分ですが、90分を超えるロング走やハーフマラソンでは1時間あたり糖質30〜60 g（エナジージェル1〜2本）、フルマラソン（2.5時間以上）では1時間あたり60〜90 g（25 gジェルを25〜30分おきに1本）が実践的な目安です。消費した全カロリーを補うのではなく、胃腸が吸収できるペースで継続補給するのがポイントです。"
+          }
+        ]
+      },
+      "relatedSection": {
+        "title": "関連するランニング＆消費カロリー計算ツール",
+        "allTools": "すべての無料トレーニング計算ツールを見る",
+        "links": [
+          {
+            "href": "/ja/running-pace-calculator",
+            "label": "ランニングペース計算ツール — 距離・タイムからキロペースを自動算出"
+          },
+          {
+            "href": "/ja/walking-calorie-calculator",
+            "label": "ウォーキング消費カロリー計算 — 時間・距離・歩数・傾斜から算出"
+          },
+          {
+            "href": "/ja/running-times/marathon",
+            "label": "フルマラソン平均タイム（男女・年齢別）＆レベル判定"
+          },
+          {
+            "href": "/ja/race-time-predictor",
+            "label": "レースタイム予測ツール — 5km・10km・ハーフ・フルを相互予測"
+          },
+          {
+            "href": "/ja/steps-to-miles-calculator",
+            "label": "歩数・距離(km)計算ツール — 1万歩（10000歩）は何キロ？歩幅から計算"
+          },
+          {
+            "href": "/ja/pace-charts/marathon",
+            "label": "フルマラソンペース表 — サブ4・サブ3.5・サブ3の5km通過ラップ"
+          }
+        ]
+      },
+      "schema": {
+        "featureList": [
+          "ACSMランニング代謝式で総消費・純消費カロリーを自動計算",
+          "距離＋ペース（min/km）と時間＋ペースの2モード切替に対応",
+          "5km・10km・ハーフマラソン・フルマラソンのワンクリックプリセット",
+          "傾斜（%）または獲得標高（m / ft）による上り坂カロリー補正",
+          "60分以上のロング走・マラソン向け糖質消費量とジェル補給本数目安を自動算出",
+          "距離別・体重別の消費カロリー早見表と保存用PNGチャートを収録"
+        ]
+      },
+      "promo": {
+        "title": "すべてのランを次の記録更新につなげよう。",
+        "lead": "Garmin・COROS・Apple WatchやFIT/GPXファイルを同期し、トレーニング負荷（CTL/ATL/TSB）とレース計画を TrainingLoad.ai で自動分析できます。",
+        "actionTitle": "走行ログと疲労・フィットネス推移をひと目で把握",
+        "actionBody": "日々のペース・獲得標高・心拍数・週間距離をまとめ、データに基づくAIコーチングで、レース本番まで無理なく仕上げます。",
+        "steps": [
+          {
+            "title": "ロード・トレイル・トレッドミルを一元管理",
+            "body": "ペース、標高差、心拍数、週間走行距離を見やすいログに自動でまとめます。"
+          },
+          {
+            "title": "CTL・ATL・コンディションを見える化",
+            "body": "練習の積み上げと回復のタイミングを数値で把握できます。"
+          },
+          {
+            "title": "5km〜フルマラソン計画を柔軟に調整",
+            "body": "実際の完走データに合わせて今後の練習メニューを柔軟に調整できます。"
+          }
+        ]
+      }
+    },
+    "client": {
+      "panelTitle": "ランニング設定",
+      "reset": "リセット",
+      "modeLabel": "計算モード",
+      "modes": {
+        "distance": "距離 ＋ ペース",
+        "duration": "時間 ＋ ペース"
+      },
+      "presetsLabel": "距離プリセット",
+      "presets": {
+        "5k": "5km",
+        "10k": "10km",
+        "half": "ハーフマラソン",
+        "marathon": "フルマラソン"
+      },
+      "weightLabel": "体重",
+      "weightUnitLabel": "体重の単位",
+      "weightUnits": {
+        "kg": "kg",
+        "lbs": "lbs"
+      },
+      "distanceLabel": "走行距離",
+      "distanceUnitLabel": "距離の単位",
+      "distanceUnits": {
+        "km": "km",
+        "mi": "mi"
+      },
+      "durationLabel": "走行時間（分）",
+      "durationPresetsLabel": "時間プリセット",
+      "durationPresetChip": "{minutes}分",
+      "paceLabel": "平均ペース",
+      "paceUnitLabel": "ペースの単位",
+      "paceUnits": {
+        "min_per_km": "分/km",
+        "min_per_mi": "分/mi"
+      },
+      "paceMinutesLabel": "分",
+      "paceSecondsLabel": "秒",
+      "terrainLabel": "傾斜・獲得標高",
+      "terrainModeLabel": "地形入力モード",
+      "terrainModes": {
+        "grade": "傾斜 %",
+        "elevation": "獲得標高"
+      },
+      "terrainPresetsLabel": "傾斜プリセット",
+      "terrainPresets": {
+        "flat": "平坦 0%",
+        "rolling": "起伏 2%",
+        "hilly": "坂道 5%",
+        "steep": "急登 10%"
+      },
+      "gradeLabel": "平均上り傾斜（%）",
+      "gradeHint": "ACSM傾斜補正（平坦ロード0%〜急勾配トレイル15%）に対応しています。",
+      "elevationLabel": "総獲得標高",
+      "elevationUnitLabel": "標高の単位",
+      "elevationUnits": {
+        "m": "m",
+        "ft": "ft"
+      },
+      "elevationHint": "走行距離から平均勾配に換算して算出します（上限15%）。",
+      "gradeCappedNote": "換算勾配が15%を超えたため、ACSM補正の上限15%で算出しています。",
+      "errors": {
+        "weight": "体重は {min}〜{max} {unit} の範囲で入力してください。",
+        "distance": "距離は {min}〜{max} {unit} の範囲で入力してください。",
+        "duration": "時間は {min}〜{max} 分の範囲で入力してください。",
+        "pace": "ペースは {min}〜{max} {unit}（秒は0〜59）の範囲で入力してください。",
+        "grade": "傾斜は {min}%〜{max}% の範囲で入力してください。",
+        "elevation": "獲得標高は {min}〜{max} {unit} の範囲で入力してください。",
+        "invalidBanner": "赤枠の入力値を修正するとランニング消費カロリーが再計算されます。"
+      },
+      "resultsTitle": "推定消費カロリー",
+      "actions": {
+        "copy": "結果をコピー",
+        "copied": "コピー済",
+        "copyError": "コピー失敗",
+        "share": "リンク共有",
+        "linkCopied": "コピー済",
+        "print": "印刷"
+      },
+      "metrics": {
+        "grossLabel": "総消費カロリー",
+        "grossSub": "安静時 {resting} kcal を含む合計",
+        "netLabel": "純消費カロリー",
+        "netSub": "ランニングによる純増消費分",
+        "perKmLabel": "1kmあたり",
+        "perKmSub": "純消費 {net} kcal/km",
+        "perMileLabel": "1マイルあたり",
+        "perMileSub": "純消費 {net} kcal/mi",
+        "perHourLabel": "1時間あたり",
+        "perHourSub": "{met} METs・VO2 {vo2}",
+        "kcalValue": "{kcal} kcal",
+        "kcalPerHrValue": "{kcal} kcal/時"
+      },
+      "summary": {
+        "duration": "走行時間",
+        "distance": "走行距離",
+        "pace": "平均ペース",
+        "grade": "実効傾斜",
+        "distancePair": "{km} km（{mi} mi）",
+        "pacePair": "{km}/km（{mi}/mi）",
+        "gradeValue": "{grade}%（+{elev} m）"
+      },
+      "fueling": {
+        "eyebrow": "グリコーゲン消費＆補給目安",
+        "carbsBurned": "消費糖質 約 {grams} g",
+        "carbShare": "エネルギーの約 {pct}% を糖質から消費",
+        "shortHeadline": "走行中のジェル補給は不要（60分未満）",
+        "shortDetail": "60分未満のランは体内グリコーゲンで十分まかなえます。通常の水分補給と、空腹時なら軽い糖質補食を意識しましょう。",
+        "fuelHeadline": "補給目安 {rate} g/時（合計 {total} g・ジェル約 {gels} 本）",
+        "standardDetail": "60〜90分のランでは40〜45分頃にジェル約1本（糖質25 g）を水と摂ると終盤までペースを維持しやすくなります。",
+        "extendedDetail": "90〜150分のロング走やハーフでは30分頃から60 g/時（約2〜2.5本/時）を目安に補給しましょう。",
+        "ultraDetail": "フルマラソン・2.5時間超では60〜90 g/時（標準75 g/時＝約3本/時）を目標に、本番前のロング走で試しておくと安心です。",
+        "guideLink": "フルマラソンペース表を見る"
+      },
+      "acsmNote": "ACSMランニング代謝式（VO2 = 3.5 + 0.2v + 0.9v × 傾斜、酸素1Lあたり5.0 kcal）で算出しています。実際の消費量はランニングエコノミー・風・気温により±5〜10%前後します。",
+      "paceHandoff": "レース本番の1km・5kmごとの精密ラップ表を作りますか？",
+      "paceHandoffLink": "ランニングペース計算ツールを開く",
+      "copyTemplate": "ランニング消費カロリー目安（{distance}・{duration}・{pace}・{weight}・傾斜{grade}%）：総消費 {gross} kcal（純消費 {net} kcal）・{perKm} kcal/km・{perMi} kcal/mi・消費糖質 約{carbs} g（{fueling}）"
+    }
+  },
+  "mcpClientPages": {
+    "common": {
+      "breadcrumbAria": "パンくずリスト",
+      "breadcrumbHome": "ホーム",
+      "breadcrumbMcp": "TrainingLoad.ai MCP",
+      "primaryCta": "無料で始める",
+      "copied": "コピーしました",
+      "copyFailed": "コピーできませんでした",
+      "lead": "TrainingLoad.ai MCP を30秒で無料連携。実生活に合わせた週間メニュー調整、レース補給設計、確認済みワークアウトの Garmin・COROS 送信まで完結します。",
+      "setupLink": "3ステップ導入",
+      "copySetup": "30秒セットアッププロンプトをコピー",
+      "pasteInto": "コピー完了 — {client} に貼り付け",
+      "demo": {
+        "product": "TrainingLoad.ai",
+        "sources": "Garmin · COROS · Strava",
+        "tabs": "コーチング活用例を切り替え",
+        "you": "あなた",
+        "copy": "プロンプトをコピー",
+        "copied": "コピーしました",
+        "copyFailed": "コピーできませんでした",
+        "pending": "プレビュー",
+        "skip": "スキップ",
+        "confirm": "確認して同期",
+        "skipped": "スキップ済・カレンダー変更なし",
+        "reset": "やり直す",
+        "scenes": [
+          {
+            "label": "週間メニュー調整",
+            "question": "水曜に出張があります。閾値走を動かして日曜の 26 km はそのまま走れますか？",
+            "change": "4×8分（4:05/km）を火曜へ移動 → Garmin",
+            "done": "火曜の閾値走を同期しました"
+          },
+          {
+            "label": "マラソン補給設計",
+            "question": "日曜 26 km はマラソン予行演習です。水分量とジェルのタイミングを教えてください。",
+            "change": "日曜 26 km に補給メモを追加",
+            "done": "日曜の補給計画を保存しました"
+          },
+          {
+            "label": "疲労・HRVチェック",
+            "question": "今週はジョグが重く感じます。木曜のテンポ走はやった方がいいですか？",
+            "change": "木曜のテンポ走を Z2 45分へ変更",
+            "done": "木曜をイージージョグへ変更しました"
+          }
+        ]
+      },
+      "charts": {
+        "load": "フィットネス・疲労・フォーム",
+        "optimal": "適正",
+        "push": "7日間ウォッチ自動送信",
+        "pushTargets": "Garmin · COROS",
+        "calendarTargets": "Garmin, COROS, Wahoo, Suunto, Intervals.icu",
+        "warmup": "アップ 15分",
+        "intervals": "4×8分 @ 4:05/km",
+        "cooldown": "ダウン 10分",
+        "week": [
+          [
+            "火",
+            "閾値走・4×8分",
+            "移動済"
+          ],
+          [
+            "水",
+            "出張",
+            "休養"
+          ],
+          [
+            "金",
+            "イージー・45分",
+            "Z2"
+          ],
+          [
+            "日",
+            "ロング走・26 km",
+            "65 g/hr"
+          ]
+        ],
+        "calendar": [
+          [
+            "月",
+            "イージーラン・45分",
+            "Z2"
+          ],
+          [
+            "火",
+            "閾値走・4×8分",
+            "Z4"
+          ],
+          [
+            "水",
+            "出張",
+            "休養"
+          ],
+          [
+            "土",
+            "ロングライド・2時間30分",
+            "Z2"
+          ]
+        ],
+        "fuel": [
+          "糖質",
+          "水分",
+          "ナトリウム"
+        ],
+        "drift": "心拍ドリフト",
+        "profile": "閾値 4:05/km · 18°C · 62 kg",
+        "gel": "ジェル補給タイミング",
+        "sleep": "睡眠",
+        "loadChart": "日次トレーニングストレスと21日間のフィットネス・疲労推移",
+        "hrv": "7日間 HRV",
+        "zones": "ゾーン別滞在割合",
+        "period": "直近28日間",
+        "progress": [
+          [
+            "閾値ペース",
+            "4:12 → 4:05 /km"
+          ],
+          [
+            "走行ボリューム",
+            "+12%"
+          ],
+          [
+            "有酸素デカップリング",
+            "2.8%"
+          ]
+        ],
+        "raceGels": "25分おき・計7本",
+        "gelMinuteSuffix": "分"
+      },
+      "setup": {
+        "title": "{client} を30秒で無料連携",
+        "lead": "セットアッププロンプトを1回貼るだけで TrainingLoad.ai MCP の設定が完了。APIキーもローカルスクリプトも不要です。",
+        "watchTitle": "1. ウォッチを接続",
+        "signIn": "無料の TrainingLoad.ai アカウントに Garmin・COROS・Strava・Intervals.icu を連携します。",
+        "promptTitleStep": "2. セットアッププロンプトを貼る",
+        "promptFile": "setup.md",
+        "paste": "{client} に貼り付けると setup.md を読み込み、{endpoint} を自動設定します。",
+        "approveTitle": "3. ブラウザでOAuth承認",
+        "approve": "OAuth 2.1 でパスワードを渡さず安全に認可。連携解除もいつでも可能です。",
+        "read": "アクティビティ・負荷・回復",
+        "readOnly": "読み取り専用",
+        "write": "カレンダー＆ウォッチ送信",
+        "confirm": "都度確認あり",
+        "copy": "プロンプトをコピー",
+        "address": "エンドポイント：",
+        "server": "サーバーID：{id}",
+        "manual": "手動のエンドポイント・JSON設定を見る",
+        "guide": "接続ガイドを見る",
+        "promptTitle": "セットアップ用プロンプト全文",
+        "prompt": "Read https://api.trainingload.ai/mcp/setup.md and connect TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) ONLY for the exact client you are currently running in—never open a browser to configure another web AI.\nReuse any existing entry for this URL without overwriting unrelated entries or signing out automatically; never ask for passwords or tokens.\nAfter connecting, run one read-only check only (for example review_training for this week with compare=previous_elapsed); never write or sync data."
+      },
+      "coaching": {
+        "title": "実データに基づく持久系トレーニング判断",
+        "lead": "実際の練習負荷・回復指標・レース条件から、週間調整・補給・疲労管理まで一貫支援します。",
+        "items": [
+          {
+            "title": "予定に合わせて週間計画を再構築",
+            "body": "出張や予定変更に合わせてメニューを組み替え、確認済みのワークアウトをウォッチへ自動送信します。"
+          },
+          {
+            "title": "レース・ロング走の補給を数値設計",
+            "body": "ペース、時間、心拍ドリフトから1時間あたりの糖質・水分・ナトリウム目標を算出します。"
+          },
+          {
+            "title": "オーバートレーニングを未然に検知",
+            "body": "CTL・ATL・TSBと夜間HRV・安静時心拍を並べて確認し、ジョグが重い週の負荷を調整します。"
+          },
+          {
+            "title": "28日サイクルで成長を定量確認",
+            "body": "ゾーン別時間配分、閾値ペース、有酸素効率の変化を比較してからテーパリングへ入れます。"
+          }
+        ]
+      },
+      "data": {
+        "title": "ウォッチもAIも乗り換え自由。練習履歴はずっと TrainingLoad.ai に残る。",
+        "description": "複数年のワークアウト、フィットネス曲線、カレンダー記録を一か所に保持。AIチャットや時計を変えても初日から文脈を引き継げます。",
+        "diagram": "各スポーツプラットフォームから TrainingLoad.ai に集約し、TrainingLoad.ai MCP 経由で全AIクライアントへ接続",
+        "centerTitle": "TrainingLoad.ai",
+        "files": "FIT / GPX / TCX",
+        "all": "全 MCP クライアント",
+        "claude": "Claude Code",
+        "capabilities": [
+          "CTL / ATL / TSB",
+          "トレーニングカレンダー",
+          "トレーニングゾーン",
+          "23 MCP ツール"
+        ],
+        "pillars": [
+          {
+            "title": "デバイスに依存しない履歴基盤",
+            "body": "Garmin・COROS・Wahoo・Apple Watch を乗り換えても、途切れないフィットネス曲線を維持できます。"
+          },
+          {
+            "title": "どのAIでも同じ履歴を共有",
+            "body": "Claude・ChatGPT・Gemini・Grok・Codex・Cursor を切り替えても、FITファイルを再アップロードする必要はありません。"
+          },
+          {
+            "title": "23ツール・11 OAuthスコープ",
+            "body": "初期設定は読み取り専用。カレンダー更新や送信は必ず会話内の明示確認を経て実行されます。"
+          }
+        ]
+      },
+      "closing": {
+        "title": "あなたの実トレーニングデータを {client} へ",
+        "description": "無料の TrainingLoad.ai アカウントを作成すると、PLUS {days}日間と {credits} AIクレジットが付与されます。",
+        "overview": "MCP 連携一覧を見る",
+        "alt": "今日のワークアウト・トレーニング負荷・回復トレンドを表示する TrainingLoad.ai ダッシュボード",
+        "aiCoachLink": "AIコーチ機能を見る",
+        "trainingLoadLink": "トレーニング負荷分析を見る"
+      }
+    },
+    "clients": {
+      "garmin": {
+        "shortName": "Garmin",
+        "breadcrumbLabel": "Garmin",
+        "pasteTarget": "お使いのAIアプリ",
+        "previewClient": "任意の AI",
+        "previewSourceSublabel": "TrainingLoad.ai MCP",
+        "confirmLabel": "確認して同期",
+        "weekPushLabel": "7日間ウォッチ自動送信",
+        "weekPushTargets": "Garmin Connect",
+        "closingTitle": "Garmin の練習データを、すべての AI へ",
+        "metadata": {
+          "title": "Garmin MCP サーバー（Claude・ChatGPT・Gemini 無料連携）｜TrainingLoad.ai",
+          "description": "Garmin Connect を Claude・ChatGPT・Gemini・Grok・Codex に無料連携できるリモート MCP サーバー。パスワード共有やローカルスクリプト不要で負荷分析からワークアウト同期まで完結。",
+          "keywords": [
+            "garmin mcp",
+            "garmin connect mcp",
+            "garmin chatgpt",
+            "garmin claude",
+            "garmin gemini",
+            "garmin ai コーチ",
+            "trainingload.ai mcp"
+          ],
+          "featureList": [
+            "公式 Garmin Connect 連携による双方向アクティビティ同期（AIへのパスワード共有不要）",
+            "標準筋トレ種目マッピングを含む未来7日間の構造化ワークアウトを Garmin Connect へ自動送信",
+            "Claude・ChatGPT・Gemini・Grok・Codex・Cursor で共通利用できるリモート HTTPS MCP エンドポイント",
+            "OAuth 2.1・デフォルト読み取り専用・書き込み前のチャット内明示確認で安全運用"
+          ],
+          "applicationName": "Garmin Connect MCP サーバー（Claude・ChatGPT・Gemini・Grok対応）"
+        },
+        "hero": {
+          "h1": "Garmin を、すべての AI へ",
+          "lead": "Garmin Connect を TrainingLoad.ai に一度連携するだけ。パスワード共有もローカルスクリプトも不要で、Claude・ChatGPT・Gemini・Grok から負荷分析とワークアウト同期まで完結。",
+          "scenes": [
+            {
+              "label": "週間メニュー調整",
+              "question": "水曜に出張が入りました。Garmin の閾値走を動かして日曜 26 km は残せますか？",
+              "change": "4×8分 @ 4:05/km を火曜へ移動 → Garmin",
+              "done": "火曜のワークアウトを Garmin へ同期しました"
+            },
+            {
+              "label": "マラソン補給設計",
+              "question": "前回の Garmin ログで心拍ドリフト 2.8%（166 bpm）でした。日曜 26 km の補給計画は？",
+              "change": "日曜 26 km に 65 g/hr 補給計画を追加",
+              "done": "日曜の補給計画を保存しました"
+            },
+            {
+              "label": "疲労・HRVチェック",
+              "question": "Garmin の睡眠は 7h 48m・HRV 64 ms ですがジョグが重いです。木曜のテンポ走は見送るべき？",
+              "change": "木曜を Z2 45分へ変更 → Garmin",
+              "done": "木曜の Z2 ランを Garmin へ同期しました"
+            }
+          ],
+          "replies": [
+            "4×8分 @ 4:05/km の閾値走を火曜へ移し、水曜は休養にしましょう。CTL 68・ATL 74・TSB −6 なので金曜に Z2 45分を挟めば日曜 26 km をそのまま維持できます。",
+            "気温 18°C なら糖質 65 g/hr・水分 620 ml/hr・ナトリウム 520 mg/hr が目安です。日曜 26 km では 25・50・75・100分の4回に分けてジェルを補給しましょう。",
+            "ATL 74 が CTL 68 を上回り（TSB −6）、HRV は 64 ms です。木曜のテンポ走は Z2 45分へ切り替え、更新メニューを Garmin ウォッチへ同期しましょう。"
+          ]
+        },
+        "setupClient": "Claude・ChatGPT・Gemini・Grok・Codex・Cursor",
+        "setupStepTitles": [
+          "1. Garmin Connect を接続",
+          "2. セットアッププロンプトを貼る",
+          "3. ブラウザで OAuth 承認"
+        ],
+        "setupSteps": [
+          "無料の TrainingLoad.ai アカウントで Garmin Connect を一度連携（双方向同期＋未来7日間の自動ワークアウト送信）。",
+          "https://api.trainingload.ai/mcp（またはワンクリック設定プロンプト）を Claude・ChatGPT・Gemini・Grok・Codex・Cursor に貼り付け。",
+          "ブラウザで OAuth 2.1 を承認すれば完了。初期状態は読み取り専用、カレンダー更新も確認後に反映されます。"
+        ],
+        "manualSummary": "MCP エンドポイントや JSON 設定を手動で確認する",
+        "manualSignIn": "TrainingLoad.ai の「アカウント → 外部サービス連携」で Garmin Connect を一度連携し、お使いの AI クライアントからブラウザの OAuth 2.1 画面で trainingloadai の連携を承認してください。",
+        "faq": {
+          "title": "Garmin MCP 連携に関するよくある質問",
+          "items": [
+            {
+              "question": "Garmin Connect を Claude・ChatGPT・Gemini に MCP で連携する方法は？",
+              "answer": "無料の TrainingLoad.ai アカウントを作成して「外部サービス連携」から Garmin Connect を一度連携し、リモート MCP エンドポイント https://api.trainingload.ai/mcp（または https://api.trainingload.ai/mcp/setup.md を使うセットアッププロンプト）を Claude・ChatGPT・Gemini・Grok・Codex・Cursor に貼り付けます。ブラウザで OAuth 2.1 承認を済ませれば、その場からアクティビティ分析や週間調整を始められます。"
+            },
+            {
+              "question": "Garmin のパスワードを AI に渡したり、ローカルで Python スクリプトを動かす必要はありますか？",
+              "answer": "いいえ、どちらも不要です。Garmin Connect は TrainingLoad.ai 内で公式 OAuth 連携し、AI クライアントとは PKCE 対応の OAuth 2.1（HTTPS）で接続します。Garmin のログインパスワードを AI チャットへ入力したり、自分の PC で Python スクリプトやトークンを管理したりする必要はありません。"
+            },
+            {
+              "question": "AI が作ったワークアウトを Garmin ウォッチへ直接送信できますか？",
+              "answer": "はい、可能です。接続初期状態は安全な読み取り専用ですが、カレンダー書き込み権限と Garmin Connect への計画ワークアウト送信を有効にすると、AI が変更内容をプレビュー提示し、あなたがチャット内で確認したメニューだけを TrainingLoad.ai が未来7日分（55種目以上の標準筋トレ種目マッピングを含む）自動で Garmin ウォッチへ送信します。"
+            },
+            {
+              "question": "TrainingLoad.ai の Garmin MCP は無料で使えますか？",
+              "answer": "はい、無料です。TrainingLoad.ai アカウントを作成すれば、Garmin Connect の双方向連携と Claude・ChatGPT・Gemini・Grok・Codex・Claude Code・Cursor への MCP 接続をすべて無料で利用できます。"
+            },
+            {
+              "question": "今後使う AI アプリやスマートウォッチを変えても、Garmin のトレーニング履歴は残りますか？",
+              "answer": "はい、そのまま残ります。同期した Garmin のアクティビティ、CTL/ATL/TSB 負荷曲線、ゾーン設定、カレンダー記録は TrainingLoad.ai に統合保存されるため、AI アプリを切り替えたり COROS・Apple Watch・Strava を併用・乗り換えたりしても初日から一貫した履歴でコーチングを受けられます。"
+            }
+          ]
         }
       }
     }

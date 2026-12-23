@@ -55,7 +55,6 @@ export const ENGLISH_ONLY_ROUTES = [
   "/running-times/10k",
   "/running-times/10-mile",
   "/running-times/half-marathon",
-  "/running-times/marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
@@ -71,7 +70,6 @@ export const ENGLISH_ONLY_ROUTES = [
   "/features/mcp/chatgpt",
   "/features/mcp/grok",
   "/features/mcp/cursor",
-  "/features/mcp/garmin",
   "/features/mcp/coros",
   "/features/mcp/apple-health",
   "/features/mcp/intervals-icu",
@@ -79,12 +77,17 @@ export const ENGLISH_ONLY_ROUTES = [
   "/features/mcp/wahoo",
 ] as const;
 
-/** Bilingual EN + JA pilot routes; all other 8 locales return HTTP 404. */
+/** Bilingual EN + JA routes; all other 8 locales return HTTP 404. */
 export const BILINGUAL_EN_JA_PATHS = [
   "/pace-charts/marathon",
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/4-00",
+  "/running-times/marathon",
+  "/steps-to-miles-calculator",
+  "/walking-calorie-calculator",
+  "/running-calorie-calculator",
+  "/features/mcp/garmin",
 ] as const;
 
 /** Bilingual EN + ZH routes; all other 8 locales return HTTP 404. */
@@ -109,11 +112,8 @@ export const ENGLISH_ONLY_INDEXED_PATHS = [
   "/altitude-pace-calculator",
   "/heat-adjusted-pace-calculator",
   "/race-pace-conversion-chart",
-  "/steps-to-miles-calculator",
   "/treadmill-pace-calculator",
   "/treadmill-calorie-calculator",
-  "/walking-calorie-calculator",
-  "/running-calorie-calculator",
   ...ENGLISH_ONLY_ROUTES,
   "/docs/guide/garmin-connect-alternative-for-training-load",
   "/docs/guide/strava-alternative-for-training-load",

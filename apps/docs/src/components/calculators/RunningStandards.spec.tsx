@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import ja from "@trainingloadai/messages/docs/ja.json";
 import { RunningStandards } from "./RunningStandards";
 
 vi.mock("@/lib/analytics", () => ({ trackMarketingEvent: vi.fn() }));
@@ -467,6 +468,125 @@ describe("<RunningStandards />", () => {
     expect(chartImg?.getAttribute("alt")).toBe(
       "Average marathon finish time chart by age and gender from beginner to elite",
     );
+  });
+
+  it.each([
+    ["en", "th percentile"],
+    ["ja", "パーセンタイル"],
+  ])(
+    "preserves the full %s percentile with separate number and suffix",
+    (lang, suffix) => {
+      const { runningStandards } = lang === "ja" ? ja : en;
+      const html = renderToStaticMarkup(
+        <NextIntlClientProvider locale={lang} messages={{ runningStandards }}>
+          <RunningStandards distanceId="marathon" lang={lang} />
+        </NextIntlClientProvider>,
+      );
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const value = doc.querySelector('[data-testid="peer-percentile"]')!;
+      expect(value.textContent).toBe(`54${suffix}`);
+      expect([...value.children].map((part) => part.textContent)).toEqual([
+        "54",
+        suffix,
+      ]);
+    },
+  );
+
+  it("shows five age-specific cutoffs and fills the spectrum from building base to elite", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () =>
+        root.render(wrap(<RunningStandards distanceId="marathon" />)),
+      );
+      const spectrum = container.querySelector(
+        '[data-testid="tier-spectrum"]',
+      )!;
+      expect(spectrum.getAttribute("aria-hidden")).toBe("true");
+      expect([...spectrum.children].map((tier) => tier.textContent)).toEqual([
+        "Beginner5:12:01",
+        "Novice4:22:30",
+        "Intermediate3:42:39",
+        "Advanced3:11:31",
+        "Elite2:47:42",
+      ]);
+      const fills = () =>
+        [...spectrum.querySelectorAll("progress")].map((bar) => bar.value);
+      const time = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-time"]',
+      )!;
+      expect(fills()).toEqual([100, 69, 0, 0, 0]);
+      await act(async () => setInputValue(time, "6:00:00"));
+      expect(fills()).toEqual([56, 0, 0, 0, 0]);
+      await act(async () => setInputValue(time, "3:42:40"));
+      expect(fills()).toEqual([100, 94, 0, 0, 0]);
+      await act(async () => setInputValue(time, "3:42:39"));
+      expect(fills()).toEqual([100, 100, 18, 0, 0]);
+      await act(async () => setInputValue(time, "2:47:42"));
+      expect(fills()).toEqual([100, 100, 100, 100, 100]);
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("steps marathon age across a tier and table bracket and stops at 18 and 80", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () =>
+        root.render(wrap(<RunningStandards distanceId="marathon" />)),
+      );
+      const age = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-age"]',
+      )!;
+      const time = container.querySelector<HTMLInputElement>(
+        'input[name="running-standards-time"]',
+      )!;
+      const less = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Age -1"]',
+      )!;
+      const more = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Age \\+1"]',
+      )!;
+      const activeAge = () =>
+        container
+          .querySelector('[data-active-age="true"]')
+          ?.getAttribute("data-age-row");
+      const tier = () =>
+        container.querySelector('[data-testid="tier-summary"]')?.textContent;
+
+      expect(container.querySelector('input[type="range"]')).toBeNull();
+      expect(time.placeholder).toBe("3:55:00");
+      await act(async () => {
+        setInputValue(age, "37");
+        setInputValue(time, "3:45:00");
+      });
+      await act(async () => more.click());
+      expect(age.value).toBe("38");
+      expect(activeAge()).toBe("40");
+      expect(tier()).toBe("Intermediate → Advanced");
+      await act(async () => less.click());
+      expect(age.value).toBe("37");
+      expect(activeAge()).toBe("35");
+      expect(tier()).toBe("Novice → Intermediate");
+
+      await act(async () => setInputValue(age, "19"));
+      await act(async () => less.click());
+      expect(less.disabled).toBe(true);
+      await act(async () => less.click());
+      expect(age.value).toBe("18");
+      await act(async () => setInputValue(age, "79"));
+      await act(async () => more.click());
+      expect(more.disabled).toBe(true);
+      await act(async () => more.click());
+      expect(age.value).toBe("80");
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    }
   });
 
   it("updates marathon BQ 2026 gap interactively for under-standard times, gender/age switches, and age < 18 errors", async () => {
