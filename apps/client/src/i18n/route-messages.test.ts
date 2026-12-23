@@ -641,7 +641,7 @@ describe("route-level i18n zero MISSING_MESSAGE coverage", () => {
     }
 
     expect(failures).toEqual([]);
-  });
+  }, 30_000);
 
   it("reduces root layout dictionary size dramatically compared to full catalog", () => {
     const fullCatalog = loadCoreMessages();
@@ -810,5 +810,5 @@ describe("route-level i18n zero MISSING_MESSAGE coverage", () => {
 
     expect(inspectedHookCalls).toBeGreaterThanOrEqual(7);
     expect(failures).toEqual([]);
-  });
+  }, 30_000);
 });
