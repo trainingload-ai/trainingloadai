@@ -7,6 +7,24 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-23
+
+### en
+
+Version 1.4.9.
+
+- **Clearer MCP authorization and permission review.** Redesigned the MCP authorization consent page and permission controls with permissions organized into clear categories, quick read-only and read-write controls, and automatic dependency handling when enabling write access. A simpler, flatter card layout with in-page scrolling for the permission list keeps key connection details and approve/deny actions visible while you review access.
+- **Expanded MCP guides, running pace charts, and Japanese pages.** Added English and Simplified Chinese MCP setup guides for **DeepSeek** and **DeepSeek Harness (DSH)**. Published new English pages covering running time standards (1K, 1.5-mile, 2-mile, 5-mile, and 10-mile), target pace charts (3:15 and 4:30 marathons; 1:30 and 1:40 half marathons), and **COROS** and **Wahoo** MCP guides. Added Japanese localization for five pages—marathon running standards, steps-to-miles calculator, walking and running calorie calculators, and the **Garmin** MCP guide—and corrected the Japanese page title for the running pace calculator.
+- **Documentation routing and cloud maintenance reliability.** Fixed a language resolution issue on unprefixed documentation pages (such as `/plan`) and tightened handling of unsupported language paths and unmatched API paths to reduce page errors. Streamlined **Garmin** historical health data checks during cloud upgrade maintenance to skip unrelated historical archives and reduce maintenance processing time.
+
+### zh-Hans
+
+1.4.9 版本更新。
+
+- **MCP 授权确认与权限核对体验升级。** 重新设计 MCP 连接授权确认页面与权限控制界面，按功能分组更清晰地呈现每项授权范围，提供快捷的只读与读写切换，并在开启写入权限时自动处理所需的前置读取权限。同时简化卡片层级并优化权限列表的页内滚动体验，授权前核对权限时头部信息与同意/拒绝按钮始终清晰可见。
+- **MCP 接入指南、跑步配速与成绩参考内容扩展。** 新增中英双语的 **DeepSeek** 与 **DeepSeek Harness（DSH）** MCP 接入指南；新增一批英文跑步成绩标准页（1 公里、1.5 英里、2 英里、5 英里、10 英里）、目标配速表（全马 3:15 与 4:30、半马 1:30 与 1:40）以及 **COROS** 与 **Wahoo** MCP 专题指南；新增 5 个页面的日语本地化（马拉松成绩标准、步数换算距离计算器、步行与跑步卡路里计算器及 **Garmin** MCP 指南），并修正日语跑步配速计算器的页面标题。
+- **文档站路由与云端维护稳定性优化。** 修复文档站无语言前缀页面（如 `/plan`）的语言解析异常，并规范无效语言路径与未匹配接口路径的处理，减少访问报错。同时优化云端升级维护期间的 **Garmin** 历史健康数据检查流程，跳过无关历史归档扫描，缩短维护处理耗时。
+
 ## 2026-12-22
 
 ### en
