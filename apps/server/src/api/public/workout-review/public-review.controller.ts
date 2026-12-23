@@ -19,6 +19,7 @@ import {
   type PublicReviewForm,
 } from './public-review-workflow.service';
 import { getPublicReviewFailureWeightedTokens } from './public-review-result';
+import { resolveRequestClientIp } from '@/guard/request-client-ip';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
 
 const FILE_MAX_BYTES =
@@ -56,7 +57,7 @@ export class PublicReviewController {
   ) {
     const result = await this.workflow.createAdmission({
       cookieHeader: req.headers.cookie,
-      ip: req.ip || req.socket.remoteAddress || 'unknown',
+      ip: resolveRequestClientIp(req),
     });
     res.setHeader('Cache-Control', 'no-store');
     if (result.setCookie) res.setHeader('Set-Cookie', result.setCookie);
@@ -83,7 +84,7 @@ export class PublicReviewController {
       form,
       admissionToken,
       cookieHeader: req.headers.cookie,
-      ip: req.ip || req.socket.remoteAddress || 'unknown',
+      ip: resolveRequestClientIp(req),
     });
     const requestId = randomUUID();
     const startedAt = Date.now();
