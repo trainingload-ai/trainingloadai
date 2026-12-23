@@ -475,10 +475,6 @@
           "line": 78
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 225
-        },
-        {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
           "line": 179
         },
@@ -541,6 +537,10 @@
         {
           "file": "apps/docs/src/lib/features-overview.ts",
           "line": 124
+        },
+        {
+          "file": "apps/docs/src/lib/mcp-client-pages.ts",
+          "line": 511
         },
         {
           "file": "apps/docs/src/lib/mcp-landing.ts",
@@ -618,7 +618,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-client-pages.ts",
-          "line": 425
+          "line": 508
         }
       ],
       "capability": "product-internal",
@@ -3851,7 +3851,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 130
+          "line": 135
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
@@ -3967,7 +3967,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 417
+          "line": 411
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
@@ -3975,7 +3975,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 188
+          "line": 182
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
@@ -4064,6 +4064,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
           "line": 95
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/running-times/[distance]/page.tsx",
+          "line": 54
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -4251,7 +4255,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 32
+          "line": 33
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",

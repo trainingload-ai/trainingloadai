@@ -124,6 +124,42 @@ describe("locale proxy", () => {
     );
   });
 
+  it("redirects ZH preference to /zh/features/mcp/deepseek and rewrites other 8 locales to EN without redirect", () => {
+    const zhResponse = proxy(
+      new NextRequest("https://www.trainingload.ai/features/mcp/deepseek", {
+        headers: { cookie: "NEXT_LOCALE=zh" },
+      }),
+      event,
+    ) as Response;
+    expect(zhResponse.status).toBe(307);
+    expect(zhResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/zh/features/mcp/deepseek",
+    );
+
+    for (const blocked of [
+      "zh-hant",
+      "ja",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/features/mcp/deepseek", {
+          headers: { cookie: `NEXT_LOCALE=${blocked}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/features/mcp/deepseek",
+      );
+    }
+  });
+
   it("serves the English FIT combiner page despite a saved language preference", () => {
     const response = proxy(
       new NextRequest("https://www.trainingload.ai/combine-fit-files", {

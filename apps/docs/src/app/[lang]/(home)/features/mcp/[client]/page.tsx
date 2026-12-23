@@ -20,9 +20,9 @@ import {
 import {
   absoluteAlternatesForPath,
   absoluteLocalizedUrl,
-  allowedLocalesForPath,
   isLocaleAllowedForPath,
   robotsForPublicPath,
+  seoIndexedLanguagesForPath,
   withLocalePath,
 } from "@/lib/locale-url";
 import {
@@ -40,7 +40,7 @@ import {
   isMcpClientPageSlug,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_SLUGS,
-  MCP_CLIENT_ACCOUNT_HREF,
+  mcpClientAccountHref,
 } from "@/lib/mcp-client-pages";
 import type { McpDiagramSourceId } from "@/lib/mcp-landing";
 import { cn } from "@/lib/utils";
@@ -100,7 +100,12 @@ type ClientPageCopy = BaseClientPageCopy & {
 
 function SourceBridge({ source }: { source: McpDiagramSourceId }) {
   const Direction =
-    source === "garmin" || source === "intervals" ? ArrowRightLeft : ArrowRight;
+    source === "garmin" ||
+    source === "intervals" ||
+    source === "coros" ||
+    source === "wahoo"
+      ? ArrowRightLeft
+      : ArrowRight;
   return (
     <div className={styles.sourceBridge}>
       <McpSourceBrandIcon
@@ -132,13 +137,14 @@ function siteUrl(): string {
 }
 
 export function generateStaticParams() {
-  return MCP_CLIENT_PAGE_SLUGS.flatMap((client) => {
-    const allowed =
-      allowedLocalesForPath(MCP_CLIENT_PAGE_CONFIGS[client].routePath) ?? [
-        "en",
-      ];
-    return allowed.map((lang) => ({ lang, client }));
-  });
+  return MCP_CLIENT_PAGE_SLUGS.flatMap((client) =>
+    seoIndexedLanguagesForPath(MCP_CLIENT_PAGE_CONFIGS[client].routePath).map(
+      (lang) => ({
+        lang,
+        client,
+      }),
+    ),
+  );
 }
 
 export async function generateMetadata({
@@ -219,10 +225,12 @@ export default async function McpClientLandingPage({
   const homeHref = withLocalePath(lang, "/");
   const mcpHref = withLocalePath(lang, "/features/mcp");
   const docsGuideHref = withLocalePath(lang, config.docsGuideHref);
-  const accountHref =
-    lang === "en"
-      ? MCP_CLIENT_ACCOUNT_HREF
-      : `https://app.trainingload.ai/${lang}/signup`;
+  const relatedPageHref =
+    config.relatedPageHref &&
+    isLocaleAllowedForPath(lang, config.relatedPageHref)
+      ? withLocalePath(lang, config.relatedPageHref)
+      : undefined;
+  const screenshotLocale = lang === "zh" ? "zh" : "en";
   const { charts, setup } = common;
   const visualByKey = {
     week: (
@@ -259,7 +267,7 @@ export default async function McpClientLandingPage({
     failedLabel: common.copyFailed,
   };
   const startFree = (
-    <a className={styles.primaryButton} href={accountHref}>
+    <a className={styles.primaryButton} href={mcpClientAccountHref(lang)}>
       {common.primaryCta}
     </a>
   );
@@ -481,14 +489,13 @@ export default async function McpClientLandingPage({
                   {common.setup.guide}
                 </Link>
               </p>
-              {config.relatedPageHref &&
-                isLocaleAllowedForPath(lang, config.relatedPageHref) &&
+              {relatedPageHref &&
                 copy.relatedPageNote &&
                 copy.relatedPageLinkLabel && (
                   <p>
                     {copy.relatedPageNote}{" "}
                     <Link
-                      href={withLocalePath(lang, config.relatedPageHref)}
+                      href={relatedPageHref}
                       className={styles.textLink}
                     >
                       {copy.relatedPageLinkLabel}
@@ -529,9 +536,9 @@ export default async function McpClientLandingPage({
           <h2>{common.data.title}</h2>
           <p className={styles.lead}>{common.data.description}</p>
           <McpClientFlowDiagram
+            lang={lang}
             currentClientSlug={client}
             copy={common.data}
-            lang={lang}
           />
           <div className={styles.pillars}>
             {common.data.pillars.map(({ title, body }) => (
@@ -595,7 +602,7 @@ export default async function McpClientLandingPage({
               </p>
             )}
           <Image
-            src="/docs/daily/en/getting-started-home.webp"
+            src={`/docs/daily/${screenshotLocale}/getting-started-home.webp`}
             alt={common.closing.alt}
             width={1280}
             height={960}
@@ -603,7 +610,7 @@ export default async function McpClientLandingPage({
             className="dark:hidden"
           />
           <Image
-            src="/docs/daily/en/getting-started-home-dark.webp"
+            src={`/docs/daily/${screenshotLocale}/getting-started-home-dark.webp`}
             alt={common.closing.alt}
             width={1280}
             height={960}

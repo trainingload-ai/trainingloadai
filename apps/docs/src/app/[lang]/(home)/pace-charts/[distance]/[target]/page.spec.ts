@@ -81,22 +81,30 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     "utf8",
   );
 
-  it("registers 2-55, 3-25, and 3-45 in English-only paths and 3-00, 3-30, 4-00 in bilingual EN+JA paths", () => {
+  it("registers 2-55, 3-15, 3-25, 3-45, and 4-30 in English-only paths and 3-00, 3-30, 4-00 in bilingual EN+JA paths", () => {
     expect(MARATHON_TARGET_SLUGS).toEqual([
       "2-55",
       "3-00",
+      "3-15",
       "3-25",
       "3-30",
       "3-45",
       "4-00",
+      "4-30",
     ]);
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/2-55");
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-15");
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-25");
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/3-45");
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/marathon/4-30");
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/half-marathon/1-30");
+    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/pace-charts/half-marathon/1-40");
     expect(BILINGUAL_EN_JA_PATHS).toContain("/pace-charts/marathon/3-00");
     expect(BILINGUAL_EN_JA_PATHS).toContain("/pace-charts/marathon/3-30");
     expect(BILINGUAL_EN_JA_PATHS).toContain("/pace-charts/marathon/4-00");
+    expect(BILINGUAL_EN_JA_PATHS).not.toContain("/pace-charts/marathon/3-15");
     expect(BILINGUAL_EN_JA_PATHS).not.toContain("/pace-charts/marathon/3-25");
+    expect(BILINGUAL_EN_JA_PATHS).not.toContain("/pace-charts/marathon/4-30");
   });
 
   it("keeps display copy in packages/messages/docs/en.json and lib strictly numeric/math", () => {
@@ -490,6 +498,98 @@ describe("Marathon target pace route (/pace-charts/marathon/4-00)", () => {
     expect(html).toContain('href="/vdot-calculator"');
     expect(html).toContain('href="/marathon-training-plan"');
     expect(html).toContain('href="/blog/running-electrolytes"');
+  });
+
+  it("renders Batch 7 target pace pages (marathon 4-30 & 3-15, half-marathon 1-30 & 1-40) with verbatim TDK, exact checkpoints, 5-question FAQPage JSON-LD, and strict 404 on JA and all other non-EN locales", async () => {
+    const cases = [
+      {
+        distance: "marathon",
+        target: "4-30",
+        title: "4:30 Marathon Pace Chart: 6:24/km & 10:18/mi | TrainingLoad.ai",
+        description:
+          "Run a 4:30 marathon at 6:24/km (10:18/mi). Full km & mile split chart, 5K checkpoints, negative-split strategy, and printable pace band—free.",
+        tokens: ["6:24", "10:18", "32:00", "1:03:59", "2:15:00", "3:11:58", "4:30:00"],
+      },
+      {
+        distance: "marathon",
+        target: "3-15",
+        title: "3:15 Marathon Pace Chart: 4:37/km & 7:26/mi | TrainingLoad.ai",
+        description:
+          "Hit a 3:15 marathon at 4:37/km (7:26/mi). Complete km & mile splits, halfway 1:37:30 checkpoint, even vs negative split options, and free pace band.",
+        tokens: ["4:37", "7:26", "23:06", "46:13", "1:37:30", "2:18:39", "3:15:00"],
+      },
+      {
+        distance: "half-marathon",
+        target: "1-30",
+        title: "1:30 Half Marathon Pace: 4:16/km & 6:52/mi | TrainingLoad.ai",
+        description:
+          "Break 1:30 in the half marathon at 4:16/km (6:52/mi). Full km & mile split table, 5K/10K/15K checkpoints, negative-split pacing, and printable pace band.",
+        tokens: ["4:16", "6:52", "21:20", "42:40", "1:03:59", "1:30:00"],
+      },
+      {
+        distance: "half-marathon",
+        target: "1-40",
+        title: "1:40 Half Marathon Pace: 4:44/km & 7:38/mi | TrainingLoad.ai",
+        description:
+          "Run a 1:40 half marathon at 4:44/km (7:38/mi). Exact km & mile splits, 5K/10K/15K checkpoints, even & negative split options, and free printable pace band.",
+        tokens: ["4:44", "7:38", "23:42", "47:24", "1:11:06", "1:40:00"],
+      },
+    ] as const;
+
+    for (const c of cases) {
+      const canonical = `https://www.trainingload.ai/pace-charts/${c.distance}/${c.target}`;
+      const meta = await generateMetadata({
+        params: Promise.resolve({
+          lang: "en",
+          distance: c.distance,
+          target: c.target,
+        }),
+      });
+      expect(meta.title).toBe(c.title);
+      expect(meta.description).toBe(c.description);
+      expect(meta.alternates?.canonical).toBe(canonical);
+      expect(meta.alternates?.languages).toEqual({
+        en: canonical,
+        "x-default": canonical,
+      });
+
+      for (const blocked of ["ja", "zh", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
+        const props = {
+          params: Promise.resolve({
+            lang: blocked,
+            distance: c.distance,
+            target: c.target,
+          }),
+        };
+        await expect(Page(props)).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+        await expect(generateMetadata(props)).resolves.toEqual({});
+      }
+
+      const html = renderToStaticMarkup(
+        await Page({
+          params: Promise.resolve({
+            lang: "en",
+            distance: c.distance,
+            target: c.target,
+          }),
+        }),
+      );
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      for (const token of c.tokens) {
+        expect(html).toContain(token);
+      }
+      const jsonLdMatches = [
+        ...html.matchAll(
+          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+        ),
+      ];
+      expect(jsonLdMatches).toHaveLength(1);
+      const graph = JSON.parse(jsonLdMatches[0][1])["@graph"] as Array<
+        Record<string, unknown>
+      >;
+      const faqNode = graph.find((node) => node["@type"] === "FAQPage");
+      expect(faqNode?.mainEntity).toHaveLength(5);
+    }
   });
 
   it("renders /pace-charts/marathon/4-00 with reciprocal cross-link to /pace-charts/half-marathon/2-00", async () => {

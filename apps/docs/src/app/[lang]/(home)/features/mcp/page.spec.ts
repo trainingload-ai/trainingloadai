@@ -290,9 +290,11 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         lang === "en"
           ? [
               "/features/mcp/garmin",
+              "/features/mcp/coros",
               "/features/mcp/strava",
               "/features/mcp/intervals-icu",
               "/features/mcp/apple-health",
+              "/features/mcp/wahoo",
             ]
           : lang === "ja"
             ? ["/ja/features/mcp/garmin"]
@@ -312,8 +314,40 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
               "/features/mcp/codex",
               "/features/mcp/claude",
               "/features/mcp/chatgpt",
+              "/features/mcp/deepseek",
             ]
-          : [],
+          : lang === "zh"
+            ? ["/zh/features/mcp/deepseek"]
+            : [],
+      );
+
+      // Home variant: DSH routes to /features/mcp/deepseek on en, /zh/features/mcp/deepseek on zh,
+      // and safely falls back to /<lang>/features/mcp on the other 8 locales.
+      const homeHtml = renderToStaticMarkup(
+        createElement(McpHubDiagram, {
+          lang,
+          variant: "home",
+          copy: landing.hero.architecture,
+        }),
+      );
+      const homeDoc = new DOMParser().parseFromString(homeHtml, "text/html");
+      const homeClients = Array.from(
+        homeDoc.querySelectorAll("figure > div")[2].querySelectorAll("a"),
+      );
+      expect(homeClients.slice(-3).map((link) => link.textContent?.trim())).toEqual([
+        "DSH",
+        "WorkBuddy",
+        landing.hero.architecture.anyMcpLabel,
+      ]);
+      const dshHomeLink = homeClients.find(
+        (link) => link.textContent?.trim() === "DSH",
+      );
+      expect(dshHomeLink?.getAttribute("href")).toBe(
+        lang === "en"
+          ? "/features/mcp/deepseek"
+          : lang === "zh"
+            ? "/zh/features/mcp/deepseek"
+            : `/${lang}/features/mcp`,
       );
     },
   );

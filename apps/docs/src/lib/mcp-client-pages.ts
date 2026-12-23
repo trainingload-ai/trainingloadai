@@ -15,13 +15,16 @@ export const MCP_AI_CLIENT_PAGE_SLUGS = [
   "chatgpt",
   "grok",
   "cursor",
+  "deepseek",
 ] as const;
 
 export const MCP_DATA_SOURCE_PAGE_SLUGS = [
   "garmin",
+  "coros",
   "apple-health",
   "intervals-icu",
   "strava",
+  "wahoo",
 ] as const;
 
 export const MCP_CLIENT_PAGE_SLUGS = [
@@ -47,15 +50,18 @@ export const MCP_DIAGRAM_SUBPAGE_HREFS: Partial<
   grok: "/features/mcp/grok",
   cursor: "/features/mcp/cursor",
   "claude-code": "/features/mcp/claude-code",
+  dsh: "/features/mcp/deepseek",
 };
 
 export const MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS: Partial<
   Record<McpDiagramSourceId, `/features/mcp/${McpDataSourcePageSlug}`>
 > = {
   garmin: "/features/mcp/garmin",
+  coros: "/features/mcp/coros",
   strava: "/features/mcp/strava",
   intervals: "/features/mcp/intervals-icu",
   appleHealth: "/features/mcp/apple-health",
+  wahoo: "/features/mcp/wahoo",
 };
 
 export type McpClientVisualKey = "week" | "fuel" | "recovery";
@@ -66,7 +72,7 @@ export type McpClientPageConfig = {
   routePath: `/features/mcp/${McpClientPageSlug}`;
   iconId: Extract<
     McpClientId | McpDiagramClientId,
-    "claude" | "codex" | "gemini" | "chatgpt" | "grok" | "cursor" | "anyMcp"
+    "claude" | "codex" | "gemini" | "chatgpt" | "grok" | "cursor" | "dsh" | "anyMcp"
   >;
   sourceIconId?: McpDiagramSourceId;
   serverId: "trainingloadai";
@@ -91,10 +97,13 @@ const CLIENT_DOCS_HREFS: Record<McpClientPageSlug, string> = {
   chatgpt: "/docs/mcp/clients/chatgpt",
   grok: "/docs/mcp/connect",
   cursor: "/docs/mcp/clients/cursor",
+  deepseek: "/docs/mcp/connect",
   garmin: "/docs/guide/connect-third-party-platforms",
+  coros: "/docs/guide/connect-third-party-platforms",
   "apple-health": "/docs/guide/workout-sync-to-devices",
   "intervals-icu": "/docs/guide/connect-third-party-platforms",
   strava: "/docs/guide/connect-third-party-platforms",
+  wahoo: "/docs/guide/connect-third-party-platforms",
 };
 
 function createDataSourceSnippets(slug: McpDataSourcePageSlug): readonly McpClientSnippet[] {
@@ -346,6 +355,54 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
       },
     ],
   },
+  deepseek: {
+    slug: "deepseek",
+    kind: "client",
+    routePath: "/features/mcp/deepseek",
+    iconId: "dsh",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.deepseek,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: [
+      {
+        id: "deepseek-dsh-yaml",
+        fileLabel: "~/.dsh/profiles/web/cordis.patch.yml",
+        language: "yaml",
+        code: [
+          "- id: mcp-trainingloadai",
+          "  name: '@deepseek-ai/dsh-mcp-client'",
+          "  config:",
+          "    serverName: trainingloadai",
+          "    transport: streamable-http",
+          `    url: ${MCP_ENDPOINT_URL}`,
+        ].join("\n"),
+      },
+      {
+        id: "deepseek-mcp-json",
+        fileLabel: "Cherry Studio · Cline · Cursor · OpenCode",
+        language: "json",
+        code: JSON.stringify(
+          {
+            mcpServers: {
+              trainingloadai: {
+                url: MCP_ENDPOINT_URL,
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      {
+        id: "deepseek-url",
+        fileLabel: "Streamable HTTP Endpoint",
+        language: "url",
+        code: MCP_ENDPOINT_URL,
+      },
+    ],
+  },
   garmin: {
     slug: "garmin",
     kind: "data-source",
@@ -358,6 +415,19 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     docsGuideHref: CLIENT_DOCS_HREFS.garmin,
     visualOrder: ["week", "fuel", "recovery"],
     manualSnippets: createDataSourceSnippets("garmin"),
+  },
+  coros: {
+    slug: "coros",
+    kind: "data-source",
+    routePath: "/features/mcp/coros",
+    iconId: "anyMcp",
+    sourceIconId: "coros",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.coros,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: createDataSourceSnippets("coros"),
   },
   "apple-health": {
     slug: "apple-health",
@@ -398,6 +468,19 @@ export const MCP_CLIENT_PAGE_CONFIGS: Record<
     visualOrder: ["week", "fuel", "recovery"],
     manualSnippets: createDataSourceSnippets("strava"),
   },
+  wahoo: {
+    slug: "wahoo",
+    kind: "data-source",
+    routePath: "/features/mcp/wahoo",
+    iconId: "anyMcp",
+    sourceIconId: "wahoo",
+    serverId: "trainingloadai",
+    endpointUrl: MCP_ENDPOINT_URL,
+    setupGuideUrl: MCP_SETUP_GUIDE_URL,
+    docsGuideHref: CLIENT_DOCS_HREFS.wahoo,
+    visualOrder: ["week", "fuel", "recovery"],
+    manualSnippets: createDataSourceSnippets("wahoo"),
+  },
 } as const;
 
 export function isMcpClientPageSlug(
@@ -423,3 +506,7 @@ export function collectClientPageSnippets(
 }
 
 export const MCP_CLIENT_ACCOUNT_HREF = "https://app.trainingload.ai/en/signup";
+
+export function mcpClientAccountHref(lang: string): string {
+  return `https://app.trainingload.ai/${lang}/signup`;
+}

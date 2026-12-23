@@ -516,7 +516,7 @@ const diagramSources: readonly {
   { id: "strava", fixedLabel: "Strava" },
   { id: "intervals", fixedLabel: "Intervals.icu" },
   { id: "appleHealth", fixedLabel: "Apple Health" },
-  { id: "wahoo", fixedLabel: "Wahoo", homeOnly: true },
+  { id: "wahoo", fixedLabel: "Wahoo" },
   { id: "polar", fixedLabel: "Polar" },
   { id: "suunto", fixedLabel: "Suunto" },
   { id: "fitFiles" },

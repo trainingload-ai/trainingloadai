@@ -117,3 +117,24 @@ it.each([
     expect(buildLocalePathname(`/ja${path}`, blocked)).toBeNull();
   }
 });
+
+it("restricts locale switching to EN and ZH on /features/mcp/deepseek", () => {
+  const path = "/features/mcp/deepseek";
+  expect(canSwitchLocale(path)).toBe(true);
+  expect(buildLocalePathname(path, "en")).toBe(path);
+  expect(buildLocalePathname(path, "zh")).toBe(`/zh${path}`);
+  expect(buildLocalePathname(`/zh${path}`, "en")).toBe(path);
+  for (const blocked of [
+    "ja",
+    "zh-hant",
+    "de",
+    "fr",
+    "es",
+    "it",
+    "ko",
+    "pt-BR",
+  ] as const) {
+    expect(buildLocalePathname(path, blocked)).toBeNull();
+    expect(buildLocalePathname(`/zh${path}`, blocked)).toBeNull();
+  }
+});
