@@ -17885,5 +17885,310 @@
         "body": "完整保留 GPS、海拔、心率、步频、功率与分圈，自动修复常见导出异常，并可直接送入 3D FIT 查看器预览。"
       }
     }
+  },
+  "mcpClientPages": {
+    "common": {
+      "breadcrumbAria": "面包屑导航",
+      "breadcrumbHome": "首页",
+      "breadcrumbMcp": "TrainingLoad.ai MCP",
+      "primaryCta": "免费开始",
+      "copied": "已复制",
+      "copyFailed": "复制失败",
+      "lead": "30 秒免费接入 TrainingLoad.ai 远程 MCP 服务。结合真实负荷与恢复数据安排周课表、制定补给方案，并在确认后推送至手表。",
+      "setupLink": "3 步接入",
+      "copySetup": "复制 30 秒配置指令",
+      "pasteInto": "已复制 — 粘贴到 {client}",
+      "demo": {
+        "product": "TrainingLoad.ai",
+        "sources": "Garmin · COROS · Strava",
+        "tabs": "切换训练对话场景",
+        "you": "你",
+        "copy": "复制提问",
+        "copied": "已复制",
+        "copyFailed": "复制失败",
+        "pending": "预览",
+        "skip": "跳过",
+        "confirm": "确认并同步",
+        "skipped": "已跳过 · 日历未改动",
+        "reset": "重新演示",
+        "scenes": [
+          {
+            "label": "调整周课表",
+            "question": "周三临时出差，能把 4×8 分钟阈值课挪一下，保住周日 26 公里长距离吗？",
+            "change": "将 4×8 分钟挪至周二 → Garmin",
+            "done": "周二阈值课已同步"
+          },
+          {
+            "label": "长距离补给",
+            "question": "周日 26 公里按马拉松配速演练，18°C 下碳水、补水和能量胶怎么安排？",
+            "change": "将补给方案写入周日 26 km",
+            "done": "周日补给方案已保存"
+          },
+          {
+            "label": "疲劳与 HRV 检查",
+            "question": "昨晚睡了 7h 48m，但本周轻松跑体感偏沉，周四节奏跑还要硬顶吗？",
+            "change": "将周四节奏跑改为 45 分钟 Z2 轻松跑",
+            "done": "周四轻松跑已同步"
+          }
+        ]
+      },
+      "charts": {
+        "load": "体能、疲劳与状态",
+        "optimal": "理想区间",
+        "push": "7 天自动推表",
+        "pushTargets": "Garmin · COROS",
+        "calendarTargets": "Garmin、COROS、Wahoo、Suunto、Intervals.icu",
+        "warmup": "15m 热身",
+        "intervals": "4 × 8m · 4:05/km",
+        "cooldown": "10m 冷身",
+        "week": [
+          [
+            "周二",
+            "阈值跑 · 4 × 8 分钟",
+            "已挪动"
+          ],
+          [
+            "周三",
+            "临时出差",
+            "休息"
+          ],
+          [
+            "周五",
+            "轻松有氧 · 45 分钟",
+            "Z2"
+          ],
+          [
+            "周日",
+            "长距离 · 26 km",
+            "65 g/hr"
+          ]
+        ],
+        "calendar": [
+          [
+            "周一",
+            "轻松跑 · 45 分钟",
+            "Z2"
+          ],
+          [
+            "周二",
+            "阈值跑 · 4 × 8 分钟",
+            "Z4"
+          ],
+          [
+            "周三",
+            "出差日程",
+            "休息"
+          ],
+          [
+            "周六",
+            "长距离骑行 · 2h 30m",
+            "Z2"
+          ]
+        ],
+        "fuel": [
+          "碳水",
+          "补水",
+          "钠电解质"
+        ],
+        "drift": "心率漂移",
+        "profile": "阈值配速 4:05/km · 18°C · 62 kg",
+        "gel": "能量胶节点",
+        "sleep": "睡眠时长",
+        "loadChart": "每日训练压力与 21 天体能及疲劳趋势",
+        "hrv": "7 日 HRV",
+        "zones": "区间时长分布",
+        "period": "近 28 天",
+        "progress": [
+          [
+            "阈值配速",
+            "4:12 → 4:05 /km"
+          ],
+          [
+            "训练量",
+            "+12%"
+          ],
+          [
+            "有氧脱耦",
+            "2.8%"
+          ]
+        ],
+        "raceGels": "每 25 分钟 · 7 支胶"
+      },
+      "setup": {
+        "title": "30 秒免费接入 {client}",
+        "lead": "一条一键配置指令即可接入远程 MCP 服务。无需 API Key，无需本地脚本。",
+        "watchTitle": "1. 同步运动数据",
+        "signIn": "免费注册 TrainingLoad.ai 账号，一次性连接 Garmin、COROS、Strava、Intervals.icu 或 iOS Apple Health。",
+        "promptTitleStep": "2. 粘贴端点或指令",
+        "promptFile": "setup.md",
+        "paste": "粘贴到 {client}，自动读取 setup.md 并配置 {endpoint}。",
+        "approveTitle": "3. 浏览器 OAuth 授权",
+        "approve": "在浏览器完成 OAuth 2.1 授权，无需交出任何平台密码，随时可一键撤销。",
+        "read": "训练记录、负荷与恢复",
+        "readOnly": "默认只读",
+        "write": "日历调整与手表推表",
+        "confirm": "确认后写入",
+        "copy": "复制指令",
+        "address": "远程端点：",
+        "server": "服务标识：{id}",
+        "manual": "需要手动配置 YAML / JSON？",
+        "guide": "查看连接指南",
+        "promptTitle": "完整一键配置指令",
+        "prompt": "请阅读 https://api.trainingload.ai/mcp/setup.md，只针对你当前所在的客户端连接 TrainingLoad.ai MCP（https://api.trainingload.ai/mcp），不要打开浏览器去配置其他网页 AI。\n保留并复用同一地址的已有配置，不要覆盖同名异址，也不要自动注销已有连接；不要向我索要密码或访问令牌。\n连接成功后仅做一次只读验证（例如调用 review_training 查看本周训练，compare=previous_elapsed），不要主动写入或同步数据。"
+      },
+      "coaching": {
+        "title": "围绕真实耐力训练决策设计",
+        "lead": "基于你的真实负荷曲线、配速区间与恢复状态调整周计划与赛前补给。",
+        "items": [
+          {
+            "title": "贴合真实日程调整周课表",
+            "body": "遇上出差或临时缺练时灵活重组关键课，经你确认后直接同步至支持推表的手表。"
+          },
+          {
+            "title": "量化长距离与比赛补给",
+            "body": "结合配速、时长与心率漂移计算每小时碳水、补水与钠目标，明确能量胶补给节点。"
+          },
+          {
+            "title": "在过度疲劳前及时止损",
+            "body": "将 CTL、ATL、TSB 与夜间 HRV、睡眠表现放在一起看，轻松跑偏沉时及时减量。"
+          },
+          {
+            "title": "按 28 天周期复盘进步幅度",
+            "body": "在赛前减量前对比各心率区间占比、阈值配速变化与有氧效率走势。"
+          }
+        ]
+      },
+      "data": {
+        "title": "随时换表或换 AI 客户端，你的完整训练历史始终留在 TrainingLoad.ai",
+        "description": "多年训练记录、负荷曲线与课表备注统一沉淀在一处，换手表或开新对话都无需从头上传。",
+        "diagram": "运动平台同步到 TrainingLoad.ai，再通过 TrainingLoad.ai MCP 接入各类 AI 客户端",
+        "centerTitle": "TrainingLoad.ai",
+        "files": "FIT / GPX / TCX",
+        "all": "全部 MCP 客户端",
+        "claude": "Claude Code",
+        "capabilities": [
+          "CTL / ATL / TSB",
+          "训练日历",
+          "训练区间",
+          "23 项 MCP 工具"
+        ],
+        "pillars": [
+          {
+            "title": "跨设备统一训练档案",
+            "body": "在 Garmin、COROS、Wahoo、Apple Watch 之间切换时，保持同一条连续体能曲线。"
+          },
+          {
+            "title": "一份数据服务所有 AI",
+            "body": "在 DeepSeek、Claude、ChatGPT、Gemini、Codex 与 Cursor 间自由切换，无需反复导出 FIT 文件。"
+          },
+          {
+            "title": "23 项工具 · 11 项 OAuth 权限",
+            "body": "默认仅开启只读权限，任何日历改动与推表操作都需先预览并经你明确确认。"
+          }
+        ]
+      },
+      "closing": {
+        "title": "把你的真实训练接入 {client}",
+        "description": "免费注册 TrainingLoad.ai 账号，新用户可获 {days} 天 PLUS 体验与 {credits} AI 积分。",
+        "overview": "查看全部 MCP 集成",
+        "alt": "TrainingLoad.ai 仪表盘展示今日训练、训练负荷与恢复趋势"
+      }
+    },
+    "clients": {
+      "deepseek": {
+        "shortName": "DeepSeek",
+        "breadcrumbLabel": "DeepSeek",
+        "pasteTarget": "DeepSeek / DSH",
+        "previewClient": "DeepSeek / DSH",
+        "closingTitle": "把你的真实训练接入 DeepSeek",
+        "metadata": {
+          "title": "DeepSeek / DSH 运动训练 MCP 服务：连接佳明、高驰与 Strava | TrainingLoad.ai",
+          "description": "通过免费的 TrainingLoad.ai 远程 MCP 服务，30 秒将佳明（Garmin）、高驰（COROS）、Strava、Intervals.icu 与 Apple Health 训练负荷和课表接入 DeepSeek 及 DeepSeek Harness（DSH）。",
+          "keywords": [
+            "deepseek mcp",
+            "deepseek harness mcp",
+            "dsh mcp",
+            "佳明 deepseek",
+            "高驰 deepseek",
+            "strava deepseek",
+            "训练负荷 mcp"
+          ],
+          "featureList": [
+            "支持 DeepSeek Harness（dsh）与兼容 MCP 客户端的远程 Streamable HTTP 端点 https://api.trainingload.ai/mcp",
+            "提供 https://api.trainingload.ai/mcp/setup.md 一键配置指令，零本地脚本",
+            "统一同步佳明（Garmin）、高驰（COROS）、Strava、Intervals.icu、Apple Health 与 FIT 文件",
+            "基于 OAuth 2.1 默认只读授权，课表写入与手表推表均需先预览并明确确认"
+          ],
+          "applicationName": "DeepSeek / DeepSeek Harness（DSH）运动训练 MCP 服务"
+        },
+        "hero": {
+          "h1": "把你的真实训练接入 DeepSeek",
+          "lead": "将佳明、高驰、Strava、Intervals.icu 或 Apple Health 一次同步进 TrainingLoad.ai，即可在 DeepSeek 或 DeepSeek Harness（DSH）中直接复盘负荷、调整周课表并确认推表。",
+          "scenes": [
+            {
+              "label": "调整周课表",
+              "question": "周三临时出差，能把 4×8 分钟阈值课挪一下，保住周日 26 公里长距离吗？",
+              "change": "将 4×8 分钟挪至周二 → Garmin",
+              "done": "周二阈值课已同步"
+            },
+            {
+              "label": "长距离补给",
+              "question": "周日 26 公里按马拉松配速演练，18°C 下碳水、补水和能量胶怎么安排？",
+              "change": "将补给方案写入周日 26 km",
+              "done": "周日补给方案已保存"
+            },
+            {
+              "label": "疲劳与 HRV 检查",
+              "question": "昨晚睡了 7h 48m，但本周轻松跑体感偏沉，周四节奏跑还要硬顶吗？",
+              "change": "将周四节奏跑改为 45 分钟 Z2 轻松跑",
+              "done": "周四轻松跑已同步"
+            }
+          ],
+          "replies": [
+            "把 4×8 分钟（4:05/km）阈值课提前到周二、周三休息。当前 CTL 68、TSB −6，周五安排 45 分钟 Z2 轻松跑即可稳妥保住周日 26 km。",
+            "建议在 25、50、75、100 分钟各补 1 支能量胶，每小时目标 65 g 碳水、620 ml 补水与 520 mg 钠；上次心率漂移仅 2.8%，适合按此演练。",
+            "建议减量。当前疲劳 ATL 74 高于体能 CTL 68（TSB −6），7 日 HRV 降至 64 ms，把周四节奏跑替换为 45 分钟 Z2 轻松跑更稳妥。"
+          ]
+        },
+        "setupClient": "DeepSeek Harness（DSH）",
+        "setupStepTitles": [
+          "1. 同步运动数据",
+          "2. 粘贴端点或指令",
+          "3. 完成 OAuth 2.1 授权"
+        ],
+        "setupSteps": [
+          "免费注册 TrainingLoad.ai 账号，一次性连接 Garmin、COROS、Strava、Intervals.icu 或 iOS Apple Health。",
+          "在 DeepSeek Harness（DSH）或支持远程 MCP 的 DeepSeek 客户端中粘贴 https://api.trainingload.ai/mcp（或直接发送 setup.md 一键配置指令）。",
+          "在浏览器完成 OAuth 2.1 授权，立即向 DeepSeek 提问你的训练负荷、配速趋势或下周课表安排。"
+        ],
+        "manualSummary": "需要手动配置 cordis.patch.yml 或 MCP JSON？",
+        "manualSignIn": "将上方 @deepseek-ai/dsh-mcp-client 配置写入 ~/.dsh/profiles/web/cordis.patch.yml（或在 Cherry Studio、Cline、Cursor、OpenCode 中添加 trainingloadai 服务），重启会话并在浏览器完成 OAuth 2.1 授权。",
+        "faq": {
+          "title": "常见问题",
+          "items": [
+            {
+              "question": "如何通过 MCP 把佳明（Garmin）、高驰（COROS）或 Strava 数据接入 DeepSeek？",
+              "answer": "先免费注册 TrainingLoad.ai 账号并一次性连接佳明（Garmin）、高驰（COROS）、Strava、Intervals.icu 或 Apple Health。然后在 DeepSeek Harness（dsh）或兼容远程 MCP 的 DeepSeek 客户端中发送 setup.md 一键配置指令，或手动填写远程 Streamable HTTP 端点 https://api.trainingload.ai/mcp（服务标识 trainingloadai），在浏览器完成 OAuth 2.1 授权即可使用。"
+            },
+            {
+              "question": "哪些 DeepSeek 客户端或 Agent 框架支持连接 TrainingLoad.ai MCP？",
+              "answer": "官方 Agent 框架 DeepSeek Harness（dsh）可通过 @deepseek-ai/dsh-mcp-client 与 ~/.dsh/profiles/web/cordis.patch.yml 原生以 Streamable HTTP 方式接入。此外，任何支持远程 HTTP MCP 且搭配 DeepSeek-V3 / R1 模型的客户端（如 Cherry Studio、Cursor、Cline、OpenCode 等）都可以直接填写 https://api.trainingload.ai/mcp 完成连接。"
+            },
+            {
+              "question": "连接需要把 Garmin 密码交给 DeepSeek，或者自己跑本地脚本吗？",
+              "answer": "不需要。所有运动平台在 TrainingLoad.ai 侧一次性同步，DeepSeek 客户端通过标准浏览器 OAuth 2.1（PKCE 与轮换刷新令牌）完成授权，无需交出佳明或高驰密码，也不必在本地维护 Python/Node 脚本或导出 FIT 文件。"
+            },
+            {
+              "question": "DeepSeek 调整好的课表可以直接推送到佳明或高驰手表吗？",
+              "answer": "连接默认保持只读；当你在授权页主动勾选日历写入权限后，DeepSeek 会先展示课表改动预览并在经你明确确认后保存。佳明（Garmin）、高驰（COROS）、Intervals.icu 与 Wahoo 支持双向同步及确认后 7 天自动推表；Strava 仅同步已完成活动、不支持课表推送；Apple Health 通过免费 iOS App 同步，且涉及睡眠与 HRV 的 health:read 权限默认关闭。"
+            },
+            {
+              "question": "TrainingLoad.ai 的 DeepSeek MCP 服务收费吗？",
+              "answer": "免费。注册 TrainingLoad.ai 账号即可免费将运动训练数据通过远程 MCP 接入 DeepSeek 或 DeepSeek Harness（DSH），无需额外购买 MCP 插件或自建桥接服务，随时可在账号中一键管理权限或撤销授权。"
+            }
+          ]
+        }
+      }
+    }
   }
 }

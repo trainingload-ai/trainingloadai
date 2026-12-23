@@ -9,6 +9,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import {
+  BILINGUAL_EN_ZH_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   ENGLISH_ONLY_ROUTES,
   absoluteAlternatesForPath,
@@ -69,10 +70,22 @@ const enMessages = JSON.parse(
   ),
 );
 
+const zhMessages = JSON.parse(
+  fs.readFileSync(
+    path.resolve(process.cwd(), "../../packages/messages/docs/zh.json"),
+    "utf8",
+  ),
+);
+
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
-  getTranslations: vi.fn(async ({ namespace }: { namespace?: string }) =>
-    createTranslator({ locale: "en", messages: enMessages, namespace }),
+  getTranslations: vi.fn(
+    async ({ locale = "en", namespace }: { locale?: string; namespace?: string }) =>
+      createTranslator({
+        locale,
+        messages: locale === "zh" ? zhMessages : enMessages,
+        namespace,
+      }),
   ),
 }));
 
@@ -96,6 +109,21 @@ const NON_ENGLISH_LOCALES = [
   "ko",
   "pt-BR",
 ] as const;
+
+const NON_BILINGUAL_EN_ZH_LOCALES = [
+  "zh-hant",
+  "ja",
+  "de",
+  "es",
+  "fr",
+  "it",
+  "ko",
+  "pt-BR",
+] as const;
+
+const ENGLISH_ONLY_MCP_CLIENT_SLUGS = MCP_CLIENT_PAGE_SLUGS.filter(
+  (slug) => slug !== "deepseek",
+);
 
 const EXPECTED_SEO: Record<
   McpClientPageSlug,
@@ -178,6 +206,15 @@ const EXPECTED_SEO: Record<
     lead: "Connect TrainingLoad.ai to review workouts, check fatigue, and update your plan in Cursor. Access is read-only by default.",
     manualSnippetToken: '"trainingloadai"',
   },
+  deepseek: {
+    canonical: "https://www.trainingload.ai/features/mcp/deepseek",
+    title: "DeepSeek & DSH MCP Server for Garmin & Strava | TrainingLoad.ai",
+    description:
+      "Connect DeepSeek & DeepSeek Harness (dsh) to Garmin, Strava, COROS, Apple Health & Intervals.icu for free via TrainingLoad.ai MCP. OAuth 2.1, real load.",
+    h1: "Bring your training into DeepSeek",
+    lead: "Connect Garmin, Strava, COROS, Intervals.icu, or Apple Health once into TrainingLoad.ai—then use DeepSeek or DeepSeek Harness (dsh) to review load, adapt your week, and confirm workouts.",
+    manualSnippetToken: "@deepseek-ai/dsh-mcp-client",
+  },
   garmin: {
     canonical: "https://www.trainingload.ai/features/mcp/garmin",
     title: "Garmin MCP Server for Claude, ChatGPT & Grok | TrainingLoad.ai",
@@ -225,30 +262,39 @@ function readLeafStrings(value: unknown): string[] {
   return [];
 }
 
-function routeExistsInDocs(href: string): boolean {
-  if (href.startsWith("/docs/")) {
-    const slug = href.slice("/docs/".length);
-    const mdxPath = path.join(DOCS_ROOT, "content/docs/en", `${slug}.mdx`);
+function routeExistsInDocs(href: string, locale = "en"): boolean {
+  if (href === "/" || href === `/${locale}`) return true;
+  const normalizedHref =
+    locale !== "en" && href.startsWith(`/${locale}/`)
+      ? href.slice(`/${locale}`.length)
+      : href;
+  if (normalizedHref.startsWith("/docs/")) {
+    const slug = normalizedHref.slice("/docs/".length);
+    const mdxPath = path.join(DOCS_ROOT, "content/docs", locale, `${slug}.mdx`);
     const indexPath = path.join(
       DOCS_ROOT,
-      "content/docs/en",
+      "content/docs",
+      locale,
       slug,
       "index.mdx",
     );
     return fs.existsSync(mdxPath) || fs.existsSync(indexPath);
   }
-  if (href.startsWith("/features/mcp/")) {
-    const slug = href.slice("/features/mcp/".length);
-    return (MCP_CLIENT_PAGE_SLUGS as readonly string[]).includes(slug);
+  if (normalizedHref.startsWith("/features/mcp/")) {
+    const slug = normalizedHref.slice("/features/mcp/".length);
+    return (
+      (MCP_CLIENT_PAGE_SLUGS as readonly string[]).includes(slug) &&
+      isLocaleAllowedForPath(locale, normalizedHref)
+    );
   }
-  const routeSegment = href.replace(/^\/+/, "");
+  const routeSegment = normalizedHref.replace(/^\/+/, "");
   const pagePath = path.join(
     DOCS_ROOT,
     "src/app/[lang]/(home)",
     routeSegment,
     "page.tsx",
   );
-  return fs.existsSync(pagePath);
+  return fs.existsSync(pagePath) && isLocaleAllowedForPath(locale, normalizedHref);
 }
 
 describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
@@ -337,8 +383,8 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       }
     }
 
-    expect(seenTitles.size).toBe(11);
-    expect(seenH1s.size).toBe(11);
+    expect(seenTitles.size).toBe(12);
+    expect(seenH1s.size).toBe(12);
   });
 
   it("enforces strict platform capability truthfulness across the 4 data-source pages", () => {
@@ -367,7 +413,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     expect(intervalsText).toMatch(/API key/i);
   });
 
-  it("returns exact Metadata for EN and throws notFound() for all 9 non-English locales and unknown slugs", async () => {
+  it("returns exact Metadata for EN (+ ZH for deepseek) and throws notFound() for blocked locales and unknown slugs", async () => {
     for (const slug of MCP_CLIENT_PAGE_SLUGS) {
       const expected = EXPECTED_SEO[slug];
       const metadata = await generateMetadata({
@@ -378,17 +424,27 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       expect(metadata.description).toBe(expected.description);
       expect(metadata.alternates).toEqual({
         canonical: expected.canonical,
-        languages: {
-          en: expected.canonical,
-          "x-default": expected.canonical,
-        },
+        languages:
+          slug === "deepseek"
+            ? {
+                en: expected.canonical,
+                "zh-Hans":
+                  "https://www.trainingload.ai/zh/features/mcp/deepseek",
+                "x-default": expected.canonical,
+              }
+            : {
+                en: expected.canonical,
+                "x-default": expected.canonical,
+              },
       });
       expect(metadata.robots).toMatchObject({
         index: true,
         follow: true,
       });
 
-      for (const locale of NON_ENGLISH_LOCALES) {
+      const blockedLocales =
+        slug === "deepseek" ? NON_BILINGUAL_EN_ZH_LOCALES : NON_ENGLISH_LOCALES;
+      for (const locale of blockedLocales) {
         await expect(
           generateMetadata({
             params: Promise.resolve({ lang: locale, client: slug }),
@@ -396,6 +452,28 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
         ).rejects.toThrow("NEXT_NOT_FOUND");
       }
     }
+
+    const zhDeepSeekMetadata = await generateMetadata({
+      params: Promise.resolve({ lang: "zh", client: "deepseek" }),
+    });
+    expect(zhDeepSeekMetadata.title).toBe(
+      "DeepSeek / DSH 运动训练 MCP 服务：连接佳明、高驰与 Strava | TrainingLoad.ai",
+    );
+    expect(zhDeepSeekMetadata.description).toBe(
+      "通过免费的 TrainingLoad.ai 远程 MCP 服务，30 秒将佳明（Garmin）、高驰（COROS）、Strava、Intervals.icu 与 Apple Health 训练负荷和课表接入 DeepSeek 及 DeepSeek Harness（DSH）。",
+    );
+    expect(zhDeepSeekMetadata.alternates).toEqual({
+      canonical: "https://www.trainingload.ai/zh/features/mcp/deepseek",
+      languages: {
+        en: "https://www.trainingload.ai/features/mcp/deepseek",
+        "zh-Hans": "https://www.trainingload.ai/zh/features/mcp/deepseek",
+        "x-default": "https://www.trainingload.ai/features/mcp/deepseek",
+      },
+    });
+    expect(zhDeepSeekMetadata.robots).toMatchObject({
+      index: true,
+      follow: true,
+    });
 
     await expect(
       generateMetadata({
@@ -436,6 +514,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       grok: "/features/mcp/grok",
       cursor: "/features/mcp/cursor",
       "claude-code": "/features/mcp/claude-code",
+      dsh: "/features/mcp/deepseek",
     });
     expect(MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS).toEqual({
       garmin: "/features/mcp/garmin",
@@ -451,7 +530,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     }
   });
 
-  it("registers /features/mcp/* as strictly English-only (11 EN URLs, 0 old /mcp/* URLs, 0 non-EN URLs)", async () => {
+  it("registers /features/mcp/* with 11 EN-only routes and strict EN+ZH bilingual deepseek (13 URLs total, 0 legacy /mcp/*, 0 leaks to other 8 locales)", async () => {
     expect(MCP_CLIENT_PAGE_PATHS).toEqual([
       "/features/mcp/claude-code",
       "/features/mcp/codex",
@@ -460,6 +539,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "/features/mcp/chatgpt",
       "/features/mcp/grok",
       "/features/mcp/cursor",
+      "/features/mcp/deepseek",
       "/features/mcp/garmin",
       "/features/mcp/apple-health",
       "/features/mcp/intervals-icu",
@@ -478,6 +558,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "/mcp/chatgpt",
       "/mcp/grok",
       "/mcp/cursor",
+      "/mcp/deepseek",
       "/mcp/garmin",
       "/mcp/apple-health",
       "/mcp/intervals-icu",
@@ -485,6 +566,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     ]) {
       expect(ENGLISH_ONLY_ROUTES).not.toContain(legacyPath);
       expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(legacyPath);
+      expect(BILINGUAL_EN_ZH_PATHS).not.toContain(legacyPath);
     }
 
     expect(generateStaticParams()).toEqual([
@@ -495,6 +577,8 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       { lang: "en", client: "chatgpt" },
       { lang: "en", client: "grok" },
       { lang: "en", client: "cursor" },
+      { lang: "en", client: "deepseek" },
+      { lang: "zh", client: "deepseek" },
       { lang: "en", client: "garmin" },
       { lang: "en", client: "apple-health" },
       { lang: "en", client: "intervals-icu" },
@@ -524,14 +608,16 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "https://www.trainingload.ai/features/mcp/claude-code",
       "https://www.trainingload.ai/features/mcp/codex",
       "https://www.trainingload.ai/features/mcp/cursor",
+      "https://www.trainingload.ai/features/mcp/deepseek",
       "https://www.trainingload.ai/features/mcp/garmin",
       "https://www.trainingload.ai/features/mcp/gemini",
       "https://www.trainingload.ai/features/mcp/grok",
       "https://www.trainingload.ai/features/mcp/intervals-icu",
       "https://www.trainingload.ai/features/mcp/strava",
+      "https://www.trainingload.ai/zh/features/mcp/deepseek",
     ]);
 
-    for (const slug of MCP_CLIENT_PAGE_SLUGS) {
+    for (const slug of ENGLISH_ONLY_MCP_CLIENT_SLUGS) {
       const routePath = `/features/mcp/${slug}`;
       const canonical = EXPECTED_SEO[slug].canonical;
 
@@ -571,6 +657,63 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
           `https://www.trainingload.ai/en${routePath}`,
         );
       }
+    }
+
+    // Strict EN + ZH bilingual whitelist for /features/mcp/deepseek
+    const deepseekPath = "/features/mcp/deepseek";
+    const deepseekEnUrl = "https://www.trainingload.ai/features/mcp/deepseek";
+    const deepseekZhUrl = "https://www.trainingload.ai/zh/features/mcp/deepseek";
+    const expectedDeepseekAlternates = {
+      en: deepseekEnUrl,
+      "zh-Hans": deepseekZhUrl,
+      "x-default": deepseekEnUrl,
+    };
+
+    expect(BILINGUAL_EN_ZH_PATHS).toContain(deepseekPath);
+    expect(ENGLISH_ONLY_ROUTES).not.toContain(deepseekPath);
+    expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(deepseekPath);
+    expect(isLocaleAllowedForPath("en", deepseekPath)).toBe(true);
+    expect(isLocaleAllowedForPath("zh", deepseekPath)).toBe(true);
+    expect(seoIndexedLanguagesForPath(deepseekPath)).toEqual(["en", "zh"]);
+    expect(
+      absoluteAlternatesForPath("https://www.trainingload.ai", deepseekPath),
+    ).toEqual(expectedDeepseekAlternates);
+
+    const enDeepseekEntry = entries.find((item) => item.url === deepseekEnUrl);
+    const zhDeepseekEntry = entries.find((item) => item.url === deepseekZhUrl);
+    expect(enDeepseekEntry?.alternates?.languages).toEqual(
+      expectedDeepseekAlternates,
+    );
+    expect(zhDeepseekEntry?.alternates?.languages).toEqual(
+      expectedDeepseekAlternates,
+    );
+
+    const zhProxyResponse = proxy(
+      new NextRequest(deepseekEnUrl, {
+        headers: { cookie: "NEXT_LOCALE=zh" },
+      }),
+      {} as never,
+    ) as Response;
+    expect(zhProxyResponse.status).toBe(307);
+    expect(zhProxyResponse.headers.get("location")).toBe(deepseekZhUrl);
+
+    for (const locale of NON_BILINGUAL_EN_ZH_LOCALES) {
+      expect(isLocaleAllowedForPath(locale, deepseekPath)).toBe(false);
+      expect(urls).not.toContain(
+        `https://www.trainingload.ai/${locale}${deepseekPath}`,
+      );
+
+      const response = proxy(
+        new NextRequest(deepseekEnUrl, {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        {} as never,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        `https://www.trainingload.ai/en${deepseekPath}`,
+      );
     }
   });
 
@@ -694,7 +837,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       expect(
         doc.querySelectorAll("#data-ownership ul:first-child li"),
       ).toHaveLength(8);
-      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(12);
+      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(13);
       const currentLink = doc.querySelector(
         "#data-ownership a[aria-current=page]",
       );
@@ -772,6 +915,137 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       );
     },
   );
+
+  it("renders /zh/features/mcp/deepseek with full Simplified Chinese copy, 5-question FAQPage JSON-LD, zero forbidden words, and zero dead /zh/* links", async () => {
+    const zhMcpClientPages = zhMessages.mcpClientPages;
+    expect(zhMcpClientPages).toBeDefined();
+
+    const forbiddenZhPatterns = [
+      /\bHub\b/i,
+      /中枢|中樞/,
+      /\bMCP[\s-]?v4\b/i,
+      /\bv4\b/i,
+      /\bBeta\b/i,
+      /Trainingload\.ai/,
+      /\btrainingload\b(?!\.ai)/i,
+    ];
+    for (const text of readLeafStrings(zhMcpClientPages)) {
+      expect(text.trim().length).toBeGreaterThan(0);
+      for (const pattern of forbiddenZhPatterns) {
+        expect(text, `Forbidden token matched in zh.json: ${text}`).not.toMatch(
+          pattern,
+        );
+      }
+    }
+
+    const html = renderToStaticMarkup(
+      await McpClientLandingPage({
+        params: Promise.resolve({ lang: "zh", client: "deepseek" }),
+      }),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    expect(doc.querySelectorAll("h1")).toHaveLength(1);
+    expect(doc.querySelector("h1")?.textContent).toBe(
+      "把你的真实训练接入 DeepSeek",
+    );
+    expect(
+      [...doc.querySelectorAll("header a")].map((a) => a.getAttribute("href")),
+    ).toEqual([
+      "/zh",
+      "/zh/features/mcp",
+      "https://app.trainingload.ai/zh/signup",
+      "#setup",
+    ]);
+
+    const config = MCP_CLIENT_PAGE_CONFIGS.deepseek;
+    const copy = zhMcpClientPages.clients.deepseek;
+
+    // 1:1 telemetry & conversation check
+    const panels = doc.querySelectorAll("[role=tabpanel]");
+    expect(panels).toHaveLength(3);
+    expect(panels[0]?.textContent).toContain("CTL 68");
+    expect(panels[0]?.textContent).toContain("TSB −6");
+    expect(panels[0]?.textContent).toContain("确认并同步");
+    expect(panels[0]?.textContent).toContain(copy.hero.replies[0]);
+
+    // Manual DSH config snippets
+    const manual = doc.querySelector("#setup details:not([open])");
+    expect(manual?.textContent).toContain("@deepseek-ai/dsh-mcp-client");
+    expect(manual?.textContent).toContain("cordis.patch.yml");
+    expect(
+      manual?.querySelector('a[href="/zh/docs/mcp/connect"]'),
+    ).not.toBeNull();
+
+    // Diagram: DSH points to /zh/features/mcp/deepseek, no EN-only 404 /zh/features/mcp/claude links!
+    const diagramLinks = [
+      ...doc.querySelectorAll("#data-ownership a"),
+    ].map((a) => a.getAttribute("href"));
+    expect(diagramLinks).toEqual([
+      "/zh/features/mcp/deepseek",
+      "/zh/features/mcp",
+    ]);
+    expect(
+      doc
+        .querySelector("#data-ownership a[aria-current=page]")
+        ?.getAttribute("href"),
+    ).toBe("/zh/features/mcp/deepseek");
+
+    // EVERY internal link on /zh/features/mcp/deepseek must resolve to an existing valid route
+    const internalHrefs = [...doc.querySelectorAll("a[href^='/']")]
+      .map((a) => a.getAttribute("href")!)
+      .filter((href) => !href.startsWith("//"));
+    expect(internalHrefs.length).toBeGreaterThanOrEqual(5);
+    for (const href of internalHrefs) {
+      expect(
+        routeExistsInDocs(href, "zh"),
+        `Dead or disallowed /zh/ internal link on /zh/features/mcp/deepseek: ${href}`,
+      ).toBe(true);
+    }
+
+    // 5-question FAQPage + 3-level BreadcrumbList + WebPage + WebApplication JSON-LD
+    expect(doc.querySelectorAll("#faq details:not([open])")).toHaveLength(5);
+    const graph = JSON.parse(
+      doc.querySelector('script[type="application/ld+json"]')!.textContent!,
+    )["@graph"];
+    expect(graph).toMatchObject([
+      {
+        "@type": "WebPage",
+        url: "https://www.trainingload.ai/zh/features/mcp/deepseek",
+        inLanguage: "zh-CN",
+      },
+      {
+        "@type": "WebApplication",
+        name: copy.metadata.applicationName,
+      },
+      {
+        "@type": "BreadcrumbList",
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: normalizeSchemaFaqItems(copy.faq.items),
+      },
+    ]);
+    expect(graph[2].itemListElement).toHaveLength(3);
+    expect(graph[2].itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "首页",
+      "TrainingLoad.ai MCP",
+      "DeepSeek",
+    ]);
+    expect(config.manualSnippets[0].code).toContain("@deepseek-ai/dsh-mcp-client");
+
+    // Closing Chinese screenshots
+    expect(
+      doc.querySelectorAll('footer img[src*="/docs/daily/zh/getting-started-home"]'),
+    ).toHaveLength(2);
+
+    // Zero forbidden tokens in rendered text
+    doc.querySelectorAll("script, details").forEach((el) => el.remove());
+    expect(doc.body.textContent).not.toMatch(
+      /\bHub\b|中枢|中樞|\bv4\b|\bBeta\b|read_calendar|review_training|preview_workouts/i,
+    );
+    expect(doc.body.textContent).not.toContain("Trainingload.ai");
+  });
 
   it("supports keyboard navigation and independent, reversible preview changes", async () => {
     const { common, clients } = enMessages.mcpClientPages;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BILINGUAL_EN_JA_PATHS,
+  BILINGUAL_EN_ZH_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
@@ -163,6 +164,39 @@ describe("locale URL SEO helpers", () => {
       expect(robotsForPublicPath("ja", path)).toMatchObject({ index: true });
       for (const blocked of [
         "zh",
+        "zh-hant",
+        ...SECONDARY_NOINDEX_LOCALES,
+      ]) {
+        expect(isLocaleAllowedForPath(blocked, path)).toBe(false);
+        expect(robotsForPublicPath(blocked, path)).toMatchObject({
+          index: false,
+        });
+      }
+    },
+  );
+
+  it.each(BILINGUAL_EN_ZH_PATHS)(
+    "enforces strict EN + ZH bilingual whitelist on %s",
+    (path) => {
+      expect(seoIndexedLanguagesForPath(path)).toEqual(["en", "zh"]);
+      expect(Object.keys(alternatesLanguagesForPath(path))).toEqual([
+        "en",
+        "zh-Hans",
+        "x-default",
+      ]);
+      expect(
+        absoluteAlternatesForPath("https://www.trainingload.ai", path),
+      ).toEqual({
+        en: `https://www.trainingload.ai${path}`,
+        "zh-Hans": `https://www.trainingload.ai/zh${path}`,
+        "x-default": `https://www.trainingload.ai${path}`,
+      });
+      expect(isLocaleAllowedForPath("en", path)).toBe(true);
+      expect(isLocaleAllowedForPath("zh", path)).toBe(true);
+      expect(robotsForPublicPath("en", path)).toMatchObject({ index: true });
+      expect(robotsForPublicPath("zh", path)).toMatchObject({ index: true });
+      for (const blocked of [
+        "ja",
         "zh-hant",
         ...SECONDARY_NOINDEX_LOCALES,
       ]) {

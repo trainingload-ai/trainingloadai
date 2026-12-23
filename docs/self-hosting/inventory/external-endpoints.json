@@ -539,6 +539,10 @@
           "line": 124
         },
         {
+          "file": "apps/docs/src/lib/mcp-client-pages.ts",
+          "line": 479
+        },
+        {
           "file": "apps/docs/src/lib/mcp-landing.ts",
           "line": 551
         }
@@ -614,7 +618,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/mcp-client-pages.ts",
-          "line": 425
+          "line": 476
         }
       ],
       "capability": "product-internal",
@@ -3847,7 +3851,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 122
+          "line": 124
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
@@ -4247,7 +4251,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 32
+          "line": 33
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",

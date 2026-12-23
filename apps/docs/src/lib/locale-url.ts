@@ -76,11 +76,17 @@ export const BILINGUAL_EN_JA_PATHS = [
   "/pace-charts/marathon/4-00",
 ] as const;
 
+/** Bilingual EN + ZH routes; all other 8 locales return HTTP 404. */
+export const BILINGUAL_EN_ZH_PATHS = [
+  "/features/mcp/deepseek",
+] as const;
+
 export const ROUTE_ALLOWED_LOCALES: Readonly<
   Record<string, readonly string[]>
-> = Object.fromEntries(
-  BILINGUAL_EN_JA_PATHS.map((path) => [path, ["en", "ja"] as const]),
-);
+> = Object.fromEntries([
+  ...BILINGUAL_EN_JA_PATHS.map((path) => [path, ["en", "ja"] as const]),
+  ...BILINGUAL_EN_ZH_PATHS.map((path) => [path, ["en", "zh"] as const]),
+]);
 
 /** English-only SEO pages that should not be indexed or listed in non-English locales yet. */
 export const ENGLISH_ONLY_INDEXED_PATHS = [

@@ -1,6 +1,7 @@
 import type messages from "@trainingloadai/messages/docs/en.json";
 import Image from "next/image";
 import Link from "next/link";
+import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import {
   MCP_DIAGRAM_SOURCES,
   type McpDiagramSourceId,
@@ -76,6 +77,12 @@ const FLOW_CLIENTS: readonly FlowClientNode[] = [
     fixedLabel: "Cursor",
   },
   {
+    id: "deepseek",
+    iconId: "dsh",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.dsh ?? "/features/mcp/deepseek",
+    fixedLabel: "DSH",
+  },
+  {
     id: "anyMcp",
     iconId: "anyMcp",
     href: "/features/mcp",
@@ -120,9 +127,11 @@ function Connections({
 }
 
 export function McpClientFlowDiagram({
+  lang = "en",
   currentClientSlug,
   copy,
 }: {
+  lang?: string;
   currentClientSlug: McpClientPageSlug;
   copy: typeof messages.mcpClientPages.common.data;
 }) {
@@ -140,7 +149,11 @@ export function McpClientFlowDiagram({
     >
       <ul role="list">
         {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
-          const href = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+          const subpage = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+          const href =
+            subpage && isLocaleAllowedForPath(lang, subpage)
+              ? withLocalePath(lang, subpage)
+              : undefined;
           const label = fixedLabel ?? copy.files;
           return (
             <li key={id}>
@@ -180,17 +193,34 @@ export function McpClientFlowDiagram({
       </div>
       <Connections nodes={FLOW_CLIENTS} active={activeClientId} />
       <ul role="list">
-        {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => (
-          <li key={id}>
-            <Link
-              href={href}
-              aria-current={id === activeClientId ? "page" : undefined}
-            >
-              <McpClientBrandGlyph id={iconId} className="size-5" />
-              {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}
-            </Link>
-          </li>
-        ))}
+        {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => {
+          const resolvedHref =
+            id === "anyMcp"
+              ? withLocalePath(lang, href)
+              : isLocaleAllowedForPath(lang, href)
+                ? withLocalePath(lang, href)
+                : undefined;
+          const label =
+            id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all);
+          return (
+            <li key={id}>
+              {resolvedHref ? (
+                <Link
+                  href={resolvedHref}
+                  aria-current={id === activeClientId ? "page" : undefined}
+                >
+                  <McpClientBrandGlyph id={iconId} className="size-5" />
+                  {label}
+                </Link>
+              ) : (
+                <span className={styles.flowStaticNode}>
+                  <McpClientBrandGlyph id={iconId} className="size-5" />
+                  {label}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </figure>
   );
