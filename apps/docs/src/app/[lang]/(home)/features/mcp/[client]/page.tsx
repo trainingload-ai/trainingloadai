@@ -22,6 +22,8 @@ import {
   absoluteLocalizedUrl,
   isLocaleAllowedForPath,
   robotsForPublicPath,
+  seoIndexedLanguagesForPath,
+  withLocalePath,
 } from "@/lib/locale-url";
 import {
   breadcrumbSchema,
@@ -38,7 +40,7 @@ import {
   isMcpClientPageSlug,
   MCP_CLIENT_PAGE_CONFIGS,
   MCP_CLIENT_PAGE_SLUGS,
-  MCP_CLIENT_ACCOUNT_HREF,
+  mcpClientAccountHref,
 } from "@/lib/mcp-client-pages";
 import type { McpDiagramSourceId } from "@/lib/mcp-landing";
 import { cn } from "@/lib/utils";
@@ -129,10 +131,14 @@ function siteUrl(): string {
 }
 
 export function generateStaticParams() {
-  return MCP_CLIENT_PAGE_SLUGS.map((client) => ({
-    lang: "en",
-    client,
-  }));
+  return MCP_CLIENT_PAGE_SLUGS.flatMap((client) =>
+    seoIndexedLanguagesForPath(MCP_CLIENT_PAGE_CONFIGS[client].routePath).map(
+      (lang) => ({
+        lang,
+        client,
+      }),
+    ),
+  );
 }
 
 export async function generateMetadata({
@@ -141,7 +147,7 @@ export async function generateMetadata({
   params: Promise<{ lang: string; client: string }>;
 }): Promise<Metadata> {
   const { lang, client } = await params;
-  if (lang !== "en" || !isMcpClientPageSlug(client)) {
+  if (!isMcpClientPageSlug(client)) {
     notFound();
   }
 
@@ -151,12 +157,12 @@ export async function generateMetadata({
   }
 
   const t = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "mcpClientPages",
   });
   const copy = t.raw(`clients.${client}`) as ClientPageCopy;
   const baseUrl = siteUrl();
-  const pageUrl = absoluteLocalizedUrl(baseUrl, "en", config.routePath);
+  const pageUrl = absoluteLocalizedUrl(baseUrl, lang, config.routePath);
 
   return {
     title: copy.metadata.title,
@@ -170,7 +176,7 @@ export async function generateMetadata({
       title: copy.metadata.title,
       description: copy.metadata.description,
       type: "website",
-      locale: openGraphLocale("en"),
+      locale: openGraphLocale(lang),
       siteName: "Trainingload.ai",
       url: pageUrl,
     },
@@ -179,7 +185,7 @@ export async function generateMetadata({
       title: copy.metadata.title,
       description: copy.metadata.description,
     },
-    robots: robotsForPublicPath("en", config.routePath),
+    robots: robotsForPublicPath(lang, config.routePath),
   };
 }
 
@@ -189,7 +195,7 @@ export default async function McpClientLandingPage({
   params: Promise<{ lang: string; client: string }>;
 }) {
   const { lang, client } = await params;
-  if (lang !== "en" || !isMcpClientPageSlug(client)) {
+  if (!isMcpClientPageSlug(client)) {
     notFound();
   }
 
@@ -198,10 +204,10 @@ export default async function McpClientLandingPage({
     notFound();
   }
 
-  setRequestLocale("en");
+  setRequestLocale(lang);
 
   const [t, highlightedSnippets] = await Promise.all([
-    getTranslations({ locale: "en", namespace: "mcpClientPages" }),
+    getTranslations({ locale: lang, namespace: "mcpClientPages" }),
     highlightMcpSnippetList(collectClientPageSnippets(config)),
   ]);
 
@@ -209,7 +215,16 @@ export default async function McpClientLandingPage({
   const copy = t.raw(`clients.${client}`) as ClientPageCopy;
 
   const baseUrl = siteUrl();
-  const pageUrl = absoluteLocalizedUrl(baseUrl, "en", config.routePath);
+  const pageUrl = absoluteLocalizedUrl(baseUrl, lang, config.routePath);
+  const homeHref = withLocalePath(lang, "/");
+  const mcpHref = withLocalePath(lang, "/features/mcp");
+  const docsGuideHref = withLocalePath(lang, config.docsGuideHref);
+  const relatedPageHref =
+    config.relatedPageHref &&
+    isLocaleAllowedForPath(lang, config.relatedPageHref)
+      ? withLocalePath(lang, config.relatedPageHref)
+      : undefined;
+  const screenshotLocale = lang === "zh" ? "zh" : "en";
   const { charts, setup } = common;
   const visualByKey = {
     week: (
@@ -246,7 +261,7 @@ export default async function McpClientLandingPage({
     failedLabel: common.copyFailed,
   };
   const startFree = (
-    <a className={styles.primaryButton} href={MCP_CLIENT_ACCOUNT_HREF}>
+    <a className={styles.primaryButton} href={mcpClientAccountHref(lang)}>
       {common.primaryCta}
     </a>
   );
@@ -257,7 +272,7 @@ export default async function McpClientLandingPage({
       url: pageUrl,
       name: copy.metadata.title,
       description: copy.metadata.description,
-      lang: "en",
+      lang,
       mainEntityId: schemaId(pageUrl, "application"),
     }),
     webApplicationSchema({
@@ -273,11 +288,11 @@ export default async function McpClientLandingPage({
       items: [
         {
           name: common.breadcrumbHome,
-          item: `${baseUrl}/`,
+          item: absoluteLocalizedUrl(baseUrl, lang, "/"),
         },
         {
           name: common.breadcrumbMcp,
-          item: `${baseUrl}/features/mcp`,
+          item: absoluteLocalizedUrl(baseUrl, lang, "/features/mcp"),
         },
         {
           name: copy.breadcrumbLabel,
@@ -299,9 +314,9 @@ export default async function McpClientLandingPage({
         <TopographicContourBackdrop />
         <div className={styles.shell}>
           <nav aria-label={common.breadcrumbAria} className={styles.breadcrumb}>
-            <Link href="/">{common.breadcrumbHome}</Link>
+            <Link href={homeHref}>{common.breadcrumbHome}</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/features/mcp">{common.breadcrumbMcp}</Link>
+            <Link href={mcpHref}>{common.breadcrumbMcp}</Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{copy.breadcrumbLabel}</span>
           </nav>
@@ -464,17 +479,17 @@ export default async function McpClientLandingPage({
               ))}
               <p>
                 {copy.manualSignIn}{" "}
-                <Link href={config.docsGuideHref} className={styles.textLink}>
+                <Link href={docsGuideHref} className={styles.textLink}>
                   {common.setup.guide}
                 </Link>
               </p>
-              {config.relatedPageHref &&
+              {relatedPageHref &&
                 copy.relatedPageNote &&
                 copy.relatedPageLinkLabel && (
                   <p>
                     {copy.relatedPageNote}{" "}
                     <Link
-                      href={config.relatedPageHref}
+                      href={relatedPageHref}
                       className={styles.textLink}
                     >
                       {copy.relatedPageLinkLabel}
@@ -515,6 +530,7 @@ export default async function McpClientLandingPage({
           <h2>{common.data.title}</h2>
           <p className={styles.lead}>{common.data.description}</p>
           <McpClientFlowDiagram
+            lang={lang}
             currentClientSlug={client}
             copy={common.data}
           />
@@ -551,17 +567,17 @@ export default async function McpClientLandingPage({
           <p className={styles.lead}>
             {t("common.closing.description", {
               days: gift.accessDays,
-              credits: formatNewUserGiftCredits(gift.bonusCredits, "en"),
+              credits: formatNewUserGiftCredits(gift.bonusCredits, lang),
             })}
           </p>
           <div className={styles.actions}>
             {startFree}
-            <Link href="/features/mcp" className={styles.secondaryButton}>
+            <Link href={mcpHref} className={styles.secondaryButton}>
               {common.closing.overview}
             </Link>
           </div>
           <Image
-            src="/docs/daily/en/getting-started-home.webp"
+            src={`/docs/daily/${screenshotLocale}/getting-started-home.webp`}
             alt={common.closing.alt}
             width={1280}
             height={960}
@@ -569,7 +585,7 @@ export default async function McpClientLandingPage({
             className="dark:hidden"
           />
           <Image
-            src="/docs/daily/en/getting-started-home-dark.webp"
+            src={`/docs/daily/${screenshotLocale}/getting-started-home-dark.webp`}
             alt={common.closing.alt}
             width={1280}
             height={960}

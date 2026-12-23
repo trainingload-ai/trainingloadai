@@ -12,6 +12,7 @@ import {
 import { getConverterDirectionSlugs } from "@/lib/converter-directions";
 import {
   BILINGUAL_EN_JA_PATHS,
+  BILINGUAL_EN_ZH_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
   absoluteAlternatesForLocales,
   absoluteAlternatesForPath,
@@ -342,6 +343,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/features/mcp/intervals-icu": "2026-12-21",
   "/features/mcp/strava": "2026-12-21",
   "/features/mcp/wahoo": "2026-12-23",
+  "/features/mcp/deepseek": "2026-12-23",
 };
 
 async function safeStatMtimeMs(filePath: string) {
@@ -457,6 +459,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/brick-workout",
     ...getConverterDirectionSlugs().map((slug) => `/${slug}`),
     ...BILINGUAL_EN_JA_PATHS,
+    ...BILINGUAL_EN_ZH_PATHS,
     ...ENGLISH_ONLY_INDEXED_PATHS,
   ];
 

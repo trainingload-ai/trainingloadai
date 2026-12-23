@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 import {
   BILINGUAL_EN_JA_PATHS,
+  BILINGUAL_EN_ZH_PATHS,
   ENGLISH_ONLY_INDEXED_PATHS,
 } from "@/lib/locale-url";
 import { isIndexableSitemapUrl } from "@/lib/public-html-url";
@@ -294,6 +295,39 @@ describe("sitemap", () => {
       "https://www.trainingload.ai/ja/pace-charts/marathon/3-30",
       "https://www.trainingload.ai/ja/pace-charts/marathon/4-00",
     ]);
+
+    expect(BILINGUAL_EN_ZH_PATHS).toEqual(["/features/mcp/deepseek"]);
+    for (const path of BILINGUAL_EN_ZH_PATHS) {
+      const enUrl = `https://www.trainingload.ai${path}`;
+      const zhUrl = `https://www.trainingload.ai/zh${path}`;
+      const expectedAlternates = {
+        en: enUrl,
+        "zh-Hans": zhUrl,
+        "x-default": enUrl,
+      };
+      const enEntry = entries.find((entry) => entry.url === enUrl);
+      const zhEntry = entries.find((entry) => entry.url === zhUrl);
+      expect(enEntry).toBeDefined();
+      expect(zhEntry).toBeDefined();
+      expect(enEntry?.priority).toBe(0.86);
+      expect(zhEntry?.priority).toBe(0.86);
+      expect(enEntry?.alternates?.languages).toEqual(expectedAlternates);
+      expect(zhEntry?.alternates?.languages).toEqual(expectedAlternates);
+      for (const blocked of [
+        "ja",
+        "zh-hant",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        expect(urls).not.toContain(
+          `https://www.trainingload.ai/${blocked}${path}`,
+        );
+      }
+    }
 
     const walkingEntry = entries.find(
       (entry) =>

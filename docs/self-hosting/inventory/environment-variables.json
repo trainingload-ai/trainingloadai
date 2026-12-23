@@ -4038,7 +4038,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 127
+          "line": 129
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
@@ -4442,7 +4442,7 @@
         },
         {
           "file": "apps/docs/src/app/sitemap.ts",
-          "line": 32
+          "line": 33
         },
         {
           "file": "apps/docs/src/app/tools.md/route.ts",

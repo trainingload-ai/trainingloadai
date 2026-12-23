@@ -136,8 +136,11 @@ describe("homepage visual and factual upgrade contract", () => {
               "chatgpt",
               "cursor",
               "claude-code",
+              "deepseek",
             ].map((slug) => `/features/mcp/${slug}`)
-          : [],
+          : lang === "zh"
+            ? ["/zh/features/mcp/deepseek"]
+            : [],
       );
     },
   );

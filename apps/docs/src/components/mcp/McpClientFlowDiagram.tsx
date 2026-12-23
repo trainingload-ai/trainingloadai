@@ -1,14 +1,15 @@
 import type messages from "@trainingloadai/messages/docs/en.json";
 import Image from "next/image";
 import Link from "next/link";
+import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import {
-  MCP_DIAGRAM_SOURCES,
-  type McpDiagramClientId,
+  MCP_HOME_SOURCES,
   type McpDiagramSourceId,
 } from "@/lib/mcp-landing";
 import {
   MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
   MCP_DIAGRAM_SUBPAGE_HREFS,
+  type McpAiClientPageSlug,
   type McpClientPageSlug,
   type McpDataSourcePageSlug,
 } from "@/lib/mcp-client-pages";
@@ -20,7 +21,7 @@ import {
 import styles from "./mcp-client-page.module.css";
 
 type FlowClientNode = {
-  id: McpDiagramClientId;
+  id: McpAiClientPageSlug | "workbuddy" | "anyMcp";
   iconId: McpAnyClientIconId;
   href?: string;
   fixedLabel?: string;
@@ -77,8 +78,17 @@ const FLOW_CLIENTS: readonly FlowClientNode[] = [
     href: MCP_DIAGRAM_SUBPAGE_HREFS.cursor ?? "/features/mcp/cursor",
     fixedLabel: "Cursor",
   },
-  { id: "dsh", iconId: "dsh", fixedLabel: "DSH" },
-  { id: "workbuddy", iconId: "workbuddy", fixedLabel: "WorkBuddy" },
+  {
+    id: "deepseek",
+    iconId: "dsh",
+    href: MCP_DIAGRAM_SUBPAGE_HREFS.dsh ?? "/features/mcp/deepseek",
+    fixedLabel: "DSH",
+  },
+  {
+    id: "workbuddy",
+    iconId: "workbuddy",
+    fixedLabel: "WorkBuddy",
+  },
   {
     id: "anyMcp",
     iconId: "anyMcp",
@@ -124,9 +134,11 @@ function Connections({
 }
 
 export function McpClientFlowDiagram({
+  lang = "en",
   currentClientSlug,
   copy,
 }: {
+  lang?: string;
   currentClientSlug: McpClientPageSlug;
   copy: typeof messages.mcpClientPages.common.data;
 }) {
@@ -143,8 +155,12 @@ export function McpClientFlowDiagram({
       data-testid="mcp-client-flow-diagram"
     >
       <ul role="list">
-        {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
-          const href = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+        {MCP_HOME_SOURCES.map(({ id, fixedLabel }) => {
+          const subpage = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+          const href =
+            subpage && isLocaleAllowedForPath(lang, subpage)
+              ? withLocalePath(lang, subpage)
+              : undefined;
           const label = fixedLabel ?? copy.files;
           return (
             <li key={id}>
@@ -166,7 +182,7 @@ export function McpClientFlowDiagram({
           );
         })}
       </ul>
-      <Connections nodes={MCP_DIAGRAM_SOURCES} active={activeSourceId} />
+      <Connections nodes={MCP_HOME_SOURCES} active={activeSourceId} />
       <div className={styles.archive}>
         <Image
           src="/LOGO.png"
@@ -185,23 +201,27 @@ export function McpClientFlowDiagram({
       <Connections nodes={FLOW_CLIENTS} active={activeClientId} />
       <ul role="list">
         {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => {
-          const content = (
-            <>
-              <McpClientBrandGlyph id={iconId} className="size-5" />
-              {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}
-            </>
-          );
+          const resolvedHref =
+            href && isLocaleAllowedForPath(lang, href)
+              ? withLocalePath(lang, href)
+              : undefined;
+          const label =
+            id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all);
           return (
             <li key={id}>
-              {href ? (
+              {resolvedHref ? (
                 <Link
-                  href={href}
+                  href={resolvedHref}
                   aria-current={id === activeClientId ? "page" : undefined}
                 >
-                  {content}
+                  <McpClientBrandGlyph id={iconId} className="size-5" />
+                  {label}
                 </Link>
               ) : (
-                <span className={styles.flowStaticNode}>{content}</span>
+                <span className={styles.flowStaticNode}>
+                  <McpClientBrandGlyph id={iconId} className="size-5" />
+                  {label}
+                </span>
               )}
             </li>
           );

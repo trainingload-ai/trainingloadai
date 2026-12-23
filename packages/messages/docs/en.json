@@ -30516,6 +30516,100 @@
           ]
         }
       },
+      "deepseek": {
+        "shortName": "DeepSeek",
+        "breadcrumbLabel": "DeepSeek",
+        "pasteTarget": "DeepSeek / DSH",
+        "previewClient": "DeepSeek / DSH",
+        "closingTitle": "Bring your real training into DeepSeek",
+        "metadata": {
+          "title": "DeepSeek & DSH MCP Server for Garmin & Strava | TrainingLoad.ai",
+          "description": "Connect DeepSeek & DeepSeek Harness (dsh) to Garmin, Strava, COROS, Apple Health & Intervals.icu for free via TrainingLoad.ai MCP. OAuth 2.1, real load.",
+          "keywords": [
+            "deepseek mcp",
+            "deepseek harness mcp",
+            "dsh mcp",
+            "deepseek mcp server",
+            "garmin deepseek mcp",
+            "strava deepseek mcp",
+            "trainingloadai mcp"
+          ],
+          "featureList": [
+            "Remote Streamable HTTP MCP server at https://api.trainingload.ai/mcp for DeepSeek Harness (dsh) and MCP clients",
+            "One-click setup prompt using https://api.trainingload.ai/mcp/setup.md with zero local scripts",
+            "Unified Garmin, Strava, COROS, Intervals.icu, Apple Health, and FIT file sync",
+            "OAuth 2.1 authentication, read-only by default, with confirmation-gated calendar edits and watch delivery"
+          ],
+          "applicationName": "DeepSeek & DeepSeek Harness (dsh) MCP Server for Endurance Training"
+        },
+        "hero": {
+          "h1": "Bring your training into DeepSeek",
+          "lead": "Connect Garmin, Strava, COROS, Intervals.icu, or Apple Health once into TrainingLoad.ai—then use DeepSeek or DeepSeek Harness (dsh) to review load, adapt your week, and confirm workouts.",
+          "scenes": [
+            {
+              "label": "Reshape my week",
+              "question": "Work trip Wednesday. Shift my 4 × 8 min threshold run and keep Sunday's 26 km?",
+              "change": "Move 4 × 8 min to Tuesday → Garmin",
+              "done": "Tuesday's threshold run synced"
+            },
+            {
+              "label": "Marathon fueling",
+              "question": "Sunday's 26 km is my marathon rehearsal at 18°C. How should I pace carbs, fluid, and gels?",
+              "change": "Add fueling plan to Sunday's 26 km",
+              "done": "Sunday's fueling plan saved"
+            },
+            {
+              "label": "Fatigue & HRV check",
+              "question": "Easy runs feel heavy after 7h 48m of sleep. Should I still do Thursday's tempo?",
+              "change": "Swap Thursday's tempo for 45 min Z2",
+              "done": "Thursday's easy run synced"
+            }
+          ],
+          "replies": [
+            "Move the 4 × 8 min threshold @ 4:05/km to Tuesday and rest Wednesday. At CTL 68 and TSB −6, an easy 45 min Z2 Friday keeps Sunday's 26 km ready.",
+            "Take a gel at 25, 50, 75, and 100 minutes and target 65 g/hr carbs, 620 ml/hr fluid, and 520 mg/hr sodium—your 2.8% heart-rate drift supports steady marathon fueling.",
+            "Back off today. Fatigue (ATL 74) sits above fitness (CTL 68) at TSB −6 and 7-day HRV is 64 ms—swap Thursday's tempo for 45 minutes in Z2."
+          ]
+        },
+        "setupClient": "DeepSeek Harness (dsh)",
+        "setupStepTitles": [
+          "1. Sync your watch once",
+          "2. Add the MCP endpoint",
+          "3. Approve OAuth 2.1"
+        ],
+        "setupSteps": [
+          "Create a free TrainingLoad.ai account and sync Garmin, Strava, COROS, Intervals.icu, or Apple Health once.",
+          "Paste https://api.trainingload.ai/mcp or the setup.md prompt into DeepSeek Harness (dsh) or any MCP client running DeepSeek.",
+          "Approve OAuth 2.1 in your browser and ask DeepSeek about your training load, splits, or next week's plan."
+        ],
+        "manualSummary": "Prefer manual dsh cordis.patch.yml or MCP JSON config?",
+        "manualSignIn": "Save the @deepseek-ai/dsh-mcp-client block in ~/.dsh/profiles/web/cordis.patch.yml (or add trainingloadai in Cherry Studio, Cline, Cursor, or OpenCode), restart your session, and finish browser OAuth 2.1 sign-in.",
+        "faq": {
+          "title": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How do I connect DeepSeek or DeepSeek Harness (dsh) to Garmin and Strava via MCP?",
+              "answer": "Create a free TrainingLoad.ai account and connect Garmin, Strava, COROS, Intervals.icu, or Apple Health once. Then paste the one-click setup prompt (using https://api.trainingload.ai/mcp/setup.md) into DeepSeek Harness (dsh) or any MCP client running DeepSeek, or configure the remote Streamable HTTP server trainingloadai at https://api.trainingload.ai/mcp and approve browser OAuth 2.1."
+            },
+            {
+              "question": "Which DeepSeek apps and agent harnesses work with TrainingLoad.ai MCP?",
+              "answer": "DeepSeek Harness (dsh) connects natively over remote Streamable HTTP via @deepseek-ai/dsh-mcp-client in ~/.dsh/profiles/web/cordis.patch.yml. Any MCP-compatible desktop or IDE client running DeepSeek-V3 or DeepSeek-R1—such as Cherry Studio, Cline, Cursor, or OpenCode—also connects directly to https://api.trainingload.ai/mcp with zero local scripts."
+            },
+            {
+              "question": "Do I need to paste FIT files or share my Garmin password with DeepSeek?",
+              "answer": "No. TrainingLoad.ai syncs your watch platforms once and authenticates DeepSeek clients via browser OAuth 2.1 with PKCE and rotating refresh tokens. You never share Garmin or COROS passwords, place static API keys in config files, or manually export FIT files before chatting."
+            },
+            {
+              "question": "Can DeepSeek push confirmed structured workouts back to my Garmin or COROS watch?",
+              "answer": "Connections start read-only by default. When you opt into calendar write scopes on the consent screen, DeepSeek previews workout changes first and waits for your explicit confirmation before saving—Garmin, COROS, Intervals.icu, and Wahoo support two-way sync with automatic 7-day workout delivery, Strava syncs completed activities only without workout push, and Apple Health syncs via the free iOS app with health:read off by default."
+            },
+            {
+              "question": "Is TrainingLoad.ai DeepSeek MCP free to use?",
+              "answer": "Yes. Connecting DeepSeek or DeepSeek Harness (dsh) to TrainingLoad.ai MCP is free with a TrainingLoad.ai account—no local bridge server, static API key, or paid MCP add-on required. You can adjust scopes or revoke access anytime in one click."
+            }
+          ]
+        }
+      },
       "garmin": {
         "shortName": "Garmin",
         "breadcrumbLabel": "Garmin",
