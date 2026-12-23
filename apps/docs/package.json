@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/docs",
-  "version": "1.4.8",
+  "version": "1.4.9",
   "private": true,
   "engines": {
     "node": ">=22.0.0"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.8",
+  "releaseVersion": "1.4.9",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -16,7 +16,8 @@
       "1.4.4",
       "1.4.5",
       "1.4.6",
-      "1.4.7"
+      "1.4.7",
+      "1.4.8"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
