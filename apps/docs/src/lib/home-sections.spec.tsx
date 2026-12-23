@@ -135,7 +135,9 @@ describe("homepage visual and factual upgrade contract", () => {
               "cursor",
               "claude-code",
             ].map((slug) => `/features/mcp/${slug}`)
-          : [],
+          : lang === "ja"
+            ? ["/ja/features/mcp/garmin"]
+            : [],
       );
     },
   );

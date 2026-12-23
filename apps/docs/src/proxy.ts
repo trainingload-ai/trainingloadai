@@ -160,8 +160,6 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/heat-adjusted-pace-calculator" &&
         pathname !== "/race-pace-conversion-chart" &&
         pathname !== "/treadmill-calorie-calculator" &&
-        pathname !== "/walking-calorie-calculator" &&
-        pathname !== "/running-calorie-calculator" &&
         pathname !== "/pace-band-generator" &&
         pathname !== "/running-times/1-mile" &&
         pathname !== "/running-times/3k" &&
@@ -169,7 +167,6 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/running-times/5k" &&
         pathname !== "/running-times/10k" &&
         pathname !== "/running-times/half-marathon" &&
-        pathname !== "/running-times/marathon" &&
         pathname !== "/docs/guide/garmin-connect-alternative-for-training-load" &&
         pathname !== "/docs/guide/strava-alternative-for-training-load" &&
         pathname !== "/docs/guide/chatgpt-and-claude-alternative-for-training-load" &&

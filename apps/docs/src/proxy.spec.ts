@@ -353,8 +353,8 @@ describe("locale proxy", () => {
     }
   });
 
-  it("serves the English walking calorie calculator despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["zh", "ja", "de"]) {
+  it("serves the English walking calorie calculator for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of ["zh", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
       const response = proxy(
         new NextRequest(
           "https://www.trainingload.ai/walking-calorie-calculator",
@@ -370,10 +370,22 @@ describe("locale proxy", () => {
         "https://www.trainingload.ai/en/walking-calorie-calculator",
       );
     }
+
+    const jaResponse = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/walking-calorie-calculator",
+        { headers: { cookie: "NEXT_LOCALE=ja" } },
+      ),
+      event,
+    ) as Response;
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/walking-calorie-calculator",
+    );
   });
 
-  it("serves the English running calorie calculator despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["zh", "ja", "de"]) {
+  it("serves the English running calorie calculator for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of ["zh", "zh-hant", "de", "es", "fr", "it", "ko", "pt-BR"]) {
       const response = proxy(
         new NextRequest(
           "https://www.trainingload.ai/running-calorie-calculator",
@@ -389,6 +401,18 @@ describe("locale proxy", () => {
         "https://www.trainingload.ai/en/running-calorie-calculator",
       );
     }
+
+    const jaResponse = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/running-calorie-calculator",
+        { headers: { cookie: "NEXT_LOCALE=ja" } },
+      ),
+      event,
+    ) as Response;
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/running-calorie-calculator",
+    );
   });
 
   it("serves /running-times/1-mile in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
@@ -455,8 +479,8 @@ describe("locale proxy", () => {
     }
   });
 
-  it("serves /running-times/marathon in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["de", "zh", "ja"]) {
+  it("serves /running-times/marathon in English for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of ["de", "zh", "zh-hant", "es", "fr", "it", "ko", "pt-BR"]) {
       const response = proxy(
         new NextRequest("https://www.trainingload.ai/running-times/marathon", {
           headers: { cookie: `NEXT_LOCALE=${locale}` },
@@ -469,6 +493,17 @@ describe("locale proxy", () => {
         "https://www.trainingload.ai/en/running-times/marathon",
       );
     }
+
+    const jaResponse = proxy(
+      new NextRequest("https://www.trainingload.ai/running-times/marathon", {
+        headers: { cookie: "NEXT_LOCALE=ja" },
+      }),
+      event,
+    ) as Response;
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/running-times/marathon",
+    );
   });
 
   it("serves /docs/guide/garmin-connect-alternative-for-training-load in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {

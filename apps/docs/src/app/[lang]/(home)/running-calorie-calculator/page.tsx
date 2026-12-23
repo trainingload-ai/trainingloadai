@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
@@ -10,7 +10,10 @@ import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
+  withLocalePath,
 } from "@/lib/locale-url";
 import {
   REFERENCE_WEIGHTS_LBS,
@@ -76,7 +79,7 @@ function formatGelsValue(gels: number): string {
 }
 
 export function generateStaticParams() {
-  return [{ lang: "en" }];
+  return [{ lang: "en" }, { lang: "ja" }];
 }
 
 export async function generateMetadata({
@@ -85,13 +88,13 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, RUNNING_CALORIE_PATH)) notFound();
 
   const siteUrl = getSiteUrl();
-  const pageUrl = `${siteUrl}${RUNNING_CALORIE_PATH}`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, RUNNING_CALORIE_PATH);
   const ogImageUrl = `${siteUrl}${RUNNING_CALORIE_OG_IMAGE}`;
   const tMeta = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "runningCalorieCalculator.metadata",
   });
   const keywordsRaw = tMeta.raw("keywords");
@@ -99,7 +102,7 @@ export async function generateMetadata({
     ? keywordsRaw.filter((item): item is string => typeof item === "string")
     : undefined;
   const seo = optimizeSeoText({
-    locale: "en",
+    locale: lang,
     context: "calculator",
     title: tMeta("title"),
     description: tMeta("description"),
@@ -144,26 +147,35 @@ export default async function RunningCalorieCalculatorPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, RUNNING_CALORIE_PATH)) notFound();
+  setRequestLocale(lang);
 
   const siteUrl = getSiteUrl();
-  const pageUrl = `${siteUrl}${RUNNING_CALORIE_PATH}`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, RUNNING_CALORIE_PATH);
   const appId = schemaId(pageUrl, "app");
+  const homeHref = withLocalePath(lang, "/");
+  const toolsHref = withLocalePath(lang, "/tools");
+  const paceCalcHref = withLocalePath(lang, "/running-pace-calculator");
+  const marathonChartHref = withLocalePath(lang, "/pace-charts/marathon");
+  const fuelingGuideHref =
+    lang === "ja"
+      ? withLocalePath(lang, "/running-times/marathon")
+      : "/blog/what-to-eat-before-running";
 
   const tMeta = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "runningCalorieCalculator.metadata",
   });
   const tPage = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "runningCalorieCalculator.page",
   });
   const tClient = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "runningCalorieCalculator.client",
   });
   const tIntro = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "toolIntro",
   });
 
@@ -189,7 +201,7 @@ export default async function RunningCalorieCalculatorPage({
       url: pageUrl,
       name: tPage("h1"),
       description: tMeta("description"),
-      lang: "en",
+      lang,
       mainEntityId: appId,
       primaryImageUrl: `${siteUrl}${RUNNING_CALORIE_CHART_IMAGE}`,
     }),
@@ -204,8 +216,14 @@ export default async function RunningCalorieCalculatorPage({
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: tPage("breadcrumb.home"), item: `${siteUrl}/` },
-        { name: tPage("breadcrumb.tools"), item: `${siteUrl}/tools` },
+        {
+          name: tPage("breadcrumb.home"),
+          item: absoluteLocalizedUrl(siteUrl, lang, "/"),
+        },
+        {
+          name: tPage("breadcrumb.tools"),
+          item: absoluteLocalizedUrl(siteUrl, lang, "/tools"),
+        },
         { name: tPage("breadcrumb.current"), item: pageUrl },
       ],
     }),
@@ -216,7 +234,7 @@ export default async function RunningCalorieCalculatorPage({
   ]);
 
   return (
-    <div className={styles.page} lang="en">
+    <div className={styles.page} lang={lang}>
       <JsonLd id="running-calorie-structured-data" data={jsonLd} />
       <div className={styles.shell}>
         <div className={styles.stack}>
@@ -225,9 +243,9 @@ export default async function RunningCalorieCalculatorPage({
               aria-label={tPage("breadcrumb.ariaLabel")}
               className={styles.breadcrumb}
             >
-              <Link href="/">{tPage("breadcrumb.home")}</Link>
+              <Link href={homeHref}>{tPage("breadcrumb.home")}</Link>
               <span aria-hidden="true">/</span>
-              <Link href="/tools">{tPage("breadcrumb.tools")}</Link>
+              <Link href={toolsHref}>{tPage("breadcrumb.tools")}</Link>
               <span aria-hidden="true">/</span>
               <span>{tPage("breadcrumb.current")}</span>
             </nav>
@@ -242,7 +260,7 @@ export default async function RunningCalorieCalculatorPage({
             </ToolIntroToggle>
           </header>
 
-          <RunningCalorieClient />
+          <RunningCalorieClient lang={lang} />
 
           {/* H2: Distance Calorie Chart */}
           <section
@@ -452,10 +470,10 @@ export default async function RunningCalorieCalculatorPage({
 
             <div className={styles.inlineLinkRow}>
               <TrackedLink
-                href="/running-pace-calculator"
+                href={paceCalcHref}
                 eventName="related_tool_clicked"
                 eventProperties={{
-                  href: "/running-pace-calculator",
+                  href: paceCalcHref,
                   location: "running_calorie_pace_section",
                 }}
                 className={styles.inlineLink}
@@ -464,10 +482,10 @@ export default async function RunningCalorieCalculatorPage({
                 <span aria-hidden="true">→</span>
               </TrackedLink>
               <TrackedLink
-                href="/pace-charts/marathon"
+                href={marathonChartHref}
                 eventName="related_tool_clicked"
                 eventProperties={{
-                  href: "/pace-charts/marathon",
+                  href: marathonChartHref,
                   location: "running_calorie_pace_section",
                 }}
                 className={styles.inlineLink}
@@ -564,10 +582,10 @@ export default async function RunningCalorieCalculatorPage({
             </div>
 
             <TrackedLink
-              href="/blog/what-to-eat-before-running"
+              href={fuelingGuideHref}
               eventName="related_tool_clicked"
               eventProperties={{
-                href: "/blog/what-to-eat-before-running",
+                href: fuelingGuideHref,
                 location: "running_calorie_fueling_cta",
               }}
               className={styles.inlineLink}
@@ -630,10 +648,10 @@ export default async function RunningCalorieCalculatorPage({
               ))}
             </div>
             <TrackedLink
-              href="/tools"
+              href={toolsHref}
               eventName="related_tool_clicked"
               eventProperties={{
-                href: "/tools",
+                href: toolsHref,
                 location: "running_calorie_all_tools",
               }}
               className={styles.inlineLink}
@@ -646,7 +664,7 @@ export default async function RunningCalorieCalculatorPage({
       </div>
 
       <CalculatorPromo
-        lang="en"
+        lang={lang}
         toolId="running_pace_calculator"
         namespace="runningCalorieCalculator.page.promo"
         variant="recording"

@@ -16,8 +16,10 @@ import {
   MAX_STEP_LENGTH_CM,
   MIN_WEIGHT_KG,
   MAX_WEIGHT_KG,
+  METRIC_STEP_PRESETS,
   STEP_PRESETS,
   buildHeightReferenceTable,
+  buildMetricHeightReferenceTable,
   buildStepsReferenceTable,
   calculateDistanceToSteps,
   calculateStepsToDistance,
@@ -34,6 +36,103 @@ import styles from "./steps-to-miles-calculator.module.css";
 type Direction = "steps_to_distance" | "distance_to_steps";
 
 const HEIGHT_REFERENCE_ROWS = buildHeightReferenceTable();
+const METRIC_HEIGHT_REFERENCE_ROWS = buildMetricHeightReferenceTable();
+
+export type StepsToMilesClientCopy = {
+  panelTitle: string;
+  heightUnitLabel: string;
+  directionLabel: string;
+  directionStepsToDistance: string;
+  directionDistanceToSteps: string;
+  stepsLabel: string;
+  stepsPresetsAria: string;
+  stepsUnitSuffix: string;
+  distanceLabel: string;
+  distanceUnitLabel: string;
+  activityLabel: string;
+  activityAria: string;
+  activities: Record<StepActivityMode, string>;
+  stepSourceLabel: string;
+  stepSourceHeight: string;
+  stepSourceCustom: string;
+  heightCmAria: string;
+  feetLabel: string;
+  inchesLabel: string;
+  sexLabel: string;
+  sexFemale: string;
+  sexAverage: string;
+  sexMale: string;
+  customStepCmAria: string;
+  customStepInAria: string;
+  weightLabel: string;
+  weightUnitLabel: string;
+  primaryDistanceLabel: string;
+  primaryStepsLabel: string;
+  secondaryMilesLabel: string;
+  timeLabel: string;
+  caloriesLabel: string;
+  invalidShort: string;
+  stepsPerKmUnit: string;
+  stepsPerMileUnit: string;
+  metricFallbackSub: string;
+  timeFallbackSub: string;
+  caloriesFallbackSub: string;
+  netCaloriesSub: string;
+  cadenceUnit: string;
+  summaryStepsPerKm: string;
+  summaryStepLength: string;
+  summarySpeed: string;
+  summaryCadence: string;
+  calloutPrompt: string;
+  calloutLink: string;
+  stepsChartTitle: string;
+  stepsChartLead: string;
+  colSteps: string;
+  colKm: string;
+  colMiles: string;
+  colTime: string;
+  colGrossKcal: string;
+  colNetKcal: string;
+  heightChartTitle: string;
+  heightChartLead: string;
+  colHeight: string;
+  colStrideCm: string;
+  colWalk5kKm: string;
+  colWalk10kKm: string;
+  colRun5kKm: string;
+  colStepsPerKm: string;
+  errors: {
+    steps: string;
+    distance: string;
+    height: string;
+    customStep: string;
+    weight: string;
+  };
+  durationUnderMinute: string;
+  durationMinutesOnly: string;
+  durationHoursOnly: string;
+  durationHoursMinutes: string;
+};
+
+function formatLocalizedDuration(
+  minutes: number,
+  copy?: StepsToMilesClientCopy,
+): string {
+  if (!copy) return formatDurationMinutes(minutes);
+  if (!Number.isFinite(minutes) || minutes <= 0) return "—";
+  const rounded = Math.round(minutes);
+  if (rounded === 0) return copy.durationUnderMinute;
+  if (rounded < 60) {
+    return copy.durationMinutesOnly.replace("{minutes}", String(rounded));
+  }
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  return m === 0
+    ? copy.durationHoursOnly.replace("{hours}", String(h))
+    : copy.durationHoursMinutes
+        .replace("{hours}", String(h))
+        .replace("{minutes}", String(m));
+}
 
 function readNumber(text: string): number | null {
   if (!text.trim()) return null;
@@ -85,43 +184,82 @@ function readImperialHeight(
 
 type InputKey = "steps" | "distance" | "height" | "customStep" | "weight";
 
-export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
+export function StepsToMilesClient({
+  blog5kHref,
+  lang = "en",
+  localizedCopy,
+}: {
+  blog5kHref: string;
+  lang?: string;
+  localizedCopy?: StepsToMilesClientCopy;
+}) {
+  const isMetricLocale = lang === "ja";
+  const copy = localizedCopy;
+  const stepPresets = isMetricLocale ? METRIC_STEP_PRESETS : STEP_PRESETS;
+
   const [direction, setDirection] = useState<Direction>("steps_to_distance");
-  const [stepsText, setStepsText] = useState("5000");
+  const [stepsText, setStepsText] = useState(isMetricLocale ? "10000" : "5000");
   const [distance, setDistance] = useState<{
     text: string;
     kilometers: number | null;
-  }>({ text: "2.25", kilometers: 2.25 * KM_PER_MILE });
-  const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>("mi");
+  }>(
+    isMetricLocale
+      ? { text: "7", kilometers: 7 }
+      : { text: "2.25", kilometers: 2.25 * KM_PER_MILE },
+  );
+  const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(
+    isMetricLocale ? "km" : "mi",
+  );
 
   const [activityMode, setActivityMode] =
     useState<StepActivityMode>("average_walk");
   const [sex, setSex] = useState<StepSex>("average");
 
-  const [heightUnit, setHeightUnit] = useState<HeightUnit>("imperial");
+  const [heightUnit, setHeightUnit] = useState<HeightUnit>(
+    isMetricLocale ? "metric" : "imperial",
+  );
   const [height, setHeight] = useState<{
     feet: string;
     inches: string;
     text: string;
     centimeters: number | null;
-  }>({
-    feet: "5",
-    inches: "7",
-    text: "170.18",
-    centimeters: feetInchesToCm(5, 7),
-  });
+  }>(
+    isMetricLocale
+      ? {
+          feet: "5",
+          inches: "7",
+          text: "170",
+          centimeters: 170,
+        }
+      : {
+          feet: "5",
+          inches: "7",
+          text: "170.18",
+          centimeters: feetInchesToCm(5, 7),
+        },
+  );
 
   const [useCustomStep, setUseCustomStep] = useState(false);
   const [customStep, setCustomStep] = useState<{
     text: string;
     centimeters: number | null;
-  }>({ text: "28", centimeters: 28 * CM_PER_INCH });
+  }>(
+    isMetricLocale
+      ? { text: "72", centimeters: 72 }
+      : { text: "28", centimeters: 28 * CM_PER_INCH },
+  );
 
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>("lbs");
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>(
+    isMetricLocale ? "kg" : "lbs",
+  );
   const [weight, setWeight] = useState<{
     text: string;
     kilograms: number | null;
-  }>({ text: "160", kilograms: 160 / LBS_PER_KG });
+  }>(
+    isMetricLocale
+      ? { text: "65", kilograms: 65 }
+      : { text: "160", kilograms: 160 / LBS_PER_KG },
+  );
   const [shownErrors, setShownErrors] = useState<
     Partial<Record<InputKey, boolean>>
   >({});
@@ -137,25 +275,28 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
     steps:
       Number.isSafeInteger(activeStepsNum) && activeStepsNum > 0
         ? null
-        : "Enter a positive whole number of steps.",
+        : (copy?.errors.steps ?? "Enter a positive whole number of steps."),
     distance:
       distance.kilometers != null && distance.kilometers > 0
         ? null
-        : "Enter a positive distance.",
+        : (copy?.errors.distance ?? "Enter a positive distance."),
     height:
       heightCm >= MIN_HEIGHT_CM && heightCm <= MAX_HEIGHT_CM
         ? null
-        : "Enter a height between 120 and 240 cm (about 3 ft 11 in to 7 ft 10 in).",
+        : (copy?.errors.height ??
+          "Enter a height between 120 and 240 cm (about 3 ft 11 in to 7 ft 10 in)."),
     customStep:
       customStepLengthCm != null &&
       customStepLengthCm >= MIN_STEP_LENGTH_CM &&
       customStepLengthCm <= MAX_STEP_LENGTH_CM
         ? null
-        : "Enter a measured step length between 20 and 250 cm (about 7.9 to 98.4 in).",
+        : (copy?.errors.customStep ??
+          "Enter a measured step length between 20 and 250 cm (about 7.9 to 98.4 in)."),
     weight:
       weightKg >= MIN_WEIGHT_KG && weightKg <= MAX_WEIGHT_KG
         ? null
-        : "Enter a body weight between 30 and 250 kg (about 66 to 551 lbs).",
+        : (copy?.errors.weight ??
+          "Enter a body weight between 30 and 250 kg (about 66 to 551 lbs)."),
   };
   const clearError = (key: InputKey) =>
     setShownErrors((current) =>
@@ -301,33 +442,48 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
         >
           <div className={styles.panelHead}>
             <h2 id="steps-calculator-title" className={styles.panelTitle}>
-              Step Converter
+              {copy?.panelTitle ?? "Step Converter"}
             </h2>
             <ToolChoiceGroup
-              label="Height and step length unit"
+              label={copy?.heightUnitLabel ?? "Height and step length unit"}
               value={heightUnit}
               onValueChange={(v) => handleHeightUnitChange(v as HeightUnit)}
-              options={[
-                { value: "imperial", label: "ft / in" },
-                { value: "metric", label: "cm" },
-              ]}
+              options={
+                isMetricLocale
+                  ? [
+                      { value: "metric", label: "cm" },
+                      { value: "imperial", label: "ft / in" },
+                    ]
+                  : [
+                      { value: "imperial", label: "ft / in" },
+                      { value: "metric", label: "cm" },
+                    ]
+              }
             />
           </div>
 
           <ToolChoiceGroup
-            label="Conversion direction"
+            label={copy?.directionLabel ?? "Conversion direction"}
             value={direction}
             onValueChange={(value) => handleDirectionChange(value as Direction)}
             fullWidth
             options={[
-              { value: "steps_to_distance", label: "Steps → Distance" },
-              { value: "distance_to_steps", label: "Distance → Steps" },
+              {
+                value: "steps_to_distance",
+                label: copy?.directionStepsToDistance ?? "Steps → Distance",
+              },
+              {
+                value: "distance_to_steps",
+                label: copy?.directionDistanceToSteps ?? "Distance → Steps",
+              },
             ]}
           />
 
           {direction === "steps_to_distance" ? (
             <Field data-invalid={invalid("steps")}>
-              <FieldLabel htmlFor="steps-count-input">Step count</FieldLabel>
+              <FieldLabel htmlFor="steps-count-input">
+                {copy?.stepsLabel ?? "Step count"}
+              </FieldLabel>
               <Input
                 id="steps-count-input"
                 type="number"
@@ -347,8 +503,11 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                 }}
               />
               {errorMessage("steps")}
-              <div className={styles.presetRow} aria-label="Common step counts">
-                {STEP_PRESETS.map((preset) => (
+              <div
+                className={styles.presetRow}
+                aria-label={copy?.stepsPresetsAria ?? "Common step counts"}
+              >
+                {stepPresets.map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -357,6 +516,7 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                     onClick={() => setStepsText(String(preset))}
                   >
                     {preset.toLocaleString("en-US")}
+                    {copy ? copy.stepsUnitSuffix : ""}
                   </button>
                 ))}
               </div>
@@ -365,18 +525,25 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
             <Field data-invalid={invalid("distance")}>
               <div className={styles.fieldRowHead}>
                 <FieldLabel htmlFor="distance-input">
-                  Target distance
+                  {copy?.distanceLabel ?? "Target distance"}
                 </FieldLabel>
                 <ToolChoiceGroup
-                  label="Distance unit"
+                  label={copy?.distanceUnitLabel ?? "Distance unit"}
                   value={distanceUnit}
                   onValueChange={(v) =>
                     handleDistanceUnitChange(v as DistanceUnit)
                   }
-                  options={[
-                    { value: "mi", label: "mi" },
-                    { value: "km", label: "km" },
-                  ]}
+                  options={
+                    isMetricLocale
+                      ? [
+                          { value: "km", label: "km" },
+                          { value: "mi", label: "mi" },
+                        ]
+                      : [
+                          { value: "mi", label: "mi" },
+                          { value: "km", label: "km" },
+                        ]
+                  }
                 />
               </div>
               <Input
@@ -412,10 +579,10 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
           )}
 
           <Field>
-            <FieldLabel>Activity &amp; pace</FieldLabel>
+            <FieldLabel>{copy?.activityLabel ?? "Activity & pace"}</FieldLabel>
             <div className={styles.activityGrid}>
               <ToolChoiceGroup
-                label="Activity and pace"
+                label={copy?.activityAria ?? "Activity and pace"}
                 value={activityMode}
                 presentation="chips"
                 onValueChange={(value) =>
@@ -426,11 +593,12 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                   label: (
                     <span className={styles.activityLabel}>
                       <span className={styles.activityName}>
-                        {preset.shortLabel}
+                        {copy?.activities[preset.id] ?? preset.shortLabel}
                       </span>
                       <span className={styles.activityMeta}>
-                        {preset.speedMph.toFixed(1)} mph /{" "}
-                        {preset.speedKph.toFixed(1)} km/h
+                        {isMetricLocale
+                          ? `${preset.speedKph.toFixed(1)} km/h`
+                          : `${preset.speedMph.toFixed(1)} mph / ${preset.speedKph.toFixed(1)} km/h`}
                       </span>
                     </span>
                   ),
@@ -443,14 +611,22 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
             data-invalid={invalid(useCustomStep ? "customStep" : "height")}
           >
             <div className={styles.fieldRowHead}>
-              <FieldLabel>Step length source</FieldLabel>
+              <FieldLabel>
+                {copy?.stepSourceLabel ?? "Step length source"}
+              </FieldLabel>
               <ToolChoiceGroup
-                label="Step length source"
+                label={copy?.stepSourceLabel ?? "Step length source"}
                 value={useCustomStep ? "custom" : "height"}
                 onValueChange={(v) => setUseCustomStep(v === "custom")}
                 options={[
-                  { value: "height", label: "By height" },
-                  { value: "custom", label: "Custom" },
+                  {
+                    value: "height",
+                    label: copy?.stepSourceHeight ?? "By height",
+                  },
+                  {
+                    value: "custom",
+                    label: copy?.stepSourceCustom ?? "Custom",
+                  },
                 ]}
               />
             </div>
@@ -460,7 +636,9 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                 {heightUnit === "imperial" ? (
                   <div className={styles.twoColInputs}>
                     <div>
-                      <FieldLabel htmlFor="height-ft-input">Feet</FieldLabel>
+                      <FieldLabel htmlFor="height-ft-input">
+                        {copy?.feetLabel ?? "Feet"}
+                      </FieldLabel>
                       <Input
                         id="height-ft-input"
                         type="number"
@@ -487,7 +665,9 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                       />
                     </div>
                     <div>
-                      <FieldLabel htmlFor="height-in-input">Inches</FieldLabel>
+                      <FieldLabel htmlFor="height-in-input">
+                        {copy?.inchesLabel ?? "Inches"}
+                      </FieldLabel>
                       <Input
                         id="height-in-input"
                         type="number"
@@ -518,7 +698,7 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                 ) : (
                   <Input
                     id="height-cm-input"
-                    aria-label="Height in centimeters"
+                    aria-label={copy?.heightCmAria ?? "Height in centimeters"}
                     type="number"
                     inputMode="decimal"
                     min="120"
@@ -543,13 +723,13 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                 {errorMessage("height")}
 
                 <ToolChoiceGroup
-                  label="Default stride profile"
+                  label={copy?.sexLabel ?? "Default stride profile"}
                   value={sex}
                   onValueChange={(v) => setSex(v as StepSex)}
                   options={[
-                    { value: "female", label: "Female" },
-                    { value: "average", label: "Average" },
-                    { value: "male", label: "Male" },
+                    { value: "female", label: copy?.sexFemale ?? "Female" },
+                    { value: "average", label: copy?.sexAverage ?? "Average" },
+                    { value: "male", label: copy?.sexMale ?? "Male" },
                   ]}
                 />
               </>
@@ -558,8 +738,8 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                 id="custom-step-input"
                 aria-label={
                   heightUnit === "imperial"
-                    ? "Step length in inches"
-                    : "Step length in centimeters"
+                    ? (copy?.customStepInAria ?? "Step length in inches")
+                    : (copy?.customStepCmAria ?? "Step length in centimeters")
                 }
                 type="number"
                 inputMode="decimal"
@@ -591,7 +771,7 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                         : raw * (heightUnit === "imperial" ? CM_PER_INCH : 1),
                   });
                 }}
-                placeholder={heightUnit === "imperial" ? "28 in" : "71 cm"}
+                placeholder={heightUnit === "imperial" ? "28 in" : "72 cm"}
               />
             )}
             {useCustomStep ? errorMessage("customStep") : null}
@@ -600,16 +780,23 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
           <Field data-invalid={invalid("weight")}>
             <div className={styles.fieldRowHead}>
               <FieldLabel htmlFor="weight-input">
-                Body weight (for calories)
+                {copy?.weightLabel ?? "Body weight (for calories)"}
               </FieldLabel>
               <ToolChoiceGroup
-                label="Weight unit"
+                label={copy?.weightUnitLabel ?? "Weight unit"}
                 value={weightUnit}
                 onValueChange={(v) => handleWeightUnitChange(v as WeightUnit)}
-                options={[
-                  { value: "lbs", label: "lbs" },
-                  { value: "kg", label: "kg" },
-                ]}
+                options={
+                  isMetricLocale
+                    ? [
+                        { value: "kg", label: "kg" },
+                        { value: "lbs", label: "lbs" },
+                      ]
+                    : [
+                        { value: "lbs", label: "lbs" },
+                        { value: "kg", label: "kg" },
+                      ]
+                }
               />
             </div>
             <Input
@@ -652,109 +839,160 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
             <div className={`${styles.metricCard} ${styles.metricCardPrimary}`}>
               <span className={styles.metricLabel}>
                 {direction === "steps_to_distance"
-                  ? "Distance (Miles)"
-                  : "Estimated Steps"}
+                  ? isMetricLocale
+                    ? (copy?.primaryDistanceLabel ?? "Distance (km)")
+                    : "Distance (Miles)"
+                  : (copy?.primaryStepsLabel ?? "Estimated Steps")}
               </span>
-              <span className={styles.metricValue}>
+              <span className={styles.metricValue} data-testid="primary-result">
                 {result
                   ? direction === "steps_to_distance"
-                    ? `${result.miles.toFixed(2)} mi`
-                    : result.steps.toLocaleString("en-US")
+                    ? isMetricLocale
+                      ? `${result.kilometers.toFixed(2)} km`
+                      : `${result.miles.toFixed(2)} mi`
+                    : `${result.steps.toLocaleString("en-US")}${copy ? copy.stepsUnitSuffix : ""}`
                   : "—"}
               </span>
               <span className={styles.metricSub}>
                 {result
                   ? direction === "steps_to_distance"
-                    ? `${result.steps.toLocaleString("en-US")} steps`
-                    : `${result.miles.toFixed(2)} mi / ${result.kilometers.toFixed(2)} km`
-                  : "Enter a valid number"}
+                    ? copy
+                      ? `${result.steps.toLocaleString("en-US")}${copy.stepsUnitSuffix}`
+                      : `${result.steps.toLocaleString("en-US")} steps`
+                    : isMetricLocale
+                      ? `${result.kilometers.toFixed(2)} km / ${result.miles.toFixed(2)} mi`
+                      : `${result.miles.toFixed(2)} mi / ${result.kilometers.toFixed(2)} km`
+                  : (copy?.invalidShort ?? "Enter a valid number")}
               </span>
             </div>
 
             <div className={styles.metricCard}>
-              <span className={styles.metricLabel}>Kilometers</span>
+              <span className={styles.metricLabel}>
+                {isMetricLocale
+                  ? (copy?.secondaryMilesLabel ?? "Miles")
+                  : "Kilometers"}
+              </span>
               <span className={styles.metricValue}>
-                {result ? `${result.kilometers.toFixed(2)} km` : "—"}
+                {result
+                  ? isMetricLocale
+                    ? `${result.miles.toFixed(2)} mi`
+                    : `${result.kilometers.toFixed(2)} km`
+                  : "—"}
               </span>
               <span className={styles.metricSub}>
                 {result
-                  ? `${result.stepsPerKm.toLocaleString("en-US")} steps / km`
-                  : "Metric distance"}
+                  ? isMetricLocale
+                    ? `${result.stepsPerMile.toLocaleString("en-US")} ${copy?.stepsPerMileUnit ?? "steps / mi"}`
+                    : `${result.stepsPerKm.toLocaleString("en-US")} steps / km`
+                  : (copy?.metricFallbackSub ?? "Metric distance")}
               </span>
             </div>
 
             <div className={styles.metricCard}>
-              <span className={styles.metricLabel}>Estimated Time</span>
+              <span className={styles.metricLabel}>
+                {copy?.timeLabel ?? "Estimated Time"}
+              </span>
               <span className={styles.metricValue}>
-                {result ? formatDurationMinutes(result.durationMinutes) : "—"}
+                {result
+                  ? formatLocalizedDuration(result.durationMinutes, copy)
+                  : "—"}
               </span>
               <span className={styles.metricSub}>
                 {result
-                  ? `${result.speedMph.toFixed(1)} mph · ~${result.cadenceSpm} spm`
-                  : "At selected pace"}
+                  ? isMetricLocale
+                    ? `${result.speedKph.toFixed(1)} km/h · 約${result.cadenceSpm} ${copy?.cadenceUnit ?? "spm"}`
+                    : `${result.speedMph.toFixed(1)} mph · ~${result.cadenceSpm} spm`
+                  : (copy?.timeFallbackSub ?? "At selected pace")}
               </span>
             </div>
 
             <div className={styles.metricCard}>
-              <span className={styles.metricLabel}>Calories Burned</span>
+              <span className={styles.metricLabel}>
+                {copy?.caloriesLabel ?? "Calories Burned"}
+              </span>
               <span className={styles.metricValue}>
                 {result ? `~${result.caloriesGross} kcal` : "—"}
               </span>
               <span className={styles.metricSub}>
                 {result
-                  ? `~${result.caloriesNet} kcal net above rest`
-                  : "MET-based estimate"}
+                  ? copy
+                    ? copy.netCaloriesSub.replace(
+                        "{net}",
+                        String(result.caloriesNet),
+                      )
+                    : `~${result.caloriesNet} kcal net above rest`
+                  : (copy?.caloriesFallbackSub ?? "MET-based estimate")}
               </span>
             </div>
           </div>
 
           <dl className={styles.summaryStrip}>
             <div>
-              <dt>Steps per mile</dt>
-              <dd>
-                {result ? result.stepsPerMile.toLocaleString("en-US") : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>Step length</dt>
+              <dt>
+                {isMetricLocale
+                  ? (copy?.summaryStepsPerKm ?? "Steps per km")
+                  : "Steps per mile"}
+              </dt>
               <dd>
                 {result
-                  ? `${result.stepLengthInches.toFixed(1)} in (${Math.round(result.stepLengthCm)} cm)`
+                  ? isMetricLocale
+                    ? `${result.stepsPerKm.toLocaleString("en-US")}${copy ? copy.stepsUnitSuffix : ""}`
+                    : result.stepsPerMile.toLocaleString("en-US")
                   : "—"}
               </dd>
             </div>
             <div>
-              <dt>Speed</dt>
+              <dt>{copy?.summaryStepLength ?? "Step length"}</dt>
               <dd>
                 {result
-                  ? `${result.speedMph.toFixed(1)} mph / ${result.speedKph.toFixed(1)} km/h`
+                  ? isMetricLocale
+                    ? `${Math.round(result.stepLengthCm)} cm (${result.stepLengthInches.toFixed(1)} in)`
+                    : `${result.stepLengthInches.toFixed(1)} in (${Math.round(result.stepLengthCm)} cm)`
                   : "—"}
               </dd>
             </div>
             <div>
-              <dt>Cadence</dt>
-              <dd>{result ? `~${result.cadenceSpm} steps/min` : "—"}</dd>
+              <dt>{copy?.summarySpeed ?? "Speed"}</dt>
+              <dd>
+                {result
+                  ? isMetricLocale
+                    ? `${result.speedKph.toFixed(1)} km/h (${result.speedMph.toFixed(1)} mph)`
+                    : `${result.speedMph.toFixed(1)} mph / ${result.speedKph.toFixed(1)} km/h`
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt>{copy?.summaryCadence ?? "Cadence"}</dt>
+              <dd>
+                {result
+                  ? copy
+                    ? `約${result.cadenceSpm} ${copy.cadenceUnit}`
+                    : `~${result.cadenceSpm} steps/min`
+                  : "—"}
+              </dd>
             </div>
           </dl>
 
           <div className={styles.calloutLink}>
             <span>
-              Looking specifically at a 5,000-step daily goal (walking pad,
-              30-minute pace, calories, and whether 5,000 steps is enough)?
+              {copy?.calloutPrompt ??
+                "Looking specifically at a 5,000-step daily goal (walking pad, 30-minute pace, calories, and whether 5,000 steps is enough)?"}
             </span>
-            <a href={blog5kHref}>Read the complete 5,000 steps guide →</a>
+            <a href={blog5kHref}>
+              {copy?.calloutLink ?? "Read the complete 5,000 steps guide →"}
+            </a>
           </div>
         </div>
       </div>
 
       <section id="steps-chart" className={styles.section}>
         <h2 id="steps-chart-title" className={styles.sectionTitle}>
-          Steps to Miles Conversion Chart (Personalized to Your Settings)
+          {copy?.stepsChartTitle ??
+            "Steps to Miles Conversion Chart (Personalized to Your Settings)"}
         </h2>
         <p className={styles.sectionLead}>
-          This table updates automatically using your current height or custom
-          step length, activity pace, and body weight. Highlighted rows show
-          5,000 steps (a practical daily baseline) and 10,000 steps.
+          {copy?.stepsChartLead ??
+            "This table updates automatically using your current height or custom step length, activity pace, and body weight. Highlighted rows show 5,000 steps (a practical daily baseline) and 10,000 steps."}
         </p>
         <div
           className={styles.tableWrap}
@@ -765,12 +1003,21 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">Steps</th>
-                <th scope="col">Miles</th>
-                <th scope="col">Kilometers</th>
-                <th scope="col">Est. Time</th>
-                <th scope="col">Calories (Total)</th>
-                <th scope="col">Calories (Net)</th>
+                <th scope="col">{copy?.colSteps ?? "Steps"}</th>
+                {isMetricLocale ? (
+                  <>
+                    <th scope="col">{copy?.colKm ?? "Kilometers"}</th>
+                    <th scope="col">{copy?.colMiles ?? "Miles"}</th>
+                  </>
+                ) : (
+                  <>
+                    <th scope="col">Miles</th>
+                    <th scope="col">Kilometers</th>
+                  </>
+                )}
+                <th scope="col">{copy?.colTime ?? "Est. Time"}</th>
+                <th scope="col">{copy?.colGrossKcal ?? "Calories (Total)"}</th>
+                <th scope="col">{copy?.colNetKcal ?? "Calories (Net)"}</th>
               </tr>
             </thead>
             <tbody>
@@ -780,7 +1027,8 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                   className={row.highlight ? styles.highlightRow : undefined}
                 >
                   <th scope="row">
-                    {row.steps === 5000 || row.steps === 10000 ? (
+                    {!isMetricLocale &&
+                    (row.steps === 5000 || row.steps === 10000) ? (
                       <Link
                         href={
                           row.steps === 5000
@@ -792,12 +1040,21 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
                         {row.steps.toLocaleString("en-US")} steps
                       </Link>
                     ) : (
-                      `${row.steps.toLocaleString("en-US")} steps`
+                      `${row.steps.toLocaleString("en-US")}${copy ? copy.stepsUnitSuffix : " steps"}`
                     )}
                   </th>
-                  <td>{row.miles.toFixed(2)} mi</td>
-                  <td>{row.kilometers.toFixed(2)} km</td>
-                  <td>{formatDurationMinutes(row.durationMinutes)}</td>
+                  {isMetricLocale ? (
+                    <>
+                      <td>{row.kilometers.toFixed(2)} km</td>
+                      <td>{row.miles.toFixed(2)} mi</td>
+                    </>
+                  ) : (
+                    <>
+                      <td>{row.miles.toFixed(2)} mi</td>
+                      <td>{row.kilometers.toFixed(2)} km</td>
+                    </>
+                  )}
+                  <td>{formatLocalizedDuration(row.durationMinutes, copy)}</td>
                   <td>~{row.caloriesGross} kcal</td>
                   <td>~{row.caloriesNet} kcal</td>
                 </tr>
@@ -809,13 +1066,12 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
 
       <section id="height-chart" className={styles.section}>
         <h2 id="height-chart-title" className={styles.sectionTitle}>
-          5,000 &amp; 10,000 Steps to Miles by Height
+          {copy?.heightChartTitle ??
+            "5,000 & 10,000 Steps to Miles by Height"}
         </h2>
         <p className={styles.sectionLead}>
-          Taller walkers take longer steps, so the same 5,000-step count covers
-          more ground. Running lengthens stride further because of the flight
-          phase, adding roughly 45–50% more distance per 5,000 steps than
-          everyday walking.
+          {copy?.heightChartLead ??
+            "Taller walkers take longer steps, so the same 5,000-step count covers more ground. Running lengthens stride further because of the flight phase, adding roughly 45–50% more distance per 5,000 steps than everyday walking."}
         </p>
         <div
           className={styles.tableWrap}
@@ -823,30 +1079,60 @@ export function StepsToMilesClient({ blog5kHref }: { blog5kHref: string }) {
           tabIndex={0}
           aria-labelledby="height-chart-title"
         >
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Height</th>
-                <th scope="col">5,000 Steps (Walk)</th>
-                <th scope="col">5,000 Steps (km)</th>
-                <th scope="col">5,000 Steps (Run)</th>
-                <th scope="col">10,000 Steps (Walk)</th>
-                <th scope="col">Steps / Mile (Walk)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {HEIGHT_REFERENCE_ROWS.map((row) => (
-                <tr key={row.heightCm}>
-                  <th scope="row">{row.heightLabel}</th>
-                  <td>{row.walk5kMiles.toFixed(2)} mi</td>
-                  <td>{row.walk5kKm.toFixed(2)} km</td>
-                  <td>{row.run5kMiles.toFixed(2)} mi</td>
-                  <td>{row.walk10kMiles.toFixed(2)} mi</td>
-                  <td>{row.stepsPerMileWalk.toLocaleString("en-US")}</td>
+          {isMetricLocale ? (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">{copy?.colHeight ?? "Height"}</th>
+                  <th scope="col">{copy?.colStrideCm ?? "Stride"}</th>
+                  <th scope="col">{copy?.colWalk5kKm ?? "5,000 Steps"}</th>
+                  <th scope="col">{copy?.colWalk10kKm ?? "10,000 Steps"}</th>
+                  <th scope="col">{copy?.colRun5kKm ?? "5,000 Steps (Run)"}</th>
+                  <th scope="col">{copy?.colStepsPerKm ?? "Steps / km"}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {METRIC_HEIGHT_REFERENCE_ROWS.map((row) => (
+                  <tr key={row.heightCm}>
+                    <th scope="row">{row.heightCm} cm</th>
+                    <td>{row.strideCm.toFixed(1)} cm</td>
+                    <td>{row.walk5kKm.toFixed(2)} km</td>
+                    <td>{row.walk10kKm.toFixed(2)} km</td>
+                    <td>{row.run5kKm.toFixed(2)} km</td>
+                    <td>
+                      {row.stepsPerKmWalk.toLocaleString("en-US")}
+                      {copy ? copy.stepsUnitSuffix : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Height</th>
+                  <th scope="col">5,000 Steps (Walk)</th>
+                  <th scope="col">5,000 Steps (km)</th>
+                  <th scope="col">5,000 Steps (Run)</th>
+                  <th scope="col">10,000 Steps (Walk)</th>
+                  <th scope="col">Steps / Mile (Walk)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {HEIGHT_REFERENCE_ROWS.map((row) => (
+                  <tr key={row.heightCm}>
+                    <th scope="row">{row.heightLabel}</th>
+                    <td>{row.walk5kMiles.toFixed(2)} mi</td>
+                    <td>{row.walk5kKm.toFixed(2)} km</td>
+                    <td>{row.run5kMiles.toFixed(2)} mi</td>
+                    <td>{row.walk10kMiles.toFixed(2)} mi</td>
+                    <td>{row.stepsPerMileWalk.toLocaleString("en-US")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
     </>

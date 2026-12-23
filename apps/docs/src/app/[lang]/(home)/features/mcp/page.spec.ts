@@ -294,7 +294,9 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
               "/features/mcp/intervals-icu",
               "/features/mcp/apple-health",
             ]
-          : [],
+          : lang === "ja"
+            ? ["/ja/features/mcp/garmin"]
+            : [],
       );
       const clients = Array.from(groups[2].querySelectorAll("a"));
       expect(clients.slice(-3).map((link) => link.textContent?.trim())).toEqual(

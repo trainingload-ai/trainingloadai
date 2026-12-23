@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
@@ -12,7 +12,10 @@ import { CalculatorPromo } from "@/components/calculators/app-promo";
 import styles from "@/components/calculators/RunningStandards.module.css";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
+  withLocalePath,
 } from "@/lib/locale-url";
 import {
   BOSTON_QUALIFYING_2026_STANDARDS,
@@ -40,7 +43,6 @@ const TOOL_ID = runningStandardsToolId(DISTANCE_ID);
 const SITE_URL = (
   process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
 ).replace(/\/+$/, "");
-const PAGE_URL = `${SITE_URL}${CONFIG.path}`;
 
 type QuickAnswerItem = {
   label: string;
@@ -67,7 +69,7 @@ type RelatedItem = {
 };
 
 export function generateStaticParams() {
-  return [{ lang: "en" }];
+  return [{ lang: "en" }, { lang: "ja" }];
 }
 
 export async function generateMetadata({
@@ -76,8 +78,9 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();
 
+  const pageUrl = absoluteLocalizedUrl(SITE_URL, lang, CONFIG.path);
   const tDistance = await getTranslations({
     locale: lang,
     namespace: `runningStandards.distances.${DISTANCE_ID}`,
@@ -90,6 +93,7 @@ export async function generateMetadata({
     context: "calculator",
     title: rawTitle,
     description: rawDescription,
+    optimizeShortDescription: lang === "en",
   });
   const keywords = tDistance.raw("metadata.keywords") as string[];
   const ogImageUrl = `${SITE_URL}${CONFIG.ogImagePath}`;
@@ -100,7 +104,7 @@ export async function generateMetadata({
     keywords,
     robots: robotsForPublicPath(lang, CONFIG.path),
     alternates: {
-      canonical: PAGE_URL,
+      canonical: pageUrl,
       languages: absoluteAlternatesForPath(SITE_URL, CONFIG.path),
     },
     openGraph: {
@@ -108,7 +112,7 @@ export async function generateMetadata({
       description: seo.description,
       type: "website",
       locale: openGraphLocale(lang),
-      url: PAGE_URL,
+      url: pageUrl,
       images: [
         {
           url: ogImageUrl,
@@ -133,7 +137,14 @@ export default async function RunningTimesMarathonPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();
+  setRequestLocale(lang);
+
+  const pageUrl = absoluteLocalizedUrl(SITE_URL, lang, CONFIG.path);
+  const homeHref = withLocalePath(lang, "/");
+  const toolsHref = withLocalePath(lang, "/tools");
+  const marathonPlanHref = withLocalePath(lang, "/marathon-training-plan");
+  const marathonPaceChartHref = withLocalePath(lang, "/pace-charts/marathon");
 
   const tCommon = await getTranslations({
     locale: lang,
@@ -163,11 +174,11 @@ export default async function RunningTimesMarathonPage({
   const relatedItems = tDistance.raw("related.items") as RelatedItem[];
   const featureList = tDistance.raw("schema.featureList") as string[];
 
-  const appId = schemaId(PAGE_URL, "app");
+  const appId = schemaId(pageUrl, "app");
   const jsonLd = schemaGraph([
     webPageSchema({
-      id: schemaId(PAGE_URL, "webpage"),
-      url: PAGE_URL,
+      id: schemaId(pageUrl, "webpage"),
+      url: pageUrl,
       name: tDistance("hero.h1"),
       description: tDistance("metadata.description"),
       lang,
@@ -176,28 +187,34 @@ export default async function RunningTimesMarathonPage({
     }),
     webApplicationSchema({
       id: appId,
-      url: PAGE_URL,
+      url: pageUrl,
       name: tDistance("schema.appName"),
       description: tDistance("metadata.description"),
       applicationCategory: "SportsApplication",
       featureList,
     }),
     faqPageSchema({
-      id: schemaId(PAGE_URL, "faq"),
+      id: schemaId(pageUrl, "faq"),
       mainEntity: normalizeSchemaFaqItems(faqItems),
     }),
     breadcrumbSchema({
-      id: schemaId(PAGE_URL, "breadcrumb"),
+      id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: tCommon("breadcrumbHome"), item: `${SITE_URL}/` },
-        { name: tCommon("breadcrumbTools"), item: `${SITE_URL}/tools` },
-        { name: tDistance("breadcrumbCurrent"), item: PAGE_URL },
+        {
+          name: tCommon("breadcrumbHome"),
+          item: absoluteLocalizedUrl(SITE_URL, lang, "/"),
+        },
+        {
+          name: tCommon("breadcrumbTools"),
+          item: absoluteLocalizedUrl(SITE_URL, lang, "/tools"),
+        },
+        { name: tDistance("breadcrumbCurrent"), item: pageUrl },
       ],
     }),
   ]);
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={lang}>
       <JsonLd id="running-times-marathon-structured-data" data={jsonLd} />
 
       <div className={styles.shell}>
@@ -207,9 +224,9 @@ export default async function RunningTimesMarathonPage({
               className={styles.breadcrumb}
               aria-label={tCommon("breadcrumbAria")}
             >
-              <Link href="/">{tCommon("breadcrumbHome")}</Link>
+              <Link href={homeHref}>{tCommon("breadcrumbHome")}</Link>
               <span aria-hidden="true">/</span>
-              <Link href="/tools">{tCommon("breadcrumbTools")}</Link>
+              <Link href={toolsHref}>{tCommon("breadcrumbTools")}</Link>
               <span aria-hidden="true">/</span>
               <span>{tDistance("breadcrumbCurrent")}</span>
             </nav>
@@ -257,7 +274,7 @@ export default async function RunningTimesMarathonPage({
             </div>
           </header>
 
-          <RunningStandards distanceId={DISTANCE_ID} />
+          <RunningStandards distanceId={DISTANCE_ID} lang={lang} />
 
           <section id="good-first-marathon" className={styles.section}>
             <h2 className={styles.sectionTitle}>
@@ -282,12 +299,12 @@ export default async function RunningTimesMarathonPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("firstMarathonSection.planPrompt")}</span>
               <TrackedLink
-                href="/marathon-training-plan"
+                href={marathonPlanHref}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/marathon-training-plan",
+                  href: marathonPlanHref,
                   location: "first_marathon_section",
                   label: tDistance("firstMarathonSection.planLink"),
                 }}
@@ -345,7 +362,13 @@ export default async function RunningTimesMarathonPage({
                 <tbody>
                   {milestoneRows.map((row) => {
                     const copy = milestoneRowsCopy[row.id];
-                    const splitsHref = row.splitsHref ?? "/pace-charts/marathon";
+                    const rawSplitsHref = row.splitsHref ?? "/pace-charts/marathon";
+                    const splitsHref = isLocaleAllowedForPath(
+                      lang,
+                      rawSplitsHref,
+                    )
+                      ? withLocalePath(lang, rawSplitsHref)
+                      : marathonPaceChartHref;
                     return (
                       <tr key={row.id} data-milestone-row={row.id}>
                         <th scope="row">{copy.label}</th>
@@ -390,12 +413,12 @@ export default async function RunningTimesMarathonPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("milestonesSection.paceChartPrompt")}</span>
               <TrackedLink
-                href="/pace-charts/marathon"
+                href={marathonPaceChartHref}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/pace-charts/marathon",
+                  href: marathonPaceChartHref,
                   location: "milestones_section",
                   label: tDistance("milestonesSection.paceChartLink"),
                 }}

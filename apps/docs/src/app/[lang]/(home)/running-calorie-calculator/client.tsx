@@ -11,6 +11,7 @@ import formStyles from "@/components/tool-form-controls.module.css";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { withLocalePath } from "@/lib/locale-url";
 import { trackToolEvent } from "@/lib/tool-analytics";
 import { useCommittedFields } from "@/lib/use-committed-fields";
 import { useInstantToolAnalytics } from "@/lib/use-instant-tool-analytics";
@@ -92,8 +93,13 @@ function formatGels(gels: number): string {
   return Number.isInteger(gels) ? String(gels) : gels.toFixed(1);
 }
 
-export function RunningCalorieClient() {
+export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
   const t = useTranslations("runningCalorieCalculator.client");
+  const fuelingGuideHref =
+    lang === "ja"
+      ? withLocalePath(lang, "/pace-charts/marathon")
+      : "/blog/what-to-eat-before-running";
+  const paceCalculatorHref = withLocalePath(lang, "/running-pace-calculator");
   const [state, setState] = useState<RunningQueryState>(() =>
     createDefaultRunningQueryState(),
   );
@@ -1239,7 +1245,7 @@ export function RunningCalorieClient() {
                     pct: Math.round(result.fueling.carbFraction * 100),
                   })}
                 </span>
-                <Link href="/blog/what-to-eat-before-running">
+                <Link href={fuelingGuideHref}>
                   {t("fueling.guideLink")} →
                 </Link>
               </div>
@@ -1255,7 +1261,7 @@ export function RunningCalorieClient() {
 
         <div className={styles.calloutLink}>
           <span>{t("paceHandoff")}</span>
-          <Link href="/running-pace-calculator">{t("paceHandoffLink")} →</Link>
+          <Link href={paceCalculatorHref}>{t("paceHandoffLink")} →</Link>
         </div>
       </div>
     </section>

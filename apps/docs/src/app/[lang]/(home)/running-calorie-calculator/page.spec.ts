@@ -5,12 +5,13 @@ import { fileURLToPath } from "node:url";
 import { isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import ja from "@trainingloadai/messages/docs/ja.json";
 import { TrackedLink } from "@/components/TrackedLink";
 import { llmFreeToolPages } from "@/lib/llms-catalog";
 import {
-  ENGLISH_ONLY_INDEXED_PATHS,
+  BILINGUAL_EN_JA_PATHS,
   absoluteAlternatesForPath,
-  isEnglishOnlyIndexedPath,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import {
@@ -98,9 +99,11 @@ describe("/running-calorie-calculator SEO, i18n, asset, and link-guard contract"
     }
   });
 
-  it("enforces English-only indexing, hreflang policy, and llms-catalog registration", () => {
-    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(RUNNING_CALORIE_PATH);
-    expect(isEnglishOnlyIndexedPath(RUNNING_CALORIE_PATH)).toBe(true);
+  it("enforces EN+JA bilingual indexing, hreflang policy, Japanese TDK/FAQ, and llms-catalog registration", () => {
+    expect(BILINGUAL_EN_JA_PATHS).toContain(RUNNING_CALORIE_PATH);
+    expect(isLocaleAllowedForPath("en", RUNNING_CALORIE_PATH)).toBe(true);
+    expect(isLocaleAllowedForPath("ja", RUNNING_CALORIE_PATH)).toBe(true);
+    expect(isLocaleAllowedForPath("zh", RUNNING_CALORIE_PATH)).toBe(false);
     expect(
       absoluteAlternatesForPath(
         "https://www.trainingload.ai",
@@ -108,9 +111,14 @@ describe("/running-calorie-calculator SEO, i18n, asset, and link-guard contract"
       ),
     ).toEqual({
       en: "https://www.trainingload.ai/running-calorie-calculator",
+      ja: "https://www.trainingload.ai/ja/running-calorie-calculator",
       "x-default": "https://www.trainingload.ai/running-calorie-calculator",
     });
     expect(robotsForPublicPath("en", RUNNING_CALORIE_PATH)).toMatchObject({
+      index: true,
+      follow: true,
+    });
+    expect(robotsForPublicPath("ja", RUNNING_CALORIE_PATH)).toMatchObject({
       index: true,
       follow: true,
     });
@@ -121,18 +129,30 @@ describe("/running-calorie-calculator SEO, i18n, asset, and link-guard contract"
     expect(
       llmFreeToolPages.some((tool) => tool.path === RUNNING_CALORIE_PATH),
     ).toBe(true);
+    expect(ja.runningCalorieCalculator.metadata.title).toBe(
+      "ランニング消費カロリー計算機【無料】距離・時間・体重・ペースから正確算出",
+    );
+    expect(ja.runningCalorieCalculator.metadata.description).toBe(
+      "ランニング・ジョギングの消費カロリーを体重(kg)・距離(km)・ペース・傾斜から無料計算。5km・10km・フルマラソンの消費カロリー早見表と補給目安（糖質g）も確認可能。",
+    );
+    expect(ja.runningCalorieCalculator.page.h1).toBe(
+      "ランニング消費カロリー計算機",
+    );
+    expect(ja.runningCalorieCalculator.page.faqSection.items).toHaveLength(5);
   });
 
-  it("enforces lang !== en notFound, loads copy from next-intl, and emits one JSON-LD @graph", () => {
+  it("enforces locale whitelist notFound, loads copy from next-intl, and emits one JSON-LD @graph", () => {
     const pageSource = readFileSync(path.join(routeDir, "page.tsx"), "utf8");
     const clientSource = readFileSync(
       path.join(routeDir, "client.tsx"),
       "utf8",
     );
 
-    expect(pageSource.match(/if \(lang !== "en"\) notFound\(\)/g)?.length).toBe(
-      2,
-    );
+    expect(
+      pageSource.match(
+        /if \(!isLocaleAllowedForPath\(lang, RUNNING_CALORIE_PATH\)\) notFound\(\)/g,
+      )?.length,
+    ).toBe(2);
     expect(pageSource.match(/<h1\b/g)?.length).toBe(1);
     expect(pageSource).toContain("getTranslations");
     expect(pageSource).toContain("<JsonLd");

@@ -475,6 +475,10 @@
           "line": 78
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
+          "line": 225
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
           "line": 179
         },
@@ -2084,7 +2088,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 248
+          "line": 460
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -2102,7 +2106,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 247
+          "line": 459
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -3847,7 +3851,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/[client]/page.tsx",
-          "line": 122
+          "line": 130
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/features/mcp/page.tsx",
@@ -4051,7 +4055,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
-          "line": 58
+          "line": 61
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
@@ -4087,7 +4091,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
-          "line": 41
+          "line": 44
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
@@ -4095,11 +4099,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 110
+          "line": 126
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 165
+          "line": 223
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -4187,7 +4191,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/walking-calorie-calculator/page.tsx",
-          "line": 55
+          "line": 58
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/watts-per-kg-calculator/page.tsx",

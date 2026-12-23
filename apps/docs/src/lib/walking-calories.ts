@@ -144,6 +144,8 @@ export interface WalkingCalorieDefaults {
   customStrideValue: number;
 }
 
+export type WalkingUnitSystem = "imperial" | "metric";
+
 export const WALKING_DEFAULTS: WalkingCalorieDefaults = {
   mode: "distance",
   weightUnit: "lbs",
@@ -163,6 +165,20 @@ export const WALKING_DEFAULTS: WalkingCalorieDefaults = {
   heightCm: 173,
   strideUnit: "in",
   customStrideValue: 28.3,
+};
+
+export const WALKING_METRIC_DEFAULTS: WalkingCalorieDefaults = {
+  ...WALKING_DEFAULTS,
+  weightUnit: "kg",
+  weight: 60,
+  distanceUnit: "km",
+  distance: 5.0,
+  speedUnit: "kph",
+  speed: 5.1,
+  heightUnit: "metric",
+  heightCm: 170,
+  strideUnit: "m",
+  customStrideValue: 0.72,
 };
 
 export interface WalkingCalorieInput {
@@ -601,26 +617,33 @@ export interface WalkingQueryState {
   customStrideText: string;
 }
 
-export function createDefaultWalkingQueryState(): WalkingQueryState {
+export function createDefaultWalkingQueryState(
+  unitSystem: WalkingUnitSystem = "imperial",
+): WalkingQueryState {
+  const defaults =
+    unitSystem === "metric" ? WALKING_METRIC_DEFAULTS : WALKING_DEFAULTS;
   return {
-    mode: WALKING_DEFAULTS.mode,
-    weightUnit: WALKING_DEFAULTS.weightUnit,
-    weightText: String(WALKING_DEFAULTS.weight),
-    distanceUnit: WALKING_DEFAULTS.distanceUnit,
-    distanceText: WALKING_DEFAULTS.distance.toFixed(1),
-    durationText: String(WALKING_DEFAULTS.durationMinutes),
-    stepsText: String(WALKING_DEFAULTS.steps),
-    speedUnit: WALKING_DEFAULTS.speedUnit,
-    speedText: WALKING_DEFAULTS.speed.toFixed(1),
-    gradeText: String(WALKING_DEFAULTS.gradePercent),
-    packText: String(WALKING_DEFAULTS.packWeight),
-    strideSource: WALKING_DEFAULTS.strideSource,
-    heightUnit: WALKING_DEFAULTS.heightUnit,
-    heightFeetText: String(WALKING_DEFAULTS.heightFeet),
-    heightInchesText: String(WALKING_DEFAULTS.heightInches),
-    heightCmText: String(WALKING_DEFAULTS.heightCm),
-    strideUnit: WALKING_DEFAULTS.strideUnit,
-    customStrideText: WALKING_DEFAULTS.customStrideValue.toFixed(1),
+    mode: defaults.mode,
+    weightUnit: defaults.weightUnit,
+    weightText: String(defaults.weight),
+    distanceUnit: defaults.distanceUnit,
+    distanceText: defaults.distance.toFixed(1),
+    durationText: String(defaults.durationMinutes),
+    stepsText: String(defaults.steps),
+    speedUnit: defaults.speedUnit,
+    speedText: defaults.speed.toFixed(1),
+    gradeText: String(defaults.gradePercent),
+    packText: String(defaults.packWeight),
+    strideSource: defaults.strideSource,
+    heightUnit: defaults.heightUnit,
+    heightFeetText: String(defaults.heightFeet),
+    heightInchesText: String(defaults.heightInches),
+    heightCmText: String(defaults.heightCm),
+    strideUnit: defaults.strideUnit,
+    customStrideText:
+      defaults.strideUnit === "m"
+        ? defaults.customStrideValue.toFixed(2)
+        : defaults.customStrideValue.toFixed(1),
   };
 }
 
@@ -637,8 +660,11 @@ function readFiniteParam(
   return raw.trim();
 }
 
-export function parseWalkingQuery(search: string): WalkingQueryState {
-  const base = createDefaultWalkingQueryState();
+export function parseWalkingQuery(
+  search: string,
+  unitSystem: WalkingUnitSystem = "imperial",
+): WalkingQueryState {
+  const base = createDefaultWalkingQueryState(unitSystem);
   const params = new URLSearchParams(search);
 
   const mode = params.get("mode");
@@ -748,8 +774,11 @@ export function parseWalkingQuery(search: string): WalkingQueryState {
   return base;
 }
 
-export function serializeWalkingQuery(state: WalkingQueryState): string {
-  const defaults = createDefaultWalkingQueryState();
+export function serializeWalkingQuery(
+  state: WalkingQueryState,
+  unitSystem: WalkingUnitSystem = "imperial",
+): string {
+  const defaults = createDefaultWalkingQueryState(unitSystem);
   const params = new URLSearchParams();
 
   if (state.mode !== defaults.mode) params.set("mode", state.mode);

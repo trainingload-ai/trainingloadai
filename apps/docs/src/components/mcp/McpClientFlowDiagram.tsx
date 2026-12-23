@@ -1,6 +1,7 @@
 import type messages from "@trainingloadai/messages/docs/en.json";
 import Image from "next/image";
 import Link from "next/link";
+import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import {
   MCP_DIAGRAM_SOURCES,
   type McpDiagramSourceId,
@@ -122,15 +123,18 @@ function Connections({
 export function McpClientFlowDiagram({
   currentClientSlug,
   copy,
+  lang = "en",
 }: {
   currentClientSlug: McpClientPageSlug;
   copy: typeof messages.mcpClientPages.common.data;
+  lang?: string;
 }) {
   const activeSourceId =
     currentClientSlug in SOURCE_ID_BY_SLUG
       ? SOURCE_ID_BY_SLUG[currentClientSlug as McpDataSourcePageSlug]
       : undefined;
   const activeClientId = activeSourceId ? undefined : currentClientSlug;
+  const mcpOverviewHref = withLocalePath(lang, "/features/mcp");
 
   return (
     <figure
@@ -140,7 +144,11 @@ export function McpClientFlowDiagram({
     >
       <ul role="list">
         {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
-          const href = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+          const rawHref = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
+          const href =
+            rawHref && isLocaleAllowedForPath(lang, rawHref)
+              ? withLocalePath(lang, rawHref)
+              : undefined;
           const label = fixedLabel ?? copy.files;
           return (
             <li key={id}>
@@ -180,17 +188,22 @@ export function McpClientFlowDiagram({
       </div>
       <Connections nodes={FLOW_CLIENTS} active={activeClientId} />
       <ul role="list">
-        {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => (
-          <li key={id}>
-            <Link
-              href={href}
-              aria-current={id === activeClientId ? "page" : undefined}
-            >
-              <McpClientBrandGlyph id={iconId} className="size-5" />
-              {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}
-            </Link>
-          </li>
-        ))}
+        {FLOW_CLIENTS.map(({ id, iconId, href: rawHref, fixedLabel }) => {
+          const href = isLocaleAllowedForPath(lang, rawHref)
+            ? withLocalePath(lang, rawHref)
+            : mcpOverviewHref;
+          return (
+            <li key={id}>
+              <Link
+                href={href}
+                aria-current={id === activeClientId ? "page" : undefined}
+              >
+                <McpClientBrandGlyph id={iconId} className="size-5" />
+                {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </figure>
   );

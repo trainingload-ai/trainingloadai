@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { withLocalePath } from "@/lib/locale-url";
+import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import { cn } from "@/lib/cn";
 import {
   MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
@@ -89,7 +89,10 @@ export function McpHubDiagram({
   const fallback = home ? withLocalePath(lang, "/features/mcp") : undefined;
 
   function destination(subpage?: string) {
-    return lang === "en" && subpage ? subpage : fallback;
+    if (subpage && isLocaleAllowedForPath(lang, subpage)) {
+      return withLocalePath(lang, subpage);
+    }
+    return fallback;
   }
 
   return (

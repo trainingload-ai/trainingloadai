@@ -5,9 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import ja from "@trainingloadai/messages/docs/ja.json";
 import {
-  ENGLISH_ONLY_INDEXED_PATHS,
-  isEnglishOnlyIndexedPath,
+  BILINGUAL_EN_JA_PATHS,
+  isLocaleAllowedForPath,
 } from "@/lib/locale-url";
 import { isMarathonTargetSlug } from "@/lib/marathon-target-paces";
 import { isPaceChartSlug } from "@/lib/pace-charts";
@@ -121,13 +122,25 @@ describe("/running-times/marathon page & SEO contract", () => {
     expect(lowerKeywords).not.toContain("marathon training plan");
   });
 
-  it("enforces English-only indexing, returns notFound for non-EN locales, and renders full SSR HTML + @graph JSON-LD", async () => {
-    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/running-times/marathon");
-    expect(isEnglishOnlyIndexedPath("/running-times/marathon")).toBe(true);
-    expect(pageSource).toContain('if (lang !== "en") notFound();');
+  it("enforces EN+JA bilingual whitelist, returns notFound for 8 other locales, and renders full EN + JA SSR HTML + @graph JSON-LD", async () => {
+    expect(BILINGUAL_EN_JA_PATHS).toContain("/running-times/marathon");
+    expect(isLocaleAllowedForPath("en", "/running-times/marathon")).toBe(true);
+    expect(isLocaleAllowedForPath("ja", "/running-times/marathon")).toBe(true);
+    expect(pageSource).toContain(
+      "if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();",
+    );
 
-    for (const nonEn of ["zh", "ja", "de"]) {
-      const props = { params: Promise.resolve({ lang: nonEn }) };
+    for (const blocked of [
+      "zh",
+      "zh-hant",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
+      const props = { params: Promise.resolve({ lang: blocked }) };
       await expect(generateMetadata(props)).rejects.toThrow(
         "NEXT_HTTP_ERROR_FALLBACK;404",
       );
@@ -144,8 +157,62 @@ describe("/running-times/marathon page & SEO contract", () => {
     );
     expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
+
+    const jaMetadata = await generateMetadata({
+      params: Promise.resolve({ lang: "ja" }),
+    });
+    expect(jaMetadata.title).toBe(
+      "フルマラソン平均タイム男女・年齢別一覧＆レベル判定｜TrainingLoad.ai",
+    );
+    expect(jaMetadata.description).toBe(
+      "フルマラソン（42.195km）の男女別・年齢別平均タイムを初心者から上級者まで5段階で比較。完走タイムを入力するだけで1kmペース・レベル判定・次大会の目標タイムを無料計算。",
+    );
+    expect(jaMetadata.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/ja/running-times/marathon",
+    );
+    expect(jaMetadata.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/running-times/marathon",
+      ja: "https://www.trainingload.ai/ja/running-times/marathon",
+      "x-default": "https://www.trainingload.ai/running-times/marathon",
+    });
+
+    const jaElement = await RunningTimesMarathonPage({
+      params: Promise.resolve({ lang: "ja" }),
+    });
+    const jaHtml = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="ja"
+        timeZone="UTC"
+        messages={{ runningStandards: ja.runningStandards }}
+      >
+        {jaElement}
+      </NextIntlClientProvider>,
+    );
+    expect(jaHtml.match(/<h1\b/g)).toHaveLength(1);
+    expect(jaHtml).toContain("フルマラソン平均タイム（男女・年齢別）");
+    expect(jaHtml).toContain("5:34/km");
+    expect(jaHtml).toContain('href="/ja/pace-charts/marathon"');
+    expect(jaHtml).toContain('href="/ja/pace-charts/marathon/4-00"');
+    expect(jaHtml).toContain('href="/ja/pace-charts/marathon/3-30"');
+    expect(jaHtml).toContain('href="/ja/pace-charts/marathon/3-00"');
+    expect(jaHtml).toContain('href="/ja/race-time-predictor"');
+    expect(jaHtml).not.toContain('href="/ja/pace-charts/marathon/3-45"');
+    expect(jaHtml).not.toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).not.toMatch(/Trainingload\.ai|\bHub\b|ハブ|\bv4\b|\bBeta\b/);
+    const jaLdMatches = [
+      ...jaHtml.matchAll(
+        /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jaLdMatches).toHaveLength(1);
+    const jaGraph = JSON.parse(jaLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    const jaFaqNode = jaGraph.find((node) => node["@type"] === "FAQPage");
+    expect(jaFaqNode?.mainEntity).toHaveLength(5);
 
     const element = await RunningTimesMarathonPage({
       params: Promise.resolve({ lang: "en" }),

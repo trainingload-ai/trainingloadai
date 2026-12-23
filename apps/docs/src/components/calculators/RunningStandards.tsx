@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { trackMarketingEvent } from "@/lib/analytics";
+import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import {
   RUNNING_STANDARDS_MAX_AGE,
   RUNNING_STANDARDS_MIN_AGE,
@@ -77,16 +78,28 @@ function riegelLabelKey(
   return "raceMarathon";
 }
 
+function localizeHref(lang: string, href: string): string {
+  if (lang === "en") return href;
+  const queryIndex = href.indexOf("?");
+  const pathname = queryIndex >= 0 ? href.slice(0, queryIndex) : href;
+  const search = queryIndex >= 0 ? href.slice(queryIndex) : "";
+  if (!isLocaleAllowedForPath(lang, pathname)) return href;
+  return `${withLocalePath(lang, pathname)}${search}`;
+}
+
 export function RunningStandards({
   distanceId,
+  lang = "en",
   betweenCalculatorAndTables,
 }: {
   distanceId: RunningStandardsDistanceId;
+  lang?: string;
   betweenCalculatorAndTables?: ReactNode;
 }) {
   const tCommon = useTranslations("runningStandards.common");
   const tDistance = useTranslations(`runningStandards.distances.${distanceId}`);
   const config = getDistanceConfig(distanceId);
+  const preferredPaceUnit = lang === "ja" ? "km" : config.defaultPaceUnit;
   const minAge = config.minAge ?? RUNNING_STANDARDS_MIN_AGE;
   const tableAges = getTableAgesForDistance(distanceId);
   const plusBracketAge = tableAges[tableAges.length - 1];
@@ -404,7 +417,7 @@ export function RunningStandards({
                     className={styles.metricValue}
                     data-testid="average-pace"
                   >
-                    {config.defaultPaceUnit === "km"
+                    {preferredPaceUnit === "km"
                       ? tCommon("pacePerKm", {
                           pace: formatDurationClock(evaluation.paceSecPerKm),
                         })
@@ -416,7 +429,7 @@ export function RunningStandards({
                     className={styles.metricMeta}
                     data-testid="average-pace-secondary"
                   >
-                    {config.defaultPaceUnit === "km"
+                    {preferredPaceUnit === "km"
                       ? tCommon("pacePerMi", {
                           pace: formatDurationClock(evaluation.paceSecPerMile),
                         })
@@ -566,14 +579,14 @@ export function RunningStandards({
 
               <div className={styles.ctaRow}>
                 <TrackedLink
-                  href={evaluation.vdotHref}
+                  href={localizeHref(lang, evaluation.vdotHref)}
                   className={buttonVariants({ size: "default" })}
                   data-slot="button"
                   data-testid="cta-vdot"
                   eventName="related_tool_clicked"
                   eventProperties={{
                     tool_id: toolId,
-                    href: evaluation.vdotHref,
+                    href: localizeHref(lang, evaluation.vdotHref),
                     location: "running_standards_result",
                     label: tCommon("ctaVdot"),
                   }}
@@ -582,14 +595,14 @@ export function RunningStandards({
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </TrackedLink>
                 <TrackedLink
-                  href={evaluation.racePredictorHref}
+                  href={localizeHref(lang, evaluation.racePredictorHref)}
                   className={buttonVariants({ variant: "outline", size: "default" })}
                   data-slot="button"
                   data-testid="cta-predictor"
                   eventName="related_tool_clicked"
                   eventProperties={{
                     tool_id: toolId,
-                    href: evaluation.racePredictorHref,
+                    href: localizeHref(lang, evaluation.racePredictorHref),
                     location: "running_standards_result",
                     label: tCommon("ctaPredictor"),
                   }}
@@ -599,7 +612,7 @@ export function RunningStandards({
                 </TrackedLink>
                 {evaluation.paceChartHref ? (
                   <TrackedLink
-                    href={evaluation.paceChartHref}
+                    href={localizeHref(lang, evaluation.paceChartHref)}
                     className={buttonVariants({
                       variant: "outline",
                       size: "default",
@@ -609,7 +622,7 @@ export function RunningStandards({
                     eventName="related_tool_clicked"
                     eventProperties={{
                       tool_id: toolId,
-                      href: evaluation.paceChartHref,
+                      href: localizeHref(lang, evaluation.paceChartHref),
                       location: "running_standards_result",
                       label: tDistance("calculator.ctaPaceChart"),
                     }}
@@ -620,7 +633,7 @@ export function RunningStandards({
                 ) : null}
                 {evaluation.trainingPlanHref ? (
                   <TrackedLink
-                    href={evaluation.trainingPlanHref}
+                    href={localizeHref(lang, evaluation.trainingPlanHref)}
                     className={buttonVariants({
                       variant: "outline",
                       size: "default",
@@ -630,7 +643,7 @@ export function RunningStandards({
                     eventName="related_tool_clicked"
                     eventProperties={{
                       tool_id: toolId,
-                      href: evaluation.trainingPlanHref,
+                      href: localizeHref(lang, evaluation.trainingPlanHref),
                       location: "running_standards_result",
                       label: tDistance("calculator.ctaTrainingPlan"),
                     }}

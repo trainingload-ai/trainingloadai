@@ -1,27 +1,36 @@
 import type { Metadata } from "next";
-import { i18n } from "@/lib/i18n";
-import { setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
   isEnglishOnlyIndexedPath,
+  isLocaleAllowedForPath,
   localePrefix,
   robotsForPublicPath,
+  withLocalePath,
 } from "@/lib/locale-url";
 import { optimizeSeoText } from "@/lib/seo-metadata";
 import {
   breadcrumbSchema,
   faqPageSchema,
+  normalizeFaqItems,
+  normalizeFeatureList,
+  normalizeSchemaFaqItems,
+  openGraphLocale,
   schemaGraph,
   schemaId,
   webApplicationSchema,
   webPageSchema,
 } from "@/lib/seo-schema";
 import { HOME_OPEN_GRAPH_IMAGE_PATH } from "@/lib/social-metadata";
-import { StepsToMilesClient } from "./client";
+import { StepsToMilesClient, type StepsToMilesClientCopy } from "./client";
 import styles from "./steps-to-miles-calculator.module.css";
+
+const ROUTE_PATH = "/steps-to-miles-calculator";
 
 const COPY = {
   title: "Steps to Miles Calculator — Distance by Height, Pace & Calories",
@@ -96,8 +105,13 @@ const COPY = {
   ] as const,
 };
 
+type LocalizedRelatedLink = {
+  href: string;
+  label: string;
+};
+
 export function generateStaticParams() {
-  return i18n.languages.map((lang) => ({ lang }));
+  return [{ lang: "en" }, { lang: "ja" }];
 }
 
 export async function generateMetadata({
@@ -106,11 +120,57 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  if (!isLocaleAllowedForPath(lang, ROUTE_PATH)) notFound();
+
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
-  const pageUrl = `${siteUrl}/steps-to-miles-calculator`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, ROUTE_PATH);
   const ogImageUrl = `${siteUrl}${HOME_OPEN_GRAPH_IMAGE_PATH}`;
+
+  if (lang === "ja") {
+    const tMeta = await getTranslations({
+      locale: "ja",
+      namespace: "stepsToMilesCalculator.metadata",
+    });
+    const keywordsRaw = tMeta.raw("keywords");
+    const keywords = Array.isArray(keywordsRaw)
+      ? keywordsRaw.filter((item): item is string => typeof item === "string")
+      : undefined;
+    const seo = optimizeSeoText({
+      locale: "ja",
+      context: "calculator",
+      title: tMeta("title"),
+      description: tMeta("description"),
+      optimizeShortDescription: false,
+    });
+
+    return {
+      title: seo.title,
+      description: seo.description,
+      keywords,
+      robots: robotsForPublicPath(lang, ROUTE_PATH),
+      alternates: {
+        canonical: pageUrl,
+        languages: absoluteAlternatesForPath(siteUrl, ROUTE_PATH),
+      },
+      openGraph: {
+        title: seo.title,
+        description: seo.description,
+        type: "website",
+        locale: openGraphLocale("ja"),
+        url: pageUrl,
+        images: [{ url: ogImageUrl }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: seo.title,
+        description: seo.description,
+        images: [ogImageUrl],
+      },
+    };
+  }
+
   const seo = optimizeSeoText({
     locale: "en",
     context: "calculator",
@@ -129,13 +189,10 @@ export async function generateMetadata({
       "steps to km calculator",
       "stride length calculator",
     ],
-    robots: robotsForPublicPath(lang, "/steps-to-miles-calculator"),
+    robots: robotsForPublicPath(lang, ROUTE_PATH),
     alternates: {
       canonical: pageUrl,
-      languages: absoluteAlternatesForPath(
-        siteUrl,
-        "/steps-to-miles-calculator",
-      ),
+      languages: absoluteAlternatesForPath(siteUrl, ROUTE_PATH),
     },
     openGraph: {
       title: seo.title,
@@ -159,13 +216,168 @@ export default async function StepsToMilesCalculatorPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  if (!isLocaleAllowedForPath(lang, ROUTE_PATH)) notFound();
   setRequestLocale(lang);
   const prefix = localePrefix(lang);
   const siteUrl = (
     process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
   ).replace(/\/+$/, "");
-  const pageUrl = `${siteUrl}/steps-to-miles-calculator`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, ROUTE_PATH);
   const appId = schemaId(pageUrl, "app");
+
+  if (lang === "ja") {
+    const tRoot = await getTranslations({
+      locale: "ja",
+      namespace: "stepsToMilesCalculator",
+    });
+    const tMeta = await getTranslations({
+      locale: "ja",
+      namespace: "stepsToMilesCalculator.metadata",
+    });
+    const tPage = await getTranslations({
+      locale: "ja",
+      namespace: "stepsToMilesCalculator.page",
+    });
+
+    const faqs = normalizeFaqItems(tPage.raw("faqs"));
+    const schemaFaqs = normalizeSchemaFaqItems(faqs);
+    const featureList = normalizeFeatureList(tPage.raw("schemaFeatureList"));
+    const relatedRaw = tPage.raw("related");
+    const relatedLinks: LocalizedRelatedLink[] = Array.isArray(relatedRaw)
+      ? relatedRaw.filter(
+          (item): item is LocalizedRelatedLink =>
+            Boolean(item) &&
+            typeof item === "object" &&
+            typeof (item as LocalizedRelatedLink).href === "string" &&
+            typeof (item as LocalizedRelatedLink).label === "string",
+        )
+      : [];
+    const clientCopy = tRoot.raw("client") as StepsToMilesClientCopy;
+    const homeHref = withLocalePath(lang, "/");
+    const toolsHref = withLocalePath(lang, "/tools");
+
+    const jsonLd = schemaGraph([
+      webPageSchema({
+        id: schemaId(pageUrl, "webpage"),
+        url: pageUrl,
+        name: tPage("h1"),
+        description: tMeta("description"),
+        lang: "ja",
+        mainEntityId: appId,
+      }),
+      webApplicationSchema({
+        id: appId,
+        url: pageUrl,
+        name: tPage("h1"),
+        applicationCategory: "HealthApplication",
+        description: tMeta("description"),
+        featureList,
+      }),
+      breadcrumbSchema({
+        id: schemaId(pageUrl, "breadcrumb"),
+        items: [
+          { name: tPage("home"), item: absoluteLocalizedUrl(siteUrl, lang, "/") },
+          {
+            name: tPage("tools"),
+            item: absoluteLocalizedUrl(siteUrl, lang, "/tools"),
+          },
+          { name: tPage("h1"), item: pageUrl },
+        ],
+      }),
+      faqPageSchema({
+        id: schemaId(pageUrl, "faq"),
+        mainEntity: schemaFaqs,
+      }),
+    ]);
+
+    return (
+      <div className={styles.page} lang="ja">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        <div className={styles.shell}>
+          <div className={styles.stack}>
+            <header className={styles.header}>
+              <nav aria-label="パンくずリスト" className={styles.breadcrumb}>
+                <a href={homeHref}>{tPage("home")}</a>
+                <span aria-hidden>/</span>
+                <a href={toolsHref}>{tPage("tools")}</a>
+                <span aria-hidden>/</span>
+                <span>{tPage("h1")}</span>
+              </nav>
+              <h1 className={styles.heroTitle}>{tPage("h1")}</h1>
+              <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
+            </header>
+
+            <StepsToMilesClient
+              lang="ja"
+              blog5kHref={withLocalePath("ja", "/walking-calorie-calculator")}
+              localizedCopy={clientCopy}
+            />
+
+            <section
+              className={styles.section}
+              aria-labelledby="steps-method-title"
+            >
+              <h2 id="steps-method-title" className={styles.sectionTitle}>
+                {tPage("methodTitle")}
+              </h2>
+              <p className={styles.sectionLead}>{tPage("methodLead")}</p>
+            </section>
+
+            <section id="faq" className={styles.section}>
+              <h2 className={styles.sectionTitle}>{tPage("faqTitle")}</h2>
+              <div className={styles.faqTwoCol}>
+                {faqs.map((item) => (
+                  <ToolFaqItem
+                    key={item.question}
+                    question={
+                      <h3 className={styles.faqQuestionHeading}>
+                        {item.question}
+                      </h3>
+                    }
+                  >
+                    <p>{item.answer}</p>
+                  </ToolFaqItem>
+                ))}
+              </div>
+            </section>
+
+            <section id="related" className={styles.section}>
+              <h2 className={styles.sectionTitle}>{tPage("relatedTitle")}</h2>
+              <div className={styles.relatedGrid}>
+                {relatedLinks.map((item) => (
+                  <TrackedLink
+                    key={item.href}
+                    href={item.href}
+                    eventName="related_tool_clicked"
+                    eventProperties={{
+                      href: item.href,
+                      label: item.label,
+                      location: "steps_to_miles_related",
+                    }}
+                    className={styles.relatedCard}
+                  >
+                    <span>{item.label}</span>
+                    <span aria-hidden>→</span>
+                  </TrackedLink>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+        <CalculatorPromo
+          lang="ja"
+          toolId="running_pace_calculator"
+          namespace="runningPaceCalculator.page.promo"
+          variant="recording"
+        />
+      </div>
+    );
+  }
 
   const jsonLd = schemaGraph([
     webPageSchema({
