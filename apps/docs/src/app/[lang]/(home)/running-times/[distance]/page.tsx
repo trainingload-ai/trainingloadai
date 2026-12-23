@@ -33,7 +33,7 @@ import {
   webPageSchema,
 } from "@/lib/seo-schema";
 
-export const DYNAMIC_RUNNING_TIMES_DISTANCES = [
+const DYNAMIC_RUNNING_TIMES_DISTANCES = [
   "2-mile",
   "5-mile",
   "10-mile",
@@ -44,7 +44,7 @@ export const DYNAMIC_RUNNING_TIMES_DISTANCES = [
 export type DynamicRunningTimesDistance =
   (typeof DYNAMIC_RUNNING_TIMES_DISTANCES)[number];
 
-export function isDynamicRunningTimesDistance(
+function isDynamicRunningTimesDistance(
   value: string,
 ): value is DynamicRunningTimesDistance {
   return (DYNAMIC_RUNNING_TIMES_DISTANCES as readonly string[]).includes(value);

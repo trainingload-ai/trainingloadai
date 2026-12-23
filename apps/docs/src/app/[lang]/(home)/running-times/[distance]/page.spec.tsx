@@ -19,7 +19,6 @@ vi.mock("@/components/calculators/app-promo", () => ({
 }));
 
 import DynamicRunningTimesPage, {
-  DYNAMIC_RUNNING_TIMES_DISTANCES,
   generateMetadata,
   generateStaticParams,
   type DynamicRunningTimesDistance,
@@ -121,10 +120,14 @@ const EXPECTED_SPECS: Record<
   },
 };
 
+const EXPECTED_DISTANCES = Object.keys(
+  EXPECTED_SPECS,
+) as DynamicRunningTimesDistance[];
+
 describe("/running-times/[distance] Batch 7 English-only pages", () => {
   it("generates static params only for the 5 Batch 7 EN distances", () => {
     expect(generateStaticParams()).toEqual(
-      DYNAMIC_RUNNING_TIMES_DISTANCES.map((distance) => ({
+      EXPECTED_DISTANCES.map((distance) => ({
         lang: "en",
         distance,
       })),
@@ -132,7 +135,7 @@ describe("/running-times/[distance] Batch 7 English-only pages", () => {
   });
 
   it("rejects unknown slugs and all 9 non-EN locales with 404", async () => {
-    for (const distance of DYNAMIC_RUNNING_TIMES_DISTANCES) {
+    for (const distance of EXPECTED_DISTANCES) {
       for (const locale of NON_ENGLISH_LOCALES) {
         const props = { params: Promise.resolve({ lang: locale, distance }) };
         await expect(generateMetadata(props)).rejects.toThrow(
@@ -157,7 +160,7 @@ describe("/running-times/[distance] Batch 7 English-only pages", () => {
     }
   });
 
-  it.each(DYNAMIC_RUNNING_TIMES_DISTANCES)(
+  it.each(EXPECTED_DISTANCES)(
     "renders /running-times/%s with verbatim TDK/H1, exact math distance, EN-only hreflang, 5-question FAQPage JSON-LD, cross-links, and PNG assets",
     async (distance) => {
       const expected = EXPECTED_SPECS[distance];

@@ -3,12 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   MCP_DIAGRAM_SOURCES,
+  type McpDiagramClientId,
   type McpDiagramSourceId,
 } from "@/lib/mcp-landing";
 import {
   MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS,
   MCP_DIAGRAM_SUBPAGE_HREFS,
-  type McpAiClientPageSlug,
   type McpClientPageSlug,
   type McpDataSourcePageSlug,
 } from "@/lib/mcp-client-pages";
@@ -20,9 +20,9 @@ import {
 import styles from "./mcp-client-page.module.css";
 
 type FlowClientNode = {
-  id: McpAiClientPageSlug | "anyMcp";
+  id: McpDiagramClientId;
   iconId: McpAnyClientIconId;
-  href: string;
+  href?: string;
   fixedLabel?: string;
 };
 
@@ -77,6 +77,8 @@ const FLOW_CLIENTS: readonly FlowClientNode[] = [
     href: MCP_DIAGRAM_SUBPAGE_HREFS.cursor ?? "/features/mcp/cursor",
     fixedLabel: "Cursor",
   },
+  { id: "dsh", iconId: "dsh", fixedLabel: "DSH" },
+  { id: "workbuddy", iconId: "workbuddy", fixedLabel: "WorkBuddy" },
   {
     id: "anyMcp",
     iconId: "anyMcp",
@@ -182,17 +184,28 @@ export function McpClientFlowDiagram({
       </div>
       <Connections nodes={FLOW_CLIENTS} active={activeClientId} />
       <ul role="list">
-        {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => (
-          <li key={id}>
-            <Link
-              href={href}
-              aria-current={id === activeClientId ? "page" : undefined}
-            >
+        {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => {
+          const content = (
+            <>
               <McpClientBrandGlyph id={iconId} className="size-5" />
               {id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all)}
-            </Link>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={id}>
+              {href ? (
+                <Link
+                  href={href}
+                  aria-current={id === activeClientId ? "page" : undefined}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <span className={styles.flowStaticNode}>{content}</span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </figure>
   );
