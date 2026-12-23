@@ -834,9 +834,16 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       expect(doc.querySelector("#capabilities")?.textContent).toContain(
         "Z5 3%",
       );
+      const sources = doc.querySelectorAll("#data-ownership ul:first-child li");
+      const flowClients = doc.querySelectorAll("#data-ownership ul:last-child li");
+      expect(sources).toHaveLength(9);
+      expect(sources[5].textContent).toBe("Wahoo");
+      expect(sources[5].querySelector("a")).toBeNull();
+      expect(flowClients).toHaveLength(10);
       expect(
-        doc.querySelectorAll("#data-ownership ul:first-child li"),
-      ).toHaveLength(8);
+        [...flowClients].slice(-3).map((node) => node.textContent),
+      ).toEqual(["DSH", "WorkBuddy", common.data.all]);
+      expect(flowClients[8].querySelector("a")).toBeNull();
       expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(13);
       const currentLink = doc.querySelector(
         "#data-ownership a[aria-current=page]",

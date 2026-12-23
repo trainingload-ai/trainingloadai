@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { isLocaleAllowedForPath, withLocalePath } from "@/lib/locale-url";
 import {
-  MCP_DIAGRAM_SOURCES,
+  MCP_HOME_SOURCES,
   type McpDiagramSourceId,
 } from "@/lib/mcp-landing";
 import {
@@ -21,9 +21,9 @@ import {
 import styles from "./mcp-client-page.module.css";
 
 type FlowClientNode = {
-  id: McpAiClientPageSlug | "anyMcp";
+  id: McpAiClientPageSlug | "workbuddy" | "anyMcp";
   iconId: McpAnyClientIconId;
-  href: string;
+  href?: string;
   fixedLabel?: string;
 };
 
@@ -81,6 +81,11 @@ const FLOW_CLIENTS: readonly FlowClientNode[] = [
     iconId: "dsh",
     href: MCP_DIAGRAM_SUBPAGE_HREFS.dsh ?? "/features/mcp/deepseek",
     fixedLabel: "DSH",
+  },
+  {
+    id: "workbuddy",
+    iconId: "workbuddy",
+    fixedLabel: "WorkBuddy",
   },
   {
     id: "anyMcp",
@@ -148,7 +153,7 @@ export function McpClientFlowDiagram({
       data-testid="mcp-client-flow-diagram"
     >
       <ul role="list">
-        {MCP_DIAGRAM_SOURCES.map(({ id, fixedLabel }) => {
+        {MCP_HOME_SOURCES.map(({ id, fixedLabel }) => {
           const subpage = MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS[id];
           const href =
             subpage && isLocaleAllowedForPath(lang, subpage)
@@ -175,7 +180,7 @@ export function McpClientFlowDiagram({
           );
         })}
       </ul>
-      <Connections nodes={MCP_DIAGRAM_SOURCES} active={activeSourceId} />
+      <Connections nodes={MCP_HOME_SOURCES} active={activeSourceId} />
       <div className={styles.archive}>
         <Image
           src="/LOGO.png"
@@ -195,11 +200,9 @@ export function McpClientFlowDiagram({
       <ul role="list">
         {FLOW_CLIENTS.map(({ id, iconId, href, fixedLabel }) => {
           const resolvedHref =
-            id === "anyMcp"
+            href && isLocaleAllowedForPath(lang, href)
               ? withLocalePath(lang, href)
-              : isLocaleAllowedForPath(lang, href)
-                ? withLocalePath(lang, href)
-                : undefined;
+              : undefined;
           const label =
             id === "claude-code" ? copy.claude : (fixedLabel ?? copy.all);
           return (

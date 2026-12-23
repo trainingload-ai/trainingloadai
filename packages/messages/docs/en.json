@@ -29056,7 +29056,7 @@
         ],
         "setupSteps": [
           "Create a free TrainingLoad.ai account and sync Garmin, Strava, COROS, Intervals.icu, or Apple Health once.",
-          "Paste https://api.trainingload.ai/mcp (or our setup prompt with https://api.trainingload.ai/mcp/setup.md) into DeepSeek Harness (dsh) or any MCP client running DeepSeek.",
+          "Paste https://api.trainingload.ai/mcp or the setup.md prompt into DeepSeek Harness (dsh) or any MCP client running DeepSeek.",
           "Approve OAuth 2.1 in your browser and ask DeepSeek about your training load, splits, or next week's plan."
         ],
         "manualSummary": "Prefer manual dsh cordis.patch.yml or MCP JSON config?",

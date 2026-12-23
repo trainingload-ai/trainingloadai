@@ -18158,7 +18158,7 @@
         ],
         "setupSteps": [
           "免费注册 TrainingLoad.ai 账号，一次性连接 Garmin、COROS、Strava、Intervals.icu 或 iOS Apple Health。",
-          "在 DeepSeek Harness（DSH）或支持远程 MCP 的 DeepSeek 客户端中粘贴 https://api.trainingload.ai/mcp（或直接发送 setup.md 一键配置指令）。",
+          "在 DeepSeek Harness（DSH）或支持远程 MCP 的 DeepSeek 客户端中，发送 setup.md 指令或粘贴 https://api.trainingload.ai/mcp。",
           "在浏览器完成 OAuth 2.1 授权，立即向 DeepSeek 提问你的训练负荷、配速趋势或下周课表安排。"
         ],
         "manualSummary": "需要手动配置 cordis.patch.yml 或 MCP JSON？",
