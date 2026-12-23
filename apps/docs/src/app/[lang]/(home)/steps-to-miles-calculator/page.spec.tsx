@@ -56,10 +56,10 @@ describe("/steps-to-miles-calculator EN+JA bilingual contract", () => {
       params: Promise.resolve({ lang: "ja" }),
     });
     expect(jaMetadata.title).toBe(
-      "歩数・距離(km)換算計算ツール｜10000歩は何キロ？身長・歩幅から自動計算",
+      "1万歩は何キロ？歩数・距離(km)計算ツール｜10000歩の距離・時間を自動換算",
     );
     expect(jaMetadata.description).toBe(
-      "10000歩・5000歩は何キロ？歩数と身長（または歩幅cm）から歩行・ランニング距離(km/マイル)と所要時間を無料計算。男女別の平均歩幅早見表と消費カロリー目安も一目で確認。",
+      "1万歩（10000歩）・5000歩は何キロ？歩数と身長（または歩幅cm）からウォーキング・ランニングの距離(km)と所要時間・消費カロリーを無料計算。男女別の平均歩幅早見表付き。",
     );
     expect(jaMetadata.alternates).toEqual({
       canonical: "https://www.trainingload.ai/ja/steps-to-miles-calculator",
@@ -81,6 +81,11 @@ describe("/steps-to-miles-calculator EN+JA bilingual contract", () => {
 
     expect(jaHtml.match(/<h1\b/g)).toHaveLength(1);
     expect(jaHtml).toContain("歩数から距離（km）を自動計算");
+    expect(jaHtml).toContain("1万歩（10000歩）は何キロ（km）になりますか？");
+    expect(jaHtml).toContain("上の「歩幅を直接入力（cm）」に入力してください。");
+    expect(jaHtml).toContain("歩幅の設定");
+    expect(jaHtml).not.toContain("カスタム歩幅（cm）");
+    expect(jaHtml).not.toContain("計算機");
     expect(jaHtml).toContain("換算距離（km）");
     expect(jaHtml).toContain("7.04 km");
     expect(jaHtml).toContain("10,000歩 ≈ 7.0〜7.5 km（歩幅 70〜75 cm）");

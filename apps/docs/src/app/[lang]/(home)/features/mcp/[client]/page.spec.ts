@@ -673,6 +673,12 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     expect(html).toContain("日曜 26 km");
     expect(html).toContain("65 g/hr");
     expect(html).toContain("HRV 64 ms");
+    expect(html).toContain("25分 · 50分 · 75分 · 100分");
+    expect(html).not.toContain("25m · 50m");
+    expect(html).toContain(
+      "ブラウザの OAuth 2.1 画面で trainingloadai の連携を承認してください。",
+    );
+    expect(html).toContain("自動で Garmin ウォッチへ送信します。");
     expect(
       doc.querySelector("#setup li:first-child .lucide-arrow-right-left"),
     ).not.toBeNull();

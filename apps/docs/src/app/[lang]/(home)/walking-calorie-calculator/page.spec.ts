@@ -70,13 +70,16 @@ describe("/walking-calorie-calculator SEO, i18n, and asset contract", () => {
     });
 
     expect(ja.walkingCalorieCalculator.metadata.title).toBe(
-      "ウォーキング消費カロリー計算機【無料】時間・距離・体重・速度から自動算出",
+      "ウォーキング 消費カロリー計算【無料】時間・距離・歩数・体重から自動計算",
     );
     expect(ja.walkingCalorieCalculator.metadata.description).toBe(
       "ウォーキングの消費カロリーを体重(kg)・時間・距離(km)・歩行速度・傾斜（METs法）から無料計算。30分・1時間・10000歩の消費カロリー早見表と脂肪燃焼の目安も掲載。",
     );
     expect(ja.walkingCalorieCalculator.page.h1).toBe(
-      "ウォーキング消費カロリー計算機",
+      "ウォーキング消費カロリー計算ツール",
+    );
+    expect(ja.walkingCalorieCalculator.page.chartSection.colWeight).toBe(
+      "{kg} kg",
     );
     expect(ja.walkingCalorieCalculator.page.faqSection.items).toHaveLength(5);
 

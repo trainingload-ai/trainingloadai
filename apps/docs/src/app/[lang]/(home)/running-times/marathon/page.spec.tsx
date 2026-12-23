@@ -165,7 +165,7 @@ describe("/running-times/marathon page & SEO contract", () => {
       params: Promise.resolve({ lang: "ja" }),
     });
     expect(jaMetadata.title).toBe(
-      "フルマラソン平均タイム男女・年齢別一覧＆レベル判定｜TrainingLoad.ai",
+      "フルマラソン平均タイム一覧（男女・年齢別）＆レベル判定｜TrainingLoad.ai",
     );
     expect(jaMetadata.description).toBe(
       "フルマラソン（42.195km）の男女別・年齢別平均タイムを初心者から上級者まで5段階で比較。完走タイムを入力するだけで1kmペース・レベル判定・次大会の目標タイムを無料計算。",
@@ -193,6 +193,12 @@ describe("/running-times/marathon page & SEO contract", () => {
     );
     expect(jaHtml.match(/<h1\b/g)).toHaveLength(1);
     expect(jaHtml).toContain("フルマラソン平均タイム（男女・年齢別）");
+    expect(jaHtml).toContain("3時間45分切り（3:45:00）");
+    expect(jaHtml).toContain("VDOT 44.6");
+    expect(jaHtml).not.toContain("VDOT 44.8");
+    expect(jaHtml).not.toContain("（Intermediate）");
+    expect(jaHtml).not.toContain("サブ3.75");
+    expect(jaHtml).not.toContain("計算機");
     expect(jaHtml).toContain("5:34/km");
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon"');
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon/4-00"');

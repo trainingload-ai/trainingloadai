@@ -130,13 +130,19 @@ describe("/running-calorie-calculator SEO, i18n, asset, and link-guard contract"
       llmFreeToolPages.some((tool) => tool.path === RUNNING_CALORIE_PATH),
     ).toBe(true);
     expect(ja.runningCalorieCalculator.metadata.title).toBe(
-      "ランニング消費カロリー計算機【無料】距離・時間・体重・ペースから正確算出",
+      "ランニング 消費カロリー計算【無料】距離・時間・体重・ペースから自動計算",
+    );
+    expect(ja.runningCalorieCalculator.metadata.ogTitle).toBe(
+      "ランニング 消費カロリー計算【無料】距離・時間・体重・ペースから自動計算",
     );
     expect(ja.runningCalorieCalculator.metadata.description).toBe(
       "ランニング・ジョギングの消費カロリーを体重(kg)・距離(km)・ペース・傾斜から無料計算。5km・10km・フルマラソンの消費カロリー早見表と補給目安（糖質g）も確認可能。",
     );
     expect(ja.runningCalorieCalculator.page.h1).toBe(
-      "ランニング消費カロリー計算機",
+      "ランニング消費カロリー計算ツール",
+    );
+    expect(ja.runningCalorieCalculator.page.chartSection.colWeight).toBe(
+      "{kg} kg",
     );
     expect(ja.runningCalorieCalculator.page.faqSection.items).toHaveLength(5);
   });

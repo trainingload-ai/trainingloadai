@@ -11,7 +11,9 @@ import {
 } from "./McpChartPrimitives";
 import styles from "./mcp-client-page.module.css";
 
-type Charts = typeof messages.mcpClientPages.common.charts;
+type Charts = typeof messages.mcpClientPages.common.charts & {
+  gelMinuteSuffix?: string;
+};
 type Props = { copy: Charts };
 
 function Load({ copy }: Props) {
@@ -180,7 +182,11 @@ export function FuelPreview({
         <div className={styles.legend}>
           <span>{copy.gel}</span>
           <b>
-            {race ? copy.raceGels : gelTimes.map((t) => t + "m").join(" · ")}
+            {race
+              ? copy.raceGels
+              : gelTimes
+                  .map((t) => `${t}${copy.gelMinuteSuffix ?? "m"}`)
+                  .join(" · ")}
           </b>
         </div>
         <div className={styles.timeline}>
