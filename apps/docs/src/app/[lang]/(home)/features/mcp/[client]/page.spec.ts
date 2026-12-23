@@ -224,6 +224,15 @@ const EXPECTED_SEO: Record<
     lead: "Sync Garmin Connect once with TrainingLoad.ai—no scripts or passwords. Ask Claude, ChatGPT, Gemini, or Grok to plan and push watch workouts.",
     manualSnippetToken: "https://api.trainingload.ai/mcp",
   },
+  coros: {
+    canonical: "https://www.trainingload.ai/features/mcp/coros",
+    title: "COROS MCP Server for Claude, Gemini & ChatGPT | TrainingLoad.ai",
+    description:
+      "Connect COROS to Claude, Gemini, ChatGPT, Grok or Codex for free with TrainingLoad.ai MCP. Sync EvoLab runs, check load, and push 7-day watch workouts.",
+    h1: "Connect COROS to any AI",
+    lead: "Sync COROS once with TrainingLoad.ai—no scripts or passwords. Ask Claude, Gemini, ChatGPT, or Grok to plan and push watch workouts.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
   "apple-health": {
     canonical: "https://www.trainingload.ai/features/mcp/apple-health",
     title: "Apple Health MCP for Claude, ChatGPT & Gemini | TrainingLoad.ai",
@@ -249,6 +258,15 @@ const EXPECTED_SEO: Record<
       "Connect Strava to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Turn synced runs & rides into training load, plans, and fueling.",
     h1: "Your Strava runs in any AI",
     lead: "Sync Strava runs and rides into TrainingLoad.ai for real load and zones—then ask Claude, ChatGPT, Gemini, or Grok to plan weeks and fueling.",
+    manualSnippetToken: "https://api.trainingload.ai/mcp",
+  },
+  wahoo: {
+    canonical: "https://www.trainingload.ai/features/mcp/wahoo",
+    title: "Wahoo MCP Server for Claude, ChatGPT & Gemini | TrainingLoad.ai",
+    description:
+      "Connect Wahoo ELEMNT & KICKR workouts to Claude, ChatGPT, Gemini, Grok or Codex for free with TrainingLoad.ai MCP. Analyze load and push 7-day workouts.",
+    h1: "Connect Wahoo to any AI",
+    lead: "Sync Wahoo ELEMNT and KICKR workouts once with TrainingLoad.ai—no FIT exports. Ask Claude, ChatGPT, Gemini, or Grok to plan and push workouts.",
     manualSnippetToken: "https://api.trainingload.ai/mcp",
   },
 };
@@ -383,11 +401,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       }
     }
 
-    expect(seenTitles.size).toBe(12);
-    expect(seenH1s.size).toBe(12);
+    expect(seenTitles.size).toBe(14);
+    expect(seenH1s.size).toBe(14);
   });
 
-  it("enforces strict platform capability truthfulness across the 4 data-source pages", () => {
+  it("enforces strict platform capability truthfulness across the 6 data-source pages", () => {
     const enJson = JSON.parse(
       fs.readFileSync(path.join(MESSAGES_DIR, "en.json"), "utf8"),
     );
@@ -407,6 +425,15 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     const garminText = readLeafStrings(clients.garmin).join("\n");
     expect(garminText).toMatch(/7-day/i);
     expect(garminText).toMatch(/strength/i);
+
+    const corosText = readLeafStrings(clients.coros).join("\n");
+    expect(corosText).toMatch(/7-day/i);
+    expect(corosText).toMatch(/two-way/i);
+
+    const wahooText = readLeafStrings(clients.wahoo).join("\n");
+    expect(wahooText).toMatch(/7-day/i);
+    expect(wahooText).toMatch(/two-way/i);
+    expect(wahooText).toMatch(/ELEMNT/i);
 
     const intervalsText = readLeafStrings(clients["intervals-icu"]).join("\n");
     expect(intervalsText).toMatch(/7-day/i);
@@ -518,9 +545,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     });
     expect(MCP_DIAGRAM_SOURCE_SUBPAGE_HREFS).toEqual({
       garmin: "/features/mcp/garmin",
+      coros: "/features/mcp/coros",
       strava: "/features/mcp/strava",
       intervals: "/features/mcp/intervals-icu",
       appleHealth: "/features/mcp/apple-health",
+      wahoo: "/features/mcp/wahoo",
     });
     for (const href of [
       ...Object.values(MCP_DIAGRAM_SUBPAGE_HREFS),
@@ -530,7 +559,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     }
   });
 
-  it("registers /features/mcp/* with 11 EN-only routes and strict EN+ZH bilingual deepseek (13 URLs total, 0 legacy /mcp/*, 0 leaks to other 8 locales)", async () => {
+  it("registers /features/mcp/* with 13 EN-only routes and strict EN+ZH bilingual deepseek (15 URLs total, 0 legacy /mcp/*, 0 leaks to other 8 locales)", async () => {
     expect(MCP_CLIENT_PAGE_PATHS).toEqual([
       "/features/mcp/claude-code",
       "/features/mcp/codex",
@@ -541,9 +570,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "/features/mcp/cursor",
       "/features/mcp/deepseek",
       "/features/mcp/garmin",
+      "/features/mcp/coros",
       "/features/mcp/apple-health",
       "/features/mcp/intervals-icu",
       "/features/mcp/strava",
+      "/features/mcp/wahoo",
     ]);
 
     expect(
@@ -560,9 +591,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "/mcp/cursor",
       "/mcp/deepseek",
       "/mcp/garmin",
+      "/mcp/coros",
       "/mcp/apple-health",
       "/mcp/intervals-icu",
       "/mcp/strava",
+      "/mcp/wahoo",
     ]) {
       expect(ENGLISH_ONLY_ROUTES).not.toContain(legacyPath);
       expect(ENGLISH_ONLY_INDEXED_PATHS).not.toContain(legacyPath);
@@ -580,9 +613,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       { lang: "en", client: "deepseek" },
       { lang: "zh", client: "deepseek" },
       { lang: "en", client: "garmin" },
+      { lang: "en", client: "coros" },
       { lang: "en", client: "apple-health" },
       { lang: "en", client: "intervals-icu" },
       { lang: "en", client: "strava" },
+      { lang: "en", client: "wahoo" },
     ]);
 
     const entries = await sitemap();
@@ -607,6 +642,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "https://www.trainingload.ai/features/mcp/claude",
       "https://www.trainingload.ai/features/mcp/claude-code",
       "https://www.trainingload.ai/features/mcp/codex",
+      "https://www.trainingload.ai/features/mcp/coros",
       "https://www.trainingload.ai/features/mcp/cursor",
       "https://www.trainingload.ai/features/mcp/deepseek",
       "https://www.trainingload.ai/features/mcp/garmin",
@@ -614,6 +650,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       "https://www.trainingload.ai/features/mcp/grok",
       "https://www.trainingload.ai/features/mcp/intervals-icu",
       "https://www.trainingload.ai/features/mcp/strava",
+      "https://www.trainingload.ai/features/mcp/wahoo",
       "https://www.trainingload.ai/zh/features/mcp/deepseek",
     ]);
 
@@ -775,7 +812,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       expect(doc.querySelectorAll("#setup li")).toHaveLength(3);
       const connection = doc.querySelector("#setup li:first-child");
       if (isDataSource) {
-        const twoWay = client === "garmin" || client === "intervals-icu";
+        const twoWay =
+          client === "garmin" ||
+          client === "intervals-icu" ||
+          client === "coros" ||
+          client === "wahoo";
         expect(connection?.querySelectorAll("svg")).toHaveLength(2);
         expect(
           connection?.querySelector(
@@ -838,13 +879,31 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
       const flowClients = doc.querySelectorAll("#data-ownership ul:last-child li");
       expect(sources).toHaveLength(9);
       expect(sources[5].textContent).toBe("Wahoo");
-      expect(sources[5].querySelector("a")).toBeNull();
+      expect(sources[5].querySelector("a")?.getAttribute("href")).toBe(
+        "/features/mcp/wahoo",
+      );
       expect(flowClients).toHaveLength(10);
       expect(
-        [...flowClients].slice(-3).map((node) => node.textContent),
-      ).toEqual(["DSH", "WorkBuddy", common.data.all]);
+        [...flowClients].map((node) => node.textContent),
+      ).toEqual([
+        "Claude",
+        common.data.claude,
+        "ChatGPT",
+        "Gemini",
+        "Grok",
+        "Codex",
+        "Cursor",
+        "DSH",
+        "WorkBuddy",
+        common.data.all,
+      ]);
+      expect(
+        [...flowClients]
+          .filter((node) => !node.querySelector("a"))
+          .map((node) => node.textContent),
+      ).toEqual(["WorkBuddy"]);
       expect(flowClients[8].querySelector("a")).toBeNull();
-      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(13);
+      expect(doc.querySelectorAll("#data-ownership a")).toHaveLength(15);
       const currentLink = doc.querySelector(
         "#data-ownership a[aria-current=page]",
       );

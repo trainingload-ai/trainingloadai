@@ -290,9 +290,11 @@ describe("features/mcp landing data & MCP v4 SEO contract", () => {
         lang === "en"
           ? [
               "/features/mcp/garmin",
+              "/features/mcp/coros",
               "/features/mcp/strava",
               "/features/mcp/intervals-icu",
               "/features/mcp/apple-health",
+              "/features/mcp/wahoo",
             ]
           : [],
       );

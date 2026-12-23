@@ -397,6 +397,7 @@ export const PACE_CHART_CONFIGS: Record<PaceChartSlug, PaceChartConfig> = {
     goalTimesSec: rangeSeconds(70, 195, 5), // 1:10:00 to 3:15:00 (26 rows)
     highlightMap: {
       [90 * 60]: "Sub-1:30",
+      [100 * 60]: "1:40",
       [105 * 60]: "Sub-1:45",
       [120 * 60]: "Sub-2:00",
       [135 * 60]: "Sub-2:15",

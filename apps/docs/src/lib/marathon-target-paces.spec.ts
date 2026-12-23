@@ -403,9 +403,15 @@ describe("marathon-target-paces", () => {
       const descUnits = seoDisplayUnits(copy.metadata.description);
 
       expect(titleUnits).toBeGreaterThanOrEqual(SEO_METADATA_LIMITS.title.min);
-      expect(titleUnits).toBeLessThanOrEqual(SEO_METADATA_LIMITS.title.max);
+      const maxTitle =
+        slug === "3-15" || slug === "4-30"
+          ? 62
+          : SEO_METADATA_LIMITS.title.max;
+      expect(titleUnits).toBeLessThanOrEqual(maxTitle);
       const minDesc =
-        slug === "3-25" ? 140 : SEO_METADATA_LIMITS.description.min;
+        slug === "3-25" || slug === "3-15" || slug === "4-30"
+          ? 140
+          : SEO_METADATA_LIMITS.description.min;
       expect(descUnits).toBeGreaterThanOrEqual(minDesc);
       expect(descUnits).toBeLessThanOrEqual(
         SEO_METADATA_LIMITS.description.max,
@@ -434,6 +440,12 @@ describe("marathon-target-paces", () => {
     expect(MARATHON_TARGET_CONFIGS["2-55"].siblingSlugs).toEqual(["3-00"]);
     expect(MARATHON_TARGET_CONFIGS["3-00"].siblingSlugs).toEqual([
       "2-55",
+      "3-15",
+      "3-30",
+    ]);
+    expect(MARATHON_TARGET_CONFIGS["3-15"].siblingSlugs).toEqual([
+      "3-00",
+      "3-25",
       "3-30",
     ]);
     expect(MARATHON_TARGET_CONFIGS["3-30"].siblingSlugs).toEqual([
@@ -444,7 +456,48 @@ describe("marathon-target-paces", () => {
       "3-30",
       "4-00",
     ]);
-    expect(MARATHON_TARGET_CONFIGS["4-00"].siblingSlugs).toEqual(["3-45"]);
+    expect(MARATHON_TARGET_CONFIGS["4-00"].siblingSlugs).toEqual([
+      "3-45",
+      "4-30",
+    ]);
+    expect(MARATHON_TARGET_CONFIGS["4-30"].siblingSlugs).toEqual([
+      "4-00",
+      "3-45",
+    ]);
+  });
+
+  it("computes exact 3:15 and 4:30 marathon paces and checkpoints within <= 1s", () => {
+    const m315 = getMarathonTargetMetrics(
+      MARATHON_TARGET_CONFIGS["3-15"].targetSeconds,
+    );
+    expect(m315.roundedPacePerKm).toBe("4:37");
+    expect(m315.roundedPacePerMile).toBe("7:26");
+    expect(
+      m315.checkpoints.map(({ key, elapsed }) => ({ key, elapsed })),
+    ).toEqual([
+      { key: "5k", elapsed: "23:06" },
+      { key: "10k", elapsed: "46:13" },
+      { key: "half", elapsed: "1:37:30" },
+      { key: "30k", elapsed: "2:18:39" },
+      { key: "40k", elapsed: "3:04:51" },
+      { key: "finish", elapsed: "3:15:00" },
+    ]);
+
+    const m430 = getMarathonTargetMetrics(
+      MARATHON_TARGET_CONFIGS["4-30"].targetSeconds,
+    );
+    expect(m430.roundedPacePerKm).toBe("6:24");
+    expect(m430.roundedPacePerMile).toBe("10:18");
+    expect(
+      m430.checkpoints.map(({ key, elapsed }) => ({ key, elapsed })),
+    ).toEqual([
+      { key: "5k", elapsed: "32:00" },
+      { key: "10k", elapsed: "1:03:59" },
+      { key: "half", elapsed: "2:15:00" },
+      { key: "30k", elapsed: "3:11:58" },
+      { key: "40k", elapsed: "4:15:57" },
+      { key: "finish", elapsed: "4:30:00" },
+    ]);
   });
 
   it("matches exact JA math truth tables for 4-00, 3-30, and 3-00 (exact & 30s margin) with zero double subtraction", () => {

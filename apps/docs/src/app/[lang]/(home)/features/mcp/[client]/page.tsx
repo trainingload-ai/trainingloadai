@@ -94,7 +94,12 @@ type ClientPageCopy = BaseClientPageCopy & {
 
 function SourceBridge({ source }: { source: McpDiagramSourceId }) {
   const Direction =
-    source === "garmin" || source === "intervals" ? ArrowRightLeft : ArrowRight;
+    source === "garmin" ||
+    source === "intervals" ||
+    source === "coros" ||
+    source === "wahoo"
+      ? ArrowRightLeft
+      : ArrowRight;
   return (
     <div className={styles.sourceBridge}>
       <McpSourceBrandIcon

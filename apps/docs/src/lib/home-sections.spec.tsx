@@ -119,14 +119,16 @@ describe("homepage visual and factual upgrade contract", () => {
         a.getAttribute("href"),
       );
       const feature = `${prefix}/features/mcp`;
-      expect(hrefs.length).toBeGreaterThanOrEqual(11);
+      expect(hrefs.length).toBeGreaterThanOrEqual(13);
       expect(hrefs.filter((href) => href !== feature)).toEqual(
         lang === "en"
           ? [
               "garmin",
+              "coros",
               "strava",
               "intervals-icu",
               "apple-health",
+              "wahoo",
               "gemini",
               "grok",
               "codex",

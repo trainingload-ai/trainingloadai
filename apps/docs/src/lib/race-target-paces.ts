@@ -232,10 +232,12 @@ export function getTargetPageHrefForParentRow(
   if (distanceSlug === "marathon") {
     if (timeSec === 175 * 60) return "/pace-charts/marathon/2-55";
     if (timeSec === 180 * 60) return "/pace-charts/marathon/3-00";
+    if (timeSec === 195 * 60) return "/pace-charts/marathon/3-15";
     if (timeSec === 205 * 60) return "/pace-charts/marathon/3-25";
     if (timeSec === 210 * 60) return "/pace-charts/marathon/3-30";
     if (timeSec === 225 * 60) return "/pace-charts/marathon/3-45";
     if (timeSec === 240 * 60) return "/pace-charts/marathon/4-00";
+    if (timeSec === 270 * 60) return "/pace-charts/marathon/4-30";
   }
   if (distanceSlug === "half-marathon") {
     for (const cfg of Object.values(HALF_MARATHON_TARGET_CONFIGS)) {

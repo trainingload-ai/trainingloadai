@@ -168,16 +168,10 @@ export async function generateMetadata({
 
   if (lang === "ja" && distance === "marathon" && isJaMarathonTargetSlug(target)) {
     const cfg = JA_MARATHON_TARGET_CONFIGS[target];
-    const [t, tIntro] = await Promise.all([
-      getTranslations({
-        locale: "ja",
-        namespace: "marathonTargetPace",
-      }),
-      getTranslations({
-        locale: "ja",
-        namespace: "toolIntro",
-      }),
-    ]);
+    const t = await getTranslations({
+      locale: "ja",
+      namespace: "marathonTargetPace",
+    });
     const targetCopy = t.raw(`targets.${cfg.slug}`) as JaMarathonTargetCopy;
     const pageUrl = absoluteLocalizedUrl(siteUrl, "ja", routePath);
     const ogImageUrl = `${siteUrl}${cfg.ogImage}`;
@@ -807,6 +801,14 @@ export default async function RaceTargetPacePage({
     const relatedLinks: Array<readonly [string, string]> = [
       ...(band ? ([[band.href, band.label]] as const) : []),
       ["/pace-charts/marathon", t("ui.relatedSection.links.marathonChart")],
+      ...(cfg.slug === "3-15"
+        ? ([
+            [
+              "/pace-charts/half-marathon/1-30",
+              t("ui.relatedSection.links.halfMarathon130"),
+            ],
+          ] as const)
+        : []),
       ...(cfg.slug === "3-45"
         ? ([
             [

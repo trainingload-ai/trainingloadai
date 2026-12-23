@@ -471,15 +471,30 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Calculate WMA age-graded running percentage, age-graded equivalent open time, open world standard, age factor, performance level (World Class to Recreational), and equivalent VDOT across 8 distances from 1 Mile to Marathon, plus side-by-side Compare Two Runners mode.",
   },
   {
+    title: en.runningStandards.distances["1k"].metadata.title,
+    path: "/running-times/1k",
+    description: en.runningStandards.distances["1k"].metadata.description,
+  },
+  {
     title: "Average Mile Time by Age & Gender (1-Mile Running Standards)",
     path: "/running-times/1-mile",
     description:
       "Check all-out 1-mile running time standards by age (15–70+) and gender across Beginner to Elite levels, with instant age-graded score, equivalent Daniels VDOT, and Riegel 5K/10K/half/marathon predictions.",
   },
   {
+    title: en.runningStandards.distances["1-5-mile"].metadata.title,
+    path: "/running-times/1-5-mile",
+    description: en.runningStandards.distances["1-5-mile"].metadata.description,
+  },
+  {
     title: en.runningStandards.distances["3k"].metadata.title,
     path: "/running-times/3k",
     description: en.runningStandards.distances["3k"].metadata.description,
+  },
+  {
+    title: en.runningStandards.distances["2-mile"].metadata.title,
+    path: "/running-times/2-mile",
+    description: en.runningStandards.distances["2-mile"].metadata.description,
   },
   {
     title: en.runningStandards.distances["3-mile"].metadata.title,
@@ -493,10 +508,20 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Check average, good, and fast 5K running time standards by age (15–70+) and gender from Beginner to Elite, contrasting regular-runner benchmarks against recreational race averages with live min/km and min/mi pace, Daniels VDOT, and Riegel 10K/half/marathon predictions.",
   },
   {
+    title: en.runningStandards.distances["5-mile"].metadata.title,
+    path: "/running-times/5-mile",
+    description: en.runningStandards.distances["5-mile"].metadata.description,
+  },
+  {
     title: "Average 10K Time by Age & Gender (Good 10K Run Standards)",
     path: "/running-times/10k",
     description:
       "Learn how long a 10K is in miles (6.21 miles / 10,000 meters) and check 10K running time standards by age (15–70+) and gender across Beginner to Elite levels, with average pace, age-graded score, equivalent Daniels VDOT, Sub-60 to Sub-40 benchmarks, and Riegel 5K/half/marathon predictions.",
+  },
+  {
+    title: en.runningStandards.distances["10-mile"].metadata.title,
+    path: "/running-times/10-mile",
+    description: en.runningStandards.distances["10-mile"].metadata.description,
   },
   {
     title: "Average Half Marathon Time by Age & Gender (Good 13.1-Mile Standards)",
@@ -511,6 +536,16 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Compare 26.2-mile marathon finish times by age (18–75+) and gender from Beginner to Elite, contrast global mass-race averages (~4:21–4:32) against trained-runner standards, calculate live pace, Daniels VDOT, and BAA 2026 Boston Marathon qualifying (BQ) gaps, and browse Sub-4:00 to Sub-3:00 milestones.",
   },
   {
+    title: en.paceChartHalfMarathon130.metadata.title,
+    path: "/pace-charts/half-marathon/1-30",
+    description: en.paceChartHalfMarathon130.metadata.description,
+  },
+  {
+    title: en.paceChartHalfMarathon140.metadata.title,
+    path: "/pace-charts/half-marathon/1-40",
+    description: en.paceChartHalfMarathon140.metadata.description,
+  },
+  {
     title: "1:45 Half Marathon Pace Chart (Mile & KM Splits)",
     path: "/pace-charts/half-marathon/1-45",
     description:
@@ -523,6 +558,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
       "Exact 2:55 marathon pace chart (6:40.5/mile or 4:08.8/km; 4:08/km for a 2:54:24 36s buffer; Men 18–34 BQ standard) with full 26.2-mile and 42.2-km splits, a 1:28:15 / 1:26:35 negative split strategy, VDOT ~55.4 training paces, and a printable race wristband.",
   },
   {
+    title: en.marathonTargetPace.targets["3-15"].metadata.title,
+    path: "/pace-charts/marathon/3-15",
+    description: en.marathonTargetPace.targets["3-15"].metadata.description,
+  },
+  {
     title: "3:25 Marathon Pace Chart",
     path: "/pace-charts/marathon/3-25",
     description:
@@ -533,6 +573,11 @@ export const llmFreeToolPages: LlmToolPage[] = [
     path: "/pace-charts/marathon/3-45",
     description:
       "Exact 3:45 marathon pace chart (8:34.9/mile or 5:19.9/km; 5:19/km for a 3:44:20 sub-3:45 cushion) with full 26.2-mile and 42.2-km splits, a 1:53:30 / 1:51:20 negative split strategy, VDOT ~41.1 training paces, and a printable race wristband.",
+  },
+  {
+    title: en.marathonTargetPace.targets["4-30"].metadata.title,
+    path: "/pace-charts/marathon/4-30",
+    description: en.marathonTargetPace.targets["4-30"].metadata.description,
   },
   {
     title: "Running Pace Calculator",

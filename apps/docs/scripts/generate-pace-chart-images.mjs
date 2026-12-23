@@ -1074,22 +1074,48 @@ if (process.argv.includes("--running-calories")) {
 
 if (
   process.argv.includes("--running-standards-mile") ||
+  process.argv.includes("--running-standards-1k") ||
+  process.argv.includes("--running-standards-1-5-mile") ||
+  process.argv.includes("--running-standards-2-mile") ||
   process.argv.includes("--running-standards-3-mile") ||
   process.argv.includes("--running-standards-3k") ||
-  process.argv.includes("--running-standards-5k")
+  process.argv.includes("--running-standards-5k") ||
+  process.argv.includes("--running-standards-5-mile") ||
+  process.argv.includes("--running-standards-10-mile")
 ) {
-  const { buildStandardsTableRows, formatTimeMMSS, RUNNING_STANDARDS_TIERS } =
-    await import("../src/lib/running-standards-data.ts");
-  const isFiveK = process.argv.includes("--running-standards-5k");
-  const isThreeK = process.argv.includes("--running-standards-3k");
-  const isThreeMile = process.argv.includes("--running-standards-3-mile");
-  const distanceId = isFiveK
-    ? "5k"
-    : isThreeK
-      ? "3k"
-      : isThreeMile
-        ? "3-mile"
-        : "1-mile";
+  const {
+    buildStandardsTableRows,
+    formatDurationClock,
+    formatTimeMMSS,
+    RUNNING_STANDARDS_TIERS,
+  } = await import("../src/lib/running-standards-data.ts");
+  const flagToId = {
+    "--running-standards-5k": "5k",
+    "--running-standards-3k": "3k",
+    "--running-standards-3-mile": "3-mile",
+    "--running-standards-1k": "1k",
+    "--running-standards-1-5-mile": "1-5-mile",
+    "--running-standards-2-mile": "2-mile",
+    "--running-standards-5-mile": "5-mile",
+    "--running-standards-10-mile": "10-mile",
+    "--running-standards-mile": "1-mile",
+  };
+  const matchedFlag = Object.keys(flagToId).find((f) =>
+    process.argv.includes(f),
+  );
+  const distanceId = flagToId[matchedFlag] ?? "1-mile";
+  const fileNamesById = {
+    "1k": "average-1k-time-by-age-chart.png",
+    "1-5-mile": "average-1-5-mile-run-time-by-age-chart.png",
+    "2-mile": "average-2-mile-run-time-by-age-chart.png",
+    "3k": "average-3k-time-by-age-chart.png",
+    "3-mile": "average-3-mile-run-time-by-age-chart.png",
+    "5-mile": "average-5-mile-run-time-by-age-chart.png",
+    "10-mile": "average-10-mile-run-time-by-age-chart.png",
+  };
+  const useDurationClock =
+    distanceId === "5-mile" || distanceId === "10-mile";
+  const formatCellTime = useDurationClock ? formatDurationClock : formatTimeMMSS;
   const chartSpec = distanceId === "5k"
     ? {
         fileName: "average-5k-time-by-age-chart.png",
@@ -1103,12 +1129,9 @@ if (
         femaleTitle: "FEMALE 5K STANDARDS (MM:SS)",
         footerPath: "trainingload.ai/running-times/5k",
       }
-    : distanceId === "3k" || distanceId === "3-mile"
+    : distanceId in fileNamesById
       ? {
-          fileName:
-            distanceId === "3k"
-              ? "average-3k-time-by-age-chart.png"
-              : "average-3-mile-run-time-by-age-chart.png",
+          fileName: fileNamesById[distanceId],
           ...en.runningStandards.distances[distanceId].assets.chart,
           footerPath: `trainingload.ai/running-times/${distanceId}`,
         }
@@ -1175,7 +1198,7 @@ if (
       const cells = [
         ageLabel,
         ...RUNNING_STANDARDS_TIERS.map((tier) =>
-          formatTimeMMSS(row.benchmarks[tier]),
+          formatCellTime(row.benchmarks[tier]),
         ),
       ];
       cells.forEach((cell, i) => {
@@ -2596,6 +2619,11 @@ if (process.argv.includes("--marathon-targets")) {
       title: "SUB-3 MARATHON",
     },
     {
+      slug: "3-15",
+      file: "3-15-marathon-pace-chart-quick.png",
+      title: "3:15 MARATHON",
+    },
+    {
       slug: "3-25",
       file: "3-25-marathon-pace-chart-quick.png",
       title: "3:25 MARATHON",
@@ -2614,6 +2642,11 @@ if (process.argv.includes("--marathon-targets")) {
       slug: "4-00",
       file: "4-hour-marathon-pace-chart-quick.png",
       title: "4-HOUR MARATHON",
+    },
+    {
+      slug: "4-30",
+      file: "4-30-marathon-pace-chart-quick.png",
+      title: "4:30 MARATHON",
     },
   ];
 
@@ -2699,6 +2732,16 @@ if (process.argv.includes("--half-marathon-targets")) {
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
   const targets = [
+    {
+      slug: "1-30",
+      file: "1-30-half-marathon-pace-chart-quick.png",
+      title: "1:30 HALF MARATHON",
+    },
+    {
+      slug: "1-40",
+      file: "1-40-half-marathon-pace-chart-quick.png",
+      title: "1:40 HALF MARATHON",
+    },
     {
       slug: "1-45",
       file: "1-45-half-marathon-pace-chart-quick.png",

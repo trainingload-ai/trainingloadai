@@ -88,16 +88,10 @@ export async function generateMetadata({
   ).replace(/\/+$/, "");
 
   if (lang === "ja" && distance === "marathon") {
-    const [t, tIntro] = await Promise.all([
-      getTranslations({
-        locale: "ja",
-        namespace: "marathonPaceChart",
-      }),
-      getTranslations({
-        locale: "ja",
-        namespace: "toolIntro",
-      }),
-    ]);
+    const t = await getTranslations({
+      locale: "ja",
+      namespace: "marathonPaceChart",
+    });
     const title = t("metadata.title");
     const description = t("metadata.description");
     const keywordsRaw = t.raw("metadata.keywords");
@@ -463,12 +457,44 @@ export default async function RacePaceChartPage({
         })
       : null;
 
+  const tMarathonTargetLinks =
+    (distance === "marathon" || distance === "half-marathon") && lang === "en"
+      ? await getTranslations({
+          locale: "en",
+          namespace: "marathonTargetPace.ui.relatedSection.links",
+        })
+      : null;
+
   const band =
     distance === "marathon" || distance === "half-marathon"
       ? paceBandLink(lang)
       : null;
   const relatedLinks: Array<readonly [string, string]> = [
     ...(band ? ([[band.href, band.label]] as const) : []),
+    ...(tMarathonTargetLinks && distance === "marathon"
+      ? ([
+          [
+            "/pace-charts/marathon/3-15",
+            tMarathonTargetLinks("marathon315ParentCard"),
+          ],
+          [
+            "/pace-charts/marathon/4-30",
+            tMarathonTargetLinks("marathon430ParentCard"),
+          ],
+        ] as const)
+      : []),
+    ...(tMarathonTargetLinks && distance === "half-marathon"
+      ? ([
+          [
+            "/pace-charts/half-marathon/1-30",
+            tMarathonTargetLinks("halfMarathon130ParentCard"),
+          ],
+          [
+            "/pace-charts/half-marathon/1-40",
+            tMarathonTargetLinks("halfMarathon140ParentCard"),
+          ],
+        ] as const)
+      : []),
     ...(tRunningStandards && distance === "5k"
       ? ([
           ["/running-times/5k", tRunningStandards("reciprocalFiveKLabel")],
