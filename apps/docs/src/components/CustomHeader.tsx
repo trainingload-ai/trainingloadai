@@ -12,8 +12,9 @@ import {
 import { useHeaderDisclosure } from "@/hooks/use-header-disclosure";
 import { ReleaseBanner } from "./ReleaseBanner";
 // import { BlackFridayBanner } from "./BlackFridayBanner";
-import { useParams, usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { resolveDocsLocale } from "@/lib/i18n";
 import { localePrefix } from "@/lib/locale-url";
 import { canSwitchLocale, LOCALE_OPTIONS } from "@/lib/locale-options";
 import type { NewUserGiftValues } from "@/lib/offer-content";
@@ -32,15 +33,8 @@ export function CustomHeader({
   const tNav = useTranslations("nav");
   const tHeader = useTranslations("header");
   const tPlan = useTranslations("runningPlanPages.labels");
-  const params = useParams();
   const pathname = usePathname();
-  const langParam = params?.lang;
-  const lang =
-    typeof langParam === "string"
-      ? langParam
-      : Array.isArray(langParam)
-        ? langParam[0]
-        : "en";
+  const lang = resolveDocsLocale(useLocale());
 
   const prefix = localePrefix(lang);
   const blogHref = `${prefix}/blog`;

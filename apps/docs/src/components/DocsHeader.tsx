@@ -5,9 +5,10 @@ import { useSidebar } from "fumadocs-ui/contexts/sidebar";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { resolveDocsLocale } from "@/lib/i18n";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { HeaderLocaleSwitcher } from "@/components/HeaderLocaleSwitcher";
 import { useHeaderDisclosure } from "@/hooks/use-header-disclosure";
@@ -27,7 +28,6 @@ export function DocsHeader() {
   const [languagesOpen, setLanguagesOpen] = useState(false);
   const { open: sidebarOpen, setOpen: setSidebarOpen } = useSidebar();
   const { setOpenSearch } = useSearchContext();
-  const params = useParams();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tNav = useTranslations("nav");
@@ -38,13 +38,7 @@ export function DocsHeader() {
     () => true,
     () => false,
   );
-  const langParam = params?.lang;
-  const lang =
-    typeof langParam === "string"
-      ? langParam
-      : Array.isArray(langParam)
-        ? langParam[0]
-        : "en";
+  const lang = resolveDocsLocale(useLocale());
   const prefix = localePrefix(lang);
   const docsHref = `${prefix}/docs`;
   const demo = publicDemoDestination(lang);

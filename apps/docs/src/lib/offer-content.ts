@@ -1,3 +1,5 @@
+import { resolveDocsLocale } from "./i18n";
+
 /** Publicly advertised offer copy. No entitlement checks or credit settlement. */
 export type NewUserGiftEnv = Readonly<Record<string, unknown>>;
 export type NewUserGiftValues = { accessDays: number; bonusCredits: number };
@@ -15,7 +17,10 @@ export function newUserGiftValues(env: NewUserGiftEnv = {}): NewUserGiftValues {
   };
 }
 export function formatNewUserGiftCredits(amount: number, locale: string) {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.max(0, Math.floor(amount)));
+  const safeLocale = resolveDocsLocale(locale);
+  return new Intl.NumberFormat(safeLocale, {
+    maximumFractionDigits: 0,
+  }).format(Math.max(0, Math.floor(amount)));
 }
 export function advertisedMonthlyCredits(plan: keyof typeof PUBLIC_MONTHLY_CREDITS, env: NewUserGiftEnv = {}) {
   return positiveNumber(env[`AI_PLAN_${plan}_MONTHLY_CREDITS`], PUBLIC_MONTHLY_CREDITS[plan]);
