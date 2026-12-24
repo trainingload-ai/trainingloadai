@@ -272,7 +272,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/component/SelfHostAiSettings.tsx",
-          "line": 474
+          "line": 467
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1760,7 +1760,7 @@
         },
         {
           "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",
-          "line": 349
+          "line": 366
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",

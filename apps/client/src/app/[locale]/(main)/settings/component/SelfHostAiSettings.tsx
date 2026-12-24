@@ -8,10 +8,6 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
 import {
-  type AiDataConsentStatus,
-  fetchAiDataConsentStatus,
-} from "@/api/ai-data-consent";
-import {
   type SelfHostAiConfiguration,
   type SelfHostAiProvider,
   useSelfHostAiConfiguration,
@@ -132,7 +128,6 @@ function modelSelectionValue(
 export type SelfHostAiConfigurationResult = {
   enabled: boolean;
   provider: SelfHostAiProvider;
-  consent: AiDataConsentStatus;
 };
 
 type SelfHostAiSettingsProps = {
@@ -323,11 +318,9 @@ export function SelfHostAiSettings({
       if (!saved) throw new Error(t("loadFailed"));
 
       const enabled = saved.provider !== "none";
-      const consent = await fetchAiDataConsentStatus();
-      if (!consent) throw new Error(t("loadFailed"));
       setForm((current) => ({ ...current, apiKey: "" }));
       if (onConfigured) {
-        await onConfigured({ enabled, provider: saved.provider, consent });
+        await onConfigured({ enabled, provider: saved.provider });
       } else {
         toast.success(t("saved"));
       }

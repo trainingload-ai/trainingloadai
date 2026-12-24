@@ -899,18 +899,163 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       userId: 'u1',
       allowAi: true,
     });
-    expect(access.accessState).toBe('ENABLED');
+    expect(access.accessState).toBe('AI_NOT_CONFIGURED');
     expect(access.aiState).toBe('disabled');
 
-    await projector.project({
+    const projected = await projector.project({
       userId: 'u1',
       locale: 'zh',
       allowAi: true,
     });
+    expect(projected.accessState).toBe('AI_NOT_CONFIGURED');
     expect(activityEvidence).toHaveBeenCalledWith({
       userId: 'u1',
       windowDays: 35,
       now: new Date('2026-12-20T00:00:00.000Z'),
     });
+  });
+
+  it('distinguishes Cloud AI_DISABLED / ACCESS_DENIED from Self-host AI_NOT_CONFIGURED and preserves pending account deletion gate without touching athlete.md', async () => {
+    const factsBuild = jest.fn(async () => ({
+      revision: 'rev-1',
+      status: 'AVAILABLE',
+      health: null,
+      memory: null,
+    }));
+    let aiState: 'enabled' | 'disabled' | 'not_configured' | 'misconfigured' =
+      'disabled';
+    let featureAllowed = true;
+    let deletionPending = false;
+
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        buildContext: jest.fn(async () => ({
+          contextId: null,
+          anchor: { anchorDate: '2026-12-24', timezone: 'Asia/Shanghai' },
+          plan: null,
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+            completionState: 'NO_WORKOUT',
+          },
+          tomorrow: { plannedWorkouts: [] },
+          load: {},
+          recentEvents: [],
+        })),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: null,
+          decisionReadStatus: 'AVAILABLE',
+          assessmentReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+        forFactRevision: jest.fn((state) => state),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-23T08:00:00.000Z',
+            readyCount: 1,
+            processing: [],
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-23T08:00:00.000Z' },
+        ]),
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: aiState, provider: 'none' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: featureAllowed } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: jest.fn(async () => []) } as never,
+      { build: factsBuild } as never,
+      undefined,
+      undefined,
+      {
+        users: () => ({
+          findUnique: jest.fn(async () => ({
+            accountDeletionRequestedAt: deletionPending ? new Date() : null,
+          })),
+        }),
+      } as never,
+    );
+
+    // Self-host / Desktop unconfigured states -> AI_NOT_CONFIGURED (never AI_DISABLED, zero athlete.md read)
+    for (const unconfiguredState of [
+      'disabled',
+      'not_configured',
+      'misconfigured',
+    ] as const) {
+      aiState = unconfiguredState;
+      const access = await projector.resolveAccessState({
+        userId: 'u1',
+        allowAi: true,
+      });
+      expect(access.accessState).toBe('AI_NOT_CONFIGURED');
+      const projection = await projector.project({
+        userId: 'u1',
+        locale: 'zh',
+        allowAi: true,
+      });
+      expect(projection.accessState).toBe('AI_NOT_CONFIGURED');
+    }
+    expect(factsBuild).not.toHaveBeenCalled();
+
+    // Pending account deletion still blocks as AI_DISABLED even in Self-host
+    deletionPending = true;
+    aiState = 'enabled';
+    expect(
+      (
+        await projector.resolveAccessState({
+          userId: 'u1',
+          allowAi: true,
+        })
+      ).accessState,
+    ).toBe('AI_DISABLED');
+    deletionPending = false;
+
+    // Cloud unconsented -> AI_DISABLED; Cloud free -> ACCESS_DENIED
+    expect(
+      (
+        await projector.resolveAccessState({
+          userId: 'u1',
+          allowAi: false,
+        })
+      ).accessState,
+    ).toBe('AI_DISABLED');
+    featureAllowed = false;
+    expect(
+      (
+        await projector.resolveAccessState({
+          userId: 'u1',
+          allowAi: true,
+        })
+      ).accessState,
+    ).toBe('ACCESS_DENIED');
+
+    // Configured AI with access -> ENABLED
+    featureAllowed = true;
+    aiState = 'enabled';
+    expect(
+      (
+        await projector.resolveAccessState({
+          userId: 'u1',
+          allowAi: true,
+        })
+      ).accessState,
+    ).toBe('ENABLED');
   });
 });

@@ -177,17 +177,27 @@ function createHarness(
 
   let currentProjection = options.projection ?? makeProjection();
   const projector = {
-    resolveAccessState: jest.fn(async ({ allowAi }: { allowAi: boolean }) => ({
-      accessState: !allowAi
-        ? 'AI_DISABLED'
-        : !currentProjection.featureAllowed
-          ? 'ACCESS_DENIED'
-          : 'ENABLED',
-      allowAi,
-      featureAllowed: currentProjection.featureAllowed,
-      timezone: currentProjection.timezone,
-      aiState: options.aiState ?? currentProjection.aiState,
-    })),
+    resolveAccessState: jest.fn(async ({ allowAi }: { allowAi: boolean }) => {
+      const resolvedAiState = options.aiState ?? currentProjection.aiState;
+      const aiNotConfigured = [
+        'not_configured',
+        'disabled',
+        'misconfigured',
+      ].includes(resolvedAiState ?? '');
+      return {
+        accessState: !allowAi
+          ? 'AI_DISABLED'
+          : !currentProjection.featureAllowed
+            ? 'ACCESS_DENIED'
+            : aiNotConfigured
+              ? 'AI_NOT_CONFIGURED'
+              : 'ENABLED',
+        allowAi,
+        featureAllowed: currentProjection.featureAllowed,
+        timezone: currentProjection.timezone,
+        aiState: resolvedAiState,
+      };
+    }),
     project: jest.fn(async () =>
       options.projectImpl ? options.projectImpl() : currentProjection,
     ),
@@ -644,21 +654,68 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     expect(h.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it('passes runtime aiState in peekCached so disabled AI hides ASK_COACH primaryIntent', async () => {
-    const h = createHarness({ aiState: 'disabled' });
-    await h.service.get({
-      userId: 'user-1',
-      locale: 'en',
-      allowAi: true,
-    });
+  it('returns AI_NOT_CONFIGURED (0 DB writes, 0 LLM runs) when runtime AI is unconfigured, maps V2 compat cleanly, and immediately generates once configured', async () => {
+    let aiState: 'disabled' | 'enabled' = 'disabled';
+    const h = createHarness({ aiState });
+    h.projector.resolveAccessState.mockImplementation(
+      async ({ allowAi }: { allowAi: boolean }) => ({
+        accessState: !allowAi
+          ? 'AI_DISABLED'
+          : aiState === 'disabled'
+            ? 'AI_NOT_CONFIGURED'
+            : 'ENABLED',
+        allowAi,
+        featureAllowed: true,
+        timezone: 'Asia/Shanghai',
+        aiState,
+      }),
+    );
+
     const peek = await h.service.peekCached({
       userId: 'user-1',
-      locale: 'en',
+      locale: 'zh',
       allowAi: true,
     });
-    expect(peek.accessState).toBe('ENABLED');
-    expect(peek.suggestion).not.toBeNull();
-    expect(peek.suggestion?.primaryIntent).toBeNull();
+    expect(peek).toEqual({
+      version: 3,
+      accessState: 'AI_NOT_CONFIGURED',
+      refreshState: 'IDLE',
+      suggestion: null,
+    });
+
+    const live = await h.service.get({
+      userId: 'user-1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(live).toEqual({
+      version: 3,
+      accessState: 'AI_NOT_CONFIGURED',
+      refreshState: 'IDLE',
+      suggestion: null,
+    });
+    expect(h.agent.run).not.toHaveBeenCalled();
+    expect(h.upsert).not.toHaveBeenCalled();
+
+    const v2Compat = h.service.toContractV2(live, { locale: 'zh' });
+    expect(v2Compat.delivery.state).toBe('AI_UNAVAILABLE');
+    expect(v2Compat.delivery.reasonCode).toBe('AI_NOT_CONFIGURED');
+
+    // Once user configures AI Key, next request immediately hits ENABLED and generates
+    aiState = 'enabled';
+    h.setProjection(
+      makeProjection({ aiState: 'enabled', accessState: 'ENABLED' }),
+    );
+    const configured = await h.service.get({
+      userId: 'user-1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(configured.accessState).toBe('ENABLED');
+    expect(configured.refreshState).toBe('IDLE');
+    expect(configured.suggestion).not.toBeNull();
+    expect(h.agent.run).toHaveBeenCalledTimes(1);
+    expect(h.upsert).toHaveBeenCalledTimes(1);
   });
 
   it('marks cross-locale sibling with matching (date, signatureHash) as already read', async () => {
@@ -1118,5 +1175,63 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     expect(res.refreshState).toBe('SYNCING');
     expect(weatherContext.getTodayWeatherContext).not.toHaveBeenCalled();
     expect(userLocationContext.getActiveLocation).not.toHaveBeenCalled();
+  });
+
+  it('short-circuits AI_NOT_CONFIGURED before WeatherContextService, UserLocationContextService, projection, or DB writes', async () => {
+    const weatherContext = {
+      getTodayWeatherContext: jest.fn(),
+    };
+    const userLocationContext = {
+      upsertFromClient: jest.fn(),
+      getActiveLocation: jest.fn(),
+    };
+    const h = createHarness({
+      aiState: 'not_configured',
+      projection: makeProjection({
+        aiState: 'not_configured',
+        accessState: 'AI_NOT_CONFIGURED',
+      }),
+      weatherContext,
+      userLocationContext,
+    });
+
+    const getRes = await h.service.get({
+      userId: 'user-1',
+      locale: 'zh',
+      timezone: 'Asia/Shanghai',
+      location: {
+        latitude: 31.23,
+        longitude: 121.47,
+        accuracyMeters: 200,
+        capturedAt: new Date().toISOString(),
+      },
+      allowAi: true,
+    });
+    expect(getRes).toEqual({
+      version: 3,
+      accessState: 'AI_NOT_CONFIGURED',
+      refreshState: 'IDLE',
+      suggestion: null,
+    });
+
+    const peekRes = await h.service.peekCached({
+      userId: 'user-1',
+      locale: 'zh',
+      timezone: 'Asia/Shanghai',
+      allowAi: true,
+    });
+    expect(peekRes).toEqual({
+      version: 3,
+      accessState: 'AI_NOT_CONFIGURED',
+      refreshState: 'IDLE',
+      suggestion: null,
+    });
+
+    expect(weatherContext.getTodayWeatherContext).not.toHaveBeenCalled();
+    expect(userLocationContext.upsertFromClient).not.toHaveBeenCalled();
+    expect(userLocationContext.getActiveLocation).not.toHaveBeenCalled();
+    expect(h.projector.project).not.toHaveBeenCalled();
+    expect(h.agent.run).not.toHaveBeenCalled();
+    expect(h.upsert).not.toHaveBeenCalled();
   });
 });

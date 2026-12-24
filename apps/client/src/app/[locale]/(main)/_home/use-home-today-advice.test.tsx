@@ -511,4 +511,66 @@ describe("useHomeTodayAdvice", () => {
       .mock.calls.filter(([p]) => p === "/ai/today-suggestion/open");
     expect(openCalls).toHaveLength(1);
   });
+
+  it("Self-host / Desktop: skips /ai/data-consent completely, surfaces AI_NOT_CONFIGURED honestly, and enables once key is configured", async () => {
+    const prevSelfHost = process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+    try {
+      let configured = false;
+      vi.mocked(apiFetch).mockImplementation(async (path: string) => {
+        if (path === "/ai/data-consent") {
+          throw new Error("/ai/data-consent should not be fetched in Self-host");
+        }
+        if (path === "/ai/today-suggestion") {
+          return configured
+            ? advicePayload
+            : ({
+                version: 3,
+                accessState: "AI_NOT_CONFIGURED",
+                refreshState: "IDLE",
+                suggestion: null,
+              } satisfies AiTodaySuggestionResponse);
+        }
+        throw new Error(`Unexpected path: ${path}`);
+      });
+      const { wrapper } = createWrapper();
+
+      const { result } = renderHook(
+        () =>
+          useHomeTodayAdvice({
+            locale: "zh",
+            deviceTimezone: "Asia/Shanghai",
+            publicDemoActive: false,
+          }),
+        { wrapper },
+      );
+
+      await waitFor(() =>
+        expect(result.current.status).toBe("ai_not_configured"),
+      );
+      expect(result.current.accessState).toBe("AI_NOT_CONFIGURED");
+      expect(result.current.isAiNotConfigured).toBe(true);
+      expect(result.current.isConsentRequired).toBe(false);
+      expect(result.current.suggestion).toBeNull();
+      expect(
+        vi
+          .mocked(apiFetch)
+          .mock.calls.some(([path]) => path === "/ai/data-consent"),
+      ).toBe(false);
+
+      // Once key is configured, refetch immediately produces ready advice
+      configured = true;
+      await act(async () => {
+        await result.current.refetch();
+      });
+      await waitFor(() => expect(result.current.status).toBe("ready"));
+      expect(result.current.accessState).toBe("ENABLED");
+      expect(result.current.suggestion?.summary).toBe(
+        advicePayload.suggestion?.summary,
+      );
+    } finally {
+      if (prevSelfHost === undefined) delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+      else process.env.NEXT_PUBLIC_SELF_HOST_MODE = prevSelfHost;
+    }
+  });
 });

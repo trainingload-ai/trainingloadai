@@ -1081,12 +1081,24 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       });
     }
 
-    // Check AI runtime configuration and coach state availability before claiming lease.
-    // Never write fallback rows to `t_ai_today_suggestion`.
+    // Check AI runtime configuration before claiming lease. Never write
+    // fallback rows to `t_ai_today_suggestion` when AI is not configured.
     if (
       ['not_configured', 'disabled', 'misconfigured'].includes(
         projection.aiState ?? '',
-      ) ||
+      )
+    ) {
+      trace.date = projection.date;
+      return responseEnvelope({
+        accessState: 'AI_NOT_CONFIGURED',
+        refreshState: 'IDLE',
+        suggestion: null,
+      });
+    }
+
+    // Check coach state availability before claiming lease.
+    // Never write fallback rows to `t_ai_today_suggestion`.
+    if (
       projection.pendingCalendarDraftReadStatus === 'UNAVAILABLE' ||
       projection.coachState?.decisionReadStatus === 'UNAVAILABLE' ||
       projection.coachState?.assessmentReadStatus === 'UNAVAILABLE' ||
@@ -1210,6 +1222,13 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       lease.failure = undefined;
     } catch (error) {
       const reasonCode = this.reasonFromError(error, controller.signal.aborted);
+      if (reasonCode === 'AI_NOT_CONFIGURED') {
+        return responseEnvelope({
+          accessState: 'AI_NOT_CONFIGURED',
+          refreshState: 'IDLE',
+          suggestion: null,
+        });
+      }
       if (
         !['AI_NOT_CONFIGURED', 'AI_DISABLED', 'ACCESS_DENIED'].includes(
           reasonCode,

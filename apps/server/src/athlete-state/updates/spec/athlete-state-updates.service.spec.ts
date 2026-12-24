@@ -82,6 +82,20 @@ describe('Athlete State update eligibility and dispatch', () => {
     expect(f.access.evaluate).not.toHaveBeenCalled();
     expect(f.queue.requestUpdate).not.toHaveBeenCalled();
   });
+  it('skips with AI_PROVIDER_UNAVAILABLE (never AI_DATA_CONSENT_REQUIRED) when Self-host/Desktop has no AI provider configured', async () => {
+    const f = fixture(undefined, true, true);
+    f.consent.getStatus.mockResolvedValue({
+      granted: true,
+      state: 'GRANTED',
+      provider: null,
+    } as never);
+    expect(await f.service.requestUpdate(request)).toEqual({
+      status: 'SKIPPED',
+      reason: 'AI_PROVIDER_UNAVAILABLE',
+    });
+    expect(f.access.evaluate).not.toHaveBeenCalled();
+    expect(f.queue.requestUpdate).not.toHaveBeenCalled();
+  });
   it('keeps the feature gate even for a platform-funded task', async () => {
     const f = fixture(undefined, true, false);
     expect(await f.service.requestUpdate(request)).toEqual({

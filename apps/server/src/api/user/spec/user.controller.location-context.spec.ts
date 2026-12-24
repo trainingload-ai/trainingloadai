@@ -18,6 +18,8 @@ jest.mock('better-auth/node', () => ({
 }));
 
 import { UsersController } from '../user.controller';
+import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
+import { UserLocationContextService } from '@/weather/user-location-context.service';
 
 function createController(userLocationContext: {
   upsertFromClient: jest.Mock;
@@ -194,5 +196,114 @@ describe('UsersController PUT /users/location-context', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(upsertFromClient).not.toHaveBeenCalled();
+  });
+
+  it('gates PUT /users/location-context by Cloud AI consent (CONSENT_REQUIRED) while allowing Self-host with zero DB AI_DATA_CONSENT rows (UPDATED)', async () => {
+    const prevSelfHost = process.env.SELF_HOST_MODE;
+    const prevDeployment = process.env.DEPLOYMENT_MODE;
+    const prevProvider = process.env.AI_PROVIDER;
+    const prevOpenAiKey = process.env.OPENAI_API_KEY;
+    const capturedAt = new Date().toISOString();
+
+    const makeStack = () => {
+      const findSetting = jest.fn(async () => null);
+      const findUser = jest.fn(async () => ({
+        accountDeletionRequestedAt: null,
+      }));
+      const usersQuery = {
+        settings: () => ({ findUnique: findSetting }),
+        users: () => ({ findUnique: findUser }),
+      };
+      const consentService = new AiDataConsentService(usersQuery as never);
+      const queryRaw = jest.fn(async () => [
+        {
+          observedAt: new Date(capturedAt),
+        },
+      ]);
+      const prisma = {
+        $queryRaw: queryRaw,
+      };
+      const locationService = new UserLocationContextService(
+        prisma as never,
+        consentService,
+        usersQuery as never,
+      );
+      const controller = new UsersController(
+        {} as never,
+        {} as never,
+        {} as never,
+        { t: (key: string) => key } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        locationService,
+      );
+      return { controller, findSetting, queryRaw, locationService };
+    };
+
+    try {
+      // 1. Cloud mode without DB AI_DATA_CONSENT row -> CONSENT_REQUIRED, zero DB location writes
+      delete process.env.SELF_HOST_MODE;
+      delete process.env.DEPLOYMENT_MODE;
+      process.env.AI_PROVIDER = 'openai';
+      process.env.OPENAI_API_KEY = 'sk-test-key';
+
+      const cloud = makeStack();
+      const cloudRes = await cloud.controller.updateLocationContext(
+        'cloud-user',
+        null,
+        {
+          latitude: 31.23,
+          longitude: 121.47,
+          capturedAt,
+          accuracyMeters: 200,
+        },
+      );
+      expect(cloudRes).toEqual({
+        ok: true,
+        status: 'CONSENT_REQUIRED',
+        observedAt: null,
+      });
+      expect(cloud.findSetting).toHaveBeenCalledTimes(1);
+      expect(cloud.queryRaw).not.toHaveBeenCalled();
+      cloud.locationService.onModuleDestroy();
+
+      // 2. Self-host mode with ZERO DB AI_DATA_CONSENT rows -> UPDATED without touching AI_DATA_CONSENT setting
+      process.env.SELF_HOST_MODE = 'true';
+      const selfHost = makeStack();
+      const selfHostRes = await selfHost.controller.updateLocationContext(
+        'selfhost-owner',
+        null,
+        {
+          latitude: 31.23,
+          longitude: 121.47,
+          capturedAt,
+          accuracyMeters: 200,
+        },
+      );
+      expect(selfHostRes).toEqual({
+        ok: true,
+        status: 'UPDATED',
+        observedAt: capturedAt,
+      });
+      expect(selfHost.findSetting).not.toHaveBeenCalled();
+      expect(selfHost.queryRaw).toHaveBeenCalledTimes(1);
+      selfHost.locationService.onModuleDestroy();
+    } finally {
+      if (prevSelfHost === undefined) delete process.env.SELF_HOST_MODE;
+      else process.env.SELF_HOST_MODE = prevSelfHost;
+      if (prevDeployment === undefined) delete process.env.DEPLOYMENT_MODE;
+      else process.env.DEPLOYMENT_MODE = prevDeployment;
+      if (prevProvider === undefined) delete process.env.AI_PROVIDER;
+      else process.env.AI_PROVIDER = prevProvider;
+      if (prevOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = prevOpenAiKey;
+    }
   });
 });

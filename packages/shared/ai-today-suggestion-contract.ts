@@ -11,6 +11,7 @@ export const TODAY_SUGGESTION_ACCESS_STATES = [
   "ENABLED",
   "AI_DISABLED",
   "ACCESS_DENIED",
+  "AI_NOT_CONFIGURED",
 ] as const;
 
 export type TodaySuggestionAccessState =

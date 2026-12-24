@@ -207,6 +207,7 @@ jobs:
           src/importing/spec/light-metrics-publication.postgres.spec.ts
           src/importing/spec/user-post-process.coalescing.integration.spec.ts
           src/integrations/personal/spec/personal-oauth-refresh.postgres.spec.ts
+          src/weather/spec/user-location-context.postgres.spec.ts
       - run: pnpm --dir apps/server test:oauth-authorization
       - run: pnpm test:athlete-state:database
       - run: pnpm --dir apps/server test:selfhost

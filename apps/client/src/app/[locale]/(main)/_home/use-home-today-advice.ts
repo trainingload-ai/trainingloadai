@@ -20,6 +20,7 @@ import {
   useAiDataConsent,
   type AiDataConsentStatus,
 } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
 import { queryKeys } from "@/lib/query-keys";
 import { createTodaySuggestionRefetchInterval } from "@/lib/today-suggestion-refresh";
@@ -29,6 +30,7 @@ export type HomeTodayAdviceStatus =
   | "loading"
   | "ready"
   | "consent_required"
+  | "ai_not_configured"
   | "access_denied"
   | "syncing"
   | "generating"
@@ -63,34 +65,46 @@ export function useHomeTodayAdvice({
     ReadonlySet<string>
   >(() => new Set());
 
+  const consentRequired = useIsAiDataConsentRequired();
   const cachedConsent = queryClient.getQueryData<AiDataConsentStatus>(
     queryKeys.ai.dataConsent(),
   );
   const aiConsent = useAiDataConsent({
-    enabled: !publicDemoActive,
+    enabled: consentRequired && !publicDemoActive,
     initialData:
       cachedConsent !== undefined ? undefined : (serverConsent ?? undefined),
     staleTime: 5 * 60_000,
   });
-  const effectiveConsent = publicDemoActive
-    ? null
-    : aiConsent.data !== undefined
-      ? aiConsent.data
-      : (serverConsent ?? null);
-  const hasAiDataConsent = effectiveConsent?.granted === true;
+  const effectiveConsent =
+    !consentRequired || publicDemoActive
+      ? null
+      : aiConsent.data !== undefined
+        ? aiConsent.data
+        : (serverConsent ?? null);
+  const hasAiDataConsent = !consentRequired || effectiveConsent?.granted === true;
   const isConsentDeclined =
+    consentRequired &&
     !publicDemoActive &&
     effectiveConsent !== null &&
-    effectiveConsent.granted === false;
+    effectiveConsent.granted === false &&
+    effectiveConsent.state !== "UNAVAILABLE";
   const isConsentPending =
-    !publicDemoActive && effectiveConsent === null && aiConsent.isPending;
+    consentRequired &&
+    !publicDemoActive &&
+    effectiveConsent === null &&
+    aiConsent.isPending;
   const isConsentError =
-    !publicDemoActive && effectiveConsent === null && aiConsent.isError;
+    consentRequired &&
+    !publicDemoActive &&
+    effectiveConsent === null &&
+    aiConsent.isError;
   const canUseAiSuggestion = publicDemoActive || hasAiDataConsent;
 
   const consentScope = publicDemoActive
     ? "public-demo"
-    : (effectiveConsent?.decidedAt ?? "consented");
+    : !consentRequired
+      ? "self-host"
+      : (effectiveConsent?.decidedAt ?? "consented");
 
   const adviceQueryKey = useMemo(
     () =>
@@ -113,7 +127,9 @@ export function useHomeTodayAdvice({
       getAiTodaySuggestion(
         locale,
         deviceTimezone ?? undefined,
-        hasAiDataConsent ? await readAuthorizedWeatherLocation() : null,
+        !publicDemoActive && hasAiDataConsent
+          ? await readAuthorizedWeatherLocation()
+          : null,
         signal,
       ),
     enabled: deviceTimezone !== null && canUseAiSuggestion,
@@ -224,6 +240,8 @@ export function useHomeTodayAdvice({
   let status: HomeTodayAdviceStatus;
   if (accessState === "AI_DISABLED") {
     status = "consent_required";
+  } else if (accessState === "AI_NOT_CONFIGURED") {
+    status = "ai_not_configured";
   } else if (accessState === "ACCESS_DENIED") {
     status = "access_denied";
   } else if (isConsentError) {
@@ -255,6 +273,7 @@ export function useHomeTodayAdvice({
     isLoading: status === "loading",
     isError: status === "error",
     isConsentRequired: status === "consent_required",
+    isAiNotConfigured: status === "ai_not_configured",
     isAccessDenied: status === "access_denied",
     isVerified,
     hasAiDataConsent,

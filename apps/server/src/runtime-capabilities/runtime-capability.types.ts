@@ -70,6 +70,7 @@ export type RuntimeCapabilitySnapshot = {
   edition?: 'self-host' | 'cloud';
   accountMode?: 'single-owner' | 'multi-user';
   singleOwner?: boolean;
+  aiDataConsentRequired?: boolean;
   apiVersion?: 1;
   version?: string;
   mode: SelfHostMode | 'managed' | 'invalid';
