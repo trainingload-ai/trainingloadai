@@ -42,6 +42,7 @@ export type ToolErrorCode =
 type SafeToolEventProperties = {
   input_origin?: "example" | "example_edited" | "user";
   engine_version?: string;
+  http_status?: number;
   reason_code?: string;
   method_id?: string;
   action?: string;

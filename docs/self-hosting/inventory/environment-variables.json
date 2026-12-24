@@ -4746,6 +4746,10 @@
           "line": 201
         },
         {
+          "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",
+          "line": 67
+        },
+        {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
           "line": 16
         }
@@ -5388,7 +5392,7 @@
       "references": [
         {
           "file": "apps/server/src/api/public/workout-review/public-review.controller.ts",
-          "line": 25
+          "line": 26
         }
       ]
     },
@@ -5439,7 +5443,7 @@
       "references": [
         {
           "file": "apps/server/src/api/public/workout-review/public-review.controller.ts",
-          "line": 29
+          "line": 30
         }
       ]
     },

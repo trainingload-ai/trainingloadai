@@ -7,11 +7,19 @@ type RouteContext = {
 
 const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 30_000;
+const BFF_INGRESS_CLIENT_IP_HEADER = "x-trainingload-ingress-client-ip";
+const BACKEND_CLIENT_IP_HEADER = "x-trainingload-client-ip";
+const PUBLIC_REVIEW_COOKIE_NAME = "__Host-tl_anon_v1";
+const PUBLIC_REVIEW_COOKIE_PATHS = new Set([
+  "ai-workout-review-admissions",
+  "ai-workout-reviews",
+]);
 const REQUEST_HEADERS = new Set([
   "accept",
   "content-type",
   "x-client-trace-id",
   "x-lang",
+  "x-public-review-admission",
 ]);
 const HOP_BY_HOP_HEADERS = new Set([
   "connection",
@@ -30,11 +38,50 @@ function proxyError(status: number, code: string) {
   return NextResponse.json({ error: code }, { status });
 }
 
-function upstreamHeaders(request: NextRequest) {
+function isPublicReviewAdmissionCookiePath(path: string[]) {
+  return (
+    path.length === 2 &&
+    path[0] === "public" &&
+    PUBLIC_REVIEW_COOKIE_PATHS.has(path[1])
+  );
+}
+
+function extractPublicReviewCookie(cookieHeader: string | null): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const separator = trimmed.indexOf("=");
+    if (separator <= 0) continue;
+    const name = trimmed.slice(0, separator).trim();
+    if (name !== PUBLIC_REVIEW_COOKIE_NAME) continue;
+    const value = trimmed.slice(separator + 1).trim();
+    if (!value) continue;
+    return `${PUBLIC_REVIEW_COOKIE_NAME}=${value}`;
+  }
+  return null;
+}
+
+function trustedIngressClientIp(source: Headers): string | null {
+  // Self-host has no trusted ingress that can overwrite browser headers.
+  if (process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim()) return null;
+  const value = source.get(BFF_INGRESS_CLIENT_IP_HEADER)?.trim();
+  return value || null;
+}
+
+function upstreamHeaders(request: NextRequest, path: string[]) {
   const headers = new Headers();
   request.headers.forEach((value, key) => {
     if (REQUEST_HEADERS.has(key.toLowerCase())) headers.set(key, value);
   });
+  if (isPublicReviewAdmissionCookiePath(path)) {
+    const reviewCookie = extractPublicReviewCookie(
+      request.headers.get("cookie"),
+    );
+    if (reviewCookie) headers.set("cookie", reviewCookie);
+  }
+  const clientIp = trustedIngressClientIp(request.headers);
+  if (clientIp) headers.set(BACKEND_CLIENT_IP_HEADER, clientIp);
   headers.set("accept-encoding", "identity");
   return headers;
 }
@@ -99,7 +146,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const upstream = await fetch(upstreamUrl, {
       signal: AbortSignal.any([request.signal, timeout.signal]),
       method,
-      headers: upstreamHeaders(request),
+      headers: upstreamHeaders(request, path),
       body: body && body.byteLength > 0 ? body : undefined,
       cache: "no-store",
     });
@@ -123,7 +170,27 @@ async function proxy(request: NextRequest, context: RouteContext) {
       }
       responseHeaders.set(key, value);
     });
-    responseHeaders.set("cache-control", "no-store");
+    if (isPublicReviewAdmissionCookiePath(path)) {
+      // Read individual Set-Cookie headers via getSetCookie() so commas in
+      // Expires attributes are never split or folded.
+      const cookieAwareHeaders = upstream.headers as Headers & {
+        getSetCookie?: () => string[];
+      };
+      for (const cookie of cookieAwareHeaders.getSetCookie?.() ?? []) {
+        const trimmed = cookie.trim();
+        if (trimmed.startsWith(`${PUBLIC_REVIEW_COOKIE_NAME}=`)) {
+          responseHeaders.append("set-cookie", trimmed);
+        }
+      }
+    }
+    const upstreamCacheControl = upstream.headers.get("cache-control");
+    const preserveNoTransform =
+      typeof upstreamCacheControl === "string" &&
+      /(?:^|,)\s*no-transform(?:\s*$|,)/i.test(upstreamCacheControl);
+    responseHeaders.set(
+      "cache-control",
+      preserveNoTransform ? "no-store, no-transform" : "no-store",
+    );
 
     return new NextResponse(upstream.body, {
       status: upstream.status,
