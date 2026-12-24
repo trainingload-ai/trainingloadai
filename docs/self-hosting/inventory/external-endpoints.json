@@ -1173,6 +1173,20 @@
     },
     {
       "host": "dynamic",
+      "url": "http://127.0.0.1:${serverPort",
+      "references": [
+        {
+          "file": "apps/server/src/oauth/oauth-bearer.service.ts",
+          "line": 204
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "dynamic",
       "url": "http://localhost:${port",
       "references": [
         {
