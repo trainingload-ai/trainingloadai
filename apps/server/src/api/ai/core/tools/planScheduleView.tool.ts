@@ -12,6 +12,7 @@ import {
   summarizeProjectedWorkoutForModel,
   type ProjectedScheduleWorkout,
 } from './plan-schedule-view.shared';
+import { buildProjectedScheduleSummary } from '../calendar-facts.util';
 
 type ScheduleViewPreset = 'current_week_and_next' | 'current_month';
 
@@ -97,13 +98,19 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
+    summarizeForModel: ({ ctx, output }) => ({
       from: output.from,
       to: output.to,
       plan: output.plan
         ? { id: output.plan.id, title: output.plan.title, status: output.plan.status }
         : null,
       draft: output.draft,
+      projectedScheduleSummary: buildProjectedScheduleSummary(
+        output.workouts,
+        output.from,
+        output.to,
+        ctx?.calendarWeekStart,
+      ),
       workouts: output.workouts.map(summarizeProjectedWorkoutForModel),
       dayMarkers: output.dayMarkers,
       competitions: output.competitions,

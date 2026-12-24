@@ -31,6 +31,11 @@ import isoWeek = require('dayjs/plugin/isoWeek');
 import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
+import {
+  computeActivityStreakSummary,
+  dayOfWeekLabel,
+  resolveActivityLocalYmd,
+} from './calendar-facts.util';
 import { formatPaceSeconds } from '@shared/vdot';
 import {
   PACE_ZONE_CONVERSION_RULE,
@@ -835,18 +840,22 @@ export class CoachToolsService {
     const titleSource = isActivityTitleSource(a.titleSource)
       ? a.titleSource
       : null;
-    const calendar =
+    const resolvedActivityDate =
       extras?.calendarTimezone && a.startTime
-        ? {
-            activityDate: resolveActivityCalendarDayStr(
-              a.startTime,
-              a.timezone,
-              null,
-              extras.calendarTimezone,
-            ),
-            linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
-          }
-        : {};
+        ? resolveActivityCalendarDayStr(
+            a.startTime,
+            a.timezone,
+            null,
+            extras.calendarTimezone,
+          )
+        : null;
+    const calendar = resolvedActivityDate
+      ? {
+          activityDate: resolvedActivityDate,
+          dayOfWeek: dayOfWeekLabel(resolvedActivityDate).dayOfWeek,
+          linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
+        }
+      : {};
     if (extras?.variant === 'search') {
       return {
         hashId: a.hashId,
@@ -2450,16 +2459,38 @@ export class CoachToolsService {
     ]);
     const thumbUrlMap = await this.getActivityThumbUrlMap(userId, activities);
 
+    const items = activities.map((a) =>
+      this.mapActivityListItem(a, {
+        calendarTimezone: athleteTimezone ?? undefined,
+        mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
+        locale: ctx.lang,
+        vo2MaxPreference: profile?.defaultVdotSource,
+        vo2MaxCorrectionFactor: profile?.vo2maxCorrectionFactor,
+      }),
+    );
+    const asOfYmd =
+      ctx.currentTurnCalendar?.date ??
+      dayjs(ctx.currentTurnStartedAt)
+        .tz(athleteTimezone ?? 'UTC')
+        .format('YYYY-MM-DD');
+    const summary = computeActivityStreakSummary(
+      items.map((item) => ({
+        sportType: item.sportType,
+        activityDate:
+          'activityDate' in item ? (item.activityDate ?? null) : null,
+        startTime: item.startTime ?? null,
+        timezone:
+          ('timezone' in item ? item.timezone : null) ??
+          athleteTimezone ??
+          null,
+      })),
+      asOfYmd,
+      athleteTimezone ?? 'UTC',
+    );
+
     return {
-      items: activities.map((a) =>
-        this.mapActivityListItem(a, {
-          calendarTimezone: athleteTimezone ?? undefined,
-          mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
-          locale: ctx.lang,
-          vo2MaxPreference: profile?.defaultVdotSource,
-          vo2MaxCorrectionFactor: profile?.vo2maxCorrectionFactor,
-        }),
-      ),
+      summary,
+      items,
     };
   }
 
@@ -2948,16 +2979,27 @@ export class CoachToolsService {
 
     const recentActivities = await this.activityQuery.getRecentActivitiesForAi({
       userId,
-      limit: 3,
+      limit: 20,
       sportType,
       to: dayjs
         .tz(asOf.format('YYYY-MM-DD'), athleteTimezone)
         .endOf('day')
         .toDate(),
     });
+    const asOfStr = asOf.format('YYYY-MM-DD');
+    const activityStreak = computeActivityStreakSummary(
+      recentActivities.map((a) => ({
+        sportType: String(a.sportType),
+        startTime: a.startTime,
+        timezone: (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+      })),
+      asOfStr,
+      athleteTimezone,
+    );
 
     return {
-      asOf: asOf.format('YYYY-MM-DD'),
+      asOf: asOfStr,
+      dayOfWeek: dayOfWeekLabel(asOfStr).dayOfWeek,
       sportType,
       loadField,
       latestAvailableDate: lastRecord?.date?.format('YYYY-MM-DD'),
@@ -2981,6 +3023,7 @@ export class CoachToolsService {
             ? round(lastRecord.ATL / lastRecord.CTL, 2)
             : undefined,
       },
+      activityStreak,
       windows: {
         last7: sumWindow(7),
         last14: sumWindow(14),
@@ -3012,28 +3055,44 @@ export class CoachToolsService {
               )
             : undefined,
       },
-      recentActivities: recentActivities.map((a) => ({
-        hashId: a.hashId,
-        sportType: String(a.sportType),
-        startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
-        durationMin:
-          typeof a.timerTime === 'number'
-            ? round(a.timerTime / 60, 1)
-            : typeof a.elapsedTime === 'number'
-              ? round(a.elapsedTime / 60, 1)
+      recentActivities: recentActivities.slice(0, 7).map((a) => {
+        const localDate = resolveActivityLocalYmd(
+          {
+            startTime: a.startTime,
+            timezone:
+              (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+          },
+          athleteTimezone,
+        );
+        return {
+          hashId: a.hashId,
+          sportType: String(a.sportType),
+          startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
+          ...(localDate
+            ? {
+                activityDate: localDate,
+                dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek,
+              }
+            : {}),
+          durationMin:
+            typeof a.timerTime === 'number'
+              ? round(a.timerTime / 60, 1)
+              : typeof a.elapsedTime === 'number'
+                ? round(a.elapsedTime / 60, 1)
+                : undefined,
+          distanceKm:
+            typeof a.distance === 'number'
+              ? round(a.distance / 1000, 2)
               : undefined,
-        distanceKm:
-          typeof a.distance === 'number'
-            ? round(a.distance / 1000, 2)
-            : undefined,
-        avgHr:
-          typeof a.avgHeartRate === 'number'
-            ? round(a.avgHeartRate)
-            : undefined,
-        avgPower:
-          typeof a.avgPower === 'number' ? round(a.avgPower) : undefined,
-        load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : undefined,
-      })),
+          avgHr:
+            typeof a.avgHeartRate === 'number'
+              ? round(a.avgHeartRate)
+              : undefined,
+          avgPower:
+            typeof a.avgPower === 'number' ? round(a.avgPower) : undefined,
+          load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : undefined,
+        };
+      }),
     };
   }
 

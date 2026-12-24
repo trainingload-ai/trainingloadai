@@ -12,6 +12,7 @@ import {
   readinessObservationAgeDays,
 } from '../coach-metric-card-projector';
 import { normalizeReadinessSportType } from '@/training-insights/training-insight-query.service';
+import type { ActivityStreakSummary } from '../calendar-facts.util';
 
 type Input = {
   asOf?: string;
@@ -29,6 +30,8 @@ type RecentActivity = {
   hashId: string;
   sportType: string;
   startTime?: string;
+  activityDate?: string;
+  dayOfWeek?: string;
   durationMin?: number;
   distanceKm?: number;
   avgHr?: number;
@@ -38,6 +41,7 @@ type RecentActivity = {
 
 type Output = {
   asOf: string;
+  dayOfWeek?: string;
   sportType?: string;
   loadField: 'dailyValue' | 'runningValue' | 'cyclingValue' | 'swimmingValue';
   latestAvailableDate?: string;
@@ -47,6 +51,7 @@ type Output = {
     TSB?: number;
     AC_ratio?: number;
   };
+  activityStreak?: ActivityStreakSummary;
   windows: {
     last7: WindowSummary;
     last14: WindowSummary;

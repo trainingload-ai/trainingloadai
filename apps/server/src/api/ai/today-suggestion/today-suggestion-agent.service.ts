@@ -13,6 +13,11 @@ import {
   todaySuggestionHasExpectedScript,
   validateTodaySuggestionDraftForProjection,
 } from './today-suggestion-draft.validator';
+import {
+  computeActivityStreakSummary,
+  dayOfWeekLabel,
+  resolveActivityLocalYmd,
+} from '../core/calendar-facts.util';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
@@ -94,6 +99,7 @@ function compactWorkout(workout: TodaySuggestionWorkoutFact) {
 
 function compactActivity(
   raw: Record<string, unknown>,
+  timezone: string,
   linkedWorkoutName?: string,
 ) {
   const durationMinutes =
@@ -121,6 +127,16 @@ function compactActivity(
     typeof raw.actualLoad === 'number' && Number.isFinite(raw.actualLoad)
       ? Math.round(raw.actualLoad * 10) / 10
       : undefined;
+  const localDate = resolveActivityLocalYmd(
+    {
+      activityDate:
+        typeof raw.activityDate === 'string' ? raw.activityDate : null,
+      localDate: typeof raw.localDate === 'string' ? raw.localDate : null,
+      startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
+      timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+    },
+    timezone,
+  );
   return {
     ...(typeof raw.hashId === 'string' && raw.hashId
       ? { hashId: raw.hashId }
@@ -130,6 +146,9 @@ function compactActivity(
       : {}),
     ...(typeof raw.sportType === 'string' && raw.sportType
       ? { sportType: raw.sportType }
+      : {}),
+    ...(localDate
+      ? { localDate, dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek }
       : {}),
     ...(typeof raw.startTime === 'string' && raw.startTime
       ? { startTime: raw.startTime }
@@ -146,8 +165,10 @@ function compactActivity(
 
 function collectLatestActivities(
   projection: TodaySuggestionConstraintProjection,
+  limit = 7,
 ) {
   const light = asRecord(projection.lightContext);
+  const timezone = projection.timezone ?? 'UTC';
   const todayList = Array.isArray(light?.todayActivities)
     ? light.todayActivities
     : [];
@@ -195,11 +216,53 @@ function collectLatestActivities(
     if (hashId && seen.has(hashId)) continue;
     if (hashId) seen.add(hashId);
     merged.push(
-      compactActivity(rec, hashId ? linkedNameByHash.get(hashId) : undefined),
+      compactActivity(
+        rec,
+        timezone,
+        hashId ? linkedNameByHash.get(hashId) : undefined,
+      ),
     );
-    if (merged.length >= 3) break;
+    if (merged.length >= limit) break;
   }
   return merged;
+}
+
+function computeSeedRecentTrainingStreak(
+  projection: TodaySuggestionConstraintProjection,
+) {
+  const light = asRecord(projection.lightContext);
+  const timezone = projection.timezone ?? 'UTC';
+  const todayList = Array.isArray(light?.todayActivities)
+    ? light.todayActivities
+    : [];
+  const recentList = Array.isArray(light?.recentActivities)
+    ? light.recentActivities
+    : [];
+  const seen = new Set<string>();
+  const items: Array<{
+    sportType?: string | null;
+    activityDate?: string | null;
+    localDate?: string | null;
+    startTime?: string | null;
+    timezone?: string | null;
+  }> = [];
+  for (const rawItem of [...todayList, ...recentList]) {
+    const rec = asRecord(rawItem);
+    if (!rec) continue;
+    const hashId = typeof rec.hashId === 'string' ? rec.hashId : '';
+    if (hashId && seen.has(hashId)) continue;
+    if (hashId) seen.add(hashId);
+    items.push({
+      sportType: typeof rec.sportType === 'string' ? rec.sportType : null,
+      activityDate:
+        typeof rec.activityDate === 'string' ? rec.activityDate : null,
+      localDate: typeof rec.localDate === 'string' ? rec.localDate : null,
+      startTime: typeof rec.startTime === 'string' ? rec.startTime : null,
+      timezone: typeof rec.timezone === 'string' ? rec.timezone : null,
+    });
+  }
+  if (!items.length) return undefined;
+  return computeActivityStreakSummary(items, projection.date, timezone);
 }
 
 export function buildTodaySuggestionSeedContext(
@@ -295,6 +358,8 @@ export function buildTodaySuggestionSeedContext(
     (code) => !INTERNAL_OR_NOISE_CONSTRAINTS.has(code),
   );
 
+  const recentTrainingStreak = computeSeedRecentTrainingStreak(projection);
+
   const baseContext = {
     locale: projection.locale,
     date: projection.date,
@@ -311,6 +376,7 @@ export function buildTodaySuggestionSeedContext(
       ...(daysSinceLatestActivity !== null ? { daysSinceLatestActivity } : {}),
       hasUnscoredActivities,
     },
+    ...(recentTrainingStreak ? { recentTrainingStreak } : {}),
     ...(athleteMemory ? { athleteMemory } : {}),
     ...(safetyAndState ? { safetyAndState } : {}),
     ...(dayMarkers.length ? { dayMarkers } : {}),

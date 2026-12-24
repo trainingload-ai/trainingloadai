@@ -68,6 +68,7 @@ import { PMCService } from '@/training-load/pmc.service';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { readPlanScheduleIssues } from './plan-schedule-error';
 import { calendarProposalDates } from './calendar-proposal-dates';
+import { dayOfWeekLabel } from '@/api/ai/core/calendar-facts.util';
 
 const json = (value: unknown) =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -2193,9 +2194,29 @@ export class PlanCalendarDraftService {
         ),
       );
       const dailyDraftLoad = new Map<string, number>();
+      const dailySessions = new Map<
+        string,
+        Array<{ sportType: string; name: string | null }>
+      >();
       const addDayLoad = (date: string | undefined, load: number) => {
         if (!date || date < todayYmd || load <= 0) return;
         dailyDraftLoad.set(date, (dailyDraftLoad.get(date) ?? 0) + load);
+      };
+      const addDaySession = (
+        date: string | undefined,
+        sportType: string | null | undefined,
+        name: string | null | undefined,
+      ) => {
+        if (!date || date < todayYmd) return;
+        const normalizedSport = String(sportType ?? 'UNKNOWN')
+          .trim()
+          .toUpperCase();
+        const list = dailySessions.get(date) ?? [];
+        list.push({
+          sportType: normalizedSport || 'UNKNOWN',
+          name: typeof name === 'string' && name.trim() ? name.trim() : null,
+        });
+        dailySessions.set(date, list);
       };
       for (const w of publishedWorkouts) {
         if (deletedSet.has(w.id) || !isExecutableStatus(w.status)) continue;
@@ -2206,16 +2227,94 @@ export class PlanCalendarDraftService {
             upd.targetDate,
             upd.workout ? (nextLoad ?? 0) : (nextLoad ?? existingLoadOf(w.id)),
           );
+          const afterSnap = draft.afterWorkouts?.[w.id] as
+            | { name?: string | null; sportType?: string | null }
+            | undefined;
+          const beforeSnap = draft.workouts?.[w.id] as
+            | { name?: string | null; sportType?: string | null }
+            | undefined;
+          addDaySession(
+            upd.targetDate,
+            upd.workout?.sportType ??
+              afterSnap?.sportType ??
+              beforeSnap?.sportType ??
+              w.sportType,
+            upd.workout?.name ?? afterSnap?.name ?? beforeSnap?.name ?? null,
+          );
         } else {
+          const schedDate = w.scheduledDate?.toISOString().slice(0, 10);
           addDayLoad(
-            w.scheduledDate?.toISOString().slice(0, 10),
+            schedDate,
             typeof w.estimatedLoad === 'number' ? w.estimatedLoad : 0,
+          );
+          const beforeSnap = draft.workouts?.[w.id] as
+            | { name?: string | null }
+            | undefined;
+          addDaySession(
+            schedDate,
+            w.sportType,
+            (w as { name?: string | null }).name ?? beforeSnap?.name ?? null,
           );
         }
       }
       for (const edit of draft.edits) {
         if (edit.kind === 'ADD') {
           addDayLoad(edit.targetDate, afterLoadOf(edit) ?? 0);
+          const afterSnap = draft.afterWorkouts?.[edit.candidateKey] as
+            | { name?: string | null; sportType?: string | null }
+            | undefined;
+          addDaySession(
+            edit.targetDate,
+            edit.workout?.sportType ?? afterSnap?.sportType,
+            edit.workout?.name ?? afterSnap?.name ?? null,
+          );
+        }
+      }
+
+      // Same-day double-impact / multi-session soft guardrails for touched dates
+      const isHighImpactSport = (sport: string) =>
+        sport === 'RUN' ||
+        sport === 'TRAIL_RUN' ||
+        sport === 'TREADMILL_RUN' ||
+        sport === 'TRACK_RUN';
+      for (const date of [...dailySessions.keys()].sort()) {
+        if (!editTargetDates.has(date)) continue;
+        const sessions = dailySessions.get(date) ?? [];
+        if (sessions.length < 2) continue;
+        const { dayOfWeek } = dayOfWeekLabel(date);
+        const sports = sessions.map((s) => s.sportType);
+        const workoutNames = sessions
+          .map((s) => s.name)
+          .filter((name): name is string => Boolean(name));
+        const impactSessions = sessions.filter((s) =>
+          isHighImpactSport(s.sportType),
+        );
+        if (impactSessions.length >= 2) {
+          const namesText = workoutNames.length
+            ? ` (${workoutNames.join(', ')})`
+            : '';
+          loadGuardrailWarnings.push({
+            code: 'SAME_DAY_DOUBLE_IMPACT',
+            severity: 'warning',
+            date,
+            dayOfWeek,
+            sessionCount: impactSessions.length,
+            sports,
+            ...(workoutNames.length ? { workoutNames } : {}),
+            message: `${date} (${dayOfWeek}) schedules ${impactSessions.length} high-impact running sessions on the same day${namesText}. Verify this is intentional and safe for injury/recovery constraints.`,
+          });
+        } else {
+          const sportsText = sports.join(' + ');
+          loadGuardrailWarnings.push({
+            code: 'SAME_DAY_MULTIPLE_SESSIONS',
+            severity: 'warning',
+            date,
+            dayOfWeek,
+            sessionCount: sessions.length,
+            sports,
+            ...(workoutNames.length ? { workoutNames } : {}),
+            message: `${date} (${dayOfWeek}) has ${sessions.length} sessions scheduled (${sportsText}). Confirm multi-session day placement matches the athlete's routine.`,
+          });
         }
       }
       const hardDayThreshold = Math.max(

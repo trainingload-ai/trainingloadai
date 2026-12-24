@@ -235,6 +235,7 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
         sportType: 'STRETCHING',
         originalDate: null,
         targetDate: '2026-12-12',
+        targetDayOfWeek: 'Saturday',
         durationMinutes: 15,
         conflicts: [{ date: '2026-12-12', kind: 'REST' }],
       },

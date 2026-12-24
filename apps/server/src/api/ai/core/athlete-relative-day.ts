@@ -1,5 +1,6 @@
 import { activityCalendarYmdInZone } from '@/api/plan/plan-link-calendar.util';
 import { dayDiffByYmd, localDateYmd } from './ai-common.util';
+import { buildWeekDayLookup } from './calendar-facts.util';
 import { calendarWeekContext, type CalendarWeekStart } from '@shared/calendar-week';
 
 export type CoachPromptClock = {
@@ -74,11 +75,17 @@ export async function resolveAthleteClock(args: {
 
 export function coachCalendarWeekPromptLines(clock: CoachPromptClock): string[] {
   const calendar = calendarWeekContext(clock.athleteLocalToday, clock.calendarWeekStart);
+  const twoWeekLookup = buildWeekDayLookup(
+    calendar.currentWeek.from,
+    calendar.nextWeek.to,
+    14,
+  );
   return [
     `- Athlete calendar week starts on ${calendar.calendarWeekStart}.`,
     `- This week: ${calendar.currentWeek.from} through ${calendar.currentWeek.to}, inclusive.`,
     `- Previous week: ${calendar.previousWeek.from} through ${calendar.previousWeek.to}, inclusive.`,
     `- Next week: ${calendar.nextWeek.from} through ${calendar.nextWeek.to}, inclusive.`,
+    ...(twoWeekLookup ? [`- Date-to-weekday lookup (this & next week): ${twoWeekLookup}.`] : []),
     `- Current calendar month: ${calendar.currentMonth.from}..${calendar.currentMonth.to} (day ${calendar.currentMonth.dayOfMonth}/${calendar.currentMonth.daysInMonth}, remainingDays: ${calendar.currentMonth.remainingDays}).`,
     `- Next calendar month: ${calendar.nextMonth.from}..${calendar.nextMonth.to}.`,
     `- Default planning window (defaultPlanningWindow): ${calendar.defaultPlanningWindow.from} through ${calendar.defaultPlanningWindow.to}, inclusive (remaining days of this week + next full calendar week).`,

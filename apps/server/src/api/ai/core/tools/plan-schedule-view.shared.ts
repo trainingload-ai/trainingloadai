@@ -16,6 +16,7 @@ import {
   summarizePlanWorkoutRow,
   type PlanWorkoutSummary,
 } from './plan-snapshot.shared';
+import { dayOfWeekLabel } from '../calendar-facts.util';
 
 export type ProjectedWorkoutState =
   | 'PUBLISHED'
@@ -471,10 +472,19 @@ export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
     ...(readOnlyOrigin ? { readOnlyOrigin: true } : {}),
     mutable: w.mutable,
     date: w.date,
+    ...(w.date ? { dayOfWeek: dayOfWeekLabel(w.date).dayOfWeek } : {}),
     ...(w.originalDate && w.originalDate !== w.date
-      ? { originalDate: w.originalDate }
+      ? {
+          originalDate: w.originalDate,
+          originalDayOfWeek: dayOfWeekLabel(w.originalDate).dayOfWeek,
+        }
       : {}),
-    ...(w.targetDate ? { targetDate: w.targetDate } : {}),
+    ...(w.targetDate
+      ? {
+          targetDate: w.targetDate,
+          targetDayOfWeek: dayOfWeekLabel(w.targetDate).dayOfWeek,
+        }
+      : {}),
     name: w.name,
     sportType: w.sportType,
     durationMinutes: w.durationMinutes,

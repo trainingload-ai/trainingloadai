@@ -838,7 +838,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 296
+          "line": 336
         }
       ]
     },
@@ -872,7 +872,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 224
+          "line": 264
         }
       ]
     },
@@ -889,7 +889,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 210
+          "line": 250
         }
       ]
     },
@@ -1166,7 +1166,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 215
+          "line": 255
         }
       ]
     },
@@ -1256,7 +1256,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 173
+          "line": 213
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1285,7 +1285,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 174
+          "line": 214
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1408,7 +1408,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 165
+          "line": 205
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -1446,7 +1446,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 178
+          "line": 218
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1475,7 +1475,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 180
+          "line": 220
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -6659,7 +6659,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1211
+          "line": 1220
         }
       ]
     },
