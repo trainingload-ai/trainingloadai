@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1893
+          "line": 1894
         }
       ]
     },
@@ -994,7 +994,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2964
+          "line": 2965
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1015,23 +1015,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2448
+          "line": 2449
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2508
+          "line": 2509
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2595
+          "line": 2596
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2794
+          "line": 2795
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2948
+          "line": 2949
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",

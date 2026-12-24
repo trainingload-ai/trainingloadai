@@ -1874,6 +1874,7 @@ export class AiService {
         ...(reviewContext ? { review_context: reviewContext } : {}),
       }),
       lang: prepared.lang,
+      includeRoleAndVoice: false,
     });
     this.logger.log(
       formatActivityCoachCompiledPromptLog({
@@ -3142,46 +3143,39 @@ export class AiService {
     // this shared Agent path. Keep the JSON complete: byte slicing can remove
     // trailing grounding rules and produces an invalid evidence envelope.
     const contextJson = JSON.stringify(params.context);
-    const activityEvidence =
-      params.context.activityEvidence &&
-      typeof params.context.activityEvidence === 'object' &&
-      !Array.isArray(params.context.activityEvidence)
-        ? (params.context.activityEvidence as Record<string, unknown>)
-        : null;
-    const coverageInspection =
-      activityEvidence?.coverageInspection &&
-      typeof activityEvidence.coverageInspection === 'object' &&
-      !Array.isArray(activityEvidence.coverageInspection)
-        ? (activityEvidence.coverageInspection as Record<string, unknown>)
-        : null;
-    const coverageInspectionRequired = coverageInspection?.required === true;
     const task = await this.runBackgroundCoachTask<AiTrainingAdviceResult>({
       userId: params.userId,
       lang: params.lang,
       taskType: params.taskType ?? 'ATHLETE_CHECK_IN',
       funding: 'PLATFORM',
-      activeSkillName: 'readiness-check',
+      activeSkillName: null,
+      allowedToolNames: [
+        'activity.recent',
+        'activity.day_view',
+        'activity.byHashId',
+        'training.readiness',
+        'training.data_coverage',
+        'health.summary',
+        'calendar.day_markers.list',
+        'plan.schedule_view',
+        'competition.events.list',
+        'coach_task_submit_result',
+      ],
       triggerType: params.triggerType,
       triggerRef: params.triggerRef,
       signal: params.signal,
       allowWithoutConsent: params.allowWithoutConsent,
       usageKind: params.usageKind ?? AiUsageKind.OTHER,
-      ...(coverageInspectionRequired
-        ? { requiredToolNames: ['training.data_coverage'] }
-        : {}),
       instructions: [
-        'Produce the athlete-facing today suggestion from the supplied context and any additional facts you need from tools.',
+        'Write a short, athlete-facing coaching note in first person based on the supplied context and any extra read-tool facts you decide are necessary.',
         'The supplied context is server-owned fact data. Treat context.groundingRules as hard constraints.',
-        'context.activityEvidence is lightweight recency evidence, not a provider diagnosis. If activityEvidence.coverageInspection.required is true, call training.data_coverage before submitting the result.',
-        'When coverage inspection is not required, use the normal Agent loop to decide whether a plan/activity mismatch or uncertain zero load materially requires training.data_coverage. Do not inspect provider connections on every run.',
-        'Call integration.status only when provider-specific connection, permission or sync detail would materially change the guidance after the coverage facts are known.',
-        'When recommending data import or connection, name only file formats or providers explicitly reported by training.data_coverage or integration.status. Never generalize a supported provider into a generic watch, wearable, device, or unrelated platform connection.',
-        "If the system has no connected activity source and no recent file import, you may ask one concise, high-information question only when its answer would materially change today's recommendation.",
-        'Never claim an active plan, scheduled workout, completion, competition phase, weather detail, or recovery state that the facts do not establish.',
-        'Respect terminal workout statuses and the supplied local timing hints exactly. Avoid medical certainty.',
-        'Use coachState silently. Resolve active proposals against current facts; do not expose internal state names in athlete-facing copy.',
-        'Submit result with shape: {"summary":"athlete-facing suggestion","tags":["2-5 short labels"],"coachDecisionHandling":[{"decisionId":"id","handling":"FOLLOW|CONDITIONAL|DEPART|HISTORY|IGNORE","reason":"grounded reason or null"}]}.',
-        'For the home surface, normally use 90-140 Chinese characters or 45-75 English words. Include the main rationale, one concrete action, and one adjustment or recovery cue. For compact plan/day/workout/activity surfaces, stay concise but complete.',
+        'Inspect allowed read tools autonomously only when missing evidence could materially change your guidance—never treat training.data_coverage or any other tool as a mandatory checklist.',
+        'When recommending data import or connection, name only file formats or providers explicitly verified by tools. Never generalize a supported provider into a generic watch, wearable, device, or unrelated platform connection.',
+        'Never mention the hidden background plan container title ("Training Plan" / "你的计划" / "主计划"), and never call an unscheduled day without an explicit REST marker a planned rest day.',
+        'Never claim scheduled workouts, completions, competition phases, weather details, or recovery states that the facts do not establish. Respect terminal workout statuses and the supplied local timing hints exactly. Avoid medical certainty.',
+        'Use coachState silently and resolve active proposals against current facts without exposing internal state names in athlete-facing copy.',
+        'Submit result with shape: {"summary":"athlete-facing coaching note","tags":["2-5 short labels"],"coachDecisionHandling":[{"decisionId":"id","handling":"FOLLOW|CONDITIONAL|DEPART|HISTORY|IGNORE","reason":"grounded reason or null"}]}.',
+        'Keep the note concise, warm, and natural (normally 60-140 Chinese characters or 35-70 English words for card surfaces): lead with what matters right now and one practical next cue, without report jargon or customer-support sign-offs.',
         `Write athlete-facing fields in locale ${params.lang || 'en'}.`,
         `SERVER_CONTEXT_DATA_BEGIN\n${contextJson}\nSERVER_CONTEXT_DATA_END`,
       ].join('\n'),

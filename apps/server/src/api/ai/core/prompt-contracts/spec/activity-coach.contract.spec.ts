@@ -59,8 +59,11 @@ describe('activity-coach prompt contract', () => {
       'Write athlete-facing prose in locale: ja (Japanese)',
     );
     expect(prompt).toContain('Trainingload.ai AI Coach');
-    expect(prompt).toContain('speaking directly to your athlete');
+    expect(prompt).toContain('dedicated personal endurance coach');
+    expect(prompt).toContain('speaking directly to them');
     expect(prompt).toContain('Never refer to yourself');
+    expect(prompt).toContain('# Role');
+    expect(prompt).toContain('# Coach voice');
     expect(prompt).toContain('Output Markdown only');
     expect(prompt).toContain('Do not use emoji');
     expect(prompt).toContain('Open with one concise coaching verdict');
@@ -128,5 +131,27 @@ describe('activity-coach prompt contract', () => {
     expect(combined.slice(core.length)).toBe(
       '\n\n# Public tool addendum\nJSON only.',
     );
+  });
+
+  it('omits # Role and # Coach voice when includeRoleAndVoice is false to avoid double stacking in background coach tasks', () => {
+    const backgroundContract = buildActivityCoachSystemPrompt({
+      sportContext,
+      lang: 'zh',
+      includeRoleAndVoice: false,
+    });
+    expect(backgroundContract).not.toContain('# Role');
+    expect(backgroundContract).not.toContain('# Coach voice');
+    expect(backgroundContract).toContain('# Output language');
+    expect(backgroundContract).toContain('# Sport rules');
+    expect(backgroundContract).toContain('# Writing rules');
+
+    const messages = compileActivityCoachMessages({
+      sportContext,
+      unifiedInputJson: '{"sportType":"RUN"}',
+      lang: 'zh',
+      includeRoleAndVoice: false,
+    });
+    expect(messages[0]?.content).not.toContain('# Role');
+    expect(messages[0]?.content).not.toContain('# Coach voice');
   });
 });

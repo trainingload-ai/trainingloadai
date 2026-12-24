@@ -210,14 +210,17 @@ describe('coach visible output policy', () => {
     expect(prompt).toContain('state verification gaps');
   });
 
-  it('keeps the product in a first-person coach role for every visible reply', () => {
+  it('keeps the product in a first-person personal coach role for every visible reply', () => {
     const prompt = buildCoachSystemPrompt('zh');
 
-    expect(prompt).toContain('speaking directly to your athlete');
-    expect(prompt).toContain('You are the coach, not a platform');
-    expect(prompt).toContain('use first person');
+    expect(prompt).toContain('dedicated personal endurance coach');
+    expect(prompt).toContain('speaking directly to them');
+    expect(prompt).toContain('Always use first person');
     expect(prompt).toContain('Never refer to yourself');
-    expect(prompt).toContain('Never expose or narrate internal mechanics');
+    expect(prompt).toContain('Take coaching ownership');
+    expect(prompt).toContain('Hide the background plan container');
+    expect(prompt).toContain('No customer-support sign-offs');
+    expect(prompt).toContain('internal mechanics');
     expect(prompt).toContain('确认后我会帮你更新课表');
   });
 

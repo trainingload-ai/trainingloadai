@@ -743,7 +743,7 @@ describe('AiService background coach tasks', () => {
     expect(runBackgroundCoachTask).toHaveBeenCalledWith(
       expect.objectContaining({
         taskType: 'TODAY_SUGGESTION',
-        activeSkillName: 'readiness-check',
+        activeSkillName: null,
         usageKind: AiUsageKind.TODAY_SUGGESTION,
         triggerType: 'HOME_TODAY_SUGGESTION',
         triggerRef: '2026-10-26:zh',
@@ -863,6 +863,8 @@ describe('AiService background coach tasks', () => {
       }),
     );
     const activityReviewTask = runBackgroundCoachTask.mock.calls[0][0];
+    expect(activityReviewTask.instructions).not.toContain('# Role');
+    expect(activityReviewTask.instructions).not.toContain('# Coach voice');
     expect(activityReviewTask.instructions).toContain(
       '\"historical_load_as_of\":\"2026-07-29\"',
     );
@@ -900,7 +902,7 @@ describe('AiService background coach tasks', () => {
     }));
   });
 
-  it('keeps coverage tools in the readiness Agent loop', async () => {
+  it('decouples generateTrainingAdviceSnippet from readiness-check and mandatory training.data_coverage while preserving clean read tools and grounding rules', async () => {
     const service = Object.create(AiService.prototype) as AiService;
     const runBackgroundCoachTask = jest.fn(
       async (input: Parameters<AiService['runBackgroundCoachTask']>[0]) => ({
@@ -940,11 +942,19 @@ describe('AiService background coach tasks', () => {
     });
 
     const task = runBackgroundCoachTask.mock.calls[0][0];
-    expect(task.activeSkillName).toBe('readiness-check');
-    expect(task.allowedToolNames).toBeUndefined();
-    expect(task.requiredToolNames).toEqual(['training.data_coverage']);
+    expect(task.activeSkillName).toBeNull();
+    expect(task.requiredToolNames).toBeUndefined();
+    expect(task.allowedToolNames).toEqual(
+      expect.arrayContaining([
+        'activity.recent',
+        'training.readiness',
+        'training.data_coverage',
+        'plan.schedule_view',
+        'coach_task_submit_result',
+      ]),
+    );
     expect(task.instructions).toContain(
-      'call training.data_coverage before submitting the result',
+      'never treat training.data_coverage or any other tool as a mandatory checklist',
     );
     expect(task.instructions).toContain(
       'Never generalize a supported provider into a generic watch',
