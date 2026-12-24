@@ -10,6 +10,7 @@ import {
 import {
   loadProjectedSchedule,
   summarizeProjectedWorkoutForModel,
+  type ProjectedScheduleRules,
   type ProjectedScheduleWorkout,
 } from './plan-schedule-view.shared';
 import { buildProjectedScheduleSummary } from '../calendar-facts.util';
@@ -46,6 +47,7 @@ export type PlanScheduleViewToolOutput = {
     stage: string;
     pendingCount: number;
   };
+  scheduleRules?: ProjectedScheduleRules;
   workouts: ProjectedScheduleWorkout[];
   dayMarkers: CalendarDateContext['markers'];
   competitions: CalendarDateContext['competitions'];
@@ -105,6 +107,7 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
         ? { id: output.plan.id, title: output.plan.title, status: output.plan.status }
         : null,
       draft: output.draft,
+      ...(output.scheduleRules ? { scheduleRules: output.scheduleRules } : {}),
       projectedScheduleSummary: buildProjectedScheduleSummary(
         output.workouts,
         output.from,

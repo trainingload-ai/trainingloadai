@@ -46,6 +46,46 @@ export function requiresCoachExplanation(result: {
   return Boolean(kind && output?.kind === kind && !output.error);
 }
 
+function isRepairableNeedsAttentionCalendarResult(result: {
+  toolName?: string;
+  output?: unknown;
+}): boolean {
+  if (
+    !['plan_calendar_edit', 'plan.calendar_edit'].includes(
+      result.toolName ?? '',
+    )
+  ) {
+    return false;
+  }
+  const output = result.output as {
+    stage?: string;
+    requestedAction?: string;
+    issues?: unknown[];
+    error?: unknown;
+  } | null;
+  return (
+    !output?.error &&
+    output?.stage === 'NEEDS_ATTENTION' &&
+    output?.requestedAction === 'EDIT' &&
+    Array.isArray(output?.issues) &&
+    output.issues.length > 0
+  );
+}
+
+function countRepairableNeedsAttentionSteps(steps: DeliveryStep[]): number {
+  let count = 0;
+  for (const step of steps) {
+    if (
+      step.toolResults?.some((result) =>
+        isRepairableNeedsAttentionCalendarResult(result),
+      )
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 function isUnfinishedCalendarResult(result: { toolName?: string; output?: unknown }): boolean {
   const output = result.output as { stage?: string; requestedAction?: string } | null;
   return ['plan_calendar_edit', 'plan.calendar_edit'].includes(result.toolName ?? '') &&
@@ -55,14 +95,29 @@ function isUnfinishedCalendarResult(result: { toolName?: string; output?: unknow
 }
 
 export function needsCoachDeliverySummary(steps: DeliveryStep[]): boolean {
-  return steps.at(-1)?.toolResults?.some((result) =>
-    requiresCoachExplanation(result) && !isUnfinishedCalendarResult(result)) ?? false;
+  const allowInTurnRepair = countRepairableNeedsAttentionSteps(steps) < 2;
+  return (
+    steps.at(-1)?.toolResults?.some(
+      (result) =>
+        requiresCoachExplanation(result) &&
+        !isUnfinishedCalendarResult(result) &&
+        !(allowInTurnRepair && isRepairableNeedsAttentionCalendarResult(result)),
+    ) ?? false
+  );
 }
 
 /** Continue editing normally; reserve a truthful progress reply at the budget limit. */
 export function needsCalendarProgressReply(steps: DeliveryStep[]): boolean {
-  return steps.at(-1)?.toolResults?.some((result) =>
-    requiresCoachExplanation(result) && isUnfinishedCalendarResult(result)) ?? false;
+  const allowInTurnRepair = countRepairableNeedsAttentionSteps(steps) < 2;
+  return (
+    steps.at(-1)?.toolResults?.some(
+      (result) =>
+        requiresCoachExplanation(result) &&
+        (isUnfinishedCalendarResult(result) ||
+          (allowInTurnRepair &&
+            isRepairableNeedsAttentionCalendarResult(result))),
+    ) ?? false
+  );
 }
 
 /** Reserve at most one extra step to explain a draft or progress boundary. */
@@ -128,6 +183,71 @@ export function describeDeliveredPendingAdditionUndo(
   return result?.kind === 'pending_course_addition_undone' && result.state === 'DISCARDED'
     ? ctx.i18n.t('common.coachRuntime.pendingCourseAdditionUndoneFallback', { lang: ctx.lang })
     : '';
+}
+
+function isTraditionalChineseLang(lang?: string): boolean {
+  const normalized = (lang ?? '').toLowerCase();
+  return (
+    normalized.startsWith('zh-hant') ||
+    normalized.startsWith('zh-tw') ||
+    normalized.startsWith('zh-hk')
+  );
+}
+
+export function describeDeliveredEntityProposal(
+  ctx: Pick<AiToolContext, 'lang'>,
+  output: unknown,
+): string {
+  const result = output as {
+    kind?: string;
+    summary?: unknown;
+    proposal?: { summary?: unknown } | null;
+  } | null;
+  if (result?.kind !== 'pending_entity_proposal') return '';
+  const summary =
+    typeof result.summary === 'string' && result.summary.trim()
+      ? result.summary.trim()
+      : typeof result.proposal?.summary === 'string' &&
+          result.proposal.summary.trim()
+        ? result.proposal.summary.trim()
+        : '';
+  if (isTraditionalChineseLang(ctx.lang)) {
+    return summary
+      ? `已為你準備好更新建議：${summary}。請在下方確認欄查看並確認套用。`
+      : '已為你準備好更新建議，請在下方確認欄查看並確認套用。';
+  }
+  if ((ctx.lang ?? '').toLowerCase().startsWith('zh')) {
+    return summary
+      ? `已为你准备好更新建议：${summary}。请在下方确认栏查看并确认应用。`
+      : '已为你准备好更新建议，请在下方确认栏查看并确认应用。';
+  }
+  return summary
+    ? `I've prepared a proposed update: ${summary}. Please review and confirm it in the bar below to apply.`
+    : "I've prepared a proposed update. Please review and confirm it in the bar below to apply.";
+}
+
+export function describeDeliveredIndependentWorkoutDraft(
+  ctx: Pick<AiToolContext, 'lang'>,
+): string {
+  if (isTraditionalChineseLang(ctx.lang)) {
+    return '已為你準備好獨立訓練課表草稿，請在下方確認欄查看並確認套用。';
+  }
+  if ((ctx.lang ?? '').toLowerCase().startsWith('zh')) {
+    return '已为你准备好独立训练课表草稿，请在下方确认栏查看并确认应用。';
+  }
+  return "I've prepared the standalone workout draft for you. Please review and confirm it in the bar below to apply.";
+}
+
+export function describeDeliveredVisualCard(
+  ctx: Pick<AiToolContext, 'lang'>,
+): string {
+  if (isTraditionalChineseLang(ctx.lang)) {
+    return '已為你整理並呈現相關圖表與數據卡片。如需進一步解讀或調整訓練安排，可以隨時告訴我。';
+  }
+  if ((ctx.lang ?? '').toLowerCase().startsWith('zh')) {
+    return '已为你整理并呈现相关图表与数据卡片。如需进一步解读或调整训练安排，可以随时告诉我。';
+  }
+  return "I've displayed the requested chart and data card above. Let me know if you'd like a deeper breakdown or training adjustments.";
 }
 
 export const COACH_DELIVERY_SUMMARY_INSTRUCTION = `

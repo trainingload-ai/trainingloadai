@@ -1359,6 +1359,55 @@
       "historyButton": "历史对话",
       "newChat": "新对话",
       "openFullPage": "放大到完整页面"
+    },
+    "embeddedEmpty": {
+      "greeting": "你好，{name}",
+      "greetingAnonymous": "你好，",
+      "subtitle": "来安排你的下一阶段训练？",
+      "starters": {
+        "weeklyReview": {
+          "title": "上周回顾",
+          "description": "总结训练量、疲劳与完成度",
+          "prompt": "帮我回顾过去一周的训练负荷、完成情况和整体疲劳状态，并指出需要关注的点。"
+        },
+        "planNext": {
+          "title": "安排近期课表",
+          "description": "规划本周余下和下周训练",
+          "prompt": "结合我当前的体能和负荷状态，帮我规划本周余下几天和下周的训练课表。"
+        },
+        "recovery": {
+          "title": "恢复与状态",
+          "description": "评估当前体能、疲劳与恢复建议",
+          "prompt": "结合我最近的体能（CTL）、疲劳（ATL）、状态（TSB）和健康数据，评估我现在适合加量还是恢复。"
+        },
+        "adjustToday": {
+          "title": "调整今日训练",
+          "description": "按今天体感或时间微调强度",
+          "prompt": "我今天的时间和体感有些变化，帮我看看今天的训练应该怎么调整比较合适。"
+        },
+        "proactive": {
+          "title": "给我建议",
+          "description": "让 Trainingload AI 主动发现重点",
+          "prompt": "根据我最近的训练和状态数据，直接给我最值得优先执行的 1–2 条训练或恢复建议。"
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "请帮我结合 {details} 目标，安排今天之后本周和下周的训练课程。",
+      "generic": "请帮我安排今天之后本周和下周的训练课程。",
+      "sports": {
+        "run": "跑步",
+        "running": "跑步",
+        "trail": "越野跑",
+        "cycling": "骑行",
+        "bike": "骑行",
+        "swim": "游泳",
+        "swimming": "游泳",
+        "strength": "力量训练",
+        "triathlon": "铁人三项",
+        "walking": "步行",
+        "hiking": "徒步"
+      }
     }
   },
   "AuthError": {

@@ -2604,6 +2604,9 @@ export function projectProfileZoneRangesCard(args: {
         : isImperial
           ? 1609.344
           : 1000;
+    const metricLapBase = sport === 'SWIM' ? 100 : 1000;
+    const toSecPerMeter = (raw?: number) =>
+      raw != null && raw > 0 ? (raw > 20 ? raw / metricLapBase : raw) : null;
     const unit =
       sport === 'SWIM'
         ? isImperial
@@ -2612,8 +2615,10 @@ export function projectProfileZoneRangesCard(args: {
         : isImperial
           ? '/mi'
           : '/km';
-    const lo = min != null && min > 0 ? formatPace(min * base) : '';
-    const hi = max != null && max > 0 ? formatPace(max * base) : '';
+    const loSecPerM = toSecPerMeter(min);
+    const hiSecPerM = toSecPerMeter(max);
+    const lo = loSecPerM != null ? formatPace(loSecPerM * base) : '';
+    const hi = hiSecPerM != null ? formatPace(hiSecPerM * base) : '';
     if (lo && hi) return `${lo}–${hi}${unit}`;
     if (lo) return `≥ ${lo}${unit}`;
     if (hi) return `≤ ${hi}${unit}`;

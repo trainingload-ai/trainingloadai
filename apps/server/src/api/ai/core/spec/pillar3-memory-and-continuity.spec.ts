@@ -130,7 +130,7 @@ describe('Pillar 3 Batch A: Cold-start ACWR suppression & baseline guards', () =
       'NEVER classify the athlete as `STRAINED`',
     );
     expect(buildCoachSystemPrompt('zh', null)).toContain(
-      'never treat a first light session or cold-start PMC jump as real fatigue/overload',
+      'never treat a first light session or cold-start PMC jump as overload',
     );
   });
 });

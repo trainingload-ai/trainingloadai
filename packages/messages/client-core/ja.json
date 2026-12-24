@@ -1293,6 +1293,55 @@
       "historyButton": "チャット履歴",
       "newChat": "新しいチャット",
       "openFullPage": "全画面で開く"
+    },
+    "embeddedEmpty": {
+      "greeting": "こんにちは、{name}さん",
+      "greetingAnonymous": "こんにちは、",
+      "subtitle": "次のトレーニング計画を立てましょうか？",
+      "starters": {
+        "weeklyReview": {
+          "title": "先週の振り返り",
+          "description": "負荷・疲労・達成度をまとめる",
+          "prompt": "過去1週間のトレーニング負荷、ワークアウトの達成状況、疲労度を振り返り、注目すべきポイントを教えてください。"
+        },
+        "planNext": {
+          "title": "直近のメニュー作成",
+          "description": "今週残りと来週のトレーニングを計画",
+          "prompt": "現在のフィットネスと負荷状態に合わせて、今週の残りと来週のトレーニングスケジュールを組み立ててください。"
+        },
+        "recovery": {
+          "title": "リカバリー診断",
+          "description": "CTL・ATL・TSBと回復度を確認",
+          "prompt": "現在のCTL・ATL・TSBと健康データを踏まえて、今は負荷を上げるべきか回復を優先すべきか評価してください。"
+        },
+        "adjustToday": {
+          "title": "今日のメニュー調整",
+          "description": "今日の時間や体調に合わせて微調整",
+          "prompt": "今日は時間やコンディションが少し変わりました。今日のトレーニングはどう調整するのがよいでしょうか？"
+        },
+        "proactive": {
+          "title": "おすすめ提案",
+          "description": "Trainingload AI が優先テーマを提案",
+          "prompt": "最近のトレーニングとコンディションデータを見て、今もっとも優先すべきトレーニングまたは回復アドバイスを1〜2点教えてください。"
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "{details} の目標に合わせて、今日以降の今週残りと来週のトレーニングメニューを組んでください。",
+      "generic": "今日以降の今週残りと来週のトレーニングメニューを組んでください。",
+      "sports": {
+        "run": "ランニング",
+        "running": "ランニング",
+        "trail": "トレイルランニング",
+        "cycling": "サイクリング",
+        "bike": "サイクリング",
+        "swim": "水泳",
+        "swimming": "水泳",
+        "strength": "筋力トレーニング",
+        "triathlon": "トライアスロン",
+        "walking": "ウォーキング",
+        "hiking": "ハイキング"
+      }
     }
   },
   "login": {

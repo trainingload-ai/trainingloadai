@@ -15,6 +15,17 @@ const NO_EXPIRY_MEMORY_SECTIONS = new Set([
   'preferences and regular constraints',
 ]);
 
+const REPORTED_DATE_RE =
+  /\breported(?:\s+on)?\s+(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?)/gi;
+
+function parseReportedDateMs(raw: string): number | null {
+  const value = raw.trim();
+  if (!value) return null;
+  const iso = value.includes('T') ? value : `${value}T00:00:00.000Z`;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 function normalizeLineEndings(value: string): string {
   return value.replace(/\r\n?/g, '\n');
 }
@@ -138,6 +149,7 @@ export type MemoryDocumentUpdate = MemoryDocumentContent & {
 export function validateMemoryDocumentUpdate(
   raw: unknown,
   previousDocument: MemoryDocumentContent | string,
+  options?: { sourceCreatedAt?: string | Date },
 ): MemoryDocumentUpdate {
   const previousMarkdown = normalizeLineEndings(
     typeof previousDocument === 'string'
@@ -297,6 +309,34 @@ export function validateMemoryDocumentUpdate(
       `missingCount=${missingCount}`,
       `${missingCount} new or rewritten nonempty line(s) in markdown are missing from lineage. Add a lineage entry for every new or rewritten line in markdown using its exact complete line text (including any leading "- ").`,
     );
+  }
+
+  if (options?.sourceCreatedAt != null) {
+    const sourceMs =
+      options.sourceCreatedAt instanceof Date
+        ? options.sourceCreatedAt.getTime()
+        : Date.parse(String(options.sourceCreatedAt));
+    if (Number.isFinite(sourceMs)) {
+      // Allow up to +24h for athlete-local timezone ahead of UTC while strictly
+      // blocking future race/target dates written as "reported <future date>".
+      const maxAllowedReportedMs = sourceMs + 86_400_000;
+      for (const line of current) {
+        if (previous.has(line)) continue;
+        REPORTED_DATE_RE.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = REPORTED_DATE_RE.exec(line)) !== null) {
+          const matchedDate = match[1];
+          const reportedMs = parseReportedDateMs(matchedDate);
+          if (reportedMs != null && reportedMs > maxAllowedReportedMs) {
+            throw lineageError(
+              'INVALID_REPORTED_DATE',
+              `reported=${matchedDate}`,
+              `Line "${line}" uses a future reported timestamp (${matchedDate}) later than the conversation time. A report date must be the conversation local date (YYYY-MM-DD), never a future race or target date; write future event dates as "target race date YYYY-MM-DD" without "reported".`,
+            );
+          }
+        }
+      }
+    }
   }
 
   const providedTiming = new Set(

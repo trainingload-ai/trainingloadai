@@ -47,6 +47,24 @@ function judgeText(value: string, maxChars: number) {
   return text.length <= maxChars ? text : `${text.slice(0, maxChars)}…`;
 }
 
+const EPHEMERAL_LANGUAGE_PROBE_RE =
+  /^(?:(?:can|could|do|will|would)\s+you\s+)?(?:please\s+)?(?:speak|talk|reply|answer|respond|chat|write|switch\s+to)?\s*(?:in\s+)?(?:english|chinese|mandarin|cantonese|japanese|korean|german|french|spanish|italian|portuguese|en|zh|中文|英文|英语|英語|普通话|普通話|繁体|繁體|简体|簡體|日语|日語|韩语|韓語)(?:\s*(?:please|pls|ok|okay|吗|嗎|呢|可以吗|可以嗎|行吗|行嗎))?$|^(?:请|請)?(?:用|说|說|讲|講|切换成|切換成|换成|換成)?(?:中文|英文|英语|英語|繁体中文|繁體中文|简体中文|簡體中文)(?:回答|回复|回覆|聊|说话|說話)?(?:吗|嗎|可以吗|可以嗎|行吗|行嗎)?$/i;
+
+/**
+ * Deterministic pre-filter for short ephemeral language-probe turns
+ * (e.g. "speak english ?", "用中文") that must never pollute permanent
+ * athlete.md preferences.
+ */
+export function isEphemeralLanguageProbeMessage(raw: string): boolean {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/[?!？！.,，。;；:："'`()（）[\]【】~～]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned.length > 36) return false;
+  return EPHEMERAL_LANGUAGE_PROBE_RE.test(cleaned);
+}
+
 type MemoryMessageRowLike = {
   id?: string;
   role?: string;
@@ -594,6 +612,13 @@ export class AiCoachMemoryExtractionWorker
         ),
       ];
       const sourceText = memorySourceText(message, contextForReply);
+      if (isEphemeralLanguageProbeMessage(sourceText)) {
+        await this.completeWithoutApply(job.id, job.userId, {
+          operation: 'IGNORE',
+          reason: 'EPHEMERAL_LANGUAGE_PROBE',
+        });
+        return;
+      }
       let validationFeedback: string | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         await this.extendLease(job.id, job.userId);

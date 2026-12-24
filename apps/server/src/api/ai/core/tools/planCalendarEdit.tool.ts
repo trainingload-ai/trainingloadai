@@ -167,6 +167,9 @@ function summarizeInstruction(
     return 'Changes are already applied to the published schedule. Confirm concisely.';
   }
   if (output.stage === 'NEEDS_ATTENTION') {
+    if (output.requestedAction === 'EDIT' && output.issues?.length) {
+      return 'Draft retained but blocked by hard schedule rules in issues[]. Inspect issues[] and scheduleRules: if you can resolve the blocker within this turn without contradicting the athlete’s core goal (for example moving a workout off a fixed rest day or staying within the weekly session cap), call plan.calendar_edit once more reusing this draftId and revision. Only if resolving the blocker requires relaxing an explicit rule or athlete input should you stop, explain the specific blockers, and propose a concrete fix without asking to click a disabled confirm button.';
+    }
     return 'Draft retained but blocked by validation issues. Explain the specific blockers and propose a concrete fix; do not ask the athlete to click a disabled confirm button or repeat REVIEW unchanged.';
   }
   if (

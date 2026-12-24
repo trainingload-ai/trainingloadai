@@ -1293,6 +1293,55 @@
       "historyButton": "歷史對話",
       "newChat": "新對話",
       "openFullPage": "放大到完整頁面"
+    },
+    "embeddedEmpty": {
+      "greeting": "你好，{name}",
+      "greetingAnonymous": "你好，",
+      "subtitle": "準備好安排你的下一階段訓練了嗎？",
+      "starters": {
+        "weeklyReview": {
+          "title": "上週回顧",
+          "description": "整理訓練量、疲勞與完成度",
+          "prompt": "幫我回顧過去一週的訓練負荷、完成情況和整體疲勞狀態，並指出需要關注的重點。"
+        },
+        "planNext": {
+          "title": "安排近期課表",
+          "description": "規劃本週餘下與下週訓練",
+          "prompt": "結合我目前的體能和負荷狀態，幫我規劃本週餘下幾天和下週的訓練課表。"
+        },
+        "recovery": {
+          "title": "恢復與狀態",
+          "description": "評估目前體能、疲勞與恢復建議",
+          "prompt": "結合我最近的體能（CTL）、疲勞（ATL）、狀態（TSB）和健康數據，評估我現在適合加量還是恢復。"
+        },
+        "adjustToday": {
+          "title": "調整今日訓練",
+          "description": "依今天體感或時間微調強度",
+          "prompt": "我今天的時間和體感有些變化，幫我看看今天的訓練應該怎麼調整比較合適。"
+        },
+        "proactive": {
+          "title": "給我建議",
+          "description": "讓 Trainingload AI 主動找出重點",
+          "prompt": "根據我最近的訓練和狀態數據，直接給我最值得優先執行的 1–2 條訓練或恢復建議。"
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "請幫我結合 {details} 目標，安排今天之後本週和下週的訓練課程。",
+      "generic": "請幫我安排今天之後本週和下週的訓練課程。",
+      "sports": {
+        "run": "跑步",
+        "running": "跑步",
+        "trail": "越野跑",
+        "cycling": "騎行",
+        "bike": "騎行",
+        "swim": "游泳",
+        "swimming": "游泳",
+        "strength": "肌力訓練",
+        "triathlon": "鐵人三項",
+        "walking": "步行",
+        "hiking": "健行"
+      }
     }
   },
   "login": {

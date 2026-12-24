@@ -329,9 +329,9 @@ describe('I-04 deterministic facts, schedule summaries, same-day guardrails, ant
   it('P0-3: eliminates four-layer verbatim closing boilerplate and enforces server-computed grounding & single-table rules', () => {
     const systemPrompt = buildCoachSystemPrompt('zh', null);
     expect(systemPrompt).toContain('projectedScheduleSummary');
-    expect(systemPrompt).toContain('never hand-calculate weekdays');
-    expect(systemPrompt).toContain('at most ONE day-by-day schedule view');
-    expect(systemPrompt).toContain('never repeat identical closing boilerplate');
+    expect(systemPrompt).toContain('never hand-calculate them');
+    expect(systemPrompt).toContain('at most ONE day-by-day schedule per reply');
+    expect(systemPrompt).toContain('without repeating prior closing boilerplate');
 
     expect(SCHEDULE_MUTATION_CONTRACT).toContain('never repeat across refinement turns');
     expect(SCHEDULE_MUTATION_CONTRACT).toContain('SAME_DAY_DOUBLE_IMPACT');

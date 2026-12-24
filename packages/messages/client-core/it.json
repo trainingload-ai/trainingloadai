@@ -1293,6 +1293,55 @@
       "historyButton": "Cronologia chat",
       "newChat": "Nuova chat",
       "openFullPage": "Apri a pagina intera"
+    },
+    "embeddedEmpty": {
+      "greeting": "Ciao, {name}",
+      "greetingAnonymous": "Ciao,",
+      "subtitle": "Pronto a pianificare il tuo prossimo blocco di allenamento?",
+      "starters": {
+        "weeklyReview": {
+          "title": "Riepilogo settimanale",
+          "description": "Sintetizza carico, fatica e costanza",
+          "prompt": "Analizza il mio carico di allenamento, le sessioni completate e la fatica dell’ultima settimana, evidenziando ciò che conta di più."
+        },
+        "planNext": {
+          "title": "Pianifica la settimana",
+          "description": "Organizza le sessioni di questa e della prossima settimana",
+          "prompt": "In base alla mia forma e al mio carico attuali, aiutami a programmare gli allenamenti per il resto di questa settimana e la prossima."
+        },
+        "recovery": {
+          "title": "Controllo recupero",
+          "description": "Valuta CTL, ATL, TSB e prontezza",
+          "prompt": "Analizza i miei dati attuali di CTL, ATL, TSB e recupero per dirmi se dovrei spingere o recuperare."
+        },
+        "adjustToday": {
+          "title": "Adatta oggi",
+          "description": "Adatta la sessione di oggi al tempo o alle sensazioni",
+          "prompt": "Oggi ho impegni ed energia un po’ diversi: come dovrei adattare l’allenamento di oggi?"
+        },
+        "proactive": {
+          "title": "Sorprendimi",
+          "description": "Lascia che Trainingload AI scelga la priorità",
+          "prompt": "Guarda i miei dati recenti di allenamento e prontezza e dammi le 1–2 raccomandazioni più utili in questo momento."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "Aiutami a pianificare gli allenamenti ({details}) per il resto di questa settimana e la prossima nel mio calendario di allenamento.",
+      "generic": "Aiutami a pianificare gli allenamenti per il resto di questa settimana e la prossima nel mio calendario di allenamento.",
+      "sports": {
+        "run": "Corsa",
+        "running": "Corsa",
+        "trail": "Trail running",
+        "cycling": "Ciclismo",
+        "bike": "Ciclismo",
+        "swim": "Nuoto",
+        "swimming": "Nuoto",
+        "strength": "Allenamento di forza",
+        "triathlon": "Triathlon",
+        "walking": "Camminata",
+        "hiking": "Escursionismo"
+      }
     }
   },
   "login": {
