@@ -8,6 +8,7 @@ import {
   getAiTodaySuggestion,
   readAuthorizedWeatherLocation,
   recordTodaySuggestionInteraction,
+  syncUserLocationContext,
 } from "./ai-today-suggestion";
 
 describe("getAiTodaySuggestion", () => {
@@ -80,11 +81,31 @@ describe("getAiTodaySuggestion", () => {
 
     await expect(readAuthorizedWeatherLocation()).resolves.toEqual({
       latitude: 31.23,
-      longitude: 121.474,
+      longitude: 121.47,
       accuracyMeters: 350,
       capturedAt: "2026-08-15T06:10:00.000Z",
     });
     expect(query).toHaveBeenCalledWith({ name: "geolocation" });
+  });
+
+  it("syncs rounded 2-decimal coordinates to PUT /users/location-context", async () => {
+    await syncUserLocationContext({
+      latitude: 31.2349,
+      longitude: 121.4751,
+      accuracyMeters: 250,
+      capturedAt: "2026-08-15T06:10:00.000Z",
+    });
+
+    expect(apiFetch).toHaveBeenCalledWith("/users/location-context", {
+      method: "PUT",
+      body: JSON.stringify({
+        latitude: 31.23,
+        longitude: 121.48,
+        capturedAt: "2026-08-15T06:10:00.000Z",
+        accuracyMeters: 250,
+      }),
+      suppressErrorToast: true,
+    });
   });
 
   it("posts today suggestion interactions with error toast suppressed", async () => {

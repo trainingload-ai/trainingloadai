@@ -46,7 +46,15 @@ import {
 } from './today-suggestion-generation.service';
 import { TodaySuggestionGuidanceLifecycle } from './today-suggestion-guidance.service';
 import type { TodaySuggestionConstraintProjection } from './today-suggestion.types';
-import type { TodayWeatherLocation } from '@/weather/weather.types';
+import type {
+  TodayWeatherContextResult,
+  TodayWeatherLocation,
+} from '@/weather/weather.types';
+import {
+  isValidClientWeatherLocation,
+  WeatherContextService,
+} from '@/weather/weather-context.service';
+import { UserLocationContextService } from '@/weather/user-location-context.service';
 
 export type { TodaySuggestionResponseV3 };
 
@@ -426,6 +434,9 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     private readonly generations: TodaySuggestionGenerationService,
     @Optional() private readonly guidance?: TodaySuggestionGuidanceLifecycle,
     @Optional() private readonly aiDataConsent?: AiDataConsentService,
+    @Optional() private readonly weatherContext?: WeatherContextService,
+    @Optional()
+    private readonly userLocationContext?: UserLocationContextService,
   ) {}
 
   onModuleDestroy() {
@@ -885,6 +896,93 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     return this.delivery.localizePayload(latest.payload, projection);
   }
 
+  private async recordClientLocationBestEffort(args: {
+    userId: string;
+    allowAi: boolean;
+    location?: TodayWeatherLocation | null;
+  }): Promise<void> {
+    if (!args.allowAi || !args.location || !this.userLocationContext) return;
+    try {
+      await this.userLocationContext.upsertFromClient({
+        userId: args.userId,
+        latitude: args.location.latitude,
+        longitude: args.location.longitude,
+        capturedAt: args.location.capturedAt,
+        accuracyMeters: args.location.accuracyMeters ?? null,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[AI][today-suggestion] best-effort location sync skipped userId=${args.userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private async resolveWeatherForGeneration(args: {
+    userId: string;
+    locale: string;
+    timezone: string | null;
+    requestLocation?: TodayWeatherLocation | null;
+  }): Promise<TodayWeatherContextResult> {
+    if (!this.weatherContext) {
+      return { impact: { status: 'unavailable' }, attribution: null };
+    }
+    const now = new Date();
+    let resolvedLocation: TodayWeatherLocation | null = null;
+    if (isValidClientWeatherLocation(args.requestLocation, now)) {
+      resolvedLocation = {
+        ...args.requestLocation,
+        source: args.requestLocation.source ?? 'CLIENT',
+        persisted: false,
+      };
+    } else if (this.userLocationContext) {
+      try {
+        const persisted = await this.userLocationContext.getActiveLocation(
+          args.userId,
+          now,
+        );
+        if (persisted) {
+          resolvedLocation = {
+            latitude: persisted.latitude,
+            longitude: persisted.longitude,
+            accuracyMeters: persisted.accuracyMeters,
+            capturedAt: persisted.capturedAt,
+            source: persisted.source,
+            persisted: true,
+          };
+        }
+      } catch (error) {
+        this.logger.warn(
+          `[AI][today-suggestion] persisted location lookup failed userId=${args.userId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    if (!resolvedLocation) {
+      return { impact: { status: 'unavailable' }, attribution: null };
+    }
+
+    try {
+      return await this.weatherContext.getTodayWeatherContext({
+        userId: args.userId,
+        locale: args.locale,
+        timezone: args.timezone || 'UTC',
+        location: resolvedLocation,
+        now,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `[AI][today-suggestion] weather lookup failed userId=${args.userId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return { impact: { status: 'unavailable' }, attribution: null };
+    }
+  }
+
   private async resolveOrGenerate(
     args: {
       userId: string;
@@ -914,6 +1012,16 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
           suggestion: null,
         });
       }
+    }
+
+    // Best-effort silent location persistence when POST /ai/today-suggestion
+    // carries a client location. Never affects cache hits or triggers regen.
+    if (!lease && waitAttempt === 0) {
+      await this.recordClientLocationBestEffort({
+        userId: args.userId,
+        allowAi: args.allowAi,
+        location: args.location,
+      });
     }
 
     let projection = await this.projector.project(args);
@@ -1054,13 +1162,39 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     await this.generations.bind(lease, scope);
     trace.date = projection.date;
 
+    // Fetch weather context strictly on cache miss after acquiring generation
+    // lease so cache hits spend zero WeatherKit quota while T1/T2/T3 all pick
+    // up the user's latest persisted location automatically.
+    const weather = await this.resolveWeatherForGeneration({
+      userId: args.userId,
+      locale: args.locale,
+      timezone: projection.timezone,
+      requestLocation: args.location,
+    });
+    const generationProjection: TodaySuggestionConstraintProjection =
+      weather.impact.status === 'available' || weather.attribution
+        ? {
+            ...projection,
+            weatherImpact: weather.impact,
+            weatherAttribution: weather.attribution,
+            lightContext: {
+              ...projection.lightContext,
+              weather: weather.impact,
+            },
+            triggerReason,
+          }
+        : {
+            ...projection,
+            triggerReason,
+          };
+
     let attempt: TodaySuggestionAttempt | undefined;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort('timeout'), 60_000);
     let run: Awaited<ReturnType<TodaySuggestionAgentService['run']>>;
     try {
       run = await this.agent.run({
-        projection: { ...projection, triggerReason },
+        projection: generationProjection,
         triggerReason,
         signal: controller.signal,
         allowWithoutConsent: args.allowWithoutConsent,
@@ -1113,15 +1247,15 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       generatedWorkout: undefined,
     };
     const payload = this.delivery.buildPayloadV3({
-      projection,
+      projection: generationProjection,
       draft,
       generationToken,
       triggerReason,
       generatedAt,
       hasUnreadUpdate: !isSuggestionOpened(openedState, {
         generationToken,
-        date: projection.date,
-        signatureHash: projection.whitelistTriggerHash,
+        date: generationProjection.date,
+        signatureHash: generationProjection.whitelistTriggerHash,
       }),
     });
     const storedStructured = {
@@ -1134,41 +1268,45 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
         ai_today_suggestion_user_locale_date_unique: {
           userId: args.userId,
           locale: args.locale,
-          date: projection.date,
+          date: generationProjection.date,
         },
       },
       create: {
         userId: args.userId,
         locale: args.locale,
-        date: projection.date,
-        signatureHash: projection.whitelistTriggerHash,
-        constraintHash: projection.constraintHash,
-        continuityHash: projection.continuityHash,
-        keyContext: buildKeyContext(projection, triggerReason),
+        date: generationProjection.date,
+        signatureHash: generationProjection.whitelistTriggerHash,
+        constraintHash: generationProjection.constraintHash,
+        continuityHash: generationProjection.continuityHash,
+        keyContext: buildKeyContext(generationProjection, triggerReason),
         summary: payload.summary,
         tags: jsonValue(draft.tags),
         resultVersion: TODAY_SUGGESTION_CONTRACT_VERSION,
         structuredResult: jsonValue(storedStructured),
         generationToken,
         triggerReason,
-        validUntil: new Date(payload.validUntil ?? projection.validUntil),
+        validUntil: new Date(
+          payload.validUntil ?? generationProjection.validUntil,
+        ),
         runId: run.runId,
         provider: run.provider,
         model: run.model,
         generatedAt,
       },
       update: {
-        signatureHash: projection.whitelistTriggerHash,
-        constraintHash: projection.constraintHash,
-        continuityHash: projection.continuityHash,
-        keyContext: buildKeyContext(projection, triggerReason),
+        signatureHash: generationProjection.whitelistTriggerHash,
+        constraintHash: generationProjection.constraintHash,
+        continuityHash: generationProjection.continuityHash,
+        keyContext: buildKeyContext(generationProjection, triggerReason),
         summary: payload.summary,
         tags: jsonValue(draft.tags),
         resultVersion: TODAY_SUGGESTION_CONTRACT_VERSION,
         structuredResult: jsonValue(storedStructured),
         generationToken,
         triggerReason,
-        validUntil: new Date(payload.validUntil ?? projection.validUntil),
+        validUntil: new Date(
+          payload.validUntil ?? generationProjection.validUntil,
+        ),
         runId: run.runId,
         provider: run.provider,
         model: run.model,

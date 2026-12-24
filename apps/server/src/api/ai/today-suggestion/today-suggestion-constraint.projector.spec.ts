@@ -250,6 +250,13 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     let weatherTemp = 15;
     let readyCount = 10;
 
+    const weatherContext = {
+      getTodayWeatherContext: jest.fn(async () => ({
+        impact: { status: 'available', temperatureC: weatherTemp },
+        attribution: null,
+      })),
+    };
+
     const projector = new TodaySuggestionConstraintProjector(
       {
         buildContext: jest.fn(async () => ({
@@ -343,12 +350,7 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
           integrations: [],
         })),
       } as never,
-      {
-        getTodayWeatherContext: jest.fn(async () => ({
-          impact: { status: 'available', temperatureC: weatherTemp },
-          attribution: null,
-        })),
-      } as never,
+      weatherContext as never,
       {
         snapshot: () => ({
           capabilities: { ai: { state: 'enabled', provider: 'test' } },
@@ -408,6 +410,8 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     });
     expect(afterNoise.whitelistTriggerHash).toBe(first.whitelistTriggerHash);
     expect(afterNoise.isSyncing).toBe(true);
+    // Weather lookup is deferred to cache miss in orchestrator; projector spends 0 quota
+    expect(weatherContext.getTodayWeatherContext).not.toHaveBeenCalled();
 
     // Mutate T2 whitelist anchor: new READY activity arrives
     processing = [];

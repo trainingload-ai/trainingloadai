@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import type { ConfigType } from '@/config/config';
+import { isValidGpsCoordinate } from '@/importing/cross-source-activity-match.policy';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import type {
   RawWeatherWindow,
@@ -9,6 +10,16 @@ import type {
   TodayWeatherLocation,
   WeatherAttribution,
 } from './weather.types';
+import {
+  ACTIVITY_LOCATION_MAX_FUTURE_SKEW_MS,
+  USER_LOCATION_TTL_MS,
+} from './outdoor-activity-location.policy';
+import {
+  CLIENT_LOCATION_MAX_AGE_MS,
+  CLIENT_LOCATION_MAX_FUTURE_SKEW_MS,
+  USER_LOCATION_MAX_ACCURACY_METERS,
+  UserLocationContextService,
+} from './user-location-context.service';
 import { WeatherImpactDeriver } from './weather-impact.deriver';
 import {
   WEATHER_PROVIDER,
@@ -45,26 +56,84 @@ class BoundedTtlCache<T> {
   }
 }
 
+export function roundWeatherCoordinate(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return rounded === 0 ? 0 : rounded;
+}
+
+export function isValidClientWeatherLocation(
+  location: TodayWeatherLocation | null | undefined,
+  now: Date,
+): location is TodayWeatherLocation {
+  if (!location) return false;
+  if (!isValidGpsCoordinate(location.latitude, location.longitude)) {
+    return false;
+  }
+  const capturedAt = new Date(location.capturedAt).getTime();
+  if (!Number.isFinite(capturedAt)) return false;
+  if (
+    capturedAt < now.getTime() - CLIENT_LOCATION_MAX_AGE_MS ||
+    capturedAt > now.getTime() + CLIENT_LOCATION_MAX_FUTURE_SKEW_MS
+  ) {
+    return false;
+  }
+  if (
+    location.accuracyMeters !== undefined &&
+    location.accuracyMeters !== null
+  ) {
+    if (
+      typeof location.accuracyMeters !== 'number' ||
+      !Number.isFinite(location.accuracyMeters) ||
+      location.accuracyMeters < 0 ||
+      location.accuracyMeters > USER_LOCATION_MAX_ACCURACY_METERS
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function isValidPersistedWeatherLocation(
+  location: TodayWeatherLocation | null | undefined,
+  now: Date,
+): location is TodayWeatherLocation {
+  if (!location) return false;
+  if (!isValidGpsCoordinate(location.latitude, location.longitude)) {
+    return false;
+  }
+  const capturedAt = new Date(location.capturedAt).getTime();
+  if (!Number.isFinite(capturedAt)) return false;
+  if (
+    capturedAt < now.getTime() - USER_LOCATION_TTL_MS ||
+    capturedAt > now.getTime() + ACTIVITY_LOCATION_MAX_FUTURE_SKEW_MS
+  ) {
+    return false;
+  }
+  if (
+    location.accuracyMeters !== undefined &&
+    location.accuracyMeters !== null
+  ) {
+    if (
+      typeof location.accuracyMeters !== 'number' ||
+      !Number.isFinite(location.accuracyMeters) ||
+      location.accuracyMeters < 0 ||
+      location.accuracyMeters > USER_LOCATION_MAX_ACCURACY_METERS
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function isValidLocation(
   location: TodayWeatherLocation | null | undefined,
   now: Date,
-) {
+): location is TodayWeatherLocation {
   if (!location) return false;
-  const capturedAt = new Date(location.capturedAt).getTime();
-  return (
-    Number.isFinite(location.latitude) &&
-    location.latitude >= -90 &&
-    location.latitude <= 90 &&
-    Number.isFinite(location.longitude) &&
-    location.longitude >= -180 &&
-    location.longitude <= 180 &&
-    Number.isFinite(location.accuracyMeters) &&
-    location.accuracyMeters >= 0 &&
-    location.accuracyMeters <= 20_000 &&
-    Number.isFinite(capturedAt) &&
-    capturedAt >= now.getTime() - 30 * 60_000 &&
-    capturedAt <= now.getTime() + 2 * 60_000
-  );
+  if (location.persisted === true || location.source === 'ACTIVITY') {
+    return isValidPersistedWeatherLocation(location, now);
+  }
+  return isValidClientWeatherLocation(location, now);
 }
 
 @Injectable()
@@ -83,6 +152,8 @@ export class WeatherContextService {
     @Inject(WEATHER_PROVIDER) private readonly provider: WeatherProvider,
     private readonly deriver: WeatherImpactDeriver,
     @Optional() private readonly capabilities?: RuntimeCapabilityService,
+    @Optional()
+    private readonly userLocationContext?: UserLocationContextService,
   ) {}
 
   async getTodayWeatherContext(args: {
@@ -97,15 +168,35 @@ export class WeatherContextService {
       this.logger.debug('WeatherKit skipped reason=capability_disabled');
       return { impact: { status: 'unavailable' }, attribution: null };
     }
-    if (!isValidLocation(args.location, now)) {
+
+    let resolvedLocation: TodayWeatherLocation | null | undefined =
+      args.location;
+    if (resolvedLocation == null && this.userLocationContext) {
+      const persisted = await this.userLocationContext.getActiveLocation(
+        args.userId,
+        now,
+      );
+      if (persisted) {
+        resolvedLocation = {
+          latitude: persisted.latitude,
+          longitude: persisted.longitude,
+          accuracyMeters: persisted.accuracyMeters,
+          capturedAt: persisted.capturedAt,
+          source: persisted.source,
+          persisted: true,
+        };
+      }
+    }
+
+    if (!isValidLocation(resolvedLocation, now)) {
       this.logger.debug(
-        `WeatherKit skipped reason=${args.location ? 'location_invalid' : 'location_missing'}`,
+        `WeatherKit skipped reason=${resolvedLocation ? 'location_invalid' : 'location_missing'}`,
       );
       return { impact: { status: 'unavailable' }, attribution: null };
     }
-    const location = args.location as TodayWeatherLocation;
-    const latitude = Math.round(location.latitude * 1_000) / 1_000;
-    const longitude = Math.round(location.longitude * 1_000) / 1_000;
+    const location = resolvedLocation;
+    const latitude = roundWeatherCoordinate(location.latitude);
+    const longitude = roundWeatherCoordinate(location.longitude);
     const end = this.windowEnd(now, args.timezone);
     const expectedHourCount = Math.max(
       1,
@@ -193,8 +284,7 @@ export class WeatherContextService {
     try {
       const value = await request;
       const configuredTtlMs =
-        this.config.get<number>('weather.rawCacheMaxTtlSeconds', 1_800) *
-        1_000;
+        this.config.get<number>('weather.rawCacheMaxTtlSeconds', 1_800) * 1_000;
       const upstreamExpiry = value.expiresAt
         ? new Date(value.expiresAt).getTime() - Date.now()
         : configuredTtlMs;

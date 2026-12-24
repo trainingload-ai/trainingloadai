@@ -1792,7 +1792,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/user.controller.ts",
-          "line": 1242
+          "line": 1268
         }
       ],
       "capability": "product-internal",

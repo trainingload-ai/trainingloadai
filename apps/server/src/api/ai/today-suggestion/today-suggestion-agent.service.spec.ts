@@ -119,6 +119,17 @@ describe('TodaySuggestionAgentService', () => {
     expect(instructions).toContain(
       'use todayExecution and individual statuses',
     );
+    expect(instructions).toContain('Weather context guardrails');
+    expect(instructions).toContain(
+      'lightContext.weather.status === "unavailable"',
+    );
+    expect(instructions).toContain(
+      'NEVER fabricate or cite exact numerical temperature, humidity, wind speed, precipitation probability, or UV numbers',
+    );
+    expect(instructions).toContain('lightContext.weather.confidence === "LOW"');
+    expect(instructions).toContain(
+      'ALWAYS take precedence over weather considerations',
+    );
     expect(instructions).toContain('dayMarkers');
     expect(instructions).toContain('pendingCalendarDraft');
     expect(instructions).not.toContain('DRAFT plan');

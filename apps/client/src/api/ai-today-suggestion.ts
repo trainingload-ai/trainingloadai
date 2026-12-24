@@ -85,9 +85,20 @@ export type AiTodaySuggestionResponse = TodaySuggestionResponseV3;
 export type TodaySuggestionLocation = {
   latitude: number;
   longitude: number;
-  accuracyMeters: number;
+  accuracyMeters?: number;
   capturedAt: string;
 };
+
+export type UserLocationContextSyncResponse = {
+  ok: true;
+  status: "UPDATED" | "THROTTLED" | "IGNORED" | "CONSENT_REQUIRED";
+  observedAt: string | null;
+};
+
+function roundCoarseCoordinate(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return rounded === 0 ? 0 : rounded;
+}
 
 export async function readAuthorizedWeatherLocation(): Promise<TodaySuggestionLocation | null> {
   if (process.env.NEXT_PUBLIC_AI_TODAY_WEATHER_ENABLED !== "true") return null;
@@ -118,14 +129,33 @@ export async function readAuthorizedWeatherLocation(): Promise<TodaySuggestionLo
     );
     if (!position) return null;
     return {
-      latitude: Math.round(position.coords.latitude * 1_000) / 1_000,
-      longitude: Math.round(position.coords.longitude * 1_000) / 1_000,
+      latitude: roundCoarseCoordinate(position.coords.latitude),
+      longitude: roundCoarseCoordinate(position.coords.longitude),
       accuracyMeters: Math.max(0, position.coords.accuracy),
       capturedAt: new Date(position.timestamp).toISOString(),
     };
   } catch {
     return null;
   }
+}
+
+export async function syncUserLocationContext(
+  location: TodaySuggestionLocation,
+  signal?: AbortSignal,
+): Promise<UserLocationContextSyncResponse | undefined> {
+  return apiFetch<UserLocationContextSyncResponse>("/users/location-context", {
+    method: "PUT",
+    body: JSON.stringify({
+      latitude: roundCoarseCoordinate(location.latitude),
+      longitude: roundCoarseCoordinate(location.longitude),
+      capturedAt: location.capturedAt,
+      ...(typeof location.accuracyMeters === "number"
+        ? { accuracyMeters: Math.max(0, location.accuracyMeters) }
+        : {}),
+    }),
+    suppressErrorToast: true,
+    ...(signal ? { signal } : {}),
+  });
 }
 
 export async function getAiTodaySuggestion(

@@ -286,7 +286,7 @@ export class TodaySuggestionConstraintProjector {
     private readonly coachState: CoachStateContextService,
     private readonly assessmentCases: CoachAssessmentCaseQueryService,
     private readonly trainingDataCoverage: TrainingDataCoverageQueryService,
-    private readonly weatherContext: WeatherContextService,
+    @Optional() _weatherContext: WeatherContextService | undefined,
     private readonly runtimeCapabilities: RuntimeCapabilityService,
     @Inject(FEATURE_ACCESS_POLICY)
     private readonly featureAccess: FeatureAccessPolicy,
@@ -556,7 +556,6 @@ export class TodaySuggestionConstraintProjector {
       recentActivities,
       rawDayMarkers,
       rawPendingDraft,
-      weather,
       sharedFacts,
       userDeletionRow,
     ] = await Promise.all([
@@ -623,17 +622,6 @@ export class TodaySuggestionConstraintProjector {
               draft: null,
             }))
         : Promise.resolve({ status: 'AVAILABLE' as const, draft: null }),
-      args.location
-        ? this.weatherContext.getTodayWeatherContext({
-            userId: args.userId,
-            locale: args.locale,
-            timezone: timezone || 'UTC',
-            location: args.location,
-          })
-        : Promise.resolve({
-            impact: { status: 'unavailable' as const },
-            attribution: null,
-          }),
       shouldBuildSharedFacts && this.facts
         ? this.facts.build({
             userId: args.userId,
@@ -1048,8 +1036,8 @@ export class TodaySuggestionConstraintProjector {
       activeDecisionId: activeDecision?.id ?? null,
       highConcern,
       userFeedback,
-      weatherImpact: weather.impact,
-      weatherAttribution: weather.attribution,
+      weatherImpact: { status: 'unavailable' as const },
+      weatherAttribution: null,
       lightContext: {
         policyVersion: TODAY_SUGGESTION_POLICY_VERSION,
         sharedFacts,
@@ -1122,7 +1110,7 @@ export class TodaySuggestionConstraintProjector {
         coachDecisionReadStatus: coachState.decisionReadStatus,
         recentReviews: coachState.recentReviews,
         competition: execution.competitionContext,
-        weather: weather.impact,
+        weather: { status: 'unavailable' as const },
       },
     };
   }

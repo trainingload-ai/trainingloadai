@@ -360,7 +360,12 @@
       "id": "0072_today_suggestion_proactive_unread",
       "file": "0072_today_suggestion_proactive_unread/migration.sql",
       "sha256": "b137cfeba775af011eea836547b7bdf7750f3a653ec36e00974a741f2e37ad05"
+    },
+    {
+      "id": "0073_user_location_context",
+      "file": "0073_user_location_context/migration.sql",
+      "sha256": "c0fff93372fba6554c512eb454c2a9cf948cf8f9b37609751a9835292c82e291"
     }
   ],
-  "schemaChecksum": "4c3aac95722f025141b99926ccc1f297ca6b1952ab9ae1c89b8566dd02ff6526"
+  "schemaChecksum": "eed0526c611c96f751a5ea9ab69254100cf10952aeaf31904542351d20420ad4"
 }

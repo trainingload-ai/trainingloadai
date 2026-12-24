@@ -32,7 +32,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 437
+          "line": 440
         }
       ]
     },
@@ -2512,7 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 986
+          "line": 974
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -3652,7 +3652,7 @@
       "references": [
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
-          "line": 93
+          "line": 104
         }
       ]
     },
@@ -3865,7 +3865,7 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 443
+          "line": 446
         }
       ]
     },
@@ -4890,6 +4890,10 @@
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
           "line": 247
+        },
+        {
+          "file": "apps/server/src/weather/user-location-context.service.ts",
+          "line": 88
         }
       ]
     },
@@ -5444,7 +5448,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 442
+          "line": 445
         }
       ]
     },

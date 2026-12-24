@@ -17,6 +17,7 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   AuthService,
   Optional,
@@ -65,7 +66,20 @@ import {
   CompleteOnboardingDto,
 } from './onboarding-status.dto';
 import { AllowPublicDemo } from '@/public-demo/allow-public-demo.decorator';
+import {
+  CurrentPublicDemo,
+  type PublicDemoRequestContext,
+} from '@/public-demo/current-public-demo.decorator';
 import { PUBLIC_DEMO_CAPABILITIES } from '@shared/public-demo-policy';
+import { isValidGpsCoordinate } from '@/importing/cross-source-activity-match.policy';
+import {
+  CLIENT_LOCATION_MAX_AGE_MS,
+  CLIENT_LOCATION_MAX_FUTURE_SKEW_MS,
+  USER_LOCATION_MAX_ACCURACY_METERS,
+  UserLocationContextService,
+  type UserLocationClientUpsertResult,
+} from '@/weather/user-location-context.service';
+import { UpdateUserLocationContextDto } from './location-context.dto';
 import { RequiresRuntimeCapability } from '@/runtime-capabilities/requires-runtime-capability.decorator';
 import {
   PASSWORD_POLICY_MESSAGE,
@@ -173,6 +187,7 @@ export class UsersController {
     private readonly oauthAuthorizations: OAuthAuthorizationsService,
     private readonly users: UserQueryService,
     private readonly capabilities?: RuntimeCapabilityService,
+    private readonly userLocationContext?: UserLocationContextService,
   ) {}
 
   @Get('account-deletion/preview')
@@ -1053,13 +1068,24 @@ export class UsersController {
         message: i18n?.t('common.error.query_condition_error'),
       });
     }
-    if (body.onlyIfUnset !== undefined && (typeof body.onlyIfUnset !== 'boolean' || cat !== 'CALENDAR_WEEK_START')) {
-      throw new BusinessException({ code: BUSINESS_ERROR_CODE.COMMON, message: i18n?.t('common.error.query_condition_error') });
-    }
-    if (cat === 'CALENDAR_WEEK_START' && !['monday', 'sunday'].includes(normalizedValue)) {
+    if (
+      body.onlyIfUnset !== undefined &&
+      (typeof body.onlyIfUnset !== 'boolean' || cat !== 'CALENDAR_WEEK_START')
+    ) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
-        message: i18n?.t('common.error.query_condition_error') ?? 'Expected monday or sunday',
+        message: i18n?.t('common.error.query_condition_error'),
+      });
+    }
+    if (
+      cat === 'CALENDAR_WEEK_START' &&
+      !['monday', 'sunday'].includes(normalizedValue)
+    ) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.COMMON,
+        message:
+          i18n?.t('common.error.query_condition_error') ??
+          'Expected monday or sunday',
       });
     }
     if (cat === $Enums.SettingCategory.AI_DATA_CONSENT) {
@@ -1417,5 +1443,66 @@ export class UsersController {
 
     const deploymentResult = await this.onboardingCompletion.complete(userId);
     return { isNewUser: false, ...deploymentResult };
+  }
+
+  /**
+   * Low-frequency client coarse location sync endpoint.
+   * Gated by AiDataConsentService, strictly no-op in Public Demo, and never
+   * triggers Today Suggestion regeneration.
+   */
+  @Put('location-context')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
+  @Throttle({ default: { ttl: 60_000, limit: 12 } })
+  async updateLocationContext(
+    @CurrentUserId() userId: string,
+    @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
+    @Body() body: UpdateUserLocationContextDto,
+  ): Promise<UserLocationClientUpsertResult> {
+    if (publicDemo) {
+      return { ok: true, status: 'IGNORED', observedAt: null };
+    }
+
+    if (!body || !isValidGpsCoordinate(body.latitude, body.longitude)) {
+      throw new BadRequestException('Invalid GPS coordinates');
+    }
+
+    const capturedAtMs =
+      typeof body.capturedAt === 'string' ? Date.parse(body.capturedAt) : NaN;
+    const now = new Date();
+    if (
+      !Number.isFinite(capturedAtMs) ||
+      capturedAtMs < now.getTime() - CLIENT_LOCATION_MAX_AGE_MS ||
+      capturedAtMs > now.getTime() + CLIENT_LOCATION_MAX_FUTURE_SKEW_MS
+    ) {
+      throw new BadRequestException(
+        'capturedAt must be a valid ISO-8601 timestamp within [now - 30m, now + 2m]',
+      );
+    }
+
+    if (
+      body.accuracyMeters !== undefined &&
+      body.accuracyMeters !== null &&
+      (typeof body.accuracyMeters !== 'number' ||
+        !Number.isFinite(body.accuracyMeters) ||
+        body.accuracyMeters < 0 ||
+        body.accuracyMeters > USER_LOCATION_MAX_ACCURACY_METERS)
+    ) {
+      throw new BadRequestException(
+        `accuracyMeters must be between 0 and ${USER_LOCATION_MAX_ACCURACY_METERS}`,
+      );
+    }
+
+    if (!this.userLocationContext) {
+      return { ok: true, status: 'IGNORED', observedAt: null };
+    }
+
+    return this.userLocationContext.upsertFromClient({
+      userId,
+      latitude: body.latitude,
+      longitude: body.longitude,
+      capturedAt: body.capturedAt,
+      accuracyMeters: body.accuracyMeters ?? null,
+      now,
+    });
   }
 }

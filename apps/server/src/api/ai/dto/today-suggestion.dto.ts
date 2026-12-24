@@ -22,9 +22,11 @@ export class TodaySuggestionLocationDto {
   @Max(180)
   longitude!: number;
 
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  accuracyMeters!: number;
+  @Max(20_000)
+  accuracyMeters?: number;
 
   @IsISO8601()
   capturedAt!: string;

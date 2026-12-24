@@ -104,4 +104,82 @@ describe('WeatherImpactDeriver', () => {
       }),
     ).toEqual({ status: 'unavailable' });
   });
+
+  it('derives tiered confidence by source, age, and accuracy and expires after 7 days', () => {
+    const deriveWith = (overrides: Partial<TodayWeatherLocation>) =>
+      deriver.derive({
+        window: windowWith({}),
+        location: { ...location, ...overrides },
+        now,
+        expectedHourCount: 1,
+      });
+
+    // CLIENT <= 6h with accuracy <= 2000m -> HIGH
+    expect(
+      deriveWith({
+        source: 'CLIENT',
+        accuracyMeters: 2_000,
+        capturedAt: new Date(now.getTime() - 5 * 3_600_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'HIGH' });
+
+    // CLIENT <= 6h with accuracy > 2000m or missing -> MEDIUM
+    expect(
+      deriveWith({
+        source: 'CLIENT',
+        accuracyMeters: 5_000,
+        capturedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'MEDIUM' });
+    expect(
+      deriveWith({
+        source: 'CLIENT',
+        accuracyMeters: null,
+        capturedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'MEDIUM' });
+
+    // CLIENT 12h or ACTIVITY <= 24h -> MEDIUM
+    expect(
+      deriveWith({
+        source: 'CLIENT',
+        accuracyMeters: 300,
+        capturedAt: new Date(now.getTime() - 12 * 3_600_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'MEDIUM' });
+    expect(
+      deriveWith({
+        source: 'ACTIVITY',
+        accuracyMeters: null,
+        capturedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'MEDIUM' });
+
+    // 24h < age <= 7d -> LOW
+    expect(
+      deriveWith({
+        source: 'ACTIVITY',
+        accuracyMeters: null,
+        capturedAt: new Date(now.getTime() - 48 * 3_600_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'LOW' });
+    expect(
+      deriveWith({
+        source: 'CLIENT',
+        accuracyMeters: 200,
+        capturedAt: new Date(now.getTime() - 7 * 86_400_000).toISOString(),
+      }),
+    ).toMatchObject({ status: 'available', confidence: 'LOW' });
+
+    // age > 7d -> unavailable
+    expect(
+      deriveWith({
+        source: 'ACTIVITY',
+        accuracyMeters: null,
+        capturedAt: new Date(
+          now.getTime() - 7 * 86_400_000 - 1_000,
+        ).toISOString(),
+      }),
+    ).toEqual({ status: 'unavailable' });
+  });
 });

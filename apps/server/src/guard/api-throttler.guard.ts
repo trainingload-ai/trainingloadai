@@ -13,6 +13,7 @@ export function isGloballyThrottledApiPath(url: string): boolean {
     url.startsWith('/ai') ||
     url.startsWith('/api/self-host/bootstrap') ||
     url.startsWith('/users/data-exports') ||
+    url.startsWith('/users/location-context') ||
     Boolean(deploymentThrottlingPolicy(url))
   );
 }
@@ -71,6 +72,7 @@ export class ApiThrottlerGuard extends ThrottlerGuard {
     if (
       url.startsWith('/ai') ||
       url.startsWith('/users/data-exports') ||
+      url.startsWith('/users/location-context') ||
       Boolean(deploymentPolicy)
     ) {
       const userId =

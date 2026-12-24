@@ -122,6 +122,11 @@ function createHarness(
     agentImpl?: () => Promise<any>;
     claimResult?: any;
     allowAiConsent?: boolean;
+    weatherContext?: { getTodayWeatherContext: jest.Mock };
+    userLocationContext?: {
+      upsertFromClient: jest.Mock;
+      getActiveLocation: jest.Mock;
+    };
   } = {},
 ) {
   const rows = new Map<string, Record<string, any>>();
@@ -247,6 +252,8 @@ function createHarness(
     generations as never,
     undefined,
     aiDataConsent as never,
+    options.weatherContext as never,
+    options.userLocationContext as never,
   );
   service.activitySyncDebounceMs = 50;
   service.planChangeDebounceMs = 30;
@@ -882,5 +889,234 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     });
     expect(h.upsert).not.toHaveBeenCalled();
     expect(h.agent.run).not.toHaveBeenCalled();
+  });
+
+  it('spends zero WeatherKit quota on cache hit while silently persisting body.location', async () => {
+    const cachedRow = {
+      id: 'row-cached',
+      userId: 'user-1',
+      locale: 'en',
+      date: '2026-12-24',
+      signatureHash: 'w'.repeat(64),
+      constraintHash: 'c'.repeat(64),
+      keyContext: {
+        whitelistTriggerHash: 'w'.repeat(64),
+        triggerReason: 'DAY_ROLLOVER',
+      },
+      generationToken: 'tok-cached',
+      triggerReason: 'DAY_ROLLOVER',
+      validUntil: new Date('2026-12-24T16:00:00.000Z'),
+      generatedAt: new Date('2026-12-24T01:00:00.000Z'),
+      tags: ['Recovery'],
+      structuredResult: {
+        version: 3,
+        generationToken: 'tok-cached',
+        date: '2026-12-24',
+        triggerReason: 'DAY_ROLLOVER',
+        generatedAt: '2026-12-24T01:00:00.000Z',
+        hasUnreadUpdate: false,
+        headline: 'Cached brief',
+        summary: 'Stay steady with your planned aerobic ride.',
+        recommendation: {
+          kind: 'TRAIN',
+          durationMinutes: 45,
+          intensity: 'EASY',
+        },
+        confidence: 'HIGH',
+        evidenceCodes: [],
+        primaryIntent: {
+          type: 'ASK_COACH',
+          label: 'Ask Trainingload AI',
+          starterCode: 'today-suggestion',
+        },
+        tags: ['Recovery'],
+      },
+    };
+    const weatherContext = {
+      getTodayWeatherContext: jest.fn(async () => ({
+        impact: { status: 'available' },
+        attribution: { serviceName: 'Apple Weather', modified: true as const },
+      })),
+    };
+    const userLocationContext = {
+      upsertFromClient: jest.fn(async () => ({
+        ok: true as const,
+        status: 'UPDATED' as const,
+        observedAt: new Date().toISOString(),
+      })),
+      getActiveLocation: jest.fn(async () => null),
+    };
+    const h = createHarness({
+      initialRows: [cachedRow],
+      weatherContext,
+      userLocationContext,
+    });
+    const clientLoc = {
+      latitude: 31.23,
+      longitude: 121.47,
+      accuracyMeters: 200,
+      capturedAt: new Date().toISOString(),
+    };
+
+    const res = await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      timezone: 'Asia/Shanghai',
+      location: clientLoc,
+      allowAi: true,
+    });
+
+    expect(res.suggestion?.headline).toBe('Cached brief');
+    expect(userLocationContext.upsertFromClient).toHaveBeenCalledTimes(1);
+    expect(weatherContext.getTodayWeatherContext).not.toHaveBeenCalled();
+    expect(userLocationContext.getActiveLocation).not.toHaveBeenCalled();
+    expect(h.agent.run).not.toHaveBeenCalled();
+  });
+
+  it('fetches weather on cache miss for T1/T2/T3 using persisted location when request location is absent', async () => {
+    const weatherImpact = {
+      status: 'available' as const,
+      windowBasis: 'REMAINING_DAY_UP_TO_8H' as const,
+      conditionFamily: 'RAIN' as const,
+      thermalDirection: 'NEUTRAL' as const,
+      thermalImpact: 'LOW' as const,
+      precipitationRisk: 'HIGH' as const,
+      windImpact: 'LOW' as const,
+      uvRisk: 'LOW' as const,
+      overallImpact: 'HIGH' as const,
+      confidence: 'MEDIUM' as const,
+      algorithmVersion: 'today-weather-impact-v1' as const,
+    };
+    const weatherAttribution = {
+      serviceName: 'Apple Weather',
+      modified: true as const,
+      legalPageUrl: 'https://weatherkit.apple.com/legal-attribution.html',
+    };
+    const persistedObservedAt = new Date(Date.now() - 2 * 3_600_000);
+    const weatherContext = {
+      getTodayWeatherContext: jest.fn(async () => ({
+        impact: weatherImpact,
+        attribution: weatherAttribution,
+      })),
+    };
+    const userLocationContext = {
+      upsertFromClient: jest.fn(),
+      getActiveLocation: jest.fn(async () => ({
+        latitude: 31.23,
+        longitude: 121.47,
+        source: 'ACTIVITY',
+        observedAt: persistedObservedAt,
+        capturedAt: persistedObservedAt.toISOString(),
+        accuracyMeters: null,
+      })),
+    };
+    const h = createHarness({
+      sessionLang: 'en',
+      weatherContext,
+      userLocationContext,
+    });
+
+    // T2 background refresh triggered by ACTIVITY_READY_EVENT has no request location
+    h.service.handleActivityReady(
+      new ActivityReadyEvent('user-1', [101], new Date()),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    expect(userLocationContext.getActiveLocation).toHaveBeenCalledTimes(1);
+    expect(weatherContext.getTodayWeatherContext).toHaveBeenCalledTimes(1);
+    expect(weatherContext.getTodayWeatherContext).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        timezone: 'Asia/Shanghai',
+        location: expect.objectContaining({
+          latitude: 31.23,
+          longitude: 121.47,
+          source: 'ACTIVITY',
+          persisted: true,
+        }),
+      }),
+    );
+    expect(h.agent.run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projection: expect.objectContaining({
+          weatherImpact,
+          weatherAttribution,
+          lightContext: expect.objectContaining({
+            weather: weatherImpact,
+          }),
+        }),
+      }),
+    );
+    const stored = [...h.rows.values()][0];
+    expect(stored?.keyContext?.weatherAttribution).toEqual(weatherAttribution);
+
+    // T3 background refresh triggered by PLAN_WORKOUTS_CHANGED_EVENT also fetches weather from persisted location
+    h.setProjection(makeProjection({ whitelistTriggerHash: 'z'.repeat(64) }));
+    h.service.handlePlanWorkoutsChanged(
+      new PlanWorkoutsChangedEvent('user-1', 'plan-1', ['w-1'], 'updated'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 90));
+    expect(userLocationContext.getActiveLocation).toHaveBeenCalledTimes(2);
+    expect(weatherContext.getTodayWeatherContext).toHaveBeenCalledTimes(2);
+
+    // T1 foreground day-rollover with fresh request location prefers request location over persisted lookup
+    const freshLoc = {
+      latitude: 39.9,
+      longitude: 116.41,
+      accuracyMeters: 150,
+      capturedAt: new Date().toISOString(),
+    };
+    h.setProjection(
+      makeProjection({
+        date: '2026-12-25',
+        whitelistTriggerHash: 'y'.repeat(64),
+      }),
+    );
+    await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      timezone: 'Asia/Shanghai',
+      location: freshLoc,
+      allowAi: true,
+    });
+    expect(userLocationContext.upsertFromClient).toHaveBeenCalledTimes(1);
+    expect(userLocationContext.getActiveLocation).toHaveBeenCalledTimes(2);
+    expect(weatherContext.getTodayWeatherContext).toHaveBeenCalledTimes(3);
+    expect(weatherContext.getTodayWeatherContext).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        location: expect.objectContaining({
+          latitude: 39.9,
+          longitude: 116.41,
+          source: 'CLIENT',
+          persisted: false,
+        }),
+      }),
+    );
+    h.service.onModuleDestroy();
+  });
+
+  it('skips weather lookup while activities are still syncing', async () => {
+    const weatherContext = {
+      getTodayWeatherContext: jest.fn(),
+    };
+    const userLocationContext = {
+      upsertFromClient: jest.fn(),
+      getActiveLocation: jest.fn(),
+    };
+    const h = createHarness({
+      projection: makeProjection({ isSyncing: true }),
+      weatherContext,
+      userLocationContext,
+    });
+
+    const res = await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      allowAi: true,
+    });
+
+    expect(res.refreshState).toBe('SYNCING');
+    expect(weatherContext.getTodayWeatherContext).not.toHaveBeenCalled();
+    expect(userLocationContext.getActiveLocation).not.toHaveBeenCalled();
   });
 });

@@ -104,13 +104,21 @@ export function fitSubSportName(value: unknown) {
   const names: Record<number, string> = {
     1: 'treadmill',
     3: 'trail',
+    5: 'spin',
     6: 'indoor_cycling',
     7: 'road',
     8: 'mountain',
+    14: 'indoor_rowing',
+    15: 'elliptical',
+    16: 'stair_climbing',
     17: 'lap_swimming',
     18: 'open_water',
     19: 'flexibility_training',
     20: 'strength_training',
+    27: 'indoor_walking',
+    44: 'indoor_snow',
+    45: 'indoor_running',
+    58: 'virtual_activity',
   };
   return Number.isInteger(code) ? names[code] : undefined;
 }
