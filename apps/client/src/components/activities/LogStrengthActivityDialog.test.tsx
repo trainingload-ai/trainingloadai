@@ -957,7 +957,7 @@ describe("LogStrengthActivityDialog", () => {
     );
 
     const rpeInput = within(sidebar as HTMLElement).getByLabelText(
-      "Session RPE",
+      "Effort",
     );
     expect(rpeInput).toHaveAttribute("data-slot", "input-group-control");
     expect(rpeInput.parentElement).toHaveClass(

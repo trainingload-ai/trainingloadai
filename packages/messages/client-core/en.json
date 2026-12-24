@@ -2578,8 +2578,8 @@
       "completed": "Completed",
       "notCompleted": "Not completed",
       "plan": "Plan: {count} work sets",
-      "sessionRpe": "Session RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Effort {value}",
+      "rpe": "Effort {value}",
       "emptyPlanned": "A strength prescription is linked; no actual sets were recorded.",
       "empty": "No linked strength prescription or actual sets.",
       "unrecognizedExercise": "Unrecognized exercise",
@@ -4940,7 +4940,7 @@
       "restDay": "Rest day",
       "chooseWorkoutType": "Choose Workout Type",
       "enduranceTypeHint": "Running, cycling, swimming, or mobility work.",
-      "strengthTypeHint": "Plan exercises, sets, load, and RPE targets.",
+      "strengthTypeHint": "Plan exercises, sets, load, and effort.",
       "emptyDayHint": "No sessions are scheduled for this day yet.",
       "sessionLabel": "Session {index}",
       "trainingDays": "Training Days",
@@ -5111,7 +5111,7 @@
       "session": {
         "title": "Session Settings",
         "durationMinutes": "Duration (min)",
-        "plannedSessionRpe": "Planned Session RPE"
+        "plannedSessionRpe": "Planned Effort"
       },
       "exercise": {
         "title": "Exercise {number}",
@@ -6194,7 +6194,7 @@
     },
     "logStrength": {
       "cardTitle": "Log Strength",
-      "description": "Record a completed strength session manually with sets, loads, and RPE.",
+      "description": "Record a completed strength session manually with sets, loads, and effort.",
       "action": "Log Strength Activity"
     }
   },
@@ -8446,8 +8446,8 @@
       "date": "Date",
       "startTime": "Time",
       "durationMinutes": "Duration",
-      "sessionRpe": "Session RPE (optional)",
-      "sessionRpeShort": "Session RPE"
+      "sessionRpe": "Effort (optional)",
+      "sessionRpeShort": "Effort"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -8497,7 +8497,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "Effort must be between 1 and 10.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

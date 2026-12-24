@@ -2303,8 +2303,8 @@
       "completed": "Terminé",
       "notCompleted": "Non terminé",
       "plan": "Plan : {count} séries de travail",
-      "sessionRpe": "RPE de séance {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Ressenti {value}",
+      "rpe": "Ressenti {value}",
       "emptyPlanned": "Une prescription de musculation est liée ; aucune série réalisée n’a été enregistrée.",
       "empty": "Aucune prescription de musculation liée ni série réalisée.",
       "unrecognizedExercise": "Exercice non reconnu",
@@ -4534,7 +4534,7 @@
       "restDay": "Jour de repos",
       "chooseWorkoutType": "Sélectionnez le type de formation",
       "enduranceTypeHint": "Courez, faites du vélo, nagez ou étirez-vous.",
-      "strengthTypeHint": "Organisez vos entraînements de force par mouvement, séries, poids et RPE.",
+      "strengthTypeHint": "Organisez vos entraînements de force par exercices, séries, poids et ressenti.",
       "emptyDayHint": "Aucun entraînement n'est prévu ce jour-là.",
       "sessionLabel": "Rubrique {index}",
       "trainingDays": "Journée de formation",
@@ -4705,7 +4705,7 @@
       "session": {
         "title": "Réglages de la séance",
         "durationMinutes": "Durée (min)",
-        "plannedSessionRpe": "RPE prévu de la séance"
+        "plannedSessionRpe": "Ressenti prévu"
       },
       "exercise": {
         "title": "Exercice {number}",
@@ -5780,7 +5780,7 @@
     },
     "logStrength": {
       "cardTitle": "Saisir une séance de force",
-      "description": "Enregistrez manuellement une séance de musculation avec séries, charges et RPE.",
+      "description": "Enregistrez manuellement une séance de musculation avec séries, charges et ressenti.",
       "action": "Enregistrer une séance"
     }
   },
@@ -7828,8 +7828,8 @@
       "date": "Date",
       "startTime": "Temps",
       "durationMinutes": "Durée",
-      "sessionRpe": "RPE de la séance (facultatif)",
-      "sessionRpeShort": "RPE de séance"
+      "sessionRpe": "Ressenti (facultatif)",
+      "sessionRpeShort": "Ressenti"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7879,7 +7879,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "Le ressenti doit être compris entre 1 et 10.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

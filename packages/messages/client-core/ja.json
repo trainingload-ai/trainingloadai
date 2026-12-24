@@ -2302,8 +2302,8 @@
       "completed": "完了",
       "notCompleted": "未完了",
       "plan": "計画: ワークセット {count} セット",
-      "sessionRpe": "セッションRPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "体感 {value}",
+      "rpe": "体感 {value}",
       "emptyPlanned": "筋力トレーニング処方が関連付けられています。実施セットの記録はありません。",
       "empty": "関連付けられた筋力トレーニング処方や実施セットはありません。",
       "unrecognizedExercise": "未認識のエクササイズ",
@@ -4533,7 +4533,7 @@
       "restDay": "休息日",
       "chooseWorkoutType": "トレーニングの種類を選択してください",
       "enduranceTypeHint": "ランニング、サイクリング、水泳、ストレッチなど。",
-      "strengthTypeHint": "動き、セット、重量、RPE ごとに筋力トレーニングを整理します。",
+      "strengthTypeHint": "種目、セット、重量、体感ごとに筋力トレーニングを整理します。",
       "emptyDayHint": "その日はトレーニングの予定はありません。",
       "sessionLabel": "セクション {index}",
       "trainingDays": "訓練日",
@@ -4704,7 +4704,7 @@
       "session": {
         "title": "セッション設定",
         "durationMinutes": "時間（分）",
-        "plannedSessionRpe": "予定セッションRPE"
+        "plannedSessionRpe": "予定体感"
       },
       "exercise": {
         "title": "種目 {number}",
@@ -5768,7 +5768,7 @@
     },
     "logStrength": {
       "cardTitle": "筋トレを記録",
-      "description": "完了した筋力トレーニングの種目・セット・重量・RPEを手動で記録します。",
+      "description": "完了した筋力トレーニングの種目・セット・重量・体感を手動で記録します。",
       "action": "筋トレを記録"
     }
   },
@@ -7827,8 +7827,8 @@
       "date": "Date",
       "startTime": "時間",
       "durationMinutes": "時間",
-      "sessionRpe": "セッションRPE（任意）",
-      "sessionRpeShort": "セッション RPE"
+      "sessionRpe": "体感（任意）",
+      "sessionRpeShort": "体感"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7878,7 +7878,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "体感は 1〜10 の範囲で入力してください。",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

@@ -2303,8 +2303,8 @@
       "completed": "Abgeschlossen",
       "notCompleted": "Nicht abgeschlossen",
       "plan": "Plan: {count} Arbeitssätze",
-      "sessionRpe": "Session-RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Gefühl {value}",
+      "rpe": "Gefühl {value}",
       "emptyPlanned": "Ein Krafttrainingsplan ist verknüpft; es wurden keine ausgeführten Sätze erfasst.",
       "empty": "Kein verknüpfter Krafttrainingsplan und keine ausgeführten Sätze.",
       "unrecognizedExercise": "Übung nicht erkannt",
@@ -4534,7 +4534,7 @@
       "restDay": "Ruhetag",
       "chooseWorkoutType": "Trainingsart auswählen",
       "enduranceTypeHint": "Laufen, Radfahren, Schwimmen oder Stretching.",
-      "strengthTypeHint": "Organisieren Sie Ihr Krafttraining nach Bewegung, Sätzen, Gewicht und RPE.",
+      "strengthTypeHint": "Organisieren Sie Ihr Krafttraining nach Übungen, Sätzen, Gewicht und Gefühl.",
       "emptyDayHint": "Für diesen Tag ist kein Training geplant.",
       "sessionLabel": "Abschnitt {index}",
       "trainingDays": "Trainingstag",
@@ -4705,7 +4705,7 @@
       "session": {
         "title": "Trainingseinstellungen",
         "durationMinutes": "Dauer (Min.)",
-        "plannedSessionRpe": "Geplante Trainings-RPE"
+        "plannedSessionRpe": "Geplantes Gefühl"
       },
       "exercise": {
         "title": "Übung {number}",
@@ -5780,7 +5780,7 @@
     },
     "logStrength": {
       "cardTitle": "Krafttraining erfassen",
-      "description": "Abgeschlossenes Krafttraining manuell mit Sätzen, Gewicht und RPE eintragen.",
+      "description": "Abgeschlossenes Krafttraining manuell mit Sätzen, Gewicht und Gefühl eintragen.",
       "action": "Krafttraining eintragen"
     }
   },
@@ -7828,8 +7828,8 @@
       "date": "Date",
       "startTime": "Zeit",
       "durationMinutes": "Dauer",
-      "sessionRpe": "Session-RPE (optional)",
-      "sessionRpeShort": "Einheits-RPE"
+      "sessionRpe": "Gefühl (optional)",
+      "sessionRpeShort": "Gefühl"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7879,7 +7879,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "Das Gefühl muss zwischen 1 und 10 liegen.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

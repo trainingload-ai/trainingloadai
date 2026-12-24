@@ -241,7 +241,7 @@ describe("ActivityStrengthSection", () => {
     } as ReturnType<typeof useQuery>);
     render(localizedSection("fr"));
     expect(screen.getByText("Plan : 3 séries de travail")).toBeVisible();
-    expect(screen.getByText("RPE de séance 7")).toBeVisible();
+    expect(screen.getByText("Ressenti 7")).toBeVisible();
     expect(screen.getByText("Charge libre")).toBeVisible();
     expect(screen.getByText("Poids du corps")).toBeVisible();
     expect(screen.getByText("Assistance 10kg")).toBeVisible();
@@ -301,7 +301,7 @@ describe("ActivityStrengthSection", () => {
     expect(screen.getByText("40kg")).toBeVisible();
     expect(screen.queryByText("60kg")).not.toBeInTheDocument();
     expect(screen.queryByText("10-12")).not.toBeInTheDocument();
-    expect(screen.queryByText(/计划:|训练 RPE/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/计划:|体感/)).not.toBeInTheDocument();
   });
   it("does not fill in unrecorded exercises from a linked prescription in actual-only mode", () => {
     vi.mocked(useQuery).mockReturnValueOnce({

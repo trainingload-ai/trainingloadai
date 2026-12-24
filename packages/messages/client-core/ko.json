@@ -2302,8 +2302,8 @@
       "completed": "완료",
       "notCompleted": "미완료",
       "plan": "계획: 본 세트 {count}세트",
-      "sessionRpe": "세션 RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "체감 {value}",
+      "rpe": "체감 {value}",
       "emptyPlanned": "근력 운동 처방이 연결되어 있으나 수행한 세트 기록은 없습니다.",
       "empty": "연결된 근력 운동 처방이나 수행한 세트가 없습니다.",
       "unrecognizedExercise": "인식되지 않은 운동",
@@ -4533,7 +4533,7 @@
       "restDay": "쉬는 날",
       "chooseWorkoutType": "훈련 유형 선택",
       "enduranceTypeHint": "달리기, 자전거 타기, 수영 또는 스트레칭.",
-      "strengthTypeHint": "운동, 세트, 중량, RPE별로 근력 운동을 구성하세요.",
+      "strengthTypeHint": "운동, 세트, 중량, 체감별로 근력 운동을 구성하세요.",
       "emptyDayHint": "해당 날짜에는 예정된 교육이 없습니다.",
       "sessionLabel": "섹션 {index}",
       "trainingDays": "훈련일",
@@ -4704,7 +4704,7 @@
       "session": {
         "title": "세션 설정",
         "durationMinutes": "시간(분)",
-        "plannedSessionRpe": "예정 세션 RPE"
+        "plannedSessionRpe": "예정 체감"
       },
       "exercise": {
         "title": "운동 {number}",
@@ -5779,7 +5779,7 @@
     },
     "logStrength": {
       "cardTitle": "근력 운동 기록",
-      "description": "완료한 근력 운동의 종목, 세트, 중량, RPE를 수동으로 기록합니다.",
+      "description": "완료한 근력 운동의 종목, 세트, 중량, 체감을 수동으로 기록합니다.",
       "action": "근력 운동 기록"
     }
   },
@@ -7827,8 +7827,8 @@
       "date": "Date",
       "startTime": "시간",
       "durationMinutes": "시간",
-      "sessionRpe": "세션 RPE(선택)",
-      "sessionRpeShort": "세션 RPE"
+      "sessionRpe": "체감(선택)",
+      "sessionRpeShort": "체감"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7878,7 +7878,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "체감은 1에서 10 사이여야 합니다.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

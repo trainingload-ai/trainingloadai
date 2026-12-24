@@ -2303,8 +2303,8 @@
       "completed": "Completado",
       "notCompleted": "Sin completar",
       "plan": "Plan: {count} series de trabajo",
-      "sessionRpe": "RPE de la sesión {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Sensación {value}",
+      "rpe": "Sensación {value}",
       "emptyPlanned": "Hay una prescripción de fuerza vinculada; no se han registrado series realizadas.",
       "empty": "No hay prescripción de fuerza vinculada ni series realizadas.",
       "unrecognizedExercise": "Ejercicio no reconocido",
@@ -4534,7 +4534,7 @@
       "restDay": "Día de descanso",
       "chooseWorkoutType": "Selecciona el tipo de entrenamiento",
       "enduranceTypeHint": "Corre, anda en bicicleta, nada o estírate.",
-      "strengthTypeHint": "Organiza tus entrenamientos de fuerza por movimiento, series, peso y RPE.",
+      "strengthTypeHint": "Organiza tus entrenamientos de fuerza por ejercicios, series, peso y sensación.",
       "emptyDayHint": "No hay entrenamiento programado para ese día.",
       "sessionLabel": "Sección {index}",
       "trainingDays": "Día de entrenamiento",
@@ -4705,7 +4705,7 @@
       "session": {
         "title": "Ajustes de la sesión",
         "durationMinutes": "Duración (min)",
-        "plannedSessionRpe": "RPE previsto de la sesión"
+        "plannedSessionRpe": "Sensación prevista"
       },
       "exercise": {
         "title": "Ejercicio {number}",
@@ -5780,7 +5780,7 @@
     },
     "logStrength": {
       "cardTitle": "Registrar fuerza",
-      "description": "Registra manualmente una sesión de fuerza con series, cargas y RPE.",
+      "description": "Registra manualmente una sesión de fuerza con series, cargas y sensación.",
       "action": "Registrar fuerza"
     }
   },
@@ -7828,8 +7828,8 @@
       "date": "Date",
       "startTime": "Tiempo",
       "durationMinutes": "Duración",
-      "sessionRpe": "RPE de la sesión (opcional)",
-      "sessionRpeShort": "RPE de sesión"
+      "sessionRpe": "Sensación (opcional)",
+      "sessionRpeShort": "Sensación"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7879,7 +7879,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "La sensación debe estar entre 1 y 10.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",
