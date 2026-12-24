@@ -20,7 +20,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
-import { withSerializableRetry } from '@/prisma/prisma-transaction-errors';
+import {
+  isPrismaSerializableConflict,
+  withSerializableRetry,
+} from '@/prisma/prisma-transaction-errors';
 import { WorkoutService } from '@/api/workout/workout.service';
 import { WorkoutDefinitionService } from '@/api/workout/workout-definition.service';
 import { WorkoutPersistenceService } from '../persistence/workout-persistence.service';
@@ -42,17 +45,18 @@ import {
   transitionScheduleMetadata,
   addCalendarDays,
 } from '@shared/plan-calendar';
-import type {
-  CalendarDraftLoadGuardrailWarning,
-  CalendarDraftLoadPreview,
-  CalendarDraftOperation,
-  CalendarDraftProjectedPmcPoint,
-  CalendarDraftProjectedPmcSummary,
-  CalendarDraftWarning,
-  CalendarDraftWeeklyLoadSummary,
-  CalendarWorkingDraft,
-  CalendarWorkingEdit,
-  CalendarDateContext,
+import {
+  CALENDAR_CONCURRENT_CONFLICT_CODE,
+  type CalendarDraftLoadGuardrailWarning,
+  type CalendarDraftLoadPreview,
+  type CalendarDraftOperation,
+  type CalendarDraftProjectedPmcPoint,
+  type CalendarDraftProjectedPmcSummary,
+  type CalendarDraftWarning,
+  type CalendarDraftWeeklyLoadSummary,
+  type CalendarWorkingDraft,
+  type CalendarWorkingEdit,
+  type CalendarDateContext,
 } from '@shared/plan-calendar-draft';
 import {
   calendarWeekContext,
@@ -106,7 +110,10 @@ export class PlanCalendarDraftService {
           await acquireHashtextAdvisoryXactLock(tx, userId);
           return operation(tx);
         },
-        { isolationLevel: 'Serializable', timeout: 60000 },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          timeout: 60000,
+        },
       ),
     );
   }
@@ -177,7 +184,7 @@ export class PlanCalendarDraftService {
   ) {
     const discardStaleEmpty = options?.discardStaleEmpty === true;
     // Fast read-only path (READ COMMITTED, no exclusive user lock): only
-    // escalate to a Serializable write transaction when expired edits need
+    // escalate to a user-locked write transaction when expired edits need
     // rollover or a stale empty EDITING zombie draft needs cleanup.
     const initialRows = await this.prisma.planCalendarDraft.findMany({
       where: { userId, ...(planId ? { planId } : {}), current: true },
@@ -1701,7 +1708,7 @@ export class PlanCalendarDraftService {
   }
 
   /**
-   * Computes read-only load & PMC preview strictly outside any Serializable
+   * Computes read-only load & PMC preview strictly outside any write
    * transaction so single-connection PGlite pools (Desktop) can never deadlock
    * on re-entrant queries (`userSetting`, `pMC`, `pmcProjection`), while
    * persisting the enriched payload in-place without incrementing `revision`.
@@ -2526,6 +2533,16 @@ export class PlanCalendarDraftService {
       draft.stage = 'APPLIED';
       return this.save(draft, tx, true);
     }).catch(async (error) => {
+      if (isPrismaSerializableConflict(error)) {
+        this.logger.warn(
+          `Calendar draft confirm exhausted database concurrency retries (planId=${planId}, draftId=${id})`,
+        );
+        throw new ConflictException({
+          code: CALENDAR_CONCURRENT_CONFLICT_CODE,
+          message:
+            'Your calendar was updated in the background. Please try confirming again.',
+        });
+      }
       const rebaseIssues = (
         error as {
           rebaseNeedsAttentionIssues?: NonNullable<

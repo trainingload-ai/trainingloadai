@@ -7707,6 +7707,7 @@
       "coachReviewIncomplete": "Attendi il completamento della valutazione del coach prima di confermare.",
       "planChanged": "Il calendario pubblicato è cambiato dopo la preparazione della bozza. Scartala o chiedi al coach di aggiornarla.",
       "operationInProgress": "Un'altra operazione sul calendario è ancora in corso. Attendi un momento e riprova.",
+      "concurrentConflict": "Il tuo calendario è stato aggiornato in background. Riprova a confermare tra un momento.",
       "conflictRefreshNeeded": "Alcune date si sovrappongono a giorni di riposo o gare. I conflitti aggiornati sono stati caricati; controllali prima di confermare.",
       "scheduleInvalid": "Queste modifiche sono in conflitto con le regole del tuo calendario. Modifica le sessioni in conflitto prima di confermare.",
       "zoneImpactPower": "Ricalcola le zone di potenza",

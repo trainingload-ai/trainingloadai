@@ -9,6 +9,7 @@ import {
   AllExceptionsFilter,
   HttpExceptionFilter,
 } from '@/filters/http-exception/http-exception.filter';
+import { createHttpLoggerMiddleware } from '@/middleware/logger.middleware';
 import { ResponseInterceptor } from '@/response.interceptor';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
 import { isSelfHostEnvironment } from '@/runtime-capabilities/runtime-capability.resolver';
@@ -173,6 +174,9 @@ export async function bootstrapApplication(
   // retain their own conditional caching semantics.
   app.set('etag', false);
   app.use(requestContextMiddleware);
+  // Mount HTTP access logging before route-specific body parsers so early 413
+  // rejections still emit standard finish logs correlated with requestId.
+  app.use(createHttpLoggerMiddleware());
   app.use((request, response, next) => {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow');
     const originalWriteHead = response.writeHead.bind(response);

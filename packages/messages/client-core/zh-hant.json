@@ -7804,6 +7804,7 @@
       "coachReviewIncomplete": "教練評估尚未完成，請等待回覆結束後再確認。",
       "planChanged": "正式課表在草稿產生後已發生變化，請放棄目前草稿或讓教練依最新課表重新調整。",
       "operationInProgress": "目前仍有處理中的課表操作，請稍候完成後再試。",
+      "concurrentConflict": "日曆正在同步其他更新，請稍後再點一次確認儲存。",
       "conflictRefreshNeeded": "部分日期與休息日或賽事存在衝突，已載入最新衝突資訊，請核對後再確認。",
       "scheduleInvalid": "目前課表變更與排期規則衝突，請調整衝突課次後再確認。",
       "zoneImpactPower": "將重算功率區間",

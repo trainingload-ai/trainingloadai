@@ -7707,6 +7707,7 @@
       "coachReviewIncomplete": "Warte, bis die Coach-Auswertung abgeschlossen ist, bevor du bestätigst.",
       "planChanged": "Der veröffentlichte Plan hat sich nach dem Erstellen dieses Entwurfs geändert. Verwirf ihn oder lass ihn vom Coach neu anpassen.",
       "operationInProgress": "Ein anderer Kalendervorgang läuft noch. Warte kurz und versuche es erneut.",
+      "concurrentConflict": "Dein Kalender wurde im Hintergrund aktualisiert. Versuche bitte gleich noch einmal zu bestätigen.",
       "conflictRefreshNeeded": "Einige Termine überschneiden sich mit Ruhetagen oder Wettkämpfen. Die aktuellen Konflikte wurden geladen; prüfe sie vor der Bestätigung.",
       "scheduleInvalid": "Diese Änderungen stehen im Konflikt mit deinen Planungsregeln. Passe die betroffenen Einheiten vor der Bestätigung an.",
       "zoneImpactPower": "Berechnet Leistungszonen neu",

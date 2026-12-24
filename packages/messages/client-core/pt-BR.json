@@ -7707,6 +7707,7 @@
       "coachReviewIncomplete": "Aguarde a conclusão da avaliação do treinador antes de confirmar.",
       "planChanged": "O calendário publicado mudou após a criação deste rascunho. Descarte-o ou peça ao treinador para reajustar.",
       "operationInProgress": "Outra operação de calendário ainda está em andamento. Aguarde um momento e tente novamente.",
+      "concurrentConflict": "Seu calendário foi atualizado em segundo plano. Tente confirmar novamente em instantes.",
       "conflictRefreshNeeded": "Algumas datas coincidem com dias de descanso ou competições. Os conflitos atuais foram carregados; revise antes de confirmar.",
       "scheduleInvalid": "Essas alterações entram em conflito com as regras da sua agenda. Ajuste as sessões em conflito antes de confirmar.",
       "zoneImpactPower": "Recalcula as zonas de potência",

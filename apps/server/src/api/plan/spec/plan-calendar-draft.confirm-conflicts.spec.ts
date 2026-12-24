@@ -181,7 +181,7 @@ function createServiceHarness(options: {
     {} as never,
   );
 
-  return { service, starts, tx };
+  return { service, starts, tx, prisma };
 }
 
 function makeReadyDraftRow(overrides?: {
@@ -629,6 +629,93 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
         errorCode: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
       }),
     ).toEqual({ kind: 'operation_in_progress' });
+    expect(
+      classifyCalendarDraftError({
+        status: 409,
+        errorCode: 'CALENDAR_CONCURRENT_CONFLICT',
+      }),
+    ).toEqual({ kind: 'concurrent_conflict' });
+  });
+
+  it('maps exhausted P2034 serialization/deadlock retries in confirm() to HTTP 409 CALENDAR_CONCURRENT_CONFLICT instead of HTTP 500', async () => {
+    const draftRow = {
+      id: 'draft-p2034',
+      userId: 'user-1',
+      planId: 'plan-1',
+      current: true,
+      revision: 4,
+      updatedAt: new Date('2026-12-12T04:00:00.000Z'),
+      data: {
+        id: 'draft-p2034',
+        planId: 'plan-1',
+        title: 'Primary Plan',
+        revision: 4,
+        stage: 'READY',
+        edits: [],
+        workouts: {},
+        progress: { completed: 1, total: 1 },
+        review: {
+          adjustmentId: 'adj-p2034',
+          versionId: 'ver-p2034',
+          revision: 4,
+        },
+        updatedAt: '2026-12-12T04:00:00.000Z',
+      },
+    };
+    const { service, prisma } = createServiceHarness({ draftRow });
+    prisma.$transaction.mockRejectedValue(
+      Object.assign(
+        new Error(
+          'Transaction failed due to a write conflict or a deadlock. Please retry your transaction',
+        ),
+        { code: 'P2034' },
+      ),
+    );
+
+    let thrown: unknown;
+    try {
+      await service.confirm('user-1', 'plan-1', 'draft-p2034', 4);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(3);
+    expect(thrown).toBeInstanceOf(ConflictException);
+    expect(thrown).toMatchObject({
+      status: 409,
+      response: { code: 'CALENDAR_CONCURRENT_CONFLICT' },
+    });
+
+    const json = jest.fn();
+    const response = {
+      header: jest.fn().mockReturnThis(),
+      json,
+      status: jest.fn().mockReturnThis(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          url: '/plans/plan-1/calendar-working-draft/draft-p2034/confirm',
+        }),
+        getResponse: () => response,
+      }),
+    } as unknown as ArgumentsHost;
+    const filterLogger = { warn: jest.fn(), error: jest.fn() };
+    new HttpExceptionFilter(filterLogger as unknown as Logger).catch(
+      thrown as ConflictException,
+      host,
+    );
+
+    expect(response.status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 409,
+        error_code: 'CALENDAR_CONCURRENT_CONFLICT',
+        errorCode: 'CALENDAR_CONCURRENT_CONFLICT',
+      }),
+    );
+    expect(filterLogger.error).not.toHaveBeenCalled();
   });
 
   it('R3: does not load unselected pending proposals when pendingProposalIds is undefined or empty', async () => {

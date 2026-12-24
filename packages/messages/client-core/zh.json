@@ -8324,6 +8324,7 @@
       "coachReviewIncomplete": "教练评估尚未完成，请等待回复结束后再确认。",
       "planChanged": "正式课表在草稿生成后已发生变化，请放弃当前草稿或让教练基于最新课表重新调整。",
       "operationInProgress": "当前仍有正在处理的课表操作，请稍候完成后再试。",
+      "concurrentConflict": "日历正在同步其他更新，请稍后再点一次确认保存。",
       "conflictRefreshNeeded": "部分日期与休息日或赛事存在冲突，已加载最新冲突信息，请核对后再确认。",
       "scheduleInvalid": "当前课表变更与排期规则冲突，请调整冲突课次后再确认。",
       "zoneImpactPower": "将重算功率区间",

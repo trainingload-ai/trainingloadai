@@ -189,6 +189,7 @@
     "calendar_plan_changed": "正式課表在草稿產生後已發生變化，請放棄目前草稿或依最新課表重新調整。",
     "calendar_course_changed": "目標課程已在正式課表中變更，請重新整理行事曆後重試。",
     "calendar_draft_operation_in_progress": "目前仍有進行中的課表操作，請等待完成後再試。",
+    "calendar_concurrent_conflict": "日曆正在同步其他更新，請稍後再點一次確認儲存。",
     "ai_operation_access_required": "目前無法使用 AI，請檢查執行個體設定或帳戶權限。",
     "ai_operation_in_progress": "已有一項 AI 操作正在進行，請等待完成後再試。",
     "ai_operation_completion_pending": "上一項 AI 操作仍在完成收尾，請稍後再試。",

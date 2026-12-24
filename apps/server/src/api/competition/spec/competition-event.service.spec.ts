@@ -13,6 +13,10 @@ import { CompetitionEventService } from '../competition-event.service';
 import { CompetitionRepository } from '../persistence/competition.repository';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
 import { SportCatalogRepository } from '@/sports/persistence/sport-catalog.repository';
+import {
+  HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+  REGISTERED_ADVISORY_XACT_LOCK_SQL,
+} from '@/prisma/hashtext-advisory-lock';
 
 function createService(prisma: object) {
   return new CompetitionEventService(
@@ -361,5 +365,68 @@ describe('CompetitionEventService', () => {
         actorType: 'IMPORT',
       }),
     });
+  });
+
+  it('acquires the per-user advisory xact lock inside create and update transactions', async () => {
+    const created = eventRow();
+    const updatedRow = eventRow({ title: 'Updated marathon', version: 2 });
+    const executeRawUnsafe = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue(1);
+    const tx = {
+      $executeRawUnsafe: executeRawUnsafe,
+      competitionEvent: {
+        create: asyncMock(created),
+        updateMany: asyncMock({ count: 1 }),
+        findUniqueOrThrow: asyncMock(updatedRow),
+      },
+      competitionEventRevision: {
+        create: asyncMock({}),
+      },
+    };
+    const service = createService({
+      competitionEvent: {
+        findUnique: asyncMock(null),
+        findFirst: asyncMock(created),
+      },
+      sportDefinition: { findUnique: jest.fn() },
+      $transaction: jest.fn(async (callback: (value: typeof tx) => unknown) =>
+        callback(tx),
+      ),
+    });
+
+    await service.create('user-lock-1', {
+      input: createInput(),
+      source: CompetitionEventSource.MANUAL,
+      actorType: 'USER',
+    });
+    expect(executeRawUnsafe).toHaveBeenNthCalledWith(
+      1,
+      HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+      'user-lock-1',
+    );
+    expect(executeRawUnsafe).toHaveBeenNthCalledWith(
+      2,
+      REGISTERED_ADVISORY_XACT_LOCK_SQL,
+      'user-lock-1',
+    );
+
+    executeRawUnsafe.mockClear();
+    await service.update({
+      userId: 'user-lock-1',
+      eventId: created.id,
+      input: { expectedVersion: 1, title: 'Updated marathon' },
+      actorType: 'USER',
+    });
+    expect(executeRawUnsafe).toHaveBeenNthCalledWith(
+      1,
+      HASHTEXT_ADVISORY_XACT_LOCK_SQL,
+      'user-lock-1',
+    );
+    expect(executeRawUnsafe).toHaveBeenNthCalledWith(
+      2,
+      REGISTERED_ADVISORY_XACT_LOCK_SQL,
+      'user-lock-1',
+    );
   });
 });
