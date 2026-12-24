@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { AiDataConsentSource } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +22,11 @@ export function AiDataConsentPrompt({
   variant?: "default" | "compact";
 }) {
   const t = useTranslations("AiDataConsent");
+  const consentRequired = useIsAiDataConsentRequired();
   const [open, setOpen] = useState(false);
   const compact = variant === "compact";
+
+  if (!consentRequired) return null;
 
   return (
     <>

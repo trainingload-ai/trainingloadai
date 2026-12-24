@@ -18,6 +18,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { useDeviceTimezone } from "@/hooks/use-device-timezone";
 import { useAiDataConsent } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import { featureAllowed, useFeatureAccess } from "@/api/feature-access";
 
 type PlanPresentation = {
@@ -59,9 +60,10 @@ export function PlanExecutionAdviceCard({
   const titleId = useId();
   const tShared = useTranslations("SharedUI");
   const deviceTimezone = useDeviceTimezone();
-  const consent = useAiDataConsent();
+  const consentRequired = useIsAiDataConsentRequired();
+  const consent = useAiDataConsent({ enabled: consentRequired });
   const access = useFeatureAccess();
-  const hasAiDataConsent = consent.data?.granted === true;
+  const hasAiDataConsent = !consentRequired || consent.data?.granted === true;
   const hasPlanAdviceAccess = featureAllowed(access.data, "ai.planAdvice");
   const adviceKey = {
     surface,
@@ -90,7 +92,7 @@ export function PlanExecutionAdviceCard({
       }),
     enabled:
       deviceTimezone !== null &&
-      consent.isFetchedAfterMount &&
+      (!consentRequired || consent.isFetchedAfterMount) &&
       hasPlanAdviceAccess,
     meta: { errorSurface: "silent" },
     staleTime: 10 * 60 * 1000,

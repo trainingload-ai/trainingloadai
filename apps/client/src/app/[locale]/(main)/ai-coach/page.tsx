@@ -10,6 +10,7 @@ import {
   AI_COACH_SESSIONS_SIDEBAR_QUERY_KEY,
   queryKeys,
 } from "@/lib/query-keys";
+import { isAiDataConsentRequired } from "@/api/runtime-capabilities-shared";
 import { fetchAiCoachPageServerData } from "@/server/ai-coach-server";
 import { AiCoachClientLoader } from "./ai-coach-client-loader";
 import { AiCoachPageSkeleton } from "./coach-page-skeleton";
@@ -66,7 +67,11 @@ async function AiCoachWithServerData({
       { updatedAt },
     );
   }
-  const hasAiDataConsent = serverData.aiDataConsent?.granted === true;
+  const consentRequired = isAiDataConsentRequired(
+    serverData.runtimeCapabilities,
+  );
+  const hasAiDataConsent =
+    !consentRequired || serverData.aiDataConsent?.granted === true;
 
   if (hasAiDataConsent && serverData.sid && serverData.messages !== undefined) {
     queryClient.setQueryData(

@@ -1641,6 +1641,7 @@ function EmptyHomePage({
   workbench,
   isTodayAdviceLoading = false,
   isTodayAdviceConsentRequired = false,
+  isTodayAdviceAiNotConfigured = false,
   isTodayAdviceAccessDenied = false,
   todayAdviceAccessState = "ENABLED",
   todayAdviceRefreshState = "IDLE",
@@ -1654,6 +1655,7 @@ function EmptyHomePage({
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
   isTodayAdviceLoading?: boolean;
   isTodayAdviceConsentRequired?: boolean;
+  isTodayAdviceAiNotConfigured?: boolean;
   isTodayAdviceAccessDenied?: boolean;
   todayAdviceAccessState?: TodaySuggestionAccessState;
   todayAdviceRefreshState?: TodaySuggestionRefreshState;
@@ -1672,6 +1674,7 @@ function EmptyHomePage({
               refreshState={todayAdviceRefreshState}
               isLoading={isTodayAdviceLoading}
               isConsentRequired={isTodayAdviceConsentRequired}
+              isAiNotConfigured={isTodayAdviceAiNotConfigured}
               isAccessDenied={isTodayAdviceAccessDenied}
               canRecordInteractions={canRecordTodayAdviceInteractions}
               onMarkOpened={onMarkTodayAdviceOpened}
@@ -2056,6 +2059,7 @@ export default function V2HomePageClient({
     suggestion: resolvedTodaySuggestion,
     isLoading: isTodayAdviceLoading,
     isConsentRequired: isTodayAdviceConsentRequired,
+    isAiNotConfigured: isTodayAdviceAiNotConfigured,
     isAccessDenied: isTodayAdviceAccessDenied,
     isVerified: isTodayAdviceVerified,
     markSuggestionOpened: handleMarkTodayAdviceOpened,
@@ -2311,6 +2315,7 @@ export default function V2HomePageClient({
           todayAdviceRefreshState={todayAdviceRefreshState}
           isTodayAdviceLoading={isTodayAdviceLoading}
           isTodayAdviceConsentRequired={isTodayAdviceConsentRequired}
+          isTodayAdviceAiNotConfigured={isTodayAdviceAiNotConfigured}
           isTodayAdviceAccessDenied={isTodayAdviceAccessDenied}
           canRecordTodayAdviceInteractions={isTodayAdviceVerified}
           onMarkTodayAdviceOpened={handleMarkTodayAdviceOpened}
@@ -2354,6 +2359,7 @@ export default function V2HomePageClient({
               refreshState={todayAdviceRefreshState}
               isLoading={isTodayAdviceLoading}
               isConsentRequired={isTodayAdviceConsentRequired}
+              isAiNotConfigured={isTodayAdviceAiNotConfigured}
               isAccessDenied={isTodayAdviceAccessDenied}
               canRecordInteractions={isTodayAdviceVerified}
               onMarkOpened={handleMarkTodayAdviceOpened}

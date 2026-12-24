@@ -998,7 +998,7 @@
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 524
+          "line": 539
         }
       ]
     },
@@ -1035,7 +1035,7 @@
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 526
+          "line": 541
         }
       ]
     },
@@ -1221,7 +1221,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 562
+          "line": 579
         }
       ]
     },
@@ -1310,7 +1310,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 115
+          "line": 116
         }
       ]
     },
@@ -1677,7 +1677,7 @@
       "references": [
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.service.ts",
-          "line": 20
+          "line": 28
         }
       ]
     },
@@ -2512,7 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 986
+          "line": 1004
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -2536,7 +2536,7 @@
         },
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 526
+          "line": 534
         },
         {
           "file": "apps/server/src/self-host/self-host-owner.guard.ts",
@@ -4554,7 +4554,7 @@
       "references": [
         {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 138
+          "line": 102
         }
       ]
     },
@@ -4646,8 +4646,16 @@
           "line": 21
         },
         {
+          "file": "apps/client/src/api/runtime-capabilities-shared.ts",
+          "line": 101
+        },
+        {
+          "file": "apps/client/src/api/runtime-capabilities-shared.ts",
+          "line": 121
+        },
+        {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 92
+          "line": 55
         },
         {
           "file": "apps/client/src/api/self-host-bootstrap.ts",
@@ -4655,7 +4663,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
-          "line": 132
+          "line": 134
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",
@@ -4668,10 +4676,6 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
           "line": 146
-        },
-        {
-          "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1243
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
@@ -4688,10 +4692,6 @@
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
           "line": 20
-        },
-        {
-          "file": "apps/client/src/hooks/useSelfHostAiAccess.ts",
-          "line": 9
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
@@ -4719,7 +4719,11 @@
         },
         {
           "file": "apps/client/src/server/ai-coach-server.ts",
-          "line": 170
+          "line": 132
+        },
+        {
+          "file": "apps/client/src/server/ai-coach-server.ts",
+          "line": 171
         },
         {
           "file": "apps/client/src/server/calendar-server.ts",
@@ -4728,6 +4732,10 @@
         {
           "file": "apps/client/src/server/v2-home-server.ts",
           "line": 204
+        },
+        {
+          "file": "apps/client/src/server/v2-home-server.ts",
+          "line": 360
         },
         {
           "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",

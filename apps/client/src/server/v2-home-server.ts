@@ -357,11 +357,15 @@ async function executeFetchV2HomeDirect(
       );
     },
   );
-  const aiDataConsentPromise = fetchServerResult<AiDataConsentStatus>(
-    sourceHeaders,
-    "/ai/data-consent",
-    { timeoutMs: criticalTimeoutMs },
-  );
+  const isSelfHost = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+  const aiDataConsentPromise = isSelfHost
+    ? Promise.resolve<FetchResult<AiDataConsentStatus>>({
+        ok: true,
+        data: null,
+      })
+    : fetchServerResult<AiDataConsentStatus>(sourceHeaders, "/ai/data-consent", {
+        timeoutMs: criticalTimeoutMs,
+      });
   const userSettingsPromise = fetchServerResult<UserSettings>(
     sourceHeaders,
     "/users/settings",
@@ -406,7 +410,7 @@ async function executeFetchV2HomeDirect(
   // SSR strictly uses read-only `peekCached()` (`POST /ai/today-suggestion` with `cachedOnly: true`)
   // and never fires an 800ms live generation request that would orphan a background LLM run.
   const cachedTodaySuggestion =
-    !isPublicDemo && aiDataConsent?.granted === false
+    !isPublicDemo && !isSelfHost && aiDataConsent?.granted === false
       ? null
       : cachedTodaySuggestionRes.ok
         ? cachedTodaySuggestionRes.data

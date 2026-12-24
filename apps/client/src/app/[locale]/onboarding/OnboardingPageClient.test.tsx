@@ -6,6 +6,7 @@ import { OnboardingPageClient } from "./OnboardingPageClient";
 const mocks = vi.hoisted(() => ({
   isMobile: true,
   preferredSports: ["STRENGTH"] as string[],
+  deployment: "managed" as "managed" | "self-host",
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -87,9 +88,15 @@ vi.mock("@/api/self-host-bootstrap", () => ({
 
 vi.mock("@/api/runtime-capabilities", () => ({
   useRuntimeCapabilities: () => ({
-    data: { deployment: "managed", capabilities: {} },
+    data: {
+      deployment: mocks.deployment,
+      aiDataConsentRequired: mocks.deployment !== "self-host",
+      capabilities: {},
+    },
     isLoading: false,
   }),
+  isSelfHostRuntime: (caps?: { deployment?: string; aiDataConsentRequired?: boolean }) =>
+    caps?.aiDataConsentRequired === false || caps?.deployment === "self-host",
 }));
 
 vi.mock("@/api/use-user", () => ({
@@ -176,6 +183,7 @@ describe("OnboardingPageClient", () => {
   beforeEach(() => {
     mocks.isMobile = true;
     mocks.preferredSports = ["STRENGTH"];
+    mocks.deployment = "managed";
     window.history.replaceState({}, "", "/zh/onboarding");
   });
 
@@ -247,5 +255,21 @@ describe("OnboardingPageClient", () => {
     expect(footer).toContainElement(declineButton);
     expect(footer).toContainElement(backButton);
     expect(scrollRegion).not.toContainElement(acceptButton);
+  });
+
+  it("skips Cloud AI consent disclosure on step 8 in Self-host / Desktop mode", async () => {
+    mocks.deployment = "self-host";
+    mocks.isMobile = false;
+    window.history.replaceState({}, "", "/zh/onboarding?step=ai-provider");
+
+    render(<OnboardingPageClient />);
+
+    expect(
+      screen.queryByRole("button", { name: "accept" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "decline" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("processingLabel")).not.toBeInTheDocument();
   });
 });

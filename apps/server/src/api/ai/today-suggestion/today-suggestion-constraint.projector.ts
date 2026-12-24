@@ -345,15 +345,22 @@ export class TodaySuggestionConstraintProjector {
           : Promise.resolve(false),
       ]);
     const allowAi = args.allowAi && !deletionPending;
-    const accessState: TodaySuggestionAccessState = !allowAi
-      ? 'AI_DISABLED'
-      : !featureAllowedForUser
-        ? 'ACCESS_DENIED'
-        : 'ENABLED';
     const aiState =
       typeof this.runtimeCapabilities?.snapshot === 'function'
         ? this.runtimeCapabilities.snapshot().capabilities.ai.state
         : undefined;
+    const aiNotConfigured = [
+      'not_configured',
+      'disabled',
+      'misconfigured',
+    ].includes(aiState ?? '');
+    const accessState: TodaySuggestionAccessState = !allowAi
+      ? 'AI_DISABLED'
+      : !featureAllowedForUser
+        ? 'ACCESS_DENIED'
+        : aiNotConfigured
+          ? 'AI_NOT_CONFIGURED'
+          : 'ENABLED';
     return {
       accessState,
       allowAi,
@@ -537,16 +544,24 @@ export class TodaySuggestionConstraintProjector {
     const tomorrowDate = nextDate(date);
     const runtime = this.runtimeCapabilities.snapshot();
     const aiCapability = runtime.capabilities.ai;
+    const aiNotConfigured = [
+      'not_configured',
+      'disabled',
+      'misconfigured',
+    ].includes(aiCapability.state ?? '');
     const timezone = execution.anchor.timezone;
     const timeContext = todaySuggestionTimeContext(date, timezone);
 
     // Only build shared AI facts (health/sleep/HRV + athlete.md memory) when
-    // BOTH user AI consent and feature entitlement allow AI generation.
-    // Never pass `allowAi: false` on behalf of a free-tier user, which used to
-    // overwrite `allowAi` via `sharedFacts.status === 'DISABLED'` and mislabel
-    // ACCESS_DENIED as AI_DISABLED.
+    // user AI consent, feature entitlement, and AI provider config all allow
+    // AI generation. Never pass `allowAi: false` on behalf of a free-tier user,
+    // which used to overwrite `allowAi` via `sharedFacts.status === 'DISABLED'`
+    // and mislabel ACCESS_DENIED as AI_DISABLED.
     const shouldBuildSharedFacts =
-      Boolean(this.facts) && args.allowAi && featureAllowedForUser;
+      Boolean(this.facts) &&
+      args.allowAi &&
+      featureAllowedForUser &&
+      !aiNotConfigured;
 
     const [
       coverage,
@@ -675,7 +690,8 @@ export class TodaySuggestionConstraintProjector {
     );
 
     // Strictly separate `allowAi` (user AI consent + not pending deletion) from
-    // `featureAllowed` (membership / feature entitlement).
+    // `featureAllowed` (membership / feature entitlement) and runtime AI key
+    // configuration (`AI_NOT_CONFIGURED`).
     const allowAi =
       args.allowAi &&
       !userDeletionRow &&
@@ -684,7 +700,9 @@ export class TodaySuggestionConstraintProjector {
       ? 'AI_DISABLED'
       : !featureAllowedForUser
         ? 'ACCESS_DENIED'
-        : 'ENABLED';
+        : aiNotConfigured
+          ? 'AI_NOT_CONFIGURED'
+          : 'ENABLED';
 
     const coachState = sharedFacts
       ? this.coachState.forFactRevision(

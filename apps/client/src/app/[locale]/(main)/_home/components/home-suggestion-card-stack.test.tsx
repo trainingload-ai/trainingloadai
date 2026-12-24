@@ -56,6 +56,15 @@ vi.mock("@/components/coach-panel/CoachPanelProvider", async () => {
   };
 });
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    children,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
   usePathname: () => "/",
   useRouter: () => ({ push: mocks.push }),
 }));
@@ -521,5 +530,40 @@ describe("HomeSuggestionCardStack", () => {
     fireEvent.click(screen.getByTestId("today-advice"));
     expect(onMarkOpened).not.toHaveBeenCalled();
     expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+  });
+
+  it("renders AI_NOT_CONFIGURED card with direct link to Self-hosted AI settings and never opens AiDataConsentDialog", () => {
+    const prevSelfHost = process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+    try {
+      const queryClient = new QueryClient();
+      render(
+        <QueryClientProvider client={queryClient}>
+          <HomeSuggestionCardStack
+            suggestion={{ ...suggestion, payload: null }}
+            accessState="AI_NOT_CONFIGURED"
+            isAiNotConfigured
+          />
+        </QueryClientProvider>,
+      );
+
+      const card = screen.getByTestId("today-advice");
+      expect(card).toHaveAttribute("data-access-state", "AI_NOT_CONFIGURED");
+      expect(
+        screen.getByText("aiTodaySuggestion.aiNotConfiguredHeadline"),
+      ).toBeVisible();
+      expect(
+        screen.getByText("aiTodaySuggestion.aiNotConfiguredSummary"),
+      ).toBeVisible();
+      const configureLink = screen.getByRole("link", {
+        name: "aiTodaySuggestion.configureAiProvider",
+      });
+      expect(configureLink).toHaveAttribute("href", "/settings#self-host-ai");
+      expect(screen.queryByTestId("home-ai-consent-dialog")).toBeNull();
+    } finally {
+      if (prevSelfHost === undefined)
+        delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+      else process.env.NEXT_PUBLIC_SELF_HOST_MODE = prevSelfHost;
+    }
   });
 });

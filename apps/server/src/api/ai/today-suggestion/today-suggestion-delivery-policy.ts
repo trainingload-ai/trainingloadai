@@ -248,7 +248,9 @@ export class TodaySuggestionDeliveryPolicy {
       const reasonCode: TodaySuggestionDeliveryReason =
         response.accessState === 'AI_DISABLED'
           ? 'AI_DISABLED'
-          : 'ACCESS_DENIED';
+          : response.accessState === 'AI_NOT_CONFIGURED'
+            ? 'AI_NOT_CONFIGURED'
+            : 'ACCESS_DENIED';
       return {
         version: 2,
         suggestionId: `v2-compat:${reasonCode.toLowerCase()}`,

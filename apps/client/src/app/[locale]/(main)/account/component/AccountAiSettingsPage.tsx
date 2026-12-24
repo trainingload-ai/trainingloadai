@@ -19,7 +19,7 @@ export function AccountAiSettingsPage() {
   const tConsent = useTranslations("AiDataConsent");
   const tSelfHostAi = useTranslations("SelfHostAiSettings");
   const selfHostAi = useSelfHostAiAccess();
-  const showSelfHostAi = selfHostAi.isOwner;
+  const showSelfHostAi = selfHostAi.isSelfHost || selfHostAi.isOwner;
   const title = showSelfHostAi
     ? tSelfHostAi("title")
     : tConsent("settingsTitle");

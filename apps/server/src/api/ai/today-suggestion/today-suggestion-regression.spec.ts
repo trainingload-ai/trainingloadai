@@ -1240,18 +1240,19 @@ describe('activity-first today suggestion regressions', () => {
     expect(result.suggestion).not.toBeNull();
   });
 
-  it('surfaces ERROR when AI is not configured (0 DB writes) and generates once configuration is enabled', async () => {
+  it('surfaces AI_NOT_CONFIGURED when AI is not configured (0 DB writes) and generates once configuration is enabled', async () => {
     const { service, runtimeAi, agent, prisma } = harness();
     runtimeAi.state = 'not_configured';
     const unconfigured = await service.get(args);
-    expect(unconfigured.accessState).toBe('ENABLED');
-    expect(unconfigured.refreshState).toBe('ERROR');
+    expect(unconfigured.accessState).toBe('AI_NOT_CONFIGURED');
+    expect(unconfigured.refreshState).toBe('IDLE');
     expect(unconfigured.suggestion).toBeNull();
     expect(agent.run).not.toHaveBeenCalled();
     expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
 
     runtimeAi.state = 'enabled';
     const recovered = await service.get(args);
+    expect(recovered.accessState).toBe('ENABLED');
     expect(recovered.refreshState).toBe('IDLE');
     expect(recovered.suggestion).not.toBeNull();
     expect(agent.run).toHaveBeenCalledTimes(1);

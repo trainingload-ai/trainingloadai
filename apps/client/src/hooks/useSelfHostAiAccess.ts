@@ -1,12 +1,13 @@
-import { useRuntimeCapabilities } from "@/api/runtime-capabilities";
+import {
+  isSelfHostRuntime,
+  useRuntimeCapabilities,
+} from "@/api/runtime-capabilities";
 import { useSelfHostAiConfiguration } from "@/api/self-host-ai-configuration";
 import { ApiFetchError } from "@/lib/api";
 
 export function useSelfHostAiAccess() {
   const capabilities = useRuntimeCapabilities();
-  const isSelfHost =
-    capabilities.data?.deployment === "self-host" ||
-    Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+  const isSelfHost = isSelfHostRuntime(capabilities.data);
   const configuration = useSelfHostAiConfiguration(isSelfHost);
   const accessDenied =
     configuration.error instanceof ApiFetchError &&

@@ -75,21 +75,23 @@ export class AiDataConsentService {
     @Optional() private readonly events?: EventEmitter2,
   ) {}
 
+  isConsentRequired(): boolean {
+    return !isSelfHostEnvironment(process.env);
+  }
+
   async getStatus(
     userId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<AiDataConsentStatus> {
     const provider = getCoachUpstreamProvider();
     const recipient = providerRecipient(provider);
-    // In Self-host the instance Owner chooses and configures the upstream.
-    // That instance-level action replaces the per-account Cloud consent flow.
-    if (isSelfHostEnvironment(process.env)) {
-      const granted = provider !== null;
+    // Self-host and Desktop personal editions do not require Cloud third-party
+    // data-sharing consent or any AI_DATA_CONSENT env/database flag. Provider
+    // readiness is gated independently by RuntimeCapabilityService / AI key config.
+    if (!this.isConsentRequired()) {
       return {
-        state: granted
-          ? AiDataConsentState.GRANTED
-          : AiDataConsentState.UNAVAILABLE,
-        granted,
+        state: AiDataConsentState.GRANTED,
+        granted: true,
         promptRequired: false,
         required: false,
         version: 'self-host-owner-configuration-v1',
@@ -141,6 +143,10 @@ export class AiDataConsentService {
     source: AiDataConsentSource;
     locale?: string;
   }): Promise<AiDataConsentStatus> {
+    // Self-host and Desktop personal editions never persist Cloud consent rows.
+    if (!this.isConsentRequired()) {
+      return this.getStatus(args.userId);
+    }
     const provider = getCoachUpstreamProvider();
     if (args.granted && !provider) {
       throw new BusinessException({
@@ -184,10 +190,12 @@ export class AiDataConsentService {
   }
 
   async isGranted(userId: string, tx?: Prisma.TransactionClient) {
+    if (!this.isConsentRequired()) return true;
     return (await this.getStatus(userId, tx)).granted;
   }
 
   async assertGranted(userId: string) {
+    if (!this.isConsentRequired()) return;
     if (await this.isGranted(userId)) return;
     throw new BusinessException({
       code: BUSINESS_ERROR_CODE.AI_DATA_CONSENT_REQUIRED,

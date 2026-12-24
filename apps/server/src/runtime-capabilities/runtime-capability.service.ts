@@ -13,11 +13,21 @@ export class RuntimeCapabilityService {
     const snapshot = resolveRuntimeCapabilities(process.env);
     return {
       ...snapshot,
-      edition: snapshot.deployment === 'self-host' ? 'self-host' as const : 'cloud' as const,
-      accountMode: snapshot.deployment === 'self-host' ? 'single-owner' as const : 'multi-user' as const,
+      edition:
+        snapshot.deployment === 'self-host'
+          ? ('self-host' as const)
+          : ('cloud' as const),
+      accountMode:
+        snapshot.deployment === 'self-host'
+          ? ('single-owner' as const)
+          : ('multi-user' as const),
       singleOwner: snapshot.deployment === 'self-host',
+      aiDataConsentRequired: snapshot.deployment !== 'self-host',
       apiVersion: 1 as const,
-      version: process.env.APP_VERSION?.trim() || process.env.npm_package_version || 'development',
+      version:
+        process.env.APP_VERSION?.trim() ||
+        process.env.npm_package_version ||
+        'development',
     };
   }
 

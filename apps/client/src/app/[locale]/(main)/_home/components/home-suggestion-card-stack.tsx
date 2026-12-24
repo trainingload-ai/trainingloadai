@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TodayAdviceCardSkeleton } from "@/components/charts/ChartSkeleton";
 import { AiDataConsentDialog } from "@/components/ai-consent/AiDataConsentDialog";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
+import { Link, useRouter } from "@/i18n/navigation";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
@@ -120,6 +122,7 @@ export function HomeSuggestionCardStack({
   suggestionPreviewLeading,
   isLoading = false,
   isConsentRequired = false,
+  isAiNotConfigured = false,
   isAccessDenied = false,
   canRecordInteractions = true,
   onMarkOpened,
@@ -132,6 +135,7 @@ export function HomeSuggestionCardStack({
   suggestionPreviewLeading?: ReactNode;
   isLoading?: boolean;
   isConsentRequired?: boolean;
+  isAiNotConfigured?: boolean;
   isAccessDenied?: boolean;
   canRecordInteractions?: boolean;
   onMarkOpened?: (generationToken: string) => void;
@@ -140,6 +144,8 @@ export function HomeSuggestionCardStack({
   const t = useTranslations("V2HomePage");
   const tShared = useTranslations("SharedUI");
   const format = useFormatter();
+  const router = useRouter();
+  const consentRequired = useIsAiDataConsentRequired();
   const publicDemo = usePublicDemo();
   const viewerSession = useViewerSession();
   const viewerSessionPending = Boolean(viewerSession.isPending);
@@ -155,9 +161,11 @@ export function HomeSuggestionCardStack({
 
   const effectiveAccessState: TodaySuggestionAccessState = isConsentRequired
     ? "AI_DISABLED"
-    : isAccessDenied
-      ? "ACCESS_DENIED"
-      : accessState;
+    : isAiNotConfigured
+      ? "AI_NOT_CONFIGURED"
+      : isAccessDenied
+        ? "ACCESS_DENIED"
+        : accessState;
 
   const payload =
     effectiveAccessState === "ENABLED" ? (suggestion.payload ?? null) : null;
@@ -267,8 +275,14 @@ export function HomeSuggestionCardStack({
 
   const handleAskTrainingloadAi = async () => {
     if (openingCoach || publicDemo.active) return;
+    if (effectiveAccessState === "AI_NOT_CONFIGURED") {
+      router.push("/settings#self-host-ai");
+      return;
+    }
     if (effectiveAccessState === "AI_DISABLED") {
-      setConsentDialogOpen(true);
+      if (consentRequired) {
+        setConsentDialogOpen(true);
+      }
       return;
     }
     if (effectiveAccessState === "ACCESS_DENIED") {
@@ -324,10 +338,12 @@ export function HomeSuggestionCardStack({
       } catch (error) {
         if (error instanceof ApiFetchError) {
           if (error.status === 403) {
-            setConsentDialogOpen(true);
-            void queryClient.invalidateQueries({
-              queryKey: queryKeys.ai.dataConsent(),
-            });
+            if (consentRequired) {
+              setConsentDialogOpen(true);
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.ai.dataConsent(),
+              });
+            }
             invalidateAdvice();
             void queryClient.invalidateQueries({
               queryKey: queryKeys.home.v2(),
@@ -417,7 +433,37 @@ export function HomeSuggestionCardStack({
       );
     }
 
-    // State C: AI data consent disabled
+    // State C: AI provider not configured (Self-host / Desktop BYOK key missing)
+    if (effectiveAccessState === "AI_NOT_CONFIGURED") {
+      return (
+        <article
+          data-testid="today-advice"
+          data-access-state="AI_NOT_CONFIGURED"
+          className="relative isolate flex min-h-[132px] min-w-0 flex-1 flex-col justify-between gap-3 rounded-card bg-card p-3 shadow-card sm:p-4 pc:min-h-[124px] pc:px-5 pc:py-4"
+        >
+          <div className="space-y-1">
+            <h3
+              id={headlineId}
+              className="text-base font-semibold leading-[22px] text-foreground pc:text-sm pc:leading-5"
+            >
+              {t("aiTodaySuggestion.aiNotConfiguredHeadline")}
+            </h3>
+            <p className="text-sm leading-5 text-muted-foreground pc:leading-6">
+              {t("aiTodaySuggestion.aiNotConfiguredSummary")}
+            </p>
+          </div>
+          <div className="flex items-center justify-end">
+            <Button asChild size="sm" variant="outline">
+              <Link href="/settings#self-host-ai">
+                {t("aiTodaySuggestion.configureAiProvider")}
+              </Link>
+            </Button>
+          </div>
+        </article>
+      );
+    }
+
+    // State D: AI data consent disabled (Cloud only)
     if (effectiveAccessState === "AI_DISABLED") {
       return (
         <article
@@ -436,16 +482,18 @@ export function HomeSuggestionCardStack({
               {t("aiTodaySuggestion.aiDisabledSummary")}
             </p>
           </div>
-          <div className="flex items-center justify-end">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setConsentDialogOpen(true)}
-            >
-              {t("aiTodaySuggestion.enableAiConsent")}
-            </Button>
-          </div>
+          {consentRequired ? (
+            <div className="flex items-center justify-end">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setConsentDialogOpen(true)}
+              >
+                {t("aiTodaySuggestion.enableAiConsent")}
+              </Button>
+            </div>
+          ) : null}
         </article>
       );
     }
@@ -854,7 +902,7 @@ export function HomeSuggestionCardStack({
         </AdaptiveDialogContent>
       </AdaptiveDialog>
 
-      {consentDialogOpen ? (
+      {consentRequired && consentDialogOpen ? (
         <AiDataConsentDialog
           open={consentDialogOpen}
           source="HOME_REMINDER"
