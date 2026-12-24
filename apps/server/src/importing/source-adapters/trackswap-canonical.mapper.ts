@@ -24,6 +24,7 @@ import {
   type CanonicalWorkoutFeel,
 } from '../canonical-activity.types';
 import { fitSegmentChecksum } from '../raw-file-checksum';
+import { isValidGpsCoordinate } from '../cross-source-activity-match.policy';
 
 function isoString(value?: string | number | Date | null) {
   if (!value) return undefined;
@@ -36,7 +37,7 @@ type Coordinate = { lat: number; lng: number };
 
 function coordinate(lat: unknown, lng: unknown): Coordinate | null {
   if (typeof lat !== 'number' || typeof lng !== 'number') return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (!isValidGpsCoordinate(lat, lng)) return null;
   return { lat, lng };
 }
 
@@ -104,13 +105,21 @@ export function fitSubSportName(value: unknown) {
   const names: Record<number, string> = {
     1: 'treadmill',
     3: 'trail',
+    5: 'spin',
     6: 'indoor_cycling',
     7: 'road',
     8: 'mountain',
+    14: 'indoor_rowing',
+    15: 'elliptical',
+    16: 'stair_climbing',
     17: 'lap_swimming',
     18: 'open_water',
     19: 'flexibility_training',
     20: 'strength_training',
+    27: 'indoor_walking',
+    44: 'indoor_snow',
+    45: 'indoor_running',
+    58: 'virtual_activity',
   };
   return Number.isInteger(code) ? names[code] : undefined;
 }
@@ -132,6 +141,11 @@ export function mapTrackSwapSportType(
   const mappings: Record<string, SportType> = {
     RUNNING: 'RUN',
     RUN: 'RUN',
+    ROAD_RUNNING: 'RUN',
+    TREADMILL_RUNNING: 'RUN',
+    TRACK_RUNNING: 'RUN',
+    VIRTUAL_RUN: 'RUN',
+    VIRTUAL_RUNNING: 'RUN',
     WALKING: 'RUN',
     WALK: 'RUN',
     TRAIL_RUNNING: 'RUN',
@@ -140,12 +154,22 @@ export function mapTrackSwapSportType(
     CYCLING: 'CYCLING',
     BIKING: 'CYCLING',
     BIKE: 'CYCLING',
+    ROAD_CYCLING: 'CYCLING',
+    INDOOR_CYCLING: 'CYCLING',
     INDOOR_BIKE: 'CYCLING',
+    VIRTUAL_RIDE: 'CYCLING',
+    VIRTUAL_CYCLING: 'CYCLING',
+    GRAVEL_CYCLING: 'CYCLING',
+    CYCLOCROSS: 'CYCLING',
+    TRACK_CYCLING: 'CYCLING',
     TRAINER: 'CYCLING',
     MOUNTAIN_BIKING: 'CYCLING',
     MTB: 'CYCLING',
     SWIMMING: 'SWIM',
     SWIM: 'SWIM',
+    POOL_SWIMMING: 'SWIM',
+    LAP_SWIMMING: 'SWIM',
+    OPEN_WATER_SWIMMING: 'SWIM',
     STRETCHING: 'STRETCHING',
     FLEXIBILITY_TRAINING: 'STRETCHING',
     YOGA: 'STRETCHING',

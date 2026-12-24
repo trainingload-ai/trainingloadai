@@ -1,67 +1,72 @@
+import type {
+  TodaySuggestionAccessState,
+  TodaySuggestionRefreshState,
+} from "./ai-today-suggestion-contract";
+
+const GENERATING_BACKOFF_MS = [4_000, 8_000, 12_000, 20_000, 30_000] as const;
+const MAX_GENERATING_POLLS = GENERATING_BACKOFF_MS.length;
+const MIN_POLL_MS = 2_000;
+const MAX_POLL_MS = 30_000;
+
 /**
- * Shared Web/App scheduling for today suggestion queries:
- * - Steady advice refreshes at server validUntil.
- * - Cooldown / busy responses honor server retryAt instead of re-polling early.
- * - Transient retry budget stays bound across suggestionId flips between
- *   fallback and cooldown responses and resets only on a healthy delivery.
+ * Shared Web/App polling scheduler for Today Suggestion v3 responses:
+ * - Reads explicit `accessState` and `refreshState` directly (never parses `evidence`).
+ * - Never polls on `IDLE`, `SYNCING`, `ERROR`, or non-enabled access states.
+ * - Bounded stepped backoff polling ONLY while `refreshState === "GENERATING"`.
  */
 export function createTodaySuggestionRefetchInterval() {
   let updatedAt = 0;
-  let transientDeliveries = 0;
+  let generatingPolls = 0;
+
   return (query: {
     state: { data?: unknown; dataUpdatedAt: number; status?: string };
   }): number | false => {
-    if (query.state.status === "error") return false;
+    if (query.state.status === "error") {
+      generatingPolls = 0;
+      updatedAt = query.state.dataUpdatedAt;
+      return false;
+    }
     const data = query.state.data as
       | {
-          suggestionId?: string;
-          validUntil?: string;
-          retryAt?: string;
-          delivery?: { state?: string; reasonCode?: string };
-          evidence?: Array<{ code: string }>;
+          accessState?: TodaySuggestionAccessState;
+          refreshState?: TodaySuggestionRefreshState;
+          retryAfter?: string | null;
         }
       | undefined;
-    if (!data?.suggestionId || !data.validUntil) return false;
-
-    const reasonCode = data.delivery?.reasonCode;
-    const isCooldownOrBusy =
-      reasonCode === "RETRY_COOLDOWN" ||
-      reasonCode === "GENERATION_IN_PROGRESS";
-    const transient =
-      isCooldownOrBusy ||
-      data.delivery?.state === "FACT_FALLBACK" ||
-      reasonCode === "AI_NOT_CONFIGURED" ||
-      data.evidence?.some((item) =>
-        ["ACTIVITY_PROCESSING_PENDING", "WAITING_FOR_DATA"].includes(item.code),
-      );
-
-    if (!transient) {
-      transientDeliveries = 0;
+    if (!data || data.accessState !== "ENABLED") {
+      generatingPolls = 0;
       updatedAt = query.state.dataUpdatedAt;
-      const expiry = Date.parse(data.validUntil);
-      return Number.isFinite(expiry)
-        ? Math.max(1_000, expiry - Date.now())
-        : false;
+      return false;
+    }
+
+    if (data.refreshState !== "GENERATING") {
+      generatingPolls = 0;
+      updatedAt = query.state.dataUpdatedAt;
+      return false;
     }
 
     if (query.state.dataUpdatedAt !== updatedAt) {
       updatedAt = query.state.dataUpdatedAt;
-      transientDeliveries += 1;
+      generatingPolls += 1;
     }
-    if (transientDeliveries >= 5) return false;
+    if (generatingPolls > MAX_GENERATING_POLLS) {
+      return false;
+    }
 
-    const now = Date.now();
-    const retryAt = data.retryAt ? Date.parse(data.retryAt) : Number.NaN;
-    const expiry = Date.parse(data.validUntil);
-    if (isCooldownOrBusy && Number.isFinite(retryAt)) {
-      return Math.max(1_000, retryAt - now);
+    const backoff =
+      GENERATING_BACKOFF_MS[
+        Math.min(
+          GENERATING_BACKOFF_MS.length - 1,
+          Math.max(0, generatingPolls - 1),
+        )
+      ];
+    const retryAfterMs = data.retryAfter ? Date.parse(data.retryAfter) : Number.NaN;
+    if (Number.isFinite(retryAfterMs)) {
+      const delta = retryAfterMs - Date.now();
+      if (delta > 0) {
+        return Math.min(MAX_POLL_MS, Math.max(MIN_POLL_MS, delta));
+      }
     }
-    if (Number.isFinite(retryAt) && Number.isFinite(expiry)) {
-      return Math.max(1_000, Math.max(retryAt, expiry) - now);
-    }
-    if (Number.isFinite(retryAt)) {
-      return Math.max(1_000, retryAt - now);
-    }
-    return Number.isFinite(expiry) ? Math.max(1_000, expiry - now) : false;
+    return backoff;
   };
 }

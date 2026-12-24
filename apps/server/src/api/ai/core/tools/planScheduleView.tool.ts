@@ -10,8 +10,10 @@ import {
 import {
   loadProjectedSchedule,
   summarizeProjectedWorkoutForModel,
+  type ProjectedScheduleRules,
   type ProjectedScheduleWorkout,
 } from './plan-schedule-view.shared';
+import { buildProjectedScheduleSummary } from '../calendar-facts.util';
 
 type ScheduleViewPreset = 'current_week_and_next' | 'current_month';
 
@@ -45,6 +47,7 @@ export type PlanScheduleViewToolOutput = {
     stage: string;
     pendingCount: number;
   };
+  scheduleRules?: ProjectedScheduleRules;
   workouts: ProjectedScheduleWorkout[];
   dayMarkers: CalendarDateContext['markers'];
   competitions: CalendarDateContext['competitions'];
@@ -97,13 +100,22 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
+    summarizeForModel: ({ ctx, output }) => ({
       from: output.from,
       to: output.to,
       plan: output.plan
         ? { id: output.plan.id, title: output.plan.title, status: output.plan.status }
         : null,
       draft: output.draft,
+      ...(output.scheduleRules ? { scheduleRules: output.scheduleRules } : {}),
+      projectedScheduleSummary: buildProjectedScheduleSummary(
+        output.workouts,
+        output.from,
+        output.to,
+        ctx?.calendarWeekStart,
+        42,
+        ctx?.currentTurnCalendar?.date,
+      ),
       workouts: output.workouts.map(summarizeProjectedWorkoutForModel),
       dayMarkers: output.dayMarkers,
       competitions: output.competitions,
@@ -137,6 +149,14 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
         to: safeTo,
         planId: input.planId,
       });
+
+      if (ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION') {
+        return {
+          kind: 'plan_schedule_view',
+          ...snapshot,
+          plan: null,
+        };
+      }
 
       return {
         kind: 'plan_schedule_view',

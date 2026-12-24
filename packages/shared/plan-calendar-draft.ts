@@ -96,15 +96,21 @@ export type CalendarDraftProjectedPmcSummary = {
 export type CalendarDraftLoadGuardrailCode =
   | "WEEKLY_RAMP_HIGH"
   | "PROJECTED_TSB_DEEP_FATIGUE"
-  | "CONSECUTIVE_HARD_DAYS";
+  | "CONSECUTIVE_HARD_DAYS"
+  | "SAME_DAY_DOUBLE_IMPACT"
+  | "SAME_DAY_MULTIPLE_SESSIONS";
 export type CalendarDraftLoadGuardrailWarning = {
   code: CalendarDraftLoadGuardrailCode;
   severity: "warning";
   weekStart?: string;
   date?: string;
+  dayOfWeek?: string;
   rampPct?: number;
   projectedTsb?: number;
   consecutiveDays?: number;
+  sessionCount?: number;
+  sports?: string[];
+  workoutNames?: string[];
   message: string;
 };
 export type CalendarDraftLoadPreview = {

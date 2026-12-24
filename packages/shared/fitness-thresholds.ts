@@ -19,8 +19,13 @@ export type TsbZone =
 
 export type ACRatioZone = "low" | "optimal" | "high" | "danger";
 export type AcRatioZone = ACRatioZone;
+export type PmcDataMaturity = "ESTABLISHED" | "SPARSE" | "ZERO";
+export type AcRatioSuppressionReason = "COLD_START_LOW_CTL";
 export type MonotonyZone = "none" | "low" | "moderate" | "high";
 export type IntensityZone = "none" | "low" | "optimal" | "high";
+
+export const ACWR_MIN_RELIABLE_CTL = 15;
+export const PMC_ESTABLISHED_MIN_SCORED_DAYS = 10;
 
 export const TSB_DOMAIN = { min: -40, max: 40 } as const;
 export const TSB_THRESHOLDS = {
@@ -93,4 +98,66 @@ export function classifyIntensityZone(
   if (value < INTENSITY_DOMAIN.low) return "low";
   if (value <= INTENSITY_DOMAIN.optimal) return "optimal";
   return "high";
+}
+
+export function classifyPmcDataMaturity(input: {
+  ctl?: number | null;
+  scoredDays?: number | null;
+}): PmcDataMaturity {
+  const ctl =
+    typeof input.ctl === "number" && Number.isFinite(input.ctl)
+      ? input.ctl
+      : 0;
+  const scoredDays =
+    typeof input.scoredDays === "number" && Number.isFinite(input.scoredDays)
+      ? input.scoredDays
+      : 0;
+  if (
+    ctl >= ACWR_MIN_RELIABLE_CTL ||
+    scoredDays >= PMC_ESTABLISHED_MIN_SCORED_DAYS
+  ) {
+    return "ESTABLISHED";
+  }
+  if (ctl > 0 || scoredDays > 0) {
+    return "SPARSE";
+  }
+  return "ZERO";
+}
+
+export function computeReliableAcRatio(input: {
+  atl?: number | null;
+  ctl?: number | null;
+  scoredDays?: number | null;
+  dataMaturity?: PmcDataMaturity | null;
+}): {
+  acRatio: number | null;
+  suppressedReason: AcRatioSuppressionReason | null;
+  dataMaturity: PmcDataMaturity;
+} {
+  const atl =
+    typeof input.atl === "number" && Number.isFinite(input.atl)
+      ? input.atl
+      : null;
+  const ctl =
+    typeof input.ctl === "number" && Number.isFinite(input.ctl)
+      ? input.ctl
+      : null;
+  const dataMaturity =
+    input.dataMaturity ??
+    classifyPmcDataMaturity({ ctl, scoredDays: input.scoredDays });
+  if (atl == null || ctl == null || ctl <= 0) {
+    return { acRatio: null, suppressedReason: null, dataMaturity };
+  }
+  if (dataMaturity !== "ESTABLISHED" || ctl < ACWR_MIN_RELIABLE_CTL) {
+    return {
+      acRatio: null,
+      suppressedReason: "COLD_START_LOW_CTL",
+      dataMaturity,
+    };
+  }
+  return {
+    acRatio: Math.round((atl / ctl) * 100) / 100,
+    suppressedReason: null,
+    dataMaturity,
+  };
 }

@@ -150,7 +150,7 @@ describe('WeatherContextService', () => {
 
     expect(weatherProvider.getRemainingDayWeather).toHaveBeenCalledTimes(1);
     expect(weatherProvider.getRemainingDayWeather).toHaveBeenCalledWith(
-      expect.objectContaining({ latitude: 31.23, longitude: 121.474 }),
+      expect.objectContaining({ latitude: 31.23, longitude: 121.47 }),
     );
     expect(first).toEqual(second);
     expect(first).toMatchObject({
@@ -158,8 +158,58 @@ describe('WeatherContextService', () => {
       attribution: { serviceName: 'Weather', modified: true },
     });
     expect(JSON.stringify(first.impact)).not.toMatch(
-      /31\.23|121\.474|temperatureApparent/,
+      /31\.23|121\.47|temperatureApparent/,
     );
+  });
+
+  it('supports persisted locations within the 7-day TTL and rejects locations older than 7 days', async () => {
+    const weatherProvider = provider();
+    const getActiveLocation = jest.fn(async () => ({
+      latitude: 31.23,
+      longitude: 121.47,
+      source: 'ACTIVITY' as const,
+      observedAt: new Date(now.getTime() - 3 * 86_400_000),
+      capturedAt: new Date(now.getTime() - 3 * 86_400_000).toISOString(),
+      accuracyMeters: null,
+    }));
+    const service = new WeatherContextService(
+      config(true) as never,
+      weatherProvider,
+      new WeatherImpactDeriver(),
+      undefined,
+      { getActiveLocation } as never,
+    );
+
+    const fromPersisted = await service.getTodayWeatherContext({
+      userId: 'user-1',
+      locale: 'zh',
+      timezone: 'Asia/Shanghai',
+      location: null,
+      now,
+    });
+    expect(getActiveLocation).toHaveBeenCalledWith('user-1', now);
+    expect(fromPersisted.impact).toMatchObject({
+      status: 'available',
+      confidence: 'LOW',
+    });
+
+    const expiredPersisted = await service.getTodayWeatherContext({
+      userId: 'user-1',
+      locale: 'zh',
+      timezone: 'Asia/Shanghai',
+      location: {
+        latitude: 31.23,
+        longitude: 121.47,
+        accuracyMeters: null,
+        capturedAt: new Date(
+          now.getTime() - 7 * 86_400_000 - 1_000,
+        ).toISOString(),
+        source: 'ACTIVITY',
+        persisted: true,
+      },
+      now,
+    });
+    expect(expiredPersisted.impact).toEqual({ status: 'unavailable' });
   });
 
   it('treats stale positions as unavailable without an upstream request', async () => {

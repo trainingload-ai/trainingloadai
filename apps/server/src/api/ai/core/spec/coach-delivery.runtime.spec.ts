@@ -255,7 +255,7 @@ describe('real AI SDK delivery loop', () => {
     expect(current).toHaveBeenCalledWith('test', 'primary-plan');
     const first = model.doStreamCalls[0].prompt.find(({ role }) => role === 'system')?.content;
     expect(first).toContain('Current pending changes');
-    expect(first).toContain('"edits":[]');
+    expect(first).toContain('"sharedDraft":null');
     expect(first).toContain('"pendingEntityProposals":[]');
     expect(first).not.toContain('pendingAdditions');
     expect(first).not.toContain('pendingDecisions');

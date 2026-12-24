@@ -217,7 +217,7 @@ describe('TrainingInsightQueryService timezone boundaries', () => {
       expect(recent).toHaveBeenCalledWith({
         userId: 'athlete',
         sportType: 'RUN',
-        limit: 3,
+        limit: 20,
         to: new Date(end),
       });
       expect(planned).toHaveBeenCalledWith(

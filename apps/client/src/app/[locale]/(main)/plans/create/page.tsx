@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useCoachPanel } from "@/components/coach-panel/CoachPanelProvider";
 import { isMobileCoachViewport } from "@/components/coach-panel/coach-viewport";
@@ -16,6 +16,7 @@ import { buildRetiredPlanCreatePrompt } from "./retired-plan-create-prompt";
 export default function RetiredPlanCreateRedirectPage() {
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations("AiCoachPage.retiredPlanCreate");
   const searchParams = useSearchParams();
   const { openWithPrompt } = useCoachPanel();
   const handledRef = useRef(false);
@@ -23,6 +24,8 @@ export default function RetiredPlanCreateRedirectPage() {
   openWithPromptRef.current = openWithPrompt;
   const routerRef = useRef(router);
   routerRef.current = router;
+  const translatorRef = useRef(t);
+  translatorRef.current = t;
 
   const sport = searchParams?.get("sport");
   const distance = searchParams?.get("distance");
@@ -31,11 +34,15 @@ export default function RetiredPlanCreateRedirectPage() {
   useEffect(() => {
     if (handledRef.current) return;
     handledRef.current = true;
-    const prompt = buildRetiredPlanCreatePrompt(locale, {
-      sport,
-      distance,
-      goal,
-    });
+    const prompt = buildRetiredPlanCreatePrompt(
+      locale,
+      {
+        sport,
+        distance,
+        goal,
+      },
+      translatorRef.current,
+    );
     if (isMobileCoachViewport()) {
       openWithPromptRef.current({
         intent: "plan_builder",

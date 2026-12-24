@@ -96,6 +96,9 @@ import {
   describeDeliveredFixedPlan,
   describeDeliveredCalendarDraft,
   describeDeliveredPendingAdditionUndo,
+  describeDeliveredEntityProposal,
+  describeDeliveredIndependentWorkoutDraft,
+  describeDeliveredVisualCard,
   requiresCoachExplanation,
   needsCoachDeliverySummary,
   needsCalendarProgressReply,
@@ -1469,9 +1472,10 @@ export async function* streamCoachAnswer(args: {
   const serverOwnedTask = Boolean(
     ctx.backgroundTask || ctx.athleteState || ctx.calendarScheduleOnly,
   );
-  const pendingChanges = args.systemPrompt
-    ? null
-    : await readCurrentCourseChanges(ctx);
+  const pendingChanges =
+    args.systemPrompt || ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION'
+      ? null
+      : await readCurrentCourseChanges(ctx);
   const pendingChangesPrompt = currentCourseChangesPrompt(pendingChanges);
   const systemPromptFor = (
     activeSkill: ActiveCoachSkill | null,
@@ -1651,6 +1655,7 @@ export async function* streamCoachAnswer(args: {
       let summaryRequired = false;
       let planSummaryFallback = '';
       let changeSummaryFallback = '';
+      let deliveredNonQuestionCard = false;
       let pausedForUi = false;
       let reasoningBuf = '';
       let currentStep = 0;
@@ -1990,6 +1995,20 @@ export async function* streamCoachAnswer(args: {
           },
         };
       };
+      const deliverVisualCardFallback = () => {
+        const text = describeDeliveredVisualCard(ctx);
+        visibleTextBuf += text;
+        outputDelivered = true;
+        return {
+          type: 'stream_event' as const,
+          event: {
+            type: 'text_delta' as const,
+            text,
+            modelStepId: activeModelStep || `model:${modelAttempt}:final`,
+            placement: 'answer' as const,
+          },
+        };
+      };
       const resolveVisibleStep = () => {
         if (!stepCalls.length && awaitingPlanDraft())
           return { text: '', violation: null };
@@ -2249,7 +2268,11 @@ export async function* streamCoachAnswer(args: {
               )
             : result.name === 'plan_pending_addition_undo'
               ? describeDeliveredPendingAdditionUndo(ctx, result.output)
-              : '';
+              : outputKind === 'pending_entity_proposal'
+                ? describeDeliveredEntityProposal(ctx, result.output)
+                : result.name === 'present_independent_workout_draft'
+                  ? describeDeliveredIndependentWorkoutDraft(ctx)
+                  : '';
           if (
             requiresCoachExplanation({
               toolName: result.name,
@@ -2281,6 +2304,8 @@ export async function* streamCoachAnswer(args: {
           if (uiAssistant) {
             if (result.name === 'present_coach_plan_draft')
               planDraftDelivered = true;
+            else if (result.name !== 'ask_user_question')
+              deliveredNonQuestionCard = true;
             outputDelivered = true;
             if (dsmlCorrectionAttempt > 0) retryProducedVisibleOutput = true;
             deliveredUiSurfaceCallIds.add(toolCallIdentity(result));
@@ -2697,6 +2722,12 @@ export async function* streamCoachAnswer(args: {
 
           if (summaryRequired && !pausedForUi)
             yield deliverChangeSummaryFallback();
+          else if (
+            !pausedForUi &&
+            deliveredNonQuestionCard &&
+            !visibleTextBuf.trim()
+          )
+            yield deliverVisualCardFallback();
           for (const usage of attemptUsageEvents) {
             yield {
               type: 'model_usage',
@@ -2846,6 +2877,12 @@ export async function* streamCoachAnswer(args: {
         return;
       }
       if (summaryRequired && !pausedForUi) yield deliverChangeSummaryFallback();
+      else if (
+        !pausedForUi &&
+        deliveredNonQuestionCard &&
+        !visibleTextBuf.trim()
+      )
+        yield deliverVisualCardFallback();
       for (const usage of attemptUsageEvents) {
         yield {
           type: 'model_usage',

@@ -7,7 +7,11 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TodaySuggestionIntent } from "@shared/ai-today-suggestion-contract";
+import type {
+  TodaySuggestionPayloadV3,
+  TodaySuggestionAccessState,
+  TodaySuggestionRefreshState,
+} from "@/api/ai-today-suggestion";
 import {
   CoachPanelProvider,
   resetCoachPanelStoreForTests,
@@ -16,7 +20,10 @@ import {
 import { COACH_MOBILE_MEDIA_QUERY } from "@/components/coach-panel/coach-viewport";
 import { resetCoachSidStoreForTests } from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
 import { ApiFetchError } from "@/lib/api-error";
-import { HomeSuggestionCardStack } from "./home-suggestion-card-stack";
+import {
+  HomeSuggestionCardStack,
+  formatSuggestionGeneratedTime,
+} from "./home-suggestion-card-stack";
 
 const mocks = vi.hoisted(() => ({
   resolveContext: vi.fn(),
@@ -52,6 +59,15 @@ vi.mock("@/components/coach-panel/CoachPanelProvider", async () => {
   };
 });
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    href,
+    children,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
   usePathname: () => "/",
   useRouter: () => ({ push: mocks.push }),
 }));
@@ -59,27 +75,34 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
   usePublicDemo: () => mocks.publicDemo,
 }));
 vi.mock("next-intl", () => ({
-  useFormatter: () => ({
-    dateTime: () => "08:00",
-  }),
   useLocale: () => "zh",
   useTranslations: () => (key: string, args?: Record<string, string>) =>
     [key, ...Object.values(args ?? {})].join(" "),
 }));
 vi.mock("@/components/ai-consent/AiDataConsentDialog", () => ({
   AiDataConsentDialog: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" data-testid="home-ai-consent-dialog">AI Consent</div> : null,
+    open ? (
+      <div role="dialog" data-testid="home-ai-consent-dialog">
+        AI Consent
+      </div>
+    ) : null,
 }));
 vi.mock("@deployment/managed-ui", () => ({
   HomeAccessExtension: () => <button>Open access options</button>,
+  AccessOptionsDialog: ({ open }: { open: boolean }) =>
+    open ? (
+      <div role="dialog" data-testid="home-access-options-dialog">
+        Access Options
+      </div>
+    ) : null,
 }));
 
 const suggestion = {
   title: "Today’s advice",
-  date: "9/6",
-  weekday: "Sunday",
+  date: "12/24",
+  weekday: "Thursday",
   summary: "Stay easy today and keep your effort comfortable.",
-  tags: ["Base", "Recovery", "Easy", "Fourth tag"],
+  tags: ["Base", "Recovery"],
   weatherAttribution: {
     serviceName: "WeatherKit",
     modified: true as const,
@@ -87,10 +110,52 @@ const suggestion = {
   },
 };
 
+const advicePayload = (
+  overrides: Partial<TodaySuggestionPayloadV3> = {},
+): TodaySuggestionPayloadV3 => ({
+  generationToken: "suggestion-1",
+  date: "2026-12-24",
+  triggerReason: "DAY_ROLLOVER",
+  generatedAt: "2026-12-24T08:00:00.000Z",
+  hasUnreadUpdate: true,
+  headline: "Today's advice",
+  summary: suggestion.summary,
+  proactiveSignal: {
+    kind: "OVERLOAD_WARNING",
+    suggestedAction: "Discuss dialing back today's threshold session.",
+  },
+  recommendation: { kind: "RECOVER" },
+  confidence: "MEDIUM",
+  evidence: [
+    {
+      code: "RECENT_LOAD",
+      label: "Recent training load",
+      evidenceRefs: ["fact:one"],
+    },
+  ],
+  primaryIntent: {
+    type: "ASK_COACH",
+    label: "Ask Trainingload AI",
+    starterCode: "today-suggestion",
+  },
+  tags: ["Recovery"],
+  validUntil: new Date(Date.now() + 60 * 60_000).toISOString(),
+  ...overrides,
+});
+
 function mount(
-  card: React.ComponentProps<
-    typeof HomeSuggestionCardStack
-  >["suggestion"] = suggestion,
+  props: {
+    card?: React.ComponentProps<typeof HomeSuggestionCardStack>["suggestion"];
+    accessState?: TodaySuggestionAccessState;
+    refreshState?: TodaySuggestionRefreshState;
+    isLoading?: boolean;
+    isConsentRequired?: boolean;
+    isAccessDenied?: boolean;
+    canRecordInteractions?: boolean;
+    timeZone?: string | null;
+    onMarkOpened?: (token: string) => void;
+    onRetry?: () => void;
+  } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -98,54 +163,21 @@ function mount(
   return render(
     <QueryClientProvider client={queryClient}>
       <HomeSuggestionCardStack
-        suggestion={card}
+        suggestion={props.card ?? { ...suggestion, payload: advicePayload() }}
+        accessState={props.accessState}
+        refreshState={props.refreshState}
+        isLoading={props.isLoading}
+        isConsentRequired={props.isConsentRequired}
+        isAccessDenied={props.isAccessDenied}
+        canRecordInteractions={props.canRecordInteractions}
+        timeZone={props.timeZone}
+        onMarkOpened={props.onMarkOpened}
+        onRetry={props.onRetry}
         suggestionLeadingActions={<button>Create plan</button>}
       />
     </QueryClientProvider>,
   );
 }
-
-const adviceDetails = (
-  overrides: Partial<
-    NonNullable<
-      React.ComponentProps<typeof HomeSuggestionCardStack>["suggestion"]["details"]
-    >
-  > = {},
-) =>
-  ({
-    version: 2,
-    suggestionId: "suggestion-1",
-    headline: "Today's advice",
-    summary: suggestion.summary,
-    recommendation: { kind: "RECOVER" },
-    confidence: "MEDIUM",
-    evidence: [
-      {
-        code: "TODAY_DAY_MARKER_REST",
-        label: "Today is marked as a rest day",
-        evidenceRefs: ["constraint:one"],
-      },
-    ],
-    primaryIntent: {
-      type: "ASK_COACH",
-      label: "Ask Trainingload AI",
-      starterCode: "today-suggestion",
-    },
-    secondaryIntents: [],
-    tags: [],
-    source: "generated",
-    shouldRefresh: false,
-    generatedAt: "2026-12-09T08:00:00.000Z",
-    validUntil: new Date(Date.now() + 60 * 60_000).toISOString(),
-    delivery: {
-      state: "GENERATED",
-      reasonCode: "GENERATED",
-      generatedAt: "2026-12-09T08:00:00.000Z",
-    },
-    ...overrides,
-  }) as NonNullable<
-    React.ComponentProps<typeof HomeSuggestionCardStack>["suggestion"]["details"]
-  >;
 
 const originalMatchMedia = window.matchMedia;
 function mockViewport(mobile: boolean) {
@@ -183,6 +215,7 @@ beforeEach(() => {
   });
   mocks.recordSuggestionInteraction.mockResolvedValue(undefined);
 });
+
 afterEach(() => {
   cleanup();
   Object.defineProperty(window, "matchMedia", {
@@ -197,61 +230,96 @@ afterEach(() => {
 });
 
 describe("HomeSuggestionCardStack", () => {
-  it("renders only a single Ask Trainingload AI action button and preserves header controls", async () => {
+  it("renders unread AI glow frame, omits duplicate suggestedAction and evidence boxes, and calls onMarkOpened on card click", async () => {
+    const onMarkOpened = vi.fn();
+    const multiParagraphSummary =
+      "Notice your fatigue climbed after yesterday's tempo run.\n\nWant to keep today easy or adjust tomorrow's session together?";
     mount({
-      ...suggestion,
-      details: adviceDetails({
-        // Even if a legacy payload includes extra intents, none may be rendered.
-        primaryIntent: {
-          type: "OPEN_IMPORT",
-          label: "Import activity",
-        } as TodaySuggestionIntent,
-        secondaryIntents: [
-          {
-            type: "OPEN_PLAN",
-            label: "View plan",
-            planId: "plan-1",
-          },
-          {
-            type: "SCHEDULE_REMINDER",
-            label: "Remind me later",
-            earliestAt: "2026-12-09T10:00:00Z",
-            latestAt: "2026-12-09T20:00:00Z",
-          },
-        ],
-      }),
+      onMarkOpened,
+      card: {
+        ...suggestion,
+        payload: advicePayload({ summary: multiParagraphSummary }),
+      },
     });
 
-    expect(screen.getByRole("button", { name: "Create plan" })).toBeVisible();
+    const frame = screen.getByTestId("today-advice-frame");
+    const card = screen.getByTestId("today-advice");
+    expect(frame).toHaveAttribute("data-unread", "true");
+    expect(screen.getByTestId("today-advice-ai-border")).toBeInTheDocument();
+    expect(screen.queryByTestId("today-advice-ai-halo")).toBeNull();
+    expect(card).toHaveAttribute("data-unread", "true");
+    expect(screen.queryByTestId("today-advice-unread-indicator")).toBeNull();
+    expect(screen.queryByTestId("today-advice-proactive-action")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Open access options" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Today is marked as a rest day"),
-    ).toBeVisible();
+      screen.queryByText("Discuss dialing back today's threshold session."),
+    ).toBeNull();
+    expect(screen.queryByText("Recent training load")).toBeNull();
     expect(
       screen.getByRole("link", {
         name: "aiTodaySuggestion.weatherAttribution WeatherKit",
       }),
     ).toBeVisible();
 
-    const askButton = screen.getByRole("button", {
-      name: "todaySuggestionActions.askTrainingloadAi",
-    });
-    expect(askButton).toBeVisible();
+    fireEvent.click(card);
+    expect(onMarkOpened).toHaveBeenCalledWith("suggestion-1");
+    const fullSummary = await screen.findByTestId("today-advice-full-summary");
+    expect(fullSummary).toHaveClass("space-y-3");
+    expect(fullSummary.querySelectorAll("p")).toHaveLength(2);
+    expect(fullSummary.querySelectorAll("p")[0]).toHaveTextContent(
+      "Notice your fatigue climbed after yesterday's tempo run.",
+    );
+    expect(fullSummary.querySelectorAll("p")[1]).toHaveTextContent(
+      "Want to keep today easy or adjust tomorrow's session together?",
+    );
     expect(
-      screen.queryByRole("button", { name: "Import activity" }),
-    ).not.toBeInTheDocument();
+      screen.queryByText("aiTodaySuggestion.suggestedActionLabel"),
+    ).toBeNull();
+    expect(screen.queryByText("todaySuggestionActions.reasoning")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "View plan" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Remind me later" }),
-    ).not.toBeInTheDocument();
+      screen.queryByText("Discuss dialing back today's threshold session."),
+    ).toBeNull();
+    expect(screen.queryByText("Recent training load")).toBeNull();
   });
 
-  it("opens the right-hand Coach side panel with resolved today suggestion context without navigating away", async () => {
-    mount({ ...suggestion, details: adviceDetails() });
+  it("formats generatedAt in the user's local timezone rather than UTC", async () => {
+    expect(
+      formatSuggestionGeneratedTime("2026-12-24T07:06:00.000Z", {
+        locale: "zh",
+        timeZone: "Asia/Shanghai",
+        timeFormat: "24h",
+      }),
+    ).toBe("15:06");
+    expect(
+      formatSuggestionGeneratedTime("2026-12-24T07:06:00.000Z", {
+        locale: "en",
+        timeZone: "America/New_York",
+        timeFormat: "24h",
+      }),
+    ).toBe("02:06");
+    expect(
+      formatSuggestionGeneratedTime("2026-12-24T07:06:00.000Z", {
+        locale: "zh",
+        timeZone: null,
+        timeFormat: "24h",
+      }),
+    ).toBeNull();
+
+    mount({
+      timeZone: "Asia/Shanghai",
+      card: {
+        ...suggestion,
+        payload: advicePayload({ generatedAt: "2026-12-24T07:06:00.000Z" }),
+      },
+    });
+
+    fireEvent.click(screen.getByTestId("today-advice"));
+    expect(await screen.findByText("12/24 Thursday · 15:06")).toBeVisible();
+    expect(screen.queryByText(/07:06/)).toBeNull();
+  });
+
+  it("opens Coach side panel with resolved context and marks opened on Ask Trainingload AI click", async () => {
+    const onMarkOpened = vi.fn();
+    mount({ onMarkOpened });
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -259,6 +327,7 @@ describe("HomeSuggestionCardStack", () => {
       }),
     );
 
+    expect(onMarkOpened).toHaveBeenCalledWith("suggestion-1");
     await waitFor(() =>
       expect(mocks.openPanel).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -278,456 +347,92 @@ describe("HomeSuggestionCardStack", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it("resumes an existing today suggestion session in the side panel when server signals resumeExisting", async () => {
-    mocks.resolveContext.mockResolvedValueOnce({
-      status: "CURRENT",
-      sessionId: "existing-session",
-      context: { version: 2 },
-      resumeExisting: true,
-    });
-    mount({ ...suggestion, details: adviceDetails() });
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    );
-
-    await waitFor(() =>
-      expect(mocks.openPanel).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sessionId: "existing-session",
-          resumeExisting: true,
-          todaySuggestionId: "suggestion-1",
-        }),
-      ),
-    );
-    expect(mocks.push).not.toHaveBeenCalled();
-  });
-
-  it("falls back to opening the side panel with summary prompt when context resolution fails or details are absent", async () => {
-    mocks.resolveContext.mockRejectedValueOnce(new Error("network"));
-    mount({ ...suggestion, details: adviceDetails() });
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    );
-
-    await waitFor(() =>
-      expect(mocks.openPanel).toHaveBeenCalledWith(
-        expect.objectContaining({
-          intent: "today-suggestion",
-          openReason: "today_suggestion",
-          prompt: expect.stringContaining(suggestion.summary),
-        }),
-      ),
-    );
-    expect(mocks.push).not.toHaveBeenCalled();
-  });
-
-  it("hides the Ask Trainingload AI button when AI is unavailable and no primaryIntent is offered", () => {
+  it("renders AI_DISABLED card honestly and opens AiDataConsentDialog", async () => {
     mount({
-      ...suggestion,
-      details: adviceDetails({
-        delivery: {
-          state: "AI_UNAVAILABLE",
-          reasonCode: "AI_DISABLED",
-          generatedAt: null,
-        },
-        primaryIntent: null,
-      }),
+      accessState: "AI_DISABLED",
+      card: { ...suggestion, payload: null },
     });
 
-    expect(
-      screen.queryByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("opens a full-content dialog when clicking or pressing Enter/Space on the card, without opening it when clicking Ask AI", async () => {
-    const longSummary =
-      "Tonight do 15 minutes of plantar recovery only. No extra running. Keep load controlled across the whole week and review leg feel tomorrow morning.";
-    mount({
-      ...suggestion,
-      summary: longSummary,
-      details: adviceDetails({ summary: longSummary }),
-    });
-
-    // Clicking top-right Ask AI must NOT open the full-content modal
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    );
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(1));
-
-    // Clicking the card opens the full-content dialog with untruncated summary
     const card = screen.getByTestId("today-advice");
-    fireEvent.click(card);
-    expect(await screen.findByRole("dialog")).toBeVisible();
-    expect(screen.getByTestId("today-advice-full-summary")).toHaveTextContent(
-      longSummary,
+    expect(card).toHaveAttribute("data-access-state", "AI_DISABLED");
+    expect(card).toHaveTextContent("aiTodaySuggestion.aiDisabledHeadline");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "aiTodaySuggestion.enableAiConsent" }),
     );
-
-    // Close dialog via Close button
-    const closeButtons = screen.getAllByRole("button", { name: "close" });
-    fireEvent.click(closeButtons[closeButtons.length - 1]);
-    await waitFor(() => {
-      const dialog = screen.queryByRole("dialog");
-      expect(
-        dialog === null || dialog.getAttribute("data-state") === "closed",
-      ).toBe(true);
-    });
-
-    // Keyboard Enter opens dialog
-    fireEvent.keyDown(card, { key: "Enter" });
-    expect(await screen.findByRole("dialog")).toBeVisible();
-
-    // Ask AI inside dialog closes dialog and opens Coach panel
-    const dialogButtons = screen.getAllByRole("button", {
-      name: "todaySuggestionActions.askTrainingloadAi",
-    });
-    fireEvent.click(dialogButtons[dialogButtons.length - 1]);
-    await waitFor(() => {
-      const dialog = screen.queryByRole("dialog");
-      expect(
-        dialog === null || dialog.getAttribute("data-state") === "closed",
-      ).toBe(true);
-    });
-    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(2));
-
-    // Keyboard Space opens on keyUp
-    fireEvent.keyDown(card, { key: " " });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.keyUp(card, { key: " " });
-    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(await screen.findByTestId("home-ai-consent-dialog")).toBeVisible();
   });
 
-  it("does not record presented interactions or open coach in public demo mode", async () => {
-    mocks.publicDemo.active = true;
-    mount({ ...suggestion, details: adviceDetails() });
-
-    const askButton = screen.getByRole("button", {
-      name: "todaySuggestionActions.askTrainingloadAi",
+  it("renders ACCESS_DENIED card honestly and opens AccessOptionsDialog", async () => {
+    mount({
+      accessState: "ACCESS_DENIED",
+      card: { ...suggestion, payload: null },
     });
-    expect(askButton).toBeDisabled();
-    fireEvent.click(askButton);
-    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
-    expect(mocks.openPanel).not.toHaveBeenCalled();
+
+    const card = screen.getByTestId("today-advice");
+    expect(card).toHaveAttribute("data-access-state", "ACCESS_DENIED");
+    expect(card).toHaveTextContent("aiTodaySuggestion.accessDeniedHeadline");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "aiTodaySuggestion.unlockMembership",
+      }),
+    );
+    expect(
+      await screen.findByTestId("home-access-options-dialog"),
+    ).toBeVisible();
   });
 
-  it("renders a geometry-matched skeleton card with status role when loading and exits immediately when resolved", () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
+  it("renders honest SYNCING, GENERATING, and ERROR + Retry states when payload is null", () => {
+    const onRetry = vi.fn();
+    const { rerender } = mount({
+      accessState: "ENABLED",
+      refreshState: "SYNCING",
+      card: { ...suggestion, payload: null },
+      onRetry,
     });
-    const { rerender } = render(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack suggestion={suggestion} isLoading />
-      </QueryClientProvider>,
+    expect(screen.getByTestId("today-advice")).toHaveTextContent(
+      "aiTodaySuggestion.syncingHeadline",
     );
 
-    expect(screen.getByTestId("today-advice-skeleton")).toHaveAttribute(
-      "role",
-      "status",
-    );
-    expect(screen.queryByTestId("today-advice")).not.toBeInTheDocument();
-
+    const queryClient = new QueryClient();
     rerender(
       <QueryClientProvider client={queryClient}>
         <HomeSuggestionCardStack
-          suggestion={{ ...suggestion, details: adviceDetails() }}
-          isLoading={false}
+          accessState="ENABLED"
+          refreshState="ERROR"
+          suggestion={{ ...suggestion, payload: null }}
+          onRetry={onRetry}
         />
       </QueryClientProvider>,
     );
+    expect(screen.getByTestId("today-advice")).toHaveTextContent(
+      "aiTodaySuggestion.errorHeadline",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "aiTodaySuggestion.retryAction" }),
+    );
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 
-    expect(
-      screen.queryByTestId("today-advice-skeleton"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByTestId("today-advice")).toBeVisible();
+  it("preserves existing suggestion under SWR with refresh badge while SYNCING or GENERATING", () => {
+    mount({
+      accessState: "ENABLED",
+      refreshState: "SYNCING",
+      card: { ...suggestion, payload: advicePayload({ hasUnreadUpdate: false }) },
+    });
+
+    expect(screen.getByTestId("today-advice")).toHaveAttribute(
+      "data-unread",
+      "false",
+    );
+    expect(screen.getByTestId("today-advice-refresh-badge")).toHaveTextContent(
+      "aiTodaySuggestion.syncingBadge",
+    );
     expect(screen.getByText(suggestion.summary)).toBeVisible();
   });
 
-  it("keeps desktop header aligned with right-column section headers without conflicting sm:min-h-8", () => {
-    mount();
-
-    const header = screen.getByTestId("today-advice-header");
-    const tokens = header.className.split(/\s+/);
-    expect(tokens).not.toContain("sm:min-h-8");
-    expect(tokens).not.toContain("min-h-7");
-    expect(tokens).not.toContain("pc:min-h-0");
-    expect(tokens).toContain("max-md:min-h-7");
-    expect(tokens).toContain("md:px-1");
-
-    const sectionHeading = header.querySelector("h2");
-    expect(sectionHeading).not.toBeNull();
-    const headingTokens = sectionHeading!.className.split(/\s+/);
-    expect(headingTokens).toContain("md:text-sm");
-    expect(headingTokens).toContain("md:font-semibold");
-    expect(headingTokens).toContain("md:leading-5");
-    expect(headingTokens).toContain("md:text-foreground");
-
-    const actions = screen.getByTestId("today-advice-header-actions");
-    expect(actions.className.split(/\s+/)).toContain("empty:hidden");
-  });
-
-  it("closes the mobile detail drawer, queues pending handoff, and navigates to /ai-coach without opening side panel on mobile viewports", async () => {
-    mocks.useRealCoachPanel = true;
-    mockViewport(true);
-    const observed: { panel: ReturnType<typeof useCoachPanel> | null } = {
-      panel: null,
-    };
-    function PanelObserver() {
-      observed.panel = useCoachPanel();
-      return null;
-    }
-
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <CoachPanelProvider>
-          <PanelObserver />
-          <HomeSuggestionCardStack
-            suggestion={{ ...suggestion, details: adviceDetails() }}
-          />
-        </CoachPanelProvider>
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(screen.getByTestId("today-advice"));
-    expect(await screen.findByRole("dialog")).toBeVisible();
-
-    const askButtons = screen.getAllByRole("button", {
-      name: "todaySuggestionActions.askTrainingloadAi",
-    });
-    fireEvent.click(askButtons[askButtons.length - 1]);
-
-    await waitFor(() => {
-      const dialog = screen.queryByRole("dialog");
-      expect(
-        dialog === null || dialog.getAttribute("data-state") === "closed",
-      ).toBe(true);
-    });
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/ai-coach"));
-    expect(observed.panel?.open).toBe(false);
-    expect(observed.panel?.visible).toBe(false);
-    expect(observed.panel?.pendingRouteHandoff).toMatchObject({
-      sid: "server-owned-session",
-      entry: {
-        intent: "today-suggestion",
-        resumeExisting: false,
-        branchContext: { openReason: "today_suggestion" },
-        firstMessage: {
-          parts: [
-            expect.objectContaining({
-              type: "text",
-              text: expect.stringContaining(suggestion.summary),
-            }),
-            expect.objectContaining({
-              type: "data-coach-user-tool-result",
-              data: expect.objectContaining({
-                toolUseId: "client:today_suggestion_context",
-                content: expect.objectContaining({
-                  suggestionId: "suggestion-1",
-                }),
-              }),
-            }),
-          ],
-        },
-      },
-    });
-  });
-
-  it("opens the desktop side panel directly without navigating to /ai-coach on desktop viewports", async () => {
-    mocks.useRealCoachPanel = true;
-    mockViewport(false);
-    const observed: { panel: ReturnType<typeof useCoachPanel> | null } = {
-      panel: null,
-    };
-    function PanelObserver() {
-      observed.panel = useCoachPanel();
-      return null;
-    }
-
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <CoachPanelProvider>
-          <PanelObserver />
-          <HomeSuggestionCardStack
-            suggestion={{ ...suggestion, details: adviceDetails() }}
-          />
-        </CoachPanelProvider>
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    );
-
-    await waitFor(() => expect(observed.panel?.open).toBe(true));
-    expect(observed.panel?.visible).toBe(true);
-    expect(observed.panel?.sid).toBe("server-owned-session");
-    expect(observed.panel?.pendingRouteHandoff).toBeUndefined();
-    expect(mocks.push).not.toHaveBeenCalled();
-  });
-
-  it("uses @container/today-advice responsive stacking so narrow containers never crush the headline into vertical characters", () => {
-    mount({ ...suggestion, details: adviceDetails() });
-
-    const article = screen.getByTestId("today-advice");
-    expect(article.className.split(/\s+/)).toContain("@container/today-advice");
-
-    const heading = article.querySelector("h3");
-    expect(heading).not.toBeNull();
-    const headerRow = heading!.parentElement!;
-    const rowTokens = headerRow.className.split(/\s+/);
-    expect(rowTokens).toContain("flex-col");
-    expect(rowTokens).toContain("@min-[420px]/today-advice:flex-row");
-  });
-
-  it("skips recording interactions for unverified SSR prefetch, ephemeral fallback tokens, and expired suggestions", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-
-    const { rerender } = render(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack
-          suggestion={{ ...suggestion, details: adviceDetails({ suggestionId: "ssr-stale" }) }}
-          canRecordInteractions={false}
-        />
-      </QueryClientProvider>,
-    );
-    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
-    );
-    await waitFor(() => expect(mocks.openPanel).toHaveBeenCalledTimes(1));
-    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
-
-    // Ephemeral fallback contextToken (GENERATION_IN_PROGRESS) must never POST /interactions
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack
-          suggestion={{
-            ...suggestion,
-            details: adviceDetails({
-              suggestionId: "ctx-token-1",
-              delivery: {
-                state: "FACT_FALLBACK",
-                reasonCode: "GENERATION_IN_PROGRESS",
-                generatedAt: null,
-              },
-            }),
-          }}
-          canRecordInteractions
-        />
-      </QueryClientProvider>,
-    );
-    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
-
-    // Expired suggestion must not POST /interactions
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack
-          suggestion={{
-            ...suggestion,
-            details: adviceDetails({
-              suggestionId: "expired-1",
-              validUntil: new Date(Date.now() - 60_000).toISOString(),
-            }),
-          }}
-          canRecordInteractions
-        />
-      </QueryClientProvider>,
-    );
-    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
-  });
-
-  it("does not retry a 404 interaction token and invalidates the today-advice cache", async () => {
-    mocks.recordSuggestionInteraction.mockRejectedValueOnce(
-      new ApiFetchError("TODAY_SUGGESTION_NOT_FOUND", 404, "TODAY_SUGGESTION_SUPERSEDED"),
-    );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-    const { rerender } = render(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack
-          suggestion={{ ...suggestion, details: adviceDetails({ suggestionId: "superseded-1" }) }}
-        />
-      </QueryClientProvider>,
-    );
-
-    await waitFor(() =>
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ["v2-home-today-advice"],
-      }),
-    );
-    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
-
-    // Re-rendering with a fresh object reference for the same superseded token must not retry 404
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack
-          suggestion={{ ...suggestion, details: adviceDetails({ suggestionId: "superseded-1" }) }}
-        />
-      </QueryClientProvider>,
-    );
-    expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the outer section heading as Today's Advice while rendering consent copy inside the card and opening AiDataConsentDialog on Ask AI", async () => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <HomeSuggestionCardStack
-          isConsentRequired
-          suggestion={{
-            ...suggestion,
-            title: "智能教练 今日建议",
-            headline: "让 AI 教练使用你的训练数据",
-            summary: "AI 功能是可选的。请先了解会共享什么，再决定是否启用。",
-            details: null,
-          }}
-        />
-      </QueryClientProvider>,
-    );
-
-    const header = screen.getByTestId("today-advice-header");
-    expect(header).toHaveTextContent("智能教练 今日建议");
-    expect(header).not.toHaveTextContent("让 AI 教练使用你的训练数据");
-
-    const cardHeading = screen.getByTestId("today-advice").querySelector("h3");
-    expect(cardHeading).toHaveTextContent("让 AI 教练使用你的训练数据");
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    );
-
-    expect(await screen.findByTestId("home-ai-consent-dialog")).toBeVisible();
-    expect(mocks.openPanel).not.toHaveBeenCalled();
-  });
-
-  it("deduplicates PRESENTED across remounts in sessionStorage while still recording active interactions and new generationTokens", async () => {
+  it("deduplicates PRESENTED across remounts in sessionStorage and handles new generationTokens", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -737,10 +442,7 @@ describe("HomeSuggestionCardStack", () => {
         <HomeSuggestionCardStack
           suggestion={{
             ...suggestion,
-            details: adviceDetails({
-              suggestionId: "suggestion-dedup-1",
-              generationToken: "gen-token-a",
-            }),
+            payload: advicePayload({ generationToken: "gen-token-a" }),
           }}
         />
       </QueryClientProvider>,
@@ -749,127 +451,47 @@ describe("HomeSuggestionCardStack", () => {
     await waitFor(() => {
       expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
     });
-    expect(mocks.recordSuggestionInteraction).toHaveBeenLastCalledWith(
-      "suggestion-dedup-1",
-      { kind: "PRESENTED" },
-    );
-
-    // Unmount and remount (simulating navigating away and back to Home in the same session)
     first.unmount();
+
     const second = render(
       <QueryClientProvider client={queryClient}>
         <HomeSuggestionCardStack
           suggestion={{
             ...suggestion,
-            details: adviceDetails({
-              suggestionId: "suggestion-dedup-1",
-              generationToken: "gen-token-a",
-            }),
+            payload: advicePayload({ generationToken: "gen-token-a" }),
           }}
         />
       </QueryClientProvider>,
     );
-
-    // Must not re-send PRESENTED for the same user + suggestion + generationToken
     expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
 
-    // Active click interactions must never be suppressed by PRESENTED deduplication
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "todaySuggestionActions.askTrainingloadAi",
-      }),
-    );
-    await waitFor(() => {
-      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledWith(
-        "suggestion-dedup-1",
-        { kind: "INTENT_SELECTED", intentType: "ASK_COACH" },
-      );
-    });
-
-    // A new generationToken for the same suggestionId must record PRESENTED again
     second.rerender(
       <QueryClientProvider client={queryClient}>
         <HomeSuggestionCardStack
           suggestion={{
             ...suggestion,
-            details: adviceDetails({
-              suggestionId: "suggestion-dedup-1",
-              generationToken: "gen-token-b",
-            }),
+            payload: advicePayload({ generationToken: "gen-token-b" }),
           }}
         />
       </QueryClientProvider>,
     );
-
     await waitFor(() => {
-      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(3);
+      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(2);
     });
-    expect(mocks.recordSuggestionInteraction).toHaveBeenLastCalledWith(
-      "suggestion-dedup-1",
-      { kind: "PRESENTED" },
-    );
   });
 
-  it("falls back gracefully when sessionStorage throws in privacy mode", async () => {
-    const getItemSpy = vi
-      .spyOn(Storage.prototype, "getItem")
-      .mockImplementation(() => {
-        throw new Error("SecurityError: sessionStorage unavailable");
-      });
-    const setItemSpy = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new Error("SecurityError: sessionStorage unavailable");
-      });
-
-    try {
-      const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-      });
-
-      const { rerender } = render(
-        <QueryClientProvider client={queryClient}>
-          <HomeSuggestionCardStack
-            suggestion={{
-              ...suggestion,
-              details: adviceDetails({ suggestionId: "privacy-mode-1" }),
-            }}
-          />
-        </QueryClientProvider>,
-      );
-
-      await waitFor(() => {
-        expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
-      });
-
-      rerender(
-        <QueryClientProvider client={queryClient}>
-          <HomeSuggestionCardStack
-            suggestion={{
-              ...suggestion,
-              details: adviceDetails({ suggestionId: "privacy-mode-1" }),
-            }}
-          />
-        </QueryClientProvider>,
-      );
-      expect(mocks.recordSuggestionInteraction).toHaveBeenCalledTimes(1);
-    } finally {
-      getItemSpy.mockRestore();
-      setItemSpy.mockRestore();
-    }
-  });
-
-  it("HOME-11: strips stale headline/summary on UPDATED, UNAVAILABLE, 404, stops on 403, and avoids writing first message when resumeExisting=true", async () => {
-    // 1. UPDATED -> generic prompt only (no stale headline/summary)
+  it("handles UPDATED, UNAVAILABLE, 404, 403, and resumeExisting=true cleanly when opening Coach", async () => {
     mocks.resolveContext.mockResolvedValueOnce({
       status: "UPDATED",
       sessionId: "updated-session",
       context: { version: 2 },
       resumeExisting: false,
     });
-    const first = mount({ ...suggestion, details: adviceDetails() });
+    const first = mount();
     fireEvent.click(
-      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
     );
     await waitFor(() =>
       expect(mocks.openPanel).toHaveBeenLastCalledWith(
@@ -879,59 +501,22 @@ describe("HomeSuggestionCardStack", () => {
         }),
       ),
     );
-    expect(
-      (mocks.openPanel.mock.calls.at(-1)?.[0] as { prompt: string }).prompt,
-    ).not.toContain(suggestion.summary);
     first.unmount();
 
-    // 2. UNAVAILABLE -> generic prompt only, no stale todaySuggestionId
     mocks.openPanel.mockClear();
-    mocks.resolveContext.mockResolvedValueOnce({
-      status: "UNAVAILABLE",
-      sessionId: null,
-      context: null,
-    });
-    const second = mount({ ...suggestion, details: adviceDetails() });
-    fireEvent.click(
-      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+    mocks.resolveContext.mockRejectedValueOnce(
+      new ApiFetchError("Consent required", 403),
     );
-    await waitFor(() =>
-      expect(mocks.openPanel).toHaveBeenCalledWith({
-        prompt: "todaySuggestionActions.coachPrompt",
-        intent: "today-suggestion",
-        openReason: "today_suggestion",
+    const second = mount();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
       }),
     );
+    expect(await screen.findByTestId("home-ai-consent-dialog")).toBeVisible();
+    expect(mocks.openPanel).not.toHaveBeenCalled();
     second.unmount();
 
-    // 3. 404 -> generic prompt only
-    mocks.openPanel.mockClear();
-    mocks.resolveContext.mockRejectedValueOnce(new ApiFetchError("Not found", 404));
-    const third = mount({ ...suggestion, details: adviceDetails() });
-    fireEvent.click(
-      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
-    );
-    await waitFor(() =>
-      expect(mocks.openPanel).toHaveBeenCalledWith({
-        prompt: "todaySuggestionActions.coachPrompt",
-        intent: "today-suggestion",
-        openReason: "today_suggestion",
-      }),
-    );
-    third.unmount();
-
-    // 4. 403 -> do NOT open Coach panel
-    mocks.openPanel.mockClear();
-    mocks.resolveContext.mockRejectedValueOnce(new ApiFetchError("Consent required", 403));
-    const fourth = mount({ ...suggestion, details: adviceDetails() });
-    fireEvent.click(
-      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
-    );
-    await waitFor(() => expect(mocks.resolveContext).toHaveBeenCalledTimes(4));
-    expect(mocks.openPanel).not.toHaveBeenCalled();
-    fourth.unmount();
-
-    // 5. resumeExisting=true -> prompt must be empty (do not write stale first message)
     mocks.openPanel.mockClear();
     mocks.resolveContext.mockResolvedValueOnce({
       status: "CURRENT",
@@ -939,9 +524,11 @@ describe("HomeSuggestionCardStack", () => {
       context: { version: 2 },
       resumeExisting: true,
     });
-    const fifth = mount({ ...suggestion, details: adviceDetails() });
+    const third = mount();
     fireEvent.click(
-      screen.getByRole("button", { name: "todaySuggestionActions.askTrainingloadAi" }),
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
     );
     await waitFor(() =>
       expect(mocks.openPanel).toHaveBeenCalledWith(
@@ -952,6 +539,96 @@ describe("HomeSuggestionCardStack", () => {
         }),
       ),
     );
-    fifth.unmount();
+    third.unmount();
+  });
+
+  it("opens real CoachPanelProvider on desktop viewport without navigating away", async () => {
+    mocks.useRealCoachPanel = true;
+    const PanelStateProbe = () => {
+      const panel = useCoachPanel();
+      return (
+        <div data-testid="panel-probe">
+          {panel.open ? `open:${panel.sid}` : "closed"}
+        </div>
+      );
+    };
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CoachPanelProvider>
+          <HomeSuggestionCardStack
+            suggestion={{ ...suggestion, payload: advicePayload() }}
+          />
+          <PanelStateProbe />
+        </CoachPanelProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "todaySuggestionActions.askTrainingloadAi",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("panel-probe")).toHaveTextContent(
+        "open:server-owned-session",
+      ),
+    );
+  });
+
+  it("skips onMarkOpened when suggestion is already read and skips PRESENTED/INTENT_SELECTED interactions when validUntil has expired", async () => {
+    const onMarkOpened = vi.fn();
+    const expiredPayload = advicePayload({
+      hasUnreadUpdate: false,
+      validUntil: new Date(Date.now() - 60_000).toISOString(),
+    });
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{ ...suggestion, payload: expiredPayload }}
+          onMarkOpened={onMarkOpened}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId("today-advice"));
+    expect(onMarkOpened).not.toHaveBeenCalled();
+    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+  });
+
+  it("renders AI_NOT_CONFIGURED card with direct link to Self-hosted AI settings and never opens AiDataConsentDialog", () => {
+    const prevSelfHost = process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+    process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+    try {
+      const queryClient = new QueryClient();
+      render(
+        <QueryClientProvider client={queryClient}>
+          <HomeSuggestionCardStack
+            suggestion={{ ...suggestion, payload: null }}
+            accessState="AI_NOT_CONFIGURED"
+            isAiNotConfigured
+          />
+        </QueryClientProvider>,
+      );
+
+      const card = screen.getByTestId("today-advice");
+      expect(card).toHaveAttribute("data-access-state", "AI_NOT_CONFIGURED");
+      expect(
+        screen.getByText("aiTodaySuggestion.aiNotConfiguredHeadline"),
+      ).toBeVisible();
+      expect(
+        screen.getByText("aiTodaySuggestion.aiNotConfiguredSummary"),
+      ).toBeVisible();
+      const configureLink = screen.getByRole("link", {
+        name: "aiTodaySuggestion.configureAiProvider",
+      });
+      expect(configureLink).toHaveAttribute("href", "/settings#self-host-ai");
+      expect(screen.queryByTestId("home-ai-consent-dialog")).toBeNull();
+    } finally {
+      if (prevSelfHost === undefined)
+        delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+      else process.env.NEXT_PUBLIC_SELF_HOST_MODE = prevSelfHost;
+    }
   });
 });

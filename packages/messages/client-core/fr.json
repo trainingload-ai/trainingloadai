@@ -1293,6 +1293,55 @@
       "historyButton": "Historique",
       "newChat": "Nouvelle discussion",
       "openFullPage": "Ouvrir en pleine page"
+    },
+    "embeddedEmpty": {
+      "greeting": "Bonjour, {name}",
+      "greetingAnonymous": "Bonjour,",
+      "subtitle": "Prêt à planifier votre prochain bloc d’entraînement ?",
+      "starters": {
+        "weeklyReview": {
+          "title": "Bilan de la semaine",
+          "description": "Résumer charge, fatigue et régularité",
+          "prompt": "Fais le point sur ma charge d’entraînement, mes séances réalisées et ma fatigue de la semaine passée, et indique les priorités."
+        },
+        "planNext": {
+          "title": "Planifier la semaine",
+          "description": "Construire les séances de cette semaine et la suivante",
+          "prompt": "Selon ma forme et ma charge actuelles, aide-moi à planifier mes séances pour la fin de cette semaine et la semaine prochaine."
+        },
+        "recovery": {
+          "title": "Bilan récupération",
+          "description": "Évaluer CTL, ATL, TSB et fraîcheur",
+          "prompt": "Analyse mes indicateurs CTL, ATL, TSB et de récupération actuels pour me dire si je dois pousser ou récupérer."
+        },
+        "adjustToday": {
+          "title": "Ajuster aujourd’hui",
+          "description": "Adapter la séance du jour au temps ou aux sensations",
+          "prompt": "Mon emploi du temps et mes sensations diffèrent un peu aujourd’hui : comment adapter ma séance du jour ?"
+        },
+        "proactive": {
+          "title": "Surprends-moi",
+          "description": "Laisser Trainingload AI choisir la priorité",
+          "prompt": "Examine mes données récentes d’entraînement et de récupération et donne-moi les 1 à 2 recommandations prioritaires maintenant."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "Aide-moi à planifier des séances ({details}) pour le reste de cette semaine et la semaine prochaine dans mon programme d’entraînement.",
+      "generic": "Aide-moi à planifier des séances pour le reste de cette semaine et la semaine prochaine dans mon programme d’entraînement.",
+      "sports": {
+        "run": "Course à pied",
+        "running": "Course à pied",
+        "trail": "Trail",
+        "cycling": "Cyclisme",
+        "bike": "Cyclisme",
+        "swim": "Natation",
+        "swimming": "Natation",
+        "strength": "Renforcement musculaire",
+        "triathlon": "Triathlon",
+        "walking": "Marche",
+        "hiking": "Randonnée"
+      }
     }
   },
   "login": {
@@ -4939,7 +4988,26 @@
         "tsb": "BST {value}",
         "loadDrift": "Charger {value}",
         "recentActivity": "Formation récente"
-      }
+      },
+      "aiDisabledHeadline": "Consentement IA Coach désactivé",
+      "aiDisabledSummary": "Activez le consentement aux données IA afin que votre coach vous alerte en cas de surcharge, de récupération faible ou de conflit de séance.",
+      "enableAiConsent": "Activer le consentement",
+      "aiNotConfiguredHeadline": "Fournisseur d’IA non configuré",
+      "aiNotConfiguredSummary": "Ajoutez votre clé API et vos modèles d’IA dans les paramètres pour activer les conseils d’entraînement quotidiens proactifs.",
+      "configureAiProvider": "Configurer l’IA",
+      "accessDeniedHeadline": "Débloquez les alertes proactives du Coach IA",
+      "accessDeniedSummary": "Passez à un abonnement supérieur pour recevoir les alertes de surcharge et les ajustements quotidiens.",
+      "unlockMembership": "Voir les offres",
+      "syncingHeadline": "Synchronisation des données",
+      "syncingSummary": "Vos dernières activités sont en cours de synchronisation. Votre Coach IA partagera son analyse dès la fin du traitement.",
+      "syncingBadge": "Synchronisation",
+      "generatingHeadline": "Analyse de vos données récentes",
+      "generatingSummary": "Votre Coach IA examine votre charge récente, votre récupération et votre programme.",
+      "generatingBadge": "Mise à jour",
+      "errorHeadline": "Coach IA temporairement indisponible",
+      "retryAction": "Réessayer",
+      "newInsightBadge": "Nouvel aperçu du Coach IA",
+      "suggestedActionLabel": "Action suggérée"
     },
     "decisionStack": {
       "title": "Pending plan change",

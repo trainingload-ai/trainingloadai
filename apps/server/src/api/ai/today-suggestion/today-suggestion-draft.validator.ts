@@ -1,18 +1,18 @@
 import {
   isTodaySuggestionIntentType,
+  isTodaySuggestionProactiveSignalKind,
   type TodaySuggestionIntensity,
+  type TodaySuggestionProactiveSignal,
   type TodaySuggestionRecommendationKind,
 } from '@shared/ai-today-suggestion-contract';
 import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
 import { coachReplyHasExpectedScript } from '../core/coach-reply-script';
-import { groundTodaySuggestionNumbers } from './today-suggestion-number-grounding';
 import type {
   TodaySuggestionConstraintProjection,
   TodaySuggestionDraft,
 } from './today-suggestion.types';
 import {
   hasRecentTrainingActivity,
-  isRelevantTodaySuggestionDecision,
   todaySuggestionScheduledWorkout,
 } from './today-suggestion.types';
 
@@ -31,6 +31,13 @@ const INTENSITIES = new Set<TodaySuggestionIntensity>([
   'MODERATE',
   'HARD',
 ]);
+const ALLOWED_DECISION_HANDLING = new Set([
+  'FOLLOW',
+  'CONDITIONAL',
+  'DEPART',
+  'HISTORY',
+  'IGNORE',
+]);
 
 /**
  * Server-enforced draft limits. The task instructions quote these values so the
@@ -44,15 +51,17 @@ export const TODAY_SUGGESTION_DRAFT_LIMITS = {
   uncertainty: 240,
   trainingBasisReason: 240,
   decisionReason: 320,
+  proactiveSuggestedAction: 180,
 } as const;
-
-/** At or below this many ready activities, low recorded load cannot justify extra training. */
-export const TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT = 3;
 
 export function todaySuggestionHasExpectedScript(
   draft: Pick<
     TodaySuggestionDraft,
-    'headline' | 'summary' | 'recommendation' | 'uncertainty'
+    | 'headline'
+    | 'summary'
+    | 'recommendation'
+    | 'uncertainty'
+    | 'proactiveSignal'
   >,
   locale: string,
 ) {
@@ -63,6 +72,7 @@ export function todaySuggestionHasExpectedScript(
     draft.summary,
     ...(details ?? []),
     draft.uncertainty ?? '',
+    draft.proactiveSignal?.suggestedAction ?? '',
   ].every(
     (text) =>
       typeof text === 'string' &&
@@ -74,11 +84,6 @@ export function todaySuggestionHasExpectedScript(
   );
 }
 
-const LOW_RECORDED_LOAD =
-  /\b(?:low|light|minimal)\b.{0,28}\bload\b|\bload\s+(?:is|was|remains)\s+(?:low|light|minimal)\b|\b(?:niedrige|geringe)\w*\s+(?:Trainings)?(?:last|belastung)\b|(?:负荷|負荷).{0,6}(?:低|不高|不大|较少|較少)|(?:低|很少).{0,4}(?:负荷|負荷)/iu;
-const CONDITIONAL_READINESS =
-  /\bif you feel (?:well|recovered|fresh|rested)\b|\bwenn du dich .{0,24}(?:erholt|fit) fühlst\b|(?:如果|若|假如).{0,28}(?:感觉|感覺|体感|體感|自觉|自覺).{0,16}(?:良好|不错|不錯|恢复|恢復|轻松|輕鬆)/iu;
-
 const TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS = new Set([
   'TODAY_DAY_MARKER_REST',
   'TODAY_DAY_MARKER_SICK',
@@ -87,16 +92,8 @@ const TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS = new Set([
 ]);
 
 const TRAINING_BASIS_CORRECTIONS = {
-  TRAINING_BASIS_REQUIRED:
-    'Provide trainingBasis for the scheduled workout or optional additional training, or reassess whether TRAIN is supported.',
   TRAINING_BASIS_WORKOUT_UNAVAILABLE:
-    'Select a PLANNED or IN_PROGRESS workout for the projected date, or revise the recommendation using the current schedule.',
-  TRAINING_BASIS_REASON_NOT_IN_SUMMARY:
-    'Include the reason for optional additional training in summary and use the same wording in trainingBasis.reason.',
-  TRAINING_BASIS_SPARSE_LOAD:
-    'Sparse activity history cannot establish readiness for extra training. In summary state the coverage limitation; make any easy extra session optional and conditional on how the athlete feels, or choose a non-training recommendation.',
-  TRAINING_BASIS_UNEXPECTED:
-    'Omit trainingBasis when recommendation.kind is not TRAIN.',
+    'Select a PLANNED or IN_PROGRESS workout for the projected date, or omit trainingBasis.',
 } as const;
 
 function rejectTrainingBasis(
@@ -214,6 +211,32 @@ function stringList(
   return items.map((item) => item.slice(0, maxLength));
 }
 
+function parseProactiveSignal(
+  value: unknown,
+): TodaySuggestionProactiveSignal | undefined {
+  if (value == null) return undefined;
+  const signal = record(value);
+  if (!signal) {
+    rejectDraftField(
+      'INVALID_PROACTIVE_SIGNAL',
+      'Provide proactiveSignal as an object with kind (and optional suggestedAction), or omit it.',
+    );
+  }
+  const kind = String(signal.kind ?? '').toUpperCase();
+  if (!isTodaySuggestionProactiveSignalKind(kind)) {
+    rejectDraftField(
+      'INVALID_PROACTIVE_SIGNAL_KIND',
+      'Use OVERLOAD_WARNING, UNPLANNED_TRAINING, POOR_RECOVERY, PLAN_UPDATE, or DAILY_BRIEF for proactiveSignal.kind.',
+    );
+  }
+  const suggestedAction = optionalText(
+    signal.suggestedAction,
+    TODAY_SUGGESTION_DRAFT_LIMITS.proactiveSuggestedAction,
+    'proactiveSignal.suggestedAction',
+  );
+  return { kind, ...(suggestedAction ? { suggestedAction } : {}) };
+}
+
 function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
   if (value == null) return undefined;
   const basis = record(value);
@@ -239,8 +262,36 @@ function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
     };
   rejectDraftField(
     'INVALID_TRAINING_BASIS',
-    'Use SCHEDULED or ADDITIONAL for trainingBasis.kind, or omit trainingBasis for non-TRAIN recommendations.',
+    'Use SCHEDULED or ADDITIONAL for trainingBasis.kind, or omit trainingBasis.',
   );
+}
+
+function parseCoachDecisionHandling(
+  value: unknown,
+): NonNullable<TodaySuggestionDraft['coachDecisionHandling']> {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const handling = record(item);
+    const decisionId = String(handling?.decisionId ?? '').trim();
+    const action = String(handling?.handling ?? '')
+      .trim()
+      .toUpperCase();
+    if (!decisionId || !ALLOWED_DECISION_HANDLING.has(action)) return [];
+    return [
+      {
+        decisionId,
+        handling: action as NonNullable<
+          TodaySuggestionDraft['coachDecisionHandling']
+        >[number]['handling'],
+        reason:
+          optionalText(
+            handling?.reason,
+            TODAY_SUGGESTION_DRAFT_LIMITS.decisionReason,
+            'coachDecisionHandling.reason',
+          ) ?? null,
+      },
+    ];
+  });
 }
 
 export function validateTodaySuggestionDraft(
@@ -292,6 +343,7 @@ export function validateTodaySuggestionDraft(
     isTodaySuggestionIntentType,
   );
   const basis = trainingBasis(row.trainingBasis);
+  const proactiveSignal = parseProactiveSignal(row.proactiveSignal);
   const details = stringList(
     recommendation.details,
     TODAY_SUGGESTION_DRAFT_LIMITS.detailCount,
@@ -302,6 +354,9 @@ export function validateTodaySuggestionDraft(
     row.uncertainty,
     TODAY_SUGGESTION_DRAFT_LIMITS.uncertainty,
     'uncertainty',
+  );
+  const coachDecisionHandling = parseCoachDecisionHandling(
+    row.coachDecisionHandling,
   );
   return {
     headline: requiredText(
@@ -316,6 +371,7 @@ export function validateTodaySuggestionDraft(
       'SUMMARY_REQUIRED',
       'summary',
     ),
+    ...(proactiveSignal ? { proactiveSignal } : {}),
     recommendation: {
       kind: kind as TodaySuggestionRecommendationKind,
       ...(durationMinutes ? { durationMinutes } : {}),
@@ -337,67 +393,22 @@ export function validateTodaySuggestionDraft(
     secondaryIntents,
     tags: stringList(row.tags, 5, 32),
     ...(basis ? { trainingBasis: basis } : {}),
-    ...(Array.isArray(row.coachDecisionHandling)
-      ? {
-          coachDecisionHandling: row.coachDecisionHandling.map((item) => {
-            const handling = record(item);
-            return {
-              decisionId: String(handling?.decisionId ?? ''),
-              handling: String(
-                handling?.handling ?? '',
-              ).toUpperCase() as NonNullable<
-                TodaySuggestionDraft['coachDecisionHandling']
-              >[number]['handling'],
-              reason:
-                optionalText(
-                  handling?.reason,
-                  TODAY_SUGGESTION_DRAFT_LIMITS.decisionReason,
-                  'coachDecisionHandling.reason',
-                ) ?? null,
-            };
-          }),
-        }
-      : {}),
+    ...(coachDecisionHandling.length ? { coachDecisionHandling } : {}),
   };
 }
 
 /**
- * Keep factual grounding inside the background Agent result validator so a
- * rejected draft is retained in the CoachRun tool audit instead of being
- * discarded after the run has already been marked completed.
+ * Validate a background Agent draft against format rules and hard enum safety
+ * redlines only. Natural-language coaching prose is never regex-policed or
+ * sentence-stripped here; data hygiene and the core Coach Prompt own copy craft.
  */
 export function validateTodaySuggestionDraftForProjection(
   raw: unknown,
   projection: TodaySuggestionConstraintProjection,
 ): TodaySuggestionDraft {
   const draft = validateTodaySuggestionDraft(raw);
-  groundTodaySuggestionNumbers(draft, projection);
-  const scheduledWorkout = todaySuggestionScheduledWorkout(projection, draft);
-  if (draft.recommendation.kind === 'TRAIN') {
-    const basis = draft.trainingBasis;
-    if (!basis) {
-      rejectTrainingBasis('TRAINING_BASIS_REQUIRED');
-    }
-    if (basis?.kind === 'SCHEDULED' && !scheduledWorkout) {
-      rejectTrainingBasis('TRAINING_BASIS_WORKOUT_UNAVAILABLE');
-    }
-    if (basis?.kind === 'ADDITIONAL') {
-      const readyCount = record(
-        projection.lightContext?.activityCoverage,
-      )?.readyCount;
-      if (
-        typeof readyCount === 'number' &&
-        readyCount <= TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT &&
-        LOW_RECORDED_LOAD.test(basis.reason) &&
-        !CONDITIONAL_READINESS.test(draft.summary)
-      ) {
-        rejectTrainingBasis('TRAINING_BASIS_SPARSE_LOAD');
-      }
-      if (!draft.summary.includes(basis.reason)) {
-        rejectTrainingBasis('TRAINING_BASIS_REASON_NOT_IN_SUMMARY');
-      }
-    }
-  }
+
+  // Hard Safety Redline 1: Today suggestion never creates standalone workouts.
   if (
     draft.preferredIntent === 'CREATE_TODAY_WORKOUT' ||
     draft.secondaryIntents.includes('CREATE_TODAY_WORKOUT')
@@ -407,6 +418,8 @@ export function validateTodaySuggestionDraftForProjection(
       'Today suggestion provides guidance only and does not create workouts directly. Use ASK_COACH as preferredIntent and leave secondaryIntents empty.',
     );
   }
+
+  // Hard Safety Redline 2: Respect explicit today day markers (REST/SICK/INJURED/VACATION).
   const hasBlockingDayMarker = (projection.constraints ?? []).some((code) =>
     TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS.has(code),
   );
@@ -420,9 +433,6 @@ export function validateTodaySuggestionDraftForProjection(
         'Today is marked as a rest, sick, injured, or vacation day. Recommend REST, RECOVER, or ADJUST_PLAN without prescribing training or hard intensity.',
       );
     }
-    // Owner-approved policy (AS11 Option A): allow ADJUST_PLAN to guide plan
-    // rescheduling with Coach and allow REST on restricted days, while stripping
-    // inapplicable training intensity and duration prescriptions.
     if (
       draft.recommendation.kind === 'ADJUST_PLAN' ||
       draft.recommendation.kind === 'REST'
@@ -431,36 +441,20 @@ export function validateTodaySuggestionDraftForProjection(
       delete draft.recommendation.durationMinutes;
     }
   }
+
+  // Hard Safety Redline 3: Never recommend training or hard intensity under HIGH_CONCERN.
   if (
-    draft.recommendation.kind === 'TRAIN' &&
-    (projection.constraints ?? []).includes('TODAY_WORKOUT_COMPLETED')
+    projection.highConcern &&
+    (draft.recommendation.kind === 'TRAIN' ||
+      draft.recommendation.intensity === 'HARD')
   ) {
     rejectUnsupportedRecommendation(
-      'UNREQUESTED_EXTRA_TRAINING',
-      'The workout is complete. Revise the recommendation without prescribing more training today.',
+      'HIGH_CONCERN',
+      'Account for the high-concern evidence without recommending training or hard intensity.',
     );
   }
-  if (
-    hasRecentTrainingActivity(projection) &&
-    (draft.recommendation.kind === 'SYNC_DATA' ||
-      ['OPEN_IMPORT', 'OPEN_PROVIDER_SETTINGS'].includes(draft.preferredIntent))
-  ) {
-    rejectUnsupportedRecommendation(
-      'UNNECESSARY_DATA_TASK',
-      'Use the recorded activities to advise the athlete without asking them to import data or connect a provider.',
-    );
-  }
-  if (
-    hasRecentTrainingActivity(projection) &&
-    !projection.highConcern &&
-    (['CHECK_IN', 'REVIEW_ACTIVITY'].includes(draft.recommendation.kind) ||
-      draft.preferredIntent === 'OPEN_ASSESSMENT')
-  ) {
-    rejectUnsupportedRecommendation(
-      'UNNECESSARY_CHECK_IN',
-      'Give a recommendation based on recorded activities without requiring a check-in or activity review.',
-    );
-  }
+
+  // Hard Safety Redline 4: Honor explicit athlete feedback for today.
   if (
     ['REST_TODAY', 'TRAINED_ELSEWHERE', 'DATA_PENDING'].includes(
       projection.userFeedback?.feedback ?? '',
@@ -475,82 +469,33 @@ export function validateTodaySuggestionDraftForProjection(
       'Honor the athlete’s feedback and remove training recommendations and training actions for today.',
     );
   }
-  if (
-    projection.highConcern &&
-    (draft.recommendation.kind === 'TRAIN' ||
-      draft.recommendation.intensity === 'HARD')
-  ) {
-    rejectUnsupportedRecommendation(
-      'HIGH_CONCERN',
-      'Account for the high-concern evidence without recommending training or hard intensity.',
-    );
-  }
-  if (
-    projection.todayWorkouts.some((workout) =>
-      ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
-    ) &&
-    draft.trainingBasis?.kind === 'ADDITIONAL'
-  ) {
-    rejectUnsupportedRecommendation(
-      'DUPLICATE_WORKOUT',
-      'Use the existing scheduled workout as trainingBasis instead of proposing additional training beside it.',
-    );
-  }
-  if (
-    draft.recommendation.kind === 'TRAIN' &&
-    scheduledWorkout?.status !== 'IN_PROGRESS' &&
-    Number.isFinite(projection.minutesUntilDayEnd) &&
-    (draft.recommendation.durationMinutes ??
-      (scheduledWorkout?.plannedDurationSeconds ?? 1_800) / 60) >
-      projection.minutesUntilDayEnd
-  ) {
-    rejectUnsupportedRecommendation(
-      'INSUFFICIENT_TIME',
-      'Choose a recommendation that fits the remaining time today.',
-    );
-  }
-  for (const decision of projection.coachState?.decisions ?? []) {
-    if (!isRelevantTodaySuggestionDecision(decision)) continue;
-    const handling = draft.coachDecisionHandling?.find(
-      (item) => item.decisionId === decision.id,
-    );
-    const active = decision.stateRole === 'ACTIVE_PROPOSAL';
-    const unverified = active && decision.basisCoverage === 'UNVERIFIED';
-    const allowed = active ? ['CONDITIONAL', 'DEPART'] : ['HISTORY'];
-    if (active && !unverified) allowed.unshift('FOLLOW');
-    const decisionId = JSON.stringify(decision.id);
-    const expected = allowed.join(' or ');
-    if (!handling) {
-      throw new CoachTaskResultValidationError(
-        'TODAY_SUGGESTION_OUTPUT_REJECTED_COACH_DECISION',
-        'COACH_DECISION_HANDLING_REQUIRED',
-        `Add a coachDecisionHandling entry for decisionId ${decisionId} with handling set to ${expected}.`,
+
+  // Lenient trainingBasis handling: optional, auto-link single remaining scheduled
+  // workout on TRAIN when omitted, reject only an explicitly invalid workoutId,
+  // and drop trainingBasis cleanly on non-TRAIN recommendations.
+  const scheduledWorkout = todaySuggestionScheduledWorkout(projection, draft);
+  if (draft.recommendation.kind === 'TRAIN') {
+    const basis = draft.trainingBasis;
+    if (!basis) {
+      const remainingScheduled = (projection.todayWorkouts ?? []).filter(
+        (workout) =>
+          ['PLANNED', 'IN_PROGRESS'].includes(workout.status) &&
+          (!workout.scheduledDate || workout.scheduledDate === projection.date),
       );
+      if (remainingScheduled.length === 1) {
+        draft.trainingBasis = {
+          kind: 'SCHEDULED',
+          workoutId: remainingScheduled[0].id,
+        };
+      }
+    } else if (basis.kind === 'SCHEDULED' && !scheduledWorkout) {
+      rejectTrainingBasis('TRAINING_BASIS_WORKOUT_UNAVAILABLE');
     }
-    if (!allowed.includes(handling.handling)) {
-      const unverifiedFollow = unverified && handling.handling === 'FOLLOW';
-      throw new CoachTaskResultValidationError(
-        unverifiedFollow
-          ? 'TODAY_SUGGESTION_OUTPUT_REJECTED_UNVERIFIED_BASIS'
-          : 'TODAY_SUGGESTION_OUTPUT_REJECTED_COACH_DECISION',
-        unverifiedFollow
-          ? 'COACH_DECISION_UNVERIFIED_FOLLOW'
-          : 'COACH_DECISION_INVALID_HANDLING',
-        `Set handling for decisionId ${decisionId} to ${expected}.`,
-      );
-    }
-    if (handling.handling === 'DEPART' && !handling.reason) {
-      throw new CoachTaskResultValidationError(
-        'TODAY_SUGGESTION_OUTPUT_REJECTED_COACH_DECISION',
-        'COACH_DECISION_DEPART_REASON_REQUIRED',
-        `Provide a fact-grounded reason for DEPART on decisionId ${decisionId}, or change handling to a supported alternative.`,
-      );
-    }
-  }
-  if (draft.recommendation.kind !== 'TRAIN' && draft.trainingBasis) {
-    rejectTrainingBasis('TRAINING_BASIS_UNEXPECTED');
+  } else if (draft.trainingBasis) {
+    delete draft.trainingBasis;
   }
 
+  const load = record(projection.lightContext?.load);
   const factualEvidence = new Set<string>(projection.constraints ?? []);
   if (hasRecentTrainingActivity(projection))
     factualEvidence.add('RECENT_ACTIVITY');
@@ -558,7 +503,6 @@ export function validateTodaySuggestionDraftForProjection(
   if (projection.pendingCalendarDraft?.affectingTodayOrTomorrow.length) {
     factualEvidence.add('PENDING_CALENDAR_DRAFT');
   }
-  const load = record(projection.lightContext?.load);
   if (load && Object.values(load).some((value) => typeof value === 'number'))
     factualEvidence.add('RECENT_LOAD');
   const competition = record(projection.lightContext?.competition);

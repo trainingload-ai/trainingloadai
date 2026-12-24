@@ -10,8 +10,46 @@ export const MEMORY_DOCUMENT_MAX_LENGTH = 32_000;
 const READ_REFRESH_SUFFIX_RE =
   / _\(status needs confirmation(?: as of \d{4}-\d{2}-\d{2})?\)_$/;
 
+const NO_EXPIRY_MEMORY_SECTIONS = new Set([
+  'training background',
+  'preferences and regular constraints',
+]);
+
+const REPORTED_DATE_RE =
+  /\breported(?:\s+on)?\s+(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?)/gi;
+
+function parseReportedDateMs(raw: string): number | null {
+  const value = raw.trim();
+  if (!value) return null;
+  const iso = value.includes('T') ? value : `${value}T00:00:00.000Z`;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 function normalizeLineEndings(value: string): string {
   return value.replace(/\r\n?/g, '\n');
+}
+
+function sectionTitleByTrimmedLine(markdown: string): Map<string, string> {
+  const map = new Map<string, string>();
+  let currentSection = '';
+  for (const rawLine of normalizeLineEndings(markdown).split('\n')) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const headingMatch = trimmed.match(/^##\s+(.+)$/);
+    if (headingMatch) {
+      currentSection = headingMatch[1].trim().toLowerCase();
+      continue;
+    }
+    if (/^#\s+/.test(trimmed)) {
+      currentSection = '';
+      continue;
+    }
+    if (currentSection && !map.has(trimmed)) {
+      map.set(trimmed, currentSection);
+    }
+  }
+  return map;
 }
 
 function registerUniqueLine(
@@ -111,6 +149,7 @@ export type MemoryDocumentUpdate = MemoryDocumentContent & {
 export function validateMemoryDocumentUpdate(
   raw: unknown,
   previousDocument: MemoryDocumentContent | string,
+  options?: { sourceCreatedAt?: string | Date },
 ): MemoryDocumentUpdate {
   const previousMarkdown = normalizeLineEndings(
     typeof previousDocument === 'string'
@@ -272,9 +311,63 @@ export function validateMemoryDocumentUpdate(
     );
   }
 
+  if (options?.sourceCreatedAt != null) {
+    const sourceMs =
+      options.sourceCreatedAt instanceof Date
+        ? options.sourceCreatedAt.getTime()
+        : Date.parse(String(options.sourceCreatedAt));
+    if (Number.isFinite(sourceMs)) {
+      // Allow up to +24h for athlete-local timezone ahead of UTC while strictly
+      // blocking future race/target dates written as "reported <future date>".
+      const maxAllowedReportedMs = sourceMs + 86_400_000;
+      for (const line of current) {
+        if (previous.has(line)) continue;
+        REPORTED_DATE_RE.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = REPORTED_DATE_RE.exec(line)) !== null) {
+          const matchedDate = match[1];
+          const reportedMs = parseReportedDateMs(matchedDate);
+          if (reportedMs != null && reportedMs > maxAllowedReportedMs) {
+            throw lineageError(
+              'INVALID_REPORTED_DATE',
+              `reported=${matchedDate}`,
+              `Line "${line}" uses a future reported timestamp (${matchedDate}) later than the conversation time. A report date must be the conversation local date (YYYY-MM-DD), never a future race or target date; write future event dates as "target race date YYYY-MM-DD" without "reported".`,
+            );
+          }
+        }
+      }
+    }
+  }
+
   const providedTiming = new Set(
     content.timing.map((rule) => rule.text.trim()),
   );
+  const previousTimingByText = new Map(
+    typeof previousDocument === 'string'
+      ? []
+      : previousDocument.timing.map((rule) => [rule.text.trim(), rule]),
+  );
+  const sectionByLine = sectionTitleByTrimmedLine(content.markdown);
+  for (const rule of content.timing) {
+    if (!rule.validUntil) continue;
+    const key = rule.text.trim();
+    const existingRule = previousTimingByText.get(key);
+    if (
+      previous.has(key) &&
+      existingRule?.validUntil === rule.validUntil
+    ) {
+      // Preserve legacy untouched timing entries without breaking reads/unrelated edits.
+      continue;
+    }
+    const section = sectionByLine.get(key);
+    if (section && NO_EXPIRY_MEMORY_SECTIONS.has(section)) {
+      throw lineageError(
+        'INVALID_SECTION_TIMING',
+        `section=${section}`,
+        `Timing rule for "${key}" sets validUntil under "## ${section}", which is forbidden. Recurring habits, standing weekly schedules, and training background do not expire: omit validUntil (and remove any expiry date from the line), or move a genuinely temporary date-bounded constraint under "## Recent context".`,
+      );
+    }
+  }
   const currentLines = new Set(
     content.markdown.split('\n').map((line) => line.trim()),
   );

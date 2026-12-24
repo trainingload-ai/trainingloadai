@@ -226,6 +226,14 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0071_activity_title_source_and_original_title",
         source: "baseline",
       },
+      {
+        id: "0072_today_suggestion_proactive_unread",
+        source: "baseline",
+      },
+      {
+        id: "0073_user_location_context",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,

@@ -29,6 +29,7 @@ export type ActivityCoachChatMessage = {
 function buildActivityCoachSharedPolicy(args: {
   sportContext: ActivityCoachSportContext;
   lang?: string | null;
+  includeRoleAndVoice?: boolean;
 }): {
   locale: SupportedAppLocale;
   localeLabel: string;
@@ -36,6 +37,7 @@ function buildActivityCoachSharedPolicy(args: {
 } {
   const locale = resolveSupportedLocale(args.lang);
   const localeLabel = appLocaleEnglishName(locale);
+  const includeRoleAndVoice = args.includeRoleAndVoice !== false;
   const focus =
     args.sportContext.coachingFocus.join('; ') ||
     'metrics actually present in the JSON';
@@ -48,10 +50,14 @@ function buildActivityCoachSharedPolicy(args: {
     localeLabel,
     lines: [
       `Prompt version: ${ACTIVITY_AI_REVIEW_PROMPT_VERSION}`,
-      '# Role',
-      'You are Trainingload.ai AI Coach. Read the session data and give your athlete warm, direct, technically grounded feedback.',
-      ...ATHLETE_FACING_COACH_VOICE_PROMPT_LINES,
-      '',
+      ...(includeRoleAndVoice
+        ? [
+            '# Role',
+            'You are Trainingload.ai AI Coach — the athlete’s dedicated personal endurance coach. Read the session data and give your athlete warm, direct, technically grounded feedback.',
+            ...ATHLETE_FACING_COACH_VOICE_PROMPT_LINES,
+            '',
+          ]
+        : []),
       '# Output language',
       `Write athlete-facing prose in locale: ${locale} (${localeLabel}). Translate headings and labels into that locale.`,
       'This system prompt is English on purpose, for every locale. Do not switch the analysis to English unless the locale is English.',
@@ -80,11 +86,13 @@ function buildActivityCoachSharedPolicy(args: {
  * @param args - 参数。
  * @param args.sportContext - 活动上下文。
  * @param args.lang - 语言。
+ * @param args.includeRoleAndVoice - 是否包含独立 # Role 与 Coach voice（后台任务已加载核心系统提示词时可设为 false 避免重复叠加）。
  * @returns
  */
 export function buildActivityCoachSystemPrompt(args: {
   sportContext: ActivityCoachSportContext;
   lang?: string | null;
+  includeRoleAndVoice?: boolean;
 }): string {
   const shared = buildActivityCoachSharedPolicy(args);
   return [
@@ -120,7 +128,7 @@ export function buildActivityCoachSystemPrompt(args: {
     '- Do not use emoji, decorative symbols, or an activity-title banner.',
     '- Do not repeat the activity date, duration, distance, or other metadata as a header. The product already shows those facts above the review.',
     '- Open with one concise coaching verdict, then use 2-4 short evidence-led sections. Prefer actionable bullets over long uninterrupted paragraphs.',
-    '- Keep the tone direct and personal. Avoid canned praise, exaggerated certainty, and generic motivational filler.',
+    '- Write like a personal coach who just reviewed the athlete’s session: warm, focused, direct, and grounded in what actually happened. Avoid canned praise, exaggerated certainty, generic motivational filler, or customer-support sign-offs.',
     '- Discuss only this session. Do not invent metrics that are absent from the JSON.',
     '- If a dimension is missing, say so plainly and give a concrete next-session action.',
   ].join('\n');
@@ -172,6 +180,7 @@ export function compileActivityCoachMessages(args: {
   sportContext: ActivityCoachSportContext;
   unifiedInputJson: string;
   lang: string;
+  includeRoleAndVoice?: boolean;
 }): ActivityCoachChatMessage[] {
   return [
     {
@@ -179,6 +188,7 @@ export function compileActivityCoachMessages(args: {
       content: buildActivityCoachSystemPrompt({
         sportContext: args.sportContext,
         lang: args.lang,
+        includeRoleAndVoice: args.includeRoleAndVoice,
       }),
     },
     { role: 'user', content: args.unifiedInputJson },

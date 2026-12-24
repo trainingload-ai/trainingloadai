@@ -1293,6 +1293,55 @@
       "historyButton": "Histórico de conversas",
       "newChat": "Nova conversa",
       "openFullPage": "Abrir em página inteira"
+    },
+    "embeddedEmpty": {
+      "greeting": "Olá, {name}",
+      "greetingAnonymous": "Olá,",
+      "subtitle": "Pronto para planejar seu próximo bloco de treinos?",
+      "starters": {
+        "weeklyReview": {
+          "title": "Resumo da semana",
+          "description": "Resumir carga, fadiga e consistência",
+          "prompt": "Revise minha carga de treino, conclusão de sessões e fadiga da última semana, destacando o que mais importa."
+        },
+        "planNext": {
+          "title": "Planejar próxima semana",
+          "description": "Montar treinos para esta e a próxima semana",
+          "prompt": "Com base no meu condicionamento e carga atuais, ajude-me a agendar os treinos para o restante desta semana e a próxima."
+        },
+        "recovery": {
+          "title": "Check de recuperação",
+          "description": "Avaliar CTL, ATL, TSB e prontidão",
+          "prompt": "Analise meus dados atuais de CTL, ATL, TSB e recuperação para me dizer se devo forçar ou recuperar."
+        },
+        "adjustToday": {
+          "title": "Ajustar hoje",
+          "description": "Adaptar o treino de hoje ao tempo ou sensação",
+          "prompt": "Minha agenda e energia estão um pouco diferentes hoje — como devo ajustar o treino de hoje?"
+        },
+        "proactive": {
+          "title": "Surpreenda-me",
+          "description": "Deixe o Trainingload AI escolher o foco principal",
+          "prompt": "Analise meus dados recentes de treino e prontidão e me dê as 1–2 recomendações mais práticas agora."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "Por favor, ajude-me a planejar treinos ({details}) para o restante desta semana e a próxima no meu calendário de treinos.",
+      "generic": "Por favor, ajude-me a planejar treinos para o restante desta semana e a próxima no meu calendário de treinos.",
+      "sports": {
+        "run": "Corrida",
+        "running": "Corrida",
+        "trail": "Corrida em trilha",
+        "cycling": "Ciclismo",
+        "bike": "Ciclismo",
+        "swim": "Natação",
+        "swimming": "Natação",
+        "strength": "Treino de força",
+        "triathlon": "Triatlo",
+        "walking": "Caminhada",
+        "hiking": "Trilha"
+      }
     }
   },
   "login": {
@@ -4939,7 +4988,26 @@
         "tsb": "TSB {value}",
         "loadDrift": "Carga {value}",
         "recentActivity": "Treinos recentes"
-      }
+      },
+      "aiDisabledHeadline": "Consentimento do Coach IA desativado",
+      "aiDisabledSummary": "Ative o consentimento de dados de IA para que o coach avise proativamente sobre sobrecarga, recuperação baixa ou ajustes no plano.",
+      "enableAiConsent": "Ativar consentimento",
+      "aiNotConfiguredHeadline": "Provedor de IA não configurado",
+      "aiNotConfiguredSummary": "Adicione a chave de API e os modelos do seu provedor de IA nas Configurações para ativar as sugestões diárias do treinador.",
+      "configureAiProvider": "Configurar IA",
+      "accessDeniedHeadline": "Desbloqueie alertas proativos do Coach IA",
+      "accessDeniedSummary": "Faça upgrade da assinatura para desbloquear alertas de sobrecarga e ajustes diários de intensidade.",
+      "unlockMembership": "Fazer upgrade",
+      "syncingHeadline": "Sincronizando dados de treino",
+      "syncingSummary": "Suas atividades recentes estão sincronizando. O Coach IA compartilhará a análise assim que concluir.",
+      "syncingBadge": "Sincronizando",
+      "generatingHeadline": "Analisando seus treinos recentes",
+      "generatingSummary": "O Coach IA está revisando sua carga recente, recuperação e agenda.",
+      "generatingBadge": "Atualizando",
+      "errorHeadline": "Coach IA temporariamente indisponível",
+      "retryAction": "Tentar novamente",
+      "newInsightBadge": "Novo insight do Coach IA",
+      "suggestedActionLabel": "Próximo passo sugerido"
     },
     "decisionStack": {
       "title": "Pending plan change",

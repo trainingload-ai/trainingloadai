@@ -4,6 +4,7 @@ import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { ExternalProviderStatusQueryService } from '@/integrations/external-provider/external-provider-status-query.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 
 const ACTIVE_IMPORT_BATCH_STATUSES: ImportBatchJobStatus[] = [
   ImportBatchJobStatus.QUEUED,
@@ -161,7 +162,10 @@ export class TrainingDataCoverageQueryService {
       return {
         hashId: row.hashId,
         title: row.activityName,
-        sportType: row.sportType,
+        sportType: resolveEffectiveAiSportType(
+          row.sportType,
+          row.sportDefinitionCode,
+        ),
         sportDefinitionCode: row.sportDefinitionCode,
         durationMinutes:
           row.timerTime == null && row.elapsedTime == null
@@ -254,13 +258,15 @@ export class TrainingDataCoverageQueryService {
         status.operations.completedActivities.import.state !==
           'INTEGRATION_DISABLED',
     );
+    const SYNC_IN_PROGRESS_TIMEOUT_MS = 15 * 60_000;
     const syncInProgress = activityImports.some((status) => {
       const startedAt = toDate(status.sync.startedAt);
       const completedAt = toDate(status.sync.completedAt);
-      return Boolean(
-        startedAt &&
-        (!completedAt || startedAt.getTime() > completedAt.getTime()),
-      );
+      if (!startedAt) return false;
+      const unfinished =
+        !completedAt || startedAt.getTime() > completedAt.getTime();
+      if (!unfinished) return false;
+      return now.getTime() - startedAt.getTime() <= SYNC_IN_PROGRESS_TIMEOUT_MS;
     });
 
     return {

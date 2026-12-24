@@ -1293,6 +1293,55 @@
       "historyButton": "대화 기록",
       "newChat": "새 대화",
       "openFullPage": "전체 페이지로 열기"
+    },
+    "embeddedEmpty": {
+      "greeting": "안녕하세요, {name}님",
+      "greetingAnonymous": "안녕하세요,",
+      "subtitle": "다음 훈련 블록을 함께 계획해 볼까요?",
+      "starters": {
+        "weeklyReview": {
+          "title": "지난주 회고",
+          "description": "훈련량·피로도·완수율 요약",
+          "prompt": "지난 일주일간의 훈련 부하, 워크아웃 완료율, 피로 상태를 요약하고 핵심 포인트를 알려주세요."
+        },
+        "planNext": {
+          "title": "다가오는 주 계획",
+          "description": "이번 주 남은 날과 다음 주 일정 구성",
+          "prompt": "현재 체력과 훈련 부하를 바탕으로 이번 주 남은 날과 다음 주 훈련 일정을 짜주세요."
+        },
+        "recovery": {
+          "title": "회복 상태 점검",
+          "description": "CTL·ATL·TSB와 컨디션 평가",
+          "prompt": "현재 CTL, ATL, TSB와 회복 지표를 분석해 지금 훈련을 밀어붙일지 회복할지 알려주세요."
+        },
+        "adjustToday": {
+          "title": "오늘 훈련 조정",
+          "description": "오늘 시간과 컨디션에 맞게 조절",
+          "prompt": "오늘 일정과 컨디션이 평소와 조금 다른데, 오늘 훈련을 어떻게 조정하면 좋을까요?"
+        },
+        "proactive": {
+          "title": "맞춤 제안 받기",
+          "description": "Trainingload AI가 핵심 과제를 선별",
+          "prompt": "최근 훈련 및 컨디션 데이터를 보고 지금 가장 우선해야 할 훈련 또는 회복 조언 1~2가지를 알려주세요."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "{details} 목표에 맞춰 오늘 이후 이번 주 남은 날과 다음 주 훈련 일정을 계획해 주세요.",
+      "generic": "오늘 이후 이번 주 남은 날과 다음 주 훈련 일정을 계획해 주세요.",
+      "sports": {
+        "run": "러닝",
+        "running": "러닝",
+        "trail": "트레일 러닝",
+        "cycling": "사이클링",
+        "bike": "사이클링",
+        "swim": "수영",
+        "swimming": "수영",
+        "strength": "근력 운동",
+        "triathlon": "트라이애슬론",
+        "walking": "걷기",
+        "hiking": "하이킹"
+      }
     }
   },
   "login": {
@@ -4938,7 +4987,26 @@
         "tsb": "TSB {value}",
         "loadDrift": "부하 {value}",
         "recentActivity": "최근 훈련"
-      }
+      },
+      "aiDisabledHeadline": "AI 코치 데이터 동의가 꺼져 있습니다",
+      "aiDisabledSummary": "AI 데이터 동의를 켜면 과부하나 회복 저하, 일정 충돌을 감지했을 때 코치가 먼저 알려드립니다.",
+      "enableAiConsent": "동의 켜기",
+      "aiNotConfiguredHeadline": "AI 제공업체가 설정되지 않음",
+      "aiNotConfiguredSummary": "설정에서 AI 제공업체 API 키와 모델을 구성하면 매일 능동적인 코칭 제안을 받을 수 있습니다.",
+      "configureAiProvider": "AI 설정",
+      "accessDeniedHeadline": "AI 코치 능동 인사이트 잠금 해제",
+      "accessDeniedSummary": "멤버십을 업그레이드하여 과부하 경고와 일일 강도 조정 제안을 받아보세요.",
+      "unlockMembership": "멤버십 업그레이드",
+      "syncingHeadline": "훈련 데이터 동기화 중",
+      "syncingSummary": "최신 활동 동기화가 완료되면 AI 코치가 최신 판단을 전해드립니다.",
+      "syncingBadge": "동기화 중",
+      "generatingHeadline": "최신 훈련 데이터 분석 중",
+      "generatingSummary": "AI 코치가 최근 부하, 회복 상태 및 일정을 검토하고 있습니다.",
+      "generatingBadge": "업데이트 중",
+      "errorHeadline": "AI 코치를 일시적으로 사용할 수 없습니다",
+      "retryAction": "다시 시도",
+      "newInsightBadge": "새 AI 코치 인사이트",
+      "suggestedActionLabel": "제안된 다음 단계"
     },
     "decisionStack": {
       "title": "Pending plan change",

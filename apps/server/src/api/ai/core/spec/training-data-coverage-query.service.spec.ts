@@ -174,4 +174,51 @@ describe('TrainingDataCoverageQueryService', () => {
     expect(result).not.toHaveProperty('isResting');
     expect(result.imports.activeBatchCount).toBe(1);
   });
+
+  it('expires syncInProgress after 15 minutes so an interrupted sync never wedges in SYNCING', async () => {
+    const activities = {
+      dataCoverageSince: jest.fn(async () => ({
+        readyCount: 4,
+        latestReadyAt: '2026-10-25T08:00:00.000Z',
+        bySource: [],
+        processing: [],
+      })),
+    };
+    const importJobs = {
+      batchJobs: () => ({ findMany: jest.fn(async () => []) }),
+    };
+    const integrations = {
+      listForUser: jest.fn(async () => [
+        {
+          provider: 'garmin',
+          enabled: true,
+          connected: true,
+          connectionState: 'ACTIVE',
+          operations: {
+            completedActivities: {
+              import: { state: 'AUTOMATIC_ENABLED' },
+            },
+          },
+          sync: {
+            startedAt: '2026-10-26T07:30:00.000Z', // 30 minutes ago, never completed
+            completedAt: null,
+            lastError: null,
+          },
+        },
+      ]),
+    };
+    const service = new TrainingDataCoverageQueryService(
+      activities as never,
+      importJobs as never,
+      integrations as never,
+    );
+
+    const result = await service.snapshot({
+      userId: 'user-1',
+      windowDays: 35,
+      now: new Date('2026-10-26T08:00:00.000Z'),
+    });
+
+    expect(result.signals.syncInProgress).toBe(false);
+  });
 });

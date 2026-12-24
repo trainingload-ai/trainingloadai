@@ -31,6 +31,13 @@ import isoWeek = require('dayjs/plugin/isoWeek');
 import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
+import {
+  computeActivityStreakSummary,
+  dayOfWeekLabel,
+  resolveActivityLocalYmd,
+} from './calendar-facts.util';
+import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
 import {
   PACE_ZONE_CONVERSION_RULE,
@@ -835,18 +842,29 @@ export class CoachToolsService {
     const titleSource = isActivityTitleSource(a.titleSource)
       ? a.titleSource
       : null;
-    const calendar =
+    const resolvedActivityDate =
       extras?.calendarTimezone && a.startTime
-        ? {
-            activityDate: resolveActivityCalendarDayStr(
-              a.startTime,
-              a.timezone,
-              null,
-              extras.calendarTimezone,
-            ),
-            linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
-          }
-        : {};
+        ? resolveActivityCalendarDayStr(
+            a.startTime,
+            a.timezone,
+            null,
+            extras.calendarTimezone,
+          )
+        : null;
+    const calendar = resolvedActivityDate
+      ? {
+          activityDate: resolvedActivityDate,
+          dayOfWeek: dayOfWeekLabel(resolvedActivityDate).dayOfWeek,
+          linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
+        }
+      : {};
+    const effectiveSportType =
+      a.sportType || a.sportDefinitionCode
+        ? resolveEffectiveAiSportType(
+            a.sportType ? String(a.sportType) : null,
+            a.sportDefinitionCode ?? null,
+          )
+        : undefined;
     if (extras?.variant === 'search') {
       return {
         hashId: a.hashId,
@@ -854,7 +872,7 @@ export class CoachToolsService {
         displayTitle,
         titleSource,
         description: a.description ?? undefined,
-        sportType: a.sportType ? String(a.sportType) : undefined,
+        sportType: effectiveSportType,
         sportDefinitionCode: a.sportDefinitionCode ?? undefined,
         startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
         ...calendar,
@@ -889,7 +907,7 @@ export class CoachToolsService {
       displayTitle,
       activityName: a.activityName ?? undefined,
       titleSource,
-      sportType: String(a.sportType),
+      sportType: effectiveSportType ?? String(a.sportType),
       sportDefinitionCode: a.sportDefinitionCode ?? undefined,
       timezone: a.timezone ?? undefined,
       mapThumbnailUrl: extras?.mapThumbnailUrl,
@@ -2450,16 +2468,38 @@ export class CoachToolsService {
     ]);
     const thumbUrlMap = await this.getActivityThumbUrlMap(userId, activities);
 
+    const items = activities.map((a) =>
+      this.mapActivityListItem(a, {
+        calendarTimezone: athleteTimezone ?? undefined,
+        mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
+        locale: ctx.lang,
+        vo2MaxPreference: profile?.defaultVdotSource,
+        vo2MaxCorrectionFactor: profile?.vo2maxCorrectionFactor,
+      }),
+    );
+    const asOfYmd =
+      ctx.currentTurnCalendar?.date ??
+      dayjs(ctx.currentTurnStartedAt)
+        .tz(athleteTimezone ?? 'UTC')
+        .format('YYYY-MM-DD');
+    const summary = computeActivityStreakSummary(
+      items.map((item) => ({
+        sportType: item.sportType,
+        activityDate:
+          'activityDate' in item ? (item.activityDate ?? null) : null,
+        startTime: item.startTime ?? null,
+        timezone:
+          ('timezone' in item ? item.timezone : null) ??
+          athleteTimezone ??
+          null,
+      })),
+      asOfYmd,
+      athleteTimezone ?? 'UTC',
+    );
+
     return {
-      items: activities.map((a) =>
-        this.mapActivityListItem(a, {
-          calendarTimezone: athleteTimezone ?? undefined,
-          mapThumbnailUrl: thumbUrlMap.get(a.id) ?? undefined,
-          locale: ctx.lang,
-          vo2MaxPreference: profile?.defaultVdotSource,
-          vo2MaxCorrectionFactor: profile?.vo2maxCorrectionFactor,
-        }),
-      ),
+      summary,
+      items,
     };
   }
 
@@ -2948,19 +2988,56 @@ export class CoachToolsService {
 
     const recentActivities = await this.activityQuery.getRecentActivitiesForAi({
       userId,
-      limit: 3,
+      limit: 20,
       sportType,
       to: dayjs
         .tz(asOf.format('YYYY-MM-DD'), athleteTimezone)
         .endOf('day')
         .toDate(),
     });
+    const asOfStr = asOf.format('YYYY-MM-DD');
+    const scoredDays = records.filter((r) => r.load > 0).length;
+    const acwrReadout = computeReliableAcRatio({
+      atl: lastRecord?.ATL,
+      ctl: lastRecord?.CTL,
+      scoredDays,
+    });
+    const rawWeekDeltaPct =
+      previousWeekLoad > 0
+        ? round(
+            ((currentWeekLoad - previousWeekLoad) / previousWeekLoad) * 100,
+            1,
+          )
+        : undefined;
+    const suppressLowBaseDeltaPct =
+      acwrReadout.dataMaturity !== 'ESTABLISHED' ||
+      previousWeekLoad < 50 ||
+      (rawWeekDeltaPct != null && Math.abs(rawWeekDeltaPct) >= 150);
+    const activityStreak = computeActivityStreakSummary(
+      recentActivities.map((a) => ({
+        sportType: resolveEffectiveAiSportType(
+          String(a.sportType),
+          (a as { sportDefinitionCode?: string | null }).sportDefinitionCode ??
+            null,
+        ),
+        startTime: a.startTime,
+        timezone:
+          (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+      })),
+      asOfStr,
+      athleteTimezone,
+    );
 
     return {
-      asOf: asOf.format('YYYY-MM-DD'),
+      asOf: asOfStr,
+      dayOfWeek: dayOfWeekLabel(asOfStr).dayOfWeek,
       sportType,
       loadField,
       latestAvailableDate: lastRecord?.date?.format('YYYY-MM-DD'),
+      dataMaturity: acwrReadout.dataMaturity,
+      ...(acwrReadout.suppressedReason
+        ? { acRatioSuppressedReason: acwrReadout.suppressedReason }
+        : {}),
       current: {
         ATL:
           typeof lastRecord?.ATL === 'number'
@@ -2974,13 +3051,9 @@ export class CoachToolsService {
           typeof lastRecord?.TSB === 'number'
             ? round(lastRecord.TSB, 1)
             : undefined,
-        AC_ratio:
-          typeof lastRecord?.ATL === 'number' &&
-          typeof lastRecord?.CTL === 'number' &&
-          lastRecord.CTL > 0
-            ? round(lastRecord.ATL / lastRecord.CTL, 2)
-            : undefined,
+        AC_ratio: acwrReadout.acRatio ?? undefined,
       },
+      activityStreak,
       windows: {
         last7: sumWindow(7),
         last14: sumWindow(14),
@@ -3004,36 +3077,57 @@ export class CoachToolsService {
         currentLoad: currentWeekLoad,
         previousLoad: previousWeekLoad,
         delta: round(currentWeekLoad - previousWeekLoad, 1),
-        deltaPct:
-          previousWeekLoad > 0
-            ? round(
-                ((currentWeekLoad - previousWeekLoad) / previousWeekLoad) * 100,
-                1,
-              )
-            : undefined,
+        deltaPct: suppressLowBaseDeltaPct ? undefined : rawWeekDeltaPct,
       },
-      recentActivities: recentActivities.map((a) => ({
-        hashId: a.hashId,
-        sportType: String(a.sportType),
-        startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
-        durationMin:
-          typeof a.timerTime === 'number'
-            ? round(a.timerTime / 60, 1)
-            : typeof a.elapsedTime === 'number'
-              ? round(a.elapsedTime / 60, 1)
+      recentActivities: recentActivities.slice(0, 7).map((a) => {
+        const localDate = resolveActivityLocalYmd(
+          {
+            startTime: a.startTime,
+            timezone:
+              (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+          },
+          athleteTimezone,
+        );
+        return {
+          hashId: a.hashId,
+          sportType: resolveEffectiveAiSportType(
+            String(a.sportType),
+            (a as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          ),
+          ...((a as { sportDefinitionCode?: string | null }).sportDefinitionCode
+            ? {
+                sportDefinitionCode: (
+                  a as { sportDefinitionCode?: string | null }
+                ).sportDefinitionCode,
+              }
+            : {}),
+          startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
+          ...(localDate
+            ? {
+                activityDate: localDate,
+                dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek,
+              }
+            : {}),
+          durationMin:
+            typeof a.timerTime === 'number'
+              ? round(a.timerTime / 60, 1)
+              : typeof a.elapsedTime === 'number'
+                ? round(a.elapsedTime / 60, 1)
+                : undefined,
+          distanceKm:
+            typeof a.distance === 'number'
+              ? round(a.distance / 1000, 2)
               : undefined,
-        distanceKm:
-          typeof a.distance === 'number'
-            ? round(a.distance / 1000, 2)
-            : undefined,
-        avgHr:
-          typeof a.avgHeartRate === 'number'
-            ? round(a.avgHeartRate)
-            : undefined,
-        avgPower:
-          typeof a.avgPower === 'number' ? round(a.avgPower) : undefined,
-        load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : undefined,
-      })),
+          avgHr:
+            typeof a.avgHeartRate === 'number'
+              ? round(a.avgHeartRate)
+              : undefined,
+          avgPower:
+            typeof a.avgPower === 'number' ? round(a.avgPower) : undefined,
+          load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : undefined,
+        };
+      }),
     };
   }
 
@@ -3469,6 +3563,14 @@ export class CoachToolsService {
         (row) => Number(row[loadField] ?? row.dailyValue ?? 0) >= 10,
       ).length;
       const last = rows.at(-1);
+      const scoredDays = rows.filter(
+        (row) => Number(row[loadField] ?? row.dailyValue ?? 0) > 0,
+      ).length;
+      const acwrReadout = computeReliableAcRatio({
+        atl: last?.ATL,
+        ctl: last?.CTL,
+        scoredDays,
+      });
       return {
         pmcTotalLoad: round(totalLoad, 1),
         activeDays,
@@ -3476,12 +3578,7 @@ export class CoachToolsService {
         ATL: typeof last?.ATL === 'number' ? round(last.ATL, 1) : undefined,
         CTL: typeof last?.CTL === 'number' ? round(last.CTL, 1) : undefined,
         TSB: typeof last?.TSB === 'number' ? round(last.TSB, 1) : undefined,
-        AC_ratio:
-          typeof last?.ATL === 'number' &&
-          typeof last?.CTL === 'number' &&
-          last.CTL > 0
-            ? round(last.ATL / last.CTL, 2)
-            : undefined,
+        AC_ratio: acwrReadout.acRatio ?? undefined,
       };
     };
 
@@ -3643,7 +3740,13 @@ export class CoachToolsService {
                 }>;
               }
             ).planWorkoutLinks?.[0]?.planWorkout ?? null,
-          sportType: String(a.sportType),
+          sportType: resolveEffectiveAiSportType(
+            String(a.sportType),
+            a.sportDefinitionCode ?? null,
+          ),
+          ...(a.sportDefinitionCode
+            ? { sportDefinitionCode: a.sportDefinitionCode }
+            : {}),
           startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
           durationMin:
             typeof a.timerTime === 'number'

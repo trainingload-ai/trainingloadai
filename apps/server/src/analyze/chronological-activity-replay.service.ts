@@ -50,6 +50,10 @@ import {
   autoUpdateEnabledAt,
 } from '@/api/user/user-analysis-config.service';
 import { emitPmcInvalidate } from '@/training-load/events/pmc.events';
+import {
+  ACTIVITY_READY_EVENT,
+  ActivityReadyEvent,
+} from './activity-ready.events';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
 
@@ -168,7 +172,8 @@ function activityEnd(activity: ReplayPageActivity) {
   if (!start || !Number.isFinite(start.getTime())) return null;
   const seconds = Math.max(
     0,
-    typeof activity.timerTime === 'number' && Number.isFinite(activity.timerTime)
+    typeof activity.timerTime === 'number' &&
+      Number.isFinite(activity.timerTime)
       ? activity.timerTime
       : 0,
     typeof activity.elapsedTime === 'number' &&
@@ -392,6 +397,13 @@ export class ChronologicalActivityReplayService {
         heartbeat.unref?.();
         try {
           await this.drainPendingPmcInvalidation(request, lease);
+          const newlyReadyTracker: {
+            ids: Set<number>;
+            latestStartTime: Date | null;
+          } = {
+            ids: new Set<number>(),
+            latestStartTime: null,
+          };
           let lastError: unknown;
           for (let attempt = 1; attempt <= 3; attempt += 1) {
             if (fenced) throw new Error('ACTIVITY_ANALYSIS_LEASE_FENCED');
@@ -400,7 +412,22 @@ export class ChronologicalActivityReplayService {
                 request,
                 lease,
                 () => fenced,
+                newlyReadyTracker,
               );
+              if (
+                newlyReadyTracker.ids.size > 0 &&
+                !request.dataRepair &&
+                !request.suppressAthleteStateReassessment
+              ) {
+                this.events?.emit(
+                  ACTIVITY_READY_EVENT,
+                  new ActivityReadyEvent(
+                    request.userId,
+                    [...newlyReadyTracker.ids],
+                    newlyReadyTracker.latestStartTime,
+                  ),
+                );
+              }
               this.logger.log(
                 `[activity-replay] page-completed ${JSON.stringify({
                   userId: request.userId,
@@ -442,6 +469,7 @@ export class ChronologicalActivityReplayService {
     request: ChronologicalReplayRequest,
     lease: ActivityAnalysisLeaseHandle,
     isFenced: () => boolean,
+    newlyReadyTracker: { ids: Set<number>; latestStartTime: Date | null },
   ): Promise<ChronologicalReplayResult> {
     const runId = randomUUID();
     const replayTo = request.effectiveTo ?? new Date();
@@ -451,18 +479,20 @@ export class ChronologicalActivityReplayService {
       !Number.isFinite(replayTo.getTime());
     if (hasInvalidDates || replayTo < request.effectiveFrom) {
       this.logger.warn(
-        `[activity-replay] Skipping empty inverted replay window ${JSON.stringify({
-          userId: request.userId,
-          sourceJobType: request.sourceJobType,
-          sourceJobId: request.sourceJobId,
-          effectiveFrom: Number.isFinite(request.effectiveFrom.getTime())
-            ? request.effectiveFrom.toISOString()
-            : 'INVALID_DATE',
-          effectiveTo: Number.isFinite(replayTo.getTime())
-            ? replayTo.toISOString()
-            : 'INVALID_DATE',
-          includeActivityCount: request.includeActivityIds?.length ?? 0,
-        })}`,
+        `[activity-replay] Skipping empty inverted replay window ${JSON.stringify(
+          {
+            userId: request.userId,
+            sourceJobType: request.sourceJobType,
+            sourceJobId: request.sourceJobId,
+            effectiveFrom: Number.isFinite(request.effectiveFrom.getTime())
+              ? request.effectiveFrom.toISOString()
+              : 'INVALID_DATE',
+            effectiveTo: Number.isFinite(replayTo.getTime())
+              ? replayTo.toISOString()
+              : 'INVALID_DATE',
+            includeActivityCount: request.includeActivityIds?.length ?? 0,
+          },
+        )}`,
       );
       const pmcRecomputeFrom = request.forcePmcRecomputeFrom ?? null;
       const pmcRecomputeTo =
@@ -586,21 +616,23 @@ export class ChronologicalActivityReplayService {
         sports[row.sport] = (sports[row.sport] ?? 0) + 1;
       }
       this.logger.warn(
-        `[activity-replay] Ignored non-causal AUTO midnight projections ${JSON.stringify({
-          userId: request.userId,
-          sourceJobType: request.sourceJobType,
-          sourceJobId: request.sourceJobId,
-          dataRepair: request.dataRepair ?? false,
-          ignoredCount: ignoredNonCausalRows.length,
-          types,
-          sports,
-          samples: ignoredNonCausalRows.slice(0, 3).map((row) => ({
-            id: row.id,
-            type: row.type,
-            sport: row.sport,
-            recordedAt: row.recordedAt.toISOString(),
-          })),
-        })}`,
+        `[activity-replay] Ignored non-causal AUTO midnight projections ${JSON.stringify(
+          {
+            userId: request.userId,
+            sourceJobType: request.sourceJobType,
+            sourceJobId: request.sourceJobId,
+            dataRepair: request.dataRepair ?? false,
+            ignoredCount: ignoredNonCausalRows.length,
+            types,
+            sports,
+            samples: ignoredNonCausalRows.slice(0, 3).map((row) => ({
+              id: row.id,
+              type: row.type,
+              sport: row.sport,
+              recordedAt: row.recordedAt.toISOString(),
+            })),
+          },
+        )}`,
       );
     }
     const seeds = causalMetricRows
@@ -762,6 +794,16 @@ export class ChronologicalActivityReplayService {
       }
     };
 
+    const recordNewlyReady = (activityId: number, activityAt: Date) => {
+      newlyReadyTracker.ids.add(activityId);
+      if (
+        !newlyReadyTracker.latestStartTime ||
+        activityAt.getTime() > newlyReadyTracker.latestStartTime.getTime()
+      ) {
+        newlyReadyTracker.latestStartTime = activityAt;
+      }
+    };
+
     for (let index = 0; index < events.length; ) {
       if (isFenced()) throw new Error('ACTIVITY_ANALYSIS_LEASE_FENCED');
       const at = events[index].at;
@@ -868,6 +910,7 @@ export class ChronologicalActivityReplayService {
             snapshot.provenanceFingerprint !== resolved.provenanceFingerprint ||
             event.activity.processingStatus !== 'READY'
           ) {
+            const wasReady = event.activity.processingStatus === 'READY';
             const committed = await this.commitSnapshotOnly({
               activity: event.activity,
               resolved,
@@ -877,6 +920,13 @@ export class ChronologicalActivityReplayService {
               pmcRecomputeTo: effectiveReplayTo,
             });
             expectedRevision = committed.revision;
+            if (
+              !wasReady &&
+              event.activity.state === 1 &&
+              event.activity.mergedIntoActivityId == null
+            ) {
+              recordNewlyReady(event.activity.id, at);
+            }
             if (
               committed.pmcRecomputeFrom &&
               (!pmcRecomputeFrom ||
@@ -915,6 +965,7 @@ export class ChronologicalActivityReplayService {
         if (dimensions.some((dimension) => dimension !== 'LOAD')) {
           highFrequencyReads += 1;
         }
+        const wasReady = event.activity.processingStatus === 'READY';
         const committed = await this.commitHeavy({
           computed,
           expectedRevision,
@@ -923,12 +974,19 @@ export class ChronologicalActivityReplayService {
           previousLoad,
           previousPmcLocalDate: snapshot?.pmcLocalDate ?? null,
           previousSport: snapshot?.sport ?? null,
-          wasReady: event.activity.processingStatus === 'READY',
+          wasReady,
           loadSources,
           pmcRecomputeFrom: at,
           pmcRecomputeTo: effectiveReplayTo,
         });
         expectedRevision = committed.revision;
+        if (
+          !wasReady &&
+          event.activity.state === 1 &&
+          event.activity.mergedIntoActivityId == null
+        ) {
+          recordNewlyReady(event.activity.id, at);
+        }
         preparedVo2RefreshRequired.add(event.activity.id);
         if (
           committed.loadChanged &&
@@ -1414,17 +1472,19 @@ export class ChronologicalActivityReplayService {
         );
       } else if (!args.skipProjectionWrite && !hasValidProjectionRange) {
         this.logger.warn(
-          `[activity-replay] Skipping empty timeline projection batch for inverted range ${JSON.stringify({
-            userId: args.request.userId,
-            sourceJobType: args.request.sourceJobType,
-            sourceJobId: args.request.sourceJobId,
-            replaceFrom: Number.isFinite(args.request.effectiveFrom.getTime())
-              ? args.request.effectiveFrom.toISOString()
-              : 'INVALID_DATE',
-            replaceTo: Number.isFinite(args.replayTo.getTime())
-              ? args.replayTo.toISOString()
-              : 'INVALID_DATE',
-          })}`,
+          `[activity-replay] Skipping empty timeline projection batch for inverted range ${JSON.stringify(
+            {
+              userId: args.request.userId,
+              sourceJobType: args.request.sourceJobType,
+              sourceJobId: args.request.sourceJobId,
+              replaceFrom: Number.isFinite(args.request.effectiveFrom.getTime())
+                ? args.request.effectiveFrom.toISOString()
+                : 'INVALID_DATE',
+              replaceTo: Number.isFinite(args.replayTo.getTime())
+                ? args.replayTo.toISOString()
+                : 'INVALID_DATE',
+            },
+          )}`,
         );
       }
       // Persist both the bounded-page cursor and pending PMC work in the same

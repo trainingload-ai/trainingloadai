@@ -76,8 +76,9 @@ export function AccountPrivacyDataLinks() {
     setHydrated(true);
   }, []);
   const selfHostAi = useSelfHostAiAccess();
-  const showSelfHostAi = hydrated && selfHostAi.isOwner;
-  const consent = useAiDataConsent({ enabled: hydrated && !showSelfHostAi });
+  const isSelfHost = hydrated && (selfHostAi.isSelfHost || selfHostAi.isOwner);
+  const showSelfHostAi = isSelfHost;
+  const consent = useAiDataConsent({ enabled: hydrated && !isSelfHost });
   const memoryPreference = useQuery({
     queryKey: ["athlete-memory", "preference"],
     queryFn: fetchAthleteMemoryPreference,

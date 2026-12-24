@@ -408,12 +408,54 @@ it("saves manual edits into the current coaching turn without applying them", as
   ).toBeNull();
 });
 it("confirms only an already assessed draft", async () => {
-  server = { ...initial(), stage: "READY" };
+  server = {
+    ...initial(),
+    stage: "READY",
+    review: {
+      adjustmentId: "draft",
+      versionId: "version",
+      revision: 5,
+    },
+  };
   mount();
   await screen.findByRole("button", { name: "确认" });
   fireEvent.click(screen.getByRole("button", { name: "确认" }));
   await waitFor(() => expect(api.write).toHaveBeenCalledTimes(1));
   expect(api.write.mock.calls[0][1]).toBe("confirm");
+});
+
+it("prompts for conflict confirmation instead of bypassing conflictAcknowledgement on a READY draft", async () => {
+  server = {
+    ...initial(),
+    stage: "READY",
+    review: {
+      adjustmentId: "draft",
+      versionId: "version",
+      revision: 5,
+    },
+    calendarContext: {
+      markers: [],
+      competitions: [],
+      conflicts: [{ date: "2099-12-03", kind: "REST", title: "Rest day" }],
+      confirmationToken: "tok-conflict-123",
+    },
+  };
+  mount();
+  await screen.findByRole("button", { name: "确认" });
+  fireEvent.click(screen.getByRole("button", { name: "确认" }));
+
+  const dialog = await screen.findByRole("alertdialog");
+  expect(dialog).toBeInTheDocument();
+  expect(api.write).not.toHaveBeenCalled();
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: messages.CalendarMove.workingDraft.confirmDespiteConflicts,
+    }),
+  );
+  await waitFor(() => expect(api.write).toHaveBeenCalledTimes(1));
+  expect(api.write.mock.calls[0][1]).toBe("confirm");
+  expect(api.write.mock.calls[0][4]).toBe("tok-conflict-123");
 });
 
 it("keeps saving available when validation passed but the coaching reply is incomplete", async () => {

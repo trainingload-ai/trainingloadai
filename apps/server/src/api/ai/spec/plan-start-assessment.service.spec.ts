@@ -60,6 +60,12 @@ describe('PlanStartAssessmentService', () => {
 
     const res = await service.assessStart('u1', 'plan-p07', { startDate: '2026-12-31', revision: 'rev-1' });
     expect(res.outcome).toBe('STARTED');
+    expect(ai.runBackgroundCoachTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskType: 'PLAN_START_ASSESSMENT',
+        activeSkillName: null,
+      }),
+    );
     expect(planStarts.confirmDirectStart).toHaveBeenCalledWith(
       'u1',
       'plan-p07',

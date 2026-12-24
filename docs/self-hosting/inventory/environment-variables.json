@@ -32,7 +32,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 437
+          "line": 440
         }
       ]
     },
@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1890
+          "line": 1894
         }
       ]
     },
@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 955
+          "line": 1022
         }
       ]
     },
@@ -838,7 +838,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 296
+          "line": 336
         }
       ]
     },
@@ -872,7 +872,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 224
+          "line": 264
         }
       ]
     },
@@ -889,7 +889,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 210
+          "line": 250
         }
       ]
     },
@@ -914,7 +914,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1136
+          "line": 1139
         }
       ]
     },
@@ -956,11 +956,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1498
+          "line": 1502
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1702
+          "line": 1707
         }
       ]
     },
@@ -994,11 +994,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2961
+          "line": 2965
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 524
+          "line": 539
         }
       ]
     },
@@ -1015,27 +1015,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2445
+          "line": 2449
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2505
+          "line": 2509
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2592
+          "line": 2596
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2791
+          "line": 2795
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2945
+          "line": 2949
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 526
+          "line": 541
         }
       ]
     },
@@ -1073,7 +1073,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 215
+          "line": 221
         }
       ]
     },
@@ -1090,7 +1090,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 214
+          "line": 220
         }
       ]
     },
@@ -1166,7 +1166,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 215
+          "line": 255
         }
       ]
     },
@@ -1187,7 +1187,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 468
+          "line": 471
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 494
+          "line": 497
         }
       ]
     },
@@ -1221,7 +1221,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 562
+          "line": 579
         }
       ]
     },
@@ -1256,11 +1256,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 173
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 762
+          "line": 213
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1289,7 +1285,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 174
+          "line": 214
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1314,7 +1310,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 115
+          "line": 116
         }
       ]
     },
@@ -1412,7 +1408,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 165
+          "line": 205
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -1450,11 +1446,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 178
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 763
+          "line": 218
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1483,7 +1475,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 180
+          "line": 220
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1508,7 +1500,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 224
+          "line": 230
         }
       ]
     },
@@ -1525,7 +1517,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 223
+          "line": 229
         }
       ]
     },
@@ -1604,10 +1596,6 @@
           "line": 53
         },
         {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 764
-        },
-        {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
           "line": 273
         },
@@ -1634,7 +1622,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 481
+          "line": 484
         }
       ]
     },
@@ -1651,7 +1639,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 506
+          "line": 509
         }
       ]
     },
@@ -1689,7 +1677,7 @@
       "references": [
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.service.ts",
-          "line": 20
+          "line": 28
         }
       ]
     },
@@ -1757,7 +1745,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 26
+          "line": 27
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -1798,7 +1786,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 25
+          "line": 26
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -2444,7 +2432,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 474
+          "line": 477
         }
       ]
     },
@@ -2461,7 +2449,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 499
+          "line": 502
         }
       ]
     },
@@ -2524,11 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 758
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 845
+          "line": 1060
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -2552,7 +2536,7 @@
         },
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 526
+          "line": 534
         },
         {
           "file": "apps/server/src/self-host/self-host-owner.guard.ts",
@@ -2764,7 +2748,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1324
+          "line": 1325
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -3460,7 +3444,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 222
+          "line": 417
         }
       ]
     },
@@ -3477,7 +3461,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 35
+          "line": 41
         }
       ]
     },
@@ -3494,7 +3478,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 587
+          "line": 826
         }
       ]
     },
@@ -3511,7 +3495,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 134
+          "line": 329
         }
       ]
     },
@@ -3528,7 +3512,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/memory-judge.service.ts",
-          "line": 46
+          "line": 47
         }
       ]
     },
@@ -3668,7 +3652,7 @@
       "references": [
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
-          "line": 92
+          "line": 104
         }
       ]
     },
@@ -3881,7 +3865,7 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 443
+          "line": 446
         }
       ]
     },
@@ -4570,7 +4554,7 @@
       "references": [
         {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 138
+          "line": 102
         }
       ]
     },
@@ -4662,8 +4646,16 @@
           "line": 21
         },
         {
+          "file": "apps/client/src/api/runtime-capabilities-shared.ts",
+          "line": 101
+        },
+        {
+          "file": "apps/client/src/api/runtime-capabilities-shared.ts",
+          "line": 121
+        },
+        {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 92
+          "line": 55
         },
         {
           "file": "apps/client/src/api/self-host-bootstrap.ts",
@@ -4671,7 +4663,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
-          "line": 132
+          "line": 134
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",
@@ -4684,10 +4676,6 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
           "line": 146
-        },
-        {
-          "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1243
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
@@ -4704,10 +4692,6 @@
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
           "line": 20
-        },
-        {
-          "file": "apps/client/src/hooks/useSelfHostAiAccess.ts",
-          "line": 9
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
@@ -4735,7 +4719,11 @@
         },
         {
           "file": "apps/client/src/server/ai-coach-server.ts",
-          "line": 170
+          "line": 132
+        },
+        {
+          "file": "apps/client/src/server/ai-coach-server.ts",
+          "line": 171
         },
         {
           "file": "apps/client/src/server/calendar-server.ts",
@@ -4743,7 +4731,11 @@
         },
         {
           "file": "apps/client/src/server/v2-home-server.ts",
-          "line": 201
+          "line": 204
+        },
+        {
+          "file": "apps/client/src/server/v2-home-server.ts",
+          "line": 360
         },
         {
           "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",
@@ -4906,6 +4898,10 @@
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
           "line": 247
+        },
+        {
+          "file": "apps/server/src/weather/user-location-context.service.ts",
+          "line": 88
         }
       ]
     },
@@ -5265,7 +5261,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 486
+          "line": 489
         }
       ]
     },
@@ -5282,7 +5278,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 512
+          "line": 515
         }
       ]
     },
@@ -5460,7 +5456,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 442
+          "line": 445
         }
       ]
     },
@@ -5670,7 +5666,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 24
+          "line": 25
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -6663,7 +6659,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1211
+          "line": 1229
         }
       ]
     },

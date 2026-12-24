@@ -14,9 +14,20 @@ import {
   buildAiTool,
   hasSignedInUser,
   requireSignedInUser,
+  type AiToolContext,
   type AiToolDef,
 } from '../tool.types';
-import { extractDurationMinutes } from './plan-schedule-view.shared';
+import {
+  extractDurationMinutes,
+  loadProjectedSchedule,
+} from './plan-schedule-view.shared';
+import {
+  buildProjectedScheduleSummary,
+  dayOfWeekLabel,
+  type ProjectedScheduleSummary,
+} from '../calendar-facts.util';
+import { calendarWeekRange } from '@shared/calendar-week';
+import { isCalendarDate } from '@shared/plan-calendar';
 
 type OperationSelectionInput = CalendarDraftOperation['selection'] & {
   draftItemIds?: string[];
@@ -133,7 +144,13 @@ function summarizeDraftEdit(
     name,
     sportType,
     originalDate,
+    ...(originalDate
+      ? { originalDayOfWeek: dayOfWeekLabel(originalDate).dayOfWeek }
+      : {}),
     targetDate,
+    ...(targetDate
+      ? { targetDayOfWeek: dayOfWeekLabel(targetDate).dayOfWeek }
+      : {}),
     durationMinutes,
     ...(estimatedLoad != null ? { estimatedLoad } : {}),
     conflicts,
@@ -147,28 +164,147 @@ function summarizeInstruction(
     return 'WARNING: A similar pending ADD already exists in this draft. Check warnings[].existingDraftItemId — if you intended to move or revise that pending workout, cancel the duplicate with CANCEL_DRAFT_ITEM and use MOVE/UPDATE with the existing draftItemId.';
   }
   if (output.stage === 'APPLIED') {
-    return 'These changes are already applied to the published schedule. Confirm completion concisely in prose.';
+    return 'Changes are already applied to the published schedule. Confirm concisely.';
   }
   if (output.stage === 'NEEDS_ATTENTION') {
-    return 'The draft is retained but blocked by validation issues. Explain the specific issues and offer a concrete fix or alternative; do not ask the athlete to click a disabled confirm button or repeat REVIEW unchanged.';
+    if (output.requestedAction === 'EDIT' && output.issues?.length) {
+      return 'Draft retained but blocked by hard schedule rules in issues[]. Inspect issues[] and scheduleRules: if you can resolve the blocker within this turn without contradicting the athlete’s core goal (for example moving a workout off a fixed rest day or staying within the weekly session cap), call plan.calendar_edit once more reusing this draftId and revision. Only if resolving the blocker requires relaxing an explicit rule or athlete input should you stop, explain the specific blockers, and propose a concrete fix without asking to click a disabled confirm button.';
+    }
+    return 'Draft retained but blocked by validation issues. Explain the specific blockers and propose a concrete fix; do not ask the athlete to click a disabled confirm button or repeat REVIEW unchanged.';
   }
   if (
     (output.requestedAction === 'CANCEL_DRAFT_ITEM' ||
       output.requestedAction === 'UNDO') &&
     output.edits.length === 0
   ) {
-    return 'The selected pending changes were cancelled and no pending edits remain. The published schedule is unchanged.';
+    return 'Selected pending changes were cancelled and no pending edits remain; the published schedule is unchanged.';
   }
   if (output.stage === 'READY' && output.calendarContext?.conflicts.length) {
-    return 'Draft READY with dated calendar conflicts. State conflict dates/reasons/trade-offs factually, keep markers untouched, and direct the user to "Confirm changes" below (opens conflict dialog) or pick another date. Never ask the athlete to reply with a text confirmation phrase.';
+    return 'Draft READY with dated calendar conflicts (pending UI confirmation in the confirmation bar below). Ground counts/days in projectedScheduleSummary, state conflict dates/reasons factually without altering markers, and avoid repeating prior disclaimers. Never ask the athlete to reply with a text confirmation phrase.';
   }
-  if (output.stage === 'READY' && output.loadPreview?.loadGuardrailWarnings?.length) {
-    return 'Draft READY with soft load guardrail warnings in loadPreview.loadGuardrailWarnings. Explain projected weekly load/TSB risk, offer a gentler option, and direct the user to "Confirm changes" below if proceeding. Never ask the athlete to reply with a text confirmation phrase.';
+  if (
+    output.stage === 'READY' &&
+    output.loadPreview?.loadGuardrailWarnings?.length
+  ) {
+    return 'Draft READY with soft guardrail warnings in loadPreview.loadGuardrailWarnings (pending UI confirmation in the confirmation bar below). Ground counts/days in projectedScheduleSummary, address the specific warning transparently, and state only what changed in this turn without repeating prior disclaimers. Never ask the athlete to reply with a text confirmation phrase.';
   }
   if (output.stage === 'READY') {
-    return 'Draft READY (not yet applied). Summarize what changed, rationale, and load/recovery impact, then direct the user to click "Confirm changes" below. Never ask the athlete to reply with a text confirmation phrase.';
+    return 'Draft READY (pending UI confirmation in the confirmation bar below). Ground counts/days strictly in projectedScheduleSummary; state only what changed in this turn without repeating prior disclaimers or unchanged full-week tables. Never ask the athlete to reply with a text confirmation phrase.';
   }
   return 'Continue this current draft; never recreate already completed operations.';
+}
+
+type PlanCalendarEditOutput = CalendarWorkingDraft & {
+  requestedAction?: Input['action'];
+  projectedScheduleSummary?: ProjectedScheduleSummary;
+};
+
+function buildDraftFallbackProjectedSummary(
+  draft: CalendarWorkingDraft,
+  calendarWeekStart?: AiToolContext['calendarWeekStart'],
+): ProjectedScheduleSummary | undefined {
+  const dates: string[] = [];
+  const workouts: Array<{
+    date: string | null;
+    state: string;
+    name?: string | null;
+    sportType?: string | null;
+    durationMinutes?: number | null;
+  }> = [];
+  for (const edit of draft.edits) {
+    const itemId = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+    const before = draft.workouts?.[itemId] as DraftWorkoutSnapshot | undefined;
+    const after = draft.afterWorkouts?.[itemId] as
+      | DraftWorkoutSnapshot
+      | undefined;
+    const date =
+      edit.kind === 'ADD' || edit.kind === 'UPDATE'
+        ? edit.targetDate
+        : (before?.scheduledDate?.slice(0, 10) ?? null);
+    if (date && isCalendarDate(date)) dates.push(date);
+    if (edit.kind === 'DELETE' || edit.kind === 'SKIP') continue;
+    workouts.push({
+      date,
+      state: edit.kind === 'ADD' ? 'PENDING_ADD' : 'PENDING_UPDATE',
+      name: edit.workout?.name ?? after?.name ?? before?.name ?? null,
+      sportType:
+        edit.workout?.sportType ?? after?.sportType ?? before?.sportType ?? null,
+      durationMinutes:
+        extractDurationMinutes({
+          plannedDurationSeconds: after?.plannedDurationSeconds,
+          summary: after?.summary,
+        }) ??
+        extractDurationMinutes({
+          plannedDurationSeconds: before?.plannedDurationSeconds,
+          summary: before?.summary,
+        }),
+    });
+  }
+  if (!dates.length) return undefined;
+  dates.sort();
+  const firstWeek = calendarWeekRange(dates[0], calendarWeekStart);
+  const lastWeek = calendarWeekRange(dates[dates.length - 1], calendarWeekStart);
+  return buildProjectedScheduleSummary(
+    workouts,
+    firstWeek.from,
+    lastWeek.to,
+    calendarWeekStart,
+  );
+}
+
+async function resolveProjectedScheduleSummaryForDraft(
+  ctx: AiToolContext,
+  planId: string,
+  draft: CalendarWorkingDraft,
+): Promise<ProjectedScheduleSummary | undefined> {
+  if (!['READY', 'NEEDS_ATTENTION'].includes(draft.stage)) return undefined;
+  const affectedDates: string[] = [];
+  for (const edit of draft.edits) {
+    const itemId = edit.kind === 'ADD' ? edit.candidateKey : edit.workoutId;
+    const before = draft.workouts?.[itemId] as DraftWorkoutSnapshot | undefined;
+    const beforeDate = before?.scheduledDate?.slice(0, 10);
+    if (beforeDate && isCalendarDate(beforeDate)) affectedDates.push(beforeDate);
+    if (
+      (edit.kind === 'ADD' || edit.kind === 'UPDATE') &&
+      isCalendarDate(edit.targetDate)
+    ) {
+      affectedDates.push(edit.targetDate);
+    }
+  }
+  if (!affectedDates.length) {
+    const anchor = draft.timeContext?.date ?? ctx.currentTurnCalendar?.date;
+    if (anchor && isCalendarDate(anchor)) affectedDates.push(anchor);
+  }
+  if (!affectedDates.length) return undefined;
+  affectedDates.sort();
+  const firstWeek = calendarWeekRange(affectedDates[0], ctx.calendarWeekStart);
+  const lastWeek = calendarWeekRange(
+    affectedDates[affectedDates.length - 1],
+    ctx.calendarWeekStart,
+  );
+
+  if (
+    typeof ctx.planQuery?.findCoachPlanSnapshot === 'function' &&
+    typeof ctx.planService?.getPlanDetail === 'function'
+  ) {
+    try {
+      const snapshot = await loadProjectedSchedule({
+        ctx,
+        from: firstWeek.from,
+        to: lastWeek.to,
+        planId,
+      });
+      return buildProjectedScheduleSummary(
+        snapshot.workouts,
+        firstWeek.from,
+        lastWeek.to,
+        ctx.calendarWeekStart,
+      );
+    } catch {
+      // Fall back to draft-local summary if read fails.
+    }
+  }
+  return buildDraftFallbackProjectedSummary(draft, ctx.calendarWeekStart);
 }
 
 const sharedPlanCalendarEditProperties = {
@@ -261,10 +397,8 @@ const sharedPlanCalendarEditProperties = {
   },
 };
 
-export const planCalendarEditTool: AiToolDef<
-  Input,
-  CalendarWorkingDraft & { requestedAction?: Input['action'] }
-> = buildAiTool({
+export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
+  buildAiTool({
   name: 'plan.calendar_edit',
   aliases: ['plan_calendar_edit'],
   kind: 'draft',
@@ -349,39 +483,57 @@ export const planCalendarEditTool: AiToolDef<
     return { ok: true };
   },
   maxResultChars: 10_000,
-  summarizeForModel: ({ output }) => ({
-    id: output.id,
-    planId: output.planId,
-    revision: output.revision,
-    requestedAction: output.requestedAction,
-    stage: output.stage,
-    coachAssessmentComplete: output.review?.coachAssessmentComplete,
-    changes: output.edits.length,
-    progress: output.progress,
-    issues: output.issues,
-    ...(output.warnings?.length
-      ? {
-          warning: output.warnings[0].code,
-          warnings: output.warnings,
-        }
-      : {}),
-    ...(output.protectedWorkouts?.length
-      ? { protectedWorkouts: output.protectedWorkouts }
-      : {}),
-    calendarContext: output.calendarContext,
-    ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
-    timeContext: output.timeContext,
-    rollover: output.rollover,
-    edits: output.edits.map((edit) => summarizeDraftEdit(output, edit)),
-    unfinished: Boolean(output.operation),
-    ...(output.rollover
-      ? {
-          dateReminder:
-            'The date rollover automatically discarded these past-date changes and advanced the shared revision. Briefly remind the athlete when relevant; all conversations show this same current draft.',
-        }
-      : {}),
-    instruction: summarizeInstruction(output),
-  }),
+  summarizeForModel: ({ output }) => {
+    if (output.requestedAction === 'READ' && !output.id) {
+      return {
+        id: null,
+        planId: output.planId,
+        revision: 0,
+        requestedAction: 'READ',
+        stage: 'NONE',
+        changes: 0,
+        edits: [],
+        instruction:
+          'No pending calendar draft exists. Use action:"EDIT" directly when staging new course changes.',
+      };
+    }
+    return {
+      id: output.id,
+      planId: output.planId,
+      revision: output.revision,
+      requestedAction: output.requestedAction,
+      stage: output.stage,
+      coachAssessmentComplete: output.review?.coachAssessmentComplete,
+      changes: output.edits.length,
+      progress: output.progress,
+      issues: output.issues,
+      ...(output.warnings?.length
+        ? {
+            warning: output.warnings[0].code,
+            warnings: output.warnings,
+          }
+        : {}),
+      ...(output.protectedWorkouts?.length
+        ? { protectedWorkouts: output.protectedWorkouts }
+        : {}),
+      calendarContext: output.calendarContext,
+      ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
+      ...(output.projectedScheduleSummary
+        ? { projectedScheduleSummary: output.projectedScheduleSummary }
+        : {}),
+      timeContext: output.timeContext,
+      rollover: output.rollover,
+      edits: output.edits.map((edit) => summarizeDraftEdit(output, edit)),
+      unfinished: Boolean(output.operation),
+      ...(output.rollover
+        ? {
+            dateReminder:
+              'The date rollover automatically discarded these past-date changes and advanced the shared revision. Briefly remind the athlete when relevant; all conversations show this same current draft.',
+          }
+        : {}),
+      instruction: summarizeInstruction(output),
+    };
+  },
   execute: async (ctx, input) => {
     if ((input as { action?: string }).action === 'CONFIRM') {
       throw new BadRequestException({
@@ -401,8 +553,8 @@ export const planCalendarEditTool: AiToolDef<
     }
 
     const resolveDraftHandle = async (options?: {
-      allowBegin?: boolean;
-    }): Promise<{ draftId: string; revision: number }> => {
+      allowCreate?: boolean;
+    }): Promise<{ draftId: string | null; revision: number | null }> => {
       if (input.draftId && typeof input.revision === 'number') {
         return { draftId: input.draftId, revision: input.revision };
       }
@@ -430,15 +582,14 @@ export const planCalendarEditTool: AiToolDef<
         }
         return { draftId: existing.id, revision: existing.revision };
       }
-      if (!options?.allowBegin) {
+      if (!options?.allowCreate) {
         throw new BadRequestException(
           'No pending calendar draft exists to update or cancel.',
         );
       }
-      const begun = await drafts.begin(userId, planId);
       return {
-        draftId: input.draftId ?? begun.id,
-        revision: input.revision ?? begun.revision,
+        draftId: input.draftId ?? null,
+        revision: typeof input.revision === 'number' ? input.revision : null,
       };
     };
 
@@ -487,9 +638,21 @@ export const planCalendarEditTool: AiToolDef<
     };
 
     if (input.action === 'READ') {
-      const draft =
-        (await drafts.current(userId, planId)) ??
-        (await drafts.begin(userId, planId));
+      const draft = await drafts.current(userId, planId);
+      if (!draft) {
+        return {
+          id: '',
+          planId,
+          title: '',
+          revision: 0,
+          stage: 'DISCARDED',
+          edits: [],
+          workouts: {},
+          progress: { completed: 0, total: 0 },
+          updatedAt: new Date().toISOString(),
+          requestedAction: 'READ' as const,
+        };
+      }
       await event(draft, 'completed');
       return { ...draft, requestedAction: 'READ' as const };
     }
@@ -501,17 +664,23 @@ export const planCalendarEditTool: AiToolDef<
           'Provide draftItemId/draftItemIds or workoutId/workoutIds to cancel pending items.',
         );
       }
-      const handle = await resolveDraftHandle({ allowBegin: false });
+      const handle = await resolveDraftHandle({ allowCreate: false });
       const undone = await drafts.undo(
         userId,
         planId,
-        handle.draftId,
-        handle.revision,
+        handle.draftId!,
+        handle.revision!,
         cancelIds,
       );
       const finalDraft = await autoReviewIfReady(undone);
       await event(finalDraft, 'completed');
-      return { ...finalDraft, requestedAction: input.action };
+      const projectedScheduleSummary =
+        await resolveProjectedScheduleSummaryForDraft(ctx, planId, finalDraft);
+      return {
+        ...finalDraft,
+        ...(projectedScheduleSummary ? { projectedScheduleSummary } : {}),
+        requestedAction: input.action,
+      };
     }
 
     if (input.action === 'RESUME') {
@@ -526,7 +695,13 @@ export const planCalendarEditTool: AiToolDef<
       );
       const finalDraft = await autoReviewIfReady(resumed);
       await event(finalDraft, 'completed');
-      return { ...finalDraft, requestedAction: 'RESUME' as const };
+      const projectedScheduleSummary =
+        await resolveProjectedScheduleSummaryForDraft(ctx, planId, finalDraft);
+      return {
+        ...finalDraft,
+        ...(projectedScheduleSummary ? { projectedScheduleSummary } : {}),
+        requestedAction: 'RESUME' as const,
+      };
     }
 
     if (input.action === 'REVIEW') {
@@ -540,7 +715,13 @@ export const planCalendarEditTool: AiToolDef<
         ctx.mutationRun,
       );
       await event(result, 'completed');
-      return { ...result, requestedAction: 'REVIEW' as const };
+      const projectedScheduleSummary =
+        await resolveProjectedScheduleSummaryForDraft(ctx, planId, result);
+      return {
+        ...result,
+        ...(projectedScheduleSummary ? { projectedScheduleSummary } : {}),
+        requestedAction: 'REVIEW' as const,
+      };
     }
 
     if (input.edits?.length) {
@@ -565,7 +746,9 @@ export const planCalendarEditTool: AiToolDef<
       const { patchEdits, cancelDraftItemIds } = validatedCalendarCourseEdits(
         input.edits,
       );
-      const handle = await resolveDraftHandle({ allowBegin: true });
+      const handle = await resolveDraftHandle({
+        allowCreate: patchEdits.length > 0,
+      });
       let draft: CalendarWorkingDraft | undefined;
       const currentRevision = handle.revision;
       if (cancelDraftItemIds.length && patchEdits.length) {
@@ -588,8 +771,8 @@ export const planCalendarEditTool: AiToolDef<
         draft = await drafts.undo(
           userId,
           planId,
-          handle.draftId,
-          currentRevision,
+          handle.draftId!,
+          currentRevision!,
           cancelDraftItemIds,
         );
       } else if (patchEdits.length) {
@@ -616,10 +799,16 @@ export const planCalendarEditTool: AiToolDef<
       }
       const finalDraft = await autoReviewIfReady(draft!);
       await event(finalDraft, 'completed');
-      return { ...finalDraft, requestedAction: 'EDIT' as const };
+      const projectedScheduleSummary =
+        await resolveProjectedScheduleSummaryForDraft(ctx, planId, finalDraft);
+      return {
+        ...finalDraft,
+        ...(projectedScheduleSummary ? { projectedScheduleSummary } : {}),
+        requestedAction: 'EDIT' as const,
+      };
     }
 
-    const handle = await resolveDraftHandle({ allowBegin: true });
+    const handle = await resolveDraftHandle({ allowCreate: true });
     const selection = input.operation!.selection;
     const mergedWorkoutIds = [
       ...(selection.workoutIds ?? []),
@@ -657,6 +846,12 @@ export const planCalendarEditTool: AiToolDef<
     );
     const finalDraft = await autoReviewIfReady(operated);
     await event(finalDraft, 'completed');
-    return { ...finalDraft, requestedAction: 'EDIT' as const };
+    const projectedScheduleSummary =
+      await resolveProjectedScheduleSummaryForDraft(ctx, planId, finalDraft);
+    return {
+      ...finalDraft,
+      ...(projectedScheduleSummary ? { projectedScheduleSummary } : {}),
+      requestedAction: 'EDIT' as const,
+    };
   },
 });

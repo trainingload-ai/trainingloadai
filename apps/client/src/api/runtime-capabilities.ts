@@ -1,95 +1,59 @@
+import { useSyncExternalStore } from "react";
+import * as ReactQuery from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import {
+  isAiDataConsentRequired,
+  type RuntimeCapabilityName,
+  type RuntimeCapabilitySnapshot,
+  type RuntimeMapConfiguration,
+} from "./runtime-capabilities-shared";
 
-export type RuntimeCapabilityName =
-  | "database"
-  | "storage"
-  | "authentication"
-  | "maps"
-  | "elevation"
-  | "mail"
-  | "ai"
-  | "billing"
-  | "telemetry"
-  | "weather"
-  | "third-party-sync"
-  | "intervals-icu-api-key"
-  | "garmin-personal-api-key"
-  | "coros-mcp"
-  | "agent-api"
-  | "public-demo";
+export {
+  isAiDataConsentRequired,
+  isSelfHostRuntime,
+  runtimeCapabilityAvailable,
+  type RuntimeCapability,
+  type RuntimeCapabilityName,
+  type RuntimeCapabilitySnapshot,
+  type RuntimeCapabilityState,
+  type RuntimeMapConfiguration,
+  type RuntimeMapProvider,
+} from "./runtime-capabilities-shared";
 
-export type RuntimeCapabilityState =
-  | "enabled"
-  | "disabled"
-  | "not_configured"
-  | "misconfigured";
+const subscribeNoop = () => () => {};
 
-export type RuntimeCapability = {
-  name: RuntimeCapabilityName;
-  required: boolean;
-  state: RuntimeCapabilityState;
-  provider: string;
-  code: string;
-  issues: string[];
-};
-
-export type RuntimeMapProvider =
-  | "none"
-  | "openfreemap"
-  | "osm-raster"
-  | "custom-raster"
-  | "custom-style"
-  | "local"
-  | "mapbox"
-  | "invalid";
-
-export type RuntimeMapConfiguration = {
-  provider: RuntimeMapProvider;
-  styleUrl: string | null;
-  tileUrl: string | null;
-  attribution: string | null;
-  maxZoom: number;
-  publicToken: string | null;
-  tilePolicy: {
-    browserOnly: boolean;
-    bulkDownloadAllowed: false;
-  };
-};
-
-export type RuntimeCapabilitySnapshot = {
-  schemaVersion: 1;
-  deployment: "self-host" | "managed";
-  edition?: "self-host" | "cloud";
-  accountMode?: "single-owner" | "multi-user";
-  singleOwner?: boolean;
-  apiVersion?: 1;
-  version?: string;
-  mode: "core-local" | "connected" | "extended" | "managed" | "invalid";
-  ready: boolean;
-  startupErrors: string[];
-  startupWarnings: string[];
-  map: RuntimeMapConfiguration;
-  authenticationMethods: {
-    emailPassword: boolean;
-    registration: {
-      enabled: boolean;
-      requiresEmailVerification: boolean;
-    };
-    emailVerification: boolean;
-    passwordReset: boolean;
-    social: Record<string, boolean>;
-  };
-  capabilities: Record<RuntimeCapabilityName, RuntimeCapability>;
-};
-
-export function runtimeCapabilityAvailable(
-  capability: RuntimeCapability | undefined,
-): boolean {
-  if (capability) return capability.state === "enabled";
-  // Released self-host clients fail closed while the capability registry is
-  // loading. Managed clients retain compatibility with older API servers.
-  return !process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+/**
+ * Reads whether Cloud AI data consent applies from the nearest QueryClient
+ * runtime capabilities snapshot, falling back safely to environment / Desktop
+ * runtime detection when no QueryClient is mounted.
+ */
+export function useIsAiDataConsentRequired(): boolean {
+  let queryClient: ReactQuery.QueryClient | undefined;
+  try {
+    queryClient = ReactQuery.useQueryClient();
+  } catch {
+    queryClient = undefined;
+  }
+  const cache =
+    typeof queryClient?.getQueryCache === "function"
+      ? queryClient.getQueryCache()
+      : undefined;
+  const subscribe =
+    typeof cache?.subscribe === "function"
+      ? (listener: () => void) => cache.subscribe(listener)
+      : subscribeNoop;
+  const getSnapshot = () =>
+    isAiDataConsentRequired(
+      typeof queryClient?.getQueryData === "function"
+        ? queryClient.getQueryData<RuntimeCapabilitySnapshot>([
+            "runtime-capabilities",
+          ])
+        : undefined,
+    );
+  const getServerSnapshot = () =>
+    !Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
 export function useRuntimeCapabilities() {

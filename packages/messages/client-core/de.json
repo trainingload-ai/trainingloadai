@@ -1293,6 +1293,55 @@
       "historyButton": "Chatverlauf",
       "newChat": "Neuer Chat",
       "openFullPage": "Vollbild öffnen"
+    },
+    "embeddedEmpty": {
+      "greeting": "Hallo, {name}",
+      "greetingAnonymous": "Hallo,",
+      "subtitle": "Bereit für die Planung deines nächsten Trainingsblocks?",
+      "starters": {
+        "weeklyReview": {
+          "title": "Wochenrückblick",
+          "description": "Belastung, Ermüdung und Konstanz zusammenfassen",
+          "prompt": "Bewerte meine Trainingsbelastung, absolvierte Einheiten und Ermüdung der letzten Woche und hebe das Wichtigste hervor."
+        },
+        "planNext": {
+          "title": "Kommende Woche planen",
+          "description": "Einheiten für diese & nächste Woche erstellen",
+          "prompt": "Hilf mir auf Basis meiner aktuellen Fitness und Belastung, Einheiten für den Rest dieser Woche und nächste Woche zu planen."
+        },
+        "recovery": {
+          "title": "Erholungs-Check",
+          "description": "CTL, ATL, TSB und Bereitschaft prüfen",
+          "prompt": "Analysiere meine aktuellen CTL-, ATL-, TSB- und Erholungsdaten und sag mir, ob ich belasten oder regenerieren sollte."
+        },
+        "adjustToday": {
+          "title": "Heute anpassen",
+          "description": "Heutige Einheit an Zeit oder Gefühl anpassen",
+          "prompt": "Mein Zeitplan und mein Energielevel sind heute etwas anders – wie sollte ich das heutige Training anpassen?"
+        },
+        "proactive": {
+          "title": "Überrasch mich",
+          "description": "Trainingload AI wählt den wichtigsten Fokus",
+          "prompt": "Schau dir meine aktuellen Trainings- und Erholungsdaten an und gib mir die 1–2 wichtigsten Empfehlungen für jetzt."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "Bitte hilf mir, Trainingseinheiten ({details}) für den Rest dieser Woche und nächste Woche in meinem Trainingskalender zu planen.",
+      "generic": "Bitte hilf mir, Trainingseinheiten für den Rest dieser Woche und nächste Woche in meinem Trainingskalender zu planen.",
+      "sports": {
+        "run": "Laufen",
+        "running": "Laufen",
+        "trail": "Trailrunning",
+        "cycling": "Radfahren",
+        "bike": "Radfahren",
+        "swim": "Schwimmen",
+        "swimming": "Schwimmen",
+        "strength": "Krafttraining",
+        "triathlon": "Triathlon",
+        "walking": "Gehen",
+        "hiking": "Wandern"
+      }
     }
   },
   "login": {
@@ -4939,7 +4988,26 @@
         "tsb": "TSB {value}",
         "loadDrift": "Laden Sie {value}",
         "recentActivity": "Aktuelle Schulung"
-      }
+      },
+      "aiDisabledHeadline": "KI-Coach-Einwilligung ist deaktiviert",
+      "aiDisabledSummary": "Aktiviere die KI-Dateneinwilligung, damit dein Coach dich proaktiv auf Überlastung, Erholungsänderungen oder Plan-Konflikte hinweist.",
+      "enableAiConsent": "Einwilligung aktivieren",
+      "aiNotConfiguredHeadline": "KI-Anbieter nicht konfiguriert",
+      "aiNotConfiguredSummary": "Füge deinen KI-API-Schlüssel und Modelle in den Einstellungen hinzu, um proaktive tägliche Coaching-Hinweise zu aktivieren.",
+      "configureAiProvider": "KI konfigurieren",
+      "accessDeniedHeadline": "Proaktive KI-Coach-Hinweise freischalten",
+      "accessDeniedSummary": "Upgrade deine Mitgliedschaft für proaktive Belastungswarnungen und tägliche Intensitätsanpassungen.",
+      "unlockMembership": "Mitgliedschaft upgraden",
+      "syncingHeadline": "Trainingsdaten werden synchronisiert",
+      "syncingSummary": "Sobald deine neuesten Aktivitäten verarbeitet sind, teilt dein KI-Coach eine aktuelle Einschätzung.",
+      "syncingBadge": "Synchronisierung",
+      "generatingHeadline": "Aktuelles Training wird analysiert",
+      "generatingSummary": "Dein KI-Coach prüft deine jüngste Belastung, Erholung und deinen Trainingsplan.",
+      "generatingBadge": "Wird aktualisiert",
+      "errorHeadline": "KI-Coach vorübergehend nicht verfügbar",
+      "retryAction": "Erneut versuchen",
+      "newInsightBadge": "Neuer KI-Coach-Hinweis",
+      "suggestedActionLabel": "Empfohlener nächster Schritt"
     },
     "decisionStack": {
       "title": "Pending plan change",

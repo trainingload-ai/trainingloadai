@@ -53,6 +53,18 @@ function coordinateNear(
   return Math.hypot(leftLat - rightLat, leftLng - rightLng) <= 0.002;
 }
 
+function normalizeSpecificSportDefinitionCode(
+  raw?: string | null,
+): string | null {
+  const normalized = String(raw ?? '')
+    .trim()
+    .toUpperCase();
+  if (!normalized || normalized === 'OTHER' || normalized === 'UNKNOWN') {
+    return null;
+  }
+  return normalized;
+}
+
 @Injectable()
 export class ActivityAssociationService {
   private readonly logger = new Logger(ActivityAssociationService.name);
@@ -138,9 +150,12 @@ export class ActivityAssociationService {
     client?: PrismaTx;
   }): Promise<ActivityAssociationDecision | null> {
     const start = args.payload.summary.startTime;
+    const incomingSubSport = normalizeSpecificSportDefinitionCode(
+      args.payload.summary.subSportType,
+    );
     if (
       !start ||
-      args.payload.summary.sportType === 'UNKNOWN' ||
+      (args.payload.summary.sportType === 'UNKNOWN' && !incomingSubSport) ||
       args.payload.source.kind === 'UNKNOWN'
     )
       return null;
@@ -148,10 +163,24 @@ export class ActivityAssociationService {
     if (!Number.isFinite(startMs)) return null;
 
     const db = args.client ?? this.prisma;
+    const sportFilter =
+      args.payload.summary.sportType === 'UNKNOWN'
+        ? { sportDefinitionCode: incomingSubSport! }
+        : incomingSubSport
+          ? {
+              OR: [
+                { sportType: args.payload.summary.sportType },
+                {
+                  sportType: 'UNKNOWN' as const,
+                  sportDefinitionCode: incomingSubSport,
+                },
+              ],
+            }
+          : { sportType: args.payload.summary.sportType };
     const candidates = await db.activity.findMany({
       where: {
         userId: args.userId,
-        sportType: args.payload.summary.sportType,
+        ...sportFilter,
         startTime: {
           gte: new Date(
             startMs -
@@ -175,11 +204,14 @@ export class ActivityAssociationService {
     });
 
     let incomingGpsTrack: GpsTrackPoint[] | null = null;
+    const leftElapsed =
+      args.payload.summary.elapsedTime ?? args.payload.summary.timerTime;
     const matches: ActivityAssociationDecision[] = [];
     for (const activity of candidates) {
       const startDiffSeconds =
         Math.abs(startMs - (activity.startTime?.getTime() ?? Number.NaN)) /
         1000;
+      const rightElapsed = activity.elapsedTime ?? activity.timerTime;
       const endpointsNear =
         coordinateNear(
           args.payload.summary.startLat,
@@ -195,26 +227,30 @@ export class ActivityAssociationService {
         );
       let match = evaluateCrossSourceActivityMatch({
         startDiffSeconds,
-        leftElapsedTime: args.payload.summary.elapsedTime,
-        rightElapsedTime: activity.elapsedTime,
+        leftElapsedTime: leftElapsed,
+        rightElapsedTime: rightElapsed,
+        leftTimerTime: args.payload.summary.timerTime,
+        rightTimerTime: activity.timerTime,
         leftDistance: args.payload.summary.distance,
         rightDistance: activity.distance,
         hasCoordinateEvidence:
           args.payload.summary.startLat != null && activity.startLat != null,
         endpointsNear,
         subSportMatches:
-          args.payload.summary.subSportType != null &&
-          args.payload.summary.subSportType === activity.sportDefinitionCode,
+          incomingSubSport != null &&
+          incomingSubSport ===
+            normalizeSpecificSportDefinitionCode(activity.sportDefinitionCode),
       });
 
       if (
         !match &&
-        isValidGpsCoordinate(activity.startLat, activity.startLng)
+        (isValidGpsCoordinate(activity.startLat, activity.startLng) ||
+          isValidGpsCoordinate(activity.endLat, activity.endLng))
       ) {
         const truncatedMetadata = {
           startDiffSeconds,
-          leftElapsedTime: args.payload.summary.elapsedTime,
-          rightElapsedTime: activity.elapsedTime,
+          leftElapsedTime: leftElapsed,
+          rightElapsedTime: rightElapsed,
           leftDistance: args.payload.summary.distance,
           rightDistance: activity.distance,
           leftStartLat: args.payload.summary.startLat,

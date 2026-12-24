@@ -460,7 +460,7 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
       'Default planning window (defaultPlanningWindow): 2026-12-09 through 2026-12-20, inclusive',
     );
     expect(prompt).toContain('UI-only confirmation rule');
-    expect(prompt).toContain('never create, save, start, pause, or switch to a second plan');
+    expect(prompt).toContain('never create/start/pause/switch to a second plan');
   });
 
   it('E10: batch postpone protects DONE/activity-linked workouts while moving PLANNED ones', () => {

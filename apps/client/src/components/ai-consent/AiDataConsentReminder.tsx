@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useAiDataConsent } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
@@ -19,11 +20,15 @@ export function AiDataConsentReminder({
 } = {}) {
   const t = useTranslations("AiDataConsent");
   const publicDemo = usePublicDemo();
-  const consent = useAiDataConsent({ enabled: !publicDemo.active });
+  const consentRequired = useIsAiDataConsentRequired();
+  const consent = useAiDataConsent({
+    enabled: consentRequired && !publicDemo.active,
+  });
   const [dialogOpen, setDialogOpen] = useState(false);
   const viewedStateRef = useRef<string | null>(null);
   const state = consent.data?.state;
   const visible =
+    consentRequired &&
     !publicDemo.active &&
     (state === "UNDECIDED" ||
       state === "DECLINED" ||

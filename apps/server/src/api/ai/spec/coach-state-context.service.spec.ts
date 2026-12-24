@@ -89,6 +89,7 @@ describe('CoachStateContextService', () => {
       memorySemanticRevision: null,
       decisionId: null,
       expiresAt: expiresAt.toISOString(),
+      safetyFlags: [],
     });
   });
 

@@ -2139,16 +2139,11 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     });
     await screen.findByRole("button", { name: /待确认变更 \(2\)/ });
 
-    // First click while collapsed expands the bar and does NOT open destructive dialog directly.
-    fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
-    expect(document.querySelector("[data-destructive-review-dialog]")).toBeNull();
-    expect(document.querySelector("[data-stale-draft-confirm-dialog]")).toBeNull();
-    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
-
-    // Second click (now expanded) must open staleConfirmReview FIRST.
+    // Clicking Confirm directly while collapsed opens staleConfirmReview FIRST without swallowing the click.
     fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
     const staleDialog = await screen.findByRole("alertdialog");
     expect(staleDialog).toHaveAttribute("data-stale-draft-confirm-dialog");
+    expect(document.querySelector("[data-destructive-review-dialog]")).toBeNull();
     expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
 
     // Confirming stale dialog proceeds to destructiveReview SECOND.
@@ -2161,7 +2156,8 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     expect(destructiveDialog).toHaveAttribute("data-destructive-review-dialog");
     expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
 
-    // Confirming destructive dialog finally applies.
+    // Confirming destructive dialog finally applies and emits success toast.
+    const toastSuccessSpy = vi.spyOn(toast, "success");
     fireEvent.click(
       screen.getByRole("button", {
         name: zhMessages.CalendarMove.workingDraft.confirmDestructive,
@@ -2173,5 +2169,98 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
         destructiveProposal.id,
       ]);
     });
+    expect(toastSuccessSpy).toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.applied,
+    );
+    toastSuccessSpy.mockRestore();
+  });
+
+  it("offers an Ask Coach to fix button on NEEDS_ATTENTION drafts and sends concrete issue messages", async () => {
+    const blockedDraft: CalendarWorkingDraft = {
+      id: "draft-blocked",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "NEEDS_ATTENTION",
+      revision: 4,
+      updatedAt: "2026-12-10T10:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": { id: "wk-1", name: "Easy Run", scheduledDate: "2026-12-14", revision: 1 },
+      },
+      issues: [
+        {
+          code: "CUSTOM_CONFLICT_DETAIL",
+          date: "2026-12-15",
+          message: "Target workout revision changed concurrently",
+        },
+      ],
+    };
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: blockedDraft.id,
+        planId: blockedDraft.planId,
+        title: blockedDraft.title,
+        stage: blockedDraft.stage,
+        revision: blockedDraft.revision,
+        changeCount: 1,
+        updatedAt: blockedDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(blockedDraft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+
+    const sendMessage = vi.fn().mockResolvedValue(undefined);
+    const fakeChat = {
+      messages: [],
+      status: "ready",
+      error: undefined,
+      sendMessage,
+      setMessages: vi.fn(),
+      stop: vi.fn(),
+    } as unknown as UseChatHelpers<CoachUiMessage>;
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachChatProvider chat={fakeChat} onStopError={vi.fn()}>
+            <CoachPendingChangesBar enabled running={false} />
+          </CoachChatProvider>
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const fixButton = await screen.findByRole("button", {
+      name: zhMessages.CalendarMove.workingDraft.reassess,
+    });
+    expect(fixButton).toHaveAttribute("data-pending-action", "ask-coach-fix");
+
+    // Expand to verify concrete backend message renders instead of generic fallback
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.summaryBlocked,
+      }),
+    );
+    expect(
+      await screen.findByText(/Target workout revision changed concurrently/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(fixButton);
+    await waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+    });
+    expect(JSON.stringify(sendMessage.mock.calls[0][0])).toContain(
+      "Target workout revision changed concurrently",
+    );
   });
 });

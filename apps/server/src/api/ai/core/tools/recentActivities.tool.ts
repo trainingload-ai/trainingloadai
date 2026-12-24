@@ -4,16 +4,20 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import type { ActivityStreakSummary } from '../calendar-facts.util';
 
 type Input = { limit?: number; sportType?: string; presentCard?: boolean };
 
 type Output = {
   kind: 'activity_recent';
+  summary?: ActivityStreakSummary;
   items: Array<{
     hashId: string;
     sportType: string;
     mapThumbnailUrl?: string;
     startTime?: string;
+    activityDate?: string;
+    dayOfWeek?: string;
     durationMin?: number;
     distanceKm?: number;
     avgHr?: number;

@@ -66,14 +66,54 @@ function stringifyMessageContent(
   return '';
 }
 
+const SCHEDULE_SNAPSHOT_TOOL_NAMES = new Set([
+  'plan.schedule_view',
+  'plan_schedule_view',
+  'plan_schedule',
+  'plan.calendar_edit',
+  'plan_calendar_edit',
+]);
+
+function buildToolNameByCallId(
+  messages: ChatCompletionMessageParam[],
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const message of messages) {
+    if (!('tool_calls' in message) || !Array.isArray(message.tool_calls)) {
+      continue;
+    }
+    for (const call of message.tool_calls) {
+      const id = (call as { id?: unknown })?.id;
+      const fnName = (call as { function?: { name?: unknown } })?.function?.name;
+      if (typeof id === 'string' && id && typeof fnName === 'string' && fnName) {
+        map.set(id, fnName);
+      }
+    }
+  }
+  return map;
+}
+
 function compactMessageContent(
   message: ChatCompletionMessageParam,
   maxChars: number,
+  toolName?: string,
 ): ChatCompletionMessageParam {
   const content = stringifyMessageContent(message.content);
   if (!content || content.length <= maxChars) return message;
 
   if (message.role === 'tool') {
+    if (toolName && SCHEDULE_SNAPSHOT_TOOL_NAMES.has(toolName)) {
+      return {
+        ...message,
+        content: JSON.stringify({
+          compacted: true,
+          superseded: true,
+          tool: toolName,
+          originalChars: content.length,
+          note: 'Superseded by later tool calls or CURRENT_COURSE_CHANGES; never infer partial-week schedules from compacted history.',
+        }),
+      };
+    }
     return {
       ...message,
       content: JSON.stringify({
@@ -354,6 +394,42 @@ export function compactMessagesForBudget(args: {
     };
   }
 
+  const toolNameByCallId = buildToolNameByCallId(cloned);
+  let compactedMessages = 0;
+
+  // Pass 0: Replace older schedule/draft tool snapshots wholesale with a
+  // superseded marker instead of mid-string slicing (which could amputate
+  // mid-week days and cause schedule hallucinations).
+  const scheduleToolCutoff = Math.max(1, cloned.length - 3);
+  for (let index = 1; index < scheduleToolCutoff; index++) {
+    const message = cloned[index];
+    if (message.role !== 'tool') continue;
+    const callId = 'tool_call_id' in message ? message.tool_call_id : undefined;
+    const toolName =
+      typeof callId === 'string' ? toolNameByCallId.get(callId) : undefined;
+    if (!toolName || !SCHEDULE_SNAPSHOT_TOOL_NAMES.has(toolName)) continue;
+    const compacted = compactMessageContent(message, 256, toolName);
+    if (JSON.stringify(compacted) !== JSON.stringify(message)) {
+      cloned[index] = compacted;
+      compactedMessages += 1;
+    }
+  }
+
+  const afterScheduleCompaction = buildContextWindowSnapshot({
+    model: args.model,
+    messages: cloned,
+    tools: args.tools,
+  });
+  if (!afterScheduleCompaction.shouldCompress) {
+    return {
+      messages: cloned,
+      before,
+      after: afterScheduleCompaction,
+      compressed: compactedMessages > 0,
+      compactedMessages,
+    };
+  }
+
   const passes: Array<{
     roles: Array<ChatCompletionMessageParam['role']>;
     keepLast: number;
@@ -363,7 +439,6 @@ export function compactMessagesForBudget(args: {
     { roles: ['assistant', 'user'], keepLast: 1, maxChars: 800 },
   ];
 
-  let compactedMessages = 0;
   for (const pass of passes) {
     const cutoff = Math.max(1, cloned.length - pass.keepLast);
     for (let index = 1; index < cutoff; index++) {
