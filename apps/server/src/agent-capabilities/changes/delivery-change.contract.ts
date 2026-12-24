@@ -41,7 +41,10 @@ export const deliveryProposePayload = z
   .strictObject({
     workoutIds: z.array(typedWorkoutId).min(1).max(12),
     revisions: z.array(z.number().int().positive().max(2147483647)).min(1).max(12),
-    targets: z.array(connectionTargetId).min(1).max(5),
+    targets: z
+      .array(connectionTargetId)
+      .min(1)
+      .max(PLAN_SYNC_PROVIDERS.length),
     action: deliveryActionSchema,
   })
   .refine((data) => data.workoutIds.length === data.revisions.length, {
@@ -61,7 +64,10 @@ export const deliveryProposeInput = z
   .strictObject({
     workoutIds: z.array(typedWorkoutId).min(1).max(12),
     revisions: z.array(z.number().int().positive().max(2147483647)).min(1).max(12),
-    targets: z.array(connectionTargetId).min(1).max(5),
+    targets: z
+      .array(connectionTargetId)
+      .min(1)
+      .max(PLAN_SYNC_PROVIDERS.length),
     action: deliveryActionSchema,
     requestKey: z
       .string()

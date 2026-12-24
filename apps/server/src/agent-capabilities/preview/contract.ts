@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { reviewInput } from "../training-review";
 import {
+  PLAN_SYNC_PROVIDERS,
   planSyncWorkoutInputSchema,
   planSyncProviderSchema,
 } from "../plan-sync/plan-sync.contract";
@@ -48,7 +49,7 @@ export const previewInput = z.strictObject({
       }),
       z.strictObject({
         mode: z.literal("only"),
-        targets: z.array(target).max(5).optional(),
+        targets: z.array(target).max(PLAN_SYNC_PROVIDERS.length).optional(),
       }),
     ])
     .optional(),
