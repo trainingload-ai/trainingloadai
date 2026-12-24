@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 977
+          "line": 985
         }
       ]
     },
@@ -2512,7 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 1040
+          "line": 1060
         },
         {
           "file": "apps/server/src/app.module.ts",

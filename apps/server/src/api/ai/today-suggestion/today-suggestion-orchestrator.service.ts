@@ -29,6 +29,10 @@ import {
 } from '@shared/ai-today-suggestion-contract';
 import { isCoachModelTimeoutError } from '../core/tool-loop-agent.runtime';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
+import {
+  resolveSupportedLocale,
+  type SupportedAppLocale,
+} from '@/utils/locale.util';
 import { PrismaService } from '@/prisma/prisma.service';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
 import { TodaySuggestionAgentService } from './today-suggestion-agent.service';
@@ -559,7 +563,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     const storedLocale = latestRow?.locale?.trim() || null;
     const timezone = keyContextText(latestRow?.keyContext, 'timezone');
     if (storedLocale) {
-      return { locale: storedLocale, timezone };
+      return { locale: resolveSupportedLocale(storedLocale), timezone };
     }
     const latestSession =
       typeof this.prisma.aiCoachSession?.findFirst === 'function'
@@ -570,7 +574,20 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
           })
         : null;
     const sessionLocale = latestSession?.lang?.trim() || null;
-    return { locale: sessionLocale, timezone };
+    return {
+      locale: sessionLocale ? resolveSupportedLocale(sessionLocale) : null,
+      timezone,
+    };
+  }
+
+  /**
+   * Fallback locale resolution when a request omits `body.locale` and has no
+   * explicit i18n context, preventing headless/empty requests from writing an
+   * unintended `en` row for non-English athletes.
+   */
+  async resolvePreferredLocale(userId: string): Promise<SupportedAppLocale> {
+    const { locale } = await this.resolveBackgroundLocale(userId);
+    return locale ? resolveSupportedLocale(locale) : 'en';
   }
 
   private async triggerBackgroundRefresh(
@@ -783,10 +800,11 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     allowAi: boolean;
     publicDemo?: boolean;
   }): Promise<TodaySuggestionResponseV3> {
+    const normalizedLocale = resolveSupportedLocale(args.locale);
     if (args.publicDemo) {
       return this.peekPublicDemoSnapshot({
         userId: args.userId,
-        locale: args.locale,
+        locale: normalizedLocale,
       });
     }
     const access = await this.projector.resolveAccessState({
@@ -802,7 +820,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     }
     const latest = await this.findLatestGeneratedRow({
       userId: args.userId,
-      locale: args.locale,
+      locale: normalizedLocale,
     });
     if (!latest) {
       return responseEnvelope({
@@ -815,7 +833,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       accessState: 'ENABLED',
       refreshState: 'IDLE',
       suggestion: this.delivery.localizePayload(latest.payload, {
-        locale: args.locale,
+        locale: normalizedLocale,
         allowAi: true,
         featureAllowed: true,
         aiState: access.aiState,
@@ -834,15 +852,19 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     triggerReason?: TodaySuggestionTriggerReason;
     signal?: AbortSignal;
   }): Promise<TodaySuggestionResponseV3> {
-    if (args.publicDemo) {
+    const normalizedArgs = {
+      ...args,
+      locale: resolveSupportedLocale(args.locale),
+    };
+    if (normalizedArgs.publicDemo) {
       return this.peekPublicDemoSnapshot({
-        userId: args.userId,
-        locale: args.locale,
+        userId: normalizedArgs.userId,
+        locale: normalizedArgs.locale,
       });
     }
-    return this.serialized(args.userId, async () => {
+    return this.serialized(normalizedArgs.userId, async () => {
       const trace: TodaySuggestionDeliveryTrace = { attempts: [] };
-      const result = await this.resolveOrGenerate(args, trace);
+      const result = await this.resolveOrGenerate(normalizedArgs, trace);
       if (trace.date) {
         const attempts: TodaySuggestionAttempt[] =
           trace.attempts.length > 0 ? trace.attempts : [{ runId: 'none' }];
@@ -850,7 +872,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
           const event =
             index === attempts.length - 1 ? 'outcome' : 'superseded outcome';
           this.logger.log(
-            `[AI][today-suggestion-v3] ${event} userId=${args.userId} date=${trace.date} accessState=${result.accessState} refreshState=${result.refreshState} hasSuggestion=${Boolean(result.suggestion)} runId=${runId} attemptId=${attemptId ?? 'none'}`,
+            `[AI][today-suggestion-v3] ${event} userId=${normalizedArgs.userId} date=${trace.date} accessState=${result.accessState} refreshState=${result.refreshState} hasSuggestion=${Boolean(result.suggestion)} runId=${runId} attemptId=${attemptId ?? 'none'}`,
           );
         }
       }
@@ -1338,9 +1360,38 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     const persisted = await this.generations.publish(lease, async (tx) => {
       await acquireHashtextAdvisoryXactLock(
         tx,
-        `today-advice:${args.userId}:${args.locale}:${projection.date}`,
+        `today-advice:${args.userId}:${projection.date}`,
       );
-      return tx.aiTodaySuggestion.upsert({ ...write, select: snapshotSelect });
+      const saved = await tx.aiTodaySuggestion.upsert({
+        ...write,
+        select: snapshotSelect,
+      });
+      // Keep at most one active locale row per (userId, date) so switching
+      // locales never leaves stale dual-language rows for background refreshes.
+      // Probe first to avoid unnecessary DELETE statements on single-locale days.
+      if (
+        typeof tx.aiTodaySuggestion?.deleteMany === 'function' &&
+        typeof tx.aiTodaySuggestion?.findFirst === 'function'
+      ) {
+        const staleOtherLocale = await tx.aiTodaySuggestion.findFirst({
+          where: {
+            userId: args.userId,
+            date: generationProjection.date,
+            locale: { not: args.locale },
+          },
+          select: { id: true },
+        });
+        if (staleOtherLocale) {
+          await tx.aiTodaySuggestion.deleteMany({
+            where: {
+              userId: args.userId,
+              date: generationProjection.date,
+              locale: { not: args.locale },
+            },
+          });
+        }
+      }
+      return saved;
     });
 
     await this.engagement.rollover({

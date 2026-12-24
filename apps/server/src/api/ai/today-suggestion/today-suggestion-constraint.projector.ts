@@ -802,7 +802,27 @@ export class TodaySuggestionConstraintProjector {
       hasActiveProcessing || Boolean(coverageDiagnosis?.signals.syncInProgress);
 
     const constraints: TodaySuggestionConstraintCode[] = [];
-    const latestReadyAt = coverage.activities.latestReadyAt;
+    const latestRecentActivityAt = recentActivities.reduce<string | null>(
+      (latest, activity) => {
+        const candidate = activity.startTime ?? null;
+        if (!candidate) return latest;
+        const candidateMs = Date.parse(candidate);
+        if (!Number.isFinite(candidateMs)) return latest;
+        if (!latest || candidateMs > Date.parse(latest)) return candidate;
+        return latest;
+      },
+      null,
+    );
+    const latestReadyAt = (() => {
+      const fromCoverage = coverage.activities.latestReadyAt;
+      if (!fromCoverage) return latestRecentActivityAt;
+      if (!latestRecentActivityAt) return fromCoverage;
+      const covMs = Date.parse(fromCoverage);
+      const recMs = Date.parse(latestRecentActivityAt);
+      if (!Number.isFinite(covMs)) return latestRecentActivityAt;
+      if (!Number.isFinite(recMs)) return fromCoverage;
+      return recMs > covMs ? latestRecentActivityAt : fromCoverage;
+    })();
     const daysSinceLatestReady = latestReadyAt
       ? Math.max(
           0,

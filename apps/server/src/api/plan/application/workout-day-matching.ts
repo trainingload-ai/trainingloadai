@@ -5,6 +5,7 @@ export type MatchingStrengthExercise = {
 export type MatchingSession = {
   sportType: string | null;
   sportDefinitionCode?: string | null;
+  title?: string | null;
   durationSeconds: number | null;
   distanceMeters: number | null;
   strengthExercises?: MatchingStrengthExercise[];
@@ -24,9 +25,75 @@ const MIN_ASSIGNMENT_MARGIN = 0.1;
 // A recorded activity may be unplanned. Extra pairs must justify their own evidence.
 const UNMATCHED_ACTIVITY_COST = 0.35;
 const STRENGTH_DURATION_ERROR_LIMIT = 0.75;
+const ENDURANCE_UNSPECIFIED_MIN_ACTIVITY_SECONDS = 600;
 const EPSILON = 1e-9;
 const positive = (value: number | null) =>
   value != null && Number.isFinite(value) && value > 0;
+
+const GENERIC_WORKOUT_TITLES = new Set([
+  'run',
+  'running',
+  'morning run',
+  'afternoon run',
+  'evening run',
+  'night run',
+  'lunch run',
+  'ride',
+  'cycling',
+  'morning ride',
+  'afternoon ride',
+  'evening ride',
+  'bike',
+  'bike ride',
+  'indoor cycling',
+  'swim',
+  'swimming',
+  'morning swim',
+  'pool swim',
+  'workout',
+  'training',
+  'morning workout',
+  'evening workout',
+  'strength',
+  'strength training',
+  'weight training',
+  '跑步',
+  '晨跑',
+  '夜跑',
+  '骑行',
+  '游泳',
+  '训练',
+  '力量训练',
+]);
+
+function normalizeWorkoutMatchTitle(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  const normalized = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\p{P}\p{S}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (normalized.length < 4 || GENERIC_WORKOUT_TITLES.has(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
+function hasExactNonGenericTitleMatch(
+  activity: MatchingSession,
+  workout: MatchingSession,
+): boolean {
+  const activityTitle = normalizeWorkoutMatchTitle(activity.title);
+  const workoutTitle = normalizeWorkoutMatchTitle(workout.title);
+  return Boolean(activityTitle && workoutTitle && activityTitle === workoutTitle);
+}
+
+const ENDURANCE_FALLBACK_SPORTS = new Set(['RUN', 'CYCLING', 'SWIM']);
+
+function isEnduranceWorkoutMissingMetrics(workout: MatchingSession): boolean {
+  return !positive(workout.durationSeconds) && !positive(workout.distanceMeters);
+}
 
 function sport(session: MatchingSession) {
   if (
@@ -147,6 +214,17 @@ function matchEdge(
     if (error > limit + EPSILON) return null;
     errors.push(error);
   }
+  if (
+    errors.length === 0 &&
+    activitySport &&
+    workoutSport &&
+    hasExactNonGenericTitleMatch(activity, workout)
+  ) {
+    return {
+      cost: 0.05,
+      supported: true,
+    };
+  }
   // Missing evidence is a possible competing relationship, never permission to link.
   return {
     cost: errors.length
@@ -176,6 +254,23 @@ export function matchWorkoutDay(
     if (!edge || edge.strengthConflict) return false;
     if (edge.supported) return true;
     if (sport(activity) === 'STRENGTH' && sport(linked) === 'STRENGTH') {
+      const activityCandidateCount = workoutInput.filter(
+        (workout) => matchEdge(activity, workout) != null,
+      ).length;
+      const workoutCandidateCount = activityInput.filter(
+        (candidate) => matchEdge(candidate, linked) != null,
+      ).length;
+      return activityCandidateCount === 1 && workoutCandidateCount === 1;
+    }
+    const activitySport = sport(activity);
+    if (
+      activitySport &&
+      ENDURANCE_FALLBACK_SPORTS.has(activitySport) &&
+      sport(linked) === activitySport &&
+      isEnduranceWorkoutMissingMetrics(linked) &&
+      positive(activity.durationSeconds) &&
+      activity.durationSeconds! >= ENDURANCE_UNSPECIFIED_MIN_ACTIVITY_SECONDS
+    ) {
       const activityCandidateCount = workoutInput.filter(
         (workout) => matchEdge(activity, workout) != null,
       ).length;
@@ -280,8 +375,37 @@ export function matchWorkoutDay(
     const workoutCandidateCount = edges.filter((row) => row[j] != null).length;
     return activityCandidateCount === 1 && workoutCandidateCount === 1;
   };
+  const isUnambiguousMetriclessEnduranceFallback = (i: number, j: number) => {
+    const edge = edges[i][j];
+    if (!edge || edge.supported) return false;
+    const activity = activities[i];
+    const workout = workouts[j];
+    const activitySport = sport(activity);
+    if (
+      !activitySport ||
+      !ENDURANCE_FALLBACK_SPORTS.has(activitySport) ||
+      sport(workout) !== activitySport
+    ) {
+      return false;
+    }
+    if (!isEnduranceWorkoutMissingMetrics(workout)) return false;
+    if (
+      !positive(activity.durationSeconds) ||
+      activity.durationSeconds! < ENDURANCE_UNSPECIFIED_MIN_ACTIVITY_SECONDS
+    ) {
+      return false;
+    }
+    const activityCandidateCount = edges[i].filter((e) => e != null).length;
+    const workoutCandidateCount = edges.filter((row) => row[j] != null).length;
+    return activityCandidateCount === 1 && workoutCandidateCount === 1;
+  };
   const accepted = best.pairs.filter(([i, j]) => {
-    if (isUnambiguousStrengthFallback(i, j)) return true;
+    if (
+      isUnambiguousStrengthFallback(i, j) ||
+      isUnambiguousMetriclessEnduranceFallback(i, j)
+    ) {
+      return true;
+    }
     if (!edges[i][j]!.supported) return false;
     // An unconstrained competitor cannot become evidence through maximum cardinality.
     if (

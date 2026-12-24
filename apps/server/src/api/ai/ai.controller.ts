@@ -278,9 +278,13 @@ export class AiController {
     const allowAi = publicDemo
       ? true
       : await this.aiDataConsent.isGranted(userId);
-    const locale = resolveSupportedLocale(
-      body.locale ?? I18nContext.current()?.lang,
-    );
+    const rawRequestedLocale =
+      body.locale?.trim() || I18nContext.current()?.lang?.trim() || null;
+    const locale = rawRequestedLocale
+      ? resolveSupportedLocale(rawRequestedLocale)
+      : typeof this.todaySuggestion?.resolvePreferredLocale === 'function'
+        ? await this.todaySuggestion.resolvePreferredLocale(userId)
+        : 'en';
     return this.planExecutionAdvice.generatePlanExecutionAdvice({
       userId,
       locale,
@@ -302,9 +306,13 @@ export class AiController {
     const allowAi = publicDemo
       ? true
       : await this.aiDataConsent.isGranted(userId);
-    const locale = resolveSupportedLocale(
-      body.locale ?? I18nContext.current()?.lang,
-    );
+    const rawRequestedLocale =
+      body.locale?.trim() || I18nContext.current()?.lang?.trim() || null;
+    const locale = rawRequestedLocale
+      ? resolveSupportedLocale(rawRequestedLocale)
+      : typeof this.todaySuggestion?.resolvePreferredLocale === 'function'
+        ? await this.todaySuggestion.resolvePreferredLocale(userId)
+        : 'en';
     const contractVersion = this.resolveTodaySuggestionContractVersion(
       body.contractVersion ?? contractVersionQuery,
     );

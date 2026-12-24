@@ -148,11 +148,17 @@ export class ActivityReadService {
       mergedIntoActivityId: null,
       startTime: { gte: since },
     });
-    const [readyCount, latestReady, sourceRows, processingRows] =
+    const [readyCount, latestReadyWithStart, sourceRows, processingRows] =
       await Promise.all([
         this.prisma.activity.count({ where: readyWhere }),
+        // Explicitly filter `startTime != null` because PostgreSQL `ORDER BY start_time DESC`
+        // places NULL rows first (`NULLS FIRST`), which would otherwise shadow recent workouts.
         this.prisma.activity.findFirst({
-          where: readyActivityWhere({ userId, mergedIntoActivityId: null }),
+          where: readyActivityWhere({
+            userId,
+            mergedIntoActivityId: null,
+            startTime: { not: null },
+          }),
           orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
           select: { startTime: true, readyAt: true },
         }),
@@ -192,6 +198,14 @@ export class ActivityReadService {
           _count: { _all: true },
         }),
       ]);
+
+    const latestReady =
+      latestReadyWithStart ??
+      (await this.prisma.activity.findFirst({
+        where: readyActivityWhere({ userId, mergedIntoActivityId: null }),
+        orderBy: [{ readyAt: 'desc' }, { id: 'desc' }],
+        select: { startTime: true, readyAt: true },
+      }));
 
     return {
       readyCount,

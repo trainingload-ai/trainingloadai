@@ -500,7 +500,7 @@ function buildTodaySuggestionTaskInstructions(
     '- Never generate or push standalone workouts directly; if the athlete wants to add, move, or edit workouts on their calendar, invite them to reply so you can update it together.',
     '',
     '# Output craft & schema',
-    `- Write every athlete-facing field strictly in locale ${projection.locale} with zero cross-language mixing.`,
+    `- Write every athlete-facing field strictly in locale ${projection.locale} (${appLocaleEnglishName(resolveSupportedLocale(projection.locale))}) with zero cross-language mixing.`,
     `- \`headline\`: short, punchy DM title (6-16 characters in CJK or 3-7 words in Latin scripts; hard max ${LIMITS.headline}). No long question sentences and no default container names.`,
     `- \`summary\`: 2-3 tight, warm, natural conversational sentences (around 50-120 characters in CJK or 100-220 characters in Latin scripts; hard max ${LIMITS.summary}). Keep it crisp and human—no metric dumps, no report tone, no section labels.`,
     `- Submit once via \`coach_task_submit_result\` with:\n{"headline":"...","summary":"...","proactiveSignal":{"kind":"OVERLOAD_WARNING|UNPLANNED_TRAINING|POOR_RECOVERY|PLAN_UPDATE|DAILY_BRIEF"},"recommendation":{"kind":"TRAIN|RECOVER|REST|CHECK_IN|SYNC_DATA|ADJUST_PLAN|REVIEW_ACTIVITY","durationMinutes":30,"intensity":"VERY_EASY|EASY|MODERATE|HARD"},"confidence":"HIGH|MEDIUM|LOW","evidenceCodes":["..."],"preferredIntent":"ASK_COACH"}`,
