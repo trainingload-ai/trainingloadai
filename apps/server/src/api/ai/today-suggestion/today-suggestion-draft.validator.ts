@@ -1,6 +1,8 @@
 import {
   isTodaySuggestionIntentType,
+  isTodaySuggestionProactiveSignalKind,
   type TodaySuggestionIntensity,
+  type TodaySuggestionProactiveSignal,
   type TodaySuggestionRecommendationKind,
 } from '@shared/ai-today-suggestion-contract';
 import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
@@ -44,15 +46,23 @@ export const TODAY_SUGGESTION_DRAFT_LIMITS = {
   uncertainty: 240,
   trainingBasisReason: 240,
   decisionReason: 320,
+  proactiveSuggestedAction: 180,
 } as const;
 
 /** At or below this many ready activities, low recorded load cannot justify extra training. */
 export const TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT = 3;
 
+const LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD = 50;
+const ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD = 150;
+
 export function todaySuggestionHasExpectedScript(
   draft: Pick<
     TodaySuggestionDraft,
-    'headline' | 'summary' | 'recommendation' | 'uncertainty'
+    | 'headline'
+    | 'summary'
+    | 'recommendation'
+    | 'uncertainty'
+    | 'proactiveSignal'
   >,
   locale: string,
 ) {
@@ -63,6 +73,7 @@ export function todaySuggestionHasExpectedScript(
     draft.summary,
     ...(details ?? []),
     draft.uncertainty ?? '',
+    draft.proactiveSignal?.suggestedAction ?? '',
   ].every(
     (text) =>
       typeof text === 'string' &&
@@ -78,6 +89,15 @@ const LOW_RECORDED_LOAD =
   /\b(?:low|light|minimal)\b.{0,28}\bload\b|\bload\s+(?:is|was|remains)\s+(?:low|light|minimal)\b|\b(?:niedrige|geringe)\w*\s+(?:Trainings)?(?:last|belastung)\b|(?:负荷|負荷).{0,6}(?:低|不高|不大|较少|較少)|(?:低|很少).{0,4}(?:负荷|負荷)/iu;
 const CONDITIONAL_READINESS =
   /\bif you feel (?:well|recovered|fresh|rested)\b|\bwenn du dich .{0,24}(?:erholt|fit) fühlst\b|(?:如果|若|假如).{0,28}(?:感觉|感覺|体感|體感|自觉|自覺).{0,16}(?:良好|不错|不錯|恢复|恢復|轻松|輕鬆)/iu;
+
+const PLANNED_REST_DAY_PATTERN =
+  /(?:\b(?:planned|scheduled)\s+rest\s*day\b|计划[中里的]?休息日|計劃[中裡的]?休息日|安排[的]?休息日|排定[的]?休息日|\bgeplanter?\s+Ruhetag\b|\bjour\s+de\s+repos\s+(?:prévu|planifié)\b|\bdía\s+de\s+descanso\s+(?:programado|planificado)\b|\bgiorno\s+di\s+riposo\s+(?:programmato|pianificato)\b|\bdia\s+de\s+descanso\s+(?:planejado|programado)\b|計画(?:された)?休養日|予定(?:された)?休養日|계획된\s*휴식일)/iu;
+
+const WEEKLY_LOAD_CONTEXT_PATTERN =
+  /\b(?:week(?:ly)?|load|volume|wochen|semaine|semana|settimana)\b|[周週]|负荷|負荷|訓練量|训练量|週間|주간/iu;
+
+const PERCENT_PATTERN =
+  /([+\-−]?\d+(?:[.,]\d+)?)\s*(?:%|(?:percent|prozent)\b)/giu;
 
 const TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS = new Set([
   'TODAY_DAY_MARKER_REST',
@@ -214,6 +234,33 @@ function stringList(
   return items.map((item) => item.slice(0, maxLength));
 }
 
+function parseProactiveSignal(
+  value: unknown,
+): TodaySuggestionProactiveSignal | undefined {
+  if (value == null) return undefined;
+  const signal = record(value);
+  if (!signal) {
+    rejectDraftField(
+      'INVALID_PROACTIVE_SIGNAL',
+      'Provide proactiveSignal as an object with kind and suggestedAction, or omit it.',
+    );
+  }
+  const kind = String(signal.kind ?? '').toUpperCase();
+  if (!isTodaySuggestionProactiveSignalKind(kind)) {
+    rejectDraftField(
+      'INVALID_PROACTIVE_SIGNAL_KIND',
+      'Use OVERLOAD_WARNING, UNPLANNED_TRAINING, POOR_RECOVERY, PLAN_UPDATE, or DAILY_BRIEF for proactiveSignal.kind.',
+    );
+  }
+  const suggestedAction = requiredText(
+    signal.suggestedAction,
+    TODAY_SUGGESTION_DRAFT_LIMITS.proactiveSuggestedAction,
+    'PROACTIVE_SIGNAL_ACTION_REQUIRED',
+    'proactiveSignal.suggestedAction',
+  );
+  return { kind, suggestedAction };
+}
+
 function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
   if (value == null) return undefined;
   const basis = record(value);
@@ -241,6 +288,25 @@ function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
     'INVALID_TRAINING_BASIS',
     'Use SCHEDULED or ADDITIONAL for trainingBasis.kind, or omit trainingBasis for non-TRAIN recommendations.',
   );
+}
+
+function hasAbsurdWeeklyPercent(
+  texts: string[],
+  lowBaseUser: boolean,
+): boolean {
+  for (const text of texts) {
+    if (!text) continue;
+    const normalized = text.normalize('NFKC');
+    if (!WEEKLY_LOAD_CONTEXT_PATTERN.test(normalized)) continue;
+    for (const match of normalized.matchAll(PERCENT_PATTERN)) {
+      const raw = match[1]?.replace(',', '.').replace('−', '-') ?? '';
+      const value = Math.abs(Number(raw));
+      if (!Number.isFinite(value)) continue;
+      if (value >= ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD) return true;
+      if (lowBaseUser && value >= 80) return true;
+    }
+  }
+  return false;
 }
 
 export function validateTodaySuggestionDraft(
@@ -292,6 +358,7 @@ export function validateTodaySuggestionDraft(
     isTodaySuggestionIntentType,
   );
   const basis = trainingBasis(row.trainingBasis);
+  const proactiveSignal = parseProactiveSignal(row.proactiveSignal);
   const details = stringList(
     recommendation.details,
     TODAY_SUGGESTION_DRAFT_LIMITS.detailCount,
@@ -316,6 +383,7 @@ export function validateTodaySuggestionDraft(
       'SUMMARY_REQUIRED',
       'summary',
     ),
+    ...(proactiveSignal ? { proactiveSignal } : {}),
     recommendation: {
       kind: kind as TodaySuggestionRecommendationKind,
       ...(durationMinutes ? { durationMinutes } : {}),
@@ -371,6 +439,55 @@ export function validateTodaySuggestionDraftForProjection(
   projection: TodaySuggestionConstraintProjection,
 ): TodaySuggestionDraft {
   const draft = validateTodaySuggestionDraft(raw);
+
+  // Hard Guardrail 1: Never mislabel an unscheduled day as a "planned rest day".
+  const hasExplicitRestMarker = (projection.constraints ?? []).includes(
+    'TODAY_DAY_MARKER_REST',
+  );
+  const scheduledTodayCount = (projection.todayWorkouts ?? []).filter(
+    (workout) => workout.status !== 'MOVED',
+  ).length;
+  const athleteTexts = [
+    draft.headline,
+    draft.summary,
+    draft.proactiveSignal?.suggestedAction ?? '',
+    ...(draft.recommendation.details ?? []),
+    draft.uncertainty ?? '',
+  ];
+  if (
+    scheduledTodayCount === 0 &&
+    !hasExplicitRestMarker &&
+    athleteTexts.some((text) => PLANNED_REST_DAY_PATTERN.test(text))
+  ) {
+    rejectUnsupportedRecommendation(
+      'FALSE_REST_DAY',
+      'Today has no scheduled workout and no REST day marker. Do not call it a planned or scheduled rest day; state plainly that no session is scheduled today.',
+    );
+  }
+
+  // Hard Guardrail 2: Never quote absurd weekly percentage spikes (e.g. +245% / +620%)
+  // or percentage jumps for low-baseline athletes.
+  const load = record(projection.lightContext?.load);
+  const previousWeekLoad =
+    typeof load?.previousWeekLoad === 'number' &&
+    Number.isFinite(load.previousWeekLoad)
+      ? load.previousWeekLoad
+      : null;
+  const readyCount = record(
+    projection.lightContext?.activityCoverage,
+  )?.readyCount;
+  const lowBaseUser =
+    (typeof readyCount === 'number' &&
+      readyCount <= TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT) ||
+    previousWeekLoad === null ||
+    previousWeekLoad < LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD;
+  if (hasAbsurdWeeklyPercent(athleteTexts, lowBaseUser)) {
+    rejectUnsupportedRecommendation(
+      'LOW_BASE_PERCENT',
+      'Do not report extreme or low-baseline weekly percentage spikes (such as +150% or higher). Express recent volume using absolute training load points, session count, or duration instead.',
+    );
+  }
+
   groundTodaySuggestionNumbers(draft, projection);
   const scheduledWorkout = todaySuggestionScheduledWorkout(projection, draft);
   if (draft.recommendation.kind === 'TRAIN') {
@@ -382,9 +499,6 @@ export function validateTodaySuggestionDraftForProjection(
       rejectTrainingBasis('TRAINING_BASIS_WORKOUT_UNAVAILABLE');
     }
     if (basis?.kind === 'ADDITIONAL') {
-      const readyCount = record(
-        projection.lightContext?.activityCoverage,
-      )?.readyCount;
       if (
         typeof readyCount === 'number' &&
         readyCount <= TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT &&
@@ -420,9 +534,6 @@ export function validateTodaySuggestionDraftForProjection(
         'Today is marked as a rest, sick, injured, or vacation day. Recommend REST, RECOVER, or ADJUST_PLAN without prescribing training or hard intensity.',
       );
     }
-    // Owner-approved policy (AS11 Option A): allow ADJUST_PLAN to guide plan
-    // rescheduling with Coach and allow REST on restricted days, while stripping
-    // inapplicable training intensity and duration prescriptions.
     if (
       draft.recommendation.kind === 'ADJUST_PLAN' ||
       draft.recommendation.kind === 'REST'
@@ -558,7 +669,6 @@ export function validateTodaySuggestionDraftForProjection(
   if (projection.pendingCalendarDraft?.affectingTodayOrTomorrow.length) {
     factualEvidence.add('PENDING_CALENDAR_DRAFT');
   }
-  const load = record(projection.lightContext?.load);
   if (load && Object.values(load).some((value) => typeof value === 'number'))
     factualEvidence.add('RECENT_LOAD');
   const competition = record(projection.lightContext?.competition);

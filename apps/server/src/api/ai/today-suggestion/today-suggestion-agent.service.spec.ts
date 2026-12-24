@@ -94,18 +94,31 @@ describe('TodaySuggestionAgentService', () => {
         ),
       }),
     );
-    const { instructions, allowedToolNames } = runBackgroundCoachTask.mock.calls[0][0];
+    const { instructions, allowedToolNames } =
+      runBackgroundCoachTask.mock.calls[0][0];
     expect(allowedToolNames).not.toContain('plan.recent');
     expect(instructions).toContain(
       'Today suggestion exposes a single follow-up action: ASK_COACH',
     );
     expect(instructions).toContain(
-      'actual activities, remaining workouts, calendar day markers, pending calendar draft changes and recent training load',
+      'actual activities, remaining workouts, calendar day markers, pending calendar draft changes',
+    );
+    expect(instructions).toContain('Proactive Coach Outreach');
+    expect(runBackgroundCoachTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dedupeKey: expect.stringMatching(
+          /^today-suggestion:user-1:en:2026-10-28:/,
+        ),
+      }),
     );
     expect(instructions).toContain('Evening training is valid');
-    expect(instructions).toContain('Every TRAIN recommendation requires trainingBasis');
+    expect(instructions).toContain(
+      'Every TRAIN recommendation requires trainingBasis',
+    );
     expect(instructions).toContain('copy that exact sentence into reason');
-    expect(instructions).toContain('use todayExecution and individual statuses');
+    expect(instructions).toContain(
+      'use todayExecution and individual statuses',
+    );
     expect(instructions).toContain('dayMarkers');
     expect(instructions).toContain('pendingCalendarDraft');
     expect(instructions).not.toContain('DRAFT plan');
@@ -132,7 +145,7 @@ describe('TodaySuggestionAgentService', () => {
     const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
     const limits = TODAY_SUGGESTION_DRAFT_LIMITS;
     for (const expected of [
-      `headline ${limits.headline}; summary ${limits.summary}; up to ${limits.detailCount} details of ${limits.detail} each; uncertainty ${limits.uncertainty}; coachDecisionHandling reason ${limits.decisionReason}`,
+      `headline ${limits.headline}; summary ${limits.summary}; proactiveSignal.suggestedAction ${limits.proactiveSuggestedAction}; up to ${limits.detailCount} details of ${limits.detail} each; uncertainty ${limits.uncertainty}; coachDecisionHandling reason ${limits.decisionReason}`,
       `at most ${limits.trainingBasisReason} characters`,
       `activityCoverage.readyCount is ${TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT} or fewer`,
       '{"kind":"SCHEDULED","workoutId":"<that id>"}',
@@ -162,7 +175,9 @@ describe('TodaySuggestionAgentService', () => {
     });
     const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
     const [rules, facts] = instructions.split('SERVER_PROJECTION_BEGIN');
-    expect(rules).not.toMatch(/\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u);
+    expect(rules).not.toMatch(
+      /\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u,
+    );
     expect(rules).toContain('English example: "if you feel recovered"');
     expect(rules).toContain('Write athlete-facing fields in locale zh');
     expect(facts).toContain('轻松骑行');
@@ -275,7 +290,54 @@ describe('TodaySuggestionAgentService', () => {
             .split('\nSERVER_PROJECTION_END')[0],
         ),
     );
-    expect(withoutHealth).toEqual({ todayWorkouts: [workout] });
+    expect(withoutHealth).toEqual({
+      todayWorkouts: [workout],
+      triggerReason: 'DAY_ROLLOVER',
+    });
     expect(withHealth).toEqual({ ...withoutHealth, sharedFacts: { health } });
+  });
+
+  it('passes a stable dedupeKey independent of localTime and minutesUntilDayEnd', async () => {
+    const runBackgroundCoachTask = jest.fn(async () => ({
+      result: {},
+      provider: 'test',
+      model: 'test-model',
+      runId: 'run-1',
+      operationId: 'op-1',
+      replayed: false,
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    const base = {
+      userId: 'user-1',
+      locale: 'en',
+      date: '2026-12-24',
+      whitelistTriggerHash: 'whitelist-hash-abc',
+      todayWorkouts: [],
+      requiredToolNames: [],
+    };
+    await service.run({
+      projection: {
+        ...base,
+        localTime: '08:01',
+        minutesUntilDayEnd: 959,
+        lightContext: { localTime: '08:01', minutesUntilDayEnd: 959 },
+      } as unknown as TodaySuggestionConstraintProjection,
+    });
+    await service.run({
+      projection: {
+        ...base,
+        localTime: '08:42',
+        minutesUntilDayEnd: 918,
+        lightContext: { localTime: '08:42', minutesUntilDayEnd: 918 },
+      } as unknown as TodaySuggestionConstraintProjection,
+    });
+    expect(runBackgroundCoachTask.mock.calls[0][0].dedupeKey).toBe(
+      'today-suggestion:user-1:en:2026-12-24:whitelist-hash-abc',
+    );
+    expect(runBackgroundCoachTask.mock.calls[1][0].dedupeKey).toBe(
+      runBackgroundCoachTask.mock.calls[0][0].dedupeKey,
+    );
   });
 });

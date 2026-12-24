@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type {
   TodaySuggestionFeedback,
   TodaySuggestionInteractionInput,
+  TodaySuggestionOpenResponse,
 } from '@shared/ai-today-suggestion-contract';
 import { PrismaService } from '@/prisma/prisma.service';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
@@ -40,6 +41,157 @@ export class TodaySuggestionEngagementService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationDomainService,
   ) {}
+
+  async readOpenedGenerationToken(userId: string): Promise<string | null> {
+    if (
+      typeof this.prisma.todaySuggestionEngagementState?.findUnique !==
+      'function'
+    ) {
+      return null;
+    }
+    const row = await this.prisma.todaySuggestionEngagementState.findUnique({
+      where: { userId },
+      select: { openedGenerationToken: true },
+    });
+    return row?.openedGenerationToken ?? null;
+  }
+
+  /**
+   * Idempotently record that the user opened/read a generated suggestion.
+   * - Empty, unknown, or foreign tokens are safe no-ops (never throw).
+   * - Repeating the same token preserves the original `openedAt`.
+   * - An out-of-order open for an older token never overwrites an already-opened
+   *   newer suggestion token.
+   */
+  async markOpened(args: {
+    userId: string;
+    generationToken?: string | null;
+  }): Promise<TodaySuggestionOpenResponse> {
+    const token =
+      typeof args.generationToken === 'string'
+        ? args.generationToken.trim()
+        : '';
+
+    const readCurrent = async () => {
+      if (
+        typeof this.prisma.todaySuggestionEngagementState?.findUnique !==
+        'function'
+      ) {
+        return null;
+      }
+      return this.prisma.todaySuggestionEngagementState.findUnique({
+        where: { userId: args.userId },
+        select: {
+          generationToken: true,
+          openedGenerationToken: true,
+          openedAt: true,
+        },
+      });
+    };
+
+    if (!token) {
+      const current = await readCurrent();
+      return {
+        ok: true,
+        openedGenerationToken: current?.openedGenerationToken ?? null,
+        openedAt: current?.openedAt?.toISOString() ?? null,
+      };
+    }
+
+    const ownedSuggestion =
+      typeof this.prisma.aiTodaySuggestion?.findFirst === 'function'
+        ? await this.prisma.aiTodaySuggestion.findFirst({
+            where: {
+              userId: args.userId,
+              generationToken: token,
+            },
+            select: {
+              generationToken: true,
+              date: true,
+              generatedAt: true,
+            },
+          })
+        : null;
+
+    if (!ownedSuggestion) {
+      const current = await readCurrent();
+      return {
+        ok: true,
+        openedGenerationToken: current?.openedGenerationToken ?? null,
+        openedAt: current?.openedAt?.toISOString() ?? null,
+      };
+    }
+
+    const now = new Date();
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(
+        tx,
+        `today-advice-feedback:${args.userId}`,
+      );
+      const current = await tx.todaySuggestionEngagementState.findUnique({
+        where: { userId: args.userId },
+        select: {
+          generationToken: true,
+          openedGenerationToken: true,
+          openedAt: true,
+        },
+      });
+
+      if (current?.openedGenerationToken === token) {
+        return current;
+      }
+
+      // Guard against an older token overwriting a newer suggestion that was
+      // already opened (race condition across tabs/devices).
+      if (
+        current?.openedGenerationToken &&
+        current.openedGenerationToken !== token &&
+        typeof tx.aiTodaySuggestion?.findFirst === 'function'
+      ) {
+        const openedRow = await tx.aiTodaySuggestion.findFirst({
+          where: {
+            userId: args.userId,
+            generationToken: current.openedGenerationToken,
+          },
+          select: { date: true, generatedAt: true },
+        });
+        if (
+          openedRow &&
+          (openedRow.date > ownedSuggestion.date ||
+            (openedRow.date === ownedSuggestion.date &&
+              openedRow.generatedAt.getTime() >
+                ownedSuggestion.generatedAt.getTime()))
+        ) {
+          return current;
+        }
+      }
+
+      return tx.todaySuggestionEngagementState.upsert({
+        where: { userId: args.userId },
+        create: {
+          userId: args.userId,
+          generationToken: ownedSuggestion.generationToken,
+          suggestionDate: ownedSuggestion.date,
+          openedGenerationToken: token,
+          openedAt: now,
+        },
+        update: {
+          openedGenerationToken: token,
+          openedAt: now,
+        },
+        select: {
+          openedGenerationToken: true,
+          openedAt: true,
+        },
+      });
+    });
+
+    return {
+      ok: true,
+      openedGenerationToken: updated.openedGenerationToken ?? null,
+      openedAt: updated.openedAt?.toISOString() ?? null,
+    };
+  }
 
   async feedbackForDate(userId: string, date: string) {
     const state = await this.prisma.todaySuggestionEngagementState.findUnique({
@@ -93,7 +245,11 @@ export class TodaySuggestionEngagementService {
       if (current?.generationToken === args.generationToken) return current;
       // Allow a 1-day backward date shift when a user travels west across timezones
       // (e.g. UTC+8 -> UTC-8), while still rejecting truly stale older-date rollovers.
-      if (current && current.suggestionDate > args.suggestionDate) {
+      if (
+        current &&
+        current.suggestionDate &&
+        current.suggestionDate > args.suggestionDate
+      ) {
         const currentMs = Date.parse(`${current.suggestionDate}T00:00:00.000Z`);
         const nextMs = Date.parse(`${args.suggestionDate}T00:00:00.000Z`);
         const backwardDays =

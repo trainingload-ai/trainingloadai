@@ -4938,7 +4938,23 @@
         "tsb": "TSB {value}",
         "loadDrift": "부하 {value}",
         "recentActivity": "최근 훈련"
-      }
+      },
+      "aiDisabledHeadline": "AI 코치 데이터 동의가 꺼져 있습니다",
+      "aiDisabledSummary": "AI 데이터 동의를 켜면 과부하나 회복 저하, 일정 충돌을 감지했을 때 코치가 먼저 알려드립니다.",
+      "enableAiConsent": "동의 켜기",
+      "accessDeniedHeadline": "AI 코치 능동 인사이트 잠금 해제",
+      "accessDeniedSummary": "멤버십을 업그레이드하여 과부하 경고와 일일 강도 조정 제안을 받아보세요.",
+      "unlockMembership": "멤버십 업그레이드",
+      "syncingHeadline": "훈련 데이터 동기화 중",
+      "syncingSummary": "최신 활동 동기화가 완료되면 AI 코치가 최신 판단을 전해드립니다.",
+      "syncingBadge": "동기화 중",
+      "generatingHeadline": "최신 훈련 데이터 분석 중",
+      "generatingSummary": "AI 코치가 최근 부하, 회복 상태 및 일정을 검토하고 있습니다.",
+      "generatingBadge": "업데이트 중",
+      "errorHeadline": "AI 코치를 일시적으로 사용할 수 없습니다",
+      "retryAction": "다시 시도",
+      "newInsightBadge": "새 AI 코치 인사이트",
+      "suggestedActionLabel": "제안된 다음 단계"
     },
     "decisionStack": {
       "title": "Pending plan change",

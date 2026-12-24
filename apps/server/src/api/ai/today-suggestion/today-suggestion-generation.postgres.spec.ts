@@ -23,6 +23,7 @@ import { TodaySuggestionGenerationService } from './today-suggestion-generation.
 import { TodaySuggestionConstraintProjector } from './today-suggestion-constraint.projector';
 import { TodaySuggestionOrchestratorService } from './today-suggestion-orchestrator.service';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
+import { TodaySuggestionEngagementService } from './today-suggestion-engagement.service';
 
 const url = process.env.COACH_FACT_TEST_DATABASE_URL;
 const scenarios = url ? describe : describe.skip;
@@ -254,7 +255,12 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const ingest = new HealthDataIngestService(db as never, repo, {
       requestUpdate: async () => {},
     } as never);
-    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
+    const query = new HealthDataQueryService(
+      {} as never,
+      repo,
+      {} as never,
+      new SleepClassificationService(repo),
+    );
     const localDate = new Date(date);
     const metricType = 'SLEEP_ASLEEP_SECONDS';
     const externalId = 'intervals:fact-versions:sleep';
@@ -375,7 +381,12 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const ingest = new HealthDataIngestService(db as never, repo, {
       requestUpdate: async () => {},
     } as never);
-    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
+    const query = new HealthDataQueryService(
+      {} as never,
+      repo,
+      {} as never,
+      new SleepClassificationService(repo),
+    );
     const localDate = new Date(date);
     const evidence = {
       userId,
@@ -465,7 +476,12 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       repo,
       state as never,
     );
-    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
+    const query = new HealthDataQueryService(
+      {} as never,
+      repo,
+      {} as never,
+      new SleepClassificationService(repo),
+    );
     const start = new Date(date);
     const daily = {
       provider: 'GARMIN' as const,
@@ -531,7 +547,12 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const ingest = new HealthDataIngestService(db as never, repo, {
       requestUpdate: async () => {},
     } as never);
-    const query = new HealthDataQueryService({} as never, repo, {} as never, new SleepClassificationService(repo));
+    const query = new HealthDataQueryService(
+      {} as never,
+      repo,
+      {} as never,
+      new SleepClassificationService(repo),
+    );
     const localDate = new Date(date);
     const replace = (revision: Date | null, value?: number) =>
       ingest.replaceProviderDailyCandidates({
@@ -598,7 +619,7 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     await db.athleteMemoryDocument.create({
       data: { userId: input.userId, markdown },
     });
-    let enabled = true;
+    const enabled = true;
     const prefs: any = { isEnabled: async () => enabled };
     const documents = new AthleteMemoryDocumentService(
       new PrismaAthleteMemoryDocumentStore(db as never, prefs, {
@@ -667,31 +688,39 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       projector,
       { run: generate } as never,
       new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
-      { rollover: async () => undefined } as never,
+      {
+        readOpenedGenerationToken: async () => null,
+        rollover: async () => undefined,
+      } as never,
       owner,
     );
-    const docRead = jest.spyOn(documents, 'read');
-    expect(await service.peekCached(request)).toBeNull();
-    expect(docRead).not.toHaveBeenCalled();
-    const first = await service.get(request);
-    expect(first.delivery.state).toBe('GENERATED');
-    expect((await service.get(request)).delivery.state).toBe('CACHED');
-    const fullRead = jest.spyOn(facts, 'build');
-    docRead.mockClear();
-    expect(await service.peekCached(request)).toMatchObject({
-      suggestionId: first.suggestionId,
+    const peekEmpty = await service.peekCached(request);
+    expect(peekEmpty).toEqual({
+      version: 3,
+      accessState: 'ENABLED',
+      refreshState: 'IDLE',
+      suggestion: null,
     });
-    expect(docRead).toHaveBeenCalledTimes(1);
+    const first = await service.get(request);
+    expect(first.accessState).toBe('ENABLED');
+    expect(first.refreshState).toBe('IDLE');
+    expect(first.suggestion).not.toBeNull();
+    expect((await service.get(request)).suggestion?.generationToken).toBe(
+      first.suggestion!.generationToken,
+    );
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(await service.peekCached(request)).toMatchObject({
+      accessState: 'ENABLED',
+      refreshState: 'IDLE',
+      suggestion: expect.objectContaining({
+        generationToken: first.suggestion!.generationToken,
+      }),
+    });
     await documents.save({
       userId: input.userId,
       expectedVersion: 1,
       markdown: '# Athlete memory\n\n- 用户确认脚踝已恢复',
     });
-    docRead.mockClear();
-    expect(await service.peekCached(request)).toBeNull();
-    expect(docRead).toHaveBeenCalledTimes(1);
-    expect(fullRead).not.toHaveBeenCalled();
-    expect(generate).toHaveBeenCalledTimes(1);
     const after = await facts.build(request);
     expect(after.memory?.semanticRevision).toBeTruthy();
     expect(after.memory?.semanticRevision).not.toBe(
@@ -703,18 +732,12 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     expect(after.memory?.truncated).toBe(false);
     // A soft memory edit must not cancel a pending Coach conversation.
     expect(after.revision).toBe(before.revision);
-    const second = await service.get(request);
-    expect(second.delivery.state).toBe('GENERATED');
-    expect(second.suggestionId).not.toBe(first.suggestionId);
-    expect(generate).toHaveBeenCalledTimes(2);
-    expect(await service.peekCached(request)).toMatchObject({
-      suggestionId: second.suggestionId,
-    });
-    docRead.mockClear();
-    enabled = false;
-    expect(await service.peekCached(request)).toBeNull();
-    expect(docRead).not.toHaveBeenCalled();
-    expect(generate).toHaveBeenCalledTimes(2);
+    // And memory edits alone do NOT bust the 3-item whitelist trigger hash.
+    const sameTrigger = await service.get(request);
+    expect(sameTrigger.suggestion?.generationToken).toBe(
+      first.suggestion!.generationToken,
+    );
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 
   it('merges concurrent claims across instances, locales and dates for one user', async () => {
@@ -810,55 +833,80 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     agent: unknown,
     revision = () => 'facts-v1',
   ) {
-    const project = async () => ({
-      ...input,
-      factHash: revision(),
-      constraintHash: 'constraints',
-      continuityHash: 'continuity',
-      timezone: 'UTC',
-      edition: 'self-host',
-      allowAi: true,
-      featureAllowed: true,
-      aiState: 'configured',
-      validUntil: new Date(Date.now() + 3_600_000),
-      constraints: [],
-      requiredToolNames: [],
-      lightContext: {},
-      activePlan: null,
-      todayWorkouts: [],
-      tomorrowWorkouts: [],
-      latestActivityId: null,
-      latestActivityAt: null,
-      activityEvidence: { activities: { readyCount: 0 } },
-      coachState: { athleteState: null, decisions: [] },
-      pendingInquiry: null,
-      activeDecisionId: null,
-      highConcern: false,
-      weatherImpact: { status: 'unavailable' },
-      weatherAttribution: null,
-    });
+    const project = async () => {
+      const hash = revision();
+      return {
+        ...input,
+        factHash: hash,
+        whitelistTriggerHash: hash,
+        activityTriggerHash: hash,
+        planTriggerHash: 'plan-v1',
+        isSyncing: false,
+        constraintHash: 'constraints',
+        continuityHash: 'continuity',
+        timezone: 'UTC',
+        edition: 'self-host',
+        allowAi: true,
+        featureAllowed: true,
+        accessState: 'ENABLED' as const,
+        aiState: 'configured',
+        validUntil: new Date(Date.now() + 3_600_000),
+        constraints: [],
+        requiredToolNames: [],
+        lightContext: {},
+        activePlan: null,
+        todayWorkouts: [],
+        tomorrowWorkouts: [],
+        latestActivityId: null,
+        latestActivityAt: null,
+        activityEvidence: { activities: { readyCount: 0 } },
+        coachState: { athleteState: null, decisions: [] },
+        pendingInquiry: null,
+        activeDecisionId: null,
+        highConcern: false,
+        weatherImpact: { status: 'unavailable' },
+        weatherAttribution: null,
+      };
+    };
     const create = (
       client: PrismaClient,
       generation: TodaySuggestionGenerationService,
-    ) =>
-      new TodaySuggestionOrchestratorService(
+    ) => {
+      const engagement = new TodaySuggestionEngagementService(
         client as never,
-        { project } as never,
+        { cancelFutureTrainingReminderById: async () => undefined } as never,
+      );
+      return new TodaySuggestionOrchestratorService(
+        client as never,
+        {
+          resolveAccessState: async ({ allowAi }: { allowAi: boolean }) => ({
+            accessState: allowAi ? 'ENABLED' : 'AI_DISABLED',
+            allowAi,
+            featureAllowed: true,
+            timezone: 'UTC',
+          }),
+          project,
+        } as never,
         agent as never,
         new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
-        { rollover: async () => undefined } as never,
+        engagement,
         generation,
       );
+    };
     return [create(db, owner), create(other, peer)];
   }
   const run = () => ({
     draft: {
       headline: '今天以恢复为主',
       summary: '按当前记录保持低负担活动。',
+      proactiveSignal: {
+        kind: 'DAILY_BRIEF',
+        suggestedAction: '需要微调今日安排可以随时找教练讨论。',
+      },
       recommendation: { kind: 'RECOVER' },
       confidence: 'MEDIUM',
       evidenceCodes: [],
-      preferredIntent: null,
+      preferredIntent: 'ASK_COACH',
       secondaryIntents: [],
       tags: [],
     },
@@ -867,54 +915,84 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     model: 'fixture',
   });
 
-  it('resolves the durable context of a busy response on another instance without a saved suggestion', async () => {
+  it('persists trigger_reason and opened_generation_token / opened_at across instances on PostgreSQL', async () => {
+    const input = await scope();
+    let rev = 'facts-v1';
+    const [first, second] = services(
+      input,
+      { run: jest.fn(async () => run()) },
+      () => rev,
+    );
+    const engagementPeer = new TodaySuggestionEngagementService(
+      other as never,
+      { cancelFutureTrainingReminderById: async () => undefined } as never,
+    );
+
+    const created = await first.get({
+      ...input,
+      allowAi: true,
+      triggerReason: 'ACTIVITY_SYNCED',
+    });
+    expect(created.accessState).toBe('ENABLED');
+    expect(created.refreshState).toBe('IDLE');
+    expect(created.suggestion?.triggerReason).toBe('ACTIVITY_SYNCED');
+    expect(created.suggestion?.hasUnreadUpdate).toBe(true);
+
+    const storedRow = await db.aiTodaySuggestion.findFirstOrThrow({
+      where: { userId: input.userId },
+    });
+    expect(storedRow.triggerReason).toBe('ACTIVITY_SYNCED');
+    expect(storedRow.resultVersion).toBe(3);
+
+    // Mark opened on peer instance -> idempotent & visible to owner instance
+    const open1 = await engagementPeer.markOpened({
+      userId: input.userId,
+      generationToken: created.suggestion!.generationToken,
+    });
+    expect(open1.ok).toBe(true);
+    expect(open1.openedGenerationToken).toBe(
+      created.suggestion!.generationToken,
+    );
+    expect(open1.openedAt).toBeTruthy();
+
+    const open2 = await engagementPeer.markOpened({
+      userId: input.userId,
+      generationToken: created.suggestion!.generationToken,
+    });
+    expect(open2).toEqual(open1);
+
+    const readAfterOpen = await first.get({ ...input, allowAi: true });
+    expect(readAfterOpen.suggestion?.hasUnreadUpdate).toBe(false);
+
+    // New whitelist trigger produces a new generationToken -> hasUnreadUpdate flips back to true
+    rev = 'facts-v2';
+    const refreshed = await second.get({
+      ...input,
+      allowAi: true,
+      triggerReason: 'PLAN_CHANGED',
+    });
+    expect(refreshed.suggestion?.generationToken).not.toBe(
+      created.suggestion!.generationToken,
+    );
+    expect(refreshed.suggestion?.triggerReason).toBe('PLAN_CHANGED');
+    expect(refreshed.suggestion?.hasUnreadUpdate).toBe(true);
+  });
+
+  it('returns GENERATING without writing fallback rows when another instance holds the lease', async () => {
     const input = await scope();
     const claim = await owner.claim(input);
     if (claim.kind !== 'ACQUIRED') throw new Error('fixture');
     const [first] = services(input, { run: jest.fn() });
     const response = await first.get({ ...input, allowAi: true });
-    expect(response.delivery.reasonCode).toBe('GENERATION_IN_PROGRESS');
+    expect(response.accessState).toBe('ENABLED');
+    expect(response.refreshState).toBe('GENERATING');
+    expect(response.suggestion).toBeNull();
+    expect(response.retryAfter).toBeTruthy();
     expect(
       await db.aiTodaySuggestion.count({ where: { userId: input.userId } }),
     ).toBe(0);
-    const projector = {
-      project: async () => ({
-        ...input,
-        timezone: 'UTC',
-        factHash: 'current',
-        constraintHash: 'current',
-        allowAi: true,
-        featureAllowed: true,
-        lightContext: {
-          sharedFacts: { revision: 'shared-current', status: 'AVAILABLE' },
-        },
-        todayWorkouts: [],
-        tomorrowWorkouts: [],
-        userFeedback: null,
-      }),
-    };
-    const lifecycle = new TodaySuggestionGuidanceLifecycle(
-      new CoachRunStore(other as never),
-    );
-    const resolver = new TodaySuggestionGuidanceService(
-      other as never,
-      projector as never,
-      lifecycle,
-    );
-    const resolved = await resolver.resolve(
-      input.userId,
-      response.suggestionId,
-      'zh',
-    );
-    expect(resolved.status).toBe('UPDATED');
-    expect(resolved.sessionId).toBeTruthy();
-    expect(
-      (await resolver.resolve(input.userId, response.suggestionId)).sessionId,
-    ).toBe(resolved.sessionId);
-    await expect(
-      resolver.resolve('another-user', response.suggestionId),
-    ).rejects.toThrow('TODAY_GUIDANCE_NOT_FOUND');
   });
+
   it('shares one valid generated result between independent orchestrators', async () => {
     const input = await scope();
     let release!: () => void;
@@ -939,77 +1017,55 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     release();
     const [one, two] = await Promise.all([result, follower]);
     expect(agent.run).toHaveBeenCalledTimes(1);
-    expect(one.suggestionId).toBe(two.suggestionId);
-    expect(one.delivery.state).toBe('GENERATED');
-    expect(two.delivery.state).toBe('CACHED');
+    expect(one.suggestion?.generationToken).toBe(
+      two.suggestion?.generationToken,
+    );
+    expect(one.refreshState).toBe('IDLE');
+    expect(two.refreshState).toBe('IDLE');
     expect(
       await db.aiTodaySuggestion.count({ where: { userId: input.userId } }),
     ).toBe(1);
   });
 
-  it('opens an expired advice link with current facts and without the obsolete advice', async () => {
+  it('opens an outdated advice link with current facts and without the obsolete advice', async () => {
     const input = await scope();
     const [service] = services(input, { run: jest.fn(async () => run()) });
     const result = await service.get({ ...input, allowAi: true });
-    expect(result.delivery.state).toBe('GENERATED');
-    await db.aiTodaySuggestion.update({
-      where: { generationToken: result.suggestionId },
-      data: { validUntil: new Date(0) },
-    });
+    expect(result.refreshState).toBe('IDLE');
+    expect(result.suggestion).not.toBeNull();
     const resolver = new TodaySuggestionGuidanceService(
       other as never,
-      { project: async () => ({
-        ...input,
-        factHash: 'facts-v1',
-        constraintHash: 'constraints',
-        timezone: 'UTC',
-        allowAi: true,
-        featureAllowed: true,
-        aiState: 'configured',
-        lightContext: {},
-        todayWorkouts: [],
-        tomorrowWorkouts: [],
-      }) } as never,
+      {
+        project: async () => ({
+          ...input,
+          factHash: 'facts-v2',
+          whitelistTriggerHash: 'facts-v2',
+          constraintHash: 'constraints',
+          timezone: 'UTC',
+          allowAi: true,
+          featureAllowed: true,
+          aiState: 'configured',
+          lightContext: {},
+          todayWorkouts: [],
+          tomorrowWorkouts: [],
+        }),
+      } as never,
       new TodaySuggestionGuidanceLifecycle(new CoachRunStore(other as never)),
     );
-    await expect(resolver.resolve(input.userId, result.suggestionId)).resolves.toMatchObject({
+    await expect(
+      resolver.resolve(input.userId, result.suggestion!.generationToken),
+    ).resolves.toMatchObject({
       status: 'UPDATED',
       context: {
-        headline: '', summary: '', guidanceStatus: 'UPDATED',
+        headline: '',
+        summary: '',
+        guidanceStatus: 'UPDATED',
         currentFacts: { date: input.date, topic: `today:${input.date}` },
       },
     });
   });
-  it('retries one semantic revision then publishes current fallback during continuous change', async () => {
-    const input = await scope();
-    let revision = 1;
-    const agent = {
-      run: jest.fn(async () => {
-        revision++;
-        return run();
-      }),
-    };
-    const [first] = services(input, agent, () => `facts-v${revision}`);
-    const result = await first.get({ ...input, allowAi: true });
-    expect(agent.run).toHaveBeenCalledTimes(2);
-    expect(result.delivery.reasonCode).toBe('FACTS_CHANGED');
-    expect(
-      (
-        await db.aiTodaySuggestion.findFirstOrThrow({
-          where: { userId: input.userId },
-        })
-      ).signatureHash,
-    ).toBe('facts-v3');
-    expect((await peer.claim(input)).kind).toBe('COOLDOWN');
-    const state = await db.todaySuggestionGeneration.findUniqueOrThrow({
-      where: { userId: input.userId },
-    });
-    expect(state.failures).toBe(0);
-    expect(state.retryAfter!.getTime() - Date.now()).toBeLessThanOrEqual(
-      15_000,
-    );
-  });
-  it('preserves the fifth upstream failure and its cooldown when facts also change', async () => {
+
+  it('preserves the fifth upstream failure and its cooldown without writing any fallback row to t_ai_today_suggestion', async () => {
     const input = await scope();
     let revision = 1;
     const previous = await owner.claim(input);
@@ -1028,7 +1084,9 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     const [first] = services(input, agent, () => `facts-v${revision}`);
     const result = await first.get({ ...input, allowAi: true });
     expect(agent.run).toHaveBeenCalledTimes(1);
-    expect(result.delivery.reasonCode).toBe('UPSTREAM_ERROR');
+    expect(result.accessState).toBe('ENABLED');
+    expect(result.refreshState).toBe('ERROR');
+    expect(result.suggestion).toBeNull();
     const state = await db.todaySuggestionGeneration.findUniqueOrThrow({
       where: { userId: input.userId },
     });
@@ -1037,13 +1095,10 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       14 * 60_000,
     );
     expect(
-      (
-        await db.aiTodaySuggestion.findFirstOrThrow({
-          where: { userId: input.userId },
-        })
-      ).signatureHash,
-    ).toBe('facts-v2');
+      await db.aiTodaySuggestion.count({ where: { userId: input.userId } }),
+    ).toBe(0);
   });
+
   it('does not abort shared server generation when the initiating browser disconnects', async () => {
     const input = await scope();
     const controller = new AbortController();
@@ -1060,7 +1115,8 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
       allowAi: true,
       signal: controller.signal,
     });
-    expect(result.delivery.state).toBe('GENERATED');
+    expect(result.refreshState).toBe('IDLE');
+    expect(result.suggestion).not.toBeNull();
     expect(
       (
         await db.todaySuggestionGeneration.findUniqueOrThrow({

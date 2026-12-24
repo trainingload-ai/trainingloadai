@@ -94,6 +94,80 @@ describe('TodaySuggestionEngagementService', () => {
     expect(getState()?.unresolvedStreak).toBe(0);
   });
 
+  it('marks generationToken opened idempotently, ignores invalid tokens, and guards against older token races', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-24T08:00:00.000Z'));
+    const suggestions = new Map<
+      string,
+      { generationToken: string; date: string; generatedAt: Date }
+    >([
+      [
+        'tok-old',
+        {
+          generationToken: 'tok-old',
+          date: '2026-12-23',
+          generatedAt: new Date('2026-12-23T08:00:00.000Z'),
+        },
+      ],
+      [
+        'tok-new',
+        {
+          generationToken: 'tok-new',
+          date: '2026-12-24',
+          generatedAt: new Date('2026-12-24T07:00:00.000Z'),
+        },
+      ],
+    ]);
+    const h = harness();
+    const findFirstSuggestion = jest.fn(
+      async (args?: { where?: { generationToken?: string } }) =>
+        suggestions.get(args?.where?.generationToken ?? '') ?? null,
+    );
+    h.prisma.aiTodaySuggestion.findFirst = findFirstSuggestion;
+    h.prisma.$transaction = jest.fn(async (callback) =>
+      callback({
+        todaySuggestionEngagementState: h.table,
+        aiTodaySuggestion: { findFirst: findFirstSuggestion },
+      }),
+    );
+
+    // Blank and unknown tokens are safe no-ops
+    expect(
+      await h.service.markOpened({ userId: 'user-1', generationToken: '   ' }),
+    ).toEqual({ ok: true, openedGenerationToken: null, openedAt: null });
+    expect(
+      await h.service.markOpened({
+        userId: 'user-1',
+        generationToken: 'unknown-token',
+      }),
+    ).toEqual({ ok: true, openedGenerationToken: null, openedAt: null });
+
+    // Opening the new token persists openedGenerationToken and openedAt
+    const opened = await h.service.markOpened({
+      userId: 'user-1',
+      generationToken: 'tok-new',
+    });
+    expect(opened).toEqual({
+      ok: true,
+      openedGenerationToken: 'tok-new',
+      openedAt: '2026-12-24T08:00:00.000Z',
+    });
+
+    // Repeat call with same token is idempotent and preserves original openedAt
+    jest.setSystemTime(new Date('2026-12-24T09:30:00.000Z'));
+    const repeat = await h.service.markOpened({
+      userId: 'user-1',
+      generationToken: 'tok-new',
+    });
+    expect(repeat).toEqual(opened);
+
+    // Out-of-order open for an older token does NOT overwrite the newer opened token
+    const staleOpen = await h.service.markOpened({
+      userId: 'user-1',
+      generationToken: 'tok-old',
+    });
+    expect(staleOpen).toEqual(opened);
+  });
+
   it('increments continuity only after a prior suggestion was actually presented', async () => {
     const { service, table, setState } = harness();
     setState({

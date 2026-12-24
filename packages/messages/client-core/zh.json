@@ -5328,7 +5328,23 @@
         "tsb": "TSB {value}",
         "loadDrift": "负荷 {value}",
         "recentActivity": "近期已训练"
-      }
+      },
+      "aiDisabledHeadline": "未开启 AI 教练授权",
+      "aiDisabledSummary": "开启 AI 数据授权后，教练会在发现负荷异常、恢复变化或课表冲突时主动提醒你。",
+      "enableAiConsent": "开启授权",
+      "accessDeniedHeadline": "升级会员解锁 AI 教练主动洞察",
+      "accessDeniedSummary": "开通会员即可解锁 AI 教练主动负荷预警、恢复冲突提醒与每日强度适配建议。",
+      "unlockMembership": "开通会员",
+      "syncingHeadline": "正在同步训练数据",
+      "syncingSummary": "数据同步完成后，AI 教练会结合最新训练与恢复情况给出判断。",
+      "syncingBadge": "同步中",
+      "generatingHeadline": "正在分析最新训练数据",
+      "generatingSummary": "AI 教练正在结合近期负荷、恢复状态与课表生成今日洞察。",
+      "generatingBadge": "更新中",
+      "errorHeadline": "AI 教练暂时不可用",
+      "retryAction": "重试",
+      "newInsightBadge": "AI 教练新洞察",
+      "suggestedActionLabel": "教练建议动作"
     },
     "stateInquiry": {
       "tag": "状态补充",

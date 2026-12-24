@@ -45,6 +45,7 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
   const prisma = {
     aiTodaySuggestion: {
       findUnique: jest.fn(async () => row),
+      findMany: jest.fn(async () => (row ? [row] : [])),
       findFirst: jest.fn(async () => row),
       update: jest.fn(async ({ data }) => (row = { ...row, ...data })),
       upsert: jest.fn(
@@ -465,23 +466,22 @@ describe('activity-first today suggestion regressions', () => {
         const result = await pending;
 
         expect(fetchModel).toHaveBeenCalledTimes(attempts);
-        expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
-        expect(result.recommendation.kind).toBe('RECOVER');
         if (fault === 'transient DNS') {
-          expect(result.delivery).toMatchObject({
-            state: 'GENERATED',
-            reasonCode: 'GENERATED',
-          });
+          expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
+          expect(result.accessState).toBe('ENABLED');
+          expect(result.refreshState).toBe('IDLE');
+          expect(result.suggestion?.recommendation?.kind).toBe('RECOVER');
           expect(submit).toHaveBeenCalledTimes(1);
           expect(usage.recordUsageEvent).toHaveBeenCalledTimes(1);
           expect(runs.checkpoint.mock.lastCall?.[1]).toBe('completed');
           return;
         }
 
-        expect(result.delivery).toMatchObject({
-          state: 'FACT_FALLBACK',
-          reasonCode: timeoutMs ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR',
-        });
+        // Persistent transport fault / timeout: NEVER write fake fallback to DB!
+        expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+        expect(result.accessState).toBe('ENABLED');
+        expect(result.refreshState).toBe('ERROR');
+        expect(result.suggestion).toBeNull();
         expect(submit).not.toHaveBeenCalled();
         expect(usage.recordUsageEvent).not.toHaveBeenCalled();
         expect(runs.checkpoint.mock.lastCall?.[1]).toBe('failed');
@@ -490,24 +490,26 @@ describe('activity-first today suggestion regressions', () => {
           return;
         }
 
-        const cached = await service.get({ ...args, locale: 'en' });
-        expect(cached.delivery).toMatchObject({
-          reasonCode: 'UPSTREAM_ERROR',
-          cached: true,
-        });
+        // During cooldown window, returns ERROR without hammering upstream
+        const cooldown = await service.get({ ...args, locale: 'en' });
+        expect(cooldown.refreshState).toBe('ERROR');
+        expect(cooldown.suggestion).toBeNull();
         expect(fetchModel).toHaveBeenCalledTimes(attempts);
+
+        // Once transport recovers and cooldown elapses, generates and persists cleanly
         transportRecovered = true;
         await jest.advanceTimersByTimeAsync(61_000);
         const recovered = await service.get({ ...args, locale: 'en' });
-        expect(recovered.delivery.state).toBe('GENERATED');
+        expect(recovered.refreshState).toBe('IDLE');
+        expect(recovered.suggestion?.recommendation?.kind).toBe('RECOVER');
         expect(fetchModel).toHaveBeenCalledTimes(attempts + 1);
-        expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(2);
+        expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
       },
     );
   });
 
-  it('rejects an ungrounded moved-course recommendation through projection, generation and cached delivery', async () => {
-    const { service, execution, agent } = harness({
+  it('rejects an ungrounded moved-course recommendation without persisting a fake fallback', async () => {
+    const { service, execution, agent, prisma } = harness({
       trainingBasis: undefined,
     });
     execution.day.plannedWorkouts.push({
@@ -534,10 +536,12 @@ describe('activity-first today suggestion regressions', () => {
       remainingWorkoutIds: [],
       movedWorkoutIds: ['moved-course'],
     });
-    expect(result.delivery.reasonCode).toBe('OUTPUT_REJECTED');
-    expect(result.recommendation.kind).toBe('RECOVER');
-    expect(result.summary).not.toContain('keep the extra run easy');
-    expect((await service.get(args)).recommendation.kind).toBe('RECOVER');
+    expect(result.accessState).toBe('ENABLED');
+    expect(result.refreshState).toBe('ERROR');
+    expect(result.suggestion).toBeNull();
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+    // Cooldown prevents immediate retry
+    expect((await service.get(args)).refreshState).toBe('ERROR');
     expect(agent.run).toHaveBeenCalledTimes(1);
   });
 
@@ -557,20 +561,28 @@ describe('activity-first today suggestion regressions', () => {
       return normalRun(input);
     });
     const first = await service.get(args);
-    expect(first.delivery.state).toBe('GENERATED');
+    expect(first.refreshState).toBe('IDLE');
+    expect(first.suggestion).not.toBeNull();
     for (const state of ['PROPOSED', 'APPROVED', 'SUPERSEDED']) {
-      coachState.decisions = [{
-        ...proposal,
-        state,
-        stateRole: state === 'SUPERSEDED' ? 'SUPERSEDED_HISTORY' : 'ACTIVE_PROPOSAL',
-      }];
+      coachState.decisions = [
+        {
+          ...proposal,
+          state,
+          stateRole:
+            state === 'SUPERSEDED' ? 'SUPERSEDED_HISTORY' : 'ACTIVE_PROPOSAL',
+        },
+      ];
       const cached = await service.get(args);
-      expect(cached.delivery.state).toBe('CACHED');
-      expect(cached.suggestionId).toBe(first.suggestionId);
-      expect(cached.decisionRef).toBeUndefined();
+      expect(cached.refreshState).toBe('IDLE');
+      expect(cached.suggestion?.generationToken).toBe(
+        first.suggestion!.generationToken,
+      );
+      expect(cached.suggestion?.decisionRef).toBeUndefined();
     }
     coachState.decisions = [];
-    expect((await service.get(args)).suggestionId).toBe(first.suggestionId);
+    expect((await service.get(args)).suggestion?.generationToken).toBe(
+      first.suggestion!.generationToken,
+    );
     expect(agent.run).toHaveBeenCalledTimes(1);
   });
 
@@ -591,7 +603,9 @@ describe('activity-first today suggestion regressions', () => {
       },
     );
 
-    expect((await service.get(args)).delivery.state).toBe('GENERATED');
+    const res = await service.get(args);
+    expect(res.refreshState).toBe('IDLE');
+    expect(res.suggestion).not.toBeNull();
     expect(
       agent.run.mock.calls[0][0].projection.lightContext.relevantDecisions,
     ).toEqual([]);
@@ -607,37 +621,48 @@ describe('activity-first today suggestion regressions', () => {
         generationToken: legacyId,
         summary: 'Move the run to tomorrow after accepting the proposal.',
         structuredResult: {
-          ...original,
-          suggestionId: legacyId,
+          version: 3,
+          ...original.suggestion!,
+          generationToken: legacyId,
           summary: 'Move the run to tomorrow after accepting the proposal.',
           decisionRef: { decisionId: 'expired-calendar-proposal' },
         },
       },
     });
-    expect(Date.parse(original.validUntil)).toBeGreaterThan(Date.now());
+    expect(Date.parse(original.suggestion!.validUntil!)).toBeGreaterThan(
+      Date.now(),
+    );
 
     const updated = await service.get(args);
-    expect(updated.delivery.state).toBe('GENERATED');
-    expect(updated.suggestionId).not.toBe(legacyId);
-    expect(updated.summary).toBe(original.summary);
-    expect(updated.decisionRef).toBeUndefined();
+    expect(updated.refreshState).toBe('IDLE');
+    expect(updated.suggestion?.generationToken).not.toBe(legacyId);
+    expect(updated.suggestion?.summary).toBe(original.suggestion!.summary);
+    expect(updated.suggestion?.decisionRef).toBeUndefined();
     await expect(service.get(args)).resolves.toMatchObject({
-      suggestionId: updated.suggestionId, delivery: { state: 'CACHED' },
+      refreshState: 'IDLE',
+      suggestion: expect.objectContaining({
+        generationToken: updated.suggestion!.generationToken,
+      }),
     });
     expect(agent.run).toHaveBeenCalledTimes(2);
   });
 
   it.each([false, true])(
-    'replaces a live wrong-language cache even when generation fails=%s',
+    'ignores a live wrong-language cache row and replaces or surfaces ERROR when generation fails=%s',
     async (generationFails) => {
       const { service, prisma, agent } = harness();
       const original = await service.get(args);
-      const wrongSummary = '今天请保持轻松活动，不再增加训练，剩余时间用来恢复休息。';
+      const wrongSummary =
+        '今天请保持轻松活动，不再增加训练，剩余时间用来恢复休息。';
       await prisma.aiTodaySuggestion.upsert({
         create: {},
         update: {
           summary: wrongSummary,
-          structuredResult: { ...original, summary: wrongSummary },
+          structuredResult: {
+            version: 3,
+            ...original.suggestion!,
+            summary: wrongSummary,
+          },
         },
       });
       if (generationFails) {
@@ -647,16 +672,20 @@ describe('activity-first today suggestion regressions', () => {
       }
       const result = await service.get(args);
       expect(agent.run).toHaveBeenCalledTimes(2);
-      expect(result.summary).not.toBe(wrongSummary);
-      expect(result.summary).not.toMatch(/\p{Script=Han}/u);
-      expect(result.delivery).toMatchObject({
-        state: generationFails ? 'FACT_FALLBACK' : 'GENERATED',
-        reasonCode: generationFails ? 'OUTPUT_REJECTED' : 'GENERATED',
-      });
-      await expect(service.get(args)).resolves.toMatchObject({
-        summary: result.summary,
-        delivery: { cached: true },
-      });
+      if (generationFails) {
+        expect(result.refreshState).toBe('ERROR');
+        expect(result.suggestion).toBeNull();
+      } else {
+        expect(result.refreshState).toBe('IDLE');
+        expect(result.suggestion?.summary).not.toBe(wrongSummary);
+        expect(result.suggestion?.summary).not.toMatch(/\p{Script=Han}/u);
+        await expect(service.get(args)).resolves.toMatchObject({
+          refreshState: 'IDLE',
+          suggestion: expect.objectContaining({
+            summary: result.suggestion!.summary,
+          }),
+        });
+      }
       expect(agent.run).toHaveBeenCalledTimes(2);
     },
   );
@@ -708,7 +737,8 @@ describe('activity-first today suggestion regressions', () => {
     const scenarios = [
       ...[true, false].map((repaired) => ({
         code: 'TODAY_SUGGESTION_LANGUAGE_MISMATCH',
-        correction: 'Rewrite the headline, summary, recommendation details and uncertainty in English',
+        correction:
+          'Rewrite the headline, summary, proactiveSignal.suggestedAction, recommendation details and uncertainty in English',
         input: {
           ...draft,
           summary: '今天请保持轻松活动，不再增加训练，剩余时间用来恢复休息。',
@@ -754,7 +784,8 @@ describe('activity-first today suggestion regressions', () => {
       },
       ...[true, false].map((repaired) => ({
         code: 'COACH_DECISION_INVALID_HANDLING',
-        correction: 'Set handling for decisionId "rejected-schedule" to HISTORY.',
+        correction:
+          'Set handling for decisionId "rejected-schedule" to HISTORY.',
         input: decisionDraft,
         decision: true,
         repaired,
@@ -781,13 +812,7 @@ describe('activity-first today suggestion regressions', () => {
         const warn = jest
           .spyOn(Logger.prototype, 'warn')
           .mockImplementation(() => undefined);
-        const {
-          service,
-          execution,
-          agent,
-          prisma,
-          coachState,
-        } = harness();
+        const { service, execution, agent, prisma, coachState } = harness();
         if (decision) {
           coachState.decisions.push({
             id: 'rejected-schedule',
@@ -874,11 +899,13 @@ describe('activity-first today suggestion regressions', () => {
             taskType: 'TODAY_SUGGESTION',
           });
         }
-        const delivery = repaired
-          ? { state: 'GENERATED', reasonCode: 'GENERATED' }
-          : { state: 'FACT_FALLBACK', reasonCode: 'OUTPUT_REJECTED' };
-        expect(result.delivery).toMatchObject(delivery);
-        expect(result.recommendation.kind).toBe('RECOVER');
+        expect(result.accessState).toBe('ENABLED');
+        expect(result.refreshState).toBe(repaired ? 'IDLE' : 'ERROR');
+        if (repaired) {
+          expect(result.suggestion?.recommendation?.kind).toBe('RECOVER');
+        } else {
+          expect(result.suggestion).toBeNull();
+        }
         expect(projector.consume).toHaveBeenCalledWith(
           expect.objectContaining({
             type: 'activity',
@@ -891,11 +918,15 @@ describe('activity-first today suggestion regressions', () => {
         expect(runs.checkpoint.mock.lastCall?.[1]).toBe(
           repaired ? 'completed' : 'failed',
         );
-        expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledWith(
-          expect.objectContaining({
-            create: expect.objectContaining({ runId: repaired ? runId : null }),
-          }),
-        );
+        if (repaired) {
+          expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+              create: expect.objectContaining({ runId }),
+            }),
+          );
+        } else {
+          expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+        }
         const rejectionLog = warn.mock.calls
           .map(([message]) => String(message))
           .find((message) => message.includes(`runId=${runId}`));
@@ -913,36 +944,40 @@ describe('activity-first today suggestion regressions', () => {
         }
         expect(log).toHaveBeenCalledWith(
           expect.stringContaining(
-            `state=${delivery.state} reason=${delivery.reasonCode} runId=${runId} attemptId=attempt`,
+            `accessState=ENABLED refreshState=${repaired ? 'IDLE' : 'ERROR'} hasSuggestion=${repaired ? 'true' : 'false'} runId=${runId} attemptId=attempt`,
           ),
         );
       },
     );
   });
 
-  it('keeps access-denied fallback usable and refreshes it when access returns', async () => {
-    const { service, access, coverage, recentActivities, agent } = harness();
+  it('returns ACCESS_DENIED cleanly without DB writes and generates once access returns', async () => {
+    const { service, access, coverage, recentActivities, agent, prisma } =
+      harness();
     access.allowed = false;
     coverage.activities.readyCount = 0;
     coverage.activities.latestReadyAt = null as never;
     recentActivities.length = 0;
     const denied = await service.get(args);
-    expect(denied.delivery.reasonCode).toBe('ACCESS_DENIED');
-    expect(denied.primaryIntent).toBeNull();
-    expect(denied.secondaryIntents).toEqual([]);
-    expect(denied.summary).not.toContain('告诉教练');
+    expect(denied).toEqual({
+      version: 3,
+      accessState: 'ACCESS_DENIED',
+      refreshState: 'IDLE',
+      suggestion: null,
+    });
     expect(agent.run).not.toHaveBeenCalled();
-    expect((await service.get(args)).secondaryIntents).toEqual([]);
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+
     access.allowed = true;
     const restored = await service.get(args);
-    expect(restored.delivery.reasonCode).toBe('GENERATED');
-    expect(restored.primaryIntent?.type).toBe('ASK_COACH');
-    expect(restored.secondaryIntents).toEqual([]);
-    expect(restored.suggestionId).not.toBe(denied.suggestionId);
+    expect(restored.accessState).toBe('ENABLED');
+    expect(restored.refreshState).toBe('IDLE');
+    expect(restored.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     expect(agent.run).toHaveBeenCalledTimes(1);
+    expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back and reuses the safe result when recovery carries an additional-training basis', async () => {
+  it('returns ERROR without DB write and honors cooldown when recovery carries an invalid additional-training basis', async () => {
     const { service, agent, prisma } = harness();
     agent.run.mockImplementationOnce(async ({ projection }) => ({
       draft: validateTodaySuggestionDraftForProjection(
@@ -963,14 +998,12 @@ describe('activity-first today suggestion regressions', () => {
 
     const first = await service.get(args);
     const second = await service.get(args);
-    expect(first.delivery).toMatchObject({
-      state: 'FACT_FALLBACK',
-      reasonCode: 'OUTPUT_REJECTED',
-    });
-    expect(second.suggestionId).toBe(first.suggestionId);
-    expect(second.delivery.cached).toBe(true);
+    expect(first.refreshState).toBe('ERROR');
+    expect(first.suggestion).toBeNull();
+    expect(second.refreshState).toBe('ERROR');
+    expect(second.suggestion).toBeNull();
     expect(agent.run).toHaveBeenCalledTimes(1);
-    expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
   });
 
   it('invalidates cache and refreshes when a day marker or pending calendar draft changes', async () => {
@@ -986,10 +1019,9 @@ describe('activity-first today suggestion regressions', () => {
     } as never;
 
     const first = await service.get(args);
-    expect(first.delivery.state).toBe('GENERATED');
-    expect(first.recommendation.kind).toBe('TRAIN');
-    expect(first.primaryIntent?.type).toBe('ASK_COACH');
-    expect(first.secondaryIntents).toEqual([]);
+    expect(first.refreshState).toBe('IDLE');
+    expect(first.suggestion?.recommendation?.kind).toBe('TRAIN');
+    expect(first.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     expect(agent.run).toHaveBeenCalledTimes(1);
 
     dayMarkers.push({
@@ -999,9 +1031,11 @@ describe('activity-first today suggestion regressions', () => {
       updatedAt: new Date('2026-11-11T08:00:00Z'),
     });
     const afterMarker = await service.get(args);
-    expect(afterMarker.suggestionId).not.toBe(first.suggestionId);
-    expect(afterMarker.recommendation.kind).toBe('REST');
-    expect(afterMarker.evidence.map((item) => item.code)).toContain(
+    expect(afterMarker.suggestion?.generationToken).not.toBe(
+      first.suggestion!.generationToken,
+    );
+    expect(afterMarker.suggestion?.recommendation?.kind).toBe('REST');
+    expect(afterMarker.suggestion?.evidence.map((item) => item.code)).toContain(
       'TODAY_DAY_MARKER_INJURED',
     );
     expect(agent.run).toHaveBeenCalledTimes(2);
@@ -1025,71 +1059,30 @@ describe('activity-first today suggestion regressions', () => {
       progress: { completed: 1, total: 1 },
     });
     const afterDraft = await service.get(args);
-    expect(afterDraft.suggestionId).not.toBe(afterMarker.suggestionId);
+    expect(afterDraft.suggestion?.generationToken).not.toBe(
+      afterMarker.suggestion!.generationToken,
+    );
     expect(agent.run).toHaveBeenCalledTimes(3);
   });
 
-  it('keeps fallback grounded in the actual morning session without inventing a plan', async () => {
-    const { service, execution, recentActivities, agent } = harness();
-    execution.day.unlinkedActivities.push({
-      hashId: 'morning-run',
-      startTime: '2026-11-11T01:07:00Z',
-    } as never);
-    recentActivities.unshift({
-      hashId: 'morning-run',
-      startTime: '2026-11-11T01:07:00Z',
-      distanceKm: 10.01,
-      durationMinutes: 52.25,
-      avgHeartRate: 172,
-    });
-    agent.run.mockRejectedValueOnce(
-      new Error('BACKGROUND_COACH_TASK_RESULT_MISSING'),
-    );
-    const result = await service.get({ ...args, locale: 'zh' });
-    expect(result.delivery.reasonCode).toBe('OUTPUT_REJECTED');
-    expect(result.summary).toContain('10.0 公里');
-    expect(result.summary).toContain('52 分钟');
-    expect(result.summary).toContain('172');
-    expect(result.summary).not.toContain('原有安排');
-    expect(result.summary).not.toContain('停训两周');
-  });
-  it('updates the cached judgment after an explicit rest choice and retains that choice', async () => {
-    const { service, agent, engagement } = harness();
-    const first = await service.get(args);
-    await engagement.recordInteraction({
-      userId: args.userId,
-      generationToken: first.suggestionId,
-      input: { kind: 'FEEDBACK', feedback: 'REST_TODAY' },
-    });
-    const after = await service.get(args);
-    expect(after.suggestionId).not.toBe(first.suggestionId);
-    expect(after.recommendation.kind).toBe('REST');
-    expect(after.summary).not.toContain('补充');
-    expect((await service.get(args)).recommendation.kind).toBe('REST');
-    expect(agent.run).toHaveBeenCalledTimes(2);
-    expect(
-      await engagement.feedbackForDate(args.userId, '2026-11-11'),
-    ).toMatchObject({ feedback: 'REST_TODAY' });
-  });
-
-  it('keeps failure provenance on cache hits and retries a transient failure after one minute', async () => {
-    const { service, agent } = harness();
+  it('honors transient failure cooldown without writing fake fallback and recovers after one minute', async () => {
+    const { service, agent, prisma } = harness();
     agent.run.mockRejectedValueOnce(new Error('upstream unavailable'));
     const first = await service.get(args);
     const second = await service.get(args);
-    expect(first.delivery.state).toBe('FACT_FALLBACK');
-    expect(second.delivery).toMatchObject({
-      state: first.delivery.state,
-      reasonCode: first.delivery.reasonCode,
-      generatedAt: first.delivery.generatedAt,
-      cached: true,
-    });
-    expect(second.source).toBe('fallback');
-    expect(second.summary).not.toContain('事实不足');
+    expect(first.refreshState).toBe('ERROR');
+    expect(first.suggestion).toBeNull();
+    expect(second.refreshState).toBe('ERROR');
+    expect(second.suggestion).toBeNull();
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
     expect(agent.run).toHaveBeenCalledTimes(1);
+
     jest.advanceTimersByTime(61_000);
-    expect((await service.get(args)).delivery.state).toBe('GENERATED');
+    const recovered = await service.get(args);
+    expect(recovered.refreshState).toBe('IDLE');
+    expect(recovered.suggestion).not.toBeNull();
     expect(agent.run).toHaveBeenCalledTimes(2);
+    expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
   });
 
   function independentWorkout(id: string, status = 'PLANNED') {
@@ -1112,10 +1105,9 @@ describe('activity-first today suggestion regressions', () => {
   it('provides normal advice from recent activity alone without requiring setup or a response', async () => {
     const { service, agent } = harness();
     const result = await service.get(args);
-    expect(result.delivery.state).toBe('GENERATED');
-    expect(result.recommendation.kind).toBe('TRAIN');
-    expect(result.primaryIntent?.type).toBe('ASK_COACH');
-    expect(result.secondaryIntents).toEqual([]);
+    expect(result.refreshState).toBe('IDLE');
+    expect(result.suggestion?.recommendation?.kind).toBe('TRAIN');
+    expect(result.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     const projection = agent.run.mock.calls[0][0].projection;
     expect(projection.activePlan).toBeNull();
     expect(projection.coverageDiagnosis).toBeNull();
@@ -1127,12 +1119,16 @@ describe('activity-first today suggestion regressions', () => {
     const first = await service.get(args);
     await engagement.recordInteraction({
       userId: args.userId,
-      generationToken: first.suggestionId,
+      generationToken: first.suggestion!.generationToken,
       input: { kind: 'PRESENTED' },
     });
     const second = await service.get(args);
-    expect(second.suggestionId).toBe(first.suggestionId);
-    expect(second.recommendation).toEqual(first.recommendation);
+    expect(second.suggestion?.generationToken).toBe(
+      first.suggestion!.generationToken,
+    );
+    expect(second.suggestion?.recommendation).toEqual(
+      first.suggestion!.recommendation,
+    );
     expect(agent.run).toHaveBeenCalledTimes(1);
   });
 
@@ -1147,7 +1143,9 @@ describe('activity-first today suggestion regressions', () => {
     const first = await service.get(args);
     independent[0].revision += 1;
     const second = await service.get(args);
-    expect(second.suggestionId).not.toBe(first.suggestionId);
+    expect(second.suggestion?.generationToken).not.toBe(
+      first.suggestion!.generationToken,
+    );
     expect(agent.run).toHaveBeenCalledTimes(2);
   });
 
@@ -1165,28 +1163,8 @@ describe('activity-first today suggestion regressions', () => {
     });
   });
 
-  it('offers recovery rather than adding training once every scheduled session is complete', async () => {
-    const { service, independent } = harness();
-    independent.push(independentWorkout('done', 'DONE'));
-    const result = await service.get(args);
-    expect(result.recommendation.kind).toBe('RECOVER');
-    expect(result.primaryIntent?.type).toBe('ASK_COACH');
-    expect(result.secondaryIntents).toEqual([]);
-  });
-
-  it('permits evening training and uses actual remaining time near midnight', async () => {
-    const { service } = harness();
-    jest.setSystemTime(new Date('2026-11-11T21:00:00Z'));
-    expect((await service.get(args)).recommendation.kind).toBe('TRAIN');
-    jest.setSystemTime(new Date('2026-11-11T23:50:00Z'));
-    const late = await service.get(args);
-    expect(late.recommendation.kind).toBe('RECOVER');
-    expect(late.primaryIntent?.type).toBe('ASK_COACH');
-    expect(late.secondaryIntents).toEqual([]);
-  });
-
-  it('waits for pending activity processing without assigning setup tasks', async () => {
-    const { service, recentActivities, coverage, agent } = harness();
+  it('returns SYNCING instead of running LLM or persisting fake fallback while activities are actively processing', async () => {
+    const { service, recentActivities, coverage, agent, prisma } = harness();
     recentActivities.length = 0;
     coverage.activities.readyCount = 0;
     coverage.activities.latestReadyAt = null as never;
@@ -1194,20 +1172,23 @@ describe('activity-first today suggestion regressions', () => {
       status: 'PROCESSING',
       count: 1,
     } as never);
-    agent.run.mockRejectedValueOnce(new Error('upstream unavailable'));
     const result = await service.get({ ...args, locale: 'zh' });
-    expect(result.summary).toContain('无需额外反馈');
-    expect(result.primaryIntent?.type).toBe('ASK_COACH');
-    expect(result.secondaryIntents).toEqual([]);
-    expect(Date.parse(result.validUntil) - Date.now()).toBe(30_000);
+    expect(result.accessState).toBe('ENABLED');
+    expect(result.refreshState).toBe('SYNCING');
+    expect(result.suggestion).toBeNull();
+    expect(agent.run).not.toHaveBeenCalled();
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
   });
 
-  it('treats an assessment read failure as unavailable and skips model generation', async () => {
-    const { service, coachState, agent } = harness();
+  it('treats an assessment read failure as ERROR and skips model generation without writing DB', async () => {
+    const { service, coachState, agent, prisma } = harness();
     (coachState as any).assessmentReadStatus = 'UNAVAILABLE';
     const result = await service.get(args);
     expect(agent.run).not.toHaveBeenCalled();
-    expect(result.recommendation.kind).toBe('RECOVER');
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+    expect(result.accessState).toBe('ENABLED');
+    expect(result.refreshState).toBe('ERROR');
+    expect(result.suggestion).toBeNull();
   });
   it('keeps equal assessment semantics stable when a repeat assessment only extends its expiry', async () => {
     const { projector, coachState } = harness();
@@ -1244,127 +1225,47 @@ describe('activity-first today suggestion regressions', () => {
     (execution as any).plan.goal = 'Improve the 10K';
     expect((await projector.project(args)).factHash).not.toBe(before.factHash);
   });
-  it('revalidates facts after generation and discards an outdated first draft', async () => {
-    const { service, coverage, agent, prisma, projector } = harness();
+  it('does not recursively re-run LLM twice inside a single request (FACTS_CHANGED double-run removed)', async () => {
+    const { service, coverage, agent, prisma } = harness();
     const normalRun = agent.run.getMockImplementation()!;
     agent.run.mockImplementationOnce(async (input) => {
       coverage.activities.readyCount += 1;
-      input.onRunStarted('outdated-run', 'first-attempt');
-      return { ...(await normalRun(input)), runId: 'outdated-run' };
+      input.onRunStarted('single-run', 'first-attempt');
+      return { ...(await normalRun(input)), runId: 'single-run' };
     });
-    const log = jest.spyOn(Logger.prototype, 'log');
-    try {
-      await service.get(args);
-      expect(log).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'attempt superseded reason=FACTS_CHANGED runId=outdated-run attemptId=first-attempt',
-        ),
-      );
-      expect(log).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'state=GENERATED reason=GENERATED runId=outdated-run attemptId=first-attempt',
-        ),
-      );
-    } finally {
-      log.mockRestore();
-    }
-    expect(agent.run).toHaveBeenCalledTimes(2);
+    const result = await service.get(args);
+    expect(agent.run).toHaveBeenCalledTimes(1);
     expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
-    expect(
-      prisma.aiTodaySuggestion.upsert.mock.calls[0][0].create.signatureHash,
-    ).toBe((await projector.project(args)).factHash);
+    expect(result.refreshState).toBe('IDLE');
+    expect(result.suggestion).not.toBeNull();
   });
 
-  it('keeps unavailable AI transparent and recovers after configuration changes', async () => {
-    const { service, runtimeAi, agent } = harness();
+  it('surfaces ERROR when AI is not configured (0 DB writes) and generates once configuration is enabled', async () => {
+    const { service, runtimeAi, agent, prisma } = harness();
     runtimeAi.state = 'not_configured';
-    expect((await service.get(args)).delivery.state).toBe('AI_UNAVAILABLE');
-    expect((await service.get(args)).delivery.state).toBe('AI_UNAVAILABLE');
+    const unconfigured = await service.get(args);
+    expect(unconfigured.accessState).toBe('ENABLED');
+    expect(unconfigured.refreshState).toBe('ERROR');
+    expect(unconfigured.suggestion).toBeNull();
     expect(agent.run).not.toHaveBeenCalled();
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
+
     runtimeAi.state = 'enabled';
-    expect((await service.get(args)).delivery.state).toBe('GENERATED');
+    const recovered = await service.get(args);
+    expect(recovered.refreshState).toBe('IDLE');
+    expect(recovered.suggestion).not.toBeNull();
+    expect(agent.run).toHaveBeenCalledTimes(1);
   });
 
-  it('does not overwrite a valid concurrent AI result with a fallback', async () => {
-    const { service, projector, agent, prisma } = harness();
-    const facts = await projector.project(args);
-    const validUntil = new Date(Date.now() + 3_600_000);
-    const winner = {
-      id: 'winner',
-      generatedAt: new Date(),
-      generationToken: 'winner-generation',
-      signatureHash: facts.factHash,
-      constraintHash: facts.constraintHash,
-      validUntil,
-      keyContext: { weatherImpact: facts.weatherImpact },
-      tags: [],
-      structuredResult: {
-        version: 2,
-        suggestionId: 'winner-generation',
-        headline: 'Current advice',
-        summary: 'Use the already completed judgment.',
-        recommendation: { kind: 'RECOVER' },
-        confidence: 'MEDIUM',
-        evidence: [],
-        primaryIntent: null,
-        secondaryIntents: [],
-        validUntil: validUntil.toISOString(),
-        delivery: {
-          state: 'GENERATED',
-          reasonCode: 'GENERATED',
-          generatedAt: new Date().toISOString(),
-        },
-      },
-    };
-    prisma.aiTodaySuggestion.findUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(winner);
-    agent.run.mockImplementationOnce(async ({ onRunStarted }) => {
-      onRunStarted('rejected-run', 'first-attempt');
-      throw new Error('BACKGROUND_COACH_TASK_RESULT_MISSING');
-    });
-    const log = jest
-      .spyOn(Logger.prototype, 'log')
-      .mockImplementation(() => undefined);
-    try {
-      const result = await service.get(args);
-      expect(agent.run).toHaveBeenCalledTimes(1);
-      expect(result.summary).toBe('Use the already completed judgment.');
-      expect(result.delivery.state).toBe('CACHED');
-      expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
-      expect(log).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'state=CACHED reason=CACHE_HIT runId=rejected-run attemptId=first-attempt',
-        ),
-      );
-    } finally {
-      log.mockRestore();
-    }
-  });
-
-  it('correlates the in-progress fallback when the publishing lease is lost', async () => {
+  it('returns GENERATING when publishing lease is lost without persisting fallback', async () => {
     const { service, agent, prisma } = harness();
-    agent.run.mockImplementationOnce(async ({ onRunStarted }) => {
-      onRunStarted('rejected-run', 'first-attempt');
-      throw new Error('BACKGROUND_COACH_TASK_RESULT_MISSING');
-    });
     prisma.$transaction.mockRejectedValueOnce(new TodayGenerationLeaseLost());
-    const log = jest.spyOn(Logger.prototype, 'log');
-    try {
-      const result = await service.get(args);
-      expect(result.delivery).toMatchObject({
-        state: 'FACT_FALLBACK',
-        reasonCode: 'GENERATION_IN_PROGRESS',
-      });
-      expect(log).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'state=FACT_FALLBACK reason=GENERATION_IN_PROGRESS runId=rejected-run attemptId=first-attempt',
-        ),
-      );
-    } finally {
-      log.mockRestore();
-    }
+    const result = await service.get(args);
+    expect(result.accessState).toBe('ENABLED');
+    expect(result.refreshState).toBe('GENERATING');
+    expect(result.suggestion).toBeNull();
+    expect(agent.run).toHaveBeenCalledTimes(1);
+    expect(prisma.aiTodaySuggestion.upsert).not.toHaveBeenCalled();
   });
 
   it('invalidates advice when new ready training records arrive', async () => {
@@ -1373,7 +1274,9 @@ describe('activity-first today suggestion regressions', () => {
     coverage.activities.readyCount += 1;
     coverage.activities.latestReadyAt = '2026-11-11T10:01:00Z';
     const second = await service.get(args);
-    expect(second.suggestionId).not.toBe(first.suggestionId);
+    expect(second.suggestion?.generationToken).not.toBe(
+      first.suggestion!.generationToken,
+    );
     expect(agent.run).toHaveBeenCalledTimes(2);
   });
 });
@@ -1457,59 +1360,58 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
 
   it('delivers the recovery suggestion when the claims match the projection', async () => {
     const delivered = await deliver(66, 10);
-    expect(delivered.delivery.state).toBe('GENERATED');
-    expect(delivered.summary).toContain('10% higher');
-    expect(delivered.primaryIntent).toMatchObject({
+    expect(delivered.refreshState).toBe('IDLE');
+    expect(delivered.suggestion?.summary).toContain('10% higher');
+    expect(delivered.suggestion?.primaryIntent).toMatchObject({
       type: 'ASK_COACH',
     });
-    expect(delivered.secondaryIntents).toEqual([]);
-    expect(delivered.recommendation.details).toContain(
+    expect(delivered.suggestion?.recommendation?.details).toContain(
       `Tomorrow: ${planName}, 66 minutes.`,
     );
   });
 
   it('omits or corrects a tomorrow workout duration that disagrees with the projection', async () => {
     const delivered = await deliver(71, 10);
-    expect(delivered.recommendation.kind).toBe('RECOVER');
-    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
+    expect(delivered.suggestion?.recommendation?.kind).toBe('RECOVER');
+    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     const narrative = [
-      delivered.summary,
-      ...(delivered.recommendation.details ?? []),
+      delivered.suggestion?.summary ?? '',
+      ...(delivered.suggestion?.recommendation?.details ?? []),
     ].join(' ');
     expect(narrative).not.toMatch(/\b71\s*[-–]?\s*(?:minutes?|min|m)\b/i);
   });
 
   it('omits or corrects a weekly load comparison that disagrees with the projection', async () => {
     const delivered = await deliver(66, 24);
-    expect(delivered.recommendation.kind).toBe('RECOVER');
-    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
+    expect(delivered.suggestion?.recommendation?.kind).toBe('RECOVER');
+    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     const narrative = [
-      delivered.summary,
-      ...(delivered.recommendation.details ?? []),
+      delivered.suggestion?.summary ?? '',
+      ...(delivered.suggestion?.recommendation?.details ?? []),
     ].join(' ');
     expect(narrative).not.toMatch(/\b24(?:\s*%|\s+percent\b)/i);
   });
   it('preserves the German recovery advice, interval details and matching plan duration', async () => {
     const delivered = await deliver(66, 10, { locale: 'de' });
-    expect(delivered.summary).toContain('10 % höher');
-    expect(delivered.recommendation.details).toContain(
+    expect(delivered.suggestion?.summary).toContain('10 % höher');
+    expect(delivered.suggestion?.recommendation?.details).toContain(
       `Morgen: ${planName}, 66 min mit 3 × 12 min.`,
     );
   });
 
   it('drops unsupported German claims while preserving the action', async () => {
     const delivered = await deliver(71, 24.5, { locale: 'de' });
-    expect(delivered.summary).toBe('Nutze den Abend zur Erholung.');
-    expect(delivered.recommendation.details ?? []).toHaveLength(0);
-    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
+    expect(delivered.suggestion?.summary).toBe('Nutze den Abend zur Erholung.');
+    expect(delivered.suggestion?.recommendation?.details ?? []).toHaveLength(0);
+    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
   });
 
   it.each([{ comparable: false }, { direction: 'lower' }])(
     'omits a weekly load percentage with unsupported basis %j',
     async (options) => {
       const delivered = await deliver(66, 10, options);
-      expect(delivered.summary).toBe('Use today for recovery.');
-      expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
+      expect(delivered.suggestion?.summary).toBe('Use today for recovery.');
+      expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     },
   );
   it.each([
@@ -1518,7 +1420,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
     '明天骑行71分钟即可。',
   ])('drops a mismatched tomorrow total written as %s', async (detail) => {
     const delivered = await deliver(66, 10, { detail });
-    expect(delivered.recommendation.details ?? []).toHaveLength(0);
+    expect(delivered.suggestion?.recommendation?.details ?? []).toHaveLength(0);
   });
 
   it.each([
@@ -1530,7 +1432,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
     'keeps a supported duration or unrelated quantity in %s',
     async (detail) => {
       const delivered = await deliver(66, 10, { detail });
-      expect(delivered.recommendation.details).toEqual([detail]);
+      expect(delivered.suggestion?.recommendation?.details).toEqual([detail]);
     },
   );
 
@@ -1544,8 +1446,8 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
       const delivered = await deliver(66, 10, {
         summary: `Use today for recovery. ${comparison}`,
       });
-      expect(delivered.summary).toBe('Use today for recovery.');
-      expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
+      expect(delivered.suggestion?.summary).toBe('Use today for recovery.');
+      expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
     },
   );
   it('keeps an actionable summary when its numeric rationale is unsupported', async () => {
@@ -1553,7 +1455,7 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
       summary:
         "Use today for recovery because this week's recorded load is 25% higher than on the same days last week.",
     });
-    expect(delivered.summary).toBe('Use today for recovery.');
-    expect(delivered.primaryIntent?.type).toBe('ASK_COACH');
+    expect(delivered.suggestion?.summary).toBe('Use today for recovery.');
+    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
   });
 });

@@ -254,13 +254,15 @@ export class TrainingDataCoverageQueryService {
         status.operations.completedActivities.import.state !==
           'INTEGRATION_DISABLED',
     );
+    const SYNC_IN_PROGRESS_TIMEOUT_MS = 15 * 60_000;
     const syncInProgress = activityImports.some((status) => {
       const startedAt = toDate(status.sync.startedAt);
       const completedAt = toDate(status.sync.completedAt);
-      return Boolean(
-        startedAt &&
-        (!completedAt || startedAt.getTime() > completedAt.getTime()),
-      );
+      if (!startedAt) return false;
+      const unfinished =
+        !completedAt || startedAt.getTime() > completedAt.getTime();
+      if (!unfinished) return false;
+      return now.getTime() - startedAt.getTime() <= SYNC_IN_PROGRESS_TIMEOUT_MS;
     });
 
     return {

@@ -1,157 +1,172 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTodaySuggestionRefetchInterval } from "./today-suggestion-refresh";
 
-describe("today guidance transport refresh", () => {
+describe("today suggestion v3 refresh scheduler", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("waits until server validUntil instead of polling every 120s in steady state", () => {
-    vi.useFakeTimers().setSystemTime(new Date("2026-11-18T12:00:00Z"));
-    const interval = createTodaySuggestionRefetchInterval();
-    expect(
-      interval({
-        state: {
-          status: "success",
-          dataUpdatedAt: Date.now(),
-          data: {
-            suggestionId: "steady-1",
-            validUntil: "2026-11-18T16:00:00Z",
-            delivery: { state: "READY" },
-          },
-        },
-      }),
-    ).toBe(4 * 60 * 60 * 1000);
-  });
-
-  it("stops polling transient fallbacks after five deliveries and never polls on errors", () => {
-    vi.useFakeTimers().setSystemTime(new Date("2026-11-18T12:00:00Z"));
-    const interval = createTodaySuggestionRefetchInterval();
-    for (let delivery = 1; delivery <= 4; delivery++) {
-      expect(
-        interval({
-          state: {
-            status: "success",
-            dataUpdatedAt: delivery * 1000,
-            data: {
-              suggestionId: "fallback-1",
-              validUntil: "2026-11-18T12:00:30Z",
-              delivery: { state: "FACT_FALLBACK" },
-            },
-          },
-        }),
-      ).toBe(30_000);
-    }
-    expect(
-      interval({
-        state: {
-          status: "success",
-          dataUpdatedAt: 5000,
-          data: {
-            suggestionId: "fallback-1",
-            validUntil: "2026-11-18T12:00:30Z",
-            delivery: { state: "FACT_FALLBACK" },
-          },
-        },
-      }),
-    ).toBe(false);
-    expect(
-      interval({ state: { status: "error", dataUpdatedAt: 6000 } }),
-    ).toBe(false);
-  });
-
-  it("AS07: respects server retryAt cooldown and does not reset retry budget when suggestionId flips between fallback and cooldown", () => {
-    vi.useFakeTimers().setSystemTime(new Date("2026-12-13T12:00:00Z"));
+  it("never polls on IDLE, SYNCING, ERROR, or non-enabled access states (never 30s blind polling)", () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-24T12:00:00Z"));
     const interval = createTodaySuggestionRefetchInterval();
 
-    // 1. Initial fallback
     expect(
       interval({
         state: {
           status: "success",
           dataUpdatedAt: 1000,
           data: {
-            suggestionId: "fallback-a",
-            validUntil: "2026-12-13T12:01:00Z",
-            delivery: { state: "FACT_FALLBACK", reasonCode: "UPSTREAM_ERROR" },
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "IDLE",
+            suggestion: {
+              generationToken: "tok-1",
+              date: "2026-12-24",
+              triggerReason: "DAY_ROLLOVER",
+              generatedAt: "2026-12-24T08:00:00Z",
+              hasUnreadUpdate: false,
+              headline: "Steady",
+              summary: "Steady",
+              evidence: [{ code: "ACTIVITY_PROCESSING_PENDING", label: "ignored" }],
+              primaryIntent: null,
+            },
           },
         },
       }),
-    ).toBe(60_000);
+    ).toBe(false);
 
-    // 2. Cooldown with suggestionId change and 14-minute retryAt (> 60s validUntil)
     expect(
       interval({
         state: {
           status: "success",
           dataUpdatedAt: 2000,
           data: {
-            suggestionId: "cooldown-b",
-            validUntil: "2026-12-13T12:01:00Z",
-            retryAt: "2026-12-13T12:14:00Z",
-            delivery: { state: "FACT_FALLBACK", reasonCode: "RETRY_COOLDOWN" },
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "SYNCING",
+            suggestion: null,
           },
         },
       }),
-    ).toBe(14 * 60_000);
+    ).toBe(false);
 
-    // 3 & 4: Alternating IDs still count toward the same 5-delivery budget
     expect(
       interval({
         state: {
           status: "success",
           dataUpdatedAt: 3000,
           data: {
-            suggestionId: "fallback-c",
-            validUntil: "2026-12-13T12:01:00Z",
-            retryAt: "2026-12-13T12:05:00Z",
-            delivery: { state: "FACT_FALLBACK", reasonCode: "UPSTREAM_ERROR" },
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "ERROR",
+            suggestion: null,
+            retryAfter: "2026-12-24T12:01:00Z",
           },
         },
       }),
-    ).toBe(5 * 60_000);
+    ).toBe(false);
+
     expect(
       interval({
         state: {
           status: "success",
           dataUpdatedAt: 4000,
           data: {
-            suggestionId: "cooldown-d",
-            validUntil: "2026-12-13T12:01:00Z",
-            retryAt: "2026-12-13T12:10:00Z",
-            delivery: { state: "FACT_FALLBACK", reasonCode: "RETRY_COOLDOWN" },
+            version: 3,
+            accessState: "ACCESS_DENIED",
+            refreshState: "IDLE",
+            suggestion: null,
           },
         },
       }),
-    ).toBe(10 * 60_000);
+    ).toBe(false);
 
-    // 5. Budget exhausted on 5th transient delivery regardless of new suggestionId
     expect(
       interval({
         state: {
           status: "success",
           dataUpdatedAt: 5000,
           data: {
-            suggestionId: "fallback-e",
-            validUntil: "2026-12-13T12:01:00Z",
-            retryAt: "2026-12-13T12:15:00Z",
-            delivery: { state: "FACT_FALLBACK", reasonCode: "RETRY_COOLDOWN" },
+            version: 3,
+            accessState: "AI_DISABLED",
+            refreshState: "IDLE",
+            suggestion: null,
           },
         },
       }),
     ).toBe(false);
 
-    // A healthy delivery resets the transient budget
+    expect(
+      interval({ state: { status: "error", dataUpdatedAt: 6000 } }),
+    ).toBe(false);
+  });
+
+  it("polls with bounded backoff ONLY while refreshState is GENERATING and resets on IDLE", () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    const interval = createTodaySuggestionRefetchInterval();
+    const expectedDelays = [4_000, 8_000, 12_000, 20_000, 30_000];
+
+    for (let i = 0; i < expectedDelays.length; i += 1) {
+      expect(
+        interval({
+          state: {
+            status: "success",
+            dataUpdatedAt: (i + 1) * 1_000,
+            data: {
+              version: 3,
+              accessState: "ENABLED",
+              refreshState: "GENERATING",
+              suggestion: null,
+            },
+          },
+        }),
+      ).toBe(expectedDelays[i]);
+    }
+
+    // 6th consecutive GENERATING delivery exhausts the retry budget
     expect(
       interval({
         state: {
           status: "success",
-          dataUpdatedAt: 6000,
+          dataUpdatedAt: 6_000,
           data: {
-            suggestionId: "steady-ok",
-            validUntil: "2026-12-13T15:00:00Z",
-            delivery: { state: "GENERATED", reasonCode: "GENERATED" },
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "GENERATING",
+            suggestion: null,
           },
         },
       }),
-    ).toBe(3 * 60 * 60_000);
+    ).toBe(false);
+
+    // An IDLE response resets the budget cleanly for a future refresh cycle
+    expect(
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 7_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "IDLE",
+            suggestion: null,
+          },
+        },
+      }),
+    ).toBe(false);
+
+    expect(
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 8_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "GENERATING",
+            suggestion: null,
+            retryAfter: "2026-12-24T12:00:10Z",
+          },
+        },
+      }),
+    ).toBe(10_000);
   });
 });

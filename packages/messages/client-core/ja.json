@@ -4938,7 +4938,23 @@
         "tsb": "TSB {value}",
         "loadDrift": "負荷 {value}",
         "recentActivity": "直近に実施"
-      }
+      },
+      "aiDisabledHeadline": "AIコーチのデータ同意がオフです",
+      "aiDisabledSummary": "AIデータ同意を有効にすると、負荷の偏りや回復状態の変化に気づいた際にコーチが先回りしてお知らせします。",
+      "enableAiConsent": "同意を有効にする",
+      "accessDeniedHeadline": "AIコーチのプロアクティブ分析を解放",
+      "accessDeniedSummary": "メンバーシップにアップグレードして、負荷警告や回復に応じた日々の強度調整を受け取りましょう。",
+      "unlockMembership": "メンバーシップを見る",
+      "syncingHeadline": "トレーニングデータを同期中",
+      "syncingSummary": "最新アクティビティの同期が完了次第、AIコーチが最新の判断をお届けします。",
+      "syncingBadge": "同期中",
+      "generatingHeadline": "最新データを分析中",
+      "generatingSummary": "AIコーチが直近の負荷・回復状態・スケジュールを確認しています。",
+      "generatingBadge": "更新中",
+      "errorHeadline": "AIコーチが一時的に利用できません",
+      "retryAction": "再試行",
+      "newInsightBadge": "AIコーチの新着インサイト",
+      "suggestedActionLabel": "推奨アクション"
     },
     "decisionStack": {
       "title": "Pending plan change",

@@ -355,7 +355,12 @@
       "id": "0071_activity_title_source_and_original_title",
       "file": "0071_activity_title_source_and_original_title/migration.sql",
       "sha256": "14eab85b1430c980942d8d7aa63f1aba6a0b5d177e65391f4d5bb14ff919d54a"
+    },
+    {
+      "id": "0072_today_suggestion_proactive_unread",
+      "file": "0072_today_suggestion_proactive_unread/migration.sql",
+      "sha256": "b137cfeba775af011eea836547b7bdf7750f3a653ec36e00974a741f2e37ad05"
     }
   ],
-  "schemaChecksum": "a640ed59b0ae2518d658d2cf6aa15d2738cf9605818c103275467794d0221553"
+  "schemaChecksum": "4c3aac95722f025141b99926ccc1f297ca6b1952ab9ae1c89b8566dd02ff6526"
 }

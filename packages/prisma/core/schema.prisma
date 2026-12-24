@@ -4356,6 +4356,7 @@ model AiTodaySuggestion {
   resultVersion    Int       @default(1) @map("result_version")
   structuredResult Json?     @map("structured_result")
   generationToken  String    @unique @default(uuid()) @map("generation_token")
+  triggerReason    String?   @map("trigger_reason")
   validUntil       DateTime? @map("valid_until") @db.Timestamptz(3)
   runId            String?   @map("run_id")
 
@@ -4405,9 +4406,11 @@ model TodaySuggestionEngagementState {
   userId String @id @map("user_id")
   user   T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  generationToken String? @map("generation_token")
-  continuityHash  String? @map("continuity_hash")
-  suggestionDate  String? @map("suggestion_date")
+  generationToken       String?   @map("generation_token")
+  continuityHash        String?   @map("continuity_hash")
+  suggestionDate        String?   @map("suggestion_date")
+  openedGenerationToken String?   @map("opened_generation_token")
+  openedAt              DateTime? @map("opened_at") @db.Timestamptz(3)
 
   firstPresentedAt DateTime? @map("first_presented_at") @db.Timestamptz(3)
   lastPresentedAt  DateTime? @map("last_presented_at") @db.Timestamptz(3)

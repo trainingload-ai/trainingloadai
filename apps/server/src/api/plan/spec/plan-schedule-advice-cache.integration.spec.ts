@@ -355,9 +355,34 @@ describe('Committed schedule advice caches / PostgreSQL', () => {
         engagement,
         new PlanWorkoutRepository(prisma as never),
       );
+      let callCount = 0;
       const agent = {
         run: jest.fn(async () => {
-          throw new Error('isolated upstream unavailable');
+          callCount += 1;
+          return {
+            draft: {
+              headline:
+                callCount === 1
+                  ? 'Run easy for 30 minutes today'
+                  : 'Keep today light after schedule move',
+              summary:
+                callCount === 1
+                  ? 'Your easy 30-minute run is scheduled today.'
+                  : 'Today has no planned workout after your schedule update.',
+              recommendation: {
+                kind:
+                  callCount === 1 ? ('TRAIN' as const) : ('RECOVER' as const),
+              },
+              confidence: 'MEDIUM' as const,
+              evidenceCodes: [],
+              preferredIntent: null,
+              secondaryIntents: [],
+              tags: [],
+            },
+            runId: `run-${callCount}`,
+            provider: 'fixture',
+            model: 'fixture',
+          };
         }),
       };
       const home = new TodaySuggestionOrchestratorService(
@@ -372,21 +397,33 @@ describe('Committed schedule advice caches / PostgreSQL', () => {
       const before = await projector.project(args);
       expect(before.todayWorkouts).toHaveLength(1);
       const first = await home.get(args);
+      expect(first.accessState).toBe('ENABLED');
+      expect(first.refreshState).toBe('IDLE');
+      expect(first.suggestion?.generationToken).toBeDefined();
       const cached = await home.get(args);
-      expect(cached.suggestionId).toBe(first.suggestionId);
+      expect(cached.suggestion?.generationToken).toBe(
+        first.suggestion?.generationToken,
+      );
       expect(agent.run).toHaveBeenCalledTimes(1);
       expect(await d.move()).toMatchObject({
         mode: 'SCHEDULE',
         readbackVerified: true,
       });
       const afterProjection = await projector.project(args);
-      expect(afterProjection.factHash).not.toBe(before.factHash);
+      expect(afterProjection.whitelistTriggerHash).not.toBe(
+        before.whitelistTriggerHash,
+      );
       expect(afterProjection.todayWorkouts).toHaveLength(0);
       expect(afterProjection.tomorrowWorkouts).toHaveLength(1);
       const after = await home.get(args);
-      expect(after.suggestionId).not.toBe(first.suggestionId);
+      expect(after.suggestion?.generationToken).toBeDefined();
+      expect(after.suggestion?.generationToken).not.toBe(
+        first.suggestion?.generationToken,
+      );
       expect(agent.run).toHaveBeenCalledTimes(2);
-      expect((await home.get(args)).suggestionId).toBe(after.suggestionId);
+      expect((await home.get(args)).suggestion?.generationToken).toBe(
+        after.suggestion?.generationToken,
+      );
     } finally {
       if (priorSecret === undefined) delete process.env.SELF_HOST_AUTH_SECRET;
       else process.env.SELF_HOST_AUTH_SECRET = priorSecret;
@@ -746,6 +783,8 @@ describe('Committed schedule advice caches / PostgreSQL', () => {
         releaseModel();
         await adviceRequest.catch(() => undefined);
       }
+      await adviceRequest;
+      const result = await home.get(adviceArgs);
       expect(
         modelSlices.map((slice) => slice.map(({ id, status }) => [id, status])),
       ).toEqual([
@@ -758,15 +797,20 @@ describe('Committed schedule advice caches / PostgreSQL', () => {
           [incomingRide.id, 'PLANNED'],
         ],
       ]);
-      const result = await adviceRequest;
       expect(result).toMatchObject({
-        headline: 'Keep the rest of today easy',
-        delivery: { state: 'GENERATED' },
+        accessState: 'ENABLED',
+        refreshState: 'IDLE',
+        suggestion: {
+          headline: 'Keep the rest of today easy',
+        },
       });
       await expect(home.get(adviceArgs)).resolves.toMatchObject({
-        suggestionId: result.suggestionId,
-        headline: result.headline,
-        delivery: { state: 'CACHED' },
+        accessState: 'ENABLED',
+        refreshState: 'IDLE',
+        suggestion: {
+          generationToken: result.suggestion?.generationToken,
+          headline: result.suggestion?.headline,
+        },
       });
     },
     30_000,

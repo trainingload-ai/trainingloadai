@@ -385,32 +385,14 @@ async function executeFetchV2HomeDirect(
   const aiDataConsent = aiDataConsentRes.ok ? aiDataConsentRes.data : null;
   const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   // Never surface cached advice if the user explicitly declined AI consent.
-  let cachedTodaySuggestion =
+  // SSR strictly uses read-only `peekCached()` (`cachedOnly=1`) and never fires
+  // an 800ms live generation request that would orphan a background LLM run.
+  const cachedTodaySuggestion =
     !isPublicDemo && aiDataConsent?.granted === false
       ? null
       : cachedTodaySuggestionRes.ok
         ? cachedTodaySuggestionRes.data
         : null;
-  // If cachedOnly missed on SSR (e.g. timezone mismatch or cold cache) while the
-  // athlete has granted AI consent, attempt a tightly bounded read so LCP paints
-  // the real today-suggestion on frame 1 without risking slow TTFB.
-  if (
-    !isPublicDemo &&
-    aiDataConsent?.granted === true &&
-    !cachedTodaySuggestion?.summary?.trim()
-  ) {
-    const tzParam = profileForDate?.timezone
-      ? `&timezone=${encodeURIComponent(profileForDate.timezone)}`
-      : "";
-    const liveSuggestionRes = await fetchServerResult<AiTodaySuggestionResponse>(
-      sourceHeaders,
-      `/ai/today-suggestion?locale=${encodeURIComponent(locale)}${tzParam}`,
-      { timeoutMs: Math.min(nonCriticalTimeoutMs, 800) },
-    );
-    if (liveSuggestionRes.ok && liveSuggestionRes.data?.summary?.trim()) {
-      cachedTodaySuggestion = liveSuggestionRes.data;
-    }
-  }
   const userSettings = userSettingsRes.ok ? userSettingsRes.data : null;
   const { date, result: scheduledRes } = scheduledWithDate;
   const scheduled = scheduledRes.ok ? scheduledRes.data : null;

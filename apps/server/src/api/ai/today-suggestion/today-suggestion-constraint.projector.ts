@@ -9,7 +9,9 @@ import { featureAllowed } from '@/access/feature-access.types';
 import { PlanExecutionContextService } from '@/api/plan/plan-execution-context.service';
 import { PlanCalendarDraftService } from '@/api/plan/application/plan-calendar-draft.service';
 import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
+import { UserQueryService } from '@/api/user/user-query.service';
 import { PrismaService } from '@/prisma/prisma.service';
+import type { TodaySuggestionAccessState } from '@shared/ai-today-suggestion-contract';
 import type { CalendarWorkingDraft } from '@shared/plan-calendar-draft';
 import { sha256Hex, stableJson } from '../core/ai-common.util';
 import { CoachAssessmentCaseQueryService } from '../athlete-state/coach-assessment-case-query.service';
@@ -42,6 +44,10 @@ export {
   todaySuggestionTimeContext,
   todaySuggestionValidUntil,
 } from './today-suggestion-time';
+
+const LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD = 50;
+const ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD = 150;
+const SPARSE_READY_ACTIVITY_COUNT = 3;
 
 function workoutFact(
   workout: Awaited<
@@ -188,6 +194,34 @@ function projectPendingCalendarDraft(
   };
 }
 
+function sanitizeLoadForPrompt(
+  recentLoad: Record<string, unknown> | null | undefined,
+  readyCount: number,
+): Record<string, unknown> | null | undefined {
+  if (!recentLoad || typeof recentLoad !== 'object') return recentLoad;
+  const previousWeekLoad =
+    typeof recentLoad.previousWeekLoad === 'number' &&
+    Number.isFinite(recentLoad.previousWeekLoad)
+      ? recentLoad.previousWeekLoad
+      : null;
+  const pct =
+    typeof recentLoad.weekToDateLoadChangePercent === 'number' &&
+    Number.isFinite(recentLoad.weekToDateLoadChangePercent)
+      ? recentLoad.weekToDateLoadChangePercent
+      : null;
+  const suppressPercent =
+    readyCount <= SPARSE_READY_ACTIVITY_COUNT ||
+    previousWeekLoad === null ||
+    previousWeekLoad < LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD ||
+    (pct !== null && Math.abs(pct) >= ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD);
+  if (!suppressPercent) return recentLoad;
+  return {
+    ...recentLoad,
+    weekToDateLoadChangePercent: null,
+    lowBasePercentSuppressed: true,
+  };
+}
+
 function computeTrainingFactVersion(input: {
   date: string;
   dayMarkers: Array<{ date: string; type: string; note: string | null }>;
@@ -261,13 +295,66 @@ export class TodaySuggestionConstraintProjector {
     @Optional() private readonly facts?: CoachFactContextService,
     @Optional() private readonly prisma?: PrismaService,
     @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
+    @Optional() private readonly userQuery?: UserQueryService,
   ) {}
 
-  private async hasFeature(userId: string) {
+  private async isAccountDeletionPending(userId: string): Promise<boolean> {
+    if (!this.userQuery || typeof this.userQuery.users !== 'function') {
+      return false;
+    }
+    try {
+      const user = await this.userQuery.users().findUnique({
+        where: { id: userId },
+        select: { accountDeletionRequestedAt: true },
+      });
+      return Boolean(user?.accountDeletionRequestedAt);
+    } catch {
+      return false;
+    }
+  }
+
+  async hasFeature(userId: string) {
     const access = await this.featureAccess.evaluate(userId, [
       'ai.todaySuggestion',
     ]);
     return featureAllowed(access, 'ai.todaySuggestion');
+  }
+
+  /**
+   * Resolve access control cleanly without coupling feature entitlement to user
+   * AI consent or touching `t_athlete_memory_document`.
+   */
+  async resolveAccessState(args: {
+    userId: string;
+    allowAi: boolean;
+  }): Promise<{
+    accessState: TodaySuggestionAccessState;
+    allowAi: boolean;
+    featureAllowed: boolean;
+    timezone: string | null;
+  }> {
+    const [featureAllowedForUser, timezone, deletionPending] =
+      await Promise.all([
+        this.hasFeature(args.userId),
+        typeof this.planExecution?.preferredTimezone === 'function'
+          ? this.planExecution.preferredTimezone(args.userId)
+          : Promise.resolve(null),
+        args.allowAi
+          ? this.isAccountDeletionPending(args.userId)
+          : Promise.resolve(false),
+      ]);
+    const allowAi = args.allowAi && !deletionPending;
+    const accessState: TodaySuggestionAccessState = !allowAi
+      ? 'AI_DISABLED'
+      : !featureAllowedForUser
+        ? 'ACCESS_DENIED'
+        : 'ENABLED';
+    return {
+      accessState,
+      allowAi,
+      featureAllowed: featureAllowedForUser,
+      timezone,
+    };
   }
 
   private async readLightweightTrainingFactVersion(
@@ -388,18 +475,21 @@ export class TodaySuggestionConstraintProjector {
   ): Promise<{
     timezone: string | null;
     allowed: boolean;
+    featureAllowed: boolean;
     memoryRevision?: string | null;
     trainingFactVersion?: string | null;
   }> {
-    const [featureAllowed, timezone] = await Promise.all([
+    const [featureAllowedForUser, timezone] = await Promise.all([
       this.hasFeature(userId),
       this.planExecution.preferredTimezone(userId),
     ]);
     const allowed = todaySuggestionCoachAvailable({
-      featureAllowed,
+      featureAllowed: featureAllowedForUser,
       aiState: this.runtimeCapabilities.snapshot().capabilities.ai.state,
     });
-    if (!allowed || !this.facts) return { timezone, allowed };
+    if (!allowed || !this.facts) {
+      return { timezone, allowed, featureAllowed: featureAllowedForUser };
+    }
     const effectiveTimezone = timezone ?? fallbackTimezone;
     const date = calendarDateInTimezone(new Date(), effectiveTimezone);
     const [memoryRevision, trainingFactVersion] = await Promise.all([
@@ -411,6 +501,7 @@ export class TodaySuggestionConstraintProjector {
     return {
       timezone,
       allowed,
+      featureAllowed: featureAllowedForUser,
       memoryRevision,
       ...(trainingFactVersion !== undefined ? { trainingFactVersion } : {}),
     };
@@ -445,6 +536,15 @@ export class TodaySuggestionConstraintProjector {
     const aiCapability = runtime.capabilities.ai;
     const timezone = execution.anchor.timezone;
     const timeContext = todaySuggestionTimeContext(date, timezone);
+
+    // Only build shared AI facts (health/sleep/HRV + athlete.md memory) when
+    // BOTH user AI consent and feature entitlement allow AI generation.
+    // Never pass `allowAi: false` on behalf of a free-tier user, which used to
+    // overwrite `allowAi` via `sharedFacts.status === 'DISABLED'` and mislabel
+    // ACCESS_DENIED as AI_DISABLED.
+    const shouldBuildSharedFacts =
+      Boolean(this.facts) && args.allowAi && featureAllowedForUser;
+
     const [
       rawCoachState,
       userFeedback,
@@ -454,6 +554,7 @@ export class TodaySuggestionConstraintProjector {
       rawPendingDraft,
       weather,
       sharedFacts,
+      userDeletionRow,
     ] = await Promise.all([
       this.coachState.build({
         userId: args.userId,
@@ -524,39 +625,58 @@ export class TodaySuggestionConstraintProjector {
             impact: { status: 'unavailable' as const },
             attribution: null,
           }),
-      this.facts
+      shouldBuildSharedFacts && this.facts
         ? this.facts.build({
             userId: args.userId,
             date,
             timezone: timezone || 'UTC',
-            allowAi: args.allowAi && featureAllowedForUser,
+            allowAi: true,
             allowWithoutConsent: args.allowWithoutConsent,
             excludeMemorySourceMessageId: args.excludeMemorySourceMessageId,
           })
         : Promise.resolve(null),
+      !shouldBuildSharedFacts && args.allowAi
+        ? this.isAccountDeletionPending(args.userId)
+        : Promise.resolve(false),
     ]);
-    const dayMarkers: TodaySuggestionDayMarkerFact[] = (rawDayMarkers ?? []).map(
-      (marker) => ({
-        date:
-          marker.date instanceof Date
-            ? marker.date.toISOString().slice(0, 10)
-            : String(marker.date).slice(0, 10),
-        type: String(marker.type).toUpperCase() as TodaySuggestionDayMarkerFact['type'],
-        note: marker.note?.trim() || null,
-        updatedAt:
-          marker.updatedAt instanceof Date
-            ? marker.updatedAt.toISOString()
-            : marker.updatedAt
-              ? String(marker.updatedAt)
-              : null,
-      }),
-    );
+
+    const dayMarkers: TodaySuggestionDayMarkerFact[] = (
+      rawDayMarkers ?? []
+    ).map((marker) => ({
+      date:
+        marker.date instanceof Date
+          ? marker.date.toISOString().slice(0, 10)
+          : String(marker.date).slice(0, 10),
+      type: String(
+        marker.type,
+      ).toUpperCase() as TodaySuggestionDayMarkerFact['type'],
+      note: marker.note?.trim() || null,
+      updatedAt:
+        marker.updatedAt instanceof Date
+          ? marker.updatedAt.toISOString()
+          : marker.updatedAt
+            ? String(marker.updatedAt)
+            : null,
+    }));
     const pendingCalendarDraftReadStatus = rawPendingDraft.status;
     const pendingCalendarDraft = projectPendingCalendarDraft(
       rawPendingDraft.draft,
       date,
       tomorrowDate,
     );
+
+    // Strictly separate `allowAi` (user AI consent + not pending deletion) from
+    // `featureAllowed` (membership / feature entitlement).
+    const allowAi =
+      args.allowAi &&
+      !userDeletionRow &&
+      (!shouldBuildSharedFacts || sharedFacts?.status !== 'DISABLED');
+    const accessState: TodaySuggestionAccessState = !allowAi
+      ? 'AI_DISABLED'
+      : !featureAllowedForUser
+        ? 'ACCESS_DENIED'
+        : 'ENABLED';
+
     const coachState = sharedFacts
       ? this.coachState.forFactRevision(
           rawCoachState,
@@ -564,7 +684,13 @@ export class TodaySuggestionConstraintProjector {
           sharedFacts.memory?.semanticRevision ?? null,
         )
       : rawCoachState;
-    const allowAi = args.allowAi && sharedFacts?.status !== 'DISABLED';
+
+    // Preserve the latest non-expired AthleteStateAssessment (STRAINED,
+    // UNDER_RECOVERED, HIGH_CONCERN, safetyFlags) for the LLM generation
+    // context even if daytime health metrics shifted `sharedFacts.revision`.
+    const effectiveAthleteState =
+      coachState.athleteState ?? rawCoachState.athleteState ?? null;
+
     const todayWorkouts = execution.day.plannedWorkouts.map(workoutFact);
     const tomorrowWorkouts =
       execution.tomorrow.plannedWorkouts.map(workoutFact);
@@ -589,9 +715,12 @@ export class TodaySuggestionConstraintProjector {
       };
       (scheduledDate === date ? todayWorkouts : tomorrowWorkouts).push(fact);
     }
+
+    const hasActiveProcessing = coverage.activities.processing.some(
+      (row) => row.count > 0,
+    );
     const needsCoverageDiagnosis =
-      !recentActivities.length ||
-      coverage.activities.processing.some((row) => row.count > 0);
+      !recentActivities.length || hasActiveProcessing;
     const coverageDiagnosis = needsCoverageDiagnosis
       ? toAgentTrainingDataCoverageSnapshot(
           await this.trainingDataCoverage.snapshot({
@@ -600,6 +729,9 @@ export class TodaySuggestionConstraintProjector {
           }),
         )
       : null;
+    const isSyncing =
+      hasActiveProcessing || Boolean(coverageDiagnosis?.signals.syncInProgress);
+
     const constraints: TodaySuggestionConstraintCode[] = [];
     const latestReadyAt = coverage.activities.latestReadyAt;
     const daysSinceLatestReady = latestReadyAt
@@ -615,7 +747,7 @@ export class TodaySuggestionConstraintProjector {
     if (daysSinceLatestReady != null && daysSinceLatestReady > 30) {
       constraints.push('LAST_ACTIVITY_OVER_30_DAYS');
     }
-    if (coverage.activities.processing.some((row) => row.count > 0)) {
+    if (hasActiveProcessing) {
       constraints.push('ACTIVITY_PROCESSING_PENDING');
     }
     if (!execution.plan) constraints.push('NO_ACTIVE_PLAN');
@@ -643,13 +775,14 @@ export class TodaySuggestionConstraintProjector {
       }
     }
     if (pendingInquiry) constraints.push('WAITING_FOR_USER');
-    if (coverageDiagnosis?.signals.syncInProgress)
+    if (coverageDiagnosis?.signals.syncInProgress) {
       constraints.push('WAITING_FOR_DATA');
+    }
     const relevantDecisions = coachState.decisions.filter(
       isRelevantTodaySuggestionDecision,
     );
     const highConcern =
-      String(coachState.athleteState?.state ?? '').toUpperCase() ===
+      String(effectiveAthleteState?.state ?? '').toUpperCase() ===
         'HIGH_CONCERN' ||
       relevantDecisions.some(
         (decision) =>
@@ -672,102 +805,97 @@ export class TodaySuggestionConstraintProjector {
     const activeDecision = relevantDecisions.find(
       (decision) => decision.stateRole === 'ACTIVE_PROPOSAL',
     );
-    // The agent sees the current document. Keep its cache dependency separate
-    // from the shared fact scopes that protect in-flight Coach conversations.
     const memoryRevision = sharedFacts?.memory?.semanticRevision;
-    const factProjection = {
-      policyVersion: TODAY_SUGGESTION_POLICY_VERSION,
-      sharedFactRevision: sharedFacts?.revision ?? null,
-      memoryRevision,
-      date,
-      timezone,
-      execution: coachingSemanticValue({
-        day: execution.day,
-        tomorrow: execution.tomorrow,
-        load: execution.recentLoad,
-        competition: execution.competitionContext,
-      }),
-      workoutMatching: execution.workoutMatching ?? [],
-      plan: execution.plan
-        ? {
-            id: execution.plan.id,
-            status: execution.plan.status,
-            title: execution.plan.title,
-            goal: execution.plan.goal,
-            currentWeekIndex: execution.plan.currentWeekIndex,
-            updatedAt: execution.plan.updatedAt,
-          }
-        : null,
-      todayWorkouts: todayWorkouts.map((workout) => ({
-        id: workout.id,
-        status: workout.status,
-        scheduledDate: workout.scheduledDate,
-        linkedActivityCount: workout.linkedActivityCount,
-        revision: workout.revision,
-        updatedAt: workout.updatedAt,
-      })),
-      tomorrowWorkouts: tomorrowWorkouts.map((workout) => ({
-        id: workout.id,
-        status: workout.status,
-        scheduledDate: workout.scheduledDate,
-        revision: workout.revision,
-        updatedAt: workout.updatedAt,
-      })),
-      dayMarkers: dayMarkers.map((marker) => ({
-        date: marker.date,
-        type: marker.type,
-        note: marker.note,
-        updatedAt: marker.updatedAt,
-      })),
-      pendingCalendarDraft,
-      pendingCalendarDraftReadStatus,
-      coachState: coachingSemanticValue(coachState.athleteState),
-      decisions: relevantDecisions.map((decision) => ({
-        id: decision.id,
-        state: decision.state,
-        relevance: decision.relevance,
-        appliedAt: decision.appliedAt,
-      })),
-      coverage: {
-        latestReadyAt,
+
+    // Strict 3-item whitelist trigger anchors:
+    //   T1: DAY_ROLLOVER -> `date` (user local calendar date)
+    //   T2: ACTIVITY_SYNCED -> `activityTriggerHash` (READY, state=1, non-merged only)
+    //   T3: PLAN_CHANGED -> `planTriggerHash` (plan/schedule/dayMarkers/pendingDraft)
+    // Explicitly excludes ALL health pushes (steps/calories/stress/sleep/HRV),
+    // processing intermediate counts, weatherImpact, localTime, and minutesUntilDayEnd.
+    const activityTriggerHash = sha256Hex(
+      stableJson({
         readyCount: coverage.activities.readyCount,
-        processing: coverage.activities.processing,
-      },
-      recentActivities,
-      coverageDiagnosis: coverageDiagnosis
-        ? {
-            signals: coverageDiagnosis.signals,
-            integrations: coverageDiagnosis.integrations,
-          }
-        : null,
-      coachReadStatus: coachState.decisionReadStatus,
-      assessmentReadStatus: coachState.assessmentReadStatus,
-      assessmentCoverage: coachState.assessmentCoverage,
-      coachReviews: coachState.recentReviews.map((review) => ({
-        type: review.type,
-        outcome: review.outcome,
-        decision: review.decision,
-        action: review.action,
-        targetWorkoutId: review.targetWorkoutId,
-        sourceWorkoutId: review.sourceWorkoutId,
-        targetDate: review.targetDate,
-        evidenceCodes: review.evidenceCodes,
-      })),
-      allowAi,
-      featureAllowed: featureAllowedForUser,
-      edition: process.env.DEPLOYMENT_MODE === 'cloud' ? 'cloud' : 'self-host',
-      aiConfiguration: {
-        state: aiCapability.state,
-        provider: aiCapability.provider,
-        defaultModel: process.env.AI_DEFAULT_MODEL?.trim() || null,
-        reasoningModel: process.env.AI_REASONING_MODEL?.trim() || null,
-        webSearchEnabled: process.env.AI_WEB_SEARCH_ENABLED === 'true',
-      },
-      userFeedback,
-    };
+        latestReadyAt,
+        recentReadyActivityIds: recentActivities
+          .map((activity) => activity.hashId)
+          .filter(Boolean)
+          .sort(),
+      }),
+    );
+    const planTriggerHash = sha256Hex(
+      stableJson({
+        plan: execution.plan
+          ? {
+              id: execution.plan.id,
+              status: execution.plan.status,
+              title: execution.plan.title,
+              goal: execution.plan.goal,
+              currentWeekIndex: execution.plan.currentWeekIndex,
+            }
+          : null,
+        todayWorkouts: [...todayWorkouts]
+          .map((workout) => ({
+            id: workout.id,
+            status: workout.status,
+            scheduledDate: workout.scheduledDate,
+            name: workout.name,
+            sportType: workout.sportType,
+            plannedDurationSeconds: workout.plannedDurationSeconds,
+            linkedActivityCount: workout.linkedActivityCount,
+            revision: workout.revision ?? 0,
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id)),
+        tomorrowWorkouts: [...tomorrowWorkouts]
+          .map((workout) => ({
+            id: workout.id,
+            status: workout.status,
+            scheduledDate: workout.scheduledDate,
+            name: workout.name,
+            sportType: workout.sportType,
+            plannedDurationSeconds: workout.plannedDurationSeconds,
+            revision: workout.revision ?? 0,
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id)),
+        dayMarkers: [...dayMarkers]
+          .map((marker) => ({
+            date: marker.date,
+            type: marker.type,
+            note: marker.note,
+          }))
+          .sort((a, b) =>
+            `${a.date}:${a.type}:${a.note ?? ''}`.localeCompare(
+              `${b.date}:${b.type}:${b.note ?? ''}`,
+            ),
+          ),
+        pendingCalendarDraft: pendingCalendarDraft
+          ? {
+              draftId: pendingCalendarDraft.draftId,
+              revision: pendingCalendarDraft.revision,
+              stage: pendingCalendarDraft.stage,
+              totalEditCount: pendingCalendarDraft.totalEditCount,
+            }
+          : null,
+      }),
+    );
+    const whitelistTriggerHash = sha256Hex(
+      stableJson({
+        policyVersion: TODAY_SUGGESTION_POLICY_VERSION,
+        date,
+        activityTriggerHash,
+        planTriggerHash,
+      }),
+    );
+
     const constraintProjection = {
-      constraints: [...constraints].sort(),
-      athleteState: coachingSemanticValue(coachState.athleteState),
+      constraints: [...constraints]
+        .filter(
+          (code) =>
+            code !== 'ACTIVITY_PROCESSING_PENDING' &&
+            code !== 'WAITING_FOR_DATA',
+        )
+        .sort(),
+      athleteState: coachingSemanticValue(effectiveAthleteState),
       pendingQuestionId: pendingInquiry?.questionId ?? null,
       dayMarkers: dayMarkers.map((marker) => ({
         date: marker.date,
@@ -787,7 +915,13 @@ export class TodaySuggestionConstraintProjector {
       pendingCalendarDraftReadStatus,
     };
     const continuityProjection = {
-      constraints: [...constraints].sort(),
+      constraints: [...constraints]
+        .filter(
+          (code) =>
+            code !== 'ACTIVITY_PROCESSING_PENDING' &&
+            code !== 'WAITING_FOR_DATA',
+        )
+        .sort(),
       planId: execution.plan?.id ?? null,
       planUpdatedAt: execution.plan?.updatedAt ?? null,
       todayWorkouts: todayWorkouts.map((workout) => ({
@@ -803,7 +937,7 @@ export class TodaySuggestionConstraintProjector {
       pendingCalendarDraftRevision: pendingCalendarDraft?.revision ?? null,
       pendingCalendarDraftReadStatus,
       latestReadyAt,
-      coachState: coachingSemanticValue(coachState.athleteState),
+      coachState: coachingSemanticValue(effectiveAthleteState),
       activeDecisionId: activeDecision?.id ?? null,
     };
     const trainingFactVersion =
@@ -833,16 +967,19 @@ export class TodaySuggestionConstraintProjector {
     const requiredToolNames =
       !coverageDiagnosis &&
       constraints.some((constraint) =>
-        [
-          'NEVER_RECORDED_ACTIVITY',
-          'LAST_ACTIVITY_OVER_30_DAYS',
-          'ACTIVITY_PROCESSING_PENDING',
-        ].includes(constraint),
+        ['NEVER_RECORDED_ACTIVITY', 'LAST_ACTIVITY_OVER_30_DAYS'].includes(
+          constraint,
+        ),
       )
         ? ['training.data_coverage']
         : [];
     const edition =
       process.env.DEPLOYMENT_MODE === 'cloud' ? 'cloud' : 'self-host';
+    const sanitizedLoad = sanitizeLoadForPrompt(
+      execution.recentLoad as Record<string, unknown> | null | undefined,
+      coverage.activities.readyCount,
+    );
+
     return {
       userId: args.userId,
       locale: args.locale,
@@ -851,21 +988,18 @@ export class TodaySuggestionConstraintProjector {
       edition,
       allowAi,
       featureAllowed: featureAllowedForUser,
-      factHash: sha256Hex(stableJson(coachingSemanticValue(factProjection))),
+      accessState,
+      factHash: whitelistTriggerHash,
+      whitelistTriggerHash,
+      activityTriggerHash,
+      planTriggerHash,
+      isSyncing,
       memoryRevision,
       ...(this.prisma ? { trainingFactVersion } : {}),
       aiState: aiCapability.state,
       constraintHash: sha256Hex(stableJson(constraintProjection)),
       continuityHash: sha256Hex(stableJson(continuityProjection)),
-      validUntil: new Date(
-        Math.min(
-          timeContext.validUntil.getTime(),
-          coachState.athleteState?.expiresAt &&
-            Date.parse(coachState.athleteState.expiresAt) > Date.now()
-            ? Date.parse(coachState.athleteState.expiresAt)
-            : timeContext.validUntil.getTime(),
-        ),
-      ),
+      validUntil: timeContext.validUntil,
       localTime: timeContext.localTime,
       minutesUntilDayEnd: timeContext.minutesUntilDayEnd,
       constraints,
@@ -895,6 +1029,7 @@ export class TodaySuggestionConstraintProjector {
       coverageDiagnosis,
       activityEvidence: coverage,
       coachState,
+      latestAthleteState: rawCoachState.athleteState,
       pendingInquiry: pendingInquiry
         ? {
             caseId: pendingInquiry.caseId,
@@ -958,7 +1093,7 @@ export class TodaySuggestionConstraintProjector {
           ).length,
           recordedActivityCount: dayActivities.length,
         },
-        load: execution.recentLoad,
+        load: sanitizedLoad,
         recentActivity: latestActivity,
         todayActivities: dayActivities,
         recentActivities,
@@ -967,11 +1102,9 @@ export class TodaySuggestionConstraintProjector {
           readyCount: coverage.activities.readyCount,
           latestReadyAt,
           daysSinceLatestReady,
-          processingPending: constraints.includes(
-            'ACTIVITY_PROCESSING_PENDING',
-          ),
+          processingPending: hasActiveProcessing,
         },
-        athleteState: coachState.athleteState,
+        athleteState: effectiveAthleteState,
         pendingInquiry: pendingInquiry
           ? { caseId: pendingInquiry.caseId }
           : null,

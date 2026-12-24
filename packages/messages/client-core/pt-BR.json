@@ -4939,7 +4939,23 @@
         "tsb": "TSB {value}",
         "loadDrift": "Carga {value}",
         "recentActivity": "Treinos recentes"
-      }
+      },
+      "aiDisabledHeadline": "Consentimento do Coach IA desativado",
+      "aiDisabledSummary": "Ative o consentimento de dados de IA para que o coach avise proativamente sobre sobrecarga, recuperação baixa ou ajustes no plano.",
+      "enableAiConsent": "Ativar consentimento",
+      "accessDeniedHeadline": "Desbloqueie alertas proativos do Coach IA",
+      "accessDeniedSummary": "Faça upgrade da assinatura para desbloquear alertas de sobrecarga e ajustes diários de intensidade.",
+      "unlockMembership": "Fazer upgrade",
+      "syncingHeadline": "Sincronizando dados de treino",
+      "syncingSummary": "Suas atividades recentes estão sincronizando. O Coach IA compartilhará a análise assim que concluir.",
+      "syncingBadge": "Sincronizando",
+      "generatingHeadline": "Analisando seus treinos recentes",
+      "generatingSummary": "O Coach IA está revisando sua carga recente, recuperação e agenda.",
+      "generatingBadge": "Atualizando",
+      "errorHeadline": "Coach IA temporariamente indisponível",
+      "retryAction": "Tentar novamente",
+      "newInsightBadge": "Novo insight do Coach IA",
+      "suggestedActionLabel": "Próximo passo sugerido"
     },
     "decisionStack": {
       "title": "Pending plan change",

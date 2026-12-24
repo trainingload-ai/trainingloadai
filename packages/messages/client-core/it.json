@@ -4939,7 +4939,23 @@
         "tsb": "TSB{value}",
         "loadDrift": "Carica {value}",
         "recentActivity": "Formazione recente"
-      }
+      },
+      "aiDisabledHeadline": "Consenso AI Coach disattivato",
+      "aiDisabledSummary": "Attiva il consenso ai dati IA così il tuo coach può avvisarti in caso di sovraccarico, recupero scarso o modifiche al piano.",
+      "enableAiConsent": "Attiva consenso",
+      "accessDeniedHeadline": "Sblocca gli avvisi proattivi di AI Coach",
+      "accessDeniedSummary": "Aggiorna l’abbonamento per sbloccare gli avvisi di sovraccarico e gli adattamenti quotidiani dell’intensità.",
+      "unlockMembership": "Aggiorna abbonamento",
+      "syncingHeadline": "Sincronizzazione dati in corso",
+      "syncingSummary": "Le tue attività più recenti si stanno sincronizzando. Il tuo AI Coach condividerà la valutazione al termine.",
+      "syncingBadge": "Sincronizzazione",
+      "generatingHeadline": "Analisi degli ultimi allenamenti",
+      "generatingSummary": "Il tuo AI Coach sta valutando carico recente, recupero e programma.",
+      "generatingBadge": "Aggiornamento",
+      "errorHeadline": "AI Coach temporaneamente non disponibile",
+      "retryAction": "Riprova",
+      "newInsightBadge": "Nuovo avviso AI Coach",
+      "suggestedActionLabel": "Prossimo passo consigliato"
     },
     "decisionStack": {
       "title": "Pending plan change",

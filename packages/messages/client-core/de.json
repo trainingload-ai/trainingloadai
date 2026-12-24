@@ -4939,7 +4939,23 @@
         "tsb": "TSB {value}",
         "loadDrift": "Laden Sie {value}",
         "recentActivity": "Aktuelle Schulung"
-      }
+      },
+      "aiDisabledHeadline": "KI-Coach-Einwilligung ist deaktiviert",
+      "aiDisabledSummary": "Aktiviere die KI-Dateneinwilligung, damit dein Coach dich proaktiv bei Überlastung, Erholungsänderungen oder Plan-Konflikten hinweist.",
+      "enableAiConsent": "Einwilligung aktivieren",
+      "accessDeniedHeadline": "Proaktive KI-Coach-Hinweise freischalten",
+      "accessDeniedSummary": "Upgrade deine Mitgliedschaft für proaktive Belastungswarnungen und tägliche Intensitätsanpassungen.",
+      "unlockMembership": "Mitgliedschaft upgraden",
+      "syncingHeadline": "Trainingsdaten werden synchronisiert",
+      "syncingSummary": "Sobald deine neuesten Aktivitäten verarbeitet sind, teilt dein KI-Coach eine aktuelle Einschätzung.",
+      "syncingBadge": "Synchronisiert",
+      "generatingHeadline": "Aktuelles Training wird analysiert",
+      "generatingSummary": "Dein KI-Coach prüft deine jüngste Belastung, Erholung und deinen Trainingsplan.",
+      "generatingBadge": "Aktualisiert",
+      "errorHeadline": "KI-Coach vorübergehend nicht verfügbar",
+      "retryAction": "Erneut versuchen",
+      "newInsightBadge": "Neuer KI-Coach-Hinweis",
+      "suggestedActionLabel": "Empfohlener nächster Schritt"
     },
     "decisionStack": {
       "title": "Pending plan change",

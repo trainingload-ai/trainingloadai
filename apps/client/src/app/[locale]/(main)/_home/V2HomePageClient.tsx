@@ -60,7 +60,12 @@ import {
   type V2HomePlanWorkout,
 } from "@/api/v2-home";
 import { usePMCData } from "@/api/usePMC";
-import type { AiTodaySuggestionResponse } from "@/api/ai-today-suggestion";
+import type {
+  AiTodaySuggestionResponse,
+  TodaySuggestionAccessState,
+  TodaySuggestionPayloadV3,
+  TodaySuggestionRefreshState,
+} from "@/api/ai-today-suggestion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHomeTodayAdvice } from "./use-home-today-advice";
 import {
@@ -195,12 +200,12 @@ function buildHomeData(t: TranslateFn) {
     aiTodaySuggestion: {
       title: t("aiTodaySuggestion.title"),
       headline: undefined as string | undefined,
-      summary: t("aiTodaySuggestion.loading"),
+      summary: "",
       tags: [] as string[],
       weatherAttribution: null as
         | V2HomeTodayAdvice["weatherAttribution"]
         | null,
-      details: null as AiTodaySuggestionResponse | null,
+      payload: null as TodaySuggestionPayloadV3 | null,
     },
     recentActivity: {
       id: "",
@@ -1636,7 +1641,12 @@ function EmptyHomePage({
   workbench,
   isTodayAdviceLoading = false,
   isTodayAdviceConsentRequired = false,
+  isTodayAdviceAccessDenied = false,
+  todayAdviceAccessState = "ENABLED",
+  todayAdviceRefreshState = "IDLE",
   canRecordTodayAdviceInteractions = true,
+  onMarkTodayAdviceOpened,
+  onRetryTodayAdvice,
 }: {
   t: TranslateFn;
   homeData: ReturnType<typeof buildHomeData>;
@@ -1644,7 +1654,12 @@ function EmptyHomePage({
   workbench: ReturnType<typeof useHomeWorkbenchConfig>;
   isTodayAdviceLoading?: boolean;
   isTodayAdviceConsentRequired?: boolean;
+  isTodayAdviceAccessDenied?: boolean;
+  todayAdviceAccessState?: TodaySuggestionAccessState;
+  todayAdviceRefreshState?: TodaySuggestionRefreshState;
   canRecordTodayAdviceInteractions?: boolean;
+  onMarkTodayAdviceOpened?: (generationToken: string) => void;
+  onRetryTodayAdvice?: () => void;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col">
@@ -1653,9 +1668,14 @@ function EmptyHomePage({
         <section className="relative">
           <HomeEditModeContentGuard isEditing={workbench.isEditing}>
             <HomeSuggestionCardStack
+              accessState={todayAdviceAccessState}
+              refreshState={todayAdviceRefreshState}
               isLoading={isTodayAdviceLoading}
               isConsentRequired={isTodayAdviceConsentRequired}
+              isAccessDenied={isTodayAdviceAccessDenied}
               canRecordInteractions={canRecordTodayAdviceInteractions}
+              onMarkOpened={onMarkTodayAdviceOpened}
+              onRetry={onRetryTodayAdvice}
               suggestion={{
                 title: homeData.aiTodaySuggestion.title,
                 headline: homeData.aiTodaySuggestion.headline,
@@ -1664,7 +1684,7 @@ function EmptyHomePage({
                 summary: homeData.aiTodaySuggestion.summary,
                 tags: homeData.aiTodaySuggestion.tags,
                 weatherAttribution: homeData.aiTodaySuggestion.weatherAttribution,
-                details: homeData.aiTodaySuggestion.details,
+                payload: homeData.aiTodaySuggestion.payload,
               }}
               suggestionLeadingActions={
                 <>
@@ -1888,27 +1908,24 @@ type HomeData = ReturnType<typeof buildHomeData>;
 
 function buildAiTodaySuggestionFromServer({
   baseHomeData,
-  advice,
-  fallbackTitle,
+  suggestion,
 }: {
   baseHomeData: HomeData;
-  advice: V2HomeTodayAdvice | AiTodaySuggestionResponse | null | undefined;
-  fallbackTitle: string;
+  suggestion: TodaySuggestionPayloadV3 | null | undefined;
 }) {
-  const summary = advice?.summary?.trim();
-  const tags = advice?.tags?.filter(Boolean) ?? [];
+  const summary = suggestion?.summary?.trim() ?? "";
+  const tags =
+    suggestion?.evidence?.map((item) => item.label).filter(Boolean) ??
+    suggestion?.tags?.filter(Boolean) ??
+    [];
 
   return {
     ...baseHomeData.aiTodaySuggestion,
-    title:
-      advice?.source === "fallback"
-        ? fallbackTitle
-        : baseHomeData.aiTodaySuggestion.title,
-    summary: summary || baseHomeData.aiTodaySuggestion.summary,
+    headline: suggestion?.headline?.trim() || undefined,
+    summary,
     tags: tags.slice(0, 5),
-    weatherAttribution: advice?.weatherAttribution ?? null,
-    details:
-      advice && "version" in advice && advice.version === 2 ? advice : null,
+    weatherAttribution: suggestion?.weatherAttribution ?? null,
+    payload: suggestion ?? null,
   };
 }
 
@@ -1919,7 +1936,6 @@ export default function V2HomePageClient({
 }) {
   const t = useTranslations("V2HomePage");
   const tSports = useTranslations("SportCatalog");
-  const tAiConsent = useTranslations("AiDataConsent");
   const rollingT = useTranslations("RollingPlan");
   const queryClient = useQueryClient();
   const locale = useLocale();
@@ -2035,11 +2051,15 @@ export default function V2HomePageClient({
   }, [queryClient, retrySave, saveFailed, settingsUnavailable, tError, tFitness]);
   const activePlan = sourceData.activePlan;
   const {
+    accessState: todayAdviceAccessState,
+    refreshState: todayAdviceRefreshState,
+    suggestion: resolvedTodaySuggestion,
     isLoading: isTodayAdviceLoading,
-    isError: isTodayAdviceError,
     isConsentRequired: isTodayAdviceConsentRequired,
+    isAccessDenied: isTodayAdviceAccessDenied,
     isVerified: isTodayAdviceVerified,
-    resolvedAdvice: resolvedTodayAdvice,
+    markSuggestionOpened: handleMarkTodayAdviceOpened,
+    refetch: refetchTodayAdvice,
   } = useHomeTodayAdvice({
     locale,
     deviceTimezone,
@@ -2219,8 +2239,7 @@ export default function V2HomePageClient({
         : baseHomeData.currentPlan,
       aiTodaySuggestion: buildAiTodaySuggestionFromServer({
         baseHomeData,
-        advice: resolvedTodayAdvice,
-        fallbackTitle: t("aiTodaySuggestion.fallbackTitle"),
+        suggestion: resolvedTodaySuggestion,
       }),
       today: {
         ...baseHomeData.today,
@@ -2241,59 +2260,14 @@ export default function V2HomePageClient({
     activePlan,
     baseHomeData,
     locale,
-    resolvedTodayAdvice,
+    resolvedTodaySuggestion,
     rollingT,
     sourceData,
     t,
     tSports,
     timeFormat,
   ]);
-  const displayedHomeData = useMemo(() => {
-    if (isTodayAdviceConsentRequired) {
-      return {
-        ...homeData,
-        aiTodaySuggestion: {
-          ...homeData.aiTodaySuggestion,
-          title: baseHomeData.aiTodaySuggestion.title,
-          headline: tAiConsent("title"),
-          summary: tAiConsent("summary"),
-          tags: [tAiConsent("reviewAction")],
-          details: null,
-        },
-      };
-    }
-    if (isTodayAdviceError) {
-      return {
-        ...homeData,
-        aiTodaySuggestion: {
-          ...homeData.aiTodaySuggestion,
-          title: t("aiTodaySuggestion.fallbackTitle"),
-          summary: t("aiTodaySuggestion.loadFailed"),
-          tags: [],
-          details: null,
-        },
-      };
-    }
-    if (isTodayAdviceLoading) {
-      return {
-        ...homeData,
-        aiTodaySuggestion: {
-          ...homeData.aiTodaySuggestion,
-          summary: t("aiTodaySuggestion.loading"),
-          tags: homeData.aiTodaySuggestion.tags.slice(0, 3),
-        },
-      };
-    }
-    return homeData;
-  }, [
-    baseHomeData.aiTodaySuggestion.title,
-    homeData,
-    isTodayAdviceConsentRequired,
-    isTodayAdviceLoading,
-    isTodayAdviceError,
-    t,
-    tAiConsent,
-  ]);
+  const displayedHomeData = homeData;
   const refreshHome = useCallback(
     () =>
       Promise.all([
@@ -2333,9 +2307,14 @@ export default function V2HomePageClient({
           homeData={displayedHomeData}
           timeFormat={timeFormat}
           workbench={workbench}
+          todayAdviceAccessState={todayAdviceAccessState}
+          todayAdviceRefreshState={todayAdviceRefreshState}
           isTodayAdviceLoading={isTodayAdviceLoading}
           isTodayAdviceConsentRequired={isTodayAdviceConsentRequired}
+          isTodayAdviceAccessDenied={isTodayAdviceAccessDenied}
           canRecordTodayAdviceInteractions={isTodayAdviceVerified}
+          onMarkTodayAdviceOpened={handleMarkTodayAdviceOpened}
+          onRetryTodayAdvice={() => void refetchTodayAdvice()}
         />
       </MobilePullToRefresh>
     );
@@ -2371,9 +2350,14 @@ export default function V2HomePageClient({
           workbench={workbench}
           suggestionNode={
             <HomeSuggestionCardStack
+              accessState={todayAdviceAccessState}
+              refreshState={todayAdviceRefreshState}
               isLoading={isTodayAdviceLoading}
               isConsentRequired={isTodayAdviceConsentRequired}
+              isAccessDenied={isTodayAdviceAccessDenied}
               canRecordInteractions={isTodayAdviceVerified}
+              onMarkOpened={handleMarkTodayAdviceOpened}
+              onRetry={() => void refetchTodayAdvice()}
               suggestion={{
                 title: displayedHomeData.aiTodaySuggestion.title,
                 headline: displayedHomeData.aiTodaySuggestion.headline,
@@ -2383,7 +2367,7 @@ export default function V2HomePageClient({
                 tags: displayedHomeData.aiTodaySuggestion.tags,
                 weatherAttribution:
                   displayedHomeData.aiTodaySuggestion.weatherAttribution,
-                details: displayedHomeData.aiTodaySuggestion.details,
+                payload: displayedHomeData.aiTodaySuggestion.payload,
               }}
             />
           }

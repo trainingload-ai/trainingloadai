@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 955
+          "line": 985
         }
       ]
     },
@@ -1073,7 +1073,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 215
+          "line": 218
         }
       ]
     },
@@ -1090,7 +1090,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 214
+          "line": 217
         }
       ]
     },
@@ -1257,10 +1257,6 @@
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
           "line": 173
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 762
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1453,10 +1449,6 @@
           "line": 178
         },
         {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 763
-        },
-        {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
           "line": 141
         },
@@ -1508,7 +1500,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 224
+          "line": 227
         }
       ]
     },
@@ -1525,7 +1517,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 223
+          "line": 226
         }
       ]
     },
@@ -1602,10 +1594,6 @@
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
           "line": 53
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 764
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1757,7 +1745,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 26
+          "line": 25
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -1798,7 +1786,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 25
+          "line": 24
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -2524,11 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 758
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 845
+          "line": 977
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -3668,7 +3652,7 @@
       "references": [
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
-          "line": 92
+          "line": 93
         }
       ]
     },
@@ -5670,7 +5654,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 24
+          "line": 23
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",

@@ -1,11 +1,27 @@
 import { apiFetch } from "@/lib/api";
 import type { V2HomeWeatherContext } from "@/api/v2-home";
 import type {
+  TodaySuggestionAccessState,
   TodaySuggestionInteractionInput,
+  TodaySuggestionOpenResponse,
+  TodaySuggestionPayloadV3,
+  TodaySuggestionProactiveSignal,
+  TodaySuggestionRefreshState,
   TodaySuggestionReminderResult,
-  TodaySuggestionV2,
+  TodaySuggestionResponseV3,
+  TodaySuggestionTriggerReason,
   TodaySuggestionWorkoutExecutionResult,
 } from "@shared/ai-today-suggestion-contract";
+
+export type {
+  TodaySuggestionAccessState,
+  TodaySuggestionOpenResponse,
+  TodaySuggestionPayloadV3,
+  TodaySuggestionProactiveSignal,
+  TodaySuggestionRefreshState,
+  TodaySuggestionResponseV3,
+  TodaySuggestionTriggerReason,
+};
 
 export type AiTodaySuggestionWorkoutContext = {
   workoutId?: string;
@@ -64,22 +80,7 @@ export type AiTodaySuggestionContext = {
   weather: V2HomeWeatherContext;
 };
 
-export type AiTodaySuggestionResponse = TodaySuggestionV2 & {
-  generationToken?: string | null;
-  summary: string;
-  tags: string[];
-  source: "fallback" | "cache" | "generated";
-  shouldRefresh: boolean;
-  retryAt?: string;
-  generatedAt: string | null;
-  reason?: string;
-  tone?: "neutral" | "warning" | "success";
-  weatherAttribution?: {
-    serviceName: string;
-    modified: true;
-    legalPageUrl?: string;
-  };
-};
+export type AiTodaySuggestionResponse = TodaySuggestionResponseV3;
 
 export type TodaySuggestionLocation = {
   latitude: number;
@@ -141,6 +142,14 @@ export async function getAiTodaySuggestion(
       ...(location ? { location } : {}),
     }),
     ...(signal ? { signal } : {}),
+  });
+}
+
+export function openTodaySuggestion(generationToken: string) {
+  return apiFetch<TodaySuggestionOpenResponse>("/ai/today-suggestion/open", {
+    method: "POST",
+    body: JSON.stringify({ generationToken }),
+    suppressErrorToast: true,
   });
 }
 

@@ -47,12 +47,21 @@ describe('validateTodaySuggestionDraft', () => {
   );
 
   it('allows proper names and metric abbreviations inside matching prose', () => {
-    expect(todaySuggestionHasExpectedScript({
-      ...valid,
-      headline: 'Recovery ride near 太湖',
-      summary: 'Keep the ride easy and conversational. FTP and CTL are context, not targets.',
-      recommendation: { kind: 'RECOVER', details: ['Enjoy an easy ride past 太湖.'] },
-    }, 'en')).toBe(true);
+    expect(
+      todaySuggestionHasExpectedScript(
+        {
+          ...valid,
+          headline: 'Recovery ride near 太湖',
+          summary:
+            'Keep the ride easy and conversational. FTP and CTL are context, not targets.',
+          recommendation: {
+            kind: 'RECOVER',
+            details: ['Enjoy an easy ride past 太湖.'],
+          },
+        },
+        'en',
+      ),
+    ).toBe(true);
   });
 
   it.each([
@@ -61,7 +70,9 @@ describe('validateTodaySuggestionDraft', () => {
     '> 今天请保持轻松活动，不再叠加训练，给身体充分的恢复时间。',
     '```text\n今天请保持轻松活动，不再叠加训练，给身体充分的恢复时间。\n```',
   ])('checks short and Markdown-wrapped visible prose: %s', (headline) => {
-    expect(todaySuggestionHasExpectedScript({ ...valid, headline }, 'en')).toBe(false);
+    expect(todaySuggestionHasExpectedScript({ ...valid, headline }, 'en')).toBe(
+      false,
+    );
   });
 
   it('accepts a bounded structured draft and drops unknown fields', () => {
@@ -94,6 +105,113 @@ describe('validateTodaySuggestionDraft', () => {
       recommendation: { kind: 'TRAIN' },
       trainingBasis: { kind: 'ADDITIONAL', reason },
     });
+  });
+
+  it('rejects calling an unscheduled day a planned rest day unless TODAY_DAY_MARKER_REST is set', () => {
+    expect(() =>
+      validateTodaySuggestionDraftForProjection(
+        {
+          headline: 'Enjoy your planned rest day',
+          summary: 'Today is a planned rest day so recover well.',
+          recommendation: { kind: 'REST' },
+          confidence: 'MEDIUM',
+          evidenceCodes: [],
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
+          tags: [],
+        },
+        projection,
+      ),
+    ).toThrow(expect.objectContaining({ code: 'FALSE_REST_DAY' }));
+
+    expect(() =>
+      validateTodaySuggestionDraftForProjection(
+        {
+          headline: '今天是计划休息日',
+          summary: '今天是计划中的休息日，注意放松恢复。',
+          recommendation: { kind: 'REST' },
+          confidence: 'MEDIUM',
+          evidenceCodes: [],
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
+          tags: [],
+        },
+        projection,
+      ),
+    ).toThrow(expect.objectContaining({ code: 'FALSE_REST_DAY' }));
+
+    // Allowed when TODAY_DAY_MARKER_REST is explicitly set
+    expect(
+      validateTodaySuggestionDraftForProjection(
+        {
+          headline: 'Planned rest day',
+          summary: 'Today is marked as a planned rest day.',
+          recommendation: { kind: 'REST' },
+          confidence: 'HIGH',
+          evidenceCodes: ['TODAY_DAY_MARKER_REST'],
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
+          tags: [],
+        },
+        {
+          ...projection,
+          constraints: ['TODAY_DAY_MARKER_REST'],
+        },
+      ).recommendation.kind,
+    ).toBe('REST');
+  });
+
+  it('rejects absurd weekly percentage spikes (+245% / +620%) and validates proactiveSignal script', () => {
+    expect(() =>
+      validateTodaySuggestionDraftForProjection(
+        {
+          headline: 'Weekly load jumped +245%',
+          summary: 'Your weekly training load increased +245% vs last week.',
+          recommendation: { kind: 'RECOVER' },
+          confidence: 'MEDIUM',
+          evidenceCodes: [],
+          preferredIntent: 'ASK_COACH',
+          secondaryIntents: [],
+          tags: [],
+        },
+        projection,
+      ),
+    ).toThrow(expect.objectContaining({ code: 'LOW_BASE_PERCENT' }));
+
+    const withProactive = validateTodaySuggestionDraftForProjection(
+      {
+        headline: 'High fatigue warning',
+        summary:
+          'Recent load is elevated; consider swapping today to an easy spin.',
+        proactiveSignal: {
+          kind: 'OVERLOAD_WARNING',
+          suggestedAction: 'Discuss dialing back today with Coach.',
+        },
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidenceCodes: [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [],
+      },
+      projection,
+    );
+    expect(withProactive.proactiveSignal).toEqual({
+      kind: 'OVERLOAD_WARNING',
+      suggestedAction: 'Discuss dialing back today with Coach.',
+    });
+    expect(
+      todaySuggestionHasExpectedScript(
+        {
+          ...withProactive,
+          proactiveSignal: {
+            kind: 'OVERLOAD_WARNING',
+            suggestedAction: '要不要把今天的强度课调低一档？',
+          },
+        },
+        'en',
+      ),
+    ).toBe(false);
   });
 
   it('rejects extra training justified by low recorded load when history is sparse', () => {

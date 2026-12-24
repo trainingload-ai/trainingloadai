@@ -5,6 +5,8 @@ import { createHmac } from 'crypto';
 import type {
   TodaySuggestionEvidence,
   TodaySuggestionIntent,
+  TodaySuggestionPayloadV3,
+  TodaySuggestionTriggerReason,
   TodaySuggestionV2,
   TodaySuggestionWorkout,
 } from '@shared/ai-today-suggestion-contract';
@@ -14,10 +16,7 @@ import type {
   TodaySuggestionConstraintProjection,
   TodaySuggestionDraft,
 } from './today-suggestion.types';
-import {
-  todaySuggestionCoachAvailable,
-  todaySuggestionScheduledWorkout,
-} from './today-suggestion.types';
+import { todaySuggestionCoachAvailable } from './today-suggestion.types';
 
 function authSecret() {
   const value =
@@ -61,7 +60,6 @@ export function todaySuggestionLabel(
 const EVIDENCE_CODES = new Set([
   'NEVER_RECORDED_ACTIVITY',
   'LAST_ACTIVITY_OVER_30_DAYS',
-  'ACTIVITY_PROCESSING_PENDING',
   'TODAY_WORKOUT_COMPLETED',
   'TODAY_WORKOUT_AVAILABLE',
   'TODAY_DAY_MARKER_REST',
@@ -71,7 +69,6 @@ const EVIDENCE_CODES = new Set([
   'PENDING_CALENDAR_DRAFT',
   'NO_ACTIVE_PLAN',
   'WAITING_FOR_USER',
-  'WAITING_FOR_DATA',
   'HIGH_CONCERN',
   'RECENT_LOAD',
   'RECENT_ACTIVITY',
@@ -88,6 +85,146 @@ export class TodaySuggestionDeliveryPolicy {
     return todaySuggestionLabel(this.i18n, locale, key);
   }
 
+  localizeEvidence(
+    evidence: TodaySuggestionEvidence[],
+    locale: string,
+  ): TodaySuggestionEvidence[] {
+    return evidence.map((item) =>
+      EVIDENCE_CODES.has(item.code)
+        ? {
+            ...item,
+            label: this.text(locale, `evidence.${item.code}`),
+          }
+        : item,
+    );
+  }
+
+  localizePayload(
+    payload: TodaySuggestionPayloadV3,
+    projection: Pick<TodaySuggestionConstraintProjection, 'locale'> &
+      Partial<
+        Pick<
+          TodaySuggestionConstraintProjection,
+          'allowAi' | 'featureAllowed' | 'aiState' | 'highConcern'
+        >
+      >,
+  ): TodaySuggestionPayloadV3 {
+    const coachAvailable = todaySuggestionCoachAvailable(projection);
+    const existingPrimary = payload.primaryIntent;
+    const starterCode =
+      existingPrimary?.type === 'ASK_COACH' && existingPrimary.starterCode
+        ? existingPrimary.starterCode
+        : projection.highConcern
+          ? 'today-high-concern'
+          : 'today-suggestion';
+    const primaryIntent: TodaySuggestionIntent | null = coachAvailable
+      ? {
+          type: 'ASK_COACH',
+          label: this.text(projection.locale, 'intents.ASK_COACH'),
+          starterCode,
+          ...(existingPrimary?.type === 'ASK_COACH' && existingPrimary.prompt
+            ? { prompt: existingPrimary.prompt }
+            : {}),
+          ...(existingPrimary?.type === 'ASK_COACH' &&
+          existingPrimary.conversationKey
+            ? { conversationKey: existingPrimary.conversationKey }
+            : {}),
+          ...(existingPrimary?.type === 'ASK_COACH' && existingPrimary.workoutId
+            ? { workoutId: existingPrimary.workoutId }
+            : {}),
+        }
+      : null;
+
+    return {
+      ...payload,
+      evidence: this.localizeEvidence(payload.evidence, projection.locale),
+      primaryIntent,
+    };
+  }
+
+  buildPayloadV3(args: {
+    projection: TodaySuggestionConstraintProjection;
+    draft: TodaySuggestionDraft;
+    generationToken: string;
+    triggerReason: TodaySuggestionTriggerReason;
+    generatedAt: Date;
+    hasUnreadUpdate: boolean;
+  }): TodaySuggestionPayloadV3 {
+    const { projection, draft } = args;
+    const evidenceCodes = [
+      ...draft.evidenceCodes,
+      ...projection.constraints.filter((code) => EVIDENCE_CODES.has(code)),
+    ];
+    const evidence: TodaySuggestionEvidence[] = [...new Set(evidenceCodes)]
+      .filter((code) => EVIDENCE_CODES.has(code))
+      .slice(0, 4)
+      .map((code) => ({
+        code,
+        label: this.text(projection.locale, `evidence.${code}`),
+        evidenceRefs: [
+          `fact:${projection.whitelistTriggerHash}`,
+          ...(projection.constraints.includes(code as never)
+            ? [`constraint:${projection.constraintHash}`]
+            : []),
+        ],
+      }));
+
+    const scheduledWorkoutId =
+      draft.trainingBasis?.kind === 'SCHEDULED'
+        ? draft.trainingBasis.workoutId
+        : undefined;
+    const primaryIntent: TodaySuggestionIntent = {
+      type: 'ASK_COACH',
+      label: this.text(projection.locale, 'intents.ASK_COACH'),
+      starterCode: projection.highConcern
+        ? 'today-high-concern'
+        : 'today-suggestion',
+      conversationKey: `today:${projection.date}`,
+      ...(scheduledWorkoutId ? { workoutId: scheduledWorkoutId } : {}),
+      ...(draft.proactiveSignal?.suggestedAction
+        ? { prompt: draft.proactiveSignal.suggestedAction }
+        : {}),
+    };
+
+    const validUntil = projection.validUntil.toISOString();
+
+    return this.localizePayload(
+      {
+        generationToken: args.generationToken,
+        date: projection.date,
+        triggerReason: args.triggerReason,
+        generatedAt: args.generatedAt.toISOString(),
+        hasUnreadUpdate: args.hasUnreadUpdate,
+        headline: draft.headline,
+        summary: draft.summary,
+        ...(draft.proactiveSignal
+          ? { proactiveSignal: draft.proactiveSignal }
+          : {}),
+        recommendation: draft.recommendation,
+        confidence: draft.confidence,
+        ...(draft.uncertainty ? { uncertainty: draft.uncertainty } : {}),
+        evidence,
+        primaryIntent,
+        tags: draft.tags.slice(0, 5),
+        ...(projection.weatherAttribution
+          ? { weatherAttribution: projection.weatherAttribution }
+          : {}),
+        ...(projection.pendingInquiry
+          ? { assessmentCaseRef: projection.pendingInquiry }
+          : {}),
+        ...(projection.activeDecisionId
+          ? { decisionRef: { decisionId: projection.activeDecisionId } }
+          : {}),
+        validUntil,
+      },
+      projection,
+    );
+  }
+
+  /**
+   * Retained for legacy callers/tests verifying delivery policy invariants.
+   * Never truncates `validUntil` to 30s on processing/waiting constraints.
+   */
   localize(
     result: TodaySuggestionV2,
     projection: Pick<TodaySuggestionConstraintProjection, 'locale'> &
@@ -145,21 +282,19 @@ export class TodaySuggestionDeliveryPolicy {
       ...draft.evidenceCodes,
       ...projection.constraints.filter((code) => EVIDENCE_CODES.has(code)),
     ];
-    const evidence: TodaySuggestionEvidence[] = [...new Set(evidenceCodes)]
-      .filter((code) => Boolean(EVIDENCE_CODES.has(code)))
-      .slice(0, 3)
-      .map((code) => {
-        return {
-          code,
-          label: this.text(projection.locale, `evidence.${code}`),
-          evidenceRefs: [
-            `fact:${projection.factHash}`,
-            ...(projection.constraints.includes(code as never)
-              ? [`constraint:${projection.constraintHash}`]
-              : []),
-          ],
-        };
-      });
+    const evidence = [...new Set(evidenceCodes)]
+      .filter((code) => EVIDENCE_CODES.has(code))
+      .slice(0, 4)
+      .map((code) => ({
+        code,
+        label: this.text(projection.locale, `evidence.${code}`),
+        evidenceRefs: [
+          `fact:${projection.factHash}`,
+          ...(projection.constraints.includes(code as never)
+            ? [`constraint:${projection.constraintHash}`]
+            : []),
+        ],
+      }));
     const primaryIntent: TodaySuggestionIntent = {
       type: 'ASK_COACH',
       label: this.text(projection.locale, 'intents.ASK_COACH'),
@@ -167,29 +302,7 @@ export class TodaySuggestionDeliveryPolicy {
         ? 'today-high-concern'
         : 'today-suggestion',
     };
-    let validUntil = projection.validUntil.getTime();
-    if (
-      args.state === 'FACT_FALLBACK' ||
-      args.reasonCode === 'AI_NOT_CONFIGURED'
-    ) {
-      validUntil = Math.min(validUntil, Date.now() + 60_000);
-    }
-    if (
-      projection.constraints.some((code) =>
-        ['ACTIVITY_PROCESSING_PENDING', 'WAITING_FOR_DATA'].includes(code),
-      )
-    ) {
-      validUntil = Math.min(validUntil, Date.now() + 30_000);
-    }
-    if (draft.recommendation.kind === 'TRAIN') {
-      const duration = draft.recommendation.durationMinutes
-        ? draft.recommendation.durationMinutes * 60
-        : (todaySuggestionScheduledWorkout(projection, draft)
-            ?.plannedDurationSeconds ?? 1_800);
-      const latestStart = projection.validUntil.getTime() - duration * 1_000;
-      if (latestStart > Date.now())
-        validUntil = Math.min(validUntil, latestStart);
-    }
+    const validUntil = projection.validUntil.getTime();
     return this.localize(
       {
         version: 2,

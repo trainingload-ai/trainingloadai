@@ -125,12 +125,10 @@ export class TodaySuggestionGuidanceService {
         ?.status === 'LIMITED'
     )
       return { status: 'UNAVAILABLE' as const, sessionId: null, context: null };
+    const expectedHash = projection.whitelistTriggerHash ?? projection.factHash;
     const current =
       stored &&
-      stored.validUntil &&
-      stored.validUntil.getTime() > Date.now() &&
-      stored.signatureHash === projection.factHash &&
-      stored.constraintHash === projection.constraintHash &&
+      stored.signatureHash === expectedHash &&
       stored.date === projection.date;
     const structured = stored?.structuredResult as {
       primaryIntent?: { type: string; activityId?: string };

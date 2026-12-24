@@ -1,4 +1,3 @@
-
 import { PlanStartService } from '../plan/application/plan-start.service';
 import { PlanStartAssessmentService } from './plan-start-assessment.service';
 import { TodaySuggestionGuidanceService } from './today-suggestion/today-suggestion-guidance.service';
@@ -51,11 +50,15 @@ import {
   CoachActionService,
   CoachActionUndoError,
 } from './core/coach-action.service';
-import { normalizeCoachUserMessage, writeCoachSse } from './core/coach-message.util';
+import {
+  normalizeCoachUserMessage,
+  writeCoachSse,
+} from './core/coach-message.util';
 import { resolveSupportedLocale } from '@/utils/locale.util';
 import { TodaySuggestionBodyDto } from './dto/today-suggestion.dto';
 import {
   TodaySuggestionInteractionDto,
+  TodaySuggestionOpenDto,
   TodaySuggestionReminderDto,
 } from './dto/today-suggestion-action.dto';
 import type { TodaySuggestionInteractionInput } from '@shared/ai-today-suggestion-contract';
@@ -346,6 +349,26 @@ export class AiController {
     });
   }
 
+  @Post('today-suggestion/open')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
+  openTodaySuggestion(
+    @CurrentUserId() userId: string,
+    @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
+    @Body() body: TodaySuggestionOpenDto = {},
+  ) {
+    if (publicDemo) {
+      return {
+        ok: true as const,
+        openedGenerationToken: null,
+        openedAt: null,
+      };
+    }
+    return this.todaySuggestionEngagement.markOpened({
+      userId,
+      generationToken: body?.generationToken,
+    });
+  }
+
   @Post('today-suggestion/:generationToken/interactions')
   recordTodaySuggestionInteraction(
     @CurrentUserId() userId: string,
@@ -601,7 +624,8 @@ export class AiController {
       startDate: body.startDate,
       revision: body.revision,
       choice: body.choice,
-      previewId: typeof body.previewId === 'string' ? body.previewId : undefined,
+      previewId:
+        typeof body.previewId === 'string' ? body.previewId : undefined,
     });
   }
 
@@ -878,7 +902,13 @@ export class AiController {
         if (command)
           body = { ...body, protocolVersion: 2, runCommand: command };
       }
-      await this.coachTurns.run({ userId, session, body, idempotencyKey, sink });
+      await this.coachTurns.run({
+        userId,
+        session,
+        body,
+        idempotencyKey,
+        sink,
+      });
     } catch (err) {
       const safeMessage =
         err instanceof BusinessException

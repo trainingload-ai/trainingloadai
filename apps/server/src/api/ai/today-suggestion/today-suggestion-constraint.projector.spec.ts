@@ -136,14 +136,294 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
   it('checks current access and runtime availability for previously generated advice', async () => {
     expect(await buildProjector({}).readCacheContext('u1')).toEqual({
       allowed: true,
+      featureAllowed: true,
       timezone: 'Asia/Shanghai',
     });
     expect(
       await buildProjector({ allowed: false }).readCacheContext('u1'),
-    ).toMatchObject({ allowed: false });
+    ).toMatchObject({ allowed: false, featureAllowed: false });
     expect(
       await buildProjector({ aiState: 'disabled' }).readCacheContext('u1'),
-    ).toMatchObject({ allowed: false });
+    ).toMatchObject({ allowed: false, featureAllowed: true });
+  });
+
+  it('separates allowAi from featureAllowed so consented free users get ACCESS_DENIED without calling facts.build or touching athlete.md', async () => {
+    const factsBuild = jest.fn(async () => ({
+      revision: 'disabled',
+      status: 'DISABLED',
+      health: null,
+      memory: null,
+    }));
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        buildContext: jest.fn(async () => ({
+          factHash: 'exec-hash',
+          contextId: null,
+          recentEvents: [],
+          plan: null,
+          anchor: { anchorDate: '2026-12-24', timezone: 'Asia/Shanghai' },
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+            completionState: 'NO_WORKOUT',
+          },
+          tomorrow: { plannedWorkouts: [] },
+          recentLoad: {},
+          competitionContext: {},
+        })),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: {
+            caseId: null,
+            caseStatus: null,
+            assessmentId: 'asmt-1',
+            state: 'STRAINED',
+            decisionReadiness: 'READY',
+            evidenceHash: 'ev-1',
+            safetyFlags: ['OVERLOAD'],
+            decisionId: null,
+            expiresAt: '2026-12-25T00:00:00.000Z',
+          },
+          decisionReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+        forFactRevision: jest.fn((state) => state),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-23T10:00:00.000Z',
+            readyCount: 10,
+            processing: [],
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-23T10:00:00.000Z' },
+        ]),
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: 'enabled', provider: 'test' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: false } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: jest.fn(async () => []) } as never,
+      { build: factsBuild, memoryRevision: jest.fn() } as never,
+      { calendarDayMarker: { findMany: jest.fn(async () => []) } } as never,
+      { current: jest.fn(async () => null) } as never,
+    );
+
+    const freeConsented = await projector.project({
+      userId: 'free-user',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(freeConsented.allowAi).toBe(true);
+    expect(freeConsented.featureAllowed).toBe(false);
+    expect(freeConsented.accessState).toBe('ACCESS_DENIED');
+    expect(factsBuild).not.toHaveBeenCalled();
+
+    const unconsented = await projector.project({
+      userId: 'free-user',
+      locale: 'zh',
+      allowAi: false,
+    });
+    expect(unconsented.allowAi).toBe(false);
+    expect(unconsented.accessState).toBe('AI_DISABLED');
+    expect(factsBuild).not.toHaveBeenCalled();
+  });
+
+  it('keeps whitelistTriggerHash stable across health pushes, weather changes, and processing counts, while invalidating on READY activity or plan changes', async () => {
+    let sharedFactRevision = 'health-rev-1';
+    let processing = [{ status: 'ANALYZING', count: 0 }];
+    let weatherTemp = 15;
+    let readyCount = 10;
+
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        buildContext: jest.fn(async () => ({
+          factHash: 'exec-hash',
+          contextId: null,
+          recentEvents: [],
+          plan: {
+            id: 'plan-1',
+            status: 'ACTIVE',
+            title: 'Plan',
+            goal: '10K',
+            currentWeekIndex: 1,
+            updatedAt: '2026-12-24T00:00:00.000Z',
+          },
+          anchor: { anchorDate: '2026-12-24', timezone: 'Asia/Shanghai' },
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+            completionState: 'NO_WORKOUT',
+          },
+          tomorrow: { plannedWorkouts: [] },
+          recentLoad: {
+            previousWeekLoad: 20,
+            currentWeekLoad: 140,
+            weekToDateLoadChangePercent: 600,
+          },
+          competitionContext: {},
+        })),
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: {
+            caseId: null,
+            caseStatus: null,
+            assessmentId: 'asmt-strained',
+            state: 'STRAINED',
+            decisionReadiness: 'READY',
+            evidenceHash: 'ev-1',
+            safetyFlags: ['HIGH_ACUTE_LOAD'],
+            factRevision: 'older-health-rev',
+            decisionId: null,
+            expiresAt: '2026-12-25T00:00:00.000Z',
+          },
+          decisionReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+        forFactRevision: jest.fn((state) => ({
+          ...state,
+          assessmentCoverage: 'UNVERIFIED',
+          athleteState: null,
+        })),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence: jest.fn(async () => ({
+          activities: {
+            latestReadyAt: '2026-12-23T10:00:00.000Z',
+            readyCount,
+            processing,
+          },
+        })),
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-23T10:00:00.000Z' },
+        ]),
+        snapshot: jest.fn(async () => ({
+          kind: 'training_data_coverage',
+          asOf: '2026-12-24T08:00:00.000Z',
+          window: { days: 35, since: '2026-11-19T08:00:00.000Z' },
+          availableActivityImportMethods: {
+            fileUpload: { enabled: true, formats: ['FIT', 'TCX', 'GPX'] },
+            providers: [],
+          },
+          activities: {
+            latestReadyAt: '2026-12-23T10:00:00.000Z',
+            readyCount,
+            bySource: [],
+            processing,
+          },
+          imports: { activeBatchCount: 0, recentBatches: [] },
+          signals: {
+            hasConnectedActivityImport: false,
+            hasAutomaticActivityImport: false,
+            hasRecentFileImport: false,
+            syncInProgress: false,
+            syncError: false,
+            activityProcessingPending: processing.some((p) => p.count > 0),
+          },
+          integrations: [],
+        })),
+      } as never,
+      {
+        getTodayWeatherContext: jest.fn(async () => ({
+          impact: { status: 'available', temperatureC: weatherTemp },
+          attribution: null,
+        })),
+      } as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: 'enabled', provider: 'test' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: jest.fn(async () => []) } as never,
+      {
+        build: jest.fn(async () => ({
+          revision: sharedFactRevision,
+          status: 'AVAILABLE',
+          health: { sleepScore: 62, hrv: 41 },
+          memory: { semanticRevision: 'mem-1', markdown: 'Left knee watch' },
+        })),
+      } as never,
+      { calendarDayMarker: { findMany: jest.fn(async () => []) } } as never,
+      { current: jest.fn(async () => null) } as never,
+    );
+
+    const first = await projector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+      location: {
+        latitude: 31.2,
+        longitude: 121.4,
+        accuracyMeters: 20,
+        capturedAt: '2026-12-24T08:00:00.000Z',
+      },
+    });
+    // Preserves STRAINED + safetyFlags in lightContext even when forFactRevision marks UNVERIFIED
+    expect(first.lightContext.athleteState).toMatchObject({
+      state: 'STRAINED',
+      safetyFlags: ['HIGH_ACUTE_LOAD'],
+    });
+    // Suppresses absurd +600% weekly spike on low baseline
+    expect(
+      (first.lightContext.load as Record<string, unknown>)
+        .weekToDateLoadChangePercent,
+    ).toBeNull();
+
+    // Mutate noise sources: daytime health revision, weather, and processing count
+    sharedFactRevision = 'health-rev-999-steps-pushed';
+    weatherTemp = 28;
+    processing = [{ status: 'ANALYZING', count: 2 }];
+
+    const afterNoise = await projector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+      location: null,
+    });
+    expect(afterNoise.whitelistTriggerHash).toBe(first.whitelistTriggerHash);
+    expect(afterNoise.isSyncing).toBe(true);
+
+    // Mutate T2 whitelist anchor: new READY activity arrives
+    processing = [];
+    readyCount = 11;
+    const afterReadyActivity = await projector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(afterReadyActivity.whitelistTriggerHash).not.toBe(
+      first.whitelistTriggerHash,
+    );
+    expect(afterReadyActivity.activityTriggerHash).not.toBe(
+      first.activityTriggerHash,
+    );
+    expect(afterReadyActivity.planTriggerHash).toBe(first.planTriggerHash);
   });
 
   it('projects today/tomorrow day markers into constraints, lightContext, factHash, and constraintHash', async () => {
@@ -350,7 +630,28 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
         })),
         recentActivityFacts: jest.fn(async () => [{ hashId: 'act-1' }]),
         snapshot: jest.fn(async () => ({
-          signals: { syncInProgress: false },
+          kind: 'training_data_coverage',
+          asOf: '2026-12-24T08:00:00.000Z',
+          window: { days: 35, since: '2026-11-19T08:00:00.000Z' },
+          availableActivityImportMethods: {
+            fileUpload: { enabled: true, formats: ['FIT', 'TCX', 'GPX'] },
+            providers: [],
+          },
+          activities: {
+            latestReadyAt: '2026-12-23T10:00:00.000Z',
+            readyCount,
+            bySource: [],
+            processing,
+          },
+          imports: { activeBatchCount: 0, recentBatches: [] },
+          signals: {
+            hasConnectedActivityImport: false,
+            hasAutomaticActivityImport: false,
+            hasRecentFileImport: false,
+            syncInProgress: false,
+            syncError: false,
+            activityProcessingPending: processing.some((p) => p.count > 0),
+          },
           integrations: [],
         })),
       } as never,
@@ -383,7 +684,6 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
     });
     expect(unavailable.pendingCalendarDraftReadStatus).toBe('UNAVAILABLE');
     expect(unavailable.trainingFactVersion).toBeNull();
-    expect(unavailable.factHash).not.toBe(baseline.factHash);
     expect(unavailable.constraintHash).not.toBe(baseline.constraintHash);
   });
 

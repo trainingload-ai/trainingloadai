@@ -5347,7 +5347,23 @@
         "tsb": "TSB {value}",
         "loadDrift": "Load {value}",
         "recentActivity": "Recent training"
-      }
+      },
+      "aiDisabledHeadline": "AI Coach consent is off",
+      "aiDisabledSummary": "Enable AI data consent so your coach can proactively alert you to overload, recovery changes, or schedule adjustments.",
+      "enableAiConsent": "Enable AI consent",
+      "accessDeniedHeadline": "Unlock proactive AI Coach insights",
+      "accessDeniedSummary": "Upgrade your membership to unlock proactive AI overload warnings and daily training adjustments.",
+      "unlockMembership": "Upgrade membership",
+      "syncingHeadline": "Syncing training data",
+      "syncingSummary": "Your latest activities are syncing. Your AI Coach will share a fresh insight once processing completes.",
+      "syncingBadge": "Syncing",
+      "generatingHeadline": "Analyzing your latest training",
+      "generatingSummary": "Your AI Coach is reviewing your recent load, recovery, and schedule.",
+      "generatingBadge": "Updating",
+      "errorHeadline": "AI Coach temporarily unavailable",
+      "retryAction": "Retry",
+      "newInsightBadge": "New AI Coach insight",
+      "suggestedActionLabel": "Suggested next step"
     },
     "stateInquiry": {
       "tag": "State check",

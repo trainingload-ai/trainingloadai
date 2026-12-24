@@ -143,13 +143,14 @@ export class ActivityReadService {
   async dataCoverageSince(userId: string, since: Date) {
     const readyWhere = readyActivityWhere({
       userId,
+      mergedIntoActivityId: null,
       startTime: { gte: since },
     });
     const [readyCount, latestReady, sourceRows, processingRows] =
       await Promise.all([
         this.prisma.activity.count({ where: readyWhere }),
         this.prisma.activity.findFirst({
-          where: readyActivityWhere({ userId }),
+          where: readyActivityWhere({ userId, mergedIntoActivityId: null }),
           orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
           select: { startTime: true, readyAt: true },
         }),
@@ -168,10 +169,13 @@ export class ActivityReadService {
           where: {
             userId,
             state: 1,
-            NOT: {
-              OR: [
-                { processingStatus: ActivityProcessingStatus.READY },
-                { readyAt: { not: null } },
+            mergedIntoActivityId: null,
+            readyAt: null,
+            processingStatus: {
+              notIn: [
+                ActivityProcessingStatus.READY,
+                ActivityProcessingStatus.FAILED,
+                ActivityProcessingStatus.PARTIAL_FAILED,
               ],
             },
           },

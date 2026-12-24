@@ -90,6 +90,7 @@ export type TodayAdviceCoachState = {
     evidenceHash: string;
     decisionId: string | null;
     expiresAt: string;
+    safetyFlags?: string[];
     factRevision?: string | null;
     memorySemanticRevision?: string | null;
   } | null;
@@ -205,6 +206,11 @@ export class CoachStateContextService {
           state: latest.state,
           decisionReadiness: latest.decisionReadiness,
           evidenceHash: latest.evidenceHash,
+          safetyFlags: Array.isArray(latest.safetyFlags)
+            ? latest.safetyFlags
+                .map((flag) => String(flag ?? '').trim())
+                .filter(Boolean)
+            : [],
           factRevision: text(
             asRecord(latest.evidenceSnapshot)?.coachFactRevision,
           ),
@@ -273,6 +279,11 @@ export class CoachStateContextService {
           state: row.assessment.state,
           decisionReadiness: row.assessment.decisionReadiness,
           evidenceHash: row.evidenceHash,
+          safetyFlags: Array.isArray(row.assessment.safetyFlags)
+            ? row.assessment.safetyFlags
+                .map((flag) => String(flag ?? '').trim())
+                .filter(Boolean)
+            : [],
           factRevision: text(
             asRecord(row.assessment.evidenceSnapshot)?.coachFactRevision,
           ),
