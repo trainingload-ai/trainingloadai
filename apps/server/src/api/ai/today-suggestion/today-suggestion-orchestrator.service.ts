@@ -585,9 +585,15 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
    * explicit i18n context, preventing headless/empty requests from writing an
    * unintended `en` row for non-English athletes.
    */
-  async resolvePreferredLocale(userId: string): Promise<SupportedAppLocale> {
+  async resolvePreferredLocale(
+    userId: string,
+    fallbackLocale?: string | null,
+  ): Promise<SupportedAppLocale> {
     const { locale } = await this.resolveBackgroundLocale(userId);
-    return locale ? resolveSupportedLocale(locale) : 'en';
+    if (locale) return resolveSupportedLocale(locale);
+    return fallbackLocale?.trim()
+      ? resolveSupportedLocale(fallbackLocale)
+      : 'en';
   }
 
   private async triggerBackgroundRefresh(

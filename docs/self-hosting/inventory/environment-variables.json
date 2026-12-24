@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 985
+          "line": 1022
         }
       ]
     },
@@ -1073,7 +1073,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 218
+          "line": 221
         }
       ]
     },
@@ -1090,7 +1090,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 217
+          "line": 220
         }
       ]
     },
@@ -1500,7 +1500,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 227
+          "line": 230
         }
       ]
     },
@@ -1517,7 +1517,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 226
+          "line": 229
         }
       ]
     },

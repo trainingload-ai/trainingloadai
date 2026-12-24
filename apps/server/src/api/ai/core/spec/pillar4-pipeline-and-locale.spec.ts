@@ -1,6 +1,15 @@
+jest.mock('@thallesp/nestjs-better-auth', () => ({
+  AuthService: class AuthService {},
+  Session: () => () => undefined,
+}));
+jest.mock('@/oauth/oauth-hybrid-auth.guard', () => ({
+  OAuthHybridAuthGuard: class OAuthHybridAuthGuard {},
+}));
+
 import { describe, expect, it, jest } from '@jest/globals';
 import { matchWorkoutDay } from '@/api/plan/application/workout-day-matching';
 import { ActivityReadService } from '@/api/activity/activity-read.service';
+import { AiController } from '../../ai.controller';
 import { TodaySuggestionOrchestratorService } from '../../today-suggestion/today-suggestion-orchestrator.service';
 import { TodaySuggestionConstraintProjector } from '../../today-suggestion/today-suggestion-constraint.projector';
 import { TodaySuggestionAgentService } from '../../today-suggestion/today-suggestion-agent.service';
@@ -521,5 +530,69 @@ describe('Pillar 4 I-09 & I-08-C: Locale normalization, single-row convergence, 
     expect(ATHLETE_FACING_COACH_VOICE_PROMPT_LINES.join('\n')).toContain(
       'heart-rate TRIMP is naturally low',
     );
+  });
+
+  it('uses persisted preferred locale instead of default en when body.locale and x-lang are empty', async () => {
+    const get = jest.fn(async (args: { locale: string }) => ({
+      version: 3,
+      accessState: 'ENABLED',
+      refreshState: 'IDLE',
+      suggestion: {
+        date: '2026-12-24',
+        generationToken: 'tok-1',
+        triggerReason: 'DAY_ROLLOVER',
+        generatedAt: '2026-12-24T01:00:00.000Z',
+        hasUnreadUpdate: false,
+        headline: args.locale === 'zh-hant' ? '今天游得很穩' : 'Wrong locale',
+        summary: '保持輕鬆節奏。',
+        recommendation: { kind: 'CHECK_IN' },
+        confidence: 'HIGH',
+        evidence: [],
+        primaryIntent: null,
+        validUntil: '2026-12-25T00:00:00.000Z',
+      },
+    }));
+    const resolvePreferredLocale = jest.fn(async () => 'zh-hant' as const);
+    const controller = new AiController(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {
+        get,
+        resolvePreferredLocale,
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { isGranted: async () => true } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const res = (await controller.postTodaySuggestion(
+      'u_381b16a29e53',
+      null,
+      { locale: '', timezone: 'Asia/Taipei', contractVersion: 3 },
+      undefined,
+      undefined,
+      undefined,
+      'en-US,en;q=0.9',
+    )) as { suggestion?: { headline?: string } };
+
+    expect(resolvePreferredLocale).toHaveBeenCalledWith(
+      'u_381b16a29e53',
+      'en-US',
+    );
+    expect(get).toHaveBeenCalledWith(
+      expect.objectContaining({
+        locale: 'zh-hant',
+      }),
+    );
+    expect(res.suggestion?.headline).toBe('今天游得很穩');
   });
 });

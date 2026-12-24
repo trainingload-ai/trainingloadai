@@ -54,7 +54,10 @@ import {
   normalizeCoachUserMessage,
   writeCoachSse,
 } from './core/coach-message.util';
-import { resolveSupportedLocale } from '@/utils/locale.util';
+import {
+  resolveSupportedLocale,
+  type SupportedAppLocale,
+} from '@/utils/locale.util';
 import { TodaySuggestionBodyDto } from './dto/today-suggestion.dto';
 import {
   TodaySuggestionInteractionDto,
@@ -274,17 +277,20 @@ export class AiController {
     @CurrentUserId() userId: string,
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Body() body: PlanExecutionAdviceBody = {},
+    @Query('lang') langQuery?: string,
+    @Headers('x-lang') xLang?: string,
+    @Headers('accept-language') acceptLanguage?: string,
   ): Promise<PlanExecutionAdviceResult> {
     const allowAi = publicDemo
       ? true
       : await this.aiDataConsent.isGranted(userId);
-    const rawRequestedLocale =
-      body.locale?.trim() || I18nContext.current()?.lang?.trim() || null;
-    const locale = rawRequestedLocale
-      ? resolveSupportedLocale(rawRequestedLocale)
-      : typeof this.todaySuggestion?.resolvePreferredLocale === 'function'
-        ? await this.todaySuggestion.resolvePreferredLocale(userId)
-        : 'en';
+    const locale = await this.resolveExplicitOrPreferredLocale({
+      userId,
+      bodyLocale: body.locale,
+      xLang,
+      queryLang: langQuery,
+      acceptLanguage,
+    });
     return this.planExecutionAdvice.generatePlanExecutionAdvice({
       userId,
       locale,
@@ -302,17 +308,20 @@ export class AiController {
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Body() body: TodaySuggestionBodyDto = {},
     @Query('contractVersion') contractVersionQuery?: string,
+    @Query('lang') langQuery?: string,
+    @Headers('x-lang') xLang?: string,
+    @Headers('accept-language') acceptLanguage?: string,
   ) {
     const allowAi = publicDemo
       ? true
       : await this.aiDataConsent.isGranted(userId);
-    const rawRequestedLocale =
-      body.locale?.trim() || I18nContext.current()?.lang?.trim() || null;
-    const locale = rawRequestedLocale
-      ? resolveSupportedLocale(rawRequestedLocale)
-      : typeof this.todaySuggestion?.resolvePreferredLocale === 'function'
-        ? await this.todaySuggestion.resolvePreferredLocale(userId)
-        : 'en';
+    const locale = await this.resolveExplicitOrPreferredLocale({
+      userId,
+      bodyLocale: body.locale,
+      xLang,
+      queryLang: langQuery,
+      acceptLanguage,
+    });
     const contractVersion = this.resolveTodaySuggestionContractVersion(
       body.contractVersion ?? contractVersionQuery,
     );
@@ -341,6 +350,34 @@ export class AiController {
       locale,
       cached: cachedOnly,
     });
+  }
+
+  private async resolveExplicitOrPreferredLocale(args: {
+    userId: string;
+    bodyLocale?: string | null;
+    xLang?: string | null;
+    queryLang?: string | null;
+    acceptLanguage?: string | null;
+  }): Promise<SupportedAppLocale> {
+    const explicit =
+      args.bodyLocale?.trim() ||
+      args.xLang?.trim() ||
+      args.queryLang?.trim() ||
+      null;
+    if (explicit) {
+      return resolveSupportedLocale(explicit);
+    }
+    const primaryAcceptLanguage =
+      args.acceptLanguage?.split(',')[0]?.split(';')[0]?.trim() || null;
+    if (typeof this.todaySuggestion?.resolvePreferredLocale === 'function') {
+      return this.todaySuggestion.resolvePreferredLocale(
+        args.userId,
+        primaryAcceptLanguage,
+      );
+    }
+    return primaryAcceptLanguage
+      ? resolveSupportedLocale(primaryAcceptLanguage)
+      : 'en';
   }
 
   private resolveTodaySuggestionContractVersion(
