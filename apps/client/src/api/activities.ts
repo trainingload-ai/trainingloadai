@@ -3,6 +3,7 @@ import { apiFetch } from "@/lib/api";
 import type { TrackFileInspectionResponse } from "@shared/track-file-contract";
 import type { ActivityTitleSource } from "@shared/activity-title";
 import type { ActivityWeatherSnapshot } from "@shared/activity-weather";
+import type { ActivityStrengthFusionSummary } from "@shared/strength-activity";
 
 // Sport type enum
 export enum SportType {
@@ -312,6 +313,7 @@ export interface Activity {
     sportType: string;
     source: "MANUAL" | "AUTO" | "AI" | "AUTO_MATCH";
   } | null;
+  strengthFusion?: ActivityStrengthFusionSummary | null;
 }
 
 export interface ActivityLap {

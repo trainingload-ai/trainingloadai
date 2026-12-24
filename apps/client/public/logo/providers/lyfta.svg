@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" fill="none">
+  <defs>
+    <linearGradient id="lyfta-accent" x1="36" y1="32" x2="148" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" fill="#14171F" />
+  <!-- Stylized L-barbell upward lift mark -->
+  <path
+    d="M52 38C52 33.5817 55.5817 30 60 30H74C78.4183 30 82 33.5817 82 38V118H132C136.418 118 140 121.582 140 126V140C140 144.418 136.418 148 132 148H60C55.5817 148 52 144.418 52 140V38Z"
+    fill="#F8FAFC"
+  />
+  <path
+    d="M100 66L124 42L148 66"
+    stroke="url(#lyfta-accent)"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M124 44V98"
+    stroke="url(#lyfta-accent)"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+</svg>

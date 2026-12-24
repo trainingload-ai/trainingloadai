@@ -2312,6 +2312,23 @@
         "open": "重量指定なし",
         "bodyweight": "自重",
         "assisted": "補助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "統合済み記録",
+        "badgeAriaLabel": "統合された筋トレ記録：{physiology} と {strength}。データソースを表示",
+        "popoverTitle": "データソースの内訳",
+        "popoverDescription": "心拍数とトレーニング負荷はウォッチ記録、種目・セット・重量の詳細は筋トレアプリから統合されています。",
+        "physiologySourceLabel": "心拍数・負荷ソース",
+        "strengthSourceLabel": "種目・セットソース",
+        "exerciseSetSummary": "{exercises} 種目 · {sets} セット",
+        "unmergeAction": "2つの独立したアクティビティに分割",
+        "confirmTitle": "2つの独立したアクティビティに分割しますか？",
+        "confirmDescription": "{physiology} と {strength} が別々のアクティビティに戻ります。トレーニング負荷は再計算され、これら2件は今後自動統合されません。",
+        "confirmCancel": "キャンセル",
+        "confirmProceed": "分割する",
+        "confirmPending": "分割中…",
+        "unmergeSuccess": "2つの独立したアクティビティに分割しました",
+        "unmergeFailed": "アクティビティの分割に失敗しました"
       }
     }
   },

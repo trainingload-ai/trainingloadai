@@ -189,6 +189,15 @@ export class ActivityController {
     return this.strengthActivityService.finish(hashId, userId, dto);
   }
 
+  @Post(':hashId/strength-fusion/unmerge')
+  @HttpCode(200)
+  unmergeActivityStrengthFusion(
+    @ActivityHashId() hashId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.strengthActivityService.unmergeStrengthFusion(hashId, userId);
+  }
+
   /** 单活动 AI 复盘快照 */
   @Get(':hashId/ai-review')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.ACTIVITIES_READ)

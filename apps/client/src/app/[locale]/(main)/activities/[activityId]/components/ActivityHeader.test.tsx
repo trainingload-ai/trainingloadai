@@ -214,4 +214,26 @@ describe("ActivityHeader sport type chip", () => {
     ).toBeVisible();
     expect(screen.queryByText("轻松跑 · 20 分钟")).not.toBeInTheDocument();
   });
+
+  it("renders dual-source fusion badge in header when strengthFusion is present", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          sportType: "STRENGTH",
+          subSportType: "STRENGTH_TRAINING",
+          thirdPartyProvider: "garmin",
+          strengthFusion: {
+            fusionId: "fusion-hdr-1",
+            physiologyProvider: "garmin",
+            strengthProvider: "lyfta",
+            canUnmerge: true,
+          },
+        }}
+      />,
+    );
+
+    expect(container.querySelector('[data-provider-logo="garmin"]')).not.toBeNull();
+    expect(container.querySelector('[data-provider-logo="lyfta"]')).not.toBeNull();
+  });
 });

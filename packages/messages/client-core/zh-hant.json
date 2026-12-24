@@ -2405,6 +2405,23 @@
         "open": "重量自選",
         "bodyweight": "自體重量",
         "assisted": "輔助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "已融合紀錄",
+        "badgeAriaLabel": "雙源融合肌力紀錄：{physiology} 與 {strength}，檢視資料來源",
+        "popoverTitle": "資料來源說明",
+        "popoverDescription": "心率曲線與訓練負荷來自手錶紀錄，動作、組數與負重明細來自肌力訓練 App。",
+        "physiologySourceLabel": "心率與負荷來源",
+        "strengthSourceLabel": "動作與組數來源",
+        "exerciseSetSummary": "{exercises} 個動作 · {sets} 組",
+        "unmergeAction": "拆分為兩筆獨立活動",
+        "confirmTitle": "拆分為兩筆獨立活動？",
+        "confirmDescription": "{physiology} 與 {strength} 將恢復為兩筆獨立活動，系統會重新計算訓練負荷，且這兩筆紀錄之後不會再次自動合併。",
+        "confirmCancel": "取消",
+        "confirmProceed": "確認拆分",
+        "confirmPending": "拆分中…",
+        "unmergeSuccess": "已拆分為兩筆獨立活動",
+        "unmergeFailed": "拆分活動失敗"
       }
     }
   },

@@ -44,6 +44,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ActivitySessionRpeControl } from "./ActivitySessionRpeControl";
+import { ActivityStrengthFusionBadge } from "./ActivityStrengthFusionBadge";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { resolveActivityDisplayTimezone } from "@/lib/user-timezone";
 import { getThirdPartyProviderName } from "@deployment/provider-presentation";
@@ -397,18 +398,25 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-mobile-caption text-muted-foreground pc:text-caption">
-          <span className="inline-flex min-w-0 items-center gap-2">
-            {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
-              <ThirdPartyProviderLogo
-                provider={activity.thirdPartyProvider!}
-                size="sm"
-              />
-            ) : (
-              <HugeIcon icon={Database01Icon} className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            )}
-            <span className="sr-only">{tDetail("source")}：</span>
-            <span className="truncate">{source}</span>
-          </span>
+          {activity.strengthFusion ? (
+            <ActivityStrengthFusionBadge
+              activity={activity}
+              readOnly={readOnly}
+            />
+          ) : (
+            <span className="inline-flex min-w-0 items-center gap-2">
+              {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
+                <ThirdPartyProviderLogo
+                  provider={activity.thirdPartyProvider!}
+                  size="sm"
+                />
+              ) : (
+                <HugeIcon icon={Database01Icon} className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              )}
+              <span className="sr-only">{tDetail("source")}：</span>
+              <span className="truncate">{source}</span>
+            </span>
+          )}
           <span aria-hidden className="text-muted-foreground/50">
             ·
           </span>

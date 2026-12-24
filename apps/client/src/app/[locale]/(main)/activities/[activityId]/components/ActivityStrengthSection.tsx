@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { queryKeys } from "@/lib/query-keys";
 import { getStrengthExerciseKey } from "@/lib/strength-catalog";
+import { ActivityStrengthFusionBadge } from "./ActivityStrengthFusionBadge";
 import type {
   ActivityStrengthExerciseV1,
   ActivityStrengthResponse,
@@ -252,7 +253,15 @@ export function ActivityStrengthSection({
             </p>
           ) : null}
         </div>
-        <Badge variant="secondary">{t("readOnly")}</Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          {activity.strengthFusion ? (
+            <ActivityStrengthFusionBadge
+              activity={activity}
+              strengthSummary={response.summary}
+            />
+          ) : null}
+          <Badge variant="secondary">{t("readOnly")}</Badge>
+        </div>
       </CardHeader> : null}
       <CardContent className={embedded ? "flex flex-col gap-3 p-0" : "space-y-3 px-5 pb-5 pt-0"}>
         {showPlanned && response.planned ? (

@@ -2313,6 +2313,23 @@
         "open": "Gewicht frei wählbar",
         "bodyweight": "Körpergewicht",
         "assisted": "Unterstützung {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Zusammengeführt",
+        "badgeAriaLabel": "Zusammengeführte Krafteinheit: {physiology} und {strength}. Quellen anzeigen",
+        "popoverTitle": "Datenquellen im Überblick",
+        "popoverDescription": "Herzfrequenz und Trainingsbelastung stammen von deiner Uhr, während Übungen und Sätze aus deiner Kraft-App kommen.",
+        "physiologySourceLabel": "Herzfrequenz & Belastung",
+        "strengthSourceLabel": "Übungen & Sätze",
+        "exerciseSetSummary": "{exercises} Übungen · {sets} Sätze",
+        "unmergeAction": "In zwei Aktivitäten trennen",
+        "confirmTitle": "In zwei unabhängige Aktivitäten trennen?",
+        "confirmDescription": "{physiology} und {strength} werden wieder als zwei separate Aktivitäten geführt. Die Trainingsbelastung wird neu berechnet und beide Einträge werden nicht erneut automatisch zusammengeführt.",
+        "confirmCancel": "Abbrechen",
+        "confirmProceed": "Aktivitäten trennen",
+        "confirmPending": "Wird getrennt…",
+        "unmergeSuccess": "In zwei unabhängige Aktivitäten getrennt",
+        "unmergeFailed": "Aktivitäten konnten nicht getrennt werden"
       }
     }
   },

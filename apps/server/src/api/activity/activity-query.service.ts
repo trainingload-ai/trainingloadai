@@ -39,6 +39,7 @@ import {
 } from '@/importing/external-activity-mirror.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
 import { resolveEffectiveActivityVo2Max } from '@/analyze/vo2max/vo2max-source';
+import type { ActivityStrengthFusionSummary } from '@shared/strength-activity';
 
 export interface ActivityFilters {
   sportType?: string;
@@ -361,6 +362,17 @@ const ACTIVITY_DETAIL_INCLUDE = {
       externalId: true,
       isPrimary: true,
       metadata: true,
+    },
+  },
+  strengthFusions: {
+    where: { status: 'ACTIVE' as const },
+    take: 1,
+    orderBy: { fusedAt: 'desc' as const },
+    select: {
+      id: true,
+      physiologySourceUid: true,
+      strengthSourceUid: true,
+      matchEvidence: true,
     },
   },
 } satisfies Prisma.ActivityInclude;
@@ -1261,15 +1273,29 @@ export class ActivityQueryService {
           }),
         true,
       );
-    const [urlMap, actualLoad, weather] = await Promise.all([
-      this.thumbJobs.getSucceededThumbUrlVariantMap([activity.id]),
-      frozenSnapshotLoad(fitnessMetricsSnapshot) ??
-        this.loadReadout.getActualLoadForActivity(activity.id),
-      this.activityWeather.read(activity.id, activity.userId),
-    ]);
+    const [urlMap, actualLoad, weather, fusionStrengthStats] =
+      await Promise.all([
+        this.thumbJobs.getSucceededThumbUrlVariantMap([activity.id]),
+        frozenSnapshotLoad(fitnessMetricsSnapshot) ??
+          this.loadReadout.getActualLoadForActivity(activity.id),
+        this.activityWeather.read(activity.id, activity.userId),
+        Array.isArray(activity.strengthFusions) &&
+        activity.strengthFusions.length > 0
+          ? this.readStrengthFusionStats(activity.id)
+          : Promise.resolve(null),
+      ]);
     const urls = urlMap.get(activity.id) ?? null;
+    const aliased = this.withAliases(activity);
     return {
-      ...this.withAliases(activity),
+      ...aliased,
+      ...(aliased.strengthFusion && fusionStrengthStats
+        ? {
+            strengthFusion: {
+              ...aliased.strengthFusion,
+              ...fusionStrengthStats,
+            },
+          }
+        : {}),
       actualLoadSource: actualLoad.actualLoadSource,
       load: actualLoad.actualLoad,
       mapThumbnailUrl: urls?.lightUrl ?? null,
@@ -1296,7 +1322,15 @@ export class ActivityQueryService {
       activitySources?: ReadonlyArray<{
         isPrimary?: boolean | null;
         metadata?: unknown;
+        provider?: string | null;
+        sourceKind?: string | null;
         [key: string]: unknown;
+      }>;
+      strengthFusions?: ReadonlyArray<{
+        id: string;
+        physiologySourceUid: string;
+        strengthSourceUid: string;
+        matchEvidence?: unknown;
       }>;
     },
   >(activity: T) {
@@ -1305,7 +1339,7 @@ export class ActivityQueryService {
     const sanitizedSources = Array.isArray(activity.activitySources)
       ? activity.activitySources.map(({ metadata: _metadata, ...rest }) => rest)
       : undefined;
-    const { planWorkoutLinks, ...restActivity } = activity;
+    const { planWorkoutLinks, strengthFusions, ...restActivity } = activity;
     const primaryLink = Array.isArray(planWorkoutLinks)
       ? planWorkoutLinks[0]
       : undefined;
@@ -1320,17 +1354,135 @@ export class ActivityQueryService {
             source: primaryLink.source,
           }
         : null;
+    const strengthFusion = this.sanitizeStrengthFusionSummary(
+      strengthFusions,
+      activity,
+    );
     return {
       ...restActivity,
       ...(sanitizedSources !== undefined
         ? { activitySources: sanitizedSources }
         : {}),
       ...(planWorkoutLinks !== undefined ? { linkedPlanWorkout } : {}),
+      ...(strengthFusions !== undefined ? { strengthFusion } : {}),
       subSportType: activity.sportDefinitionCode ?? null,
       fitSubSport: activity.subSport ?? null,
       averageSpeed: activity.avgSpeed ?? null,
       deviceName,
       recordingSource,
+    };
+  }
+
+  private sanitizeStrengthFusionSummary(
+    fusions:
+      | ReadonlyArray<{
+          id: string;
+          physiologySourceUid: string;
+          strengthSourceUid: string;
+          matchEvidence?: unknown;
+        }>
+      | undefined,
+    activity: {
+      thirdPartyProvider?: string | null;
+      startTime?: Date | null;
+      elapsedTime?: number | null;
+      timerTime?: number | null;
+    },
+  ): ActivityStrengthFusionSummary | null {
+    const active = Array.isArray(fusions) ? fusions[0] : undefined;
+    if (!active) return null;
+    const evidence =
+      active.matchEvidence &&
+      typeof active.matchEvidence === 'object' &&
+      !Array.isArray(active.matchEvidence)
+        ? (active.matchEvidence as Record<string, unknown>)
+        : null;
+    const physiologyProvider =
+      typeof evidence?.physiologyProvider === 'string' &&
+      evidence.physiologyProvider.trim().length > 0
+        ? evidence.physiologyProvider.trim().toLowerCase()
+        : (activity.thirdPartyProvider?.toLowerCase() ?? 'upload');
+    const strengthProvider =
+      typeof evidence?.strengthProvider === 'string' &&
+      evidence.strengthProvider.trim().length > 0
+        ? evidence.strengthProvider.trim().toLowerCase()
+        : 'unknown';
+    const physiologyStartedAt =
+      typeof evidence?.physiologyStartedAt === 'string'
+        ? evidence.physiologyStartedAt
+        : activity.startTime instanceof Date
+          ? activity.startTime.toISOString()
+          : null;
+    const physiologyDurationSeconds =
+      typeof evidence?.physiologyDurationSecondsSnapshot === 'number' &&
+      Number.isFinite(evidence.physiologyDurationSecondsSnapshot)
+        ? Math.round(evidence.physiologyDurationSecondsSnapshot)
+        : (activity.elapsedTime ?? activity.timerTime ?? null);
+    const strengthStartedAt =
+      typeof evidence?.strengthStartedAt === 'string'
+        ? evidence.strengthStartedAt
+        : null;
+    const strengthDurationSeconds =
+      typeof evidence?.strengthDurationSecondsSnapshot === 'number' &&
+      Number.isFinite(evidence.strengthDurationSecondsSnapshot)
+        ? Math.round(evidence.strengthDurationSecondsSnapshot)
+        : null;
+    return {
+      fusionId: active.id,
+      physiologyProvider,
+      strengthProvider,
+      canUnmerge: true,
+      physiologyStartedAt,
+      physiologyDurationSeconds,
+      strengthStartedAt,
+      strengthDurationSeconds,
+    };
+  }
+
+  private async readStrengthFusionStats(activityId: number) {
+    if (typeof this.prisma.activityStrengthExercise?.findMany !== 'function') {
+      return null;
+    }
+    const exercises = await this.prisma.activityStrengthExercise.findMany({
+      where: { activityId },
+      select: {
+        id: true,
+        sets: {
+          select: {
+            setType: true,
+            completedReps: true,
+            completedAt: true,
+            loadType: true,
+            loadValue: true,
+            loadUnit: true,
+          },
+        },
+      },
+    });
+    let setCount = 0;
+    let volumeLoadKg = 0;
+    let volumeLoadLb = 0;
+    for (const exercise of exercises) {
+      for (const set of exercise.sets) {
+        setCount += 1;
+        if (!set.completedAt || set.setType === 'WARMUP') continue;
+        const reps = Math.max(0, Number(set.completedReps ?? 0));
+        if (
+          (set.loadType === 'ABSOLUTE' ||
+            set.loadType === 'BODYWEIGHT_OFFSET') &&
+          typeof set.loadValue === 'number'
+        ) {
+          const volume = Math.max(0, set.loadValue) * reps;
+          if (set.loadUnit === 'KG') volumeLoadKg += volume;
+          if (set.loadUnit === 'LB') volumeLoadLb += volume;
+        }
+      }
+    }
+    return {
+      strengthExerciseCount: exercises.length,
+      strengthSetCount: setCount,
+      strengthVolumeLoadKg: Math.round(volumeLoadKg * 100) / 100,
+      strengthVolumeLoadLb: Math.round(volumeLoadLb * 100) / 100,
     };
   }
 

@@ -2588,6 +2588,23 @@
         "open": "Open load",
         "bodyweight": "Bodyweight",
         "assisted": "Assisted {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Merged record",
+        "badgeAriaLabel": "Merged strength record: {physiology} and {strength}. View sources",
+        "popoverTitle": "Data source breakdown",
+        "popoverDescription": "Heart rate and training load come from your watch, while exercises and sets come from your strength app.",
+        "physiologySourceLabel": "Heart rate & training load",
+        "strengthSourceLabel": "Exercises & sets",
+        "exerciseSetSummary": "{exercises} exercises · {sets} sets",
+        "unmergeAction": "Split into two activities",
+        "confirmTitle": "Split into two independent activities?",
+        "confirmDescription": "{physiology} and {strength} will become two separate activities. Training load will be recalculated, and these two records will not auto-merge again.",
+        "confirmCancel": "Cancel",
+        "confirmProceed": "Split activities",
+        "confirmPending": "Splitting…",
+        "unmergeSuccess": "Split into two independent activities",
+        "unmergeFailed": "Failed to split activities"
       }
     }
   },

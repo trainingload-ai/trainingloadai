@@ -2312,6 +2312,23 @@
         "open": "중량 자유",
         "bodyweight": "맨몸",
         "assisted": "보조 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "병합된 기록",
+        "badgeAriaLabel": "병합된 근력 기록: {physiology} 및 {strength}. 데이터 출처 보기",
+        "popoverTitle": "데이터 출처 안내",
+        "popoverDescription": "심박수와 훈련 부하는 워치 기록에서, 운동 종목과 세트 상세는 근력 앱에서 가져와 병합되었습니다.",
+        "physiologySourceLabel": "심박수 및 부하 출처",
+        "strengthSourceLabel": "종목 및 세트 출처",
+        "exerciseSetSummary": "{exercises}개 종목 · {sets}세트",
+        "unmergeAction": "두 개의 독립 활동으로 분리",
+        "confirmTitle": "두 개의 독립 활동으로 분리할까요?",
+        "confirmDescription": "{physiology}와(과) {strength} 기록이 별도의 활동으로 복원됩니다. 훈련 부하가 다시 계산되며, 이 두 기록은 이후 자동으로 다시 병합되지 않습니다.",
+        "confirmCancel": "취소",
+        "confirmProceed": "활동 분리",
+        "confirmPending": "분리 중…",
+        "unmergeSuccess": "두 개의 독립 활동으로 분리되었습니다",
+        "unmergeFailed": "활동 분리에 실패했습니다"
       }
     }
   },

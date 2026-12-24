@@ -23,6 +23,7 @@ import { UserQueryModule } from '@/api/user/user-query.module';
 import { ExternalActivitySourceRouter } from './external-activity-source-router.service';
 import { ExternalActivityMirrorService } from './external-activity-mirror.service';
 import { PersonalFileSourceAdapter } from './source-adapters/personal-file-source.adapter';
+import { StrengthDualRecordFusionService } from './strength-dual-record-fusion.service';
 
 @Module({
   imports: [
@@ -48,7 +49,13 @@ import { PersonalFileSourceAdapter } from './source-adapters/personal-file-sourc
       useFactory: (
         file: FileSourceAdapter,
         intervalsIcu: IntervalsIcuSourceAdapter,
-      ) => new SourceAdapterRegistry([file, intervalsIcu, new PersonalFileSourceAdapter('GARMIN_PERSONAL_API'), new PersonalFileSourceAdapter('COROS_MCP')]),
+      ) =>
+        new SourceAdapterRegistry([
+          file,
+          intervalsIcu,
+          new PersonalFileSourceAdapter('GARMIN_PERSONAL_API'),
+          new PersonalFileSourceAdapter('COROS_MCP'),
+        ]),
     },
     CanonicalActivityMaterializer,
     ImportBatchService,
@@ -58,6 +65,7 @@ import { PersonalFileSourceAdapter } from './source-adapters/personal-file-sourc
     ActivityDatasetSelectorService,
     ExternalActivitySourceRouter,
     ExternalActivityMirrorService,
+    StrengthDualRecordFusionService,
   ],
   exports: [
     FileSourceAdapter,
@@ -71,6 +79,7 @@ import { PersonalFileSourceAdapter } from './source-adapters/personal-file-sourc
     ActivityDatasetSelectorService,
     ExternalActivitySourceRouter,
     ExternalActivityMirrorService,
+    StrengthDualRecordFusionService,
     ImportingJobModule,
   ],
 })

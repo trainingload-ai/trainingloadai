@@ -2313,6 +2313,23 @@
         "open": "Carga livre",
         "bodyweight": "Peso corporal",
         "assisted": "Assistência {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Registro mesclado",
+        "badgeAriaLabel": "Registro de força mesclado: {physiology} e {strength}. Ver fontes",
+        "popoverTitle": "Origem dos dados",
+        "popoverDescription": "A frequência cardíaca e a carga vêm do seu relógio, enquanto os exercícios e séries vêm do seu app de treino de força.",
+        "physiologySourceLabel": "Frequência cardíaca e carga",
+        "strengthSourceLabel": "Exercícios e séries",
+        "exerciseSetSummary": "{exercises} exercícios · {sets} séries",
+        "unmergeAction": "Separar em duas atividades",
+        "confirmTitle": "Separar em duas atividades independentes?",
+        "confirmDescription": "{physiology} e {strength} voltarão a ser duas atividades separadas. A carga de treino será recalculada e esses dois registros não serão mesclados automaticamente novamente.",
+        "confirmCancel": "Cancelar",
+        "confirmProceed": "Separar atividades",
+        "confirmPending": "Separando…",
+        "unmergeSuccess": "Separado em duas atividades independentes",
+        "unmergeFailed": "Falha ao separar atividades"
       }
     }
   },

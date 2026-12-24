@@ -2542,6 +2542,23 @@
         "open": "开放重量",
         "bodyweight": "自重",
         "assisted": "辅助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "已融合记录",
+        "badgeAriaLabel": "双源融合力量记录：{physiology} 与 {strength}，查看数据来源",
+        "popoverTitle": "数据来源说明",
+        "popoverDescription": "心率曲线与训练负荷来自手表记录，动作、组数与负重明细来自力量训练 App。",
+        "physiologySourceLabel": "心率与负荷来源",
+        "strengthSourceLabel": "动作与组数来源",
+        "exerciseSetSummary": "{exercises} 个动作 · {sets} 组",
+        "unmergeAction": "拆分为两条独立活动",
+        "confirmTitle": "拆分为两条独立活动？",
+        "confirmDescription": "{physiology} 与 {strength} 将恢复为两条独立活动，系统会重新计算训练负荷，且这两条记录之后不会再次自动合并。",
+        "confirmCancel": "取消",
+        "confirmProceed": "确认拆分",
+        "confirmPending": "拆分中…",
+        "unmergeSuccess": "已拆分为两条独立活动",
+        "unmergeFailed": "拆分活动失败"
       }
     }
   },

@@ -9,5 +9,7 @@ export * from './importing.module';
 export * from './source-adapters/source-adapter.interface';
 export * from './source-adapters/source-adapter.registry';
 export * from './source-adapters/trackswap-canonical.mapper';
+export * from './strength-dual-record-fusion.policy';
+export * from './strength-dual-record-fusion.service';
 export * from './trackswap-file';
 export * from './user-post-process.worker';

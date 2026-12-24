@@ -355,7 +355,12 @@
       "id": "0071_activity_title_source_and_original_title",
       "file": "0071_activity_title_source_and_original_title/migration.sql",
       "sha256": "14eab85b1430c980942d8d7aa63f1aba6a0b5d177e65391f4d5bb14ff919d54a"
+    },
+    {
+      "id": "0072_strength_superset_and_dual_record_fusion",
+      "file": "0072_strength_superset_and_dual_record_fusion/migration.sql",
+      "sha256": "0b93963f8b178996285af0de3a3510a599d65c02856f6870cc79ee1a83e2447f"
     }
   ],
-  "schemaChecksum": "a640ed59b0ae2518d658d2cf6aa15d2738cf9605818c103275467794d0221553"
+  "schemaChecksum": "f85cc2998d1381401802f81b821c384109486d400409fb04e33d5f5b0e949154"
 }

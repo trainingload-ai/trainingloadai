@@ -112,6 +112,10 @@ export class ActivityStrengthExerciseDto {
 
   @IsOptional()
   @IsString()
+  supersetKey?: string;
+
+  @IsOptional()
+  @IsString()
   notes?: string;
 
   @IsArray()

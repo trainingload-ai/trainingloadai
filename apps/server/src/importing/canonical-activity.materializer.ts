@@ -1,7 +1,7 @@
 import { ImportIdentityConflictError } from './import-identity-conflict.error';
 import { importLogId } from './import-log-id';
 import { ImportingJobService } from './importing-job.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
@@ -51,6 +51,7 @@ import { sanitizeActivityRecordSpeeds } from '@/algorithm/instantaneous-speed';
 import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import { providerFromSourceKind } from './external-provider-identity';
 import { replaceCanonicalStrengthRows } from './canonical-strength.materializer';
+import { StrengthDualRecordFusionService } from './strength-dual-record-fusion.service';
 import {
   ACTIVITY_MATERIALIZATION_VERSION,
   datasetRepairFingerprint,
@@ -294,6 +295,8 @@ export class CanonicalActivityMaterializer {
     private readonly sensorFiles: SensorFileQueryService,
     private readonly ingest: ActivityIngestService,
     private readonly jobs: ImportingJobService,
+    @Optional()
+    private readonly strengthFusion?: StrengthDualRecordFusionService,
   ) {}
 
   private publishImport<T>(
@@ -1009,6 +1012,16 @@ export class CanonicalActivityMaterializer {
         args.payload.summary,
         rebuildFallbackTimezone,
       );
+      const activeStrengthFusionCount =
+        typeof tx.activityStrengthFusion?.count === 'function'
+          ? await tx.activityStrengthFusion.count({
+              where: {
+                activityId: args.token.activityId,
+                status: 'ACTIVE',
+              },
+            })
+          : 0;
+      const hasActiveStrengthFusion = activeStrengthFusionCount > 0;
       const mergedTitle = resolveMergedActivityTitle({
         existing: {
           activityName: activity.activityName,
@@ -1016,7 +1029,7 @@ export class CanonicalActivityMaterializer {
           originalTitle: activity.originalTitle,
         },
         incoming: incomingTitle,
-        sameSource: samePrimarySource,
+        sameSource: samePrimarySource && !hasActiveStrengthFusion,
       });
       const updated = await this.ingest.activity(tx).update({
         where: { id: args.token.activityId },
@@ -1070,7 +1083,10 @@ export class CanonicalActivityMaterializer {
           ),
         });
       }
-      if (Array.isArray(args.payload.strengthSets)) {
+      if (
+        Array.isArray(args.payload.strengthSets) &&
+        !hasActiveStrengthFusion
+      ) {
         await replaceCanonicalStrengthRows(
           tx,
           args.token.activityId,
@@ -1276,6 +1292,14 @@ export class CanonicalActivityMaterializer {
         isPrimary: true,
         client: tx,
       });
+
+      if (this.strengthFusion && !hasActiveStrengthFusion) {
+        await this.strengthFusion.tryFuseForWatchActivity({
+          userId: args.userId,
+          activityId: updated.id,
+          tx,
+        });
+      }
 
       return updated;
     });
@@ -2076,6 +2100,13 @@ export class CanonicalActivityMaterializer {
       args.userId,
       resolvedActivity,
     );
+
+    if (this.strengthFusion && !args.itemLockToken) {
+      await this.strengthFusion.tryFuseForWatchActivity({
+        userId: args.userId,
+        activityId: resolvedActivity.id,
+      });
+    }
 
     return {
       activity: resolvedActivity,

@@ -2313,6 +2313,23 @@
         "open": "Charge libre",
         "bodyweight": "Poids du corps",
         "assisted": "Assistance {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Séance fusionnée",
+        "badgeAriaLabel": "Séance de musculation fusionnée : {physiology} et {strength}. Voir les sources",
+        "popoverTitle": "Origine des données",
+        "popoverDescription": "La fréquence cardiaque et la charge proviennent de votre montre, tandis que les exercices et séries proviennent de votre application de musculation.",
+        "physiologySourceLabel": "Fréquence cardiaque et charge",
+        "strengthSourceLabel": "Exercices et séries",
+        "exerciseSetSummary": "{exercises} exercices · {sets} séries",
+        "unmergeAction": "Séparer en deux activités",
+        "confirmTitle": "Séparer en deux activités distinctes ?",
+        "confirmDescription": "{physiology} et {strength} redeviendront deux activités indépendantes. La charge d’entraînement sera recalculée et ces deux séances ne seront plus fusionnées automatiquement.",
+        "confirmCancel": "Annuler",
+        "confirmProceed": "Séparer",
+        "confirmPending": "Séparation…",
+        "unmergeSuccess": "Séparé en deux activités distinctes",
+        "unmergeFailed": "Impossible de séparer les activités"
       }
     }
   },

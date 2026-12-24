@@ -2313,6 +2313,23 @@
         "open": "Carico libero",
         "bodyweight": "Peso corporeo",
         "assisted": "Assistenza {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Attività unita",
+        "badgeAriaLabel": "Attività di forza unita: {physiology} e {strength}. Mostra sorgenti",
+        "popoverTitle": "Origine dei dati",
+        "popoverDescription": "Frequenza cardiaca e carico di allenamento provengono dall’orologio, mentre esercizi e serie provengono dall’app di forza.",
+        "physiologySourceLabel": "Frequenza cardiaca e carico",
+        "strengthSourceLabel": "Esercizi e serie",
+        "exerciseSetSummary": "{exercises} esercizi · {sets} serie",
+        "unmergeAction": "Dividi in due attività",
+        "confirmTitle": "Dividere in due attività indipendenti?",
+        "confirmDescription": "{physiology} e {strength} torneranno a essere due attività separate. Il carico verrà ricalcolato e queste due registrazioni non verranno più unite automaticamente.",
+        "confirmCancel": "Annulla",
+        "confirmProceed": "Dividi attività",
+        "confirmPending": "Divisione…",
+        "unmergeSuccess": "Diviso in due attività indipendenti",
+        "unmergeFailed": "Impossibile dividere le attività"
       }
     }
   },
