@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -629,6 +632,117 @@ describe("HomeSuggestionCardStack", () => {
       if (prevSelfHost === undefined)
         delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
       else process.env.NEXT_PUBLIC_SELF_HOST_MODE = prevSelfHost;
+    }
+  });
+
+  it("renders weather attribution and view action on a single footer row with truncation and non-wrapping right action", () => {
+    const onMarkOpened = vi.fn();
+    mount({ onMarkOpened });
+
+    const footer = screen.getByTestId("today-advice-footer");
+    expect(footer).toHaveClass(
+      "mt-auto",
+      "flex",
+      "min-w-0",
+      "items-center",
+      "justify-between",
+      "gap-3",
+    );
+
+    const attribution = within(footer).getByTestId(
+      "today-advice-weather-attribution",
+    );
+    expect(attribution).toHaveClass("min-w-0");
+    const attributionLink = within(attribution).getByRole("link", {
+      name: "aiTodaySuggestion.weatherAttribution WeatherKit",
+    });
+    expect(attributionLink).toHaveClass("block", "max-w-full", "truncate");
+
+    const viewAction = within(footer).getByTestId("today-advice-view-action");
+    expect(viewAction).toHaveClass("ml-auto", "shrink-0", "whitespace-nowrap");
+    expect(viewAction).toHaveTextContent(
+      "todaySuggestionActions.viewFullAdvice",
+    );
+
+    fireEvent.click(attributionLink);
+    expect(onMarkOpened).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("today-advice-full-summary")).toBeNull();
+  });
+
+  it("renders plain truncated weather attribution when legalPageUrl is absent and keeps view action right-aligned without attribution", () => {
+    const first = mount({
+      card: {
+        ...suggestion,
+        weatherAttribution: {
+          serviceName: "Open-Meteo",
+          modified: true as const,
+        },
+        payload: advicePayload(),
+      },
+    });
+
+    const footerWithText = screen.getByTestId("today-advice-footer");
+    const attribution = within(footerWithText).getByTestId(
+      "today-advice-weather-attribution",
+    );
+    expect(within(attribution).queryByRole("link")).toBeNull();
+    const attributionSpan = within(attribution).getByText(
+      "aiTodaySuggestion.weatherAttribution Open-Meteo",
+    );
+    expect(attributionSpan).toHaveClass("block", "truncate");
+    first.unmount();
+
+    mount({
+      card: {
+        ...suggestion,
+        weatherAttribution: null,
+        payload: advicePayload({ weatherAttribution: undefined }),
+      },
+    });
+
+    const footerWithoutAttribution = screen.getByTestId("today-advice-footer");
+    expect(
+      within(footerWithoutAttribution).queryByTestId(
+        "today-advice-weather-attribution",
+      ),
+    ).toBeNull();
+    const viewAction = within(footerWithoutAttribution).getByTestId(
+      "today-advice-view-action",
+    );
+    expect(viewAction).toHaveClass("ml-auto", "shrink-0", "whitespace-nowrap");
+    expect(viewAction).toHaveTextContent(
+      "todaySuggestionActions.viewFullAdvice",
+    );
+  });
+
+  it("aligns concise 10-locale viewFullAdvice copy with Mobile PR #245", () => {
+    const expectedCopy: Record<string, string> = {
+      zh: "查看",
+      "zh-hant": "查看",
+      en: "View",
+      ja: "見る",
+      ko: "보기",
+      de: "Anzeigen",
+      es: "Ver",
+      fr: "Voir",
+      it: "Visualizza",
+      "pt-BR": "Ver",
+    };
+
+    const messagesDir = resolve(
+      process.cwd(),
+      "../../packages/messages/client-core",
+    );
+    for (const [locale, expected] of Object.entries(expectedCopy)) {
+      const catalog = JSON.parse(
+        readFileSync(resolve(messagesDir, `${locale}.json`), "utf8"),
+      ) as {
+        V2HomePage?: { todaySuggestionActions?: { viewFullAdvice?: string } };
+      };
+      expect(
+        catalog.V2HomePage?.todaySuggestionActions?.viewFullAdvice,
+        `locale ${locale}`,
+      ).toBe(expected);
     }
   });
 });
