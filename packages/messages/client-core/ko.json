@@ -6482,10 +6482,12 @@
         "back": "등",
         "shoulders": "어깨",
         "arms": "팔",
-        "legs": "하체·둔근",
+        "legs": "하체",
         "core": "코어",
         "unclassified": "미분류",
-        "other": "전신 및 기타"
+        "other": "전신 및 기타",
+        "glutes": "둔근",
+        "full_body_cardio": "전신 및 유산소"
       },
       "equipment": {
         "cable": "케이블",
@@ -6495,7 +6497,10 @@
         "smith_machine": "스미스 머신",
         "plate": "원판",
         "suspension": "서스펜션",
-        "other": "기타"
+        "other": "기타",
+        "bodyweight_filter": "맨몸",
+        "cable_filter": "케이블",
+        "bands_and_other": "밴드 및 기타"
       },
       "allInSection": "{section} 전체",
       "muscles": {
@@ -6534,7 +6539,10 @@
     "anatomyFront": "전면",
     "anatomyBack": "후면",
     "viewIllustration": "동작 시범",
-    "viewMuscles": "근육 분포"
+    "viewMuscles": "근육 분포",
+    "emptyGuide": "오른쪽에서 운동을 선택해 세트를 설정하면 여기에 저장됩니다.",
+    "emptyGuideMobile": "전체 운동 탭에서 운동을 선택해 세트를 설정하면 여기에 저장됩니다.",
+    "presetSavedBadge": "저장됨"
   },
   "StrengthCatalog": {
     "equipment": {

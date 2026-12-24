@@ -6941,10 +6941,12 @@
         "back": "Back",
         "shoulders": "Shoulders",
         "arms": "Arms",
-        "legs": "Legs & glutes",
+        "legs": "Legs",
         "core": "Core",
         "unclassified": "Unclassified",
-        "other": "Full body & other"
+        "other": "Full body & other",
+        "glutes": "Glutes",
+        "full_body_cardio": "Full body & cardio"
       },
       "equipment": {
         "cable": "Cable",
@@ -6954,7 +6956,10 @@
         "smith_machine": "Smith machine",
         "plate": "Weight plate",
         "suspension": "Suspension (TRX)",
-        "other": "Other"
+        "other": "Other",
+        "bodyweight_filter": "Bodyweight",
+        "cable_filter": "Cable",
+        "bands_and_other": "Bands & other"
       },
       "allInSection": "All {section}",
       "muscles": {
@@ -6993,7 +6998,10 @@
     "anatomyFront": "Front",
     "anatomyBack": "Back",
     "viewIllustration": "Demo",
-    "viewMuscles": "Muscles"
+    "viewMuscles": "Muscles",
+    "emptyGuide": "Select any exercise on the right to configure sets and save it here.",
+    "emptyGuideMobile": "Switch to All exercises and select any movement to configure sets and save it here.",
+    "presetSavedBadge": "Saved"
   },
   "StrengthCatalog": {
     "equipment": {

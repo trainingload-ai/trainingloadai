@@ -6443,10 +6443,12 @@
         "back": "背中",
         "shoulders": "肩",
         "arms": "腕",
-        "legs": "脚・臀部",
+        "legs": "脚",
         "core": "体幹",
         "unclassified": "未分類",
-        "other": "全身・その他"
+        "other": "全身・その他",
+        "glutes": "臀部",
+        "full_body_cardio": "全身・有酸素"
       },
       "equipment": {
         "cable": "ケーブル",
@@ -6456,7 +6458,10 @@
         "smith_machine": "スミスマシン",
         "plate": "プレート",
         "suspension": "サスペンション",
-        "other": "その他"
+        "other": "その他",
+        "bodyweight_filter": "自重",
+        "cable_filter": "ケーブル",
+        "bands_and_other": "バンド・その他"
       },
       "allInSection": "{section}すべて",
       "muscles": {
@@ -6495,7 +6500,10 @@
     "anatomyFront": "前面",
     "anatomyBack": "背面",
     "viewIllustration": "フォーム",
-    "viewMuscles": "対象筋"
+    "viewMuscles": "対象筋",
+    "emptyGuide": "右側の種目を選んでセットを設定すると、ここに保存されます。",
+    "emptyGuideMobile": "「すべての種目」タブから種目を選んでセットを設定すると、ここに保存されます。",
+    "presetSavedBadge": "設定済み"
   },
   "StrengthCatalog": {
     "equipment": {

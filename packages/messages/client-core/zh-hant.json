@@ -6537,10 +6537,12 @@
         "back": "背部",
         "shoulders": "肩部",
         "arms": "手臂",
-        "legs": "腿臀",
+        "legs": "腿部",
         "core": "核心",
         "unclassified": "未分類",
-        "other": "全身與其他"
+        "other": "全身與其他",
+        "glutes": "臀部",
+        "full_body_cardio": "全身與有氧"
       },
       "equipment": {
         "cable": "滑輪/龍門架",
@@ -6550,7 +6552,10 @@
         "smith_machine": "史密斯機",
         "plate": "槓片",
         "suspension": "懸吊訓練帶",
-        "other": "其他器材"
+        "other": "其他器材",
+        "bodyweight_filter": "徒手",
+        "cable_filter": "繩索",
+        "bands_and_other": "彈力帶與其他"
       },
       "allInSection": "全部{section}",
       "muscles": {
@@ -6589,7 +6594,10 @@
     "anatomyFront": "正面",
     "anatomyBack": "背面",
     "viewIllustration": "動作示範",
-    "viewMuscles": "肌群分佈"
+    "viewMuscles": "肌群分佈",
+    "emptyGuide": "點擊右側任意動作，設定訓練組後即可儲存到這裡。",
+    "emptyGuideMobile": "切換到「全部動作」，選擇任意動作設定訓練組即可儲存到這裡。",
+    "presetSavedBadge": "已預設"
   },
   "StrengthCatalog": {
     "equipment": {

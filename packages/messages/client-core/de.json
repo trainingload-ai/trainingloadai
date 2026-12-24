@@ -6483,10 +6483,12 @@
         "back": "Rücken",
         "shoulders": "Schultern",
         "arms": "Arme",
-        "legs": "Beine & Gesäß",
+        "legs": "Beine",
         "core": "Rumpf",
         "unclassified": "Nicht zugeordnet",
-        "other": "Ganzkörper & Sonstiges"
+        "other": "Ganzkörper & Sonstiges",
+        "glutes": "Gesäß",
+        "full_body_cardio": "Ganzkörper & Cardio"
       },
       "equipment": {
         "cable": "Kabelzug",
@@ -6496,7 +6498,10 @@
         "smith_machine": "Multipresse",
         "plate": "Hantelscheibe",
         "suspension": "Schlingentrainer",
-        "other": "Sonstiges"
+        "other": "Sonstiges",
+        "bodyweight_filter": "Körpergewicht",
+        "cable_filter": "Kabelzug",
+        "bands_and_other": "Bänder & Sonstiges"
       },
       "allInSection": "Alle ({section})",
       "muscles": {
@@ -6535,7 +6540,10 @@
     "anatomyFront": "Vorne",
     "anatomyBack": "Hinten",
     "viewIllustration": "Übung",
-    "viewMuscles": "Muskeln"
+    "viewMuscles": "Muskeln",
+    "emptyGuide": "Wähle rechts eine Übung aus, konfiguriere die Sätze und speichere sie hier.",
+    "emptyGuideMobile": "Wechsle zu Alle Übungen und wähle eine Übung aus, um Sätze festzulegen und sie hier zu speichern.",
+    "presetSavedBadge": "Gespeichert"
   },
   "StrengthCatalog": {
     "equipment": {

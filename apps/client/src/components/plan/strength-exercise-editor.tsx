@@ -15,6 +15,12 @@ import { MAX_STRENGTH_PRESET_SETS } from "@shared/strength-exercise-library";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -205,43 +211,106 @@ export function StrengthExerciseEditor({
             });
           }}
         >
-          {(group, index, dragHandle) => (
-            <section
-              aria-label={`${log("table.set")} ${index + 1}`}
-              className="flex min-w-0 flex-col gap-3 rounded-card bg-card p-4 shadow-card pc:bg-surface pc:shadow-none"
-            >
-              <header className="flex min-h-8 items-center gap-2">
-                {dragHandle}
-                <h3 className="min-w-0 flex-1 text-sm font-semibold">
-                  {log("table.set")} {index + 1}
-                </h3>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-compact"
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={`${log("removeSet")} ${index + 1}`}
-                  disabled={
-                    Boolean(preset?.pending) || rows.length <= minimumSets
+          {(group, index, dragHandle) => {
+            const restId = `${titleId}-rest-${index}`;
+            return (
+              <section
+                aria-label={`${log("table.set")} ${index + 1}`}
+                className="flex min-w-0 flex-col gap-3 rounded-card bg-card p-4 shadow-card pc:bg-surface pc:shadow-none"
+              >
+                <header className="flex min-h-8 items-center gap-3">
+                  {dragHandle}
+                  <h3 className="shrink-0 text-sm font-semibold">
+                    {log("table.set")} {index + 1}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor={restId}
+                      className="whitespace-nowrap text-xs text-muted-foreground"
+                    >
+                      {t("strength.setGroup.restSeconds")}
+                    </label>
+                    <InputGroup className="w-24 pc:h-8 pc:bg-card pc:hover:bg-card/90">
+                      <InputGroupInput
+                        id={restId}
+                        name={restId}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        disabled={Boolean(preset?.pending)}
+                        value={
+                          group.restSeconds != null
+                            ? String(group.restSeconds)
+                            : ""
+                        }
+                        placeholder="—"
+                        className="h-full min-w-0 text-center tabular-nums pc:text-xs"
+                        onChange={(event) => {
+                          const raw = event.target.value.trim();
+                          if (!raw) {
+                            setDraft(
+                              updateStrengthPlanSet(draft, index, () => ({
+                                ...group,
+                                restSeconds: undefined,
+                              })),
+                            );
+                            return;
+                          }
+                          if (/^\d+$/.test(raw)) {
+                            const parsed = Math.min(7200, Number(raw));
+                            setDraft(
+                              updateStrengthPlanSet(draft, index, () => ({
+                                ...group,
+                                restSeconds: parsed > 0 ? parsed : undefined,
+                              })),
+                            );
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key === "Enter" &&
+                            !event.nativeEvent.isComposing &&
+                            event.keyCode !== 229
+                          ) {
+                            event.preventDefault();
+                            event.currentTarget.blur();
+                          }
+                        }}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>s</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-compact"
+                    className="ms-auto text-muted-foreground hover:text-destructive"
+                    aria-label={`${log("removeSet")} ${index + 1}`}
+                    disabled={
+                      Boolean(preset?.pending) || rows.length <= minimumSets
+                    }
+                    onClick={() =>
+                      setDraft(updateStrengthPlanSet(draft, index, () => null))
+                    }
+                  >
+                    <HugeIcon icon={Delete02Icon} className="size-4" />
+                  </Button>
+                </header>
+                <StrengthPlanSetOptions
+                  value={group}
+                  mobile={mobile}
+                  unit={unit}
+                  surface="surface"
+                  hideRest
+                  onChange={(next) =>
+                    setDraft(updateStrengthPlanSet(draft, index, () => next))
                   }
-                  onClick={() =>
-                    setDraft(updateStrengthPlanSet(draft, index, () => null))
-                  }
-                >
-                  <HugeIcon icon={Delete02Icon} className="size-4" />
-                </Button>
-              </header>
-              <StrengthPlanSetOptions
-                value={group}
-                mobile={mobile}
-                unit={unit}
-                surface="surface"
-                onChange={(next) =>
-                  setDraft(updateStrengthPlanSet(draft, index, () => next))
-                }
-              />
-            </section>
-          )}
+                />
+              </section>
+            );
+          }}
         </SortableWorkoutList>
       </div>
     </div>
@@ -388,12 +457,6 @@ export function StrengthExerciseEditor({
                 />
               ) : null}
               {countField}
-              {preset?.reference ? (
-                <div className="flex flex-col gap-1 text-caption text-muted-foreground">
-                  <span>{preset.referenceLabel}</span>
-                  <span>{preset.reference}</span>
-                </div>
-              ) : null}
               {preset?.hint ? (
                 <p className="text-caption text-muted-foreground">{preset.hint}</p>
               ) : null}

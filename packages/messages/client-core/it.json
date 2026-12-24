@@ -6483,10 +6483,12 @@
         "back": "Schiena",
         "shoulders": "Spalle",
         "arms": "Braccia",
-        "legs": "Gambe e glutei",
+        "legs": "Gambe",
         "core": "Core",
         "unclassified": "Non classificato",
-        "other": "Corpo intero e altro"
+        "other": "Corpo intero e altro",
+        "glutes": "Glutei",
+        "full_body_cardio": "Full body e cardio"
       },
       "equipment": {
         "cable": "Cavi",
@@ -6496,7 +6498,10 @@
         "smith_machine": "Multipower",
         "plate": "Disco",
         "suspension": "Sospensione (TRX)",
-        "other": "Altro"
+        "other": "Altro",
+        "bodyweight_filter": "Corpo libero",
+        "cable_filter": "Cavi",
+        "bands_and_other": "Elastici e altro"
       },
       "allInSection": "Tutto ({section})",
       "muscles": {
@@ -6535,7 +6540,10 @@
     "anatomyFront": "Fronte",
     "anatomyBack": "Retro",
     "viewIllustration": "Esecuzione",
-    "viewMuscles": "Muscoli"
+    "viewMuscles": "Muscoli",
+    "emptyGuide": "Seleziona un esercizio a destra per configurare le serie e salvarlo qui.",
+    "emptyGuideMobile": "Passa a Tutti gli esercizi e seleziona un movimento per configurare le serie e salvarlo qui.",
+    "presetSavedBadge": "Salvato"
   },
   "StrengthCatalog": {
     "equipment": {

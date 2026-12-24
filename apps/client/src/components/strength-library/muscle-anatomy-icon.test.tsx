@@ -138,6 +138,9 @@ describe("MuscleAnatomyIcon progressive illustration and fallback", () => {
 
     const detail = container.querySelector('[data-slot="muscle-anatomy-detail"]');
     expect(detail).toHaveAttribute("data-visual-kind", "illustration");
+    expect(
+      container.querySelector('[data-slot="exercise-illustration-stage"]'),
+    ).toHaveClass("h-48");
     expect(screen.getByAltText("Barbell Bench Press")).toHaveAttribute(
       "src",
       "/images/exercises/detail/barbell-bench-press.webp",
@@ -153,12 +156,18 @@ describe("MuscleAnatomyIcon progressive illustration and fallback", () => {
 
     fireEvent.click(musclesBtn);
     expect(detail).toHaveAttribute("data-visual-kind", "anatomy-svg");
+    expect(
+      container.querySelector('[data-slot="exercise-muscles-stage"]'),
+    ).toHaveClass("h-48");
     expect(musclesBtn).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Front")).toBeInTheDocument();
     expect(screen.getByText("Back")).toBeInTheDocument();
 
     fireEvent.click(demoBtn);
     expect(detail).toHaveAttribute("data-visual-kind", "illustration");
+    expect(
+      container.querySelector('[data-slot="exercise-illustration-stage"]'),
+    ).toHaveClass("h-48");
     expect(screen.getByAltText("Barbell Bench Press")).toBeInTheDocument();
   });
 

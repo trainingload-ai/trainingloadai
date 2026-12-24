@@ -99,6 +99,8 @@ export type MuscleAnatomyIconProps = {
   musclesLabel?: string;
   primaryBadgeLabel?: string;
   secondaryBadgeLabels?: readonly string[];
+  /** When badge sits inside a gray `bg-surface` list group, elevate its circular backdrop for crisp contrast. */
+  onSurface?: boolean;
   className?: string;
 };
 
@@ -119,6 +121,7 @@ export function MuscleAnatomyIcon({
   musclesLabel,
   primaryBadgeLabel,
   secondaryBadgeLabels = [],
+  onSurface = false,
   className,
 }: MuscleAnatomyIconProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
@@ -138,8 +141,12 @@ export function MuscleAnatomyIcon({
         className={cn(
           "relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full p-1",
           showImage
-            ? "bg-palette-zinc-100 dark:bg-palette-zinc-200"
-            : "bg-surface",
+            ? onSurface
+              ? "bg-card dark:bg-palette-zinc-200"
+              : "bg-palette-zinc-100 dark:bg-palette-zinc-200"
+            : onSurface
+              ? "bg-card"
+              : "bg-surface",
           className,
         )}
       >
@@ -216,7 +223,7 @@ export function MuscleAnatomyIcon({
       {activeDetailView === "illustration" ? (
         <div
           data-slot="exercise-illustration-stage"
-          className="flex items-center justify-center overflow-hidden rounded-control bg-palette-zinc-100 p-3 dark:bg-palette-zinc-200"
+          className="flex h-48 w-full items-center justify-center overflow-hidden rounded-control bg-palette-zinc-100 p-3 dark:bg-palette-zinc-200"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -225,36 +232,41 @@ export function MuscleAnatomyIcon({
             width={512}
             height={512}
             decoding="async"
-            className="aspect-square w-full max-w-44 object-contain"
+            className="h-full w-full object-contain"
             onError={() => setFailedImageUrl(imageUrl ?? null)}
           />
         </div>
       ) : (
         <div
-          className="grid grid-cols-2 gap-2"
+          data-slot="exercise-muscles-stage"
+          className="grid h-48 w-full grid-cols-2 gap-2"
           role={ariaLabel ? "img" : undefined}
           aria-label={ariaLabel}
         >
-          <div className="flex flex-col items-center gap-1 rounded-control bg-surface p-2">
+          <div className="flex h-full min-h-0 flex-col items-center justify-center gap-1 rounded-control bg-surface p-2">
             <AnatomyFigureSvg
               side="front"
               primaryMuscle={primaryMuscle}
               secondaryMuscles={secondaryMuscles}
-              className="h-28 w-auto"
+              className="min-h-0 w-auto max-w-full flex-1"
             />
             {frontLabel ? (
-              <span className="text-xs text-muted-foreground">{frontLabel}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {frontLabel}
+              </span>
             ) : null}
           </div>
-          <div className="flex flex-col items-center gap-1 rounded-control bg-surface p-2">
+          <div className="flex h-full min-h-0 flex-col items-center justify-center gap-1 rounded-control bg-surface p-2">
             <AnatomyFigureSvg
               side="back"
               primaryMuscle={primaryMuscle}
               secondaryMuscles={secondaryMuscles}
-              className="h-28 w-auto"
+              className="min-h-0 w-auto max-w-full flex-1"
             />
             {backLabel ? (
-              <span className="text-xs text-muted-foreground">{backLabel}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {backLabel}
+              </span>
             ) : null}
           </div>
         </div>

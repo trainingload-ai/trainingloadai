@@ -140,13 +140,11 @@ describe("the unified workout exercise library", () => {
     expect(
       within(bodyDialog).getByRole("radio", { name: "All body parts" }),
     ).toBeChecked();
-    fireEvent.click(
-      within(bodyDialog).getByRole("radio", { name: "Legs & glutes" }),
-    );
+    fireEvent.click(within(bodyDialog).getByRole("radio", { name: "Legs" }));
     fireEvent.click(within(bodyDialog).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(bodyPart).toHaveFocus());
-    expect(bodyPart).toHaveTextContent("Legs & glutes");
-    expect(bodyPart).toHaveAccessibleDescription("Legs & glutes");
+    expect(bodyPart).toHaveTextContent("Legs");
+    expect(bodyPart).toHaveAccessibleDescription("Legs");
     expect(screen.getByRole("searchbox")).toHaveValue("squat");
 
     const equipment = screen.getByRole("button", { name: "Equipment" });
@@ -171,7 +169,6 @@ describe("the unified workout exercise library", () => {
         "Barbell Back Squat",
         "Barbell Front Squat",
         "Barbell Pause Squat",
-        "Box Squat",
         "Barbell Zercher Squat",
       ]),
     );
@@ -181,7 +178,7 @@ describe("the unified workout exercise library", () => {
     fireEvent.click(within(reopened).getByRole("radio", { name: "Chest" }));
     fireEvent.click(within(reopened).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(bodyPart).toHaveFocus());
-    expect(bodyPart).toHaveTextContent("Legs & glutes");
+    expect(bodyPart).toHaveTextContent("Legs");
     expect(fixture.submit).not.toHaveBeenCalled();
   });
 
@@ -293,7 +290,7 @@ describe("the unified workout exercise library", () => {
     },
   );
 
-  it("styles desktop sidebar controls with card surfaces and renders borderless list rows", () => {
+  it("styles desktop sidebar controls with card surfaces and renders Plan A surface-grouped list rows without default set counts", () => {
     render(<Course />);
     fireEvent.click(screen.getByRole("button", { name: "Add exercise" }));
 
@@ -310,14 +307,24 @@ describe("the unified workout exercise library", () => {
     expect(equipmentTrigger).toHaveClass("pc:bg-card!");
 
     const list = screen.getByRole("list", { name: "Choose an exercise" });
-    expect(list).toHaveClass("pc:bg-transparent", "space-y-1");
-    expect(
-      within(list).getByText("Popular exercises"),
-    ).toBeInTheDocument();
+    expect(within(list).getByText("Popular exercises")).toBeInTheDocument();
+    const groups = list.querySelectorAll('[data-slot="picker-section-group"]');
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+    expect(groups[0]).toHaveClass("rounded-surface", "bg-surface");
+
     const firstItem = within(list).getAllByRole("button")[0];
-    expect(firstItem).toHaveClass("rounded-control", "pc:hover:bg-surface");
-    expect(
-      firstItem.querySelector('[data-slot="muscle-anatomy-badge"]'),
-    ).not.toBeNull();
+    expect(firstItem).toHaveClass("rounded-control", "pc:hover:bg-card");
+    const firstBadge = firstItem.querySelector(
+      '[data-slot="muscle-anatomy-badge"]',
+    );
+    expect(firstBadge).not.toBeNull();
+    expect(firstBadge).toHaveClass("bg-card");
+
+    // Default catalog exercise omits trailing set count, showing only primary muscle & equipment
+    const benchButton = within(list).getByRole("button", {
+      name: "Barbell Bench Press",
+    });
+    expect(benchButton).toHaveTextContent("Chest · Barbell");
+    expect(benchButton).not.toHaveTextContent(/\d+\s+sets?/i);
   });
 });

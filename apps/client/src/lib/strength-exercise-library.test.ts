@@ -33,6 +33,10 @@ import frozenV1Ids from "@shared/catalog/frozen-v1-exercise-ids.json";
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_STRENGTH_LIBRARY_FILTERS,
+  STRENGTH_LIBRARY_BODY_PART_FILTERS,
+  STRENGTH_LIBRARY_BODY_PART_FILTER_MUSCLES,
+  STRENGTH_LIBRARY_EQUIPMENT_FILTERS,
+  STRENGTH_LIBRARY_EQUIPMENT_FILTER_VALUES,
   filterStrengthLibraryEntries,
   standardStrengthLibraryExercises,
   strengthLibraryEntries,
@@ -334,5 +338,71 @@ describe("strength exercise library v2", () => {
         findBuiltInStrengthExercise({ exerciseCode: code, name: "" })?.id,
       ).toBe(builtin.id);
     }
+  });
+
+  it("maps 100% of all 372 built-in exercises cleanly into the 8 flat body-part and 7 flat equipment filters with zero gaps", () => {
+    // 8 body-part filters partition all 20 canonical muscle groups disjointly
+    const coveredMuscles = STRENGTH_LIBRARY_BODY_PART_FILTERS.flatMap(
+      (key) => STRENGTH_LIBRARY_BODY_PART_FILTER_MUSCLES[key],
+    );
+    expect(STRENGTH_LIBRARY_BODY_PART_FILTERS).toHaveLength(8);
+    expect(new Set(coveredMuscles).size).toBe(STRENGTH_MUSCLE_GROUPS.length);
+    expect(coveredMuscles).toHaveLength(STRENGTH_MUSCLE_GROUPS.length);
+
+    // 7 equipment filters cover all 11 canonical v2 equipment codes disjointly
+    const coveredEquipment = STRENGTH_LIBRARY_EQUIPMENT_FILTERS.flatMap((key) =>
+      STRENGTH_LIBRARY_EQUIPMENT_FILTER_VALUES[key].filter(
+        (code) => code !== "unspecified",
+      ),
+    );
+    expect(STRENGTH_LIBRARY_EQUIPMENT_FILTERS).toHaveLength(7);
+    expect(new Set(coveredEquipment).size).toBe(STRENGTH_EQUIPMENT_V2.length);
+    expect(coveredEquipment).toHaveLength(STRENGTH_EQUIPMENT_V2.length);
+
+    const entries = strengthLibraryEntries(
+      emptyStrengthExerciseLibrary(),
+      (exercise) => localizeStrengthExerciseName(exercise, "en"),
+    );
+
+    const matchedByBodyPart = new Set<string>();
+    for (const bodyPart of STRENGTH_LIBRARY_BODY_PART_FILTERS) {
+      const hits = filterStrengthLibraryEntries(entries, "", {
+        bodyPart,
+        equipment: "all",
+      });
+      expect(hits.length).toBeGreaterThan(0);
+      for (const hit of hits) matchedByBodyPart.add(hit.id);
+    }
+    expect(matchedByBodyPart.size).toBe(BUILT_IN_STRENGTH_EXERCISES.length);
+
+    const matchedByEquipment = new Set<string>();
+    for (const equipment of STRENGTH_LIBRARY_EQUIPMENT_FILTERS) {
+      const hits = filterStrengthLibraryEntries(entries, "", {
+        bodyPart: "all",
+        equipment,
+      });
+      expect(hits.length).toBeGreaterThan(0);
+      for (const hit of hits) matchedByEquipment.add(hit.id);
+    }
+    expect(matchedByEquipment.size).toBe(BUILT_IN_STRENGTH_EXERCISES.length);
+
+    // Spot-check combined buckets: smith_machine included in machine; resistance_band/suspension/plate/other in other
+    const machineHits = filterStrengthLibraryEntries(entries, "", {
+      bodyPart: "all",
+      equipment: "machine",
+    });
+    expect(machineHits.some((e) => e.equipment === "smith_machine")).toBe(true);
+    expect(machineHits.some((e) => e.equipment === "machine")).toBe(true);
+
+    const otherEquipHits = filterStrengthLibraryEntries(entries, "", {
+      bodyPart: "all",
+      equipment: "other",
+    });
+    expect(otherEquipHits.some((e) => e.equipment === "resistance_band")).toBe(
+      true,
+    );
+    expect(otherEquipHits.some((e) => e.equipment === "suspension")).toBe(true);
+    expect(otherEquipHits.some((e) => e.equipment === "plate")).toBe(true);
+    expect(otherEquipHits.some((e) => e.equipment === "other")).toBe(true);
   });
 });

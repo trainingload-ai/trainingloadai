@@ -188,6 +188,16 @@ it("edits the name, total sets and individual targets together using Select fiel
   ).toHaveLength(3);
   expect(within(dialog).queryByRole("radio")).toBeNull();
   expect(within(dialog).queryByLabelText("AMRAP")).toBeNull();
+  expect(
+    within(dialog).queryByRole("combobox", {
+      name: "WorkoutEditor.strength.setGroup.load",
+    }),
+  ).toBeNull();
+  expect(
+    within(dialog).queryByRole("combobox", {
+      name: "WorkoutEditor.strength.setGroup.effort",
+    }),
+  ).toBeNull();
   const nameField = within(dialog).getByRole("textbox", {
     name: "WorkoutEditor.strength.exercise.name",
   });

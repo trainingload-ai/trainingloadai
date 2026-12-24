@@ -6483,10 +6483,12 @@
         "back": "Costas",
         "shoulders": "Ombros",
         "arms": "Braços",
-        "legs": "Pernas e glúteos",
+        "legs": "Pernas",
         "core": "Core",
         "unclassified": "Sem classificação",
-        "other": "Corpo inteiro e outros"
+        "other": "Corpo inteiro e outros",
+        "glutes": "Glúteos",
+        "full_body_cardio": "Corpo inteiro e cardio"
       },
       "equipment": {
         "cable": "Polia",
@@ -6496,7 +6498,10 @@
         "smith_machine": "Máquina Smith",
         "plate": "Anilha",
         "suspension": "Suspensão (TRX)",
-        "other": "Outros"
+        "other": "Outros",
+        "bodyweight_filter": "Peso corporal",
+        "cable_filter": "Polia",
+        "bands_and_other": "Elásticos e outros"
       },
       "allInSection": "Todos ({section})",
       "muscles": {
@@ -6535,7 +6540,10 @@
     "anatomyFront": "Frente",
     "anatomyBack": "Costas",
     "viewIllustration": "Execução",
-    "viewMuscles": "Músculos"
+    "viewMuscles": "Músculos",
+    "emptyGuide": "Selecione qualquer exercício à direita para configurar as séries e salvá-lo aqui.",
+    "emptyGuideMobile": "Mude para Todos os exercícios e selecione um movimento para configurar as séries e salvá-lo aqui.",
+    "presetSavedBadge": "Salvo"
   },
   "StrengthCatalog": {
     "equipment": {

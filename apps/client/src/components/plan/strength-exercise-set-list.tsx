@@ -115,16 +115,9 @@ export function StrengthExerciseSetList({
                 prescription.kind === "TIME" ||
                 (prescription.repsMin === prescription.repsMax &&
                   !prescription.amrap);
-              const summary = [
-                group.effort
-                  ? `${group.effort.kind} ${group.effort.value}`
-                  : "",
-                group.restSeconds
-                  ? t("preview.rest", { seconds: group.restSeconds })
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" · ");
+              const summary = group.restSeconds
+                ? t("preview.rest", { seconds: group.restSeconds })
+                : "";
               return (
                 <tbody
                   key={index}

@@ -21,11 +21,13 @@ import { useStrengthLibraryLabels } from "./strength-library-labels";
 export function StrengthLibraryTable({
   entries,
   saving,
+  embedded = false,
   onEdit,
   onRemove,
 }: {
   entries: readonly StrengthLibraryEntry[];
   saving: boolean;
+  embedded?: boolean;
   onEdit: (exercise: StrengthExerciseIrV1, trigger: HTMLButtonElement) => void;
   onRemove: (
     exercise: StrengthExerciseIrV1,
@@ -69,7 +71,11 @@ export function StrengthLibraryTable({
     return `${t("sets", { count: sets })} · ${details}${targets.size > 3 ? " / …" : ""}`;
   };
   return (
-    <div className="rounded-card bg-card shadow-card">
+    <div
+      className={
+        embedded ? "overflow-hidden rounded-surface" : "rounded-card bg-card shadow-card"
+      }
+    >
       <Table aria-label={t("title")} className="table-fixed text-xs">
         <colgroup>
           <col className="w-[32%]" />

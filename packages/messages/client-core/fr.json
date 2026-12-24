@@ -6483,10 +6483,12 @@
         "back": "Dos",
         "shoulders": "Épaules",
         "arms": "Bras",
-        "legs": "Jambes et fessiers",
+        "legs": "Jambes",
         "core": "Sangle abdominale",
         "unclassified": "Non classé",
-        "other": "Corps entier et autres"
+        "other": "Corps entier et autres",
+        "glutes": "Fessiers",
+        "full_body_cardio": "Corps entier et cardio"
       },
       "equipment": {
         "cable": "Poulie",
@@ -6496,7 +6498,10 @@
         "smith_machine": "Cadre guidé (Smith)",
         "plate": "Disque",
         "suspension": "Sangles (TRX)",
-        "other": "Autre"
+        "other": "Autre",
+        "bodyweight_filter": "Poids du corps",
+        "cable_filter": "Poulie",
+        "bands_and_other": "Élastiques et autres"
       },
       "allInSection": "Tout ({section})",
       "muscles": {
@@ -6535,7 +6540,10 @@
     "anatomyFront": "Face",
     "anatomyBack": "Dos",
     "viewIllustration": "Mouvement",
-    "viewMuscles": "Muscles"
+    "viewMuscles": "Muscles",
+    "emptyGuide": "Sélectionnez un exercice à droite pour configurer les séries et l’enregistrer ici.",
+    "emptyGuideMobile": "Passez à Tous les exercices et sélectionnez un mouvement pour configurer les séries et l’enregistrer ici.",
+    "presetSavedBadge": "Enregistré"
   },
   "StrengthCatalog": {
     "equipment": {

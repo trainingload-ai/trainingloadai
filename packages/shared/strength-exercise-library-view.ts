@@ -46,10 +46,62 @@ export const STRENGTH_LIBRARY_BODY_PARTS = [
   "unclassified",
 ] as const;
 
+export const STRENGTH_LIBRARY_BODY_PART_FILTERS = [
+  "chest",
+  "back",
+  "shoulders",
+  "arms",
+  "legs",
+  "glutes",
+  "core",
+  "full_body_cardio",
+] as const;
+
+export type StrengthLibraryBodyPartFilter =
+  (typeof STRENGTH_LIBRARY_BODY_PART_FILTERS)[number];
+
+export const STRENGTH_LIBRARY_BODY_PART_FILTER_MUSCLES: Readonly<
+  Record<StrengthLibraryBodyPartFilter, readonly StrengthMuscleGroup[]>
+> = {
+  chest: ["chest"],
+  back: ["lats", "upper_back", "traps", "lower_back"],
+  shoulders: ["shoulders", "neck"],
+  arms: ["biceps", "triceps", "forearms"],
+  legs: ["quadriceps", "hamstrings", "calves", "adductors", "abductors"],
+  glutes: ["glutes"],
+  core: ["abdominals"],
+  full_body_cardio: ["full_body", "cardio", "other"],
+};
+
 export const STRENGTH_LIBRARY_EQUIPMENT = [
   ...STRENGTH_EQUIPMENT_V2,
   "unspecified",
 ] as const;
+
+export const STRENGTH_LIBRARY_EQUIPMENT_FILTERS = [
+  "bodyweight",
+  "barbell",
+  "dumbbell",
+  "machine",
+  "cable",
+  "kettlebell",
+  "other",
+] as const;
+
+export type StrengthLibraryEquipmentFilter =
+  (typeof STRENGTH_LIBRARY_EQUIPMENT_FILTERS)[number];
+
+export const STRENGTH_LIBRARY_EQUIPMENT_FILTER_VALUES: Readonly<
+  Record<StrengthLibraryEquipmentFilter, readonly StrengthLibraryEquipment[]>
+> = {
+  bodyweight: ["bodyweight"],
+  barbell: ["barbell"],
+  dumbbell: ["dumbbell"],
+  machine: ["machine", "smith_machine"],
+  cable: ["cable"],
+  kettlebell: ["kettlebell"],
+  other: ["resistance_band", "suspension", "plate", "other", "unspecified"],
+};
 
 export type StrengthLibraryBodyPart =
   (typeof STRENGTH_LIBRARY_BODY_PARTS)[number];
@@ -57,9 +109,9 @@ export type StrengthLibraryEquipment =
   (typeof STRENGTH_LIBRARY_EQUIPMENT)[number];
 
 export type StrengthLibraryFilters = {
-  bodyPart: StrengthLibraryBodyPart | "all";
+  bodyPart: StrengthLibraryBodyPartFilter | StrengthLibraryBodyPart | "all";
   muscleGroup?: StrengthMuscleGroup | "all";
-  equipment: StrengthLibraryEquipment | "all";
+  equipment: StrengthLibraryEquipmentFilter | StrengthLibraryEquipment | "all";
 };
 
 export const EMPTY_STRENGTH_LIBRARY_FILTERS: StrengthLibraryFilters = {
@@ -369,6 +421,36 @@ export function isStrengthLibraryUnfiltered(
   );
 }
 
+function matchesBodyPartFilter(
+  entry: StrengthLibraryEntry,
+  bodyPart: StrengthLibraryFilters["bodyPart"],
+): boolean {
+  if (bodyPart === "all") return true;
+  if (bodyPart in STRENGTH_LIBRARY_BODY_PART_FILTER_MUSCLES) {
+    const allowed =
+      STRENGTH_LIBRARY_BODY_PART_FILTER_MUSCLES[
+        bodyPart as StrengthLibraryBodyPartFilter
+      ];
+    return entry.primaryMuscle != null && allowed.includes(entry.primaryMuscle);
+  }
+  return entry.bodyPart === bodyPart;
+}
+
+function matchesEquipmentFilter(
+  entry: StrengthLibraryEntry,
+  equipment: StrengthLibraryFilters["equipment"],
+): boolean {
+  if (equipment === "all") return true;
+  if (equipment in STRENGTH_LIBRARY_EQUIPMENT_FILTER_VALUES) {
+    const allowed =
+      STRENGTH_LIBRARY_EQUIPMENT_FILTER_VALUES[
+        equipment as StrengthLibraryEquipmentFilter
+      ];
+    return allowed.includes(entry.equipment);
+  }
+  return entry.equipment === equipment;
+}
+
 export function filterStrengthLibraryEntries(
   entries: readonly StrengthLibraryEntry[],
   query: string,
@@ -377,9 +459,9 @@ export function filterStrengthLibraryEntries(
   const muscleGroup = filters.muscleGroup ?? "all";
   const byFacet = entries.filter(
     (entry) =>
-      (filters.bodyPart === "all" || entry.bodyPart === filters.bodyPart) &&
+      matchesBodyPartFilter(entry, filters.bodyPart) &&
       (muscleGroup === "all" || entry.primaryMuscle === muscleGroup) &&
-      (filters.equipment === "all" || entry.equipment === filters.equipment),
+      matchesEquipmentFilter(entry, filters.equipment),
   );
 
   const normalizedQuery = normalizeSearchText(query);
