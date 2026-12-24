@@ -9,6 +9,7 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
+import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -222,6 +223,11 @@ export function StrengthLibraryPicker({
                       mode="badge"
                       primaryMuscle={entry.primaryMuscle}
                       secondaryMuscles={entry.secondaryMuscles}
+                      imageUrl={getStrengthExerciseIllustrationUrl(
+                        entry.builtin?.id,
+                        "thumb",
+                      )}
+                      className="size-11"
                     />
                     <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-normal">
                       <span className="font-medium text-foreground">

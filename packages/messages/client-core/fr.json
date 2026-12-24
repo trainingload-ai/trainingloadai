@@ -6516,7 +6516,9 @@
     "allExercisesSection": "Tous les exercices",
     "personalSection": "Préréglages personnels",
     "anatomyFront": "Face",
-    "anatomyBack": "Dos"
+    "anatomyBack": "Dos",
+    "viewIllustration": "Mouvement",
+    "viewMuscles": "Muscles"
   },
   "StrengthCatalog": {
     "equipment": {

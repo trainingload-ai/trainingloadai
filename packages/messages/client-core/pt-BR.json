@@ -6516,7 +6516,9 @@
     "allExercisesSection": "Todos os exercícios",
     "personalSection": "Predefinições pessoais",
     "anatomyFront": "Frente",
-    "anatomyBack": "Costas"
+    "anatomyBack": "Costas",
+    "viewIllustration": "Execução",
+    "viewMuscles": "Músculos"
   },
   "StrengthCatalog": {
     "equipment": {

@@ -6516,7 +6516,9 @@
     "allExercisesSection": "Alle Übungen",
     "personalSection": "Eigene Vorlagen",
     "anatomyFront": "Vorne",
-    "anatomyBack": "Hinten"
+    "anatomyBack": "Hinten",
+    "viewIllustration": "Übung",
+    "viewMuscles": "Muskeln"
   },
   "StrengthCatalog": {
     "equipment": {

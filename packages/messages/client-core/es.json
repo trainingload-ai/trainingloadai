@@ -6516,7 +6516,9 @@
     "allExercisesSection": "Todos los ejercicios",
     "personalSection": "Ajustes personales",
     "anatomyFront": "Frontal",
-    "anatomyBack": "Posterior"
+    "anatomyBack": "Posterior",
+    "viewIllustration": "Demostración",
+    "viewMuscles": "Músculos"
   },
   "StrengthCatalog": {
     "equipment": {

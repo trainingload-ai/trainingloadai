@@ -84,25 +84,27 @@ export type MuscleAnatomyIconProps = {
   secondaryMuscles?: readonly StrengthMuscleGroup[];
   /**
    * "badge": compact 40x40 thumbnail that automatically picks front or back view.
-   * "detail": front + back dual anatomical figure with optional muscle legend pills.
+   * "detail": exercise demonstration illustration (when available) + front/back anatomical SVG.
    */
   mode?: "badge" | "detail";
-  /** Optional Phase 2 progressive illustration slot; falls back to SVG on error. */
+  /** Optional progressive WebP illustration URL; falls back to SVG on error or when omitted. */
   imageUrl?: string | null;
   imageAlt?: string;
   /** Accessible label for standalone non-decorative usage (omit inside labeled rows). */
   ariaLabel?: string;
   frontLabel?: string;
   backLabel?: string;
+  /** Labels for switching between the exercise illustration and dual anatomy SVG in detail mode. */
+  illustrationLabel?: string;
+  musclesLabel?: string;
   primaryBadgeLabel?: string;
   secondaryBadgeLabels?: readonly string[];
   className?: string;
 };
 
 /**
- * Procedural 20-muscle anatomical highlighter SVG bound to @trainingloadai/design-tokens.
- * Uses classic anatomical coral red (primary) and soft translucent red (secondary)
- * over a neutral silhouette that adapts cleanly to light and dark themes.
+ * Procedural 20-muscle anatomical highlighter SVG bound to @trainingloadai/design-tokens,
+ * with progressive WebP exercise illustration support and automatic SVG fallback.
  */
 export function MuscleAnatomyIcon({
   primaryMuscle,
@@ -113,22 +115,31 @@ export function MuscleAnatomyIcon({
   ariaLabel,
   frontLabel,
   backLabel,
+  illustrationLabel,
+  musclesLabel,
   primaryBadgeLabel,
   secondaryBadgeLabels = [],
   className,
 }: MuscleAnatomyIconProps) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const [detailView, setDetailView] = useState<"illustration" | "muscles">(
+    "illustration",
+  );
+  const showImage = Boolean(imageUrl && failedImageUrl !== imageUrl);
 
   if (mode === "badge") {
     const side = resolveAnatomyBadgeSide(primaryMuscle);
-    const showImage = Boolean(imageUrl && !imageFailed);
     return (
       <span
         data-slot="muscle-anatomy-badge"
+        data-visual-kind={showImage ? "illustration" : "anatomy-svg"}
         data-anatomy-side={side}
         data-primary-muscle={primaryMuscle ?? "none"}
         className={cn(
-          "relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface p-1",
+          "relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full p-1",
+          showImage
+            ? "bg-palette-zinc-100 dark:bg-palette-zinc-200"
+            : "bg-surface",
           className,
         )}
       >
@@ -137,9 +148,12 @@ export function MuscleAnatomyIcon({
           <img
             src={imageUrl!}
             alt={imageAlt}
+            width={160}
+            height={160}
             loading="lazy"
+            decoding="async"
             className="size-full object-contain"
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedImageUrl(imageUrl ?? null)}
           />
         ) : (
           <AnatomyFigureSvg
@@ -154,23 +168,65 @@ export function MuscleAnatomyIcon({
     );
   }
 
-  const showImage = Boolean(imageUrl && !imageFailed);
+  const activeDetailView = showImage ? detailView : "muscles";
 
   return (
     <div
       data-slot="muscle-anatomy-detail"
+      data-visual-kind={
+        activeDetailView === "illustration" ? "illustration" : "anatomy-svg"
+      }
       data-primary-muscle={primaryMuscle ?? "none"}
       className={cn("flex flex-col gap-3 rounded-surface bg-card p-3", className)}
     >
-      {showImage ? (
-        <div className="flex h-36 items-center justify-center overflow-hidden rounded-control bg-surface p-2">
+      {showImage && illustrationLabel && musclesLabel ? (
+        <div
+          role="group"
+          aria-label={illustrationLabel}
+          className="grid grid-cols-2 gap-1 rounded-control bg-surface p-1"
+        >
+          <button
+            type="button"
+            aria-pressed={activeDetailView === "illustration"}
+            onClick={() => setDetailView("illustration")}
+            className={cn(
+              "rounded-compact px-2 py-1 text-xs font-medium transition-colors",
+              activeDetailView === "illustration"
+                ? "bg-card text-foreground shadow-card"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {illustrationLabel}
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeDetailView === "muscles"}
+            onClick={() => setDetailView("muscles")}
+            className={cn(
+              "rounded-compact px-2 py-1 text-xs font-medium transition-colors",
+              activeDetailView === "muscles"
+                ? "bg-card text-foreground shadow-card"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {musclesLabel}
+          </button>
+        </div>
+      ) : null}
+      {activeDetailView === "illustration" ? (
+        <div
+          data-slot="exercise-illustration-stage"
+          className="flex items-center justify-center overflow-hidden rounded-control bg-palette-zinc-100 p-3 dark:bg-palette-zinc-200"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={imageUrl!}
             alt={imageAlt}
-            loading="lazy"
-            className="h-full w-auto object-contain"
-            onError={() => setImageFailed(true)}
+            width={512}
+            height={512}
+            decoding="async"
+            className="aspect-square w-full max-w-44 object-contain"
+            onError={() => setFailedImageUrl(imageUrl ?? null)}
           />
         </div>
       ) : (

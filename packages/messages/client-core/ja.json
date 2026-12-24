@@ -6476,7 +6476,9 @@
     "allExercisesSection": "すべての種目",
     "personalSection": "マイプリセット",
     "anatomyFront": "前面",
-    "anatomyBack": "背面"
+    "anatomyBack": "背面",
+    "viewIllustration": "フォーム",
+    "viewMuscles": "対象筋"
   },
   "StrengthCatalog": {
     "equipment": {

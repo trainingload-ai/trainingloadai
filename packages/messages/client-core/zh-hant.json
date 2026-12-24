@@ -6570,7 +6570,9 @@
     "allExercisesSection": "全部動作",
     "personalSection": "個人預設",
     "anatomyFront": "正面",
-    "anatomyBack": "背面"
+    "anatomyBack": "背面",
+    "viewIllustration": "動作示範",
+    "viewMuscles": "肌群分佈"
   },
   "StrengthCatalog": {
     "equipment": {
