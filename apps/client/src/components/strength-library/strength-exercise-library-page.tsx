@@ -123,7 +123,7 @@ function StrengthLibraryWorkspace({
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const removeButton = useRef<HTMLButtonElement | null>(null);
-  const restoreButton = useRef<HTMLButtonElement | null>(null);
+  const restoreButton = useRef<HTMLElement | null>(null);
   useSetPageTitle(t("title"));
 
   const allEntries = useMemo(

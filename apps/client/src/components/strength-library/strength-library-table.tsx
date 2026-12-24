@@ -28,7 +28,7 @@ export function StrengthLibraryTable({
   entries: readonly StrengthLibraryEntry[];
   saving: boolean;
   embedded?: boolean;
-  onEdit: (exercise: StrengthExerciseIrV1, trigger: HTMLButtonElement) => void;
+  onEdit: (exercise: StrengthExerciseIrV1, trigger: HTMLElement) => void;
   onRemove: (
     exercise: StrengthExerciseIrV1,
     trigger: HTMLButtonElement,
@@ -44,31 +44,7 @@ export function StrengthLibraryTable({
       (total, group) => total + group.setCount,
       0,
     );
-    const targets = new Map<string, number>();
-    for (const { prescription, setCount } of exercise.setGroups) {
-      let target: string;
-      if (prescription.kind === "TIME") {
-        target = t("table.seconds", { value: prescription.durationSeconds });
-      } else {
-        const amount =
-          prescription.repsMin === prescription.repsMax
-            ? `${prescription.repsMin}`
-            : `${prescription.repsMin}–${prescription.repsMax}`;
-        if (prescription.amrap && prescription.repsMin === 0) target = "AMRAP";
-        else
-          target = t("table.reps", {
-            value: `${amount}${prescription.amrap ? "+" : ""}`,
-          });
-      }
-      targets.set(target, (targets.get(target) ?? 0) + setCount);
-    }
-    const details = [...targets]
-      .slice(0, 3)
-      .map(([target, count]) =>
-        targets.size === 1 ? target : `${count} × ${target}`,
-      )
-      .join(" / ");
-    return `${t("sets", { count: sets })} · ${details}${targets.size > 3 ? " / …" : ""}`;
+    return t("sets", { count: sets });
   };
   return (
     <div
@@ -78,10 +54,10 @@ export function StrengthLibraryTable({
     >
       <Table aria-label={t("title")} className="table-fixed text-xs">
         <colgroup>
-          <col className="w-[32%]" />
-          <col className="w-[12%]" />
+          <col className="w-[42%]" />
           <col className="w-[16%]" />
-          <col className="w-[32%]" />
+          <col className="w-[18%]" />
+          <col className="w-[16%]" />
           <col className="w-[8%]" />
         </colgroup>
         <TableHeader className="border-b border-divider bg-transparent">
@@ -99,7 +75,19 @@ export function StrengthLibraryTable({
         </TableHeader>
         <TableBody className="divide-y divide-divider">
           {entries.map((entry) => (
-            <TableRow key={entry.id}>
+            <TableRow
+              key={entry.id}
+              tabIndex={0}
+              className="group cursor-pointer hover:bg-muted/70 focus-visible:bg-muted/70 focus-visible:outline-none"
+              onClick={(event) => onEdit(entry.exercise, event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onEdit(entry.exercise, event.currentTarget);
+                }
+              }}
+            >
               <TableHead
                 scope="row"
                 className="h-auto whitespace-normal px-3 py-2"
@@ -117,10 +105,11 @@ export function StrengthLibraryTable({
                   <Button
                     type="button"
                     variant="link"
-                    className="h-auto min-h-8 max-w-full justify-start whitespace-normal p-0 text-start font-medium"
-                    onClick={(event) =>
-                      onEdit(entry.exercise, event.currentTarget)
-                    }
+                    className="h-auto min-h-8 max-w-full justify-start whitespace-normal p-0 text-start font-medium group-hover:underline"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEdit(entry.exercise, event.currentTarget);
+                    }}
                   >
                     {entry.label}
                   </Button>
@@ -144,12 +133,13 @@ export function StrengthLibraryTable({
                   size="icon-sm"
                   aria-label={t("deleteNamed", { name: entry.label })}
                   disabled={saving}
-                  onClick={(event) =>
+                  onClick={(event) => {
+                    event.stopPropagation();
                     onRemove(
                       { ...entry.exercise, name: entry.label },
                       event.currentTarget,
-                    )
-                  }
+                    );
+                  }}
                 >
                   <HugeIcon icon={Delete02Icon} aria-hidden="true" />
                 </Button>

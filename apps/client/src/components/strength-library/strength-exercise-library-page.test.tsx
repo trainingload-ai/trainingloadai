@@ -254,7 +254,8 @@ describe("client personal exercise library", () => {
       name: "Exercise library",
     });
     expect(table).toHaveTextContent("Barbell Back Squat");
-    expect(table).toHaveTextContent("3 sets · 8–12 reps");
+    expect(table).toHaveTextContent("3 sets");
+    expect(table).not.toHaveTextContent("8–12 reps");
     expect(
       within(catalogPane).getByRole("button", { name: "Barbell Back Squat" }),
     ).toHaveTextContent("Saved");
@@ -319,7 +320,9 @@ describe("client personal exercise library", () => {
       "Barbell Back Squat",
     );
     expect(table).toHaveTextContent("Quadriceps");
-    expect(table).toHaveTextContent("3 sets · 1 × 12 reps / 2 × 10 reps");
+    expect(table).toHaveTextContent("3 sets");
+    expect(table).not.toHaveTextContent("12 reps");
+    expect(table).not.toHaveTextContent("10 reps");
 
     await user.type(
       screen.getByRole("searchbox", { name: "Search your exercises" }),
@@ -723,4 +726,74 @@ describe("client personal exercise library", () => {
       }),
     ).toHaveTextContent("kg");
   }, 15_000);
+
+  it("opens the editor when clicking or pressing Enter/Space on a personal table row, while delete stops propagation", async () => {
+    const user = userEvent.setup();
+    fixture.library = applyStrengthLibraryOperations(
+      emptyStrengthExerciseLibrary(),
+      [
+        {
+          id: "initial",
+          kind: "SAVE",
+          exercise: {
+            name: "Squat",
+            exerciseCode: "barbell_back_squat",
+            setGroups: [
+              {
+                setType: "WORK",
+                setCount: 3,
+                prescription: {
+                  kind: "REPS",
+                  repsMin: 8,
+                  repsMax: 10,
+                  amrap: false,
+                },
+                load: { kind: "ABSOLUTE", value: 100, unit: "KG" },
+                restSeconds: 120,
+              },
+            ],
+          },
+        },
+      ],
+    );
+    render(<StrengthExerciseLibraryPage />);
+    const table = screen.getByRole("table", { name: "Exercise library" });
+
+    // 1. Clicking a non-name cell (e.g. body part / preset cell) opens the editor dialog
+    await user.click(within(table).getByText("Quadriceps"));
+    const clickDialog = screen.getByRole("dialog");
+    expect(clickDialog).toHaveTextContent("Barbell Back Squat");
+    await user.click(within(clickDialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    // 2. Pressing Enter and Space on the focused table row opens the editor dialog
+    const dataRow = within(table).getAllByRole("row")[1];
+    dataRow.focus();
+    await user.keyboard("{Enter}");
+    const enterDialog = screen.getByRole("dialog");
+    expect(enterDialog).toHaveTextContent("Barbell Back Squat");
+    await user.click(within(enterDialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    dataRow.focus();
+    await user.keyboard(" ");
+    const spaceDialog = screen.getByRole("dialog");
+    expect(spaceDialog).toHaveTextContent("Barbell Back Squat");
+    await user.click(within(spaceDialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    // 3. Clicking the delete button stops propagation and opens only the remove confirmation (not the editor)
+    await user.click(
+      within(table).getByRole("button", { name: "Remove Barbell Back Squat" }),
+    );
+    const removeDialog = screen.getByRole("alertdialog");
+    expect(removeDialog).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });
