@@ -54,7 +54,6 @@
     "./strength-exercise-taxonomy": "./strength-exercise-taxonomy.ts",
     "./strength-exercise-catalog": "./strength-exercise-catalog.ts",
     "./strength-exercise-localization": "./strength-exercise-localization.ts",
-    "./strength-exercise-illustrations": "./strength-exercise-illustrations.ts",
     "./strength-muscle-anatomy-paths": "./strength-muscle-anatomy-paths.ts",
     "./strength-exercise-library": "./strength-exercise-library.ts",
     "./strength-workout-ir": "./strength-workout-ir.ts",

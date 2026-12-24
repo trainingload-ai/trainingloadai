@@ -9,7 +9,7 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
-import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
+import { getStrengthExerciseIllustrationUrl } from "@deployment/exercise-illustrations";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {

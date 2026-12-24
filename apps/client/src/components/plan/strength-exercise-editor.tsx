@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
-import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
+import { getStrengthExerciseIllustrationUrl } from "@deployment/exercise-illustrations";
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import { MuscleAnatomyIcon } from "@/components/strength-library/muscle-anatomy-icon";
 import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";

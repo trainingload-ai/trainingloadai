@@ -21,6 +21,7 @@ import { StrengthExerciseLibraryPage } from "./strength-exercise-library-page";
 import { StrengthCourseEditor } from "../plan/strength-course-editor";
 import { StrengthPlanNumberField } from "../plan/strength-plan-fields";
 import { standardStrengthLibraryExercises } from "@/lib/strength-exercise-library";
+import { hasStrengthExerciseIllustration } from "@deployment/exercise-illustrations";
 
 const fixture = vi.hoisted(() => ({
   desktop: true,
@@ -507,8 +508,11 @@ describe("client personal exercise library", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders Top 20 illustrations in the picker and detail panel while degrading unillustrated exercises to SVG", async () => {
+  it("renders exercise visuals according to the active deployment illustration adapter", async () => {
     const user = userEvent.setup();
+    const benchHasIllustration = hasStrengthExerciseIllustration(
+      "barbell-bench-press",
+    );
     render(<StrengthExerciseLibraryPage />);
     await user.click(
       screen.getAllByRole("button", { name: "Add exercise" })[0],
@@ -520,11 +524,17 @@ describe("client personal exercise library", () => {
     const benchBadge = benchButton.querySelector(
       '[data-slot="muscle-anatomy-badge"]',
     );
-    expect(benchBadge).toHaveAttribute("data-visual-kind", "illustration");
-    expect(benchBadge?.querySelector("img")).toHaveAttribute(
-      "src",
-      "/images/exercises/thumbs/barbell-bench-press.webp",
-    );
+    if (benchHasIllustration) {
+      expect(benchBadge).toHaveAttribute("data-visual-kind", "illustration");
+      expect(benchBadge?.querySelector("img")).toHaveAttribute(
+        "src",
+        expect.stringMatching(/\/thumbs\/barbell-bench-press\.webp$/),
+      );
+    } else {
+      expect(benchBadge).toHaveAttribute("data-visual-kind", "anatomy-svg");
+      expect(benchBadge?.querySelector("img")).toBeNull();
+      expect(benchBadge?.querySelector("svg")).not.toBeNull();
+    }
 
     const frontSquatButton = screen.getByRole("button", {
       name: "Barbell Front Squat",
@@ -539,15 +549,25 @@ describe("client personal exercise library", () => {
     await user.click(benchButton);
     const dialog = screen.getByRole("dialog");
     const detail = dialog.querySelector('[data-slot="muscle-anatomy-detail"]');
-    expect(detail).toHaveAttribute("data-visual-kind", "illustration");
-    expect(detail?.querySelector("img")).toHaveAttribute(
-      "src",
-      "/images/exercises/detail/barbell-bench-press.webp",
-    );
+    if (benchHasIllustration) {
+      expect(detail).toHaveAttribute("data-visual-kind", "illustration");
+      expect(detail?.querySelector("img")).toHaveAttribute(
+        "src",
+        expect.stringMatching(/\/detail\/barbell-bench-press\.webp$/),
+      );
 
-    await user.click(within(dialog).getByRole("button", { name: "Muscles" }));
-    expect(detail).toHaveAttribute("data-visual-kind", "anatomy-svg");
-    expect(within(dialog).getByText("Front")).toBeInTheDocument();
-    expect(within(dialog).getByText("Back")).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Muscles" }));
+      expect(detail).toHaveAttribute("data-visual-kind", "anatomy-svg");
+      expect(within(dialog).getByText("Front")).toBeInTheDocument();
+      expect(within(dialog).getByText("Back")).toBeInTheDocument();
+    } else {
+      expect(detail).toHaveAttribute("data-visual-kind", "anatomy-svg");
+      expect(detail?.querySelector("img")).toBeNull();
+      expect(
+        within(dialog).queryByRole("button", { name: "Demo" }),
+      ).not.toBeInTheDocument();
+      expect(within(dialog).getByText("Front")).toBeInTheDocument();
+      expect(within(dialog).getByText("Back")).toBeInTheDocument();
+    }
   }, 15_000);
 });

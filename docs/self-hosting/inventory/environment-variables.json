@@ -188,7 +188,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 89
+          "line": 95
         }
       ]
     },
@@ -1559,7 +1559,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 215
+          "line": 222
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3634,7 +3634,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 96
+          "line": 102
         }
       ]
     },
@@ -4793,7 +4793,7 @@
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 130
+          "line": 136
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
