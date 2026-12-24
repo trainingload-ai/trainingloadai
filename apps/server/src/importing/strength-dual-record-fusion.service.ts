@@ -208,6 +208,102 @@ function asObject(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/**
+ * Shared survivor restoration logic used by both explicit `unmerge` and
+ * remote Gym App workout deletion while fused into a Watch survivor:
+ * 1. Restores native FIT strength sets from the physiology source's `CanonicalActivitySnapshot`.
+ * 2. Restores the Watch activity's original title if fusion had upgraded it and the user never customized it.
+ */
+export async function restoreWatchSurvivorAfterStrengthDetach(
+  tx: Prisma.TransactionClient,
+  args: {
+    userId: string;
+    survivorActivityId: number;
+    survivorTitleSource?: ActivityTitleSource | null;
+    physiologySourceUid?: string | null;
+    matchEvidence?: unknown;
+  },
+): Promise<{
+  restoredFitSetCount: number;
+  titleRestored: boolean;
+}> {
+  const evidence = asObject(
+    args.matchEvidence,
+  ) as Partial<StoredFusionEvidence> | null;
+
+  let restoredFitSetCount = 0;
+  const physiologySource = args.physiologySourceUid
+    ? await tx.activitySource.findFirst({
+        where: {
+          userId: args.userId,
+          activityId: args.survivorActivityId,
+          sourceUid: args.physiologySourceUid,
+        },
+        include: {
+          canonicalSnapshot: {
+            select: { payload: true },
+          },
+        },
+      })
+    : await tx.activitySource.findFirst({
+        where: {
+          userId: args.userId,
+          activityId: args.survivorActivityId,
+          isActive: true,
+        },
+        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+        include: {
+          canonicalSnapshot: {
+            select: { payload: true },
+          },
+        },
+      });
+  const snapshotPayload = physiologySource?.canonicalSnapshot
+    ?.payload as unknown as CanonicalActivityPayload | undefined;
+  if (
+    Array.isArray(snapshotPayload?.strengthSets) &&
+    snapshotPayload.strengthSets.length > 0
+  ) {
+    await replaceCanonicalStrengthRows(
+      tx,
+      args.survivorActivityId,
+      snapshotPayload.strengthSets,
+    );
+    restoredFitSetCount = snapshotPayload.strengthSets.length;
+  }
+
+  let titleRestored = false;
+  if (
+    evidence?.titleUpgradedByFusion === true &&
+    args.survivorTitleSource !== ActivityTitleSource.USER_CUSTOM &&
+    typeof evidence.previousWatchTitle === 'string' &&
+    evidence.previousWatchTitle.trim().length > 0
+  ) {
+    const previousTitleSource =
+      evidence.previousWatchTitleSource === ActivityTitleSource.AUTO ||
+      evidence.previousWatchTitleSource ===
+        ActivityTitleSource.PROVIDER_DEFAULT ||
+      evidence.previousWatchTitleSource ===
+        ActivityTitleSource.PROVIDER_CUSTOM
+        ? evidence.previousWatchTitleSource
+        : null;
+    await tx.activity.update({
+      where: { id: args.survivorActivityId },
+      data: {
+        activityName: evidence.previousWatchTitle,
+        titleSource: previousTitleSource,
+        originalTitle:
+          typeof evidence.previousWatchOriginalTitle === 'string'
+            ? evidence.previousWatchOriginalTitle
+            : null,
+      },
+    });
+    titleRestored = true;
+  }
+
+  return { restoredFitSetCount, titleRestored };
+}
+
 function parseOptionalDate(
   value: Date | string | null | undefined,
 ): Date | null {
@@ -1325,59 +1421,14 @@ export class StrengthDualRecordFusionService {
         }
       }
 
-      // Restore native FIT strength sets from the physiology source's CanonicalActivitySnapshot.
-      const physiologySource = await tx.activitySource.findFirst({
-        where: {
-          userId: args.userId,
-          activityId: survivor.id,
-          sourceUid: fusion.physiologySourceUid,
-        },
-        include: {
-          canonicalSnapshot: {
-            select: { payload: true },
-          },
-        },
+      // Restore native FIT strength sets & watch original title (if upgraded by fusion).
+      await restoreWatchSurvivorAfterStrengthDetach(tx, {
+        userId: args.userId,
+        survivorActivityId: survivor.id,
+        survivorTitleSource: survivor.titleSource,
+        physiologySourceUid: fusion.physiologySourceUid,
+        matchEvidence: fusion.matchEvidence,
       });
-      const snapshotPayload = physiologySource?.canonicalSnapshot
-        ?.payload as unknown as CanonicalActivityPayload | undefined;
-      if (
-        Array.isArray(snapshotPayload?.strengthSets) &&
-        snapshotPayload.strengthSets.length > 0
-      ) {
-        await replaceCanonicalStrengthRows(
-          tx,
-          survivor.id,
-          snapshotPayload.strengthSets,
-        );
-      }
-
-      // Restore watch title only when fusion had upgraded it and user never customized it.
-      if (
-        evidence?.titleUpgradedByFusion === true &&
-        survivor.titleSource !== ActivityTitleSource.USER_CUSTOM &&
-        typeof evidence.previousWatchTitle === 'string' &&
-        evidence.previousWatchTitle.trim().length > 0
-      ) {
-        const previousTitleSource =
-          evidence.previousWatchTitleSource === ActivityTitleSource.AUTO ||
-          evidence.previousWatchTitleSource ===
-            ActivityTitleSource.PROVIDER_DEFAULT ||
-          evidence.previousWatchTitleSource ===
-            ActivityTitleSource.PROVIDER_CUSTOM
-            ? evidence.previousWatchTitleSource
-            : null;
-        await tx.activity.update({
-          where: { id: survivor.id },
-          data: {
-            activityName: evidence.previousWatchTitle,
-            titleSource: previousTitleSource,
-            originalTitle:
-              typeof evidence.previousWatchOriginalTitle === 'string'
-                ? evidence.previousWatchOriginalTitle
-                : null,
-          },
-        });
-      }
 
       // Move back PlanWorkoutActivityLinks that were migrated from the gym activity during fusion.
       const migratedPlanLinkIds = Array.isArray(evidence?.migratedPlanLinkIds)
