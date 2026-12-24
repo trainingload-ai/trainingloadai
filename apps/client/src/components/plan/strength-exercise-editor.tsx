@@ -244,7 +244,7 @@ export function StrengthExerciseEditor({
                             : ""
                         }
                         placeholder="—"
-                        className="h-full min-w-0 text-center tabular-nums pc:text-xs"
+                        className="h-full min-w-0 text-center text-sm tabular-nums"
                         onChange={(event) => {
                           const raw = event.target.value.trim();
                           if (!raw) {
@@ -278,7 +278,9 @@ export function StrengthExerciseEditor({
                         }}
                       />
                       <InputGroupAddon align="inline-end">
-                        <InputGroupText>s</InputGroupText>
+                        <InputGroupText className="text-sm font-normal text-muted-foreground">
+                          s
+                        </InputGroupText>
                       </InputGroupAddon>
                     </InputGroup>
                   </div>

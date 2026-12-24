@@ -397,11 +397,14 @@ function StrengthLibraryWorkspace({
       className="flex min-h-0 min-w-0 flex-col gap-3 pc:rounded-card pc:bg-card pc:p-4 pc:shadow-card"
     >
       <div className="flex shrink-0 flex-col gap-3">
-        <div className="hidden items-baseline justify-between gap-2 pc:flex">
-          <h2 className="text-sm font-semibold text-foreground">
+        <div className="hidden h-5 items-baseline justify-between gap-2 pc:flex">
+          <h2 className="m-0 text-sm font-semibold leading-5 text-foreground">
             {t("personalSection")}
           </h2>
-          <span role="status" className="text-xs text-muted-foreground">
+          <span
+            role="status"
+            className="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-muted-foreground"
+          >
             {t("filters.results", { count: filteredPersonal.length })}
           </span>
         </div>
@@ -539,11 +542,14 @@ function StrengthLibraryWorkspace({
       className="flex min-h-0 min-w-0 flex-col gap-3 pc:rounded-card pc:bg-card pc:p-4 pc:shadow-card"
     >
       <div className="flex shrink-0 flex-col gap-3">
-        <div className="hidden items-baseline justify-between gap-2 pc:flex">
-          <h2 className="text-sm font-semibold text-foreground">
+        <div className="hidden h-5 items-baseline justify-between gap-2 pc:flex">
+          <h2 className="m-0 text-sm font-semibold leading-5 text-foreground">
             {t("allExercisesSection")}
           </h2>
-          <span role="status" className="text-xs text-muted-foreground">
+          <span
+            role="status"
+            className="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-muted-foreground"
+          >
             {t("filters.results", { count: filteredCatalog.length })}
           </span>
         </div>
@@ -670,7 +676,7 @@ function StrengthLibraryWorkspace({
         <h1 className="text-base font-semibold">{t("title")}</h1>
       </header>
       {library.isPending ? (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 pc:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 pc:grid-cols-[minmax(0,1fr)_360px]">
           <Skeleton className="h-64 w-full pc:h-full" />
           <Skeleton className="hidden h-full w-full pc:block" />
         </div>
@@ -683,7 +689,7 @@ function StrengthLibraryWorkspace({
       ) : desktop ? (
         <div
           data-slot="exercise-library-split"
-          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 overflow-hidden"
+          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-4 overflow-hidden"
         >
           {personalPane}
           {catalogPane}

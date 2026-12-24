@@ -110,7 +110,7 @@ function CompactWeightField({
           autoComplete="off"
           value={text}
           placeholder="0"
-          className="h-full min-w-0 text-center tabular-nums pc:text-xs"
+          className="h-full min-w-0 text-center text-sm tabular-nums"
           onChange={(event) => {
             const next = event.target.value.replace(",", ".");
             setText(next);
@@ -145,12 +145,12 @@ function CompactWeightField({
             }
           }}
         />
-        <InputGroupAddon align="inline-end" className="pr-1">
+        <InputGroupAddon align="inline-end" className="mr-0! pr-3">
           <button
             type="button"
             aria-label={`${unitToggleLabel}: ${unit.toLowerCase()}`}
             onClick={() => onUnitToggle(nextUnit)}
-            className="rounded-compact bg-surface px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            className="cursor-pointer bg-transparent p-0 text-sm font-normal text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
           >
             {unit.toLowerCase()}
           </button>
