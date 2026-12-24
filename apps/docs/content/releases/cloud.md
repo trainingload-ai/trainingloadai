@@ -7,6 +7,26 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-25
+
+### en
+
+Version 1.4.10.
+
+- **Redesigned Today’s Suggestion experience.** Rebuilt **Today’s Suggestion** so background syncing, refreshes, or transient errors no longer overwrite your last valid advice with placeholder fallbacks, and updated the card footer and view copy consistently across all 10 languages on the Web client and homepage interactive demo. Added support for user location and weather context (rolled out gradually where enabled), and removed the extra AI consent gate for self-hosted deployments.
+- **More reliable free AI workout reviews and calendar confirmations.** Fixed an issue where proxied sessions on the free AI workout review page could fail authorization. Hardened calendar plan draft confirmation during heavy background imports so concurrent updates no longer trigger server errors and surface a clean conflict response instead.
+- **Platform sync, Garmin connection, and activity deduplication fixes.** Added automatic retries and clearer guidance across all 10 languages when first-time **Garmin** authorization encounters a temporary permission error. Improved **Strava** and **Intervals.icu** sport type mapping, strengthened **Apple Health** duplicate activity detection, raised the **Intervals.icu** webhook payload limit to 5 MiB to prevent dropped updates, and fixed **Suunto** webhook payload parsing.
+- **MCP access protection and operational reliability.** Added rate limiting and automatic cleanup of unused registrations for MCP OAuth dynamic client registration, reduced log noise from unauthenticated `/mcp` discovery probes, and optimized local token verification.
+
+### zh-Hans
+
+1.4.10 版本更新。
+
+- **今日建议体验重构。** 重构**今日建议**生成与刷新机制：后台同步、重新生成或短暂异常不再覆盖你最近一条有效建议，同时统一了网页端与首页交互演示中的单行页脚布局及 10 种语言文案。新增用户位置与天气上下文能力（云端按开关逐步灰度），并为自托管部署移除了多余的 AI 同意确认门禁。
+- **免费 AI 运动复盘与日历确认更稳定。** 修复免费 AI 运动复盘页面在代理转发下可能触发授权失败的问题；加固高频数据导入期间的日历计划草稿确认流程，避免并发写入导致服务端报错，改为返回清晰的冲突提示。
+- **多平台同步、Garmin 授权与活动去重修复。** 为首次连接 **Garmin** 时偶发的短暂权限错误增加自动退避重试与 10 种语言清晰提示；修正 **Strava** 与 **Intervals.icu** 的运动类型映射，强化 **Apple Health** 同源活动去重；将 **Intervals.icu** Webhook 接收上限提升至 5 MiB 以避免大体积推送被拒，并修复 **Suunto** Webhook 请求体解析问题。
+- **MCP 接入防护与运行稳定性优化。** 为 MCP OAuth 动态客户端注册增加限流防护与无用客户端定时清理，降低未认证 `/mcp` 探测请求的日志噪音，并优化本地令牌校验链路。
+
 ## 2026-12-23
 
 ### en

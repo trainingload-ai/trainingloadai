@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/database",
-  "version": "1.4.9",
+  "version": "1.4.10",
   "private": true,
   "exports": {
     "./core-migration-runner": {
