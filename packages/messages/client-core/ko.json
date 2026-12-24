@@ -2273,19 +2273,19 @@
     "sportTypeRecalculateConfirmCancel": "취소",
     "sportTypeRecalculateConfirmContinue": "계속하다",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "세션 RPE 정보",
-      "label": "세션 RPE",
+      "chipLabel": "체감",
+      "helpAriaLabel": "체감 설명",
+      "label": "체감",
       "notSet": "설정되지 않음",
       "notSetShort": "—",
-      "hint": "Subjective effort (1–10). 훈련 로드 우선순위에 세션 RPE가 포함될 때 사용됩니다.",
+      "hint": "운동 체감 강도(1–10). 훈련 부하 우선순위에 체감이 포함될 때 PMC에 반영됩니다.",
       "placeholder": "예를 들어 7",
       "save": "구하다",
       "clear": "분명한",
-      "saved": "세션 RPE가 저장되었습니다.",
-      "cleared": "세션 RPE가 삭제되었습니다.",
+      "saved": "체감이 저장되었습니다.",
+      "cleared": "체감이 삭제되었습니다.",
       "invalid": "1에서 10 사이의 숫자를 입력하세요.",
-      "failed": "세션 RPE를 업데이트할 수 없습니다."
+      "failed": "체감을 업데이트할 수 없습니다."
     },
     "strength": {
       "title": "근력 운동 기록",
@@ -4748,7 +4748,7 @@
         },
         "efforts": {
           "none": "목표 없음",
-          "rpe": "RPE",
+          "rpe": "체감",
           "rir": "RIR"
         }
       },
@@ -4761,7 +4761,8 @@
         "openLoad": "부하 미지정",
         "bodyweight": "맨몸",
         "unnamedExercise": "이름 없는 운동",
-        "moreExercises": "운동 {count}개 더"
+        "moreExercises": "운동 {count}개 더",
+        "rpe": "체감 {value}"
       },
       "buttons": {
         "addSetGroup": "세트 그룹 추가",

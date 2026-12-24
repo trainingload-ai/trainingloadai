@@ -94,7 +94,11 @@ export function formatStrengthPrescription(
           ? String(group.prescription.repsMin)
           : `${group.prescription.repsMin}-${group.prescription.repsMax}`;
   const effort = group.effort
-    ? ` · ${group.effort.kind} ${group.effort.value}`
+    ? ` · ${
+        group.effort.kind === "RPE"
+          ? t("rpe", { value: group.effort.value })
+          : `${group.effort.kind} ${group.effort.value}`
+      }`
     : "";
   const rest = group.restSeconds
     ? ` · ${t("rest", { seconds: group.restSeconds })}`

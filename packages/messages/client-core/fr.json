@@ -2274,19 +2274,19 @@
     "sportTypeRecalculateConfirmCancel": "Annuler",
     "sportTypeRecalculateConfirmContinue": "Continuer",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "À propos de la session RPE",
-      "label": "Session REP",
+      "chipLabel": "Ressenti",
+      "helpAriaLabel": "À propos du ressenti",
+      "label": "Ressenti",
       "notSet": "Non défini",
       "notSetShort": "—",
-      "hint": "Effort subjectif (1–10). Utilisé lorsque la priorité de votre charge d’entraînement inclut la session RPE.",
+      "hint": "Ressenti de la séance (1–10). Utilisé lorsque la priorité de votre charge d’entraînement inclut le ressenti.",
       "placeholder": "par ex. 7",
       "save": "Sauvegarder",
       "clear": "Clair",
-      "saved": "Session RPE enregistrée",
-      "cleared": "Session RPE effacée",
+      "saved": "Ressenti enregistré",
+      "cleared": "Ressenti effacé",
       "invalid": "Entrez un nombre entre 1 et 10",
-      "failed": "Impossible de mettre à jour la session RPE"
+      "failed": "Impossible de mettre à jour le ressenti"
     },
     "strength": {
       "title": "Journal de musculation",
@@ -4749,7 +4749,7 @@
         },
         "efforts": {
           "none": "Aucune cible",
-          "rpe": "RPE",
+          "rpe": "Ressenti",
           "rir": "RIR"
         }
       },
@@ -4762,7 +4762,8 @@
         "openLoad": "libre",
         "bodyweight": "PDC",
         "unnamedExercise": "Exercice sans nom",
-        "moreExercises": "+{count} exercices supplémentaires"
+        "moreExercises": "+{count} exercices supplémentaires",
+        "rpe": "Ressenti {value}"
       },
       "buttons": {
         "addSetGroup": "Ajouter un groupe de séries",

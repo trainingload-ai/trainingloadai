@@ -2274,19 +2274,19 @@
     "sportTypeRecalculateConfirmCancel": "Cancelar",
     "sportTypeRecalculateConfirmContinue": "Continuar",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "Acerca de la sesión RPE",
-      "label": "Sesión RPE",
+      "chipLabel": "Sensación",
+      "helpAriaLabel": "Acerca de la sensación",
+      "label": "Sensación",
       "notSet": "No establecido",
       "notSetShort": "—",
-      "hint": "Esfuerzo subjetivo (1-10). Se utiliza cuando su prioridad de carga de entrenamiento incluye RPE de sesión.",
+      "hint": "Sensación de esfuerzo (1–10). Se utiliza cuando tu prioridad de carga de entrenamiento incluye la sensación.",
       "placeholder": "p.ej. 7",
       "save": "Ahorrar",
       "clear": "Claro",
-      "saved": "RPE de sesión guardado",
-      "cleared": "RPE de sesión borrado",
+      "saved": "Sensación guardada",
+      "cleared": "Sensación borrada",
       "invalid": "Introduzca un número entre 1 y 10",
-      "failed": "No se pudo actualizar el RPE de la sesión"
+      "failed": "No se pudo actualizar la sensación"
     },
     "strength": {
       "title": "Registro de entrenamiento de fuerza",
@@ -4749,7 +4749,7 @@
         },
         "efforts": {
           "none": "Sin objetivo",
-          "rpe": "RPE",
+          "rpe": "Sensación",
           "rir": "RIR"
         }
       },
@@ -4762,7 +4762,8 @@
         "openLoad": "libre",
         "bodyweight": "PC",
         "unnamedExercise": "Ejercicio sin nombre",
-        "moreExercises": "+{count} ejercicios más"
+        "moreExercises": "+{count} ejercicios más",
+        "rpe": "Sensación {value}"
       },
       "buttons": {
         "addSetGroup": "Añadir grupo de series",

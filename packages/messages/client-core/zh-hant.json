@@ -2366,19 +2366,19 @@
     "sportTypeRecalculateConfirmCancel": "取消",
     "sportTypeRecalculateConfirmContinue": "繼續",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "主觀強度說明",
-      "label": "主觀強度 (RPE)",
+      "chipLabel": "體感",
+      "helpAriaLabel": "體感說明",
+      "label": "體感",
       "notSet": "未填寫",
       "notSetShort": "—",
-      "hint": "單次訓練主觀用力程度（1～10）。當負荷來源優先順序包含「主觀 RPE」時會納入 PMC。",
+      "hint": "單次訓練的體感強度（1～10）。當負荷來源優先順序包含體感時會納入 PMC。",
       "placeholder": "例如 7",
       "save": "儲存",
       "clear": "清除",
-      "saved": "已儲存主觀強度",
-      "cleared": "已清除主觀強度",
+      "saved": "已儲存體感",
+      "cleared": "已清除體感",
       "invalid": "請輸入 1～10 之間的數字",
-      "failed": "儲存主觀強度失敗"
+      "failed": "儲存體感失敗"
     },
     "strength": {
       "title": "肌力訓練紀錄",
@@ -4842,7 +4842,7 @@
         },
         "efforts": {
           "none": "不指定",
-          "rpe": "RPE",
+          "rpe": "體感",
           "rir": "RIR"
         }
       },
@@ -4855,7 +4855,8 @@
         "openLoad": "不指定負重",
         "bodyweight": "自重",
         "unnamedExercise": "未命名動作",
-        "moreExercises": "另外 {count} 個動作"
+        "moreExercises": "另外 {count} 個動作",
+        "rpe": "體感 {value}"
       },
       "buttons": {
         "addSetGroup": "新增組方案",

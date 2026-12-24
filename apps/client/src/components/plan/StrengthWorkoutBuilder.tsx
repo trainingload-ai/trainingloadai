@@ -434,7 +434,9 @@ export function StrengthWorkoutBuilder({
                             ? t("preview.rest", { seconds: group.restSeconds })
                             : "",
                           group.effort
-                            ? `${group.effort.kind} ${group.effort.value}`
+                            ? group.effort.kind === "RPE"
+                              ? t("preview.rpe", { value: group.effort.value })
+                              : `${group.effort.kind} ${group.effort.value}`
                             : "",
                         ]
                           .filter(Boolean)

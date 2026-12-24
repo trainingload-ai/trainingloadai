@@ -2274,19 +2274,19 @@
     "sportTypeRecalculateConfirmCancel": "Abbrechen",
     "sportTypeRecalculateConfirmContinue": "Weitermachen",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "Über Sitzungs-RPE",
-      "label": "Sitzungs-RPE",
+      "chipLabel": "Gefühl",
+      "helpAriaLabel": "Über Gefühl",
+      "label": "Gefühl",
       "notSet": "Nicht festgelegt",
       "notSetShort": "—",
-      "hint": "Subjektiver Aufwand (1–10). Wird verwendet, wenn Ihre Trainingsbelastungspriorität Sitzungs-RPE umfasst.",
+      "hint": "Subjektives Gefühl (1–10). Wird verwendet, wenn Ihre Trainingsbelastungspriorität Gefühl umfasst.",
       "placeholder": "z.B. 7",
       "save": "Speichern",
       "clear": "Klar",
-      "saved": "Sitzungs-RPE gespeichert",
-      "cleared": "Sitzungs-RPE gelöscht",
+      "saved": "Gefühl gespeichert",
+      "cleared": "Gefühl gelöscht",
       "invalid": "Geben Sie eine Zahl zwischen 1 und 10 ein",
-      "failed": "Sitzungs-RPE konnte nicht aktualisiert werden"
+      "failed": "Gefühl konnte nicht aktualisiert werden"
     },
     "strength": {
       "title": "Krafttrainingsprotokoll",
@@ -4749,7 +4749,7 @@
         },
         "efforts": {
           "none": "Kein Ziel",
-          "rpe": "RPE",
+          "rpe": "Gefühl",
           "rir": "RIR"
         }
       },
@@ -4762,7 +4762,8 @@
         "openLoad": "frei",
         "bodyweight": "KG",
         "unnamedExercise": "Unbenannte Übung",
-        "moreExercises": "+{count} weitere Übungen"
+        "moreExercises": "+{count} weitere Übungen",
+        "rpe": "Gefühl {value}"
       },
       "buttons": {
         "addSetGroup": "Satzgruppe hinzufügen",

@@ -2503,19 +2503,19 @@
     "sportTypeRecalculateConfirmCancel": "取消",
     "sportTypeRecalculateConfirmContinue": "继续",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "主观强度说明",
-      "label": "主观强度 (RPE)",
+      "chipLabel": "体感",
+      "helpAriaLabel": "体感说明",
+      "label": "体感",
       "notSet": "未填写",
       "notSetShort": "—",
-      "hint": "会话主观用力程度（1～10）。当你的负荷来源优先级包含「主观 RPE」时会参与 PMC。",
+      "hint": "本次训练的体感强度（1～10）。当你的负荷来源优先级包含体感时会参与 PMC。",
       "placeholder": "如 7",
       "save": "保存",
       "clear": "清除",
-      "saved": "已保存主观强度",
-      "cleared": "已清除主观强度",
+      "saved": "已保存体感",
+      "cleared": "已清除体感",
       "invalid": "请输入 1～10 之间的数字",
-      "failed": "保存主观强度失败"
+      "failed": "保存体感失败"
     },
     "strength": {
       "title": "力量训练记录",
@@ -5136,7 +5136,7 @@
         },
         "efforts": {
           "none": "不指定",
-          "rpe": "RPE",
+          "rpe": "体感",
           "rir": "RIR"
         }
       },
@@ -5149,7 +5149,8 @@
         "openLoad": "不指定负重",
         "bodyweight": "自重",
         "unnamedExercise": "未命名动作",
-        "moreExercises": "另外 {count} 个动作"
+        "moreExercises": "另外 {count} 个动作",
+        "rpe": "体感 {value}"
       },
       "buttons": {
         "addSetGroup": "添加组方案",

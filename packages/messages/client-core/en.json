@@ -2549,19 +2549,19 @@
     "sportTypeRecalculateConfirmCancel": "Cancel",
     "sportTypeRecalculateConfirmContinue": "Continue",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "About session RPE",
-      "label": "Session RPE",
+      "chipLabel": "Effort",
+      "helpAriaLabel": "About effort",
+      "label": "Effort",
       "notSet": "Not set",
       "notSetShort": "—",
-      "hint": "Subjective effort (1–10). Used when your training load priority includes Session RPE.",
+      "hint": "Perceived effort (1–10). Used when your training load priority includes effort.",
       "placeholder": "e.g. 7",
       "save": "Save",
       "clear": "Clear",
-      "saved": "Session RPE saved",
-      "cleared": "Session RPE cleared",
+      "saved": "Effort saved",
+      "cleared": "Effort cleared",
       "invalid": "Enter a number between 1 and 10",
-      "failed": "Could not update Session RPE"
+      "failed": "Could not update effort"
     },
     "strength": {
       "title": "Strength training record",
@@ -5155,7 +5155,7 @@
         },
         "efforts": {
           "none": "No Target",
-          "rpe": "RPE",
+          "rpe": "Effort",
           "rir": "RIR"
         }
       },
@@ -5168,7 +5168,8 @@
         "openLoad": "open",
         "bodyweight": "BW",
         "unnamedExercise": "Unnamed exercise",
-        "moreExercises": "+{count} more exercises"
+        "moreExercises": "+{count} more exercises",
+        "rpe": "Effort {value}"
       },
       "buttons": {
         "addSetGroup": "Add Set Group",

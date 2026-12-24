@@ -2273,19 +2273,19 @@
     "sportTypeRecalculateConfirmCancel": "キャンセル",
     "sportTypeRecalculateConfirmContinue": "続行",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "セッション RPE の説明",
-      "label": "セッション RPE",
+      "chipLabel": "体感",
+      "helpAriaLabel": "体感の説明",
+      "label": "体感",
       "notSet": "未設定",
       "notSetShort": "—",
-      "hint": "主観的な強度（1〜10）。負荷ソースにセッション RPE が含まれる場合に PMC に反映されます。",
+      "hint": "トレーニングの体感強度（1〜10）。負荷ソース優先順位に体感を含む場合に PMC に反映されます。",
       "placeholder": "例: 7",
       "save": "保存",
       "clear": "クリア",
-      "saved": "セッション RPE を保存しました",
-      "cleared": "セッション RPE を削除しました",
+      "saved": "体感を保存しました",
+      "cleared": "体感を削除しました",
       "invalid": "1〜10 の数値を入力してください",
-      "failed": "セッション RPE を更新できませんでした"
+      "failed": "体感を更新できませんでした"
     },
     "strength": {
       "title": "筋力トレーニング記録",
@@ -4748,7 +4748,7 @@
         },
         "efforts": {
           "none": "指定なし",
-          "rpe": "RPE",
+          "rpe": "体感",
           "rir": "RIR"
         }
       },
@@ -4761,7 +4761,8 @@
         "openLoad": "負荷指定なし",
         "bodyweight": "自重",
         "unnamedExercise": "名称未設定の種目",
-        "moreExercises": "他 {count} 種目"
+        "moreExercises": "他 {count} 種目",
+        "rpe": "体感 {value}"
       },
       "buttons": {
         "addSetGroup": "セットグループを追加",
