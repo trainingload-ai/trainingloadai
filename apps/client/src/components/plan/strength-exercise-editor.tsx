@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
+import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import { MuscleAnatomyIcon } from "@/components/strength-library/muscle-anatomy-icon";
 import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
@@ -82,6 +83,10 @@ export function StrengthExerciseEditor({
     name: !preset ? localizeExerciseName(value) : value.name,
   }));
   const anatomyBuiltin = findBuiltInStrengthExercise(draft);
+  const anatomyIllustrationUrl = getStrengthExerciseIllustrationUrl(
+    anatomyBuiltin?.id,
+    "detail",
+  );
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const minimumSets = preset ? 0 : 1;
@@ -334,6 +339,10 @@ export function StrengthExerciseEditor({
                   mode="detail"
                   primaryMuscle={anatomyBuiltin.primaryMuscle}
                   secondaryMuscles={anatomyBuiltin.secondaryMuscles}
+                  imageUrl={anatomyIllustrationUrl}
+                  imageAlt={draft.name}
+                  illustrationLabel={libraryT("viewIllustration")}
+                  musclesLabel={libraryT("viewMuscles")}
                   frontLabel={libraryT("anatomyFront")}
                   backLabel={libraryT("anatomyBack")}
                   primaryBadgeLabel={muscleLabel(anatomyBuiltin.primaryMuscle)}
@@ -358,7 +367,7 @@ export function StrengthExerciseEditor({
             {notesField}
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)] overflow-hidden">
+          <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)] overflow-hidden">
             <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain bg-surface p-4">
               {nameField}
               {anatomyBuiltin ? (
@@ -366,6 +375,10 @@ export function StrengthExerciseEditor({
                   mode="detail"
                   primaryMuscle={anatomyBuiltin.primaryMuscle}
                   secondaryMuscles={anatomyBuiltin.secondaryMuscles}
+                  imageUrl={anatomyIllustrationUrl}
+                  imageAlt={draft.name}
+                  illustrationLabel={libraryT("viewIllustration")}
+                  musclesLabel={libraryT("viewMuscles")}
                   frontLabel={libraryT("anatomyFront")}
                   backLabel={libraryT("anatomyBack")}
                   primaryBadgeLabel={muscleLabel(anatomyBuiltin.primaryMuscle)}

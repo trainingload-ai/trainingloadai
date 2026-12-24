@@ -506,4 +506,48 @@ describe("client personal exercise library", () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it("renders Top 20 illustrations in the picker and detail panel while degrading unillustrated exercises to SVG", async () => {
+    const user = userEvent.setup();
+    render(<StrengthExerciseLibraryPage />);
+    await user.click(
+      screen.getAllByRole("button", { name: "Add exercise" })[0],
+    );
+
+    const benchButton = screen.getByRole("button", {
+      name: "Barbell Bench Press",
+    });
+    const benchBadge = benchButton.querySelector(
+      '[data-slot="muscle-anatomy-badge"]',
+    );
+    expect(benchBadge).toHaveAttribute("data-visual-kind", "illustration");
+    expect(benchBadge?.querySelector("img")).toHaveAttribute(
+      "src",
+      "/images/exercises/thumbs/barbell-bench-press.webp",
+    );
+
+    const frontSquatButton = screen.getByRole("button", {
+      name: "Barbell Front Squat",
+    });
+    const frontSquatBadge = frontSquatButton.querySelector(
+      '[data-slot="muscle-anatomy-badge"]',
+    );
+    expect(frontSquatBadge).toHaveAttribute("data-visual-kind", "anatomy-svg");
+    expect(frontSquatBadge?.querySelector("img")).toBeNull();
+    expect(frontSquatBadge?.querySelector("svg")).not.toBeNull();
+
+    await user.click(benchButton);
+    const dialog = screen.getByRole("dialog");
+    const detail = dialog.querySelector('[data-slot="muscle-anatomy-detail"]');
+    expect(detail).toHaveAttribute("data-visual-kind", "illustration");
+    expect(detail?.querySelector("img")).toHaveAttribute(
+      "src",
+      "/images/exercises/detail/barbell-bench-press.webp",
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Muscles" }));
+    expect(detail).toHaveAttribute("data-visual-kind", "anatomy-svg");
+    expect(within(dialog).getByText("Front")).toBeInTheDocument();
+    expect(within(dialog).getByText("Back")).toBeInTheDocument();
+  }, 15_000);
 });

@@ -4,6 +4,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
+import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -102,6 +103,10 @@ export function StrengthLibraryTable({
                     mode="badge"
                     primaryMuscle={entry.primaryMuscle}
                     secondaryMuscles={entry.secondaryMuscles}
+                    imageUrl={getStrengthExerciseIllustrationUrl(
+                      entry.builtin?.id,
+                      "thumb",
+                    )}
                   />
                   <Button
                     type="button"

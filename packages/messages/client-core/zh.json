@@ -6972,7 +6972,9 @@
     "allExercisesSection": "全部动作",
     "personalSection": "个人预设",
     "anatomyFront": "正面",
-    "anatomyBack": "背面"
+    "anatomyBack": "背面",
+    "viewIllustration": "动作示范",
+    "viewMuscles": "肌群分布"
   },
   "StrengthCatalog": {
     "equipment": {

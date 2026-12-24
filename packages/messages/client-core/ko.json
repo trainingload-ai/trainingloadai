@@ -6532,7 +6532,9 @@
     "allExercisesSection": "전체 운동",
     "personalSection": "개인 프리셋",
     "anatomyFront": "전면",
-    "anatomyBack": "후면"
+    "anatomyBack": "후면",
+    "viewIllustration": "동작 시범",
+    "viewMuscles": "근육 분포"
   },
   "StrengthCatalog": {
     "equipment": {

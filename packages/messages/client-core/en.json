@@ -6991,7 +6991,9 @@
     "allExercisesSection": "All exercises",
     "personalSection": "Personal presets",
     "anatomyFront": "Front",
-    "anatomyBack": "Back"
+    "anatomyBack": "Back",
+    "viewIllustration": "Demo",
+    "viewMuscles": "Muscles"
   },
   "StrengthCatalog": {
     "equipment": {

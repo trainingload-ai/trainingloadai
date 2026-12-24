@@ -47,6 +47,7 @@ import { useStrengthExerciseLibrary } from "@/hooks/use-strength-exercise-librar
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
+import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
 import { localizeStrengthExerciseName } from "@shared/strength-exercise-localization";
 import { useStrengthExerciseLocaleDict } from "@/hooks/use-strength-exercise-locale-dict";
 import {
@@ -327,6 +328,10 @@ function StrengthLibraryWorkspace({
                         mode="badge"
                         primaryMuscle={entry.primaryMuscle}
                         secondaryMuscles={entry.secondaryMuscles}
+                        imageUrl={getStrengthExerciseIllustrationUrl(
+                          entry.builtin?.id,
+                          "thumb",
+                        )}
                       />
                       <span className="flex min-w-0 flex-col gap-1 whitespace-normal">
                         <span>{entry.label}</span>
