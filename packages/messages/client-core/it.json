@@ -6468,13 +6468,41 @@
         "arms": "Braccia",
         "legs": "Gambe e glutei",
         "core": "Core",
-        "unclassified": "Non classificato"
+        "unclassified": "Non classificato",
+        "other": "Corpo intero e altro"
       },
       "equipment": {
         "cable": "Cavi",
         "suspension_trainer": "Trainer in sospensione",
         "medicine_ball": "Palla medica",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Multipower",
+        "plate": "Disco",
+        "suspension": "Sospensione (TRX)",
+        "other": "Altro"
+      },
+      "allInSection": "Tutto ({section})",
+      "muscles": {
+        "chest": "Petto",
+        "lats": "Dorsali",
+        "upper_back": "Parte alta schiena",
+        "traps": "Trapezi",
+        "lower_back": "Lombari",
+        "shoulders": "Spalle",
+        "biceps": "Bicipiti",
+        "triceps": "Tricipiti",
+        "forearms": "Avambracci",
+        "quadriceps": "Quadricipiti",
+        "hamstrings": "Femorali",
+        "glutes": "Glutei",
+        "abductors": "Abduttori",
+        "adductors": "Adduttori",
+        "calves": "Polpacci",
+        "abdominals": "Addominali",
+        "full_body": "Corpo intero",
+        "cardio": "Cardio",
+        "neck": "Collo",
+        "other": "Altro / Mobilità"
       }
     },
     "table": {
@@ -6483,7 +6511,12 @@
       "actions": "Azioni",
       "reps": "{value} rip.",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Esercizi popolari",
+    "allExercisesSection": "Tutti gli esercizi",
+    "personalSection": "Preset personali",
+    "anatomyFront": "Fronte",
+    "anatomyBack": "Retro"
   },
   "StrengthCatalog": {
     "equipment": {

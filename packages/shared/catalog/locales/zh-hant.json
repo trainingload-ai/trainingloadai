@@ -1,0 +1,2275 @@
+{
+  "barbell-back-squat": {
+    "name": "槓鈴深蹲（背蹲）",
+    "aliases": [
+      "深蹲（槓鈴）",
+      "槓鈴深蹲",
+      "槓鈴背蹲",
+      "槓鈴後蹲",
+      "深蹲"
+    ]
+  },
+  "barbell-front-squat": {
+    "name": "槓鈴前蹲",
+    "aliases": [
+      "前蹲"
+    ]
+  },
+  "goblet-squat": {
+    "name": "高腳杯深蹲",
+    "aliases": [
+      "啞鈴高腳杯深蹲"
+    ]
+  },
+  "bodyweight-squat": {
+    "name": "徒手深蹲",
+    "aliases": [
+      "自重深蹲",
+      "空手深蹲"
+    ]
+  },
+  "hack-squat": {
+    "name": "哈克深蹲",
+    "aliases": [
+      "哈克深蹲機"
+    ]
+  },
+  "leg-press": {
+    "name": "腿推/腿推",
+    "aliases": [
+      "腿推（器械）",
+      "腿推",
+      "腿推機",
+      "45度腿推"
+    ]
+  },
+  "leg-extension": {
+    "name": "坐姿腿屈伸",
+    "aliases": [
+      "腿屈伸（器械）",
+      "腿屈伸",
+      "器械腿屈伸"
+    ]
+  },
+  "dumbbell-sumo-squat": {
+    "name": "啞鈴相撲深蹲"
+  },
+  "box-squat": {
+    "name": "箱式深蹲"
+  },
+  "smith-machine-squat": {
+    "name": "史密斯機深蹲",
+    "aliases": [
+      "史密斯深蹲"
+    ]
+  },
+  "sissy-squat": {
+    "name": "西斯深蹲"
+  },
+  "wall-sit": {
+    "name": "靠牆靜蹲",
+    "aliases": [
+      "靜蹲",
+      "靠牆深蹲"
+    ]
+  },
+  "spanish-squat": {
+    "name": "西班牙深蹲",
+    "aliases": [
+      "髌腱康复靜蹲"
+    ]
+  },
+  "pendulum-squat": {
+    "name": "鐘擺深蹲"
+  },
+  "belt-squat": {
+    "name": "腰帶深蹲"
+  },
+  "kettlebell-front-rack-squat": {
+    "name": "雙壺鈴前架深蹲"
+  },
+  "heel-elevated-goblet-squat": {
+    "name": "墊跟高腳杯深蹲"
+  },
+  "barbell-pause-squat": {
+    "name": "槓鈴暫停深蹲",
+    "aliases": [
+      "暫停深蹲"
+    ]
+  },
+  "conventional-deadlift": {
+    "name": "傳統槓鈴硬舉",
+    "aliases": [
+      "硬舉（槓鈴）",
+      "槓鈴硬舉",
+      "傳統硬舉",
+      "硬舉"
+    ]
+  },
+  "romanian-deadlift": {
+    "name": "槓鈴羅馬尼亞硬舉",
+    "aliases": [
+      "羅馬尼亞硬舉",
+      "槓鈴RDL"
+    ]
+  },
+  "dumbbell-romanian-deadlift": {
+    "name": "啞鈴羅馬尼亞硬舉",
+    "aliases": [
+      "啞鈴RDL",
+      "羅馬尼亞硬舉（啞鈴）"
+    ]
+  },
+  "sumo-deadlift": {
+    "name": "相撲硬舉",
+    "aliases": [
+      "槓鈴相撲硬舉"
+    ]
+  },
+  "trap-bar-deadlift": {
+    "name": "六角槓硬舉",
+    "aliases": [
+      "六角槓鈴硬舉"
+    ]
+  },
+  "barbell-hip-thrust": {
+    "name": "槓鈴臀推",
+    "aliases": [
+      "臀推（槓鈴）",
+      "臀推"
+    ]
+  },
+  "glute-bridge": {
+    "name": "徒手臀橋",
+    "aliases": [
+      "臀橋"
+    ]
+  },
+  "single-leg-glute-bridge": {
+    "name": "單腿臀橋"
+  },
+  "nordic-hamstring-curl": {
+    "name": "北歐膕繩肌彎舉",
+    "aliases": [
+      "北歐挺",
+      "北歐勾腿"
+    ]
+  },
+  "lying-leg-curl": {
+    "name": "俯臥腿彎舉",
+    "aliases": [
+      "俯臥腿彎舉（器械）",
+      "俯臥勾腿"
+    ]
+  },
+  "seated-leg-curl": {
+    "name": "坐姿腿彎舉",
+    "aliases": [
+      "坐姿腿彎舉（器械）",
+      "坐姿勾腿"
+    ]
+  },
+  "kettlebell-swing": {
+    "name": "壺鈴擺盪",
+    "aliases": [
+      "壺鈴擺荡"
+    ]
+  },
+  "back-extension": {
+    "name": "羅馬椅背伸展",
+    "aliases": [
+      "背伸展",
+      "45度背伸展"
+    ]
+  },
+  "good-morning": {
+    "name": "槓鈴早安式體前屈",
+    "aliases": [
+      "早安式",
+      "槓鈴早安式"
+    ]
+  },
+  "cable-pull-through": {
+    "name": "繩索胯下拉"
+  },
+  "swiss-ball-hamstring-curl": {
+    "name": "抗力球勾腿"
+  },
+  "cable-glute-kickback": {
+    "name": "滑輪機後踢腿"
+  },
+  "hip-abduction-machine": {
+    "name": "坐姿髖外展",
+    "aliases": [
+      "髖外展機",
+      "坐姿夾腿外展"
+    ]
+  },
+  "bulgarian-split-squat": {
+    "name": "保加利亞分腿蹲",
+    "aliases": [
+      "保加利亞蹲",
+      "單腿保加利亞蹲"
+    ]
+  },
+  "dumbbell-walking-lunge": {
+    "name": "啞鈴行進弓箭步",
+    "aliases": [
+      "行進弓箭步",
+      "啞鈴弓箭步"
+    ]
+  },
+  "reverse-lunge": {
+    "name": "啞鈴後撤弓箭步",
+    "aliases": [
+      "後撤弓箭步"
+    ]
+  },
+  "forward-lunge": {
+    "name": "徒手前跨弓箭步",
+    "aliases": [
+      "前跨弓箭步",
+      "弓箭步"
+    ]
+  },
+  "dumbbell-step-up": {
+    "name": "啞鈴登階",
+    "aliases": [
+      "登階",
+      "啞鈴登箱"
+    ]
+  },
+  "single-leg-romanian-deadlift": {
+    "name": "單腿羅馬尼亞硬舉",
+    "aliases": [
+      "單腿RDL",
+      "單腿硬舉"
+    ]
+  },
+  "cossack-squat": {
+    "name": "哥薩克深蹲",
+    "aliases": [
+      "側蹲",
+      "哥薩克蹲"
+    ]
+  },
+  "lateral-lunge": {
+    "name": "啞鈴側向弓箭步"
+  },
+  "split-squat": {
+    "name": "啞鈴靜立分腿蹲"
+  },
+  "pistol-squat": {
+    "name": "單腿手槍深蹲",
+    "aliases": [
+      "手槍深蹲",
+      "單腿深蹲"
+    ]
+  },
+  "curtsy-lunge": {
+    "name": "啞鈴屈膝交叉弓箭步"
+  },
+  "single-leg-box-squat": {
+    "name": "單腿箱式深蹲"
+  },
+  "single-leg-leg-press": {
+    "name": "單腿腿推"
+  },
+  "poliquin-step-up": {
+    "name": "波利昆斜板下台階"
+  },
+  "standing-calf-raise": {
+    "name": "站姿提踵",
+    "aliases": [
+      "器械站姿提踵",
+      "提踵"
+    ]
+  },
+  "seated-calf-raise": {
+    "name": "坐姿提踵",
+    "aliases": [
+      "器械坐姿提踵"
+    ]
+  },
+  "single-leg-calf-raise": {
+    "name": "單腿站姿提踵"
+  },
+  "bent-knee-single-leg-calf-raise": {
+    "name": "屈膝單腿提踵"
+  },
+  "tibialis-raise": {
+    "name": "靠牆脛骨前肌抬腳",
+    "aliases": [
+      "脛骨前肌抬腳",
+      "勾腳尖"
+    ]
+  },
+  "eccentric-heel-drop": {
+    "name": "台階離心落踵"
+  },
+  "leg-press-calf-raise": {
+    "name": "腿推機提踵"
+  },
+  "banded-ankle-dorsiflexion": {
+    "name": "彈力帶踝背屈鬆動"
+  },
+  "banded-ankle-eversion": {
+    "name": "彈力帶踝外翻強化"
+  },
+  "short-foot-exercise": {
+    "name": "足底縮足練足弓",
+    "aliases": [
+      "縮足运動",
+      "足弓激活"
+    ]
+  },
+  "barbell-bench-press": {
+    "name": "槓鈴臥推",
+    "aliases": [
+      "臥推（槓鈴）",
+      "平板槓鈴臥推",
+      "平板臥推",
+      "臥推"
+    ]
+  },
+  "dumbbell-bench-press": {
+    "name": "啞鈴臥推",
+    "aliases": [
+      "臥推（啞鈴）",
+      "平板啞鈴臥推"
+    ]
+  },
+  "incline-dumbbell-press": {
+    "name": "上斜啞鈴臥推",
+    "aliases": [
+      "上斜臥推（啞鈴）",
+      "上斜臥推",
+      "上斜啞鈴推舉"
+    ]
+  },
+  "incline-barbell-bench-press": {
+    "name": "上斜槓鈴臥推",
+    "aliases": [
+      "上斜槓鈴推舉",
+      "上斜臥推（槓鈴）"
+    ]
+  },
+  "push-up": {
+    "name": "標準伏地挺身",
+    "aliases": [
+      "伏地挺身"
+    ]
+  },
+  "incline-push-up": {
+    "name": "上斜伏地挺身"
+  },
+  "diamond-push-up": {
+    "name": "鑽石伏地挺身",
+    "aliases": [
+      "窄距伏地挺身",
+      "三角伏地挺身"
+    ]
+  },
+  "chest-dip": {
+    "name": "雙槓臂屈伸（偏胸）",
+    "aliases": [
+      "雙槓臂屈伸"
+    ]
+  },
+  "cable-chest-fly": {
+    "name": "繩索夾胸交叉",
+    "aliases": [
+      "繩索夾胸",
+      "站姿滑輪機夾胸",
+      "滑輪機夾胸"
+    ]
+  },
+  "pec-deck-fly": {
+    "name": "蝴蝶機夾胸",
+    "aliases": [
+      "蝴蝶機飛鳥",
+      "器械夾胸"
+    ]
+  },
+  "dumbbell-chest-fly": {
+    "name": "平板啞鈴飛鳥",
+    "aliases": [
+      "啞鈴飛鳥",
+      "啞鈴夾胸"
+    ]
+  },
+  "machine-chest-press": {
+    "name": "坐姿推胸機",
+    "aliases": [
+      "推胸機",
+      "器械推胸"
+    ]
+  },
+  "dumbbell-floor-press": {
+    "name": "地板啞鈴臥推"
+  },
+  "low-to-high-cable-fly": {
+    "name": "低位繩索上拉夾胸",
+    "aliases": [
+      "低位繩索夾胸"
+    ]
+  },
+  "barbell-overhead-press": {
+    "name": "站姿槓鈴推舉",
+    "aliases": [
+      "槓鈴過頭推舉",
+      "槓鈴肩推",
+      "過頭推舉",
+      "军事推舉"
+    ]
+  },
+  "seated-dumbbell-shoulder-press": {
+    "name": "坐姿啞鈴推舉",
+    "aliases": [
+      "坐姿啞鈴肩推",
+      "坐姿肩推",
+      "肩推（啞鈴）",
+      "肩推"
+    ]
+  },
+  "arnold-press": {
+    "name": "阿諾德啞鈴推舉",
+    "aliases": [
+      "阿諾德推舉"
+    ]
+  },
+  "dumbbell-lateral-raise": {
+    "name": "啞鈴側平舉",
+    "aliases": [
+      "側平舉（啞鈴）",
+      "側平舉"
+    ]
+  },
+  "cable-lateral-raise": {
+    "name": "單臂滑輪機側平舉",
+    "aliases": [
+      "繩索側平舉",
+      "滑輪機側平舉"
+    ]
+  },
+  "face-pull": {
+    "name": "繩索臉拉",
+    "aliases": [
+      "臉拉",
+      "滑輪機臉拉"
+    ]
+  },
+  "rear-delt-dumbbell-fly": {
+    "name": "俯身啞鈴反向飛鳥",
+    "aliases": [
+      "啞鈴俯身飛鳥",
+      "俯身反向飛鳥"
+    ]
+  },
+  "reverse-pec-deck": {
+    "name": "反向蝴蝶機夾背",
+    "aliases": [
+      "反向蝴蝶機",
+      "後束蝴蝶機"
+    ]
+  },
+  "landmine-press": {
+    "name": "單臂地雷管推舉",
+    "aliases": [
+      "地雷管推舉"
+    ]
+  },
+  "dumbbell-front-raise": {
+    "name": "啞鈴前平舉",
+    "aliases": [
+      "前平舉"
+    ]
+  },
+  "upright-row": {
+    "name": "啞鈴/繩索直立划船"
+  },
+  "dumbbell-shrug": {
+    "name": "啞鈴聳肩",
+    "aliases": [
+      "聳肩（啞鈴）"
+    ]
+  },
+  "band-pull-apart": {
+    "name": "彈力帶水平拉展"
+  },
+  "cable-external-rotation": {
+    "name": "繩索肩關節外旋"
+  },
+  "barbell-bent-over-row": {
+    "name": "俯身槓鈴划船",
+    "aliases": [
+      "俯身划船（槓鈴）",
+      "俯身划船",
+      "槓鈴划船"
+    ]
+  },
+  "single-arm-dumbbell-row": {
+    "name": "單臂啞鈴划船",
+    "aliases": [
+      "單手啞鈴划船",
+      "啞鈴划船"
+    ]
+  },
+  "seated-cable-row": {
+    "name": "坐姿繩索划船 - V把",
+    "aliases": [
+      "坐姿繩索划船",
+      "V把划船",
+      "V把",
+      "窄握坐姿划船"
+    ]
+  },
+  "chest-supported-dumbbell-row": {
+    "name": "俯臥上斜凳啞鈴划船",
+    "aliases": [
+      "胸托啞鈴划船",
+      "上斜凳划船"
+    ]
+  },
+  "t-bar-row": {
+    "name": "T槓划船",
+    "aliases": [
+      "T槓划船機"
+    ]
+  },
+  "pendlay-row": {
+    "name": "潘德雷爆發划船",
+    "aliases": [
+      "潘德雷划船"
+    ]
+  },
+  "inverted-row": {
+    "name": "自重反向划船",
+    "aliases": [
+      "澳式引體",
+      "反向划船"
+    ]
+  },
+  "meadows-row": {
+    "name": "梅多斯單臂地雷管划船",
+    "aliases": [
+      "梅多斯划船",
+      "單臂地雷管划船"
+    ]
+  },
+  "machine-seated-row": {
+    "name": "固定器械坐姿划船",
+    "aliases": [
+      "器械坐姿划船"
+    ]
+  },
+  "seal-row": {
+    "name": "海豹划船"
+  },
+  "wide-grip-seated-cable-row": {
+    "name": "寬握坐姿繩索划船"
+  },
+  "renegade-row": {
+    "name": "棒式支撐啞鈴划船"
+  },
+  "trx-face-pull": {
+    "name": "TRX高位划船"
+  },
+  "prone-y-t-w-raise": {
+    "name": "俯臥Y-T-W字母伸展"
+  },
+  "pull-up": {
+    "name": "正手引體向上",
+    "aliases": [
+      "引體向上",
+      "正握引體向上"
+    ]
+  },
+  "chin-up": {
+    "name": "反手引體向上",
+    "aliases": [
+      "反握引體向上",
+      "反手引體"
+    ]
+  },
+  "neutral-grip-pull-up": {
+    "name": "對握引體向上"
+  },
+  "assisted-pull-up": {
+    "name": "輔助引體向上",
+    "aliases": [
+      "器械輔助引體",
+      "彈力帶輔助引體"
+    ]
+  },
+  "lat-pulldown": {
+    "name": "寬握滑輪下拉",
+    "aliases": [
+      "滑輪下拉（繩索）",
+      "滑輪下拉",
+      "滑輪機滑輪下拉"
+    ]
+  },
+  "close-grip-lat-pulldown": {
+    "name": "窄對握滑輪下拉",
+    "aliases": [
+      "窄握滑輪下拉",
+      "對握滑輪下拉"
+    ]
+  },
+  "single-arm-lat-pulldown": {
+    "name": "單臂跪姿滑輪下拉"
+  },
+  "straight-arm-pulldown": {
+    "name": "直臂下壓",
+    "aliases": [
+      "繩索直臂下壓",
+      "直臂下拉"
+    ]
+  },
+  "dumbbell-pullover": {
+    "name": "仰臥啞鈴直臂上拉",
+    "aliases": [
+      "啞鈴仰臥上拉",
+      "啞鈴直臂上拉"
+    ]
+  },
+  "scapular-pull-up": {
+    "name": "肩胛引體向上"
+  },
+  "barbell-bicep-curl": {
+    "name": "站姿槓鈴彎舉",
+    "aliases": [
+      "槓鈴彎舉",
+      "槓鈴二頭彎舉"
+    ]
+  },
+  "dumbbell-bicep-curl": {
+    "name": "啞鈴二頭彎舉",
+    "aliases": [
+      "二頭彎舉（啞鈴）",
+      "二頭彎舉",
+      "交替啞鈴彎舉",
+      "啞鈴彎舉"
+    ]
+  },
+  "hammer-curl": {
+    "name": "啞鈴錘式彎舉",
+    "aliases": [
+      "錘式彎舉（啞鈴）",
+      "錘式彎舉"
+    ]
+  },
+  "incline-dumbbell-curl": {
+    "name": "上斜凳啞鈴彎舉",
+    "aliases": [
+      "上斜啞鈴彎舉"
+    ]
+  },
+  "preacher-curl": {
+    "name": "牧師椅彎舉",
+    "aliases": [
+      "斜托彎舉",
+      "EZ杆牧師椅彎舉"
+    ]
+  },
+  "cable-bicep-curl": {
+    "name": "滑輪機直槓彎舉",
+    "aliases": [
+      "繩索彎舉",
+      "繩索直槓彎舉"
+    ]
+  },
+  "triceps-rope-pushdown": {
+    "name": "三頭肌繩索下壓",
+    "aliases": [
+      "繩索三頭下壓",
+      "麻繩下壓",
+      "滑輪機三頭下壓"
+    ]
+  },
+  "overhead-cable-triceps-extension": {
+    "name": "繩索過頭臂屈伸",
+    "aliases": [
+      "滑輪機過頭臂屈伸",
+      "繩索頸後臂屈伸"
+    ]
+  },
+  "skull-crusher": {
+    "name": "仰臥槓鈴臂屈伸",
+    "aliases": [
+      "碎颅者",
+      "EZ杆仰臥臂屈伸",
+      "曲槓臂屈伸"
+    ]
+  },
+  "close-grip-bench-press": {
+    "name": "窄距槓鈴臥推",
+    "aliases": [
+      "窄握臥推"
+    ]
+  },
+  "bench-dip": {
+    "name": "凳上臂屈伸",
+    "aliases": [
+      "板凳臂屈伸"
+    ]
+  },
+  "wrist-curl": {
+    "name": "啞鈴腕彎舉",
+    "aliases": [
+      "腕彎舉"
+    ]
+  },
+  "front-plank": {
+    "name": "標準棒式支撐",
+    "aliases": [
+      "棒式支撐"
+    ]
+  },
+  "side-plank": {
+    "name": "側橋/側棒式支撐",
+    "aliases": [
+      "側平板",
+      "側橋"
+    ]
+  },
+  "copenhagen-plank": {
+    "name": "哥本哈根棒式支撐",
+    "aliases": [
+      "哥本哈根側橋"
+    ]
+  },
+  "dead-bug": {
+    "name": "死蟲式",
+    "aliases": [
+      "死蟲"
+    ]
+  },
+  "bird-dog": {
+    "name": "鳥狗式",
+    "aliases": [
+      "鳥狗"
+    ]
+  },
+  "pallof-press": {
+    "name": "帕洛夫抗旋轉推舉",
+    "aliases": [
+      "帕洛夫推舉",
+      "抗旋轉推舉"
+    ]
+  },
+  "hanging-leg-raise": {
+    "name": "懸垂舉腿",
+    "aliases": [
+      "單槓懸垂舉腿",
+      "懸垂抬腿"
+    ]
+  },
+  "ab-wheel-rollout": {
+    "name": "健腹輪滾輪",
+    "aliases": [
+      "健腹輪"
+    ]
+  },
+  "cable-woodchopper": {
+    "name": "繩索伐木旋轉",
+    "aliases": [
+      "繩索伐木",
+      "滑輪機轉體"
+    ]
+  },
+  "cable-crunch": {
+    "name": "跪姿繩索捲腹",
+    "aliases": [
+      "繩索捲腹",
+      "滑輪機捲腹"
+    ]
+  },
+  "bicycle-crunch": {
+    "name": "空中腳踏車捲腹"
+  },
+  "russian-twist": {
+    "name": "負重俄羅斯轉體",
+    "aliases": [
+      "俄羅斯轉體",
+      "俄式轉體"
+    ]
+  },
+  "hollow-body-hold": {
+    "name": "空心支撐/香蕉船"
+  },
+  "mountain-climber": {
+    "name": "登山跑",
+    "aliases": [
+      "登山者"
+    ]
+  },
+  "farmers-walk": {
+    "name": "農夫走路",
+    "aliases": [
+      "農夫走",
+      "負重農夫走路"
+    ]
+  },
+  "suitcase-carry": {
+    "name": "單手單側負重行走",
+    "aliases": [
+      "單側負重行走"
+    ]
+  },
+  "box-jump": {
+    "name": "跳箱",
+    "aliases": [
+      "跳箱子"
+    ]
+  },
+  "pogo-hop": {
+    "name": "雙腿彈性小跳"
+  },
+  "single-leg-hop": {
+    "name": "單腿前跳緩衝定格"
+  },
+  "jump-squat": {
+    "name": "徒手深蹲跳"
+  },
+  "medicine-ball-slam": {
+    "name": "藥球過頭砸球"
+  },
+  "sled-push": {
+    "name": "推雪橇",
+    "aliases": [
+      "雪橇推"
+    ]
+  },
+  "banded-monster-walk": {
+    "name": "迷你彈力帶怪獸走"
+  },
+  "clamshell": {
+    "name": "彈力帶蚌殼式"
+  },
+  "worlds-greatest-stretch": {
+    "name": "世界最偉大伸展"
+  },
+  "hip-90-90-switch": {
+    "name": "90/90髖內外旋切换"
+  },
+  "decline-barbell-bench-press": {
+    "name": "下斜槓鈴臥推",
+    "aliases": [
+      "下斜臥推"
+    ]
+  },
+  "decline-dumbbell-bench-press": {
+    "name": "下斜啞鈴臥推",
+    "aliases": [
+      "下斜啞鈴推舉"
+    ]
+  },
+  "smith-machine-bench-press": {
+    "name": "史密斯機平板臥推",
+    "aliases": [
+      "史密斯臥推"
+    ]
+  },
+  "smith-machine-incline-bench-press": {
+    "name": "史密斯機上斜臥推",
+    "aliases": [
+      "史密斯上斜臥推"
+    ]
+  },
+  "high-to-low-cable-fly": {
+    "name": "高位繩索下斜夾胸",
+    "aliases": [
+      "高位繩索夾胸",
+      "下胸夾胸"
+    ]
+  },
+  "seated-cable-chest-fly": {
+    "name": "坐姿繩索夾胸",
+    "aliases": [
+      "坐姿滑輪機夾胸"
+    ]
+  },
+  "incline-dumbbell-fly": {
+    "name": "上斜啞鈴飛鳥",
+    "aliases": [
+      "上斜飛鳥"
+    ]
+  },
+  "plate-loaded-chest-press": {
+    "name": "掛片式上斜推胸機",
+    "aliases": [
+      "哈默推胸",
+      "上斜推胸機"
+    ]
+  },
+  "decline-push-up": {
+    "name": "下斜伏地挺身",
+    "aliases": [
+      "墊腳伏地挺身"
+    ]
+  },
+  "wide-grip-push-up": {
+    "name": "寬距伏地挺身"
+  },
+  "dumbbell-squeeze-press": {
+    "name": "啞鈴夾胸推舉",
+    "aliases": [
+      "啞鈴挤胸推舉"
+    ]
+  },
+  "plate-svend-press": {
+    "name": "槓鈴片夾胸推舉",
+    "aliases": [
+      "斯文德推舉"
+    ]
+  },
+  "standing-cable-chest-press": {
+    "name": "站姿繩索推胸",
+    "aliases": [
+      "滑輪機推胸"
+    ]
+  },
+  "trx-chest-press": {
+    "name": "懸吊訓練帶推胸",
+    "aliases": [
+      "TRX推胸",
+      "TRX伏地挺身"
+    ]
+  },
+  "weighted-chest-dip": {
+    "name": "負重雙槓臂屈伸（偏胸）",
+    "aliases": [
+      "負重臂屈伸"
+    ]
+  },
+  "weighted-pull-up": {
+    "name": "負重正手引體向上",
+    "aliases": [
+      "負重引體"
+    ]
+  },
+  "weighted-chin-up": {
+    "name": "負重反手引體向上",
+    "aliases": [
+      "負重反手引體"
+    ]
+  },
+  "underhand-lat-pulldown": {
+    "name": "反握滑輪下拉",
+    "aliases": [
+      "反手滑輪下拉"
+    ]
+  },
+  "v-bar-lat-pulldown": {
+    "name": "V把滑輪下拉",
+    "aliases": [
+      "窄把滑輪下拉",
+      "V柄滑輪下拉"
+    ]
+  },
+  "plate-loaded-lat-pulldown": {
+    "name": "掛片式滑輪下拉機",
+    "aliases": [
+      "哈默滑輪下拉"
+    ]
+  },
+  "single-arm-cable-row-kneeling": {
+    "name": "跪姿單臂繩索下拉划船",
+    "aliases": [
+      "單臂繩索划船",
+      "單手繩索背阔划船"
+    ]
+  },
+  "rope-straight-arm-pulldown": {
+    "name": "麻繩直臂下壓",
+    "aliases": [
+      "繩索麻繩直臂下壓"
+    ]
+  },
+  "machine-pullover": {
+    "name": "器械直臂下壓/上拉",
+    "aliases": [
+      "器械上拉"
+    ]
+  },
+  "band-assisted-pull-up": {
+    "name": "彈力帶輔助引體向上",
+    "aliases": [
+      "彈力帶引體"
+    ]
+  },
+  "behind-the-neck-lat-pulldown": {
+    "name": "中握距滑輪下拉",
+    "aliases": [
+      "中握滑輪下拉"
+    ]
+  },
+  "barbell-pullover": {
+    "name": "仰臥槓鈴直臂上拉",
+    "aliases": [
+      "曲槓上拉"
+    ]
+  },
+  "seated-cable-row-straight-bar": {
+    "name": "坐姿繩索划船 - 直槓",
+    "aliases": [
+      "直槓坐姿划船"
+    ]
+  },
+  "smith-machine-bent-over-row": {
+    "name": "史密斯機俯身划船",
+    "aliases": [
+      "史密斯划船"
+    ]
+  },
+  "landmine-t-bar-row": {
+    "name": "地雷管T槓划船",
+    "aliases": [
+      "自由T槓划船",
+      "V把T槓划船"
+    ]
+  },
+  "bent-over-dumbbell-row": {
+    "name": "俯身雙臂啞鈴划船",
+    "aliases": [
+      "俯身啞鈴划船",
+      "雙臂啞鈴划船"
+    ]
+  },
+  "single-arm-machine-row": {
+    "name": "單臂器械坐姿划船",
+    "aliases": [
+      "單手器械划船"
+    ]
+  },
+  "reverse-grip-barbell-row": {
+    "name": "反握俯身槓鈴划船",
+    "aliases": [
+      "耶茨划船",
+      "反手槓鈴划船"
+    ]
+  },
+  "high-cable-row": {
+    "name": "高位繩索拉背",
+    "aliases": [
+      "高位繩索划船"
+    ]
+  },
+  "plate-loaded-low-row": {
+    "name": "掛片式低位划船機",
+    "aliases": [
+      "低位划船機"
+    ]
+  },
+  "banded-seated-row": {
+    "name": "彈力帶坐姿划船",
+    "aliases": [
+      "彈力帶划船"
+    ]
+  },
+  "trx-low-row": {
+    "name": "懸吊訓練帶低位划船",
+    "aliases": [
+      "TRX划船",
+      "TRX低位划船"
+    ]
+  },
+  "kettlebell-gorilla-row": {
+    "name": "壺鈴猩猩划船",
+    "aliases": [
+      "猩猩划船"
+    ]
+  },
+  "chest-supported-barbell-row": {
+    "name": "胸托槓鈴划船",
+    "aliases": [
+      "臥推凳槓鈴划船"
+    ]
+  },
+  "barbell-shrug": {
+    "name": "槓鈴聳肩",
+    "aliases": [
+      "槓鈴直立聳肩"
+    ]
+  },
+  "smith-machine-shrug": {
+    "name": "史密斯機聳肩",
+    "aliases": [
+      "史密斯聳肩"
+    ]
+  },
+  "trap-bar-shrug": {
+    "name": "六角槓聳肩",
+    "aliases": [
+      "六角槓鈴聳肩"
+    ]
+  },
+  "cable-shrug": {
+    "name": "繩索聳肩",
+    "aliases": [
+      "滑輪機聳肩"
+    ]
+  },
+  "machine-shrug": {
+    "name": "器械聳肩",
+    "aliases": [
+      "坐姿器械聳肩"
+    ]
+  },
+  "incline-dumbbell-shrug": {
+    "name": "俯臥上斜啞鈴聳肩",
+    "aliases": [
+      "上斜聳肩",
+      "中下斜方聳肩"
+    ]
+  },
+  "kelso-shrug": {
+    "name": "凱爾索肩胛後縮聳肩",
+    "aliases": [
+      "凱爾索聳肩",
+      "肩胛後縮"
+    ]
+  },
+  "superman-hold": {
+    "name": "超人式背伸展",
+    "aliases": [
+      "超人式",
+      "俯臥兩頭起"
+    ]
+  },
+  "weighted-back-extension": {
+    "name": "負重背伸展",
+    "aliases": [
+      "抱片背伸展",
+      "負重羅馬椅背伸展"
+    ]
+  },
+  "reverse-hyperextension": {
+    "name": "反向背伸展"
+  },
+  "machine-back-extension": {
+    "name": "器械坐姿腰背伸展",
+    "aliases": [
+      "腰背伸展機"
+    ]
+  },
+  "stability-ball-back-extension": {
+    "name": "抗力球背伸展",
+    "aliases": [
+      "健身球背伸展"
+    ]
+  },
+  "seated-good-morning": {
+    "name": "坐姿槓鈴早安式",
+    "aliases": [
+      "坐姿早安式"
+    ]
+  },
+  "smith-machine-good-morning": {
+    "name": "史密斯機早安式",
+    "aliases": [
+      "史密斯早安式"
+    ]
+  },
+  "rack-pull": {
+    "name": "架上硬舉",
+    "aliases": [
+      "半程硬舉",
+      "架上拉"
+    ]
+  },
+  "prone-back-extension-hold": {
+    "name": "羅馬椅靜態背伸展",
+    "aliases": [
+      "背伸展靜力支撐"
+    ]
+  },
+  "dumbbell-shoulder-press": {
+    "name": "站姿啞鈴肩推",
+    "aliases": [
+      "肩推（啞鈴）",
+      "啞鈴肩推",
+      "肩推",
+      "啞鈴推舉"
+    ]
+  },
+  "smith-machine-shoulder-press": {
+    "name": "史密斯機坐姿肩推",
+    "aliases": [
+      "史密斯肩推",
+      "史密斯推舉"
+    ]
+  },
+  "seated-barbell-overhead-press": {
+    "name": "坐姿槓鈴推舉",
+    "aliases": [
+      "坐姿槓鈴肩推"
+    ]
+  },
+  "machine-shoulder-press": {
+    "name": "坐姿推肩機",
+    "aliases": [
+      "推肩機",
+      "器械肩推"
+    ]
+  },
+  "barbell-push-press": {
+    "name": "槓鈴借力推舉",
+    "aliases": [
+      "借力推舉"
+    ]
+  },
+  "cable-rear-delt-fly": {
+    "name": "繩索反向飛鳥",
+    "aliases": [
+      "滑輪機後束飛鳥",
+      "交叉繩索反向飛鳥"
+    ]
+  },
+  "seated-dumbbell-lateral-raise": {
+    "name": "坐姿啞鈴側平舉",
+    "aliases": [
+      "坐姿側平舉"
+    ]
+  },
+  "machine-lateral-raise": {
+    "name": "器械側平舉",
+    "aliases": [
+      "側平舉機"
+    ]
+  },
+  "plate-front-raise": {
+    "name": "槓鈴片前平舉",
+    "aliases": [
+      "抓片前平舉"
+    ]
+  },
+  "cable-front-raise": {
+    "name": "繩索前平舉",
+    "aliases": [
+      "滑輪機前平舉"
+    ]
+  },
+  "single-arm-kettlebell-press": {
+    "name": "單臂壺鈴推舉",
+    "aliases": [
+      "壺鈴肩推",
+      "單手壺鈴推舉"
+    ]
+  },
+  "band-shoulder-external-rotation": {
+    "name": "彈力帶肩外旋",
+    "aliases": [
+      "彈力帶外旋",
+      "肩袖外旋"
+    ]
+  },
+  "cable-internal-rotation": {
+    "name": "繩索肩關節內旋",
+    "aliases": [
+      "肩內旋",
+      "肩胛下肌強化"
+    ]
+  },
+  "wall-angel": {
+    "name": "靠牆天使",
+    "aliases": [
+      "貼牆天使",
+      "肩胛滑動"
+    ]
+  },
+  "pike-push-up": {
+    "name": "折刀伏地挺身",
+    "aliases": [
+      "倒V伏地挺身",
+      "徒手推肩"
+    ]
+  },
+  "barbell-upright-row": {
+    "name": "槓鈴直立划船",
+    "aliases": [
+      "槓鈴提拉"
+    ]
+  },
+  "incline-y-raise": {
+    "name": "俯臥上斜啞鈴Y字舉",
+    "aliases": [
+      "Y字舉",
+      "上斜Y舉"
+    ]
+  },
+  "ez-bar-bicep-curl": {
+    "name": "EZ曲槓彎舉",
+    "aliases": [
+      "曲槓彎舉",
+      "EZ杆彎舉"
+    ]
+  },
+  "dumbbell-preacher-curl": {
+    "name": "啞鈴牧師椅彎舉",
+    "aliases": [
+      "單臂牧師椅彎舉"
+    ]
+  },
+  "machine-preacher-curl": {
+    "name": "器械牧師椅彎舉",
+    "aliases": [
+      "二頭彎舉機",
+      "器械二頭彎舉"
+    ]
+  },
+  "cable-rope-hammer-curl": {
+    "name": "繩索麻繩錘式彎舉",
+    "aliases": [
+      "繩索錘式彎舉",
+      "麻繩彎舉"
+    ]
+  },
+  "concentration-curl": {
+    "name": "啞鈴集中彎舉",
+    "aliases": [
+      "集中彎舉",
+      "單臂集中彎舉"
+    ]
+  },
+  "spider-curl": {
+    "name": "啞鈴蜘蛛彎舉",
+    "aliases": [
+      "蜘蛛彎舉",
+      "俯臥上斜凳彎舉"
+    ]
+  },
+  "bayesian-cable-curl": {
+    "name": "貝葉斯繩索彎舉",
+    "aliases": [
+      "背向繩索彎舉",
+      "貝葉斯彎舉"
+    ]
+  },
+  "seated-dumbbell-curl": {
+    "name": "坐姿啞鈴彎舉",
+    "aliases": [
+      "坐姿二頭彎舉"
+    ]
+  },
+  "reverse-barbell-curl": {
+    "name": "反握槓鈴彎舉",
+    "aliases": [
+      "反手槓鈴彎舉"
+    ]
+  },
+  "reverse-cable-curl": {
+    "name": "反握繩索彎舉",
+    "aliases": [
+      "反手繩索彎舉"
+    ]
+  },
+  "high-cable-bicep-curl": {
+    "name": "高位滑輪機雙臂彎舉",
+    "aliases": [
+      "高位繩索彎舉",
+      "雙二頭造型彎舉"
+    ]
+  },
+  "plate-bicep-curl": {
+    "name": "槓鈴片彎舉",
+    "aliases": [
+      "槓鈴片二頭彎舉"
+    ]
+  },
+  "cross-body-hammer-curl": {
+    "name": "胸前交叉錘式彎舉",
+    "aliases": [
+      "交叉錘式彎舉"
+    ]
+  },
+  "barbell-drag-curl": {
+    "name": "槓鈴拖曳彎舉",
+    "aliases": [
+      "拖曳彎舉",
+      "贴身彎舉"
+    ]
+  },
+  "band-bicep-curl": {
+    "name": "彈力帶二頭彎舉",
+    "aliases": [
+      "彈力帶彎舉"
+    ]
+  },
+  "trx-bicep-curl": {
+    "name": "懸吊訓練帶二頭彎舉",
+    "aliases": [
+      "TRX二頭彎舉",
+      "TRX彎舉"
+    ]
+  },
+  "triceps-pushdown": {
+    "name": "三頭肌下壓",
+    "aliases": [
+      "直槓三頭肌下壓",
+      "V杆三頭肌下壓",
+      "三頭下壓",
+      "直槓下壓",
+      "V杆下壓",
+      "繩索下壓"
+    ]
+  },
+  "single-arm-cable-triceps-pushdown": {
+    "name": "單臂繩索三頭下壓",
+    "aliases": [
+      "單手三頭下壓"
+    ]
+  },
+  "reverse-grip-triceps-pushdown": {
+    "name": "反握繩索三頭下壓",
+    "aliases": [
+      "反手三頭下壓"
+    ]
+  },
+  "triceps-dip": {
+    "name": "雙槓三頭臂屈伸",
+    "aliases": [
+      "直立雙槓臂屈伸"
+    ]
+  },
+  "weighted-triceps-dip": {
+    "name": "負重雙槓三頭臂屈伸",
+    "aliases": [
+      "負重三頭臂屈伸"
+    ]
+  },
+  "assisted-dip-machine": {
+    "name": "輔助雙槓臂屈伸機",
+    "aliases": [
+      "器械輔助臂屈伸"
+    ]
+  },
+  "machine-seated-dip": {
+    "name": "器械坐姿下壓臂屈伸",
+    "aliases": [
+      "坐姿臂屈伸機"
+    ]
+  },
+  "dumbbell-overhead-triceps-extension": {
+    "name": "雙手啞鈴過頭臂屈伸",
+    "aliases": [
+      "啞鈴頸後臂屈伸",
+      "雙臂啞鈴過頭伸展"
+    ]
+  },
+  "single-arm-dumbbell-overhead-extension": {
+    "name": "單臂啞鈴過頭臂屈伸",
+    "aliases": [
+      "單手啞鈴頸後臂屈伸"
+    ]
+  },
+  "dumbbell-skull-crusher": {
+    "name": "啞鈴仰臥臂屈伸",
+    "aliases": [
+      "啞鈴碎颅者"
+    ]
+  },
+  "dumbbell-triceps-kickback": {
+    "name": "啞鈴俯身臂屈伸",
+    "aliases": [
+      "俯身臂屈伸",
+      "三頭後踢"
+    ]
+  },
+  "cable-triceps-kickback": {
+    "name": "繩索俯身臂屈伸",
+    "aliases": [
+      "滑輪機臂屈伸"
+    ]
+  },
+  "machine-triceps-extension": {
+    "name": "器械坐姿三頭肌伸展",
+    "aliases": [
+      "三頭伸展機"
+    ]
+  },
+  "jm-press": {
+    "name": "槓鈴JM推舉",
+    "aliases": [
+      "JM臥推"
+    ]
+  },
+  "band-triceps-pushdown": {
+    "name": "彈力帶三頭下壓",
+    "aliases": [
+      "彈力帶下壓"
+    ]
+  },
+  "trx-triceps-extension": {
+    "name": "懸吊訓練帶三頭肌伸展",
+    "aliases": [
+      "TRX三頭臂屈伸"
+    ]
+  },
+  "barbell-wrist-curl": {
+    "name": "槓鈴腕彎舉",
+    "aliases": [
+      "坐姿槓鈴腕彎舉"
+    ]
+  },
+  "reverse-wrist-curl": {
+    "name": "反握啞鈴腕伸展",
+    "aliases": [
+      "反握腕彎舉",
+      "腕背伸"
+    ]
+  },
+  "behind-the-back-barbell-wrist-curl": {
+    "name": "身後槓鈴腕彎舉",
+    "aliases": [
+      "背後腕彎舉"
+    ]
+  },
+  "wrist-roller": {
+    "name": "腕力捲軸",
+    "aliases": [
+      "捲繩練前臂"
+    ]
+  },
+  "dead-hang": {
+    "name": "單槓靜態懸垂",
+    "aliases": [
+      "靜態懸垂",
+      "單槓懸吊"
+    ]
+  },
+  "plate-pinch-hold": {
+    "name": "槓鈴片捏握靜力",
+    "aliases": [
+      "捏片訓練",
+      "指力捏握"
+    ]
+  },
+  "towel-dead-hang": {
+    "name": "毛巾懸垂抓握",
+    "aliases": [
+      "毛巾吊槓",
+      "毛巾握力"
+    ]
+  },
+  "zottman-curl": {
+    "name": "佐特曼啞鈴彎舉",
+    "aliases": [
+      "佐特曼彎舉"
+    ]
+  },
+  "zercher-squat": {
+    "name": "澤奇深蹲",
+    "aliases": [
+      "肘窝深蹲"
+    ]
+  },
+  "kettlebell-goblet-squat": {
+    "name": "壺鈴高腳杯深蹲",
+    "aliases": [
+      "高腳杯壺鈴深蹲"
+    ]
+  },
+  "smith-machine-bulgarian-split-squat": {
+    "name": "史密斯機保加利亞分腿蹲",
+    "aliases": [
+      "史密斯保加利亞蹲"
+    ]
+  },
+  "smith-machine-lunge": {
+    "name": "史密斯機弓箭步",
+    "aliases": [
+      "史密斯弓箭步"
+    ]
+  },
+  "barbell-walking-lunge": {
+    "name": "槓鈴行進弓箭步",
+    "aliases": [
+      "槓鈴弓箭步"
+    ]
+  },
+  "barbell-reverse-lunge": {
+    "name": "槓鈴後撤弓箭步",
+    "aliases": [
+      "槓鈴後退弓箭步"
+    ]
+  },
+  "single-leg-extension": {
+    "name": "單腿坐姿腿屈伸",
+    "aliases": [
+      "單腿腿屈伸"
+    ]
+  },
+  "v-squat-machine": {
+    "name": "器械V型深蹲",
+    "aliases": [
+      "V型深蹲機"
+    ]
+  },
+  "backward-sled-drag": {
+    "name": "後退拖雪橇",
+    "aliases": [
+      "倒拉雪橇",
+      "後拉雪橇"
+    ]
+  },
+  "petersen-step-up": {
+    "name": "斜板彼得森單腿蹲",
+    "aliases": [
+      "斜板單腿蹲",
+      "彼得森登階"
+    ]
+  },
+  "barbell-stiff-leg-deadlift": {
+    "name": "槓鈴直腿硬舉",
+    "aliases": [
+      "直腿硬舉"
+    ]
+  },
+  "dumbbell-stiff-leg-deadlift": {
+    "name": "啞鈴直腿硬舉"
+  },
+  "smith-machine-romanian-deadlift": {
+    "name": "史密斯機羅馬尼亞硬舉",
+    "aliases": [
+      "史密斯羅馬尼亞硬舉",
+      "史密斯RDL"
+    ]
+  },
+  "single-leg-lying-leg-curl": {
+    "name": "單腿俯臥腿彎舉",
+    "aliases": [
+      "單腿俯臥勾腿"
+    ]
+  },
+  "standing-leg-curl-machine": {
+    "name": "站姿器械腿彎舉",
+    "aliases": [
+      "站姿勾腿",
+      "單腿站姿腿彎舉"
+    ]
+  },
+  "slider-hamstring-curl": {
+    "name": "滑行盤仰臥勾腿",
+    "aliases": [
+      "滑行盤勾腿",
+      "毛巾勾腿"
+    ]
+  },
+  "trx-hamstring-curl": {
+    "name": "懸吊訓練帶仰臥勾腿",
+    "aliases": [
+      "TRX勾腿",
+      "TRX腿彎舉"
+    ]
+  },
+  "kettlebell-romanian-deadlift": {
+    "name": "壺鈴羅馬尼亞硬舉",
+    "aliases": [
+      "壺鈴RDL",
+      "雙壺鈴硬舉"
+    ]
+  },
+  "single-leg-kettlebell-deadlift": {
+    "name": "單腿壺鈴硬舉",
+    "aliases": [
+      "單腿壺鈴RDL"
+    ]
+  },
+  "smith-machine-hip-thrust": {
+    "name": "史密斯機臀推",
+    "aliases": [
+      "史密斯臀推"
+    ]
+  },
+  "machine-hip-thrust": {
+    "name": "器械臀推機",
+    "aliases": [
+      "臀推機"
+    ]
+  },
+  "single-leg-hip-thrust": {
+    "name": "單腿啞鈴臀推",
+    "aliases": [
+      "單腿臀推"
+    ]
+  },
+  "frog-pump": {
+    "name": "青蛙臀橋",
+    "aliases": [
+      "蛙式臀橋"
+    ]
+  },
+  "glute-focused-back-extension": {
+    "name": "臀大肌偏重背伸展",
+    "aliases": [
+      "練臀背伸展",
+      "圆背背伸展"
+    ]
+  },
+  "smith-machine-reverse-lunge": {
+    "name": "史密斯機後撤弓箭步",
+    "aliases": [
+      "史密斯後撤弓箭步"
+    ]
+  },
+  "barbell-step-up": {
+    "name": "槓鈴登箱/登階",
+    "aliases": [
+      "槓鈴登階",
+      "負重登箱"
+    ]
+  },
+  "dumbbell-sumo-deadlift": {
+    "name": "啞鈴相撲硬舉",
+    "aliases": [
+      "啞鈴寬距硬舉"
+    ]
+  },
+  "banded-hip-thrust": {
+    "name": "彈力帶臀推",
+    "aliases": [
+      "迷你帶臀推"
+    ]
+  },
+  "glute-kickback-machine": {
+    "name": "器械後踢腿機",
+    "aliases": [
+      "後踢腿器械",
+      "踢臀機"
+    ]
+  },
+  "dumbbell-hip-thrust": {
+    "name": "啞鈴臀推",
+    "aliases": [
+      "啞鈴頂髖"
+    ]
+  },
+  "cable-hip-abduction": {
+    "name": "滑輪機繩索髖外展",
+    "aliases": [
+      "繩索側抬腿",
+      "滑輪機外展"
+    ]
+  },
+  "side-lying-hip-abduction": {
+    "name": "側臥直腿外展",
+    "aliases": [
+      "側臥抬腿"
+    ]
+  },
+  "banded-side-lying-abduction": {
+    "name": "側臥彈力帶抬腿",
+    "aliases": [
+      "彈力帶側抬腿"
+    ]
+  },
+  "fire-hydrant": {
+    "name": "跪姿消防栓式",
+    "aliases": [
+      "消防栓式",
+      "跪姿髖外展"
+    ]
+  },
+  "banded-standing-hip-abduction": {
+    "name": "站姿彈力帶髖外展",
+    "aliases": [
+      "彈力帶站姿側抬腿"
+    ]
+  },
+  "lateral-band-walk": {
+    "name": "側向迷你彈力帶滑步",
+    "aliases": [
+      "彈力帶螃蟹步",
+      "螃蟹走"
+    ]
+  },
+  "hip-adduction-machine": {
+    "name": "坐姿器械髖內收",
+    "aliases": [
+      "器械夾腿",
+      "坐姿夾腿內收",
+      "髖內收機"
+    ]
+  },
+  "cable-hip-adduction": {
+    "name": "滑輪機繩索髖內收",
+    "aliases": [
+      "繩索內收",
+      "站姿繩索夾腿"
+    ]
+  },
+  "isometric-ball-squeeze": {
+    "name": "仰臥夾球靜態內收",
+    "aliases": [
+      "夾球內收",
+      "靜力夾球"
+    ]
+  },
+  "side-lying-adductor-lift": {
+    "name": "側臥大腿內側抬腿",
+    "aliases": [
+      "側臥內收抬腿"
+    ]
+  },
+  "smith-machine-sumo-squat": {
+    "name": "史密斯機相撲深蹲",
+    "aliases": [
+      "史密斯寬距深蹲"
+    ]
+  },
+  "smith-machine-calf-raise": {
+    "name": "史密斯機站姿提踵",
+    "aliases": [
+      "史密斯提踵"
+    ]
+  },
+  "dumbbell-standing-calf-raise": {
+    "name": "啞鈴站姿提踵",
+    "aliases": [
+      "啞鈴提踵"
+    ]
+  },
+  "barbell-seated-calf-raise": {
+    "name": "槓鈴坐姿提踵",
+    "aliases": [
+      "槓鈴屈膝提踵"
+    ]
+  },
+  "donkey-calf-raise": {
+    "name": "驢式提踵",
+    "aliases": [
+      "俯身提踵"
+    ]
+  },
+  "single-leg-seated-calf-raise": {
+    "name": "單腿坐姿器械提踵",
+    "aliases": [
+      "單腿坐姿提踵"
+    ]
+  },
+  "tib-bar-raise": {
+    "name": "脛骨前肌訓練器勾腳",
+    "aliases": [
+      "脛骨訓練器",
+      "負重勾腳"
+    ]
+  },
+  "bodyweight-crunch": {
+    "name": "仰臥捲腹",
+    "aliases": [
+      "捲腹",
+      "基本捲腹"
+    ]
+  },
+  "machine-ab-crunch": {
+    "name": "器械坐姿捲腹",
+    "aliases": [
+      "捲腹機"
+    ]
+  },
+  "stability-ball-crunch": {
+    "name": "抗力球捲腹",
+    "aliases": [
+      "健身球捲腹"
+    ]
+  },
+  "reverse-crunch": {
+    "name": "反向捲腹",
+    "aliases": [
+      "下腹反向捲腹"
+    ]
+  },
+  "decline-bench-crunch": {
+    "name": "下斜凳捲腹",
+    "aliases": [
+      "下斜板捲腹"
+    ]
+  },
+  "hanging-knee-raise": {
+    "name": "懸垂舉膝",
+    "aliases": [
+      "單槓舉膝",
+      "懸垂收膝"
+    ]
+  },
+  "captains-chair-leg-raise": {
+    "name": "羅馬椅雙槓舉腿",
+    "aliases": [
+      "雙槓舉腿",
+      "羅馬椅抬腿"
+    ]
+  },
+  "dragon-flag": {
+    "name": "龍旗",
+    "aliases": [
+      "李小龍龍旗"
+    ]
+  },
+  "v-up": {
+    "name": "V字兩頭起",
+    "aliases": [
+      "兩頭起",
+      "V字捲腹"
+    ]
+  },
+  "heel-touch-crunch": {
+    "name": "仰臥交替觸腳跟",
+    "aliases": [
+      "摸腳跟捲腹",
+      "側捲觸踝"
+    ]
+  },
+  "dumbbell-side-bend": {
+    "name": "啞鈴體側屈",
+    "aliases": [
+      "單手啞鈴側屈"
+    ]
+  },
+  "trx-pike": {
+    "name": "懸吊訓練帶收腹派克",
+    "aliases": [
+      "TRX派克",
+      "TRX提臀收腹"
+    ]
+  },
+  "plank-shoulder-tap": {
+    "name": "高平板交替摸肩",
+    "aliases": [
+      "平板摸肩",
+      "伏地挺身位摸肩"
+    ]
+  },
+  "l-sit-hold": {
+    "name": "L字靜態支撐",
+    "aliases": [
+      "L支撐"
+    ]
+  },
+  "barbell-power-clean": {
+    "name": "槓鈴力量上搏",
+    "aliases": [
+      "上搏",
+      "力量上搏"
+    ]
+  },
+  "barbell-hang-clean": {
+    "name": "槓鈴懸垂上搏",
+    "aliases": [
+      "懸垂翻"
+    ]
+  },
+  "barbell-snatch": {
+    "name": "槓鈴抓舉",
+    "aliases": [
+      "抓舉"
+    ]
+  },
+  "barbell-clean-and-jerk": {
+    "name": "槓鈴挺舉/翻站推舉",
+    "aliases": [
+      "挺舉"
+    ]
+  },
+  "barbell-thruster": {
+    "name": "槓鈴深蹲推舉",
+    "aliases": [
+      "前蹲推舉"
+    ]
+  },
+  "dumbbell-thruster": {
+    "name": "啞鈴深蹲推舉",
+    "aliases": [
+      "啞鈴蹲推"
+    ]
+  },
+  "kettlebell-turkish-get-up": {
+    "name": "壺鈴土耳其起立",
+    "aliases": [
+      "土耳其起立"
+    ]
+  },
+  "kettlebell-snatch": {
+    "name": "壺鈴單臂抓舉",
+    "aliases": [
+      "壺鈴抓舉"
+    ]
+  },
+  "kettlebell-clean-and-press": {
+    "name": "壺鈴上搏推舉",
+    "aliases": [
+      "壺鈴翻舉"
+    ]
+  },
+  "burpee": {
+    "name": "標準波比跳",
+    "aliases": [
+      "波比跳",
+      "立臥撑跳"
+    ]
+  },
+  "burpee-box-jump": {
+    "name": "波比跳箱"
+  },
+  "medicine-ball-rotational-throw": {
+    "name": "藥球轉體砸牆",
+    "aliases": [
+      "藥球旋轉抛投",
+      "側向砸牆"
+    ]
+  },
+  "wall-ball-shot": {
+    "name": "藥球牆球深蹲推投",
+    "aliases": [
+      "藥球牆球",
+      "砸牆球"
+    ]
+  },
+  "battle-rope-alternating-waves": {
+    "name": "戰繩交替甩繩",
+    "aliases": [
+      "戰繩",
+      "交替戰繩"
+    ]
+  },
+  "battle-rope-power-slams": {
+    "name": "戰繩雙臂砸繩",
+    "aliases": [
+      "雙臂戰繩砸地"
+    ]
+  },
+  "bear-crawl": {
+    "name": "熊爬",
+    "aliases": [
+      "四足熊爬"
+    ]
+  },
+  "sled-pull": {
+    "name": "拉雪橇",
+    "aliases": [
+      "繩拉雪橇",
+      "雪橇拉"
+    ]
+  },
+  "dumbbell-clean-and-press": {
+    "name": "啞鈴上搏推舉",
+    "aliases": [
+      "雙啞鈴翻舉"
+    ]
+  },
+  "rowing-machine": {
+    "name": "划船機",
+    "aliases": [
+      "风阻划船機",
+      "Concept2划船機"
+    ]
+  },
+  "ski-erg": {
+    "name": "滑雪機",
+    "aliases": [
+      "雙杖滑雪機"
+    ]
+  },
+  "air-bike": {
+    "name": "風阻單車",
+    "aliases": [
+      "风阻腳踏車",
+      "风车"
+    ]
+  },
+  "jump-rope": {
+    "name": "單迴旋跳繩",
+    "aliases": [
+      "跳繩"
+    ]
+  },
+  "double-unders": {
+    "name": "雙迴旋跳繩",
+    "aliases": [
+      "雙迴旋"
+    ]
+  },
+  "jumping-jacks": {
+    "name": "開合跳",
+    "aliases": [
+      "星跳"
+    ]
+  },
+  "high-knees": {
+    "name": "原地高抬腿",
+    "aliases": [
+      "高抬腿"
+    ]
+  },
+  "treadmill-incline-walk": {
+    "name": "跑步機爬坡走",
+    "aliases": [
+      "爬坡走",
+      "坡度快走"
+    ]
+  },
+  "stair-climber": {
+    "name": "階梯機/登山機",
+    "aliases": [
+      "攀爬機",
+      "爬楼機"
+    ]
+  },
+  "shuttle-run": {
+    "name": "折返跑",
+    "aliases": [
+      "折返衝刺"
+    ]
+  },
+  "elliptical-trainer": {
+    "name": "橢圓機",
+    "aliases": [
+      "太空漫步機"
+    ]
+  },
+  "stationary-bike-warmup": {
+    "name": "健身單車/飛輪單車",
+    "aliases": [
+      "固定單车",
+      "室內單车"
+    ]
+  },
+  "lying-neck-flexion": {
+    "name": "仰臥頸前屈",
+    "aliases": [
+      "仰臥点頭",
+      "頸前屈"
+    ]
+  },
+  "lying-neck-extension": {
+    "name": "俯臥頸後伸",
+    "aliases": [
+      "俯臥抬頭",
+      "頸後伸"
+    ]
+  },
+  "side-lying-neck-flexion": {
+    "name": "側臥頸側屈",
+    "aliases": [
+      "頸部側屈"
+    ]
+  },
+  "band-four-way-neck": {
+    "name": "彈力帶四向頸部抗阻",
+    "aliases": [
+      "彈力帶練頸"
+    ]
+  },
+  "isometric-neck-press": {
+    "name": "手抵等長頸部強化",
+    "aliases": [
+      "頸部靜力對抗",
+      "等長頸部訓練"
+    ]
+  },
+  "plate-neck-extension": {
+    "name": "槓鈴片負重頸後伸",
+    "aliases": [
+      "負重頸後伸"
+    ]
+  },
+  "thoracic-open-book": {
+    "name": "側臥胸椎旋轉開合",
+    "aliases": [
+      "翻书伸展",
+      "胸椎打开"
+    ]
+  },
+  "cat-cow-stretch": {
+    "name": "貓牛式脊椎靈活",
+    "aliases": [
+      "貓牛式",
+      "貓驼式"
+    ]
+  },
+  "supine-windshield-wiper": {
+    "name": "仰臥雨刷式轉髖",
+    "aliases": [
+      "雨刷式",
+      "仰臥轉髖"
+    ]
+  },
+  "band-shoulder-dislocation": {
+    "name": "彈力帶肩關節繞環",
+    "aliases": [
+      "肩部繞環",
+      "彈力帶繞肩"
+    ]
+  },
+  "kneeling-hip-flexor-stretch": {
+    "name": "半跪姿髖屈肌伸展",
+    "aliases": [
+      "髂腰肌伸展",
+      "跪姿弓步伸展"
+    ]
+  },
+  "pigeon-pose-stretch": {
+    "name": "鴿子式臀部伸展",
+    "aliases": [
+      "鴿子式",
+      "梨状肌伸展"
+    ]
+  },
+  "dynamic-hamstring-scoop": {
+    "name": "行進间動態膕繩肌伸展",
+    "aliases": [
+      "動態後链伸展",
+      "扫地伸展"
+    ]
+  },
+  "wall-calf-stretch": {
+    "name": "靠牆小腿與比目魚肌伸展",
+    "aliases": [
+      "靠牆拉小腿",
+      "小腿伸展"
+    ]
+  },
+  "foam-roll-thoracic": {
+    "name": "滾筒胸椎伸展放鬆",
+    "aliases": [
+      "滾筒滚背",
+      "胸椎伸展"
+    ]
+  },
+  "foam-roll-it-band-quad": {
+    "name": "滾筒股四頭肌與大腿外側放鬆",
+    "aliases": [
+      "滾筒滚大腿",
+      "阔筋膜张肌放鬆"
+    ]
+  },
+  "single-leg-balance-hold": {
+    "name": "單腿閉眼平衡穩定",
+    "aliases": [
+      "單腳站立平衡",
+      "踝本體感觉"
+    ]
+  },
+  "a-skip-drill": {
+    "name": "A-Skip 跑姿協調彈跳",
+    "aliases": [
+      "A字跳",
+      "跑步協調練习"
+    ]
+  },
+  "b-skip-drill": {
+    "name": "B-Skip 跑姿展腿扒地",
+    "aliases": [
+      "B字跳",
+      "扒地練习"
+    ]
+  },
+  "banded-hip-flexor-march": {
+    "name": "彈力帶站姿高抬腿抗阻",
+    "aliases": [
+      "彈力帶屈髖"
+    ]
+  }
+}

@@ -24,7 +24,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import { getStrengthExerciseKey } from "@/lib/strength-catalog";
+import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { MuscleAnatomyIcon } from "@/components/strength-library/muscle-anatomy-icon";
+import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import {
   appendStrengthPlanSet,
   resizeStrengthPlanSets,
@@ -70,12 +73,15 @@ export function StrengthExerciseEditor({
 }) {
   const t = useTranslations("WorkoutEditor");
   const log = useTranslations("LogStrengthActivityDialog");
-  const catalog = useTranslations("StrengthCatalog.exercise");
+  const libraryT = useTranslations("StrengthLibrary");
   const shared = useTranslations("SharedUI");
-  const [draft, setDraft] = useState(() => {
-    const key = getStrengthExerciseKey(value);
-    return { ...value, name: !preset && key ? catalog(key) : value.name };
-  });
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const { muscleLabel } = useStrengthLibraryLabels();
+  const [draft, setDraft] = useState(() => ({
+    ...value,
+    name: !preset ? localizeExerciseName(value) : value.name,
+  }));
+  const anatomyBuiltin = findBuiltInStrengthExercise(draft);
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const minimumSets = preset ? 0 : 1;
@@ -323,6 +329,19 @@ export function StrengthExerciseEditor({
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-3 pt-2">
             <div className="flex flex-col gap-3">
               {!fixedName ? nameField : null}
+              {anatomyBuiltin ? (
+                <MuscleAnatomyIcon
+                  mode="detail"
+                  primaryMuscle={anatomyBuiltin.primaryMuscle}
+                  secondaryMuscles={anatomyBuiltin.secondaryMuscles}
+                  frontLabel={libraryT("anatomyFront")}
+                  backLabel={libraryT("anatomyBack")}
+                  primaryBadgeLabel={muscleLabel(anatomyBuiltin.primaryMuscle)}
+                  secondaryBadgeLabels={anatomyBuiltin.secondaryMuscles.map(
+                    muscleLabel,
+                  )}
+                />
+              ) : null}
               {countField}
             </div>
             {preset?.hint ? (
@@ -342,6 +361,19 @@ export function StrengthExerciseEditor({
           <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)] overflow-hidden">
             <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain bg-surface p-4">
               {nameField}
+              {anatomyBuiltin ? (
+                <MuscleAnatomyIcon
+                  mode="detail"
+                  primaryMuscle={anatomyBuiltin.primaryMuscle}
+                  secondaryMuscles={anatomyBuiltin.secondaryMuscles}
+                  frontLabel={libraryT("anatomyFront")}
+                  backLabel={libraryT("anatomyBack")}
+                  primaryBadgeLabel={muscleLabel(anatomyBuiltin.primaryMuscle)}
+                  secondaryBadgeLabels={anatomyBuiltin.secondaryMuscles.map(
+                    muscleLabel,
+                  )}
+                />
+              ) : null}
               {countField}
               {preset?.reference ? (
                 <div className="flex flex-col gap-1 text-caption text-muted-foreground">

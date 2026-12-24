@@ -14,7 +14,7 @@ import { fetchActivityStrength } from "@/api/activity";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { queryKeys } from "@/lib/query-keys";
-import { getStrengthExerciseKey } from "@/lib/strength-catalog";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import type {
   ActivityStrengthExerciseV1,
   ActivityStrengthResponse,
@@ -172,7 +172,7 @@ export function ActivityStrengthSection({
 }: Props) {
   const embedded = presentation === "embedded";
   const t = useTranslations("ActivityDetail.strength");
-  const tCatalog = useTranslations("StrengthCatalog.exercise");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
   const hashId = activity.hashId ?? "";
   const sportCode =
     activity.subSportType ?? activity.sportDefinitionCode ?? activity.sportType;
@@ -275,12 +275,10 @@ export function ActivityStrengthSection({
           </p>
         ) : (
           displayExercises.map((exercise) => {
-            const exerciseKey = getStrengthExerciseKey(exercise);
-            const exerciseName = exerciseKey
-              ? tCatalog(exerciseKey)
-              : exercise.name === "Unrecognized exercise"
+            const exerciseName =
+              exercise.name === "Unrecognized exercise"
                 ? t("unrecognizedExercise")
-                : exercise.name;
+                : localizeExerciseName(exercise);
             return (
               <div
                 key={exercise.id ?? exercise.name}

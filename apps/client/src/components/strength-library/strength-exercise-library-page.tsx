@@ -47,6 +47,8 @@ import { useStrengthExerciseLibrary } from "@/hooks/use-strength-exercise-librar
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
+import { localizeStrengthExerciseName } from "@shared/strength-exercise-localization";
+import { useStrengthExerciseLocaleDict } from "@/hooks/use-strength-exercise-locale-dict";
 import {
   EMPTY_STRENGTH_LIBRARY_FILTERS,
   filterStrengthLibraryEntries,
@@ -54,8 +56,10 @@ import {
   type StrengthLibraryFilters,
 } from "@/lib/strength-exercise-library";
 import { useStore } from "@/lib/store";
+import { MuscleAnatomyIcon } from "./muscle-anatomy-icon";
 import { StrengthLibraryPicker } from "./strength-library-picker";
 import { StrengthLibraryFilterControls } from "./strength-library-filters";
+import { useStrengthLibraryLabels } from "./strength-library-labels";
 import { StrengthLibraryTable } from "./strength-library-table";
 
 export function StrengthExerciseLibraryPage() {
@@ -75,16 +79,12 @@ function StrengthLibraryWorkspace({
 }) {
   const t = useTranslations("StrengthLibrary");
   const locale = useLocale();
+  const localeDict = useStrengthExerciseLocaleDict(locale);
+  const { equipmentLabel, muscleLabel } = useStrengthLibraryLabels();
   const exerciseLabel = useCallback(
-    (exercise: StrengthExerciseIrV1) => {
-      const builtin = findBuiltInStrengthExercise(exercise);
-      return builtin
-        ? locale.startsWith("zh")
-          ? builtin.nameZh
-          : builtin.nameEn
-        : exercise.name;
-    },
-    [locale],
+    (exercise: StrengthExerciseIrV1) =>
+      localizeStrengthExerciseName(exercise, locale, localeDict),
+    [locale, localeDict],
   );
   const mobile = useIsMobile();
   const desktop = usePcViewport() === true;
@@ -116,8 +116,9 @@ function StrengthLibraryWorkspace({
       strengthLibraryEntries(
         library.data ?? emptyStrengthExerciseLibrary(),
         exerciseLabel,
+        { locale, localeDict, equipmentLabel, muscleLabel },
       ),
-    [library.data, exerciseLabel],
+    [library.data, exerciseLabel, locale, localeDict, equipmentLabel, muscleLabel],
   );
   const editorBuiltin = editing
     ? findBuiltInStrengthExercise(editing.exercise)
@@ -321,17 +322,24 @@ function StrengthLibraryWorkspace({
                       openEditor(entry.exercise, false);
                     }}
                   >
-                    <span className="flex min-w-0 flex-col gap-1 whitespace-normal">
-                      <span>{entry.label}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {entry.exercise.setGroups.length
-                          ? t("sets", {
-                              count: entry.exercise.setGroups.reduce(
-                                (total, group) => total + group.setCount,
-                                0,
-                              ),
-                            })
-                          : t("nameOnly")}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <MuscleAnatomyIcon
+                        mode="badge"
+                        primaryMuscle={entry.primaryMuscle}
+                        secondaryMuscles={entry.secondaryMuscles}
+                      />
+                      <span className="flex min-w-0 flex-col gap-1 whitespace-normal">
+                        <span>{entry.label}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {entry.exercise.setGroups.length
+                            ? t("sets", {
+                                count: entry.exercise.setGroups.reduce(
+                                  (total, group) => total + group.setCount,
+                                  0,
+                                ),
+                              })
+                            : t("nameOnly")}
+                        </span>
                       </span>
                     </span>
                   </Button>

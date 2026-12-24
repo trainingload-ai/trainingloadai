@@ -6468,13 +6468,41 @@
         "arms": "Brazos",
         "legs": "Piernas y glúteos",
         "core": "Core",
-        "unclassified": "Sin clasificar"
+        "unclassified": "Sin clasificar",
+        "other": "Cuerpo completo y otros"
       },
       "equipment": {
         "cable": "Polea",
         "suspension_trainer": "Entrenador en suspensión",
         "medicine_ball": "Balón medicinal",
-        "box": "Cajón"
+        "box": "Cajón",
+        "smith_machine": "Máquina Smith",
+        "plate": "Disco",
+        "suspension": "Suspensión (TRX)",
+        "other": "Otros"
+      },
+      "allInSection": "Todo ({section})",
+      "muscles": {
+        "chest": "Pecho",
+        "lats": "Dorsales",
+        "upper_back": "Espalda alta",
+        "traps": "Trapecios",
+        "lower_back": "Espalda baja",
+        "shoulders": "Hombros",
+        "biceps": "Bíceps",
+        "triceps": "Tríceps",
+        "forearms": "Antebrazos",
+        "quadriceps": "Cuádriceps",
+        "hamstrings": "Isquiotibiales",
+        "glutes": "Glúteos",
+        "abductors": "Abductores",
+        "adductors": "Aductores",
+        "calves": "Gemelos",
+        "abdominals": "Abdominales",
+        "full_body": "Cuerpo completo",
+        "cardio": "Cardio",
+        "neck": "Cuello",
+        "other": "Otros / Movilidad"
       }
     },
     "table": {
@@ -6483,7 +6511,12 @@
       "actions": "Acciones",
       "reps": "{value} rep.",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Ejercicios populares",
+    "allExercisesSection": "Todos los ejercicios",
+    "personalSection": "Ajustes personales",
+    "anatomyFront": "Frontal",
+    "anatomyBack": "Posterior"
   },
   "StrengthCatalog": {
     "equipment": {

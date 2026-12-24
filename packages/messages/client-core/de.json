@@ -6468,13 +6468,41 @@
         "arms": "Arme",
         "legs": "Beine & Gesäß",
         "core": "Rumpf",
-        "unclassified": "Nicht zugeordnet"
+        "unclassified": "Nicht zugeordnet",
+        "other": "Ganzkörper & Sonstiges"
       },
       "equipment": {
         "cable": "Kabelzug",
         "suspension_trainer": "Schlingentrainer",
         "medicine_ball": "Medizinball",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Multipresse",
+        "plate": "Hantelscheibe",
+        "suspension": "Schlingentrainer",
+        "other": "Sonstiges"
+      },
+      "allInSection": "Alle ({section})",
+      "muscles": {
+        "chest": "Brust",
+        "lats": "Latissimus",
+        "upper_back": "Oberer Rücken",
+        "traps": "Trapezmuskel",
+        "lower_back": "Unterer Rücken",
+        "shoulders": "Schultern",
+        "biceps": "Bizeps",
+        "triceps": "Trizeps",
+        "forearms": "Unterarme",
+        "quadriceps": "Quadrizeps",
+        "hamstrings": "Beinbeuger",
+        "glutes": "Gesäß",
+        "abductors": "Abduktoren",
+        "adductors": "Adduktoren",
+        "calves": "Waden",
+        "abdominals": "Bauch & Rumpf",
+        "full_body": "Ganzkörper",
+        "cardio": "Ausdauer",
+        "neck": "Nacken",
+        "other": "Sonstiges / Mobilität"
       }
     },
     "table": {
@@ -6483,7 +6511,12 @@
       "actions": "Aktionen",
       "reps": "{value} Wdh.",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Beliebte Übungen",
+    "allExercisesSection": "Alle Übungen",
+    "personalSection": "Eigene Vorlagen",
+    "anatomyFront": "Vorne",
+    "anatomyBack": "Hinten"
   },
   "StrengthCatalog": {
     "equipment": {

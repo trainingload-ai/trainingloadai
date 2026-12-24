@@ -32,7 +32,9 @@ import {
   WorkoutRenderer,
   formatStrengthPrescription,
 } from "@/components/workout/WorkoutRenderer";
-import { getStrengthEquipmentKey } from "@/lib/strength-catalog";
+import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import { useWorkoutDetailCommands } from "@/components/plan/use-workout-detail-commands";
 import { Button } from "@/components/ui/button";
 import { WorkoutActionConfirm } from "@/components/plan/workout-action-confirm";
@@ -178,7 +180,8 @@ export function CalendarWorkoutInspector({
   const tMobile = useTranslations("MobileCalendarTimeline");
   const tStrength = useTranslations("WorkoutEditor.strength.preview");
   const tSetType = useTranslations("LogStrengthActivityDialog.setType");
-  const tEquipment = useTranslations("StrengthCatalog.equipment");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const { equipmentLabel } = useStrengthLibraryLabels();
   const desktop = usePcViewport() === true;
   const editTrigger = useRef<HTMLButtonElement>(null);
   const coachPanel = useCoachPanel();
@@ -679,7 +682,7 @@ export function CalendarWorkoutInspector({
                               className="size-3 shrink-0 text-muted-foreground group-open/exercise:rotate-90"
                             />
                             <span className="min-w-0 flex-1 break-words font-medium text-foreground">
-                              {ex.name}
+                              {localizeExerciseName(ex)}
                             </span>
                             <span className="shrink-0 tabular-nums text-muted-foreground">
                               {ex.setGroups.reduce(
@@ -692,9 +695,9 @@ export function CalendarWorkoutInspector({
                           <div className="flex flex-col gap-2 bg-surface/60 px-3 py-3 text-caption leading-relaxed text-muted-foreground">
                             {ex.equipmentCode ? (
                               <p>
-                                {getStrengthEquipmentKey(ex.equipmentCode)
-                                  ? tEquipment(
-                                      getStrengthEquipmentKey(
+                                {normalizeStrengthEquipment(ex.equipmentCode)
+                                  ? equipmentLabel(
+                                      normalizeStrengthEquipment(
                                         ex.equipmentCode,
                                       )!,
                                     )

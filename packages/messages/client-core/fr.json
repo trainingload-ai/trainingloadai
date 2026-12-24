@@ -6468,13 +6468,41 @@
         "arms": "Bras",
         "legs": "Jambes et fessiers",
         "core": "Sangle abdominale",
-        "unclassified": "Non classé"
+        "unclassified": "Non classé",
+        "other": "Corps entier et autres"
       },
       "equipment": {
         "cable": "Poulie",
         "suspension_trainer": "Sangles de suspension",
         "medicine_ball": "Médecine-ball",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Cadre guidé (Smith)",
+        "plate": "Disque",
+        "suspension": "Sangles (TRX)",
+        "other": "Autre"
+      },
+      "allInSection": "Tout ({section})",
+      "muscles": {
+        "chest": "Pectoraux",
+        "lats": "Grands dorsaux",
+        "upper_back": "Haut du dos",
+        "traps": "Trapèzes",
+        "lower_back": "Lombaires",
+        "shoulders": "Épaules",
+        "biceps": "Biceps",
+        "triceps": "Triceps",
+        "forearms": "Avant-bras",
+        "quadriceps": "Quadriceps",
+        "hamstrings": "Ischio-jambiers",
+        "glutes": "Fessiers",
+        "abductors": "Abducteurs",
+        "adductors": "Adducteurs",
+        "calves": "Mollets",
+        "abdominals": "Abdominaux",
+        "full_body": "Corps entier",
+        "cardio": "Cardio",
+        "neck": "Cou",
+        "other": "Autre / Mobilité"
       }
     },
     "table": {
@@ -6483,7 +6511,12 @@
       "actions": "Actions",
       "reps": "{value} rép.",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Exercices populaires",
+    "allExercisesSection": "Tous les exercices",
+    "personalSection": "Préréglages personnels",
+    "anatomyFront": "Face",
+    "anatomyBack": "Dos"
   },
   "StrengthCatalog": {
     "equipment": {

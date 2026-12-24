@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { strengthLibraryEntries } from "@/lib/strength-exercise-library";
+import type { StrengthLibraryEntry } from "@/lib/strength-exercise-library";
+import { MuscleAnatomyIcon } from "./muscle-anatomy-icon";
 import { useStrengthLibraryLabels } from "./strength-library-labels";
 
 export function StrengthLibraryTable({
@@ -22,7 +23,7 @@ export function StrengthLibraryTable({
   onEdit,
   onRemove,
 }: {
-  entries: ReturnType<typeof strengthLibraryEntries>;
+  entries: readonly StrengthLibraryEntry[];
   saving: boolean;
   onEdit: (exercise: StrengthExerciseIrV1, trigger: HTMLButtonElement) => void;
   onRemove: (
@@ -32,7 +33,8 @@ export function StrengthLibraryTable({
 }) {
   const t = useTranslations("StrengthLibrary");
   const filter = useTranslations("StrengthLibrary.filters");
-  const { bodyPartLabel, equipmentLabel } = useStrengthLibraryLabels();
+  const { bodyPartLabel, muscleLabel, equipmentLabel } =
+    useStrengthLibraryLabels();
   const summary = (exercise: StrengthExerciseIrV1) => {
     if (!exercise.setGroups.length) return t("nameOnly");
     const sets = exercise.setGroups.reduce(
@@ -95,19 +97,28 @@ export function StrengthLibraryTable({
                 scope="row"
                 className="h-auto whitespace-normal px-3 py-2"
               >
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto min-h-8 max-w-full justify-start whitespace-normal p-0 text-start font-medium"
-                  onClick={(event) =>
-                    onEdit(entry.exercise, event.currentTarget)
-                  }
-                >
-                  {entry.label}
-                </Button>
+                <div className="flex items-center gap-3">
+                  <MuscleAnatomyIcon
+                    mode="badge"
+                    primaryMuscle={entry.primaryMuscle}
+                    secondaryMuscles={entry.secondaryMuscles}
+                  />
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto min-h-8 max-w-full justify-start whitespace-normal p-0 text-start font-medium"
+                    onClick={(event) =>
+                      onEdit(entry.exercise, event.currentTarget)
+                    }
+                  >
+                    {entry.label}
+                  </Button>
+                </div>
               </TableHead>
               <TableCell className="whitespace-normal text-muted-foreground">
-                {bodyPartLabel(entry.bodyPart)}
+                {entry.primaryMuscle
+                  ? muscleLabel(entry.primaryMuscle)
+                  : bodyPartLabel(entry.bodyPart)}
               </TableCell>
               <TableCell className="whitespace-normal text-muted-foreground">
                 {equipmentLabel(entry.equipment)}

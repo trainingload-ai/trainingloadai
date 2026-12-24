@@ -6926,13 +6926,41 @@
         "arms": "Arms",
         "legs": "Legs & glutes",
         "core": "Core",
-        "unclassified": "Unclassified"
+        "unclassified": "Unclassified",
+        "other": "Full body & other"
       },
       "equipment": {
         "cable": "Cable",
         "suspension_trainer": "Suspension trainer",
         "medicine_ball": "Medicine ball",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Smith machine",
+        "plate": "Weight plate",
+        "suspension": "Suspension (TRX)",
+        "other": "Other"
+      },
+      "allInSection": "All {section}",
+      "muscles": {
+        "chest": "Chest",
+        "lats": "Lats",
+        "upper_back": "Upper back",
+        "traps": "Traps",
+        "lower_back": "Lower back",
+        "shoulders": "Shoulders",
+        "biceps": "Biceps",
+        "triceps": "Triceps",
+        "forearms": "Forearms",
+        "quadriceps": "Quadriceps",
+        "hamstrings": "Hamstrings",
+        "glutes": "Glutes",
+        "abductors": "Abductors",
+        "adductors": "Adductors",
+        "calves": "Calves",
+        "abdominals": "Abdominals",
+        "full_body": "Full body",
+        "cardio": "Cardio",
+        "neck": "Neck",
+        "other": "Other / Mobility"
       }
     },
     "table": {
@@ -6941,7 +6969,12 @@
       "actions": "Actions",
       "reps": "{value} reps",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Popular exercises",
+    "allExercisesSection": "All exercises",
+    "personalSection": "Personal presets",
+    "anatomyFront": "Front",
+    "anatomyBack": "Back"
   },
   "StrengthCatalog": {
     "equipment": {
