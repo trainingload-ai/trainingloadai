@@ -160,7 +160,7 @@ jobs:
     env:
       ACTIVITY_REBIND_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
       CORE_MIGRATION_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
-      COACH_FACT_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/coach_fact_test
+      COACH_FACT_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/coach_fact_test
     steps:
       - *checkout
       - *node
