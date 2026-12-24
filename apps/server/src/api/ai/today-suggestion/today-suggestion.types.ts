@@ -75,6 +75,12 @@ export type TodaySuggestionWorkoutFact = {
   updatedAt?: string | null;
 };
 
+export type TodaySuggestionRecentChatDigest = {
+  title?: string;
+  summary?: string;
+  updatedAt: string;
+};
+
 export type TodaySuggestionConstraintProjection = {
   userId: string;
   locale: string;
@@ -132,6 +138,7 @@ export type TodaySuggestionConstraintProjection = {
   } | null;
   weatherImpact: TodayWeatherImpact;
   weatherAttribution: WeatherAttribution | null;
+  recentChatDigest?: TodaySuggestionRecentChatDigest[];
   triggerReason?: TodaySuggestionTriggerReason;
 };
 

@@ -138,6 +138,14 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
         planId: input.planId,
       });
 
+      if (ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION') {
+        return {
+          kind: 'plan_schedule_view',
+          ...snapshot,
+          plan: null,
+        };
+      }
+
       return {
         kind: 'plan_schedule_view',
         ...snapshot,

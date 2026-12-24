@@ -214,21 +214,42 @@ describe('validateTodaySuggestionDraft', () => {
     ).toBe(false);
   });
 
-  it('rejects extra training justified by low recorded load when history is sparse', () => {
-    const reason = '整体训练负荷很低，所以今天适合再骑一段。';
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          summary: reason,
-          trainingBasis: { kind: 'ADDITIONAL', reason },
-        },
-        {
-          ...projection,
-          lightContext: { activityCoverage: { readyCount: 3 } },
-        },
-      ),
-    ).toThrow(expect.objectContaining({ code: 'TRAINING_BASIS_SPARSE_LOAD' }));
+  it('accepts slim proactiveSignal with kind only and rejects default container names in headline', () => {
+    const slim = validateTodaySuggestionDraftForProjection(
+      {
+        headline: '轻松过渡一下今天',
+        summary: '昨天强度跑后疲劳偏高，今天先轻松恢复，聊聊怎么调整后面课表？',
+        proactiveSignal: { kind: 'OVERLOAD_WARNING' },
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidenceCodes: [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [],
+      },
+      projection,
+    );
+    expect(slim.proactiveSignal).toEqual({ kind: 'OVERLOAD_WARNING' });
+
+    for (const badHeadline of [
+      '你的计划今天还没有安排训练',
+      'No session in Training Plan today',
+      'Your Training Plan is empty',
+    ]) {
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            headline: badHeadline,
+            recommendation: { kind: 'RECOVER' },
+            trainingBasis: undefined,
+          },
+          projection,
+        ),
+      ).toThrow(
+        expect.objectContaining({ code: 'DEFAULT_PLAN_CONTAINER_NAME' }),
+      );
+    }
   });
 
   it('keeps the right rolling load and removes a wrong absolute load and unsupported average', () => {
@@ -598,31 +619,21 @@ describe('validateTodaySuggestionDraft', () => {
     ).toEqual({ kind: 'SCHEDULED', workoutId: 'remaining-course' });
   });
 
-  it('allows explicit additional training as text-only guidance with its explanation visible to the athlete', () => {
+  it('allows explicit additional training as natural text-only guidance without requiring verbatim copy-paste of trainingBasis.reason', () => {
     const reason =
       'An optional extra easy ride fits your available time and recent load.';
     expect(
       validateTodaySuggestionDraftForProjection(
         {
           ...valid,
-          summary: reason,
+          summary:
+            'Nothing is on your calendar today, so a relaxed spin is fine if you feel up for it.',
           preferredIntent: 'ASK_COACH',
           trainingBasis: { kind: 'ADDITIONAL', reason },
         },
         movedProjection,
       ).trainingBasis,
     ).toEqual({ kind: 'ADDITIONAL', reason });
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          summary: 'Different summary text.',
-          preferredIntent: 'ASK_COACH',
-          trainingBasis: { kind: 'ADDITIONAL', reason },
-        },
-        movedProjection,
-      ),
-    ).toThrow('TRAINING_BASIS');
   });
 
   it('rejects CREATE_TODAY_WORKOUT because today suggestion never creates standalone workouts', () => {

@@ -234,14 +234,16 @@ function parseStoredGeneratedPayload(
     const summary = String(raw.summary ?? '').trim();
     if (!headline || !summary) return null;
     const rawSignal = asRecord(raw.proactiveSignal);
-    const proactiveSignal =
-      rawSignal &&
-      isTodaySuggestionProactiveSignalKind(rawSignal.kind) &&
-      typeof rawSignal.suggestedAction === 'string' &&
+    const suggestedAction =
+      typeof rawSignal?.suggestedAction === 'string' &&
       rawSignal.suggestedAction.trim()
+        ? rawSignal.suggestedAction.trim()
+        : undefined;
+    const proactiveSignal =
+      rawSignal && isTodaySuggestionProactiveSignalKind(rawSignal.kind)
         ? {
             kind: rawSignal.kind,
-            suggestedAction: rawSignal.suggestedAction.trim(),
+            ...(suggestedAction ? { suggestedAction } : {}),
           }
         : undefined;
     const triggerReason = isTodaySuggestionTriggerReason(raw.triggerReason)

@@ -588,7 +588,7 @@
   );
 }
 
-/* Unread AI Today Suggestion card: subtle iridescent border & soft ambient glow. */
+/* Unread AI Today Suggestion card: subtle iridescent outer border only (no hover background fill). */
 @keyframes tl-today-advice-ai-orbit {
   from {
     transform: translate(-50%, -50%) rotate(0deg);
@@ -609,7 +609,6 @@
     hsl(var(--cyan-500)),
     hsl(var(--sky-500))
   );
-  --tl-ai-halo-opacity: 0.16;
   --tl-ai-border-opacity: 0.82;
 }
 
@@ -624,29 +623,19 @@
     hsl(var(--cyan-400)),
     hsl(var(--sky-400))
   );
-  --tl-ai-halo-opacity: 0.28;
   --tl-ai-border-opacity: 0.9;
 }
 
-.today-advice-ai-halo,
 .today-advice-ai-border {
   position: absolute;
   inset: 0;
+  z-index: 20;
   border-radius: inherit;
+  padding: 1.5px;
   pointer-events: none;
   overflow: hidden;
   opacity: 0;
   transition: opacity 420ms ease-out;
-}
-
-.today-advice-ai-halo {
-  z-index: 0;
-  filter: blur(12px);
-}
-
-.today-advice-ai-border {
-  z-index: 20;
-  padding: 1.5px;
   -webkit-mask:
     linear-gradient(hsl(var(--black)) 0 0) content-box,
     linear-gradient(hsl(var(--black)) 0 0);
@@ -657,7 +646,6 @@
   mask-composite: exclude;
 }
 
-.today-advice-ai-halo::before,
 .today-advice-ai-border::before {
   content: "";
   position: absolute;
@@ -669,16 +657,11 @@
   transform: translate(-50%, -50%) rotate(0deg);
 }
 
-.today-advice-ai-frame[data-unread="true"] .today-advice-ai-halo {
-  opacity: var(--tl-ai-halo-opacity);
-}
-
 .today-advice-ai-frame[data-unread="true"] .today-advice-ai-border {
   opacity: var(--tl-ai-border-opacity);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .today-advice-ai-frame[data-unread="true"] .today-advice-ai-halo::before,
   .today-advice-ai-frame[data-unread="true"] .today-advice-ai-border::before {
     animation: tl-today-advice-ai-orbit 9s linear infinite;
     will-change: transform;

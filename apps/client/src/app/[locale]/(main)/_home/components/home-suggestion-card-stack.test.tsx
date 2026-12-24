@@ -246,7 +246,7 @@ describe("HomeSuggestionCardStack", () => {
     const card = screen.getByTestId("today-advice");
     expect(frame).toHaveAttribute("data-unread", "true");
     expect(screen.getByTestId("today-advice-ai-border")).toBeInTheDocument();
-    expect(screen.getByTestId("today-advice-ai-halo")).toBeInTheDocument();
+    expect(screen.queryByTestId("today-advice-ai-halo")).toBeNull();
     expect(card).toHaveAttribute("data-unread", "true");
     expect(screen.getByTestId("today-advice-unread-indicator")).toBeVisible();
     expect(screen.queryByTestId("today-advice-proactive-action")).toBeNull();

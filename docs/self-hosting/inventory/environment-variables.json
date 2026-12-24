@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1890
+          "line": 1893
         }
       ]
     },
@@ -956,11 +956,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1498
+          "line": 1499
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1702
+          "line": 1703
         }
       ]
     },
@@ -994,7 +994,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2961
+          "line": 2964
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -1015,23 +1015,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2445
+          "line": 2448
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2505
+          "line": 2508
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2592
+          "line": 2595
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2791
+          "line": 2794
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2945
+          "line": 2948
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
@@ -2512,7 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 992
+          "line": 1040
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -2748,7 +2748,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1324
+          "line": 1325
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",

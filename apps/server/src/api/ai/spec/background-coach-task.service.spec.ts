@@ -1080,4 +1080,51 @@ describe('AiService background coach tasks', () => {
       }
     }
   });
+
+  it('allows TODAY_SUGGESTION to run with activeSkillName=null and without forced tool-inspection prompt', async () => {
+    const service = Object.create(AiService.prototype) as AiService;
+    Object.defineProperty(service, 'getCoachModel', {
+      value: () => 'test-model',
+    });
+    installBackgroundPersistence(service);
+    const coachStream = jest.fn(async (input) => {
+      input.backgroundTask.submitResult({ summary: 'ok' });
+      return (async function* () {
+        yield {
+          type: 'model_usage' as const,
+          usage: { inputTokens: 10, outputTokens: 5 },
+          provider: 'test',
+          model: 'test-model',
+          status: 'SUCCESS' as const,
+        };
+      })();
+    });
+    Object.defineProperty(service, 'runCoachTurn', { value: coachStream });
+
+    const run = await service.runBackgroundCoachTask({
+      userId: 'user-1',
+      lang: 'zh',
+      taskType: 'TODAY_SUGGESTION',
+      activeSkillName: null,
+      funding: 'PLATFORM',
+      model: 'test-model',
+      allowedToolNames: ['training.readiness', 'coach_task_submit_result'],
+      requiredToolNames: [],
+      instructions: 'Seed context only.',
+      validateResult: (value) => value as { summary: string },
+    });
+
+    expect(run.result).toEqual({ summary: 'ok' });
+    expect(coachStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        activeSkillName: undefined,
+        intent: undefined,
+      }),
+    );
+    const passedPrompt = coachStream.mock.calls[0][0].prompt as string;
+    expect(passedPrompt).not.toContain(
+      'Use the normal Coach tools to inspect authoritative facts',
+    );
+    expect(passedPrompt).toContain('Task type: TODAY_SUGGESTION');
+  });
 });

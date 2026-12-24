@@ -1259,7 +1259,8 @@ export class AiService {
       !coachFacts &&
       userId &&
       this.athleteMemory &&
-      params.activeSkillName !== ATHLETE_STATE_SKILL
+      params.activeSkillName !== ATHLETE_STATE_SKILL &&
+      params.backgroundTask?.taskType !== 'TODAY_SUGGESTION'
     ) {
       const athleteTimezone =
         (await this.userService.getPreferredTimezone(userId)) ?? 'UTC';
@@ -1502,7 +1503,9 @@ export class AiService {
     const activeSkill =
       scheduleResume ? getCoachSkillByName('plan-builder') : background ||
       (params.platformFunded && params.activeSkillName === ATHLETE_STATE_SKILL)
-        ? getCoachSkillByName(params.activeSkillName ?? '')
+        ? params.activeSkillName
+          ? getCoachSkillByName(params.activeSkillName)
+          : null
         : resolveCoachActiveSkill({
             prompt,
             intent,
@@ -1511,9 +1514,9 @@ export class AiService {
               restoredSkill ??
               (rollingPlanDraft && !intent ? 'plan-builder' : null),
           });
-    if (background && !activeSkill) {
+    if (background && params.activeSkillName && !activeSkill) {
       throw new Error(
-        `Unknown background coach skill: ${params.activeSkillName ?? '(empty)'}`,
+        `Unknown background coach skill: ${params.activeSkillName}`,
       );
     }
     const boundAssessmentCase = params.caseId

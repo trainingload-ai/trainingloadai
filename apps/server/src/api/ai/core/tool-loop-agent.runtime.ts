@@ -1469,9 +1469,10 @@ export async function* streamCoachAnswer(args: {
   const serverOwnedTask = Boolean(
     ctx.backgroundTask || ctx.athleteState || ctx.calendarScheduleOnly,
   );
-  const pendingChanges = args.systemPrompt
-    ? null
-    : await readCurrentCourseChanges(ctx);
+  const pendingChanges =
+    args.systemPrompt || ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION'
+      ? null
+      : await readCurrentCourseChanges(ctx);
   const pendingChangesPrompt = currentCourseChangesPrompt(pendingChanges);
   const systemPromptFor = (
     activeSkill: ActiveCoachSkill | null,

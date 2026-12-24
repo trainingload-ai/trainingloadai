@@ -35,6 +35,7 @@ import type {
   TodaySuggestionDayMarkerFact,
   TodaySuggestionPendingDraftFact,
   TodaySuggestionPendingDraftItemFact,
+  TodaySuggestionRecentChatDigest,
   TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
@@ -297,6 +298,55 @@ export class TodaySuggestionConstraintProjector {
     @Optional() private readonly calendarDrafts?: PlanCalendarDraftService,
     @Optional() private readonly userQuery?: UserQueryService,
   ) {}
+
+  private async readRecentChatDigest(
+    userId: string,
+    asOf: Date,
+  ): Promise<TodaySuggestionRecentChatDigest[]> {
+    if (
+      !this.prisma ||
+      typeof this.prisma.aiCoachSession?.findMany !== 'function'
+    ) {
+      return [];
+    }
+    try {
+      const since = new Date(asOf.getTime() - 7 * 86_400_000);
+      const rows = await this.prisma.aiCoachSession.findMany({
+        where: {
+          userId,
+          type: 'CHAT',
+          updatedAt: { gte: since },
+          OR: [{ title: { not: null } }, { summary: { not: null } }],
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: 2,
+        select: {
+          title: true,
+          summary: true,
+          updatedAt: true,
+        },
+      });
+      return (rows ?? [])
+        .map((row) => {
+          const title = row.title?.trim().slice(0, 80) || undefined;
+          const summary = row.summary?.trim().slice(0, 240) || undefined;
+          if (!title && !summary) return null;
+          return {
+            ...(title ? { title } : {}),
+            ...(summary ? { summary } : {}),
+            updatedAt:
+              row.updatedAt instanceof Date
+                ? row.updatedAt.toISOString()
+                : String(row.updatedAt),
+          };
+        })
+        .filter((item): item is TodaySuggestionRecentChatDigest =>
+          Boolean(item),
+        );
+    } catch {
+      return [];
+    }
+  }
 
   private async isAccountDeletionPending(userId: string): Promise<boolean> {
     if (!this.userQuery || typeof this.userQuery.users !== 'function') {
@@ -573,6 +623,7 @@ export class TodaySuggestionConstraintProjector {
       rawPendingDraft,
       sharedFacts,
       userDeletionRow,
+      recentChatDigest,
     ] = await Promise.all([
       this.trainingDataCoverage.activityEvidence({
         userId: args.userId,
@@ -650,6 +701,9 @@ export class TodaySuggestionConstraintProjector {
       !shouldBuildSharedFacts && args.allowAi
         ? this.isAccountDeletionPending(args.userId)
         : Promise.resolve(false),
+      shouldBuildSharedFacts
+        ? this.readRecentChatDigest(args.userId, new Date())
+        : Promise.resolve([]),
     ]);
 
     const dayMarkers: TodaySuggestionDayMarkerFact[] = (
@@ -979,15 +1033,9 @@ export class TodaySuggestionConstraintProjector {
               : null,
           })
         : null;
-    const requiredToolNames =
-      !coverageDiagnosis &&
-      constraints.some((constraint) =>
-        ['NEVER_RECORDED_ACTIVITY', 'LAST_ACTIVITY_OVER_30_DAYS'].includes(
-          constraint,
-        ),
-      )
-        ? ['training.data_coverage']
-        : [];
+    // Mode B autonomous agent decides when read tools are needed; never force
+    // mandatory tool calls up front.
+    const requiredToolNames: string[] = [];
     const edition =
       process.env.DEPLOYMENT_MODE === 'cloud' ? 'cloud' : 'self-host';
     const sanitizedLoad = sanitizeLoadForPrompt(
@@ -1056,6 +1104,7 @@ export class TodaySuggestionConstraintProjector {
       userFeedback,
       weatherImpact: { status: 'unavailable' as const },
       weatherAttribution: null,
+      ...(recentChatDigest.length ? { recentChatDigest } : {}),
       lightContext: {
         policyVersion: TODAY_SUGGESTION_POLICY_VERSION,
         sharedFacts,

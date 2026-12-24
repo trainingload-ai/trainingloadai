@@ -49,7 +49,7 @@ export type TodaySuggestionProactiveSignalKind =
 
 export type TodaySuggestionProactiveSignal = {
   kind: TodaySuggestionProactiveSignalKind;
-  suggestedAction: string;
+  suggestedAction?: string;
 };
 
 export type TodaySuggestionWeatherAttribution = {

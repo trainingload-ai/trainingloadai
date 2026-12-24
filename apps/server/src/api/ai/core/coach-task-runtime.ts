@@ -87,7 +87,7 @@ export async function executeBackgroundCoachTask<T>(
     userId: string;
     lang: string;
     taskType: string;
-    activeSkillName: string;
+    activeSkillName?: string | null;
     instructions: string;
     validateResult: (result: unknown) => T;
     onRunStarted?: (runId: string, attemptId: string) => void;
@@ -123,14 +123,16 @@ export async function executeBackgroundCoachTask<T>(
     callerManagedOperationId?: string;
   },
 ): Promise<BackgroundCoachTaskRun<T>> {
-  const activeSkill = getCoachSkillByName(params.activeSkillName);
-  if (!activeSkill) {
+  const activeSkill = params.activeSkillName
+    ? getCoachSkillByName(params.activeSkillName)
+    : null;
+  if (params.activeSkillName && !activeSkill) {
     throw new Error(
       `Unknown background coach skill: ${params.activeSkillName}`,
     );
   }
   const allowedToolNames =
-    params.allowedToolNames ?? activeSkill.suggestedTools;
+    params.allowedToolNames ?? activeSkill?.suggestedTools ?? [];
   const requiredToolNames = [...new Set(params.requiredToolNames ?? [])];
   const unavailableRequiredTool = requiredToolNames.find(
     (toolName) => !allowedToolNames.includes(toolName),
@@ -140,18 +142,29 @@ export async function executeBackgroundCoachTask<T>(
       `Required background tool is not allowed: ${unavailableRequiredTool}`,
     );
   }
-  const prompt = [
-    'This is a server-owned background coach task, not an interactive user message.',
-    'Use the normal Coach tools to inspect authoritative facts. Do not assume missing training means rest before checking data coverage.',
-    params.allowUserInteraction
-      ? 'Use ask_user_question only for necessary athlete facts unavailable to read tools. Otherwise submit the structured result. Never modify plans.'
-      : 'Do not call mutation or UI presentation tools. Do not write a conversational answer.',
-    params.resultToolName
-      ? `Finish by calling ${params.resultToolName} exactly once with the complete task-specific result, or wait for an explicitly permitted user question.`
-      : 'Finish by calling coach_task_submit_result exactly once with the complete task-specific result.',
-    `Task type: ${params.taskType}`,
-    params.instructions,
-  ].join('\n\n');
+  const prompt =
+    params.taskType === 'TODAY_SUGGESTION'
+      ? [
+          'This is a server-owned background coach task, not an interactive user message.',
+          'Do not call mutation or UI presentation tools. Do not write a conversational answer.',
+          params.resultToolName
+            ? `Finish by calling ${params.resultToolName} exactly once with the complete task-specific result.`
+            : 'Finish by calling coach_task_submit_result exactly once with the complete task-specific result.',
+          `Task type: ${params.taskType}`,
+          params.instructions,
+        ].join('\n\n')
+      : [
+          'This is a server-owned background coach task, not an interactive user message.',
+          'Use the normal Coach tools to inspect authoritative facts. Do not assume missing training means rest before checking data coverage.',
+          params.allowUserInteraction
+            ? 'Use ask_user_question only for necessary athlete facts unavailable to read tools. Otherwise submit the structured result. Never modify plans.'
+            : 'Do not call mutation or UI presentation tools. Do not write a conversational answer.',
+          params.resultToolName
+            ? `Finish by calling ${params.resultToolName} exactly once with the complete task-specific result, or wait for an explicitly permitted user question.`
+            : 'Finish by calling coach_task_submit_result exactly once with the complete task-specific result.',
+          `Task type: ${params.taskType}`,
+          params.instructions,
+        ].join('\n\n');
   const platformFunded = params.funding === 'PLATFORM';
   const explicitModel = String(params.model ?? '').trim();
   const model =
@@ -314,13 +327,13 @@ export async function executeBackgroundCoachTask<T>(
       sid: handle.sessionId,
       lang: params.lang,
       prompt,
-      intent: params.activeSkillName,
+      intent: params.activeSkillName ?? undefined,
       operationId: handle.operationId,
       executionMode: 'background',
       resumeHistory: params.resumeHistory,
       runtimeRunId: runId,
       platformFunded,
-      activeSkillName: params.activeSkillName,
+      activeSkillName: params.activeSkillName ?? undefined,
       backgroundTask: {
         taskType: params.taskType,
         resultToolName: params.resultToolName,

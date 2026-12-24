@@ -636,11 +636,6 @@ export function HomeSuggestionCardStack({
       >
         <span
           aria-hidden="true"
-          data-testid="today-advice-ai-halo"
-          className="today-advice-ai-halo"
-        />
-        <span
-          aria-hidden="true"
           data-testid="today-advice-ai-border"
           className="today-advice-ai-border"
         />

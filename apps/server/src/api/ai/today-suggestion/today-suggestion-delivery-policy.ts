@@ -183,9 +183,6 @@ export class TodaySuggestionDeliveryPolicy {
         : 'today-suggestion',
       conversationKey: `today:${projection.date}`,
       ...(scheduledWorkoutId ? { workoutId: scheduledWorkoutId } : {}),
-      ...(draft.proactiveSignal?.suggestedAction
-        ? { prompt: draft.proactiveSignal.suggestedAction }
-        : {}),
     };
 
     const validUntil = projection.validUntil.toISOString();

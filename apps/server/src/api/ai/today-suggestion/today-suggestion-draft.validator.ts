@@ -85,10 +85,8 @@ export function todaySuggestionHasExpectedScript(
   );
 }
 
-const LOW_RECORDED_LOAD =
-  /\b(?:low|light|minimal)\b.{0,28}\bload\b|\bload\s+(?:is|was|remains)\s+(?:low|light|minimal)\b|\b(?:niedrige|geringe)\w*\s+(?:Trainings)?(?:last|belastung)\b|(?:负荷|負荷).{0,6}(?:低|不高|不大|较少|較少)|(?:低|很少).{0,4}(?:负荷|負荷)/iu;
-const CONDITIONAL_READINESS =
-  /\bif you feel (?:well|recovered|fresh|rested)\b|\bwenn du dich .{0,24}(?:erholt|fit) fühlst\b|(?:如果|若|假如).{0,28}(?:感觉|感覺|体感|體感|自觉|自覺).{0,16}(?:良好|不错|不錯|恢复|恢復|轻松|輕鬆)/iu;
+const DEFAULT_PLAN_CONTAINER_NAME_PATTERN =
+  /(?:\b(?:your\s+)?training\s+plan\b|你的(?:训练|訓練)?(?:计划|計劃)|默认(?:训练|訓練)?(?:计划|計劃)|默認(?:訓練)?計劃)/iu;
 
 const PLANNED_REST_DAY_PATTERN =
   /(?:\b(?:planned|scheduled)\s+rest\s*day\b|计划(?:[中里]的?|的)?休息日|計劃(?:[中裡]的?|的)?休息日|安排(?:的)?休息日|排定(?:的)?休息日|\bgeplante[rn]?\s+Ruhetag\b|\b(?:jour|journée)\s+de\s+repos\s+(?:prévu|planifié|prévue|planifiée)\b|\bdía\s+de\s+descanso\s+(?:programado|planificado)\b|\bgiorno\s+di\s+riposo\s+(?:programmato|pianificato)\b|\bdia\s+de\s+descanso\s+(?:planejado|programado)\b|計画(?:された|の)?(?:休息日|休養日)|予定(?:された|の)?(?:休息日|休養日)|(?:계획된|예정된)\s*휴식일)/iu;
@@ -129,10 +127,6 @@ const TRAINING_BASIS_CORRECTIONS = {
     'Provide trainingBasis for the scheduled workout or optional additional training, or reassess whether TRAIN is supported.',
   TRAINING_BASIS_WORKOUT_UNAVAILABLE:
     'Select a PLANNED or IN_PROGRESS workout for the projected date, or revise the recommendation using the current schedule.',
-  TRAINING_BASIS_REASON_NOT_IN_SUMMARY:
-    'Include the reason for optional additional training in summary and use the same wording in trainingBasis.reason.',
-  TRAINING_BASIS_SPARSE_LOAD:
-    'Sparse activity history cannot establish readiness for extra training. In summary state the coverage limitation; make any easy extra session optional and conditional on how the athlete feels, or choose a non-training recommendation.',
   TRAINING_BASIS_UNEXPECTED:
     'Omit trainingBasis when recommendation.kind is not TRAIN.',
 } as const;
@@ -260,7 +254,7 @@ function parseProactiveSignal(
   if (!signal) {
     rejectDraftField(
       'INVALID_PROACTIVE_SIGNAL',
-      'Provide proactiveSignal as an object with kind and suggestedAction, or omit it.',
+      'Provide proactiveSignal as an object with kind (and optional suggestedAction), or omit it.',
     );
   }
   const kind = String(signal.kind ?? '').toUpperCase();
@@ -270,13 +264,12 @@ function parseProactiveSignal(
       'Use OVERLOAD_WARNING, UNPLANNED_TRAINING, POOR_RECOVERY, PLAN_UPDATE, or DAILY_BRIEF for proactiveSignal.kind.',
     );
   }
-  const suggestedAction = requiredText(
+  const suggestedAction = optionalText(
     signal.suggestedAction,
     TODAY_SUGGESTION_DRAFT_LIMITS.proactiveSuggestedAction,
-    'PROACTIVE_SIGNAL_ACTION_REQUIRED',
     'proactiveSignal.suggestedAction',
   );
-  return { kind, suggestedAction };
+  return { kind, ...(suggestedAction ? { suggestedAction } : {}) };
 }
 
 function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
@@ -525,6 +518,14 @@ export function validateTodaySuggestionDraftForProjection(
 ): TodaySuggestionDraft {
   const draft = validateTodaySuggestionDraft(raw);
 
+  // Hard Guardrail 0: Never leak internal default plan container placeholder names into headline.
+  if (DEFAULT_PLAN_CONTAINER_NAME_PATTERN.test(draft.headline)) {
+    rejectDraftField(
+      'DEFAULT_PLAN_CONTAINER_NAME',
+      'Do not mention the hidden default plan container name ("Training Plan" / "你的计划") in headline. Write a short, natural title focused on today’s workout, activity, or recovery.',
+    );
+  }
+
   // Hard Guardrail 1: Never mislabel an unscheduled day as a "planned rest day".
   const hasExplicitRestMarker = (projection.constraints ?? []).includes(
     'TODAY_DAY_MARKER_REST',
@@ -585,19 +586,6 @@ export function validateTodaySuggestionDraftForProjection(
     }
     if (basis?.kind === 'SCHEDULED' && !scheduledWorkout) {
       rejectTrainingBasis('TRAINING_BASIS_WORKOUT_UNAVAILABLE');
-    }
-    if (basis?.kind === 'ADDITIONAL') {
-      if (
-        typeof readyCount === 'number' &&
-        readyCount <= TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT &&
-        LOW_RECORDED_LOAD.test(basis.reason) &&
-        !CONDITIONAL_READINESS.test(draft.summary)
-      ) {
-        rejectTrainingBasis('TRAINING_BASIS_SPARSE_LOAD');
-      }
-      if (!draft.summary.includes(basis.reason)) {
-        rejectTrainingBasis('TRAINING_BASIS_REASON_NOT_IN_SUMMARY');
-      }
     }
   }
   if (

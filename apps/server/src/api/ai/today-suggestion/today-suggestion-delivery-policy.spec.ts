@@ -254,13 +254,11 @@ describe('TodaySuggestionDeliveryPolicy', () => {
       kind: 'OVERLOAD_WARNING',
       suggestedAction: 'Discuss dialing back intensity.',
     });
-    expect(payload.primaryIntent).toEqual(
-      expect.objectContaining({
-        type: 'ASK_COACH',
-        starterCode: 'today-suggestion',
-        conversationKey: 'today:2026-10-28',
-        prompt: 'Discuss dialing back intensity.',
-      }),
-    );
+    expect(payload.primaryIntent).toEqual({
+      type: 'ASK_COACH',
+      label: 'Ask Trainingload AI',
+      starterCode: 'today-suggestion',
+      conversationKey: 'today:2026-10-28',
+    });
   });
 });
