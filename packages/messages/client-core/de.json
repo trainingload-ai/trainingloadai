@@ -5277,7 +5277,7 @@
       "trainingWindowClosed": "Für heute sollte kein neues Training mehr geplant werden",
       "workoutAlreadyExists": "Für heute ist bereits eine Trainingseinheit geplant",
       "askTrainingloadAi": "Trainingload AI fragen",
-      "viewFullAdvice": "Vollständige Empfehlung"
+      "viewFullAdvice": "Anzeigen"
     },
     "workoutMatching": {
       "title": "Training zuordnen",

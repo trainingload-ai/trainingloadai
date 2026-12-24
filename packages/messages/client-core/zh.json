@@ -5672,7 +5672,7 @@
       "trainingWindowClosed": "今天已不再适合安排新的训练",
       "workoutAlreadyExists": "今天已有计划课次，无需重复添加",
       "askTrainingloadAi": "问 Trainingload AI",
-      "viewFullAdvice": "查看完整建议"
+      "viewFullAdvice": "查看"
     },
     "workoutMatching": {
       "title": "确认训练关联",

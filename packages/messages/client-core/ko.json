@@ -5276,7 +5276,7 @@
       "trainingWindowClosed": "오늘은 새 훈련을 추가하기에 너무 늦었습니다",
       "workoutAlreadyExists": "오늘 훈련이 이미 등록되어 있습니다",
       "askTrainingloadAi": "Trainingload AI에 물어보기",
-      "viewFullAdvice": "전체 조언 보기"
+      "viewFullAdvice": "보기"
     },
     "workoutMatching": {
       "title": "훈련 연결 확인",

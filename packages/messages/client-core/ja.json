@@ -5276,7 +5276,7 @@
       "trainingWindowClosed": "今日は新しいトレーニングを追加する時間ではありません",
       "workoutAlreadyExists": "今日のトレーニングはすでに登録されています",
       "askTrainingloadAi": "Trainingload AI に聞く",
-      "viewFullAdvice": "アドバイス全文を見る"
+      "viewFullAdvice": "見る"
     },
     "workoutMatching": {
       "title": "トレーニングの関連を確認",

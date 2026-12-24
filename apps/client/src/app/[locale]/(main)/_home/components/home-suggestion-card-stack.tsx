@@ -733,36 +733,53 @@ export function HomeSuggestionCardStack({
           <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
             {previewSummary}
           </p>
-          {fullSummary ? (
-            <div className="mt-auto flex items-center justify-end gap-1 pt-2 text-caption font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-              <span>{t("todaySuggestionActions.viewFullAdvice")}</span>
-              <HugeIcon
-                icon={ArrowRight01Icon}
-                className="size-3.5"
-                aria-hidden="true"
-              />
-            </div>
-          ) : null}
-          {weatherAttribution ? (
-            <p className="mt-2 text-xs text-muted-foreground">
-              {weatherAttribution.legalPageUrl ? (
-                <a
-                  href={weatherAttribution.legalPageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => event.stopPropagation()}
-                  className="relative z-10 underline underline-offset-2"
+          {weatherAttribution || fullSummary ? (
+            <div
+              data-testid="today-advice-footer"
+              className="mt-auto flex min-w-0 items-center justify-between gap-3 pt-2"
+            >
+              {weatherAttribution ? (
+                <p
+                  data-testid="today-advice-weather-attribution"
+                  className="min-w-0 text-xs text-muted-foreground"
                 >
-                  {t("aiTodaySuggestion.weatherAttribution", {
-                    serviceName: weatherAttribution.serviceName,
-                  })}
-                </a>
-              ) : (
-                t("aiTodaySuggestion.weatherAttribution", {
-                  serviceName: weatherAttribution.serviceName,
-                })
-              )}
-            </p>
+                  {weatherAttribution.legalPageUrl ? (
+                    <a
+                      href={weatherAttribution.legalPageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => event.stopPropagation()}
+                      onKeyUp={(event) => event.stopPropagation()}
+                      className="relative z-10 block max-w-full truncate underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                    >
+                      {t("aiTodaySuggestion.weatherAttribution", {
+                        serviceName: weatherAttribution.serviceName,
+                      })}
+                    </a>
+                  ) : (
+                    <span className="block truncate">
+                      {t("aiTodaySuggestion.weatherAttribution", {
+                        serviceName: weatherAttribution.serviceName,
+                      })}
+                    </span>
+                  )}
+                </p>
+              ) : null}
+              {fullSummary ? (
+                <div
+                  data-testid="today-advice-view-action"
+                  className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-caption font-medium text-muted-foreground transition-colors group-hover:text-foreground"
+                >
+                  <span>{t("todaySuggestionActions.viewFullAdvice")}</span>
+                  <HugeIcon
+                    icon={ArrowRight01Icon}
+                    className="size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+              ) : null}
+            </div>
           ) : null}
         </article>
       </div>

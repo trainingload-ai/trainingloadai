@@ -5277,7 +5277,7 @@
       "trainingWindowClosed": "Ya es demasiado tarde para añadir un entrenamiento hoy",
       "workoutAlreadyExists": "Ya existe un entrenamiento para hoy",
       "askTrainingloadAi": "Preguntar a Trainingload AI",
-      "viewFullAdvice": "Ver consejo completo"
+      "viewFullAdvice": "Ver"
     },
     "workoutMatching": {
       "title": "Confirmar entrenamiento",
