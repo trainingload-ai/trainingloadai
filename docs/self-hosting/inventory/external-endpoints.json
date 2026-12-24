@@ -272,7 +272,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/component/SelfHostAiSettings.tsx",
-          "line": 467
+          "line": 466
         }
       ],
       "capability": "web-asset-or-tooling",
