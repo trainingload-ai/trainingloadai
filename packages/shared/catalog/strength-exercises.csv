@@ -1,151 +1,373 @@
-﻿id,name_en,name_zh,category,movement_pattern,primary_muscle,secondary_muscles,equipment,difficulty,track,default_sets,default_reps_or_duration,default_rest_sec,default_rpe,image_frames,notes_zh
-barbell-back-squat,Barbell Back Squat,杠铃背蹲,Strength,Squat,Quadriceps,Glutes;Core;Lower Back,Barbell,Intermediate,Core Fitness,4,5-8 reps,150,7-8,2,下肢基础复合动作，兼顾力量与肌肥大
-barbell-front-squat,Barbell Front Squat,杠铃前蹲,Strength,Squat,Quadriceps,Glutes;Upper Back;Core,Barbell,Advanced,Core Fitness,4,5-8 reps,150,7-8,2,更偏重股四头肌与上背挺直能力
-goblet-squat,Goblet Squat,高脚杯深蹲,Strength,Squat,Quadriceps,Glutes;Core,Dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7,2,新手最易掌握的深蹲教学与热身动作
-bodyweight-squat,Bodyweight Squat,徒手深蹲,Strength,Squat,Quadriceps,Glutes;Calves,Bodyweight,Beginner,Core Fitness,3,15-20 reps,60,6-7,2,无器械基础下肢动作，适合居家与热身
-hack-squat,Hack Squat,哈克深蹲,Strength,Squat,Quadriceps,Glutes,Machine,Beginner,Core Fitness,3,8-12 reps,120,8,2,固定轨迹高安全度，专注股四头肌刺激
-leg-press,Leg Press,倒蹬/腿举,Strength,Squat,Quadriceps,Glutes;Hamstrings,Machine,Beginner,Core Fitness,4,10-12 reps,120,8,2,低腰椎压力的大重量下肢推举动作
-leg-extension,Leg Extension,坐姿腿屈伸,Strength,Isolation,Quadriceps,None,Machine,Beginner,Core Fitness,3,12-15 reps,60,8,2,股四头肌孤立动作，适合收尾或膝康复
-dumbbell-sumo-squat,Dumbbell Sumo Squat,哑铃相扑深蹲,Strength,Squat,Adductors,Quadriceps;Glutes,Dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7-8,2,宽站距强化大腿内侧与臀部发力
-box-squat,Box Squat,箱式深蹲,Strength,Squat,Glutes,Quadriceps;Hamstrings;Core,Barbell,Intermediate,Endurance & Prehab,4,5-6 reps,120,7,2,控制下蹲深度并强化髋部启动爆发力
-smith-machine-squat,Smith Machine Squat,史密斯机深蹲,Strength,Squat,Quadriceps,Glutes,Machine,Beginner,Core Fitness,3,8-12 reps,90,7-8,2,轨道固定，便于调整站距针对股四或臀部
-sissy-squat,Sissy Squat,西斯深蹲,Strength,Squat,Quadriceps,Core;Hip Flexors,Bodyweight,Advanced,Core Fitness,3,10-12 reps,75,8,2,高拉伸幅度刺激股直肌，需注意膝关节控制
-wall-sit,Wall Sit,靠墙静蹲,Strength,Squat,Quadriceps,Glutes;Calves,Bodyweight,Beginner,Endurance & Prehab,3,45-60s,60,7-8,1,等长收缩强化股四耐力，常用于跑者髌腱康复
-spanish-squat,Spanish Squat,西班牙深蹲,Strength,Squat,Quadriceps,Glutes,Resistance Band,Beginner,Endurance & Prehab,3,30-45s or 10-12 reps,75,7,2,跑者与跳跃者髌腱炎经典等长/离心康复动作
-pendulum-squat,Pendulum Squat,钟摆深蹲,Strength,Squat,Quadriceps,Glutes,Machine,Intermediate,Core Fitness,3,8-12 reps,120,8,2,深蹲幅度大且腰部负担小，股四刺激极佳
-belt-squat,Belt Squat,腰带深蹲,Strength,Squat,Quadriceps,Glutes;Adductors,Machine,Intermediate,Endurance & Prehab,3,8-12 reps,120,7-8,2,零脊柱轴向压力，耐力运动员大负荷下肢优选
-kettlebell-front-rack-squat,Double Kettlebell Front Squat,双壶铃前架深蹲,Strength,Squat,Quadriceps,Glutes;Core;Upper Back,Kettlebell,Intermediate,Endurance & Prehab,3,8-10 reps,90,7-8,2,兼顾下肢力量与核心抗屈曲稳定
-heel-elevated-goblet-squat,Heel-Elevated Goblet Squat,垫跟高脚杯深蹲,Strength,Squat,Quadriceps,Glutes;Core,Dumbbell,Beginner,Endurance & Prehab,3,10-12 reps,75,7-8,2,弥补踝背屈受限，提升膝前移与股四参与度
-barbell-pause-squat,Barbell Pause Squat,杠铃暂停深蹲,Strength,Squat,Quadriceps,Glutes;Core;Lower Back,Barbell,Advanced,Core Fitness,3,4-6 reps,150,7-8,2,底部停顿2秒消除牵张反射，增强底端力量
-conventional-deadlift,Conventional Deadlift,传统杠铃硬拉,Strength,Hinge,Hamstrings,Glutes;Lower Back;Traps;Core,Barbell,Intermediate,Core Fitness,4,5 reps,180,7-8,2,全身后链力量核心动作，重在髋铰链与脊柱中立
-romanian-deadlift,Barbell Romanian Deadlift,杠铃罗马尼亚硬拉,Strength,Hinge,Hamstrings,Glutes;Lower Back,Barbell,Intermediate,Core Fitness,4,8-10 reps,120,7-8,2,高搜索量后链王牌，离心拉长腘绳肌与臀大肌
-dumbbell-romanian-deadlift,Dumbbell Romanian Deadlift,哑铃罗马尼亚硬拉,Strength,Hinge,Hamstrings,Glutes;Lower Back,Dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7-8,2,入门友好，贴腿轨迹更自然
-sumo-deadlift,Sumo Deadlift,相扑硬拉,Strength,Hinge,Glutes,Adductors;Quadriceps;Hamstrings;Lower Back,Barbell,Intermediate,Core Fitness,4,5 reps,180,7-8,2,宽站距降低下背力臂，强化臀部与内收肌
-trap-bar-deadlift,Trap Bar Deadlift,六角杠硬拉,Strength,Hinge,Quadriceps,Glutes;Hamstrings;Upper Back,Barbell,Beginner,Endurance & Prehab,4,5-8 reps,150,7-8,2,跑者与骑行者最友好的大重量下肢复合动作
-barbell-hip-thrust,Barbell Hip Thrust,杠铃臀推,Strength,Hinge,Glutes,Hamstrings;Core,Barbell,Intermediate,Core Fitness,4,8-12 reps,120,8,2,臀大肌锁定阶段张力最高的动作
-glute-bridge,Bodyweight Glute Bridge,徒手臀桥,Strength,Hinge,Glutes,Hamstrings;Core,Bodyweight,Beginner,Endurance & Prehab,3,15-20 reps,45,6-7,2,零器械激活臀肌，久坐与跑步热身必备
-single-leg-glute-bridge,Single-Leg Glute Bridge,单腿臀桥,Strength,Hinge,Glutes,Hamstrings;Core,Bodyweight,Beginner,Endurance & Prehab,3,12-15 reps/side,45,7,2,纠正左右臀肌不平衡，强化骨盆抗旋转
-nordic-hamstring-curl,Nordic Hamstring Curl,北欧腘绳肌弯举,Strength,Isolation,Hamstrings,Glutes;Calves,Bodyweight,Advanced,Endurance & Prehab,3,5-8 reps,120,8,2,循证医学证明最有效预防跑者腘绳肌拉伤
-lying-leg-curl,Lying Leg Curl,俯卧腿弯举,Strength,Isolation,Hamstrings,Calves,Machine,Beginner,Core Fitness,3,10-12 reps,75,8,2,髋伸展位孤立训练腘绳肌
-seated-leg-curl,Seated Leg Curl,坐姿腿弯举,Strength,Isolation,Hamstrings,Calves,Machine,Beginner,Core Fitness,3,10-12 reps,75,8,2,长肌长度下刺激腘绳肌，肌肥大效率高
-kettlebell-swing,Kettlebell Swing,壶铃摇摆,Strength,Hinge,Glutes,Hamstrings;Core;Lower Back,Kettlebell,Intermediate,Endurance & Prehab,4,15-20 reps,75,7-8,2,爆发式伸髋与心肺耐力兼顾的经典动作
-back-extension,45-Degree Back Extension,罗马椅山羊挺身,Strength,Hinge,Lower Back,Glutes;Hamstrings,Machine,Beginner,Core Fitness,3,12-15 reps,60,7-8,2,强化竖脊肌与臀腿后链耐力
-good-morning,Barbell Good Morning,杠铃早安式体前屈,Strength,Hinge,Hamstrings,Lower Back;Glutes,Barbell,Intermediate,Core Fitness,3,8-10 reps,90,7,2,高要求后链铰链动作，需用可控重量
-cable-pull-through,Cable Pull-Through,绳索胯下拉,Strength,Hinge,Glutes,Hamstrings;Core,Cable,Beginner,Core Fitness,3,12-15 reps,60,7-8,2,学习髋铰链发力的极佳水平阻力动作
-swiss-ball-hamstring-curl,Stability Ball Hamstring Curl,瑞士球勾腿,Strength,Isolation,Hamstrings,Glutes;Core,Bodyweight,Beginner,Endurance & Prehab,3,12-15 reps,60,7,2,居家即可完成的跑者后链与核心协同训练
-cable-glute-kickback,Cable Glute Kickback,龙门架后踢腿,Strength,Isolation,Glutes,Hamstrings,Cable,Beginner,Core Fitness,3,12-15 reps/side,45,7-8,2,孤立雕刻臀大肌与臀中肌
-hip-abduction-machine,Seated Hip Abduction Machine,坐姿髋外展,Strength,Isolation,Glute Medius,Glutes,Machine,Beginner,Core Fitness,3,15-20 reps,45,7-8,2,强化臀中肌，改善跑步膝内扣
-bulgarian-split-squat,Bulgarian Split Squat,保加利亚分腿蹲,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Hamstrings;Core,Dumbbell,Intermediate,Core Fitness,3,8-12 reps/side,90,8,2,超高热度单腿王牌，兼顾增肌与跑步单腿稳定
-dumbbell-walking-lunge,Dumbbell Walking Lunge,哑铃行进箭步蹲,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Hamstrings;Calves,Dumbbell,Beginner,Core Fitness,3,10-12 reps/side,90,7-8,2,动态单腿推进，贴近跑步与球类运动模式
-reverse-lunge,Dumbbell Reverse Lunge,哑铃后撤箭步蹲,Strength,Lunge & Single-Leg,Glutes,Quadriceps;Hamstrings,Dumbbell,Beginner,Endurance & Prehab,3,10-12 reps/side,75,7-8,2,比前跨步对膝盖更友好，臀部参与更高
-forward-lunge,Bodyweight Forward Lunge,徒手前跨箭步蹲,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Core,Bodyweight,Beginner,Core Fitness,3,12 reps/side,60,7,2,基础减速与下肢控制训练
-dumbbell-step-up,Dumbbell Step-Up,哑铃登台阶,Strength,Lunge & Single-Leg,Glutes,Quadriceps;Calves;Core,Dumbbell,Beginner,Endurance & Prehab,3,10-12 reps/side,75,7-8,2,越野跑/爬坡力量必练单腿推伸动作
-single-leg-romanian-deadlift,Single-Leg Romanian Deadlift,单腿罗马尼亚硬拉,Strength,Lunge & Single-Leg,Hamstrings,Glutes;Core;Ankle Stabilizers,Dumbbell,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,2,跑者必练：同步提升后链力量与踝髋平衡
-cossack-squat,Cossack Squat,哥萨克深蹲,Strength,Lunge & Single-Leg,Adductors,Quadriceps;Glutes;Hip Mobility,Bodyweight,Intermediate,Endurance & Prehab,3,8-10 reps/side,60,7,2,额状面下肢力量与髋内收灵活性兼顾
-lateral-lunge,Dumbbell Lateral Lunge,哑铃侧向箭步蹲,Strength,Lunge & Single-Leg,Adductors,Glutes;Quadriceps,Dumbbell,Beginner,Endurance & Prehab,3,10 reps/side,60,7,2,弥补跑者长期矢状面运动导致的侧向薄弱
-split-squat,Dumbbell Split Squat,哑铃静立分腿蹲,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Hamstrings,Dumbbell,Beginner,Core Fitness,3,10-12 reps/side,75,7-8,2,保加利亚分腿蹲的稳定进阶前序动作
-pistol-squat,Pistol Squat,单腿手枪深蹲,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Core;Ankle Mobility,Bodyweight,Advanced,Core Fitness,3,5-8 reps/side,90,8,2,高阶徒手单腿力量与全身控制动作
-curtsy-lunge,Dumbbell Curtsy Lunge,哑铃屈膝交叉箭步蹲,Strength,Lunge & Single-Leg,Glute Medius,Glutes;Quadriceps,Dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,7,2,从多角度强化臀中肌与髋外旋控制
-single-leg-box-squat,Single-Leg Box Squat,单腿箱式深蹲,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Core,Bodyweight,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,2,安全可控的单腿离心控制，检查膝内扣利器
-single-leg-leg-press,Single-Leg Press,单腿倒蹬,Strength,Lunge & Single-Leg,Quadriceps,Glutes;Hamstrings,Machine,Beginner,Endurance & Prehab,3,10-12 reps/side,75,8,2,快速修正左右腿力量差异，骑行跑者常用
-poliquin-step-up,Poliquin Step-Up,波利昆斜板下台阶,Strength,Lunge & Single-Leg,Quadriceps,VMO;Ankle Stabilizers,Bodyweight,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,2,针对股内侧肌与跑步膝前痛的经典防伤动作
-standing-calf-raise,Standing Calf Raise,站姿提踵,Strength,Isolation,Calves,Soleus,Machine,Beginner,Core Fitness,4,12-15 reps,60,8,2,直膝位主打腓肠肌，提升跑步蹬伸刚度
-seated-calf-raise,Seated Calf Raise,坐姿提踵,Strength,Isolation,Soleus,Calves,Machine,Beginner,Endurance & Prehab,4,12-15 reps,60,8,2,屈膝位专注比目鱼肌——跑步承重第一大肌群
-single-leg-calf-raise,Single-Leg Standing Calf Raise,单腿站姿提踵,Strength,Isolation,Calves,Soleus;Foot Intrinsics,Bodyweight,Beginner,Endurance & Prehab,3,15-20 reps/side,45,7-8,2,居家跑者必做，评估并强化跟腱耐受度
-bent-knee-single-leg-calf-raise,Bent-Knee Single-Leg Calf Raise,屈膝单腿提踵,Strength,Isolation,Soleus,Calves;Achilles Tendon,Dumbbell,Intermediate,Endurance & Prehab,3,12-15 reps/side,60,7-8,2,针对长跑比目鱼肌与跟腱炎的高效强化动作
-tibialis-raise,Wall Tibialis Raise,靠墙胫骨前肌抬脚,Strength,Isolation,Tibialis Anterior,Ankle Stabilizers,Bodyweight,Beginner,Endurance & Prehab,3,20-25 reps,45,7,2,预防跑者胫骨应力综合征（夹胫痛）必练
-eccentric-heel-drop,Eccentric Heel Drop,台阶离心落踵,Mobility & Prehab,Isolation,Calves,Soleus;Achilles Tendon,Bodyweight,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,2,Alfredson 跟腱康复协议核心离心动作
-leg-press-calf-raise,Leg Press Calf Raise,倒蹬机提踵,Strength,Isolation,Calves,Soleus,Machine,Beginner,Core Fitness,4,12-15 reps,60,8,2,大重量安全训练小腿的便捷器械方案
-banded-ankle-dorsiflexion,Banded Ankle Dorsiflexion Mobilization,弹力带踝背屈松动,Mobility & Prehab,Mobility,Ankle Mobility,Calves,Resistance Band,Beginner,Endurance & Prehab,2,12-15 reps/side,30,5,2,改善深蹲蹲不下与跑步落地缓冲受限
-banded-ankle-eversion,Banded Ankle Eversion,弹力带踝外翻强化,Mobility & Prehab,Isolation,Peroneals,Ankle Stabilizers,Resistance Band,Beginner,Endurance & Prehab,3,15 reps/side,30,6-7,2,强化腓骨肌群，预防越野跑崴脚
-short-foot-exercise,Short Foot Arch Exercise,足底缩足练足弓,Mobility & Prehab,Isolation,Foot Intrinsics,Ankle Stabilizers,Bodyweight,Beginner,Endurance & Prehab,3,10x5s hold/side,30,6,2,激活足底小肌群，预防足底筋膜炎
-barbell-bench-press,Barbell Bench Press,平板杠铃卧推,Strength,Horizontal Push,Chest,Triceps;Front Delts,Barbell,Intermediate,Core Fitness,4,5-8 reps,150,7-8,2,上肢推力王牌复合动作
-dumbbell-bench-press,Dumbbell Bench Press,平板哑铃卧推,Strength,Horizontal Push,Chest,Triceps;Front Delts,Dumbbell,Beginner,Core Fitness,4,8-12 reps,120,7-8,2,行程更自由，减少肩关节受限并平衡左右手
-incline-dumbbell-press,Incline Dumbbell Press,上斜哑铃卧推,Strength,Horizontal Push,Upper Chest,Front Delts;Triceps,Dumbbell,Beginner,Core Fitness,4,8-12 reps,90,7-8,2,30度上斜高效强化上胸，搜索量极高
-incline-barbell-bench-press,Incline Barbell Bench Press,上斜杠铃卧推,Strength,Horizontal Push,Upper Chest,Front Delts;Triceps,Barbell,Intermediate,Core Fitness,4,6-10 reps,120,7-8,2,大重量发展上胸与肩前束力量
-push-up,Standard Push-Up,标准俯卧撑,Strength,Horizontal Push,Chest,Triceps;Front Delts;Core,Bodyweight,Beginner,Core Fitness,3,12-20 reps,60,7-8,2,最经典的徒手上肢推力与核心稳定动作
-incline-push-up,Incline Push-Up,上斜俯卧撑,Strength,Horizontal Push,Chest,Triceps;Core,Bodyweight,Beginner,Core Fitness,3,12-15 reps,60,6-7,2,新手友好降阶俯卧撑，便于建立标准姿态
-diamond-push-up,Diamond Push-Up,钻石俯卧撑,Strength,Horizontal Push,Triceps,Chest;Front Delts,Bodyweight,Intermediate,Core Fitness,3,10-15 reps,60,8,2,窄距强化肱三头肌与胸肌内侧
-chest-dip,Parallel Bar Chest Dip,双杠臂屈伸（偏胸）,Strength,Horizontal Push,Lower Chest,Triceps;Front Delts,Bodyweight,Intermediate,Core Fitness,3,8-12 reps,90,8,2,躯干略前倾高效刺激下胸与上肢推力
-cable-chest-fly,Standing Cable Chest Fly,站姿龙门架夹胸,Strength,Isolation,Chest,Front Delts,Cable,Beginner,Core Fitness,3,12-15 reps,60,8,2,全程恒定张力，精准雕琢胸肌中缝
-pec-deck-fly,Pec Deck Machine Fly,蝴蝶机夹胸,Strength,Isolation,Chest,Front Delts,Machine,Beginner,Core Fitness,3,12-15 reps,60,8,2,稳定孤立胸大肌，适合训练后半段力竭
-dumbbell-chest-fly,Flat Dumbbell Fly,平板哑铃飞鸟,Strength,Isolation,Chest,Front Delts,Dumbbell,Beginner,Core Fitness,3,10-12 reps,60,7-8,2,强调底部拉伸感，注意肘微屈控重
-machine-chest-press,Seated Machine Chest Press,坐姿推胸机,Strength,Horizontal Push,Chest,Triceps;Front Delts,Machine,Beginner,Core Fitness,3,10-12 reps,90,7-8,2,新手或疲劳状态下安全高效推胸
-dumbbell-floor-press,Dumbbell Floor Press,地板哑铃卧推,Strength,Horizontal Push,Chest,Triceps;Front Delts,Dumbbell,Beginner,Endurance & Prehab,3,8-12 reps,90,7-8,2,地面限制肩过度后伸，对肩痛人士友好
-low-to-high-cable-fly,Low-to-High Cable Fly,低位绳索上拉夹胸,Strength,Isolation,Upper Chest,Front Delts,Cable,Beginner,Core Fitness,3,12-15 reps,60,8,2,孤立强化锁骨端上胸纤维
-barbell-overhead-press,Barbell Overhead Press,站姿杠铃推举,Strength,Vertical Push,Front Delts,Side Delts;Triceps;Core,Barbell,Intermediate,Core Fitness,4,5-8 reps,120,7-8,2,站姿垂直推力核心，检验肩髋核心联动
-seated-dumbbell-shoulder-press,Seated Dumbbell Shoulder Press,坐姿哑铃推举,Strength,Vertical Push,Front Delts,Side Delts;Triceps,Dumbbell,Beginner,Core Fitness,4,8-12 reps,90,7-8,2,最常用的肩部增肌基础动作
-arnold-press,Arnold Dumbbell Press,阿诺德哑铃推举,Strength,Vertical Push,Front Delts,Side Delts;Triceps,Dumbbell,Intermediate,Core Fitness,3,10-12 reps,90,7-8,2,旋转行程兼顾前中束与肩袖控制
-dumbbell-lateral-raise,Dumbbell Lateral Raise,哑铃侧平举,Strength,Isolation,Side Delts,Upper Traps,Dumbbell,Beginner,Core Fitness,4,12-15 reps,60,8,2,打造肩宽最核心的三角肌中束孤立动作
-cable-lateral-raise,Single-Arm Cable Lateral Raise,单臂龙门架侧平举,Strength,Isolation,Side Delts,Upper Traps,Cable,Beginner,Core Fitness,3,12-15 reps/side,60,8,2,底端持续张力，比哑铃侧平举阻力曲线更优
-face-pull,Rope Face Pull,绳索面拉,Strength,Horizontal Pull,Rear Delts,Rhomboids;External Rotators;Mid Traps,Cable,Beginner,Endurance & Prehab,4,15-20 reps,60,7,2,肩健康神动作：强化后束与外旋，对抗圆肩
-rear-delt-dumbbell-fly,Bent-Over Dumbbell Rear Delt Fly,俯身哑铃反向飞鸟,Strength,Isolation,Rear Delts,Rhomboids;Mid Traps,Dumbbell,Beginner,Core Fitness,3,12-15 reps,60,7-8,2,经典三角肌后束孤立训练
-reverse-pec-deck,Reverse Pec Deck Machine,反向蝴蝶机夹背,Strength,Isolation,Rear Delts,Rhomboids;Mid Traps,Machine,Beginner,Core Fitness,3,12-15 reps,60,8,2,稳定轨迹高效轰炸三角肌后束
-landmine-press,Single-Arm Landmine Press,单臂炮筒推举,Strength,Vertical Push,Front Delts,Upper Chest;Triceps;Core,Barbell,Beginner,Endurance & Prehab,3,8-12 reps/side,75,7-8,2,斜向轨迹极度护肩，适合游泳与投掷类人群
-dumbbell-front-raise,Dumbbell Front Raise,哑铃前平举,Strength,Isolation,Front Delts,Upper Chest,Dumbbell,Beginner,Core Fitness,3,12-15 reps,60,7-8,2,孤立强化三角肌前束
-upright-row,Cable or Dumbbell Upright Row,哑铃/绳索直立划船,Strength,Vertical Pull,Side Delts,Upper Traps;Biceps,Dumbbell,Intermediate,Core Fitness,3,10-12 reps,60,7-8,2,略宽握距拉至胸口高度，安全强化中束与斜方
-dumbbell-shrug,Dumbbell Shrug,哑铃耸肩,Strength,Isolation,Upper Traps,Forearms,Dumbbell,Beginner,Core Fitness,3,12-15 reps,60,8,2,强化上斜方肌厚度与握力
-band-pull-apart,Resistance Band Pull-Apart,弹力带水平拉展,Mobility & Prehab,Horizontal Pull,Rear Delts,Rhomboids;Mid Traps,Resistance Band,Beginner,Endurance & Prehab,3,15-20 reps,45,6-7,2,极佳上肢热身与骑行/办公族体态矫正动作
-cable-external-rotation,Cable Shoulder External Rotation,绳索肩关节外旋,Mobility & Prehab,Isolation,Rotator Cuff,Rear Delts,Cable,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,2,强化冈下肌与小圆肌，预防卧推与游泳肩痛
-barbell-bent-over-row,Barbell Bent-Over Row,俯身杠铃划船,Strength,Horizontal Pull,Mid-Back,Lats;Rear Delts;Biceps;Lower Back,Barbell,Intermediate,Core Fitness,4,6-10 reps,120,7-8,2,背部厚度核心复合动作
-single-arm-dumbbell-row,Single-Arm Dumbbell Row,单臂哑铃划船,Strength,Horizontal Pull,Lats,Mid-Back;Rear Delts;Biceps,Dumbbell,Beginner,Core Fitness,4,8-12 reps/side,75,8,2,单侧支撑减小下背压力，行程充分
-seated-cable-row,Seated Cable Row,坐姿绳索划船,Strength,Horizontal Pull,Mid-Back,Lats;Biceps;Rear Delts,Cable,Beginner,Core Fitness,4,10-12 reps,90,8,2,健身房最常见中背与背阔综合拉力动作
-chest-supported-dumbbell-row,Chest-Supported Dumbbell Row,俯卧上斜凳哑铃划船,Strength,Horizontal Pull,Mid-Back,Rear Delts;Lats;Biceps,Dumbbell,Beginner,Endurance & Prehab,3,10-12 reps,75,8,2,完全卸载腰椎压力，跑者与硬拉日搭档首选
-t-bar-row,Chest-Supported T-Bar Row,T杠划船,Strength,Horizontal Pull,Mid-Back,Lats;Rear Delts;Biceps,Machine,Intermediate,Core Fitness,4,8-10 reps,90,8,2,中背厚度增长利器，易上大重量
-pendlay-row,Pendlay Row,潘德雷爆发划船,Strength,Horizontal Pull,Mid-Back,Lats;Lower Back;Biceps,Barbell,Advanced,Core Fitness,4,5-8 reps,120,7-8,2,每次放回地面重置，强化背部爆发拉起力
-inverted-row,Bodyweight Inverted Row,自重反向划船,Strength,Horizontal Pull,Mid-Back,Lats;Biceps;Core,Suspension Trainer,Beginner,Core Fitness,3,10-15 reps,60,7-8,2,徒手拉力的“俯卧撑”，引体向上最佳过渡
-meadows-row,Single-Arm Meadows Row,梅多斯单臂炮筒划船,Strength,Horizontal Pull,Lats,Mid-Back;Rear Delts;Forearms,Barbell,Intermediate,Core Fitness,3,8-12 reps/side,75,8,2,高拉伸幅度单侧背部强化
-machine-seated-row,Machine Seated Row,固定器械坐姿划船,Strength,Horizontal Pull,Mid-Back,Lats;Biceps,Machine,Beginner,Core Fitness,3,10-12 reps,75,8,2,轨迹稳定，适合精准孤立肩胛骨后缩
-seal-row,Barbell or Dumbbell Seal Row,海豹划船,Strength,Horizontal Pull,Mid-Back,Lats;Rear Delts;Biceps,Dumbbell,Intermediate,Core Fitness,3,8-12 reps,90,8,2,杜绝借力晃动，纯靠背部发力拉起
-wide-grip-seated-cable-row,Wide-Grip Seated Cable Row,宽握坐姿绳索划船,Strength,Horizontal Pull,Upper Back,Rear Delts;Rhomboids;Mid Traps,Cable,Beginner,Core Fitness,3,10-12 reps,75,8,2,主打菱形肌、中斜方与三角肌后束
-renegade-row,Dumbbell Renegade Row,平板支撑哑铃划船,Strength,Horizontal Pull,Core,Lats;Mid-Back;Shoulders,Dumbbell,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,2,核心抗旋转与单臂拉力二合一
-trx-face-pull,Suspension Trainer Y-T-W / High Row,TRX高位划船,Strength,Horizontal Pull,Upper Back,Rear Delts;Core,Suspension Trainer,Beginner,Endurance & Prehab,3,12-15 reps,60,7,2,便携居家/户外上背与肩胛稳定训练
-prone-y-t-w-raise,Prone Y-T-W Raise,俯卧Y-T-W字母伸展,Mobility & Prehab,Isolation,Lower Traps,Rear Delts;Rhomboids,Bodyweight,Beginner,Endurance & Prehab,3,8-10 reps each,45,6,2,激活下斜方肌，改善骑行/伏案含胸驼背
-pull-up,Pull-Up,正手引体向上,Strength,Vertical Pull,Lats,Mid-Back;Biceps;Forearms;Core,Pull-up Bar,Intermediate,Core Fitness,4,6-10 reps,120,8,2,上肢垂直拉力黄金标准，打造倒三角背宽
-chin-up,Chin-Up,反手引体向上,Strength,Vertical Pull,Lats,Biceps;Mid-Back;Core,Pull-up Bar,Intermediate,Core Fitness,4,6-10 reps,120,8,2,肱二头肌参与更多，通常比正手更易突破
-neutral-grip-pull-up,Neutral-Grip Pull-Up,对握引体向上,Strength,Vertical Pull,Lats,Biceps;Brachialis;Mid-Back,Pull-up Bar,Intermediate,Core Fitness,4,6-10 reps,120,8,2,对肩关节与手腕最友好的引体握法
-assisted-pull-up,Band or Machine Assisted Pull-Up,辅助引体向上,Strength,Vertical Pull,Lats,Biceps;Mid-Back,Machine,Beginner,Core Fitness,3,8-12 reps,90,7-8,2,新手解锁标准引体向上的阶梯动作
-lat-pulldown,Wide-Grip Lat Pulldown,宽握高位下拉,Strength,Vertical Pull,Lats,Mid-Back;Biceps;Rear Delts,Cable,Beginner,Core Fitness,4,8-12 reps,90,8,2,高频搜索动作，精准可控地发展背阔肌
-close-grip-lat-pulldown,Close Neutral-Grip Lat Pulldown,窄对握高位下拉,Strength,Vertical Pull,Lats,Biceps;Mid-Back,Cable,Beginner,Core Fitness,3,10-12 reps,90,8,2,更深拉伸背阔肌下部纤维
-single-arm-lat-pulldown,Single-Arm Cable Lat Pulldown,单臂跪姿高位下拉,Strength,Vertical Pull,Lats,Core;Biceps,Cable,Beginner,Core Fitness,3,10-12 reps/side,60,8,2,对齐背阔肌纤维走向，改善左右背不对称
-straight-arm-pulldown,Straight-Arm Cable Pulldown,直臂下压,Strength,Isolation,Lats,Triceps Long Head;Core,Cable,Beginner,Core Fitness,3,12-15 reps,60,8,2,绕开二头肌代偿，体会纯背阔肌收缩与游泳划水感
-dumbbell-pullover,Dumbbell Pullover,仰卧哑铃直臂上拉,Strength,Isolation,Lats,Chest;Serratus Anterior;Triceps,Dumbbell,Intermediate,Core Fitness,3,10-12 reps,75,7-8,2,胸背衔接与胸椎伸展兼顾的经典动作
-scapular-pull-up,Scapular Pull-Up,肩胛引体向上,Mobility & Prehab,Vertical Pull,Lower Traps,Lats;Forearms,Pull-up Bar,Beginner,Endurance & Prehab,3,10-12 reps,45,6-7,2,建立引体启动时的沉肩意识与肩胛控制
-barbell-bicep-curl,Barbell Bicep Curl,站姿杠铃弯举,Strength,Isolation,Biceps,Forearms,Barbell,Beginner,Core Fitness,3,8-12 reps,75,8,2,肱二头肌围度增长基础动作
-dumbbell-bicep-curl,Alternating Dumbbell Curl,交替哑铃弯举,Strength,Isolation,Biceps,Forearms,Dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,8,2,旋后动作充分调动肱二头肌功能
-hammer-curl,Dumbbell Hammer Curl,哑铃锤式弯举,Strength,Isolation,Brachialis,Biceps;Forearms,Dumbbell,Beginner,Core Fitness,3,10-12 reps,60,8,2,强化肱肌与前臂肱桡肌，增加手臂立体感
-incline-dumbbell-curl,Incline Dumbbell Curl,上斜凳哑铃弯举,Strength,Isolation,Biceps,Forearms,Dumbbell,Intermediate,Core Fitness,3,10-12 reps,60,8,2,肩伸展位最大化拉长肱二头肌长头
-preacher-curl,EZ-Bar Preacher Curl,牧师凳弯举,Strength,Isolation,Biceps,Brachialis,Barbell,Beginner,Core Fitness,3,10-12 reps,60,8,2,锁定上臂消除借力，专注孤立刺激
-cable-bicep-curl,Cable Straight-Bar Curl,龙门架直杆弯举,Strength,Isolation,Biceps,Forearms,Cable,Beginner,Core Fitness,3,12-15 reps,60,8,2,全程平滑张力，泵感极佳
-triceps-rope-pushdown,Cable Triceps Rope Pushdown,绳索三头下压,Strength,Isolation,Triceps,None,Cable,Beginner,Core Fitness,3,12-15 reps,60,8,2,最受欢迎的三头肌孤立训练动作
-overhead-cable-triceps-extension,Overhead Cable Triceps Extension,绳索过顶臂屈伸,Strength,Isolation,Triceps,None,Cable,Beginner,Core Fitness,3,10-12 reps,60,8,2,大拉伸位高效刺激肱三头肌长头
-skull-crusher,EZ-Bar Skull Crusher,仰卧杠铃臂屈伸,Strength,Isolation,Triceps,None,Barbell,Intermediate,Core Fitness,3,8-12 reps,75,8,2,经典大重量三头增肌动作，注意肘部稳定
-close-grip-bench-press,Close-Grip Bench Press,窄距杠铃卧推,Strength,Horizontal Push,Triceps,Chest;Front Delts,Barbell,Intermediate,Core Fitness,3,6-10 reps,120,8,2,三头肌复合大重量核心动作
-bench-dip,Bench Triceps Dip,凳上臂屈伸,Strength,Isolation,Triceps,Front Delts;Chest,Bodyweight,Beginner,Core Fitness,3,12-15 reps,60,7-8,2,居家便捷三头动作，注意肩不过度前扣
-wrist-curl,Dumbbell Wrist Curl,哑铃腕弯举,Strength,Isolation,Forearms,Grip,Dumbbell,Beginner,Core Fitness,3,15-20 reps,45,7-8,2,强化前臂屈肌与抓握耐力
-front-plank,Forearm Plank,标准平板支撑,Core,Core Anti-Extension,Core,Shoulders;Glutes,Bodyweight,Beginner,Core Fitness,3,45-60s,45,7,1,核心抗伸展基础动作，重在骨盆后倾收紧
-side-plank,Side Plank,侧桥/侧平板支撑,Core,Core Anti-Lateral Flexion,Obliques,Glute Medius;Core;Shoulders,Bodyweight,Beginner,Endurance & Prehab,3,30-45s/side,45,7,1,维持跑步骨盆水平与腰椎侧向稳定
-copenhagen-plank,Copenhagen Plank,哥本哈根平板支撑,Core,Core Anti-Lateral Flexion,Adductors,Obliques;Core,Bodyweight,Intermediate,Endurance & Prehab,3,20-30s/side,60,7-8,1,高热度循证动作，预防腹股沟与内收肌拉伤
-dead-bug,Dead Bug,死虫式,Core,Core Anti-Extension,Core,Hip Flexors,Bodyweight,Beginner,Endurance & Prehab,3,10-12 reps/side,45,6-7,2,零腰椎代偿学习核心稳定与四肢分离控制
-bird-dog,Bird Dog,鸟狗式,Core,Core Anti-Rotation,Core,Lower Back;Glutes;Shoulders,Bodyweight,Beginner,Endurance & Prehab,3,10 reps/side,45,6,2,McGill 大三项之一，护腰与耐力核心必练
-pallof-press,Cable or Band Pallof Press,帕洛夫抗旋转推举,Core,Core Anti-Rotation,Obliques,Core;Glutes,Cable,Beginner,Endurance & Prehab,3,10-12 reps/side,60,7,2,超高人气功能核心动作，防止跑步躯干过度扭转
-hanging-leg-raise,Hanging Leg Raise,悬垂举腿,Core,Core Flexion,Abs,Hip Flexors;Forearms,Pull-up Bar,Advanced,Core Fitness,3,10-15 reps,75,8,2,下腹与骨盆卷动强化王牌
-ab-wheel-rollout,Ab Wheel Rollout,健腹轮滚轮,Core,Core Anti-Extension,Abs,Lats;Core;Shoulders,Bodyweight,Intermediate,Core Fitness,3,8-12 reps,75,8,2,高强度抗伸展核心刺激，量力控制行程
-cable-woodchopper,Cable Woodchopper,绳索伐木旋转,Core,Core Rotation,Obliques,Core;Shoulders;Hips,Cable,Intermediate,Core Fitness,3,10-12 reps/side,60,7-8,2,对角线旋转力量传递训练
-cable-crunch,Kneeling Cable Crunch,跪姿绳索卷腹,Core,Core Flexion,Abs,Obliques,Cable,Beginner,Core Fitness,3,12-15 reps,60,8,2,可渐进加重的腹直肌增肌动作
-bicycle-crunch,Bicycle Crunch,空中自行车卷腹,Core,Core Rotation,Obliques,Abs;Hip Flexors,Bodyweight,Beginner,Core Fitness,3,15-20 reps/side,45,7-8,2,居家经典腹肌与腹斜肌综合动作
-russian-twist,Weighted Russian Twist,负重俄罗斯转体,Core,Core Rotation,Obliques,Abs;Hip Flexors,Medicine Ball,Beginner,Core Fitness,3,12-15 reps/side,45,7,2,旋转核心耐力训练，保持脊柱挺直避免圆腰
-hollow-body-hold,Hollow Body Hold,空心支撑/香蕉船,Core,Core Anti-Extension,Abs,Hip Flexors;Core,Bodyweight,Intermediate,Core Fitness,3,30-45s,60,7-8,1,体操系全身核心绷紧基础动作
-mountain-climber,Mountain Climber,登山跑,Core,Core Anti-Extension,Core,Hip Flexors;Shoulders;Cardio,Bodyweight,Beginner,Core Fitness,3,30-45s,45,7-8,2,动态核心稳定与心肺热身结合
-farmers-walk,Dumbbell or Kettlebell Farmer's Walk,农夫行走,Strength,Carry,Forearms,Upper Traps;Core;Glutes,Dumbbell,Beginner,Endurance & Prehab,3,30-40m,75,7-8,2,全身负重稳定、握力与单腿步态刚度训练
-suitcase-carry,Single-Arm Suitcase Carry,单手手提箱行走,Core,Carry,Obliques,Forearms;Glute Medius;Core,Kettlebell,Beginner,Endurance & Prehab,3,25-30m/side,60,7,2,抗侧屈核心神动作，贴合跑步单腿支撑需求
-box-jump,Box Jump,跳箱,Plyometrics & Conditioning,Plyometric,Quadriceps,Glutes;Calves,Box,Intermediate,Endurance & Prehab,4,5 reps,90,7,2,低落地冲击发展下肢向心爆发力
-pogo-hop,Double-Leg Pogo Hop,双腿弹性小跳,Plyometrics & Conditioning,Plyometric,Calves,Achilles Tendon;Foot Intrinsics,Bodyweight,Beginner,Endurance & Prehab,3,15-20 reps,60,6-7,2,跑者提升触地刚度与跑步经济性的基础增强式训练
-single-leg-hop,Single-Leg Forward Hop & Stick,单腿前跳缓冲定格,Plyometrics & Conditioning,Plyometric,Glutes,Quadriceps;Calves;Ankle Stabilizers,Bodyweight,Intermediate,Endurance & Prehab,3,6 reps/side,75,7,2,强化跑步着地缓冲与膝踝动态稳定
-jump-squat,Bodyweight Jump Squat,徒手深蹲跳,Plyometrics & Conditioning,Plyometric,Quadriceps,Glutes;Calves,Bodyweight,Beginner,Core Fitness,3,8-10 reps,75,7-8,2,无器械下肢爆发力与心肺刺激
-medicine-ball-slam,Overhead Medicine Ball Slam,药球过顶砸球,Plyometrics & Conditioning,Plyometric,Core,Lats;Shoulders;Glutes,Medicine Ball,Beginner,Core Fitness,3,10-12 reps,60,7-8,2,全身爆发发力与无氧体能宣泄动作
-sled-push,Weighted Sled Push,推雪橇,Plyometrics & Conditioning,Carry,Quadriceps,Glutes;Calves;Core,Machine,Beginner,Endurance & Prehab,4,20-30m,90,8,2,纯向心推进几乎无延迟性酸痛，耐力加练神器
-banded-monster-walk,Mini-Band Monster Walk,迷你弹力带怪兽走,Mobility & Prehab,Isolation,Glute Medius,Glutes,Resistance Band,Beginner,Endurance & Prehab,3,12 steps/side,30,6-7,2,跑前激活臀中肌、稳定骨盆经典热身
-clamshell,Banded Clamshell,弹力带蚌式开合,Mobility & Prehab,Isolation,Glute Medius,Hip External Rotators,Resistance Band,Beginner,Endurance & Prehab,3,15 reps/side,30,6-7,2,居家激活髋外旋与臀中肌
-worlds-greatest-stretch,World's Greatest Stretch,世界最伟大拉伸,Mobility & Prehab,Mobility,Hip Flexors,Thoracic Spine;Hamstrings;Glutes,Bodyweight,Beginner,Endurance & Prehab,2,5 reps/side,30,5,2,一站式全身动态热身，打开髋屈肌与胸椎旋转
-hip-90-90-switch,90/90 Hip Mobility Switch,90/90髋内外旋切换,Mobility & Prehab,Mobility,Hip Mobility,Glutes;Adductors,Bodyweight,Beginner,Endurance & Prehab,2,8-10 reps/side,30,5,2,改善骑行与久坐导致的髋关节僵硬
+id,name_en,name_zh,category,movement_pattern,primary_muscle,secondary_muscles,sub_muscle,equipment,difficulty,track,default_sets,default_reps_or_duration,default_rest_sec,default_rpe,popular_rank,aliases,notes_zh
+barbell-back-squat,Barbell Back Squat,杠铃深蹲（背蹲）,Strength,Squat,quadriceps,glutes;abdominals;lower_back,,barbell,Intermediate,Core Fitness,4,5-8 reps,150,7-8,18,深蹲（杠铃）|杠铃深蹲|杠铃背蹲|杠铃后蹲|深蹲|Squat (Barbell)|Barbell Squat|Back Squat|BB Squat,下肢基础复合动作，兼顾力量与肌肥大
+barbell-front-squat,Barbell Front Squat,杠铃前蹲,Strength,Squat,quadriceps,glutes;upper_back;abdominals,,barbell,Advanced,Core Fitness,4,5-8 reps,150,7-8,47,前蹲|杠铃前蹲|Front Squat (Barbell)|BB Front Squat,更偏重股四头肌与上背挺直能力
+goblet-squat,Goblet Squat,高脚杯深蹲,Strength,Squat,quadriceps,glutes;abdominals,,dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7,35,哑铃高脚杯深蹲|Goblet Squat (Dumbbell)|DB Goblet Squat,新手最易掌握的深蹲教学与热身动作
+bodyweight-squat,Bodyweight Squat,徒手深蹲,Strength,Squat,quadriceps,glutes;calves,,bodyweight,Beginner,Core Fitness,3,15-20 reps,60,6-7,,自重深蹲|空手深蹲|Air Squat|Squat (Bodyweight),无器械基础下肢动作，适合居家与热身
+hack-squat,Hack Squat,哈克深蹲,Strength,Squat,quadriceps,glutes,,machine,Beginner,Core Fitness,3,8-12 reps,120,8,40,哈克深蹲机|Hack Squat (Machine),固定轨迹高安全度，专注股四头肌刺激
+leg-press,Leg Press,腿举/倒蹬,Strength,Squat,quadriceps,glutes;hamstrings,,machine,Beginner,Core Fitness,4,10-12 reps,120,8,13,腿举（器械）|倒蹬/腿举|倒蹬|倒蹬机|45度腿举|Leg Press (Machine)|45-Degree Leg Press,低腰椎压力的大重量下肢推举动作
+leg-extension,Leg Extension,坐姿腿屈伸,Strength,Isolation,quadriceps,,,machine,Beginner,Core Fitness,3,12-15 reps,60,8,12,腿屈伸（器械）|腿屈伸|器械腿屈伸|Leg Extension (Machine)|Seated Leg Extension,股四头肌孤立动作，适合收尾或膝康复
+dumbbell-sumo-squat,Dumbbell Sumo Squat,哑铃相扑深蹲,Strength,Squat,adductors,quadriceps;glutes,,dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7-8,,,宽站距强化大腿内侧与臀部发力
+box-squat,Box Squat,箱式深蹲,Strength,Squat,glutes,quadriceps;hamstrings;abdominals,,barbell,Intermediate,Endurance & Prehab,4,5-6 reps,120,7,,箱式深蹲|Box Squat (Barbell),控制下蹲深度并强化髋部启动爆发力
+smith-machine-squat,Smith Machine Squat,史密斯机深蹲,Strength,Squat,quadriceps,glutes,,smith_machine,Beginner,Core Fitness,3,8-12 reps,90,7-8,50,史密斯深蹲|Squat (Smith Machine),轨道固定，便于调整站距针对股四或臀部
+sissy-squat,Sissy Squat,西斯深蹲,Strength,Squat,quadriceps,abdominals;other,,bodyweight,Advanced,Core Fitness,3,10-12 reps,75,8,,,高拉伸幅度刺激股直肌，需注意膝关节控制
+wall-sit,Wall Sit,靠墙静蹲,Strength,Squat,quadriceps,glutes;calves,,bodyweight,Beginner,Endurance & Prehab,3,45-60s,60,7-8,,静蹲|靠墙深蹲|Wall Squat,等长收缩强化股四耐力，常用于跑者髌腱康复
+spanish-squat,Spanish Squat,西班牙深蹲,Strength,Squat,quadriceps,glutes,,resistance_band,Beginner,Endurance & Prehab,3,30-45s,75,7,,西班牙深蹲|髌腱康复静蹲|Spanish Squat Isometric,跑者与跳跃者髌腱炎经典等长/离心康复动作
+pendulum-squat,Pendulum Squat,钟摆深蹲,Strength,Squat,quadriceps,glutes,,machine,Intermediate,Core Fitness,3,8-12 reps,120,8,,,深蹲幅度大且腰部负担小，股四刺激极佳
+belt-squat,Belt Squat,腰带深蹲,Strength,Squat,quadriceps,glutes;adductors,,machine,Intermediate,Endurance & Prehab,3,8-12 reps,120,7-8,,,零脊柱轴向压力，耐力运动员大负荷下肢优选
+kettlebell-front-rack-squat,Double Kettlebell Front Squat,双壶铃前架深蹲,Strength,Squat,quadriceps,glutes;abdominals;upper_back,,kettlebell,Intermediate,Endurance & Prehab,3,8-10 reps,90,7-8,,,兼顾下肢力量与核心抗屈曲稳定
+heel-elevated-goblet-squat,Heel-Elevated Goblet Squat,垫跟高脚杯深蹲,Strength,Squat,quadriceps,glutes;abdominals,,dumbbell,Beginner,Endurance & Prehab,3,10-12 reps,75,7-8,,,弥补踝背屈受限，提升膝前移与股四参与度
+barbell-pause-squat,Barbell Pause Squat,杠铃暂停深蹲,Strength,Squat,quadriceps,glutes;abdominals;lower_back,,barbell,Advanced,Core Fitness,3,4-6 reps,150,7-8,,暂停深蹲|Pause Squat (Barbell),底部停顿2秒消除牵张反射，增强底端力量
+conventional-deadlift,Conventional Deadlift,传统杠铃硬拉,Strength,Hinge,hamstrings,glutes;lower_back;traps;abdominals,,barbell,Intermediate,Core Fitness,4,5 reps,180,7-8,6,硬拉（杠铃）|杠铃硬拉|传统硬拉|硬拉|Barbell Deadlift|Deadlift (Barbell)|BB Deadlift|Deadlift,全身后链力量核心动作，重在髋铰链与脊柱中立
+romanian-deadlift,Barbell Romanian Deadlift,杠铃罗马尼亚硬拉,Strength,Hinge,hamstrings,glutes;lower_back,,barbell,Intermediate,Core Fitness,4,8-10 reps,120,7-8,23,罗马尼亚硬拉|RDL|杠铃RDL|Romanian Deadlift (Barbell)|Barbell RDL|BB RDL,高搜索量后链王牌，离心拉长腘绳肌与臀大肌
+dumbbell-romanian-deadlift,Dumbbell Romanian Deadlift,哑铃罗马尼亚硬拉,Strength,Hinge,hamstrings,glutes;lower_back,,dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7-8,34,哑铃RDL|罗马尼亚硬拉（哑铃）|Romanian Deadlift (Dumbbell)|DB RDL,入门友好，贴腿轨迹更自然
+sumo-deadlift,Sumo Deadlift,相扑硬拉,Strength,Hinge,glutes,adductors;quadriceps;hamstrings;lower_back,,barbell,Intermediate,Core Fitness,4,5 reps,180,7-8,48,杠铃相扑硬拉|Sumo Deadlift (Barbell),宽站距降低下背力臂，强化臀部与内收肌
+trap-bar-deadlift,Trap Bar Deadlift,六角杠硬拉,Strength,Hinge,quadriceps,glutes;hamstrings;upper_back,,barbell,Beginner,Endurance & Prehab,4,5-8 reps,150,7-8,49,六角杠铃硬拉|Hex Bar Deadlift,跑者与骑行者最友好的大重量下肢复合动作
+barbell-hip-thrust,Barbell Hip Thrust,杠铃臀推,Strength,Hinge,glutes,hamstrings;abdominals,,barbell,Intermediate,Core Fitness,4,8-12 reps,120,8,27,臀推（杠铃）|臀推|Hip Thrust (Barbell)|BB Hip Thrust,臀大肌锁定阶段张力最高的动作
+glute-bridge,Bodyweight Glute Bridge,徒手臀桥,Strength,Hinge,glutes,hamstrings;abdominals,,bodyweight,Beginner,Endurance & Prehab,3,15-20 reps,45,6-7,,臀桥|Glute Bridge (Bodyweight),零器械激活臀肌，久坐与跑步热身必备
+single-leg-glute-bridge,Single-Leg Glute Bridge,单腿臀桥,Strength,Hinge,glutes,hamstrings;abdominals,,bodyweight,Beginner,Endurance & Prehab,3,12-15 reps/side,45,7,,,纠正左右臀肌不平衡，强化骨盆抗旋转
+nordic-hamstring-curl,Nordic Hamstring Curl,北欧腘绳肌弯举,Strength,Isolation,hamstrings,glutes;calves,,bodyweight,Advanced,Endurance & Prehab,3,5-8 reps,120,8,,北欧挺|北欧勾腿|Nordic Curl,循证医学证明最有效预防跑者腘绳肌拉伤
+lying-leg-curl,Lying Leg Curl,俯卧腿弯举,Strength,Isolation,hamstrings,calves,,machine,Beginner,Core Fitness,3,10-12 reps,75,8,14,俯卧腿弯举（器械）|俯卧勾腿|Lying Leg Curl (Machine)|Prone Leg Curl,髋伸展位孤立训练腘绳肌
+seated-leg-curl,Seated Leg Curl,坐姿腿弯举,Strength,Isolation,hamstrings,calves,,machine,Beginner,Core Fitness,3,10-12 reps,75,8,16,坐姿腿弯举（器械）|坐姿勾腿|Seated Leg Curl (Machine),长肌长度下刺激腘绳肌，肌肥大效率高
+kettlebell-swing,Kettlebell Swing,壶铃摇摆,Strength,Hinge,glutes,hamstrings;abdominals;lower_back,,kettlebell,Intermediate,Endurance & Prehab,4,15-20 reps,75,7-8,53,壶铃摆荡|KB Swing|Russian Kettlebell Swing,爆发式伸髋与心肺耐力兼顾的经典动作
+back-extension,45-Degree Back Extension,罗马椅山羊挺身,Strength,Hinge,lower_back,glutes;hamstrings,,machine,Beginner,Core Fitness,3,12-15 reps,60,7-8,,山羊挺身|45度山羊挺身|背伸展|Hyperextension|Back Extension,强化竖脊肌与臀腿后链耐力
+good-morning,Barbell Good Morning,杠铃早安式体前屈,Strength,Hinge,hamstrings,lower_back;glutes,,barbell,Intermediate,Core Fitness,3,8-10 reps,90,7,,早安式|杠铃早安式|Good Morning (Barbell),高要求后链铰链动作，需用可控重量
+cable-pull-through,Cable Pull-Through,绳索胯下拉,Strength,Hinge,glutes,hamstrings;abdominals,,cable,Beginner,Core Fitness,3,12-15 reps,60,7-8,,,学习髋铰链发力的极佳水平阻力动作
+swiss-ball-hamstring-curl,Stability Ball Hamstring Curl,瑞士球勾腿,Strength,Isolation,hamstrings,glutes;abdominals,,other,Beginner,Endurance & Prehab,3,12-15 reps,60,7,,,居家即可完成的跑者后链与核心协同训练
+cable-glute-kickback,Cable Glute Kickback,龙门架后踢腿,Strength,Isolation,glutes,hamstrings,,cable,Beginner,Core Fitness,3,12-15 reps/side,45,7-8,,,孤立雕刻臀大肌与臀中肌
+hip-abduction-machine,Seated Hip Abduction Machine,坐姿髋外展,Strength,Isolation,abductors,glutes,glute_medius,machine,Beginner,Core Fitness,3,15-20 reps,45,7-8,55,髋外展机|坐姿夹腿外展|Hip Abduction (Machine),强化臀中肌，改善跑步膝内扣
+bulgarian-split-squat,Bulgarian Split Squat,保加利亚分腿蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings;abdominals,,dumbbell,Intermediate,Core Fitness,3,8-12 reps/side,90,8,26,保加利亚蹲|单腿保加利亚蹲|Bulgarian Split Squat (Dumbbell)|DB Bulgarian Split Squat,超高热度单腿王牌，兼顾增肌与跑步单腿稳定
+dumbbell-walking-lunge,Dumbbell Walking Lunge,哑铃行进箭步蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings;calves,,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,90,7-8,,行进箭步蹲|哑铃箭步蹲|Walking Lunge (Dumbbell)|DB Lunge,动态单腿推进，贴近跑步与球类运动模式
+reverse-lunge,Dumbbell Reverse Lunge,哑铃后撤箭步蹲,Strength,Lunge & Single-Leg,glutes,quadriceps;hamstrings,,dumbbell,Beginner,Endurance & Prehab,3,10-12 reps/side,75,7-8,,后撤箭步蹲|Reverse Lunge (Dumbbell),比前跨步对膝盖更友好，臀部参与更高
+forward-lunge,Bodyweight Forward Lunge,徒手前跨箭步蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;abdominals,,bodyweight,Beginner,Core Fitness,3,12 reps/side,60,7,,前跨箭步蹲|箭步蹲|Lunge (Bodyweight),基础减速与下肢控制训练
+dumbbell-step-up,Dumbbell Step-Up,哑铃登台阶,Strength,Lunge & Single-Leg,glutes,quadriceps;calves;abdominals,,dumbbell,Beginner,Endurance & Prehab,3,10-12 reps/side,75,7-8,,登台阶|哑铃登箱|Step Up (Dumbbell),越野跑/爬坡力量必练单腿推伸动作
+single-leg-romanian-deadlift,Single-Leg Romanian Deadlift,单腿罗马尼亚硬拉,Strength,Lunge & Single-Leg,hamstrings,glutes;abdominals;other,,dumbbell,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,,单腿RDL|单腿硬拉|Single Leg RDL|SL RDL,跑者必练：同步提升后链力量与踝髋平衡
+cossack-squat,Cossack Squat,哥萨克深蹲,Strength,Lunge & Single-Leg,adductors,quadriceps;glutes;other,,bodyweight,Intermediate,Endurance & Prehab,3,8-10 reps/side,60,7,,侧蹲|哥萨克蹲|Side Squat,额状面下肢力量与髋内收灵活性兼顾
+lateral-lunge,Dumbbell Lateral Lunge,哑铃侧向箭步蹲,Strength,Lunge & Single-Leg,adductors,glutes;quadriceps,,dumbbell,Beginner,Endurance & Prehab,3,10 reps/side,60,7,,,弥补跑者长期矢状面运动导致的侧向薄弱
+split-squat,Dumbbell Split Squat,哑铃静立分腿蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings,,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,75,7-8,,,保加利亚分腿蹲的稳定进阶前序动作
+pistol-squat,Pistol Squat,单腿手枪深蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;abdominals;other,,bodyweight,Advanced,Core Fitness,3,5-8 reps/side,90,8,,手枪深蹲|单腿深蹲|Single Leg Squat,高阶徒手单腿力量与全身控制动作
+curtsy-lunge,Dumbbell Curtsy Lunge,哑铃屈膝交叉箭步蹲,Strength,Lunge & Single-Leg,abductors,glutes;quadriceps,glute_medius,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,7,,,从多角度强化臀中肌与髋外旋控制
+single-leg-box-squat,Single-Leg Box Squat,单腿箱式深蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;abdominals,,bodyweight,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,,,安全可控的单腿离心控制，检查膝内扣利器
+single-leg-leg-press,Single-Leg Press,单腿倒蹬,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings,,machine,Beginner,Endurance & Prehab,3,10-12 reps/side,75,8,,,快速修正左右腿力量差异，骑行跑者常用
+poliquin-step-up,Poliquin Step-Up,波利昆斜板下台阶,Strength,Lunge & Single-Leg,quadriceps,other,,bodyweight,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,,,针对股内侧肌与跑步膝前痛的经典防伤动作
+standing-calf-raise,Standing Calf Raise,站姿提踵,Strength,Isolation,calves,,,machine,Beginner,Core Fitness,4,12-15 reps,60,8,39,器械站姿提踵|提踵|Calf Raise (Machine)|Standing Calf Raise (Machine),直膝位主打腓肠肌，提升跑步蹬伸刚度
+seated-calf-raise,Seated Calf Raise,坐姿提踵,Strength,Isolation,calves,,soleus,machine,Beginner,Endurance & Prehab,4,12-15 reps,60,8,56,器械坐姿提踵|Seated Calf Raise (Machine),屈膝位专注比目鱼肌——跑步承重第一大肌群
+single-leg-calf-raise,Single-Leg Standing Calf Raise,单腿站姿提踵,Strength,Isolation,calves,other,,bodyweight,Beginner,Endurance & Prehab,3,15-20 reps/side,45,7-8,,,居家跑者必做，评估并强化跟腱耐受度
+bent-knee-single-leg-calf-raise,Bent-Knee Single-Leg Calf Raise,屈膝单腿提踵,Strength,Isolation,calves,,soleus,dumbbell,Intermediate,Endurance & Prehab,3,12-15 reps/side,60,7-8,,,针对长跑比目鱼肌与跟腱炎的高效强化动作
+tibialis-raise,Wall Tibialis Raise,靠墙胫骨前肌抬脚,Strength,Isolation,calves,other,tibialis_anterior,bodyweight,Beginner,Endurance & Prehab,3,20-25 reps,45,7,,胫骨前肌抬脚|勾脚尖|Tib Raise,预防跑者胫骨应力综合征（夹胫痛）必练
+eccentric-heel-drop,Eccentric Heel Drop,台阶离心落踵,Mobility & Prehab,Isolation,calves,,,bodyweight,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,,,Alfredson 跟腱康复协议核心离心动作
+leg-press-calf-raise,Leg Press Calf Raise,倒蹬机提踵,Strength,Isolation,calves,,,machine,Beginner,Core Fitness,4,12-15 reps,60,8,,,大重量安全训练小腿的便捷器械方案
+banded-ankle-dorsiflexion,Banded Ankle Dorsiflexion Mobilization,弹力带踝背屈松动,Mobility & Prehab,Mobility,other,calves,ankle_mobility,resistance_band,Beginner,Endurance & Prehab,2,12-15 reps/side,30,5,,,改善深蹲蹲不下与跑步落地缓冲受限
+banded-ankle-eversion,Banded Ankle Eversion,弹力带踝外翻强化,Mobility & Prehab,Isolation,calves,other,peroneals,resistance_band,Beginner,Endurance & Prehab,3,15 reps/side,30,6-7,,,强化腓骨肌群，预防越野跑崴脚
+short-foot-exercise,Short Foot Arch Exercise,足底缩足练足弓,Mobility & Prehab,Isolation,other,,foot_intrinsics,bodyweight,Beginner,Endurance & Prehab,3,30s/side,30,6,,缩足运动|足弓激活|Short Foot,激活足底小肌群，预防足底筋膜炎
+barbell-bench-press,Barbell Bench Press,杠铃卧推,Strength,Horizontal Push,chest,triceps;shoulders,,barbell,Intermediate,Core Fitness,4,5-8 reps,150,7-8,1,卧推（杠铃）|平板杠铃卧推|平板卧推|卧推|Bench Press (Barbell)|Flat Bench Press|BB Bench Press|Bench Press,上肢推力王牌复合动作
+dumbbell-bench-press,Dumbbell Bench Press,哑铃卧推,Strength,Horizontal Push,chest,triceps;shoulders,,dumbbell,Beginner,Core Fitness,4,8-12 reps,120,7-8,2,卧推（哑铃）|平板哑铃卧推|Bench Press (Dumbbell)|DB Bench Press|Flat Dumbbell Bench Press,行程更自由，减少肩关节受限并平衡左右手
+incline-dumbbell-press,Incline Dumbbell Press,上斜哑铃卧推,Strength,Horizontal Push,chest,shoulders;triceps,upper_chest,dumbbell,Beginner,Core Fitness,4,8-12 reps,90,7-8,9,上斜卧推（哑铃）|上斜卧推|上斜哑铃推举|Incline Dumbbell Bench Press|Incline Bench Press (Dumbbell)|Incline DB Press|Incline DB Bench,30度上斜高效强化上胸，搜索量极高
+incline-barbell-bench-press,Incline Barbell Bench Press,上斜杠铃卧推,Strength,Horizontal Push,chest,shoulders;triceps,upper_chest,barbell,Intermediate,Core Fitness,4,6-10 reps,120,7-8,25,上斜杠铃推举|上斜卧推（杠铃）|Incline Bench Press (Barbell)|Incline BB Bench,大重量发展上胸与肩前束力量
+push-up,Standard Push-Up,标准俯卧撑,Strength,Horizontal Push,chest,triceps;shoulders;abdominals,,bodyweight,Beginner,Core Fitness,3,12-20 reps,60,7-8,29,俯卧撑|Push Up|Pushup|Push-Up,最经典的徒手上肢推力与核心稳定动作
+incline-push-up,Incline Push-Up,上斜俯卧撑,Strength,Horizontal Push,chest,triceps;abdominals,,bodyweight,Beginner,Core Fitness,3,12-15 reps,60,6-7,,,新手友好降阶俯卧撑，便于建立标准姿态
+diamond-push-up,Diamond Push-Up,钻石俯卧撑,Strength,Horizontal Push,triceps,chest;shoulders,,bodyweight,Intermediate,Core Fitness,3,10-15 reps,60,8,,窄距俯卧撑|三角俯卧撑|Close Grip Push Up,窄距强化肱三头肌与胸肌内侧
+chest-dip,Parallel Bar Chest Dip,双杠臂屈伸（偏胸）,Strength,Horizontal Push,chest,triceps;shoulders,lower_chest,bodyweight,Intermediate,Core Fitness,3,8-12 reps,90,8,41,双杠臂屈伸|Chest Dip|Parallel Bar Dip|Dips,躯干略前倾高效刺激下胸与上肢推力
+cable-chest-fly,Cable Chest Fly (Crossover),绳索夹胸交叉,Strength,Isolation,chest,shoulders,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,5,绳索夹胸|站姿龙门架夹胸|龙门架夹胸|Cable Crossover|Standing Cable Chest Fly|Cable Fly|Cable Flye,全程恒定张力，精准雕琢胸肌中缝
+pec-deck-fly,Pec Deck Machine Fly,蝴蝶机夹胸,Strength,Isolation,chest,shoulders,,machine,Beginner,Core Fitness,3,12-15 reps,60,8,30,蝴蝶机飞鸟|器械夹胸|Butterfly (Pec Deck)|Pec Deck|Chest Fly (Machine),稳定孤立胸大肌，适合训练后半段力竭
+dumbbell-chest-fly,Flat Dumbbell Fly,平板哑铃飞鸟,Strength,Isolation,chest,shoulders,,dumbbell,Beginner,Core Fitness,3,10-12 reps,60,7-8,,哑铃飞鸟|哑铃夹胸|Chest Fly (Dumbbell)|DB Fly,强调底部拉伸感，注意肘微屈控重
+machine-chest-press,Seated Machine Chest Press,坐姿推胸机,Strength,Horizontal Push,chest,triceps;shoulders,,machine,Beginner,Core Fitness,3,10-12 reps,90,7-8,51,推胸机|器械推胸|Chest Press (Machine),新手或疲劳状态下安全高效推胸
+dumbbell-floor-press,Dumbbell Floor Press,地板哑铃卧推,Strength,Horizontal Push,chest,triceps;shoulders,,dumbbell,Beginner,Endurance & Prehab,3,8-12 reps,90,7-8,,,地面限制肩过度后伸，对肩痛人士友好
+low-to-high-cable-fly,Low-to-High Cable Fly,低位绳索上拉夹胸,Strength,Isolation,chest,shoulders,upper_chest,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,低位绳索夹胸|Low Cable Fly,孤立强化锁骨端上胸纤维
+barbell-overhead-press,Barbell Overhead Press,站姿杠铃推举,Strength,Vertical Push,shoulders,triceps;abdominals,front_delts,barbell,Intermediate,Core Fitness,4,5-8 reps,120,7-8,22,杠铃过顶推举|杠铃肩推|过顶推举|军事推举|OHP|Overhead Press (Barbell)|Military Press|BB OHP,站姿垂直推力核心，检验肩髋核心联动
+seated-dumbbell-shoulder-press,Seated Dumbbell Shoulder Press,坐姿哑铃推举,Strength,Vertical Push,shoulders,triceps,front_delts,dumbbell,Beginner,Core Fitness,4,8-12 reps,90,7-8,21,坐姿哑铃肩推|坐姿肩推|肩推（哑铃）|肩推|Seated Shoulder Press (Dumbbell)|Seated DB Shoulder Press|DB OHP,最常用的肩部增肌基础动作
+arnold-press,Arnold Dumbbell Press,阿诺德哑铃推举,Strength,Vertical Push,shoulders,triceps,front_delts,dumbbell,Intermediate,Core Fitness,3,10-12 reps,90,7-8,60,阿诺德推举|Arnold Press (Dumbbell)|DB Arnold Press,旋转行程兼顾前中束与肩袖控制
+dumbbell-lateral-raise,Dumbbell Lateral Raise,哑铃侧平举,Strength,Isolation,shoulders,traps,side_delts,dumbbell,Beginner,Core Fitness,4,12-15 reps,60,8,11,侧平举（哑铃）|侧平举|Lateral Raise (Dumbbell)|DB Lateral Raise|Side Lateral Raise,打造肩宽最核心的三角肌中束孤立动作
+cable-lateral-raise,Single-Arm Cable Lateral Raise,单臂龙门架侧平举,Strength,Isolation,shoulders,traps,side_delts,cable,Beginner,Core Fitness,3,12-15 reps/side,60,8,45,绳索侧平举|龙门架侧平举|Lateral Raise (Cable)|Cable Side Raise,底端持续张力，比哑铃侧平举阻力曲线更优
+face-pull,Rope Face Pull,绳索面拉,Strength,Horizontal Pull,shoulders,upper_back;traps,rear_delts,cable,Beginner,Endurance & Prehab,4,15-20 reps,60,7,7,面拉|龙门架面拉|Face Pull (Cable)|Cable Face Pull|Face Pull,肩健康神动作：强化后束与外旋，对抗圆肩
+rear-delt-dumbbell-fly,Bent-Over Dumbbell Rear Delt Fly,俯身哑铃反向飞鸟,Strength,Isolation,shoulders,upper_back;traps,rear_delts,dumbbell,Beginner,Core Fitness,3,12-15 reps,60,7-8,,哑铃俯身飞鸟|俯身反向飞鸟|Rear Delt Fly (Dumbbell),经典三角肌后束孤立训练
+reverse-pec-deck,Reverse Pec Deck Machine,反向蝴蝶机夹背,Strength,Isolation,shoulders,upper_back;traps,rear_delts,machine,Beginner,Core Fitness,3,12-15 reps,60,8,46,反向蝴蝶机|后束蝴蝶机|Reverse Fly (Machine)|Rear Delt Machine,稳定轨迹高效轰炸三角肌后束
+landmine-press,Single-Arm Landmine Press,单臂炮筒推举,Strength,Vertical Push,shoulders,chest;triceps;abdominals,front_delts,barbell,Beginner,Endurance & Prehab,3,8-12 reps/side,75,7-8,,地雷管推举|炮筒推举|Landmine Press,斜向轨迹极度护肩，适合游泳与投掷类人群
+dumbbell-front-raise,Dumbbell Front Raise,哑铃前平举,Strength,Isolation,shoulders,chest,front_delts,dumbbell,Beginner,Core Fitness,3,12-15 reps,60,7-8,,前平举|Front Raise (Dumbbell)|DB Front Raise,孤立强化三角肌前束
+upright-row,Cable or Dumbbell Upright Row,哑铃/绳索直立划船,Strength,Vertical Pull,shoulders,traps;biceps,side_delts,dumbbell,Intermediate,Core Fitness,3,10-12 reps,60,7-8,,,略宽握距拉至胸口高度，安全强化中束与斜方
+dumbbell-shrug,Dumbbell Shrug,哑铃耸肩,Strength,Isolation,traps,forearms,upper_traps,dumbbell,Beginner,Core Fitness,3,12-15 reps,60,8,52,耸肩（哑铃）|Shrug (Dumbbell)|DB Shrug,强化上斜方肌厚度与握力
+band-pull-apart,Resistance Band Pull-Apart,弹力带水平拉展,Mobility & Prehab,Horizontal Pull,shoulders,upper_back;traps,rear_delts,resistance_band,Beginner,Endurance & Prehab,3,15-20 reps,45,6-7,,,极佳上肢热身与骑行/办公族体态矫正动作
+cable-external-rotation,Cable Shoulder External Rotation,绳索肩关节外旋,Mobility & Prehab,Isolation,shoulders,,rotator_cuff,cable,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,,,强化冈下肌与小圆肌，预防卧推与游泳肩痛
+barbell-bent-over-row,Barbell Bent-Over Row,俯身杠铃划船,Strength,Horizontal Pull,upper_back,lats;shoulders;biceps;lower_back,mid_back,barbell,Intermediate,Core Fitness,4,6-10 reps,120,7-8,3,俯身划船（杠铃）|俯身划船|杠铃划船|Barbell Row|Bent Over Row (Barbell)|Bent-Over Row|BB Row,背部厚度核心复合动作
+single-arm-dumbbell-row,Single-Arm Dumbbell Row,单臂哑铃划船,Strength,Horizontal Pull,lats,upper_back;shoulders;biceps,,dumbbell,Beginner,Core Fitness,4,8-12 reps/side,75,8,31,单手哑铃划船|哑铃划船|Dumbbell Row|One-Arm Dumbbell Row|DB Row,单侧支撑减小下背压力，行程充分
+seated-cable-row,Seated Cable Row (V-Grip),坐姿绳索划船 - V把,Strength,Horizontal Pull,upper_back,lats;biceps;shoulders,mid_back,cable,Beginner,Core Fitness,4,10-12 reps,90,8,15,坐姿绳索划船|V把划船|V把|窄握坐姿划船|Seated Cable Row|Seated Cable Row - V Grip|Seated Row (Cable)|V-Bar Cable Row|Cable Row,健身房最常见中背与背阔综合拉力动作
+chest-supported-dumbbell-row,Chest-Supported Dumbbell Row,俯卧上斜凳哑铃划船,Strength,Horizontal Pull,upper_back,shoulders;lats;biceps,mid_back,dumbbell,Beginner,Endurance & Prehab,3,10-12 reps,75,8,,胸托哑铃划船|上斜凳划船|Chest Supported Row (Dumbbell),完全卸载腰椎压力，跑者与硬拉日搭档首选
+t-bar-row,Chest-Supported T-Bar Row,T杠划船,Strength,Horizontal Pull,upper_back,lats;shoulders;biceps,mid_back,machine,Intermediate,Core Fitness,4,8-10 reps,90,8,43,T杠划船机|T Bar Row,中背厚度增长利器，易上大重量
+pendlay-row,Pendlay Row,潘德雷爆发划船,Strength,Horizontal Pull,upper_back,lats;lower_back;biceps,mid_back,barbell,Advanced,Core Fitness,4,5-8 reps,120,7-8,,潘德雷划船|Pendlay Row (Barbell),每次放回地面重置，强化背部爆发拉起力
+inverted-row,Bodyweight Inverted Row,自重反向划船,Strength,Horizontal Pull,upper_back,lats;biceps;abdominals,mid_back,suspension,Beginner,Core Fitness,3,10-15 reps,60,7-8,,澳式引体|反向划船|Australian Pull Up,徒手拉力的“俯卧撑”，引体向上最佳过渡
+meadows-row,Single-Arm Meadows Row,梅多斯单臂炮筒划船,Strength,Horizontal Pull,lats,upper_back;shoulders;forearms,,barbell,Intermediate,Core Fitness,3,8-12 reps/side,75,8,,梅多斯划船|单臂地雷管划船|Meadows Row,高拉伸幅度单侧背部强化
+machine-seated-row,Machine Seated Row,固定器械坐姿划船,Strength,Horizontal Pull,upper_back,lats;biceps,mid_back,machine,Beginner,Core Fitness,3,10-12 reps,75,8,,器械坐姿划船|Seated Row (Machine),轨迹稳定，适合精准孤立肩胛骨后缩
+seal-row,Barbell or Dumbbell Seal Row,海豹划船,Strength,Horizontal Pull,upper_back,lats;shoulders;biceps,mid_back,dumbbell,Intermediate,Core Fitness,3,8-12 reps,90,8,,,杜绝借力晃动，纯靠背部发力拉起
+wide-grip-seated-cable-row,Wide-Grip Seated Cable Row,宽握坐姿绳索划船,Strength,Horizontal Pull,upper_back,shoulders;traps,,cable,Beginner,Core Fitness,3,10-12 reps,75,8,,,主打菱形肌、中斜方与三角肌后束
+renegade-row,Dumbbell Renegade Row,平板支撑哑铃划船,Strength,Horizontal Pull,abdominals,lats;upper_back;shoulders,core,dumbbell,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,,,核心抗旋转与单臂拉力二合一
+trx-face-pull,Suspension Trainer Y-T-W / High Row,TRX高位划船,Strength,Horizontal Pull,upper_back,shoulders;abdominals,,suspension,Beginner,Endurance & Prehab,3,12-15 reps,60,7,,,便携居家/户外上背与肩胛稳定训练
+prone-y-t-w-raise,Prone Y-T-W Raise,俯卧Y-T-W字母伸展,Mobility & Prehab,Isolation,traps,shoulders;upper_back,lower_traps,bodyweight,Beginner,Endurance & Prehab,3,8-10 reps each,45,6,,,激活下斜方肌，改善骑行/伏案含胸驼背
+pull-up,Pull-Up,正手引体向上,Strength,Vertical Pull,lats,upper_back;biceps;forearms;abdominals,,bodyweight,Intermediate,Core Fitness,4,6-10 reps,120,8,24,引体向上|正握引体向上|Pull Up|Pullup|BW Pull Up,上肢垂直拉力黄金标准，打造倒三角背宽
+chin-up,Chin-Up,反手引体向上,Strength,Vertical Pull,lats,biceps;upper_back;abdominals,,bodyweight,Intermediate,Core Fitness,4,6-10 reps,120,8,42,反握引体向上|反手引体|Chin Up|Chinup,肱二头肌参与更多，通常比正手更易突破
+neutral-grip-pull-up,Neutral-Grip Pull-Up,对握引体向上,Strength,Vertical Pull,lats,biceps;upper_back,,bodyweight,Intermediate,Core Fitness,4,6-10 reps,120,8,,,对肩关节与手腕最友好的引体握法
+assisted-pull-up,Band or Machine Assisted Pull-Up,辅助引体向上,Strength,Vertical Pull,lats,biceps;upper_back,,machine,Beginner,Core Fitness,3,8-12 reps,90,7-8,,器械辅助引体|弹力带辅助引体|Assisted Pull Up,新手解锁标准引体向上的阶梯动作
+lat-pulldown,Wide-Grip Lat Pulldown,宽握高位下拉,Strength,Vertical Pull,lats,upper_back;biceps;shoulders,,cable,Beginner,Core Fitness,4,8-12 reps,90,8,10,高位下拉（绳索）|高位下拉|龙门架高位下拉|Lat Pulldown (Cable)|Lat Pulldown|Cable Lat Pulldown,高频搜索动作，精准可控地发展背阔肌
+close-grip-lat-pulldown,Close Neutral-Grip Lat Pulldown,窄对握高位下拉,Strength,Vertical Pull,lats,biceps;upper_back,,cable,Beginner,Core Fitness,3,10-12 reps,90,8,,窄握高位下拉|对握高位下拉|Close Grip Lat Pulldown,更深拉伸背阔肌下部纤维
+single-arm-lat-pulldown,Single-Arm Cable Lat Pulldown,单臂跪姿高位下拉,Strength,Vertical Pull,lats,abdominals;biceps,,cable,Beginner,Core Fitness,3,10-12 reps/side,60,8,,,对齐背阔肌纤维走向，改善左右背不对称
+straight-arm-pulldown,Straight-Arm Cable Pulldown,直臂下压,Strength,Isolation,lats,triceps;abdominals,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,59,绳索直臂下压|直臂下拉|Straight Arm Lat Pulldown (Cable),绕开二头肌代偿，体会纯背阔肌收缩与游泳划水感
+dumbbell-pullover,Dumbbell Pullover,仰卧哑铃直臂上拉,Strength,Isolation,lats,chest;abdominals;triceps,,dumbbell,Intermediate,Core Fitness,3,10-12 reps,75,7-8,,哑铃仰卧上拉|哑铃直臂上拉|Dumbbell Pullover,胸背衔接与胸椎伸展兼顾的经典动作
+scapular-pull-up,Scapular Pull-Up,肩胛引体向上,Mobility & Prehab,Vertical Pull,traps,lats;forearms,lower_traps,bodyweight,Beginner,Endurance & Prehab,3,10-12 reps,45,6-7,,,建立引体启动时的沉肩意识与肩胛控制
+barbell-bicep-curl,Barbell Bicep Curl,站姿杠铃弯举,Strength,Isolation,biceps,forearms,,barbell,Beginner,Core Fitness,3,8-12 reps,75,8,28,杠铃弯举|杠铃二头弯举|Bicep Curl (Barbell)|BB Curl|Barbell Curl,肱二头肌围度增长基础动作
+dumbbell-bicep-curl,Dumbbell Bicep Curl,哑铃二头弯举,Strength,Isolation,biceps,forearms,,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,8,4,二头弯举（哑铃）|二头弯举|交替哑铃弯举|哑铃弯举|Alternating Dumbbell Curl|Bicep Curl (Dumbbell)|DB Curl|DB Bicep Curl,旋后动作充分调动肱二头肌功能
+hammer-curl,Dumbbell Hammer Curl,哑铃锤式弯举,Strength,Isolation,biceps,forearms,brachialis,dumbbell,Beginner,Core Fitness,3,10-12 reps,60,8,8,锤式弯举（哑铃）|锤式弯举|Hammer Curl (Dumbbell)|DB Hammer Curl|Hammer Curl,强化肱肌与前臂肱桡肌，增加手臂立体感
+incline-dumbbell-curl,Incline Dumbbell Curl,上斜凳哑铃弯举,Strength,Isolation,biceps,forearms,,dumbbell,Intermediate,Core Fitness,3,10-12 reps,60,8,58,上斜哑铃弯举|Incline Curl (Dumbbell),肩伸展位最大化拉长肱二头肌长头
+preacher-curl,EZ-Bar Preacher Curl,牧师凳弯举,Strength,Isolation,biceps,,,barbell,Beginner,Core Fitness,3,10-12 reps,60,8,33,牧师凳弯举|斜托弯举|EZ杆牧师凳弯举|Preacher Curl (Barbell)|EZ Bar Preacher Curl,锁定上臂消除借力，专注孤立刺激
+cable-bicep-curl,Cable Straight-Bar Curl,龙门架直杆弯举,Strength,Isolation,biceps,forearms,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,绳索弯举|绳索直杆弯举|Bicep Curl (Cable),全程平滑张力，泵感极佳
+triceps-rope-pushdown,Cable Triceps Rope Pushdown,三头肌绳索下压,Strength,Isolation,triceps,,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,20,绳索三头下压|麻绳下压|龙门架三头下压|Triceps Rope Pushdown|Rope Pushdown|Triceps Pushdown (Rope),最受欢迎的三头肌孤立训练动作
+overhead-cable-triceps-extension,Overhead Cable Triceps Extension,绳索过顶臂屈伸,Strength,Isolation,triceps,,,cable,Beginner,Core Fitness,3,10-12 reps,60,8,44,龙门架过顶臂屈伸|绳索颈后臂屈伸|Cable Overhead Triceps Extension|Overhead Triceps Extension (Cable),大拉伸位高效刺激肱三头肌长头
+skull-crusher,EZ-Bar Skull Crusher,仰卧杠铃臂屈伸,Strength,Isolation,triceps,,,barbell,Intermediate,Core Fitness,3,8-12 reps,75,8,32,碎颅者|EZ杆仰卧臂屈伸|曲杆臂屈伸|Skullcrusher|EZ Bar Skull Crusher|Lying Triceps Extension,经典大重量三头增肌动作，注意肘部稳定
+close-grip-bench-press,Close-Grip Bench Press,窄距杠铃卧推,Strength,Horizontal Push,triceps,chest;shoulders,,barbell,Intermediate,Core Fitness,3,6-10 reps,120,8,57,窄握卧推|Close Grip Bench Press (Barbell),三头肌复合大重量核心动作
+bench-dip,Bench Triceps Dip,凳上臂屈伸,Strength,Isolation,triceps,shoulders;chest,,bodyweight,Beginner,Core Fitness,3,12-15 reps,60,7-8,,板凳臂屈伸|Bench Dip,居家便捷三头动作，注意肩不过度前扣
+wrist-curl,Dumbbell Wrist Curl,哑铃腕弯举,Strength,Isolation,forearms,,,dumbbell,Beginner,Core Fitness,3,15-20 reps,45,7-8,,腕弯举|Wrist Curl (Dumbbell),强化前臂屈肌与抓握耐力
+front-plank,Forearm Plank,标准平板支撑,Core,Core Anti-Extension,abdominals,shoulders;glutes,core,bodyweight,Beginner,Core Fitness,3,45-60s,45,7,36,平板支撑|Plank|Elbow Plank,核心抗伸展基础动作，重在骨盆后倾收紧
+side-plank,Side Plank,侧桥/侧平板支撑,Core,Core Anti-Lateral Flexion,abdominals,abductors;shoulders,obliques,bodyweight,Beginner,Endurance & Prehab,3,30-45s/side,45,7,,侧平板|侧桥|Side Bridge,维持跑步骨盆水平与腰椎侧向稳定
+copenhagen-plank,Copenhagen Plank,哥本哈根平板支撑,Core,Core Anti-Lateral Flexion,adductors,abdominals,,bodyweight,Intermediate,Endurance & Prehab,3,20-30s/side,60,7-8,,哥本哈根侧桥|Copenhagen Adduction,高热度循证动作，预防腹股沟与内收肌拉伤
+dead-bug,Dead Bug,死虫式,Core,Core Anti-Extension,abdominals,other,core,bodyweight,Beginner,Endurance & Prehab,3,10-12 reps/side,45,6-7,,死虫|Deadbug,零腰椎代偿学习核心稳定与四肢分离控制
+bird-dog,Bird Dog,鸟狗式,Core,Core Anti-Rotation,abdominals,lower_back;glutes;shoulders,core,bodyweight,Beginner,Endurance & Prehab,3,10 reps/side,45,6,,鸟狗|Birddog,McGill 大三项之一，护腰与耐力核心必练
+pallof-press,Cable or Band Pallof Press,帕洛夫抗旋转推举,Core,Core Anti-Rotation,abdominals,glutes,obliques,cable,Beginner,Endurance & Prehab,3,10-12 reps/side,60,7,,帕洛夫推举|抗旋转推举|Pallof Press (Cable),超高人气功能核心动作，防止跑步躯干过度扭转
+hanging-leg-raise,Hanging Leg Raise,悬垂举腿,Core,Core Flexion,abdominals,other;forearms,abs,bodyweight,Advanced,Core Fitness,3,10-15 reps,75,8,37,单杠悬垂举腿|悬垂抬腿|Hanging Leg Raises,下腹与骨盆卷动强化王牌
+ab-wheel-rollout,Ab Wheel Rollout,健腹轮滚轮,Core,Core Anti-Extension,abdominals,lats;shoulders,abs,other,Intermediate,Core Fitness,3,8-12 reps,75,8,54,健腹轮|Ab Wheel|Ab Roller,高强度抗伸展核心刺激，量力控制行程
+cable-woodchopper,Cable Woodchopper,绳索伐木旋转,Core,Core Rotation,abdominals,shoulders;glutes,obliques,cable,Intermediate,Core Fitness,3,10-12 reps/side,60,7-8,,绳索伐木|龙门架转体|Cable Woodchop,对角线旋转力量传递训练
+cable-crunch,Kneeling Cable Crunch,跪姿绳索卷腹,Core,Core Flexion,abdominals,,abs,cable,Beginner,Core Fitness,3,12-15 reps,60,8,38,绳索卷腹|龙门架卷腹|Cable Crunch,可渐进加重的腹直肌增肌动作
+bicycle-crunch,Bicycle Crunch,空中自行车卷腹,Core,Core Rotation,abdominals,other,obliques,bodyweight,Beginner,Core Fitness,3,15-20 reps/side,45,7-8,,,居家经典腹肌与腹斜肌综合动作
+russian-twist,Weighted Russian Twist,负重俄罗斯转体,Core,Core Rotation,abdominals,other,obliques,other,Beginner,Core Fitness,3,12-15 reps/side,45,7,,俄罗斯转体|俄式转体|Russian Twist,旋转核心耐力训练，保持脊柱挺直避免圆腰
+hollow-body-hold,Hollow Body Hold,空心支撑/香蕉船,Core,Core Anti-Extension,abdominals,other,abs,bodyweight,Intermediate,Core Fitness,3,30-45s,60,7-8,,,体操系全身核心绷紧基础动作
+mountain-climber,Mountain Climber,登山跑,Core,Core Anti-Extension,abdominals,other;shoulders;cardio,core,bodyweight,Beginner,Core Fitness,3,30-45s,45,7-8,,登山者|Mountain Climbers,动态核心稳定与心肺热身结合
+farmers-walk,Dumbbell or Kettlebell Farmer's Walk,农夫行走,Strength,Carry,forearms,traps;abdominals;glutes,,dumbbell,Beginner,Endurance & Prehab,3,40s,75,7-8,,农夫走|负重农夫行走|Farmer Carry|Farmers Walk|Farmer's Carry,全身负重稳定、握力与单腿步态刚度训练
+suitcase-carry,Single-Arm Suitcase Carry,单手手提箱行走,Core,Carry,abdominals,forearms;abductors,obliques,kettlebell,Beginner,Endurance & Prehab,3,30s/side,60,7,,单侧负重行走|手提箱行走|Suitcase Walk|Single-Arm Carry,抗侧屈核心神动作，贴合跑步单腿支撑需求
+box-jump,Box Jump,跳箱,Plyometrics & Conditioning,Plyometric,quadriceps,glutes;calves,,other,Intermediate,Endurance & Prehab,4,5 reps,90,7,,跳箱子|Plyo Box Jump,低落地冲击发展下肢向心爆发力
+pogo-hop,Double-Leg Pogo Hop,双腿弹性小跳,Plyometrics & Conditioning,Plyometric,calves,other,,bodyweight,Beginner,Endurance & Prehab,3,15-20 reps,60,6-7,,,跑者提升触地刚度与跑步经济性的基础增强式训练
+single-leg-hop,Single-Leg Forward Hop & Stick,单腿前跳缓冲定格,Plyometrics & Conditioning,Plyometric,glutes,quadriceps;calves;other,,bodyweight,Intermediate,Endurance & Prehab,3,6 reps/side,75,7,,,强化跑步着地缓冲与膝踝动态稳定
+jump-squat,Bodyweight Jump Squat,徒手深蹲跳,Plyometrics & Conditioning,Plyometric,quadriceps,glutes;calves,,bodyweight,Beginner,Core Fitness,3,8-10 reps,75,7-8,,,无器械下肢爆发力与心肺刺激
+medicine-ball-slam,Overhead Medicine Ball Slam,药球过顶砸球,Plyometrics & Conditioning,Plyometric,abdominals,lats;shoulders;glutes,core,other,Beginner,Core Fitness,3,10-12 reps,60,7-8,,,全身爆发发力与无氧体能宣泄动作
+sled-push,Weighted Sled Push,推雪橇,Plyometrics & Conditioning,Carry,quadriceps,glutes;calves;abdominals,,other,Beginner,Endurance & Prehab,4,30s,90,8,,雪橇推|Prowler Push|Sled Drive,纯向心推进几乎无延迟性酸痛，耐力加练神器
+banded-monster-walk,Mini-Band Monster Walk,迷你弹力带怪兽走,Mobility & Prehab,Isolation,abductors,glutes,glute_medius,resistance_band,Beginner,Endurance & Prehab,3,12 steps/side,30,6-7,,,跑前激活臀中肌、稳定骨盆经典热身
+clamshell,Banded Clamshell,弹力带蚌式开合,Mobility & Prehab,Isolation,abductors,,glute_medius,resistance_band,Beginner,Endurance & Prehab,3,15 reps/side,30,6-7,,,居家激活髋外旋与臀中肌
+worlds-greatest-stretch,World's Greatest Stretch,世界最伟大拉伸,Mobility & Prehab,Mobility,other,hamstrings;glutes,hip_flexors,bodyweight,Beginner,Endurance & Prehab,2,5 reps/side,30,5,,,一站式全身动态热身，打开髋屈肌与胸椎旋转
+hip-90-90-switch,90/90 Hip Mobility Switch,90/90髋内外旋切换,Mobility & Prehab,Mobility,other,glutes;adductors,hip_mobility,bodyweight,Beginner,Endurance & Prehab,2,8-10 reps/side,30,5,,,改善骑行与久坐导致的髋关节僵硬
+decline-barbell-bench-press,Decline Barbell Bench Press,下斜杠铃卧推,Strength,Horizontal Push,chest,triceps;shoulders,lower_chest,barbell,Intermediate,Core Fitness,4,6-10 reps,120,7-8,,下斜卧推|Decline Bench Press (Barbell)|Decline BB Bench,下斜角度侧重强化胸大肌下部纤维
+decline-dumbbell-bench-press,Decline Dumbbell Bench Press,下斜哑铃卧推,Strength,Horizontal Push,chest,triceps;shoulders,lower_chest,dumbbell,Beginner,Core Fitness,3,8-12 reps,90,7-8,,下斜哑铃推举|Decline Bench Press (Dumbbell)|Decline DB Bench,哑铃独立轨迹减少肩峰压力并刺激下胸
+smith-machine-bench-press,Smith Machine Bench Press,史密斯机平板卧推,Strength,Horizontal Push,chest,triceps;shoulders,,smith_machine,Beginner,Core Fitness,4,8-12 reps,90,7-8,,史密斯卧推|Bench Press (Smith Machine)|Smith Flat Bench,固定轨道安全渐进加重的平板推胸动作
+smith-machine-incline-bench-press,Smith Machine Incline Bench Press,史密斯机上斜卧推,Strength,Horizontal Push,chest,triceps;shoulders,upper_chest,smith_machine,Beginner,Core Fitness,4,8-12 reps,90,7-8,,史密斯上斜卧推|Incline Bench Press (Smith Machine)|Smith Incline Bench,稳定轨道聚焦锁骨端上胸肌肥大
+high-to-low-cable-fly,High-to-Low Cable Crossover,高位绳索下斜夹胸,Strength,Isolation,chest,shoulders,lower_chest,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,高位绳索夹胸|下胸夹胸|High Cable Fly|Cable Crossover High to Low,高位向斜下方收拢强化胸肌下缘与中缝
+seated-cable-chest-fly,Seated Cable Chest Fly,坐姿绳索夹胸,Strength,Isolation,chest,shoulders,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,坐姿龙门架夹胸|Seated Cable Fly,靠背固定躯干，专注胸大肌水平内收
+incline-dumbbell-fly,Incline Dumbbell Fly,上斜哑铃飞鸟,Strength,Isolation,chest,shoulders,upper_chest,dumbbell,Beginner,Core Fitness,3,10-12 reps,60,7-8,,上斜飞鸟|Incline Chest Fly (Dumbbell)|Incline DB Fly,上斜角度充分拉伸并孤立上胸肌
+plate-loaded-chest-press,Plate-Loaded Incline Chest Press,挂片式上斜推胸机,Strength,Horizontal Push,chest,triceps;shoulders,upper_chest,machine,Beginner,Core Fitness,4,8-12 reps,90,8,,哈默推胸|上斜推胸机|Iso-Lateral Incline Chest Press|Machine Incline Press,弧形收敛轨迹兼顾大重量与顶峰收缩
+decline-push-up,Decline Push-Up,下斜俯卧撑,Strength,Horizontal Push,chest,triceps;shoulders;abdominals,upper_chest,bodyweight,Intermediate,Core Fitness,3,10-15 reps,60,7-8,,垫脚俯卧撑|Feet-Elevated Push-Up|Decline Pushup,双脚垫高增加上胸与肩前束负荷
+wide-grip-push-up,Wide-Grip Push-Up,宽距俯卧撑,Strength,Horizontal Push,chest,shoulders;triceps;abdominals,,bodyweight,Beginner,Core Fitness,3,12-20 reps,60,7-8,,宽距俯卧撑|Wide Push-Up|Wide Pushup,较宽手距增加胸大肌水平拉伸幅度
+dumbbell-squeeze-press,Dumbbell Squeeze Press,哑铃夹胸推举,Strength,Horizontal Push,chest,triceps;shoulders,,dumbbell,Beginner,Core Fitness,3,10-12 reps,75,8,,哑铃挤胸推举|Hex Press|Crush Press,全程并拢哑铃内推强化胸肌内侧持续张力
+plate-svend-press,Standing Plate Press,杠铃片夹胸推举,Strength,Isolation,chest,shoulders;triceps,,plate,Beginner,Core Fitness,3,12-15 reps,60,7-8,,斯文德推举|Svend Press|Plate Chest Press,双手对压杠铃片水平推出强化胸肌顶峰收缩
+standing-cable-chest-press,Standing Cable Chest Press,站姿绳索推胸,Strength,Horizontal Push,chest,triceps;shoulders;abdominals,,cable,Beginner,Core Fitness,3,10-15 reps,60,7-8,,龙门架推胸|Cable Chest Press,站姿抗伸展与胸肌推力结合的功能推胸
+trx-chest-press,Suspension Chest Press,悬吊带推胸,Strength,Horizontal Push,chest,triceps;shoulders;abdominals,,suspension,Intermediate,Endurance & Prehab,3,10-15 reps,60,7-8,,TRX推胸|TRX俯卧撑|TRX Chest Press,不稳定支撑同步挑战胸肌、肩胛稳定与核心
+weighted-chest-dip,Weighted Chest Dip,负重双杠臂屈伸（偏胸）,Strength,Horizontal Push,chest,triceps;shoulders,lower_chest,bodyweight,Advanced,Core Fitness,4,6-10 reps,120,8,,负重臂屈伸|Weighted Dip|Weighted Parallel Bar Dip,腰带悬重进阶提升下胸与上肢推力上限
+weighted-pull-up,Weighted Pull-Up,负重正手引体向上,Strength,Vertical Pull,lats,upper_back;biceps;forearms,,bodyweight,Advanced,Core Fitness,4,5-8 reps,150,8,,负重引体|Weighted Pull Up|Weighted Pullup,腰带挂片进阶突破垂直拉力最大力量
+weighted-chin-up,Weighted Chin-Up,负重反手引体向上,Strength,Vertical Pull,lats,biceps;upper_back;forearms,,bodyweight,Advanced,Core Fitness,4,5-8 reps,150,8,,负重反手引体|Weighted Chin Up,反握大重量兼顾背阔肌下部与二头肌发展
+underhand-lat-pulldown,Reverse-Grip Lat Pulldown,反握高位下拉,Strength,Vertical Pull,lats,biceps;upper_back,,cable,Beginner,Core Fitness,4,8-12 reps,90,8,,反手高位下拉|Underhand Lat Pulldown|Supinated Lat Pulldown,反握肩伸轨迹更深刺激背阔肌下部纤维
+v-bar-lat-pulldown,V-Bar Lat Pulldown,V把高位下拉,Strength,Vertical Pull,lats,biceps;upper_back,,cable,Beginner,Core Fitness,4,8-12 reps,90,8,,窄把高位下拉|V柄高位下拉|V-Grip Lat Pulldown,V把中立握法流畅下拉，对肩腕友好
+plate-loaded-lat-pulldown,Plate-Loaded High Row / Lat Pulldown,挂片式高位下拉机,Strength,Vertical Pull,lats,upper_back;biceps,,machine,Beginner,Core Fitness,4,8-12 reps,90,8,,哈默高位下拉|Iso-Lateral Lat Pulldown|Machine Lat Pulldown,双臂独立杠杆轨迹均衡发展左右背阔肌
+single-arm-cable-row-kneeling,Kneeling Single-Arm Cable Row,跪姿单臂绳索下拉划船,Strength,Horizontal Pull,lats,upper_back;biceps;abdominals,,cable,Beginner,Core Fitness,3,10-12 reps/side,60,8,,单臂绳索划船|单手绳索背阔划船|Single Arm Cable Row,贴近躯干向髋部回拉，精准对齐背阔肌纤维
+rope-straight-arm-pulldown,Rope Straight-Arm Pulldown,麻绳直臂下压,Strength,Isolation,lats,triceps;abdominals,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,绳索麻绳直臂下压|Rope Lat Pushdown|Rope Pulldown,麻绳末端向两侧展开进一步挤压背阔肌
+machine-pullover,Machine Pullover,器械直臂下压/上拉,Strength,Isolation,lats,chest;triceps,,machine,Beginner,Core Fitness,3,10-15 reps,60,8,,器械上拉|Pullover Machine|Nautilus Pullover,无需肘关节发力即可全程孤立背阔肌收缩
+band-assisted-pull-up,Band-Assisted Pull-Up,弹力带辅助引体向上,Strength,Vertical Pull,lats,biceps;upper_back,,resistance_band,Beginner,Core Fitness,3,8-12 reps,90,7-8,,弹力带引体|Band Pull Up,底端助力最大，帮助建立完整引体动作模式
+behind-the-neck-lat-pulldown,Medium-Grip Lat Pulldown,中握距高位下拉,Strength,Vertical Pull,lats,upper_back;biceps,,cable,Beginner,Core Fitness,4,8-12 reps,90,8,,中握高位下拉|Standard Lat Pulldown,略宽于肩握距平衡背阔肌拉伸与收缩幅度
+barbell-pullover,Barbell Pullover,仰卧杠铃直臂上拉,Strength,Isolation,lats,chest;triceps,,barbell,Intermediate,Core Fitness,3,10-12 reps,75,7-8,,曲杆上拉|EZ Bar Pullover,仰卧大弧度肩伸强化背阔肌与胸廓伸展
+seated-cable-row-straight-bar,Seated Cable Row (Straight Bar),坐姿绳索划船 - 直杆,Strength,Horizontal Pull,upper_back,lats;biceps;shoulders,mid_back,cable,Beginner,Core Fitness,4,10-12 reps,90,8,,直杆坐姿划船|Seated Row Straight Bar,直杆正握拉向胸腹交界强化中背厚度
+smith-machine-bent-over-row,Smith Machine Bent-Over Row,史密斯机俯身划船,Strength,Horizontal Pull,upper_back,lats;biceps;lower_back,mid_back,smith_machine,Beginner,Core Fitness,4,8-12 reps,90,8,,史密斯划船|Bent Over Row (Smith Machine)|Smith Row,轨道约束减少身体借力，专注上背收缩
+landmine-t-bar-row,Landmine T-Bar Row,炮筒T杠划船,Strength,Horizontal Pull,upper_back,lats;biceps;lower_back,mid_back,barbell,Intermediate,Core Fitness,4,8-10 reps,90,8,,自由T杠划船|V把T杠划船|T-Bar Row (Barbell),地雷管配合V把大重量打造中背厚度
+bent-over-dumbbell-row,Bent-Over Double Dumbbell Row,俯身双臂哑铃划船,Strength,Horizontal Pull,upper_back,lats;biceps;lower_back,mid_back,dumbbell,Intermediate,Core Fitness,4,8-12 reps,90,7-8,,俯身哑铃划船|双臂哑铃划船|Dumbbell Bent Over Row|Bent Over Row (Dumbbell),双持哑铃同步俯身划船兼顾后链等长稳定
+single-arm-machine-row,Single-Arm Machine Row,单臂器械坐姿划船,Strength,Horizontal Pull,upper_back,lats;biceps,mid_back,machine,Beginner,Core Fitness,3,10-12 reps/side,60,8,,单手器械划船|Iso-Lateral Row|Hammer Strength Row,胸垫支撑下交替单侧划船消除左右不对称
+reverse-grip-barbell-row,Underhand Barbell Row,反握俯身杠铃划船,Strength,Horizontal Pull,upper_back,lats;biceps;lower_back,mid_back,barbell,Intermediate,Core Fitness,4,8-10 reps,90,8,,耶茨划船|反手杠铃划船|Yates Row|Reverse Grip Bent Over Row,反握略直立躯干加强中下背与二头协同
+high-cable-row,Seated High Cable Row,高位绳索拉背,Strength,Horizontal Pull,upper_back,shoulders;lats;biceps,,cable,Beginner,Core Fitness,3,10-15 reps,75,8,,高位绳索划船|High Row (Cable),斜上方45度拉向胸口轰炸上背菱形肌与后束
+plate-loaded-low-row,Plate-Loaded Low Row,挂片式低位划船机,Strength,Horizontal Pull,upper_back,lats;biceps,mid_back,machine,Beginner,Core Fitness,4,8-12 reps,90,8,,低位划船机|Iso-Lateral Low Row|Machine Low Row,由低向高斜拉路线充分调动中背与背阔肌
+banded-seated-row,Resistance Band Seated Row,弹力带坐姿划船,Strength,Horizontal Pull,upper_back,lats;biceps;shoulders,,resistance_band,Beginner,Endurance & Prehab,3,15-20 reps,45,7,,弹力带划船|Band Row|Seated Band Row,居家与旅途便携维持背部拉力的实用动作
+trx-low-row,Suspension Low Row,悬吊带低位划船,Strength,Horizontal Pull,upper_back,lats;biceps;abdominals,mid_back,suspension,Beginner,Endurance & Prehab,3,10-15 reps,60,7-8,,TRX划船|TRX低位划船|TRX Row,通过脚位前后轻松调节阻力的全身拉力动作
+kettlebell-gorilla-row,Kettlebell Gorilla Row,壶铃猩猩划船,Strength,Horizontal Pull,upper_back,lats;glutes;hamstrings;abdominals,mid_back,kettlebell,Intermediate,Endurance & Prehab,3,10-12 reps/side,75,7-8,,猩猩划船|Gorilla Row|KB Gorilla Row,髋铰链位交替拉起双壶铃兼顾核心抗旋转
+chest-supported-barbell-row,Incline Bench Barbell Row,胸托杠铃划船,Strength,Horizontal Pull,upper_back,lats;biceps;shoulders,mid_back,barbell,Intermediate,Core Fitness,4,8-10 reps,90,8,,卧推凳杠铃划船|Barbell Seal Row,完全卸载下背疲劳的大重量上背划船
+barbell-shrug,Barbell Shrug,杠铃耸肩,Strength,Isolation,traps,forearms,upper_traps,barbell,Beginner,Core Fitness,4,10-15 reps,75,8,,杠铃直立耸肩|Shrug (Barbell)|BB Shrug,大重量上斜方肌经典孤立强化动作
+smith-machine-shrug,Smith Machine Shrug,史密斯机耸肩,Strength,Isolation,traps,forearms,upper_traps,smith_machine,Beginner,Core Fitness,3,12-15 reps,60,8,,史密斯耸肩|Shrug (Smith Machine),垂直轨道稳定控制上斜方肌顶峰停顿
+trap-bar-shrug,Trap Bar Shrug,六角杠耸肩,Strength,Isolation,traps,forearms,upper_traps,barbell,Beginner,Core Fitness,4,10-15 reps,75,8,,六角杠铃耸肩|Hex Bar Shrug,体侧中立握法更贴合自然肩胛上提轨迹
+cable-shrug,Cable Shrug,绳索耸肩,Strength,Isolation,traps,forearms,upper_traps,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,龙门架耸肩|Shrug (Cable),底端保持持续张力的上斜方肌训练
+machine-shrug,Machine Shrug,器械耸肩,Strength,Isolation,traps,forearms,upper_traps,machine,Beginner,Core Fitness,3,12-15 reps,60,8,,坐姿器械耸肩|Shrug (Machine),固定把手快速安全加载上斜方肌负荷
+incline-dumbbell-shrug,Chest-Supported Incline Dumbbell Shrug,俯卧上斜哑铃耸肩,Strength,Isolation,traps,upper_back;shoulders,mid_traps,dumbbell,Beginner,Endurance & Prehab,3,12-15 reps,60,7-8,,上斜耸肩|中下斜方耸肩|Prone Incline Shrug,45度俯卧上提肩胛精准强化中下斜方肌
+kelso-shrug,Kelso Shrug (Chest-Supported),凯尔索肩胛后缩耸肩,Strength,Isolation,traps,upper_back,mid_traps,dumbbell,Intermediate,Core Fitness,3,12-15 reps,60,8,,凯尔索耸肩|肩胛后缩|Scapular Retraction Row,直臂单纯做肩胛后缩，零二头代偿刺激中斜方
+superman-hold,Superman Back Extension,超人式背伸展,Core,Hinge,lower_back,glutes;hamstrings,,bodyweight,Beginner,Endurance & Prehab,3,12-15 reps,45,6-7,,超人式|俯卧两头起|Superman,居家零器械温和激活竖脊肌与臀部后链
+weighted-back-extension,Weighted 45-Degree Back Extension,负重山羊挺身,Strength,Hinge,lower_back,glutes;hamstrings,,plate,Intermediate,Core Fitness,3,10-12 reps,75,8,,抱片山羊挺身|负重罗马椅背伸展|Weighted Hyperextension,胸前抱杠铃片渐进强化竖脊肌与后链耐力
+reverse-hyperextension,Reverse Hyperextension,反向山羊挺身,Strength,Hinge,lower_back,glutes;hamstrings,,machine,Intermediate,Endurance & Prehab,3,12-15 reps,75,7-8,,反向背伸展|Reverse Hyper,减压腰椎同时动态强化下背与臀部后链
+machine-back-extension,Seated Machine Back Extension,器械坐姿腰背伸展,Strength,Isolation,lower_back,glutes,,machine,Beginner,Core Fitness,3,12-15 reps,60,7-8,,腰背伸展机|Back Extension (Machine)|Lumbar Extension,可控阻力循序强化竖脊肌力量与耐力
+stability-ball-back-extension,Stability Ball Back Extension,瑞士球背伸展,Core,Hinge,lower_back,glutes;abdominals,,other,Beginner,Endurance & Prehab,3,12-15 reps,45,6-7,,健身球背伸展|Swiss Ball Back Extension,借助瑞士球弧度安全训练下背伸展控制
+seated-good-morning,Seated Barbell Good Morning,坐姿杠铃早安式,Strength,Hinge,lower_back,glutes;hamstrings,,barbell,Intermediate,Core Fitness,3,8-12 reps,90,7,,坐姿早安式|Seated Good Morning,消除膝关节参与，集中强化下背与髋部伸展
+smith-machine-good-morning,Smith Machine Good Morning,史密斯机早安式,Strength,Hinge,lower_back,hamstrings;glutes,,smith_machine,Beginner,Core Fitness,3,10-12 reps,90,7,,史密斯早安式|Good Morning (Smith Machine),轨道保护下更平稳学习早安式髋铰链
+rack-pull,Barbell Rack Pull,架上硬拉,Strength,Hinge,lower_back,traps;glutes;hamstrings;forearms,,barbell,Intermediate,Core Fitness,4,5-8 reps,150,8,,半程硬拉|架上拉|Rack Pull (Barbell)|Block Pull,膝盖高度起拉强化硬拉锁定与上背部刚性
+prone-back-extension-hold,Isometric Back Extension Hold,罗马椅静态背伸展,Core,Hinge,lower_back,glutes;hamstrings,,bodyweight,Beginner,Endurance & Prehab,3,30-45s,60,7,,山羊挺身静力支撑|Sorensen Hold|Back Extension Hold,发展竖脊肌等长抗疲劳耐力，适合长距离跑骑
+dumbbell-shoulder-press,Dumbbell Shoulder Press,站姿哑铃肩推,Strength,Vertical Push,shoulders,triceps;abdominals,front_delts,dumbbell,Beginner,Core Fitness,4,8-12 reps,90,7-8,17,肩推（哑铃）|哑铃肩推|肩推|哑铃推举|Shoulder Press (Dumbbell)|Standing Dumbbell Shoulder Press|DB Shoulder Press|DB OHP,经典自由重量肩推，全面发展三角肌前中束与核心稳定
+smith-machine-shoulder-press,Smith Machine Seated Shoulder Press,史密斯机坐姿肩推,Strength,Vertical Push,shoulders,triceps,front_delts,smith_machine,Beginner,Core Fitness,4,8-12 reps,90,8,,史密斯肩推|史密斯推举|Shoulder Press (Smith Machine)|Smith OHP,固定轨道安全推举大重量，专注三角肌刺激
+seated-barbell-overhead-press,Seated Barbell Overhead Press,坐姿杠铃推举,Strength,Vertical Push,shoulders,triceps,front_delts,barbell,Intermediate,Core Fitness,4,6-10 reps,120,7-8,,坐姿杠铃肩推|Seated Barbell Shoulder Press|Seated Military Press,消除下肢借力，纯上肢垂直推力大重量动作
+machine-shoulder-press,Seated Machine Shoulder Press,坐姿推肩机,Strength,Vertical Push,shoulders,triceps,front_delts,machine,Beginner,Core Fitness,4,8-12 reps,90,8,,推肩机|器械肩推|Shoulder Press (Machine),稳定轨迹适合新手或大重量力竭组
+barbell-push-press,Barbell Push Press,杠铃借力推举,Strength,Vertical Push,shoulders,triceps;quadriceps;glutes;abdominals,front_delts,barbell,Intermediate,Core Fitness,4,5-6 reps,120,7-8,,借力推举|Push Press (Barbell),利用下肢微蹲发力爆发上推，发展力量传导
+cable-rear-delt-fly,Cable Rear Delt Fly,绳索反向飞鸟,Strength,Isolation,shoulders,upper_back;traps,rear_delts,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,龙门架后束飞鸟|交叉绳索反向飞鸟|Rear Delt Fly (Cable)|Cable Reverse Fly,高位交叉下拉全程张力孤立三角肌后束
+seated-dumbbell-lateral-raise,Seated Dumbbell Lateral Raise,坐姿哑铃侧平举,Strength,Isolation,shoulders,traps,side_delts,dumbbell,Beginner,Core Fitness,4,12-15 reps,60,8,,坐姿侧平举|Seated Lateral Raise (Dumbbell),坐姿减少躯干借力，更精准孤立三角肌中束
+machine-lateral-raise,Machine Lateral Raise,器械侧平举,Strength,Isolation,shoulders,traps,side_delts,machine,Beginner,Core Fitness,4,12-15 reps,60,8,,侧平举机|Lateral Raise (Machine),护垫靠肘直推，彻底绕开握力与斜方肌代偿
+plate-front-raise,Weight Plate Front Raise,杠铃片前平举,Strength,Isolation,shoulders,chest,front_delts,plate,Beginner,Core Fitness,3,12-15 reps,60,7-8,,抓片前平举|Plate Front Raise|Front Raise (Plate),双手握持杠铃片前举，稳定刺激三角肌前束
+cable-front-raise,Cable Front Raise,绳索前平举,Strength,Isolation,shoulders,chest,front_delts,cable,Beginner,Core Fitness,3,12-15 reps,60,7-8,,龙门架前平举|Front Raise (Cable),低位绳索在底部仍保持三角肌前束张力
+single-arm-kettlebell-press,Single-Arm Kettlebell Overhead Press,单臂壶铃推举,Strength,Vertical Push,shoulders,triceps;abdominals,front_delts,kettlebell,Intermediate,Endurance & Prehab,3,6-10 reps/side,75,7-8,,壶铃肩推|单手壶铃推举|Kettlebell Press|KB Overhead Press,重心偏置强化肩袖稳定与对侧核心抗侧屈
+band-shoulder-external-rotation,Band Shoulder External Rotation,弹力带肩外旋,Mobility & Prehab,Isolation,shoulders,upper_back,rotator_cuff,resistance_band,Beginner,Endurance & Prehab,3,15 reps/side,30,6,,弹力带外旋|肩袖外旋|External Rotation (Band),随时随地热身激活冈下肌与小圆肌护肩
+cable-internal-rotation,Cable Shoulder Internal Rotation,绳索肩关节内旋,Mobility & Prehab,Isolation,shoulders,chest,rotator_cuff,cable,Beginner,Endurance & Prehab,3,15 reps/side,30,6,,肩内旋|肩胛下肌强化|Internal Rotation (Cable),强化肩胛下肌，维持肩关节前后动力平衡
+wall-angel,Wall Angel,靠墙天使,Mobility & Prehab,Mobility,shoulders,upper_back;traps,rotator_cuff,bodyweight,Beginner,Endurance & Prehab,2,10-12 reps,30,5,,贴墙天使|肩胛滑动|Wall Slides,改善圆肩含胸与过顶活动度，游泳与办公族必备
+pike-push-up,Pike Push-Up,折刀俯卧撑,Strength,Vertical Push,shoulders,triceps;chest,front_delts,bodyweight,Intermediate,Core Fitness,3,8-12 reps,75,8,,倒V俯卧撑|徒手推肩|Pike Pushup,徒手垂直推力进阶动作，过渡到倒立撑
+barbell-upright-row,Barbell Upright Row,杠铃直立划船,Strength,Vertical Pull,shoulders,traps;biceps,side_delts,barbell,Intermediate,Core Fitness,3,10-12 reps,75,7-8,,杠铃提拉|Upright Row (Barbell),宽于肩握距拉至下胸强化三角肌中束与斜方
+incline-y-raise,Incline Dumbbell Y-Raise,俯卧上斜哑铃Y字举,Strength,Isolation,shoulders,traps;upper_back,rear_delts,dumbbell,Beginner,Endurance & Prehab,3,12-15 reps,45,7,,Y字举|上斜Y举|Incline Y Raise,小重量精准激活三角肌后束与下斜方肌
+ez-bar-bicep-curl,EZ-Bar Bicep Curl,EZ曲杆弯举,Strength,Isolation,biceps,forearms,,barbell,Beginner,Core Fitness,3,8-12 reps,75,8,,曲杆弯举|EZ杆弯举|EZ Bar Curl|Bicep Curl (EZ Bar),曲杆角度减轻手腕外翻压力，高舒适度练二头
+dumbbell-preacher-curl,Dumbbell Preacher Curl,哑铃牧师凳弯举,Strength,Isolation,biceps,forearms,,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,8,,单臂牧师凳弯举|Preacher Curl (Dumbbell)|DB Preacher Curl,单臂斜托完全隔离借力，修正左右臂力量差
+machine-preacher-curl,Machine Preacher Curl,器械牧师凳弯举,Strength,Isolation,biceps,forearms,,machine,Beginner,Core Fitness,3,10-12 reps,60,8,,二头弯举机|器械二头弯举|Preacher Curl (Machine)|Bicep Curl Machine,固定弧形轨迹在底端和顶端保持均匀张力
+cable-rope-hammer-curl,Cable Rope Hammer Curl,绳索麻绳锤式弯举,Strength,Isolation,biceps,forearms,brachialis,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,绳索锤式弯举|麻绳弯举|Rope Hammer Curl|Hammer Curl (Cable),中立握持麻绳恒定张力强化肱肌与肱桡肌
+concentration-curl,Dumbbell Concentration Curl,哑铃集中弯举,Strength,Isolation,biceps,forearms,,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,8,,集中弯举|单臂集中弯举|Concentration Curl (Dumbbell),肘抵大腿内侧极致孤立肱二头肌肌峰
+spider-curl,Dumbbell Spider Curl,哑铃蜘蛛弯举,Strength,Isolation,biceps,forearms,,dumbbell,Intermediate,Core Fitness,3,10-12 reps,60,8,,蜘蛛弯举|俯卧上斜凳弯举|Spider Curl (Dumbbell),上臂垂落靠垫强化二头肌缩短位顶峰收缩
+bayesian-cable-curl,Bayesian Single-Arm Cable Curl,贝叶斯绳索弯举,Strength,Isolation,biceps,forearms,,cable,Intermediate,Core Fitness,3,10-12 reps/side,60,8,,背向绳索弯举|贝叶斯弯举|Behind-the-Back Cable Curl|Bayesian Curl,肩后伸位叠加绳索持续张力，长头拉伸拉满
+seated-dumbbell-curl,Seated Dumbbell Bicep Curl,坐姿哑铃弯举,Strength,Isolation,biceps,forearms,,dumbbell,Beginner,Core Fitness,3,10-12 reps,60,8,,坐姿二头弯举|Seated Bicep Curl (Dumbbell),坐姿直背消除腰腿借力，标准强化二头肌
+reverse-barbell-curl,Reverse-Grip Barbell Curl,反握杠铃弯举,Strength,Isolation,biceps,forearms,brachialis,barbell,Beginner,Core Fitness,3,10-15 reps,60,7-8,,反手杠铃弯举|Reverse Curl (Barbell)|EZ Bar Reverse Curl,正手掌心向下弯举强化肱肌与前臂伸肌
+reverse-cable-curl,Reverse-Grip Cable Curl,反握绳索弯举,Strength,Isolation,biceps,forearms,brachialis,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,反手绳索弯举|Reverse Curl (Cable),低位直杆反握恒定张力强化前臂外侧与肱肌
+high-cable-bicep-curl,Overhead High Cable Curl,高位龙门架双臂弯举,Strength,Isolation,biceps,forearms,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,高位绳索弯举|双二头造型弯举|High Cable Curl|Hercules Curl,双臂侧展向耳侧弯举雕刻二头肌短头肌峰
+plate-bicep-curl,Weight Plate Bicep Curl,杠铃片弯举,Strength,Isolation,biceps,forearms,,plate,Beginner,Core Fitness,3,12-15 reps,60,7-8,,杠铃片二头弯举|Plate Curl,双手握持杠铃片边缘同步训练二头与指握力
+cross-body-hammer-curl,Cross-Body Hammer Curl,胸前交叉锤式弯举,Strength,Isolation,biceps,forearms,brachialis,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,8,,交叉锤式弯举|Pinwheel Curl,向对侧肩前举起强化肱肌与二头肌长头
+barbell-drag-curl,Barbell Drag Curl,杠铃拖曳弯举,Strength,Isolation,biceps,forearms;shoulders,,barbell,Intermediate,Core Fitness,3,10-12 reps,60,8,,拖曳弯举|贴身弯举|Drag Curl,肘部后拉贴身举杠减少前束代偿，主打长头
+band-bicep-curl,Resistance Band Bicep Curl,弹力带二头弯举,Strength,Isolation,biceps,forearms,,resistance_band,Beginner,Core Fitness,3,15-20 reps,45,7-8,,弹力带弯举|Band Curl|Bicep Curl (Band),居家便捷且顶峰阻力递增的二头孤立动作
+trx-bicep-curl,Suspension Bicep Curl,悬吊带二头弯举,Strength,Isolation,biceps,forearms;abdominals,,suspension,Intermediate,Core Fitness,3,10-15 reps,60,8,,TRX二头弯举|TRX弯举|TRX Bicep Curl,后仰自重弯举兼顾二头孤立与核心绷紧
+triceps-pushdown,Triceps Pushdown (Cable),三头肌下压,Strength,Isolation,triceps,,,cable,Beginner,Core Fitness,3,10-15 reps,60,8,19,直杆三头肌下压|V杆三头肌下压|三头下压|直杆下压|V杆下压|绳索下压|Triceps Pushdown|Cable Triceps Pushdown|Straight Bar Pushdown|V-Bar Pushdown,健身房最高频三头肌孤立动作，直杆或V杆稳定下压
+single-arm-cable-triceps-pushdown,Single-Arm Cable Triceps Pushdown,单臂绳索三头下压,Strength,Isolation,triceps,,,cable,Beginner,Core Fitness,3,12-15 reps/side,45,8,,单手三头下压|Single Arm Triceps Pushdown|One-Arm Pushdown,单手孤立消除左右三头肌肌力与维度差
+reverse-grip-triceps-pushdown,Reverse-Grip Cable Pushdown,反握绳索三头下压,Strength,Isolation,triceps,forearms,,cable,Beginner,Core Fitness,3,12-15 reps,60,8,,反手三头下压|Reverse Pushdown|Underhand Pushdown,反握掌心向上侧重刺激肱三头肌内侧头
+triceps-dip,Parallel Bar Triceps Dip,双杠三头臂屈伸,Strength,Horizontal Push,triceps,chest;shoulders,,bodyweight,Intermediate,Core Fitness,3,8-12 reps,90,8,,直立双杠臂屈伸|Triceps Dip|Dip (Bodyweight),躯干保持直立、夹肘下放，主攻肱三头肌
+weighted-triceps-dip,Weighted Triceps Dip,负重双杠三头臂屈伸,Strength,Horizontal Push,triceps,chest;shoulders,,bodyweight,Advanced,Core Fitness,4,6-10 reps,120,8,,负重三头臂屈伸|Weighted Triceps Dip,腰带挂片大重量复合强化肱三头肌
+assisted-dip-machine,Machine Assisted Dip,辅助双杠臂屈伸机,Strength,Horizontal Push,triceps,chest;shoulders,,machine,Beginner,Core Fitness,3,10-12 reps,75,7-8,,器械辅助臂屈伸|Assisted Dip (Machine),配重片减重辅助新手掌握标准臂屈伸
+machine-seated-dip,Seated Dip Machine,器械坐姿下压臂屈伸,Strength,Horizontal Push,triceps,chest;shoulders,,machine,Beginner,Core Fitness,3,10-12 reps,75,8,,坐姿臂屈伸机|Triceps Dip Machine|Seated Dip (Machine),坐姿稳固加载三头肌大重量，肩部压力低
+dumbbell-overhead-triceps-extension,Two-Arm Dumbbell Overhead Triceps Extension,双手哑铃过顶臂屈伸,Strength,Isolation,triceps,,,dumbbell,Beginner,Core Fitness,3,10-12 reps,60,8,,哑铃颈后臂屈伸|双臂哑铃过顶伸展|Overhead Triceps Extension (Dumbbell)|French Press,双手托举哑铃过顶充分拉伸三头肌长头
+single-arm-dumbbell-overhead-extension,Single-Arm Dumbbell Overhead Triceps Extension,单臂哑铃过顶臂屈伸,Strength,Isolation,triceps,,,dumbbell,Beginner,Core Fitness,3,10-12 reps/side,60,8,,单手哑铃颈后臂屈伸|Single Arm Overhead Extension (Dumbbell),单手大行程拉伸三头长头，肩肘活动更自由
+dumbbell-skull-crusher,Dumbbell Lying Triceps Extension,哑铃仰卧臂屈伸,Strength,Isolation,triceps,,,dumbbell,Beginner,Core Fitness,3,10-12 reps,75,8,,哑铃碎颅者|Dumbbell Skull Crusher|Lying DB Triceps Extension,中立握距降低肘关节剪力，双侧独立发力
+dumbbell-triceps-kickback,Dumbbell Triceps Kickback,哑铃俯身臂屈伸,Strength,Isolation,triceps,,,dumbbell,Beginner,Core Fitness,3,12-15 reps/side,45,8,,俯身臂屈伸|三头后踢|Triceps Kickback (Dumbbell)|DB Kickback,在肩伸展顶端强化三头肌极致缩短收缩
+cable-triceps-kickback,Single-Arm Cable Triceps Kickback,绳索俯身臂屈伸,Strength,Isolation,triceps,,,cable,Beginner,Core Fitness,3,12-15 reps/side,45,8,,龙门架臂屈伸|Cable Kickback|Triceps Kickback (Cable),相比哑铃阻力曲线更均匀的孤立后伸动作
+machine-triceps-extension,Machine Triceps Extension,器械坐姿三头肌伸展,Strength,Isolation,triceps,,,machine,Beginner,Core Fitness,3,10-15 reps,60,8,,三头伸展机|Triceps Extension (Machine),肘靠固定垫专注伸肘发力，力竭安全可控
+jm-press,Barbell JM Press,杠铃JM推举,Strength,Horizontal Push,triceps,chest;shoulders,,barbell,Advanced,Core Fitness,3,6-10 reps,120,8,,JM卧推|JM Press (Barbell),结合窄距卧推与仰卧臂屈伸的力量举三头王牌
+band-triceps-pushdown,Resistance Band Triceps Pushdown,弹力带三头下压,Strength,Isolation,triceps,,,resistance_band,Beginner,Endurance & Prehab,3,15-20 reps,45,7-8,,弹力带下压|Band Pushdown|Triceps Pushdown (Band),高次数泵血或肘关节肌腱康复的温和三头动作
+trx-triceps-extension,Suspension Triceps Extension,悬吊带三头肌伸展,Strength,Isolation,triceps,abdominals,,suspension,Intermediate,Core Fitness,3,10-15 reps,60,8,,TRX三头臂屈伸|TRX Triceps Extension,自重前倾伸肘同步锻炼三头肌与核心抗伸展
+barbell-wrist-curl,Barbell Wrist Curl,杠铃腕弯举,Strength,Isolation,forearms,,,barbell,Beginner,Core Fitness,3,15-20 reps,45,8,,坐姿杠铃腕弯举|Wrist Curl (Barbell),前臂置凳大重量强化前臂屈肌群
+reverse-wrist-curl,Reverse Dumbbell Wrist Curl,反握哑铃腕伸展,Strength,Isolation,forearms,,,dumbbell,Beginner,Endurance & Prehab,3,15-20 reps,45,7-8,,反握腕弯举|腕背伸|Reverse Wrist Curl|Wrist Extension,强化前臂伸肌，预防网球肘与握力失衡
+behind-the-back-barbell-wrist-curl,Behind-the-Back Barbell Wrist Curl,身后杠铃腕弯举,Strength,Isolation,forearms,,,barbell,Beginner,Core Fitness,3,15-20 reps,60,8,,背后腕弯举|Behind Back Wrist Curl,站姿体后握杠卷腕，活动轨迹自然顺畅
+wrist-roller,Wrist Roller,腕力卷轴,Strength,Isolation,forearms,shoulders,,other,Beginner,Core Fitness,3,40s,60,8,,卷绳练前臂|Forearm Roller,正反向卷绳全面榨干前臂屈肌与伸肌耐力
+dead-hang,Bar Dead Hang,单杠静态悬垂,Mobility & Prehab,Carry,forearms,lats;shoulders,,bodyweight,Beginner,Endurance & Prehab,3,30-60s,60,7,,静态悬垂|单杠悬吊|Dead Hang|Bar Hang,提升抓握耐力同时温和牵引脊柱与减压肩峰
+plate-pinch-hold,Weight Plate Pinch Hold,杠铃片捏握静力,Strength,Carry,forearms,,,plate,Beginner,Core Fitness,3,30-45s,60,8,,捏片训练|指力捏握|Plate Pinch|Plate Pinch Carry,强化拇指对握与手指捏力，攀岩与硬拉必备
+towel-dead-hang,Towel Hang / Pull-Up Hold,毛巾悬垂抓握,Strength,Carry,forearms,lats;biceps,,bodyweight,Intermediate,Core Fitness,3,20-30s,75,8,,毛巾吊杠|毛巾握力|Towel Hang,双毛巾垂挂极限挑战手指压碎握力
+zottman-curl,Dumbbell Zottman Curl,佐特曼哑铃弯举,Strength,Isolation,forearms,biceps,,dumbbell,Beginner,Core Fitness,3,10-12 reps,60,8,,佐特曼弯举|Zottman Curl (Dumbbell),正握上举、反握慢放离心，二头与前臂通杀
+zercher-squat,Barbell Zercher Squat,泽奇深蹲,Strength,Squat,quadriceps,glutes;upper_back;abdominals,,barbell,Advanced,Core Fitness,4,5-8 reps,150,8,,肘窝深蹲|Zercher Squat (Barbell),肘窝抱杠极致挑战股四、上背与核心刚性
+kettlebell-goblet-squat,Kettlebell Goblet Squat,壶铃高脚杯深蹲,Strength,Squat,quadriceps,glutes;abdominals,,kettlebell,Beginner,Endurance & Prehab,3,10-12 reps,75,7-8,,高脚杯壶铃深蹲|Goblet Squat (Kettlebell)|KB Goblet Squat,胸前抱壶铃重心稳定，适合耐力跑者力量入门
+smith-machine-bulgarian-split-squat,Smith Machine Bulgarian Split Squat,史密斯机保加利亚分腿蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings,,smith_machine,Intermediate,Core Fitness,3,8-12 reps/side,90,8,,史密斯保加利亚蹲|Bulgarian Split Squat (Smith Machine),轨道消除平衡损耗，可大重量专注单腿肌肥大
+smith-machine-lunge,Smith Machine Split Lunge,史密斯机箭步蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings,,smith_machine,Beginner,Core Fitness,3,10-12 reps/side,75,8,,史密斯箭步蹲|Lunge (Smith Machine),稳定轨迹精准调节前移角度针对股四或臀部
+barbell-walking-lunge,Barbell Walking Lunge,杠铃行进箭步蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings;abdominals,,barbell,Intermediate,Core Fitness,3,10-12 reps/side,120,8,,杠铃箭步蹲|Walking Lunge (Barbell)|Barbell Lunge,背杠动态推进，全面发展单腿大重量力量
+barbell-reverse-lunge,Barbell Reverse Lunge,杠铃后撤箭步蹲,Strength,Lunge & Single-Leg,quadriceps,glutes;hamstrings;abdominals,,barbell,Intermediate,Endurance & Prehab,3,8-10 reps/side,90,7-8,,杠铃后退箭步蹲|Reverse Lunge (Barbell),相比前跨膝剪力更小，适合跑者大重量单腿练
+single-leg-extension,Single-Leg Extension,单腿坐姿腿屈伸,Strength,Isolation,quadriceps,,,machine,Beginner,Endurance & Prehab,3,12-15 reps/side,45,8,,单腿腿屈伸|Single Leg Extension (Machine),消除双侧代偿，常用于ACL术后与膝关节康复
+v-squat-machine,V-Squat Machine,器械V型深蹲,Strength,Squat,quadriceps,glutes,,machine,Beginner,Core Fitness,4,8-12 reps,120,8,,V型深蹲机|V-Squat|Machine V Squat,肩垫支撑弧形轨道，腰椎负担低且股四刺激强
+backward-sled-drag,Backward Sled Drag,后退拖雪橇,Plyometrics & Conditioning,Carry,quadriceps,calves;glutes,vmo,other,Beginner,Endurance & Prehab,4,45s,75,7-8,,倒拉雪橇|后拉雪橇|Reverse Sled Drag|Knees Over Toes Sled,纯向心倒步拖行，零酸痛高效强健股内侧肌与膝盖
+petersen-step-up,Petersen Slant-Board Step-Up,斜板彼得森单腿蹲,Mobility & Prehab,Lunge & Single-Leg,quadriceps,calves;glutes,vmo,bodyweight,Beginner,Endurance & Prehab,3,15 reps/side,45,6-7,,斜板单腿蹲|彼得森登阶|Petersen Step Up,抬跟短程膝过脚尖，经典跑者股内侧肌防伤动作
+barbell-stiff-leg-deadlift,Barbell Stiff-Leg Deadlift,杠铃直腿硬拉,Strength,Hinge,hamstrings,glutes;lower_back,,barbell,Intermediate,Core Fitness,4,8-10 reps,120,7-8,,直腿硬拉|Stiff Leg Deadlift (Barbell)|SLDL,更直膝角加大腘绳肌远端深度拉伸
+dumbbell-stiff-leg-deadlift,Dumbbell Stiff-Leg Deadlift,哑铃直腿硬拉,Strength,Hinge,hamstrings,glutes;lower_back,,dumbbell,Beginner,Core Fitness,3,10-12 reps,90,7-8,,哑铃直腿硬拉|Stiff Leg Deadlift (Dumbbell),哑铃贴腿下放灵活调节下背与后链拉伸
+smith-machine-romanian-deadlift,Smith Machine Romanian Deadlift,史密斯机罗马尼亚硬拉,Strength,Hinge,hamstrings,glutes;lower_back,,smith_machine,Beginner,Core Fitness,4,8-12 reps,90,8,,史密斯罗马尼亚硬拉|史密斯RDL|Romanian Deadlift (Smith Machine),稳定轨道专注髋铰链后推与腘绳肌张力
+single-leg-lying-leg-curl,Single-Leg Lying Leg Curl,单腿俯卧腿弯举,Strength,Isolation,hamstrings,calves,,machine,Beginner,Endurance & Prehab,3,10-12 reps/side,60,8,,单腿俯卧勾腿|Single Leg Lying Curl,独立评估与修正左右侧腘绳肌肌力失衡
+standing-leg-curl-machine,Standing Single-Leg Curl Machine,站姿器械腿弯举,Strength,Isolation,hamstrings,calves,,machine,Beginner,Core Fitness,3,10-12 reps/side,60,8,,站姿勾腿|单腿站姿腿弯举|Standing Leg Curl (Machine),站姿单腿髋中立位孤立雕刻腘绳肌
+slider-hamstring-curl,Floor Slider Hamstring Curl,滑盘仰卧勾腿,Strength,Isolation,hamstrings,glutes;abdominals,,other,Intermediate,Endurance & Prehab,3,10-12 reps,60,7-8,,滑行盘勾腿|毛巾勾腿|Slider Leg Curl|Supine Slider Curl,居家低成本高效强化跑步摆腿减速阶段后链
+trx-hamstring-curl,Suspension Hamstring Curl,悬吊带仰卧勾腿,Strength,Isolation,hamstrings,glutes;abdominals,,suspension,Intermediate,Endurance & Prehab,3,10-12 reps,60,8,,TRX勾腿|TRX腿弯举|TRX Hamstring Curl,悬空提髋勾腿兼顾腘绳肌向心与核心抗伸展
+kettlebell-romanian-deadlift,Kettlebell Romanian Deadlift,壶铃罗马尼亚硬拉,Strength,Hinge,hamstrings,glutes;lower_back,,kettlebell,Beginner,Endurance & Prehab,3,10-12 reps,75,7-8,,壶铃RDL|双壶铃硬拉|Romanian Deadlift (Kettlebell)|KB RDL,居家或户外友好，贴近重心自然铰链发力
+single-leg-kettlebell-deadlift,Single-Arm Single-Leg Kettlebell Deadlift,单腿壶铃硬拉,Strength,Lunge & Single-Leg,hamstrings,glutes;abdominals,,kettlebell,Intermediate,Endurance & Prehab,3,8-10 reps/side,75,7-8,,单腿壶铃RDL|Single Leg KB Deadlift,对侧持壶铃强化跑步支撑期骨盆抗旋转
+smith-machine-hip-thrust,Smith Machine Hip Thrust,史密斯机臀推,Strength,Hinge,glutes,hamstrings;quadriceps,,smith_machine,Beginner,Core Fitness,4,8-12 reps,90,8,,史密斯臀推|Hip Thrust (Smith Machine),省去装卸摆杠麻烦，轨道稳固专注顶峰夹臀
+machine-hip-thrust,Glute Drive / Hip Thrust Machine,器械臀推机,Strength,Hinge,glutes,hamstrings;quadriceps,,machine,Beginner,Core Fitness,4,10-12 reps,90,8,,臀推机|Hip Thrust (Machine)|Glute Drive,人体工学绑带与背垫，高效大重量轰炸臀大肌
+single-leg-hip-thrust,Single-Leg Dumbbell Hip Thrust,单腿哑铃臀推,Strength,Hinge,glutes,hamstrings;abdominals,,dumbbell,Intermediate,Endurance & Prehab,3,10-12 reps/side,75,8,,单腿臀推|Single Leg Hip Thrust,单侧高张力伸髋强化跑步蹬伸推进力
+frog-pump,Bodyweight / Dumbbell Frog Pump,青蛙臀桥,Strength,Hinge,glutes,adductors,,bodyweight,Beginner,Core Fitness,3,20-25 reps,45,7-8,,蛙式臀桥|Frog Pump|Glute Frog Pump,足底相对外展髋部，极致孤立臀大肌泵感
+glute-focused-back-extension,Glute-Biased 45-Degree Back Extension,臀大肌偏重山羊挺身,Strength,Hinge,glutes,hamstrings;lower_back,,bodyweight,Beginner,Core Fitness,3,12-15 reps,60,8,,练臀山羊挺身|圆背山羊挺身|Glute Hyperextension,上背微弓、双脚微外八，将张力集中到臀大肌
+smith-machine-reverse-lunge,Smith Machine Reverse Lunge,史密斯机后撤箭步蹲,Strength,Lunge & Single-Leg,glutes,quadriceps;hamstrings,,smith_machine,Beginner,Core Fitness,3,10-12 reps/side,75,8,,史密斯后撤箭步蹲|Reverse Lunge (Smith Machine),躯干微前倾配合固定轨道，深拉伸刺激臀大肌
+barbell-step-up,Barbell Step-Up,杠铃登箱/登台阶,Strength,Lunge & Single-Leg,glutes,quadriceps;calves;abdominals,,barbell,Intermediate,Endurance & Prehab,3,8-10 reps/side,90,8,,杠铃登台阶|负重登箱|Step Up (Barbell),高箱位大重量单腿推伸，爬坡跑与骑行利器
+dumbbell-sumo-deadlift,Dumbbell Sumo Deadlift,哑铃相扑硬拉,Strength,Hinge,glutes,adductors;hamstrings;quadriceps,,dumbbell,Beginner,Core Fitness,3,10-12 reps,75,7-8,,哑铃宽距硬拉|Sumo Deadlift (Dumbbell),宽站距垂提哑铃对腰椎友好且臀内侧参与高
+banded-hip-thrust,Resistance Band Hip Thrust,弹力带臀推,Strength,Hinge,glutes,abductors;hamstrings,,resistance_band,Beginner,Core Fitness,3,15-20 reps,60,7-8,,迷你带臀推|Band Hip Thrust,顶峰抗阻递增，居家练臀与跑前激活优选
+glute-kickback-machine,Glute Kickback Machine,器械后踢腿机,Strength,Isolation,glutes,hamstrings,,machine,Beginner,Core Fitness,3,12-15 reps/side,60,8,,后踢腿器械|踢臀机|Glute Kickback (Machine),固定轨道单腿向后蹬伸，精准孤立臀大肌
+dumbbell-hip-thrust,Dumbbell Hip Thrust,哑铃臀推,Strength,Hinge,glutes,hamstrings;abdominals,,dumbbell,Beginner,Core Fitness,4,10-15 reps,75,8,,哑铃顶髋|Hip Thrust (Dumbbell)|DB Hip Thrust,单只大哑铃置髋即可完成的便捷臀推
+cable-hip-abduction,Standing Cable Hip Abduction,龙门架绳索髋外展,Strength,Isolation,abductors,glutes,glute_medius,cable,Beginner,Endurance & Prehab,3,12-15 reps/side,45,7-8,,绳索侧抬腿|龙门架外展|Cable Hip Abduction,踝扣绳索恒定阻力强化臀中肌与站立侧稳定
+side-lying-hip-abduction,Side-Lying Leg Raise,侧卧直腿外展,Mobility & Prehab,Isolation,abductors,glutes,glute_medius,bodyweight,Beginner,Endurance & Prehab,3,15-20 reps/side,30,7,,侧卧抬腿|Side Lying Hip Abduction,零器械经典臀中肌康复激活，改善髂胫束紧张
+banded-side-lying-abduction,Banded Side-Lying Leg Raise,侧卧弹力带抬腿,Mobility & Prehab,Isolation,abductors,glutes,glute_medius,resistance_band,Beginner,Endurance & Prehab,3,15 reps/side,45,7-8,,弹力带侧抬腿|Banded Side Lying Leg Lift,膝上套弹力圈升级侧卧外展张力
+fire-hydrant,Quadruped Fire Hydrant,跪姿消防栓式,Mobility & Prehab,Isolation,abductors,glutes;abdominals,glute_medius,bodyweight,Beginner,Endurance & Prehab,3,15 reps/side,30,6-7,,消防栓式|跪姿髋外展|Fire Hydrant,四足支撑位外展屈膝强化臀中肌与骨盆稳定
+banded-standing-hip-abduction,Standing Band Hip Abduction,站姿弹力带髋外展,Mobility & Prehab,Isolation,abductors,glutes,glute_medius,resistance_band,Beginner,Endurance & Prehab,3,15 reps/side,30,7,,弹力带站姿侧抬腿|Standing Band Abduction,单腿站立位同步训练支撑腿与摆动腿臀中肌
+lateral-band-walk,Lateral Mini-Band Walk,侧向迷你弹力带滑步,Mobility & Prehab,Isolation,abductors,glutes;quadriceps,glute_medius,resistance_band,Beginner,Endurance & Prehab,3,12 steps/side,45,7,,弹力带螃蟹步|螃蟹走|Lateral Band Walk|Crab Walk,跑前激活臀中肌的王牌热身，预防膝内扣
+hip-adduction-machine,Seated Hip Adduction Machine,坐姿器械髋内收,Strength,Isolation,adductors,,,machine,Beginner,Core Fitness,3,12-15 reps,60,8,,器械夹腿|坐姿夹腿内收|髋内收机|Hip Adduction (Machine)|Seated Hip Adduction,商用健身房高频动作，精准强化大腿内侧内收肌群
+cable-hip-adduction,Standing Cable Hip Adduction,龙门架绳索髋内收,Strength,Isolation,adductors,abdominals,,cable,Beginner,Endurance & Prehab,3,12-15 reps/side,45,7-8,,绳索内收|站姿绳索夹腿|Cable Hip Adduction,站姿单侧拉动强化内收肌群与跑步盆底稳定
+isometric-ball-squeeze,Supine Isometric Adductor Ball Squeeze,仰卧夹球静态内收,Mobility & Prehab,Isolation,adductors,abdominals,,other,Beginner,Endurance & Prehab,3,30s,30,6-7,,夹球内收|静力夹球|Adductor Squeeze|Ball Squeeze,零疼痛阈值下安全唤醒内收肌与腹股沟康复
+side-lying-adductor-lift,Side-Lying Inner Thigh Lift,侧卧大腿内侧抬腿,Mobility & Prehab,Isolation,adductors,,,bodyweight,Beginner,Endurance & Prehab,3,15-20 reps/side,30,6-7,,侧卧内收抬腿|Side Lying Hip Adduction,居家徒手温和强化大腿内收肌耐力
+smith-machine-sumo-squat,Smith Machine Sumo Squat,史密斯机相扑深蹲,Strength,Squat,adductors,glutes;quadriceps,,smith_machine,Beginner,Core Fitness,3,10-12 reps,90,8,,史密斯宽距深蹲|Sumo Squat (Smith Machine),宽站距垂直下蹲强化大腿内侧与臀部
+smith-machine-calf-raise,Smith Machine Standing Calf Raise,史密斯机站姿提踵,Strength,Isolation,calves,,,smith_machine,Beginner,Core Fitness,4,12-15 reps,60,8,,史密斯提踵|Standing Calf Raise (Smith Machine),前脚掌垫片配合固定轨道安全加载大重量提踵
+dumbbell-standing-calf-raise,Dumbbell Standing Calf Raise,哑铃站姿提踵,Strength,Isolation,calves,,,dumbbell,Beginner,Core Fitness,4,12-15 reps,60,8,,哑铃提踵|Calf Raise (Dumbbell)|DB Calf Raise,手持哑铃随时随地完成渐进负重小腿训练
+barbell-seated-calf-raise,Barbell Seated Calf Raise,杠铃坐姿提踵,Strength,Isolation,calves,,soleus,barbell,Beginner,Endurance & Prehab,4,12-15 reps,60,8,,杠铃屈膝提踵|Seated Calf Raise (Barbell),膝上置杠屈膝提踵，无专机时同样高效练比目鱼肌
+donkey-calf-raise,Donkey Calf Raise,驴式提踵,Strength,Isolation,calves,,,machine,Intermediate,Core Fitness,4,12-15 reps,60,8,,俯身提踵|Donkey Calf Raise (Machine),髋屈曲直膝位提供极深腓肠肌底端拉伸
+single-leg-seated-calf-raise,Single-Leg Seated Calf Raise,单腿坐姿器械提踵,Strength,Isolation,calves,,soleus,machine,Beginner,Endurance & Prehab,3,12-15 reps/side,60,8,,单腿坐姿提踵|Single Leg Seated Calf Raise,跑者单侧比目鱼肌耐力与肌力评估必备
+tib-bar-raise,Loaded Tib Bar Raise,胫骨前肌训练器勾脚,Strength,Isolation,calves,,tibialis_anterior,other,Beginner,Endurance & Prehab,3,15-20 reps,45,7-8,,胫骨训练器|负重勾脚|Tib Bar Raise|Tibialis Bar,渐进负重强化胫骨前肌，大幅提升跑步缓冲能力
+bodyweight-crunch,Floor Crunch,仰卧卷腹,Core,Core Flexion,abdominals,,abs,bodyweight,Beginner,Core Fitness,3,15-20 reps,45,7-8,,卷腹|基本卷腹|Crunch|Ab Crunch,经典腹直肌屈曲孤立动作，下背始终贴地
+machine-ab-crunch,Seated Machine Ab Crunch,器械坐姿卷腹,Core,Core Flexion,abdominals,,abs,machine,Beginner,Core Fitness,3,12-15 reps,60,8,,卷腹机|Ab Crunch Machine|Crunch (Machine),固定轨迹可控配重，轻松实现腹直肌渐进超负荷
+stability-ball-crunch,Stability Ball Crunch,瑞士球卷腹,Core,Core Flexion,abdominals,,abs,other,Beginner,Core Fitness,3,15-20 reps,45,7-8,,健身球卷腹|Swiss Ball Crunch,球面弧度增大腹直肌预拉伸幅度
+reverse-crunch,Reverse Crunch,反向卷腹,Core,Core Flexion,abdominals,,abs,bodyweight,Beginner,Core Fitness,3,12-15 reps,45,7-8,,下腹反向卷腹|Reverse Crunch,骨盆后倾卷离地面，精准刺激腹直肌下部
+decline-bench-crunch,Decline Bench Crunch,下斜凳卷腹,Core,Core Flexion,abdominals,,abs,bodyweight,Intermediate,Core Fitness,3,12-15 reps,60,8,,下斜板卷腹|Decline Crunch|Decline Sit-Up,下斜阻力增加腹直肌全程离心与向心张力
+hanging-knee-raise,Hanging Knee Raise,悬垂举膝,Core,Core Flexion,abdominals,forearms,abs,bodyweight,Beginner,Core Fitness,3,12-15 reps,60,7-8,,单杠举膝|悬垂收膝|Hanging Knee Raise,悬垂举腿的友好降阶，专注骨盆卷动而非甩腿
+captains-chair-leg-raise,Captain's Chair Leg Raise,罗马椅双杠举腿,Core,Core Flexion,abdominals,,abs,machine,Beginner,Core Fitness,3,12-15 reps,60,8,,双杠举腿|罗马椅抬腿|Captains Chair Leg Raise|Knee Raise (Captain's Chair),肘靠护垫免去握力限制，高效轰炸下腹
+dragon-flag,Dragon Flag,龙旗,Core,Core Anti-Extension,abdominals,lats;glutes,core,bodyweight,Advanced,Core Fitness,3,5-8 reps,90,8-9,,李小龙龙旗|Dragon Flag,高阶全身抗伸展离心核心神级动作
+v-up,Bodyweight V-Up,V字两头起,Core,Core Flexion,abdominals,,abs,bodyweight,Intermediate,Core Fitness,3,12-15 reps,60,8,,两头起|V字卷腹|V-Up|Jackknife Sit-Up,上下肢同步折叠高效刺激全段腹直肌
+heel-touch-crunch,Alternating Heel Touches,仰卧交替触脚跟,Core,Core Anti-Lateral Flexion,abdominals,,obliques,bodyweight,Beginner,Core Fitness,3,15-20 reps/side,45,7,,摸脚跟卷腹|侧卷触踝|Heel Taps|Penguin Crunch,短程持续侧屈燃烧腹斜肌，居家友好
+dumbbell-side-bend,Dumbbell Side Bend,哑铃体侧屈,Core,Core Anti-Lateral Flexion,abdominals,forearms,obliques,dumbbell,Beginner,Core Fitness,3,12-15 reps/side,45,7-8,,单手哑铃侧屈|Side Bend (Dumbbell),单侧持哑铃强化腹内外斜肌与腰方肌
+trx-pike,Suspension Pike,悬吊带收腹派克,Core,Core Anti-Extension,abdominals,shoulders,core,suspension,Intermediate,Core Fitness,3,10-12 reps,60,8,,TRX派克|TRX提臀收腹|TRX Pike|Suspension Tuck,双脚挂带折髋提臀，核心抗伸展强度极高
+plank-shoulder-tap,High Plank Shoulder Tap,高平板交替摸肩,Core,Core Anti-Rotation,abdominals,shoulders;chest;glutes,core,bodyweight,Beginner,Endurance & Prehab,3,12-16 reps/side,45,7,,平板摸肩|俯卧撑位摸肩|Shoulder Taps,单手瞬间离地训练骨盆抗旋转与肩胛稳定
+l-sit-hold,Parallel Bar / Floor L-Sit,L字静态支撑,Core,Core Anti-Extension,abdominals,triceps;quadriceps;shoulders,core,bodyweight,Advanced,Core Fitness,3,20-30s,75,8,,L支撑|L-Sit|L Sit Hold,体操经典静态支撑，同步强化核心与沉肩推力
+barbell-power-clean,Barbell Power Clean,杠铃力量翻,Plyometrics & Conditioning,Hinge,full_body,hamstrings;glutes;quadriceps;traps;upper_back,,barbell,Advanced,Core Fitness,4,3-5 reps,150,7-8,,高翻|力量翻|Power Clean (Barbell),三关节爆发伸展发展全身功率输出与神经募集
+barbell-hang-clean,Barbell Hang Power Clean,杠铃悬垂高翻,Plyometrics & Conditioning,Hinge,full_body,glutes;hamstrings;traps;quadriceps,,barbell,Intermediate,Endurance & Prehab,4,4-5 reps,120,7-8,,悬垂翻|Hang Clean (Barbell),膝上悬垂起拉，学习曲线比触地翻更友好
+barbell-snatch,Barbell Power Snatch,杠铃高抓,Plyometrics & Conditioning,Hinge,full_body,shoulders;glutes;hamstrings;traps;quadriceps,,barbell,Advanced,Core Fitness,4,2-4 reps,150,7-8,,抓举|杠铃抓举|Power Snatch|Barbell Snatch,一次连贯发力将杠铃举过头顶的全身速度力量动作
+barbell-clean-and-jerk,Barbell Clean and Jerk,杠铃挺举/翻站推举,Plyometrics & Conditioning,Hinge,full_body,quadriceps;glutes;shoulders;triceps;traps,,barbell,Advanced,Core Fitness,4,2-4 reps,180,8,,挺举|Clean & Jerk|Clean and Jerk,经典奥举复合项，串联下肢爆发与上肢锁定
+barbell-thruster,Barbell Thruster,杠铃火箭推,Plyometrics & Conditioning,Squat,full_body,quadriceps;glutes;shoulders;triceps;abdominals,,barbell,Intermediate,Core Fitness,4,8-10 reps,90,8,,前蹲推举|Thruster (Barbell),前蹲接过顶推举无缝衔接，全身力量与体能双杀
+dumbbell-thruster,Dumbbell Thruster,哑铃火箭推,Plyometrics & Conditioning,Squat,full_body,quadriceps;glutes;shoulders;triceps;abdominals,,dumbbell,Beginner,Core Fitness,3,10-12 reps,75,8,,哑铃蹲推|Thruster (Dumbbell)|DB Thruster,高代谢全身复合动作，适合综合体能循环
+kettlebell-turkish-get-up,Kettlebell Turkish Get-Up,壶铃土耳其起立,Strength,Carry,full_body,shoulders;abdominals;glutes;quadriceps,,kettlebell,Intermediate,Endurance & Prehab,3,3-5 reps/side,90,7,,土耳其起立|TGU|Turkish Get Up (Kettlebell),从仰卧到站立全程单臂过顶稳肩，全身整合控制王牌
+kettlebell-snatch,Single-Arm Kettlebell Snatch,壶铃单臂抓举,Plyometrics & Conditioning,Hinge,full_body,glutes;hamstrings;shoulders;forearms;abdominals,,kettlebell,Intermediate,Endurance & Prehab,4,8-10 reps/side,75,7-8,,壶铃抓举|KB Snatch|Kettlebell Snatch,单臂爆发伸髋直推过顶，极佳功率与心肺刺激
+kettlebell-clean-and-press,Kettlebell Clean and Press,壶铃高翻推举,Strength,Vertical Push,full_body,shoulders;glutes;hamstrings;triceps;abdominals,,kettlebell,Intermediate,Core Fitness,4,6-8 reps/side,90,7-8,,壶铃翻举|KB Clean & Press|Kettlebell Clean & Press,单只壶铃串联后链爆发与上肢推力
+burpee,Bodyweight Burpee,标准波比跳,Plyometrics & Conditioning,Plyometric,full_body,cardio;chest;quadriceps;abdominals,,bodyweight,Beginner,Core Fitness,3,12-15 reps,60,8,,波比跳|立卧撑跳|Burpees,无器械高耗能全身心肺与力量耐力经典动作
+burpee-box-jump,Burpee Box Jump-Over,波比跳箱,Plyometrics & Conditioning,Plyometric,full_body,cardio;quadriceps;glutes;chest,,other,Intermediate,Core Fitness,3,8-10 reps,90,8,,波比跳箱|Burpee Box Jump,波比跳衔接跳箱，综合体能赛事高频硬核动作
+medicine-ball-rotational-throw,Medicine Ball Rotational Wall Throw,药球转体砸墙,Plyometrics & Conditioning,Core Rotation,full_body,abdominals;glutes;shoulders,,other,Beginner,Endurance & Prehab,3,8-10 reps/side,60,7-8,,药球旋转抛投|侧向砸墙|Med Ball Rotational Throw,发展髋胸旋转爆发力与能量传导
+wall-ball-shot,Medicine Ball Wall Ball Shot,药球墙球深蹲推投,Plyometrics & Conditioning,Squat,full_body,quadriceps;glutes;shoulders;cardio,,other,Beginner,Core Fitness,4,15-20 reps,60,8,,药球墙球|砸墙球|Wall Ball|Wall Balls,深蹲起身将药球投向高点目标，下肢与心肺耐力利器
+battle-rope-alternating-waves,Battle Rope Alternating Waves,战绳交替甩绳,Plyometrics & Conditioning,Carry,full_body,shoulders;abdominals;forearms;cardio,,other,Beginner,Core Fitness,4,30s,45,8,,战绳|交替战绳|Battle Ropes|Alternating Battle Ropes,低关节冲击的高强度上肢与无氧心肺间歇
+battle-rope-power-slams,Battle Rope Double-Arm Slams,战绳双臂砸绳,Plyometrics & Conditioning,Plyometric,full_body,lats;abdominals;glutes;shoulders;cardio,,other,Beginner,Core Fitness,4,25s,60,8,,双臂战绳砸地|Battle Rope Slams,全身起伏发力向下猛砸，爆发与心肺兼具
+bear-crawl,Controlled Bear Crawl,熊爬,Core,Carry,full_body,abdominals;shoulders;quadriceps,,bodyweight,Beginner,Endurance & Prehab,3,30s,45,7,,四足熊爬|Bear Crawl,四肢交叉爬行强化肩髋协同与躯干抗旋转
+sled-pull,Weighted Sled Pull,拉雪橇,Plyometrics & Conditioning,Carry,full_body,upper_back;lats;hamstrings;glutes;forearms,,other,Beginner,Endurance & Prehab,4,30s,90,8,,绳拉雪橇|雪橇拉|Sled Pull|Rope Sled Pull,手脚协同向后拉动雪橇，纯向心全身后链拉练
+dumbbell-clean-and-press,Dumbbell Clean and Press,哑铃高翻推举,Strength,Vertical Push,full_body,shoulders;glutes;quadriceps;triceps;traps,,dumbbell,Intermediate,Core Fitness,4,6-8 reps,90,8,,双哑铃翻举|DB Clean and Press,哑铃版全身爆发与垂直推举复合动作
+rowing-machine,Indoor Rowing Machine (Erg),划船机,Plyometrics & Conditioning,Horizontal Pull,cardio,full_body;upper_back;quadriceps;hamstrings,,machine,Beginner,Endurance & Prehab,1,600s,60,7,,风阻划船机|Concept2划船机|Rowing|Rower|Rowing Erg,全身85%肌群参与的低冲击有氧与热身器械
+ski-erg,SkiErg Machine,滑雪机,Plyometrics & Conditioning,Vertical Pull,cardio,lats;triceps;abdominals;full_body,,machine,Beginner,Endurance & Prehab,1,300s,60,7-8,,双杖滑雪机|Ski Erg|Concept2 SkiErg,上肢与核心主导的高效交叉训练有氧器械
+air-bike,Air / Assault Bike,风阻单车,Plyometrics & Conditioning,Carry,cardio,full_body;quadriceps;shoulders,,machine,Beginner,Endurance & Prehab,4,60s,60,8,,风阻自行车|风车|Assault Bike|Echo Bike|Air Bike,手脚联动随踩踏速度指数级增阻的无氧间歇神器
+jump-rope,Jump Rope,单摇跳绳,Plyometrics & Conditioning,Plyometric,cardio,calves;shoulders;forearms,,other,Beginner,Endurance & Prehab,4,60s,45,7,,跳绳|Skipping|Jump Rope Singles,高效热身同时提升跑者跟腱弹性与步频节奏
+double-unders,Jump Rope Double-Unders,双摇跳绳,Plyometrics & Conditioning,Plyometric,cardio,calves;shoulders;abdominals,,other,Intermediate,Core Fitness,4,30-50 reps,60,8,,双摇|Double Under|DU,更高跳起与手腕加速，强化无氧心肺与协调性
+jumping-jacks,Jumping Jacks,开合跳,Plyometrics & Conditioning,Plyometric,cardio,calves;shoulders;abdominals,,bodyweight,Beginner,Core Fitness,3,45s,30,6-7,,星跳|Jumping Jack,零器械全身动态热身与心率拉升动作
+high-knees,High Knees Running in Place,原地高抬腿,Plyometrics & Conditioning,Plyometric,cardio,quadriceps;calves;abdominals,,bodyweight,Beginner,Endurance & Prehab,3,30s,30,7,,高抬腿|High Knees,激活屈髋肌与提升跑步前摆频率的热身动作
+treadmill-incline-walk,Treadmill Incline Walk,跑步机爬坡走,Plyometrics & Conditioning,Carry,cardio,glutes;calves;hamstrings,,machine,Beginner,Endurance & Prehab,1,900s,60,6-7,,爬坡走|坡度快走|Incline Treadmill Walk,低冲击二区有氧，兼顾臀腿耐力与恢复
+stair-climber,Stair Climber Machine,楼梯机/登山机,Plyometrics & Conditioning,Lunge & Single-Leg,cardio,glutes;quadriceps;calves,,machine,Beginner,Endurance & Prehab,1,600s,60,7,,攀爬机|爬楼机|StairMaster|Stair Climber,持续单腿登阶模拟越野爬升的有氧器械
+shuttle-run,Shuttle Run Sprints,折返跑,Plyometrics & Conditioning,Plyometric,cardio,quadriceps;hamstrings;calves;glutes,,bodyweight,Intermediate,Core Fitness,6,30s,60,8,,折返冲刺|Shuttle Runs|Suicide Sprints,加速与变向减速结合的场地下肢敏捷体能
+elliptical-trainer,Elliptical Cross-Trainer,椭圆机,Plyometrics & Conditioning,Carry,cardio,quadriceps;glutes;hamstrings,,machine,Beginner,Endurance & Prehab,1,900s,60,6,,太空漫步机|Elliptical,零落地冲击的有氧交叉训练与伤后过渡器械
+stationary-bike-warmup,Stationary Bike Conditioning,健身单车/动感单车,Plyometrics & Conditioning,Carry,cardio,quadriceps;hamstrings;calves,,machine,Beginner,Endurance & Prehab,1,600s,60,6-7,,固定单车|室内单车|Spin Bike|Stationary Bike,便捷低冲击有氧热身或下肢排酸恢复
+lying-neck-flexion,Supine Neck Flexion,仰卧颈屈曲,Strength,Isolation,neck,,,bodyweight,Beginner,Core Fitness,3,15-20 reps,45,7,,仰卧点头|颈前屈|Neck Curl|Lying Neck Curl,强化胸锁乳突肌与颈前深层屈肌稳定
+lying-neck-extension,Prone Neck Extension,俯卧颈伸展,Strength,Isolation,neck,traps,,bodyweight,Beginner,Core Fitness,3,15-20 reps,45,7,,俯卧抬头|颈后伸|Neck Extension|Prone Neck Extension,强化颈后伸肌，对抗骑行趴握与低头疲劳
+side-lying-neck-flexion,Side-Lying Lateral Neck Flexion,侧卧颈侧屈,Strength,Isolation,neck,,,bodyweight,Beginner,Core Fitness,3,15 reps/side,45,7,,颈部侧屈|Side Neck Flexion,均衡发展颈部左右侧屈肌群力量
+band-four-way-neck,Resistance Band 4-Way Neck Strengthening,弹力带四向颈部抗阻,Mobility & Prehab,Isolation,neck,traps,,resistance_band,Beginner,Endurance & Prehab,3,12-15 reps,45,6-7,,弹力带练颈|Band Neck Exercise|4-Way Neck,温和渐进全方向强化颈椎保护肌群
+isometric-neck-press,4-Way Isometric Neck Hold,手抵等长颈部强化,Mobility & Prehab,Isolation,neck,,,bodyweight,Beginner,Endurance & Prehab,3,20s,30,6,,颈部静力对抗|等长颈部训练|Isometric Neck Hold,零器械安全等长收缩，适合办公与骑行护颈
+plate-neck-extension,Weighted Plate Neck Extension,杠铃片负重颈伸展,Strength,Isolation,neck,traps,,plate,Intermediate,Core Fitness,3,12-15 reps,60,7-8,,负重颈后伸|Weighted Neck Extension|Neck Harness Extension,毛巾垫杠铃片循序加重强化颈后与上斜方
+thoracic-open-book,Side-Lying Thoracic Open Book,侧卧胸椎旋转开合,Mobility & Prehab,Mobility,other,chest;upper_back,thoracic_spine,bodyweight,Beginner,Endurance & Prehab,2,8-10 reps/side,30,5,,翻书拉伸|胸椎打开|Open Book Stretch|Thoracic Rotation,打开胸椎旋转活动度，改善跑步摆臂与游泳换气
+cat-cow-stretch,Cat-Cow Spinal Mobilization,猫牛式脊柱灵活,Mobility & Prehab,Mobility,other,lower_back;abdominals,thoracic_spine,bodyweight,Beginner,Endurance & Prehab,2,10-12 reps,30,5,,猫牛式|猫驼式|Cat Cow|Cat Camel,温和唤醒胸腰椎屈伸节段控制的经典热身
+supine-windshield-wiper,Supine Hip Windshield Wipers,仰卧雨刷式转髋,Mobility & Prehab,Mobility,other,abdominals;glutes,hip_mobility,bodyweight,Beginner,Endurance & Prehab,2,10 reps/side,30,5,,雨刷式|仰卧转髋|Windshield Wipers,动态松动下背与髋关节内外旋活动度
+band-shoulder-dislocation,Band Shoulder Pass-Through,弹力带肩关节绕环,Mobility & Prehab,Mobility,other,shoulders;chest,rotator_cuff,resistance_band,Beginner,Endurance & Prehab,2,10-12 reps,30,5,,肩部绕环|弹力带绕肩|Shoulder Dislocations|Shoulder Pass Through,卧推与过顶举前快速打开胸肩活动度
+kneeling-hip-flexor-stretch,Half-Kneeling Hip Flexor Stretch,半跪姿髋屈肌拉伸,Mobility & Prehab,Mobility,other,quadriceps;glutes,hip_flexors,bodyweight,Beginner,Endurance & Prehab,2,30-45s/side,30,5,,髂腰肌拉伸|跪姿弓步拉伸|Couch Stretch|Hip Flexor Stretch,久坐、骑行与长跑后释放紧绷髂腰肌
+pigeon-pose-stretch,Pigeon Glute Stretch,鸽子式臀部拉伸,Mobility & Prehab,Mobility,other,glutes;abductors,hip_mobility,bodyweight,Beginner,Endurance & Prehab,2,45s/side,30,5,,鸽子式|梨状肌拉伸|Pigeon Stretch|Pigeon Pose,深度放松臀大肌、梨状肌与髋外旋肌群
+dynamic-hamstring-scoop,Walking Hamstring Sweeps,行进间动态腘绳肌拉伸,Mobility & Prehab,Mobility,other,hamstrings;calves,hip_mobility,bodyweight,Beginner,Endurance & Prehab,2,10 reps/side,30,5,,动态后链拉伸|扫地拉伸|Hamstring Scoops|Leg Swings,跑前动态拉长后链而不降低肌肉弹性刚度
+wall-calf-stretch,Standing Wall Calf & Soleus Stretch,靠墙小腿与比目鱼肌拉伸,Mobility & Prehab,Mobility,other,calves,ankle_mobility,bodyweight,Beginner,Endurance & Prehab,2,30-45s/side,30,5,,靠墙拉小腿|小腿拉伸|Calf Stretch|Wall Calf Stretch,直膝与屈膝交替拉伸腓肠肌及深层比目鱼肌
+foam-roll-thoracic,Foam Roller Thoracic Extension,泡沫轴胸椎伸展放松,Mobility & Prehab,Mobility,other,upper_back,thoracic_spine,other,Beginner,Endurance & Prehab,2,45s,30,5,,泡沫轴滚背|胸椎伸展|Thoracic Foam Roll,对抗含胸驼背与骑行气动姿势导致的胸椎僵硬
+foam-roll-it-band-quad,Foam Roller Quad & Lateral Thigh Release,泡沫轴股四与大腿外侧放松,Mobility & Prehab,Mobility,other,quadriceps;abductors,hip_mobility,other,Beginner,Endurance & Prehab,2,45s/side,30,5,,泡沫轴滚大腿|阔筋膜张肌放松|Foam Roll Quads|IT Band Foam Roll,大跑量与骑行后缓解大腿前外侧软组织紧张
+single-leg-balance-hold,Single-Leg Balance & Proprioception Hold,单腿闭眼平衡稳定,Mobility & Prehab,Mobility,other,calves;glutes;abductors,ankle_stabilizers,bodyweight,Beginner,Endurance & Prehab,3,30s/side,30,5,,单脚站立平衡|踝本体感觉|Single Leg Balance,强化踝关节本体感觉，预防越野跑反复崴脚
+a-skip-drill,Running A-Skip Coordination Drill,A-Skip 跑姿协调弹跳,Plyometrics & Conditioning,Plyometric,other,calves;quadriceps;glutes,hip_flexors,bodyweight,Beginner,Endurance & Prehab,3,30s,45,6,,A字跳|跑步协调练习|A-Skip|A Skips,强化高抬腿与积极扒地节奏的经典跑姿技术练习
+b-skip-drill,Running B-Skip Extension Drill,B-Skip 跑姿展腿扒地,Plyometrics & Conditioning,Plyometric,other,hamstrings;calves;glutes,hip_flexors,bodyweight,Intermediate,Endurance & Prehab,3,30s,45,6-7,,B字跳|扒地练习|B-Skip|B Skips,训练摆动腿前伸与主动后扒着地的跑步经济性
+banded-hip-flexor-march,Standing Banded Hip Flexor March,弹力带站姿高抬腿抗阻,Mobility & Prehab,Isolation,other,abdominals;quadriceps,hip_flexors,resistance_band,Beginner,Endurance & Prehab,3,12-15 reps/side,45,7,,弹力带屈髋|Psoas March|Banded Hip Flexor Raise,强化髂腰肌力量，提升高速跑提腿效率

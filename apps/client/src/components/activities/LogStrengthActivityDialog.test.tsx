@@ -528,9 +528,11 @@ describe("LogStrengthActivityDialog", () => {
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Barbell Back Squat" }),
-    ).toHaveTextContent("Personal preset · 3 sets");
+    const squatButton = screen.getByRole("button", {
+      name: "Barbell Back Squat",
+    });
+    expect(squatButton).toHaveTextContent("Personal preset");
+    expect(squatButton).toHaveTextContent("3 sets");
     fireEvent.click(
       await screen.findByRole("button", { name: "Barbell Back Squat" }),
     );

@@ -6484,13 +6484,41 @@
         "arms": "팔",
         "legs": "하체·둔근",
         "core": "코어",
-        "unclassified": "미분류"
+        "unclassified": "미분류",
+        "other": "전신 및 기타"
       },
       "equipment": {
         "cable": "케이블",
         "suspension_trainer": "서스펜션 트레이너",
         "medicine_ball": "메디신볼",
-        "box": "박스"
+        "box": "박스",
+        "smith_machine": "스미스 머신",
+        "plate": "원판",
+        "suspension": "서스펜션",
+        "other": "기타"
+      },
+      "allInSection": "{section} 전체",
+      "muscles": {
+        "chest": "가슴",
+        "lats": "광배근",
+        "upper_back": "등 상부",
+        "traps": "승모근",
+        "lower_back": "허리",
+        "shoulders": "어깨",
+        "biceps": "이두근",
+        "triceps": "삼두근",
+        "forearms": "전완근",
+        "quadriceps": "대퇴사두근",
+        "hamstrings": "햄스트링",
+        "glutes": "둔근",
+        "abductors": "외전근",
+        "adductors": "내전근",
+        "calves": "종아리",
+        "abdominals": "복근/코어",
+        "full_body": "전신",
+        "cardio": "유산소",
+        "neck": "목",
+        "other": "기타/가동성"
       }
     },
     "table": {
@@ -6499,7 +6527,12 @@
       "actions": "작업",
       "reps": "{value}회",
       "seconds": "{value}초"
-    }
+    },
+    "popularSection": "인기 운동",
+    "allExercisesSection": "전체 운동",
+    "personalSection": "개인 프리셋",
+    "anatomyFront": "전면",
+    "anatomyBack": "후면"
   },
   "StrengthCatalog": {
     "equipment": {

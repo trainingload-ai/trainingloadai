@@ -24,10 +24,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useStore } from "@/lib/store";
-import {
-  getStrengthEquipmentKey,
-  getStrengthExerciseKey,
-} from "@/lib/strength-catalog";
+import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { useStrengthLibraryLabels } from "../strength-library/strength-library-labels";
 import {
   appendStrengthPlanSet,
   strengthPlanSetRows,
@@ -63,8 +62,8 @@ export function StrengthWorkoutBuilder({
   const t = useTranslations("WorkoutEditor.strength");
   const log = useTranslations("LogStrengthActivityDialog");
   const editor = useTranslations("WorkoutEditor");
-  const catalog = useTranslations("StrengthCatalog.exercise");
-  const equipment = useTranslations("StrengthCatalog.equipment");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const { equipmentLabel } = useStrengthLibraryLabels();
   const [localPicker, setLocalPicker] = useState(false);
   const [editing, setEditing] = useState<{
     exerciseIndex: number;
@@ -164,18 +163,14 @@ export function StrengthWorkoutBuilder({
       <SortableWorkoutList
         items={value.exercises}
         disabled={readOnly || mobile}
-        label={(exercise) => {
-          const key = getStrengthExerciseKey(exercise);
-          return key ? catalog(key) : exercise.name;
-        }}
+        label={(exercise) => localizeExerciseName(exercise)}
         onChange={(exercises) => onChange({ ...value, exercises })}
       >
       {(exercise, exerciseIndex, dragHandle) => {
         if (!exercise.name.trim()) return null;
-        const key = getStrengthExerciseKey(exercise);
-        const name = key ? catalog(key) : exercise.name;
+        const name = localizeExerciseName(exercise);
         const equipmentKey = exercise.equipmentCode
-          ? getStrengthEquipmentKey(exercise.equipmentCode)
+          ? normalizeStrengthEquipment(exercise.equipmentCode)
           : null;
         const rows = strengthPlanSetRows(exercise);
         const showLoad = rows.some(
@@ -201,7 +196,7 @@ export function StrengthWorkoutBuilder({
               {equipmentKey || !showLoad ? (
                 <span className="text-xs text-muted-foreground">
                   {equipmentKey
-                    ? equipment(equipmentKey)
+                    ? equipmentLabel(equipmentKey)
                     : log("load.bodyweight")}
                 </span>
               ) : null}

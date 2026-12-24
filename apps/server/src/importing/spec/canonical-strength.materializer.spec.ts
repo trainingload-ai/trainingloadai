@@ -1,8 +1,10 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import {
+  FIT_EXERCISE_CODES,
   projectCanonicalStrengthExercises,
   replaceCanonicalStrengthRows,
 } from '../canonical-strength.materializer';
+import { findBuiltInStrengthExercise } from '@trainingloadai/shared/strength-exercise-catalog';
 import type { CanonicalStrengthSet } from '../canonical-activity.types';
 
 const phases: CanonicalStrengthSet[] = [
@@ -133,5 +135,44 @@ describe('canonical FIT strength projection', () => {
         }),
       ]),
     });
+  });
+
+  it('maps 60+ Garmin FIT strength exercises to valid built-in catalog entries', () => {
+    const entries = Object.entries(FIT_EXERCISE_CODES);
+    expect(entries.length).toBeGreaterThanOrEqual(60);
+
+    // Original 8 mappings remain preserved
+    expect(FIT_EXERCISE_CODES.barbellDeadlift).toBe('deadlift');
+    expect(FIT_EXERCISE_CODES.benchPress).toBe('benchPress');
+    expect(FIT_EXERCISE_CODES.hipRaise).toBe('hipThrust');
+    expect(FIT_EXERCISE_CODES.shoulderPress).toBe('overheadPress');
+    expect(FIT_EXERCISE_CODES.squat).toBe('squat');
+
+    const unresolved = entries.filter(
+      ([, code]) =>
+        findBuiltInStrengthExercise({ exerciseCode: code, name: '' }) === null,
+    );
+    expect(unresolved).toEqual([]);
+
+    const projected = projectCanonicalStrengthExercises([
+      {
+        sequenceIndex: 0,
+        setType: 'ACTIVE',
+        repetitions: 12,
+        weightKg: 35,
+        exercises: [{ category: 'tricepsExtension', name: 'tricepsPressdown' }],
+      },
+      {
+        sequenceIndex: 1,
+        setType: 'ACTIVE',
+        repetitions: 10,
+        weightKg: 50,
+        exercises: [{ category: 'pullUp', name: 'latPulldown' }],
+      },
+    ]);
+    expect(projected.map((item) => item.exerciseCode)).toEqual([
+      'triceps-pushdown',
+      'lat_pulldown',
+    ]);
   });
 });

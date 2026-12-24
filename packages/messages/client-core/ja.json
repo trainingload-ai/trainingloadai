@@ -6445,13 +6445,41 @@
         "arms": "腕",
         "legs": "脚・臀部",
         "core": "体幹",
-        "unclassified": "未分類"
+        "unclassified": "未分類",
+        "other": "全身・その他"
       },
       "equipment": {
         "cable": "ケーブル",
         "suspension_trainer": "サスペンショントレーナー",
         "medicine_ball": "メディシンボール",
-        "box": "ボックス"
+        "box": "ボックス",
+        "smith_machine": "スミスマシン",
+        "plate": "プレート",
+        "suspension": "サスペンション",
+        "other": "その他"
+      },
+      "allInSection": "{section}すべて",
+      "muscles": {
+        "chest": "胸",
+        "lats": "広背筋",
+        "upper_back": "上背部",
+        "traps": "僧帽筋",
+        "lower_back": "腰・下背部",
+        "shoulders": "肩",
+        "biceps": "上腕二頭筋",
+        "triceps": "上腕三頭筋",
+        "forearms": "前腕",
+        "quadriceps": "大腿四頭筋",
+        "hamstrings": "ハムストリング",
+        "glutes": "臀部",
+        "abductors": "外転筋",
+        "adductors": "内転筋",
+        "calves": "ふくらはぎ",
+        "abdominals": "腹筋・体幹",
+        "full_body": "全身",
+        "cardio": "有酸素",
+        "neck": "首",
+        "other": "その他・モビリティ"
       }
     },
     "table": {
@@ -6460,7 +6488,12 @@
       "actions": "操作",
       "reps": "{value} 回",
       "seconds": "{value} 秒"
-    }
+    },
+    "popularSection": "人気の種目",
+    "allExercisesSection": "すべての種目",
+    "personalSection": "マイプリセット",
+    "anatomyFront": "前面",
+    "anatomyBack": "背面"
   },
   "StrengthCatalog": {
     "equipment": {

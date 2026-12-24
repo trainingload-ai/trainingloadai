@@ -74,6 +74,10 @@ import {
   type StrengthLogValueDraft,
 } from "./strength-log-value-sheet";
 import {
+  builtInStrengthExerciseCode,
+  findBuiltInStrengthExercise,
+} from "@shared/strength-exercise-catalog";
+import {
   getStrengthExerciseKey,
   getStrengthExerciseCode,
 } from "@/lib/strength-catalog";
@@ -634,10 +638,19 @@ export function LogStrengthActivityDialog({
 
     const payloadExercises: ActivityStrengthExerciseV1[] = validExercises.map(
       (ex) => {
-        const matchedKey = getStrengthExerciseKey({ name: ex.name.trim() });
+        const matchedBuiltin = findBuiltInStrengthExercise({
+          name: ex.name.trim(),
+        });
+        const matchedKey = matchedBuiltin
+          ? null
+          : getStrengthExerciseKey({ name: ex.name.trim() });
         const exerciseCode =
           ex.exerciseCode ||
-          (matchedKey ? getStrengthExerciseCode(matchedKey) : undefined);
+          (matchedBuiltin
+            ? builtInStrengthExerciseCode(matchedBuiltin)
+            : matchedKey
+              ? getStrengthExerciseCode(matchedKey)
+              : undefined);
         const mappedSets: ActivityStrengthSetV1[] = ex.sets.map((set, idx) => {
           const parsedAmount = set.amount.trim()
             ? Math.max(0, Math.round(Number(set.amount)))

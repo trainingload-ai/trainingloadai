@@ -149,9 +149,11 @@ describe("client personal exercise library", () => {
     expect(
       screen.getByRole("searchbox", { name: "Search exercises" }),
     ).toHaveValue("");
-    expect(
-      screen.getByRole("list", { name: "Choose an exercise" }).children,
-    ).toHaveLength(150);
+    const chooseList = screen.getByRole("list", { name: "Choose an exercise" });
+    expect(within(chooseList).getByText("Popular exercises")).toBeInTheDocument();
+    expect(within(chooseList).getAllByRole("button").length).toBeGreaterThanOrEqual(
+      360,
+    );
     expect(fixture.change).not.toHaveBeenCalled();
   }, 15_000);
 
@@ -267,7 +269,7 @@ describe("client personal exercise library", () => {
     expect(within(table).getByRole("rowheader")).toHaveTextContent(
       "Barbell Back Squat",
     );
-    expect(table).toHaveTextContent("Legs & glutes");
+    expect(table).toHaveTextContent("Quadriceps");
     expect(table).toHaveTextContent("3 sets · 1 × 12 reps / 2 × 10 reps");
     await user.click(screen.getByRole("combobox", { name: "Equipment" }));
     await user.click(screen.getByRole("option", { name: "Dumbbells" }));

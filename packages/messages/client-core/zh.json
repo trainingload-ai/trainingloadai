@@ -6924,13 +6924,41 @@
         "arms": "手臂",
         "legs": "腿臀",
         "core": "核心",
-        "unclassified": "未分类"
+        "unclassified": "未分类",
+        "other": "全身与其他"
       },
       "equipment": {
         "cable": "绳索/龙门架",
         "suspension_trainer": "悬吊训练带",
         "medicine_ball": "药球",
-        "box": "跳箱"
+        "box": "跳箱",
+        "smith_machine": "史密斯机",
+        "plate": "杠铃片",
+        "suspension": "悬吊训练带",
+        "other": "其他器材"
+      },
+      "allInSection": "全部{section}",
+      "muscles": {
+        "chest": "胸部",
+        "lats": "背阔肌",
+        "upper_back": "上背部",
+        "traps": "斜方肌",
+        "lower_back": "下背部",
+        "shoulders": "肩部",
+        "biceps": "二头肌",
+        "triceps": "三头肌",
+        "forearms": "前臂",
+        "quadriceps": "股四头肌",
+        "hamstrings": "腘绳肌",
+        "glutes": "臀肌",
+        "abductors": "外展肌",
+        "adductors": "内收肌",
+        "calves": "小腿",
+        "abdominals": "腹肌/核心",
+        "full_body": "全身/爆发",
+        "cardio": "有氧/体能",
+        "neck": "颈部",
+        "other": "其他/灵活性"
       }
     },
     "table": {
@@ -6939,7 +6967,12 @@
       "actions": "操作",
       "reps": "{value} 次",
       "seconds": "{value} 秒"
-    }
+    },
+    "popularSection": "热门动作",
+    "allExercisesSection": "全部动作",
+    "personalSection": "个人预设",
+    "anatomyFront": "正面",
+    "anatomyBack": "背面"
   },
   "StrengthCatalog": {
     "equipment": {

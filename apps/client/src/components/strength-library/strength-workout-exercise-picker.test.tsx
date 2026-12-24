@@ -165,13 +165,16 @@ describe("the unified workout exercise library", () => {
       screen.getByRole("list", { name: "Choose an exercise" }),
     ).getAllByRole("button");
     expect(
-      choices.map((choice) => choice.getAttribute("aria-label")).sort(),
-    ).toEqual([
-      "Barbell Back Squat",
-      "Barbell Front Squat",
-      "Barbell Pause Squat",
-      "Box Squat",
-    ]);
+      choices.map((choice) => choice.getAttribute("aria-label")),
+    ).toEqual(
+      expect.arrayContaining([
+        "Barbell Back Squat",
+        "Barbell Front Squat",
+        "Barbell Pause Squat",
+        "Box Squat",
+        "Barbell Zercher Squat",
+      ]),
+    );
 
     fireEvent.click(bodyPart);
     const reopened = screen.getByRole("dialog", { name: "Body part" });
@@ -308,7 +311,13 @@ describe("the unified workout exercise library", () => {
 
     const list = screen.getByRole("list", { name: "Choose an exercise" });
     expect(list).toHaveClass("pc:bg-transparent", "space-y-1");
+    expect(
+      within(list).getByText("Popular exercises"),
+    ).toBeInTheDocument();
     const firstItem = within(list).getAllByRole("button")[0];
     expect(firstItem).toHaveClass("rounded-control", "pc:hover:bg-surface");
+    expect(
+      firstItem.querySelector('[data-slot="muscle-anatomy-badge"]'),
+    ).not.toBeNull();
   });
 });

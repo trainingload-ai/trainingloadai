@@ -6,10 +6,9 @@ import { useTranslations } from "next-intl";
 import type { PlanWorkout, PlanSportType } from "@/api/plans";
 import type { ParsedPlan } from "@/api/workout";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
-import {
-  getStrengthExerciseKey,
-  getStrengthEquipmentKey,
-} from "@/lib/strength-catalog";
+import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
+import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import type {
   StrengthLoadV1,
   StrengthSetGroupIrV1,
@@ -112,8 +111,8 @@ function StrengthRenderer({
   density: WorkoutRendererDensity;
 }) {
   const t = useTranslations("WorkoutEditor.strength.preview");
-  const tCatalog = useTranslations("StrengthCatalog.exercise");
-  const tEquipment = useTranslations("StrengthCatalog.equipment");
+  const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const { equipmentLabel } = useStrengthLibraryLabels();
   const tSetType = useTranslations("LogStrengthActivityDialog.setType");
   const sheet = density === "SHEET";
   const strengthSummary = summary?.kind === "STRENGTH" ? summary : null;
@@ -165,10 +164,10 @@ function StrengthRenderer({
       ) : null}
       <div className="space-y-3">
         {visibleExercises.map((exercise, exerciseIndex) => {
-          const exerciseKey = getStrengthExerciseKey(exercise);
-          const exerciseName = exerciseKey
-            ? tCatalog(exerciseKey)
-            : exercise.name;
+          const exerciseName = localizeExerciseName(exercise);
+          const normalizedEquipment = normalizeStrengthEquipment(
+            exercise.equipmentCode,
+          );
           return (
             <div
               key={exercise.id ?? `${exercise.name}-${exerciseIndex}`}
@@ -183,10 +182,8 @@ function StrengthRenderer({
               </div>
               {sheet && exercise.equipmentCode ? (
                 <div className="mt-1 text-caption text-muted-foreground">
-                  {getStrengthEquipmentKey(exercise.equipmentCode)
-                    ? tEquipment(
-                        getStrengthEquipmentKey(exercise.equipmentCode)!,
-                      )
+                  {normalizedEquipment
+                    ? equipmentLabel(normalizedEquipment)
                     : exercise.equipmentCode}
                 </div>
               ) : null}
