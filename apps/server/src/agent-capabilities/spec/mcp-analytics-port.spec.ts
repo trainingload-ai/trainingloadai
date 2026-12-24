@@ -107,9 +107,9 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
       missingScopeCount: 2,
       requestId: 'mcp-auth-req-001',
     });
-    expect(JSON.stringify((analytics.trackAuthFailed as jest.Mock).mock.calls)).not.toContain(
-      'tl_mcp_TOP_SECRET_CANARY_999',
-    );
+    expect(
+      JSON.stringify((analytics.trackAuthFailed as jest.Mock).mock.calls),
+    ).not.toContain('tl_mcp_TOP_SECRET_CANARY_999');
   });
 
   it('reports tool executions asynchronously without blocking or including raw tool arguments', async () => {
@@ -140,8 +140,13 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
       evaluate: () => ({ allowed: true }),
     };
     const results = {
-      success: (_definition: unknown, structuredContent: Record<string, unknown>) => ({
-        content: [{ type: 'text' as const, text: JSON.stringify(structuredContent) }],
+      success: (
+        _definition: unknown,
+        structuredContent: Record<string, unknown>,
+      ) => ({
+        content: [
+          { type: 'text' as const, text: JSON.stringify(structuredContent) },
+        ],
         structuredContent,
       }),
       error: (code: string, message: string) => ({
@@ -152,7 +157,12 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
     };
     const guard = {
       enter: async () => ({ release: async () => undefined }),
-      runPlanWrite: async (_c: unknown, _n: string, _a: unknown, fn: () => unknown) => fn(),
+      runPlanWrite: async (
+        _c: unknown,
+        _n: string,
+        _a: unknown,
+        fn: () => unknown,
+      ) => fn(),
     };
     const audit = {
       record: jest.fn(async () => undefined),
@@ -318,6 +328,125 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
     expect(analytics.trackAuthFailed).not.toHaveBeenCalled();
   });
 
+  it('preserves 401 WWW-Authenticate, 580-byte JSON body, and trackAuthFailed contract for unauthenticated and expired OAuth tokens', async () => {
+    const previousAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = 'https://app.trainingload.ai';
+    try {
+      const analytics: McpAnalyticsPort = {
+        trackInitialized: jest.fn(),
+        trackToolCalled: jest.fn(),
+        trackAuthFailed: jest.fn(),
+      };
+      const bearer = {
+        verifyRequestDetailed: jest.fn(async () => ({
+          ok: false as const,
+          reason: 'invalid_token' as const,
+          authMethod: 'oauth2' as const,
+        })),
+        unauthorizedHeader: jest.fn(
+          (
+            _req: unknown,
+            options: {
+              resourcePath?: string;
+              requiredScopes?: string[];
+              error?: string;
+              errorDescription?: string;
+            },
+          ) => {
+            const parts = [
+              `resource_metadata="https://api.trainingload.ai/.well-known/oauth-protected-resource${options.resourcePath}"`,
+              `error="${options.error}"`,
+              `error_description="${options.errorDescription}"`,
+            ];
+            if (options.requiredScopes?.length) {
+              parts.push(`scope="${options.requiredScopes.join(' ')}"`);
+            }
+            return `Bearer ${parts.join(', ')}`;
+          },
+        ),
+        hasOAuthSupport: () => true,
+      };
+      const controller = new McpController(
+        bearer as never,
+        { handle: jest.fn() } as never,
+        'cloud',
+        analytics,
+      );
+
+      const unauthStatus = jest.fn().mockReturnThis();
+      const unauthSetHeader = jest.fn().mockReturnThis();
+      const unauthJson = jest.fn().mockReturnThis();
+      await controller.handle(
+        undefined,
+        {
+          headers: {
+            'content-type': 'application/json',
+            host: 'api.trainingload.ai',
+          },
+          requestId: 'mcp-unauth-580',
+        } as never,
+        {
+          status: unauthStatus,
+          setHeader: unauthSetHeader,
+          json: unauthJson,
+        } as never,
+      );
+
+      expect(unauthStatus).toHaveBeenCalledWith(401);
+      expect(unauthSetHeader).toHaveBeenCalledWith(
+        'WWW-Authenticate',
+        expect.stringContaining(
+          'resource_metadata="https://api.trainingload.ai/.well-known/oauth-protected-resource/mcp"',
+        ),
+      );
+      expect(unauthSetHeader).toHaveBeenCalledWith(
+        'WWW-Authenticate',
+        expect.stringContaining('scope="'),
+      );
+      expect(
+        Buffer.byteLength(JSON.stringify(unauthJson.mock.calls[0]?.[0])),
+      ).toBe(580);
+      expect(analytics.trackAuthFailed).not.toHaveBeenCalled();
+
+      const expiredStatus = jest.fn().mockReturnThis();
+      const expiredSetHeader = jest.fn().mockReturnThis();
+      const expiredJson = jest.fn().mockReturnThis();
+      await controller.handle(
+        'Bearer expired-oauth-token',
+        {
+          headers: {
+            'content-type': 'application/json',
+            host: 'api.trainingload.ai',
+          },
+          requestId: 'mcp-expired-580',
+        } as never,
+        {
+          status: expiredStatus,
+          setHeader: expiredSetHeader,
+          json: expiredJson,
+        } as never,
+      );
+
+      expect(expiredStatus).toHaveBeenCalledWith(401);
+      expect(expiredSetHeader).toHaveBeenCalledWith(
+        'WWW-Authenticate',
+        'Bearer resource_metadata="https://api.trainingload.ai/.well-known/oauth-protected-resource/mcp", error="invalid_token", error_description="Connect or reconnect Trainingload.ai in your AI client and approve access again"',
+      );
+      expect(
+        Buffer.byteLength(JSON.stringify(expiredJson.mock.calls[0]?.[0])),
+      ).toBe(580);
+      expect(analytics.trackAuthFailed).toHaveBeenCalledWith({
+        reason: 'invalid_token',
+        authMethod: 'oauth2',
+        missingScopeCount: 0,
+        requestId: 'mcp-expired-580',
+      });
+    } finally {
+      if (previousAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = previousAppUrl;
+    }
+  });
+
   it('propagates requestId and emits trackToolCalled error analytics from auditSdkFailure', async () => {
     const analytics: McpAnalyticsPort = {
       trackInitialized: jest.fn(),
@@ -336,8 +465,16 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
       requiredScopes: ['training:read'],
     };
     const service = new McpServerService(
-      { get: () => definition, definitions: () => [], listTools: () => [] } as never,
-      { get: () => definition, definitions: () => [], listTools: () => [] } as never,
+      {
+        get: () => definition,
+        definitions: () => [],
+        listTools: () => [],
+      } as never,
+      {
+        get: () => definition,
+        definitions: () => [],
+        listTools: () => [],
+      } as never,
       audit as never,
       analytics,
     );

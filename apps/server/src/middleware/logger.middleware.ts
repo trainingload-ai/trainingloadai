@@ -63,18 +63,21 @@ export class LoggerMiddleware implements NestMiddleware {
       '/api/self-host/bootstrap',
     );
     const isPersonalIntegrationRoute = isPersonalProviderPath(requestPath);
+    const isMcpEndpoint = /^\/mcp\/?$/.test(requestPath);
+    const isUnauthenticatedMcpProbe =
+      isMcpEndpoint && !req.get('authorization')?.trim();
     const isPrivacyRestricted =
       isPublicAiReview ||
       isIntervalsIcuWebhook ||
       isSensitiveBearerRoute ||
       isSensitiveOperationsRoute ||
       isPersonalIntegrationRoute ||
-      /^\/mcp\/?$/.test(requestPath) ||
+      isMcpEndpoint ||
       isSelfHostBootstrapRoute;
     const declaredBodyBytes = req.get('content-length') || 'unknown';
 
     // 记录请求开始
-    if (!isHealthCheck) {
+    if (!isHealthCheck && !isUnauthenticatedMcpProbe) {
       this.logger.log(
         isPrivacyRestricted
           ? `[请求开始] ${method} ${requestPath} - privacy=restricted${
@@ -122,6 +125,8 @@ export class LoggerMiddleware implements NestMiddleware {
       const route = resolveMatchedRouteTemplate(req);
       const userId = extractRequestUserId(req);
       const isSlowRequest = duration >= 2000;
+      const shouldDowngradeUnauthenticatedMcp401 =
+        isUnauthenticatedMcpProbe && statusCode === 401 && !isSlowRequest;
       setRequestContextRoute(route);
 
       const logMessage = `[请求结束] ${method} ${requestPath} ${statusCode} ${
@@ -130,6 +135,8 @@ export class LoggerMiddleware implements NestMiddleware {
 
       // 异常详情及严重级别由全局异常过滤器统一记录，访问日志只记录结果。
       // 避免同一个 4xx/5xx 请求在服务、过滤器和中间件中重复记为 ERROR。
+      // Downgrade non-slow unauthenticated /mcp 401 discovery probes to debug
+      // so routine client discovery does not crowd production container logs.
       if (resolveLogFormat() === 'json') {
         const entry = {
           message: logMessage,
@@ -143,11 +150,15 @@ export class LoggerMiddleware implements NestMiddleware {
         };
         if (isSlowRequest) {
           this.logger.warn(entry);
+        } else if (shouldDowngradeUnauthenticatedMcp401) {
+          this.logger.debug(entry);
         } else {
           this.logger.log(entry);
         }
       } else if (isSlowRequest) {
         this.logger.warn(`${logMessage} [SLOW]`);
+      } else if (shouldDowngradeUnauthenticatedMcp401) {
+        this.logger.debug(logMessage);
       } else {
         this.logger.log(logMessage);
       }
