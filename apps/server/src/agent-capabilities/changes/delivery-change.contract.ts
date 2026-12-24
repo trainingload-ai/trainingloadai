@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  PLAN_SYNC_PROVIDERS,
+  planSyncProviderSchema,
+} from '../plan-sync/plan-sync.contract';
 
 const typedWorkoutId = z
   .string()
@@ -10,7 +14,7 @@ const connectionTargetId = z
   .regex(/^[A-Za-z0-9_-]{1,128}$/)
   .refine(
     (value) =>
-      !['garmin', 'suunto', 'wahoo', 'coros', 'intervals_icu'].includes(
+      !(PLAN_SYNC_PROVIDERS as readonly string[]).includes(
         value.toLowerCase(),
       ),
     {
@@ -20,13 +24,7 @@ const connectionTargetId = z
   )
   .describe('Exact third-party connection ID (never a bare provider name).');
 
-export const deliveryProviderSchema = z.enum([
-  'garmin',
-  'suunto',
-  'wahoo',
-  'coros',
-  'intervals_icu',
-]);
+export const deliveryProviderSchema = planSyncProviderSchema;
 
 export const deliveryTargetStatusSchema = z.enum([
   'pending',

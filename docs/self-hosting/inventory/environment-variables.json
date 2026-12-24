@@ -3376,19 +3376,19 @@
       "references": [
         {
           "file": "apps/server/src/agent-capabilities/changes/calendar-changes.service.ts",
-          "line": 818
+          "line": 824
         },
         {
           "file": "apps/server/src/agent-capabilities/changes/calendar-changes.service.ts",
-          "line": 1528
+          "line": 1534
         },
         {
           "file": "apps/server/src/agent-capabilities/changes/delivery-changes.service.ts",
-          "line": 680
+          "line": 686
         },
         {
           "file": "apps/server/src/agent-capabilities/changes/delivery-changes.service.ts",
-          "line": 1187
+          "line": 1193
         }
       ]
     },

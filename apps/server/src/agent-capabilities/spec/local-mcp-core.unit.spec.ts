@@ -28,7 +28,11 @@ import {
   PlanSyncPlatformRegistry,
   mappingSyncStateToResult,
 } from '../plan-sync/plan-sync-platform.registry';
-import { planSyncPlatformCapabilitiesSchema } from '../plan-sync/plan-sync.contract';
+import {
+  PLAN_SYNC_PROVIDERS,
+  planSyncPlatformCapabilitiesSchema,
+} from '../plan-sync/plan-sync.contract';
+import { deliveryFacts } from '../preview/delivery-facts';
 import { settingsIntegrationsUrl } from '../plan-sync/plan-sync-error.mapper';
 import { InMemoryCapabilityAdmissionStore } from '../capability-admission.store';
 import { buildMcpSetupGuideMarkdown } from '../mcp-setup-guide.builder';
@@ -567,7 +571,15 @@ describe('Local MCP Core units', () => {
         {} as never,
         {} as never,
       );
-      for (const provider of ['garmin', 'coros', 'suunto', 'wahoo'] as const) {
+      for (const provider of [
+        'garmin',
+        'coros',
+        'suunto',
+        'wahoo',
+        'hevy',
+        'lyfta',
+        'wger',
+      ] as const) {
         const caps = await registry.get(provider).describeCapabilities('user-1');
         expect(() => planSyncPlatformCapabilitiesSchema.parse(caps)).not.toThrow();
         expect(caps.supported).toBe(false);
@@ -707,6 +719,110 @@ describe('Local MCP Core units', () => {
             typeof z.paceRangePerKm === 'string',
         ),
       ).toBe(true);
+    });
+  });
+
+  describe('deliveryFacts optional strength provider feature-gate fail-closed', () => {
+    it('hides disabled hevy/lyfta/wger connections from targets and rejects explicit requests with INTEGRATION_DISABLED', async () => {
+      expect(PLAN_SYNC_PROVIDERS).toEqual(
+        expect.arrayContaining(['hevy', 'lyfta', 'wger']),
+      );
+      const tx = {
+        externalProviderConnection: {
+          findMany: jest.fn(async () => [
+            {
+              id: 'conn-hevy-1',
+              provider: 'hevy',
+              status: 'ACTIVE',
+              region: 'global',
+              externalAthleteId: 'hevy-u1',
+              metadata: { planSync: { exportPlannedWorkouts: true } },
+              updatedAt: new Date('2026-12-24T00:00:00.000Z'),
+              planSyncState: null,
+            },
+            {
+              id: 'conn-intervals-1',
+              provider: 'intervals_icu',
+              status: 'ACTIVE',
+              region: 'global',
+              externalAthleteId: 'icu-u1',
+              metadata: { planSync: { exportPlannedWorkouts: true } },
+              updatedAt: new Date('2026-12-24T00:00:00.000Z'),
+              planSyncState: null,
+            },
+          ]),
+        },
+        planWorkoutExternalMapping: {
+          findMany: jest.fn(async () => []),
+        },
+        userSetting: {
+          findUnique: jest.fn(async () => null),
+        },
+      };
+
+      const disabledConfig = {
+        get: jest.fn(() => false),
+      };
+      const factsDisabled = await deliveryFacts(
+        tx as never,
+        'u-1',
+        ['pw-1'],
+        disabledConfig as never,
+      );
+      expect(factsDisabled.targetSnapshots.map((t) => t.connectionId)).toEqual([
+        'conn-intervals-1',
+      ]);
+      const editDisabled = factsDisabled.forEdit('pw-1', {
+        mode: 'only',
+        targets: ['conn-hevy-1'],
+      });
+      expect(editDisabled.reasons).toContain('INTEGRATION_DISABLED');
+      expect(editDisabled.platforms.map((p) => p.targetId)).toEqual([
+        'conn-intervals-1',
+      ]);
+
+      const enabledConfig = {
+        get: jest.fn((key: string) => key === 'hevy.enabled'),
+      };
+      const factsEnabled = await deliveryFacts(
+        tx as never,
+        'u-1',
+        ['pw-1'],
+        enabledConfig as never,
+        {
+          extraCompilers: {
+            compile: async () => null,
+            loadDeliveryFactsContext: async () => ({
+              extraBindingParts: [null],
+              resolveRegion: (_p, c) => c.region,
+              isAutomaticExportEnabled: () => true,
+              resolveAuthEpoch: () => null,
+              resolveBindingEpoch: () => undefined,
+              isInFlight: () => false,
+              isTrackedWorkout: () => false,
+              assessUnavailable: ({ provider, config: cfg }) =>
+                provider === 'hevy' && cfg?.get<boolean>('hevy.enabled') !== true
+                  ? ['PROVIDER_DISABLED']
+                  : [],
+            }),
+          },
+        },
+      );
+      expect(factsEnabled.targetSnapshots.map((t) => t.connectionId)).toEqual([
+        'conn-hevy-1',
+        'conn-intervals-1',
+      ]);
+      const editEnabled = factsEnabled.forEdit('pw-1', {
+        mode: 'only',
+        targets: ['conn-hevy-1'],
+      });
+      expect(editEnabled.reasons).toEqual([]);
+      expect(
+        editEnabled.platforms.find((p) => p.targetId === 'conn-hevy-1'),
+      ).toMatchObject({
+        provider: 'hevy',
+        selected: true,
+      });
     });
   });
 });

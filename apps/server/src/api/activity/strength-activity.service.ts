@@ -24,6 +24,11 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { WorkoutPersistenceService } from '@/api/plan/workout-persistence.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  PLAN_WORKOUTS_CHANGED_EVENT,
+  PlanWorkoutsChangedEvent,
+} from '@/api/plan/events/plan.events';
 import { PlanLinkMatcherService } from '@/api/plan/plan-link-matcher.service';
 import { summarizeStrengthWorkout } from '@/api/workout/strength/strength-dsl';
 import { generateRandomDights } from '@/utils';
@@ -111,6 +116,7 @@ export class StrengthActivityService {
     private readonly planLinkMatcher: PlanLinkMatcherService,
     @Optional()
     private readonly strengthFusion?: StrengthDualRecordFusionService,
+    private readonly events?: EventEmitter2,
   ) {}
 
   /**
@@ -384,7 +390,22 @@ export class StrengthActivityService {
       };
     });
 
-    if (!result.workoutId) {
+    if (result.workoutId) {
+      await this.events
+        ?.emitAsync(
+          PLAN_WORKOUTS_CHANGED_EVENT,
+          new PlanWorkoutsChangedEvent(userId, 'manual_strength_log', [
+            result.workoutId,
+          ]),
+        )
+        .catch((error) => {
+          this.logger.warn(
+            `Failed to emit plan.workoutsChanged after manual strength log workoutId=${result.workoutId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+    } else {
       await this.planLinkMatcher
         .tryAutoLinkForActivity(result.activityId)
         .catch((error) => {
@@ -672,6 +693,23 @@ export class StrengthActivityService {
         affectedPipelines: ['TRAINING_LOAD', 'PMC'],
       });
     });
+
+    if (link?.planWorkoutId) {
+      await this.events
+        ?.emitAsync(
+          PLAN_WORKOUTS_CHANGED_EVENT,
+          new PlanWorkoutsChangedEvent(userId, 'manual_strength_log', [
+            link.planWorkoutId,
+          ]),
+        )
+        .catch((error) => {
+          this.logger.warn(
+            `Failed to emit plan.workoutsChanged after strength session finish workoutId=${link.planWorkoutId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+    }
 
     return {
       activityId: activity.id,

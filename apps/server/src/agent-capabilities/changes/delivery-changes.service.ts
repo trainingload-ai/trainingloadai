@@ -193,6 +193,12 @@ function siteSummary(
 
 function throwForDeliveryBlockers(blockers: string[]): never {
   const suffix = blockers.length ? ` (${blockers.join(', ')})` : '';
+  if (blockers.includes('INTEGRATION_DISABLED')) {
+    throw new CapabilityError(
+      'INTEGRATION_DISABLED',
+      `One or more requested target integrations are disabled on this server.${suffix}`,
+    );
+  }
   if (blockers.includes('WORKOUT_READ_ONLY_ORIGIN')) {
     throw new CapabilityError(
       'WORKOUT_READ_ONLY_ORIGIN',

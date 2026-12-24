@@ -88,6 +88,7 @@ export function buildActionableErrorMetadata(
       };
     }
     case 'CAPABILITY_NOT_AVAILABLE':
+    case 'INTEGRATION_DISABLED':
       return {
         category: 'user_action_required',
         agent_next_action: 'ask_user_to_check_account_or_settings',
