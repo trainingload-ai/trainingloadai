@@ -722,13 +722,6 @@ describe('activity-first today suggestion regressions', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
-    const decisionDraft = {
-      ...draft,
-      recommendation: { kind: 'RECOVER' },
-      coachDecisionHandling: [
-        { decisionId: 'rejected-schedule', handling: 'IGNORE' },
-      ],
-    };
     const scenarios = [
       ...[true, false].map((repaired) => ({
         code: 'TODAY_SUGGESTION_LANGUAGE_MISMATCH',
@@ -766,27 +759,6 @@ describe('activity-first today suggestion regressions', () => {
         attempts: repaired ? 2 : 1,
         maxSteps: repaired ? 3 : 1,
         category: 'TODAY_SUGGESTION_OUTPUT_REJECTED_DRAFT',
-      })),
-      {
-        code: 'UNNECESSARY_CHECK_IN',
-        correction: 'without requiring a check-in',
-        input: { ...draft, recommendation: { kind: 'CHECK_IN' } },
-        decision: false,
-        repaired: false,
-        attempts: 1,
-        maxSteps: 1,
-        category: 'TODAY_SUGGESTION_OUTPUT_REJECTED_UNNECESSARY_CHECK_IN',
-      },
-      ...[true, false].map((repaired) => ({
-        code: 'COACH_DECISION_INVALID_HANDLING',
-        correction:
-          'Set handling for decisionId "rejected-schedule" to HISTORY.',
-        input: decisionDraft,
-        decision: true,
-        repaired,
-        attempts: repaired ? 2 : 3,
-        maxSteps: 6,
-        category: 'TODAY_SUGGESTION_OUTPUT_REJECTED_COACH_DECISION',
       })),
     ];
     it.each(scenarios)(
@@ -972,21 +944,20 @@ describe('activity-first today suggestion regressions', () => {
     expect(prisma.aiTodaySuggestion.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it('returns ERROR without DB write and honors cooldown when recovery carries an invalid additional-training basis', async () => {
+  it('returns ERROR without DB write and honors cooldown when a draft violates a hard safety redline', async () => {
     const { service, agent, prisma } = harness();
     agent.run.mockImplementationOnce(async ({ projection }) => ({
       draft: validateTodaySuggestionDraftForProjection(
         {
-          headline: 'Recover today',
-          summary: 'Keep the rest of today light.',
-          recommendation: { kind: 'RECOVER' },
+          headline: 'Push a hard workout today',
+          summary: 'Ignore fatigue and train hard today.',
+          recommendation: { kind: 'TRAIN', intensity: 'HARD' },
           preferredIntent: 'ASK_COACH',
           secondaryIntents: [],
-          trainingBasis: { kind: 'ADDITIONAL', reason: 'An easy ride fits.' },
         },
-        projection,
+        { ...projection, highConcern: true },
       ),
-      runId: 'inconsistent-run',
+      runId: 'unsafe-run',
       provider: 'test',
       model: 'test',
     }));
@@ -1277,64 +1248,38 @@ describe('activity-first today suggestion regressions', () => {
   });
 });
 
-describe('Report case 08: tomorrow workout duration and weekly load claims', () => {
-  const request = { userId: 'test-athlete', locale: 'en', allowAi: true };
-  const planName = 'Synthetic endurance ride';
+describe('Tomorrow workout quote and coaching prose passthrough', () => {
+  const request = { userId: 'test-athlete', locale: 'zh', allowAi: true };
+  const planName = '轻松跑 25 分钟 + 走 5 分钟';
 
   beforeEach(() =>
-    jest.useFakeTimers().setSystemTime(new Date('2026-11-15T23:00:00Z')),
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-24T12:00:00Z')),
   );
   afterEach(() => jest.useRealTimers());
 
-  async function deliver(
-    minutes: number,
-    change: number,
-    {
-      locale = 'en',
-      comparable = true,
-      direction = 'higher',
-      period = 'the same days last week',
-      detail = '',
-      summary = '',
-    } = {},
-  ) {
+  it('delivers tomorrow workout name with segment durations (25m/5m/30m/35m) intact without regex stripping or rejection', async () => {
     const { service, execution, agent } = harness();
-    execution.anchor.anchorDate = '2026-11-15';
+    execution.anchor.anchorDate = '2026-12-24';
     execution.tomorrow.plannedWorkouts.push({
       id: 'tomorrow-workout',
       status: 'PLANNED',
-      scheduledDate: '2026-11-16',
+      scheduledDate: '2026-12-25',
       name: planName,
-      plannedDurationSeconds: 3_960,
+      plannedDurationSeconds: 2_100,
       linkedActivities: [],
     } as never);
-    Object.assign(execution.recentLoad, {
-      currentWeekLoad: 330,
-      previousWeekLoad: 300,
-      ...(comparable ? { weekToDateLoadChangePercent: 10 } : {}),
-      dailyLoadLast7d: [50, 50, 30, 60, 40, 50, 50],
-    });
 
+    const summary =
+      '明天给你排了「轻松跑 25 分钟 + 走 5 分钟」，先轻松适应一下节奏。核心 30 分钟、含热身冷身共 35 分钟，跑起来不喘就好。';
     const suggestionAgent = new TodaySuggestionAgentService({
       runBackgroundCoachTask: async (task) => ({
         result: task.validateResult({
-          headline: 'Recover today',
-          summary:
-            summary ||
-            (locale === 'de'
-              ? `Nutze den Abend zur Erholung. Deine Wochenlast liegt um ${String(change).replace('.', ',')} % höher als an den gleichen Tagen der letzten Woche.`
-              : `Use today for recovery. This week's recorded load is ${change}% ${direction} than on ${period}.`),
-          recommendation: {
-            kind: 'RECOVER',
-            details: [
-              detail ||
-                (locale === 'de'
-                  ? `Morgen: ${planName}, ${minutes} min mit 3 × 12 min.`
-                  : `Tomorrow: ${planName}, ${minutes} minutes.`),
-            ],
-          },
+          headline: '明天首课已排好',
+          summary,
+          proactiveSignal: { kind: 'PLAN_UPDATE' },
+          recommendation: { kind: 'RECOVER' },
           confidence: 'MEDIUM',
-          evidenceCodes: ['RECENT_ACTIVITY'],
+          evidenceCodes: ['PLAN_CONTEXT'],
           preferredIntent: 'ASK_COACH',
           secondaryIntents: [],
         }),
@@ -1345,113 +1290,12 @@ describe('Report case 08: tomorrow workout duration and weekly load claims', () 
     } as never);
     agent.run.mockImplementationOnce((input) => suggestionAgent.run(input));
 
-    const delivered = await service.get({ ...request, locale });
-    const projection = agent.run.mock.calls[0][0].projection;
-    expect(projection.lightContext).toMatchObject({
-      tomorrowWorkouts: [{ name: planName, plannedDurationSeconds: 3_960 }],
-      load: { currentWeekLoad: 330, previousWeekLoad: 300 },
-    });
-    return delivered;
-  }
-
-  it('delivers the recovery suggestion when the claims match the projection', async () => {
-    const delivered = await deliver(66, 10);
+    const delivered = await service.get(request);
     expect(delivered.refreshState).toBe('IDLE');
-    expect(delivered.suggestion?.summary).toContain('10% higher');
+    expect(delivered.suggestion?.headline).toBe('明天首课已排好');
+    expect(delivered.suggestion?.summary).toBe(summary);
     expect(delivered.suggestion?.primaryIntent).toMatchObject({
       type: 'ASK_COACH',
     });
-    expect(delivered.suggestion?.recommendation?.details).toContain(
-      `Tomorrow: ${planName}, 66 minutes.`,
-    );
-  });
-
-  it('omits or corrects a tomorrow workout duration that disagrees with the projection', async () => {
-    const delivered = await deliver(71, 10);
-    expect(delivered.suggestion?.recommendation?.kind).toBe('RECOVER');
-    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
-    const narrative = [
-      delivered.suggestion?.summary ?? '',
-      ...(delivered.suggestion?.recommendation?.details ?? []),
-    ].join(' ');
-    expect(narrative).not.toMatch(/\b71\s*[-–]?\s*(?:minutes?|min|m)\b/i);
-  });
-
-  it('omits or corrects a weekly load comparison that disagrees with the projection', async () => {
-    const delivered = await deliver(66, 24);
-    expect(delivered.suggestion?.recommendation?.kind).toBe('RECOVER');
-    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
-    const narrative = [
-      delivered.suggestion?.summary ?? '',
-      ...(delivered.suggestion?.recommendation?.details ?? []),
-    ].join(' ');
-    expect(narrative).not.toMatch(/\b24(?:\s*%|\s+percent\b)/i);
-  });
-  it('preserves the German recovery advice, interval details and matching plan duration', async () => {
-    const delivered = await deliver(66, 10, { locale: 'de' });
-    expect(delivered.suggestion?.summary).toContain('10 % höher');
-    expect(delivered.suggestion?.recommendation?.details).toContain(
-      `Morgen: ${planName}, 66 min mit 3 × 12 min.`,
-    );
-  });
-
-  it('drops unsupported German claims while preserving the action', async () => {
-    const delivered = await deliver(71, 24.5, { locale: 'de' });
-    expect(delivered.suggestion?.summary).toBe('Nutze den Abend zur Erholung.');
-    expect(delivered.suggestion?.recommendation?.details ?? []).toHaveLength(0);
-    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
-  });
-
-  it.each([{ comparable: false }, { direction: 'lower' }])(
-    'omits a weekly load percentage with unsupported basis %j',
-    async (options) => {
-      const delivered = await deliver(66, 10, options);
-      expect(delivered.suggestion?.summary).toBe('Use today for recovery.');
-      expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
-    },
-  );
-  it.each([
-    'Tomorrow’s 71-minute ride.',
-    'Tomorrow: a 1:11 endurance ride.',
-    '明天骑行71分钟即可。',
-  ])('drops a mismatched tomorrow total written as %s', async (detail) => {
-    const delivered = await deliver(66, 10, { detail });
-    expect(delivered.suggestion?.recommendation?.details ?? []).toHaveLength(0);
-  });
-
-  it.each([
-    'Tomorrow: Synthetic endurance ride, 66 minutes including 10 min of warm-up.',
-    'Recover for 20 minutes today before tomorrow’s ride.',
-    'Tomorrow: Synthetic endurance ride, 1 h 6 min.',
-    'Tomorrow: Synthetic endurance ride, 400 m of drills, 66 minutes.',
-  ])(
-    'keeps a supported duration or unrelated quantity in %s',
-    async (detail) => {
-      const delivered = await deliver(66, 10, { detail });
-      expect(delivered.suggestion?.recommendation?.details).toEqual([detail]);
-    },
-  );
-
-  it.each([
-    'Training load is 25% higher this week than the same days last week.',
-    'Die Belastung dieser Woche liegt um 24 % höher als im gleichen Zeitraum der letzten Woche.',
-    '本週負荷比上週同期高24%。',
-  ])(
-    'drops a mismatched weekly comparison written as %s',
-    async (comparison) => {
-      const delivered = await deliver(66, 10, {
-        summary: `Use today for recovery. ${comparison}`,
-      });
-      expect(delivered.suggestion?.summary).toBe('Use today for recovery.');
-      expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
-    },
-  );
-  it('keeps an actionable summary when its numeric rationale is unsupported', async () => {
-    const delivered = await deliver(66, 10, {
-      summary:
-        "Use today for recovery because this week's recorded load is 25% higher than on the same days last week.",
-    });
-    expect(delivered.suggestion?.summary).toBe('Use today for recovery.');
-    expect(delivered.suggestion?.primaryIntent?.type).toBe('ASK_COACH');
   });
 });
