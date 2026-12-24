@@ -291,56 +291,6 @@ export class AiController {
     });
   }
 
-  @Get('today-suggestion')
-  private resolveTodaySuggestionContractVersion(
-    value?: string | number | null,
-  ): 2 | 3 {
-    return value === 3 || value === '3' ? 3 : 2;
-  }
-
-  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
-  async getTodaySuggestion(
-    @CurrentUserId() userId: string,
-    @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
-    @Query('locale') localeQuery?: string,
-    @Query('timezone') timezoneQuery?: string,
-    @Query('cachedOnly') cachedOnlyQuery?: string,
-    @Query('contractVersion') contractVersionQuery?: string,
-  ) {
-    const allowAi = publicDemo
-      ? true
-      : await this.aiDataConsent.isGranted(userId);
-    const locale = resolveSupportedLocale(
-      localeQuery ?? I18nContext.current()?.lang,
-    );
-    const contractVersion =
-      this.resolveTodaySuggestionContractVersion(contractVersionQuery);
-    const cachedOnly = cachedOnlyQuery === '1' || cachedOnlyQuery === 'true';
-    const response = cachedOnly
-      ? await this.todaySuggestion.peekCached({
-          userId,
-          locale,
-          timezone: timezoneQuery,
-          allowAi,
-          publicDemo: Boolean(publicDemo),
-        })
-      : await this.todaySuggestion.get({
-          userId,
-          locale,
-          timezone: timezoneQuery,
-          allowAi,
-          allowWithoutConsent: Boolean(publicDemo),
-          publicDemo: Boolean(publicDemo),
-        });
-    if (contractVersion === 3) {
-      return response;
-    }
-    return this.todaySuggestion.toContractV2(response, {
-      locale,
-      cached: cachedOnly,
-    });
-  }
-
   @Post('today-suggestion')
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
   async postTodaySuggestion(
@@ -358,22 +308,37 @@ export class AiController {
     const contractVersion = this.resolveTodaySuggestionContractVersion(
       body.contractVersion ?? contractVersionQuery,
     );
-    const response = await this.todaySuggestion.get({
-      userId,
-      locale,
-      timezone: body.timezone,
-      location: body.location,
-      allowAi,
-      allowWithoutConsent: Boolean(publicDemo),
-      publicDemo: Boolean(publicDemo),
-    });
+    const cachedOnly = body?.cachedOnly === true;
+    const response = cachedOnly
+      ? await this.todaySuggestion.peekCached({
+          userId,
+          locale,
+          timezone: body.timezone,
+          allowAi,
+          publicDemo: Boolean(publicDemo),
+        })
+      : await this.todaySuggestion.get({
+          userId,
+          locale,
+          timezone: body.timezone,
+          location: body.location,
+          allowAi,
+          allowWithoutConsent: Boolean(publicDemo),
+          publicDemo: Boolean(publicDemo),
+        });
     if (contractVersion === 3) {
       return response;
     }
     return this.todaySuggestion.toContractV2(response, {
       locale,
-      cached: false,
+      cached: cachedOnly,
     });
+  }
+
+  private resolveTodaySuggestionContractVersion(
+    value?: string | number | null,
+  ): 2 | 3 {
+    return value === 3 || value === '3' ? 3 : 2;
   }
 
   @Post('today-suggestion/open')

@@ -142,12 +142,23 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     expect(res.pmcExtremes).toBeNull();
   });
 
-  it("B2: fetches /ai/today-suggestion directly on Public Demo SSR without cachedOnly=1 so frame 1 paints real advice", async () => {
-    const requestedUrls: string[] = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  it("B2: posts /ai/today-suggestion directly on Public Demo SSR without cachedOnly so frame 1 paints real advice", async () => {
+    const suggestionCalls: Array<{
+      url: string;
+      method: string;
+      contentType: string | null;
+      body: unknown;
+    }> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      requestedUrls.push(url);
       if (url.includes("/ai/today-suggestion")) {
+        const headers = new Headers(init?.headers);
+        suggestionCalls.push({
+          url,
+          method: String(init?.method ?? "GET"),
+          contentType: headers.get("content-type"),
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+        });
         return jsonResponse({
           version: 3,
           accessState: "ENABLED",
@@ -183,13 +194,15 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     });
     const res = await fetchV2HomeDirect(headers, "zh");
 
-    expect(
-      requestedUrls.some(
-        (url) =>
-          url.includes("/ai/today-suggestion?locale=zh&contractVersion=3") &&
-          !url.includes("cachedOnly=1"),
-      ),
-    ).toBe(true);
+    expect(suggestionCalls).toHaveLength(1);
+    expect(suggestionCalls[0].method).toBe("POST");
+    expect(suggestionCalls[0].url).toMatch(/\/ai\/today-suggestion$/);
+    expect(suggestionCalls[0].contentType).toBe("application/json");
+    expect(suggestionCalls[0].body).toEqual({
+      locale: "zh",
+      timezone: "Asia/Shanghai",
+      contractVersion: 3,
+    });
     expect(
       res.aiTodaySuggestion && "suggestion" in res.aiTodaySuggestion
         ? res.aiTodaySuggestion.suggestion?.summary
@@ -197,12 +210,23 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     ).toBe("Keep effort aerobic today.");
   });
 
-  it("uses read-only cachedOnly=1 on SSR without firing a live fallback generation request on cache miss", async () => {
-    const requestedUrls: string[] = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  it("uses read-only POST /ai/today-suggestion with cachedOnly: true on SSR without firing a live fallback generation request on cache miss", async () => {
+    const suggestionCalls: Array<{
+      url: string;
+      method: string;
+      contentType: string | null;
+      body: unknown;
+    }> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      requestedUrls.push(url);
-      if (url.includes("/ai/today-suggestion") && url.includes("cachedOnly=1")) {
+      if (url.includes("/ai/today-suggestion")) {
+        const headers = new Headers(init?.headers);
+        suggestionCalls.push({
+          url,
+          method: String(init?.method ?? "GET"),
+          contentType: headers.get("content-type"),
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+        });
         return jsonResponse({
           version: 3,
           accessState: "ENABLED",
@@ -227,12 +251,16 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     });
     const res = await fetchV2HomeDirect(headers, "zh");
 
-    const suggestionRequests = requestedUrls.filter((url) =>
-      url.includes("/ai/today-suggestion"),
-    );
-    expect(suggestionRequests).toHaveLength(1);
-    expect(suggestionRequests[0]).toContain("cachedOnly=1");
-    expect(suggestionRequests[0]).toContain("contractVersion=3");
+    expect(suggestionCalls).toHaveLength(1);
+    expect(suggestionCalls[0].method).toBe("POST");
+    expect(suggestionCalls[0].url).toMatch(/\/ai\/today-suggestion$/);
+    expect(suggestionCalls[0].contentType).toBe("application/json");
+    expect(suggestionCalls[0].body).toEqual({
+      locale: "zh",
+      timezone: "Asia/Shanghai",
+      cachedOnly: true,
+      contractVersion: 3,
+    });
     expect(
       res.aiTodaySuggestion && "suggestion" in res.aiTodaySuggestion
         ? res.aiTodaySuggestion.suggestion

@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsISO8601,
   Max,
@@ -42,6 +43,10 @@ export class TodaySuggestionBodyDto {
   @ValidateNested()
   @Type(() => TodaySuggestionLocationDto)
   location?: TodaySuggestionLocationDto;
+
+  @IsOptional()
+  @IsBoolean()
+  cachedOnly?: boolean;
 
   @IsOptional()
   @Type(() => Number)

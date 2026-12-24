@@ -760,7 +760,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
   }
 
   /**
-   * Pure read-only cache probe for Web SSR (`GET /ai/today-suggestion?cachedOnly=1`).
+   * Pure read-only cache probe for Web SSR (`POST /ai/today-suggestion` with `cachedOnly: true`).
    * Never triggers LLM generation, never acquires locks, never writes to DB.
    */
   async peekCached(args: {

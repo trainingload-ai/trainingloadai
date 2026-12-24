@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 1012
+          "line": 977
         }
       ]
     },
@@ -4727,7 +4727,7 @@
         },
         {
           "file": "apps/client/src/server/v2-home-server.ts",
-          "line": 201
+          "line": 204
         },
         {
           "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",

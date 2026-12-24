@@ -105,7 +105,7 @@ export type FetchV2HomeDirectOptions = {
 async function fetchServerResult<T>(
   sourceHeaders: Headers,
   path: string,
-  options?: { timeoutMs?: number },
+  options?: { timeoutMs?: number; method?: "GET" | "POST"; body?: unknown },
 ): Promise<FetchResult<T>> {
   const controller =
     typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -120,13 +120,16 @@ async function fetchServerResult<T>(
       : null;
 
   try {
+    const hasBody = options?.body !== undefined;
     const response = await fetch(`${getServerApiBaseUrl()}${path}`, {
-      method: "GET",
+      method: options?.method ?? "GET",
       headers: buildBffServiceHeaders(sourceHeaders, {
         cookie: sourceHeaders.get("cookie") || "",
         "x-lang": sourceHeaders.get("x-lang") || "en",
         "X-Region": sourceHeaders.get("x-region") || "international",
+        ...(hasBody ? { "Content-Type": "application/json" } : {}),
       }),
+      ...(hasBody ? { body: JSON.stringify(options.body) } : {}),
       cache: "no-store",
       signal: controller?.signal,
     });
@@ -276,27 +279,31 @@ async function executeFetchV2HomeDirect(
     { timeoutMs: criticalTimeoutMs },
   );
 
-  const scheduledPromise = Promise.all([
+  const profileForDatePromise = Promise.all([
     cyclingProfilePromise,
     runProfilePromise,
     swimProfilePromise,
-  ]).then(async ([cyclingRes, runRes, swimRes]) => {
-    const profileForDate =
-      cyclingRes.ok && cyclingRes.data
-        ? cyclingRes.data
-        : runRes.ok && runRes.data
-          ? runRes.data
-          : swimRes.ok && swimRes.data
-            ? swimRes.data
-            : null;
-    const date = todayKey(profileForDate?.timezone);
-    const result = await fetchServerResult<ScheduledWorkoutsResponse>(
-      sourceHeaders,
-      `/plans/scheduled-workouts?start=${date}&end=${date}`,
-      { timeoutMs: criticalTimeoutMs },
-    );
-    return { date, result };
-  });
+  ]).then(([cyclingRes, runRes, swimRes]) =>
+    cyclingRes.ok && cyclingRes.data
+      ? cyclingRes.data
+      : runRes.ok && runRes.data
+        ? runRes.data
+        : swimRes.ok && swimRes.data
+          ? swimRes.data
+          : null,
+  );
+
+  const scheduledPromise = profileForDatePromise.then(
+    async (profileForDate) => {
+      const date = todayKey(profileForDate?.timezone);
+      const result = await fetchServerResult<ScheduledWorkoutsResponse>(
+        sourceHeaders,
+        `/plans/scheduled-workouts?start=${date}&end=${date}`,
+        { timeoutMs: criticalTimeoutMs },
+      );
+      return { date, result };
+    },
+  );
 
   const activePlanPromise = fetchServerResult<ActivePlanResponse>(
     sourceHeaders,
@@ -331,14 +338,25 @@ async function executeFetchV2HomeDirect(
     { timeoutMs: nonCriticalTimeoutMs },
   );
   const isPublicDemo = hasPublicDemoCookie(sourceHeaders);
-  const cachedTodaySuggestionPromise =
-    fetchServerResult<AiTodaySuggestionResponse>(
-      sourceHeaders,
-      isPublicDemo
-        ? `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&contractVersion=3`
-        : `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1&contractVersion=3`,
-      { timeoutMs: nonCriticalTimeoutMs },
-    );
+  const cachedTodaySuggestionPromise = profileForDatePromise.then(
+    (profileForDate) => {
+      const timezone = profileForDate?.timezone?.trim();
+      return fetchServerResult<AiTodaySuggestionResponse>(
+        sourceHeaders,
+        "/ai/today-suggestion",
+        {
+          method: "POST",
+          body: {
+            locale,
+            ...(timezone ? { timezone } : {}),
+            ...(isPublicDemo ? {} : { cachedOnly: true }),
+            contractVersion: 3,
+          },
+          timeoutMs: nonCriticalTimeoutMs,
+        },
+      );
+    },
+  );
   const aiDataConsentPromise = fetchServerResult<AiDataConsentStatus>(
     sourceHeaders,
     "/ai/data-consent",
@@ -385,8 +403,8 @@ async function executeFetchV2HomeDirect(
   const aiDataConsent = aiDataConsentRes.ok ? aiDataConsentRes.data : null;
   const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   // Never surface cached advice if the user explicitly declined AI consent.
-  // SSR strictly uses read-only `peekCached()` (`cachedOnly=1`) and never fires
-  // an 800ms live generation request that would orphan a background LLM run.
+  // SSR strictly uses read-only `peekCached()` (`POST /ai/today-suggestion` with `cachedOnly: true`)
+  // and never fires an 800ms live generation request that would orphan a background LLM run.
   const cachedTodaySuggestion =
     !isPublicDemo && aiDataConsent?.granted === false
       ? null

@@ -6,6 +6,8 @@ jest.mock('@/oauth/oauth-hybrid-auth.guard', () => ({
   OAuthHybridAuthGuard: class OAuthHybridAuthGuard {},
 }));
 
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ActivityReadyEvent } from '@/analyze/activity-ready.events';
 import { PlanWorkoutsChangedEvent } from '@/api/plan/events/plan.events';
 import { AiController } from '../ai.controller';
@@ -667,26 +669,122 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     expect(enResult.suggestion?.hasUnreadUpdate).toBe(false);
   });
 
-  it('negotiates contractVersion=2 (default legacy compatible read-only) vs contractVersion=3 in AiController without DB fallback writes', async () => {
+  it('negotiates contractVersion=2 (default legacy compatible read-only) vs contractVersion=3 on POST /ai/today-suggestion (including cachedOnly: true) and exposes no GET /ai/today-suggestion route', async () => {
     const h = createHarness();
+    const peekSpy = jest.spyOn(h.service, 'peekCached');
+    const getSpy = jest.spyOn(h.service, 'get');
     const controller = Object.assign(Object.create(AiController.prototype), {
       aiDataConsent: { isGranted: jest.fn(async () => true) },
       todaySuggestion: h.service,
     }) as AiController;
 
-    const v2Default = (await controller.getTodaySuggestion(
+    // Route metadata guard: no GET /ai/today-suggestion route, POST /ai/today-suggestion exists,
+    // and private helper resolveTodaySuggestionContractVersion has zero route decorators.
+    const proto = AiController.prototype as unknown as Record<string, unknown>;
+    for (const key of Object.getOwnPropertyNames(proto)) {
+      const fn = proto[key];
+      if (typeof fn !== 'function') continue;
+      const routePath = Reflect.getMetadata(PATH_METADATA, fn);
+      const routeMethod = Reflect.getMetadata(METHOD_METADATA, fn);
+      if (routePath === 'today-suggestion') {
+        expect(routeMethod).toBe(RequestMethod.POST);
+        expect(key).toBe('postTodaySuggestion');
+      }
+    }
+    expect(
+      Reflect.getMetadata(
+        PATH_METADATA,
+        proto.resolveTodaySuggestionContractVersion as object,
+      ),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        proto.resolveTodaySuggestionContractVersion as object,
+      ),
+    ).toBeUndefined();
+    expect('getTodaySuggestion' in proto).toBe(false);
+
+    // cachedOnly: true on cold cache calls peekCached() ONLY and NEVER calls get() / LLM
+    const coldV3 = (await controller.postTodaySuggestion(
       'user-1',
       null,
-      'en',
-      'UTC',
+      { locale: 'en', timezone: 'UTC', cachedOnly: true, contractVersion: 3 },
       undefined,
+    )) as any;
+    expect(coldV3).toEqual({
+      version: 3,
+      accessState: 'ENABLED',
+      refreshState: 'IDLE',
+      suggestion: null,
+    });
+    expect(peekSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(h.agent.run).not.toHaveBeenCalled();
+
+    const coldV2Explicit = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC', cachedOnly: true, contractVersion: 2 },
+      undefined,
+    )) as any;
+    expect(coldV2Explicit.version).toBe(2);
+    expect(coldV2Explicit.delivery.state).toBe('AI_UNAVAILABLE');
+    expect(coldV2Explicit.recommendation.kind).not.toBe('TRAIN');
+    expect(peekSpy).toHaveBeenCalledTimes(2);
+    expect(getSpy).not.toHaveBeenCalled();
+
+    const coldV2Default = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC', cachedOnly: true },
+      undefined,
+    )) as any;
+    expect(coldV2Default.version).toBe(2);
+    expect(coldV2Default.delivery.state).toBe('AI_UNAVAILABLE');
+    expect(peekSpy).toHaveBeenCalledTimes(3);
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(h.agent.run).not.toHaveBeenCalled();
+
+    // Regular POST (default contractVersion=2) generates once and returns legacy TodaySuggestionV2
+    const v2Default = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC' },
       undefined,
     )) as any;
     expect(v2Default.version).toBe(2);
     expect(v2Default.suggestionId).toBeTruthy();
     expect(v2Default.delivery.state).toBe('GENERATED');
     expect(v2Default.headline).toBe('Dial back today’s threshold block');
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(h.agent.run).toHaveBeenCalledTimes(1);
 
+    // cachedOnly: true on warm cache returns cached suggestion in both V3 and V2 without calling get()
+    const warmV3 = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC', cachedOnly: true, contractVersion: 3 },
+      undefined,
+    )) as any;
+    expect(warmV3.version).toBe(3);
+    expect(warmV3.accessState).toBe('ENABLED');
+    expect(warmV3.refreshState).toBe('IDLE');
+    expect(warmV3.suggestion.generationToken).toBe(v2Default.suggestionId);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    const warmV2 = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC', cachedOnly: true },
+      undefined,
+    )) as any;
+    expect(warmV2.version).toBe(2);
+    expect(warmV2.delivery.state).toBe('CACHED');
+    expect(warmV2.suggestionId).toBe(v2Default.suggestionId);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    // Regular POST with explicit contractVersion=3 returns V3 envelope
     const v3Explicit = (await controller.postTodaySuggestion(
       'user-1',
       null,
@@ -698,6 +796,7 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     expect(v3Explicit.refreshState).toBe('IDLE');
     expect(v3Explicit.suggestion.generationToken).toBe(v2Default.suggestionId);
 
+    // ACCESS_DENIED under default contractVersion=2 maps to safe non-TRAIN AI_UNAVAILABLE without DB writes
     h.setProjection(
       makeProjection({
         featureAllowed: false,
