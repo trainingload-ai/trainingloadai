@@ -20,7 +20,10 @@ import {
 import { COACH_MOBILE_MEDIA_QUERY } from "@/components/coach-panel/coach-viewport";
 import { resetCoachSidStoreForTests } from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
 import { ApiFetchError } from "@/lib/api-error";
-import { HomeSuggestionCardStack } from "./home-suggestion-card-stack";
+import {
+  HomeSuggestionCardStack,
+  formatSuggestionGeneratedTime,
+} from "./home-suggestion-card-stack";
 
 const mocks = vi.hoisted(() => ({
   resolveContext: vi.fn(),
@@ -72,9 +75,6 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
   usePublicDemo: () => mocks.publicDemo,
 }));
 vi.mock("next-intl", () => ({
-  useFormatter: () => ({
-    dateTime: () => "08:00",
-  }),
   useLocale: () => "zh",
   useTranslations: () => (key: string, args?: Record<string, string>) =>
     [key, ...Object.values(args ?? {})].join(" "),
@@ -152,6 +152,7 @@ function mount(
     isConsentRequired?: boolean;
     isAccessDenied?: boolean;
     canRecordInteractions?: boolean;
+    timeZone?: string | null;
     onMarkOpened?: (token: string) => void;
     onRetry?: () => void;
   } = {},
@@ -169,6 +170,7 @@ function mount(
         isConsentRequired={props.isConsentRequired}
         isAccessDenied={props.isAccessDenied}
         canRecordInteractions={props.canRecordInteractions}
+        timeZone={props.timeZone}
         onMarkOpened={props.onMarkOpened}
         onRetry={props.onRetry}
         suggestionLeadingActions={<button>Create plan</button>}
@@ -228,17 +230,30 @@ afterEach(() => {
 });
 
 describe("HomeSuggestionCardStack", () => {
-  it("renders unread indicator, proactiveSignal, evidence, and calls onMarkOpened on card click", async () => {
+  it("renders unread AI glow frame, omits duplicate suggestedAction and evidence boxes, and calls onMarkOpened on card click", async () => {
     const onMarkOpened = vi.fn();
-    mount({ onMarkOpened });
+    const multiParagraphSummary =
+      "Notice your fatigue climbed after yesterday's tempo run.\n\nWant to keep today easy or adjust tomorrow's session together?";
+    mount({
+      onMarkOpened,
+      card: {
+        ...suggestion,
+        payload: advicePayload({ summary: multiParagraphSummary }),
+      },
+    });
 
+    const frame = screen.getByTestId("today-advice-frame");
     const card = screen.getByTestId("today-advice");
+    expect(frame).toHaveAttribute("data-unread", "true");
+    expect(screen.getByTestId("today-advice-ai-border")).toBeInTheDocument();
+    expect(screen.getByTestId("today-advice-ai-halo")).toBeInTheDocument();
     expect(card).toHaveAttribute("data-unread", "true");
     expect(screen.getByTestId("today-advice-unread-indicator")).toBeVisible();
-    expect(screen.getByTestId("today-advice-proactive-action")).toHaveTextContent(
-      "Discuss dialing back today's threshold session.",
-    );
-    expect(screen.getByText("Recent training load")).toBeVisible();
+    expect(screen.queryByTestId("today-advice-proactive-action")).toBeNull();
+    expect(
+      screen.queryByText("Discuss dialing back today's threshold session."),
+    ).toBeNull();
+    expect(screen.queryByText("Recent training load")).toBeNull();
     expect(
       screen.getByRole("link", {
         name: "aiTodaySuggestion.weatherAttribution WeatherKit",
@@ -247,9 +262,53 @@ describe("HomeSuggestionCardStack", () => {
 
     fireEvent.click(card);
     expect(onMarkOpened).toHaveBeenCalledWith("suggestion-1");
-    expect(await screen.findByTestId("today-advice-full-summary")).toHaveTextContent(
-      suggestion.summary,
-    );
+    const fullSummary = await screen.findByTestId("today-advice-full-summary");
+    expect(fullSummary).toHaveClass("whitespace-pre-line");
+    expect(fullSummary).toHaveTextContent("Notice your fatigue climbed");
+    expect(
+      screen.queryByText("aiTodaySuggestion.suggestedActionLabel"),
+    ).toBeNull();
+    expect(screen.queryByText("todaySuggestionActions.reasoning")).toBeNull();
+    expect(
+      screen.queryByText("Discuss dialing back today's threshold session."),
+    ).toBeNull();
+    expect(screen.queryByText("Recent training load")).toBeNull();
+  });
+
+  it("formats generatedAt in the user's local timezone rather than UTC", async () => {
+    expect(
+      formatSuggestionGeneratedTime("2026-12-24T07:06:00.000Z", {
+        locale: "zh",
+        timeZone: "Asia/Shanghai",
+        timeFormat: "24h",
+      }),
+    ).toBe("15:06");
+    expect(
+      formatSuggestionGeneratedTime("2026-12-24T07:06:00.000Z", {
+        locale: "en",
+        timeZone: "America/New_York",
+        timeFormat: "24h",
+      }),
+    ).toBe("02:06");
+    expect(
+      formatSuggestionGeneratedTime("2026-12-24T07:06:00.000Z", {
+        locale: "zh",
+        timeZone: null,
+        timeFormat: "24h",
+      }),
+    ).toBeNull();
+
+    mount({
+      timeZone: "Asia/Shanghai",
+      card: {
+        ...suggestion,
+        payload: advicePayload({ generatedAt: "2026-12-24T07:06:00.000Z" }),
+      },
+    });
+
+    fireEvent.click(screen.getByTestId("today-advice"));
+    expect(await screen.findByText("12/24 Thursday · 15:06")).toBeVisible();
+    expect(screen.queryByText(/07:06/)).toBeNull();
   });
 
   it("opens Coach side panel with resolved context and marks opened on Ask Trainingload AI click", async () => {

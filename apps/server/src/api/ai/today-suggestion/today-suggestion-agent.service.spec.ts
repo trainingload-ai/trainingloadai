@@ -351,4 +351,62 @@ describe('TodaySuggestionAgentService', () => {
       runBackgroundCoachTask.mock.calls[0][0].dedupeKey,
     );
   });
+
+  it('instructs a brief conversational coach opener and preserves multi-paragraph summaries through validation', async () => {
+    const runBackgroundCoachTask = jest.fn(async (input) => ({
+      result: input.validateResult({
+        headline: '轻松过渡一下今天',
+        summary:
+          '昨天那次强度跑后疲劳有所上来，今天没必要硬顶。\n\n要不要先改成轻松慢跑，或者聊聊这周后面怎么重新排课？',
+        proactiveSignal: {
+          kind: 'OVERLOAD_WARNING',
+          suggestedAction: '聊聊是否下调今天强度',
+        },
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidenceCodes: ['RECENT_LOAD'],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [],
+      }),
+      provider: 'test',
+      model: 'test-model',
+      runId: 'run-2',
+      operationId: 'op-2',
+      replayed: false,
+    }));
+    const service = new TodaySuggestionAgentService({
+      runBackgroundCoachTask,
+    } as never);
+    const projection = {
+      userId: 'user-1',
+      locale: 'zh',
+      date: '2026-12-24',
+      whitelistTriggerHash: 'hash-natural-voice',
+      constraints: [],
+      lightContext: {
+        load: {
+          rolling7DayLoad: 260,
+          currentWeekLoad: 120,
+          previousWeekLoad: 210,
+        },
+      },
+      todayWorkouts: [],
+      tomorrowWorkouts: [],
+      requiredToolNames: [],
+    } as unknown as TodaySuggestionConstraintProjection;
+
+    const output = await service.run({ projection });
+    const { instructions } = runBackgroundCoachTask.mock.calls[0][0];
+    expect(instructions).toContain('real human coach');
+    expect(instructions).toContain(
+      '2-4 short sentences in 1-2 short paragraphs',
+    );
+    expect(instructions).toContain(
+      'never repeat the headline or echo proactiveSignal.suggestedAction verbatim',
+    );
+    expect(output.draft.summary).toContain('\n\n');
+    expect(output.draft.proactiveSignal?.kind).toBe('OVERLOAD_WARNING');
+    expect(output.draft.evidenceCodes).toEqual(['RECENT_LOAD']);
+  });
 });

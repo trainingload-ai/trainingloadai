@@ -9,7 +9,10 @@ import {
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDeviceTimezone } from "@/hooks/use-device-timezone";
+import { useStore, type TimeFormat } from "@/lib/store";
+import { clockIntlOptions } from "@/lib/time-format";
 import { queryKeys } from "@/lib/query-keys";
 import type { V2HomeTodayAdvice } from "@/api/v2-home";
 import {
@@ -103,6 +106,35 @@ function canRecordSuggestionInteraction(
   return true;
 }
 
+export function formatSuggestionGeneratedTime(
+  raw: string | null | undefined,
+  options: {
+    locale: string;
+    timeZone?: string | null;
+    timeFormat?: TimeFormat;
+  },
+): string | null {
+  if (!raw || options.timeZone === null) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const trimmedTimeZone = options.timeZone?.trim() || undefined;
+  const baseFormatOptions: Intl.DateTimeFormatOptions = {
+    hour: "2-digit",
+    minute: "2-digit",
+    ...clockIntlOptions(options.timeFormat),
+  };
+  try {
+    return new Intl.DateTimeFormat(options.locale, {
+      ...baseFormatOptions,
+      ...(trimmedTimeZone ? { timeZone: trimmedTimeZone } : {}),
+    }).format(parsed);
+  } catch {
+    return new Intl.DateTimeFormat(options.locale, baseFormatOptions).format(
+      parsed,
+    );
+  }
+}
+
 type SuggestionCard = {
   title: string;
   headline?: string;
@@ -125,6 +157,7 @@ export function HomeSuggestionCardStack({
   isAiNotConfigured = false,
   isAccessDenied = false,
   canRecordInteractions = true,
+  timeZone,
   onMarkOpened,
   onRetry,
 }: {
@@ -138,12 +171,15 @@ export function HomeSuggestionCardStack({
   isAiNotConfigured?: boolean;
   isAccessDenied?: boolean;
   canRecordInteractions?: boolean;
+  timeZone?: string | null;
   onMarkOpened?: (generationToken: string) => void;
   onRetry?: () => void;
 }) {
   const t = useTranslations("V2HomePage");
   const tShared = useTranslations("SharedUI");
-  const format = useFormatter();
+  const locale = useLocale();
+  const deviceTimeZone = useDeviceTimezone();
+  const timeFormat = useStore((state) => state.timeFormat);
   const router = useRouter();
   const consentRequired = useIsAiDataConsentRequired();
   const publicDemo = usePublicDemo();
@@ -171,17 +207,10 @@ export function HomeSuggestionCardStack({
     effectiveAccessState === "ENABLED" ? (suggestion.payload ?? null) : null;
   const hasPayload = Boolean(payload?.summary?.trim());
   const hasUnreadUpdate = Boolean(payload?.hasUnreadUpdate);
-  const proactiveSignal = payload?.proactiveSignal ?? null;
 
   const headline =
     payload?.headline || suggestion.headline || suggestion.title;
   const fullSummary = payload?.summary || suggestion.summary;
-  const allEvidenceLabels =
-    payload?.evidence
-      .map((evidence) => evidence.label.trim())
-      .filter(Boolean) ?? [];
-  const detailTags = payload ? allEvidenceLabels : suggestion.tags;
-  const previewTags = detailTags.slice(0, 2);
   const canAskCoach =
     effectiveAccessState === "ENABLED" &&
     hasPayload &&
@@ -189,13 +218,15 @@ export function HomeSuggestionCardStack({
   const weatherAttribution =
     payload?.weatherAttribution ?? suggestion.weatherAttribution ?? null;
 
-  const generatedTimeLabel = (() => {
-    const raw = payload?.generatedAt;
-    if (!raw) return null;
-    const parsed = new Date(raw);
-    if (Number.isNaN(parsed.getTime())) return null;
-    return format.dateTime(parsed, { hour: "2-digit", minute: "2-digit" });
-  })();
+  const resolvedTimeZone = timeZone !== undefined ? timeZone : deviceTimeZone;
+  const generatedTimeLabel = formatSuggestionGeneratedTime(
+    payload?.generatedAt,
+    {
+      locale,
+      timeZone: resolvedTimeZone,
+      timeFormat,
+    },
+  );
 
   const detailSubtitle = [
     `${suggestion.date} ${suggestion.weekday}`.trim(),
@@ -598,157 +629,150 @@ export function HomeSuggestionCardStack({
           : null;
 
     return (
-      <article
-        role="button"
-        tabIndex={0}
-        aria-labelledby={headlineId}
-        aria-haspopup="dialog"
-        data-testid="today-advice"
-        data-access-state="ENABLED"
-        data-refresh-state={refreshState}
+      <div
+        data-testid="today-advice-frame"
         data-unread={hasUnreadUpdate ? "true" : "false"}
-        onClick={handleOpenDetail}
-        onKeyDown={(event) => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key === "Enter") {
-            event.preventDefault();
-            handleOpenDetail();
-          } else if (event.key === " ") {
-            event.preventDefault();
-          }
-        }}
-        onKeyUp={(event) => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key === " ") {
-            event.preventDefault();
-            handleOpenDetail();
-          }
-        }}
-        className={`@container/today-advice relative isolate flex min-h-[132px] min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:min-h-[124px] pc:px-5 pc:py-4 ${
-          hasUnreadUpdate ? "ring-1 ring-primary/40" : ""
-        }`}
+        className="today-advice-ai-frame relative flex min-w-0 flex-1 rounded-card"
       >
-        <div className="flex min-w-0 flex-col items-start gap-2 @min-[420px]/today-advice:flex-row @min-[420px]/today-advice:items-start @min-[420px]/today-advice:justify-between @min-[420px]/today-advice:gap-3">
-          <div className="flex min-w-0 flex-1 items-start gap-2">
-            {hasUnreadUpdate ? (
-              <span
-                data-testid="today-advice-unread-indicator"
-                aria-label={t("aiTodaySuggestion.newInsightBadge")}
-                className="mt-2 inline-block size-2 shrink-0 rounded-full bg-primary"
-              />
-            ) : null}
-            <h3
-              id={headlineId}
-              className="line-clamp-2 w-full min-w-0 flex-1 break-words text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5 @min-[420px]/today-advice:w-auto"
-            >
-              {headline}
-            </h3>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {refreshBadgeLabel ? (
-              <Badge
-                variant="outline"
-                data-testid="today-advice-refresh-badge"
-                className="gap-1 bg-muted text-muted-foreground"
-              >
-                <HugeIcon
-                  icon={Loading03Icon}
-                  className="h-3 w-3 animate-spin"
-                  aria-hidden
+        <span
+          aria-hidden="true"
+          data-testid="today-advice-ai-halo"
+          className="today-advice-ai-halo"
+        />
+        <span
+          aria-hidden="true"
+          data-testid="today-advice-ai-border"
+          className="today-advice-ai-border"
+        />
+        <article
+          role="button"
+          tabIndex={0}
+          aria-labelledby={headlineId}
+          aria-haspopup="dialog"
+          data-testid="today-advice"
+          data-access-state="ENABLED"
+          data-refresh-state={refreshState}
+          data-unread={hasUnreadUpdate ? "true" : "false"}
+          onClick={handleOpenDetail}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === "Enter") {
+              event.preventDefault();
+              handleOpenDetail();
+            } else if (event.key === " ") {
+              event.preventDefault();
+            }
+          }}
+          onKeyUp={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === " ") {
+              event.preventDefault();
+              handleOpenDetail();
+            }
+          }}
+          className="@container/today-advice relative z-10 isolate flex min-h-[132px] min-w-0 flex-1 cursor-pointer flex-col rounded-card bg-card p-3 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-4 pc:min-h-[124px] pc:px-5 pc:py-4"
+        >
+          <div className="flex min-w-0 flex-col items-start gap-2 @min-[420px]/today-advice:flex-row @min-[420px]/today-advice:items-start @min-[420px]/today-advice:justify-between @min-[420px]/today-advice:gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-2">
+              {hasUnreadUpdate ? (
+                <span
+                  data-testid="today-advice-unread-indicator"
+                  aria-label={t("aiTodaySuggestion.newInsightBadge")}
+                  className="mt-2 inline-block size-2 shrink-0 rounded-full bg-primary"
                 />
-                <span>{refreshBadgeLabel}</span>
-              </Badge>
-            ) : null}
-            {canAskCoach ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                className="relative z-10 -ml-2 hidden h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto md:inline-flex @min-[420px]/today-advice:ml-0 @min-[420px]/today-advice:-mr-1 @min-[420px]/today-advice:-mt-1"
-                disabled={openingCoach || publicDemo.active}
-                aria-busy={openingCoach}
-                data-front="true"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void handleAskTrainingloadAi();
-                }}
-                onKeyDown={(event) => event.stopPropagation()}
-                onKeyUp={(event) => event.stopPropagation()}
+              ) : null}
+              <h3
+                id={headlineId}
+                className="line-clamp-2 w-full min-w-0 flex-1 break-words text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5 @min-[420px]/today-advice:w-auto"
               >
-                {openingCoach ? (
+                {headline}
+              </h3>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {refreshBadgeLabel ? (
+                <Badge
+                  variant="outline"
+                  data-testid="today-advice-refresh-badge"
+                  className="gap-1 bg-muted text-muted-foreground"
+                >
                   <HugeIcon
                     icon={Loading03Icon}
-                    className="h-3.5 w-3.5 animate-spin"
+                    className="h-3 w-3 animate-spin"
                     aria-hidden
                   />
-                ) : (
-                  <HugeIcon
-                    icon={BubbleChatIcon}
-                    className="h-3.5 w-3.5"
-                    aria-hidden
-                  />
-                )}
-                {t("todaySuggestionActions.askTrainingloadAi")}
-              </Button>
-            ) : null}
+                  <span>{refreshBadgeLabel}</span>
+                </Badge>
+              ) : null}
+              {canAskCoach ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  className="relative z-10 -ml-2 hidden h-auto min-h-7 shrink-0 gap-1 whitespace-nowrap px-2 text-left text-muted-foreground hover:text-foreground disabled:pointer-events-auto md:inline-flex @min-[420px]/today-advice:ml-0 @min-[420px]/today-advice:-mr-1 @min-[420px]/today-advice:-mt-1"
+                  disabled={openingCoach || publicDemo.active}
+                  aria-busy={openingCoach}
+                  data-front="true"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void handleAskTrainingloadAi();
+                  }}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  onKeyUp={(event) => event.stopPropagation()}
+                >
+                  {openingCoach ? (
+                    <HugeIcon
+                      icon={Loading03Icon}
+                      className="h-3.5 w-3.5 animate-spin"
+                      aria-hidden
+                    />
+                  ) : (
+                    <HugeIcon
+                      icon={BubbleChatIcon}
+                      className="h-3.5 w-3.5"
+                      aria-hidden
+                    />
+                  )}
+                  {t("todaySuggestionActions.askTrainingloadAi")}
+                </Button>
+              ) : null}
+            </div>
           </div>
-        </div>
-        <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
-          {fullSummary}
-        </p>
-        {proactiveSignal?.suggestedAction ? (
-          <p
-            data-testid="today-advice-proactive-action"
-            className="mt-2 line-clamp-2 text-xs font-medium text-foreground"
-          >
-            {proactiveSignal.suggestedAction}
+          <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
+            {fullSummary}
           </p>
-        ) : null}
-        {fullSummary ? (
-          <div className="mt-2 hidden items-center justify-end gap-1 text-caption font-medium text-muted-foreground transition-colors group-hover:text-foreground pc:flex">
-            <span>{t("todaySuggestionActions.viewFullAdvice")}</span>
-            <HugeIcon
-              icon={ArrowRight01Icon}
-              className="size-3.5"
-              aria-hidden="true"
-            />
-          </div>
-        ) : null}
-        {weatherAttribution ? (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {weatherAttribution.legalPageUrl ? (
-              <a
-                href={weatherAttribution.legalPageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(event) => event.stopPropagation()}
-                className="relative z-10 underline underline-offset-2"
-              >
-                {t("aiTodaySuggestion.weatherAttribution", {
+          {fullSummary ? (
+            <div className="mt-auto flex items-center justify-end gap-1 pt-2 text-caption font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+              <span>{t("todaySuggestionActions.viewFullAdvice")}</span>
+              <HugeIcon
+                icon={ArrowRight01Icon}
+                className="size-3.5"
+                aria-hidden="true"
+              />
+            </div>
+          ) : null}
+          {weatherAttribution ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {weatherAttribution.legalPageUrl ? (
+                <a
+                  href={weatherAttribution.legalPageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="relative z-10 underline underline-offset-2"
+                >
+                  {t("aiTodaySuggestion.weatherAttribution", {
+                    serviceName: weatherAttribution.serviceName,
+                  })}
+                </a>
+              ) : (
+                t("aiTodaySuggestion.weatherAttribution", {
                   serviceName: weatherAttribution.serviceName,
-                })}
-              </a>
-            ) : (
-              t("aiTodaySuggestion.weatherAttribution", {
-                serviceName: weatherAttribution.serviceName,
-              })
-            )}
-          </p>
-        ) : null}
-        {previewTags.length > 0 ? (
-          <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-2 sm:pt-3 pc:hidden">
-            {previewTags.map((tag) => (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="min-w-0 shrink bg-muted text-muted-foreground"
-              >
-                <span className="truncate">{tag}</span>
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-      </article>
+                })
+              )}
+            </p>
+          ) : null}
+        </article>
+      </div>
     );
   };
 
@@ -808,38 +832,10 @@ export function HomeSuggestionCardStack({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-5">
             <p
               data-testid="today-advice-full-summary"
-              className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground"
+              className="whitespace-pre-line break-words text-sm leading-6 text-foreground"
             >
               {fullSummary}
             </p>
-            {proactiveSignal?.suggestedAction ? (
-              <div className="space-y-1 rounded-control bg-surface p-3">
-                <div className="text-caption font-medium text-muted-foreground">
-                  {t("aiTodaySuggestion.suggestedActionLabel")}
-                </div>
-                <p className="text-sm leading-5 text-foreground">
-                  {proactiveSignal.suggestedAction}
-                </p>
-              </div>
-            ) : null}
-            {detailTags.length > 0 ? (
-              <div className="space-y-2 rounded-control bg-surface p-3">
-                <div className="text-caption font-medium text-muted-foreground">
-                  {t("todaySuggestionActions.reasoning")}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {detailTags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="bg-card text-foreground"
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             {weatherAttribution ? (
               <p className="text-xs text-muted-foreground">
                 {weatherAttribution.legalPageUrl ? (
