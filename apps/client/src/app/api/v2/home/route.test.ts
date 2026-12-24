@@ -175,6 +175,7 @@ describe("home scheduled workout contract", () => {
         if (url.pathname === "/ai/today-suggestion") {
           expect(url.searchParams.get("locale")).toBe("zh");
           expect(url.searchParams.get("cachedOnly")).toBe("1");
+          expect(url.searchParams.get("contractVersion")).toBe("3");
           return Response.json({ data: cachedSuggestion });
         }
         if (url.pathname === "/ai/data-consent") {
@@ -196,7 +197,9 @@ describe("home scheduled workout contract", () => {
     const home = await response.json();
     expect(home.aiTodaySuggestion).toEqual(cachedSuggestion);
     expect(home.aiDataConsent).toEqual(consent);
-    expect(requestedUrls).toContain("/ai/today-suggestion?locale=zh&cachedOnly=1");
+    expect(requestedUrls).toContain(
+      "/ai/today-suggestion?locale=zh&cachedOnly=1&contractVersion=3",
+    );
     expect(requestedUrls).toContain("/ai/data-consent");
 
     // Non-401 upstream errors on today-suggestion or consent must degrade to null without failing /api/v2/home.

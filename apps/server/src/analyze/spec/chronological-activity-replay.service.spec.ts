@@ -1,7 +1,12 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { MetricSource, SportType, UserFitnessMetricType } from '@prisma/client';
 import {
+  ACTIVITY_READY_EVENT,
+  ActivityReadyEvent,
+} from '../activity-ready.events';
+import {
   ChronologicalActivityReplayService,
+  FitnessEvidenceRevisionDriftError,
   selectCausallyClosedActivityPage,
 } from '../chronological-activity-replay.service';
 import type { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
@@ -95,7 +100,9 @@ describe('selectCausallyClosedActivityPage', () => {
       requestedReplayTo,
     );
     expect(exhaustedPage.activities.map((row) => row.id)).toEqual([1, 2]);
-    expect(exhaustedPage.replayTo).toEqual(new Date('2026-12-19T13:00:00.000Z'));
+    expect(exhaustedPage.replayTo).toEqual(
+      new Date('2026-12-19T13:00:00.000Z'),
+    );
     expect(exhaustedPage.nextCheckpoint).toBeNull();
   });
 });
@@ -226,8 +233,10 @@ function replayHarness(args?: {
     prepare: jest.fn(async () => ({ prepared: true })),
     refreshPreparedVo2Rows: jest.fn(async () => undefined),
     calculate: jest.fn(
-      async (_input: { eligibleActivityIds: number[]; effectiveAt?: Date }) =>
-        [],
+      async (_input: {
+        eligibleActivityIds: number[];
+        effectiveAt?: Date;
+      }) => [],
     ),
   };
   const resolved = {
@@ -854,11 +863,7 @@ describe('ChronologicalActivityReplayService', () => {
       async (args: {
         activity: { id: number; startTime: Date; endTime: Date };
         projector: {
-          resolve: (input: {
-            metric: string;
-            sport: string;
-            at: Date;
-          }) => {
+          resolve: (input: { metric: string; sport: string; at: Date }) => {
             origin?: string;
             value?: number | null;
             effectiveAt?: Date;
@@ -882,8 +887,11 @@ describe('ChronologicalActivityReplayService', () => {
       },
     );
     const warn = jest.spyOn(
-      (harness.service as unknown as { logger: { warn: (message: string) => void } })
-        .logger,
+      (
+        harness.service as unknown as {
+          logger: { warn: (message: string) => void };
+        }
+      ).logger,
       'warn',
     );
 
@@ -916,7 +924,12 @@ describe('ChronologicalActivityReplayService', () => {
       ignoredCount: number;
       types: Record<string, number>;
       sports: Record<string, number>;
-      samples: Array<{ id: string; type: string; sport: string; recordedAt: string }>;
+      samples: Array<{
+        id: string;
+        type: string;
+        sport: string;
+        recordedAt: string;
+      }>;
     };
     expect(parsed.userId).toBe('legacy-athlete');
     expect(parsed.ignoredCount).toBe(midnightBatch.length);
@@ -1283,9 +1296,10 @@ describe('ChronologicalActivityReplayService', () => {
       'user-1',
       expectedCutoff,
     );
-    expect(
-      harness.analysisConfigs.listAutoUpdateVersions,
-    ).toHaveBeenCalledWith('user-1', expectedCutoff);
+    expect(harness.analysisConfigs.listAutoUpdateVersions).toHaveBeenCalledWith(
+      'user-1',
+      expectedCutoff,
+    );
 
     const autoCall = (
       harness.users.applyTimelineProjectionBatch.mock.calls[0] as unknown[]
@@ -1359,7 +1373,10 @@ describe('ChronologicalActivityReplayService', () => {
       '2026-12-18T11:00:00.000Z',
     );
     const harness = replayHarness({
-      activities: [corruptedEndBeforeStart as never, negativeDurations as never],
+      activities: [
+        corruptedEndBeforeStart as never,
+        negativeDurations as never,
+      ],
     });
     harness.prisma.activity.findMany.mockImplementation(
       async (query: { select?: Record<string, unknown> }) =>
@@ -1405,26 +1422,110 @@ describe('ChronologicalActivityReplayService', () => {
       );
     }
     expect(
-      autoCall.projections.map((projection) => projection.effectiveAt.toISOString()),
-    ).toEqual([
-      '2026-12-19T00:35:00.000Z',
-      '2026-12-19T01:00:00.000Z',
-    ]);
+      autoCall.projections.map((projection) =>
+        projection.effectiveAt.toISOString(),
+      ),
+    ).toEqual(['2026-12-19T00:35:00.000Z', '2026-12-19T01:00:00.000Z']);
+  });
+
+  it('retains newly READY activity IDs across FitnessEvidenceRevisionDriftError retries and honors dataRepair / suppressAthleteStateReassessment', async () => {
+    const first = {
+      ...replayActivity(
+        501,
+        '2026-01-01T08:00:00.000Z',
+        '2026-01-01T09:00:00.000Z',
+      ),
+      state: 1,
+      mergedIntoActivityId: null,
+      processingStatus: 'ANALYZING',
+    };
+    const second = {
+      ...replayActivity(
+        502,
+        '2026-01-01T10:00:00.000Z',
+        '2026-01-01T11:00:00.000Z',
+      ),
+      state: 1,
+      mergedIntoActivityId: null,
+      processingStatus: 'ANALYZING',
+    };
+
+    const harness = replayHarness({ activities: [first, second] });
+    const emitSpy = jest.fn();
+    (harness.events as any).emit = emitSpy;
+
+    let calls = 0;
+    const origApply =
+      harness.users.applyTimelineProjectionBatch.getMockImplementation()!;
+    harness.users.applyTimelineProjectionBatch.mockImplementation(
+      async (...args) => {
+        calls += 1;
+        if (calls === 1) {
+          first.processingStatus = 'READY';
+          throw new FitnessEvidenceRevisionDriftError();
+        }
+        return origApply(...args);
+      },
+    );
+
+    await harness.service.replay(request);
+
+    expect(emitSpy).toHaveBeenCalledTimes(1);
+    const [eventName, payload] = emitSpy.mock.calls[0];
+    expect(eventName).toBe(ACTIVITY_READY_EVENT);
+    expect(payload).toBeInstanceOf(ActivityReadyEvent);
+    expect(payload.activityIds).toEqual(expect.arrayContaining([501, 502]));
+    expect(payload.latestActivityStartTime).toEqual(
+      new Date('2026-01-01T10:00:00.000Z'),
+    );
+
+    for (const flags of [
+      { dataRepair: true },
+      { suppressAthleteStateReassessment: true },
+    ]) {
+      const suppressedActivity = {
+        ...replayActivity(
+          601,
+          '2026-01-01T12:00:00.000Z',
+          '2026-01-01T13:00:00.000Z',
+        ),
+        state: 1,
+        mergedIntoActivityId: null,
+        processingStatus: 'ANALYZING',
+      };
+      const h2 = replayHarness({ activities: [suppressedActivity] });
+      const emit2 = jest.fn();
+      (h2.events as any).emit = emit2;
+      await h2.service.replay({ ...request, ...flags });
+      expect(emit2).not.toHaveBeenCalled();
+    }
   });
 });
 
-describe('short replay transaction conflicts',()=>{
-  it('retries a rolled-back serialization failure without invoking HEAVY again',async()=>{
-    const transaction=jest.fn<(...args:unknown[])=>Promise<number>>().mockRejectedValueOnce({code:'P2034'}).mockResolvedValueOnce(42);
-    const service=Object.create(ChronologicalActivityReplayService.prototype);service.prisma={$transaction:transaction};
-    const work=jest.fn();
+describe('short replay transaction conflicts', () => {
+  it('retries a rolled-back serialization failure without invoking HEAVY again', async () => {
+    const transaction = jest
+      .fn<(...args: unknown[]) => Promise<number>>()
+      .mockRejectedValueOnce({ code: 'P2034' })
+      .mockResolvedValueOnce(42);
+    const service = Object.create(ChronologicalActivityReplayService.prototype);
+    service.prisma = { $transaction: transaction };
+    const work = jest.fn();
     await expect(service.withReplayTransaction(work)).resolves.toBe(42);
     expect(transaction).toHaveBeenCalledTimes(2);
-    expect(transaction).toHaveBeenLastCalledWith(work,expect.objectContaining({isolationLevel:'ReadCommitted'}));
+    expect(transaction).toHaveBeenLastCalledWith(
+      work,
+      expect.objectContaining({ isolationLevel: 'ReadCommitted' }),
+    );
   });
-  it('does not retry a constraint violation',async()=>{
-    const error={code:'P2002'};const transaction=jest.fn<(...args:unknown[])=>Promise<number>>().mockRejectedValue(error);
-    const service=Object.create(ChronologicalActivityReplayService.prototype);service.prisma={$transaction:transaction};
-    await expect(service.withReplayTransaction(jest.fn())).rejects.toBe(error);expect(transaction).toHaveBeenCalledTimes(1);
+  it('does not retry a constraint violation', async () => {
+    const error = { code: 'P2002' };
+    const transaction = jest
+      .fn<(...args: unknown[]) => Promise<number>>()
+      .mockRejectedValue(error);
+    const service = Object.create(ChronologicalActivityReplayService.prototype);
+    service.prisma = { $transaction: transaction };
+    await expect(service.withReplayTransaction(jest.fn())).rejects.toBe(error);
+    expect(transaction).toHaveBeenCalledTimes(1);
   });
 });

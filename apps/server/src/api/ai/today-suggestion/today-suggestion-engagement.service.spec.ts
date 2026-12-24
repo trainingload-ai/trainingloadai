@@ -33,7 +33,7 @@ describe('TodaySuggestionEngagementService', () => {
       cancelled: true,
     }));
     const notifications = { cancelFutureTrainingReminderById };
-    const prisma = {
+    const prisma: Record<string, any> = {
       todaySuggestionEngagementState: table,
       aiTodaySuggestion: {
         findFirst: jest.fn(async () => ({
@@ -47,12 +47,16 @@ describe('TodaySuggestionEngagementService', () => {
           },
         })),
       },
-      $transaction: jest.fn(async (callback) =>
-        callback({
-          todaySuggestionEngagementState: table,
-        }),
-      ),
+      $executeRawUnsafe: jest.fn(async () => 1),
     };
+    prisma.$transaction = jest.fn(async (callback) =>
+      callback({
+        todaySuggestionEngagementState: table,
+        aiTodaySuggestion: prisma.aiTodaySuggestion,
+        $executeRawUnsafe: (...args: unknown[]) =>
+          prisma.$executeRawUnsafe(...args),
+      }),
+    );
     return {
       service: new TodaySuggestionEngagementService(
         prisma as never,
@@ -390,5 +394,86 @@ describe('TodaySuggestionEngagementService', () => {
     expect(result?.generationToken).toBe('generation-1');
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(table.upsert).not.toHaveBeenCalled();
+  });
+
+  it('verifies ownership inside the advisory-locked transaction and blocks older-token overwrite even after same-day in-place replacement', async () => {
+    const { service, prisma, table, setState } = harness();
+    const callOrder: string[] = [];
+    prisma.$executeRawUnsafe = jest.fn(async () => {
+      callOrder.push('lock');
+      return 1;
+    }) as never;
+
+    setState({
+      userId: 'user-1',
+      generationToken: 'tok-d2-v2',
+      openedGenerationToken: 'tok-d2-v1',
+      openedAt: new Date('2026-12-24T10:00:00.000Z'),
+    });
+
+    // Owned suggestion is an older d1 row (generated BEFORE openedAt), while the
+    // previously opened row `tok-d2-v1` was overwritten in-place so lookup returns null.
+    prisma.aiTodaySuggestion.findFirst = jest.fn(async ({ where }: any) => {
+      callOrder.push(`find:${where.generationToken}`);
+      if (where.generationToken === 'tok-d1') {
+        return {
+          generationToken: 'tok-d1',
+          date: '2026-12-23',
+          generatedAt: new Date('2026-12-23T08:00:00.000Z'),
+          signatureHash: 'sig-d1',
+        };
+      }
+      return null;
+    }) as never;
+
+    const blocked = await service.markOpened({
+      userId: 'user-1',
+      generationToken: 'tok-d1',
+    });
+
+    // Ownership lookup happened strictly AFTER acquiring both advisory locks
+    expect(callOrder[0]).toBe('lock');
+    expect(callOrder[1]).toBe('lock');
+    expect(callOrder[2]).toBe('find:tok-d1');
+    expect(blocked.openedGenerationToken).toBe('tok-d2-v1');
+    expect(table.upsert).not.toHaveBeenCalled();
+  });
+
+  it('allows opening a cross-locale sibling with the same (date, signatureHash) without getting stuck', async () => {
+    const { service, prisma, table, setState } = harness();
+    const initialOpenedAt = new Date('2026-12-24T08:00:00.000Z');
+    setState({
+      userId: 'user-1',
+      generationToken: 'tok-zh',
+      openedGenerationToken: 'tok-zh',
+      openedAt: initialOpenedAt,
+    });
+    prisma.aiTodaySuggestion.findFirst = jest.fn(async ({ where }: any) => {
+      if (where.generationToken === 'tok-en') {
+        return {
+          generationToken: 'tok-en',
+          date: '2026-12-24',
+          generatedAt: new Date('2026-12-24T07:59:00.000Z'),
+          signatureHash: 'same-sig',
+        };
+      }
+      if (where.generationToken === 'tok-zh') {
+        return {
+          date: '2026-12-24',
+          generatedAt: new Date('2026-12-24T08:00:00.000Z'),
+          signatureHash: 'same-sig',
+        };
+      }
+      return null;
+    }) as never;
+
+    const result = await service.markOpened({
+      userId: 'user-1',
+      generationToken: 'tok-en',
+    });
+    expect(result.ok).toBe(true);
+    expect(result.openedGenerationToken).toBe('tok-en');
+    expect(result.openedAt).toBe(initialOpenedAt.toISOString());
+    expect(table.upsert).toHaveBeenCalledTimes(1);
   });
 });

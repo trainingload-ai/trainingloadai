@@ -3,9 +3,11 @@ import { I18nService } from 'nestjs-i18n';
 import { resolveSupportedLocale } from '@/utils/locale.util';
 import { createHmac } from 'crypto';
 import type {
+  TodaySuggestionDeliveryReason,
   TodaySuggestionEvidence,
   TodaySuggestionIntent,
   TodaySuggestionPayloadV3,
+  TodaySuggestionResponseV3,
   TodaySuggestionTriggerReason,
   TodaySuggestionV2,
   TodaySuggestionWorkout,
@@ -219,6 +221,125 @@ export class TodaySuggestionDeliveryPolicy {
       },
       projection,
     );
+  }
+
+  /**
+   * Pure read-only compatibility adapter projecting a V3 response back to the
+   * legacy V2 response contract for un-upgraded Mobile / legacy clients.
+   * Never writes to the database and never fabricates a TRAIN prescription.
+   */
+  toContractV2(
+    response: TodaySuggestionResponseV3,
+    options: { locale: string; cached?: boolean },
+  ): TodaySuggestionV2 {
+    const locale = resolveSupportedLocale(options.locale);
+    const fallbackHeadline = aiFallbackText(
+      this.i18n,
+      locale,
+      'today.tags.trainingAdvice',
+    );
+    const unavailableSummary = aiFallbackText(
+      this.i18n,
+      locale,
+      'today.decision.unavailable',
+    );
+
+    if (response.accessState !== 'ENABLED') {
+      const reasonCode: TodaySuggestionDeliveryReason =
+        response.accessState === 'AI_DISABLED'
+          ? 'AI_DISABLED'
+          : 'ACCESS_DENIED';
+      return {
+        version: 2,
+        suggestionId: `v2-compat:${reasonCode.toLowerCase()}`,
+        delivery: {
+          state: 'AI_UNAVAILABLE',
+          reasonCode,
+          generatedAt: null,
+          cached: false,
+        },
+        headline: fallbackHeadline,
+        summary: unavailableSummary,
+        recommendation: { kind: 'CHECK_IN' },
+        confidence: 'LOW',
+        evidence: [],
+        primaryIntent: null,
+        secondaryIntents: [],
+        validUntil: new Date(Date.now() + 5 * 60_000).toISOString(),
+      };
+    }
+
+    if (response.suggestion) {
+      const suggestion = response.suggestion;
+      const isCached =
+        Boolean(options.cached) || response.refreshState !== 'IDLE';
+      const reasonCode: TodaySuggestionDeliveryReason =
+        response.refreshState === 'GENERATING'
+          ? 'GENERATION_IN_PROGRESS'
+          : isCached
+            ? 'CACHE_HIT'
+            : 'GENERATED';
+      return {
+        version: 2,
+        suggestionId: suggestion.generationToken,
+        delivery: {
+          state: isCached ? 'CACHED' : 'GENERATED',
+          reasonCode,
+          generatedAt: suggestion.generatedAt,
+          cached: isCached,
+        },
+        headline: suggestion.headline,
+        summary: suggestion.summary,
+        recommendation: suggestion.recommendation ?? { kind: 'RECOVER' },
+        confidence: suggestion.confidence ?? 'MEDIUM',
+        ...(suggestion.uncertainty
+          ? { uncertainty: suggestion.uncertainty }
+          : {}),
+        evidence: suggestion.evidence.map((item) => ({
+          code: item.code,
+          label: item.label,
+          evidenceRefs: item.evidenceRefs ?? [],
+        })),
+        primaryIntent: suggestion.primaryIntent,
+        secondaryIntents: [],
+        ...(suggestion.assessmentCaseRef
+          ? { assessmentCaseRef: suggestion.assessmentCaseRef }
+          : {}),
+        ...(suggestion.decisionRef
+          ? { decisionRef: suggestion.decisionRef }
+          : {}),
+        validUntil:
+          suggestion.validUntil ??
+          new Date(Date.now() + 60 * 60_000).toISOString(),
+      };
+    }
+
+    const isSyncing = response.refreshState === 'SYNCING';
+    const isGenerating = response.refreshState === 'GENERATING';
+    const reasonCode: TodaySuggestionDeliveryReason =
+      isSyncing || isGenerating ? 'GENERATION_IN_PROGRESS' : 'UPSTREAM_ERROR';
+    const summary = isSyncing
+      ? this.text(locale, 'evidence.ACTIVITY_PROCESSING_PENDING')
+      : unavailableSummary;
+    return {
+      version: 2,
+      suggestionId: `v2-compat:${response.refreshState.toLowerCase()}`,
+      delivery: {
+        state: 'AI_UNAVAILABLE',
+        reasonCode,
+        generatedAt: null,
+        cached: false,
+      },
+      headline: fallbackHeadline,
+      summary,
+      recommendation: { kind: isSyncing ? 'SYNC_DATA' : 'CHECK_IN' },
+      confidence: 'LOW',
+      evidence: [],
+      primaryIntent: null,
+      secondaryIntents: [],
+      validUntil:
+        response.retryAfter ?? new Date(Date.now() + 30_000).toISOString(),
+    };
   }
 
   /**

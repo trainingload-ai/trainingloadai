@@ -835,4 +835,78 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
       jest.useRealTimers();
     }
   });
+
+  it('anchors activityEvidence window to the projected calendar date (no intraday sliding-window drift) and exposes runtime aiState in resolveAccessState', async () => {
+    const activityEvidence = jest.fn(async () => ({
+      activities: { latestReadyAt: null, readyCount: 4, processing: [] },
+    }));
+    const projector = new TodaySuggestionConstraintProjector(
+      {
+        preferredTimezone: jest.fn(async () => 'Asia/Shanghai'),
+        buildContext: jest.fn(async () => ({
+          contextId: null,
+          anchor: { anchorDate: '2026-12-20', timezone: 'Asia/Shanghai' },
+          plan: null,
+          day: {
+            plannedWorkouts: [],
+            linkedActivities: [],
+            unlinkedActivities: [],
+          },
+          tomorrow: {
+            plannedWorkouts: [],
+          },
+          load: {},
+          recentEvents: [],
+        })),
+      } as never,
+      {
+        build: jest.fn(async () => ({
+          decisions: [],
+          athleteState: null,
+          decisionReadStatus: 'AVAILABLE',
+          assessmentReadStatus: 'AVAILABLE',
+          recentReviews: [],
+        })),
+        forFactRevision: jest.fn((state) => state),
+      } as never,
+      { pendingInquiry: jest.fn(async () => null) } as never,
+      {
+        activityEvidence,
+        recentActivityFacts: jest.fn(async () => [
+          { hashId: 'act-1', startTime: '2026-12-19T08:00:00.000Z' },
+        ]),
+      } as never,
+      {} as never,
+      {
+        snapshot: () => ({
+          capabilities: { ai: { state: 'disabled', provider: 'none' } },
+        }),
+      } as never,
+      {
+        evaluate: async () => ({
+          features: { 'ai.todaySuggestion': { allowed: true } },
+        }),
+      } as never,
+      { feedbackForDate: jest.fn(async () => null) } as never,
+      { findMany: jest.fn(async () => []) } as never,
+    );
+
+    const access = await projector.resolveAccessState({
+      userId: 'u1',
+      allowAi: true,
+    });
+    expect(access.accessState).toBe('ENABLED');
+    expect(access.aiState).toBe('disabled');
+
+    await projector.project({
+      userId: 'u1',
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(activityEvidence).toHaveBeenCalledWith({
+      userId: 'u1',
+      windowDays: 35,
+      now: new Date('2026-12-20T00:00:00.000Z'),
+    });
+  });
 });

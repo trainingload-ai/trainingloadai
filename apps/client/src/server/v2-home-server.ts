@@ -335,8 +335,8 @@ async function executeFetchV2HomeDirect(
     fetchServerResult<AiTodaySuggestionResponse>(
       sourceHeaders,
       isPublicDemo
-        ? `/ai/today-suggestion?locale=${encodeURIComponent(locale)}`
-        : `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1`,
+        ? `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&contractVersion=3`
+        : `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1&contractVersion=3`,
       { timeoutMs: nonCriticalTimeoutMs },
     );
   const aiDataConsentPromise = fetchServerResult<AiDataConsentStatus>(

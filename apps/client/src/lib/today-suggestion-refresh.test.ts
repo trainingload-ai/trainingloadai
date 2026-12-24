@@ -169,4 +169,88 @@ describe("today suggestion v3 refresh scheduler", () => {
       }),
     ).toBe(10_000);
   });
+
+  it("resets generatingPolls on error, ERROR, or SYNCING so retrying after exhaustion resumes bounded polling", () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    const interval = createTodaySuggestionRefetchInterval();
+
+    // Exhaust all 5 GENERATING polls
+    for (let i = 1; i <= 6; i += 1) {
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: i * 1_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "GENERATING",
+            suggestion: null,
+          },
+        },
+      });
+    }
+    expect(
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 7_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "GENERATING",
+            suggestion: null,
+          },
+        },
+      }),
+    ).toBe(false);
+
+    // Transitioning through ERROR resets the poll counter
+    expect(
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 8_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "ERROR",
+            suggestion: null,
+          },
+        },
+      }),
+    ).toBe(false);
+    expect(
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 9_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "GENERATING",
+            suggestion: null,
+          },
+        },
+      }),
+    ).toBe(4_000);
+
+    // Query error also resets the poll counter
+    expect(
+      interval({ state: { status: "error", dataUpdatedAt: 10_000 } }),
+    ).toBe(false);
+    expect(
+      interval({
+        state: {
+          status: "success",
+          dataUpdatedAt: 11_000,
+          data: {
+            version: 3,
+            accessState: "ENABLED",
+            refreshState: "GENERATING",
+            suggestion: null,
+          },
+        },
+      }),
+    ).toBe(4_000);
+  });
 });

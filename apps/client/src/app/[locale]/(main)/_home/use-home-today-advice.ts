@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { ApiFetchError } from "@/lib/api";
 import {
   getAiTodaySuggestion,
   openTodaySuggestion,
@@ -57,6 +58,7 @@ export function useHomeTodayAdvice({
 }) {
   const queryClient = useQueryClient();
   const fallbackUpdatedAt = useRef(Date.now()).current;
+  const openingTokensRef = useRef<Set<string>>(new Set());
   const [optimisticallyOpenedTokens, setOptimisticallyOpenedTokens] = useState<
     ReadonlySet<string>
   >(() => new Set());
@@ -123,7 +125,8 @@ export function useHomeTodayAdvice({
       : {}),
     placeholderData: keepPreviousData,
     meta: { errorSurface: "silent" },
-    staleTime: 5 * 60_000,
+    staleTime: (query) =>
+      query.state.data?.refreshState === "IDLE" ? 5 * 60_000 : 0,
     refetchInterval: adviceRefetchInterval,
     refetchIntervalInBackground: false,
     refetchOnReconnect: true,
@@ -133,7 +136,10 @@ export function useHomeTodayAdvice({
   const markSuggestionOpened = useCallback(
     (generationToken: string) => {
       const token = generationToken.trim();
-      if (!token || publicDemoActive) return;
+      if (!token || publicDemoActive || openingTokensRef.current.has(token)) {
+        return;
+      }
+      openingTokensRef.current.add(token);
       setOptimisticallyOpenedTokens((prev) => {
         if (prev.has(token)) return prev;
         const next = new Set(prev);
@@ -171,24 +177,20 @@ export function useHomeTodayAdvice({
       ? adviceQuery.data
       : null;
 
+  const isAuthError =
+    adviceQuery.error instanceof ApiFetchError &&
+    (adviceQuery.error.status === 401 || adviceQuery.error.status === 403);
+
+  // Preserve valid SSR SWR suggestion on non-401/403 transient client failures
+  // so users never lose an existing AI insight during a brief network hiccup.
   const effectiveResponse: AiTodaySuggestionResponse | null =
     isConsentDeclined || isConsentError
       ? null
-      : (verifiedResponse ?? (!adviceQuery.isError ? serverV3 : null));
+      : (verifiedResponse ?? (!isAuthError ? serverV3 : null));
 
   const accessState: TodaySuggestionAccessState = isConsentDeclined
     ? "AI_DISABLED"
     : (effectiveResponse?.accessState ?? "ENABLED");
-
-  const refreshState: TodaySuggestionRefreshState =
-    accessState !== "ENABLED"
-      ? "IDLE"
-      : adviceQuery.isError
-        ? "ERROR"
-        : (effectiveResponse?.refreshState ??
-          (canUseAiSuggestion && adviceQuery.isPending
-            ? "GENERATING"
-            : "IDLE"));
 
   const rawSuggestion: TodaySuggestionPayloadV3 | null =
     accessState === "ENABLED" ? (effectiveResponse?.suggestion ?? null) : null;
@@ -202,6 +204,23 @@ export function useHomeTodayAdvice({
 
   const hasSuggestion = Boolean(suggestion?.summary?.trim());
 
+  const isClientFetchingOrPending =
+    canUseAiSuggestion &&
+    (adviceQuery.isFetching ||
+      (deviceTimezone !== null &&
+        !verifiedResponse &&
+        adviceQuery.isPending &&
+        !adviceQuery.isError));
+
+  const refreshState: TodaySuggestionRefreshState =
+    accessState !== "ENABLED"
+      ? "IDLE"
+      : !hasSuggestion && isClientFetchingOrPending
+        ? "GENERATING"
+        : adviceQuery.isError
+          ? "ERROR"
+          : (effectiveResponse?.refreshState ?? "IDLE");
+
   let status: HomeTodayAdviceStatus;
   if (accessState === "AI_DISABLED") {
     status = "consent_required";
@@ -213,19 +232,14 @@ export function useHomeTodayAdvice({
     // SWR: whenever a valid AI suggestion exists, keep showing it cleanly even
     // while `refreshState` is SYNCING, GENERATING, or ERROR.
     status = "ready";
-  } else if (isConsentPending) {
+  } else if (isConsentPending || (canUseAiSuggestion && deviceTimezone === null)) {
+    // Cold-cache SSR waiting on consent or device timezone hydration renders a
+    // skeleton instead of flashing an error card.
     status = "loading";
   } else if (refreshState === "SYNCING") {
     status = "syncing";
-  } else if (
-    refreshState === "GENERATING" ||
-    (canUseAiSuggestion && adviceQuery.isPending && !adviceQuery.isError)
-  ) {
+  } else if (refreshState === "GENERATING" || isClientFetchingOrPending) {
     status = "generating";
-  } else if (adviceQuery.isError || refreshState === "ERROR") {
-    status = "error";
-  } else if (canUseAiSuggestion && deviceTimezone === null) {
-    status = "loading";
   } else {
     status = "error";
   }

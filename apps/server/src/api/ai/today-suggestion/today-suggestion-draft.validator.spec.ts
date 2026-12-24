@@ -855,4 +855,156 @@ describe('validateTodaySuggestionDraft', () => {
       ).toThrow('DAY_MARKER_CONFLICT');
     },
   );
+
+  it('rejects false planned rest day in summary-only and multilingual variants while allowing explicit negation or tomorrow REST marker', () => {
+    const unscheduledProjection: TodaySuggestionConstraintProjection = {
+      ...projection,
+      locale: 'zh',
+      constraints: [],
+      todayWorkouts: [],
+      dayMarkers: [],
+    };
+    expect(() =>
+      validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: '保持轻松恢复',
+          summary: '今天是计划中的休息日，注意补充睡眠和水分。',
+          recommendation: { kind: 'RECOVER' },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        unscheduledProjection,
+      ),
+    ).toThrow('FALSE_REST_DAY');
+
+    for (const phrase of [
+      'Heute ist ein geplanter Ruhetag.',
+      'Aujourd’hui est une journée de repos prévue.',
+      '今日は計画された休息日です。',
+      '오늘은 예정된 휴식일입니다.',
+    ]) {
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            headline: 'Easy day',
+            summary: phrase,
+            recommendation: { kind: 'RECOVER' },
+            trainingBasis: undefined,
+            preferredIntent: 'ASK_COACH',
+          },
+          unscheduledProjection,
+        ),
+      ).toThrow('FALSE_REST_DAY');
+    }
+
+    // Explicit negation is allowed
+    expect(
+      validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: '今日无排课',
+          summary: '今天并不是计划中的休息日，只是课表未安排训练。',
+          recommendation: { kind: 'RECOVER' },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        unscheduledProjection,
+      ).recommendation.kind,
+    ).toBe('RECOVER');
+
+    // Referencing tomorrow's explicit REST marker is allowed
+    expect(
+      validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: 'Easy aerobic movement',
+          summary:
+            'No session is scheduled today. Tomorrow is a planned rest day.',
+          recommendation: { kind: 'RECOVER' },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        {
+          ...unscheduledProjection,
+          locale: 'en',
+          dayMarkers: [
+            {
+              date: '2026-10-29',
+              type: 'REST',
+              note: null,
+              updatedAt: '2026-10-28T00:00:00.000Z',
+            },
+          ],
+        },
+      ).recommendation.kind,
+    ).toBe('RECOVER');
+  });
+
+  it('rejects positive weekly load spikes (including +1,200% and multilingual compound words) while allowing negative drops and non-load metric percentages', () => {
+    const lowBaseProjection: TodaySuggestionConstraintProjection = {
+      ...projection,
+      lightContext: {
+        ...projection.lightContext,
+        load: { previousWeekLoad: 20, currentWeekLoad: 90 },
+        activityCoverage: { readyCount: 2 },
+      },
+    };
+
+    // Thousands comma +1,200% must be caught as 1200, not 1.2
+    expect(() =>
+      validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: 'Ease off today',
+          summary: 'Weekly load jumped +1,200% compared with last week.',
+          recommendation: { kind: 'RECOVER' },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        lowBaseProjection,
+      ),
+    ).toThrow('LOW_BASE_PERCENT');
+
+    // Multilingual compound weekly load spikes
+    for (const summary of [
+      'Deine Wochenbelastung ist um +180% gestiegen.',
+      'Votre charge hebdomadaire a augmenté de +160%.',
+      'Tu carga semanal aumentó un +175%.',
+      'Il tuo carico settimanale è aumentato del +165%.',
+      'Sua carga semanal subiu +170%.',
+      '주간 부하가 +190% 증가했습니다.',
+    ]) {
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(
+          {
+            ...valid,
+            headline: 'Easy recovery',
+            summary,
+            recommendation: { kind: 'RECOVER' },
+            trainingBasis: undefined,
+            preferredIntent: 'ASK_COACH',
+          },
+          lowBaseProjection,
+        ),
+      ).toThrow('LOW_BASE_PERCENT');
+    }
+
+    // Negative weekly drop (-85%) and non-load metric percentages MUST pass
+    expect(
+      validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          headline: 'Keep effort controlled',
+          summary:
+            'Weekly load is down -85% after tapering. Keep aerobic effort below 80% HRmax; sleep score is 85% and humidity is 85% with 100% completion.',
+          recommendation: { kind: 'RECOVER' },
+          trainingBasis: undefined,
+          preferredIntent: 'ASK_COACH',
+        },
+        lowBaseProjection,
+      ).recommendation.kind,
+    ).toBe('RECOVER');
+  });
 });

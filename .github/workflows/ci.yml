@@ -160,6 +160,7 @@ jobs:
     env:
       ACTIVITY_REBIND_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
       CORE_MIGRATION_TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/trainingload
+      COACH_FACT_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/coach_fact_test
     steps:
       - *checkout
       - *node
@@ -168,13 +169,41 @@ jobs:
       - *restore
       - *install
       - run: pnpm prisma:generate
+      - name: Prepare coach_fact_test PostgreSQL database
+        run: >-
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { createRequire } = require("node:module");
+            const prismaDir = path.resolve("packages/prisma");
+            const { Client } = createRequire(path.join(prismaDir, "package.json"))("pg");
+            (async () => {
+              const admin = new Client({ connectionString: process.env.CORE_MIGRATION_TEST_POSTGRES_URL });
+              await admin.connect();
+              await admin.query("DROP DATABASE IF EXISTS \"coach_fact_test\"");
+              await admin.query("CREATE DATABASE \"coach_fact_test\"");
+              await admin.end();
+              const db = new Client({ connectionString: process.env.COACH_FACT_TEST_DATABASE_URL });
+              await db.connect();
+              const manifest = JSON.parse(fs.readFileSync(path.join(prismaDir, "core/migrations/manifest.json"), "utf8"));
+              for (const m of manifest.migrations) {
+                if (m.id === "0007_single_owner") continue;
+                const sql = fs.readFileSync(path.join(prismaDir, "core/migrations", m.file), "utf8");
+                await db.query(sql);
+              }
+              await db.end();
+            })().catch((err) => { console.error(err); process.exit(1); });
+          '
       # Include both direct URL users and suites that use PostgreSQL through a fixture.
       - name: Run PostgreSQL-dependent core suites
         run: >-
           pnpm --dir apps/server test:core --runTestsByPath
           src/analyze/spec/activity-recompute-concurrency.postgres.spec.ts
+          src/api/ai/core/spec/coach-fact-scope.postgres.spec.ts
+          src/api/ai/today-suggestion/today-suggestion-generation.postgres.spec.ts
           src/importing/spec/activity-account-rebind.postgres.spec.ts
           src/importing/spec/import-batch.service.spec.ts
+          src/importing/spec/import-source-revisions.postgres.spec.ts
           src/importing/spec/light-metrics-publication.postgres.spec.ts
           src/importing/spec/user-post-process.coalescing.integration.spec.ts
           src/integrations/personal/spec/personal-oauth-refresh.postgres.spec.ts

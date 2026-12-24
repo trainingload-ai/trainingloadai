@@ -89,6 +89,12 @@ function canRecordSuggestionInteraction(
   options?: { intentType?: "ASK_COACH" },
 ): boolean {
   if (!suggestion?.generationToken) return false;
+  if (suggestion.validUntil) {
+    const validUntilMs = Date.parse(suggestion.validUntil);
+    if (Number.isFinite(validUntilMs) && validUntilMs <= Date.now()) {
+      return false;
+    }
+  }
   if (options?.intentType) {
     return suggestion.primaryIntent?.type === options.intentType;
   }
@@ -240,10 +246,19 @@ export function HomeSuggestionCardStack({
   }, [recordPresented]);
 
   const markOpened = useCallback(() => {
-    if (payload?.generationToken && !publicDemo.active) {
+    if (
+      payload?.generationToken &&
+      payload.hasUnreadUpdate &&
+      !publicDemo.active
+    ) {
       onMarkOpened?.(payload.generationToken);
     }
-  }, [onMarkOpened, payload?.generationToken, publicDemo.active]);
+  }, [
+    onMarkOpened,
+    payload?.generationToken,
+    payload?.hasUnreadUpdate,
+    publicDemo.active,
+  ]);
 
   const handleOpenDetail = useCallback(() => {
     markOpened();

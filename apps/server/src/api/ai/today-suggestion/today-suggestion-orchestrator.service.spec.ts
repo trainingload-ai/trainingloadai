@@ -1,5 +1,14 @@
+jest.mock('@thallesp/nestjs-better-auth', () => ({
+  AuthService: class AuthService {},
+  Session: () => () => undefined,
+}));
+jest.mock('@/oauth/oauth-hybrid-auth.guard', () => ({
+  OAuthHybridAuthGuard: class OAuthHybridAuthGuard {},
+}));
+
 import { ActivityReadyEvent } from '@/analyze/activity-ready.events';
 import { PlanWorkoutsChangedEvent } from '@/api/plan/events/plan.events';
+import { AiController } from '../ai.controller';
 import { createAiFallbackI18n } from '../spec/ai-fallback-i18n.test-util';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
 import { TodaySuggestionOrchestratorService } from './today-suggestion-orchestrator.service';
@@ -101,6 +110,11 @@ function createHarness(
   options: {
     initialRows?: Array<Record<string, any>>;
     openedGenerationToken?: string | null;
+    openedDate?: string | null;
+    openedSignatureHash?: string | null;
+    sessionLang?: string | null;
+    aiState?: string;
+    omitAiDataConsent?: boolean;
     projection?: TodaySuggestionConstraintProjection;
     projectImpl?: () => Promise<TodaySuggestionConstraintProjection>;
     agentImpl?: () => Promise<any>;
@@ -137,6 +151,9 @@ function createHarness(
       .sort((a, b) => String(b.date).localeCompare(String(a.date))),
   );
   const findFirst = jest.fn(async (args) => (await findMany(args))[0] ?? null);
+  const findFirstSession = jest.fn(async () =>
+    options.sessionLang ? { lang: options.sessionLang } : null,
+  );
 
   const prisma = {
     aiTodaySuggestion: {
@@ -145,6 +162,9 @@ function createHarness(
       findFirst,
       upsert,
       deleteMany,
+    },
+    aiCoachSession: {
+      findFirst: findFirstSession,
     },
   };
 
@@ -159,6 +179,7 @@ function createHarness(
       allowAi,
       featureAllowed: currentProjection.featureAllowed,
       timezone: currentProjection.timezone,
+      aiState: options.aiState ?? currentProjection.aiState,
     })),
     project: jest.fn(async () =>
       options.projectImpl ? options.projectImpl() : currentProjection,
@@ -182,8 +203,16 @@ function createHarness(
   };
 
   let openedToken = options.openedGenerationToken ?? null;
+  const openedDate = options.openedDate ?? null;
+  const openedSignatureHash = options.openedSignatureHash ?? null;
   const engagement = {
     readOpenedGenerationToken: jest.fn(async () => openedToken),
+    readOpenedState: jest.fn(async () => ({
+      openedGenerationToken: openedToken,
+      openedDate,
+      openedSignatureHash,
+      openedAt: openedToken ? new Date('2026-12-24T01:00:00.000Z') : null,
+    })),
     rollover: jest.fn(async () => undefined),
   };
 
@@ -200,9 +229,11 @@ function createHarness(
     release: jest.fn(async () => undefined),
   };
 
-  const aiDataConsent = {
-    isGranted: jest.fn(async () => options.allowAiConsent ?? true),
-  };
+  const aiDataConsent = options.omitAiDataConsent
+    ? undefined
+    : {
+        isGranted: jest.fn(async () => options.allowAiConsent ?? true),
+      };
 
   const delivery = new TodaySuggestionDeliveryPolicy(createAiFallbackI18n());
   const service = new TodaySuggestionOrchestratorService(
@@ -485,15 +516,16 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
 
   it('debounces multi-activity ACTIVITY_READY bursts into one background refresh and cleans up timers onModuleDestroy', async () => {
     jest.useFakeTimers();
-    const h = createHarness();
+    const h = createHarness({ sessionLang: 'en' });
     h.service.activitySyncDebounceMs = 75_000;
 
     // Emit 3 rapid READY events during a batch sync
-    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [101]));
+    const now = new Date();
+    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [101], now));
     jest.advanceTimersByTime(20_000);
-    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [102]));
+    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [102], now));
     jest.advanceTimersByTime(20_000);
-    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [103]));
+    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [103], now));
 
     // Still inside 75s quiet window -> 0 runs so far
     jest.advanceTimersByTime(74_000);
@@ -504,16 +536,17 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     expect(h.agent.run).toHaveBeenCalledTimes(1);
     expect(h.agent.run.mock.calls[0][0].triggerReason).toBe('ACTIVITY_SYNCED');
 
-    // Scheduling and destroying cleans up pending timers without firing
-    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [104]));
+    // Scheduling and destroying cleans up pending timers without firing or rescheduling
+    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [104], now));
     h.service.onModuleDestroy();
+    h.service.handleActivityReady(new ActivityReadyEvent('user-1', [105], now));
     await jest.advanceTimersByTimeAsync(100_000);
     expect(h.agent.run).toHaveBeenCalledTimes(1);
   });
 
   it('debounces PLAN_WORKOUTS_CHANGED_EVENT (30s) without ever calling deleteMany', async () => {
     jest.useFakeTimers();
-    const h = createHarness();
+    const h = createHarness({ sessionLang: 'en' });
     h.service.planChangeDebounceMs = 30_000;
 
     h.service.handlePlanWorkoutsChanged(
@@ -533,6 +566,156 @@ describe('TodaySuggestionOrchestratorService (v3 proactive redesign)', () => {
     expect(h.agent.run).toHaveBeenCalledTimes(1);
     expect(h.agent.run.mock.calls[0][0].triggerReason).toBe('PLAN_CHANGED');
     h.service.onModuleDestroy();
+  });
+
+  it('ignores historical ACTIVITY_READY events older than 35 days, fails closed without AiDataConsentService, and skips when user locale is unknown', async () => {
+    jest.useFakeTimers();
+    const hHistorical = createHarness({ sessionLang: 'en' });
+    hHistorical.service.activitySyncDebounceMs = 1_000;
+    hHistorical.service.handleActivityReady(
+      new ActivityReadyEvent(
+        'user-1',
+        [999],
+        new Date(Date.now() - 40 * 86_400_000),
+      ),
+    );
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(hHistorical.agent.run).not.toHaveBeenCalled();
+    hHistorical.service.onModuleDestroy();
+
+    const hNoConsentSvc = createHarness({
+      sessionLang: 'en',
+      omitAiDataConsent: true,
+    });
+    hNoConsentSvc.service.planChangeDebounceMs = 1_000;
+    hNoConsentSvc.service.handlePlanWorkoutsChanged(
+      new PlanWorkoutsChangedEvent('user-1', 'plan-1', ['2026-12-24']),
+    );
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(hNoConsentSvc.agent.run).not.toHaveBeenCalled();
+    hNoConsentSvc.service.onModuleDestroy();
+
+    const hNoLocale = createHarness();
+    hNoLocale.service.planChangeDebounceMs = 1_000;
+    hNoLocale.service.handlePlanWorkoutsChanged(
+      new PlanWorkoutsChangedEvent('user-1', 'plan-1', ['2026-12-24']),
+    );
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(hNoLocale.agent.run).not.toHaveBeenCalled();
+    hNoLocale.service.onModuleDestroy();
+  });
+
+  it('preserves existing suggestion under ERROR + SWR when pendingCalendarDraftReadStatus is UNAVAILABLE', async () => {
+    const h = createHarness();
+    const initial = await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      allowAi: true,
+    });
+    expect(h.agent.run).toHaveBeenCalledTimes(1);
+
+    h.setProjection(
+      makeProjection({
+        whitelistTriggerHash: 'd'.repeat(64),
+        planTriggerHash: 'd'.repeat(64),
+        pendingCalendarDraftReadStatus: 'UNAVAILABLE',
+      }),
+    );
+    const degraded = await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      allowAi: true,
+    });
+    expect(degraded.accessState).toBe('ENABLED');
+    expect(degraded.refreshState).toBe('ERROR');
+    expect(degraded.suggestion?.generationToken).toBe(
+      initial.suggestion!.generationToken,
+    );
+    expect(h.agent.run).toHaveBeenCalledTimes(1);
+    expect(h.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes runtime aiState in peekCached so disabled AI hides ASK_COACH primaryIntent', async () => {
+    const h = createHarness({ aiState: 'disabled' });
+    await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      allowAi: true,
+    });
+    const peek = await h.service.peekCached({
+      userId: 'user-1',
+      locale: 'en',
+      allowAi: true,
+    });
+    expect(peek.accessState).toBe('ENABLED');
+    expect(peek.suggestion).not.toBeNull();
+    expect(peek.suggestion?.primaryIntent).toBeNull();
+  });
+
+  it('marks cross-locale sibling with matching (date, signatureHash) as already read', async () => {
+    const h = createHarness({
+      openedGenerationToken: 'tok-zh',
+      openedDate: '2026-12-24',
+      openedSignatureHash: 'w'.repeat(64),
+    });
+    const enResult = await h.service.get({
+      userId: 'user-1',
+      locale: 'en',
+      allowAi: true,
+    });
+    expect(enResult.suggestion?.generationToken).not.toBe('tok-zh');
+    expect(enResult.suggestion?.hasUnreadUpdate).toBe(false);
+  });
+
+  it('negotiates contractVersion=2 (default legacy compatible read-only) vs contractVersion=3 in AiController without DB fallback writes', async () => {
+    const h = createHarness();
+    const controller = Object.assign(Object.create(AiController.prototype), {
+      aiDataConsent: { isGranted: jest.fn(async () => true) },
+      todaySuggestion: h.service,
+    }) as AiController;
+
+    const v2Default = (await controller.getTodaySuggestion(
+      'user-1',
+      null,
+      'en',
+      'UTC',
+      undefined,
+      undefined,
+    )) as any;
+    expect(v2Default.version).toBe(2);
+    expect(v2Default.suggestionId).toBeTruthy();
+    expect(v2Default.delivery.state).toBe('GENERATED');
+    expect(v2Default.headline).toBe('Dial back today’s threshold block');
+
+    const v3Explicit = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC', contractVersion: 3 },
+      undefined,
+    )) as any;
+    expect(v3Explicit.version).toBe(3);
+    expect(v3Explicit.accessState).toBe('ENABLED');
+    expect(v3Explicit.refreshState).toBe('IDLE');
+    expect(v3Explicit.suggestion.generationToken).toBe(v2Default.suggestionId);
+
+    h.setProjection(
+      makeProjection({
+        featureAllowed: false,
+        accessState: 'ACCESS_DENIED',
+      }),
+    );
+    const v2Denied = (await controller.postTodaySuggestion(
+      'user-1',
+      null,
+      { locale: 'en', timezone: 'UTC' },
+      undefined,
+    )) as any;
+    expect(v2Denied.version).toBe(2);
+    expect(v2Denied.delivery.state).toBe('AI_UNAVAILABLE');
+    expect(v2Denied.delivery.reasonCode).toBe('ACCESS_DENIED');
+    expect(v2Denied.recommendation.kind).not.toBe('TRAIN');
+    expect(v2Denied.primaryIntent).toBeNull();
+    expect(h.upsert).toHaveBeenCalledTimes(1);
   });
 
   it('serves Public Demo read-only from pre-seeded snapshot (with en fallback) and never writes DB or runs LLM', async () => {

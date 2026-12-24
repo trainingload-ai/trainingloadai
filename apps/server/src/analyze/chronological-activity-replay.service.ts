@@ -397,6 +397,13 @@ export class ChronologicalActivityReplayService {
         heartbeat.unref?.();
         try {
           await this.drainPendingPmcInvalidation(request, lease);
+          const newlyReadyTracker: {
+            ids: Set<number>;
+            latestStartTime: Date | null;
+          } = {
+            ids: new Set<number>(),
+            latestStartTime: null,
+          };
           let lastError: unknown;
           for (let attempt = 1; attempt <= 3; attempt += 1) {
             if (fenced) throw new Error('ACTIVITY_ANALYSIS_LEASE_FENCED');
@@ -405,7 +412,22 @@ export class ChronologicalActivityReplayService {
                 request,
                 lease,
                 () => fenced,
+                newlyReadyTracker,
               );
+              if (
+                newlyReadyTracker.ids.size > 0 &&
+                !request.dataRepair &&
+                !request.suppressAthleteStateReassessment
+              ) {
+                this.events?.emit(
+                  ACTIVITY_READY_EVENT,
+                  new ActivityReadyEvent(
+                    request.userId,
+                    [...newlyReadyTracker.ids],
+                    newlyReadyTracker.latestStartTime,
+                  ),
+                );
+              }
               this.logger.log(
                 `[activity-replay] page-completed ${JSON.stringify({
                   userId: request.userId,
@@ -447,6 +469,7 @@ export class ChronologicalActivityReplayService {
     request: ChronologicalReplayRequest,
     lease: ActivityAnalysisLeaseHandle,
     isFenced: () => boolean,
+    newlyReadyTracker: { ids: Set<number>; latestStartTime: Date | null },
   ): Promise<ChronologicalReplayResult> {
     const runId = randomUUID();
     const replayTo = request.effectiveTo ?? new Date();
@@ -771,7 +794,15 @@ export class ChronologicalActivityReplayService {
       }
     };
 
-    const newlyReadyActivityIds: number[] = [];
+    const recordNewlyReady = (activityId: number, activityAt: Date) => {
+      newlyReadyTracker.ids.add(activityId);
+      if (
+        !newlyReadyTracker.latestStartTime ||
+        activityAt.getTime() > newlyReadyTracker.latestStartTime.getTime()
+      ) {
+        newlyReadyTracker.latestStartTime = activityAt;
+      }
+    };
 
     for (let index = 0; index < events.length; ) {
       if (isFenced()) throw new Error('ACTIVITY_ANALYSIS_LEASE_FENCED');
@@ -894,7 +925,7 @@ export class ChronologicalActivityReplayService {
               event.activity.state === 1 &&
               event.activity.mergedIntoActivityId == null
             ) {
-              newlyReadyActivityIds.push(event.activity.id);
+              recordNewlyReady(event.activity.id, at);
             }
             if (
               committed.pmcRecomputeFrom &&
@@ -954,7 +985,7 @@ export class ChronologicalActivityReplayService {
           event.activity.state === 1 &&
           event.activity.mergedIntoActivityId == null
         ) {
-          newlyReadyActivityIds.push(event.activity.id);
+          recordNewlyReady(event.activity.id, at);
         }
         preparedVo2RefreshRequired.add(event.activity.id);
         if (
@@ -1053,12 +1084,6 @@ export class ChronologicalActivityReplayService {
     });
     void expectedRevision;
     await this.drainPendingPmcInvalidation(request, lease);
-    if (newlyReadyActivityIds.length > 0 && !request.dataRepair) {
-      this.events?.emit(
-        ACTIVITY_READY_EVENT,
-        new ActivityReadyEvent(request.userId, newlyReadyActivityIds),
-      );
-    }
     return {
       runId,
       processedActivities,

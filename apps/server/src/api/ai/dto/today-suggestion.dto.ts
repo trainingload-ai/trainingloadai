@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsISO8601,
   Max,
   IsNumber,
@@ -41,4 +42,9 @@ export class TodaySuggestionBodyDto {
   @ValidateNested()
   @Type(() => TodaySuggestionLocationDto)
   location?: TodaySuggestionLocationDto;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([2, 3])
+  contractVersion?: 2 | 3;
 }

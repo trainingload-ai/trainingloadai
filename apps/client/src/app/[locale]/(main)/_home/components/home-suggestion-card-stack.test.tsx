@@ -501,4 +501,25 @@ describe("HomeSuggestionCardStack", () => {
       ),
     );
   });
+
+  it("skips onMarkOpened when suggestion is already read and skips PRESENTED/INTENT_SELECTED interactions when validUntil has expired", async () => {
+    const onMarkOpened = vi.fn();
+    const expiredPayload = advicePayload({
+      hasUnreadUpdate: false,
+      validUntil: new Date(Date.now() - 60_000).toISOString(),
+    });
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <HomeSuggestionCardStack
+          suggestion={{ ...suggestion, payload: expiredPayload }}
+          onMarkOpened={onMarkOpened}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId("today-advice"));
+    expect(onMarkOpened).not.toHaveBeenCalled();
+    expect(mocks.recordSuggestionInteraction).not.toHaveBeenCalled();
+  });
 });

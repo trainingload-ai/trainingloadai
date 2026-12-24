@@ -186,7 +186,7 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     expect(
       requestedUrls.some(
         (url) =>
-          url.includes("/ai/today-suggestion?locale=zh") &&
+          url.includes("/ai/today-suggestion?locale=zh&contractVersion=3") &&
           !url.includes("cachedOnly=1"),
       ),
     ).toBe(true);
@@ -232,6 +232,7 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     );
     expect(suggestionRequests).toHaveLength(1);
     expect(suggestionRequests[0]).toContain("cachedOnly=1");
+    expect(suggestionRequests[0]).toContain("contractVersion=3");
     expect(
       res.aiTodaySuggestion && "suggestion" in res.aiTodaySuggestion
         ? res.aiTodaySuggestion.suggestion

@@ -91,13 +91,31 @@ const CONDITIONAL_READINESS =
   /\bif you feel (?:well|recovered|fresh|rested)\b|\bwenn du dich .{0,24}(?:erholt|fit) fühlst\b|(?:如果|若|假如).{0,28}(?:感觉|感覺|体感|體感|自觉|自覺).{0,16}(?:良好|不错|不錯|恢复|恢復|轻松|輕鬆)/iu;
 
 const PLANNED_REST_DAY_PATTERN =
-  /(?:\b(?:planned|scheduled)\s+rest\s*day\b|计划[中里的]?休息日|計劃[中裡的]?休息日|安排[的]?休息日|排定[的]?休息日|\bgeplanter?\s+Ruhetag\b|\bjour\s+de\s+repos\s+(?:prévu|planifié)\b|\bdía\s+de\s+descanso\s+(?:programado|planificado)\b|\bgiorno\s+di\s+riposo\s+(?:programmato|pianificato)\b|\bdia\s+de\s+descanso\s+(?:planejado|programado)\b|計画(?:された)?休養日|予定(?:された)?休養日|계획된\s*휴식일)/iu;
+  /(?:\b(?:planned|scheduled)\s+rest\s*day\b|计划(?:[中里]的?|的)?休息日|計劃(?:[中裡]的?|的)?休息日|安排(?:的)?休息日|排定(?:的)?休息日|\bgeplante[rn]?\s+Ruhetag\b|\b(?:jour|journée)\s+de\s+repos\s+(?:prévu|planifié|prévue|planifiée)\b|\bdía\s+de\s+descanso\s+(?:programado|planificado)\b|\bgiorno\s+di\s+riposo\s+(?:programmato|pianificato)\b|\bdia\s+de\s+descanso\s+(?:planejado|programado)\b|計画(?:された|の)?(?:休息日|休養日)|予定(?:された|の)?(?:休息日|休養日)|(?:계획된|예정된)\s*휴식일)/iu;
+
+const PLANNED_REST_DAY_NEGATION_PATTERN =
+  /(?:\b(?:not|isn['’]t|aren['’]t|no)\s+(?:a\s+)?(?:planned|scheduled)\s+rest\s*day\b|(?:并不|並不是|并不是|不是|并非|並非)(?:一个|一個)?(?:计划|計劃|安排|排定)(?:[中里裡]的?|的)?休息日|\bkein\s+geplante[rn]?\s+Ruhetag\b|\bpas\s+(?:un\s+jour|une\s+journée)\s+de\s+repos\s+(?:prévu|planifié|prévue|planifiée)\b|\bno\s+es\s+un\s+día\s+de\s+descanso\s+(?:programado|planificado)\b|\bnon\s+è\s+un\s+giorno\s+di\s+riposo\s+(?:programmato|pianificato)\b|\bnão\s+é\s+um\s+dia\s+de\s+descanso\s+(?:planejado|programado)\b|(?:計画|予定)(?:された|の)?(?:休息日|休養日)では(?:ない|ありません)|(?:계획된|예정된)\s*휴식일이\s*아니)/iu;
+
+const TOMORROW_REFERENCE_PATTERN =
+  /(?:\btomorrow\b|\bmorgen\b|\bdemain\b|\bmañana\b|\bdomani\b|\bamanhã\b|明天|明日|내일)/iu;
+
+const TODAY_REFERENCE_PATTERN =
+  /(?:\btoday\b|\bheute\b|\baujourd['’]hui\b|\bhoy\b|\boggi\b|\bhoje\b|今天|今日|오늘)/iu;
 
 const WEEKLY_LOAD_CONTEXT_PATTERN =
-  /\b(?:week(?:ly)?|load|volume|wochen|semaine|semana|settimana)\b|[周週]|负荷|負荷|訓練量|训练量|週間|주간/iu;
+  /(?:\b(?:week\w*|load\w*|volume\w*|wochen\w*|belastung\w*|hebdomadaire\w*|semaine\w*|charge\w*|semanal?\w*|carga\w*|settimanal\w*|settimana\w*|carico\w*)|[周週]|负荷|負荷|训练量|訓練量|週間|주간|부하)/iu;
+
+const POSITIVE_SURGE_OR_COMPARISON_PATTERN =
+  /(?:\b(?:up|increase\w*|jump\w*|spike\w*|surge\w*|higher|above|over|vs\.?|versus|compared|week-over-week|w\/w|plus|gestiegen|anstieg|höher|hausse|augment\w*|subid\w*|aumento|aument\w*|acima)\b|上升|上涨|上漲|增长|增長|增加|暴涨|暴漲|飙升|飆升|高出|高于|高於|较上周|較上週|比上周|比上週|同比|环比|環比|増加|上昇|急増|증가|상승|급증)/iu;
+
+const NEGATIVE_DROP_CONTEXT_PATTERN =
+  /(?:\b(?:down|drop\w*|fell|fall\w*|decrease\w*|lower|below|less|declin\w*|reduc\w*|gesunken|rückgang|baisse|diminu\w*|bajad\w*|disminu\w*|diminuzione|calo|queda|reduz\w*)\b|下降|降低|减少|減少|下跌|回落|低于|低於|減少|低下|감소|하락)/iu;
+
+const NON_LOAD_METRIC_PERCENT_PATTERN =
+  /(?:\b(?:hrmax|hr\s*max|max\s*hr|lthr|ftp|vo2\w*|spo2|humidity|sleep|battery|body\s*battery|completion|compliance|adherence|efficiency|heart\s*rate|zone\s*\d|rpe|schlaf|herzfrequenz|feuchtigkeit|sommeil|humidité|fréquence\s*cardiaque|sueño|humedad|sonno|umidità|sono|umidade)\b|最大心率|阈值心率|閾值心率|心率|湿度|濕度|血氧|睡眠|电量|電量|身体电量|身體電量|完成率|完成度|达成率|達成率|配速|功率|心拍|睡眠スコア|수면|심박|습도)/iu;
 
 const PERCENT_PATTERN =
-  /([+\-−]?\d+(?:[.,]\d+)?)\s*(?:%|(?:percent|prozent)\b)/giu;
+  /([+\-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[+\-−]?\d+(?:[.,]\d+)?)\s*(?:%|(?:percent|prozent|pour\s*cent|por\s*ciento|por\s*cento|per\s*cento)\b|百分之|퍼센트|パーセント)/giu;
 
 const TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS = new Set([
   'TODAY_DAY_MARKER_REST',
@@ -290,20 +308,87 @@ function trainingBasis(value: unknown): TodaySuggestionDraft['trainingBasis'] {
   );
 }
 
+function splitSentences(text: string): string[] {
+  return text
+    .normalize('NFKC')
+    .split(/(?:[.!?\n。！？；;]|(?<=\D),(?=\s))/u)
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+}
+
+function parsePercentNumber(raw: string): number {
+  const cleaned = raw.trim().replace(/−/g, '-');
+  if (/^[+\-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(cleaned)) {
+    return Number(cleaned.replace(/,/g, ''));
+  }
+  return Number(cleaned.replace(',', '.'));
+}
+
+function hasFalsePlannedRestDayClaim(
+  texts: string[],
+  tomorrowHasRestMarker: boolean,
+): boolean {
+  for (const text of texts) {
+    if (!text) continue;
+    for (const sentence of splitSentences(text)) {
+      if (!PLANNED_REST_DAY_PATTERN.test(sentence)) continue;
+      if (PLANNED_REST_DAY_NEGATION_PATTERN.test(sentence)) continue;
+      if (
+        tomorrowHasRestMarker &&
+        TOMORROW_REFERENCE_PATTERN.test(sentence) &&
+        !TODAY_REFERENCE_PATTERN.test(sentence)
+      ) {
+        continue;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
 function hasAbsurdWeeklyPercent(
   texts: string[],
   lowBaseUser: boolean,
 ): boolean {
   for (const text of texts) {
     if (!text) continue;
-    const normalized = text.normalize('NFKC');
-    if (!WEEKLY_LOAD_CONTEXT_PATTERN.test(normalized)) continue;
-    for (const match of normalized.matchAll(PERCENT_PATTERN)) {
-      const raw = match[1]?.replace(',', '.').replace('−', '-') ?? '';
-      const value = Math.abs(Number(raw));
-      if (!Number.isFinite(value)) continue;
-      if (value >= ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD) return true;
-      if (lowBaseUser && value >= 80) return true;
+    for (const sentence of splitSentences(text)) {
+      if (!WEEKLY_LOAD_CONTEXT_PATTERN.test(sentence)) continue;
+      for (const match of sentence.matchAll(PERCENT_PATTERN)) {
+        const raw = (match[1] ?? '').trim().replace(/−/g, '-');
+        const value = parsePercentNumber(raw);
+        if (!Number.isFinite(value) || value <= 0 || raw.startsWith('-')) {
+          continue;
+        }
+        const matchIndex = match.index ?? 0;
+        const matchEnd = matchIndex + match[0].length;
+        const prefixWindow = sentence.slice(
+          Math.max(0, matchIndex - 28),
+          matchIndex,
+        );
+        const localWindow = sentence.slice(
+          Math.max(0, matchIndex - 28),
+          Math.min(sentence.length, matchEnd + 28),
+        );
+        if (NON_LOAD_METRIC_PERCENT_PATTERN.test(localWindow)) {
+          continue;
+        }
+        const hasExplicitPlus = raw.startsWith('+');
+        if (
+          !hasExplicitPlus &&
+          NEGATIVE_DROP_CONTEXT_PATTERN.test(prefixWindow)
+        ) {
+          continue;
+        }
+        const hasPositiveContext =
+          hasExplicitPlus ||
+          POSITIVE_SURGE_OR_COMPARISON_PATTERN.test(sentence);
+        if (!hasPositiveContext) {
+          continue;
+        }
+        if (value >= ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD) return true;
+        if (lowBaseUser && value >= 80) return true;
+      }
     }
   }
   return false;
@@ -454,10 +539,13 @@ export function validateTodaySuggestionDraftForProjection(
     ...(draft.recommendation.details ?? []),
     draft.uncertainty ?? '',
   ];
+  const tomorrowHasRestMarker = (projection.dayMarkers ?? []).some(
+    (marker) => marker.date !== projection.date && marker.type === 'REST',
+  );
   if (
     scheduledTodayCount === 0 &&
     !hasExplicitRestMarker &&
-    athleteTexts.some((text) => PLANNED_REST_DAY_PATTERN.test(text))
+    hasFalsePlannedRestDayClaim(athleteTexts, tomorrowHasRestMarker)
   ) {
     rejectUnsupportedRecommendation(
       'FALSE_REST_DAY',

@@ -21,7 +21,11 @@ export function createTodaySuggestionRefetchInterval() {
   return (query: {
     state: { data?: unknown; dataUpdatedAt: number; status?: string };
   }): number | false => {
-    if (query.state.status === "error") return false;
+    if (query.state.status === "error") {
+      generatingPolls = 0;
+      updatedAt = query.state.dataUpdatedAt;
+      return false;
+    }
     const data = query.state.data as
       | {
           accessState?: TodaySuggestionAccessState;
@@ -36,10 +40,8 @@ export function createTodaySuggestionRefetchInterval() {
     }
 
     if (data.refreshState !== "GENERATING") {
-      if (data.refreshState === "IDLE") {
-        generatingPolls = 0;
-        updatedAt = query.state.dataUpdatedAt;
-      }
+      generatingPolls = 0;
+      updatedAt = query.state.dataUpdatedAt;
       return false;
     }
 

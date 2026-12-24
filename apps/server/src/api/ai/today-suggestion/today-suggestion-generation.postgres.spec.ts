@@ -953,7 +953,8 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     expect(open1.openedGenerationToken).toBe(
       created.suggestion!.generationToken,
     );
-    expect(open1.openedAt).toBeTruthy();
+    expect(open1.openedAt).toEqual(expect.any(String));
+    expect(Number.isNaN(Date.parse(open1.openedAt!))).toBe(false);
 
     const open2 = await engagementPeer.markOpened({
       userId: input.userId,
@@ -987,7 +988,8 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
     expect(response.accessState).toBe('ENABLED');
     expect(response.refreshState).toBe('GENERATING');
     expect(response.suggestion).toBeNull();
-    expect(response.retryAfter).toBeTruthy();
+    expect(response.retryAfter).toEqual(expect.any(String));
+    expect(Number.isNaN(Date.parse(response.retryAfter!))).toBe(false);
     expect(
       await db.aiTodaySuggestion.count({ where: { userId: input.userId } }),
     ).toBe(0);
@@ -1124,5 +1126,370 @@ scenarios('Today advice generation across instances on PostgreSQL', () => {
         })
       ).retryAfter,
     ).toBeNull();
+  });
+
+  it('preserves existing GENERATED row intact in PostgreSQL under SYNCING, GENERATING (contended lease), and ERROR', async () => {
+    const input = await scope();
+    let rev = 'facts-v1';
+    let isSyncing = false;
+    let shouldFail = false;
+
+    const makeServices = () => {
+      const project = async (args: { locale?: string }) => ({
+        userId: input.userId,
+        locale: args.locale ?? input.locale,
+        date: input.date,
+        timezone: 'UTC',
+        edition: 'self-host' as const,
+        allowAi: true,
+        featureAllowed: true,
+        accessState: 'ENABLED' as const,
+        aiState: 'configured',
+        factHash: rev,
+        whitelistTriggerHash: rev,
+        activityTriggerHash: rev,
+        planTriggerHash: 'plan-v1',
+        isSyncing,
+        constraintHash: 'constraints',
+        continuityHash: 'continuity',
+        policyVersion: 'today-proactive-whitelist-v12',
+        validUntil: new Date(Date.now() + 3_600_000),
+        minutesUntilDayEnd: 300,
+        highConcern: false,
+        constraints: [],
+        todayWorkouts: [],
+        tomorrowWorkouts: [],
+        dayMarkers: [],
+        activePlan: null,
+        pendingCalendarDraft: null,
+        latestActivityId: null,
+        pendingInquiry: null,
+        activeDecisionId: null,
+        weatherAttribution: null,
+        lightContext: {},
+      });
+      const create = (
+        client: PrismaClient,
+        gen: TodaySuggestionGenerationService,
+      ) =>
+        new TodaySuggestionOrchestratorService(
+          client as never,
+          {
+            resolveAccessState: async () => ({
+              accessState: 'ENABLED' as const,
+              allowAi: true,
+              featureAllowed: true,
+              timezone: 'UTC',
+              aiState: 'configured',
+            }),
+            project,
+          } as never,
+          {
+            run: jest.fn(async () => {
+              if (shouldFail) throw new Error('UPSTREAM_ERROR');
+              return run();
+            }),
+          } as never,
+          new TodaySuggestionDeliveryPolicy(createAiFallbackI18n()),
+          new TodaySuggestionEngagementService(
+            client as never,
+            {
+              cancelFutureTrainingReminderById: async () => undefined,
+            } as never,
+          ),
+          gen,
+        );
+      return [create(db, owner), create(other, peer)];
+    };
+
+    const [first] = makeServices();
+    const initial = await first.get({ ...input, allowAi: true });
+    expect(initial.refreshState).toBe('IDLE');
+    const originalToken = initial.suggestion!.generationToken;
+    const originalRow = await db.aiTodaySuggestion.findUniqueOrThrow({
+      where: { generationToken: originalToken },
+    });
+
+    // 1. SYNCING: trigger hash changed while syncing -> SWR returns intact row, DB unchanged
+    rev = 'facts-v2';
+    isSyncing = true;
+    const syncing = await first.get({ ...input, allowAi: true });
+    expect(syncing.refreshState).toBe('SYNCING');
+    expect(syncing.suggestion?.generationToken).toBe(originalToken);
+
+    // 2. GENERATING: contended lease held by peer -> SWR returns intact row, DB unchanged
+    isSyncing = false;
+    const held = await peer.claim({ ...input, inputHash: rev });
+    if (held.kind !== 'ACQUIRED') throw new Error('fixture');
+    const generating = await first.get({ ...input, allowAi: true });
+    expect(generating.refreshState).toBe('GENERATING');
+    expect(generating.suggestion?.generationToken).toBe(originalToken);
+    expect(Number.isNaN(Date.parse(generating.retryAfter!))).toBe(false);
+    await peer.release(held.lease);
+
+    // 3. ERROR: upstream failure -> SWR returns intact row, DB row untouched
+    shouldFail = true;
+    const errored = await first.get({ ...input, allowAi: true });
+    expect(errored.refreshState).toBe('ERROR');
+    expect(errored.suggestion?.generationToken).toBe(originalToken);
+
+    const afterRow = await db.aiTodaySuggestion.findUniqueOrThrow({
+      where: { generationToken: originalToken },
+    });
+    expect(afterRow.summary).toBe(originalRow.summary);
+    expect(afterRow.resultVersion).toBe(originalRow.resultVersion);
+    expect(
+      await db.aiTodaySuggestion.count({ where: { userId: input.userId } }),
+    ).toBe(1);
+  });
+
+  it('enforces out-of-order markOpened, same-day overwrite monotonic guard, cross-user rejection, and cross-locale same-origin unread sync on PostgreSQL', async () => {
+    const userA = await scope();
+    const userB = await scope();
+    const engagementA = new TodaySuggestionEngagementService(
+      db as never,
+      { cancelFutureTrainingReminderById: async () => undefined } as never,
+    );
+    const engagementPeer = new TodaySuggestionEngagementService(
+      other as never,
+      { cancelFutureTrainingReminderById: async () => undefined } as never,
+    );
+
+    const basePayload = (token: string, date: string, headline: string) => ({
+      version: 3,
+      generationToken: token,
+      date,
+      triggerReason: 'DAY_ROLLOVER',
+      generatedAt: new Date(`${date}T08:00:00.000Z`).toISOString(),
+      hasUnreadUpdate: true,
+      headline,
+      summary: headline,
+      evidence: [],
+      primaryIntent: null,
+    });
+
+    const d1GeneratedAt = new Date(Date.now() - 24 * 60 * 60_000);
+    const d2v1GeneratedAt = new Date(Date.now() - 2 * 60 * 60_000);
+    const d2v2GeneratedAt = new Date(Date.now() + 2_000);
+
+    await db.aiTodaySuggestion.createMany({
+      data: [
+        {
+          userId: userA.userId,
+          locale: 'zh',
+          date: '2026-11-17',
+          signatureHash: 'sig-d1',
+          constraintHash: 'c',
+          continuityHash: 'c',
+          keyContext: { timezone: 'UTC' },
+          summary: '旧日建议',
+          tags: [],
+          resultVersion: 3,
+          structuredResult: basePayload('tok-d1-zh', '2026-11-17', '旧日建议'),
+          generationToken: 'tok-d1-zh',
+          triggerReason: 'DAY_ROLLOVER',
+          validUntil: new Date('2026-11-17T23:59:59.000Z'),
+          generatedAt: d1GeneratedAt,
+        },
+        {
+          userId: userA.userId,
+          locale: 'zh',
+          date: '2026-11-18',
+          signatureHash: 'sig-d2-v1',
+          constraintHash: 'c',
+          continuityHash: 'c',
+          keyContext: { timezone: 'UTC' },
+          summary: '当日首版建议',
+          tags: [],
+          resultVersion: 3,
+          structuredResult: basePayload(
+            'tok-d2-zh-v1',
+            '2026-11-18',
+            '当日首版建议',
+          ),
+          generationToken: 'tok-d2-zh-v1',
+          triggerReason: 'DAY_ROLLOVER',
+          validUntil: new Date('2026-11-18T23:59:59.000Z'),
+          generatedAt: d2v1GeneratedAt,
+        },
+      ],
+    });
+
+    // Open d2-v1 -> out-of-order open for older d1 must be rejected
+    const openedD2 = await engagementA.markOpened({
+      userId: userA.userId,
+      generationToken: 'tok-d2-zh-v1',
+    });
+    expect(openedD2.openedGenerationToken).toBe('tok-d2-zh-v1');
+    const staleAttempt1 = await engagementPeer.markOpened({
+      userId: userA.userId,
+      generationToken: 'tok-d1-zh',
+    });
+    expect(staleAttempt1.openedGenerationToken).toBe('tok-d2-zh-v1');
+
+    // Cross-user open must be a safe no-op
+    const crossUser = await engagementPeer.markOpened({
+      userId: userB.userId,
+      generationToken: 'tok-d2-zh-v1',
+    });
+    expect(crossUser).toEqual({
+      ok: true,
+      openedGenerationToken: null,
+      openedAt: null,
+    });
+
+    // In-place overwrite on d2 replaces tok-d2-zh-v1 -> tok-d2-zh-v2 (so openedRow lookup returns null)
+    await db.aiTodaySuggestion.update({
+      where: {
+        ai_today_suggestion_user_locale_date_unique: {
+          userId: userA.userId,
+          locale: 'zh',
+          date: '2026-11-18',
+        },
+      },
+      data: {
+        generationToken: 'tok-d2-zh-v2',
+        signatureHash: 'sig-d2-v2',
+        generatedAt: d2v2GeneratedAt,
+        structuredResult: basePayload(
+          'tok-d2-zh-v2',
+          '2026-11-18',
+          '当日新版建议',
+        ),
+      },
+    });
+    // Older d1 token (generated before openedAt) must STILL be rejected!
+    const staleAttemptAfterOverwrite = await engagementPeer.markOpened({
+      userId: userA.userId,
+      generationToken: 'tok-d1-zh',
+    });
+    expect(staleAttemptAfterOverwrite.openedGenerationToken).toBe(
+      'tok-d2-zh-v1',
+    );
+
+    // Cross-locale same-origin sibling (`en` with same date + signatureHash as `tok-d2-zh-v2`)
+    await db.aiTodaySuggestion.create({
+      data: {
+        userId: userA.userId,
+        locale: 'en',
+        date: '2026-11-18',
+        signatureHash: 'sig-d2-v2',
+        constraintHash: 'c',
+        continuityHash: 'c',
+        keyContext: { timezone: 'UTC' },
+        summary: 'Same-day English insight',
+        tags: [],
+        resultVersion: 3,
+        structuredResult: basePayload(
+          'tok-d2-en-v2',
+          '2026-11-18',
+          'Same-day English insight',
+        ),
+        generationToken: 'tok-d2-en-v2',
+        triggerReason: 'PLAN_CHANGED',
+        validUntil: new Date('2026-11-18T23:59:59.000Z'),
+        generatedAt: new Date(d2v2GeneratedAt.getTime() + 1_000),
+      },
+    });
+    await engagementA.markOpened({
+      userId: userA.userId,
+      generationToken: 'tok-d2-zh-v2',
+    });
+    const [orchEn] = services(
+      { ...userA, locale: 'en', date: '2026-11-18', inputHash: 'sig-d2-v2' },
+      { run: jest.fn() },
+      () => 'sig-d2-v2',
+    );
+    const peekEn = await orchEn.peekCached({
+      userId: userA.userId,
+      locale: 'en',
+      allowAi: true,
+    });
+    expect(peekEn.suggestion?.generationToken).toBe('tok-d2-en-v2');
+    expect(peekEn.suggestion?.hasUnreadUpdate).toBe(false);
+  });
+
+  it('skips legacy FACT_FALLBACK rows and defaults trigger_reason = NULL rows to DAY_ROLLOVER on PostgreSQL', async () => {
+    const input = await scope();
+    await db.aiTodaySuggestion.createMany({
+      data: [
+        {
+          userId: input.userId,
+          locale: 'zh',
+          date: '2026-11-18',
+          signatureHash: 'sig-fallback',
+          constraintHash: 'c',
+          continuityHash: 'c',
+          keyContext: { timezone: 'UTC' },
+          summary: '假降级内容',
+          tags: [],
+          resultVersion: 2,
+          structuredResult: {
+            version: 2,
+            suggestionId: 'tok-legacy-fallback',
+            delivery: {
+              state: 'FACT_FALLBACK',
+              reasonCode: 'UPSTREAM_ERROR',
+              generatedAt: null,
+            },
+            headline: '假降级',
+            summary: '假降级内容',
+            recommendation: { kind: 'RECOVER' },
+            confidence: 'LOW',
+            evidence: [],
+            primaryIntent: null,
+            secondaryIntents: [],
+            validUntil: '2026-11-18T23:59:59.000Z',
+          },
+          generationToken: 'tok-legacy-fallback',
+          triggerReason: null,
+          validUntil: new Date('2026-11-18T23:59:59.000Z'),
+          generatedAt: new Date('2026-11-18T08:00:00.000Z'),
+        },
+        {
+          userId: input.userId,
+          locale: 'zh',
+          date: '2026-11-17',
+          signatureHash: 'sig-valid-v2',
+          constraintHash: 'c',
+          continuityHash: 'c',
+          keyContext: { timezone: 'UTC' },
+          summary: '合法旧版 AI 建议',
+          tags: [],
+          resultVersion: 2,
+          structuredResult: {
+            version: 2,
+            suggestionId: 'tok-legacy-valid',
+            delivery: {
+              state: 'GENERATED',
+              reasonCode: 'GENERATED',
+              generatedAt: '2026-11-17T08:00:00.000Z',
+            },
+            headline: '合法旧版标题',
+            summary: '合法旧版 AI 建议',
+            recommendation: { kind: 'RECOVER' },
+            confidence: 'MEDIUM',
+            evidence: [],
+            primaryIntent: null,
+            secondaryIntents: [],
+            validUntil: '2026-11-17T23:59:59.000Z',
+          },
+          generationToken: 'tok-legacy-valid',
+          triggerReason: null,
+          validUntil: new Date('2026-11-17T23:59:59.000Z'),
+          generatedAt: new Date('2026-11-17T08:00:00.000Z'),
+        },
+      ],
+    });
+
+    const [service] = services(input, { run: jest.fn() });
+    const peek = await service.peekCached({
+      userId: input.userId,
+      locale: 'zh',
+      allowAi: true,
+    });
+    expect(peek.accessState).toBe('ENABLED');
+    expect(peek.suggestion?.generationToken).toBe('tok-legacy-valid');
+    expect(peek.suggestion?.triggerReason).toBe('DAY_ROLLOVER');
   });
 });

@@ -32,6 +32,7 @@ describe("getAiTodaySuggestion", () => {
     expect(apiFetch).toHaveBeenCalledWith("/ai/today-suggestion", {
       method: "POST",
       body: JSON.stringify({
+        contractVersion: 3,
         locale: "zh",
         timezone: "Asia/Shanghai",
         location,
@@ -44,7 +45,7 @@ describe("getAiTodaySuggestion", () => {
 
     expect(apiFetch).toHaveBeenCalledWith("/ai/today-suggestion", {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify({ contractVersion: 3 }),
     });
   });
 

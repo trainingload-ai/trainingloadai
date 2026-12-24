@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 985
+          "line": 1012
         }
       ]
     },
@@ -1745,7 +1745,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 25
+          "line": 27
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -1786,7 +1786,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 24
+          "line": 26
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -2512,7 +2512,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 977
+          "line": 986
         },
         {
           "file": "apps/server/src/app.module.ts",
@@ -5654,7 +5654,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 23
+          "line": 25
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",

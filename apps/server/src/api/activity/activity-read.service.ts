@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   ActivityProcessingStatus,
+  ActivityStatus,
   SportType,
   type ImportSourceKind,
   type Prisma,
@@ -141,6 +142,7 @@ export class ActivityReadService {
    * 这里只报告活动事实和处理进度，不推断用户是否在休息，也不生成训练建议。
    */
   async dataCoverageSince(userId: string, since: Date) {
+    const staleProcessingCutoff = new Date(Date.now() - 2 * 60 * 60_000);
     const readyWhere = readyActivityWhere({
       userId,
       mergedIntoActivityId: null,
@@ -171,6 +173,7 @@ export class ActivityReadService {
             state: 1,
             mergedIntoActivityId: null,
             readyAt: null,
+            status: { not: ActivityStatus.FAILED },
             processingStatus: {
               notIn: [
                 ActivityProcessingStatus.READY,
@@ -178,6 +181,13 @@ export class ActivityReadService {
                 ActivityProcessingStatus.PARTIAL_FAILED,
               ],
             },
+            OR: [
+              { processingUpdatedAt: { gte: staleProcessingCutoff } },
+              {
+                processingUpdatedAt: null,
+                updatedAt: { gte: staleProcessingCutoff },
+              },
+            ],
           },
           _count: { _all: true },
         }),

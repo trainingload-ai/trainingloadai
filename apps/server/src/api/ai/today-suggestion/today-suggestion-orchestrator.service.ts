@@ -35,7 +35,10 @@ import { TodaySuggestionAgentService } from './today-suggestion-agent.service';
 import { TodaySuggestionConstraintProjector } from './today-suggestion-constraint.projector';
 import { TodaySuggestionDeliveryPolicy } from './today-suggestion-delivery-policy';
 import { todaySuggestionHasExpectedScript } from './today-suggestion-draft.validator';
-import { TodaySuggestionEngagementService } from './today-suggestion-engagement.service';
+import {
+  TodaySuggestionEngagementService,
+  type TodaySuggestionOpenedState,
+} from './today-suggestion-engagement.service';
 import {
   TodayGenerationLeaseLost,
   TodaySuggestionGenerationService,
@@ -56,6 +59,35 @@ type TodaySuggestionDeliveryTrace = {
 const ACTIVITY_SYNC_DEBOUNCE_MS = 75_000;
 const PLAN_CHANGE_DEBOUNCE_MS = 30_000;
 const MAX_ACTIVITY_SYNC_DEFERS = 3;
+const ACTIVITY_READY_WINDOW_MS = 35 * 86_400_000;
+
+function isSuggestionOpened(
+  openedState: Pick<
+    TodaySuggestionOpenedState,
+    'openedGenerationToken' | 'openedDate' | 'openedSignatureHash'
+  >,
+  candidate: {
+    generationToken: string;
+    date: string;
+    signatureHash: string;
+  },
+): boolean {
+  if (
+    openedState.openedGenerationToken &&
+    candidate.generationToken === openedState.openedGenerationToken
+  ) {
+    return true;
+  }
+  if (
+    openedState.openedDate &&
+    openedState.openedSignatureHash &&
+    candidate.date === openedState.openedDate &&
+    candidate.signatureHash === openedState.openedSignatureHash
+  ) {
+    return true;
+  }
+  return false;
+}
 
 function jsonValue(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -154,7 +186,10 @@ const snapshotSelect = {
 function parseStoredGeneratedPayload(
   row: StoredSuggestionRow | null,
   locale: string,
-  openedGenerationToken: string | null,
+  openedState: Pick<
+    TodaySuggestionOpenedState,
+    'openedGenerationToken' | 'openedDate' | 'openedSignatureHash'
+  >,
 ): TodaySuggestionPayloadV3 | null {
   if (!row) return null;
   const raw = asRecord(row.structuredResult);
@@ -212,7 +247,11 @@ function parseStoredGeneratedPayload(
         typeof raw.generatedAt === 'string' && raw.generatedAt
           ? raw.generatedAt
           : row.generatedAt.toISOString(),
-      hasUnreadUpdate: row.generationToken !== openedGenerationToken,
+      hasUnreadUpdate: !isSuggestionOpened(openedState, {
+        generationToken: row.generationToken,
+        date: row.date,
+        signatureHash: row.signatureHash,
+      }),
       headline,
       summary,
       ...(proactiveSignal ? { proactiveSignal } : {}),
@@ -303,7 +342,11 @@ function parseStoredGeneratedPayload(
       date: row.date,
       triggerReason: fallbackTrigger,
       generatedAt: legacy.delivery.generatedAt ?? row.generatedAt.toISOString(),
-      hasUnreadUpdate: row.generationToken !== openedGenerationToken,
+      hasUnreadUpdate: !isSuggestionOpened(openedState, {
+        generationToken: row.generationToken,
+        date: row.date,
+        signatureHash: row.signatureHash,
+      }),
       headline: legacy.headline,
       summary: legacy.summary,
       recommendation: legacy.recommendation,
@@ -367,8 +410,8 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
   private readonly logger = new Logger(TodaySuggestionOrchestratorService.name);
   private readonly requestTails = new Map<string, Promise<void>>();
   private readonly activitySyncTimers = new Map<string, NodeJS.Timeout>();
-  private readonly activitySyncDeferCounts = new Map<string, number>();
   private readonly planChangeTimers = new Map<string, NodeJS.Timeout>();
+  private destroyed = false;
 
   /** Configurable debounce windows (overridable in tests for deterministic timing). */
   activitySyncDebounceMs = ACTIVITY_SYNC_DEBOUNCE_MS;
@@ -386,11 +429,11 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
   ) {}
 
   onModuleDestroy() {
+    this.destroyed = true;
     for (const timer of this.activitySyncTimers.values()) {
       clearTimeout(timer);
     }
     this.activitySyncTimers.clear();
-    this.activitySyncDeferCounts.clear();
     for (const timer of this.planChangeTimers.values()) {
       clearTimeout(timer);
     }
@@ -398,14 +441,34 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
   }
 
   /**
+   * Pure read-only compatibility projection from V3 to legacy V2 contract
+   * for un-upgraded Mobile / legacy API callers.
+   */
+  toContractV2(
+    response: TodaySuggestionResponseV3,
+    options: { locale: string; cached?: boolean },
+  ): TodaySuggestionV2 {
+    return this.delivery.toContractV2(response, options);
+  }
+
+  /**
    * T2 whitelist trigger (`ACTIVITY_SYNCED`):
    * Listen for activities transitioning into terminal `READY` state and
    * debounce across batch syncs (60-90s quiet window) so multi-activity imports
    * collapse into a single background insight refresh.
+   * Ignores purely historical backfill activities older than the 35-day window.
    */
   @OnEvent(ACTIVITY_READY_EVENT, { suppressErrors: true })
   handleActivityReady(event: ActivityReadyEvent) {
-    if (!event?.userId) return;
+    if (this.destroyed || !event?.userId) return;
+    if (
+      event.latestActivityStartTime instanceof Date &&
+      Number.isFinite(event.latestActivityStartTime.getTime()) &&
+      Date.now() - event.latestActivityStartTime.getTime() >
+        ACTIVITY_READY_WINDOW_MS
+    ) {
+      return;
+    }
     this.scheduleActivitySyncRefresh(event.userId, 0);
   }
 
@@ -417,11 +480,12 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
    */
   @OnEvent(PLAN_WORKOUTS_CHANGED_EVENT, { suppressErrors: true })
   handlePlanWorkoutsChanged(event: PlanWorkoutsChangedEvent) {
-    if (!event?.userId) return;
+    if (this.destroyed || !event?.userId) return;
     const existing = this.planChangeTimers.get(event.userId);
     if (existing) clearTimeout(existing);
     const timer = setTimeout(() => {
       this.planChangeTimers.delete(event.userId);
+      if (this.destroyed) return;
       void this.triggerBackgroundRefresh(event.userId, 'PLAN_CHANGED');
     }, this.planChangeDebounceMs);
     timer.unref?.();
@@ -429,11 +493,12 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
   }
 
   private scheduleActivitySyncRefresh(userId: string, deferCount: number) {
+    if (this.destroyed) return;
     const existing = this.activitySyncTimers.get(userId);
     if (existing) clearTimeout(existing);
-    this.activitySyncDeferCounts.set(userId, deferCount);
     const timer = setTimeout(() => {
       this.activitySyncTimers.delete(userId);
+      if (this.destroyed) return;
       void this.runDebouncedActivitySyncRefresh(userId, deferCount);
     }, this.activitySyncDebounceMs);
     timer.unref?.();
@@ -444,21 +509,20 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     userId: string,
     deferCount: number,
   ) {
+    if (this.destroyed) return;
     try {
       const outcome = await this.triggerBackgroundRefresh(
         userId,
         'ACTIVITY_SYNCED',
       );
       if (
+        !this.destroyed &&
         outcome?.refreshState === 'SYNCING' &&
         deferCount < MAX_ACTIVITY_SYNC_DEFERS
       ) {
         this.scheduleActivitySyncRefresh(userId, deferCount + 1);
-        return;
       }
-      this.activitySyncDeferCounts.delete(userId);
     } catch (error) {
-      this.activitySyncDeferCounts.delete(userId);
       this.logger.warn(
         `[AI][today-suggestion] debounced activity refresh failed userId=${userId}: ${
           error instanceof Error ? error.message : String(error)
@@ -467,25 +531,51 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     }
   }
 
+  private async resolveBackgroundLocale(userId: string): Promise<{
+    locale: string | null;
+    timezone: string | null;
+  }> {
+    const latestRow =
+      typeof this.prisma.aiTodaySuggestion?.findFirst === 'function'
+        ? await this.prisma.aiTodaySuggestion.findFirst({
+            where: { userId },
+            orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
+            select: { locale: true, keyContext: true },
+          })
+        : null;
+    const storedLocale = latestRow?.locale?.trim() || null;
+    const timezone = keyContextText(latestRow?.keyContext, 'timezone');
+    if (storedLocale) {
+      return { locale: storedLocale, timezone };
+    }
+    const latestSession =
+      typeof this.prisma.aiCoachSession?.findFirst === 'function'
+        ? await this.prisma.aiCoachSession.findFirst({
+            where: { userId, lang: { not: null } },
+            orderBy: [{ updatedAt: 'desc' }],
+            select: { lang: true },
+          })
+        : null;
+    const sessionLocale = latestSession?.lang?.trim() || null;
+    return { locale: sessionLocale, timezone };
+  }
+
   private async triggerBackgroundRefresh(
     userId: string,
     triggerReason: TodaySuggestionTriggerReason,
   ): Promise<TodaySuggestionResponseV3 | null> {
+    if (this.destroyed) return null;
     try {
+      // Fail-closed: never run background AI generation without an explicit
+      // consent check from AiDataConsentService.
       const allowAi = this.aiDataConsent
         ? await this.aiDataConsent.isGranted(userId)
-        : true;
-      if (!allowAi) return null;
-      const latestRow =
-        typeof this.prisma.aiTodaySuggestion?.findFirst === 'function'
-          ? await this.prisma.aiTodaySuggestion.findFirst({
-              where: { userId },
-              orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
-              select: { locale: true, keyContext: true },
-            })
-          : null;
-      const locale = latestRow?.locale?.trim() || 'en';
-      const timezone = keyContextText(latestRow?.keyContext, 'timezone');
+        : false;
+      if (!allowAi || this.destroyed) return null;
+      const { locale, timezone } = await this.resolveBackgroundLocale(userId);
+      if (!locale || this.destroyed) {
+        return null;
+      }
       return await this.get({
         userId,
         locale,
@@ -525,7 +615,11 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
         },
         orderBy: [{ date: 'desc' }, { updatedAt: 'desc' }],
       });
-      const parsed = parseStoredGeneratedPayload(row, snapshotLocale, null);
+      const parsed = parseStoredGeneratedPayload(row, snapshotLocale, {
+        openedGenerationToken: null,
+        openedDate: null,
+        openedSignatureHash: null,
+      });
       if (!parsed) return null;
       return this.delivery.localizePayload(
         {
@@ -565,6 +659,24 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     });
   }
 
+  private async readOpenedState(
+    userId: string,
+  ): Promise<TodaySuggestionOpenedState> {
+    if (typeof this.engagement.readOpenedState === 'function') {
+      return this.engagement.readOpenedState(userId);
+    }
+    const token =
+      typeof this.engagement.readOpenedGenerationToken === 'function'
+        ? await this.engagement.readOpenedGenerationToken(userId)
+        : null;
+    return {
+      openedGenerationToken: token,
+      openedDate: null,
+      openedSignatureHash: null,
+      openedAt: null,
+    };
+  }
+
   /**
    * Find the latest genuine AI `GENERATED` suggestion for `(userId, locale)`.
    * First checks today's date slot, then falls back to the most recent valid
@@ -579,8 +691,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     row: StoredSuggestionRow;
     payload: TodaySuggestionPayloadV3;
   } | null> {
-    const openedGenerationToken =
-      await this.engagement.readOpenedGenerationToken(args.userId);
+    const openedState = await this.readOpenedState(args.userId);
 
     if (
       args.date &&
@@ -599,7 +710,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       const parsedExact = parseStoredGeneratedPayload(
         exact,
         args.locale,
-        openedGenerationToken,
+        openedState,
       );
       if (exact && parsedExact) {
         return { row: exact, payload: parsedExact };
@@ -620,7 +731,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
         const parsed = parseStoredGeneratedPayload(
           candidate,
           args.locale,
-          openedGenerationToken,
+          openedState,
         );
         if (parsed) {
           return { row: candidate, payload: parsed };
@@ -638,7 +749,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       const parsed = parseStoredGeneratedPayload(
         candidate,
         args.locale,
-        openedGenerationToken,
+        openedState,
       );
       if (candidate && parsed) {
         return { row: candidate, payload: parsed };
@@ -694,6 +805,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
         locale: args.locale,
         allowAi: true,
         featureAllowed: true,
+        aiState: access.aiState,
       }),
     });
   }
@@ -867,6 +979,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       ['not_configured', 'disabled', 'misconfigured'].includes(
         projection.aiState ?? '',
       ) ||
+      projection.pendingCalendarDraftReadStatus === 'UNAVAILABLE' ||
       projection.coachState?.decisionReadStatus === 'UNAVAILABLE' ||
       projection.coachState?.assessmentReadStatus === 'UNAVAILABLE' ||
       (projection.lightContext.sharedFacts as { status?: string } | undefined)
@@ -992,8 +1105,7 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       triggerReason,
       run.runId,
     ]);
-    const openedGenerationToken =
-      await this.engagement.readOpenedGenerationToken(args.userId);
+    const openedState = await this.readOpenedState(args.userId);
     const draft = {
       ...run.draft,
       preferredIntent: 'ASK_COACH' as const,
@@ -1006,7 +1118,11 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
       generationToken,
       triggerReason,
       generatedAt,
-      hasUnreadUpdate: generationToken !== openedGenerationToken,
+      hasUnreadUpdate: !isSuggestionOpened(openedState, {
+        generationToken,
+        date: projection.date,
+        signatureHash: projection.whitelistTriggerHash,
+      }),
     });
     const storedStructured = {
       version: TODAY_SUGGESTION_CONTRACT_VERSION,
@@ -1076,11 +1192,8 @@ export class TodaySuggestionOrchestratorService implements OnModuleDestroy {
     });
 
     const finalPayload =
-      parseStoredGeneratedPayload(
-        persisted,
-        args.locale,
-        openedGenerationToken,
-      ) ?? payload;
+      parseStoredGeneratedPayload(persisted, args.locale, openedState) ??
+      payload;
 
     return responseEnvelope({
       accessState: 'ENABLED',

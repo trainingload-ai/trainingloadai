@@ -292,6 +292,12 @@ export class AiController {
   }
 
   @Get('today-suggestion')
+  private resolveTodaySuggestionContractVersion(
+    value?: string | number | null,
+  ): 2 | 3 {
+    return value === 3 || value === '3' ? 3 : 2;
+  }
+
   @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
   async getTodaySuggestion(
     @CurrentUserId() userId: string,
@@ -299,6 +305,7 @@ export class AiController {
     @Query('locale') localeQuery?: string,
     @Query('timezone') timezoneQuery?: string,
     @Query('cachedOnly') cachedOnlyQuery?: string,
+    @Query('contractVersion') contractVersionQuery?: string,
   ) {
     const allowAi = publicDemo
       ? true
@@ -306,22 +313,31 @@ export class AiController {
     const locale = resolveSupportedLocale(
       localeQuery ?? I18nContext.current()?.lang,
     );
-    if (cachedOnlyQuery === '1' || cachedOnlyQuery === 'true') {
-      return this.todaySuggestion.peekCached({
-        userId,
-        locale,
-        timezone: timezoneQuery,
-        allowAi,
-        publicDemo: Boolean(publicDemo),
-      });
+    const contractVersion =
+      this.resolveTodaySuggestionContractVersion(contractVersionQuery);
+    const cachedOnly = cachedOnlyQuery === '1' || cachedOnlyQuery === 'true';
+    const response = cachedOnly
+      ? await this.todaySuggestion.peekCached({
+          userId,
+          locale,
+          timezone: timezoneQuery,
+          allowAi,
+          publicDemo: Boolean(publicDemo),
+        })
+      : await this.todaySuggestion.get({
+          userId,
+          locale,
+          timezone: timezoneQuery,
+          allowAi,
+          allowWithoutConsent: Boolean(publicDemo),
+          publicDemo: Boolean(publicDemo),
+        });
+    if (contractVersion === 3) {
+      return response;
     }
-    return this.todaySuggestion.get({
-      userId,
+    return this.todaySuggestion.toContractV2(response, {
       locale,
-      timezone: timezoneQuery,
-      allowAi,
-      allowWithoutConsent: Boolean(publicDemo),
-      publicDemo: Boolean(publicDemo),
+      cached: cachedOnly,
     });
   }
 
@@ -331,6 +347,7 @@ export class AiController {
     @CurrentUserId() userId: string,
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Body() body: TodaySuggestionBodyDto = {},
+    @Query('contractVersion') contractVersionQuery?: string,
   ) {
     const allowAi = publicDemo
       ? true
@@ -338,7 +355,10 @@ export class AiController {
     const locale = resolveSupportedLocale(
       body.locale ?? I18nContext.current()?.lang,
     );
-    return this.todaySuggestion.get({
+    const contractVersion = this.resolveTodaySuggestionContractVersion(
+      body.contractVersion ?? contractVersionQuery,
+    );
+    const response = await this.todaySuggestion.get({
       userId,
       locale,
       timezone: body.timezone,
@@ -346,6 +366,13 @@ export class AiController {
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
       publicDemo: Boolean(publicDemo),
+    });
+    if (contractVersion === 3) {
+      return response;
+    }
+    return this.todaySuggestion.toContractV2(response, {
+      locale,
+      cached: false,
     });
   }
 

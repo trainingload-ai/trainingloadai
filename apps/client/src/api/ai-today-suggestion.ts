@@ -137,6 +137,7 @@ export async function getAiTodaySuggestion(
   return apiFetch<AiTodaySuggestionResponse>("/ai/today-suggestion", {
     method: "POST",
     body: JSON.stringify({
+      contractVersion: 3,
       ...(locale?.trim() ? { locale: locale.trim() } : {}),
       ...(timezone?.trim() ? { timezone: timezone.trim() } : {}),
       ...(location ? { location } : {}),

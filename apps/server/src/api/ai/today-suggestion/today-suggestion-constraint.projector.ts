@@ -332,6 +332,7 @@ export class TodaySuggestionConstraintProjector {
     allowAi: boolean;
     featureAllowed: boolean;
     timezone: string | null;
+    aiState: string | undefined;
   }> {
     const [featureAllowedForUser, timezone, deletionPending] =
       await Promise.all([
@@ -349,11 +350,16 @@ export class TodaySuggestionConstraintProjector {
       : !featureAllowedForUser
         ? 'ACCESS_DENIED'
         : 'ENABLED';
+    const aiState =
+      typeof this.runtimeCapabilities?.snapshot === 'function'
+        ? this.runtimeCapabilities.snapshot().capabilities.ai.state
+        : undefined;
     return {
       accessState,
       allowAi,
       featureAllowed: featureAllowedForUser,
       timezone,
+      aiState,
     };
   }
 
@@ -516,7 +522,7 @@ export class TodaySuggestionConstraintProjector {
     allowWithoutConsent?: boolean;
     excludeMemorySourceMessageId?: string;
   }): Promise<TodaySuggestionConstraintProjection> {
-    const [execution, pendingInquiry, coverage, featureAllowedForUser] =
+    const [execution, pendingInquiry, featureAllowedForUser] =
       await Promise.all([
         this.planExecution.buildContext({
           userId: args.userId,
@@ -524,13 +530,10 @@ export class TodaySuggestionConstraintProjector {
           timezone: args.timezone,
         }),
         this.assessmentCases.pendingInquiry(args.userId),
-        this.trainingDataCoverage.activityEvidence({
-          userId: args.userId,
-          windowDays: 35,
-        }),
         this.hasFeature(args.userId),
       ]);
     const date = execution.anchor.anchorDate;
+    const dayAnchoredNow = new Date(Date.parse(`${date}T00:00:00Z`));
     const tomorrowDate = nextDate(date);
     const runtime = this.runtimeCapabilities.snapshot();
     const aiCapability = runtime.capabilities.ai;
@@ -546,6 +549,7 @@ export class TodaySuggestionConstraintProjector {
       Boolean(this.facts) && args.allowAi && featureAllowedForUser;
 
     const [
+      coverage,
       rawCoachState,
       userFeedback,
       independent,
@@ -556,6 +560,11 @@ export class TodaySuggestionConstraintProjector {
       sharedFacts,
       userDeletionRow,
     ] = await Promise.all([
+      this.trainingDataCoverage.activityEvidence({
+        userId: args.userId,
+        windowDays: 35,
+        now: dayAnchoredNow,
+      }),
       this.coachState.build({
         userId: args.userId,
         contextId: execution.contextId,
