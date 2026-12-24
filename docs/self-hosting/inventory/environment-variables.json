@@ -2516,7 +2516,7 @@
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 85
+          "line": 84
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
@@ -2611,7 +2611,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 201
+          "line": 208
         }
       ]
     },
@@ -2828,7 +2828,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 301
+          "line": 308
         }
       ]
     },
@@ -3178,7 +3178,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 285
+          "line": 292
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -4869,11 +4869,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 69
+          "line": 70
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 278
+          "line": 285
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4898,6 +4898,10 @@
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
           "line": 247
+        },
+        {
+          "file": "apps/server/src/prisma/prisma.service.ts",
+          "line": 25
         },
         {
           "file": "apps/server/src/weather/user-location-context.service.ts",
@@ -5316,7 +5320,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 301
+          "line": 308
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -6034,7 +6038,7 @@
         },
         {
           "file": "apps/server/src/prisma/prisma.service.ts",
-          "line": 20
+          "line": 64
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -6331,15 +6335,15 @@
       "references": [
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 81
+          "line": 80
+        },
+        {
+          "file": "apps/server/src/app.module.ts",
+          "line": 90
         },
         {
           "file": "apps/server/src/app.module.ts",
           "line": 91
-        },
-        {
-          "file": "apps/server/src/app.module.ts",
-          "line": 92
         }
       ]
     },
@@ -6625,7 +6629,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 202
+          "line": 209
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",

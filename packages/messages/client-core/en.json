@@ -8325,6 +8325,7 @@
       "coachReviewIncomplete": "Wait for the coach assessment to finish before confirming.",
       "planChanged": "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
       "operationInProgress": "Another calendar operation is still running. Wait a moment and try again.",
+      "concurrentConflict": "Your calendar was updated in the background. Please try confirming again.",
       "conflictRefreshNeeded": "Some dates overlap rest days or competitions. The latest conflicts have been loaded; review before confirming.",
       "scheduleInvalid": "These changes conflict with your schedule rules. Adjust the conflicting courses before confirming.",
       "zoneImpactPower": "Recalculates power zones",
