@@ -46,6 +46,10 @@ export const THIRD_PARTY_PROVIDER_LOGOS = {
     name: "Lyfta",
     src: "/logo/providers/lyfta.svg",
   },
+  wger: {
+    name: "wger",
+    src: "/logo/providers/wger.svg",
+  },
 } as const satisfies Record<string, { name: string; src: string }>;
 
 export type ThirdPartyProviderLogoKey = keyof typeof THIRD_PARTY_PROVIDER_LOGOS;
@@ -77,6 +81,7 @@ const PROVIDER_ALIASES: Record<string, ThirdPartyProviderLogoKey> = {
   liftosaur: "liftosaur",
   hevy: "hevy",
   lyfta: "lyfta",
+  wger: "wger",
 };
 
 const SIZE_SPECS: Record<
@@ -376,6 +381,21 @@ export function LyftaIcon({
   return (
     <ThirdPartyProviderLogo
       provider="lyfta"
+      size={size}
+      muted={muted}
+      className={className}
+    />
+  );
+}
+
+export function WgerIcon({
+  className,
+  size = "xl",
+  muted,
+}: ProviderIconShortcutProps) {
+  return (
+    <ThirdPartyProviderLogo
+      provider="wger"
       size={size}
       muted={muted}
       className={className}
