@@ -1125,6 +1125,10 @@ describe('AiService background coach tasks', () => {
     expect(passedPrompt).not.toContain(
       'Use the normal Coach tools to inspect authoritative facts',
     );
+    expect(passedPrompt).not.toContain('Do not write a conversational answer.');
+    expect(passedPrompt).toContain(
+      'Write the athlete-facing message inside coach_task_submit_result rather than as raw assistant text.',
+    );
     expect(passedPrompt).toContain('Task type: TODAY_SUGGESTION');
   });
 });

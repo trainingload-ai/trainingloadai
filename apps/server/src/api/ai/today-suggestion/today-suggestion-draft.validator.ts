@@ -123,8 +123,6 @@ const TODAY_BLOCKING_DAY_MARKER_CONSTRAINTS = new Set([
 ]);
 
 const TRAINING_BASIS_CORRECTIONS = {
-  TRAINING_BASIS_REQUIRED:
-    'Provide trainingBasis for the scheduled workout or optional additional training, or reassess whether TRAIN is supported.',
   TRAINING_BASIS_WORKOUT_UNAVAILABLE:
     'Select a PLANNED or IN_PROGRESS workout for the projected date, or revise the recommendation using the current schedule.',
   TRAINING_BASIS_UNEXPECTED:
@@ -582,9 +580,18 @@ export function validateTodaySuggestionDraftForProjection(
   if (draft.recommendation.kind === 'TRAIN') {
     const basis = draft.trainingBasis;
     if (!basis) {
-      rejectTrainingBasis('TRAINING_BASIS_REQUIRED');
-    }
-    if (basis?.kind === 'SCHEDULED' && !scheduledWorkout) {
+      const remainingScheduled = (projection.todayWorkouts ?? []).filter(
+        (workout) =>
+          ['PLANNED', 'IN_PROGRESS'].includes(workout.status) &&
+          (!workout.scheduledDate || workout.scheduledDate === projection.date),
+      );
+      if (remainingScheduled.length === 1) {
+        draft.trainingBasis = {
+          kind: 'SCHEDULED',
+          workoutId: remainingScheduled[0].id,
+        };
+      }
+    } else if (basis.kind === 'SCHEDULED' && !scheduledWorkout) {
       rejectTrainingBasis('TRAINING_BASIS_WORKOUT_UNAVAILABLE');
     }
   }

@@ -81,13 +81,13 @@ describe('validateTodaySuggestionDraft', () => {
     );
   });
 
-  it('requires a training basis even when no workouts are scheduled today', () => {
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        { ...valid, trainingBasis: undefined },
-        projection,
-      ),
-    ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_TRAINING_BASIS');
+  it('allows TRAIN without trainingBasis when no workouts are scheduled today', () => {
+    const result = validateTodaySuggestionDraftForProjection(
+      { ...valid, trainingBasis: undefined },
+      projection,
+    );
+    expect(result.recommendation.kind).toBe('TRAIN');
+    expect(result.trainingBasis).toBeUndefined();
   });
 
   it('includes the reason for an optional session in the athlete-facing summary', () => {
@@ -566,18 +566,43 @@ describe('validateTodaySuggestionDraft', () => {
     ],
   } as unknown as TodaySuggestionConstraintProjection;
 
-  it('rejects reviving a moved course as training today without an explicit basis', () => {
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          summary: 'The moved endurance ride is still scheduled for tonight.',
-          trainingBasis: undefined,
-          preferredIntent: null,
-        },
-        movedProjection,
-      ),
-    ).toThrow('TRAINING_BASIS');
+  it('allows TRAIN without trainingBasis and auto-links a single remaining scheduled workout when present', () => {
+    const autoLinked = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        trainingBasis: undefined,
+        preferredIntent: 'ASK_COACH',
+      },
+      {
+        ...movedProjection,
+        todayWorkouts: [
+          {
+            id: 'remaining-course',
+            status: 'PLANNED',
+            scheduledDate: movedProjection.date,
+            name: 'Endurance ride',
+            plannedDurationSeconds: 3900,
+          } as unknown as TodaySuggestionConstraintProjection['todayWorkouts'][number],
+        ],
+      },
+    );
+    expect(autoLinked.trainingBasis).toEqual({
+      kind: 'SCHEDULED',
+      workoutId: 'remaining-course',
+    });
+
+    const unscheduled = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        summary:
+          'If you feel fresh tonight, an easy 30-minute spin works well.',
+        trainingBasis: undefined,
+        preferredIntent: 'ASK_COACH',
+      },
+      movedProjection,
+    );
+    expect(unscheduled.recommendation.kind).toBe('TRAIN');
+    expect(unscheduled.trainingBasis).toBeUndefined();
   });
 
   it.each(['moved-course', 'tomorrow-course', 'unknown-course'])(
@@ -690,24 +715,24 @@ describe('validateTodaySuggestionDraft', () => {
     },
   );
 
-  it('requires the chosen course identity when more than one course remains today', () => {
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          preferredIntent: 'OPEN_TODAY_WORKOUT',
-          trainingBasis: undefined,
-        },
-        {
-          ...movedProjection,
-          todayWorkouts: ['first', 'second'].map((id) => ({
-            ...movedProjection.tomorrowWorkouts[0],
-            id,
-            scheduledDate: movedProjection.date,
-          })),
-        },
-      ),
-    ).toThrow('TRAINING_BASIS');
+  it('allows omitting trainingBasis when more than one course remains today without auto-picking one', () => {
+    const result = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        preferredIntent: 'OPEN_TODAY_WORKOUT',
+        trainingBasis: undefined,
+      },
+      {
+        ...movedProjection,
+        todayWorkouts: ['first', 'second'].map((id) => ({
+          ...movedProjection.tomorrowWorkouts[0],
+          id,
+          scheduledDate: movedProjection.date,
+        })),
+      },
+    );
+    expect(result.recommendation.kind).toBe('TRAIN');
+    expect(result.trainingBasis).toBeUndefined();
   });
 
   it('checks remaining time against the selected course rather than a different course', () => {

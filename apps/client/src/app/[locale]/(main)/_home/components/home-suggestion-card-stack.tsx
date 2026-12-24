@@ -211,6 +211,11 @@ export function HomeSuggestionCardStack({
   const headline =
     payload?.headline || suggestion.headline || suggestion.title;
   const fullSummary = payload?.summary || suggestion.summary;
+  const summaryParagraphs = fullSummary
+    .split(/\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+  const previewSummary = summaryParagraphs.join("\n");
   const canAskCoach =
     effectiveAccessState === "ENABLED" &&
     hasPayload &&
@@ -733,7 +738,7 @@ export function HomeSuggestionCardStack({
             </div>
           </div>
           <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm leading-5 text-muted-foreground pc:mt-2 pc:leading-6">
-            {fullSummary}
+            {previewSummary}
           </p>
           {fullSummary ? (
             <div className="mt-auto flex items-center justify-end gap-1 pt-2 text-caption font-medium text-muted-foreground transition-colors group-hover:text-foreground">
@@ -825,12 +830,14 @@ export function HomeSuggestionCardStack({
             )}
           </AdaptiveDialogHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-5">
-            <p
+            <div
               data-testid="today-advice-full-summary"
-              className="whitespace-pre-line break-words text-sm leading-6 text-foreground"
+              className="space-y-3 break-words text-sm leading-6 text-foreground"
             >
-              {fullSummary}
-            </p>
+              {summaryParagraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
             {weatherAttribution ? (
               <p className="text-xs text-muted-foreground">
                 {weatherAttribution.legalPageUrl ? (

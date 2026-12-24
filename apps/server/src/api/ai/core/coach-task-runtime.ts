@@ -146,7 +146,7 @@ export async function executeBackgroundCoachTask<T>(
     params.taskType === 'TODAY_SUGGESTION'
       ? [
           'This is a server-owned background coach task, not an interactive user message.',
-          'Do not call mutation or UI presentation tools. Do not write a conversational answer.',
+          'Do not call mutation or UI presentation tools. Write the athlete-facing message inside coach_task_submit_result rather than as raw assistant text.',
           params.resultToolName
             ? `Finish by calling ${params.resultToolName} exactly once with the complete task-specific result.`
             : 'Finish by calling coach_task_submit_result exactly once with the complete task-specific result.',

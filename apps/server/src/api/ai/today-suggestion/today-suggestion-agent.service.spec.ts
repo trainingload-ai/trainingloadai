@@ -383,6 +383,9 @@ describe('TodaySuggestionAgentService', () => {
     expect(rules).toContain(
       'Write every athlete-facing field strictly in locale zh',
     );
+    expect(rules).toContain('personal endurance coach');
+    expect(rules).toContain('Take personal coaching ownership');
+    expect(rules).not.toContain('separated by a blank line');
     expect(facts).toContain('轻松骑行');
   });
 

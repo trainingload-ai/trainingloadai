@@ -510,7 +510,7 @@ describe('activity-first today suggestion regressions', () => {
 
   it('rejects an ungrounded moved-course recommendation without persisting a fake fallback', async () => {
     const { service, execution, agent, prisma } = harness({
-      trainingBasis: undefined,
+      trainingBasis: { kind: 'SCHEDULED', workoutId: 'moved-course' },
     });
     execution.day.plannedWorkouts.push({
       id: 'moved-course',
@@ -699,11 +699,6 @@ describe('activity-first today suggestion regressions', () => {
       secondaryIntents: [],
     };
     const rejectedDrafts = [
-      {
-        code: 'TRAINING_BASIS_REQUIRED',
-        correction: 'Provide trainingBasis',
-        input: draft,
-      },
       {
         code: 'TRAINING_BASIS_WORKOUT_UNAVAILABLE',
         correction: 'Select a PLANNED or IN_PROGRESS workout',

@@ -263,8 +263,14 @@ describe("HomeSuggestionCardStack", () => {
     fireEvent.click(card);
     expect(onMarkOpened).toHaveBeenCalledWith("suggestion-1");
     const fullSummary = await screen.findByTestId("today-advice-full-summary");
-    expect(fullSummary).toHaveClass("whitespace-pre-line");
-    expect(fullSummary).toHaveTextContent("Notice your fatigue climbed");
+    expect(fullSummary).toHaveClass("space-y-3");
+    expect(fullSummary.querySelectorAll("p")).toHaveLength(2);
+    expect(fullSummary.querySelectorAll("p")[0]).toHaveTextContent(
+      "Notice your fatigue climbed after yesterday's tempo run.",
+    );
+    expect(fullSummary.querySelectorAll("p")[1]).toHaveTextContent(
+      "Want to keep today easy or adjust tomorrow's session together?",
+    );
     expect(
       screen.queryByText("aiTodaySuggestion.suggestedActionLabel"),
     ).toBeNull();
