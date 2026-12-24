@@ -27,8 +27,7 @@ function buildSyntheticStraightTrack(args: {
   const points: GpsTrackPoint[] = [];
 
   for (let sec = 0; sec <= args.durationSeconds; sec += stepSeconds) {
-    const progress =
-      args.durationSeconds > 0 ? sec / args.durationSeconds : 0;
+    const progress = args.durationSeconds > 0 ? sec / args.durationSeconds : 0;
     const travelMeters = progress * args.distanceMeters;
     const jitter =
       args.latJitterMeters != null
@@ -64,7 +63,7 @@ function buildSyntheticLoopTrack(args: {
 
   for (let sec = 0; sec <= args.durationSeconds; sec += stepSeconds) {
     const angle =
-      ((sec / lapPeriodSeconds) * 2 * Math.PI) * (args.clockwise ? 1 : -1);
+      (sec / lapPeriodSeconds) * 2 * Math.PI * (args.clockwise ? 1 : -1);
     // Start at the exact same point (angle=0 => east=0, north=0).
     const northMeters = args.radiusMeters * (1 - Math.cos(angle));
     const eastMeters = args.radiusMeters * Math.sin(angle);
@@ -247,10 +246,14 @@ describe('cross-source activity match policy', () => {
 
   it('normalizes HealthKit workout UUID keys and ranks hardware/direct sources above APPLE_HEALTH', () => {
     expect(
-      normalizeHealthKitWorkoutExternalId('550E8400-E29B-41D4-A716-446655440000'),
+      normalizeHealthKitWorkoutExternalId(
+        '550E8400-E29B-41D4-A716-446655440000',
+      ),
     ).toBe('hk:550e8400-e29b-41d4-a716-446655440000');
     expect(
-      normalizeHealthKitWorkoutExternalId('HK:550E8400-E29B-41D4-A716-446655440000'),
+      normalizeHealthKitWorkoutExternalId(
+        'HK:550E8400-E29B-41D4-A716-446655440000',
+      ),
     ).toBe('hk:550e8400-e29b-41d4-a716-446655440000');
     expect(normalizeHealthKitWorkoutExternalId('  ')).toBeNull();
 
@@ -501,6 +504,106 @@ describe('cross-source activity match policy', () => {
           rightTrack: fullTrack,
         }),
       ).toBeNull();
+    });
+
+    it('matches GARMIN vs INTERVALS_ICU with 0s start diff, exact 4475.4m distance, and 245s auto-pause timer divergence (I-08-B #2)', () => {
+      // Cross-field match: one source stored moving/timer time (1555s) in elapsedTime
+      // while the other stored wall-clock elapsedTime (1800s) and timerTime (1555s).
+      const crossField = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 0,
+        leftElapsedTime: 1800,
+        leftTimerTime: 1555,
+        rightElapsedTime: 1555,
+        rightTimerTime: 1555,
+        leftDistance: 4475.4,
+        rightDistance: 4475.4,
+        endpointsNear: true,
+      });
+      expect(crossField).not.toBeNull();
+      expect(crossField!.confidence).toBeGreaterThanOrEqual(0.8);
+
+      // Bounded auto-pause match: both sources only agree on start/end GPS and
+      // exact 4475.4m distance while elapsed durations differ by 245s (<25%).
+      const autoPause = evaluateCrossSourceActivityMatch({
+        startDiffSeconds: 0,
+        leftElapsedTime: 1800,
+        rightElapsedTime: 1555,
+        leftDistance: 4475.4,
+        rightDistance: 4475.4,
+        endpointsNear: true,
+      });
+      expect(autoPause).not.toBeNull();
+      expect(autoPause!.confidence).toBeGreaterThanOrEqual(0.8);
+
+      // Safety: never merges distinct warmup + main sessions with different
+      // distances or without matching start+end GPS coordinates.
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 0,
+          leftElapsedTime: 600,
+          rightElapsedTime: 2400,
+          leftDistance: 1500,
+          rightDistance: 8000,
+          endpointsNear: false,
+        }),
+      ).toBeNull();
+      expect(
+        evaluateCrossSourceActivityMatch({
+          startDiffSeconds: 0,
+          leftElapsedTime: 1800,
+          rightElapsedTime: 1555,
+          leftDistance: 4475.4,
+          rightDistance: 4475.4,
+          endpointsNear: false,
+        }),
+      ).toBeNull();
+    });
+
+    it('matches FILE/upload 370s/607m vs GARMIN 599s/684m even when phone GPS lock is delayed by >10s cold-start (I-08-B #3)', () => {
+      const metersPerDegLat = 111_320;
+      const baseLat = 40.0;
+      const baseLng = -105.0;
+      const garminStartMs = baseStartMs + 5_000;
+      const garminTrack: GpsTrackPoint[] = [];
+      for (let sec = 0; sec <= 599; sec += 2) {
+        const travelMeters =
+          sec <= 370
+            ? (sec / 370) * 607
+            : 607 + ((sec - 370) / (599 - 370)) * 77;
+        garminTrack.push({
+          lat: baseLat + travelMeters / metersPerDegLat,
+          lng: baseLng,
+          timestampMs: garminStartMs + sec * 1000,
+        });
+      }
+      // Phone recording starts 5s earlier, has 70s of (0,0) GPS cold-start
+      // (first valid GPS fix is ~115m along the path, >100m from garminTrack[0]).
+      const phoneTrack: GpsTrackPoint[] = [
+        { lat: 0, lng: 0, timestampMs: baseStartMs },
+      ];
+      for (let sec = 70; sec <= 370; sec += 2) {
+        const travelMeters = (sec / 370) * 607;
+        phoneTrack.push({
+          lat: baseLat + (travelMeters + 4) / metersPerDegLat,
+          lng: baseLng,
+          timestampMs: baseStartMs + sec * 1000,
+        });
+      }
+
+      const matched = evaluateTruncatedGpsPrefixActivityMatch({
+        startDiffSeconds: 5,
+        leftElapsedTime: 370,
+        rightElapsedTime: 599,
+        leftDistance: 607,
+        rightDistance: 684,
+        leftTrack: phoneTrack,
+        rightTrack: garminTrack,
+      });
+      expect(matched).not.toBeNull();
+      expect(matched?.evidence.matchRule).toBe('truncated_gps_prefix_overlap');
+      expect(
+        matched!.evidence.gpsPrefixOverlap!.startPointDistanceMeters,
+      ).toBeLessThan(20);
     });
   });
 });

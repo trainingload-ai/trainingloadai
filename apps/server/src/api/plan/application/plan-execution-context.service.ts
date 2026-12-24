@@ -26,6 +26,7 @@ import {
 import { CompetitionImpactService } from '../../competition/competition-impact.service';
 import { PMCService } from '@/training-load/pmc.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import { resolveEffectiveAiSportType } from '@/api/ai/core/ai-activity-sport.util';
 import {
   calendarMonthContext,
   calendarWeekContext,
@@ -81,6 +82,7 @@ export type PlanExecutionActivity = {
   hashId: string;
   title: string | null;
   sportType: string | null;
+  sportDefinitionCode?: string | null;
   startTime: string | null;
   timezone: string | null;
   localDate: string | null;
@@ -602,7 +604,9 @@ export class PlanExecutionContextService {
       (await this.preferredTimezone(args.userId)) ??
       normalizeIanaTimezone(args.timezone);
     const resolved = await this.resolveAnchor(args, timezone);
-    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
+    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(
+      args.userId,
+    );
     const anchorDate =
       resolved.anchorDate ||
       this.localDateYmd(new Date(), timezone) ||
@@ -657,8 +661,15 @@ export class PlanExecutionContextService {
     anchorActivity: ExecutionActivityRow | null;
   }): Promise<SnapshotRows> {
     const monthCtx = calendarMonthContext(args.anchorDate);
-    const weekCtx = calendarWeekContext(args.anchorDate, args.calendarWeekStart);
-    const week4Ago = calendarWeekRange(args.anchorDate, args.calendarWeekStart, -4);
+    const weekCtx = calendarWeekContext(
+      args.anchorDate,
+      args.calendarWeekStart,
+    );
+    const week4Ago = calendarWeekRange(
+      args.anchorDate,
+      args.calendarWeekStart,
+      -4,
+    );
     const adherenceLookbackStart = addDaysYmd(args.anchorDate, -14);
     const windowStart = [
       monthCtx.currentMonth.from,
@@ -693,11 +704,7 @@ export class PlanExecutionContextService {
           args.anchorDate,
           args.timezone,
         ),
-        this.loadCalendarDayMarkers(
-          args.userId,
-          windowStart,
-          monthOrWeekEnd,
-        ),
+        this.loadCalendarDayMarkers(args.userId, windowStart, monthOrWeekEnd),
         this.pmcService.getStoredSliceAsOf({
           userId: args.userId,
           asOfDate: scheduledDateFromCalendar(args.anchorDate),
@@ -750,7 +757,9 @@ export class PlanExecutionContextService {
     const repo = (
       this.prisma as {
         calendarDayMarker?: {
-          findMany: (args: unknown) => Promise<
+          findMany: (
+            args: unknown,
+          ) => Promise<
             Array<{ date: Date; type: string; note: string | null }>
           >;
         };
@@ -1429,7 +1438,11 @@ export class PlanExecutionContextService {
       id: row.id,
       hashId: row.hashId,
       title: row.activityName ?? null,
-      sportType: row.sportType ? String(row.sportType) : null,
+      sportType:
+        row.sportType || row.sportDefinitionCode
+          ? resolveEffectiveAiSportType(row.sportType, row.sportDefinitionCode)
+          : null,
+      sportDefinitionCode: row.sportDefinitionCode ?? null,
       startTime: row.startTime?.toISOString() ?? null,
       timezone: activityTimezone,
       localDate: localTiming?.localDate ?? null,
@@ -1718,7 +1731,11 @@ export class PlanExecutionContextService {
     calendarWeekStart: CalendarWeekStart,
   ): PlanExecutionWeeklyLoadEntry[] {
     return [-4, -3, -2, -1].map((weekOffset) => {
-      const range = calendarWeekRange(anchorDate, calendarWeekStart, weekOffset);
+      const range = calendarWeekRange(
+        anchorDate,
+        calendarWeekStart,
+        weekOffset,
+      );
       const load = rows.reduce((sum, row) => {
         const ymd = ymdFromDate(row.date);
         if (!ymd || ymd < range.from || ymd > range.to) return sum;
@@ -1810,7 +1827,10 @@ export class PlanExecutionContextService {
       currentWeekLoad: week.current,
       previousWeekLoad: week.previous,
       week: calendarWeekContext(anchorDate, calendarWeekStart),
-      rolling7DayLoad: Math.round(dailyLoadLast7d.reduce((sum, value) => sum + value, 0) * 10) / 10,
+      rolling7DayLoad:
+        Math.round(
+          dailyLoadLast7d.reduce((sum, value) => sum + value, 0) * 10,
+        ) / 10,
       loadUnit: 'recorded_load_points',
       ...(week.changePercent !== undefined
         ? { weekToDateLoadChangePercent: week.changePercent }

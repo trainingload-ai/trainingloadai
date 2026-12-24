@@ -18,6 +18,7 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from '../core/calendar-facts.util';
+import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
@@ -253,7 +254,12 @@ function computeSeedRecentTrainingStreak(
     if (hashId && seen.has(hashId)) continue;
     if (hashId) seen.add(hashId);
     items.push({
-      sportType: typeof rec.sportType === 'string' ? rec.sportType : null,
+      sportType: resolveEffectiveAiSportType(
+        typeof rec.sportType === 'string' ? rec.sportType : null,
+        typeof rec.sportDefinitionCode === 'string'
+          ? rec.sportDefinitionCode
+          : null,
+      ),
       activityDate:
         typeof rec.activityDate === 'string' ? rec.activityDate : null,
       localDate: typeof rec.localDate === 'string' ? rec.localDate : null,
@@ -362,8 +368,8 @@ export function buildTodaySuggestionSeedContext(
   const adherence = projection.scheduleAdherence;
   const hasPastScheduledAdherence = Boolean(
     adherence &&
-      (adherence.last7d.scheduledPastCount > 0 ||
-        adherence.last14d.scheduledPastCount > 0),
+    (adherence.last7d.scheduledPastCount > 0 ||
+      adherence.last14d.scheduledPastCount > 0),
   );
 
   const baseContext = {

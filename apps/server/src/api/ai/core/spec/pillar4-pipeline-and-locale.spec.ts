@@ -14,6 +14,8 @@ import { TodaySuggestionOrchestratorService } from '../../today-suggestion/today
 import { TodaySuggestionConstraintProjector } from '../../today-suggestion/today-suggestion-constraint.projector';
 import { TodaySuggestionAgentService } from '../../today-suggestion/today-suggestion-agent.service';
 import { ATHLETE_FACING_COACH_VOICE_PROMPT_LINES } from '../prompt-contracts/coach-voice.contract';
+import { resolveEffectiveAiSportType } from '../ai-activity-sport.util';
+import { mapTrackSwapSportType } from '@/importing/source-adapters/trackswap-canonical.mapper';
 import type { TodaySuggestionConstraintProjection } from '../../today-suggestion/today-suggestion.types';
 
 describe('Pillar 4 I-08-A: Plan-activity auto-matching for metricless & same-title endurance workouts', () => {
@@ -592,5 +594,29 @@ describe('Pillar 4 I-09 & I-08-C: Locale normalization, single-row convergence, 
       }),
     );
     expect(res.suggestion?.headline).toBe('今天游得很穩');
+  });
+
+  it('resolves AI sportType from concrete sportDefinitionCode when sportType is UNKNOWN (I-08-C)', () => {
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'STRENGTH_TRAINING')).toBe(
+      'STRENGTH',
+    );
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'INDOOR_CYCLING')).toBe(
+      'CYCLING',
+    );
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'WALKING')).toBe('WALKING');
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'E_BIKING')).toBe('E_BIKING');
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'SOCCER')).toBe('SOCCER');
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'YOGA')).toBe('YOGA');
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'HIKING')).toBe('HIKING');
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'PADEL')).toBe('PADEL');
+    expect(resolveEffectiveAiSportType('UNKNOWN', 'OTHER')).toBe('UNKNOWN');
+    expect(resolveEffectiveAiSportType('UNKNOWN', null)).toBe('UNKNOWN');
+    expect(resolveEffectiveAiSportType('RUN', 'TRAIL_RUNNING')).toBe('RUN');
+
+    expect(mapTrackSwapSportType('INDOOR_CYCLING')).toBe('CYCLING');
+    expect(mapTrackSwapSportType('VirtualRide')).toBe('CYCLING');
+    expect(mapTrackSwapSportType('TREADMILL_RUNNING')).toBe('RUN');
+    expect(mapTrackSwapSportType('POOL_SWIMMING')).toBe('SWIM');
+    expect(mapTrackSwapSportType('STRENGTH_TRAINING')).toBe('STRENGTH');
   });
 });

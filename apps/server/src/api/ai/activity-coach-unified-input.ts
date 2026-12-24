@@ -25,6 +25,7 @@ import {
   activityCoachAllows,
   resolveActivityCoachSportContext,
 } from './activity-coach-sport-context';
+import { resolveEffectiveAiSportType } from './core/ai-activity-sport.util';
 import {
   labelHeartRateZoneModel,
   labelPaceZoneModel,
@@ -268,13 +269,16 @@ export async function buildUnifiedActivityAnalysisInput(
     const running = activity.sportType === SportType.RUN;
     const cycling = activity.sportType === SportType.CYCLING;
     const normalize = (value: number | null | undefined) => {
-      if (value == null || !Number.isFinite(value) || value <= 0) return undefined;
+      if (value == null || !Number.isFinite(value) || value <= 0)
+        return undefined;
       // The detail chart rounds the raw recording before converting running strides to steps.
       const raw = round(value, 2);
       return round(running && raw < 130 ? raw * 2 : raw);
     };
-    cadence.avg = normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
-    cadence.max = normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
+    cadence.avg =
+      normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
+    cadence.max =
+      normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
     if (cadence.avg !== undefined || cadence.max !== undefined) {
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
@@ -339,17 +343,21 @@ export async function buildUnifiedActivityAnalysisInput(
   );
 
   return {
-    sportType: activity.sportType,
+    sportType: resolveEffectiveAiSportType(
+      activity.sportType,
+      activity.sportDefinitionCode,
+    ) as SportType,
     sport_context: sportContext,
     start_time,
-    temporal_context: activityLocalDate && loadDate
-      ? {
-          activity_local_date: activityLocalDate,
-          activity_timezone: userTimezone,
-          historical_load_as_of: loadDate,
-          historical_load_window_days: 14,
-        }
-      : undefined,
+    temporal_context:
+      activityLocalDate && loadDate
+        ? {
+            activity_local_date: activityLocalDate,
+            activity_timezone: userTimezone,
+            historical_load_as_of: loadDate,
+            historical_load_window_days: 14,
+          }
+        : undefined,
     duration_min: durationSec ? round(durationSec / 60, 1) : undefined,
     session_rpe:
       activityCoachAllows(sportContext, 'session_rpe') &&
@@ -508,7 +516,9 @@ export async function buildUnifiedActivityAnalysisInput(
     },
     historical_load: latestPMC
       ? (() => {
-          const scoredDays = pmcRecords.filter((row) => row.dailyValue > 0).length;
+          const scoredDays = pmcRecords.filter(
+            (row) => row.dailyValue > 0,
+          ).length;
           const acwrReadout = computeReliableAcRatio({
             atl: latestPMC.ATL,
             ctl: latestPMC.CTL,

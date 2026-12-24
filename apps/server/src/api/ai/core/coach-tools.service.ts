@@ -37,6 +37,7 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from './calendar-facts.util';
+import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
 import {
   PACE_ZONE_CONVERSION_RULE,
@@ -857,6 +858,13 @@ export class CoachToolsService {
           linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
         }
       : {};
+    const effectiveSportType =
+      a.sportType || a.sportDefinitionCode
+        ? resolveEffectiveAiSportType(
+            a.sportType ? String(a.sportType) : null,
+            a.sportDefinitionCode ?? null,
+          )
+        : undefined;
     if (extras?.variant === 'search') {
       return {
         hashId: a.hashId,
@@ -864,7 +872,7 @@ export class CoachToolsService {
         displayTitle,
         titleSource,
         description: a.description ?? undefined,
-        sportType: a.sportType ? String(a.sportType) : undefined,
+        sportType: effectiveSportType,
         sportDefinitionCode: a.sportDefinitionCode ?? undefined,
         startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
         ...calendar,
@@ -899,7 +907,7 @@ export class CoachToolsService {
       displayTitle,
       activityName: a.activityName ?? undefined,
       titleSource,
-      sportType: String(a.sportType),
+      sportType: effectiveSportType ?? String(a.sportType),
       sportDefinitionCode: a.sportDefinitionCode ?? undefined,
       timezone: a.timezone ?? undefined,
       mapThumbnailUrl: extras?.mapThumbnailUrl,
@@ -3007,9 +3015,14 @@ export class CoachToolsService {
       (rawWeekDeltaPct != null && Math.abs(rawWeekDeltaPct) >= 150);
     const activityStreak = computeActivityStreakSummary(
       recentActivities.map((a) => ({
-        sportType: String(a.sportType),
+        sportType: resolveEffectiveAiSportType(
+          String(a.sportType),
+          (a as { sportDefinitionCode?: string | null }).sportDefinitionCode ??
+            null,
+        ),
         startTime: a.startTime,
-        timezone: (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+        timezone:
+          (a as { timezone?: string | null }).timezone ?? athleteTimezone,
       })),
       asOfStr,
       athleteTimezone,
@@ -3077,7 +3090,18 @@ export class CoachToolsService {
         );
         return {
           hashId: a.hashId,
-          sportType: String(a.sportType),
+          sportType: resolveEffectiveAiSportType(
+            String(a.sportType),
+            (a as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          ),
+          ...((a as { sportDefinitionCode?: string | null }).sportDefinitionCode
+            ? {
+                sportDefinitionCode: (
+                  a as { sportDefinitionCode?: string | null }
+                ).sportDefinitionCode,
+              }
+            : {}),
           startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
           ...(localDate
             ? {
@@ -3716,7 +3740,13 @@ export class CoachToolsService {
                 }>;
               }
             ).planWorkoutLinks?.[0]?.planWorkout ?? null,
-          sportType: String(a.sportType),
+          sportType: resolveEffectiveAiSportType(
+            String(a.sportType),
+            a.sportDefinitionCode ?? null,
+          ),
+          ...(a.sportDefinitionCode
+            ? { sportDefinitionCode: a.sportDefinitionCode }
+            : {}),
           startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
           durationMin:
             typeof a.timerTime === 'number'

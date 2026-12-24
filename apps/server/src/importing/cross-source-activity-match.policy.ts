@@ -70,10 +70,13 @@ export const HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX = 'hk:' as const;
 export function normalizeHealthKitWorkoutExternalId(
   rawUuid: string | null | undefined,
 ): string | null {
-  const trimmed = typeof rawUuid === 'string' ? rawUuid.trim().toLowerCase() : '';
+  const trimmed =
+    typeof rawUuid === 'string' ? rawUuid.trim().toLowerCase() : '';
   if (!trimmed) return null;
   if (trimmed.startsWith(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX)) {
-    const body = trimmed.slice(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX.length).trim();
+    const body = trimmed
+      .slice(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX.length)
+      .trim();
     return body ? `${HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX}${body}` : null;
   }
   return `${HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX}${trimmed}`;
@@ -84,7 +87,10 @@ export function isHealthKitWorkoutExternalId(
 ): boolean {
   return (
     typeof externalId === 'string' &&
-    externalId.trim().toLowerCase().startsWith(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX) &&
+    externalId
+      .trim()
+      .toLowerCase()
+      .startsWith(HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX) &&
     externalId.trim().length > HEALTHKIT_WORKOUT_EXTERNAL_ID_PREFIX.length
   );
 }
@@ -113,7 +119,8 @@ const AGGREGATOR_THIRD_PARTY_SOURCES = new Set<string>([
 export function getImportSourceKindPriority(
   sourceKind: string | null | undefined,
 ): number | null {
-  const normalized = typeof sourceKind === 'string' ? sourceKind.trim().toUpperCase() : '';
+  const normalized =
+    typeof sourceKind === 'string' ? sourceKind.trim().toUpperCase() : '';
   if (!normalized || normalized === 'UNKNOWN') return null;
   if (HIGH_FIDELITY_HARDWARE_OR_DIRECT_SOURCES.has(normalized)) return 30;
   if (AGGREGATOR_THIRD_PARTY_SOURCES.has(normalized)) return 20;
@@ -173,6 +180,8 @@ export function evaluateCrossSourceActivityMatch(args: {
   startDiffSeconds: number;
   leftElapsedTime?: number | null;
   rightElapsedTime?: number | null;
+  leftTimerTime?: number | null;
+  rightTimerTime?: number | null;
   leftDistance?: number | null;
   rightDistance?: number | null;
   hasCoordinateEvidence?: boolean;
@@ -187,14 +196,28 @@ export function evaluateCrossSourceActivityMatch(args: {
     return null;
   }
 
-  const durationDiff = difference(args.leftElapsedTime, args.rightElapsedTime);
-  const durationRatio = ratioDifference(
+  const isDurationPairCompatible = (
+    left?: number | null,
+    right?: number | null,
+  ) => {
+    const diff = difference(left, right);
+    if (diff == null) return false;
+    return (
+      diff <=
+      Math.max(
+        CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationAbsoluteToleranceSeconds,
+        Math.max(Math.abs(left ?? 0), Math.abs(right ?? 0)) *
+          CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationRelativeTolerance,
+      )
+    );
+  };
+
+  let durationDiff = difference(args.leftElapsedTime, args.rightElapsedTime);
+  let durationRatio = ratioDifference(
     args.leftElapsedTime,
     args.rightElapsedTime,
   );
-  const distanceDiff = difference(args.leftDistance, args.rightDistance);
-  const distanceRatio = ratioDifference(args.leftDistance, args.rightDistance);
-  const durationCompatible =
+  let durationCompatible =
     durationDiff == null ||
     durationDiff <=
       Math.max(
@@ -202,6 +225,39 @@ export function evaluateCrossSourceActivityMatch(args: {
         (args.rightElapsedTime ?? 0) *
           CROSS_SOURCE_ACTIVITY_MATCH_POLICY.durationRelativeTolerance,
       );
+
+  // Different platforms sometimes report moving/timer time vs wall-clock elapsed
+  // time due to auto-pause differences. When start times match closely (<=5s),
+  // check cross-field (elapsed, timer) pairs before rejecting on duration.
+  if (
+    !durationCompatible &&
+    args.startDiffSeconds <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.nearExactStartDiffSeconds
+  ) {
+    const crossPairs: Array<
+      [number | null | undefined, number | null | undefined]
+    > = [
+      [args.leftElapsedTime, args.rightTimerTime],
+      [args.leftTimerTime, args.rightElapsedTime],
+      [args.leftTimerTime, args.rightTimerTime],
+    ];
+    let bestCross: { diff: number; ratio: number | null } | null = null;
+    for (const [left, right] of crossPairs) {
+      if (!isDurationPairCompatible(left, right)) continue;
+      const diff = difference(left, right)!;
+      if (!bestCross || diff < bestCross.diff) {
+        bestCross = { diff, ratio: ratioDifference(left, right) };
+      }
+    }
+    if (bestCross) {
+      durationDiff = bestCross.diff;
+      durationRatio = bestCross.ratio;
+      durationCompatible = true;
+    }
+  }
+
+  const distanceDiff = difference(args.leftDistance, args.rightDistance);
+  const distanceRatio = ratioDifference(args.leftDistance, args.rightDistance);
   const distanceCompatible =
     distanceDiff == null ||
     distanceDiff <=
@@ -210,12 +266,41 @@ export function evaluateCrossSourceActivityMatch(args: {
         (args.rightDistance ?? 0) *
           CROSS_SOURCE_ACTIVITY_MATCH_POLICY.distanceRelativeTolerance,
       );
+
+  // Bounded auto-pause exception: when two GPS sources share near-identical
+  // start time (<=5s), matching start+end coordinates, and virtually identical
+  // distance (>=500m, <=1% & <=30m), tolerate a bounded auto-pause duration gap
+  // (<=600s and <=25%) without ever merging distinct sequential sessions.
+  const minDistance =
+    args.leftDistance != null && args.rightDistance != null
+      ? Math.min(args.leftDistance, args.rightDistance)
+      : null;
+  const boundedAutoPauseMatch =
+    !durationCompatible &&
+    args.startDiffSeconds <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.nearExactStartDiffSeconds &&
+    args.endpointsNear === true &&
+    minDistance != null &&
+    minDistance >= 500 &&
+    distanceDiff != null &&
+    distanceDiff <= 30 &&
+    distanceRatio != null &&
+    distanceRatio <= 0.01 &&
+    durationDiff != null &&
+    durationDiff <= 600 &&
+    durationRatio != null &&
+    durationRatio <= 0.25;
+
   const independentEvidence =
     durationDiff != null ||
     distanceDiff != null ||
     args.hasCoordinateEvidence === true;
   // 近似时间本身不够：至少还要有时长、距离或轨迹端点之一作为独立证据。
-  if (!durationCompatible || !distanceCompatible || !independentEvidence) {
+  if (
+    (!durationCompatible && !boundedAutoPauseMatch) ||
+    !distanceCompatible ||
+    !independentEvidence
+  ) {
     return null;
   }
 
@@ -525,7 +610,8 @@ export function isTruncatedGpsPrefixMetadataEligible(
   if (
     !Number.isFinite(args.startDiffSeconds) ||
     args.startDiffSeconds < 0 ||
-    args.startDiffSeconds > TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxStartDiffSeconds
+    args.startDiffSeconds >
+      TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxStartDiffSeconds
   ) {
     return false;
   }
@@ -672,18 +758,12 @@ export function evaluateTruncatedGpsPrefixActivityMatch(
     return null;
   }
 
-  const startPointDistanceMeters = haversineDistanceMeters(
+  const rawStartPointDistanceMeters = haversineDistanceMeters(
     shorterTrack[0]!.lat,
     shorterTrack[0]!.lng,
     longerTrack[0]!.lat,
     longerTrack[0]!.lng,
   );
-  if (
-    startPointDistanceMeters >
-    TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxStartPointDistanceMeters
-  ) {
-    return null;
-  }
 
   const shorterTimed = shorterTrack.filter(
     (pt): pt is { lat: number; lng: number; timestampMs: number } =>
@@ -696,8 +776,26 @@ export function evaluateTruncatedGpsPrefixActivityMatch(
   const useTimestampAlignment =
     shorterTimed.length >= shorterTrack.length * 0.8 &&
     longerTimed.length >= longerTrack.length * 0.8 &&
-    shorterTimed.length >= TRUNCATED_GPS_PREFIX_MATCH_POLICY.minValidGpsPoints &&
+    shorterTimed.length >=
+      TRUNCATED_GPS_PREFIX_MATCH_POLICY.minValidGpsPoints &&
     longerTimed.length >= TRUNCATED_GPS_PREFIX_MATCH_POLICY.minValidGpsPoints;
+
+  // Allow delayed GPS cold-start lock (>10s gap between first valid GPS fixes)
+  // to be validated via timestamp-aligned first-point distance below; otherwise
+  // reject immediately on raw first-point separation.
+  const firstFixTimestampGapMs =
+    useTimestampAlignment && shorterTimed[0] != null && longerTimed[0] != null
+      ? Math.abs(shorterTimed[0].timestampMs - longerTimed[0].timestampMs)
+      : 0;
+  const deferStartDistanceToTimestampAlignment =
+    useTimestampAlignment && firstFixTimestampGapMs > 10_000;
+  if (
+    !deferStartDistanceToTimestampAlignment &&
+    rawStartPointDistanceMeters >
+      TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxStartPointDistanceMeters
+  ) {
+    return null;
+  }
 
   let distances: number[];
   let alignmentMode: 'timestamp_window' | 'index_progress';
@@ -734,12 +832,17 @@ export function evaluateTruncatedGpsPrefixActivityMatch(
       sortedShorter,
       TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxSamplePoints,
     );
-    const windowMs =
-      TRUNCATED_GPS_PREFIX_MATCH_POLICY.timeWindowSeconds * 1000;
+    const windowMs = TRUNCATED_GPS_PREFIX_MATCH_POLICY.timeWindowSeconds * 1000;
 
     distances = sampledShorter.map((point) => {
-      let lo = lowerBoundByTimestamp(longerPrefix, point.timestampMs - windowMs);
-      let hi = upperBoundByTimestamp(longerPrefix, point.timestampMs + windowMs);
+      let lo = lowerBoundByTimestamp(
+        longerPrefix,
+        point.timestampMs - windowMs,
+      );
+      let hi = upperBoundByTimestamp(
+        longerPrefix,
+        point.timestampMs + windowMs,
+      );
 
       // Include immediate bracketing points so auto-pause gaps on the longer
       // recording still match stationary/resumed points without weakening
@@ -820,6 +923,16 @@ export function evaluateTruncatedGpsPrefixActivityMatch(
 
   if (distances.length === 0) return null;
 
+  const startPointDistanceMeters = deferStartDistanceToTimestampAlignment
+    ? distances[0]!
+    : rawStartPointDistanceMeters;
+  if (
+    startPointDistanceMeters >
+    TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxStartPointDistanceMeters
+  ) {
+    return null;
+  }
+
   const endPointDistanceMeters = distances[distances.length - 1]!;
   const matchedPointCount = distances.filter(
     (d) => d <= TRUNCATED_GPS_PREFIX_MATCH_POLICY.pointMatchThresholdMeters,
@@ -833,7 +946,8 @@ export function evaluateTruncatedGpsPrefixActivityMatch(
     overlapRatio < TRUNCATED_GPS_PREFIX_MATCH_POLICY.minOverlapRatio ||
     medianDistanceMeters >
       TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxMedianDistanceMeters ||
-    p90DistanceMeters > TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxP90DistanceMeters ||
+    p90DistanceMeters >
+      TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxP90DistanceMeters ||
     endPointDistanceMeters >
       TRUNCATED_GPS_PREFIX_MATCH_POLICY.maxEndPointDistanceMeters
   ) {
