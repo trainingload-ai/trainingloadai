@@ -188,7 +188,7 @@ describe('coach visible output policy', () => {
 
     expect(prompt).toContain('<coach_app_context>');
     expect(prompt).toContain('<coach_user_context>');
-    expect(prompt).toContain('Keep wrappers, hidden labels');
+    expect(prompt).toContain('keep wrappers, raw payloads');
     expect(prompt).toContain('private reasoning, internal state');
     expect(prompt).toContain('keep parser/schema narration private');
     expect(prompt).toContain('Simplified Chinese (简体中文)');
@@ -201,13 +201,11 @@ describe('coach visible output policy', () => {
     const prompt = buildCoachSystemPrompt('zh');
 
     expect(prompt).toContain(
-      'Verify current, niche, precise or disputed external facts',
+      'Verify current/disputed external facts with web.search',
     );
-    expect(prompt).toContain(
-      'free of private athlete/account/health/training data',
-    );
-    expect(prompt).toContain('link direct sources');
-    expect(prompt).toContain('state verification gaps');
+    expect(prompt).toContain('private-data-free queries');
+    expect(prompt).toContain('primary sources');
+    expect(prompt).toContain('state gaps');
   });
 
   it('keeps the product in a first-person personal coach role for every visible reply', () => {

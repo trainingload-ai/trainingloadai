@@ -78,8 +78,8 @@ describe('Pillar 4 I-08-A: Plan-activity auto-matching for metricless & same-tit
     });
   });
 
-  it('auto-matches unambiguous 1:1 metricless endurance workout when activity >= 10 min, but rejects < 10 min stray recording', () => {
-    const matched = matchWorkoutDay(
+  it('keeps metricless endurance workouts with unrelated or generic titles in INSUFFICIENT_EVIDENCE instead of blindly linking', () => {
+    const unrelated = matchWorkoutDay(
       [
         {
           id: 201,
@@ -99,33 +99,31 @@ describe('Pillar 4 I-08-A: Plan-activity auto-matching for metricless & same-tit
         },
       ],
     );
-    expect(matched).toEqual({
-      matches: [{ activityId: 201, workoutId: 'wk_endurance' }],
-      reviews: [],
-    });
+    expect(unrelated.matches).toEqual([]);
+    expect(unrelated.reviews[0]?.reason).toBe('INSUFFICIENT_EVIDENCE');
 
-    const tooShort = matchWorkoutDay(
+    const genericBoth = matchWorkoutDay(
       [
         {
           id: 202,
-          sportType: 'CYCLING',
-          title: 'Morning Ride',
-          durationSeconds: 180,
+          sportType: 'RUN',
+          title: 'Morning Run',
+          durationSeconds: 1800,
           distanceMeters: null,
         },
       ],
       [
         {
-          id: 'wk_endurance',
-          sportType: 'CYCLING',
-          title: 'Aerobic Base Ride',
+          id: 'wk_generic_run',
+          sportType: 'RUN',
+          title: 'Morning Run',
           durationSeconds: null,
           distanceMeters: null,
         },
       ],
     );
-    expect(tooShort.matches).toEqual([]);
-    expect(tooShort.reviews[0]?.reason).toBe('INSUFFICIENT_EVIDENCE');
+    expect(genericBoth.matches).toEqual([]);
+    expect(genericBoth.reviews[0]?.reason).toBe('INSUFFICIENT_EVIDENCE');
   });
 
   it('still rejects hard duration conflict (>50%) even when titles match', () => {

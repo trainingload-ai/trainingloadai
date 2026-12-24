@@ -25,7 +25,6 @@ const MIN_ASSIGNMENT_MARGIN = 0.1;
 // A recorded activity may be unplanned. Extra pairs must justify their own evidence.
 const UNMATCHED_ACTIVITY_COST = 0.35;
 const STRENGTH_DURATION_ERROR_LIMIT = 0.75;
-const ENDURANCE_UNSPECIFIED_MIN_ACTIVITY_SECONDS = 600;
 const EPSILON = 1e-9;
 const positive = (value: number | null) =>
   value != null && Number.isFinite(value) && value > 0;
@@ -66,7 +65,9 @@ const GENERIC_WORKOUT_TITLES = new Set([
   '力量训练',
 ]);
 
-function normalizeWorkoutMatchTitle(raw: string | null | undefined): string | null {
+function normalizeWorkoutMatchTitle(
+  raw: string | null | undefined,
+): string | null {
   if (typeof raw !== 'string') return null;
   const normalized = raw
     .trim()
@@ -86,13 +87,9 @@ function hasExactNonGenericTitleMatch(
 ): boolean {
   const activityTitle = normalizeWorkoutMatchTitle(activity.title);
   const workoutTitle = normalizeWorkoutMatchTitle(workout.title);
-  return Boolean(activityTitle && workoutTitle && activityTitle === workoutTitle);
-}
-
-const ENDURANCE_FALLBACK_SPORTS = new Set(['RUN', 'CYCLING', 'SWIM']);
-
-function isEnduranceWorkoutMissingMetrics(workout: MatchingSession): boolean {
-  return !positive(workout.durationSeconds) && !positive(workout.distanceMeters);
+  return Boolean(
+    activityTitle && workoutTitle && activityTitle === workoutTitle,
+  );
 }
 
 function sport(session: MatchingSession) {
@@ -262,23 +259,6 @@ export function matchWorkoutDay(
       ).length;
       return activityCandidateCount === 1 && workoutCandidateCount === 1;
     }
-    const activitySport = sport(activity);
-    if (
-      activitySport &&
-      ENDURANCE_FALLBACK_SPORTS.has(activitySport) &&
-      sport(linked) === activitySport &&
-      isEnduranceWorkoutMissingMetrics(linked) &&
-      positive(activity.durationSeconds) &&
-      activity.durationSeconds! >= ENDURANCE_UNSPECIFIED_MIN_ACTIVITY_SECONDS
-    ) {
-      const activityCandidateCount = workoutInput.filter(
-        (workout) => matchEdge(activity, workout) != null,
-      ).length;
-      const workoutCandidateCount = activityInput.filter(
-        (candidate) => matchEdge(candidate, linked) != null,
-      ).length;
-      return activityCandidateCount === 1 && workoutCandidateCount === 1;
-    }
     return false;
   };
   for (const activity of activityInput) {
@@ -369,41 +349,17 @@ export function matchWorkoutDay(
   const isUnambiguousStrengthFallback = (i: number, j: number) => {
     const edge = edges[i][j];
     if (!edge || edge.strengthConflict) return false;
-    if (sport(activities[i]) !== 'STRENGTH' || sport(workouts[j]) !== 'STRENGTH')
-      return false;
-    const activityCandidateCount = edges[i].filter((e) => e != null).length;
-    const workoutCandidateCount = edges.filter((row) => row[j] != null).length;
-    return activityCandidateCount === 1 && workoutCandidateCount === 1;
-  };
-  const isUnambiguousMetriclessEnduranceFallback = (i: number, j: number) => {
-    const edge = edges[i][j];
-    if (!edge || edge.supported) return false;
-    const activity = activities[i];
-    const workout = workouts[j];
-    const activitySport = sport(activity);
     if (
-      !activitySport ||
-      !ENDURANCE_FALLBACK_SPORTS.has(activitySport) ||
-      sport(workout) !== activitySport
-    ) {
+      sport(activities[i]) !== 'STRENGTH' ||
+      sport(workouts[j]) !== 'STRENGTH'
+    )
       return false;
-    }
-    if (!isEnduranceWorkoutMissingMetrics(workout)) return false;
-    if (
-      !positive(activity.durationSeconds) ||
-      activity.durationSeconds! < ENDURANCE_UNSPECIFIED_MIN_ACTIVITY_SECONDS
-    ) {
-      return false;
-    }
     const activityCandidateCount = edges[i].filter((e) => e != null).length;
     const workoutCandidateCount = edges.filter((row) => row[j] != null).length;
     return activityCandidateCount === 1 && workoutCandidateCount === 1;
   };
   const accepted = best.pairs.filter(([i, j]) => {
-    if (
-      isUnambiguousStrengthFallback(i, j) ||
-      isUnambiguousMetriclessEnduranceFallback(i, j)
-    ) {
+    if (isUnambiguousStrengthFallback(i, j)) {
       return true;
     }
     if (!edges[i][j]!.supported) return false;
