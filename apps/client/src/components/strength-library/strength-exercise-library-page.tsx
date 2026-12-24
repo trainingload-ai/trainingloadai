@@ -47,7 +47,7 @@ import { useStrengthExerciseLibrary } from "@/hooks/use-strength-exercise-librar
 import { useSetPageTitle } from "@/hooks/useSetPageTitle";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
-import { getStrengthExerciseIllustrationUrl } from "@shared/strength-exercise-illustrations";
+import { getStrengthExerciseIllustrationUrl } from "@deployment/exercise-illustrations";
 import { localizeStrengthExerciseName } from "@shared/strength-exercise-localization";
 import { useStrengthExerciseLocaleDict } from "@/hooks/use-strength-exercise-locale-dict";
 import {

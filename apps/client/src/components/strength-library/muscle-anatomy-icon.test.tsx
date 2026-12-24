@@ -1,57 +1,61 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_STRENGTH_EXERCISES } from "@shared/strength-exercise-catalog";
 import {
+  createExerciseIllustrationResolver,
   getStrengthExerciseIllustrationUrl,
   hasStrengthExerciseIllustration,
   ILLUSTRATED_STRENGTH_EXERCISE_IDS,
-} from "@shared/strength-exercise-illustrations";
+} from "@/deployment/exercise-illustrations";
 import { MuscleAnatomyIcon } from "./muscle-anatomy-icon";
 
-const publicExercisesRoot = path.resolve(
-  process.cwd(),
-  "public/images/exercises",
-);
-
-describe("strength exercise illustrations registry", () => {
-  it("covers all Top 20 popular exercises with exact canonical CSV IDs and existing WebP files", () => {
-    const byId = new Map(BUILT_IN_STRENGTH_EXERCISES.map((ex) => [ex.id, ex]));
-    const top20 = BUILT_IN_STRENGTH_EXERCISES.filter(
-      (ex) => ex.popularRank != null && ex.popularRank <= 20,
-    ).sort((a, b) => (a.popularRank ?? 999) - (b.popularRank ?? 999));
-
-    expect(top20).toHaveLength(20);
-    expect(ILLUSTRATED_STRENGTH_EXERCISE_IDS.length).toBeGreaterThanOrEqual(20);
-
-    for (const exercise of top20) {
-      expect(hasStrengthExerciseIllustration(exercise.id)).toBe(true);
-      expect(getStrengthExerciseIllustrationUrl(exercise.id, "thumb")).toBe(
-        `/images/exercises/thumbs/${exercise.id}.webp`,
-      );
-      expect(getStrengthExerciseIllustrationUrl(exercise.id, "detail")).toBe(
-        `/images/exercises/detail/${exercise.id}.webp`,
-      );
-    }
-
-    for (const id of ILLUSTRATED_STRENGTH_EXERCISE_IDS) {
-      expect(byId.has(id)).toBe(true);
-      expect(existsSync(path.join(publicExercisesRoot, "thumbs", `${id}.webp`))).toBe(
-        true,
-      );
-      expect(existsSync(path.join(publicExercisesRoot, "detail", `${id}.webp`))).toBe(
-        true,
-      );
-    }
-  });
-
-  it("returns null for unillustrated or custom exercises to prevent 404 requests", () => {
-    expect(hasStrengthExerciseIllustration("barbell-front-squat")).toBe(false);
-    expect(getStrengthExerciseIllustrationUrl("barbell-front-squat", "thumb")).toBeNull();
-    expect(getStrengthExerciseIllustrationUrl("custom_1234", "detail")).toBeNull();
+describe("Self-host exercise illustration deployment adapter", () => {
+  it("defaults to zero bundled illustrations in open-source builds to avoid 404 image requests", () => {
+    expect(ILLUSTRATED_STRENGTH_EXERCISE_IDS).toEqual([]);
+    expect(hasStrengthExerciseIllustration("barbell-bench-press")).toBe(false);
+    expect(
+      getStrengthExerciseIllustrationUrl("barbell-bench-press", "thumb"),
+    ).toBeNull();
+    expect(
+      getStrengthExerciseIllustrationUrl("barbell-back-squat", "detail"),
+    ).toBeNull();
     expect(getStrengthExerciseIllustrationUrl(null, "thumb")).toBeNull();
     expect(getStrengthExerciseIllustrationUrl(undefined, "detail")).toBeNull();
+  });
+
+  it("supports custom local or CDN base URLs with declared illustrated exercise IDs", () => {
+    const localResolver = createExerciseIllustrationResolver({
+      baseUrl: "/images/exercises/",
+      illustratedIds: ["barbell-bench-press", "barbell-back-squat"],
+    });
+    expect(localResolver.hasIllustration("barbell-bench-press")).toBe(true);
+    expect(
+      localResolver.getIllustrationUrl("barbell-bench-press", "thumb"),
+    ).toBe("/images/exercises/thumbs/barbell-bench-press.webp");
+    expect(
+      localResolver.getIllustrationUrl("barbell-back-squat", "detail"),
+    ).toBe("/images/exercises/detail/barbell-back-squat.webp");
+    expect(localResolver.hasIllustration("barbell-front-squat")).toBe(false);
+    expect(
+      localResolver.getIllustrationUrl("barbell-front-squat", "thumb"),
+    ).toBeNull();
+    expect(localResolver.getIllustrationUrl("custom_1234", "detail")).toBeNull();
+
+    const cdnResolver = createExerciseIllustrationResolver({
+      baseUrl: "https://cdn.trainingload.ai/exercises///",
+      illustratedIds: ["barbell-bench-press"],
+    });
+    expect(
+      cdnResolver.getIllustrationUrl("barbell-bench-press", "detail"),
+    ).toBe("https://cdn.trainingload.ai/exercises/detail/barbell-bench-press.webp");
+
+    const disabledResolver = createExerciseIllustrationResolver({
+      baseUrl: "   ",
+      illustratedIds: ["barbell-bench-press"],
+    });
+    expect(disabledResolver.hasIllustration("barbell-bench-press")).toBe(false);
+    expect(
+      disabledResolver.getIllustrationUrl("barbell-bench-press", "thumb"),
+    ).toBeNull();
   });
 });
 

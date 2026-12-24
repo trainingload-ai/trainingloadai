@@ -59,6 +59,9 @@
       "@deployment/map-engine": [
         "./src/deployment/map-engine.ts"
       ],
+      "@deployment/exercise-illustrations": [
+        "./src/deployment/exercise-illustrations.ts"
+      ],
       "@/public-demo/public-demo-provider": [
         "./src/deployment/public-demo-provider.tsx"
       ],
