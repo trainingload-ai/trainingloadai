@@ -79,10 +79,6 @@ export function CalendarWorkingEditor({
       }
       return;
     }
-    if (canConfirm && !hideConfirmActions) {
-      mutation.mutate({ action: "confirm" });
-      return;
-    }
     mutation.mutate({ action: "apply" });
   };
   const canEdit = (workout: PlanWorkout) =>

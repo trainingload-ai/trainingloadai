@@ -764,7 +764,15 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       kind: 'pending_entity_proposal',
       category: 'dayMarkers',
     });
-    expect(begin).toHaveBeenCalledTimes(1);
+    expect(begin).not.toHaveBeenCalled();
+    expect(patch).toHaveBeenCalledWith(
+      'athlete-1',
+      'plan-1',
+      null,
+      null,
+      expect.any(Array),
+      { skipLoadPreview: true },
+    );
     expect(scheduleEdit.stage).toBe('READY');
     expect(scheduleEdit.edits).toHaveLength(1);
   });

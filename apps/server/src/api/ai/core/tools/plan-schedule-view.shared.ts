@@ -112,6 +112,7 @@ function activeDraftOrNull(
 ): CalendarWorkingDraft | null {
   if (!draft) return null;
   if (['APPLIED', 'DISCARDED'].includes(draft.stage)) return null;
+  if (draft.edits.length === 0 && !draft.operation) return null;
   return draft;
 }
 

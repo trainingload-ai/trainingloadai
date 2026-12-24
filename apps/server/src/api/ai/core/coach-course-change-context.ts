@@ -56,7 +56,11 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
     memoryEnabled.status === 'fulfilled' ? memoryEnabled.value : false;
   const draft = calendar.status === 'fulfilled' ? calendar.value.draft : null;
   const pendingDraft =
-    draft && !['APPLIED', 'DISCARDED'].includes(draft.stage) ? draft : null;
+    draft &&
+    !['APPLIED', 'DISCARDED'].includes(draft.stage) &&
+    (draft.edits.length > 0 || Boolean(draft.operation))
+      ? draft
+      : null;
   const draftConflicts = pendingDraft?.calendarContext?.conflicts ?? [];
 
   return {

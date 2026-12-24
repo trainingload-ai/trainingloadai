@@ -19,7 +19,7 @@ export async function listCalendarWorkingDrafts() {
           | "revision"
           | "updatedAt"
           | "timeContext"
-        >
+        > & { changeCount?: number }
       >
     >("/calendar-working-drafts", {
       method: "GET",

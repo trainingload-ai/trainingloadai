@@ -248,7 +248,7 @@ describe("HomeSuggestionCardStack", () => {
     expect(screen.getByTestId("today-advice-ai-border")).toBeInTheDocument();
     expect(screen.queryByTestId("today-advice-ai-halo")).toBeNull();
     expect(card).toHaveAttribute("data-unread", "true");
-    expect(screen.getByTestId("today-advice-unread-indicator")).toBeVisible();
+    expect(screen.queryByTestId("today-advice-unread-indicator")).toBeNull();
     expect(screen.queryByTestId("today-advice-proactive-action")).toBeNull();
     expect(
       screen.queryByText("Discuss dialing back today's threshold session."),

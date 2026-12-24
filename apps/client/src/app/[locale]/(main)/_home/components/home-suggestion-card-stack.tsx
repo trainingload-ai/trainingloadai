@@ -674,13 +674,6 @@ export function HomeSuggestionCardStack({
         >
           <div className="flex min-w-0 flex-col items-start gap-2 @min-[420px]/today-advice:flex-row @min-[420px]/today-advice:items-start @min-[420px]/today-advice:justify-between @min-[420px]/today-advice:gap-3">
             <div className="flex min-w-0 flex-1 items-start gap-2">
-              {hasUnreadUpdate ? (
-                <span
-                  data-testid="today-advice-unread-indicator"
-                  aria-label={t("aiTodaySuggestion.newInsightBadge")}
-                  className="mt-2 inline-block size-2 shrink-0 rounded-full bg-primary"
-                />
-              ) : null}
               <h3
                 id={headlineId}
                 className="line-clamp-2 w-full min-w-0 flex-1 break-words text-base font-semibold leading-[22px] pc:line-clamp-none pc:text-sm pc:leading-5 @min-[420px]/today-advice:w-auto"

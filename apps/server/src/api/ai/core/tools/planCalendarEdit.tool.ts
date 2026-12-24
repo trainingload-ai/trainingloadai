@@ -160,13 +160,13 @@ function summarizeInstruction(
     return 'The selected pending changes were cancelled and no pending edits remain. The published schedule is unchanged.';
   }
   if (output.stage === 'READY' && output.calendarContext?.conflicts.length) {
-    return 'Draft READY with dated calendar conflicts. State conflict dates/reasons/trade-offs factually, keep markers untouched, and direct the user to "Confirm changes" below (opens conflict dialog) or pick another date. Never ask the athlete to reply with a text confirmation phrase.';
+    return 'Draft READY with dated calendar conflicts. State conflict dates/reasons/trade-offs factually, keep markers untouched, and guide the athlete in their own language to review and confirm in the confirmation bar below (opens conflict dialog) or pick another date. Never ask the athlete to reply with a text confirmation phrase.';
   }
   if (output.stage === 'READY' && output.loadPreview?.loadGuardrailWarnings?.length) {
-    return 'Draft READY with soft load guardrail warnings in loadPreview.loadGuardrailWarnings. Explain projected weekly load/TSB risk, offer a gentler option, and direct the user to "Confirm changes" below if proceeding. Never ask the athlete to reply with a text confirmation phrase.';
+    return 'Draft READY with soft load guardrail warnings in loadPreview.loadGuardrailWarnings. Explain projected weekly load/TSB risk, offer a gentler option, and guide the athlete in their own language to confirm in the confirmation bar below if proceeding. Never ask the athlete to reply with a text confirmation phrase.';
   }
   if (output.stage === 'READY') {
-    return 'Draft READY (not yet applied). Summarize what changed, rationale, and load/recovery impact, then direct the user to click "Confirm changes" below. Never ask the athlete to reply with a text confirmation phrase.';
+    return 'Draft READY (not yet applied). Summarize what changed, rationale, and load/recovery impact, then guide the athlete in their own language to confirm in the confirmation bar below. Never ask the athlete to reply with a text confirmation phrase.';
   }
   return 'Continue this current draft; never recreate already completed operations.';
 }
@@ -349,39 +349,54 @@ export const planCalendarEditTool: AiToolDef<
     return { ok: true };
   },
   maxResultChars: 10_000,
-  summarizeForModel: ({ output }) => ({
-    id: output.id,
-    planId: output.planId,
-    revision: output.revision,
-    requestedAction: output.requestedAction,
-    stage: output.stage,
-    coachAssessmentComplete: output.review?.coachAssessmentComplete,
-    changes: output.edits.length,
-    progress: output.progress,
-    issues: output.issues,
-    ...(output.warnings?.length
-      ? {
-          warning: output.warnings[0].code,
-          warnings: output.warnings,
-        }
-      : {}),
-    ...(output.protectedWorkouts?.length
-      ? { protectedWorkouts: output.protectedWorkouts }
-      : {}),
-    calendarContext: output.calendarContext,
-    ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
-    timeContext: output.timeContext,
-    rollover: output.rollover,
-    edits: output.edits.map((edit) => summarizeDraftEdit(output, edit)),
-    unfinished: Boolean(output.operation),
-    ...(output.rollover
-      ? {
-          dateReminder:
-            'The date rollover automatically discarded these past-date changes and advanced the shared revision. Briefly remind the athlete when relevant; all conversations show this same current draft.',
-        }
-      : {}),
-    instruction: summarizeInstruction(output),
-  }),
+  summarizeForModel: ({ output }) => {
+    if (output.requestedAction === 'READ' && !output.id) {
+      return {
+        id: null,
+        planId: output.planId,
+        revision: 0,
+        requestedAction: 'READ',
+        stage: 'NONE',
+        changes: 0,
+        edits: [],
+        instruction:
+          'No pending calendar draft exists. Use action:"EDIT" directly when staging new course changes.',
+      };
+    }
+    return {
+      id: output.id,
+      planId: output.planId,
+      revision: output.revision,
+      requestedAction: output.requestedAction,
+      stage: output.stage,
+      coachAssessmentComplete: output.review?.coachAssessmentComplete,
+      changes: output.edits.length,
+      progress: output.progress,
+      issues: output.issues,
+      ...(output.warnings?.length
+        ? {
+            warning: output.warnings[0].code,
+            warnings: output.warnings,
+          }
+        : {}),
+      ...(output.protectedWorkouts?.length
+        ? { protectedWorkouts: output.protectedWorkouts }
+        : {}),
+      calendarContext: output.calendarContext,
+      ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
+      timeContext: output.timeContext,
+      rollover: output.rollover,
+      edits: output.edits.map((edit) => summarizeDraftEdit(output, edit)),
+      unfinished: Boolean(output.operation),
+      ...(output.rollover
+        ? {
+            dateReminder:
+              'The date rollover automatically discarded these past-date changes and advanced the shared revision. Briefly remind the athlete when relevant; all conversations show this same current draft.',
+          }
+        : {}),
+      instruction: summarizeInstruction(output),
+    };
+  },
   execute: async (ctx, input) => {
     if ((input as { action?: string }).action === 'CONFIRM') {
       throw new BadRequestException({
@@ -401,8 +416,8 @@ export const planCalendarEditTool: AiToolDef<
     }
 
     const resolveDraftHandle = async (options?: {
-      allowBegin?: boolean;
-    }): Promise<{ draftId: string; revision: number }> => {
+      allowCreate?: boolean;
+    }): Promise<{ draftId: string | null; revision: number | null }> => {
       if (input.draftId && typeof input.revision === 'number') {
         return { draftId: input.draftId, revision: input.revision };
       }
@@ -430,15 +445,14 @@ export const planCalendarEditTool: AiToolDef<
         }
         return { draftId: existing.id, revision: existing.revision };
       }
-      if (!options?.allowBegin) {
+      if (!options?.allowCreate) {
         throw new BadRequestException(
           'No pending calendar draft exists to update or cancel.',
         );
       }
-      const begun = await drafts.begin(userId, planId);
       return {
-        draftId: input.draftId ?? begun.id,
-        revision: input.revision ?? begun.revision,
+        draftId: input.draftId ?? null,
+        revision: typeof input.revision === 'number' ? input.revision : null,
       };
     };
 
@@ -487,9 +501,21 @@ export const planCalendarEditTool: AiToolDef<
     };
 
     if (input.action === 'READ') {
-      const draft =
-        (await drafts.current(userId, planId)) ??
-        (await drafts.begin(userId, planId));
+      const draft = await drafts.current(userId, planId);
+      if (!draft) {
+        return {
+          id: '',
+          planId,
+          title: '',
+          revision: 0,
+          stage: 'DISCARDED',
+          edits: [],
+          workouts: {},
+          progress: { completed: 0, total: 0 },
+          updatedAt: new Date().toISOString(),
+          requestedAction: 'READ' as const,
+        };
+      }
       await event(draft, 'completed');
       return { ...draft, requestedAction: 'READ' as const };
     }
@@ -501,12 +527,12 @@ export const planCalendarEditTool: AiToolDef<
           'Provide draftItemId/draftItemIds or workoutId/workoutIds to cancel pending items.',
         );
       }
-      const handle = await resolveDraftHandle({ allowBegin: false });
+      const handle = await resolveDraftHandle({ allowCreate: false });
       const undone = await drafts.undo(
         userId,
         planId,
-        handle.draftId,
-        handle.revision,
+        handle.draftId!,
+        handle.revision!,
         cancelIds,
       );
       const finalDraft = await autoReviewIfReady(undone);
@@ -565,7 +591,9 @@ export const planCalendarEditTool: AiToolDef<
       const { patchEdits, cancelDraftItemIds } = validatedCalendarCourseEdits(
         input.edits,
       );
-      const handle = await resolveDraftHandle({ allowBegin: true });
+      const handle = await resolveDraftHandle({
+        allowCreate: patchEdits.length > 0,
+      });
       let draft: CalendarWorkingDraft | undefined;
       const currentRevision = handle.revision;
       if (cancelDraftItemIds.length && patchEdits.length) {
@@ -588,8 +616,8 @@ export const planCalendarEditTool: AiToolDef<
         draft = await drafts.undo(
           userId,
           planId,
-          handle.draftId,
-          currentRevision,
+          handle.draftId!,
+          currentRevision!,
           cancelDraftItemIds,
         );
       } else if (patchEdits.length) {
@@ -619,7 +647,7 @@ export const planCalendarEditTool: AiToolDef<
       return { ...finalDraft, requestedAction: 'EDIT' as const };
     }
 
-    const handle = await resolveDraftHandle({ allowBegin: true });
+    const handle = await resolveDraftHandle({ allowCreate: true });
     const selection = input.operation!.selection;
     const mergedWorkoutIds = [
       ...(selection.workoutIds ?? []),
