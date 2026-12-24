@@ -25,6 +25,7 @@ import { hasStrengthExerciseIllustration } from "@deployment/exercise-illustrati
 
 const fixture = vi.hoisted(() => ({
   desktop: true,
+  systemUnit: "metric" as "metric" | "imperial",
   ownerId: "account-a",
   library: null as unknown as StrengthExerciseLibrary,
   change: vi.fn(),
@@ -51,7 +52,7 @@ vi.mock("@/hooks/use-mobile", () => ({
 }));
 vi.mock("@/lib/store", () => ({
   useStore: (select: (value: { systemUnit: string }) => unknown) =>
-    select({ systemUnit: "metric" }),
+    select({ systemUnit: fixture.systemUnit }),
 }));
 vi.mock("@/hooks/use-strength-exercise-library", () => ({
   useStrengthExerciseLibrary: () => {
@@ -99,6 +100,7 @@ afterAll(() => {
 describe("client personal exercise library", () => {
   beforeEach(() => {
     fixture.desktop = true;
+    fixture.systemUnit = "metric";
     fixture.ownerId = "account-a";
     fixture.library = emptyStrengthExerciseLibrary();
     fixture.change.mockReset();
@@ -623,5 +625,102 @@ describe("client personal exercise library", () => {
       expect(within(dialog).getByText("Front")).toBeInTheDocument();
       expect(within(dialog).getByText("Back")).toBeInTheDocument();
     }
+  }, 15_000);
+
+  it("initializes default weight unit from user systemUnit (metric->kg, imperial->lb) while preserving saved preset units", async () => {
+    const user = userEvent.setup();
+
+    // 1. Imperial user: unsaved default exercise starts in lb, and "+ Add set" keeps lb
+    fixture.systemUnit = "imperial";
+    const view = render(<StrengthExerciseLibraryPage />);
+    const catalogPane = document.querySelector(
+      '[data-slot="library-catalog-pane"]',
+    ) as HTMLElement;
+    await user.click(
+      within(catalogPane).getByRole("button", { name: "Barbell Back Squat" }),
+    );
+    const imperialDialog = screen.getByRole("dialog");
+    expect(
+      within(imperialDialog).getByRole("button", {
+        name: `${messages.WorkoutEditor.strength.setGroup.loadUnit}: lb`,
+      }),
+    ).toHaveTextContent("lb");
+    await user.click(
+      within(imperialDialog).getByRole("button", {
+        name: messages.LogStrengthActivityDialog.addSet,
+      }),
+    );
+    expect(
+      within(imperialDialog).getAllByRole("button", {
+        name: `${messages.WorkoutEditor.strength.setGroup.loadUnit}: lb`,
+      }),
+    ).toHaveLength(2);
+    await user.click(
+      within(imperialDialog).getByRole("button", { name: "Save" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(fixture.change.mock.calls[0][0].exercise.setGroups[0].load).toEqual({
+      kind: "ABSOLUTE",
+      value: 0,
+      unit: "LB",
+    });
+
+    // 2. Saved preset with explicit KG unit is preserved even when systemUnit is imperial
+    fixture.library = applyStrengthLibraryOperations(
+      emptyStrengthExerciseLibrary(),
+      [
+        {
+          id: "saved-kg",
+          kind: "SAVE",
+          exercise: {
+            name: "Bench",
+            exerciseCode: "barbell_bench_press",
+            setGroups: [
+              {
+                setType: "WORK",
+                setCount: 1,
+                prescription: {
+                  kind: "REPS",
+                  repsMin: 8,
+                  repsMax: 8,
+                  amrap: false,
+                },
+                load: { kind: "ABSOLUTE", value: 80, unit: "KG" },
+                restSeconds: 120,
+              },
+            ],
+          },
+        },
+      ],
+    );
+    view.rerender(<StrengthExerciseLibraryPage />);
+    const personalPane = document.querySelector(
+      '[data-slot="library-personal-pane"]',
+    ) as HTMLElement;
+    await user.click(
+      within(personalPane).getByRole("button", { name: "Barbell Bench Press" }),
+    );
+    const savedDialog = screen.getByRole("dialog");
+    expect(
+      within(savedDialog).getByRole("button", {
+        name: `${messages.WorkoutEditor.strength.setGroup.loadUnit}: kg`,
+      }),
+    ).toHaveTextContent("kg");
+    await user.click(within(savedDialog).getByRole("button", { name: "Cancel" }));
+
+    // 3. Metric user: unsaved default exercise starts in kg
+    fixture.systemUnit = "metric";
+    view.rerender(<StrengthExerciseLibraryPage />);
+    await user.click(
+      within(catalogPane).getByRole("button", { name: "Barbell Back Squat" }),
+    );
+    const metricDialog = screen.getByRole("dialog");
+    expect(
+      within(metricDialog).getByRole("button", {
+        name: `${messages.WorkoutEditor.strength.setGroup.loadUnit}: kg`,
+      }),
+    ).toHaveTextContent("kg");
   }, 15_000);
 });

@@ -84,7 +84,7 @@ export function StrengthLibraryTable({
           <col className="w-[32%]" />
           <col className="w-[8%]" />
         </colgroup>
-        <TableHeader className="bg-muted/50">
+        <TableHeader className="border-b border-divider bg-transparent">
           <TableRow>
             <TableHead scope="col" className="px-3">
               {t("table.exercise")}
@@ -97,7 +97,7 @@ export function StrengthLibraryTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="divide-y divide-divider">
           {entries.map((entry) => (
             <TableRow key={entry.id}>
               <TableHead
