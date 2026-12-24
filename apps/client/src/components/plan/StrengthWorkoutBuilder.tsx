@@ -36,6 +36,7 @@ import { StrengthSetTypeBadge } from "../activities/strength-set-type-badge";
 import { StrengthPlanNumberField } from "./strength-plan-fields";
 import { SortableWorkoutList } from "./sortable-workout-list";
 import { StrengthExerciseEditor } from "./strength-exercise-editor";
+import { StrengthExerciseThumbnail } from "../strength-library/strength-exercise-thumbnail";
 import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
 import { StrengthExerciseSyncHint } from "@deployment/managed-ui";
 
@@ -189,9 +190,16 @@ export function StrengthWorkoutBuilder({
           <section data-slot="workout-builder-exercise" aria-label={name} className="pc:rounded-surface pc:bg-surface pc:p-3">
             <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
               {dragHandle}
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <h3 className="min-w-0 text-sm font-semibold">{name}</h3>
-                <StrengthExerciseSyncHint exercise={exercise} variant="row" />
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <StrengthExerciseThumbnail
+                  exercise={exercise}
+                  onSurface
+                  className="size-8"
+                />
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                  <h3 className="min-w-0 text-sm font-semibold">{name}</h3>
+                  <StrengthExerciseSyncHint exercise={exercise} variant="row" />
+                </div>
               </div>
               {equipmentKey || !showLoad ? (
                 <span className="text-xs text-muted-foreground">

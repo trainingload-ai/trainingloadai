@@ -34,6 +34,7 @@ import {
 } from "@/components/workout/WorkoutRenderer";
 import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
 import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import { useWorkoutDetailCommands } from "@/components/plan/use-workout-detail-commands";
 import { Button } from "@/components/ui/button";
@@ -680,6 +681,11 @@ export function CalendarWorkoutInspector({
                               icon={ArrowRight01Icon}
                               aria-hidden="true"
                               className="size-3 shrink-0 text-muted-foreground group-open/exercise:rotate-90"
+                            />
+                            <StrengthExerciseThumbnail
+                              exercise={ex}
+                              onSurface
+                              className="size-8"
                             />
                             <span className="min-w-0 flex-1 break-words font-medium text-foreground">
                               {localizeExerciseName(ex)}

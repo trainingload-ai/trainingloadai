@@ -8,6 +8,7 @@ import type { ParsedPlan } from "@/api/workout";
 import { WorkoutPlanChart } from "@/components/workout/WorkoutPlanChart";
 import { normalizeStrengthEquipment } from "@shared/strength-exercise-taxonomy";
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
+import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
 import { useStrengthLibraryLabels } from "@/components/strength-library/strength-library-labels";
 import type {
   StrengthLoadV1,
@@ -177,8 +178,15 @@ function StrengthRenderer({
                   : "rounded-card bg-card p-3 shadow-card"
               }
             >
-              <div className="break-words text-body font-medium">
-                {exerciseName || t("unnamedExercise")}
+              <div className="flex min-w-0 items-center gap-2">
+                <StrengthExerciseThumbnail
+                  exercise={exercise}
+                  onSurface={sheet}
+                  className="size-8"
+                />
+                <div className="min-w-0 flex-1 break-words text-body font-medium">
+                  {exerciseName || t("unnamedExercise")}
+                </div>
               </div>
               {sheet && exercise.equipmentCode ? (
                 <div className="mt-1 text-caption text-muted-foreground">

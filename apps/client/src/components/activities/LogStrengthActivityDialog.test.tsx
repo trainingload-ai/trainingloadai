@@ -12,6 +12,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
+import { useStore } from "@/lib/store";
 import { LogStrengthActivityDialog } from "./LogStrengthActivityDialog";
 
 const {
@@ -195,6 +196,7 @@ describe("LogStrengthActivityDialog", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-06T12:00:00.000Z"));
+    useStore.setState({ systemUnit: "metric" });
     logStrengthActivityMock.mockReset();
     getScheduledWorkoutsMock.mockReset();
     getPlanWorkoutDetailMock.mockReset();
@@ -975,5 +977,80 @@ describe("LogStrengthActivityDialog", () => {
       name: "Add exercise",
     });
     expect(addExerciseButton).toHaveClass("pc:rounded-control", "pc:h-8");
+  });
+
+  it("renders a compact inline course error in the sidebar without LoadErrorState and supports retry/skip", async () => {
+    getScheduledWorkoutsMock.mockRejectedValueOnce(new Error("500"));
+    getScheduledWorkoutsMock.mockResolvedValueOnce({ inPlan: [], independent: [] });
+
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog open onOpenChange={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Log Strength" });
+    const sidebar = dialog.querySelector(
+      '[data-slot="strength-log-sidebar"]',
+    ) as HTMLElement;
+    const courseSection = sidebar.querySelector(
+      '[data-slot="strength-log-course-section"]',
+    ) as HTMLElement;
+
+    const alert = await within(courseSection).findByRole("alert");
+    expect(alert).toHaveTextContent(enMessages.ErrorBoundary.loadFailed);
+    // Must not render the tall full LoadErrorState description block in the narrow sidebar.
+    expect(
+      within(courseSection).queryByText(
+        enMessages.ErrorBoundary.loadFailedDescription,
+      ),
+    ).not.toBeInTheDocument();
+    // Sidebar date/time/duration controls remain visible alongside the compact error card.
+    expect(within(sidebar).getByLabelText("Date")).toBeInTheDocument();
+    expect(within(sidebar).getByLabelText("Time")).toBeInTheDocument();
+    expect(within(sidebar).getByLabelText("Duration")).toBeInTheDocument();
+
+    fireEvent.click(
+      within(courseSection).getByRole("button", {
+        name: enMessages.ErrorBoundary.retry,
+      }),
+    );
+    await waitFor(() =>
+      expect(within(courseSection).queryByRole("alert")).not.toBeInTheDocument(),
+    );
+    expect(
+      within(courseSection).getByText(enMessages.LogStrengthActivityDialog.noCourses),
+    ).toBeInTheDocument();
+  });
+
+  it("renders exercise thumbnail icons before names and initializes OPEN weight units from systemUnit", async () => {
+    useStore.setState({ systemUnit: "imperial" });
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog open onOpenChange={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Barbell Back Squat" }),
+    );
+
+    const squatGroup = screen.getByRole("group", { name: "Barbell Back Squat" });
+    const badge = squatGroup.querySelector('[data-slot="muscle-anatomy-badge"]');
+    expect(badge).not.toBeNull();
+    expect(within(squatGroup).getByText("Weight (lb)")).toBeInTheDocument();
+
+    const weightInput = within(squatGroup).getAllByLabelText("Weight")[0];
+    fireEvent.change(weightInput, { target: { value: "225" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(logStrengthActivityMock).toHaveBeenCalledTimes(1));
+
+    const payload = logStrengthActivityMock.mock.calls[0][0];
+    expect(payload.exercises[0].sets[0].load).toEqual({
+      kind: "ABSOLUTE",
+      value: 225,
+      unit: "LB",
+    });
   });
 });

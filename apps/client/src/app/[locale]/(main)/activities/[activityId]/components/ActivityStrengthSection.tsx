@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { queryKeys } from "@/lib/query-keys";
 import { ActivityStrengthFusionBadge } from "./ActivityStrengthFusionBadge";
+import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import type {
   ActivityStrengthExerciseV1,
@@ -293,9 +294,18 @@ export function ActivityStrengthSection({
                 key={exercise.id ?? exercise.name}
                 className={embedded ? "rounded-control bg-surface px-3 py-1" : "rounded-control bg-surface px-4 py-2"}
               >
-                <div className="flex items-center justify-between px-2 py-2">
-                  <span className="text-body font-semibold">{exerciseName}</span>
-                  <span className="text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
+                <div className="flex items-center justify-between gap-2 px-2 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <StrengthExerciseThumbnail
+                      exercise={exercise}
+                      onSurface
+                      className="size-8"
+                    />
+                    <span className="truncate text-body font-semibold">
+                      {exerciseName}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
                     {exercise.sets.filter((set) => set.completedAt).length}/
                     {exercise.sets.length}
                   </span>
