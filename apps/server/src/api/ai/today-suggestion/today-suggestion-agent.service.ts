@@ -359,6 +359,12 @@ export function buildTodaySuggestionSeedContext(
   );
 
   const recentTrainingStreak = computeSeedRecentTrainingStreak(projection);
+  const adherence = projection.scheduleAdherence;
+  const hasPastScheduledAdherence = Boolean(
+    adherence &&
+      (adherence.last7d.scheduledPastCount > 0 ||
+        adherence.last14d.scheduledPastCount > 0),
+  );
 
   const baseContext = {
     locale: projection.locale,
@@ -377,6 +383,7 @@ export function buildTodaySuggestionSeedContext(
       hasUnscoredActivities,
     },
     ...(recentTrainingStreak ? { recentTrainingStreak } : {}),
+    ...(hasPastScheduledAdherence ? { scheduleAdherence: adherence } : {}),
     ...(athleteMemory ? { athleteMemory } : {}),
     ...(safetyAndState ? { safetyAndState } : {}),
     ...(dayMarkers.length ? { dayMarkers } : {}),
@@ -474,6 +481,7 @@ function buildTodaySuggestionTaskInstructions(
     '- Always speak directly in first person ("I"). NEVER refer to yourself in the third person ("Trainingload AI", "the coach", "coach suggests"). NEVER open with broadcast phrasing like "Today (Dec 24)..." and NEVER close with generic support sign-offs like "feel free to reach out anytime".',
     '- Take personal coaching ownership: an empty calendar is your responsibility as their coach, not a status log to read back. When the athlete has zero recorded activities and no scheduled workouts, NEVER announce "there are no workouts scheduled today and no recorded activities", and NEVER fabricate a generic filler prescription (like a random 20-30 min walk/jog) when you do not even know their sport—greet them like a real coach taking on a new athlete, own getting their schedule started, and ask directly about their sport, goal, weekly rhythm, or invite them to sync past sessions.',
     '- When real training, recovery, or schedule cues exist, go straight to the concrete change you just noticed, show genuine care, and end with one natural, easy-to-answer question or concrete proposal.',
+    '- When `baseContext.scheduleAdherence.staleScheduleSignal === "LIKELY_STALE"`, do NOT mechanically push today’s scheduled workout as if the past week went normally—warmly check in on whether they have been busy, unwell, or unsynced, and offer to adjust or reset the upcoming schedule rhythm together. When `staleScheduleSignal === "UNLINKED_ACTIVITY_PRESENT"`, note that they have been active outside the scheduled workouts rather than assuming they stopped training.',
     '',
     '# Autonomous read-only investigation',
     'Start from `triggerEvent` and `baseContext`. Call read-only tools ONLY when extra detail will materially sharpen your coaching cue—never treat tools as a mandatory checklist:',

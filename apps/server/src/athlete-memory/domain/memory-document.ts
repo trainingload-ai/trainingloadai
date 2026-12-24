@@ -10,8 +10,35 @@ export const MEMORY_DOCUMENT_MAX_LENGTH = 32_000;
 const READ_REFRESH_SUFFIX_RE =
   / _\(status needs confirmation(?: as of \d{4}-\d{2}-\d{2})?\)_$/;
 
+const NO_EXPIRY_MEMORY_SECTIONS = new Set([
+  'training background',
+  'preferences and regular constraints',
+]);
+
 function normalizeLineEndings(value: string): string {
   return value.replace(/\r\n?/g, '\n');
+}
+
+function sectionTitleByTrimmedLine(markdown: string): Map<string, string> {
+  const map = new Map<string, string>();
+  let currentSection = '';
+  for (const rawLine of normalizeLineEndings(markdown).split('\n')) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const headingMatch = trimmed.match(/^##\s+(.+)$/);
+    if (headingMatch) {
+      currentSection = headingMatch[1].trim().toLowerCase();
+      continue;
+    }
+    if (/^#\s+/.test(trimmed)) {
+      currentSection = '';
+      continue;
+    }
+    if (currentSection && !map.has(trimmed)) {
+      map.set(trimmed, currentSection);
+    }
+  }
+  return map;
 }
 
 function registerUniqueLine(
@@ -275,6 +302,32 @@ export function validateMemoryDocumentUpdate(
   const providedTiming = new Set(
     content.timing.map((rule) => rule.text.trim()),
   );
+  const previousTimingByText = new Map(
+    typeof previousDocument === 'string'
+      ? []
+      : previousDocument.timing.map((rule) => [rule.text.trim(), rule]),
+  );
+  const sectionByLine = sectionTitleByTrimmedLine(content.markdown);
+  for (const rule of content.timing) {
+    if (!rule.validUntil) continue;
+    const key = rule.text.trim();
+    const existingRule = previousTimingByText.get(key);
+    if (
+      previous.has(key) &&
+      existingRule?.validUntil === rule.validUntil
+    ) {
+      // Preserve legacy untouched timing entries without breaking reads/unrelated edits.
+      continue;
+    }
+    const section = sectionByLine.get(key);
+    if (section && NO_EXPIRY_MEMORY_SECTIONS.has(section)) {
+      throw lineageError(
+        'INVALID_SECTION_TIMING',
+        `section=${section}`,
+        `Timing rule for "${key}" sets validUntil under "## ${section}", which is forbidden. Recurring habits, standing weekly schedules, and training background do not expire: omit validUntil (and remove any expiry date from the line), or move a genuinely temporary date-bounded constraint under "## Recent context".`,
+      );
+    }
+  }
   const currentLines = new Set(
     content.markdown.split('\n').map((line) => line.trim()),
   );

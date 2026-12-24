@@ -67,6 +67,9 @@ export class CoachTrainingFactContextService {
         ...(execution.weeklyLoadsLast4w
           ? { weeklyLoadsLast4w: execution.weeklyLoadsLast4w }
           : {}),
+        ...(execution.scheduleAdherence
+          ? { scheduleAdherence: execution.scheduleAdherence }
+          : {}),
         workoutMatching: execution.workoutMatching,
         activities: activities.slice(0, 12),
         independent,

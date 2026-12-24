@@ -31,6 +31,7 @@ import isoWeek = require('dayjs/plugin/isoWeek');
 import { round } from 'lodash';
 import { isCalendarDate } from '@shared/plan-calendar';
 import { calendarWeekContext, calendarWeekRange } from '@shared/calendar-week';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import {
   computeActivityStreakSummary,
   dayOfWeekLabel,
@@ -2987,6 +2988,23 @@ export class CoachToolsService {
         .toDate(),
     });
     const asOfStr = asOf.format('YYYY-MM-DD');
+    const scoredDays = records.filter((r) => r.load > 0).length;
+    const acwrReadout = computeReliableAcRatio({
+      atl: lastRecord?.ATL,
+      ctl: lastRecord?.CTL,
+      scoredDays,
+    });
+    const rawWeekDeltaPct =
+      previousWeekLoad > 0
+        ? round(
+            ((currentWeekLoad - previousWeekLoad) / previousWeekLoad) * 100,
+            1,
+          )
+        : undefined;
+    const suppressLowBaseDeltaPct =
+      acwrReadout.dataMaturity !== 'ESTABLISHED' ||
+      previousWeekLoad < 50 ||
+      (rawWeekDeltaPct != null && Math.abs(rawWeekDeltaPct) >= 150);
     const activityStreak = computeActivityStreakSummary(
       recentActivities.map((a) => ({
         sportType: String(a.sportType),
@@ -3003,6 +3021,10 @@ export class CoachToolsService {
       sportType,
       loadField,
       latestAvailableDate: lastRecord?.date?.format('YYYY-MM-DD'),
+      dataMaturity: acwrReadout.dataMaturity,
+      ...(acwrReadout.suppressedReason
+        ? { acRatioSuppressedReason: acwrReadout.suppressedReason }
+        : {}),
       current: {
         ATL:
           typeof lastRecord?.ATL === 'number'
@@ -3016,12 +3038,7 @@ export class CoachToolsService {
           typeof lastRecord?.TSB === 'number'
             ? round(lastRecord.TSB, 1)
             : undefined,
-        AC_ratio:
-          typeof lastRecord?.ATL === 'number' &&
-          typeof lastRecord?.CTL === 'number' &&
-          lastRecord.CTL > 0
-            ? round(lastRecord.ATL / lastRecord.CTL, 2)
-            : undefined,
+        AC_ratio: acwrReadout.acRatio ?? undefined,
       },
       activityStreak,
       windows: {
@@ -3047,13 +3064,7 @@ export class CoachToolsService {
         currentLoad: currentWeekLoad,
         previousLoad: previousWeekLoad,
         delta: round(currentWeekLoad - previousWeekLoad, 1),
-        deltaPct:
-          previousWeekLoad > 0
-            ? round(
-                ((currentWeekLoad - previousWeekLoad) / previousWeekLoad) * 100,
-                1,
-              )
-            : undefined,
+        deltaPct: suppressLowBaseDeltaPct ? undefined : rawWeekDeltaPct,
       },
       recentActivities: recentActivities.slice(0, 7).map((a) => {
         const localDate = resolveActivityLocalYmd(
@@ -3528,6 +3539,14 @@ export class CoachToolsService {
         (row) => Number(row[loadField] ?? row.dailyValue ?? 0) >= 10,
       ).length;
       const last = rows.at(-1);
+      const scoredDays = rows.filter(
+        (row) => Number(row[loadField] ?? row.dailyValue ?? 0) > 0,
+      ).length;
+      const acwrReadout = computeReliableAcRatio({
+        atl: last?.ATL,
+        ctl: last?.CTL,
+        scoredDays,
+      });
       return {
         pmcTotalLoad: round(totalLoad, 1),
         activeDays,
@@ -3535,12 +3554,7 @@ export class CoachToolsService {
         ATL: typeof last?.ATL === 'number' ? round(last.ATL, 1) : undefined,
         CTL: typeof last?.CTL === 'number' ? round(last.CTL, 1) : undefined,
         TSB: typeof last?.TSB === 'number' ? round(last.TSB, 1) : undefined,
-        AC_ratio:
-          typeof last?.ATL === 'number' &&
-          typeof last?.CTL === 'number' &&
-          last.CTL > 0
-            ? round(last.ATL / last.CTL, 2)
-            : undefined,
+        AC_ratio: acwrReadout.acRatio ?? undefined,
       };
     };
 

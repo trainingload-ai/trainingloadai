@@ -110,6 +110,8 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
         output.from,
         output.to,
         ctx?.calendarWeekStart,
+        42,
+        ctx?.currentTurnCalendar?.date,
       ),
       workouts: output.workouts.map(summarizeProjectedWorkoutForModel),
       dayMarkers: output.dayMarkers,

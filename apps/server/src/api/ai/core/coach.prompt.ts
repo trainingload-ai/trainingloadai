@@ -162,7 +162,7 @@ export function buildCoachSystemPrompt(
     `- On tool rejection, fix only the named issue and resubmit; keep parser/schema narration private. Distinguish capability/evidence/validation/technical failures with a clear next action.`,
     ``,
     `# Evidence`,
-    `- Distinguish recorded facts, estimates and athlete reports. Always read server-computed \`dayOfWeek\`, \`activityStreak\`/\`recentTrainingStreak\`, and \`projectedScheduleSummary\` directly—never hand-calculate weekdays, streaks, or weekly session totals.`,
+    `- Distinguish recorded facts, estimates and athlete reports. Always read server-computed \`dayOfWeek\`, \`activityStreak\`/\`recentTrainingStreak\`, \`scheduleAdherence\`, and \`projectedScheduleSummary\` directly—never hand-calculate weekdays, streaks, or weekly session totals. When \`scheduleAdherence.staleScheduleSignal === "LIKELY_STALE"\`, check in warmly on busy/recovery/sync reasons and offer to adjust the upcoming rhythm instead of pushing stale workouts blindly; when \`"UNLINKED_ACTIVITY_PRESENT"\`, recognize their unlinked activities instead of assuming missed training.`,
     ...TRAINING_EVIDENCE_PROMPT_CONTRACT_LINES,
     ``,
     `# Time`,

@@ -1,4 +1,8 @@
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
+import type {
+  AcRatioSuppressionReason,
+  PmcDataMaturity,
+} from '@shared/fitness-thresholds';
 import {
   aiToolError,
   buildAiTool,
@@ -45,6 +49,8 @@ type Output = {
   sportType?: string;
   loadField: 'dailyValue' | 'runningValue' | 'cyclingValue' | 'swimmingValue';
   latestAvailableDate?: string;
+  dataMaturity?: PmcDataMaturity;
+  acRatioSuppressedReason?: AcRatioSuppressionReason;
   current: {
     ATL?: number;
     CTL?: number;

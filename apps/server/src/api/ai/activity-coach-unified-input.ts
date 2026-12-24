@@ -3,6 +3,7 @@ import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
 import tzLookup = require('tz-lookup');
 import { round } from 'lodash';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import {
   SportType,
   type Activity,
@@ -506,23 +507,28 @@ export async function buildUnifiedActivityAnalysisInput(
         : undefined,
     },
     historical_load: latestPMC
-      ? {
-          ATL: round(latestPMC.ATL, 1),
-          CTL: round(latestPMC.CTL, 1),
-          TSB: round(latestPMC.TSB, 1),
-          AC_ratio:
-            latestPMC.CTL > 0
-              ? round(latestPMC.ATL / latestPMC.CTL, 2)
-              : undefined,
-          daily_load_last_7d:
-            last7Days.length === 7
-              ? last7Days.map((row) => round(row.dailyValue, 1))
-              : undefined,
-          days_without_recorded_activity_last_14d:
-            pmcRecords.length === 14
-              ? pmcRecords.filter((row) => row.activityCount === 0).length
-              : undefined,
-        }
+      ? (() => {
+          const scoredDays = pmcRecords.filter((row) => row.dailyValue > 0).length;
+          const acwrReadout = computeReliableAcRatio({
+            atl: latestPMC.ATL,
+            ctl: latestPMC.CTL,
+            scoredDays,
+          });
+          return {
+            ATL: round(latestPMC.ATL, 1),
+            CTL: round(latestPMC.CTL, 1),
+            TSB: round(latestPMC.TSB, 1),
+            AC_ratio: acwrReadout.acRatio ?? undefined,
+            daily_load_last_7d:
+              last7Days.length === 7
+                ? last7Days.map((row) => round(row.dailyValue, 1))
+                : undefined,
+            days_without_recorded_activity_last_14d:
+              pmcRecords.length === 14
+                ? pmcRecords.filter((row) => row.activityCount === 0).length
+                : undefined,
+          };
+        })()
       : undefined,
     user_baseline: {
       max_hr: baselineMaxHr,

@@ -32,6 +32,14 @@ import {
   calendarWeekRange,
   type CalendarWeekStart,
 } from '@shared/calendar-week';
+import {
+  classifyPmcDataMaturity,
+  computeReliableAcRatio,
+} from '@shared/fitness-thresholds';
+import {
+  computeScheduleAdherenceSummary,
+  type ScheduleAdherenceSummary,
+} from '@/api/ai/core/calendar-facts.util';
 import type {
   CompetitionEventImpactAssessment,
   CompetitionImpactConstraint,
@@ -278,6 +286,8 @@ export type PlanExecutionContext = {
   weeklyLoadsLast4w: PlanExecutionWeeklyLoadEntry[];
   /** Compact PMC snapshot with ACWR, 7-day CTL ramp, and data maturity classification. */
   pmcSnapshot: PlanExecutionPmcSnapshot;
+  /** Rolling 7d/14d schedule adherence summary (stale zombie schedule detection). */
+  scheduleAdherence?: ScheduleAdherenceSummary;
   /** 最近 10 条教练事件，升序。给 Runtime 看「已经想过什么」。 */
   recentEvents: Array<{
     seq: number;
@@ -649,10 +659,12 @@ export class PlanExecutionContextService {
     const monthCtx = calendarMonthContext(args.anchorDate);
     const weekCtx = calendarWeekContext(args.anchorDate, args.calendarWeekStart);
     const week4Ago = calendarWeekRange(args.anchorDate, args.calendarWeekStart, -4);
-    const windowStart =
-      monthCtx.currentMonth.from < weekCtx.currentWeek.from
-        ? monthCtx.currentMonth.from
-        : weekCtx.currentWeek.from;
+    const adherenceLookbackStart = addDaysYmd(args.anchorDate, -14);
+    const windowStart = [
+      monthCtx.currentMonth.from,
+      weekCtx.currentWeek.from,
+      adherenceLookbackStart,
+    ].sort()[0];
     const monthOrWeekEnd =
       monthCtx.currentMonth.to > weekCtx.currentWeek.to
         ? monthCtx.currentMonth.to
@@ -934,6 +946,24 @@ export class PlanExecutionContextService {
       rows.latestPmc,
       rows.pmcRows,
     );
+    const scheduleAdherence = computeScheduleAdherenceSummary({
+      workouts: executableWorkouts.map((workout) => ({
+        scheduledDate: workout.scheduledDate,
+        status: workout.status,
+        linkedActivityCount: workout.linkedActivities.length,
+      })),
+      dayMarkers: rows.dayMarkers
+        .map((marker) => ({
+          date: ymdFromDate(marker.date) ?? '',
+          type: String(marker.type),
+        }))
+        .filter((marker) => Boolean(marker.date)),
+      activities: windowActivities.map((activity) => ({
+        localDate: activity.localDate,
+        linked: Boolean(activity.linkedPlanWorkout),
+      })),
+      asOfYmd: anchorDate,
+    });
 
     const base: Omit<PlanExecutionContext, 'factHash'> = {
       contextId: rows.coachContext?.id ?? null,
@@ -992,6 +1022,7 @@ export class PlanExecutionContextService {
       currentWeek,
       weeklyLoadsLast4w,
       pmcSnapshot,
+      scheduleAdherence,
       recentEvents: args.recentEvents,
       competitionContext: args.competitionContext,
       workoutMatching: args.workoutMatching,
@@ -1715,8 +1746,6 @@ export class PlanExecutionContextService {
     const ctl = roundNumber(latestPmc?.CTL, 1);
     const atl = roundNumber(latestPmc?.ATL, 1);
     const tsb = roundNumber(latestPmc?.TSB, 1);
-    const acwr =
-      ctl != null && atl != null && ctl > 0 ? roundNumber(atl / ctl, 2) : null;
 
     const target7dAgo = addDaysYmd(anchorDate, -7);
     const min7dWindow = addDaysYmd(anchorDate, -9);
@@ -1741,12 +1770,13 @@ export class PlanExecutionContextService {
     const scoredDays = rows.filter(
       (row) => Number.isFinite(row.dailyValue) && row.dailyValue > 0,
     ).length;
-    const dataMaturity: PlanExecutionPmcSnapshot['dataMaturity'] =
-      (ctl ?? 0) >= 15 || scoredDays >= 10
-        ? 'ESTABLISHED'
-        : (ctl ?? 0) > 0 || scoredDays > 0
-          ? 'SPARSE'
-          : 'ZERO';
+    const dataMaturity = classifyPmcDataMaturity({ ctl, scoredDays });
+    const acwr = computeReliableAcRatio({
+      atl,
+      ctl,
+      scoredDays,
+      dataMaturity,
+    }).acRatio;
 
     return {
       ctl,
@@ -1913,6 +1943,9 @@ export class PlanExecutionContextService {
       currentWeek: context.currentWeek,
       weeklyLoadsLast4w: context.weeklyLoadsLast4w,
       pmcSnapshot: context.pmcSnapshot,
+      ...(context.scheduleAdherence
+        ? { scheduleAdherence: context.scheduleAdherence }
+        : {}),
       recentEvents: context.recentEvents.map((event) => ({
         seq: event.seq,
         type: event.type,

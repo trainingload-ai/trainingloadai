@@ -3444,7 +3444,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 222
+          "line": 399
         }
       ]
     },
@@ -3461,7 +3461,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 35
+          "line": 41
         }
       ]
     },
@@ -3478,7 +3478,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 587
+          "line": 801
         }
       ]
     },
@@ -3495,7 +3495,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 134
+          "line": 311
         }
       ]
     },
@@ -6659,7 +6659,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1220
+          "line": 1221
         }
       ]
     },

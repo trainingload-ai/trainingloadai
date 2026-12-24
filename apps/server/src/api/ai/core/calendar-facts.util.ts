@@ -233,6 +233,8 @@ export function computeActivityStreakSummary(
 export type ProjectedScheduleSummaryWorkout = {
   date: string | null;
   state: string;
+  status?: string | null;
+  linkedActivityCount?: number | null;
   name?: string | null;
   sportType?: string | null;
   durationMinutes?: number | null;
@@ -251,6 +253,8 @@ export type ProjectedScheduleWeekSummary = {
     sports: string[];
     workoutNames: string[];
   }>;
+  completedPastSessions?: number;
+  missedOrUnlinkedPastSessions?: number;
 };
 
 export type ProjectedScheduleDaySummary = {
@@ -277,6 +281,7 @@ export function buildProjectedScheduleSummary(
   to: string,
   calendarWeekStart: CalendarWeekStart = 'monday',
   maxDays = 42,
+  todayYmd?: string,
 ): ProjectedScheduleSummary {
   const safeFrom = isCalendarDate(from) ? from : to;
   const safeTo = isCalendarDate(to) && to >= safeFrom ? to : safeFrom;
@@ -335,6 +340,9 @@ export function buildProjectedScheduleSummary(
     const multiSessionDays: ProjectedScheduleWeekSummary['multiSessionDays'] =
       [];
     let totalSessions = 0;
+    let completedPastSessions = 0;
+    let missedOrUnlinkedPastSessions = 0;
+    const trackPastAdherence = Boolean(todayYmd && isCalendarDate(todayYmd));
 
     for (const date of bucket.dates) {
       const { dayOfWeek } = dayOfWeekLabel(date);
@@ -351,6 +359,18 @@ export function buildProjectedScheduleSummary(
         bySport[sport] = (bySport[sport] ?? 0) + 1;
         sports.push(sport);
         if (s.name) workoutNames.push(s.name);
+        if (trackPastAdherence && date < todayYmd!) {
+          const status = String(s.status ?? '').toUpperCase();
+          const linked = Number(s.linkedActivityCount ?? 0) > 0;
+          if (status === 'DONE' || linked) {
+            completedPastSessions += 1;
+          } else if (
+            s.state === 'PUBLISHED' &&
+            (status === 'PLANNED' || status === 'IN_PROGRESS')
+          ) {
+            missedOrUnlinkedPastSessions += 1;
+          }
+        }
       }
       if (daySessions.length >= 2) {
         multiSessionDays.push({
@@ -370,6 +390,9 @@ export function buildProjectedScheduleSummary(
       bySport,
       emptyDays,
       multiSessionDays,
+      ...(trackPastAdherence
+        ? { completedPastSessions, missedOrUnlinkedPastSessions }
+        : {}),
     });
   }
 
@@ -378,5 +401,198 @@ export function buildProjectedScheduleSummary(
     to: days[days.length - 1]?.date ?? safeTo,
     weeks,
     days,
+  };
+}
+
+const ADHERENCE_BLOCKING_MARKER_TYPES = new Set([
+  'REST',
+  'SICK',
+  'INJURED',
+  'VACATION',
+]);
+
+export type ScheduleAdherenceWorkoutInput = {
+  scheduledDate: string | null;
+  status: string;
+  linkedActivityCount: number;
+};
+
+export type ScheduleAdherenceDayMarkerInput = {
+  date: string;
+  type: string;
+};
+
+export type ScheduleAdherenceActivityInput = {
+  localDate: string | null;
+  linked: boolean;
+};
+
+export type ScheduleAdherenceWindowSummary = {
+  scheduledPastCount: number;
+  completedCount: number;
+  missedOrUnlinkedCount: number;
+  skippedCount: number;
+  unlinkedActivityCount: number;
+};
+
+export type ScheduleAdherenceSummary = {
+  asOf: string;
+  last7d: ScheduleAdherenceWindowSummary;
+  last14d: ScheduleAdherenceWindowSummary;
+  consecutiveMissedScheduledDays: number;
+  consecutiveMissedScheduledSessions: number;
+  lastCompletedScheduledDate: string | null;
+  upcomingScheduledNext14dCount: number;
+  staleScheduleSignal: 'NONE' | 'UNLINKED_ACTIVITY_PRESENT' | 'LIKELY_STALE';
+};
+
+export function computeScheduleAdherenceSummary(args: {
+  workouts: ReadonlyArray<ScheduleAdherenceWorkoutInput>;
+  dayMarkers?: ReadonlyArray<ScheduleAdherenceDayMarkerInput>;
+  activities?: ReadonlyArray<ScheduleAdherenceActivityInput>;
+  asOfYmd: string;
+  hasActiveSyncOrProcessing?: boolean;
+}): ScheduleAdherenceSummary {
+  const safeAsOf = isCalendarDate(args.asOfYmd)
+    ? args.asOfYmd
+    : new Date().toISOString().slice(0, 10);
+  const yesterday = addCalendarDays(safeAsOf, -1);
+  const last7From = addCalendarDays(safeAsOf, -7);
+  const last14From = addCalendarDays(safeAsOf, -14);
+  const upcomingTo = addCalendarDays(safeAsOf, 14);
+
+  const blockingMarkerDates = new Set<string>();
+  for (const marker of args.dayMarkers ?? []) {
+    if (
+      marker.date &&
+      ADHERENCE_BLOCKING_MARKER_TYPES.has(String(marker.type ?? '').toUpperCase())
+    ) {
+      blockingMarkerDates.add(marker.date.slice(0, 10));
+    }
+  }
+
+  const summarizeWindow = (from: string): ScheduleAdherenceWindowSummary => {
+    let scheduledPastCount = 0;
+    let completedCount = 0;
+    let missedOrUnlinkedCount = 0;
+    let skippedCount = 0;
+
+    for (const workout of args.workouts) {
+      const date = workout.scheduledDate?.slice(0, 10) ?? null;
+      if (!date || date < from || date > yesterday) continue;
+      const status = String(workout.status ?? '').toUpperCase();
+      if (status === 'MOVED') continue;
+      if (status === 'SKIPPED') {
+        skippedCount += 1;
+        continue;
+      }
+      const completed = status === 'DONE' || workout.linkedActivityCount > 0;
+      if (completed) {
+        scheduledPastCount += 1;
+        completedCount += 1;
+        continue;
+      }
+      if (blockingMarkerDates.has(date)) continue;
+      scheduledPastCount += 1;
+      missedOrUnlinkedCount += 1;
+    }
+
+    let unlinkedActivityCount = 0;
+    for (const activity of args.activities ?? []) {
+      const date = activity.localDate?.slice(0, 10) ?? null;
+      if (!date || date < from || date > yesterday) continue;
+      if (!activity.linked) unlinkedActivityCount += 1;
+    }
+
+    return {
+      scheduledPastCount,
+      completedCount,
+      missedOrUnlinkedCount,
+      skippedCount,
+      unlinkedActivityCount,
+    };
+  };
+
+  const last7d = summarizeWindow(last7From);
+  const last14d = summarizeWindow(last14From);
+
+  const pastExpectedByDate = new Map<
+    string,
+    { completed: number; missed: number }
+  >();
+  let lastCompletedScheduledDate: string | null = null;
+  let upcomingScheduledNext14dCount = 0;
+
+  for (const workout of args.workouts) {
+    const date = workout.scheduledDate?.slice(0, 10) ?? null;
+    if (!date) continue;
+    const status = String(workout.status ?? '').toUpperCase();
+    if (status === 'MOVED') continue;
+    const completed = status === 'DONE' || workout.linkedActivityCount > 0;
+
+    if (date >= safeAsOf && date <= upcomingTo) {
+      if (status === 'PLANNED' || status === 'IN_PROGRESS') {
+        upcomingScheduledNext14dCount += 1;
+      }
+      continue;
+    }
+    if (date >= safeAsOf) continue;
+
+    if (completed) {
+      if (!lastCompletedScheduledDate || date > lastCompletedScheduledDate) {
+        lastCompletedScheduledDate = date;
+      }
+    }
+    if (date < last14From || status === 'SKIPPED') continue;
+    if (!completed && blockingMarkerDates.has(date)) continue;
+
+    const bucket = pastExpectedByDate.get(date) ?? { completed: 0, missed: 0 };
+    if (completed) bucket.completed += 1;
+    else bucket.missed += 1;
+    pastExpectedByDate.set(date, bucket);
+  }
+
+  let consecutiveMissedScheduledDays = 0;
+  let consecutiveMissedScheduledSessions = 0;
+  const sortedExpectedDatesDesc = [...pastExpectedByDate.keys()].sort((a, b) =>
+    b.localeCompare(a),
+  );
+  for (const date of sortedExpectedDatesDesc) {
+    const bucket = pastExpectedByDate.get(date)!;
+    if (bucket.completed > 0) break;
+    if (bucket.missed > 0) {
+      consecutiveMissedScheduledDays += 1;
+      consecutiveMissedScheduledSessions += bucket.missed;
+    }
+  }
+
+  const hasStaleMissPattern =
+    (last7d.scheduledPastCount >= 3 &&
+      last7d.completedCount === 0 &&
+      last7d.missedOrUnlinkedCount >= 3) ||
+    consecutiveMissedScheduledDays >= 4;
+
+  let staleScheduleSignal: ScheduleAdherenceSummary['staleScheduleSignal'] =
+    'NONE';
+  if (
+    !args.hasActiveSyncOrProcessing &&
+    upcomingScheduledNext14dCount > 0 &&
+    hasStaleMissPattern
+  ) {
+    staleScheduleSignal =
+      last7d.unlinkedActivityCount > 0
+        ? 'UNLINKED_ACTIVITY_PRESENT'
+        : 'LIKELY_STALE';
+  }
+
+  return {
+    asOf: safeAsOf,
+    last7d,
+    last14d,
+    consecutiveMissedScheduledDays,
+    consecutiveMissedScheduledSessions,
+    lastCompletedScheduledDate,
+    upcomingScheduledNext14dCount,
+    staleScheduleSignal,
   };
 }

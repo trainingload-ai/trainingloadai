@@ -14,6 +14,7 @@ import {
   calendarWeekRange,
   type CalendarWeekStart,
 } from '@shared/calendar-week';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import { addCalendarDays, isCalendarDate } from '@shared/plan-calendar';
 import {
   computeActivityStreakSummary,
@@ -188,6 +189,13 @@ export class TrainingInsightQueryService {
       timezone,
     );
 
+    const scoredDays = records.filter((row) => row.load > 0).length;
+    const acwrReadout = computeReliableAcRatio({
+      atl: this.finite(latest?.atl),
+      ctl: this.finite(latest?.ctl),
+      scoredDays,
+    });
+
     return {
       asOf,
       dayOfWeek: dayOfWeekLabel(asOf).dayOfWeek,
@@ -195,16 +203,15 @@ export class TrainingInsightQueryService {
       sportType,
       loadField,
       latestAvailableDate: latest?.date,
+      dataMaturity: acwrReadout.dataMaturity,
+      ...(acwrReadout.suppressedReason
+        ? { acRatioSuppressedReason: acwrReadout.suppressedReason }
+        : {}),
       current: {
         ATL: this.optionalFinite(latest?.atl),
         CTL: this.optionalFinite(latest?.ctl),
         TSB: this.optionalFinite(latest?.tsb),
-        AC_ratio:
-          this.finite(latest?.atl) != null &&
-          this.finite(latest?.ctl) != null &&
-          Number(latest?.ctl) > 0
-            ? this.round(Number(latest?.atl) / Number(latest?.ctl), 2)
-            : undefined,
+        AC_ratio: acwrReadout.acRatio ?? undefined,
       },
       activityStreak,
       windows: {
@@ -492,6 +499,10 @@ export class TrainingInsightQueryService {
       sportType: snapshot.sportType ?? null,
       latestAvailableDate: snapshot.latestAvailableDate ?? null,
       dataStatus,
+      dataMaturity: snapshot.dataMaturity,
+      ...(snapshot.acRatioSuppressedReason
+        ? { acRatioSuppressedReason: snapshot.acRatioSuppressedReason }
+        : {}),
       freshnessDays,
       signals: {
         atl: snapshot.current.ATL ?? null,

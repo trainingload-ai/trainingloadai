@@ -1174,8 +1174,15 @@ function settledQuestionAnswers(
       for (const question of cards.get(toolId) ?? []) {
         const id = String(question.id ?? '');
         const selected = reply.answers[id];
-        if (selected === undefined) continue;
-        const values = Array.isArray(selected) ? selected : [selected];
+        const values = (
+          Array.isArray(selected)
+            ? selected
+            : typeof selected === 'string'
+              ? [selected]
+              : []
+        ).filter((value) => String(value ?? '').trim());
+        const note = reply.notes?.[id]?.trim();
+        if (values.length === 0 && !note) continue;
         const options = Array.isArray(question.options)
           ? question.options.filter(isRecord)
           : [];
@@ -1196,9 +1203,7 @@ function settledQuestionAnswers(
                 }
               : { answer: compactString(value, 500) };
           }),
-          ...(reply.notes?.[id]
-            ? { note: compactString(reply.notes[id], 500) }
-            : {}),
+          ...(note ? { note: compactString(note, 500) } : {}),
         });
       }
     }

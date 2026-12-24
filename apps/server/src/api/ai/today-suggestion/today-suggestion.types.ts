@@ -17,6 +17,7 @@ import type {
   TodayWeatherImpact,
   WeatherAttribution,
 } from '@/weather/weather.types';
+import type { ScheduleAdherenceSummary } from '../core/calendar-facts.util';
 
 export const TODAY_SUGGESTION_POLICY_VERSION = 'today-proactive-whitelist-v12';
 
@@ -139,6 +140,7 @@ export type TodaySuggestionConstraintProjection = {
   weatherImpact: TodayWeatherImpact;
   weatherAttribution: WeatherAttribution | null;
   recentChatDigest?: TodaySuggestionRecentChatDigest[];
+  scheduleAdherence?: ScheduleAdherenceSummary;
   triggerReason?: TodaySuggestionTriggerReason;
 };
 

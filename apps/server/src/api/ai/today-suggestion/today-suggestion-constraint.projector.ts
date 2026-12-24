@@ -1042,6 +1042,14 @@ export class TodaySuggestionConstraintProjector {
       execution.recentLoad as Record<string, unknown> | null | undefined,
       coverage.activities.readyCount,
     );
+    const scheduleAdherence = execution.scheduleAdherence
+      ? {
+          ...execution.scheduleAdherence,
+          staleScheduleSignal: isSyncing
+            ? ('NONE' as const)
+            : execution.scheduleAdherence.staleScheduleSignal,
+        }
+      : undefined;
 
     return {
       userId: args.userId,
@@ -1105,6 +1113,7 @@ export class TodaySuggestionConstraintProjector {
       weatherImpact: { status: 'unavailable' as const },
       weatherAttribution: null,
       ...(recentChatDigest.length ? { recentChatDigest } : {}),
+      ...(scheduleAdherence ? { scheduleAdherence } : {}),
       lightContext: {
         policyVersion: TODAY_SUGGESTION_POLICY_VERSION,
         sharedFacts,
