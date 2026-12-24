@@ -201,6 +201,7 @@ jobs:
           src/analyze/spec/activity-recompute-concurrency.postgres.spec.ts
           src/api/ai/core/spec/coach-fact-scope.postgres.spec.ts
           src/api/ai/today-suggestion/today-suggestion-generation.postgres.spec.ts
+          src/api/plan/spec/plan-calendar-draft-concurrency.postgres.spec.ts
           src/importing/spec/activity-account-rebind.postgres.spec.ts
           src/importing/spec/import-batch.service.spec.ts
           src/importing/spec/import-source-revisions.postgres.spec.ts
