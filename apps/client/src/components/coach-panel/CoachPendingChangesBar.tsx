@@ -77,7 +77,6 @@ import {
   type ActivityDeleteProposalPayload,
   type ClassifiedPendingEntityProposalError,
   type CoachPendingEntityProposal,
-  type PendingEntityProposalFailureItem,
   type PendingProposalCategory,
 } from "@shared/coach-pending-proposal";
 import { CALENDAR_MARKER_QUERY_KEY } from "@/api/calendar-markers";
@@ -184,10 +183,17 @@ export type PendingChangeCategoryId =
   | "competitions"
   | "activities";
 
+export type PendingEntityProposalErrorFailure = {
+  id?: string;
+  category?: PendingProposalCategory;
+  code: string;
+  message?: string;
+};
+
 export class PendingEntityProposalError extends Error {
   readonly code: string;
   readonly category?: PendingProposalCategory;
-  readonly failed: PendingEntityProposalFailureItem[];
+  readonly failed: PendingEntityProposalErrorFailure[];
   readonly action: "confirm" | "discard" | "withdraw";
 
   constructor(args: {
@@ -195,7 +201,7 @@ export class PendingEntityProposalError extends Error {
     code: string;
     message: string;
     category?: PendingProposalCategory;
-    failed?: PendingEntityProposalFailureItem[];
+    failed?: PendingEntityProposalErrorFailure[];
   }) {
     super(args.message);
     this.name = "PendingEntityProposalError";
@@ -932,27 +938,27 @@ export function CoachPendingChangesBar({
             }
             const missingIds = proposalIds.filter((id) => !appliedSet.has(id));
             if (res.failed.length > 0 || missingIds.length > 0) {
-              const firstFailed = res.failed[0];
-              const firstNonApplied = res.results?.find(
-                (item) => item.status !== "APPLIED",
-              );
-              const code =
-                firstFailed?.code ||
-                firstNonApplied?.code ||
-                firstNonApplied?.status ||
-                "VERSION_CONFLICT";
-              const category =
-                firstFailed?.category ?? firstNonApplied?.category;
-              const message =
-                firstFailed?.message ||
-                firstNonApplied?.message ||
-                t("proposalApplyFailed");
+              const effectiveFailed =
+                res.failed.length > 0
+                  ? res.failed
+                  : (res.results ?? [])
+                      .filter((item) => item.status !== "APPLIED")
+                      .map((item) => ({
+                        id: item.id,
+                        category: item.category,
+                        code: item.code || item.status,
+                        message: item.message,
+                      }));
+              const firstFailed = effectiveFailed[0];
+              const code = firstFailed?.code || "VERSION_CONFLICT";
+              const category = firstFailed?.category;
+              const message = firstFailed?.message || t("proposalApplyFailed");
               throw new PendingEntityProposalError({
                 action: "confirm",
                 code,
                 category,
                 message,
-                failed: res.failed,
+                failed: effectiveFailed,
               });
             }
           }
@@ -985,36 +991,32 @@ export function CoachPendingChangesBar({
         failedPlanId?: string;
       };
       const completed = meta.completedChanges ?? 0;
-      if (completed > 0) {
-        toast.error(
-          t(
-            action === "confirm" ? "partiallyApplied" : "partiallyCancelled",
-            { count: completed },
-          ),
-        );
-        return;
-      }
       const isEntityProposalFailure =
         error instanceof PendingEntityProposalError ||
-        (selection.drafts.length === 0 && selection.proposals.length > 0);
-      const classifiedProposal = classifyPendingEntityProposalError(
-        error instanceof PendingEntityProposalError
-          ? {
-              code: error.code,
-              category: error.category,
-              message: error.message,
-              failed: error.failed,
-            }
-          : error instanceof ApiFetchError
-            ? {
-                errorCode: error.errorCode,
-                status: error.status,
-                message: error.message,
-                data: error.data,
-              }
-            : null,
-        { isEntityProposalContext: isEntityProposalFailure },
-      );
+        (selection.proposals.length > 0 && !meta.failedDraftId);
+      const classifiedProposal = isEntityProposalFailure
+        ? classifyPendingEntityProposalError(
+            error instanceof PendingEntityProposalError
+              ? {
+                  code: error.code,
+                  category: error.category,
+                  message: error.message,
+                  failed: error.failed,
+                }
+              : error instanceof ApiFetchError
+                ? {
+                    errorCode: error.errorCode,
+                    status: error.status,
+                    message: error.message,
+                    data: error.data,
+                  }
+                : {
+                    message:
+                      error instanceof Error ? error.message : String(error),
+                  },
+            { isEntityProposalContext: true },
+          )
+        : null;
       if (classifiedProposal) {
         if (classifiedProposal.shouldExpand) {
           setConflictReview(null);
@@ -1024,8 +1026,28 @@ export function CoachPendingChangesBar({
         if (classifiedProposal.shouldRefresh) {
           invalidatePendingQueries();
         }
+        const proposalMessage = resolvePendingEntityProposalErrorMessage(
+          classifiedProposal,
+          t,
+        );
         toast.error(
-          resolvePendingEntityProposalErrorMessage(classifiedProposal, t),
+          completed > 0
+            ? `${t(
+                action === "confirm"
+                  ? "partiallyApplied"
+                  : "partiallyCancelled",
+                { count: completed },
+              )} ${proposalMessage}`
+            : proposalMessage,
+        );
+        return;
+      }
+      if (completed > 0) {
+        toast.error(
+          t(
+            action === "confirm" ? "partiallyApplied" : "partiallyCancelled",
+            { count: completed },
+          ),
         );
         return;
       }
@@ -1127,24 +1149,30 @@ export function CoachPendingChangesBar({
       });
     },
     onError: (error, target) => {
-      const classifiedProposal = classifyPendingEntityProposalError(
-        error instanceof PendingEntityProposalError
-          ? {
-              code: error.code,
-              category: error.category,
-              message: error.message,
-              failed: error.failed,
-            }
-          : error instanceof ApiFetchError
-            ? {
-                errorCode: error.errorCode,
-                status: error.status,
-                message: error.message,
-                data: error.data,
-              }
-            : null,
-        { isEntityProposalContext: target.kind === "proposal" },
-      );
+      const classifiedProposal =
+        target.kind === "proposal"
+          ? classifyPendingEntityProposalError(
+              error instanceof PendingEntityProposalError
+                ? {
+                    code: error.code,
+                    category: error.category,
+                    message: error.message,
+                    failed: error.failed,
+                  }
+                : error instanceof ApiFetchError
+                  ? {
+                      errorCode: error.errorCode,
+                      status: error.status,
+                      message: error.message,
+                      data: error.data,
+                    }
+                  : {
+                      message:
+                        error instanceof Error ? error.message : String(error),
+                    },
+              { isEntityProposalContext: true },
+            )
+          : null;
       if (classifiedProposal) {
         if (classifiedProposal.shouldExpand) {
           setConflictReview(null);

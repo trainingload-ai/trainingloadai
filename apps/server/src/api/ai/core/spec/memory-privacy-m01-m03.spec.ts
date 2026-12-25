@@ -296,7 +296,7 @@ describe('M01/M03/S13 Memory privacy, direct auto-maintenance, and legacy propos
       }),
     );
 
-    // Repeating the same fact returns NO_OP without incrementing version
+    // Repeating the same fact returns NO_OP without incrementing version or touching extraction jobs
     const repeat = await memoryProposeUpdateTool.execute(ctx, {
       operation: 'UPDATE',
       summary: 'No Wednesday training',
@@ -310,5 +310,127 @@ describe('M01/M03/S13 Memory privacy, direct auto-maintenance, and legacy propos
       removedLines: [],
     });
     expect(save).toHaveBeenCalledTimes(2);
+    expect(updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('S14: memory.propose_update rejects FORGET with only addLines and accepts FORGET with removeLines or afterMarkdown', async () => {
+    const ctx = {
+      session: { user: { id: 'u-1' } },
+    } as never;
+
+    const badForget = await memoryProposeUpdateTool.validateInput!(ctx, {
+      operation: 'FORGET',
+      summary: 'Remove old preference',
+      addLines: ['Should not be added'],
+    });
+    expect(badForget).toMatchObject({
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: expect.stringContaining('FORGET'),
+    });
+
+    const goodForgetRemove = await memoryProposeUpdateTool.validateInput!(ctx, {
+      operation: 'FORGET',
+      summary: 'Remove old preference',
+      removeLines: ['Cannot train on Wednesdays'],
+    });
+    expect(goodForgetRemove).toEqual({ ok: true });
+
+    const goodForgetReplace = await memoryProposeUpdateTool.validateInput!(
+      ctx,
+      {
+        operation: 'FORGET',
+        summary: 'Remove old preference',
+        afterMarkdown: '# Athlete memory',
+      },
+    );
+    expect(goodForgetReplace).toEqual({ ok: true });
+  });
+
+  it('S15: memory.propose_update delegates to applyDirectUpdate and returns accurate FORGET APPLIED/NO_OP instructions without adding lines', async () => {
+    const applyDirectUpdate = jest
+      .fn<(...args: any[]) => Promise<any>>()
+      .mockResolvedValueOnce({
+        document: {
+          userId: 'u-1',
+          markdown: '# Athlete memory',
+          timing: [],
+          provenance: [],
+          version: 5,
+          updatedAt: new Date(),
+          userEditedAt: null,
+        },
+        applied: true,
+        noOp: false,
+        addedLines: [],
+        removedLines: ['- Cannot train on Wednesdays'],
+        attempts: 1,
+      })
+      .mockResolvedValueOnce({
+        document: {
+          userId: 'u-1',
+          markdown: '# Athlete memory',
+          timing: [],
+          provenance: [],
+          version: 5,
+          updatedAt: new Date(),
+          userEditedAt: null,
+        },
+        applied: false,
+        noOp: true,
+        addedLines: [],
+        removedLines: [],
+        attempts: 1,
+      });
+
+    const ctx = {
+      session: { user: { id: 'u-1' } },
+      sid: 'sid-forget-1',
+      currentUserMessageId: 'msg-forget-1',
+      athleteMemoryPreferences: { isEnabled: jest.fn(async () => true) },
+      athleteMemoryDocuments: { applyDirectUpdate },
+    } as never;
+
+    const removed = await memoryProposeUpdateTool.execute(ctx, {
+      operation: 'FORGET',
+      summary: 'Remove Wednesday constraint',
+      addLines: ['Sneaky line that must be ignored on FORGET'],
+      removeLines: ['Cannot train on Wednesdays'],
+    });
+    expect(applyDirectUpdate).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        userId: 'u-1',
+        operation: 'FORGET',
+        addedLines: [],
+        removedLines: ['Cannot train on Wednesdays'],
+        sourceMessageId: 'msg-forget-1',
+        sessionId: 'sid-forget-1',
+      }),
+    );
+    expect(removed).toMatchObject({
+      kind: 'athlete_memory_updated',
+      status: 'APPLIED',
+      operation: 'FORGET',
+      documentVersion: 5,
+      removedLines: ['- Cannot train on Wednesdays'],
+    });
+    expect(removed.instruction).toContain('Removed the requested entry');
+    expect(removed.instruction).not.toContain('saved to their athlete memory');
+
+    const missed = await memoryProposeUpdateTool.execute(ctx, {
+      operation: 'FORGET',
+      summary: 'Remove nonexistent constraint',
+      removeLines: ['Line not in athlete.md'],
+    });
+    expect(missed).toMatchObject({
+      kind: 'athlete_memory_updated',
+      status: 'NO_OP',
+      operation: 'FORGET',
+      documentVersion: 5,
+      removedLines: [],
+    });
+    expect(missed.instruction).toContain('No matching line was found');
+    expect(missed.instruction).not.toContain('already includes this fact');
   });
 });

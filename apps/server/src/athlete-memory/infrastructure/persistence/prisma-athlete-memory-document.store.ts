@@ -117,12 +117,18 @@ export async function hasExplicitMemoryProposalForSourceMessage(
         policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
         status: 'SUCCEEDED',
       },
-      select: { id: true, policyVersion: true, status: true },
+      select: {
+        id: true,
+        policyVersion: true,
+        status: true,
+        decisionJson: true,
+      },
     });
     if (
       directMarker &&
       directMarker.policyVersion === DIRECT_MEMORY_UPDATE_POLICY_VERSION &&
-      directMarker.status === 'SUCCEEDED'
+      directMarker.status === 'SUCCEEDED' &&
+      asObject(directMarker.decisionJson)?.applied !== false
     ) {
       return true;
     }
@@ -577,8 +583,20 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
             }
 
             const now = input.now ?? new Date();
-            const currentRow = await this.ensureRow(tx, input.userId);
-            const current = applyReadRefresh(record(currentRow), now);
+            const existingRow = await tx.athleteMemoryDocument.findUnique({
+              where: { userId: input.userId },
+            });
+            const current: MemoryDocumentRecord = existingRow
+              ? applyReadRefresh(record(existingRow), now)
+              : {
+                  userId: input.userId,
+                  markdown: '',
+                  timing: [],
+                  provenance: [],
+                  version: 1,
+                  updatedAt: new Date(0),
+                  userEditedAt: null,
+                };
 
             const hasLinePatch =
               (input.addedLines?.length ?? 0) > 0 ||
@@ -631,6 +649,14 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
             let snapshot: MemoryBackgroundUpdateSnapshot | undefined;
 
             if (hasNetChange) {
+              const currentRow =
+                existingRow ?? (await this.ensureRow(tx, input.userId));
+              if (currentRow.version !== current.version) {
+                throw new MemoryDocumentConflictError(
+                  'Memory document version conflict',
+                );
+              }
+
               const currentProvenanceByLine = new Map<string, string[]>();
               for (const entry of current.provenance) {
                 const normalizedText = normalizeStoredLineText(entry.text);
@@ -696,125 +722,123 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                 { userId: input.userId, triggerType: 'MEMORY_CHANGED' },
                 tx,
               );
-            }
 
-            if (sourceMessageId) {
-              if (
-                typeof tx.aiCoachMemoryExtractionJob?.updateMany === 'function'
-              ) {
-                await tx.aiCoachMemoryExtractionJob.updateMany({
-                  where: {
-                    userId: input.userId,
-                    sourceMessageId,
-                    status: { in: ['PENDING', 'FAILED'] },
-                  },
-                  data: {
-                    status: 'SUCCEEDED',
-                    finishedAt: now,
-                    nextRetryAt: null,
-                    decisionJson: json({
-                      operation: 'SKIPPED_EXPLICIT_PROPOSAL',
-                      reason: 'DIRECT_MEMORY_UPDATE',
-                      sourceMessageId,
-                      documentVersion: nextDoc.version,
-                    }),
-                  },
-                });
-              }
-
-              const sourceMessage =
-                typeof tx.aiCoachMessage?.findFirst === 'function'
-                  ? await tx.aiCoachMessage.findFirst({
-                      where: { id: sourceMessageId, userId: input.userId },
-                      select: { id: true, sessionId: true },
-                    })
-                  : null;
-              if (
-                sourceMessage &&
-                typeof tx.aiCoachMemoryExtractionJob?.upsert === 'function'
-              ) {
-                let effectiveSnapshot = snapshot;
+              if (sourceMessageId) {
                 if (
-                  hasNetChange &&
-                  snapshot &&
-                  typeof tx.aiCoachMemoryExtractionJob.findUnique === 'function'
+                  typeof tx.aiCoachMemoryExtractionJob?.updateMany ===
+                  'function'
                 ) {
-                  const existingMarker =
-                    await tx.aiCoachMemoryExtractionJob.findUnique({
-                      where: {
-                        sourceMessageId_policyVersion: {
-                          sourceMessageId: sourceMessage.id,
-                          policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
-                        },
-                      },
-                      select: { decisionJson: true },
-                    });
-                  const existingDecision = asObject(
-                    existingMarker?.decisionJson,
-                  );
-                  const existingSnapshot = asObject(
-                    existingDecision?.reversibleSnapshot,
-                  ) as MemoryBackgroundUpdateSnapshot | null;
-                  if (
-                    existingDecision &&
-                    !existingDecision.undoneAt &&
-                    existingSnapshot &&
-                    existingSnapshot.afterVersion === current.version &&
-                    typeof existingSnapshot.beforeMarkdown === 'string' &&
-                    typeof existingSnapshot.beforeVersion === 'number'
-                  ) {
-                    effectiveSnapshot = {
-                      beforeVersion: existingSnapshot.beforeVersion,
-                      afterVersion: nextDoc.version,
-                      beforeMarkdown: existingSnapshot.beforeMarkdown,
-                      afterMarkdown: nextDoc.markdown,
-                      beforeTiming: existingSnapshot.beforeTiming ?? [],
-                      beforeProvenance: existingSnapshot.beforeProvenance ?? [],
-                      ...computeMemoryLineDiff(
-                        existingSnapshot.beforeMarkdown,
-                        nextDoc.markdown,
-                      ),
-                      sourceMessageId: sourceMessage.id,
-                    };
-                  }
+                  await tx.aiCoachMemoryExtractionJob.updateMany({
+                    where: {
+                      userId: input.userId,
+                      sourceMessageId,
+                      status: { in: ['PENDING', 'FAILED'] },
+                    },
+                    data: {
+                      status: 'SUCCEEDED',
+                      finishedAt: now,
+                      nextRetryAt: null,
+                      decisionJson: json({
+                        operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+                        reason: 'DIRECT_MEMORY_UPDATE',
+                        sourceMessageId,
+                        documentVersion: nextDoc.version,
+                      }),
+                    },
+                  });
                 }
 
-                const markerDecision = json({
-                  operation: 'DIRECT_TOOL_UPDATE',
-                  sourceMessageId: sourceMessage.id,
-                  documentVersion: nextDoc.version,
-                  applied: hasNetChange,
-                  ...(effectiveSnapshot
-                    ? { reversibleSnapshot: effectiveSnapshot }
-                    : {}),
-                });
-                await tx.aiCoachMemoryExtractionJob.upsert({
-                  where: {
-                    sourceMessageId_policyVersion: {
+                const sourceMessage =
+                  typeof tx.aiCoachMessage?.findFirst === 'function'
+                    ? await tx.aiCoachMessage.findFirst({
+                        where: { id: sourceMessageId, userId: input.userId },
+                        select: { id: true, sessionId: true },
+                      })
+                    : null;
+                if (
+                  sourceMessage &&
+                  typeof tx.aiCoachMemoryExtractionJob?.upsert === 'function'
+                ) {
+                  let effectiveSnapshot = snapshot;
+                  if (
+                    snapshot &&
+                    typeof tx.aiCoachMemoryExtractionJob.findUnique ===
+                      'function'
+                  ) {
+                    const existingMarker =
+                      await tx.aiCoachMemoryExtractionJob.findUnique({
+                        where: {
+                          sourceMessageId_policyVersion: {
+                            sourceMessageId: sourceMessage.id,
+                            policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+                          },
+                        },
+                        select: { decisionJson: true },
+                      });
+                    const existingDecision = asObject(
+                      existingMarker?.decisionJson,
+                    );
+                    const existingSnapshot = asObject(
+                      existingDecision?.reversibleSnapshot,
+                    ) as MemoryBackgroundUpdateSnapshot | null;
+                    if (
+                      existingDecision &&
+                      !existingDecision.undoneAt &&
+                      existingSnapshot &&
+                      existingSnapshot.afterVersion === current.version &&
+                      typeof existingSnapshot.beforeMarkdown === 'string' &&
+                      typeof existingSnapshot.beforeVersion === 'number'
+                    ) {
+                      effectiveSnapshot = {
+                        beforeVersion: existingSnapshot.beforeVersion,
+                        afterVersion: nextDoc.version,
+                        beforeMarkdown: existingSnapshot.beforeMarkdown,
+                        afterMarkdown: nextDoc.markdown,
+                        beforeTiming: existingSnapshot.beforeTiming ?? [],
+                        beforeProvenance:
+                          existingSnapshot.beforeProvenance ?? [],
+                        ...computeMemoryLineDiff(
+                          existingSnapshot.beforeMarkdown,
+                          nextDoc.markdown,
+                        ),
+                        sourceMessageId: sourceMessage.id,
+                      };
+                    }
+                  }
+
+                  const markerDecision = json({
+                    operation: 'DIRECT_TOOL_UPDATE',
+                    sourceMessageId: sourceMessage.id,
+                    documentVersion: nextDoc.version,
+                    applied: true,
+                    ...(effectiveSnapshot
+                      ? { reversibleSnapshot: effectiveSnapshot }
+                      : {}),
+                  });
+                  await tx.aiCoachMemoryExtractionJob.upsert({
+                    where: {
+                      sourceMessageId_policyVersion: {
+                        sourceMessageId: sourceMessage.id,
+                        policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+                      },
+                    },
+                    create: {
+                      userId: input.userId,
+                      sessionId: sourceMessage.sessionId,
                       sourceMessageId: sourceMessage.id,
                       policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+                      status: 'SUCCEEDED',
+                      finishedAt: now,
+                      decisionJson: markerDecision,
                     },
-                  },
-                  create: {
-                    userId: input.userId,
-                    sessionId: sourceMessage.sessionId,
-                    sourceMessageId: sourceMessage.id,
-                    policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
-                    status: 'SUCCEEDED',
-                    finishedAt: now,
-                    decisionJson: markerDecision,
-                  },
-                  // Never overwrite an existing marker's decisionJson/reversibleSnapshot
-                  // on an idempotent no-op replay for the same sourceMessageId.
-                  update: hasNetChange
-                    ? {
-                        status: 'SUCCEEDED',
-                        finishedAt: now,
-                        nextRetryAt: null,
-                        decisionJson: markerDecision,
-                      }
-                    : {},
-                });
+                    update: {
+                      status: 'SUCCEEDED',
+                      finishedAt: now,
+                      nextRetryAt: null,
+                      decisionJson: markerDecision,
+                    },
+                  });
+                }
               }
             }
 
