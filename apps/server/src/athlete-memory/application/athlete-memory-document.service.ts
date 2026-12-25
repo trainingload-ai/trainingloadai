@@ -5,11 +5,22 @@ import {
   ATHLETE_MEMORY_DOCUMENT_STORE,
   type AthleteMemoryDocumentStore,
   type ClearMemoryDocumentResult,
+  type DirectMemoryUpdateInput,
+  type DirectMemoryUpdateResult,
   type MemoryDocumentRecord,
 } from './ports/athlete-memory-document-store';
 import { AthleteMemoryPreferenceService } from './athlete-memory-preference.service';
-import { editMemorySection, type MemoryLineEdit } from '../domain/memory-section';
-import { validateMemoryDocument } from '../domain/memory-document';
+import {
+  editMemorySection,
+  type MemoryLineEdit,
+} from '../domain/memory-section';
+import {
+  applyMemoryLinePatch,
+  computeMemoryLineDiff,
+  MemoryDocumentConflictError,
+  validateMemoryDocument,
+} from '../domain/memory-document';
+import { MemoryValidationError } from '../domain/memory-time';
 import { emitAthleteMemoryChanged } from '../domain/athlete-memory.events';
 import type { Prisma } from '@prisma/client';
 
@@ -103,6 +114,108 @@ export class AthleteMemoryDocumentService {
     );
   }
 
+  async applyDirectUpdate(
+    input: DirectMemoryUpdateInput,
+  ): Promise<DirectMemoryUpdateResult> {
+    if (typeof this.store.applyDirectUpdate === 'function') {
+      const result = await this.store.applyDirectUpdate(input);
+      if (result.applied) {
+        await emitAthleteMemoryChanged(this.events, {
+          userId: input.userId,
+          change: 'CORRECTED',
+          ...(input.sourceMessageId
+            ? { sourceMessageId: input.sourceMessageId }
+            : {}),
+        });
+      }
+      return result;
+    }
+
+    const maxAttempts = Math.max(1, input.maxAttempts ?? 3);
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const current = await this.store.read(input.userId);
+        const hasLinePatch =
+          (input.addedLines?.length ?? 0) > 0 ||
+          (input.removedLines?.length ?? 0) > 0;
+        const rawAfter =
+          !hasLinePatch &&
+          typeof input.afterMarkdown === 'string' &&
+          input.afterMarkdown.trim()
+            ? input.afterMarkdown.trim()
+            : applyMemoryLinePatch({
+                beforeMarkdown: current.markdown ?? '',
+                section: input.section ?? 'Preferences and regular constraints',
+                addedLines: input.addedLines ?? [],
+                removedLines: input.removedLines ?? [],
+              });
+        const retainedLines = new Set(
+          rawAfter
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+        );
+        const validated = validateMemoryDocument(
+          {
+            markdown: rawAfter,
+            timing: (current.timing ?? []).filter((rule) =>
+              retainedLines.has(rule.text.trim()),
+            ),
+          },
+          (current.markdown ?? '').length,
+        );
+        const { addedLines, removedLines } = computeMemoryLineDiff(
+          current.markdown ?? '',
+          validated.markdown,
+        );
+        const hasNetChange = hasLinePatch
+          ? addedLines.length > 0 || removedLines.length > 0
+          : (current.markdown ?? '').trim() !== validated.markdown.trim();
+        if (!hasNetChange) {
+          return {
+            document: current,
+            applied: false,
+            noOp: true,
+            addedLines: [],
+            removedLines: [],
+            attempts: attempt,
+          };
+        }
+        const document = await this.store.save({
+          userId: input.userId,
+          expectedVersion: current.version,
+          markdown: validated.markdown,
+          timing: validated.timing,
+          preserveProvenance: true,
+        });
+        await emitAthleteMemoryChanged(this.events, {
+          userId: input.userId,
+          change: 'CORRECTED',
+          ...(input.sourceMessageId
+            ? { sourceMessageId: input.sourceMessageId }
+            : {}),
+        });
+        return {
+          document,
+          applied: true,
+          noOp: false,
+          addedLines,
+          removedLines,
+          attempts: attempt,
+        };
+      } catch (error) {
+        const isConflict =
+          error instanceof MemoryDocumentConflictError ||
+          (error instanceof MemoryValidationError &&
+            /version conflict/i.test(error.message));
+        if (!isConflict || attempt >= maxAttempts) {
+          throw error;
+        }
+      }
+    }
+    throw new MemoryDocumentConflictError('Memory document version conflict');
+  }
+
   async undoBackgroundUpdate(input: { userId: string; jobId: string }) {
     if (typeof this.store.undoBackgroundUpdate !== 'function') {
       throw new Error('Background memory undo is unavailable');
@@ -171,7 +284,10 @@ export class AthleteMemoryDocumentService {
     return document;
   }
 
-  async notifyChanged(userId: string, change: 'CORRECTED' | 'CREATED' = 'CORRECTED') {
+  async notifyChanged(
+    userId: string,
+    change: 'CORRECTED' | 'CREATED' = 'CORRECTED',
+  ) {
     await emitAthleteMemoryChanged(this.events, { userId, change });
   }
 

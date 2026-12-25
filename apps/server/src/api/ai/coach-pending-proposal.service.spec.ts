@@ -81,13 +81,14 @@ function makeServiceFixture() {
           return true;
         }),
       ),
-      findFirst: jest.fn(async ({ where }: any) =>
-        stored.find(
-          (row) =>
-            row.id === where.id &&
-            (!where.state || row.state === where.state) &&
-            (!where.context?.userId || row.userId === where.context.userId),
-        ) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: any) =>
+          stored.find(
+            (row) =>
+              row.id === where.id &&
+              (!where.state || row.state === where.state) &&
+              (!where.context?.userId || row.userId === where.context.userId),
+          ) ?? null,
       ),
       findUnique: jest.fn(async ({ where }: any) => {
         const row = stored.find((r) => r.id === where.id);
@@ -171,8 +172,9 @@ function makeServiceFixture() {
   };
 
   const userQuery: any = {
-    fitnessMetrics: (client?: { userFitnessMetric?: typeof userFitnessMetric }) =>
-      client?.userFitnessMetric ?? userFitnessMetric,
+    fitnessMetrics: (client?: {
+      userFitnessMetric?: typeof userFitnessMetric;
+    }) => client?.userFitnessMetric ?? userFitnessMetric,
   };
 
   const service = new CoachPendingProposalService(
@@ -286,18 +288,20 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
 
     // Nothing touched before UI confirmation
     expect(f.calendarDayMarker.upsert).not.toHaveBeenCalled();
-    expect(f.userService.replaceManualFitnessMetricsForDialog).not.toHaveBeenCalled();
+    expect(
+      f.userService.replaceManualFitnessMetricsForDialog,
+    ).not.toHaveBeenCalled();
     expect(f.memoryDocuments.save).not.toHaveBeenCalled();
 
-    // Pending list excludes superseded m1
+    // Pending list excludes superseded m1 AND strictly excludes legacy memory proposals
     const pendingBeforeWithdraw = await f.service.listPending('u-1');
     expect(pendingBeforeWithdraw.map((p) => p.id)).toEqual([
       dm.id,
       m2.id,
       act.id,
-      mem.id,
     ]);
     expect(pendingBeforeWithdraw.map((p) => p.id)).not.toContain(m1.id);
+    expect(pendingBeforeWithdraw.map((p) => p.id)).not.toContain(mem.id);
 
     // Withdraw activity deletion individually
     await expect(f.service.withdrawProposal('u-1', act.id)).resolves.toEqual({
@@ -305,7 +309,7 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       withdrawn: true,
     });
 
-    // Confirm remaining proposals via UI confirmation endpoint
+    // Confirm remaining proposals (including legacy memory ID passed by an older client)
     const result = await f.service.confirmProposals('u-1', [
       dm.id,
       m2.id,
@@ -314,23 +318,20 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
     expect(result.failed).toEqual([]);
     expect(result.appliedIds).toEqual([dm.id, m2.id, mem.id]);
     expect(f.calendarDayMarker.upsert).toHaveBeenCalledTimes(3);
-    expect(f.userService.replaceManualFitnessMetricsForDialog).toHaveBeenCalledTimes(1);
-    expect(f.memoryDocuments.save).toHaveBeenCalledWith(
-      {
-        userId: 'u-1',
-        markdown:
-          '# Athlete memory\n\n## Preferences and regular constraints\n- Available Tue/Thu/Sat for 50 min',
-        expectedVersion: 1,
-      },
-      { tx: expect.anything(), preserveProvenance: true },
-    );
-    expect(f.activityService.deleteActivityInTransaction).not.toHaveBeenCalled();
+    expect(
+      f.userService.replaceManualFitnessMetricsForDialog,
+    ).toHaveBeenCalledTimes(1);
+    // Legacy memory proposal is gracefully retired without overwriting athlete.md
+    expect(f.memoryDocuments.save).not.toHaveBeenCalled();
+    expect(
+      f.activityService.deleteActivityInTransaction,
+    ).not.toHaveBeenCalled();
 
     // Queue is now empty
     expect(await f.service.listPending('u-1')).toEqual([]);
   });
 
-  it('reports VERSION_CONFLICT without overwriting when athlete.md version changed concurrently', async () => {
+  it('filters legacy PROPOSED memory proposals from listPending and retires them gracefully without VERSION_CONFLICT', async () => {
     const f = makeServiceFixture();
     f.memoryDocuments.save.mockRejectedValueOnce(
       new Error('Memory document version conflict'),
@@ -352,19 +353,23 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       },
     });
 
+    // Strictly excluded from read-only listPending
+    expect(await f.service.listPending('u-1')).toEqual([]);
+
+    // Legacy client submitting it to confirm settles cleanly without VERSION_CONFLICT
     const res = await f.service.confirmProposals('u-1', [mem.id]);
-    expect(res.appliedIds).toEqual([]);
-    expect(res.failed).toEqual([
+    expect(res.appliedIds).toEqual([mem.id]);
+    expect(res.failed).toEqual([]);
+    expect(res.results).toEqual([
       expect.objectContaining({
         id: mem.id,
         category: 'memory',
-        code: 'VERSION_CONFLICT',
+        status: 'APPLIED',
+        code: 'LEGACY_MEMORY_PROPOSAL_RETIRED',
       }),
     ]);
-    // Stays pending so user/coach can resolve
-    expect((await f.service.listPending('u-1')).map((p) => p.id)).toEqual([
-      mem.id,
-    ]);
+    expect(f.memoryDocuments.save).not.toHaveBeenCalled();
+    expect(await f.service.listPending('u-1')).toEqual([]);
   });
 
   it('applies assessment-backed fitness proposals via FitnessAssessmentApplyService with proposalDigest verification', async () => {
@@ -730,13 +735,17 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       const f = makeServiceFixture();
       const events: string[] = [];
 
-      f.tx.$queryRaw.mockImplementation(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-        const sql = Array.isArray(strings) ? strings.join('') : String(strings);
-        if (sql.includes('pg_advisory_xact_lock')) {
-          events.push(`lock:${String(values[0] ?? '')}`);
-        }
-        return [{ pg_advisory_xact_lock: '' }];
-      });
+      f.tx.$queryRaw.mockImplementation(
+        async (strings: TemplateStringsArray, ...values: unknown[]) => {
+          const sql = Array.isArray(strings)
+            ? strings.join('')
+            : String(strings);
+          if (sql.includes('pg_advisory_xact_lock')) {
+            events.push(`lock:${String(values[0] ?? '')}`);
+          }
+          return [{ pg_advisory_xact_lock: '' }];
+        },
+      );
       f.userFitnessMetric.findFirst.mockImplementation(async () => {
         events.push('findFirst');
         return { id: 'metric-row-1', value: 220, value2: null };
@@ -792,7 +801,10 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
           const next = new Promise<void>((resolve) => {
             release = resolve;
           });
-          queues.set(key, prev.then(() => next));
+          queues.set(
+            key,
+            prev.then(() => next),
+          );
           await prev;
           return release;
         },
@@ -813,21 +825,24 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
 
       // Intercept Prisma $transaction to release xact locks at tx end.
       const originalTransaction = f.tx;
-      const prismaWithRealLocks = (f.service as unknown as { prisma: any }).prisma;
+      const prismaWithRealLocks = (f.service as unknown as { prisma: any })
+        .prisma;
       prismaWithRealLocks.$transaction = jest.fn(async (cb: any) => {
         const txReleases: Array<() => void> = [];
         const txHeldKeys = new Set<string>();
         const txProxy = {
           ...originalTransaction,
-          $queryRaw: jest.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
-            const key = String(values[0] ?? '');
-            if (!txHeldKeys.has(key)) {
-              const release = await locks.acquire(key);
-              txHeldKeys.add(key);
-              txReleases.push(release);
-            }
-            return [{ pg_advisory_xact_lock: '' }];
-          }),
+          $queryRaw: jest.fn(
+            async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+              const key = String(values[0] ?? '');
+              if (!txHeldKeys.has(key)) {
+                const release = await locks.acquire(key);
+                txHeldKeys.add(key);
+                txReleases.push(release);
+              }
+              return [{ pg_advisory_xact_lock: '' }];
+            },
+          ),
         };
         try {
           return await cb(txProxy);
@@ -869,12 +884,16 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       heldTxLocks.push(releaseSettingsLock);
 
       // Start proposal confirm while settings transaction holds fitness:u-1.
-      const confirmPromise = f.service.confirmProposals('u-1', [delProposal.id]);
+      const confirmPromise = f.service.confirmProposals('u-1', [
+        delProposal.id,
+      ]);
       await new Promise((r) => setTimeout(r, 15));
 
       // Proposal MUST NOT have read or deleted while settings holds the lock.
       expect(f.userFitnessMetric.findFirst).not.toHaveBeenCalled();
-      expect(f.userService.deleteManualFitnessMetricByDate).not.toHaveBeenCalled();
+      expect(
+        f.userService.deleteManualFitnessMetricByDate,
+      ).not.toHaveBeenCalled();
 
       // Settings updates 220W -> 235W and commits.
       dbRow = { id: 'metric-row-1', value: 235, value2: null };
@@ -889,7 +908,9 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
           code: 'VERSION_CONFLICT',
         }),
       ]);
-      expect(f.userService.deleteManualFitnessMetricByDate).not.toHaveBeenCalled();
+      expect(
+        f.userService.deleteManualFitnessMetricByDate,
+      ).not.toHaveBeenCalled();
       expect(dbRow).toEqual({ id: 'metric-row-1', value: 235, value2: null });
     }
 
@@ -921,21 +942,24 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       );
 
       const originalTransaction = f.tx;
-      const prismaWithRealLocks = (f.service as unknown as { prisma: any }).prisma;
+      const prismaWithRealLocks = (f.service as unknown as { prisma: any })
+        .prisma;
       prismaWithRealLocks.$transaction = jest.fn(async (cb: any) => {
         const txReleases: Array<() => void> = [];
         const txHeldKeys = new Set<string>();
         const txProxy = {
           ...originalTransaction,
-          $queryRaw: jest.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
-            const key = String(values[0] ?? '');
-            if (!txHeldKeys.has(key)) {
-              const release = await locks.acquire(key);
-              txHeldKeys.add(key);
-              txReleases.push(release);
-            }
-            return [{ pg_advisory_xact_lock: '' }];
-          }),
+          $queryRaw: jest.fn(
+            async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+              const key = String(values[0] ?? '');
+              if (!txHeldKeys.has(key)) {
+                const release = await locks.acquire(key);
+                txHeldKeys.add(key);
+                txReleases.push(release);
+              }
+              return [{ pg_advisory_xact_lock: '' }];
+            },
+          ),
         };
         try {
           return await cb(txProxy);
@@ -962,7 +986,9 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
         },
       });
 
-      const confirmPromise = f.service.confirmProposals('u-1', [delProposal.id]);
+      const confirmPromise = f.service.confirmProposals('u-1', [
+        delProposal.id,
+      ]);
       await deleteEntered;
 
       // Settings tries to save 235W concurrently, waiting on fitness:u-1.
@@ -1010,7 +1036,9 @@ describe('CoachPendingProposalService (G7/G8 transactional confirmation)', () =>
       message: 'proposalIds must contain between 1 and 100 unique IDs',
     });
 
-    expect(() => parseRequiredProposalIds(undefined)).toThrow(BadRequestException);
+    expect(() => parseRequiredProposalIds(undefined)).toThrow(
+      BadRequestException,
+    );
 
     const confirmProposals = jest.fn(async () => ({
       appliedIds: ['p-1', 'p-2'],

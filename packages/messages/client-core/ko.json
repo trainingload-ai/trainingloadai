@@ -7734,7 +7734,14 @@
       "retryLastRequest": "이전 요청 다시 시도",
       "staleFollowupConfirmTitle": "이전 요청 없이 대기 중인 변경 사항을 적용할까요?",
       "staleFollowupConfirmDescription": "마지막 메시지가 실패하거나 중단되어 현재 대기 중인 변경 사항에 해당 조정이 포함되지 않았습니다. 먼저 이전 요청을 다시 시도하거나 현재 변경 사항을 그대로 적용하세요.",
-      "confirmExistingChangesAnyway": "현재 변경 사항 적용"
+      "confirmExistingChangesAnyway": "현재 변경 사항 적용",
+      "proposalVersionConflict": "확인 전에 대상 기록이 변경되었습니다. 대기 목록을 새로고침했으니 확인 후 다시 시도해 주세요.",
+      "proposalAlreadyApplied": "이 변경 사항은 이미 적용되었습니다. 대기 목록을 새로고침했습니다.",
+      "proposalAlreadyRejected": "이 변경 사항은 이미 철회되었거나 폐기되었습니다. 대기 목록을 새로고침했습니다.",
+      "proposalAlreadySuperseded": "이 변경 사항은 최신 제안으로 대체되었습니다. 대기 목록을 새로고침했습니다.",
+      "proposalTargetWorkoutConflict": "이 워크아웃에는 이미 다른 활동이 연결되어 있습니다. 하나를 선택하고 다른 항목을 철회한 뒤 확인해 주세요.",
+      "proposalNotFound": "이 대기 중인 변경 사항을 더 이상 찾을 수 없습니다. 대기 목록을 새로고침했습니다.",
+      "proposalApplyFailed": "지금은 이 변경 사항을 적용할 수 없습니다. 대기 목록을 새로고침했으니 확인 후 다시 시도해 주세요."
     }
   },
   "RollingPlan": {

@@ -57,7 +57,7 @@ export const planWeekReviewSkill: CoachSkillDef = {
     `- Inspect \`training.data_coverage\` on demand when an empty or zero-load window could reflect incomplete sync, pending processing, or unscored sessions. Never call an unscheduled day without a REST marker a planned rest day.`,
     `- Distinguish missed, moved, future, and completed/linked sessions, and keep recorded facts, planned load, and coaching interpretation separate; skip inspecting every activity when aggregate evidence answers the question.`,
     `- KEEP vs small ADJUST restraint: lead with whether upcoming sessions stay unchanged (KEEP) and why. On solid execution, an isolated minor miss, or mild fatigue, recommend KEEP and never stack catch-up load. Propose one small targeted ADJUST via \`plan.calendar_edit\` only when fatigue, illness/injury, repeated misses, overload, or schedule constraints justify it (check \`loadPreview\`/\`loadGuardrailWarnings\` and \`pmc.projection\`).`,
-    `- Multi-week rhythm: after 2–3 consecutive load-building weeks with rising fatigue, suggest a recovery/deload week; if a macro phase or long-term goal shifts, stage a concise \`## Current goals\` update via \`memory.propose_update\`.`,
+    `- Multi-week rhythm: after 2–3 consecutive load-building weeks with rising fatigue, suggest a recovery/deload week; if a macro phase or long-term goal shifts, update \`## Current goals\` directly via \`memory.propose_update\`.`,
     PLAN_REVIEW_COMPLETION_PROMPT,
     '',
     SCHEDULE_MUTATION_CONTRACT,

@@ -22,14 +22,16 @@ import {
 } from '@prisma/client';
 import {
   ALL_ENTITY_PROPOSAL_DECISION_TYPES,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES,
+  CONFIRMABLE_ENTITY_PROPOSAL_DECISION_TYPES,
   categoryForEntityProposalDecisionType,
   decisionTypeForProposalPayload,
   decisionTypesForCategory,
+  isLegacyMemoryEntityProposal,
   normalizeRequiredProposalIds,
   type ActivityDeleteProposalPayload,
   type ActivityPlanLinkProposalPayload,
   type ActivityPlanUnlinkProposalPayload,
-  type AthleteMemoryProposalPayload,
   type CoachPendingEntityProposal,
   type CoachPendingEntityProposalPayload,
   type CompetitionProposalPayload,
@@ -102,7 +104,7 @@ export class CoachPendingProposalService {
     private readonly activityService: ActivityService,
     private readonly competitionEventService: CompetitionEventService,
     @Optional()
-    private readonly memoryDocuments?: AthleteMemoryDocumentService,
+    private readonly _memoryDocuments?: AthleteMemoryDocumentService,
     @Optional()
     private readonly fitnessApply?: FitnessAssessmentApplyService,
     @Optional()
@@ -110,7 +112,9 @@ export class CoachPendingProposalService {
   ) {}
 
   private async ensureProposalBranch(tx: PrismaTx, userId: string) {
-    const primary = await this.planService.getOrCreatePrimaryPlan(userId, { tx });
+    const primary = await this.planService.getOrCreatePrimaryPlan(userId, {
+      tx,
+    });
     const context = await this.coachContext.ensureContext({
       userId,
       planId: primary.plan.id,
@@ -260,7 +264,9 @@ export class CoachPendingProposalService {
           select: { id: true, payload: true },
         });
         const duplicateIds = siblings
-          .filter((item) => parseEnvelope(item.payload)?.dedupeKey === args.dedupeKey)
+          .filter(
+            (item) => parseEnvelope(item.payload)?.dedupeKey === args.dedupeKey,
+          )
           .map((item) => item.id);
         if (duplicateIds.length) {
           await tx.coachDecision.updateMany({
@@ -290,7 +296,7 @@ export class CoachPendingProposalService {
     const rows = await this.prisma.coachDecision.findMany({
       where: {
         state: CoachDecisionState.PROPOSED,
-        decisionType: { in: [...ALL_ENTITY_PROPOSAL_DECISION_TYPES] },
+        decisionType: { in: [...CONFIRMABLE_ENTITY_PROPOSAL_DECISION_TYPES] },
         context: { userId },
       },
       orderBy: { createdAt: 'asc' },
@@ -298,10 +304,16 @@ export class CoachPendingProposalService {
     });
     return rows
       .map((row) => this.toDto(row))
-      .filter((item): item is CoachPendingEntityProposal => item !== null);
+      .filter(
+        (item): item is CoachPendingEntityProposal =>
+          item !== null && !isLegacyMemoryEntityProposal(item),
+      );
   }
 
-  async withdrawProposal(userId: string, proposalId: string): Promise<{ id: string; withdrawn: boolean }> {
+  async withdrawProposal(
+    userId: string,
+    proposalId: string,
+  ): Promise<{ id: string; withdrawn: boolean }> {
     return this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       const row = await tx.coachDecision.findUnique({
@@ -314,6 +326,12 @@ export class CoachPendingProposalService {
         !categoryForEntityProposalDecisionType(row.decisionType)
       ) {
         throw new NotFoundException('Pending proposal not found');
+      }
+      if (
+        row.decisionType === COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory &&
+        row.state !== CoachDecisionState.PROPOSED
+      ) {
+        return { id: row.id, withdrawn: true };
       }
       const updated = await tx.coachDecision.updateMany({
         where: {
@@ -577,6 +595,36 @@ export class CoachPendingProposalService {
         };
       }
 
+      // Athlete memory is now maintained automatically without UI confirmation.
+      // Gracefully retire any legacy PROPOSED memory proposal submitted by older
+      // clients or stale caches without throwing VERSION_CONFLICT or blocking
+      // other valid proposals in the same confirmation batch.
+      if (
+        row.decisionType === COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory ||
+        proposal.payload.kind === 'athlete_memory_update'
+      ) {
+        if (row.state === CoachDecisionState.PROPOSED) {
+          await tx.coachDecision.updateMany({
+            where: {
+              id: proposal.id,
+              state: CoachDecisionState.PROPOSED,
+              context: { userId },
+            },
+            data: {
+              state: CoachDecisionState.SUPERSEDED,
+            },
+          });
+        }
+        return {
+          id: proposal.id,
+          category: 'memory' as const,
+          status: 'APPLIED' as const,
+          code: 'LEGACY_MEMORY_PROPOSAL_RETIRED',
+          message:
+            'Athlete memory is now maintained automatically; retired legacy pending proposal.',
+        };
+      }
+
       if (row.state !== CoachDecisionState.PROPOSED) {
         if (row.state === CoachDecisionState.APPLIED) {
           return {
@@ -606,40 +654,6 @@ export class CoachPendingProposalService {
       }
 
       try {
-        if (proposal.payload.kind === 'athlete_memory_update') {
-          const cb = await this.applyMemoryProposalInTransaction(
-            tx,
-            userId,
-            proposal.payload,
-          );
-          if (cb) postCommitCallbacks.push(cb);
-
-          const claimed = await tx.coachDecision.updateMany({
-            where: {
-              id: proposal.id,
-              state: CoachDecisionState.PROPOSED,
-              context: { userId },
-            },
-            data: {
-              state: CoachDecisionState.APPLIED,
-              approvedBy: userId,
-              approvedAt: new Date(),
-              appliedAt: new Date(),
-            },
-          });
-          if (claimed.count !== 1) {
-            throw new ConflictException({
-              code: 'ALREADY_REJECTED',
-              message: 'Proposal state changed before completion',
-            });
-          }
-          return {
-            id: proposal.id,
-            category: proposal.category,
-            status: 'APPLIED' as const,
-          };
-        }
-
         const claimed = await tx.coachDecision.updateMany({
           where: {
             id: proposal.id,
@@ -754,8 +768,9 @@ export class CoachPendingProposalService {
         };
       } catch (err) {
         if (err && typeof err === 'object' && resolvedCategory) {
-          (err as { proposalCategory?: PendingProposalCategory }).proposalCategory =
-            resolvedCategory;
+          (
+            err as { proposalCategory?: PendingProposalCategory }
+          ).proposalCategory = resolvedCategory;
         }
         throw err;
       }
@@ -1155,10 +1170,10 @@ export class CoachPendingProposalService {
         : undefined;
     const targetIsSwappedInBatch = Boolean(
       payload.replacedActivityHashId &&
-        (alreadyDetachedOnTarget?.has(payload.replacedActivityHashId) ||
-          batchState?.batchSwapReleasedByWorkout
-            .get(payload.workoutId)
-            ?.has(payload.replacedActivityHashId)),
+      (alreadyDetachedOnTarget?.has(payload.replacedActivityHashId) ||
+        batchState?.batchSwapReleasedByWorkout
+          .get(payload.workoutId)
+          ?.has(payload.replacedActivityHashId)),
     );
 
     const linked = await this.planService.replaceActivityPlanLinkByHash(
@@ -1289,42 +1304,5 @@ export class CoachPendingProposalService {
         );
     }
     return undefined;
-  }
-
-  private async applyMemoryProposalInTransaction(
-    tx: PrismaTx,
-    userId: string,
-    payload: AthleteMemoryProposalPayload,
-  ): Promise<(() => Promise<void>) | undefined> {
-    if (!this.memoryDocuments) {
-      throw new Error('Athlete memory document service is unavailable');
-    }
-    if (
-      typeof this.memoryDocuments.isEnabled === 'function' &&
-      !(await this.memoryDocuments.isEnabled(userId, tx))
-    ) {
-      throw new Error('Athlete memory is disabled');
-    }
-    // Atomically update athlete.md in the same transaction as CoachDecision
-    // (fixed lock order: userId -> athlete-memory-document), preserving
-    // unrelated provenance and in-flight background extraction jobs.
-    if (typeof this.memoryDocuments.applyExplicitProposal === 'function') {
-      await this.memoryDocuments.applyExplicitProposal(
-        { userId, payload },
-        { tx },
-      );
-    } else {
-      await this.memoryDocuments.save(
-        {
-          userId,
-          markdown: payload.afterMarkdown,
-          expectedVersion: payload.expectedDocumentVersion,
-        },
-        { tx, preserveProvenance: true },
-      );
-    }
-    return typeof this.memoryDocuments.notifyChanged === 'function'
-      ? () => this.memoryDocuments!.notifyChanged(userId, 'CORRECTED')
-      : undefined;
   }
 }

@@ -8352,7 +8352,14 @@
       "retryLastRequest": "先重试上一条",
       "staleFollowupConfirmTitle": "确认应用不含上一条要求的变更？",
       "staleFollowupConfirmDescription": "上一条补充要求未能完成，当前待确认变更不包含该修改。建议先重试上一条要求，或确认仍要应用当前已有变更。",
-      "confirmExistingChangesAnyway": "仍要应用当前变更"
+      "confirmExistingChangesAnyway": "仍要应用当前变更",
+      "proposalVersionConflict": "相关记录在确认前已发生变化，已刷新待确认列表，请核对后重试。",
+      "proposalAlreadyApplied": "该变更已应用，已刷新待确认列表。",
+      "proposalAlreadyRejected": "该变更已被撤回或放弃，已刷新待确认列表。",
+      "proposalAlreadySuperseded": "该变更已被更新的提案替代，已刷新待确认列表。",
+      "proposalTargetWorkoutConflict": "该课表已关联其他活动，请先保留一项并撤回另一项后再确认。",
+      "proposalNotFound": "该待确认变更已不存在或已过期，已刷新待确认列表。",
+      "proposalApplyFailed": "暂时无法应用该项变更，已刷新待确认列表，请核对后重试。"
     }
   },
   "RollingPlan": {

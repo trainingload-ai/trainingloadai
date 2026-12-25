@@ -7735,7 +7735,14 @@
       "retryLastRequest": "Reintentar última solicitud",
       "staleFollowupConfirmTitle": "¿Aplicar los cambios pendientes sin tu última solicitud?",
       "staleFollowupConfirmDescription": "Tu último mensaje falló o se interrumpió, por lo que estos cambios pendientes no incluyen ese ajuste. Reintenta primero tu última solicitud o confirma para aplicar los cambios actuales.",
-      "confirmExistingChangesAnyway": "Aplicar cambios actuales"
+      "confirmExistingChangesAnyway": "Aplicar cambios actuales",
+      "proposalVersionConflict": "El registro subyacente cambió antes de confirmar. Se ha actualizado la lista pendiente; revísala e inténtalo de nuevo.",
+      "proposalAlreadyApplied": "Este cambio ya se aplicó. Se ha actualizado la lista pendiente.",
+      "proposalAlreadyRejected": "Este cambio ya se retiró o descartó. Se ha actualizado la lista pendiente.",
+      "proposalAlreadySuperseded": "Este cambio fue reemplazado por una actualización más reciente. Se ha actualizado la lista pendiente.",
+      "proposalTargetWorkoutConflict": "Ya hay otra actividad vinculada a esta sesión. Elige una y retira la otra antes de confirmar.",
+      "proposalNotFound": "Este cambio pendiente ya no está disponible. Se ha actualizado la lista.",
+      "proposalApplyFailed": "No se pudo aplicar este cambio en este momento. Se ha actualizado la lista pendiente; revísala e inténtalo de nuevo."
     }
   },
   "RollingPlan": {

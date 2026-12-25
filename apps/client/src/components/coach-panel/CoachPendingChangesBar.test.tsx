@@ -105,21 +105,16 @@ const SAMPLE_PROPOSALS: CoachPendingEntityProposal[] = [
     createdAt: "2026-12-09T10:00:00.000Z",
   },
   {
-    id: "prop-memory-1",
-    category: "memory",
-    decisionType: "ENTITY_ATHLETE_MEMORY_UPDATE",
+    id: "prop-marker-1",
+    category: "dayMarkers",
+    decisionType: "ENTITY_DAY_MARKER_UPDATE",
     state: "PROPOSED",
-    summary: "Record mild left knee soreness",
+    summary: "Mark Dec 22 as REST",
     payload: {
-      kind: "athlete_memory_update",
-      operation: "UPDATE",
-      summary: "Record mild left knee soreness",
-      section: "Injury & Constraints",
-      expectedDocumentVersion: 4,
-      beforeMarkdown: "# Athlete\n- Healthy",
-      afterMarkdown: "# Athlete\n- Mild left knee soreness on stairs",
-      removedLines: ["- Healthy"],
-      addedLines: ["- Mild left knee soreness on stairs"],
+      kind: "day_marker_update",
+      dates: ["2026-12-22"],
+      type: "REST",
+      note: "Recovery day before long run",
     },
     createdAt: "2026-12-09T10:01:00.000Z",
   },
@@ -188,19 +183,19 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     fireEvent.click(summaryBtn);
 
     // Verify all 3 category group headings appear because groups.length > 1
+    expect(screen.getByText("Calendar markers (1)")).toBeTruthy();
     expect(screen.getByText("Fitness metrics (1)")).toBeTruthy();
     expect(screen.getByText("Competitions (1)")).toBeTruthy();
-    expect(screen.getByText("Memory (1)")).toBeTruthy();
 
-    // Clicking Memory row invokes openLocal with athlete_memory target
+    // Clicking Day marker row invokes openLocal with calendar target
     fireEvent.click(
-      screen.getByRole("button", { name: /^Update Record mild left knee soreness/i }),
+      screen.getByRole("button", { name: /^Update 2026-12-22/i }),
     );
     expect(openLocal).toHaveBeenCalledWith(
-      "pending-proposal:prop-memory-1",
-      "Memory",
+      "pending-proposal:prop-marker-1",
+      "Calendar markers",
       expect.anything(),
-      { kind: "athlete_memory" },
+      { kind: "day_markers", date: "2026-12-22" },
     );
 
     // Single-item withdraw calls DELETE for just that proposal
@@ -218,7 +213,7 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     await waitFor(() => {
       expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
         "prop-metric-1",
-        "prop-memory-1",
+        "prop-marker-1",
         "prop-comp-1",
       ]);
     });
@@ -401,7 +396,7 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     // Clicking a proposal row in page mode opens its Tier 2 Radix Dialog portal
     fireEvent.click(
       screen.getByRole("button", {
-        name: /^Update Record mild left knee soreness/i,
+        name: /^Update 2026-12-22/i,
       }),
     );
 
@@ -487,8 +482,11 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     });
     fireEvent.click(summaryBtn);
 
-    // Chinese Memory group title — zero English "Memory" leak
-    expect(screen.getByText("记忆 (1)")).toBeTruthy();
+    // Localized Chinese group titles — memory group is no longer shown in confirmation bar
+    expect(screen.getByText("日历状态 (1)")).toBeTruthy();
+    expect(screen.getByText("体能指标 (1)")).toBeTruthy();
+    expect(screen.getByText("赛事 (1)")).toBeTruthy();
+    expect(screen.queryByText(/记忆 \(/)).toBeNull();
     expect(screen.queryByText(/Memory/i)).toBeNull();
     expect(screen.getByText("活动 (2)")).toBeTruthy();
 
@@ -2261,6 +2259,185 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     });
     expect(JSON.stringify(sendMessage.mock.calls[0][0])).toContain(
       "Target workout revision changed concurrently",
+    );
+  });
+
+  it("filters legacy memory proposals out of CoachPendingChangesBar and never submits them", async () => {
+    const legacyMemoryProposal: CoachPendingEntityProposal = {
+      id: "prop-legacy-memory-1",
+      category: "memory",
+      decisionType: "ENTITY_ATHLETE_MEMORY_UPDATE",
+      state: "PROPOSED",
+      summary: "Legacy memory update",
+      payload: {
+        kind: "athlete_memory_update",
+        operation: "UPDATE",
+        summary: "Legacy memory update",
+        section: "Current goals",
+        expectedDocumentVersion: 4,
+        beforeMarkdown: "# Athlete",
+        afterMarkdown: "# Athlete\n- Sub-90 half",
+        addedLines: ["- Sub-90 half"],
+        removedLines: [],
+      },
+      createdAt: "2026-12-09T10:01:00.000Z",
+    };
+
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([
+      SAMPLE_PROPOSALS[0],
+      legacyMemoryProposal,
+    ]);
+    mocks.confirmPendingEntityProposals.mockResolvedValue({
+      appliedIds: [SAMPLE_PROPOSALS[0].id],
+      failed: [],
+    });
+
+    renderBar();
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(1\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    expect(screen.queryByText(/Memory/i)).toBeNull();
+    expect(screen.queryByText(/Legacy memory update/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await waitFor(() => {
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+        SAMPLE_PROPOSALS[0].id,
+      ]);
+    });
+  });
+
+  it.each([
+    {
+      code: "VERSION_CONFLICT",
+      category: "competitions" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalVersionConflict,
+    },
+    {
+      code: "ALREADY_APPLIED",
+      category: "metrics" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalAlreadyApplied,
+    },
+    {
+      code: "ALREADY_REJECTED",
+      category: "dayMarkers" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalAlreadyRejected,
+    },
+    {
+      code: "ALREADY_SUPERSEDED",
+      category: "metrics" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalAlreadySuperseded,
+    },
+    {
+      code: "TARGET_WORKOUT_CONFLICT",
+      category: "activities" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalTargetWorkoutConflict,
+    },
+    {
+      code: "NOT_FOUND",
+      category: "competitions" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalNotFound,
+    },
+    {
+      code: "APPLY_FAILED",
+      category: "competitions" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalApplyFailed,
+    },
+  ])(
+    "preserves structured entity proposal error code $code without misreporting CalendarMove.workingDraft.failed",
+    async ({ code, category, expectedToast }) => {
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+      mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+      mocks.confirmPendingEntityProposals.mockResolvedValue({
+        appliedIds: [],
+        results: [
+          {
+            id: SAMPLE_PROPOSALS[0].id,
+            category,
+            status: code === "VERSION_CONFLICT" ? "CONFLICT" : "FAILED",
+            code,
+            message: `Server error ${code}`,
+          },
+        ],
+        failed: [
+          {
+            id: SAMPLE_PROPOSALS[0].id,
+            category,
+            code,
+            message: `Server error ${code}`,
+          },
+        ],
+      });
+
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+      render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <QueryClientProvider client={client}>
+            <CoachPendingChangesBar enabled />
+          </QueryClientProvider>
+        </NextIntlClientProvider>,
+      );
+
+      const confirmBtn = await screen.findByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+      });
+      fireEvent.click(confirmBtn);
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(expectedToast);
+      });
+      expect(toast.error).not.toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.failed,
+      );
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ["coach-pending-entity-proposals"],
+      });
+    },
+  );
+
+  it("reports proposalAlreadyRejected instead of workingDraft.failed when withdrawing a proposal returns withdrawn=false", async () => {
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.withdrawPendingEntityProposal.mockResolvedValue({
+      id: SAMPLE_PROPOSALS[0].id,
+      withdrawn: false,
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /待确认变更 \(1\)/,
+    });
+    fireEvent.click(summaryBtn);
+
+    const undoBtn = screen.getByRole("button", {
+      name: /撤销这项变更/,
+    });
+    fireEvent.click(undoBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.proposalAlreadyRejected,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.failed,
     );
   });
 });

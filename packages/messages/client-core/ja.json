@@ -7734,7 +7734,14 @@
       "retryLastRequest": "直前のリクエストを再試行",
       "staleFollowupConfirmTitle": "直前のリクエストを含めずに変更を適用しますか？",
       "staleFollowupConfirmDescription": "直前のメッセージが失敗または中断されたため、現在の保留中の変更にはその調整が含まれていません。先に直前のリクエストを再試行するか、現在の変更をそのまま適用してください。",
-      "confirmExistingChangesAnyway": "現在の変更を適用"
+      "confirmExistingChangesAnyway": "現在の変更を適用",
+      "proposalVersionConflict": "確認前に対象データが変更されました。保留リストを更新しましたので、確認のうえ再度お試しください。",
+      "proposalAlreadyApplied": "この変更はすでに適用されています。保留リストを更新しました。",
+      "proposalAlreadyRejected": "この変更はすでに取り消されたか破棄されています。保留リストを更新しました。",
+      "proposalAlreadySuperseded": "この変更は新しい提案で置き換えられました。保留リストを更新しました。",
+      "proposalTargetWorkoutConflict": "このワークアウトには別のアクティビティがすでに紐付けられています。一方を残し、もう一方を取り消してから確認してください。",
+      "proposalNotFound": "この保留中の変更は利用できなくなりました。保留リストを更新しました。",
+      "proposalApplyFailed": "現在この変更を適用できません。保留リストを更新しましたので、確認のうえ再度お試しください。"
     }
   },
   "RollingPlan": {

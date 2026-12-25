@@ -8,48 +8,86 @@ import {
 import { CoachPendingProposalService } from '../../coach-pending-proposal.service';
 import { MemoryDocumentConflictError } from '@/athlete-memory/domain/memory-document';
 
-describe('M01/M03/S13 Memory privacy, prompt redaction, and explicit proposal guards', () => {
-  it('M01: blocks memory.propose_update admission, permissions, and execution when memory is disabled', async () => {
+describe('M01/M03/S13 Memory privacy, direct auto-maintenance, and legacy proposal compatibility', () => {
+  it('M01: blocks memory.propose_update admission, permissions, and execution when memory is disabled or account deletion is pending', async () => {
+    const applyDirectUpdate = jest.fn();
     const read = jest.fn(async () => ({
       markdown: '- Secret A',
       version: 2,
       timing: [],
     }));
-    const createProposal = jest.fn();
-    const ctx = {
+    const disabledCtx = {
       session: { user: { id: 'u-1' } },
       athleteMemoryPreferences: {
         isEnabled: jest.fn(async () => false),
       },
       athleteMemoryDocuments: {
         read,
+        applyDirectUpdate,
         isEnabled: jest.fn(async () => false),
-      },
-      pendingProposals: {
-        createProposal,
       },
     } as never;
 
-    await expect(memoryProposeUpdateTool.isEnabled!(ctx)).resolves.toBe(false);
+    await expect(memoryProposeUpdateTool.isEnabled!(disabledCtx)).resolves.toBe(
+      false,
+    );
     await expect(
-      memoryProposeUpdateTool.checkPermissions!(ctx, {
+      memoryProposeUpdateTool.checkPermissions!(disabledCtx, {
         operation: 'UPDATE',
         summary: 'Add B',
         addLines: ['- Secret B'],
       }),
     ).resolves.toMatchObject({ ok: false, code: 'MEMORY_DISABLED' });
     await expect(
-      memoryProposeUpdateTool.execute(ctx, {
+      memoryProposeUpdateTool.execute(disabledCtx, {
         operation: 'UPDATE',
         summary: 'Add B',
         addLines: ['- Secret B'],
       }),
     ).rejects.toThrow('disabled');
     expect(read).not.toHaveBeenCalled();
-    expect(createProposal).not.toHaveBeenCalled();
+    expect(applyDirectUpdate).not.toHaveBeenCalled();
+
+    const deletingCtx = {
+      session: { user: { id: 'u-del' } },
+      users: {
+        users: () => ({
+          findUnique: jest.fn(async () => ({
+            accountDeletionRequestedAt: new Date('2026-12-20T00:00:00.000Z'),
+          })),
+        }),
+      },
+      athleteMemoryPreferences: {
+        isEnabled: jest.fn(async () => true),
+      },
+      athleteMemoryDocuments: {
+        read,
+        applyDirectUpdate,
+        isEnabled: jest.fn(async () => true),
+      },
+    } as never;
+
+    await expect(memoryProposeUpdateTool.isEnabled!(deletingCtx)).resolves.toBe(
+      false,
+    );
+    await expect(
+      memoryProposeUpdateTool.checkPermissions!(deletingCtx, {
+        operation: 'UPDATE',
+        summary: 'Add B',
+        addLines: ['- Secret B'],
+      }),
+    ).resolves.toMatchObject({ ok: false, code: 'ACCOUNT_DELETION_PENDING' });
+    await expect(
+      memoryProposeUpdateTool.execute(deletingCtx, {
+        operation: 'UPDATE',
+        summary: 'Add B',
+        addLines: ['- Secret B'],
+      }),
+    ).rejects.toThrow('Account deletion is pending');
+    expect(applyDirectUpdate).not.toHaveBeenCalled();
   });
 
-  it('M01: filters memory proposals out of currentCourseChanges when disabled and strips full before/after markdown when enabled', async () => {
+  it('M01: always excludes legacy memory proposals from currentCourseChanges regardless of preference state', async () => {
     const memoryProposal = {
       id: 'prop-mem-1',
       category: 'memory' as const,
@@ -94,31 +132,22 @@ describe('M01/M03/S13 Memory privacy, prompt redaction, and explicit proposal gu
       },
     };
 
-    // When memory is disabled: memory proposal is completely excluded from prompt
-    const disabledSnapshot = await readCurrentCourseChanges({
-      ...baseCtx,
-      athleteMemoryPreferences: { isEnabled: jest.fn(async () => false) },
-    } as never);
-    const disabledPrompt = currentCourseChangesPrompt(disabledSnapshot);
-    expect(disabledSnapshot?.pendingEntityProposals).toHaveLength(1);
-    expect(disabledSnapshot?.pendingEntityProposals[0]?.id).toBe('prop-dm-1');
-    expect(disabledPrompt).not.toContain('CONFIDENTIAL_BEFORE_A');
-    expect(disabledPrompt).not.toContain('Sunday long run');
-
-    // When memory is enabled: full beforeMarkdown/afterMarkdown are stripped, only summary & diff remain
-    const enabledSnapshot = await readCurrentCourseChanges({
-      ...baseCtx,
-      athleteMemoryPreferences: { isEnabled: jest.fn(async () => true) },
-    } as never);
-    const enabledPrompt = currentCourseChangesPrompt(enabledSnapshot);
-    expect(enabledSnapshot?.pendingEntityProposals).toHaveLength(2);
-    expect(enabledPrompt).not.toContain('CONFIDENTIAL_BEFORE_A');
-    expect(enabledPrompt).not.toContain('beforeMarkdown');
-    expect(enabledPrompt).not.toContain('afterMarkdown');
-    expect(enabledPrompt).toContain('- Sunday long run');
+    for (const memoryEnabled of [false, true]) {
+      const snapshot = await readCurrentCourseChanges({
+        ...baseCtx,
+        athleteMemoryPreferences: {
+          isEnabled: jest.fn(async () => memoryEnabled),
+        },
+      } as never);
+      const prompt = currentCourseChangesPrompt(snapshot);
+      expect(snapshot?.pendingEntityProposals).toHaveLength(1);
+      expect(snapshot?.pendingEntityProposals[0]?.id).toBe('prop-dm-1');
+      expect(prompt).not.toContain('CONFIDENTIAL_BEFORE_A');
+      expect(prompt).not.toContain('Sunday long run');
+    }
   });
 
-  it('M01/M03: confirmProposals blocks memory write when disabled and returns VERSION_CONFLICT when applyExplicitProposal detects expired baseline drift', async () => {
+  it('retires legacy PROPOSED memory proposals gracefully on confirmProposals without touching athlete.md or throwing VERSION_CONFLICT', async () => {
     const stored = [
       {
         id: 'prop-mem-1',
@@ -148,18 +177,29 @@ describe('M01/M03/S13 Memory privacy, prompt redaction, and explicit proposal gu
     const tx: any = {
       $executeRaw: jest.fn(async () => 1),
       coachDecision: {
-        findMany: jest.fn(async () => stored),
-        findFirst: jest.fn(async () => ({ id: 'prop-mem-1' })),
+        findMany: jest.fn(async () => []),
         findUnique: jest.fn(async ({ where }: { where: { id: string } }) => {
           const found = stored.find((row) => row.id === where.id);
           return found ? { ...found, context: { userId: found.userId } } : null;
         }),
-        updateMany: jest.fn(async () => ({ count: 1 })),
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          let count = 0;
+          for (const row of stored) {
+            if (row.id === where.id && row.state === where.state) {
+              row.state = data.state;
+              count += 1;
+            }
+          }
+          return { count };
+        }),
       },
     };
-    const prisma: any = { ...tx, $transaction: jest.fn(async (cb: any) => cb(tx)) };
-    const isEnabled = jest.fn(async () => false);
+    const prisma: any = {
+      ...tx,
+      $transaction: jest.fn(async (cb: any) => cb(tx)),
+    };
     const applyExplicitProposal = jest.fn();
+    const save = jest.fn();
     const service = new CoachPendingProposalService(
       prisma,
       {} as never,
@@ -167,96 +207,108 @@ describe('M01/M03/S13 Memory privacy, prompt redaction, and explicit proposal gu
       {} as never,
       {} as never,
       {} as never,
-      { isEnabled, applyExplicitProposal, save: jest.fn() } as never,
+      {
+        isEnabled: jest.fn(async () => false),
+        applyExplicitProposal,
+        save,
+      } as never,
       {} as never,
     );
 
-    const disabledRes = await service.confirmProposals('u-1', ['prop-mem-1']);
-    expect(disabledRes.appliedIds).toEqual([]);
-    expect(disabledRes.failed).toEqual([
+    const res = await service.confirmProposals('u-1', ['prop-mem-1']);
+    expect(res.appliedIds).toEqual(['prop-mem-1']);
+    expect(res.failed).toEqual([]);
+    expect(res.results).toEqual([
       expect.objectContaining({
         id: 'prop-mem-1',
         category: 'memory',
-        message: expect.stringContaining('disabled'),
+        status: 'APPLIED',
+        code: 'LEGACY_MEMORY_PROPOSAL_RETIRED',
       }),
     ]);
+    expect(stored[0].state).toBe(CoachDecisionState.SUPERSEDED);
     expect(applyExplicitProposal).not.toHaveBeenCalled();
-
-    // Now memory is enabled, but M03 detects expired temporary entry drift
-    isEnabled.mockResolvedValueOnce(true);
-    applyExplicitProposal.mockRejectedValueOnce(
-      new MemoryDocumentConflictError(
-        'Memory document baseline or timing conflict; review refreshed diff (+1/-0)',
-        {
-          currentVersion: 4,
-          beforeMarkdown: '',
-          afterMarkdown: '- Sunday long run',
-          addedLines: ['- Sunday long run'],
-          removedLines: [],
-        },
-      ),
-    );
-    const conflictRes = await service.confirmProposals('u-1', ['prop-mem-1']);
-    expect(conflictRes.appliedIds).toEqual([]);
-    expect(conflictRes.failed).toEqual([
-      expect.objectContaining({
-        id: 'prop-mem-1',
-        category: 'memory',
-        code: 'VERSION_CONFLICT',
-      }),
-    ]);
+    expect(save).not.toHaveBeenCalled();
   });
 
-  it('S13: memory.propose_update attaches sourceMessageId and marks pending extraction job skipped', async () => {
+  it('S13: memory.propose_update writes directly with sourceMessageId, retries on concurrent version conflict, and returns NO_OP idempotently when already present', async () => {
     const updateMany = jest.fn(async () => ({ count: 1 }));
-    const createProposal = jest.fn(async (args: any) => ({
-      id: 'prop-s13-1',
-      category: 'memory',
-      decisionType: 'ENTITY_ATHLETE_MEMORY_UPDATE',
-      state: 'PROPOSED',
-      summary: args.summary,
-      payload: args.payload,
-      createdAt: '2026-12-13T00:00:00.000Z',
-    }));
-    const res = await memoryProposeUpdateTool.execute(
-      {
-        session: { user: { id: 'u-1' } },
-        currentUserMessageId: 'msg-explicit-1',
-        athleteMemoryPreferences: { isEnabled: jest.fn(async () => true) },
-        athleteMemoryDocuments: {
-          read: jest.fn(async () => ({
-            markdown: '# Athlete memory',
-            version: 2,
-            timing: [],
-          })),
-        },
-        pendingProposals: { createProposal },
-        prisma: { aiCoachMemoryExtractionJob: { updateMany } },
-      } as never,
-      {
-        operation: 'UPDATE',
-        summary: 'No Wednesday training',
-        addLines: ['- Cannot train on Wednesdays'],
-      },
-    );
-
-    expect(res.proposal.payload).toMatchObject({
-      sourceMessageId: 'msg-explicit-1',
-      baseTiming: [],
+    let version = 2;
+    let markdown = '# Athlete memory\n\n## Preferences and regular constraints';
+    const read = jest.fn(async () => ({ markdown, version, timing: [] }));
+    let failFirstSave = true;
+    const save = jest.fn(async ({ markdown: nextMd, expectedVersion }: any) => {
+      if (failFirstSave) {
+        failFirstSave = false;
+        version = 3;
+        markdown =
+          '# Athlete memory\n\n## Preferences and regular constraints\n- Prefers morning runs';
+        throw new MemoryDocumentConflictError(
+          'Memory document version conflict',
+        );
+      }
+      expect(expectedVersion).toBe(3);
+      markdown = nextMd;
+      version = expectedVersion + 1;
+      return { markdown, version, timing: [] };
     });
+    const createProposal = jest.fn();
+
+    const ctx = {
+      session: { user: { id: 'u-1' } },
+      currentUserMessageId: 'msg-direct-1',
+      athleteMemoryPreferences: { isEnabled: jest.fn(async () => true) },
+      athleteMemoryDocuments: { read, save },
+      pendingProposals: { createProposal },
+      prisma: { aiCoachMemoryExtractionJob: { updateMany } },
+    } as never;
+
+    const res = await memoryProposeUpdateTool.execute(ctx, {
+      operation: 'UPDATE',
+      summary: 'No Wednesday training',
+      addLines: ['- Cannot train on Wednesdays'],
+    });
+
+    expect(res).toMatchObject({
+      kind: 'athlete_memory_updated',
+      status: 'APPLIED',
+      category: 'memory',
+      documentVersion: 4,
+      addedLines: ['- Cannot train on Wednesdays'],
+    });
+    expect(createProposal).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(markdown).toContain('- Prefers morning runs');
+    expect(markdown).toContain('- Cannot train on Wednesdays');
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           userId: 'u-1',
-          sourceMessageId: 'msg-explicit-1',
+          sourceMessageId: 'msg-direct-1',
         }),
         data: expect.objectContaining({
           status: 'SUCCEEDED',
           decisionJson: expect.objectContaining({
             operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+            reason: 'DIRECT_MEMORY_UPDATE',
           }),
         }),
       }),
     );
+
+    // Repeating the same fact returns NO_OP without incrementing version
+    const repeat = await memoryProposeUpdateTool.execute(ctx, {
+      operation: 'UPDATE',
+      summary: 'No Wednesday training',
+      addLines: ['- Cannot train on Wednesdays'],
+    });
+    expect(repeat).toMatchObject({
+      kind: 'athlete_memory_updated',
+      status: 'NO_OP',
+      documentVersion: 4,
+      addedLines: [],
+      removedLines: [],
+    });
+    expect(save).toHaveBeenCalledTimes(2);
   });
 });
