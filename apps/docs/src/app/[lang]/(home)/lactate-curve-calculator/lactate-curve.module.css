@@ -12,6 +12,9 @@
   line-height: 1.5;
 }
 .exampleRecording summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   font-size: 0.8rem;
   color: var(--muted-foreground);
@@ -173,7 +176,10 @@
   background: var(--lactate-zone-2);
 }
 .thresholdBasis button {
-  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-size: 0.75rem;
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -201,6 +207,9 @@
   color: var(--muted-foreground);
 }
 .inputGuide summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
 }
 .inputGuide p {
@@ -484,6 +493,9 @@
   line-height: 1.8;
 }
 .bibliography summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   width: fit-content;
   font-weight: 550;
   cursor: pointer;
@@ -524,9 +536,17 @@
 }
 .check {
   display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  font-size: 0.8rem;
+  align-items: center;
+  min-block-size: 2.75rem;
+  gap: var(--tl-space-three);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.check input[type="checkbox"] {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
 }
 .error {
   color: var(--destructive);
@@ -945,7 +965,7 @@
   font-weight: 650;
 }
 .methodButton span {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--lactate-zone-1);
   white-space: nowrap;
@@ -999,6 +1019,9 @@
   padding-top: 1.2rem;
 }
 .diagnostics summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   font-size: 0.85rem;
   font-weight: 550;
   cursor: pointer;
@@ -1068,6 +1091,9 @@
   gap: 1rem;
 }
 .protocol summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 500;
@@ -1217,7 +1243,7 @@
     height: 290px;
   }
   .actions > button {
-    min-height: 36px;
+    min-height: 2.75rem;
   }
 }
 @media print {

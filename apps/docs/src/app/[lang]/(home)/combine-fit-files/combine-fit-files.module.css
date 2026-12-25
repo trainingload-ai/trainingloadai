@@ -6,9 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -71,9 +69,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
   .workbench {
     grid-template-columns: minmax(0, 1fr) minmax(0, 22.5rem);
     gap: 1.5rem;
@@ -83,7 +78,7 @@
 .panel {
   display: grid;
   gap: 1.15rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
   min-width: 0;
@@ -199,7 +194,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  padding: 0.75rem 0.9rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-compact);
   border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border));
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
@@ -226,7 +221,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.75rem;
-  padding: 0.95rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--card);
@@ -403,7 +398,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  padding: 0.78rem 0.88rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--card);
@@ -451,7 +446,7 @@
 .summaryCard {
   display: grid;
   gap: 1rem;
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   border: 0;
   background: var(--card);
@@ -487,7 +482,7 @@
 .metricCell {
   display: grid;
   gap: 0.15rem;
-  padding: 0.65rem 0.75rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-compact);
   background: var(--secondary);
 }
@@ -514,7 +509,7 @@
 }
 
 .emptyState {
-  padding: 1rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-control);
   background: var(--card);
   border: 0;
@@ -561,7 +556,7 @@
   display: grid;
   gap: 0.45rem;
   align-content: start;
-  padding: 1.1rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
 }
@@ -614,7 +609,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--secondary);
@@ -652,5 +647,17 @@
   .iconButton,
   .relatedCard {
     transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .segmentItem,
+  .summaryCard,
+  .emptyState,
+  .infoCard,
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

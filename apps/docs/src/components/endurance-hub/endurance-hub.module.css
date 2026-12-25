@@ -12,16 +12,7 @@
 }
 
 .shell {
-  max-width: 1132px;
-  inline-size: 100%;
-  margin-inline: auto;
-  padding-inline: var(--tl-space-four);
-}
-
-@media (min-width: 768px) {
-  .shell {
-    padding-inline: var(--tl-space-six);
-  }
+  composes: toolShell from "../page-shell.module.css";
 }
 
 .bleed {
@@ -431,7 +422,7 @@
   flex: none;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.375rem;
+  min-height: 2.75rem;
   padding-inline: 1.125rem;
   border-radius: var(--tl-radius-full);
   font-size: 0.875rem;

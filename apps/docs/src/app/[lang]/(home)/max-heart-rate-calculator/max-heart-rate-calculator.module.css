@@ -32,11 +32,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .heroSolo {
@@ -84,15 +80,20 @@
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.35rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-five);
 }
 
-.jumpItem,
+.jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
+  color: var(--hr-muted);
+}
+
 .inlineLink,
 .relatedLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.5rem;
   color: var(--hr-muted);
   font-size: 0.84rem;
   font-weight: 550;
@@ -513,7 +514,14 @@
 
 .formulaCard,
 .zoneCard {
-  padding: 1rem 1.05rem;
+  padding: var(--tl-space-five);
+}
+
+@media (max-width: 600px) {
+  .formulaCard,
+  .zoneCard {
+    padding: var(--tl-space-card);
+  }
 }
 
 .equation {
@@ -642,11 +650,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--tl-space-four);
   border-radius: var(--tl-radius-surface);
   background: var(--hr-accent-foreground);
   color: #f4fff9;
-  padding: 1.25rem 1.3rem;
+  padding: var(--tl-space-card);
+}
+
+@media (min-width: 640px) {
+  .footerCta {
+    padding: var(--tl-space-five);
+  }
 }
 
 .footerCta h2 {
@@ -815,10 +829,6 @@
     justify-self: end;
     text-align: right;
   }
-
-  .shell {
-    padding-inline: 0.9rem;
-  }
 }
 
 @media print {
@@ -882,9 +892,6 @@
 }
 
 /* Shared calculator rhythm; product previews and promotion use shared components. */
-.shell {
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
 .hero {
   display: grid;
   gap: 2rem 2.5rem;

@@ -24,7 +24,7 @@
   }
 
   .settings {
-    padding: 0.95rem;
+    padding: var(--tl-space-card);
   }
 
   .page :is(button, [role="tab"], [role="radio"]) {
@@ -63,7 +63,7 @@
   min-width: 0;
   background: var(--surface);
   border-radius: var(--tl-radius-surface);
-  padding: clamp(1.15rem, 2.5vw, 1.65rem);
+  padding: var(--tl-space-five);
 }
 .settings form {
   display: grid;
@@ -197,7 +197,7 @@
 .timeItem {
   display: grid;
   gap: 0.2rem;
-  padding: 0.75rem 0.9rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
@@ -226,7 +226,7 @@
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
   border-radius: var(--tl-radius-surface);
-  padding: 1.35rem 1rem;
+  padding: var(--tl-space-five);
   text-align: center;
 }
 .previewTop {
@@ -377,9 +377,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  min-block-size: 2.75rem;
 }
 .page details[open] summary svg {
   transform: rotate(45deg);
+  min-block-size: 2.75rem;
 }
 @media (max-width: 52rem) {
   .generator,
@@ -501,5 +503,11 @@
     border-width: 0.25mm;
     font-size: 7pt;
     gap: 0.8mm;
+  }
+}
+@media (max-width: 600px) {
+  .settings,
+  .preview {
+    padding: var(--tl-space-card);
   }
 }

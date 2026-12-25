@@ -6,11 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  position: relative;
-  z-index: 10;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -51,9 +47,6 @@
 }
 
 @media (max-width: 640px) {
-  .shell {
-    padding: 0.85rem 0.9rem 3.5rem;
-  }
 
   .stack {
     gap: 1.25rem;
@@ -64,7 +57,7 @@
   }
 
   .panel {
-    padding: 0.95rem;
+    padding: var(--tl-space-card);
     gap: 0.72rem;
   }
 }
@@ -76,9 +69,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 
   .workbench {
     grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
@@ -90,7 +80,7 @@
   display: grid;
   gap: 0.9rem;
   min-width: 0;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -358,7 +348,7 @@
 .metricCard {
   display: grid;
   gap: 0.25rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -414,7 +404,7 @@
 .cautionBanner {
   display: grid;
   gap: 0.3rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
@@ -440,7 +430,7 @@
 .breakdownCard {
   display: grid;
   gap: 0.75rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -481,6 +471,7 @@
   color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
+  min-block-size: 2.75rem;
 }
 
 .inlineActionLink:hover {
@@ -510,7 +501,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -708,7 +699,7 @@
 .chartFigure {
   display: grid;
   gap: 0.9rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -741,7 +732,7 @@
   display: grid;
   gap: 0.55rem;
   align-content: start;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -798,7 +789,7 @@
   border-bottom: 1px solid var(--divider);
   border-radius: 0;
   background: transparent;
-  padding: 0.75rem 0;
+  padding: var(--tl-space-four) 0;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -809,6 +800,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary:focus-visible {
@@ -848,7 +840,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -885,5 +877,18 @@
   .chartFigureActions,
   .relatedGrid {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .cautionBanner,
+  .breakdownCard,
+  .resultFooter,
+  .chartFigure,
+  .guideCard,
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

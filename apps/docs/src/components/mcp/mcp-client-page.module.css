@@ -20,9 +20,7 @@
   --shadow: none;
 }
 .shell {
-  position: relative;
-  width: min(1080px, calc(100% - 64px));
-  margin: auto;
+  composes: narrowShell from "../page-shell.module.css";
 }
 .page :is(button, summary) {
   cursor: pointer;
@@ -141,9 +139,9 @@
   white-space: normal;
 }
 .page .confirm {
-  min-height: 34px;
+  min-height: 40px;
   font-size: 13px;
-  padding-inline: 14px;
+  padding-inline: var(--tl-space-four);
 }
 .page :is(.primaryButton, .secondaryButton, .confirm):hover {
   opacity: 0.8;
@@ -151,8 +149,9 @@
 .jump {
   font-size: 13.5px;
   gap: 5px;
+  min-block-size: 2.75rem;
   color: var(--quiet);
-  padding: 8px;
+  padding: var(--tl-space-two);
 }
 
 /* One coaching turn and its matching training data share the same surface. */
@@ -169,8 +168,8 @@
 }
 .toolbar {
   justify-content: space-between;
-  padding: 12px 24px;
-  gap: 14px;
+  padding: var(--tl-space-three) var(--tl-space-five);
+  gap: var(--tl-space-three);
   flex-wrap: wrap;
 }
 .bridge {
@@ -211,7 +210,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
 }
 .panel > div {
-  padding: 20px 28px;
+  padding: var(--tl-space-five);
 }
 .turn {
   display: flex;
@@ -252,7 +251,8 @@
   color: inherit;
 }
 .change button:first-child {
-  min-height: 34px;
+  min-height: 40px;
+  min-width: 40px;
 }
 .telemetry {
   display: flex;
@@ -405,7 +405,7 @@
 }
 .steps li {
   border-radius: 18px;
-  padding: 24px;
+  padding: var(--tl-space-five);
 }
 .mini {
   height: 96px;
@@ -479,7 +479,7 @@
   gap: 24px;
 }
 .decisions article {
-  padding: 28px;
+  padding: var(--tl-space-five);
 }
 .decisions .telemetry {
   min-height: 244px;
@@ -634,8 +634,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding-block: 20px;
+  min-block-size: 2.75rem;
+  gap: var(--tl-space-four);
+  padding-block: var(--tl-space-four);
   font-weight: 550;
   list-style: none;
 }
@@ -691,7 +692,7 @@
   .panel > div,
   .decisions article,
   .steps li {
-    padding: 20px;
+    padding: var(--tl-space-five);
   }
   .load small {
     display: none;
@@ -710,9 +711,6 @@
   }
 }
 @media (max-width: 850px) {
-  .shell {
-    width: min(600px, calc(100% - 32px));
-  }
   .shell > section,
   .closing {
     margin-top: 92px;
@@ -739,8 +737,10 @@
   .faq {
     margin-top: 32px;
   }
-  .steps li {
-    padding: 24px;
+  .steps li,
+  .panel > div,
+  .decisions article {
+    padding: var(--tl-space-card);
   }
   .steps:has(.sourceBridge) {
     grid-auto-rows: 1fr;
@@ -916,7 +916,7 @@
   .tabs button,
   .legend,
   .schedule span:last-child {
-    font-size: 10.5px;
+    font-size: 11px;
   }
   .flow a {
     padding-inline: 4px;

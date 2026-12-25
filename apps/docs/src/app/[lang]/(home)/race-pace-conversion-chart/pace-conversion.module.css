@@ -70,20 +70,10 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: 0.4rem 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
-}
-
-@media (min-width: 768px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 }
 
 .shell > * {
@@ -99,8 +89,8 @@
 }
 
 .jumpLinks {
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
   justify-content: center;
-  gap: 0.35rem 0.85rem;
   margin-top: 0.25rem;
   font-size: 0.82rem;
   font-weight: 500;
@@ -111,6 +101,13 @@
   color: var(--muted-foreground);
   text-decoration: none;
   transition: color 140ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  white-space: nowrap;
+  flex: none;
 }
 
 .jumpLinks a:hover {
@@ -146,7 +143,7 @@
 .converter {
   display: grid;
   gap: 1.05rem;
-  padding: clamp(1rem, 2.2vw, 1.55rem);
+  padding: var(--tl-space-five);
   background: var(--surface);
   border: 0;
   border-radius: var(--tl-radius-surface);
@@ -554,7 +551,7 @@
   display: grid;
   align-content: start;
   gap: 0.5rem;
-  padding: 1.15rem 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -598,7 +595,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.95rem 1.1rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -649,11 +646,8 @@
 }
 
 @media (max-width: 560px) {
-  .shell {
-    padding-top: 0.35rem;
-  }
   .converter {
-    padding: 0.9rem;
+    padding: var(--tl-space-card);
     gap: 0.75rem;
   }
   .inputGrid {
@@ -673,13 +667,13 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 639px), (pointer: coarse) {
   .presetPill {
-    min-block-size: 36px;
+    min-block-size: 2.75rem;
   }
   .primaryActionBtn,
   .secondaryActionBtn {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }
 
@@ -749,5 +743,15 @@
   .printSheet * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .converter,
+  .formulaGrid > div,
+  .faqGrid > div,
+  .relatedLink {
+    padding: var(--tl-space-card);
   }
 }

@@ -6,11 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  position: relative;
-  z-index: 10;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -46,9 +42,7 @@
 }
 
 .jumpLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 1rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
   margin-top: 0.2rem;
   font-size: 0.84rem;
 }
@@ -57,6 +51,13 @@
   color: var(--muted-foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  white-space: nowrap;
+  flex: none;
 }
 
 .jumpLinks a:hover {
@@ -76,9 +77,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 
   .workbench {
     grid-template-columns: minmax(0, 25.5rem) minmax(0, 1fr);
@@ -90,7 +88,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.05rem;
-  padding: clamp(1rem, 2.5vw, 1.35rem);
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
   min-width: 0;
@@ -209,7 +207,7 @@
 .subBox {
   display: grid;
   gap: 0.65rem;
-  padding: 0.85rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--card);
@@ -290,7 +288,7 @@
 .metricCard {
   display: grid;
   gap: 0.2rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -335,7 +333,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -366,7 +364,7 @@
 }
 
 .invalidBanner {
-  padding: 1rem 1.1rem;
+  padding: var(--tl-space-five);
   border: 1px solid var(--destructive);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -388,7 +386,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -401,6 +399,7 @@
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
+  min-block-size: 2.75rem;
 }
 
 .section {
@@ -538,7 +537,7 @@
 .chartCard {
   display: grid;
   gap: 0.9rem;
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -587,7 +586,7 @@
   display: grid;
   gap: 0.45rem;
   align-content: start;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -611,7 +610,7 @@
 .formulaBox {
   display: grid;
   gap: 0.55rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -676,7 +675,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
-  padding: 0.9rem 1.15rem;
+  padding: var(--tl-space-five);
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -687,6 +686,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary::-webkit-details-marker {
@@ -719,7 +719,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -756,5 +756,20 @@
   .calloutLink,
   .relatedGrid {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .summaryStrip,
+  .invalidBanner,
+  .calloutLink,
+  .chartCard,
+  .factorCard,
+  .formulaBox,
+  .faqTwoCol [data-slot="tool-faq-item"],
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

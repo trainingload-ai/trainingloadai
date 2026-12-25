@@ -47,11 +47,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.85rem, 1.8vw, 1.45rem) 1rem 4rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .toolShell {
@@ -97,7 +93,7 @@
   border: 0;
   border-radius: var(--lt-radius);
   background: var(--surface);
-  padding: clamp(0.95rem, 2vw, 1.35rem);
+  padding: var(--tl-space-five);
   scroll-margin-top: 5.5rem;
 }
 
@@ -313,7 +309,7 @@
   border-radius: var(--lt-radius);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
-  padding: clamp(0.95rem, 2vw, 1.35rem);
+  padding: var(--tl-space-five);
   scroll-margin-top: 5.5rem;
 }
 
@@ -656,8 +652,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
-  min-height: 2.4rem;
-  padding: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+  padding: var(--tl-space-two) var(--tl-space-three);
   border-radius: var(--tl-radius-control);
   background: var(--surface);
   color: var(--lt-ink);
@@ -694,6 +690,9 @@
 }
 
 .resultDetails summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   width: fit-content;
   color: var(--lt-muted);
@@ -717,6 +716,9 @@
 }
 
 .evidenceLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.5rem;
   color: var(--brand-text);
   font-weight: 600;
   text-decoration: underline;
@@ -725,17 +727,13 @@
 
 /* Jump links below the calculator */
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-  padding-top: 0.25rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  padding-top: var(--tl-space-one);
 }
 
 .jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
   color: var(--lt-muted);
-  font-size: 0.82rem;
-  font-weight: 550;
-  text-decoration: none;
 }
 
 .jumpItem:hover {
@@ -896,7 +894,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
-  padding: 1.1rem 1.2rem;
+  padding: var(--tl-space-five);
 }
 
 .infoCard h3,
@@ -951,10 +949,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  min-block-size: 2.75rem;
+  gap: var(--tl-space-four);
   cursor: pointer;
   list-style: none;
-  padding: 0.95rem 1.1rem;
+  padding: var(--tl-space-three) var(--tl-space-card);
   font-weight: 650;
   color: var(--lt-ink);
 }
@@ -1102,7 +1101,7 @@
   border-radius: var(--tl-radius-card);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
-  padding: 1.1rem 1.2rem;
+  padding: var(--tl-space-five);
   color: var(--foreground);
 }
 
@@ -1234,11 +1233,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.75rem;
+  gap: var(--tl-space-section);
   border-radius: var(--tl-radius-surface);
-  padding: clamp(1.65rem, 3.2vw, 2.4rem);
+  padding: var(--tl-space-card);
   background: var(--surface);
   color: var(--foreground);
+}
+
+@media (min-width: 768px) {
+  .footerCta {
+    padding: var(--tl-space-section);
+  }
 }
 
 .footerCta svg:first-child {
@@ -1305,10 +1310,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .workspace {
     grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
     gap: 1.5rem;
@@ -1350,11 +1351,7 @@
 }
 
 /* Mobile 390x844 above-the-fold optimization: compact header + 2+1 Bento KPI */
-@media (max-width: 560px) {
-  .shell {
-    padding: 0.55rem 0.75rem 3.5rem;
-  }
-
+@media (max-width: 600px) {
   .toolShell {
     padding-top: 0.25rem;
   }
@@ -1364,8 +1361,15 @@
   }
 
   .inputCard,
+  .scorecard,
+  .infoCard,
+  .promoStep,
+  .promoBenefits li {
+    padding: var(--tl-space-card);
+  }
+
+  .inputCard,
   .scorecard {
-    padding: 0.8rem;
     gap: 0.7rem;
   }
 

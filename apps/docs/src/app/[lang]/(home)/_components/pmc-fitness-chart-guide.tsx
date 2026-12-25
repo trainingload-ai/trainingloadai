@@ -306,7 +306,7 @@ export function PmcFitnessChartGuide({
                   key={label}
                   className="mt-4 border-t border-neutral-200 pt-4 dark:border-white/10"
                 >
-                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">
                     {label}
                   </div>
                   <p className="mt-1.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
@@ -352,7 +352,7 @@ export function PmcFitnessChartGuide({
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-black">{title}</h3>
                       {index === 0 ? (
-                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">
+                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">
                           {ui.freeBadge}
                         </span>
                       ) : null}

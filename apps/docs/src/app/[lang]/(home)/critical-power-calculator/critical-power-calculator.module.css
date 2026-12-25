@@ -34,11 +34,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .heroSolo {
@@ -90,17 +86,13 @@
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.75rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-six);
 }
 
 .jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
   color: var(--cp-muted);
-  font-size: 0.84rem;
-  font-weight: 550;
-  text-decoration: none;
 }
 
 .jumpItem:hover {
@@ -784,7 +776,8 @@
 }
 
 .detail summary {
-  padding: 0.95rem 1.05rem;
+  min-block-size: 2.75rem;
+  padding: var(--tl-space-three) var(--tl-space-card);
   font-weight: 650;
 }
 
@@ -926,8 +919,15 @@
 .promoBenefits li {
   border-radius: var(--tl-radius-overlay);
   background: var(--cp-accent-foreground);
-  padding: 1.15rem 1.15rem 1.25rem;
+  padding: var(--tl-space-five);
   color: #f4fff9;
+}
+
+@media (max-width: 600px) {
+  .promoStep,
+  .promoBenefits li {
+    padding: var(--tl-space-card);
+  }
 }
 
 .promoIndex {
@@ -1007,11 +1007,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2rem;
+  gap: var(--tl-space-section);
   border-radius: var(--tl-radius-xs);
-  padding: clamp(2rem, 4vw, 3rem);
+  padding: var(--tl-space-card);
   background: #10b981;
   color: var(--cp-accent-foreground);
+}
+
+@media (min-width: 768px) {
+  .footerCta {
+    padding: var(--tl-space-section);
+  }
 }
 
 .footerCta h2 {
@@ -1064,10 +1070,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .hero {
     grid-template-columns: minmax(0, 0.92fr) minmax(360px, 0.84fr);
     gap: 3rem;

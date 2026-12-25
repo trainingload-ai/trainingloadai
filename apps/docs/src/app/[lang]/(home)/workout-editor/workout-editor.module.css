@@ -35,11 +35,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -58,17 +54,13 @@
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.15rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-four);
 }
 
 .jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
   color: var(--we-muted);
-  font-size: 0.84rem;
-  font-weight: 550;
-  text-decoration: none;
 }
 
 .jumpItem:hover {
@@ -161,6 +153,9 @@
 }
 
 .notes summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   color: var(--we-muted);
   font-size: 0.84rem;
@@ -422,6 +417,9 @@
 }
 
 .rawList summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   font-size: 0.82rem;
   font-weight: 650;
@@ -641,11 +639,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.25rem;
+  gap: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--we-accent);
-  padding: clamp(1.4rem, 3vw, 2rem);
+  padding: var(--tl-space-card);
   color: var(--we-accent-foreground);
+}
+
+@media (min-width: 768px) {
+  .footerCta {
+    padding: var(--tl-space-section);
+  }
 }
 
 .footerCta h2 {
@@ -682,10 +686,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .workbench {
     grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
     grid-template-areas: "settings preview" "steps preview";
@@ -770,10 +770,6 @@
 }
 
 @media (max-width: 420px) {
-  .shell {
-    padding-inline: 0.85rem;
-  }
-
   .metrics {
     grid-template-columns: 1fr 1fr;
   }
@@ -816,9 +812,6 @@
 }
 
 /* Shared calculator rhythm; product previews and promotion use shared components. */
-.shell {
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
 .hero {
   display: grid;
   gap: 2rem 2.5rem;
@@ -857,7 +850,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .board {
-    padding: 1.15rem;
+    padding: var(--tl-space-card);
   }
 }
 @media print {

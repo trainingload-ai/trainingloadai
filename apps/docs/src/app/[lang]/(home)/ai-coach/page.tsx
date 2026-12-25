@@ -188,7 +188,7 @@ export default async function AiCoachCollectionPage({
       <header className={styles.heroHeader} data-hub-section="hero">
         <div className={cn(styles.bleed, styles.heroBanner)}>
           <TopographicContourBackdrop />
-          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
+          <div className="relative z-10 mx-auto max-w-[1180px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
             <h1 className={styles.heroTitle}>{copy.title}</h1>
             <div className={styles.heroSubtitleWrap}>
               <ToolIntroToggle

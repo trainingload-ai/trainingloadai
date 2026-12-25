@@ -70,20 +70,10 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1132px);
-  margin-inline: auto;
-  padding: 0.35rem 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
-}
-
-@media (min-width: 768px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 }
 
 .shell > * {
@@ -113,7 +103,7 @@
 .inputPanel {
   display: grid;
   gap: 0.82rem;
-  padding: clamp(1rem, 1.8vw, 1.25rem);
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
   border: 0;
@@ -123,7 +113,7 @@
 .resultPanel {
   display: grid;
   gap: 0.95rem;
-  padding: clamp(1rem, 1.9vw, 1.35rem);
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
@@ -411,7 +401,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 1rem;
-  padding: 0.6rem 0.85rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
   font-size: 0.8rem;
@@ -738,7 +728,7 @@
   display: grid;
   gap: 0.5rem;
   align-content: start;
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
 }
@@ -758,7 +748,7 @@
 .formulaBox {
   display: grid;
   gap: 0.35rem;
-  padding: 1rem 1.2rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -787,7 +777,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.95rem 1.1rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-control);
   background: var(--surface);
   color: var(--foreground);
@@ -817,7 +807,7 @@
   display: grid;
   gap: 0.45rem;
   align-content: start;
-  padding: 1.15rem 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
 }
@@ -850,16 +840,13 @@
 }
 
 @media (max-width: 640px) {
-  .shell {
-    padding-top: 0.2rem;
-  }
 
   .workbench {
     gap: 0.55rem;
   }
 
   .inputPanel {
-    padding: 0.65rem 0.75rem;
+    padding: var(--tl-space-card);
     gap: 0.48rem;
   }
 
@@ -914,10 +901,10 @@
   }
 
   .unitToggleBtn {
-    min-block-size: 22px;
-    min-inline-size: 26px;
-    padding: 0.08rem 0.3rem;
-    font-size: 0.68rem;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.5rem;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.75rem;
   }
 
   .fieldHint {
@@ -951,14 +938,14 @@
   }
 
   .terrainName {
-    font-size: 0.65rem;
-    line-height: 1.2;
+    font-size: 0.75rem;
+    line-height: 1.25;
     white-space: nowrap;
   }
 
   .terrainFactor {
-    font-size: 0.6rem;
-    line-height: 1.2;
+    font-size: 0.72rem;
+    line-height: 1.25;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -970,7 +957,7 @@
   }
 
   .resultPanel {
-    padding: 0.72rem 0.9rem;
+    padding: var(--tl-space-card);
     gap: 0.58rem;
   }
 
@@ -1021,5 +1008,17 @@
   .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
     font-size: max(1rem, 1em);
     min-block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .inputPanel,
+  .resultPanel,
+  .explainCard,
+  .formulaBox,
+  .relatedLink,
+  .faqItem {
+    padding: var(--tl-space-card);
   }
 }

@@ -98,7 +98,7 @@ function StagePoint({
         strokeWidth={1.8}
         pointerEvents="none"
       />
-      <foreignObject x={cx - 18} y={cy - 18} width={36} height={36}>
+      <foreignObject x={cx - 22} y={cy - 22} width={44} height={44}>
         <button
           type="button"
           className={styles.stageControl}

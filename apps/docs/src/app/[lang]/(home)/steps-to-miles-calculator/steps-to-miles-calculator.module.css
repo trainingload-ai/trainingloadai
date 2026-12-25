@@ -6,11 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  position: relative;
-  z-index: 10;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -57,9 +53,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
   .workbench {
     grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
     gap: 2rem;
@@ -70,7 +63,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  padding: clamp(1rem, 2.5vw, 1.25rem);
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
   min-width: 0;
@@ -176,7 +169,7 @@
 .metricCard {
   display: grid;
   gap: 0.2rem;
-  padding: 0.95rem 1.05rem;
+  padding: var(--tl-space-card);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -211,7 +204,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.65rem;
-  padding: 0.9rem 1rem;
+  padding: var(--tl-space-five);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -247,7 +240,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.9rem 1.05rem;
+  padding: var(--tl-space-five);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -256,10 +249,13 @@
 }
 
 .calloutLink a {
+  display: inline-flex;
+  align-items: center;
   color: var(--foreground);
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
+  min-block-size: 2.75rem;
 }
 
 .section {
@@ -375,6 +371,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary::-webkit-details-marker {
@@ -407,7 +404,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.85rem 1rem;
+  padding: var(--tl-space-five);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -428,5 +425,15 @@
   .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
     font-size: max(1rem, 1em);
     min-block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .summaryStrip,
+  .calloutLink,
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

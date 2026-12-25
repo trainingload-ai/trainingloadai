@@ -7,15 +7,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
-}
-
-@media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -80,7 +72,7 @@
 .uploadShell {
   display: grid;
   gap: 1rem;
-  padding: clamp(1.15rem, 2.2vw, 1.55rem);
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -210,7 +202,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  padding: 0.75rem 0.9rem;
+  padding: var(--tl-space-card);
   border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border));
   border-radius: var(--tl-radius-compact);
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
@@ -291,7 +283,7 @@
 .statCard {
   display: grid;
   gap: 0.2rem;
-  padding: 0.85rem 1rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -316,7 +308,7 @@
 .exportPanel {
   display: grid;
   gap: 1.15rem;
-  padding: clamp(1.15rem, 2.2vw, 1.5rem);
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -449,7 +441,7 @@
 .columnPicker {
   display: grid;
   gap: 0.65rem;
-  padding: 0.95rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -641,7 +633,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem 1.25rem;
-  padding: 1.1rem 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -799,7 +791,7 @@
   display: grid;
   gap: 0.55rem;
   align-content: start;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -862,7 +854,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
-  padding: 0.9rem 1.15rem;
+  padding: var(--tl-space-five);
 }
 
 .faqList [data-slot="tool-faq-item"] summary {
@@ -873,6 +865,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqList [data-slot="tool-faq-item"] summary::-webkit-details-marker {
@@ -905,7 +898,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -923,4 +916,17 @@
 .relatedCard:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+
+  .uploadShell,
+  .exportPanel,
+  .columnPicker,
+  .postParseCta,
+  .workflowCard,
+  .faqList [data-slot="tool-faq-item"],
+  .relatedCard {
+    padding: var(--tl-space-card);
+  }
 }

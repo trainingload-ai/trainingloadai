@@ -22,16 +22,7 @@
 }
 
 .shell {
-  max-width: 1132px;
-  inline-size: 100%;
-  margin-inline: auto;
-  padding-inline: var(--tl-space-four);
-}
-
-@media (min-width: 768px) {
-  .shell {
-    padding-inline: var(--tl-space-six);
-  }
+  composes: toolShell from "../page-shell.module.css";
 }
 
 .bleed {
@@ -167,7 +158,7 @@
   overflow-wrap: anywhere;
 }
 article.bentoSurface {
-  padding: 26px 28px;
+  padding: var(--tl-space-five);
 }
 .cardTitle {
   font: 700 18px/1.32 var(--tl-font-display);
@@ -373,8 +364,8 @@ article.bentoSurface {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 36px;
-  padding: 0.4rem 0.62rem;
+  min-height: 44px;
+  padding: var(--tl-space-two) var(--tl-space-three);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: transparent;
@@ -421,8 +412,8 @@ article.bentoSurface {
 .subToggleButton {
   position: relative;
   flex: none;
-  min-height: 30px;
-  padding: 0.25rem 0.7rem;
+  min-height: 40px;
+  padding: var(--tl-space-one) var(--tl-space-three);
   border-radius: calc(var(--tl-radius-control) - 2px);
   border: 0;
   background: transparent;
@@ -453,20 +444,20 @@ article.bentoSurface {
 .quickSetup {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 22px 28px;
+  gap: var(--tl-space-five) var(--tl-space-six);
   align-items: center;
-  padding: 24px 28px;
+  padding: var(--tl-space-five);
 }
 .quickSetup .copyButton {
-  min-height: 42px;
-  padding-inline: 18px;
+  min-height: 44px;
+  padding-inline: var(--tl-space-four);
 }
 .manualPanel {
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
 }
 .manualPanel > div {
-  padding: 24px 28px;
+  padding: var(--tl-space-five);
   min-width: 0;
 }
 .manualPanel > div + div {
@@ -523,7 +514,7 @@ article.bentoSurface {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 28px;
+  padding: var(--tl-space-five);
   min-width: 0;
 }
 .tools {
@@ -609,7 +600,7 @@ article.bentoSurface {
   .quickSetup,
   .promptPanel:not([hidden]),
   .manualPanel > div {
-    padding: 20px;
+    padding: var(--tl-space-card);
   }
   .quickSetup {
     display: flex;
@@ -666,9 +657,9 @@ article.bentoSurface {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-inline-size: 36px;
-  min-block-size: 36px;
-  padding: 0.4rem 0.8rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: var(--tl-space-two) var(--tl-space-three);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--secondary);
@@ -700,9 +691,9 @@ article.bentoSurface {
 }
 
 .copyButtonGhost {
-  min-inline-size: 28px;
-  min-block-size: 28px;
-  padding: 0.25rem 0.6rem;
+  min-inline-size: 40px;
+  min-block-size: 40px;
+  padding: var(--tl-space-one) var(--tl-space-three);
   border-radius: calc(var(--tl-radius-control) - 2px);
   background: transparent;
   color: var(--muted-foreground);

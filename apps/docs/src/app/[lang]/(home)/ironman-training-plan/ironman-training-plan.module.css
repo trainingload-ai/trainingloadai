@@ -7,9 +7,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
@@ -17,12 +15,6 @@
 
 .shell > * {
   min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 }
 
 .header {
@@ -64,7 +56,7 @@
 .overviewCard {
   display: grid;
   gap: 0.2rem;
-  padding: 0.85rem 1rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -89,10 +81,8 @@
 }
 
 .jumpLinks {
-  display: flex;
-  flex-wrap: wrap;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
   align-items: center;
-  gap: 0.55rem 1.1rem;
   font-size: 0.85rem;
 }
 
@@ -100,6 +90,13 @@
   color: var(--muted-foreground);
   text-decoration: none;
   text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  white-space: nowrap;
+  flex: none;
 }
 
 .jumpLinks a:hover {
@@ -122,7 +119,7 @@
 .scheduler {
   display: grid;
   gap: 1.4rem;
-  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+  padding: var(--tl-space-five);
   background: var(--secondary);
   border: 0;
   border-radius: var(--tl-radius-surface);
@@ -182,7 +179,7 @@
 .resultPanel {
   display: grid;
   gap: 1.25rem;
-  padding: clamp(1.15rem, 2.5vw, 1.55rem);
+  padding: var(--tl-space-five);
   background: var(--card);
   border: 0;
   border-radius: var(--tl-radius-surface);
@@ -262,7 +259,7 @@
   display: grid;
   gap: 0.3rem;
   align-content: start;
-  padding: 1rem 1.08rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
 }
@@ -297,7 +294,7 @@
 }
 
 .compressedNotice {
-  padding: 0.85rem 1rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
   box-shadow: inset 3px 0 0 var(--foreground);
@@ -307,7 +304,7 @@
 }
 
 .invalidNotice {
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--card);
@@ -334,6 +331,7 @@
   font-weight: 600;
   text-decoration: none;
   transition: background-color 140ms ease;
+  min-block-size: 2.75rem;
 }
 
 .resultCtaLink:hover {
@@ -522,7 +520,7 @@
   display: grid;
   align-content: start;
   gap: 0.75rem;
-  padding: 1.3rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -544,7 +542,7 @@
 .anchorList {
   display: grid;
   gap: 0.35rem;
-  padding: 0.85rem 0.95rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--card);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -560,7 +558,7 @@
   justify-items: center;
   gap: 0.9rem;
   margin: 0;
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
 }
@@ -593,7 +591,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -636,9 +634,6 @@
 }
 
 @media (max-width: 600px) {
-  .shell {
-    padding-top: 1.25rem;
-  }
 
   .overviewStrip,
   .relatedGrid {
@@ -647,5 +642,17 @@
 
   .table :is(th, td) {
     padding: 0.62rem 0.72rem;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .scheduler,
+  .resultPanel,
+  .invalidNotice,
+  .pacingCard,
+  .chartFigure,
+  .relatedLink {
+    padding: var(--tl-space-card);
   }
 }

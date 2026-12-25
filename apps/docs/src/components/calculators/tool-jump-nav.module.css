@@ -1,0 +1,64 @@
+/* Shared on-page anchor navigation primitive for tool & calculator pages (Item 717).
+ * Guarantees >= 44x44px touch targets on mobile/coarse pointers, horizontal smooth scroll
+ * with zero page overflow, and inset focus outlines so scrolling containers never clip focus rings.
+ */
+
+.jumpNav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--tl-space-one) var(--tl-space-two);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.jumpNav::-webkit-scrollbar {
+  display: none;
+}
+
+.jumpLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding-inline: var(--tl-space-two);
+  border-radius: var(--tl-radius-control);
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.jumpLink:hover {
+  color: var(--foreground);
+}
+
+.jumpLink:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+@media (min-width: 768px) and (pointer: fine) {
+  .jumpNav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: var(--tl-space-two) var(--tl-space-four);
+  }
+
+  .jumpLink {
+    min-block-size: 2.25rem;
+    min-inline-size: auto;
+    padding-inline: var(--tl-space-one);
+  }
+}
