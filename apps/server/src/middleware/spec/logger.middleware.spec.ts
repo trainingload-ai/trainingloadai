@@ -221,9 +221,14 @@ describe('LoggerMiddleware response logging', () => {
     (middleware as unknown as { logger: typeof logger }).logger = logger;
     middleware.use(
       {
-        body: { params: { arguments: { title: 'private plan', saveToken: 'draft token' } } },
+        body: {
+          params: {
+            arguments: { title: 'private plan', saveToken: 'draft token' },
+          },
+        },
         connection: {},
-        get: () => '',
+        get: (name: string) =>
+          name.toLowerCase() === 'authorization' ? 'Bearer secret-mcp-jwt' : '',
         method: 'POST',
         originalUrl: '/mcp',
         path: '/mcp',
@@ -232,9 +237,308 @@ describe('LoggerMiddleware response logging', () => {
       { get: () => undefined, on: jest.fn(), statusCode: 200 } as never,
       jest.fn(),
     );
-    expect(logger.log.mock.calls.flat().join(' ')).toContain('privacy=restricted');
+    const output = logger.log.mock.calls.flat().join(' ');
+    expect(output).toContain('privacy=restricted');
+    expect(output).not.toContain('secret-mcp-jwt');
+    expect(output).not.toContain('private plan');
+    expect(output).not.toContain('draft token');
     expect(logger.debug).not.toHaveBeenCalled();
   });
+
+  it.each(['pretty', 'json'] as const)(
+    'downgrades non-slow unauthenticated /mcp 401 discovery probes to debug (%s format)',
+    (format) => {
+      const prevFormat = process.env.LOG_FORMAT;
+      process.env.LOG_FORMAT = format;
+      try {
+        for (const scenario of [
+          { method: 'POST', url: '/mcp', authorization: undefined },
+          { method: 'GET', url: '/mcp', authorization: '' },
+          { method: 'POST', url: '/mcp/', authorization: '   ' },
+        ]) {
+          const middleware = new LoggerMiddleware();
+          const logger = {
+            debug: jest.fn(),
+            error: jest.fn(),
+            log: jest.fn(),
+            warn: jest.fn(),
+          };
+          (middleware as unknown as { logger: typeof logger }).logger = logger;
+          let finish: (() => void) | undefined;
+
+          middleware.use(
+            {
+              body: {},
+              connection: {},
+              get: (name: string) =>
+                name.toLowerCase() === 'authorization'
+                  ? scenario.authorization
+                  : '',
+              ip: '127.0.0.1',
+              method: scenario.method,
+              originalUrl: scenario.url,
+              path: scenario.url,
+              query: {},
+              requestId: 'req-mcp-probe',
+            } as never,
+            {
+              get: () => '580',
+              on: (event: string, listener: () => void) => {
+                if (event === 'finish') finish = listener;
+              },
+              statusCode: 401,
+            } as never,
+            jest.fn(),
+          );
+          finish?.();
+
+          expect(logger.log).not.toHaveBeenCalled();
+          expect(logger.warn).not.toHaveBeenCalled();
+          expect(logger.error).not.toHaveBeenCalled();
+          expect(logger.debug).toHaveBeenCalledTimes(1);
+          if (format === 'json') {
+            expect(logger.debug).toHaveBeenCalledWith(
+              expect.objectContaining({
+                message: expect.stringContaining(
+                  `[请求结束] ${scenario.method} ${scenario.url} 401 580b`,
+                ),
+                requestId: 'req-mcp-probe',
+                method: scenario.method,
+                statusCode: 401,
+              }),
+            );
+          } else {
+            expect(logger.debug).toHaveBeenCalledWith(
+              expect.stringContaining(
+                `[请求结束] ${scenario.method} ${scenario.url} 401 580b`,
+              ),
+            );
+          }
+        }
+      } finally {
+        if (prevFormat === undefined) delete process.env.LOG_FORMAT;
+        else process.env.LOG_FORMAT = prevFormat;
+      }
+    },
+  );
+
+  it.each(['pretty', 'json'] as const)(
+    'keeps unauthenticated /mcp non-401 responses at informational level (%s format)',
+    (format) => {
+      const prevFormat = process.env.LOG_FORMAT;
+      process.env.LOG_FORMAT = format;
+      try {
+        for (const statusCode of [415, 429, 403, 500, 503]) {
+          const middleware = new LoggerMiddleware();
+          const logger = {
+            debug: jest.fn(),
+            error: jest.fn(),
+            log: jest.fn(),
+            warn: jest.fn(),
+          };
+          (middleware as unknown as { logger: typeof logger }).logger = logger;
+          let finish: (() => void) | undefined;
+
+          middleware.use(
+            {
+              body: {},
+              connection: {},
+              get: () => undefined,
+              ip: '127.0.0.1',
+              method: 'POST',
+              originalUrl: '/mcp',
+              path: '/mcp',
+              query: {},
+              requestId: `req-mcp-${statusCode}`,
+            } as never,
+            {
+              get: () => '128',
+              on: (event: string, listener: () => void) => {
+                if (event === 'finish') finish = listener;
+              },
+              statusCode,
+            } as never,
+            jest.fn(),
+          );
+          finish?.();
+
+          expect(logger.log).toHaveBeenCalledTimes(1);
+          expect(logger.debug).not.toHaveBeenCalled();
+          expect(logger.warn).not.toHaveBeenCalled();
+          expect(logger.error).not.toHaveBeenCalled();
+          if (format === 'json') {
+            expect(logger.log).toHaveBeenCalledWith(
+              expect.objectContaining({
+                statusCode,
+                method: 'POST',
+                requestId: `req-mcp-${statusCode}`,
+              }),
+            );
+          } else {
+            expect(logger.log).toHaveBeenCalledWith(
+              expect.stringContaining(
+                `[请求结束] POST /mcp ${statusCode} 128b`,
+              ),
+            );
+          }
+        }
+      } finally {
+        if (prevFormat === undefined) delete process.env.LOG_FORMAT;
+        else process.env.LOG_FORMAT = prevFormat;
+      }
+    },
+  );
+
+  it.each(['pretty', 'json'] as const)(
+    'keeps slow unauthenticated /mcp 401 responses as warn (%s format)',
+    (format) => {
+      const prevFormat = process.env.LOG_FORMAT;
+      process.env.LOG_FORMAT = format;
+      const nowSpy = jest.spyOn(Date, 'now');
+      try {
+        nowSpy.mockReturnValueOnce(1000).mockReturnValueOnce(3200);
+        const middleware = new LoggerMiddleware();
+        const logger = {
+          debug: jest.fn(),
+          error: jest.fn(),
+          log: jest.fn(),
+          warn: jest.fn(),
+        };
+        (middleware as unknown as { logger: typeof logger }).logger = logger;
+        let finish: (() => void) | undefined;
+
+        middleware.use(
+          {
+            body: {},
+            connection: {},
+            get: () => undefined,
+            ip: '127.0.0.1',
+            method: 'POST',
+            originalUrl: '/mcp',
+            path: '/mcp',
+            query: {},
+            requestId: 'req-mcp-slow-401',
+          } as never,
+          {
+            get: () => '580',
+            on: (event: string, listener: () => void) => {
+              if (event === 'finish') finish = listener;
+            },
+            statusCode: 401,
+          } as never,
+          jest.fn(),
+        );
+        finish?.();
+
+        expect(logger.warn).toHaveBeenCalledTimes(1);
+        expect(logger.log).not.toHaveBeenCalled();
+        expect(logger.debug).not.toHaveBeenCalled();
+        expect(logger.error).not.toHaveBeenCalled();
+        if (format === 'json') {
+          expect(logger.warn).toHaveBeenCalledWith(
+            expect.objectContaining({
+              statusCode: 401,
+              durationMs: 2200,
+              slowRequest: true,
+              requestId: 'req-mcp-slow-401',
+            }),
+          );
+        } else {
+          expect(logger.warn).toHaveBeenCalledWith(
+            expect.stringContaining(
+              '[请求结束] POST /mcp 401 580b - 2200ms [SLOW]',
+            ),
+          );
+        }
+      } finally {
+        nowSpy.mockRestore();
+        if (prevFormat === undefined) delete process.env.LOG_FORMAT;
+        else process.env.LOG_FORMAT = prevFormat;
+      }
+    },
+  );
+
+  it.each(['pretty', 'json'] as const)(
+    'preserves start and finish logs for authenticated /mcp requests (%s format)',
+    (format) => {
+      const prevFormat = process.env.LOG_FORMAT;
+      process.env.LOG_FORMAT = format;
+      try {
+        for (const scenario of [
+          { authorization: 'Bearer expired-token', statusCode: 401 },
+          { authorization: '  Bearer expired-token  ', statusCode: 403 },
+          { authorization: 'Bearer active-token', statusCode: 200 },
+        ]) {
+          const middleware = new LoggerMiddleware();
+          const logger = {
+            debug: jest.fn(),
+            error: jest.fn(),
+            log: jest.fn(),
+            warn: jest.fn(),
+          };
+          (middleware as unknown as { logger: typeof logger }).logger = logger;
+          let finish: (() => void) | undefined;
+
+          middleware.use(
+            {
+              body: {},
+              connection: {},
+              get: (name: string) =>
+                name.toLowerCase() === 'authorization'
+                  ? scenario.authorization
+                  : '',
+              ip: '127.0.0.1',
+              method: 'POST',
+              originalUrl: '/mcp',
+              path: '/mcp',
+              query: {},
+              requestId: `req-mcp-auth-${scenario.statusCode}`,
+            } as never,
+            {
+              get: () => '580',
+              on: (event: string, listener: () => void) => {
+                if (event === 'finish') finish = listener;
+              },
+              statusCode: scenario.statusCode,
+            } as never,
+            jest.fn(),
+          );
+          finish?.();
+
+          expect(logger.log).toHaveBeenCalledTimes(2);
+          expect(logger.debug).not.toHaveBeenCalled();
+          expect(logger.warn).not.toHaveBeenCalled();
+          expect(logger.error).not.toHaveBeenCalled();
+          expect(logger.log).toHaveBeenNthCalledWith(
+            1,
+            '[请求开始] POST /mcp - privacy=restricted',
+          );
+          if (format === 'json') {
+            expect(logger.log).toHaveBeenNthCalledWith(
+              2,
+              expect.objectContaining({
+                message: expect.stringContaining(
+                  `[请求结束] POST /mcp ${scenario.statusCode} 580b`,
+                ),
+                statusCode: scenario.statusCode,
+                requestId: `req-mcp-auth-${scenario.statusCode}`,
+              }),
+            );
+          } else {
+            expect(logger.log).toHaveBeenNthCalledWith(
+              2,
+              expect.stringContaining(
+                `[请求结束] POST /mcp ${scenario.statusCode} 580b`,
+              ),
+            );
+          }
+        }
+      } finally {
+        if (prevFormat === undefined) delete process.env.LOG_FORMAT;
+        else process.env.LOG_FORMAT = prevFormat;
+      }
+    },
+  );
 
   it('logs GET routes even when Express mount-relative req.path is "/"', () => {
     const middleware = new LoggerMiddleware();
@@ -273,7 +577,12 @@ describe('LoggerMiddleware response logging', () => {
     const nowSpy = jest.spyOn(Date, 'now');
     try {
       const middleware = new LoggerMiddleware();
-      const logger = { debug: jest.fn(), error: jest.fn(), log: jest.fn(), warn: jest.fn() };
+      const logger = {
+        debug: jest.fn(),
+        error: jest.fn(),
+        log: jest.fn(),
+        warn: jest.fn(),
+      };
       (middleware as unknown as { logger: typeof logger }).logger = logger;
 
       let healthFinish: (() => void) | undefined;

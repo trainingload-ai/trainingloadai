@@ -2,7 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json, type Request } from 'express';
 
 export const INTERVALS_ICU_WEBHOOK_PATH = '/intervals-icu/webhook/callback';
-export const INTERVALS_ICU_WEBHOOK_MAX_BYTES = 1024 * 1024;
+export const INTERVALS_ICU_WEBHOOK_MAX_BYTES = 5 * 1024 * 1024;
 
 type RequestWithRawBody = Request & { rawBody?: Buffer };
 

@@ -1387,6 +1387,7 @@ export function CalendarPageClient({
         <CalendarDraftActionBar
           onCancel={() => workingDraft.mutation.mutate({ action: "discard" })}
           onSave={() => workingDraft.mutation.mutate({ action: "apply" })}
+          saveLabel={`${tWorkingDraft("confirmChanges")} (${activeWorkingDraft.edits.length})`}
           onAskCoach={() => {
             if (publicDemo.active || workingDraft.busy || coachPanel.isSending) {
               return;

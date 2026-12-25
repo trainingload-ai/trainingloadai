@@ -270,8 +270,9 @@ describe('coach skill capability composition', () => {
     // Step 5: Activity auto-matching / manual linking completion semantics
     expect(basePrompt).toContain('mutation_activity_plan_link');
     expect(basePrompt).toContain('mutation_activity_plan_unlink');
-    // #5 A: FitnessAssessmentCard vs metric.propose_mutation separation
-    expect(basePrompt).toContain('FitnessAssessmentCard');
+    // #5 A: read-only assessment card vs metric.propose_mutation separation (no internal component name leakage)
+    expect(basePrompt).not.toContain('FitnessAssessmentCard');
+    expect(basePrompt).toContain('read-only assessment card');
     expect(basePrompt).toContain('proposalDigest');
 
     // #4 B + Zone-first priority: default to zone targets when intensity_strategy recommends expression="zone",
@@ -293,10 +294,10 @@ describe('coach skill capability composition', () => {
     expect(anchorContractText).toContain('recommendation.expression');
 
     const prescriptionText = PRESCRIPTION_REPLACEMENT_CONTRACT_LINES.join('\n');
-    expect(prescriptionText).toContain('recommendation.expression === "zone"');
+    expect(prescriptionText).toContain('expression="zone"');
     expect(prescriptionText).toContain('DEFAULT to zone targets');
-    expect(prescriptionText).toContain('recommendation.primaryMetric');
     expect(prescriptionText).toContain('pace 7:30-8:30');
+    expect(prescriptionText).toContain('pace 12:00-13:30 mi');
 
     // Step 2 + #7 A: Panorama, PMC guardrails, deload weeks, and ## Current goals anchors
     const planBuilderPrompt = buildCoachSystemPrompt(
@@ -342,9 +343,7 @@ describe('coach skill capability composition', () => {
     for (const name of ['schedule-management', 'plan-week-review']) {
       const prompt = buildCoachSystemPrompt('en', getCoachSkillByName(name));
       const active = prompt.indexOf(`# Active skill: ${name}`);
-      const calendar = prompt.indexOf(
-        '\n## Courses in the single current plan\n',
-      );
+      const calendar = prompt.indexOf('\n## Calendar course edits\n');
       const prescription = prompt.indexOf(
         '\n# Prescription & adjustment rules\n',
       );
@@ -352,6 +351,48 @@ describe('coach skill capability composition', () => {
       expect(calendar).toBeGreaterThan(active);
       expect(prescription).toBeGreaterThan(calendar);
     }
+  });
+
+  it('never leaks hardcoded English "Confirm changes" or internal FitnessAssessmentCard component names in prompts, skills, or delivery rules', () => {
+    for (const skill of [null, ...getCoachSkills()]) {
+      const prompt = buildCoachSystemPrompt('zh', skill);
+      expect(prompt).not.toContain('Confirm changes');
+      expect(prompt).not.toContain('FitnessAssessmentCard');
+    }
+    expect(COACH_DELIVERY_SUMMARY_INSTRUCTION).not.toContain('Confirm changes');
+    expect(COACH_DELIVERY_SUMMARY_INSTRUCTION).not.toContain(
+      'FitnessAssessmentCard',
+    );
+  });
+
+  it('routes conversational single-activity, weekly, and monthly reviews through chat-visible skills with personal-coach rules', () => {
+    const perf = getCoachSkillByName('performance-review')!;
+    expect(perf.whenToUse).toContain('Single-activity coaching review');
+    expect(perf.suggestedTools).toEqual(
+      expect.arrayContaining([
+        'activity.byHashId',
+        'activity.series',
+        'training.readiness',
+        'plan.schedule_view',
+        'calendar.day_markers.list',
+      ]),
+    );
+    expect(perf.prompt).toContain('Single-activity coaching review');
+    expect(perf.prompt).toContain('first-person coaching verdict');
+
+    const period = getCoachSkillByName('plan-week-review')!;
+    expect(period.whenToUse).toContain('weekly or monthly');
+    expect(period.suggestedTools).toEqual(
+      expect.arrayContaining([
+        'training.weekSummary',
+        'training.aggregate',
+        'compare.blocks',
+        'plan.schedule_view',
+        'pmc.range',
+      ]),
+    );
+    expect(period.prompt).toContain('Monthly reviews');
+    expect(period.prompt).toContain('first-person personal-coach voice');
   });
 
   it('cannot expand a fixed read-only task envelope by changing guidance', async () => {

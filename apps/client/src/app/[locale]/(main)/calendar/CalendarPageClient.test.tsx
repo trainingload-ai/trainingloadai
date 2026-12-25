@@ -567,7 +567,7 @@ describe("Item 266: /calendar bottom floating draft action bar (Cancel / Save / 
     expect(bar).not.toBeNull();
 
     const cancelBtn = screen.getByRole("button", { name: "cancel" });
-    const saveBtn = screen.getByRole("button", { name: "save" });
+    const saveBtn = screen.getByRole("button", { name: "confirmChanges (1)" });
     const askBtn = screen.getByRole("button", { name: "askCoach" });
     expect(cancelBtn).toBeVisible();
     expect(saveBtn).toBeVisible();

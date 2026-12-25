@@ -1,5 +1,6 @@
 import type { AiToolContext } from './tool.types';
 import { extractDurationMinutes } from './tools/plan-schedule-view.shared';
+import { dayOfWeekLabel } from './calendar-facts.util';
 
 type DraftWorkoutLike = {
   name?: string | null;
@@ -56,7 +57,11 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
     memoryEnabled.status === 'fulfilled' ? memoryEnabled.value : false;
   const draft = calendar.status === 'fulfilled' ? calendar.value.draft : null;
   const pendingDraft =
-    draft && !['APPLIED', 'DISCARDED'].includes(draft.stage) ? draft : null;
+    draft &&
+    !['APPLIED', 'DISCARDED'].includes(draft.stage) &&
+    (draft.edits.length > 0 || Boolean(draft.operation))
+      ? draft
+      : null;
   const draftConflicts = pendingDraft?.calendarContext?.conflicts ?? [];
 
   return {
@@ -127,8 +132,18 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
                 : { workoutId: edit.workoutId }),
               ...(name ? { name: name.slice(0, 160) } : {}),
               ...(sportType ? { sportType } : {}),
-              ...(originalDate ? { originalDate } : {}),
-              ...(targetDate ? { targetDate } : {}),
+              ...(originalDate
+                ? {
+                    originalDate,
+                    originalDayOfWeek: dayOfWeekLabel(originalDate).dayOfWeek,
+                  }
+                : {}),
+              ...(targetDate
+                ? {
+                    targetDate,
+                    targetDayOfWeek: dayOfWeekLabel(targetDate).dayOfWeek,
+                  }
+                : {}),
               ...(durationMinutes != null ? { durationMinutes } : {}),
               ...(itemConflicts.length ? { conflicts: itemConflicts } : {}),
             };

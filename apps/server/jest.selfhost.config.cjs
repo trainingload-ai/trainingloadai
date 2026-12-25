@@ -42,6 +42,9 @@ module.exports = {
       { tsconfig: '<rootDir>/../tsconfig.selfhost.json' },
     ],
   },
+  transformIgnorePatterns: [
+    '/node_modules/(?!(\\.pnpm/(?:domutils|domhandler|dom-serializer|domelementtype|entities)@|(?:domutils|domhandler|dom-serializer|domelementtype|entities)/))',
+  ],
   moduleNameMapper: {
     '^@prisma/client$':
       '<rootDir>/../../../packages/prisma/generated/core/index.js',

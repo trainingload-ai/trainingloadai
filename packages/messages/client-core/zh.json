@@ -1359,6 +1359,55 @@
       "historyButton": "历史对话",
       "newChat": "新对话",
       "openFullPage": "放大到完整页面"
+    },
+    "embeddedEmpty": {
+      "greeting": "你好，{name}",
+      "greetingAnonymous": "你好，",
+      "subtitle": "来安排你的下一阶段训练？",
+      "starters": {
+        "weeklyReview": {
+          "title": "上周回顾",
+          "description": "总结训练量、疲劳与完成度",
+          "prompt": "帮我回顾过去一周的训练负荷、完成情况和整体疲劳状态，并指出需要关注的点。"
+        },
+        "planNext": {
+          "title": "安排近期课表",
+          "description": "规划本周余下和下周训练",
+          "prompt": "结合我当前的体能和负荷状态，帮我规划本周余下几天和下周的训练课表。"
+        },
+        "recovery": {
+          "title": "恢复与状态",
+          "description": "评估当前体能、疲劳与恢复建议",
+          "prompt": "结合我最近的体能（CTL）、疲劳（ATL）、状态（TSB）和健康数据，评估我现在适合加量还是恢复。"
+        },
+        "adjustToday": {
+          "title": "调整今日训练",
+          "description": "按今天体感或时间微调强度",
+          "prompt": "我今天的时间和体感有些变化，帮我看看今天的训练应该怎么调整比较合适。"
+        },
+        "proactive": {
+          "title": "给我建议",
+          "description": "让 Trainingload AI 主动发现重点",
+          "prompt": "根据我最近的训练和状态数据，直接给我最值得优先执行的 1–2 条训练或恢复建议。"
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "请帮我结合 {details} 目标，安排今天之后本周和下周的训练课程。",
+      "generic": "请帮我安排今天之后本周和下周的训练课程。",
+      "sports": {
+        "run": "跑步",
+        "running": "跑步",
+        "trail": "越野跑",
+        "cycling": "骑行",
+        "bike": "骑行",
+        "swim": "游泳",
+        "swimming": "游泳",
+        "strength": "力量训练",
+        "triathlon": "铁人三项",
+        "walking": "步行",
+        "hiking": "徒步"
+      }
     }
   },
   "AuthError": {
@@ -5328,7 +5377,26 @@
         "tsb": "TSB {value}",
         "loadDrift": "负荷 {value}",
         "recentActivity": "近期已训练"
-      }
+      },
+      "aiDisabledHeadline": "未开启 AI 教练授权",
+      "aiDisabledSummary": "开启 AI 数据授权后，教练会在发现负荷异常、恢复变化或课表冲突时主动提醒你。",
+      "enableAiConsent": "开启授权",
+      "aiNotConfiguredHeadline": "未配置 AI 服务商",
+      "aiNotConfiguredSummary": "在设置中配置你的 AI 服务商 API Key 与模型后，即可启用每日主动训练建议。",
+      "configureAiProvider": "去配置 AI",
+      "accessDeniedHeadline": "升级会员解锁 AI 教练主动洞察",
+      "accessDeniedSummary": "开通会员即可解锁 AI 教练主动负荷预警、恢复冲突提醒与每日强度适配建议。",
+      "unlockMembership": "开通会员",
+      "syncingHeadline": "正在同步训练数据",
+      "syncingSummary": "数据同步完成后，AI 教练会结合最新训练与恢复情况给出判断。",
+      "syncingBadge": "同步中",
+      "generatingHeadline": "正在分析最新训练数据",
+      "generatingSummary": "AI 教练正在结合近期负荷、恢复状态与课表生成今日洞察。",
+      "generatingBadge": "更新中",
+      "errorHeadline": "AI 教练暂时不可用",
+      "retryAction": "重试",
+      "newInsightBadge": "AI 教练新洞察",
+      "suggestedActionLabel": "教练建议动作"
     },
     "stateInquiry": {
       "tag": "状态补充",
@@ -5604,7 +5672,7 @@
       "trainingWindowClosed": "今天已不再适合安排新的训练",
       "workoutAlreadyExists": "今天已有计划课次，无需重复添加",
       "askTrainingloadAi": "问 Trainingload AI",
-      "viewFullAdvice": "查看完整建议"
+      "viewFullAdvice": "查看"
     },
     "workoutMatching": {
       "title": "确认训练关联",
@@ -8256,6 +8324,7 @@
       "coachReviewIncomplete": "教练评估尚未完成，请等待回复结束后再确认。",
       "planChanged": "正式课表在草稿生成后已发生变化，请放弃当前草稿或让教练基于最新课表重新调整。",
       "operationInProgress": "当前仍有正在处理的课表操作，请稍候完成后再试。",
+      "concurrentConflict": "日历正在同步其他更新，请稍后再点一次确认保存。",
       "conflictRefreshNeeded": "部分日期与休息日或赛事存在冲突，已加载最新冲突信息，请核对后再确认。",
       "scheduleInvalid": "当前课表变更与排期规则冲突，请调整冲突课次后再确认。",
       "zoneImpactPower": "将重算功率区间",

@@ -1404,6 +1404,55 @@
       "historyButton": "Chat history",
       "newChat": "New chat",
       "openFullPage": "Open full page"
+    },
+    "embeddedEmpty": {
+      "greeting": "Hi, {name}",
+      "greetingAnonymous": "Hi,",
+      "subtitle": "Ready to plan your next block of training?",
+      "starters": {
+        "weeklyReview": {
+          "title": "Weekly review",
+          "description": "Summarize load, fatigue, and consistency",
+          "prompt": "Review my training load, workout completion, and fatigue over the past week, and highlight what matters most."
+        },
+        "planNext": {
+          "title": "Plan upcoming week",
+          "description": "Build workouts for this & next week",
+          "prompt": "Based on my current fitness and load, help me schedule workouts for the rest of this week and next week."
+        },
+        "recovery": {
+          "title": "Recovery check",
+          "description": "Assess CTL, ATL, TSB, and readiness",
+          "prompt": "Analyze my current CTL, ATL, TSB, and recovery signals to tell me whether I should push or recover."
+        },
+        "adjustToday": {
+          "title": "Adjust today",
+          "description": "Adapt today's session to time or feel",
+          "prompt": "My schedule and energy feel a bit different today—how should I adjust today's training?"
+        },
+        "proactive": {
+          "title": "Surprise me",
+          "description": "Let Trainingload AI pick the top focus",
+          "prompt": "Look at my recent training and readiness data and give me the top 1–2 actionable recommendations right now."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "Please help me plan workouts ({details}) for the rest of this week and next week in my training schedule.",
+      "generic": "Please help me plan workouts for the rest of this week and next week in my training schedule.",
+      "sports": {
+        "run": "Running",
+        "running": "Running",
+        "trail": "Trail running",
+        "cycling": "Cycling",
+        "bike": "Cycling",
+        "swim": "Swimming",
+        "swimming": "Swimming",
+        "strength": "Strength training",
+        "triathlon": "Triathlon",
+        "walking": "Walking",
+        "hiking": "Hiking"
+      }
     }
   },
   "AuthError": {
@@ -5347,7 +5396,26 @@
         "tsb": "TSB {value}",
         "loadDrift": "Load {value}",
         "recentActivity": "Recent training"
-      }
+      },
+      "aiDisabledHeadline": "AI Coach consent is off",
+      "aiDisabledSummary": "Enable AI data consent so your coach can proactively alert you to overload, recovery changes, or schedule adjustments.",
+      "enableAiConsent": "Enable AI consent",
+      "aiNotConfiguredHeadline": "AI provider not configured",
+      "aiNotConfiguredSummary": "Add your AI provider API key and models in Settings to enable proactive daily coaching insights.",
+      "configureAiProvider": "Configure AI",
+      "accessDeniedHeadline": "Unlock proactive AI Coach insights",
+      "accessDeniedSummary": "Upgrade your membership to unlock proactive AI overload warnings and daily training adjustments.",
+      "unlockMembership": "Upgrade membership",
+      "syncingHeadline": "Syncing training data",
+      "syncingSummary": "Your latest activities are syncing. Your AI Coach will share a fresh insight once processing completes.",
+      "syncingBadge": "Syncing",
+      "generatingHeadline": "Analyzing your latest training",
+      "generatingSummary": "Your AI Coach is reviewing your recent load, recovery, and schedule.",
+      "generatingBadge": "Updating",
+      "errorHeadline": "AI Coach temporarily unavailable",
+      "retryAction": "Retry",
+      "newInsightBadge": "New AI Coach insight",
+      "suggestedActionLabel": "Suggested next step"
     },
     "stateInquiry": {
       "tag": "State check",
@@ -5623,7 +5691,7 @@
       "trainingWindowClosed": "It's too late to add a new workout for today",
       "workoutAlreadyExists": "Today's workout already exists",
       "askTrainingloadAi": "Ask Trainingload AI",
-      "viewFullAdvice": "Read full advice"
+      "viewFullAdvice": "View"
     },
     "workoutMatching": {
       "title": "Check workout association",
@@ -8257,6 +8325,7 @@
       "coachReviewIncomplete": "Wait for the coach assessment to finish before confirming.",
       "planChanged": "The published schedule changed after this draft was prepared. Discard this draft or ask the coach to re-adjust.",
       "operationInProgress": "Another calendar operation is still running. Wait a moment and try again.",
+      "concurrentConflict": "Your calendar was updated in the background. Please try confirming again.",
       "conflictRefreshNeeded": "Some dates overlap rest days or competitions. The latest conflicts have been loaded; review before confirming.",
       "scheduleInvalid": "These changes conflict with your schedule rules. Adjust the conflicting courses before confirming.",
       "zoneImpactPower": "Recalculates power zones",

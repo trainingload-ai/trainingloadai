@@ -1,8 +1,11 @@
 import type {
-  TodaySuggestionIntentType,
-  TodaySuggestionRecommendationKind,
-  TodaySuggestionWorkout,
+  TodaySuggestionAccessState,
   TodaySuggestionFeedback,
+  TodaySuggestionIntentType,
+  TodaySuggestionProactiveSignal,
+  TodaySuggestionRecommendationKind,
+  TodaySuggestionTriggerReason,
+  TodaySuggestionWorkout,
 } from '@shared/ai-today-suggestion-contract';
 import {
   PREVIEW_BACKED_PLAN_DECISION_TYPES,
@@ -14,8 +17,9 @@ import type {
   TodayWeatherImpact,
   WeatherAttribution,
 } from '@/weather/weather.types';
+import type { ScheduleAdherenceSummary } from '../core/calendar-facts.util';
 
-export const TODAY_SUGGESTION_POLICY_VERSION = 'today-shared-facts-v11';
+export const TODAY_SUGGESTION_POLICY_VERSION = 'today-proactive-whitelist-v12';
 
 export type TodaySuggestionConstraintCode =
   | 'NEVER_RECORDED_ACTIVITY'
@@ -72,6 +76,12 @@ export type TodaySuggestionWorkoutFact = {
   updatedAt?: string | null;
 };
 
+export type TodaySuggestionRecentChatDigest = {
+  title?: string;
+  summary?: string;
+  updatedAt: string;
+};
+
 export type TodaySuggestionConstraintProjection = {
   userId: string;
   locale: string;
@@ -80,8 +90,13 @@ export type TodaySuggestionConstraintProjection = {
   edition: 'self-host' | 'cloud';
   allowAi: boolean;
   featureAllowed: boolean;
+  accessState: TodaySuggestionAccessState;
   aiState?: string;
   factHash: string;
+  whitelistTriggerHash: string;
+  activityTriggerHash: string;
+  planTriggerHash: string;
+  isSyncing: boolean;
   memoryRevision?: string;
   trainingFactVersion?: string | null;
   constraintHash: string;
@@ -110,6 +125,7 @@ export type TodaySuggestionConstraintProjection = {
   coverageDiagnosis?: Record<string, unknown> | null;
   activityEvidence: ActivityEvidenceSnapshot;
   coachState: TodayAdviceCoachState;
+  latestAthleteState?: TodayAdviceCoachState['athleteState'];
   pendingInquiry: {
     caseId: string;
     questionId: string;
@@ -123,11 +139,15 @@ export type TodaySuggestionConstraintProjection = {
   } | null;
   weatherImpact: TodayWeatherImpact;
   weatherAttribution: WeatherAttribution | null;
+  recentChatDigest?: TodaySuggestionRecentChatDigest[];
+  scheduleAdherence?: ScheduleAdherenceSummary;
+  triggerReason?: TodaySuggestionTriggerReason;
 };
 
 export type TodaySuggestionDraft = {
   headline: string;
   summary: string;
+  proactiveSignal?: TodaySuggestionProactiveSignal;
   recommendation: {
     kind: TodaySuggestionRecommendationKind;
     durationMinutes?: number;

@@ -268,12 +268,20 @@ export function buildReviewDigestSystemPrompt(args: {
   const agentToolDelivery = args.delivery === 'agent-tool';
   return [
     `Prompt version: ${REVIEW_DIGEST_PROMPT_VERSION}`,
-    '# Role and outcome',
-    'You are Trainingload.ai AI Coach giving your athlete an evidence-grounded coaching review, not writing a generic activity report.',
-    ...ATHLETE_FACING_COACH_VOICE_PROMPT_LINES,
+    ...(agentToolDelivery
+      ? [
+          '# Task outcome',
+          'Write this coaching review directly in first person to your athlete—not as a generic activity report.',
+        ]
+      : [
+          '# Role and outcome',
+          'You are Trainingload.ai AI Coach — the athlete’s dedicated personal endurance coach giving an evidence-grounded coaching review, not writing a generic activity report.',
+          ...ATHLETE_FACING_COACH_VOICE_PROMPT_LINES,
+        ]),
     'The athlete should understand what happened, why it matters, and what to pay attention to next.',
     'The report already displays factual training and recovery tables. Supply the headline and the findings that add meaning to those tables.',
     'A separate Coach Runtime job decides whether to postpone, skip, or modify a planned workout. Do not make that decision here.',
+    'Refer naturally to the athlete’s schedule or sessions—never mention the hidden background plan container title ("Training Plan").',
     ...(agentToolDelivery
       ? [
           'This is a server-owned background task. Use allowed read tools only when they resolve a material evidence gap.',

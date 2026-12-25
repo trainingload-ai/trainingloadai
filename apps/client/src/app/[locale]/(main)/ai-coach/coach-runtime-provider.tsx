@@ -45,6 +45,7 @@ import {
   subscribeToAiDataConsentRequired,
 } from "@/lib/ai-data-consent-events";
 import type { AiDataConsentStatus } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import { apiFetchErrorFromResponse } from "@/lib/api";
 import { resolveCoachVisibleErrorMessage } from "./coach-visible-error";
 import type { CoachUiMessage, CoachUiDataParts } from "@/lib/ai-coach-ui-parts";
@@ -227,21 +228,25 @@ export function CoachRuntimeProvider({
   persistSidRef.current = persistSid;
   prepareOutgoingUserMessageRef.current = prepareOutgoingUserMessage;
 
+  const consentRequired = useIsAiDataConsentRequired();
+
   useEffect(() => {
     consentOverrideRef.current = null;
     setConsentOverride(null);
-  }, [aiConsentGranted]);
+  }, [aiConsentGranted, consentRequired]);
 
   useEffect(
     () =>
       subscribeToAiDataConsentRequired(() => {
+        if (!consentRequired) return;
         consentOverrideRef.current = true;
         setConsentOverride(true);
       }),
-    [],
+    [consentRequired],
   );
 
   const isConsentBlockedNow = useCallback(() => {
+    if (!consentRequired) return false;
     if (consentOverrideRef.current !== null) {
       return consentOverrideRef.current;
     }
@@ -251,18 +256,25 @@ export function CoachRuntimeProvider({
       queryKeys.ai.dataConsent(),
     );
     return cached !== undefined && cached.granted === false;
-  }, [queryClient]);
+  }, [consentRequired, queryClient]);
 
-  const aiConsentBlocked =
-    consentOverride !== null ? consentOverride : aiConsentGranted === false;
+  const aiConsentBlocked = !consentRequired
+    ? false
+    : consentOverride !== null
+      ? consentOverride
+      : aiConsentGranted === false;
 
   const requestAiDataConsent = useCallback(
     (resume?: () => void, onCancel?: () => void) => {
+      if (!consentRequired) {
+        resume?.();
+        return;
+      }
       pendingConsentActionRef.current = resume ?? null;
       pendingConsentCancelRef.current = onCancel ?? null;
       setConsentDialogOpen(true);
     },
-    [],
+    [consentRequired],
   );
 
   const requestConsentIfNeeded = useCallback(
@@ -1325,7 +1337,7 @@ export function CoachRuntimeProvider({
         createPortal(thread, threadContainer)
       ) : null}
       {children}
-      {consentDialogOpen ? (
+      {consentRequired && consentDialogOpen ? (
         <AiDataConsentDialog
           open={consentDialogOpen}
           source="COACH"

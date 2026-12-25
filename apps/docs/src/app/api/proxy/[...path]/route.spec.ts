@@ -261,4 +261,258 @@ describe("docs public API proxy", () => {
     expect(response.status).toBe(413);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("forwards x-public-review-admission header to upstream", async () => {
+    vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+    const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new NextRequest("http://docs.local/api/proxy/public/ai-workout-reviews", {
+        method: "POST",
+        body: "payload",
+        headers: {
+          "x-public-review-admission": "token-body.token-sig",
+          "x-lang": "en",
+        },
+      }),
+      { params: Promise.resolve({ path: ["public", "ai-workout-reviews"] }) },
+    );
+
+    expect(response.status).toBe(200);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    const headers = new Headers(init.headers);
+    expect(headers.get("x-public-review-admission")).toBe(
+      "token-body.token-sig",
+    );
+  });
+
+  it.each(["ai-workout-review-admissions", "ai-workout-reviews"])(
+    "forwards only __Host-tl_anon_v1 request cookie on /public/%s",
+    async (segment) => {
+      vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+      const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const response = await POST(
+        new NextRequest(`http://docs.local/api/proxy/public/${segment}`, {
+          method: "POST",
+          body: "{}",
+          headers: {
+            cookie:
+              "better-auth.session_token=secret; __Host-tl_anon_v1=tok123; other=abc",
+          },
+        }),
+        { params: Promise.resolve({ path: ["public", segment] }) },
+      );
+
+      expect(response.status).toBe(200);
+      const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+      const headers = new Headers(init.headers);
+      expect(headers.get("cookie")).toBe("__Host-tl_anon_v1=tok123");
+    },
+  );
+
+  it.each([
+    ["public", "convert"],
+    ["public", "ai-workout-reviews", "extra"],
+  ])("strips all request cookies on non-allowlisted path %j", async (...path) => {
+    vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+    const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new NextRequest(`http://docs.local/api/proxy/${path.join("/")}`, {
+        method: "POST",
+        body: "payload",
+        headers: {
+          cookie:
+            "better-auth.session_token=secret; __Host-tl_anon_v1=tok123; other=abc",
+        },
+      }),
+      { params: Promise.resolve({ path }) },
+    );
+
+    expect(response.status).toBe(200);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    const headers = new Headers(init.headers);
+    expect(headers.get("cookie")).toBeNull();
+  });
+
+  it.each(["ai-workout-review-admissions", "ai-workout-reviews"])(
+    "forwards only intact __Host-tl_anon_v1 Set-Cookie on /public/%s",
+    async (segment) => {
+      vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+      const reviewSetCookie =
+        "__Host-tl_anon_v1=tok123; Path=/; HttpOnly; Secure; SameSite=Lax; Expires=Thu, 31 Dec 2026 23:59:59 GMT";
+      const upstreamHeaders = new Headers({
+        "content-type": "application/json",
+      });
+      upstreamHeaders.append("set-cookie", reviewSetCookie);
+      upstreamHeaders.append(
+        "set-cookie",
+        "better-auth.session_token=evil; Path=/; HttpOnly",
+      );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response("{}", { status: 201, headers: upstreamHeaders }),
+        ),
+      );
+
+      const response = await POST(
+        new NextRequest(`http://docs.local/api/proxy/public/${segment}`, {
+          method: "POST",
+          body: "{}",
+        }),
+        { params: Promise.resolve({ path: ["public", segment] }) },
+      );
+
+      expect(response.status).toBe(201);
+      expect(response.headers.getSetCookie()).toEqual([reviewSetCookie]);
+    },
+  );
+
+  it("drops __Host-tl_anon_v1 Set-Cookie on non-allowlisted paths", async () => {
+    vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+    const upstreamHeaders = new Headers();
+    upstreamHeaders.append(
+      "set-cookie",
+      "__Host-tl_anon_v1=tok123; Path=/; HttpOnly; Secure; SameSite=Lax",
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("ok", { status: 200, headers: upstreamHeaders }),
+      ),
+    );
+
+    const response = await POST(
+      new NextRequest("http://docs.local/api/proxy/public/convert", {
+        method: "POST",
+        body: "payload",
+      }),
+      { params: Promise.resolve({ path: ["public", "convert"] }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("promotes trusted ingress client IP in managed mode and strips spoofed client IP", async () => {
+    vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+    vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "");
+    const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await POST(
+      new NextRequest("http://docs.local/api/proxy/public/convert", {
+        method: "POST",
+        body: "payload",
+        headers: {
+          "x-trainingload-ingress-client-ip": " 203.0.113.42 ",
+          "x-trainingload-client-ip": "198.51.100.99",
+        },
+      }),
+      { params: Promise.resolve({ path: ["public", "convert"] }) },
+    );
+
+    const [, firstInit] = fetchMock.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    const firstHeaders = new Headers(firstInit.headers);
+    expect(firstHeaders.get("x-trainingload-client-ip")).toBe("203.0.113.42");
+    expect(firstHeaders.get("x-trainingload-ingress-client-ip")).toBeNull();
+
+    // Browser-spoofed x-trainingload-client-ip without trusted ingress header must be dropped.
+    await POST(
+      new NextRequest("http://docs.local/api/proxy/public/convert", {
+        method: "POST",
+        body: "payload",
+        headers: {
+          "x-trainingload-client-ip": "198.51.100.99",
+        },
+      }),
+      { params: Promise.resolve({ path: ["public", "convert"] }) },
+    );
+
+    const [, secondInit] = fetchMock.mock.calls[1] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    const secondHeaders = new Headers(secondInit.headers);
+    expect(secondHeaders.get("x-trainingload-client-ip")).toBeNull();
+  });
+
+  it.each(["true", "core-local"])(
+    "does not promote ingress client IP when NEXT_PUBLIC_SELF_HOST_MODE=%s",
+    async (mode) => {
+      vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+      vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", mode);
+      const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await POST(
+        new NextRequest("http://docs.local/api/proxy/public/convert", {
+          method: "POST",
+          body: "payload",
+          headers: {
+            "x-trainingload-ingress-client-ip": "203.0.113.42",
+            "x-trainingload-client-ip": "198.51.100.99",
+          },
+        }),
+        { params: Promise.resolve({ path: ["public", "convert"] }) },
+      );
+
+      const [, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+      const headers = new Headers(init.headers);
+      expect(headers.get("x-trainingload-client-ip")).toBeNull();
+      expect(headers.get("x-trainingload-ingress-client-ip")).toBeNull();
+    },
+  );
+
+  it("preserves no-transform in Cache-Control only when upstream requests it", async () => {
+    vi.stubEnv("DOCS_INTERNAL_API_URL", "http://server:3001");
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response("stream", {
+            status: 200,
+            headers: { "cache-control": "no-cache, no-transform" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response("json", {
+            status: 200,
+            headers: { "cache-control": "private, max-age=60" },
+          }),
+        ),
+    );
+
+    const withNoTransform = await POST(
+      new NextRequest("http://docs.local/api/proxy/public/ai-workout-reviews", {
+        method: "POST",
+        body: "payload",
+      }),
+      { params: Promise.resolve({ path: ["public", "ai-workout-reviews"] }) },
+    );
+    expect(withNoTransform.headers.get("cache-control")).toBe(
+      "no-store, no-transform",
+    );
+
+    const withoutNoTransform = await POST(
+      new NextRequest("http://docs.local/api/proxy/public/convert", {
+        method: "POST",
+        body: "payload",
+      }),
+      { params: Promise.resolve({ path: ["public", "convert"] }) },
+    );
+    expect(withoutNoTransform.headers.get("cache-control")).toBe("no-store");
+  });
 });

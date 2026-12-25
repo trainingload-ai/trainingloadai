@@ -1,3 +1,5 @@
+/// <reference lib="es2022.intl" />
+
 import { createHash } from 'node:crypto';
 import type { IntervalsIcuEventPayload } from '@/integrations/intervals-icu/intervals-icu.client';
 import type { PlanDeliverySnapshot } from '@/api/plan/application/plan-delivery-read.service';

@@ -65,6 +65,15 @@ export function useUpdateSelfHostAiConfiguration() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.ai.entitlements(),
         }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.ai.dataConsent(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["v2-home-today-advice"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.home.v2(),
+        }),
       ]);
     },
   });

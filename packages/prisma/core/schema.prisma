@@ -1260,6 +1260,7 @@ model T_user {
   aiTodaySuggestions                AiTodaySuggestion[]
   todaySuggestionGeneration         TodaySuggestionGeneration?
   todaySuggestionEngagementState    TodaySuggestionEngagementState?
+  locationContext                   UserLocationContext?
   aiPlanExecutionAdvices            AiPlanExecutionAdvice[]
   coachActions                      CoachAction[]
   coachContexts                     CoachContext[]
@@ -4356,6 +4357,7 @@ model AiTodaySuggestion {
   resultVersion    Int       @default(1) @map("result_version")
   structuredResult Json?     @map("structured_result")
   generationToken  String    @unique @default(uuid()) @map("generation_token")
+  triggerReason    String?   @map("trigger_reason")
   validUntil       DateTime? @map("valid_until") @db.Timestamptz(3)
   runId            String?   @map("run_id")
 
@@ -4405,9 +4407,11 @@ model TodaySuggestionEngagementState {
   userId String @id @map("user_id")
   user   T_user @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  generationToken String? @map("generation_token")
-  continuityHash  String? @map("continuity_hash")
-  suggestionDate  String? @map("suggestion_date")
+  generationToken       String?   @map("generation_token")
+  continuityHash        String?   @map("continuity_hash")
+  suggestionDate        String?   @map("suggestion_date")
+  openedGenerationToken String?   @map("opened_generation_token")
+  openedAt              DateTime? @map("opened_at") @db.Timestamptz(3)
 
   firstPresentedAt DateTime? @map("first_presented_at") @db.Timestamptz(3)
   lastPresentedAt  DateTime? @map("last_presented_at") @db.Timestamptz(3)
@@ -6633,4 +6637,35 @@ model WorkoutDeliveryIntent {
   @@index([userId, provider, status])
   @@index([status, nextAttemptAt, claimExpiresAt])
   @@map("t_workout_delivery_intent")
+}
+
+enum UserLocationSource {
+  CLIENT
+  ACTIVITY
+
+  @@map("enum_user_location_source")
+}
+
+/// User's single latest coarse-grained location (~1.1 km grid, 2 decimal places)
+/// used exclusively as weather context input for Today Suggestion generation.
+/// Never stores historical trajectories and never triggers suggestion regeneration.
+model UserLocationContext {
+  userId           String             @id @map("user_id")
+  user             T_user             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Latitude multiplied by 100 and rounded to nearest integer (range -9000..9000)
+  latitudeE2       Int                @map("latitude_e2")
+  /// Longitude multiplied by 100 and rounded to nearest integer (range -18000..18000)
+  longitudeE2      Int                @map("longitude_e2")
+  source           UserLocationSource @map("source")
+  /// Client capture time or outdoor activity start time (UTC) used for arbitration & TTL
+  observedAt       DateTime           @map("observed_at") @db.Timestamptz(3)
+  /// Reported horizontal accuracy in meters (CLIENT only; null for ACTIVITY)
+  accuracyMeters   Int?               @map("accuracy_meters")
+  /// Optional reference to the latest outdoor activity id (no FK cascade blocking)
+  sourceActivityId Int?               @map("source_activity_id")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([observedAt])
+  @@map("t_user_location_context")
 }

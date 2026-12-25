@@ -743,7 +743,7 @@ describe('AiService background coach tasks', () => {
     expect(runBackgroundCoachTask).toHaveBeenCalledWith(
       expect.objectContaining({
         taskType: 'TODAY_SUGGESTION',
-        activeSkillName: 'readiness-check',
+        activeSkillName: null,
         usageKind: AiUsageKind.TODAY_SUGGESTION,
         triggerType: 'HOME_TODAY_SUGGESTION',
         triggerRef: '2026-10-26:zh',
@@ -863,6 +863,8 @@ describe('AiService background coach tasks', () => {
       }),
     );
     const activityReviewTask = runBackgroundCoachTask.mock.calls[0][0];
+    expect(activityReviewTask.instructions).not.toContain('# Role');
+    expect(activityReviewTask.instructions).not.toContain('# Coach voice');
     expect(activityReviewTask.instructions).toContain(
       '\"historical_load_as_of\":\"2026-07-29\"',
     );
@@ -900,7 +902,7 @@ describe('AiService background coach tasks', () => {
     }));
   });
 
-  it('keeps coverage tools in the readiness Agent loop', async () => {
+  it('decouples generateTrainingAdviceSnippet from readiness-check and mandatory training.data_coverage while preserving clean read tools and grounding rules', async () => {
     const service = Object.create(AiService.prototype) as AiService;
     const runBackgroundCoachTask = jest.fn(
       async (input: Parameters<AiService['runBackgroundCoachTask']>[0]) => ({
@@ -940,11 +942,19 @@ describe('AiService background coach tasks', () => {
     });
 
     const task = runBackgroundCoachTask.mock.calls[0][0];
-    expect(task.activeSkillName).toBe('readiness-check');
-    expect(task.allowedToolNames).toBeUndefined();
-    expect(task.requiredToolNames).toEqual(['training.data_coverage']);
+    expect(task.activeSkillName).toBeNull();
+    expect(task.requiredToolNames).toBeUndefined();
+    expect(task.allowedToolNames).toEqual(
+      expect.arrayContaining([
+        'activity.recent',
+        'training.readiness',
+        'training.data_coverage',
+        'plan.schedule_view',
+        'coach_task_submit_result',
+      ]),
+    );
     expect(task.instructions).toContain(
-      'call training.data_coverage before submitting the result',
+      'never treat training.data_coverage or any other tool as a mandatory checklist',
     );
     expect(task.instructions).toContain(
       'Never generalize a supported provider into a generic watch',
@@ -1079,5 +1089,56 @@ describe('AiService background coach tasks', () => {
         else process.env[key] = value;
       }
     }
+  });
+
+  it('allows TODAY_SUGGESTION to run with activeSkillName=null and without forced tool-inspection prompt', async () => {
+    const service = Object.create(AiService.prototype) as AiService;
+    Object.defineProperty(service, 'getCoachModel', {
+      value: () => 'test-model',
+    });
+    installBackgroundPersistence(service);
+    const coachStream = jest.fn(async (input) => {
+      input.backgroundTask.submitResult({ summary: 'ok' });
+      return (async function* () {
+        yield {
+          type: 'model_usage' as const,
+          usage: { inputTokens: 10, outputTokens: 5 },
+          provider: 'test',
+          model: 'test-model',
+          status: 'SUCCESS' as const,
+        };
+      })();
+    });
+    Object.defineProperty(service, 'runCoachTurn', { value: coachStream });
+
+    const run = await service.runBackgroundCoachTask({
+      userId: 'user-1',
+      lang: 'zh',
+      taskType: 'TODAY_SUGGESTION',
+      activeSkillName: null,
+      funding: 'PLATFORM',
+      model: 'test-model',
+      allowedToolNames: ['training.readiness', 'coach_task_submit_result'],
+      requiredToolNames: [],
+      instructions: 'Seed context only.',
+      validateResult: (value) => value as { summary: string },
+    });
+
+    expect(run.result).toEqual({ summary: 'ok' });
+    expect(coachStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        activeSkillName: undefined,
+        intent: undefined,
+      }),
+    );
+    const passedPrompt = coachStream.mock.calls[0][0].prompt as string;
+    expect(passedPrompt).not.toContain(
+      'Use the normal Coach tools to inspect authoritative facts',
+    );
+    expect(passedPrompt).not.toContain('Do not write a conversational answer.');
+    expect(passedPrompt).toContain(
+      'Write the athlete-facing message inside coach_task_submit_result rather than as raw assistant text.',
+    );
+    expect(passedPrompt).toContain('Task type: TODAY_SUGGESTION');
   });
 });

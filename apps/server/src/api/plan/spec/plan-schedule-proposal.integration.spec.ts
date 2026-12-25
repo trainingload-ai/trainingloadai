@@ -432,23 +432,19 @@ describe('remaining schedule / PostgreSQL', () => {
       .spyOn(Date, 'now')
       .mockReturnValue(Date.parse('2099-11-25T12:00:00Z'));
     try {
-      const current = await f.drafts.current('user', planId);
-      expect(current).toMatchObject({
+      // Expired rollover with zero remaining edits auto-discards the empty draft.
+      await expect(f.drafts.current('user', planId)).resolves.toBeNull();
+      const closedRow = await prisma.planCalendarDraft.findUniqueOrThrow({
+        where: { id: draft.id },
+      });
+      expect(closedRow.current).toBeNull();
+      expect(closedRow.data).toMatchObject({
+        stage: 'DISCARDED',
         edits: [],
         rollover: { removedChanges: 1 },
       });
       await expect(
         f.drafts.confirm('user', planId, draft.id, draft.revision),
-      ).rejects.toMatchObject({ response: { code: 'CALENDAR_DRAFT_CHANGED' } });
-      const discarded = await f.drafts.discard(
-        'user',
-        planId,
-        draft.id,
-        current!.revision,
-      );
-      expect(discarded.stage).toBe('DISCARDED');
-      await expect(
-        f.drafts.confirm('user', planId, draft.id, discarded.revision),
       ).rejects.toMatchObject({ response: { code: 'CALENDAR_DRAFT_CHANGED' } });
       await expect(
         f.service.listScheduledWorkouts('user', targetDate, targetDate),
@@ -456,6 +452,36 @@ describe('remaining schedule / PostgreSQL', () => {
     } finally {
       later.mockRestore();
     }
+
+    // Explicit discard of a non-expired draft on the same plan also rejects subsequent confirmation.
+    const freshInitial = await f.drafts.begin('user', planId);
+    const freshDraft = await f.drafts.patch(
+      'user',
+      planId,
+      freshInitial.id,
+      freshInitial.revision,
+      [
+        {
+          kind: 'ADD',
+          candidateKey: randomUUID(),
+          targetDate,
+          workout: prescription('Second'),
+        },
+      ],
+    );
+    const discarded = await f.drafts.discard(
+      'user',
+      planId,
+      freshDraft.id,
+      freshDraft.revision,
+    );
+    expect(discarded.stage).toBe('DISCARDED');
+    await expect(
+      f.drafts.confirm('user', planId, freshDraft.id, discarded.revision),
+    ).rejects.toMatchObject({ response: { code: 'CALENDAR_DRAFT_CHANGED' } });
+    await expect(
+      f.service.listScheduledWorkouts('user', targetDate, targetDate),
+    ).resolves.toEqual({ independent: [], inPlan: [] });
   });
 
   it('allows only one terminal transition when confirming and discarding the same reviewed draft', async () => {

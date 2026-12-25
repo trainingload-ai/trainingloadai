@@ -714,10 +714,11 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
 
     expect((ctx.calendarDrafts as any).confirm).not.toHaveBeenCalled();
 
-    // System prompt enforces UI-only confirmation handoff
+    // System prompt enforces UI-only confirmation handoff without hardcoding English UI button labels
     const prompt = buildCoachSystemPrompt('zh', getCoachSkillByName('schedule-management'));
     expect(prompt).toContain('UI-only confirmation rule');
-    expect(prompt).toContain('Confirm changes');
+    expect(prompt).toContain('confirmation bar below');
+    expect(prompt).not.toContain('Confirm changes');
   });
 
   it('T2-1: compound intent (injury day marker + schedule edit omitting planId/draftId) stages both in one turn', async () => {
@@ -763,7 +764,15 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       kind: 'pending_entity_proposal',
       category: 'dayMarkers',
     });
-    expect(begin).toHaveBeenCalledTimes(1);
+    expect(begin).not.toHaveBeenCalled();
+    expect(patch).toHaveBeenCalledWith(
+      'athlete-1',
+      'plan-1',
+      null,
+      null,
+      expect.any(Array),
+      { skipLoadPreview: true },
+    );
     expect(scheduleEdit.stage).toBe('READY');
     expect(scheduleEdit.edits).toHaveLength(1);
   });

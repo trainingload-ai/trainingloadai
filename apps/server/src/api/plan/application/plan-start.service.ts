@@ -1084,7 +1084,10 @@ export class PlanStartService {
             plan,
           };
         },
-        { isolationLevel: 'Serializable', timeout: 60000 },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          timeout: 60000,
+        },
       ),
     );
   }
@@ -3026,7 +3029,10 @@ export class PlanStartService {
             reportExpired: true,
           });
         },
-        { isolationLevel: 'Serializable', timeout: 60000 },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          timeout: 60000,
+        },
       ),
     );
   }
@@ -3150,7 +3156,7 @@ export class PlanStartService {
             },
           });
         },
-        { isolationLevel: 'Serializable' },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       ),
     );
     return this.readCalendarMove(userId, planId, previewId);
@@ -3217,7 +3223,10 @@ export class PlanStartService {
           });
           return { receipt, applied: true };
         },
-        { isolationLevel: 'Serializable', timeout: 60000 },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          timeout: 60000,
+        },
       ),
     );
     if (applied) await this.plans.notifyWorkoutChanges(userId, planId);
@@ -4318,7 +4327,10 @@ export class PlanStartService {
     return withSerializableRetry(() => this.prisma.$transaction(async (tx) => {
       await acquireHashtextAdvisoryXactLock(tx, userId);
       return operation(tx);
-    }, { isolationLevel: 'Serializable', timeout: 60000 }));
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      timeout: 60000,
+    }));
   }
 
   async apply(

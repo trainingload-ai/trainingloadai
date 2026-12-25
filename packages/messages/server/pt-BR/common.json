@@ -275,6 +275,7 @@
     "calendar_plan_changed": "O calendário publicado mudou após a revisão deste rascunho. Descarte-o ou peça ao treinador para reajustar com base no calendário atual.",
     "calendar_course_changed": "Um treino no calendário foi alterado. Atualize o calendário antes de editar.",
     "calendar_draft_operation_in_progress": "Outra operação de calendário ainda está em andamento. Aguarde a conclusão e tente novamente.",
+    "calendar_concurrent_conflict": "Seu calendário foi atualizado em segundo plano. Tente confirmar novamente em instantes.",
     "ai_operation_access_required": "A AI não está disponível. Verifique a configuração da instância ou o acesso da sua conta.",
     "ai_operation_in_progress": "Outra ação de AI já está em andamento. Aguarde a conclusão e tente novamente.",
     "ai_operation_completion_pending": "A operação de AI anterior ainda está sendo concluída. Tente novamente em breve.",

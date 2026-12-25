@@ -272,7 +272,7 @@
       "references": [
         {
           "file": "apps/client/src/app/[locale]/(main)/settings/component/SelfHostAiSettings.tsx",
-          "line": 474
+          "line": 466
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1177,6 +1177,20 @@
     },
     {
       "host": "dynamic",
+      "url": "http://127.0.0.1:${serverPort",
+      "references": [
+        {
+          "file": "apps/server/src/oauth/oauth-bearer.service.ts",
+          "line": 204
+        }
+      ],
+      "capability": "auth",
+      "owners": [
+        "apps"
+      ]
+    },
+    {
+      "host": "dynamic",
       "url": "http://localhost:${port",
       "references": [
         {
@@ -1764,7 +1778,7 @@
         },
         {
           "file": "apps/client/src/components/coach-panel/CoachSidePanelRuntime.tsx",
-          "line": 349
+          "line": 366
         },
         {
           "file": "apps/server/src/bootstrap/cors-origin.ts",
@@ -1796,7 +1810,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/user.controller.ts",
-          "line": 1242
+          "line": 1268
         }
       ],
       "capability": "product-internal",

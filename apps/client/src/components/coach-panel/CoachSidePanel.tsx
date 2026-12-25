@@ -3,6 +3,7 @@
 import {
   Component,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from "react";
+import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import {
   ArrowLeft02Icon,
@@ -25,6 +27,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCoachPanel } from "./CoachPanelProvider";
 import { markCoachSidExpandingToFullPage } from "./coach-handoff-keepalive";
+import { calendarWorkingDraftListQueryOptions } from "@/app/[locale]/(main)/calendar/components/use-calendar-working-draft";
+import {
+  COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
+  fetchPendingEntityProposals,
+} from "@/api/ai-coach";
 
 const COACH_PANEL_WIDTH_STORAGE_KEY = "tl:coach-side-panel-width";
 const COACH_PANEL_WIDTH_LIMITS = {
@@ -97,12 +104,43 @@ const CoachHistoryFullPage = dynamic(
   },
 );
 
+function CoachSidePanelPendingBadge({ enabled }: { enabled: boolean }) {
+  const { data: drafts = [] } = useQuery(
+    calendarWorkingDraftListQueryOptions(enabled),
+  );
+  const { data: pendingProposals = [] } = useQuery({
+    queryKey: COACH_PENDING_ENTITY_PROPOSALS_QUERY_KEY,
+    queryFn: fetchPendingEntityProposals,
+    enabled,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const pendingCount =
+    drafts.reduce(
+      (sum, draft) =>
+        sum + (typeof draft.changeCount === "number" ? draft.changeCount : 1),
+      0,
+    ) + pendingProposals.length;
+  if (!enabled || pendingCount <= 0) return null;
+
+  return (
+    <span
+      data-testid="coach-pending-badge"
+      aria-hidden="true"
+      className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background/20 px-2 text-caption font-semibold tabular-nums"
+    >
+      {pendingCount}
+    </span>
+  );
+}
+
 export function CoachSidePanelToggleButton({
   className,
 }: {
   className?: string;
 }) {
   const panel = useCoachPanel();
+  const queryClient = useContext(QueryClientContext);
   const tTopBar = useTranslations("topBar");
   if (!panel || panel.isStandaloneCoachRoute) return null;
 
@@ -129,7 +167,10 @@ export function CoachSidePanelToggleButton({
           <HugeIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
         </>
       ) : (
-        <span>{label}</span>
+        <>
+          <span>{label}</span>
+          {queryClient ? <CoachSidePanelPendingBadge enabled /> : null}
+        </>
       )}
     </Button>
   );

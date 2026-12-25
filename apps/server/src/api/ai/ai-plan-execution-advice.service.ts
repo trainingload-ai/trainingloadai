@@ -120,7 +120,7 @@ export class AiPlanExecutionAdviceService {
     }
     const grounding = this.buildGrounding(executionContext);
     const cacheAnchor = {
-      promptVersion: 'plan_execution_v6_coach_voice',
+      promptVersion: 'plan_execution_v7_personal_coach',
       surface,
       anchorDate: executionContext.anchor.anchorDate,
       planId: executionContext.anchor.planId,
@@ -484,13 +484,19 @@ export class AiPlanExecutionAdviceService {
           'WEEK_TO_DATE_VS_FULL_PREVIOUS_WEEK'
             ? 'currentWeekLoad is week-to-date while previousWeekLoad is a full week. Label it as week-to-date and do not call the difference a drop, decline, or unusually low.'
             : 'Both weekly load values cover full weeks and may be compared directly.',
+        planPresentationRule:
+          'Speak naturally about the athlete’s calendar and sessions; never mention a default background container title ("Training Plan" / "你的计划" / "主计划"), and never call an unscheduled day without an explicit REST day marker a planned rest day.',
       },
       factHash: executionContext.factHash,
       contextId: executionContext.contextId,
       dayCompletionState: executionContext.day.completionState,
       activePlan: executionContext.plan
         ? {
-            title: executionContext.plan.title,
+            title: /^(?:training plan|你的计划|训练计划|主计划)$/i.test(
+              String(executionContext.plan.title ?? '').trim(),
+            )
+              ? null
+              : executionContext.plan.title,
             goal: executionContext.plan.goal,
             periodWeeks: executionContext.plan.periodWeeks,
             currentWeekIndex: executionContext.plan.currentWeekIndex,

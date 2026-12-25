@@ -1293,6 +1293,55 @@
       "historyButton": "Cronologia chat",
       "newChat": "Nuova chat",
       "openFullPage": "Apri a pagina intera"
+    },
+    "embeddedEmpty": {
+      "greeting": "Ciao, {name}",
+      "greetingAnonymous": "Ciao,",
+      "subtitle": "Pronto a pianificare il tuo prossimo blocco di allenamento?",
+      "starters": {
+        "weeklyReview": {
+          "title": "Riepilogo settimanale",
+          "description": "Sintetizza carico, fatica e costanza",
+          "prompt": "Analizza il mio carico di allenamento, le sessioni completate e la fatica dell’ultima settimana, evidenziando ciò che conta di più."
+        },
+        "planNext": {
+          "title": "Pianifica la settimana",
+          "description": "Organizza le sessioni di questa e della prossima settimana",
+          "prompt": "In base alla mia forma e al mio carico attuali, aiutami a programmare gli allenamenti per il resto di questa settimana e la prossima."
+        },
+        "recovery": {
+          "title": "Controllo recupero",
+          "description": "Valuta CTL, ATL, TSB e prontezza",
+          "prompt": "Analizza i miei dati attuali di CTL, ATL, TSB e recupero per dirmi se dovrei spingere o recuperare."
+        },
+        "adjustToday": {
+          "title": "Adatta oggi",
+          "description": "Adatta la sessione di oggi al tempo o alle sensazioni",
+          "prompt": "Oggi ho impegni ed energia un po’ diversi: come dovrei adattare l’allenamento di oggi?"
+        },
+        "proactive": {
+          "title": "Sorprendimi",
+          "description": "Lascia che Trainingload AI scelga la priorità",
+          "prompt": "Guarda i miei dati recenti di allenamento e prontezza e dammi le 1–2 raccomandazioni più utili in questo momento."
+        }
+      }
+    },
+    "retiredPlanCreate": {
+      "withDetails": "Aiutami a pianificare gli allenamenti ({details}) per il resto di questa settimana e la prossima nel mio calendario di allenamento.",
+      "generic": "Aiutami a pianificare gli allenamenti per il resto di questa settimana e la prossima nel mio calendario di allenamento.",
+      "sports": {
+        "run": "Corsa",
+        "running": "Corsa",
+        "trail": "Trail running",
+        "cycling": "Ciclismo",
+        "bike": "Ciclismo",
+        "swim": "Nuoto",
+        "swimming": "Nuoto",
+        "strength": "Allenamento di forza",
+        "triathlon": "Triathlon",
+        "walking": "Camminata",
+        "hiking": "Escursionismo"
+      }
     }
   },
   "login": {
@@ -4939,7 +4988,26 @@
         "tsb": "TSB{value}",
         "loadDrift": "Carica {value}",
         "recentActivity": "Formazione recente"
-      }
+      },
+      "aiDisabledHeadline": "Consenso AI Coach disattivato",
+      "aiDisabledSummary": "Attiva il consenso ai dati IA così il tuo coach può avvisarti in caso di sovraccarico, recupero scarso o modifiche al piano.",
+      "enableAiConsent": "Attiva consenso",
+      "aiNotConfiguredHeadline": "Provider AI non configurato",
+      "aiNotConfiguredSummary": "Aggiungi la chiave API e i modelli del tuo provider AI nelle Impostazioni per attivare i suggerimenti giornalieri del coach.",
+      "configureAiProvider": "Configura AI",
+      "accessDeniedHeadline": "Sblocca gli avvisi proattivi di AI Coach",
+      "accessDeniedSummary": "Aggiorna l’abbonamento per sbloccare gli avvisi di sovraccarico e gli adattamenti quotidiani dell’intensità.",
+      "unlockMembership": "Aggiorna abbonamento",
+      "syncingHeadline": "Sincronizzazione dati in corso",
+      "syncingSummary": "Le tue attività più recenti si stanno sincronizzando. Il tuo AI Coach condividerà la valutazione al termine.",
+      "syncingBadge": "Sincronizzazione",
+      "generatingHeadline": "Analisi degli ultimi allenamenti",
+      "generatingSummary": "Il tuo AI Coach sta valutando carico recente, recupero e programma.",
+      "generatingBadge": "Aggiornamento",
+      "errorHeadline": "AI Coach temporaneamente non disponibile",
+      "retryAction": "Riprova",
+      "newInsightBadge": "Nuovo avviso AI Coach",
+      "suggestedActionLabel": "Prossimo passo consigliato"
     },
     "decisionStack": {
       "title": "Pending plan change",
@@ -5209,7 +5277,7 @@
       "trainingWindowClosed": "È troppo tardi per aggiungere un nuovo allenamento oggi",
       "workoutAlreadyExists": "Oggi è già previsto un allenamento",
       "askTrainingloadAi": "Chiedi a Trainingload AI",
-      "viewFullAdvice": "Leggi il consiglio completo"
+      "viewFullAdvice": "Visualizza"
     },
     "workoutMatching": {
       "title": "Verifica associazione",
@@ -7639,6 +7707,7 @@
       "coachReviewIncomplete": "Attendi il completamento della valutazione del coach prima di confermare.",
       "planChanged": "Il calendario pubblicato è cambiato dopo la preparazione della bozza. Scartala o chiedi al coach di aggiornarla.",
       "operationInProgress": "Un'altra operazione sul calendario è ancora in corso. Attendi un momento e riprova.",
+      "concurrentConflict": "Il tuo calendario è stato aggiornato in background. Riprova a confermare tra un momento.",
       "conflictRefreshNeeded": "Alcune date si sovrappongono a giorni di riposo o gare. I conflitti aggiornati sono stati caricati; controllali prima di confermare.",
       "scheduleInvalid": "Queste modifiche sono in conflitto con le regole del tuo calendario. Modifica le sessioni in conflitto prima di confermare.",
       "zoneImpactPower": "Ricalcola le zone di potenza",

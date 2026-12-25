@@ -169,12 +169,17 @@ describe("home scheduled workout contract", () => {
     const requestedUrls: string[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = new URL(String(input));
-        requestedUrls.push(`${url.pathname}${url.search}`);
+        requestedUrls.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
         if (url.pathname === "/ai/today-suggestion") {
-          expect(url.searchParams.get("locale")).toBe("zh");
-          expect(url.searchParams.get("cachedOnly")).toBe("1");
+          expect(init?.method).toBe("POST");
+          expect(JSON.parse(String(init?.body ?? "{}"))).toEqual({
+            locale: "zh",
+            timezone: "Asia/Shanghai",
+            cachedOnly: true,
+            contractVersion: 3,
+          });
           return Response.json({ data: cachedSuggestion });
         }
         if (url.pathname === "/ai/data-consent") {
@@ -196,8 +201,8 @@ describe("home scheduled workout contract", () => {
     const home = await response.json();
     expect(home.aiTodaySuggestion).toEqual(cachedSuggestion);
     expect(home.aiDataConsent).toEqual(consent);
-    expect(requestedUrls).toContain("/ai/today-suggestion?locale=zh&cachedOnly=1");
-    expect(requestedUrls).toContain("/ai/data-consent");
+    expect(requestedUrls).toContain("POST /ai/today-suggestion");
+    expect(requestedUrls).toContain("GET /ai/data-consent");
 
     // Non-401 upstream errors on today-suggestion or consent must degrade to null without failing /api/v2/home.
     vi.stubGlobal(

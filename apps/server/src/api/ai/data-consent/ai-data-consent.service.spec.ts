@@ -171,4 +171,72 @@ describe('AiDataConsentService', () => {
     ).rejects.toMatchObject({ message: 'AI_PROVIDER_UNAVAILABLE' });
     expect(upsert).not.toHaveBeenCalled();
   });
+
+  describe('Self-host and Desktop personal editions (consent exempt)', () => {
+    const originalSelfHostMode = process.env.SELF_HOST_MODE;
+    const originalDeploymentMode = process.env.DEPLOYMENT_MODE;
+
+    afterEach(() => {
+      if (originalSelfHostMode === undefined) delete process.env.SELF_HOST_MODE;
+      else process.env.SELF_HOST_MODE = originalSelfHostMode;
+      if (originalDeploymentMode === undefined)
+        delete process.env.DEPLOYMENT_MODE;
+      else process.env.DEPLOYMENT_MODE = originalDeploymentMode;
+    });
+
+    it('exempts Self-host/Desktop from AiDataConsent without DB rows even when no AI provider key is configured yet', async () => {
+      process.env.SELF_HOST_MODE = 'core-local';
+      process.env.DEPLOYMENT_MODE = 'self-host';
+      mockGetCoachUpstreamProvider.mockReturnValue(null);
+      const { service, findUnique, upsert } = createService(null);
+
+      expect(service.isConsentRequired()).toBe(false);
+      await expect(service.getStatus('owner-1')).resolves.toEqual({
+        state: 'GRANTED',
+        granted: true,
+        promptRequired: false,
+        required: false,
+        version: 'self-host-owner-configuration-v1',
+        provider: null,
+        recipient: 'the configured AI service provider',
+        decidedAt: null,
+      });
+      await expect(service.isGranted('owner-1')).resolves.toBe(true);
+      await expect(service.assertGranted('owner-1')).resolves.toBeUndefined();
+      await expect(
+        service.recordDecision({
+          userId: 'owner-1',
+          granted: false,
+          source: 'ACCOUNT_SETTINGS',
+        }),
+      ).resolves.toMatchObject({
+        state: 'GRANTED',
+        granted: true,
+        promptRequired: false,
+        required: false,
+      });
+      expect(findUnique).not.toHaveBeenCalled();
+      expect(upsert).not.toHaveBeenCalled();
+    });
+
+    it('treats DEPLOYMENT_MODE=self-host with a configured BYOK provider as exempt without reading AI_DATA_CONSENT rows', async () => {
+      delete process.env.SELF_HOST_MODE;
+      process.env.DEPLOYMENT_MODE = 'self-host';
+      mockGetCoachUpstreamProvider.mockReturnValue('openai');
+      const { service, findUnique } = createService(null);
+
+      await expect(service.getStatus('owner-1')).resolves.toMatchObject({
+        state: 'GRANTED',
+        granted: true,
+        promptRequired: false,
+        required: false,
+        provider: 'openai',
+        recipient: 'OpenAI',
+        decidedAt: null,
+      });
+      await expect(service.isGranted('owner-1')).resolves.toBe(true);
+      await expect(service.assertGranted('owner-1')).resolves.toBeUndefined();
+      expect(findUnique).not.toHaveBeenCalled();
+    });
+  });
 });

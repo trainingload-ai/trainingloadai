@@ -40,6 +40,8 @@ export type OAuthBearerVerificationResult =
         | 'verification_unavailable';
     };
 
+const DEFAULT_LOCAL_SERVER_PORT = 3001;
+
 @Injectable()
 export class OAuthBearerService {
   constructor(
@@ -96,7 +98,9 @@ export class OAuthBearerService {
     let payload: Awaited<ReturnType<typeof verifyBearerToken>>;
     try {
       payload = await verifyBearerToken(token, {
-        jwksUrl: normalizedOptions.jwksUrl ?? `${baseUrl}/auth/jwks`,
+        // Default same-process JWKS fetches to local loopback so cold cache
+        // misses avoid public network hairpins while preserving public issuer/audience.
+        jwksUrl: normalizedOptions.jwksUrl ?? this.resolveDefaultJwksUrl(),
         verifyOptions: {
           issuer: `${baseUrl}/auth`,
           audience: resourceUrl,
@@ -193,6 +197,23 @@ export class OAuthBearerService {
       '',
     );
     return configuredBaseUrl || `${req.protocol}://${req.get('host')}`;
+  }
+
+  private resolveDefaultJwksUrl() {
+    const serverPort = this.resolveLocalServerPort();
+    return `http://127.0.0.1:${serverPort}/auth/jwks`;
+  }
+
+  private resolveLocalServerPort() {
+    const rawPort = process.env.PORT?.trim();
+    if (!rawPort || !/^\d+$/.test(rawPort)) {
+      return DEFAULT_LOCAL_SERVER_PORT;
+    }
+    const parsed = Number.parseInt(rawPort, 10);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+      return DEFAULT_LOCAL_SERVER_PORT;
+    }
+    return parsed;
   }
 
   private escapeChallengeValue(value: string) {

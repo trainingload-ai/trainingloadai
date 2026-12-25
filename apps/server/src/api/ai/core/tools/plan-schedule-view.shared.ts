@@ -1,5 +1,8 @@
 import dayjs = require('dayjs');
-import { addCalendarDays } from '@shared/plan-calendar';
+import {
+  addCalendarDays,
+  parseScheduleConstraints,
+} from '@shared/plan-calendar';
 import type {
   CalendarDateContext,
   CalendarWorkingDraft,
@@ -16,6 +19,7 @@ import {
   summarizePlanWorkoutRow,
   type PlanWorkoutSummary,
 } from './plan-snapshot.shared';
+import { dayOfWeekLabel } from '../calendar-facts.util';
 
 export type ProjectedWorkoutState =
   | 'PUBLISHED'
@@ -35,6 +39,15 @@ export type ProjectedScheduleWorkout = PlanWorkoutSummary & {
   durationMinutes: number | null;
 };
 
+export type ProjectedScheduleRules = {
+  fixedRestWeekdays?: Array<{ isoWeekday: number; dayOfWeek: string }>;
+  unavailableDates?: string[];
+  availableDateOverrides?: string[];
+  maxTrainingDaysPerWeek?: number;
+  maxDailyMinutes?: number;
+  maxMinutesByIsoWeekday?: Record<string, number>;
+};
+
 export type ProjectedScheduleSnapshot = {
   from: string;
   to: string;
@@ -51,11 +64,120 @@ export type ProjectedScheduleSnapshot = {
     stage: string;
     pendingCount: number;
   };
+  scheduleRules?: ProjectedScheduleRules;
   workouts: ProjectedScheduleWorkout[];
   dayMarkers: CalendarDateContext['markers'];
   competitions: CalendarDateContext['competitions'];
   calendarContext?: CalendarDateContext;
 };
+
+const ISO_WEEKDAY_NAMES: Record<number, string> = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+  7: 'Sunday',
+};
+
+function safeParseScheduleConstraints(raw: unknown) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  try {
+    return parseScheduleConstraints(raw);
+  } catch {
+    const record = raw as Record<string, unknown>;
+    const fixedRestWeekdays = Array.isArray(record.fixedRestWeekdays)
+      ? record.fixedRestWeekdays.filter(
+          (d): d is number => Number.isInteger(d) && d >= 1 && d <= 7,
+        )
+      : [];
+    const unavailableDates = Array.isArray(record.unavailableDates)
+      ? record.unavailableDates.filter((d): d is string => typeof d === 'string')
+      : [];
+    const availableDateOverrides = Array.isArray(record.availableDateOverrides)
+      ? record.availableDateOverrides.filter(
+          (d): d is string => typeof d === 'string',
+        )
+      : [];
+    if (
+      !fixedRestWeekdays.length &&
+      !unavailableDates.length &&
+      !availableDateOverrides.length
+    ) {
+      return undefined;
+    }
+    return {
+      fixedRestWeekdays,
+      unavailableDates,
+      availableDateOverrides,
+    };
+  }
+}
+
+function extractProjectedScheduleRules(args: {
+  generationMetadata?: unknown;
+  draft?: CalendarWorkingDraft | null;
+}): ProjectedScheduleRules | undefined {
+  const metadata =
+    args.generationMetadata && typeof args.generationMetadata === 'object'
+      ? (args.generationMetadata as Record<string, unknown>)
+      : null;
+  const constraints =
+    args.draft?.rules?.scheduleConstraints ??
+    safeParseScheduleConstraints(metadata?.scheduleConstraints);
+  const rawQuality =
+    metadata?.qualityContract && typeof metadata.qualityContract === 'object'
+      ? (metadata.qualityContract as Record<string, unknown>)
+      : null;
+
+  const fixedRestWeekdays = (constraints?.fixedRestWeekdays ?? [])
+    .filter((day): day is number => Number.isInteger(day) && day >= 1 && day <= 7)
+    .sort((a, b) => a - b)
+    .map((isoWeekday) => ({
+      isoWeekday,
+      dayOfWeek: ISO_WEEKDAY_NAMES[isoWeekday] ?? `Day ${isoWeekday}`,
+    }));
+  const unavailableDates = [...(constraints?.unavailableDates ?? [])].sort();
+  const availableDateOverrides = [
+    ...(constraints?.availableDateOverrides ?? []),
+  ].sort();
+  const maxTrainingDaysPerWeek =
+    typeof rawQuality?.maxTrainingDaysPerWeek === 'number' &&
+    Number.isFinite(rawQuality.maxTrainingDaysPerWeek)
+      ? Math.trunc(rawQuality.maxTrainingDaysPerWeek)
+      : undefined;
+  const maxDailyMinutes =
+    typeof rawQuality?.maxDailyMinutes === 'number' &&
+    Number.isFinite(rawQuality.maxDailyMinutes)
+      ? Math.trunc(rawQuality.maxDailyMinutes)
+      : undefined;
+  const rawByDay =
+    rawQuality?.maxMinutesByIsoWeekday &&
+    typeof rawQuality.maxMinutesByIsoWeekday === 'object'
+      ? (rawQuality.maxMinutesByIsoWeekday as Record<string, unknown>)
+      : null;
+  const maxMinutesByIsoWeekday: Record<string, number> = {};
+  if (rawByDay) {
+    for (const [k, v] of Object.entries(rawByDay)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        maxMinutesByIsoWeekday[k] = Math.trunc(v);
+      }
+    }
+  }
+
+  const rules: ProjectedScheduleRules = {
+    ...(fixedRestWeekdays.length ? { fixedRestWeekdays } : {}),
+    ...(unavailableDates.length ? { unavailableDates } : {}),
+    ...(availableDateOverrides.length ? { availableDateOverrides } : {}),
+    ...(maxTrainingDaysPerWeek != null ? { maxTrainingDaysPerWeek } : {}),
+    ...(maxDailyMinutes != null ? { maxDailyMinutes } : {}),
+    ...(Object.keys(maxMinutesByIsoWeekday).length
+      ? { maxMinutesByIsoWeekday }
+      : {}),
+  };
+  return Object.keys(rules).length > 0 ? rules : undefined;
+}
 
 type DraftWorkoutPreviewLike = {
   name?: string | null;
@@ -112,6 +234,7 @@ function activeDraftOrNull(
 ): CalendarWorkingDraft | null {
   if (!draft) return null;
   if (['APPLIED', 'DISCARDED'].includes(draft.stage)) return null;
+  if (draft.edits.length === 0 && !draft.operation) return null;
   return draft;
 }
 
@@ -433,6 +556,14 @@ export async function loadProjectedSchedule(args: {
     }
   }
 
+  const scheduleRules = extractProjectedScheduleRules({
+    generationMetadata:
+      (detail.plan as { generationMetadata?: unknown } | undefined)
+        ?.generationMetadata ??
+      (plan as { generationMetadata?: unknown }).generationMetadata,
+    draft: activeDraft,
+  });
+
   return {
     from,
     to,
@@ -451,6 +582,7 @@ export async function loadProjectedSchedule(args: {
           pendingCount: activeDraft.edits.length,
         }
       : null,
+    ...(scheduleRules ? { scheduleRules } : {}),
     workouts: projected,
     dayMarkers,
     competitions,
@@ -470,10 +602,19 @@ export function summarizeProjectedWorkoutForModel(w: ProjectedScheduleWorkout) {
     ...(readOnlyOrigin ? { readOnlyOrigin: true } : {}),
     mutable: w.mutable,
     date: w.date,
+    ...(w.date ? { dayOfWeek: dayOfWeekLabel(w.date).dayOfWeek } : {}),
     ...(w.originalDate && w.originalDate !== w.date
-      ? { originalDate: w.originalDate }
+      ? {
+          originalDate: w.originalDate,
+          originalDayOfWeek: dayOfWeekLabel(w.originalDate).dayOfWeek,
+        }
       : {}),
-    ...(w.targetDate ? { targetDate: w.targetDate } : {}),
+    ...(w.targetDate
+      ? {
+          targetDate: w.targetDate,
+          targetDayOfWeek: dayOfWeekLabel(w.targetDate).dayOfWeek,
+        }
+      : {}),
     name: w.name,
     sportType: w.sportType,
     durationMinutes: w.durationMinutes,

@@ -235,11 +235,13 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
         sportType: 'STRETCHING',
         originalDate: null,
         targetDate: '2026-12-12',
+        targetDayOfWeek: 'Saturday',
         durationMinutes: 15,
         conflicts: [{ date: '2026-12-12', kind: 'REST' }],
       },
     ]);
-    expect(String(summary.instruction)).toContain('Confirm changes');
+    expect(String(summary.instruction)).toContain('confirmation bar below');
+    expect(String(summary.instruction)).not.toContain('Confirm changes');
     expect(String(summary.instruction)).toContain('Never ask the athlete to reply with a text confirmation phrase');
     expect(String(summary.instruction)).not.toContain('separate explicit conflict approval');
   });
@@ -294,16 +296,28 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
     ).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('auto-resolves active planId and initializes draft on EDIT when planId/draftId/revision are omitted', async () => {
+  it('keeps READ strictly read-only without calling begin() when no draft exists', async () => {
     const { ctx, drafts } = setup();
     drafts.current.mockResolvedValue(null);
-    drafts.begin.mockResolvedValue({
-      ...ready,
-      id: 'new-draft',
-      revision: 1,
-      stage: 'EDITING',
-      edits: [],
-    });
+
+    const read = await planCalendarEditTool.execute(ctx, { action: 'READ' });
+    expect(drafts.begin).not.toHaveBeenCalled();
+    expect(read.id).toBe('');
+    expect(read.edits).toEqual([]);
+
+    const summary = planCalendarEditTool.summarizeForModel!({
+      ctx,
+      input: { action: 'READ' },
+      output: read,
+      maxChars: 10_000,
+    }) as Record<string, unknown>;
+    expect(summary.stage).toBe('NONE');
+    expect(summary.id).toBeNull();
+  });
+
+  it('auto-resolves active planId and atomically creates draft inside patch() when planId/draftId/revision are omitted', async () => {
+    const { ctx, drafts } = setup();
+    drafts.current.mockResolvedValue(null);
     drafts.patch.mockResolvedValue({
       ...ready,
       id: 'new-draft',
@@ -329,12 +343,12 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
       ],
     });
 
-    expect(drafts.begin).toHaveBeenCalledWith('athlete', 'plan');
+    expect(drafts.begin).not.toHaveBeenCalled();
     expect(drafts.patch).toHaveBeenCalledWith(
       'athlete',
       'plan',
-      'new-draft',
-      1,
+      null,
+      null,
       expect.any(Array),
       { skipLoadPreview: true },
     );

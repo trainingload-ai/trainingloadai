@@ -3,6 +3,7 @@ import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
 import tzLookup = require('tz-lookup');
 import { round } from 'lodash';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import {
   SportType,
   type Activity,
@@ -24,6 +25,7 @@ import {
   activityCoachAllows,
   resolveActivityCoachSportContext,
 } from './activity-coach-sport-context';
+import { resolveEffectiveAiSportType } from './core/ai-activity-sport.util';
 import {
   labelHeartRateZoneModel,
   labelPaceZoneModel,
@@ -267,13 +269,16 @@ export async function buildUnifiedActivityAnalysisInput(
     const running = activity.sportType === SportType.RUN;
     const cycling = activity.sportType === SportType.CYCLING;
     const normalize = (value: number | null | undefined) => {
-      if (value == null || !Number.isFinite(value) || value <= 0) return undefined;
+      if (value == null || !Number.isFinite(value) || value <= 0)
+        return undefined;
       // The detail chart rounds the raw recording before converting running strides to steps.
       const raw = round(value, 2);
       return round(running && raw < 130 ? raw * 2 : raw);
     };
-    cadence.avg = normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
-    cadence.max = normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
+    cadence.avg =
+      normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
+    cadence.max =
+      normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
     if (cadence.avg !== undefined || cadence.max !== undefined) {
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
@@ -338,17 +343,21 @@ export async function buildUnifiedActivityAnalysisInput(
   );
 
   return {
-    sportType: activity.sportType,
+    sportType: resolveEffectiveAiSportType(
+      activity.sportType,
+      activity.sportDefinitionCode,
+    ) as SportType,
     sport_context: sportContext,
     start_time,
-    temporal_context: activityLocalDate && loadDate
-      ? {
-          activity_local_date: activityLocalDate,
-          activity_timezone: userTimezone,
-          historical_load_as_of: loadDate,
-          historical_load_window_days: 14,
-        }
-      : undefined,
+    temporal_context:
+      activityLocalDate && loadDate
+        ? {
+            activity_local_date: activityLocalDate,
+            activity_timezone: userTimezone,
+            historical_load_as_of: loadDate,
+            historical_load_window_days: 14,
+          }
+        : undefined,
     duration_min: durationSec ? round(durationSec / 60, 1) : undefined,
     session_rpe:
       activityCoachAllows(sportContext, 'session_rpe') &&
@@ -506,23 +515,30 @@ export async function buildUnifiedActivityAnalysisInput(
         : undefined,
     },
     historical_load: latestPMC
-      ? {
-          ATL: round(latestPMC.ATL, 1),
-          CTL: round(latestPMC.CTL, 1),
-          TSB: round(latestPMC.TSB, 1),
-          AC_ratio:
-            latestPMC.CTL > 0
-              ? round(latestPMC.ATL / latestPMC.CTL, 2)
-              : undefined,
-          daily_load_last_7d:
-            last7Days.length === 7
-              ? last7Days.map((row) => round(row.dailyValue, 1))
-              : undefined,
-          days_without_recorded_activity_last_14d:
-            pmcRecords.length === 14
-              ? pmcRecords.filter((row) => row.activityCount === 0).length
-              : undefined,
-        }
+      ? (() => {
+          const scoredDays = pmcRecords.filter(
+            (row) => row.dailyValue > 0,
+          ).length;
+          const acwrReadout = computeReliableAcRatio({
+            atl: latestPMC.ATL,
+            ctl: latestPMC.CTL,
+            scoredDays,
+          });
+          return {
+            ATL: round(latestPMC.ATL, 1),
+            CTL: round(latestPMC.CTL, 1),
+            TSB: round(latestPMC.TSB, 1),
+            AC_ratio: acwrReadout.acRatio ?? undefined,
+            daily_load_last_7d:
+              last7Days.length === 7
+                ? last7Days.map((row) => round(row.dailyValue, 1))
+                : undefined,
+            days_without_recorded_activity_last_14d:
+              pmcRecords.length === 14
+                ? pmcRecords.filter((row) => row.activityCount === 0).length
+                : undefined,
+          };
+        })()
       : undefined,
     user_baseline: {
       max_hr: baselineMaxHr,

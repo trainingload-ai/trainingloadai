@@ -1,48 +1,537 @@
 import { Injectable } from '@nestjs/common';
 import { AiUsageKind } from '@prisma/client';
-import { appLocaleEnglishName, resolveSupportedLocale } from '@/utils/locale.util';
+import type { TodaySuggestionTriggerReason } from '@shared/ai-today-suggestion-contract';
+import {
+  appLocaleEnglishName,
+  resolveSupportedLocale,
+} from '@/utils/locale.util';
 import { AiService } from '../ai.service';
 import { stableJson } from '../core/ai-common.util';
 import { CoachTaskResultValidationError } from '../core/coach-task-result-error';
 import {
   TODAY_SUGGESTION_DRAFT_LIMITS as LIMITS,
-  TODAY_SUGGESTION_SPARSE_ACTIVITY_COUNT as SPARSE_ACTIVITY_COUNT,
   todaySuggestionHasExpectedScript,
   validateTodaySuggestionDraftForProjection,
 } from './today-suggestion-draft.validator';
+import {
+  computeActivityStreakSummary,
+  dayOfWeekLabel,
+  resolveActivityLocalYmd,
+} from '../core/calendar-facts.util';
+import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type {
   TodaySuggestionAgentRun,
   TodaySuggestionConstraintProjection,
+  TodaySuggestionWorkoutFact,
 } from './today-suggestion.types';
 
-const ALLOWED_TOOLS = [
-  'training.data_coverage',
-  'training.readiness',
-  'plan.execution_context',
-  'integration.status',
+export const TODAY_SUGGESTION_ALLOWED_TOOLS = [
+  'activity.recent',
+  'activity.day_view',
   'activity.byHashId',
-  'activity.series',
+  'training.readiness',
+  'training.data_coverage',
+  'health.summary',
+  'calendar.day_markers.list',
+  'plan.schedule_view',
+  'competition.events.list',
   'coach_task_submit_result',
 ] as const;
 
-// These rules mirror validateTodaySuggestionDraftForProjection. Stating the
-// server checks up front replaces a rejection round-trip with a first-pass fit.
-const TRAINING_BASIS_INSTRUCTIONS = [
-  '# Training basis',
-  'MOVED workouts are history, never remaining training for today. Every TRAIN recommendation requires trainingBasis; every other recommendation.kind omits it.',
-  'TRAIN is unavailable when constraints include TODAY_WORKOUT_COMPLETED, TODAY_DAY_MARKER_REST, TODAY_DAY_MARKER_SICK, TODAY_DAY_MARKER_INJURED, or TODAY_DAY_MARKER_VACATION, under HIGH_CONCERN, or after REST_TODAY, TRAINED_ELSEWHERE or DATA_PENDING feedback. A TRAIN duration cannot exceed minutesUntilDayEnd.',
-  'Choose the basis before writing summary:',
-  '- todayWorkouts has a PLANNED or IN_PROGRESS workout (its id is in todayExecution.remainingWorkoutIds): training today means that workout. Return {"kind":"SCHEDULED","workoutId":"<that id>"}.',
-  '- No such workout and optional extra training is supported: return {"kind":"ADDITIONAL","reason":"<sentence>"} as text-only guidance (never request automatic workout creation; invite the athlete to use Ask Trainingload AI if they want to add or adjust a session in their primary plan via the confirmation bar).',
-  '- Extra training is unsupported: recommend recovery/rest instead, with no trainingBasis.',
-  `For ADDITIONAL, include one complete athlete-facing sentence in summary explicitly calling it optional additional training and explaining why it fits current load, available time and tomorrow's schedule, copy that exact sentence into reason, and never frame it as completing/restoring a moved course. The server requires reason to appear inside summary character for character, so write the sentence once (at most ${LIMITS.trainingBasisReason} characters) and paste it unchanged. Keep numbers out of that sentence and put durations or load figures in other sentences: a sentence whose numbers cannot be verified is removed from summary, and reason then no longer matches.`,
-  `Sparse history: when activityCoverage.readyCount is ${SPARSE_ACTIVITY_COUNT} or fewer, low recorded load is not evidence of readiness. Choose RECOVER or REST, or keep an easy optional session whose summary states the coverage limit and makes training explicitly conditional on feeling recovered. Express that condition in the requested output language; English example: "if you feel recovered".`,
-].join('\n');
+const DAY_OF_WEEK_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
 
-const OUTPUT_LIMITS_INSTRUCTIONS = [
-  `Character limits: headline ${LIMITS.headline}; summary ${LIMITS.summary}; up to ${LIMITS.detailCount} details of ${LIMITS.detail} each; uncertainty ${LIMITS.uncertainty}; coachDecisionHandling reason ${LIMITS.decisionReason}. Aim for 350-550 characters in summary (hard max ${LIMITS.summary}) so verbose languages stay comfortably under the limit. Over-length text is rejected rather than trimmed, so write to fit.`,
-  'If the result is rejected, change only what the correction names, keep the rest of the draft and submit again.',
-].join('\n');
+const INTERNAL_OR_NOISE_CONSTRAINTS = new Set([
+  'NO_ACTIVE_PLAN',
+  'AI_DISABLED',
+  'ACCESS_DENIED',
+  'ACTIVITY_PROCESSING_PENDING',
+  'WAITING_FOR_DATA',
+]);
+
+const NORMAL_ATHLETE_STATES = new Set(['READY', 'BALANCED', 'NORMAL', 'FRESH']);
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function dayOfWeekFromYmd(ymd: string): string {
+  const parsed = new Date(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return 'Unknown';
+  return DAY_OF_WEEK_NAMES[parsed.getUTCDay()] ?? 'Unknown';
+}
+
+function partOfDayFromLocalTime(localTime: string | undefined): string {
+  const hour = Number(String(localTime ?? '').split(':')[0]);
+  if (!Number.isFinite(hour)) return 'daytime';
+  if (hour >= 5 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 18) return 'afternoon';
+  if (hour >= 18 && hour < 22) return 'evening';
+  return 'night';
+}
+
+function compactWorkout(workout: TodaySuggestionWorkoutFact) {
+  const plannedDurationMinutes =
+    typeof workout.plannedDurationSeconds === 'number' &&
+    Number.isFinite(workout.plannedDurationSeconds) &&
+    workout.plannedDurationSeconds > 0
+      ? Math.round(workout.plannedDurationSeconds / 60)
+      : undefined;
+  return {
+    id: workout.id,
+    name: workout.name,
+    sportType: workout.sportType,
+    status: workout.status,
+    ...(plannedDurationMinutes ? { plannedDurationMinutes } : {}),
+    ...(workout.linkedActivityCount > 0
+      ? { linkedActivityCount: workout.linkedActivityCount }
+      : {}),
+  };
+}
+
+function compactActivity(
+  raw: Record<string, unknown>,
+  timezone: string,
+  linkedWorkoutName?: string,
+) {
+  const durationMinutes =
+    typeof raw.durationMinutes === 'number' &&
+    Number.isFinite(raw.durationMinutes)
+      ? Math.round(raw.durationMinutes)
+      : undefined;
+  const distanceKm =
+    typeof raw.distanceKm === 'number' && Number.isFinite(raw.distanceKm)
+      ? Math.round(raw.distanceKm * 100) / 100
+      : undefined;
+  const avgHeartRate =
+    typeof raw.avgHeartRate === 'number' && Number.isFinite(raw.avgHeartRate)
+      ? Math.round(raw.avgHeartRate)
+      : undefined;
+  const avgPower =
+    typeof raw.avgPower === 'number' && Number.isFinite(raw.avgPower)
+      ? Math.round(raw.avgPower)
+      : undefined;
+  const sessionRpe =
+    typeof raw.sessionRpe === 'number' && Number.isFinite(raw.sessionRpe)
+      ? raw.sessionRpe
+      : undefined;
+  const actualLoad =
+    typeof raw.actualLoad === 'number' && Number.isFinite(raw.actualLoad)
+      ? Math.round(raw.actualLoad * 10) / 10
+      : undefined;
+  const localDate = resolveActivityLocalYmd(
+    {
+      activityDate:
+        typeof raw.activityDate === 'string' ? raw.activityDate : null,
+      localDate: typeof raw.localDate === 'string' ? raw.localDate : null,
+      startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
+      timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+    },
+    timezone,
+  );
+  return {
+    ...(typeof raw.hashId === 'string' && raw.hashId
+      ? { hashId: raw.hashId }
+      : {}),
+    ...(typeof raw.title === 'string' && raw.title.trim()
+      ? { title: raw.title.trim() }
+      : {}),
+    ...(typeof raw.sportType === 'string' && raw.sportType
+      ? { sportType: raw.sportType }
+      : {}),
+    ...(localDate
+      ? { localDate, dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek }
+      : {}),
+    ...(typeof raw.startTime === 'string' && raw.startTime
+      ? { startTime: raw.startTime }
+      : {}),
+    ...(durationMinutes !== undefined ? { durationMinutes } : {}),
+    ...(distanceKm !== undefined ? { distanceKm } : {}),
+    ...(avgHeartRate !== undefined ? { avgHeartRate } : {}),
+    ...(avgPower !== undefined ? { avgPower } : {}),
+    ...(sessionRpe !== undefined ? { sessionRpe } : {}),
+    ...(actualLoad !== undefined ? { actualLoad } : {}),
+    ...(linkedWorkoutName ? { linkedWorkoutName } : {}),
+  };
+}
+
+function collectLatestActivities(
+  projection: TodaySuggestionConstraintProjection,
+  limit = 7,
+) {
+  const light = asRecord(projection.lightContext);
+  const timezone = projection.timezone ?? 'UTC';
+  const todayList = Array.isArray(light?.todayActivities)
+    ? light.todayActivities
+    : [];
+  const recentList = Array.isArray(light?.recentActivities)
+    ? light.recentActivities
+    : [];
+
+  const linkedNameByHash = new Map<string, string>();
+  const sharedTrainingFacts = asRecord(
+    asRecord(asRecord(light?.sharedFacts)?.training)?.facts,
+  );
+  const sharedDay = asRecord(sharedTrainingFacts?.day);
+  const sharedLinked = Array.isArray(sharedDay?.linkedActivities)
+    ? sharedDay.linkedActivities
+    : [];
+  for (const item of sharedLinked) {
+    const rec = asRecord(item);
+    const hashId = typeof rec?.hashId === 'string' ? rec.hashId : '';
+    const linked = asRecord(rec?.linkedPlanWorkout);
+    const workoutName =
+      typeof linked?.name === 'string' && linked.name.trim()
+        ? linked.name.trim()
+        : undefined;
+    if (hashId && workoutName) linkedNameByHash.set(hashId, workoutName);
+  }
+  for (const item of todayList) {
+    const rec = asRecord(item);
+    const hashId = typeof rec?.hashId === 'string' ? rec.hashId : '';
+    const linked = asRecord(rec?.linkedPlanWorkout);
+    const workoutName =
+      typeof linked?.name === 'string' && linked.name.trim()
+        ? linked.name.trim()
+        : undefined;
+    if (hashId && workoutName && !linkedNameByHash.has(hashId)) {
+      linkedNameByHash.set(hashId, workoutName);
+    }
+  }
+
+  const seen = new Set<string>();
+  const merged: Array<ReturnType<typeof compactActivity>> = [];
+  for (const rawItem of [...todayList, ...recentList]) {
+    const rec = asRecord(rawItem);
+    if (!rec) continue;
+    const hashId = typeof rec.hashId === 'string' ? rec.hashId : '';
+    if (hashId && seen.has(hashId)) continue;
+    if (hashId) seen.add(hashId);
+    merged.push(
+      compactActivity(
+        rec,
+        timezone,
+        hashId ? linkedNameByHash.get(hashId) : undefined,
+      ),
+    );
+    if (merged.length >= limit) break;
+  }
+  return merged;
+}
+
+function computeSeedRecentTrainingStreak(
+  projection: TodaySuggestionConstraintProjection,
+) {
+  const light = asRecord(projection.lightContext);
+  const timezone = projection.timezone ?? 'UTC';
+  const todayList = Array.isArray(light?.todayActivities)
+    ? light.todayActivities
+    : [];
+  const recentList = Array.isArray(light?.recentActivities)
+    ? light.recentActivities
+    : [];
+  const seen = new Set<string>();
+  const items: Array<{
+    sportType?: string | null;
+    activityDate?: string | null;
+    localDate?: string | null;
+    startTime?: string | null;
+    timezone?: string | null;
+  }> = [];
+  for (const rawItem of [...todayList, ...recentList]) {
+    const rec = asRecord(rawItem);
+    if (!rec) continue;
+    const hashId = typeof rec.hashId === 'string' ? rec.hashId : '';
+    if (hashId && seen.has(hashId)) continue;
+    if (hashId) seen.add(hashId);
+    items.push({
+      sportType: resolveEffectiveAiSportType(
+        typeof rec.sportType === 'string' ? rec.sportType : null,
+        typeof rec.sportDefinitionCode === 'string'
+          ? rec.sportDefinitionCode
+          : null,
+      ),
+      activityDate:
+        typeof rec.activityDate === 'string' ? rec.activityDate : null,
+      localDate: typeof rec.localDate === 'string' ? rec.localDate : null,
+      startTime: typeof rec.startTime === 'string' ? rec.startTime : null,
+      timezone: typeof rec.timezone === 'string' ? rec.timezone : null,
+    });
+  }
+  if (!items.length) return undefined;
+  return computeActivityStreakSummary(items, projection.date, timezone);
+}
+
+export function buildTodaySuggestionSeedContext(
+  projection: TodaySuggestionConstraintProjection,
+  triggerReason: TodaySuggestionTriggerReason,
+) {
+  const light = asRecord(projection.lightContext);
+  const sharedFacts = asRecord(light?.sharedFacts);
+  const memory = asRecord(sharedFacts?.memory);
+  const athleteMemory =
+    typeof memory?.markdown === 'string' && memory.markdown.trim()
+      ? memory.markdown.trim().slice(0, 3_000)
+      : undefined;
+
+  const athleteState =
+    projection.coachState?.athleteState ??
+    projection.latestAthleteState ??
+    asRecord(light?.athleteState);
+  const stateValue =
+    typeof athleteState?.state === 'string'
+      ? athleteState.state.toUpperCase()
+      : null;
+  const safetyFlags = Array.isArray(athleteState?.safetyFlags)
+    ? athleteState.safetyFlags
+        .map((flag) => String(flag ?? '').trim())
+        .filter(Boolean)
+    : [];
+  const hasAbnormalState =
+    Boolean(projection.highConcern) ||
+    safetyFlags.length > 0 ||
+    Boolean(stateValue && !NORMAL_ATHLETE_STATES.has(stateValue));
+  const safetyAndState = hasAbnormalState
+    ? {
+        ...(stateValue ? { state: stateValue } : {}),
+        ...(typeof athleteState?.decisionReadiness === 'string'
+          ? { decisionReadiness: athleteState.decisionReadiness }
+          : {}),
+        ...(safetyFlags.length ? { safetyFlags } : {}),
+        ...(projection.highConcern ? { highConcern: true } : {}),
+      }
+    : undefined;
+
+  const dayMarkers = (projection.dayMarkers ?? []).map(
+    ({ date, type, note }) => ({
+      date,
+      type,
+      ...(note ? { note } : {}),
+    }),
+  );
+
+  const weatherSource =
+    projection.weatherImpact?.status === 'available'
+      ? projection.weatherImpact
+      : asRecord(light?.weather)?.status === 'available'
+        ? asRecord(light?.weather)
+        : null;
+
+  const activityCoverage = asRecord(light?.activityCoverage);
+  const recordedActivitiesLast35d =
+    typeof activityCoverage?.readyCount === 'number'
+      ? activityCoverage.readyCount
+      : (projection.activityEvidence?.activities?.readyCount ?? 0);
+  const daysSinceLatestActivity =
+    typeof activityCoverage?.daysSinceLatestReady === 'number'
+      ? activityCoverage.daysSinceLatestReady
+      : null;
+  const sharedMonth = asRecord(
+    asRecord(asRecord(sharedFacts?.training)?.facts)?.currentMonth,
+  );
+  const unscoredCount =
+    typeof sharedMonth?.unscoredActivityCount === 'number'
+      ? sharedMonth.unscoredActivityCount
+      : 0;
+  const recentList = Array.isArray(light?.recentActivities)
+    ? light.recentActivities
+    : [];
+  const hasUnscoredActivities =
+    unscoredCount > 0 ||
+    recentList.some((item) => {
+      const rec = asRecord(item);
+      return (
+        rec &&
+        typeof rec.durationMinutes === 'number' &&
+        rec.durationMinutes > 0 &&
+        rec.actualLoad == null
+      );
+    });
+
+  const relevantDecisions = Array.isArray(light?.relevantDecisions)
+    ? light.relevantDecisions
+    : [];
+  const activeConstraints = (projection.constraints ?? []).filter(
+    (code) => !INTERNAL_OR_NOISE_CONSTRAINTS.has(code),
+  );
+
+  const recentTrainingStreak = computeSeedRecentTrainingStreak(projection);
+  const adherence = projection.scheduleAdherence;
+  const hasPastScheduledAdherence = Boolean(
+    adherence &&
+    (adherence.last7d.scheduledPastCount > 0 ||
+      adherence.last14d.scheduledPastCount > 0),
+  );
+
+  const baseContext = {
+    locale: projection.locale,
+    date: projection.date,
+    dayOfWeek: dayOfWeekFromYmd(projection.date),
+    timezone: projection.timezone ?? 'UTC',
+    partOfDay: partOfDayFromLocalTime(projection.localTime),
+    ...(Number.isFinite(projection.minutesUntilDayEnd)
+      ? { minutesUntilDayEnd: projection.minutesUntilDayEnd }
+      : {}),
+    ...(projection.edition ? { edition: projection.edition } : {}),
+    ...(activeConstraints.length ? { constraints: activeConstraints } : {}),
+    activityDataOverview: {
+      recordedActivitiesLast35d,
+      ...(daysSinceLatestActivity !== null ? { daysSinceLatestActivity } : {}),
+      hasUnscoredActivities,
+    },
+    ...(recentTrainingStreak ? { recentTrainingStreak } : {}),
+    ...(hasPastScheduledAdherence ? { scheduleAdherence: adherence } : {}),
+    ...(athleteMemory ? { athleteMemory } : {}),
+    ...(safetyAndState ? { safetyAndState } : {}),
+    ...(dayMarkers.length ? { dayMarkers } : {}),
+    ...(weatherSource ? { weather: weatherSource } : {}),
+    ...(projection.recentChatDigest?.length
+      ? { recentChatDigest: projection.recentChatDigest }
+      : {}),
+    ...(projection.userFeedback
+      ? {
+          userFeedback: {
+            feedback: projection.userFeedback.feedback,
+            recordedAt: projection.userFeedback.recordedAt,
+          },
+        }
+      : {}),
+    ...(projection.pendingInquiry
+      ? { pendingInquiry: { caseId: projection.pendingInquiry.caseId } }
+      : {}),
+    ...(relevantDecisions.length ? { relevantDecisions } : {}),
+  };
+
+  const scheduledToday = (projection.todayWorkouts ?? []).filter(
+    (workout) => workout.status !== 'MOVED',
+  );
+  const compactTodayWorkouts = scheduledToday.map(compactWorkout);
+  const compactTomorrowWorkouts = (projection.tomorrowWorkouts ?? [])
+    .filter((workout) => workout.status !== 'MOVED')
+    .map(compactWorkout);
+
+  let triggerEvent: Record<string, unknown>;
+  if (triggerReason === 'ACTIVITY_SYNCED') {
+    const latestActivities = collectLatestActivities(projection);
+    triggerEvent = {
+      reason: 'ACTIVITY_SYNCED',
+      latestActivities,
+      ...(compactTodayWorkouts.length
+        ? { todayWorkouts: compactTodayWorkouts }
+        : {}),
+    };
+  } else if (triggerReason === 'PLAN_CHANGED') {
+    const workoutMatching = Array.isArray(light?.workoutMatching)
+      ? light.workoutMatching
+      : [];
+    triggerEvent = {
+      reason: 'PLAN_CHANGED',
+      todayWorkouts: compactTodayWorkouts,
+      tomorrowWorkouts: compactTomorrowWorkouts,
+      ...(projection.pendingCalendarDraft
+        ? { pendingCalendarDraft: projection.pendingCalendarDraft }
+        : {}),
+      ...(workoutMatching.length ? { workoutMatching } : {}),
+    };
+  } else {
+    const hasRemaining = scheduledToday.some((workout) =>
+      ['PLANNED', 'IN_PROGRESS'].includes(workout.status),
+    );
+    const allCompleted =
+      scheduledToday.length > 0 &&
+      scheduledToday.every((workout) => workout.status === 'DONE');
+    const todayScheduleState = hasRemaining
+      ? 'HAS_WORKOUT'
+      : allCompleted
+        ? 'COMPLETED'
+        : 'UNSCHEDULED';
+    const explicitGoal = projection.activePlan?.goal?.trim() || undefined;
+    triggerEvent = {
+      reason: 'DAY_ROLLOVER',
+      todayScheduleState,
+      ...(compactTodayWorkouts.length
+        ? { todayWorkouts: compactTodayWorkouts }
+        : {}),
+      ...(compactTomorrowWorkouts.length
+        ? { tomorrowWorkouts: compactTomorrowWorkouts }
+        : {}),
+      ...(explicitGoal ? { trainingGoal: explicitGoal } : {}),
+    };
+  }
+
+  return { baseContext, triggerEvent };
+}
+
+function buildTodaySuggestionTaskInstructions(
+  projection: TodaySuggestionConstraintProjection,
+  triggerReason: TodaySuggestionTriggerReason,
+  seedContext: ReturnType<typeof buildTodaySuggestionSeedContext>,
+): string {
+  const hasDecisions =
+    Array.isArray(seedContext.baseContext.relevantDecisions) &&
+    seedContext.baseContext.relevantDecisions.length > 0;
+  const hasWeather = Boolean(seedContext.baseContext.weather);
+
+  const lines = [
+    '# External trigger & personal coach DM',
+    'This outreach was triggered by an external training/calendar event (see `triggerEvent`), not by a chat message. Write like the athlete’s dedicated personal endurance coach sending a short, genuine DM—NEVER a system status announcer, diagnostic report, or customer-support bot.',
+    '- Always speak directly in first person ("I"). NEVER refer to yourself in the third person ("Trainingload AI", "the coach", "coach suggests"). NEVER open with broadcast phrasing like "Today (Dec 24)..." and NEVER close with generic support sign-offs like "feel free to reach out anytime".',
+    '- Take personal coaching ownership: an empty calendar is your responsibility as their coach, not a status log to read back. When the athlete has zero recorded activities and no scheduled workouts, NEVER announce "there are no workouts scheduled today and no recorded activities", and NEVER fabricate a generic filler prescription (like a random 20-30 min walk/jog) when you do not even know their sport—greet them like a real coach taking on a new athlete, own getting their schedule started, and ask directly about their sport, goal, weekly rhythm, or invite them to sync past sessions.',
+    '- When real training, recovery, or schedule cues exist, go straight to the concrete change you just noticed, show genuine care, and end with one natural, easy-to-answer question or concrete proposal.',
+    '- When `baseContext.scheduleAdherence.staleScheduleSignal === "LIKELY_STALE"`, do NOT mechanically push today’s scheduled workout as if the past week went normally—warmly check in on whether they have been busy, unwell, or unsynced, and offer to adjust or reset the upcoming schedule rhythm together. When `staleScheduleSignal === "UNLINKED_ACTIVITY_PRESENT"`, note that they have been active outside the scheduled workouts rather than assuming they stopped training.',
+    '',
+    '# Autonomous read-only investigation',
+    'Start from `triggerEvent` and `baseContext`. Call read-only tools ONLY when extra detail will materially sharpen your coaching cue—never treat tools as a mandatory checklist:',
+    '- On `ACTIVITY_SYNCED`: optionally inspect `activity.byHashId` for workout details, `training.readiness` for fatigue/load trend, `health.summary` (e.g. `days: 7`) for recent sleep/HRV, or `plan.schedule_view` for upcoming sessions.',
+    '- On `PLAN_CHANGED` or `DAY_ROLLOVER`: optionally inspect `training.readiness`, `health.summary`, `activity.recent`, `calendar.day_markers.list`, or `competition.events.list` when useful.',
+    '- When the athlete has zero recorded activities or `baseContext` + `triggerEvent` already give you everything needed, submit directly without redundant tool calls.',
+    '',
+    '# Calendar-first model & hard guardrails',
+    '- The underlying plan container is invisible to the athlete: NEVER mention "Training Plan" or generic container titles (e.g., "your training plan" in any language). Refer directly to today’s/tomorrow’s calendar workouts, actual activities, and recovery.',
+    '- NEVER call an unscheduled day (no workouts in `todayWorkouts` and no `REST` day marker) a "planned rest day" or "scheduled rest day"; if relevant, say plainly that nothing is on the calendar yet.',
+    '- Respect safety and explicit constraints: never recommend `TRAIN` or `HARD` intensity when today has a `REST`/`SICK`/`INJURED`/`VACATION` marker, under `HIGH_CONCERN`, when today’s scheduled workouts are `COMPLETED`, or after `REST_TODAY`/`TRAINED_ELSEWHERE`/`DATA_PENDING` feedback. Any `TRAIN` duration must fit within `minutesUntilDayEnd`.',
+    '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied.',
+    hasWeather
+      ? '- Weather is available in `baseContext.weather`: use concise qualitative cues only (never invent exact numbers not present), never make weather primary for indoor/strength/completed sessions, treat `LOW` confidence as light background only, and always let safety constraints override weather.'
+      : '- No weather data is available: do not mention, imply, or speculate about weather.',
+    '- Never generate or push standalone workouts directly; if the athlete wants to add, move, or edit workouts on their calendar, invite them to reply so you can update it together.',
+    '',
+    '# Output craft & schema',
+    `- Write every athlete-facing field strictly in locale ${projection.locale} (${appLocaleEnglishName(resolveSupportedLocale(projection.locale))}) with zero cross-language mixing.`,
+    `- \`headline\`: short, punchy DM title (6-16 characters in CJK or 3-7 words in Latin scripts; hard max ${LIMITS.headline}). No long question sentences and no default container names.`,
+    `- \`summary\`: 2-3 tight, warm, natural conversational sentences (around 50-120 characters in CJK or 100-220 characters in Latin scripts; hard max ${LIMITS.summary}). Keep it crisp and human—no metric dumps, no report tone, no section labels.`,
+    `- Submit once via \`coach_task_submit_result\` with:\n{"headline":"...","summary":"...","proactiveSignal":{"kind":"OVERLOAD_WARNING|UNPLANNED_TRAINING|POOR_RECOVERY|PLAN_UPDATE|DAILY_BRIEF"},"recommendation":{"kind":"TRAIN|RECOVER|REST|CHECK_IN|SYNC_DATA|ADJUST_PLAN|REVIEW_ACTIVITY","durationMinutes":30,"intensity":"VERY_EASY|EASY|MODERATE|HARD"},"confidence":"HIGH|MEDIUM|LOW","evidenceCodes":["..."],"preferredIntent":"ASK_COACH"}`,
+    '- Optional fields: omit `durationMinutes`/`intensity` when not applicable; omit `details`, `uncertainty`, `tags`, `proactiveSignal.suggestedAction`, and `trainingBasis` unless truly needed; set `preferredIntent` to `"ASK_COACH"` (never `CREATE_TODAY_WORKOUT`).',
+    ...(hasDecisions
+      ? [
+          '- `baseContext.relevantDecisions` is present: include `"coachDecisionHandling":[{"decisionId":"...","handling":"FOLLOW|CONDITIONAL|DEPART|HISTORY","reason":"..."}]` for each listed decision (unverified active proposals allow `CONDITIONAL` or `DEPART` only; `DEPART` requires a factual reason).',
+        ]
+      : []),
+    '- If a submission is rejected, fix only the named issue and resubmit.',
+    '',
+    `TODAY_SUGGESTION_SEED_CONTEXT_BEGIN\n${stableJson(seedContext)}\nTODAY_SUGGESTION_SEED_CONTEXT_END`,
+  ];
+
+  return lines.join('\n');
+}
+
+export function buildTodaySuggestionDedupeKey(
+  projection: Pick<
+    TodaySuggestionConstraintProjection,
+    'userId' | 'locale' | 'date' | 'whitelistTriggerHash'
+  >,
+): string {
+  return `today-suggestion:${projection.userId}:${projection.locale}:${projection.date}:${projection.whitelistTriggerHash}`;
+}
 
 @Injectable()
 export class TodaySuggestionAgentService {
@@ -50,42 +539,50 @@ export class TodaySuggestionAgentService {
 
   async run(args: {
     projection: TodaySuggestionConstraintProjection;
+    triggerReason?: TodaySuggestionTriggerReason;
     signal?: AbortSignal;
     allowWithoutConsent?: boolean;
     onRunStarted?: (runId: string, attemptId: string) => void;
   }): Promise<TodaySuggestionAgentRun> {
     const { projection } = args;
+    const triggerReason =
+      args.triggerReason ?? projection.triggerReason ?? 'DAY_ROLLOVER';
+    const dedupeKey = buildTodaySuggestionDedupeKey(projection);
+    const seedContext = buildTodaySuggestionSeedContext(
+      projection,
+      triggerReason,
+    );
+
     const result = await this.ai.runBackgroundCoachTask({
       userId: projection.userId,
       lang: projection.locale,
       taskType: 'TODAY_SUGGESTION',
-      activeSkillName: 'readiness-check',
+      activeSkillName: null,
       usageKind: AiUsageKind.TODAY_SUGGESTION,
       funding: 'PLATFORM',
+      dedupeKey,
       triggerType: 'HOME_TODAY_SUGGESTION',
-      triggerRef: `${projection.date}:${projection.locale}`,
-      allowedToolNames: ALLOWED_TOOLS,
-      requiredToolNames: projection.requiredToolNames,
+      triggerRef: `${projection.date}:${projection.locale}:${triggerReason}`,
+      allowedToolNames: TODAY_SUGGESTION_ALLOWED_TOOLS,
+      requiredToolNames: [],
       signal: args.signal,
       allowWithoutConsent: args.allowWithoutConsent,
       onRunStarted: args.onRunStarted,
-      instructions: [
-        '# Goal & athlete-facing voice\nProduce a structured today-suggestion draft via the normal Coach Agent loop. Today suggestion is pure daily training and recovery guidance: decide what is useful for the rest of today from actual activities, remaining workouts, calendar day markers, pending calendar draft changes and recent training load, and deliver the judgment on the home page now. Never generate or push standalone workouts directly, and do not turn completion checks, reviews, clicks or routine questions into tasks for the athlete.\nWrite 2-4 concise athlete-facing sentences: lead with the concrete next action, then the most relevant activity, schedule, marker or load facts that support it. Do not quote the exact current clock time (advice may stay cached; use natural context such as tonight). Mention tomorrow only when it changes today’s advice. Every athlete has one primary active training plan; never invent scheduled workouts or describe unconfirmed pending calendar draft items as already confirmed or applied.',
-        '# Evidence & tools\nThe server projection is authoritative but compact; call read tools only when evidence can materially change the decision. Hard constraints require evidence acquisition or restrict unsafe conclusions; they never map directly to canned athlete-facing copy. Evidence codes must refer to facts present in the projection or returned by tools (use 2-3 meaningful codes when possible).\n- Activity & load facts: A recorded activity alone does not mean rest; weigh its duration, distance, intensity and remaining sessions. Missing historical records do not prove a training break or detraining; with sparse activityCoverage, low recorded load alone cannot establish readiness for an extra session. Never claim "no fatigue", "won’t overload", or "far from needing rest" when activity history is sparse or empty—state the coverage limit plainly in the main summary and make any easy optional activity conditional on how the athlete feels.\n- Tomorrow & comparisons: Use tomorrowWorkouts.plannedDurationSeconds for any scheduled tomorrow duration without inferring interval details. For recorded weekly load percentage comparison, use load.weekToDateLoadChangePercent preserving its direction, state it compares the same days last week (excluding today and the matching day last week), omit if missing, and put numeric comparisons in their own sentence. For absolute load, use load.rolling7DayLoad for the seven days including today, load.currentWeekLoad for this calendar week and load.previousWeekLoad for last calendar week. Label the window, use training load points, and omit unsupported averages. CTL is a smoothed value, not an arithmetic 28-day average.\n- Optional health & user memory (sharedFacts): Recent activity records are sufficient for daily coaching. Sleep, HRV and physiological baselines are optional—use recorded values when present, omit otherwise, and never ask for sleep feedback or wearable setup. Honor readiness per use: provisional sleep is only what is reported so far (never call it a complete night or treat silence as proof); sleep duration, stages and score are independent. Current user statements/corrections override obsolete assessments. Missing observations are unknown, not zero load or permission to intensify. If safety context is unavailable or over budget, state the limitation without technical status labels and avoid high-intensity prescriptions.',
-        '# Schedule, day markers, pending drafts, matching & user feedback\nLocal time and minutesUntilDayEnd are scheduling context, not a training cutoff. Evening training is valid. Fit new sessions within the remaining day, do not make up missed sessions automatically, and respect all remaining workouts. A recorded activity does not prove every scheduled workout is complete; use todayExecution and individual statuses. A workout marked DONE via an activity link only indicates an activity was linked—do not assume interval or intensity targets were fully met unless duration and evidence support it, and note partial duration neutrally when the recorded session was much shorter than planned.\n- dayMarkers: Strictly honor today and tomorrow calendar day markers (REST, SICK, INJURED, VACATION, NOTE). When today is marked SICK, INJURED, REST, or VACATION, never recommend TRAIN or hard intensity; give supportive REST or RECOVER guidance grounded in the marker and any note. Use tomorrow markers and NOTE markers as context when relevant.\n- pendingCalendarDraft: When pendingCalendarDraft contains unconfirmed schedule edits affecting today or tomorrow, mention factually that those changes are still pending confirmation and can be reviewed, adjusted or confirmed with Trainingload AI; never treat unconfirmed draft edits as already applied.\n- workoutMatching: Explain unresolved activity-to-workout ambiguity naturally and guide manual association via the planned workout or calendar entry (or a focused Coach discussion). Never mark completion or pick a candidate from an ambiguous set; the activity remains valid training and unlinked work does not mean repeating the session.\n- userFeedback: REST_TODAY means no training prompt today; TRAINED_ELSEWHERE means training occurred even if unrecorded; DATA_PENDING means wait for system data without asking the athlete; LATER means do not chase a response. Not opening or clicking a suggestion is normal—never infer a barrier, reduce advice, or ask for motivation from click/presentation history, nor infer completion from opening a link.',
-        '# Decisions & inquiries\nThe current workout schedule is authoritative. ACTIVE_PROPOSAL decisions are unapplied alternatives (coordinate with the schedule; never stack incompatible workouts). Rejected decisions must not be re-proposed without new facts; applied decisions are already reflected. Recent reviews are context for this judgment, not a reason to redirect the athlete.\n- An UNVERIFIED assessment or proposal lacks proof it covers current health/memory revisions—judge fresh from raw facts; never treat old TTL or risk labels as current evidence; UNVERIFIED proposals allow CONDITIONAL or DEPART only, never FOLLOW.\n- Return coachDecisionHandling: {decisionId,handling,reason} for every relevantDecisions item (ACTIVE_PROPOSAL -> FOLLOW/CONDITIONAL/DEPART with fact-grounded reason for DEPART; REJECTED_HISTORY/APPLIED_HISTORY -> HISTORY; [] when none). Never expose these internal fields in athlete-facing copy.\n- pendingInquiry: Give the best supported judgment without duplicating its question.',
-        TRAINING_BASIS_INSTRUCTIONS,
-        `# Intents & strict boundaries\nToday suggestion exposes a single follow-up action: ASK_COACH. Set preferredIntent to "ASK_COACH" (or null if coach follow-up is unavailable) and always set secondaryIntents to []. Never emit CREATE_TODAY_WORKOUT or extra navigation intents. When recent activities exist, recommendation.kind should be the actual training decision (TRAIN, RECOVER, REST or ADJUST_PLAN)—do not select SYNC_DATA when recorded training suffices.\nDo not output URLs, provider credentials, write-operation parameters, workout fields, or workout DSL. Internal ids are allowed only inside coachDecisionHandling and trainingBasis. If the athlete wants to add, move, edit or confirm workouts in their primary plan, invite them to open Trainingload AI to make the change through the unified confirmation bar.`,
-        `# Output\nWrite athlete-facing fields in locale ${projection.locale}. Submit exactly this shape:\n{"headline":"...","summary":"...","recommendation":{"kind":"TRAIN|RECOVER|REST|CHECK_IN|SYNC_DATA|ADJUST_PLAN|REVIEW_ACTIVITY","durationMinutes":30,"intensity":"VERY_EASY|EASY|MODERATE|HARD","details":["..."]},"confidence":"HIGH|MEDIUM|LOW","uncertainty":"optional","evidenceCodes":["..."],"preferredIntent":"ASK_COACH","secondaryIntents":[],"tags":["..."],"coachDecisionHandling":[]}\nFor TRAIN add "trainingBasis" in one of the two shapes from Training basis. durationMinutes, intensity, details and uncertainty are optional.\n${OUTPUT_LIMITS_INSTRUCTIONS}`,
-        `SERVER_PROJECTION_BEGIN\n${stableJson(projection.lightContext)}\nSERVER_PROJECTION_END`,
-      ].join('\n\n'),
+      instructions: buildTodaySuggestionTaskInstructions(
+        projection,
+        triggerReason,
+        seedContext,
+      ),
       validateResult: (raw) => {
-        const draft = validateTodaySuggestionDraftForProjection(raw, projection);
+        const draft = validateTodaySuggestionDraftForProjection(
+          raw,
+          projection,
+        );
         if (!todaySuggestionHasExpectedScript(draft, projection.locale)) {
           throw new CoachTaskResultValidationError(
             'TODAY_SUGGESTION_OUTPUT_REJECTED_LANGUAGE',
             'TODAY_SUGGESTION_LANGUAGE_MISMATCH',
-            `Rewrite the headline, summary, recommendation details and uncertainty in ${appLocaleEnglishName(resolveSupportedLocale(projection.locale))}. Retain the training facts, metric units and proper names.`,
+            `Rewrite the headline, summary, proactiveSignal.suggestedAction, recommendation details and uncertainty in ${appLocaleEnglishName(resolveSupportedLocale(projection.locale))}. Retain the training facts, metric units and proper names.`,
           );
         }
         return draft;

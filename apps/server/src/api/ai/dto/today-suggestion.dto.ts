@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
+  IsIn,
   IsISO8601,
   Max,
   IsNumber,
@@ -20,9 +22,11 @@ export class TodaySuggestionLocationDto {
   @Max(180)
   longitude!: number;
 
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  accuracyMeters!: number;
+  @Max(20_000)
+  accuracyMeters?: number;
 
   @IsISO8601()
   capturedAt!: string;
@@ -41,4 +45,13 @@ export class TodaySuggestionBodyDto {
   @ValidateNested()
   @Type(() => TodaySuggestionLocationDto)
   location?: TodaySuggestionLocationDto;
+
+  @IsOptional()
+  @IsBoolean()
+  cachedOnly?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsIn([2, 3])
+  contractVersion?: 2 | 3;
 }

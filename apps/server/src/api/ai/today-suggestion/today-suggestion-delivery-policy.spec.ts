@@ -224,4 +224,41 @@ describe('TodaySuggestionDeliveryPolicy', () => {
       'INTERNAL_MODEL_CODE',
     );
   });
+
+  it('never truncates validUntil to 30s when ACTIVITY_PROCESSING_PENDING or WAITING_FOR_DATA is present', () => {
+    const midnight = new Date(Date.now() + 8 * 60 * 60_000);
+    const policy = new TodaySuggestionDeliveryPolicy(createAiFallbackI18n());
+    const payload = policy.buildPayloadV3({
+      projection: projection({
+        whitelistTriggerHash: 'w'.repeat(64),
+        validUntil: midnight,
+        constraints: ['ACTIVITY_PROCESSING_PENDING', 'WAITING_FOR_DATA'],
+      }),
+      draft: draft({
+        proactiveSignal: {
+          kind: 'OVERLOAD_WARNING',
+          suggestedAction: 'Discuss dialing back intensity.',
+        },
+        recommendation: { kind: 'RECOVER' },
+      }),
+      generationToken: 'gen-v3-1',
+      triggerReason: 'ACTIVITY_SYNCED',
+      generatedAt: new Date(),
+      hasUnreadUpdate: true,
+    });
+
+    expect(Date.parse(payload.validUntil!)).toBe(midnight.getTime());
+    expect(payload.hasUnreadUpdate).toBe(true);
+    expect(payload.triggerReason).toBe('ACTIVITY_SYNCED');
+    expect(payload.proactiveSignal).toEqual({
+      kind: 'OVERLOAD_WARNING',
+      suggestedAction: 'Discuss dialing back intensity.',
+    });
+    expect(payload.primaryIntent).toEqual({
+      type: 'ASK_COACH',
+      label: 'Ask Trainingload AI',
+      starterCode: 'today-suggestion',
+      conversationKey: 'today:2026-10-28',
+    });
+  });
 });

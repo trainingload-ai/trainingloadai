@@ -36,6 +36,9 @@ import { readNdjsonResponse } from "@/lib/ndjson-stream";
 import {
   formatPublicReviewRecoveryTime,
   publicReviewErrorKey,
+  publicReviewFailureReasonCode,
+  publicReviewResponseErrorCode,
+  publicReviewResponseRecoveryAt,
 } from "@/lib/public-review-error";
 import type { WorkoutRoutePoint } from "@/lib/workout-route-model";
 import type { WorkoutTrendPoint } from "@/lib/workout-trend-model";
@@ -114,32 +117,35 @@ type AdmissionLimit = {
   nextRecoveryAt?: string;
 };
 
-function responseErrorCode(payload: unknown, status: number) {
-  const value = payload as {
-    code?: unknown;
-    data?: { code?: unknown };
-    response?: { code?: unknown };
-  } | null;
-  for (const code of [value?.code, value?.data?.code, value?.response?.code]) {
-    if (typeof code === "string" && code.trim()) return code;
+type AdmissionResponse = {
+  status?: string;
+  admissionToken?: string;
+  limitCode?: string;
+  nextRecoveryAt?: string;
+  sharedBudget?: SharedBudget;
+  visitorQuota?: VisitorQuota;
+};
+
+class PublicReviewRequestError extends Error {
+  readonly code: string;
+  readonly httpStatus: number;
+  readonly nextRecoveryAt?: string;
+
+  constructor(code: string, httpStatus: number, nextRecoveryAt?: string) {
+    super(code);
+    this.name = "PublicReviewRequestError";
+    this.code = code;
+    this.httpStatus = httpStatus;
+    this.nextRecoveryAt = nextRecoveryAt;
   }
-  return `HTTP_${status}`;
 }
 
-function responseRecoveryAt(payload: unknown) {
-  const value = payload as {
-    nextRecoveryAt?: unknown;
-    data?: { nextRecoveryAt?: unknown };
-    response?: { nextRecoveryAt?: unknown };
-  } | null;
-  for (const recoveryAt of [
-    value?.nextRecoveryAt,
-    value?.data?.nextRecoveryAt,
-    value?.response?.nextRecoveryAt,
-  ]) {
-    if (typeof recoveryAt === "string" && recoveryAt.trim()) return recoveryAt;
-  }
-  return undefined;
+export function responseErrorCode(payload: unknown, status: number) {
+  return publicReviewResponseErrorCode(payload, status);
+}
+
+export function responseRecoveryAt(payload: unknown) {
+  return publicReviewResponseRecoveryAt(payload);
 }
 
 function isSharedBudget(value: unknown): value is SharedBudget {
@@ -338,8 +344,22 @@ export function PublicReviewClient({
           signal,
         },
       );
-      const payload = await response.json();
-      const admission = payload?.data ?? payload;
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      if (!response.ok) {
+        throw new PublicReviewRequestError(
+          responseErrorCode(payload, response.status),
+          response.status,
+          responseRecoveryAt(payload),
+        );
+      }
+      const admission =
+        (payload as { data?: AdmissionResponse } | null)?.data ??
+        (payload as AdmissionResponse | null);
       if (isSharedBudget(admission?.sharedBudget)) {
         setSharedBudget(admission.sharedBudget);
       }
@@ -435,12 +455,12 @@ export function PublicReviewClient({
     updateStage("admission");
     try {
       const admission = await requestAdmission(abort.signal);
-      if (admission.status === "limit_reached") {
+      if (admission?.status === "limit_reached") {
         limitRecoveryAt =
           admission.nextRecoveryAt ?? admission.sharedBudget?.nextRecoveryAt;
         throw new Error(admission.limitCode || "LIMIT_REACHED");
       }
-      if (admission.status !== "eligible" || !admission.admissionToken)
+      if (admission?.status !== "eligible" || !admission.admissionToken)
         throw new Error("UNAVAILABLE");
 
       const form = new FormData();
@@ -479,8 +499,13 @@ export function PublicReviewClient({
         } catch {
           payload = null;
         }
-        limitRecoveryAt = responseRecoveryAt(payload) ?? limitRecoveryAt;
-        throw new Error(responseErrorCode(payload, response.status));
+        const nextRecoveryAt = responseRecoveryAt(payload);
+        limitRecoveryAt = nextRecoveryAt ?? limitRecoveryAt;
+        throw new PublicReviewRequestError(
+          responseErrorCode(payload, response.status),
+          response.status,
+          nextRecoveryAt,
+        );
       }
       await readNdjsonResponse(response, (raw) => {
         const event = raw as {
@@ -528,8 +553,26 @@ export function PublicReviewClient({
       if (!receivedResult) throw new Error("RESPONSE_INVALID");
     } catch (caught) {
       if (abort.signal.aborted) return;
-      const code = String((caught as Error)?.message ?? "REQUEST_FAILED");
+      const httpStatus =
+        caught instanceof PublicReviewRequestError
+          ? caught.httpStatus
+          : undefined;
+      if (
+        caught instanceof PublicReviewRequestError &&
+        caught.nextRecoveryAt
+      ) {
+        limitRecoveryAt = caught.nextRecoveryAt;
+      }
+      const code =
+        caught instanceof PublicReviewRequestError
+          ? caught.code
+          : String((caught as Error)?.message ?? "REQUEST_FAILED");
       const errorKey = publicReviewErrorKey(code);
+      const reasonCode = publicReviewFailureReasonCode(
+        code,
+        caught,
+        httpStatus,
+      );
       setStage("error");
       if (
         [
@@ -568,6 +611,8 @@ export function PublicReviewClient({
             : errorKey === "invalidResponse"
               ? "response_invalid"
               : "request_failed",
+        reason_code: reasonCode,
+        ...(httpStatus !== undefined ? { http_status: httpStatus } : {}),
       });
     }
   };

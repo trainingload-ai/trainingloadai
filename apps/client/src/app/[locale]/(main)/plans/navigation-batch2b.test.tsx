@@ -26,9 +26,40 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("sport=run&distance=10k"),
 }));
 
-vi.mock("next-intl", () => ({
-  useLocale: () => "zh",
-}));
+vi.mock("next-intl", async () => {
+  const { readFileSync: readJson } = await import("node:fs");
+  const pathMod = await import("node:path");
+  const zhJson = JSON.parse(
+    readJson(
+      pathMod.resolve(process.cwd(), "../../packages/messages/client-core/zh.json"),
+      "utf8",
+    ),
+  );
+  return {
+    useLocale: () => "zh",
+    useTranslations: (namespace?: string) => {
+      const resolve = (obj: Record<string, unknown>, keyPath: string) =>
+        keyPath.split(".").reduce<unknown>((acc, part) => {
+          if (acc && typeof acc === "object") {
+            return (acc as Record<string, unknown>)[part];
+          }
+          return undefined;
+        }, obj);
+      const base = namespace
+        ? (resolve(zhJson, namespace) as Record<string, unknown>)
+        : zhJson;
+      return (key: string, values?: Record<string, string>) => {
+        const raw = resolve(base, key);
+        if (typeof raw !== "string") return key;
+        if (!values) return raw;
+        return Object.entries(values).reduce(
+          (text, [k, v]) => text.replaceAll(`{${k}}`, v),
+          raw,
+        );
+      };
+    },
+  };
+});
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }: any) => (
@@ -88,9 +119,40 @@ describe("Rollout, templates, and navigation batch 2B (RO01A, NV01A, NV02, NV03,
       expect(mockOpenWithPrompt.mock.calls[0]?.[0]?.prompt).toBe(
         buildRetiredPlanCreatePrompt("zh", { sport: "run", distance: "10k" }),
       );
-      expect(mockOpenWithPrompt.mock.calls[0]?.[0]?.prompt).toContain("run / 10k");
+      expect(mockOpenWithPrompt.mock.calls[0]?.[0]?.prompt).toContain("跑步 / 10k");
+      expect(mockOpenWithPrompt.mock.calls[0]?.[0]?.prompt).not.toContain("主计划");
       expect(mockReplace).toHaveBeenCalledTimes(1);
       expect(mockReplace).toHaveBeenCalledWith("/calendar");
+    });
+
+    it("localizes retired /plans/create prompts across all 10 locales without primary-plan jargon", () => {
+      const locales = ["en", "zh", "zh-hant", "ja", "ko", "de", "fr", "es", "pt-BR", "it"];
+      const repoRoot = path.resolve(process.cwd(), "../..");
+      for (const locale of locales) {
+        const json = JSON.parse(
+          readFileSync(
+            path.join(repoRoot, "packages/messages/client-core", `${locale}.json`),
+            "utf8",
+          ),
+        );
+        const expectedWithDetails = json.AiCoachPage.retiredPlanCreate.withDetails.replace(
+          "{details}",
+          `${json.AiCoachPage.retiredPlanCreate.sports.run} / 10k`,
+        );
+        const prompt = buildRetiredPlanCreatePrompt(locale, {
+          sport: "run",
+          distance: "10k",
+        });
+        expect(prompt).toBe(expectedWithDetails);
+        expect(prompt).not.toContain("主计划");
+        expect(prompt).not.toContain("主計畫");
+        expect(prompt.toLowerCase()).not.toContain("primary training plan");
+        expect(buildRetiredPlanCreatePrompt(locale)).toBe(
+          json.AiCoachPage.retiredPlanCreate.generic,
+        );
+      }
+      expect(buildRetiredPlanCreatePrompt("zh-hant", { sport: "swimming" })).toContain("游泳");
+      expect(buildRetiredPlanCreatePrompt("ja", { sport: "run" })).toContain("ランニング");
     });
 
     it("narrow viewport uses navigationMode=replace once to prevent back-button loop", () => {

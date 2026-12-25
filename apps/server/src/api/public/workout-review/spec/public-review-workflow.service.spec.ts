@@ -1,4 +1,6 @@
+import { HttpException, Logger } from '@nestjs/common';
 import { describe, expect, it, jest } from '@jest/globals';
+import { HttpExceptionFilter } from '@/filters/http-exception/http-exception.filter';
 import { PublicReviewIdentityService } from '../public-review-identity.service';
 import { PublicReviewAdmissionService } from '../public-review-admission.service';
 import { PublicReviewWorkflowService } from '../public-review-workflow.service';
@@ -170,8 +172,9 @@ describe('PublicReviewWorkflowService', () => {
       now,
     });
 
-    await expect(
-      service.prepareReview({
+    let caught: unknown;
+    try {
+      await service.prepareReview({
         file: { buffer: gpx, originalname: 'run.gpx' } as Express.Multer.File,
         form: { language: 'en', consent: 'true' },
         admissionToken:
@@ -181,12 +184,47 @@ describe('PublicReviewWorkflowService', () => {
         cookieHeader: admission.setCookie!.split(';', 1)[0],
         ip: '203.0.113.7',
         now,
-      }),
-    ).rejects.toMatchObject({
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(HttpException);
+    expect(caught).toMatchObject({
       response: {
         code: 'DUPLICATE_ACTIVITY_REVIEW',
-        nextRecoveryAt: recoveryAt,
+        data: { nextRecoveryAt: recoveryAt },
       },
     });
+
+    const json = jest.fn();
+    const header = jest.fn(() => ({ json }));
+    const status = jest.fn(() => ({ header }));
+    const filter = new HttpExceptionFilter({
+      warn: jest.fn(),
+      error: jest.fn(),
+    } as unknown as Logger);
+    filter.catch(
+      caught as HttpException,
+      {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            method: 'POST',
+            url: '/public/ai-workout-reviews',
+          }),
+          getResponse: () => ({ status }),
+        }),
+      } as never,
+    );
+
+    expect(status).toHaveBeenCalledWith(429);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 429,
+        error_code: 'DUPLICATE_ACTIVITY_REVIEW',
+        errorCode: 'DUPLICATE_ACTIVITY_REVIEW',
+        data: { nextRecoveryAt: recoveryAt },
+      }),
+    );
   });
 });

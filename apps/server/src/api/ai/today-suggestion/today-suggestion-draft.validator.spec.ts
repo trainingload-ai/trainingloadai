@@ -47,12 +47,21 @@ describe('validateTodaySuggestionDraft', () => {
   );
 
   it('allows proper names and metric abbreviations inside matching prose', () => {
-    expect(todaySuggestionHasExpectedScript({
-      ...valid,
-      headline: 'Recovery ride near 太湖',
-      summary: 'Keep the ride easy and conversational. FTP and CTL are context, not targets.',
-      recommendation: { kind: 'RECOVER', details: ['Enjoy an easy ride past 太湖.'] },
-    }, 'en')).toBe(true);
+    expect(
+      todaySuggestionHasExpectedScript(
+        {
+          ...valid,
+          headline: 'Recovery ride near 太湖',
+          summary:
+            'Keep the ride easy and conversational. FTP and CTL are context, not targets.',
+          recommendation: {
+            kind: 'RECOVER',
+            details: ['Enjoy an easy ride past 太湖.'],
+          },
+        },
+        'en',
+      ),
+    ).toBe(true);
   });
 
   it.each([
@@ -61,7 +70,9 @@ describe('validateTodaySuggestionDraft', () => {
     '> 今天请保持轻松活动，不再叠加训练，给身体充分的恢复时间。',
     '```text\n今天请保持轻松活动，不再叠加训练，给身体充分的恢复时间。\n```',
   ])('checks short and Markdown-wrapped visible prose: %s', (headline) => {
-    expect(todaySuggestionHasExpectedScript({ ...valid, headline }, 'en')).toBe(false);
+    expect(todaySuggestionHasExpectedScript({ ...valid, headline }, 'en')).toBe(
+      false,
+    );
   });
 
   it('accepts a bounded structured draft and drops unknown fields', () => {
@@ -70,13 +81,13 @@ describe('validateTodaySuggestionDraft', () => {
     );
   });
 
-  it('requires a training basis even when no workouts are scheduled today', () => {
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        { ...valid, trainingBasis: undefined },
-        projection,
-      ),
-    ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_TRAINING_BASIS');
+  it('allows TRAIN without trainingBasis when no workouts are scheduled today', () => {
+    const result = validateTodaySuggestionDraftForProjection(
+      { ...valid, trainingBasis: undefined },
+      projection,
+    );
+    expect(result.recommendation.kind).toBe('TRAIN');
+    expect(result.trainingBasis).toBeUndefined();
   });
 
   it('includes the reason for an optional session in the athlete-facing summary', () => {
@@ -96,29 +107,66 @@ describe('validateTodaySuggestionDraft', () => {
     });
   });
 
-  it('rejects extra training justified by low recorded load when history is sparse', () => {
-    const reason = '整体训练负荷很低，所以今天适合再骑一段。';
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          summary: reason,
-          trainingBasis: { kind: 'ADDITIONAL', reason },
+  it('validates proactiveSignal shape and script while allowing slim kind-only signals', () => {
+    const slim = validateTodaySuggestionDraftForProjection(
+      {
+        headline: '轻松过渡一下今天',
+        summary: '昨天强度跑后疲劳偏高，今天先轻松恢复，聊聊怎么调整后面课表？',
+        proactiveSignal: { kind: 'OVERLOAD_WARNING' },
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidenceCodes: [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [],
+      },
+      projection,
+    );
+    expect(slim.proactiveSignal).toEqual({ kind: 'OVERLOAD_WARNING' });
+
+    const withProactive = validateTodaySuggestionDraftForProjection(
+      {
+        headline: 'High fatigue warning',
+        summary:
+          'Recent load is elevated; consider swapping today to an easy spin.',
+        proactiveSignal: {
+          kind: 'OVERLOAD_WARNING',
+          suggestedAction: 'Discuss dialing back today with Coach.',
         },
+        recommendation: { kind: 'RECOVER' },
+        confidence: 'HIGH',
+        evidenceCodes: [],
+        preferredIntent: 'ASK_COACH',
+        secondaryIntents: [],
+        tags: [],
+      },
+      projection,
+    );
+    expect(withProactive.proactiveSignal).toEqual({
+      kind: 'OVERLOAD_WARNING',
+      suggestedAction: 'Discuss dialing back today with Coach.',
+    });
+    expect(
+      todaySuggestionHasExpectedScript(
         {
-          ...projection,
-          lightContext: { activityCoverage: { readyCount: 3 } },
+          ...withProactive,
+          proactiveSignal: {
+            kind: 'OVERLOAD_WARNING',
+            suggestedAction: '要不要把今天的强度课调低一档？',
+          },
         },
+        'en',
       ),
-    ).toThrow(expect.objectContaining({ code: 'TRAINING_BASIS_SPARSE_LOAD' }));
+    ).toBe(false);
   });
 
-  it('keeps the right rolling load and removes a wrong absolute load and unsupported average', () => {
+  it('keeps natural coaching prose untouched without regex policing or sentence stripping', () => {
+    const summary =
+      'Plane Erholung ein. In den letzten sieben Tagen waren es rund 458 Punkte. Der 28-Tage-Durchschnitt liegt bei 51 Punkten.';
     const result = validateTodaySuggestionDraftForProjection(
       {
         ...valid,
-        summary:
-          'Plane Erholung ein. In den letzten sieben Tagen waren es rund 458 Punkte. Der 28-Tage-Durchschnitt liegt bei 51 Punkten.',
+        summary,
         recommendation: {
           kind: 'RECOVER',
           details: ['Die letzten 7 Tage ergeben 496,7 Punkte.'],
@@ -137,7 +185,7 @@ describe('validateTodaySuggestionDraft', () => {
         },
       },
     );
-    expect(result.summary).toBe('Plane Erholung ein.');
+    expect(result.summary).toBe(summary);
     expect(result.recommendation.details).toEqual([
       'Die letzten 7 Tage ergeben 496,7 Punkte.',
     ]);
@@ -157,7 +205,7 @@ describe('validateTodaySuggestionDraft', () => {
     },
   );
 
-  it('requires explicit handling of an unapplied or rejected coach decision', () => {
+  it('treats coachDecisionHandling as optional and keeps valid entries without rejecting omissions', () => {
     const withDecision = {
       ...projection,
       coachState: {
@@ -170,9 +218,10 @@ describe('validateTodaySuggestionDraft', () => {
         ],
       },
     } as TodaySuggestionConstraintProjection;
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(valid, withDecision),
-    ).toThrow('COACH_DECISION');
+    expect(
+      validateTodaySuggestionDraftForProjection(valid, withDecision)
+        .recommendation.kind,
+    ).toBe('TRAIN');
     expect(
       validateTodaySuggestionDraftForProjection(
         {
@@ -182,77 +231,29 @@ describe('validateTodaySuggestionDraft', () => {
           ],
         },
         withDecision,
-      ).recommendation.kind,
-    ).toBe('TRAIN');
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          coachDecisionHandling: [
-            { decisionId: 'decision-1', handling: 'DEPART', reason: null },
-          ],
-        },
-        withDecision,
-      ),
-    ).toThrow('COACH_DECISION');
-    const rejected = {
-      ...withDecision,
-      coachState: {
-        decisions: [
-          {
-            id: 'decision-1',
-            stateRole: 'REJECTED_HISTORY',
-            relevance: 'TODAY',
-          },
-        ],
-      },
-    } as TodaySuggestionConstraintProjection;
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          coachDecisionHandling: [
-            { decisionId: 'decision-1', handling: 'FOLLOW' },
-          ],
-        },
-        rejected,
-      ),
-    ).toThrow('COACH_DECISION');
+      ).coachDecisionHandling,
+    ).toEqual([
+      { decisionId: 'decision-1', handling: 'CONDITIONAL', reason: null },
+    ]);
   });
 
-  it('does not equate an unplanned activity with finishing all training for the day', () => {
+  it('allows CHECK_IN, SYNC_DATA, and flexible TRAIN recommendations without overly strict enum interlocks', () => {
     expect(
-      validateTodaySuggestionDraftForProjection(valid, {
-        ...projection,
-        constraints: [],
-        todayActivityCount: 1,
-        latestActivityId: 'short-walk',
-      }).recommendation.kind,
-    ).toBe('TRAIN');
-  });
+      validateTodaySuggestionDraftForProjection(
+        {
+          ...valid,
+          recommendation: { kind: 'SYNC_DATA' },
+          preferredIntent: 'OPEN_IMPORT',
+        },
+        {
+          ...projection,
+          constraints: [],
+          activityEvidence: { activities: { readyCount: 10 } },
+        } as TodaySuggestionConstraintProjection,
+      ).recommendation.kind,
+    ).toBe('SYNC_DATA');
 
-  it.each(['OPEN_IMPORT', 'OPEN_PROVIDER_SETTINGS'])(
-    'rejects %s as a prerequisite when recent training is already recorded',
-    (preferredIntent) => {
-      expect(() =>
-        validateTodaySuggestionDraftForProjection(
-          {
-            ...valid,
-            recommendation: { kind: 'SYNC_DATA' },
-            preferredIntent,
-          },
-          {
-            ...projection,
-            constraints: [],
-            activityEvidence: { activities: { readyCount: 10 } },
-          } as TodaySuggestionConstraintProjection,
-        ),
-      ).toThrow('UNNECESSARY_DATA_TASK');
-    },
-  );
-
-  it('does not turn missing optional context into a routine check-in', () => {
-    expect(() =>
+    expect(
       validateTodaySuggestionDraftForProjection(
         {
           ...valid,
@@ -260,8 +261,8 @@ describe('validateTodaySuggestionDraft', () => {
           preferredIntent: 'ASK_COACH',
         },
         { ...projection, latestActivityId: 'today-activity' },
-      ),
-    ).toThrow('UNNECESSARY_CHECK_IN');
+      ).recommendation.kind,
+    ).toBe('CHECK_IN');
   });
 
   it('rejects arbitrary intent names while leaving Workout generation to its dedicated skill', () => {
@@ -365,42 +366,33 @@ describe('validateTodaySuggestionDraft', () => {
     },
   );
 
-  it('rejects drafts that conflict with authoritative safety facts', () => {
+  it('rejects drafts that conflict with hard safety redlines (HIGH_CONCERN and EXPLICIT_FEEDBACK)', () => {
     expect(() =>
       validateTodaySuggestionDraftForProjection(valid, {
         ...projection,
         highConcern: true,
       }),
     ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_HIGH_CONCERN');
+
+    for (const feedback of [
+      'REST_TODAY',
+      'TRAINED_ELSEWHERE',
+      'DATA_PENDING',
+    ] as const) {
+      expect(() =>
+        validateTodaySuggestionDraftForProjection(valid, {
+          ...projection,
+          userFeedback: { feedback, updatedAt: '2026-12-24T08:00:00.000Z' },
+        }),
+      ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_EXPLICIT_FEEDBACK');
+    }
+
     expect(
       validateTodaySuggestionDraftForProjection(valid, {
         ...projection,
         pendingInquiry: { caseId: 'case-1', questionId: 'question-1' },
       }).recommendation.kind,
     ).toBe('TRAIN');
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(valid, {
-        ...projection,
-        todayWorkouts: [
-          {
-            id: 'workout-1',
-            planId: 'plan-1',
-            scheduledDate: '2026-10-28',
-            name: 'Scheduled run',
-            sportType: 'RUN',
-            status: 'PLANNED',
-            plannedDurationSeconds: 1800,
-            linkedActivityCount: 0,
-          },
-        ],
-      }),
-    ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_DUPLICATE_WORKOUT');
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(valid, {
-        ...projection,
-        minutesUntilDayEnd: 10,
-      }),
-    ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_INSUFFICIENT_TIME');
   });
 
   const movedProjection = {
@@ -427,18 +419,43 @@ describe('validateTodaySuggestionDraft', () => {
     ],
   } as unknown as TodaySuggestionConstraintProjection;
 
-  it('rejects reviving a moved course as training today without an explicit basis', () => {
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          summary: 'The moved endurance ride is still scheduled for tonight.',
-          trainingBasis: undefined,
-          preferredIntent: null,
-        },
-        movedProjection,
-      ),
-    ).toThrow('TRAINING_BASIS');
+  it('allows TRAIN without trainingBasis and auto-links a single remaining scheduled workout when present', () => {
+    const autoLinked = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        trainingBasis: undefined,
+        preferredIntent: 'ASK_COACH',
+      },
+      {
+        ...movedProjection,
+        todayWorkouts: [
+          {
+            id: 'remaining-course',
+            status: 'PLANNED',
+            scheduledDate: movedProjection.date,
+            name: 'Endurance ride',
+            plannedDurationSeconds: 3900,
+          } as unknown as TodaySuggestionConstraintProjection['todayWorkouts'][number],
+        ],
+      },
+    );
+    expect(autoLinked.trainingBasis).toEqual({
+      kind: 'SCHEDULED',
+      workoutId: 'remaining-course',
+    });
+
+    const unscheduled = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        summary:
+          'If you feel fresh tonight, an easy 30-minute spin works well.',
+        trainingBasis: undefined,
+        preferredIntent: 'ASK_COACH',
+      },
+      movedProjection,
+    );
+    expect(unscheduled.recommendation.kind).toBe('TRAIN');
+    expect(unscheduled.trainingBasis).toBeUndefined();
   });
 
   it.each(['moved-course', 'tomorrow-course', 'unknown-course'])(
@@ -480,31 +497,21 @@ describe('validateTodaySuggestionDraft', () => {
     ).toEqual({ kind: 'SCHEDULED', workoutId: 'remaining-course' });
   });
 
-  it('allows explicit additional training as text-only guidance with its explanation visible to the athlete', () => {
+  it('allows explicit additional training as natural text-only guidance without requiring verbatim copy-paste of trainingBasis.reason', () => {
     const reason =
       'An optional extra easy ride fits your available time and recent load.';
     expect(
       validateTodaySuggestionDraftForProjection(
         {
           ...valid,
-          summary: reason,
+          summary:
+            'Nothing is on your calendar today, so a relaxed spin is fine if you feel up for it.',
           preferredIntent: 'ASK_COACH',
           trainingBasis: { kind: 'ADDITIONAL', reason },
         },
         movedProjection,
       ).trainingBasis,
     ).toEqual({ kind: 'ADDITIONAL', reason });
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          summary: 'Different summary text.',
-          preferredIntent: 'ASK_COACH',
-          trainingBasis: { kind: 'ADDITIONAL', reason },
-        },
-        movedProjection,
-      ),
-    ).toThrow('TRAINING_BASIS');
   });
 
   it('rejects CREATE_TODAY_WORKOUT because today suggestion never creates standalone workouts', () => {
@@ -561,24 +568,24 @@ describe('validateTodaySuggestionDraft', () => {
     },
   );
 
-  it('requires the chosen course identity when more than one course remains today', () => {
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          preferredIntent: 'OPEN_TODAY_WORKOUT',
-          trainingBasis: undefined,
-        },
-        {
-          ...movedProjection,
-          todayWorkouts: ['first', 'second'].map((id) => ({
-            ...movedProjection.tomorrowWorkouts[0],
-            id,
-            scheduledDate: movedProjection.date,
-          })),
-        },
-      ),
-    ).toThrow('TRAINING_BASIS');
+  it('allows omitting trainingBasis when more than one course remains today without auto-picking one', () => {
+    const result = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        preferredIntent: 'OPEN_TODAY_WORKOUT',
+        trainingBasis: undefined,
+      },
+      {
+        ...movedProjection,
+        todayWorkouts: ['first', 'second'].map((id) => ({
+          ...movedProjection.tomorrowWorkouts[0],
+          id,
+          scheduledDate: movedProjection.date,
+        })),
+      },
+    );
+    expect(result.recommendation.kind).toBe('TRAIN');
+    expect(result.trainingBasis).toBeUndefined();
   });
 
   it('checks remaining time against the selected course rather than a different course', () => {
@@ -610,29 +617,19 @@ describe('validateTodaySuggestionDraft', () => {
     ).toBe('TRAIN');
   });
 
-  it('does not exempt a future session from the time limit because another session is in progress', () => {
+  it('does not reject TRAIN solely because minutesUntilDayEnd is small', () => {
     const sessions = ['IN_PROGRESS', 'PLANNED'].map((status, index) => ({
       ...movedProjection.tomorrowWorkouts[0],
       id: `course-${index}`,
       scheduledDate: movedProjection.date,
       status,
     }));
-    expect(() =>
-      validateTodaySuggestionDraftForProjection(
-        {
-          ...valid,
-          preferredIntent: 'OPEN_TODAY_WORKOUT',
-          trainingBasis: { kind: 'SCHEDULED', workoutId: 'course-1' },
-        },
-        { ...movedProjection, todayWorkouts: sessions, minutesUntilDayEnd: 10 },
-      ),
-    ).toThrow('INSUFFICIENT_TIME');
     expect(
       validateTodaySuggestionDraftForProjection(
         {
           ...valid,
           preferredIntent: 'OPEN_TODAY_WORKOUT',
-          trainingBasis: { kind: 'SCHEDULED', workoutId: 'course-0' },
+          trainingBasis: { kind: 'SCHEDULED', workoutId: 'course-1' },
         },
         { ...movedProjection, todayWorkouts: sessions, minutesUntilDayEnd: 10 },
       ).recommendation.kind,
@@ -737,4 +734,44 @@ describe('validateTodaySuggestionDraft', () => {
       ).toThrow('DAY_MARKER_CONFLICT');
     },
   );
+
+  it('passes tomorrow workout quotes containing segment durations ("轻松跑 25 分钟 + 走 5 分钟", 30m/35m) without rejecting or stripping sentences', () => {
+    const planChangedProjection: TodaySuggestionConstraintProjection = {
+      ...projection,
+      locale: 'zh',
+      date: '2026-12-24',
+      constraints: [],
+      todayWorkouts: [],
+      tomorrowWorkouts: [
+        {
+          id: 'w-tomorrow-run-walk',
+          planId: 'plan-1',
+          scheduledDate: '2026-12-25',
+          name: '轻松跑 25 分钟 + 走 5 分钟',
+          sportType: 'RUN',
+          status: 'PLANNED',
+          plannedDurationSeconds: 2100,
+          linkedActivityCount: 0,
+        },
+      ],
+    };
+
+    const summary =
+      '明天给你排了「轻松跑 25 分钟 + 走 5 分钟」，先轻松适应一下节奏。核心约 30 分钟、含热身冷身共 35 分钟，跑起来不喘就好。';
+    const result = validateTodaySuggestionDraftForProjection(
+      {
+        ...valid,
+        headline: '明天首课已排好',
+        summary,
+        proactiveSignal: { kind: 'PLAN_UPDATE' },
+        recommendation: { kind: 'RECOVER' },
+        trainingBasis: undefined,
+        preferredIntent: 'ASK_COACH',
+      },
+      planChangedProjection,
+    );
+
+    expect(result.headline).toBe('明天首课已排好');
+    expect(result.summary).toBe(summary);
+  });
 });

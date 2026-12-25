@@ -45,8 +45,15 @@ function createServiceHarness(options: {
     state?: CoachDecisionState;
     payload: unknown;
   }>;
-  coachingAttempt?: { id: string } | null;
+  coachingAttempt?: {
+    id: string;
+    status?: string;
+    heartbeatAt?: Date | null;
+    startedAt?: Date;
+    run?: { status: string } | null;
+  } | null;
   confirmCalendarAdjustment?: jest.Mock;
+  reviewWorkingCalendarDraft?: jest.Mock;
 }) {
   const pendingDecisions = options.pendingDecisions ?? [];
   const allMarkers = options.markers ?? [];
@@ -62,6 +69,7 @@ function createServiceHarness(options: {
         }
         return options.draftRow;
       }),
+      findUniqueOrThrow: jest.fn().mockResolvedValue(options.draftRow),
       update: jest.fn().mockImplementation(async ({ data }) => ({
         ...options.draftRow,
         revision: options.draftRow.revision + 1,
@@ -69,6 +77,9 @@ function createServiceHarness(options: {
         current: data.current !== undefined ? data.current : options.draftRow.current,
         updatedAt: new Date('2026-12-12T04:00:00.000Z'),
       })),
+    },
+    planProposalPreview: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     coachRunAttempt: {
       findFirst: jest.fn().mockResolvedValue(options.coachingAttempt ?? null),
@@ -144,6 +155,9 @@ function createServiceHarness(options: {
       timeZone: 'Asia/Shanghai',
       refreshAt: '2026-12-12T16:00:00.000Z',
     }),
+    ...(options.reviewWorkingCalendarDraft
+      ? { reviewWorkingCalendarDraft: options.reviewWorkingCalendarDraft }
+      : {}),
     confirmCalendarAdjustment:
       options.confirmCalendarAdjustment ??
       jest.fn().mockResolvedValue({
@@ -167,7 +181,7 @@ function createServiceHarness(options: {
     {} as never,
   );
 
-  return { service, starts, tx };
+  return { service, starts, tx, prisma };
 }
 
 function makeReadyDraftRow(overrides?: {
@@ -315,7 +329,7 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
     );
   });
 
-  it('throws CALENDAR_COACH_REVIEW_INCOMPLETE when coaching assessment has not completed', async () => {
+  it('throws CALENDAR_COACH_REVIEW_INCOMPLETE only when coaching attempt is actively running with fresh heartbeat', async () => {
     const { service } = createServiceHarness({
       draftRow: makeReadyDraftRow({
         revision: 32,
@@ -326,7 +340,13 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
           coaching: { runId: 'run-1', attemptId: 'att-1' },
         },
       }),
-      coachingAttempt: null,
+      coachingAttempt: {
+        id: 'att-1',
+        status: 'running',
+        heartbeatAt: new Date(),
+        startedAt: new Date(),
+        run: { status: 'running' },
+      },
     });
 
     await expect(
@@ -335,6 +355,183 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
       status: 409,
       response: { code: 'CALENDAR_COACH_REVIEW_INCOMPLETE' },
     });
+  });
+
+  it.each([
+    { label: 'missing attempt', coachingAttempt: null },
+    {
+      label: 'failed attempt',
+      coachingAttempt: {
+        id: 'att-1',
+        status: 'failed',
+        heartbeatAt: new Date(),
+        startedAt: new Date(),
+        run: { status: 'failed' },
+      },
+    },
+    {
+      label: 'interrupted attempt',
+      coachingAttempt: {
+        id: 'att-1',
+        status: 'interrupted',
+        heartbeatAt: new Date(),
+        startedAt: new Date(),
+        run: { status: 'interrupted' },
+      },
+    },
+    {
+      label: 'stale running heartbeat (>90s)',
+      coachingAttempt: {
+        id: 'att-1',
+        status: 'running',
+        heartbeatAt: new Date(Date.now() - 120_000),
+        startedAt: new Date(Date.now() - 120_000),
+        run: { status: 'running' },
+      },
+    },
+  ])(
+    'unlocks confirm without permanent deadlock for $label',
+    async ({ coachingAttempt }) => {
+      const { service } = createServiceHarness({
+        draftRow: makeReadyDraftRow({
+          revision: 32,
+          review: {
+            adjustmentId: 'draft-1',
+            versionId: 'ver-1',
+            revision: 32,
+            coaching: { runId: 'run-1', attemptId: 'att-1' },
+          },
+        }),
+        coachingAttempt,
+      });
+
+      const applied = await service.confirm('user-1', 'plan-1', 'draft-1', 32);
+      expect(applied.stage).toBe('APPLIED');
+    },
+  );
+
+  it('auto-rebases and confirms cleanly in one call when PLAN_PROPOSAL_CONFLICT is recoverable', async () => {
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    try {
+      const reviewWorkingCalendarDraft = jest.fn().mockResolvedValue(undefined);
+      const confirmCalendarAdjustment = jest
+        .fn()
+        .mockRejectedValueOnce(
+          new BusinessException({
+            code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+            message: 'Stale plan revision on unrelated workout',
+          }),
+        )
+        .mockResolvedValueOnce({
+          planId: 'plan-1',
+          versionId: 'rebased-ver',
+          addedWorkoutCount: 0,
+          changedWorkoutCount: 1,
+          deletedWorkoutCount: 0,
+          skippedWorkoutCount: 0,
+          readbackVerified: true,
+        });
+      const { service } = createServiceHarness({
+        draftRow: makeReadyDraftRow({ revision: 32 }),
+        reviewWorkingCalendarDraft,
+        confirmCalendarAdjustment,
+      });
+
+      const applied = await service.confirm('user-1', 'plan-1', 'draft-1', 32);
+      expect(applied.stage).toBe('APPLIED');
+      expect(reviewWorkingCalendarDraft).toHaveBeenCalledTimes(1);
+      expect(confirmCalendarAdjustment).toHaveBeenCalledTimes(2);
+    } finally {
+      warnSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
+  it('transitions draft to NEEDS_ATTENTION with concrete issues when auto-rebase fails', async () => {
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    try {
+      const reviewWorkingCalendarDraft = jest.fn().mockRejectedValue(
+        new BusinessException({
+          code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+          message: 'Target workout revision changed concurrently',
+        }),
+      );
+      const { service, tx } = createServiceHarness({
+        draftRow: makeReadyDraftRow({ revision: 32 }),
+        reviewWorkingCalendarDraft,
+        confirmCalendarAdjustment: jest.fn().mockRejectedValue(
+          new BusinessException({
+            code: BUSINESS_ERROR_CODE.PLAN_PROPOSAL_CONFLICT,
+            message: 'The adjustment comparison changed; refresh before confirming',
+          }),
+        ),
+      });
+
+      await expect(
+        service.confirm('user-1', 'plan-1', 'draft-1', 32),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'CALENDAR_PLAN_CHANGED' },
+      });
+
+      expect(tx.planCalendarDraft.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            data: expect.objectContaining({
+              stage: 'NEEDS_ATTENTION',
+              issues: [
+                expect.objectContaining({
+                  code: 'CALENDAR_PLAN_CHANGED',
+                  message: 'Target workout revision changed concurrently',
+                }),
+              ],
+            }),
+          }),
+        }),
+      );
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it('self-heals stale empty EDITING drafts during list() and returns changeCount for non-empty drafts', async () => {
+    const emptyZombieRow = {
+      ...makeReadyDraftRow({ revision: 1, stage: 'EDITING', review: undefined }),
+      updatedAt: new Date(Date.now() - 120_000),
+      data: {
+        title: 'Primary Plan',
+        stage: 'EDITING',
+        progress: { completed: 0, total: 0 },
+        edits: [],
+        workouts: {},
+      },
+    };
+    const { service, tx } = createServiceHarness({
+      draftRow: emptyZombieRow,
+    });
+
+    const listed = await service.list('user-1');
+    expect(listed).toEqual([]);
+    expect(tx.planCalendarDraft.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          current: null,
+          data: expect.objectContaining({ stage: 'DISCARDED' }),
+        }),
+      }),
+    );
+
+    const readyHarness = createServiceHarness({
+      draftRow: makeReadyDraftRow({ revision: 32 }),
+    });
+    const readyList = await readyHarness.service.list('user-1');
+    expect(readyList).toEqual([
+      expect.objectContaining({
+        id: 'draft-1',
+        changeCount: 1,
+      }),
+    ]);
   });
 
   it('maps PLAN_PROPOSAL_CONFLICT from confirmCalendarAdjustment to CALENDAR_PLAN_CHANGED and logs underlying cause', async () => {
@@ -432,6 +629,93 @@ describe('PlanCalendarDraftService.confirm structured 409 conflict codes', () =>
         errorCode: 'CALENDAR_DRAFT_OPERATION_IN_PROGRESS',
       }),
     ).toEqual({ kind: 'operation_in_progress' });
+    expect(
+      classifyCalendarDraftError({
+        status: 409,
+        errorCode: 'CALENDAR_CONCURRENT_CONFLICT',
+      }),
+    ).toEqual({ kind: 'concurrent_conflict' });
+  });
+
+  it('maps exhausted P2034 serialization/deadlock retries in confirm() to HTTP 409 CALENDAR_CONCURRENT_CONFLICT instead of HTTP 500', async () => {
+    const draftRow = {
+      id: 'draft-p2034',
+      userId: 'user-1',
+      planId: 'plan-1',
+      current: true,
+      revision: 4,
+      updatedAt: new Date('2026-12-12T04:00:00.000Z'),
+      data: {
+        id: 'draft-p2034',
+        planId: 'plan-1',
+        title: 'Primary Plan',
+        revision: 4,
+        stage: 'READY',
+        edits: [],
+        workouts: {},
+        progress: { completed: 1, total: 1 },
+        review: {
+          adjustmentId: 'adj-p2034',
+          versionId: 'ver-p2034',
+          revision: 4,
+        },
+        updatedAt: '2026-12-12T04:00:00.000Z',
+      },
+    };
+    const { service, prisma } = createServiceHarness({ draftRow });
+    prisma.$transaction.mockRejectedValue(
+      Object.assign(
+        new Error(
+          'Transaction failed due to a write conflict or a deadlock. Please retry your transaction',
+        ),
+        { code: 'P2034' },
+      ),
+    );
+
+    let thrown: unknown;
+    try {
+      await service.confirm('user-1', 'plan-1', 'draft-p2034', 4);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(3);
+    expect(thrown).toBeInstanceOf(ConflictException);
+    expect(thrown).toMatchObject({
+      status: 409,
+      response: { code: 'CALENDAR_CONCURRENT_CONFLICT' },
+    });
+
+    const json = jest.fn();
+    const response = {
+      header: jest.fn().mockReturnThis(),
+      json,
+      status: jest.fn().mockReturnThis(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          url: '/plans/plan-1/calendar-working-draft/draft-p2034/confirm',
+        }),
+        getResponse: () => response,
+      }),
+    } as unknown as ArgumentsHost;
+    const filterLogger = { warn: jest.fn(), error: jest.fn() };
+    new HttpExceptionFilter(filterLogger as unknown as Logger).catch(
+      thrown as ConflictException,
+      host,
+    );
+
+    expect(response.status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 409,
+        error_code: 'CALENDAR_CONCURRENT_CONFLICT',
+        errorCode: 'CALENDAR_CONCURRENT_CONFLICT',
+      }),
+    );
+    expect(filterLogger.error).not.toHaveBeenCalled();
   });
 
   it('R3: does not load unselected pending proposals when pendingProposalIds is undefined or empty', async () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.9",
+  "releaseVersion": "1.4.10",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -17,7 +17,8 @@
       "1.4.5",
       "1.4.6",
       "1.4.7",
-      "1.4.8"
+      "1.4.8",
+      "1.4.9"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -312,6 +313,14 @@
       "0071_activity_title_source_and_original_title": {
         "phase": "expand",
         "releaseVersion": "1.4.7"
+      },
+      "0072_today_suggestion_proactive_unread": {
+        "phase": "expand",
+        "releaseVersion": "1.4.10"
+      },
+      "0073_user_location_context": {
+        "phase": "expand",
+        "releaseVersion": "1.4.10"
       }
     }
   }

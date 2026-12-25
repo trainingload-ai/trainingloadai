@@ -58,7 +58,7 @@ function numberField(
 
 function quotaException(error: PublicReviewQuotaError) {
   return new HttpException(
-    { code: error.code, nextRecoveryAt: error.nextRecoveryAt },
+    { code: error.code, data: { nextRecoveryAt: error.nextRecoveryAt } },
     HttpStatus.TOO_MANY_REQUESTS,
   );
 }

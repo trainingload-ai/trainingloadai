@@ -14,7 +14,13 @@ import {
   calendarWeekRange,
   type CalendarWeekStart,
 } from '@shared/calendar-week';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import { addCalendarDays, isCalendarDate } from '@shared/plan-calendar';
+import {
+  computeActivityStreakSummary,
+  dayOfWeekLabel,
+  resolveActivityLocalYmd,
+} from '@/api/ai/core/calendar-facts.util';
 
 export const READINESS_SPORT_ALIASES: Record<
   string,
@@ -117,7 +123,7 @@ export class TrainingInsightQueryService {
         ),
         this.activities.getRecentActivitiesForAi({
           userId: args.userId,
-          limit: 3,
+          limit: 20,
           sportType,
           to: dayjs.tz(asOf, timezone).endOf('day').toDate(),
         }),
@@ -172,23 +178,42 @@ export class TrainingInsightQueryService {
     const last14 = window(14);
     const last28 = window(28);
 
+    const activityStreak = computeActivityStreakSummary(
+      recent.map((activity) => ({
+        sportType: String(activity.sportType),
+        startTime: activity.startTime,
+        timezone:
+          (activity as { timezone?: string | null }).timezone ?? timezone,
+      })),
+      asOf,
+      timezone,
+    );
+
+    const scoredDays = records.filter((row) => row.load > 0).length;
+    const acwrReadout = computeReliableAcRatio({
+      atl: this.finite(latest?.atl),
+      ctl: this.finite(latest?.ctl),
+      scoredDays,
+    });
+
     return {
       asOf,
+      dayOfWeek: dayOfWeekLabel(asOf).dayOfWeek,
       timezone,
       sportType,
       loadField,
       latestAvailableDate: latest?.date,
+      dataMaturity: acwrReadout.dataMaturity,
+      ...(acwrReadout.suppressedReason
+        ? { acRatioSuppressedReason: acwrReadout.suppressedReason }
+        : {}),
       current: {
         ATL: this.optionalFinite(latest?.atl),
         CTL: this.optionalFinite(latest?.ctl),
         TSB: this.optionalFinite(latest?.tsb),
-        AC_ratio:
-          this.finite(latest?.atl) != null &&
-          this.finite(latest?.ctl) != null &&
-          Number(latest?.ctl) > 0
-            ? this.round(Number(latest?.atl) / Number(latest?.ctl), 2)
-            : undefined,
+        AC_ratio: acwrReadout.acRatio ?? undefined,
       },
+      activityStreak,
       windows: {
         last7: last7.summary,
         last14: last14.summary,
@@ -214,33 +239,49 @@ export class TrainingInsightQueryService {
               )
             : undefined,
       },
-      recentActivities: recent.map((activity) => ({
-        hashId: activity.hashId,
-        sportType: String(activity.sportType),
-        startTime: activity.startTime?.toISOString(),
-        durationMin:
-          typeof activity.timerTime === 'number'
-            ? this.round(activity.timerTime / 60, 1)
-            : typeof activity.elapsedTime === 'number'
-              ? this.round(activity.elapsedTime / 60, 1)
+      recentActivities: recent.slice(0, 7).map((activity) => {
+        const localDate = resolveActivityLocalYmd(
+          {
+            startTime: activity.startTime,
+            timezone:
+              (activity as { timezone?: string | null }).timezone ?? timezone,
+          },
+          timezone,
+        );
+        return {
+          hashId: activity.hashId,
+          sportType: String(activity.sportType),
+          startTime: activity.startTime?.toISOString(),
+          ...(localDate
+            ? {
+                activityDate: localDate,
+                dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek,
+              }
+            : {}),
+          durationMin:
+            typeof activity.timerTime === 'number'
+              ? this.round(activity.timerTime / 60, 1)
+              : typeof activity.elapsedTime === 'number'
+                ? this.round(activity.elapsedTime / 60, 1)
+                : undefined,
+          distanceKm:
+            typeof activity.distance === 'number'
+              ? this.round(activity.distance / 1000, 2)
               : undefined,
-        distanceKm:
-          typeof activity.distance === 'number'
-            ? this.round(activity.distance / 1000, 2)
-            : undefined,
-        avgHr:
-          typeof activity.avgHeartRate === 'number'
-            ? Math.round(activity.avgHeartRate)
-            : undefined,
-        avgPower:
-          typeof activity.avgPower === 'number'
-            ? Math.round(activity.avgPower)
-            : undefined,
-        load:
-          typeof activity.aiLoad === 'number'
-            ? this.round(activity.aiLoad, 1)
-            : undefined,
-      })),
+          avgHr:
+            typeof activity.avgHeartRate === 'number'
+              ? Math.round(activity.avgHeartRate)
+              : undefined,
+          avgPower:
+            typeof activity.avgPower === 'number'
+              ? Math.round(activity.avgPower)
+              : undefined,
+          load:
+            typeof activity.aiLoad === 'number'
+              ? this.round(activity.aiLoad, 1)
+              : undefined,
+        };
+      }),
       plannedWorkouts: plannedWorkouts.slice(0, 3).map((workout) => ({
         id: workout.id,
         scheduledDate:
@@ -458,6 +499,10 @@ export class TrainingInsightQueryService {
       sportType: snapshot.sportType ?? null,
       latestAvailableDate: snapshot.latestAvailableDate ?? null,
       dataStatus,
+      dataMaturity: snapshot.dataMaturity,
+      ...(snapshot.acRatioSuppressedReason
+        ? { acRatioSuppressedReason: snapshot.acRatioSuppressedReason }
+        : {}),
       freshnessDays,
       signals: {
         atl: snapshot.current.ATL ?? null,

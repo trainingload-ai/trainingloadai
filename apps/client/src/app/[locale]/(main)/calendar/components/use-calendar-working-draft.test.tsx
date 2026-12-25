@@ -139,4 +139,57 @@ describe("useCalendarWorkingDraft 422 PLAN_SCHEDULE_INVALID error handling", () 
       zhMessages.CalendarMove.workingDraft.failed,
     );
   });
+
+  it("classifies 409 CALENDAR_CONCURRENT_CONFLICT as concurrent_conflict and shows a localized retryable toast without leaking the raw code", async () => {
+    expect(
+      classifyCalendarDraftError({
+        status: 409,
+        errorCode: "CALENDAR_CONCURRENT_CONFLICT",
+      }),
+    ).toEqual({ kind: "concurrent_conflict" });
+    expect(workingDraftErrorMessageKey("concurrent_conflict")).toBe(
+      "concurrentConflict",
+    );
+
+    mocks.getCalendarWorkingDraft.mockResolvedValue(READY_DRAFT);
+    mocks.writeCalendarWorkingDraft.mockRejectedValueOnce(
+      new ApiFetchError(
+        "Your calendar was updated in the background. Please try confirming again.",
+        409,
+        "CALENDAR_CONCURRENT_CONFLICT",
+      ),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </NextIntlClientProvider>
+    );
+
+    const { result } = renderHook(() => useCalendarWorkingDraft("plan-273"), {
+      wrapper,
+    });
+
+    await waitFor(() => {
+      expect(result.current.draft?.id).toBe("draft-273");
+    });
+
+    await act(async () => {
+      result.current.mutation.mutate({ action: "confirm" });
+    });
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.concurrentConflict,
+      );
+    });
+    const shownMessage = String(vi.mocked(toast.error).mock.calls[0]?.[0] ?? "");
+    expect(shownMessage).not.toContain("CALENDAR_CONCURRENT_CONFLICT");
+    expect(shownMessage).not.toBe(zhMessages.CalendarMove.workingDraft.failed);
+  });
 });
