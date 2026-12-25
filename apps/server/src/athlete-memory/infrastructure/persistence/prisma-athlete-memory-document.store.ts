@@ -733,12 +733,60 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                 sourceMessage &&
                 typeof tx.aiCoachMemoryExtractionJob?.upsert === 'function'
               ) {
+                let effectiveSnapshot = snapshot;
+                if (
+                  hasNetChange &&
+                  snapshot &&
+                  typeof tx.aiCoachMemoryExtractionJob.findUnique === 'function'
+                ) {
+                  const existingMarker =
+                    await tx.aiCoachMemoryExtractionJob.findUnique({
+                      where: {
+                        sourceMessageId_policyVersion: {
+                          sourceMessageId: sourceMessage.id,
+                          policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+                        },
+                      },
+                      select: { decisionJson: true },
+                    });
+                  const existingDecision = asObject(
+                    existingMarker?.decisionJson,
+                  );
+                  const existingSnapshot = asObject(
+                    existingDecision?.reversibleSnapshot,
+                  ) as MemoryBackgroundUpdateSnapshot | null;
+                  if (
+                    existingDecision &&
+                    !existingDecision.undoneAt &&
+                    existingSnapshot &&
+                    existingSnapshot.afterVersion === current.version &&
+                    typeof existingSnapshot.beforeMarkdown === 'string' &&
+                    typeof existingSnapshot.beforeVersion === 'number'
+                  ) {
+                    effectiveSnapshot = {
+                      beforeVersion: existingSnapshot.beforeVersion,
+                      afterVersion: nextDoc.version,
+                      beforeMarkdown: existingSnapshot.beforeMarkdown,
+                      afterMarkdown: nextDoc.markdown,
+                      beforeTiming: existingSnapshot.beforeTiming ?? [],
+                      beforeProvenance: existingSnapshot.beforeProvenance ?? [],
+                      ...computeMemoryLineDiff(
+                        existingSnapshot.beforeMarkdown,
+                        nextDoc.markdown,
+                      ),
+                      sourceMessageId: sourceMessage.id,
+                    };
+                  }
+                }
+
                 const markerDecision = json({
                   operation: 'DIRECT_TOOL_UPDATE',
                   sourceMessageId: sourceMessage.id,
                   documentVersion: nextDoc.version,
                   applied: hasNetChange,
-                  ...(snapshot ? { reversibleSnapshot: snapshot } : {}),
+                  ...(effectiveSnapshot
+                    ? { reversibleSnapshot: effectiveSnapshot }
+                    : {}),
                 });
                 await tx.aiCoachMemoryExtractionJob.upsert({
                   where: {
@@ -756,12 +804,16 @@ export class PrismaAthleteMemoryDocumentStore implements AthleteMemoryDocumentSt
                     finishedAt: now,
                     decisionJson: markerDecision,
                   },
-                  update: {
-                    status: 'SUCCEEDED',
-                    finishedAt: now,
-                    nextRetryAt: null,
-                    decisionJson: markerDecision,
-                  },
+                  // Never overwrite an existing marker's decisionJson/reversibleSnapshot
+                  // on an idempotent no-op replay for the same sourceMessageId.
+                  update: hasNetChange
+                    ? {
+                        status: 'SUCCEEDED',
+                        finishedAt: now,
+                        nextRetryAt: null,
+                        decisionJson: markerDecision,
+                      }
+                    : {},
                 });
               }
             }

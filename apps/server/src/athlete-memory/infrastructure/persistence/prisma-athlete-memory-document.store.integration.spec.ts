@@ -915,6 +915,28 @@ describe('Current athlete.md persistence', () => {
     });
     expect(repeat.document.version).toBe(2);
 
+    // Repeating no-op must preserve applied=true and reversibleSnapshot on the marker
+    const markerAfterRepeat =
+      await prisma.aiCoachMemoryExtractionJob.findUnique({
+        where: {
+          sourceMessageId_policyVersion: {
+            sourceMessageId: 'turn-1-msg',
+            policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+          },
+        },
+      });
+    expect(markerAfterRepeat?.decisionJson).toMatchObject({
+      operation: 'DIRECT_TOOL_UPDATE',
+      applied: true,
+      documentVersion: 2,
+      reversibleSnapshot: expect.objectContaining({
+        beforeVersion: 1,
+        afterVersion: 2,
+        beforeMarkdown: '',
+        sourceMessageId: 'turn-1-msg',
+      }),
+    });
+
     // Turn 2 (different sourceMessageId): normal background enqueue & apply STILL works
     await prisma.aiCoachMessage.create({
       data: {

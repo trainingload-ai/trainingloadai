@@ -193,6 +193,29 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
         removedLines: [],
       });
 
+      // Idempotent NO_OP replay must preserve applied=true and reversibleSnapshot on the direct marker
+      const markerAfterNoOp = await db.aiCoachMemoryExtractionJob.findUnique({
+        where: {
+          sourceMessageId_policyVersion: {
+            sourceMessageId: turn1MsgId,
+            policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+          },
+        },
+      });
+      expect(markerAfterNoOp?.decisionJson).toMatchObject({
+        operation: 'DIRECT_TOOL_UPDATE',
+        sourceMessageId: turn1MsgId,
+        documentVersion: 2,
+        applied: true,
+        reversibleSnapshot: expect.objectContaining({
+          beforeVersion: 1,
+          afterVersion: 2,
+          beforeMarkdown: '',
+          addedLines: ['- Cannot train on Wednesdays'],
+          sourceMessageId: turn1MsgId,
+        }),
+      });
+
       // Next turn (different sourceMessageId) enqueues and applies normally
       await db.aiCoachMessage.create({
         data: {
@@ -386,6 +409,166 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
           })
         )?.state,
       ).toBe(CoachDecisionState.APPLIED);
+    });
+
+    it('preserves reversibleSnapshot across same-turn noOp replay and chained same-turn net updates, and supports full undo back to pre-turn baseline', async () => {
+      const sessionId = `sid-undo-${randomUUID()}`;
+      const msg1Id = `msg-undo-1-${randomUUID()}`;
+      const msg2Id = `msg-undo-2-${randomUUID()}`;
+
+      const baseline = await serviceA.save({
+        userId,
+        expectedVersion: 1,
+        markdown:
+          '# Athlete memory\n\n## Preferences and regular constraints\n- Trains 4 days per week',
+      });
+      expect(baseline.version).toBe(2);
+
+      await db.aiCoachSession.create({
+        data: { userId, id: sessionId },
+      });
+      await db.aiCoachMessage.create({
+        data: {
+          id: msg1Id,
+          userId,
+          sessionId,
+          role: 'USER',
+          content: 'Remember I avoid Tuesday mornings',
+          sequence: 1,
+        },
+      });
+
+      // 1. First direct write + immediate idempotent noOp replay on same sourceMessageId
+      const first = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Avoid Tuesday mornings',
+        section: 'Preferences and regular constraints',
+        addedLines: ['Avoids Tuesday morning sessions'],
+        sourceMessageId: msg1Id,
+        sessionId,
+      });
+      expect(first.applied).toBe(true);
+      expect(first.document.version).toBe(3);
+
+      const noOpReplay = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Avoid Tuesday mornings',
+        section: 'Preferences and regular constraints',
+        addedLines: ['Avoids Tuesday morning sessions'],
+        sourceMessageId: msg1Id,
+        sessionId,
+      });
+      expect(noOpReplay).toMatchObject({ applied: false, noOp: true });
+      expect(noOpReplay.document.version).toBe(3);
+
+      const marker1 = await db.aiCoachMemoryExtractionJob.findUnique({
+        where: {
+          sourceMessageId_policyVersion: {
+            sourceMessageId: msg1Id,
+            policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+          },
+        },
+      });
+      expect(marker1).toBeTruthy();
+      expect(marker1?.decisionJson).toMatchObject({
+        operation: 'DIRECT_TOOL_UPDATE',
+        applied: true,
+        documentVersion: 3,
+        reversibleSnapshot: expect.objectContaining({
+          beforeVersion: 2,
+          afterVersion: 3,
+          beforeMarkdown: baseline.markdown,
+          addedLines: ['- Avoids Tuesday morning sessions'],
+          sourceMessageId: msg1Id,
+        }),
+      });
+
+      // Undo succeeds cleanly after noOp replay and restores pre-turn markdown
+      const undone1 = await serviceA.undoBackgroundUpdate({
+        userId,
+        jobId: marker1!.id,
+      });
+      expect(undone1.version).toBe(4);
+      expect(undone1.markdown).toBe(baseline.markdown);
+
+      // 2. Chained two distinct net updates + third noOp replay on the same sourceMessageId
+      await db.aiCoachMessage.create({
+        data: {
+          id: msg2Id,
+          userId,
+          sessionId,
+          role: 'USER',
+          content: 'No Fridays and target sub-40 10K',
+          sequence: 2,
+        },
+      });
+      const stepA = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'No Friday workouts',
+        section: 'Preferences and regular constraints',
+        addedLines: ['Cannot train on Fridays'],
+        sourceMessageId: msg2Id,
+        sessionId,
+      });
+      expect(stepA.document.version).toBe(5);
+
+      const stepB = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Sub-40 10K goal',
+        section: 'Current goals',
+        addedLines: ['Target sub-40 10K'],
+        sourceMessageId: msg2Id,
+        sessionId,
+      });
+      expect(stepB.document.version).toBe(6);
+
+      const stepCNoOp = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Sub-40 10K goal',
+        section: 'Current goals',
+        addedLines: ['Target sub-40 10K'],
+        sourceMessageId: msg2Id,
+        sessionId,
+      });
+      expect(stepCNoOp).toMatchObject({ applied: false, noOp: true });
+      expect(stepCNoOp.document.version).toBe(6);
+
+      const marker2 = await db.aiCoachMemoryExtractionJob.findUnique({
+        where: {
+          sourceMessageId_policyVersion: {
+            sourceMessageId: msg2Id,
+            policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+          },
+        },
+      });
+      expect(marker2?.decisionJson).toMatchObject({
+        operation: 'DIRECT_TOOL_UPDATE',
+        applied: true,
+        documentVersion: 6,
+        reversibleSnapshot: expect.objectContaining({
+          beforeVersion: 4,
+          afterVersion: 6,
+          beforeMarkdown: baseline.markdown,
+          addedLines: expect.arrayContaining([
+            '- Cannot train on Fridays',
+            '- Target sub-40 10K',
+          ]),
+          sourceMessageId: msg2Id,
+        }),
+      });
+
+      // Undo restores all the way back to pre-turn baseline (version 4 markdown)
+      const undone2 = await serviceA.undoBackgroundUpdate({
+        userId,
+        jobId: marker2!.id,
+      });
+      expect(undone2.version).toBe(7);
+      expect(undone2.markdown).toBe(baseline.markdown);
     });
   },
 );
