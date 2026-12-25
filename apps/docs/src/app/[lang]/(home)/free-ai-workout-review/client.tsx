@@ -7,6 +7,7 @@ import {
   ToolFaqItem,
   ToolRelatedLinks,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -261,10 +262,14 @@ export function PublicReviewClient({
   lang,
   newUserGift,
   relatedToolsTitle,
+  expandLabel,
+  collapseLabel,
 }: {
   lang: string;
   newUserGift: { days: number; credits: string };
   relatedToolsTitle?: string;
+  expandLabel?: string;
+  collapseLabel?: string;
 }) {
   const t = useTranslations("freeAiWorkoutReview");
   const tRepairHub = useTranslations("fitFileRepair.hub");
@@ -611,60 +616,51 @@ export function PublicReviewClient({
 
   return (
     <div className={styles.page}>
+      <TopographicPageHero
+        badge={copy.badge}
+        title={copy.title}
+        subtitle={copy.subtitle}
+        expandLabel={expandLabel}
+        collapseLabel={collapseLabel}
+      >
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          {copy.trust.map((item, index) => {
+            const TrustIcon =
+              [CoachIcon, LockKeyhole, ShieldCheck][index] ?? ShieldCheck;
+            return (
+              <span
+                className="inline-flex items-center gap-1.5"
+                key={item}
+              >
+                <TrustIcon className="size-3.5 text-brand-text" aria-hidden="true" />
+                {item}
+              </span>
+            );
+          })}
+        </div>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <div className={styles.stack}>
           <div>
-            <header className={styles.hero}>
-              <div>
-                <div className={styles.kicker}>
-                  <CoachIcon className="size-4" />
-                  {copy.badge}
-                </div>
-                <h1 className={styles.heroTitle}>{copy.title}</h1>
-                <p className={styles.heroSubtitle}>{copy.subtitle}</p>
-                <div className={styles.heroActions}>
-                  <a className={styles.primaryAction} href="#review">
-                    {copy.form.submit}
-                    <ArrowDown className="size-4" />
-                  </a>
-                  <a className={styles.secondaryAction} href="#how-to">
-                    {copy.howTo.title}
-                  </a>
-                </div>
-                <div className={styles.trustList}>
-                  {copy.trust.map((item, index) => {
-                    const TrustIcon =
-                      [CoachIcon, LockKeyhole, ShieldCheck][index] ??
-                      ShieldCheck;
-                    return (
-                      <span className={styles.trustItem} key={item}>
-                        <TrustIcon className="size-3.5" />
-                        {item}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-              <HeroBudgetCard
-                title={t("quota.title")}
-                personalRemaining={t("quota.personalRemaining", {
-                  remaining: visitorQuota?.remainingReviews ?? "—",
-                  total: visitorQuota?.rollingWindowReviewLimit ?? "—",
-                })}
-                sharedRemaining={t("quota.remainingOnly", {
-                  remaining: sharedBudget
-                    ? compactNumber.format(sharedBudget.remainingWeightedTokens)
-                    : "—",
-                })}
-                recoveryLines={[personalRecovery, sharedRecovery]}
-                exhausted={
-                  admissionLimitNotice ??
-                  (sharedBudget && !sharedBudget.available
-                    ? t("quota.exhausted")
-                    : undefined)
-                }
-              />
-            </header>
+            <HeroBudgetCard
+              title={t("quota.title")}
+              personalRemaining={t("quota.personalRemaining", {
+                remaining: visitorQuota?.remainingReviews ?? "—",
+                total: visitorQuota?.rollingWindowReviewLimit ?? "—",
+              })}
+              sharedRemaining={t("quota.remainingOnly", {
+                remaining: sharedBudget
+                  ? compactNumber.format(sharedBudget.remainingWeightedTokens)
+                  : "—",
+              })}
+              recoveryLines={[personalRecovery, sharedRecovery]}
+              exhausted={
+                admissionLimitNotice ??
+                (sharedBudget && !sharedBudget.available
+                  ? t("quota.exhausted")
+                  : undefined)
+              }
+            />
           </div>
 
           <section id="review" className={styles.workbench}>

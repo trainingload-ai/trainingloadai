@@ -1,6 +1,7 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
@@ -197,6 +198,10 @@ export default async function CriticalPowerCalculatorPage({
     locale: lang,
     namespace: "criticalPowerCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -305,6 +310,13 @@ export default async function CriticalPowerCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <CriticalPowerCalculatorClient
@@ -385,77 +397,26 @@ export default async function CriticalPowerCalculatorPage({
                 </p>
               </Fragment>
             }
-            hero={
-              <div key="cp-hero">
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <div className={styles.heroProduct}>
-                  <div className={styles.heroDevices}>
-                    <div className={styles.heroPhone}>
-                      <Image
-                        src={`/ftp-calculator/recording-${["zh", "zh-hant", "ja"].includes(lang) ? lang : "en"}.png`}
-                        alt={tPage("heroProduct.phoneAlt")}
-                        width={786}
-                        height={1704}
-                        sizes="172px"
-                        loading="eager"
-                        fetchPriority="high"
-                        decoding="async"
-                      />
-                    </div>
-                  </div>
-                  <div className={styles.heroProductCopy}>
-                    <p className={styles.kicker}>Trainingload.ai</p>
-                    <h2>{tPage("heroProduct.title")}</h2>
-                    <p>{tPage("heroProduct.body")}</p>
-                    <ul>
-                      {readProof(tPage.raw("heroProduct.benefits")).map(
-                        (item) => (
-                          <li key={item}>{item}</li>
-                        ),
-                      )}
-                    </ul>
-                    <TrackedLink
-                      href={`${prefix}/ai-coach`}
-                      eventName="related_tool_clicked"
-                      eventProperties={{
-                        href: `${prefix}/ai-coach`,
-                        location: "critical_power_calculator_hero",
-                      }}
-                      className={styles.heroProductLink}
-                    >
-                      {tPage("heroProduct.cta")}{" "}
-                      <span aria-hidden="true">→</span>
-                    </TrackedLink>
-                  </div>
-                </div>
-                <nav aria-label="On this page" className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      [
-                        "#what-is-critical-power",
-                        definitionFaq?.question ?? ui.jump.methods,
-                      ],
-                      ["#methods", ui.jump.methods],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
           />
+
+          <nav aria-label="On this page" className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                [
+                  "#what-is-critical-power",
+                  definitionFaq?.question ?? ui.jump.methods,
+                ],
+                ["#methods", ui.jump.methods],
+                ["#faq", ui.jump.faq],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
 
           {definitionFaq ? (
             <Section id="what-is-critical-power" title={definitionFaq.question}>

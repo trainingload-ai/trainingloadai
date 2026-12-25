@@ -1,5 +1,6 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -278,6 +279,10 @@ export default async function Vo2MaxCalculatorPage({
     locale: lang,
     namespace: "vo2MaxCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tLd = await getTranslations({
     locale: lang,
     namespace: "vo2MaxCalculator.jsonLd",
@@ -372,63 +377,29 @@ export default async function Vo2MaxCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={tPage("kicker")}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <section id="calculator" className={styles.section}>
-            <Vo2MaxCalculatorClient
-              initialDraft={initialDraft}
-              hero={
-                <header>
-                  <p className={styles.kicker}>{tPage("kicker")}</p>
-                  <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                  <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                  {proof.length > 0 ? (
-                    <ul className={styles.proofList}>
-                      {proof.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <div className={styles.heroProduct}>
-                    <div className={styles.heroDevices}>
-                      <div className={styles.heroPhone}>
-                        <Image
-                          src={`/ftp-calculator/recording-${["en", "zh", "zh-hant", "ja"].includes(lang) ? lang : "en"}.png`}
-                          alt={tPage("heroProduct.phoneAlt")}
-                          width={786}
-                          height={1704}
-                          sizes="184px"
-                          loading="eager"
-                        />
-                      </div>
-                    </div>
-                    <div className={styles.heroProductCopy}>
-                      <p className={styles.kicker}>Trainingload.ai</p>
-                      <h2>{tPage("heroProduct.title")}</h2>
-                      <p>{tPage("heroProduct.body")}</p>
-                      <Link
-                        href={`${prefix}/ai-coach`}
-                        className={styles.inlineLink}
-                      >
-                        {tPage("heroProduct.link")}{" "}
-                        <ArrowRight size={16} aria-hidden />
-                      </Link>
-                    </div>
-                  </div>
-                  <nav
-                    aria-label={tPage("jumpLinks.calculator")}
-                    className={styles.jumpList}
-                  >
-                    {jumps.map(([href, label]) => (
-                      <a key={href} href={href} className={styles.jumpItem}>
-                        {label}
-                      </a>
-                    ))}
-                  </nav>
-                </header>
-              }
-            />
+            <Vo2MaxCalculatorClient initialDraft={initialDraft} />
           </section>
+
+          <nav
+            aria-label={tPage("jumpLinks.calculator")}
+            className={styles.jumpList}
+          >
+            {jumps.map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
 
           <Section
             id="what-is-vo2-max"

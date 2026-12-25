@@ -5,6 +5,7 @@ import type messages from "../../../../../../../packages/messages/docs/en.json";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -53,6 +54,10 @@ export async function generateMetadata({
   const t = await getTranslations({
     locale: "en",
     namespace: "combineFitFiles",
+  });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
   });
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${COMBINE_FIT_PATH}`;
@@ -107,6 +112,10 @@ export default async function CombineFitFilesPage({
   const t = await getTranslations({
     locale: "en",
     namespace: "combineFitFiles",
+  });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
   });
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
@@ -167,31 +176,22 @@ export default async function CombineFitFilesPage({
   return (
     <div className={styles.page} lang="en">
       <JsonLd data={structuredData} />
+      <TopographicPageHero
+        badge={t("page.tools")}
+        title={t("page.title")}
+        subtitle={t("page.subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className="mt-3 flex justify-center">
+          <span className={styles.privacyPill}>
+            <ShieldCheck aria-hidden="true" className="size-4" />
+            {t("page.privacyBadge")}
+          </span>
+        </div>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={t("page.breadcrumbAria")}
-              className={styles.breadcrumb}
-            >
-              <a href={`${prefix}/`}>{t("page.home")}</a>
-              <span aria-hidden="true">/</span>
-              <a href={`${prefix}/tools`}>{t("page.tools")}</a>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{t("page.title")}</span>
-            </nav>
-
-            <div className={styles.titleRow}>
-              <h1 className={styles.heroTitle}>{t("page.title")}</h1>
-              <span className={styles.privacyPill}>
-                <ShieldCheck aria-hidden="true" className="size-4" />
-                {t("page.privacyBadge")}
-              </span>
-            </div>
-
-            <p className={styles.heroSubtitle}>{t("page.subtitle")}</p>
-          </header>
-
           <CombineFitFilesClient />
 
           <section id="when-to-combine" className={styles.section}>

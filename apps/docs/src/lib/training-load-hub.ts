@@ -40,7 +40,6 @@ export type TrainingLoadHubCopy = {
   };
   definition: string;
   ui: {
-    breadcrumbAria: string;
     breadcrumbLabel: string;
     title: string;
     subtitle: string;

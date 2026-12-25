@@ -2,7 +2,6 @@
 
 import {
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -27,7 +26,24 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolResultActions } from "@/components/ToolResultActions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { localePrefix } from "@/lib/locale-url";
 import { trackMarketingEvent } from "@/lib/analytics";
 import { trackToolEvent } from "@/lib/tool-analytics";
@@ -36,6 +52,7 @@ import {
   KM_PER_MILE,
   formatPaceClock,
   kmToDistance,
+  pacePartsToSeconds,
   raceDistanceKm,
   timePartsToSeconds,
   type DistanceUnit,
@@ -81,6 +98,58 @@ const RaceFileInput = dynamic(
 
 const PRESETS = [...PREDICT_RACE_KEYS, "custom"] as const;
 
+const units = (["km", "mi"] as const).map((value) => ({ value, label: value }));
+
+function DistanceField({
+  id,
+  label,
+  unit,
+  value,
+  onChange,
+  placeholder,
+  hint,
+}: {
+  id: string;
+  label: string;
+  unit: DistanceUnit;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  hint?: string;
+}) {
+  const t = useTranslations("raceTimePredictor.client");
+  const invalid =
+    value.trim() !== "" && distanceKmFromInput(value, unit) == null;
+  const description = invalid ? t("warnings.invalid") : hint;
+  return (
+    <Field className="gap-2" data-invalid={invalid}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <InputGroup>
+        <InputGroupInput
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={value}
+          placeholder={placeholder}
+          aria-invalid={invalid}
+          className="aria-invalid:ring-0"
+          aria-describedby={description ? `${id}-description` : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>{t(`units.${unit}`)}</InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>
+      {invalid ? (
+        <FieldError id={`${id}-description`}>{description}</FieldError>
+      ) : hint ? (
+        <FieldDescription id={`${id}-description`}>{hint}</FieldDescription>
+      ) : null}
+    </Field>
+  );
+}
+
 export function RaceTimePredictorClient({
   hero,
   method,
@@ -95,10 +164,7 @@ export function RaceTimePredictorClient({
   const t = useTranslations("raceTimePredictor.client");
   const locale = useLocale();
   const prefix = localePrefix(locale);
-  const manualTabId = useId();
-  const fileTabId = useId();
-  const manualTabRef = useRef<HTMLButtonElement>(null);
-  const fileTabRef = useRef<HTMLButtonElement>(null);
+  const paceButtonRef = useRef<HTMLButtonElement>(null);
   const paceMinutesRef = useRef<HTMLInputElement>(null);
 
   const [rawShare, setShare] = useState<RaceTimeShareState>(initialInputs);
@@ -224,10 +290,12 @@ export function RaceTimePredictorClient({
       seconds: Number(share.seconds || 0),
     }) == null;
 
-  const distanceInvalid =
-    share.preset === "custom" &&
-    share.distance.trim() !== "" &&
-    distanceKmFromInput(share.distance, share.unit) == null;
+  const paceInvalid =
+    editingPace &&
+    pacePartsToSeconds({
+      minutes: Number(paceDraftMinutes),
+      seconds: Number(paceDraftSeconds),
+    }) == null;
 
   const warning =
     result && !result.vdotSupported
@@ -328,38 +396,16 @@ export function RaceTimePredictorClient({
     });
   };
 
+  const closePaceEditor = () => {
+    setEditingPace(false);
+    window.requestAnimationFrame(() => paceButtonRef.current?.focus());
+  };
+
   const onPaceEditorKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter" || event.key === "Escape") {
       event.preventDefault();
-      setEditingPace(false);
-    }
-  };
-
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (
-      event.key !== "ArrowLeft" &&
-      event.key !== "ArrowRight" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    ) {
-      return;
-    }
-    event.preventDefault();
-    const next: "manual" | "file" =
-      event.key === "Home"
-        ? "manual"
-        : event.key === "End"
-          ? "file"
-          : source === "manual"
-            ? "file"
-            : "manual";
-    setSource(next);
-    if (next === "manual") {
-      setFileName("");
-      manualTabRef.current?.focus();
-    } else {
-      fileTabRef.current?.focus();
+      closePaceEditor();
     }
   };
 
@@ -496,252 +542,241 @@ export function RaceTimePredictorClient({
       {hero}
 
       <div className={styles.workspace}>
-        <section id="calculator" className={styles.board}>
+        <Tabs
+          id="calculator"
+          className={styles.board}
+          value={source}
+          onValueChange={(value) => {
+            if (value !== "manual" && value !== "file") return;
+            setSource(value);
+            if (value === "manual") setFileName("");
+          }}
+        >
           <div className={styles.topBar}>
-            <div
-              role="tablist"
+            <TabsList
               aria-label={t("source.label")}
-              className={styles.tablist}
+              className="h-auto w-full"
             >
-              <button
-                ref={manualTabRef}
-                id={manualTabId}
-                type="button"
-                role="tab"
-                aria-selected={source === "manual"}
-                tabIndex={source === "manual" ? 0 : -1}
-                className={styles.tabButton}
-                onClick={() => {
-                  setSource("manual");
-                  setFileName("");
-                }}
-                onKeyDown={onTabKeyDown}
-              >
-                <Timer className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{t("tabs.manual")}</span>
-              </button>
-              <button
-                ref={fileTabRef}
-                id={fileTabId}
-                type="button"
-                role="tab"
-                aria-selected={source === "file"}
-                tabIndex={source === "file" ? 0 : -1}
-                className={styles.tabButton}
-                onClick={() => setSource("file")}
-                onKeyDown={onTabKeyDown}
-              >
-                <FileUp className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  {t("tabs.file")}{" "}
-                  <span className={styles.tabExt}>{t("tabs.fileExt")}</span>
-                </span>
-              </button>
-            </div>
-
-            <div className={styles.unitToggle}>
-              <ToolChoiceGroup
-                value={share.unit}
-                onValueChange={switchDistanceUnit}
-                label={t("units.label")}
-                options={(["km", "mi"] as const).map((value) => ({
-                  value,
-                  label: value,
-                }))}
-              />
-            </div>
+              <TabsTrigger value="manual" className={styles.tab}>
+                <Timer aria-hidden="true" />
+                {t("tabs.manual")}
+              </TabsTrigger>
+              <TabsTrigger value="file" className={styles.tab}>
+                <FileUp aria-hidden="true" />
+                {t("tabs.file")}
+                <span className={styles.tabExt}>{t("tabs.fileExt")}</span>
+              </TabsTrigger>
+            </TabsList>
+            <ToolChoiceGroup
+              value={share.unit}
+              onValueChange={switchDistanceUnit}
+              label={t("units.label")}
+              options={units}
+            />
           </div>
 
-          <div
-            role="tabpanel"
-            aria-labelledby={manualTabId}
-            hidden={source !== "manual"}
-          >
-            <div className={styles.formStack}>
-              <fieldset className={styles.field}>
-                <legend className={styles.fieldLabel}>
+          <TabsContent value="manual" className="mt-4">
+            <FieldGroup className="gap-4">
+              <Field className="gap-2">
+                <FieldTitle id="race-preset-label">
                   {t("inputs.preset.label")}
-                </legend>
-                <div className={styles.presetRow}>
-                  <ToolChoiceGroup
-                    value={share.preset}
-                    onValueChange={applyPreset}
-                    label={t("inputs.preset.label")}
-                    options={PRESETS.map((value) => ({
-                      value,
-                      label: t(`presets.${value}`),
-                    }))}
-                    presentation="chips"
-                  />
-                </div>
-              </fieldset>
+                </FieldTitle>
+                <ToggleGroup
+                  aria-labelledby="race-preset-label"
+                  type="single"
+                  variant="outline"
+                  spacing={1}
+                  value={share.preset}
+                  onValueChange={(value) => {
+                    const preset = PRESETS.find((key) => key === value);
+                    if (preset) applyPreset(preset);
+                  }}
+                  className="flex-wrap"
+                >
+                  {PRESETS.map((value) => (
+                    <ToggleGroupItem
+                      key={value}
+                      value={value}
+                      className="flex-auto px-2"
+                    >
+                      {t(`presets.${value}`)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </Field>
 
-              {share.preset === "custom" ? (
-                <div className={styles.field}>
-                  <Label htmlFor="race-distance">
-                    {t("inputs.distance.label")} ({t(`units.${share.unit}`)})
-                  </Label>
-                  <Input
-                    id="race-distance"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={share.distance}
-                    aria-invalid={distanceInvalid}
-                    onChange={(event) =>
-                      patch({ distance: event.target.value })
-                    }
-                  />
-                </div>
-              ) : null}
+              {share.preset === "custom" && (
+                <DistanceField
+                  id="race-distance"
+                  label={t("inputs.distance.label")}
+                  unit={share.unit}
+                  value={share.distance}
+                  onChange={(distance) => patch({ distance })}
+                />
+              )}
 
-              <fieldset className={styles.field}>
-                <legend className={styles.fieldLabel}>
+              <FieldSet className={styles.clock}>
+                <FieldLegend variant="label" className="mb-2">
                   {t("inputs.time.label")}
-                </legend>
-                <div className={styles.timeGrid}>
+                </FieldLegend>
+                <div className="grid grid-cols-3 gap-2">
                   {(["hours", "minutes", "seconds"] as const).map((part) => (
-                    <div key={part} className={styles.timeCell}>
-                      <Label
-                        htmlFor={`race-${part}`}
-                        className={styles.timeCellLabel}
-                      >
-                        {t(`inputs.time.${part}`)}
-                      </Label>
-                      <Input
-                        id={`race-${part}`}
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder={part === "hours" ? "0" : "00"}
-                        value={share[part]}
-                        aria-invalid={timeInvalid}
-                        className={styles.timeInput}
-                        onChange={(event) => {
-                          setEditingPace(false);
-                          patch({ mode: "race", [part]: event.target.value });
-                        }}
-                      />
-                    </div>
+                    <Field
+                      key={part}
+                      data-invalid={timeInvalid}
+                      className="min-w-0"
+                    >
+                      <InputGroup className="h-11">
+                        <InputGroupInput
+                          id={`race-${part}`}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder={part === "hours" ? "0" : "00"}
+                          value={share[part]}
+                          aria-invalid={timeInvalid}
+                          aria-describedby={
+                            timeInvalid ? "race-time-error" : undefined
+                          }
+                          className="h-full text-center tabular-nums aria-invalid:ring-0"
+                          onChange={(event) => {
+                            setEditingPace(false);
+                            patch({ mode: "race", [part]: event.target.value });
+                          }}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <FieldLabel htmlFor={`race-${part}`}>
+                            {t(`inputs.time.${part}`)}
+                          </FieldLabel>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </Field>
                   ))}
                 </div>
-              </fieldset>
-
-              <div className={styles.inlinePaceBar}>
-                {editingPace ? (
-                  <div className={styles.inlinePaceEditor}>
-                    <div className={styles.inlinePaceEditorHead}>
-                      <span className={styles.inlinePaceLabel}>
-                        {t("inlinePace.editHint")} ({paceUnitSuffix})
-                      </span>
-                      <button
-                        type="button"
-                        className={styles.inlinePaceDone}
-                        onClick={() => setEditingPace(false)}
-                      >
-                        {t("inlinePace.doneAction")}
-                      </button>
-                    </div>
-                    <div className={styles.inlinePaceInputs}>
-                      <div className={styles.inlinePaceInputWrap}>
-                        <Label
-                          htmlFor="race-inline-pace-min"
-                          className="sr-only"
-                        >
-                          {t("inputs.pace.minutes")}
-                        </Label>
-                        <Input
-                          ref={paceMinutesRef}
-                          id="race-inline-pace-min"
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="off"
-                          value={paceDraftMinutes}
-                          className={styles.inlinePaceField}
-                          onChange={(event) =>
-                            updateInlinePace(
-                              event.target.value,
-                              paceDraftSeconds,
-                            )
-                          }
-                          onKeyDown={onPaceEditorKeyDown}
-                        />
-                        <span className={styles.inlinePaceColon} aria-hidden>
-                          :
-                        </span>
-                        <Label
-                          htmlFor="race-inline-pace-sec"
-                          className="sr-only"
-                        >
-                          {t("inputs.pace.seconds")}
-                        </Label>
-                        <Input
-                          id="race-inline-pace-sec"
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="off"
-                          value={paceDraftSeconds}
-                          className={styles.inlinePaceField}
-                          onChange={(event) =>
-                            updateInlinePace(
-                              paceDraftMinutes,
-                              event.target.value,
-                            )
-                          }
-                          onKeyDown={onPaceEditorKeyDown}
-                        />
-                        <span className={styles.inlinePaceUnit}>
-                          {paceUnitSuffix}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.inlinePaceButton}
-                    onClick={openPaceEditor}
-                    aria-expanded={false}
-                  >
-                    <span className={styles.inlinePaceMeta}>
-                      <span className={styles.inlinePaceLabel}>
-                        {t("inlinePace.label")}
-                      </span>
-                      <strong className={styles.inlinePaceValue}>
-                        {livePacePerActiveUnit == null
-                          ? "—"
-                          : `${formatPaceClock(livePacePerActiveUnit)}${paceUnitSuffix}`}
-                      </strong>
-                    </span>
-                    <span className={styles.inlinePaceAction}>
-                      <Pencil className="size-3" aria-hidden="true" />
-                      {t("inlinePace.editAction")}
-                    </span>
-                  </button>
+                {timeInvalid && (
+                  <FieldError id="race-time-error">
+                    {Number(share.minutes) >= 60
+                      ? `${t("inputs.time.minutes")} < 60`
+                      : Number(share.seconds) >= 60
+                        ? `${t("inputs.time.seconds")} < 60`
+                        : t("warnings.invalid")}
+                  </FieldError>
                 )}
-              </div>
+              </FieldSet>
 
-              <div className={styles.quickPresetsBlock}>
-                <span className={styles.quickPresetsLabel}>
+              {editingPace ? (
+                <FieldSet className="min-w-0 gap-2">
+                  <FieldLegend variant="label" className="mb-2">
+                    {t("inlinePace.editHint")} ({paceUnitSuffix})
+                  </FieldLegend>
+                  <div className="flex items-end gap-2">
+                    {(["minutes", "seconds"] as const).map((part) => {
+                      const minutes = part === "minutes";
+                      const id = minutes
+                        ? "race-inline-pace-min"
+                        : "race-inline-pace-sec";
+                      return (
+                        <Field
+                          key={part}
+                          data-invalid={paceInvalid}
+                          className="min-w-0 gap-1.5"
+                        >
+                          <FieldLabel htmlFor={id}>
+                            {t(`inputs.pace.${part}`)}
+                          </FieldLabel>
+                          <Input
+                            ref={minutes ? paceMinutesRef : undefined}
+                            id={id}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={
+                              minutes ? paceDraftMinutes : paceDraftSeconds
+                            }
+                            aria-invalid={paceInvalid}
+                            aria-describedby={
+                              paceInvalid ? "race-pace-error" : undefined
+                            }
+                            onChange={({ target }) =>
+                              minutes
+                                ? updateInlinePace(
+                                    target.value,
+                                    paceDraftSeconds,
+                                  )
+                                : updateInlinePace(
+                                    paceDraftMinutes,
+                                    target.value,
+                                  )
+                            }
+                            onKeyDown={onPaceEditorKeyDown}
+                          />
+                        </Field>
+                      );
+                    })}
+                    <Button type="button" size="lg" onClick={closePaceEditor}>
+                      {t("inlinePace.doneAction")}
+                    </Button>
+                  </div>
+                  {paceInvalid && (
+                    <FieldError id="race-pace-error">
+                      {Number(paceDraftSeconds) >= 60
+                        ? `${t("inputs.pace.seconds")} < 60`
+                        : `${t("inputs.pace.label")} > 0`}
+                    </FieldError>
+                  )}
+                </FieldSet>
+              ) : (
+                <Button
+                  ref={paceButtonRef}
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  className="h-auto w-full flex-wrap justify-between gap-2 py-2 whitespace-normal"
+                  onClick={openPaceEditor}
+                >
+                  <span>
+                    {t("inlinePace.label")}{" "}
+                    <strong className="tabular-nums">
+                      {livePacePerActiveUnit == null
+                        ? "—"
+                        : `${formatPaceClock(livePacePerActiveUnit)}${paceUnitSuffix}`}
+                    </strong>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Pencil data-icon="inline-start" aria-hidden="true" />
+                    {t("inlinePace.editAction")}
+                  </span>
+                </Button>
+              )}
+
+              <Field className="gap-2">
+                <FieldTitle id="race-quick-label">
                   {t("quickPresets.label")}
-                </span>
-                <div className={styles.quickPresetsRow}>
-                  {QUICK_RACE_PRESETS.map((item) => {
-                    const active = activePresetMatch === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={active}
-                        className={styles.quickPresetPill}
-                        onClick={() => applyQuickPreset(item)}
-                      >
-                        {t(`quickPresets.${item.id}`)}
-                      </button>
+                </FieldTitle>
+                <ToggleGroup
+                  type="single"
+                  aria-labelledby="race-quick-label"
+                  variant="outline"
+                  spacing={2}
+                  className={styles.quickPresets}
+                  value={activePresetMatch ?? ""}
+                  onValueChange={(id) => {
+                    const preset = QUICK_RACE_PRESETS.find(
+                      (item) => item.id === id,
                     );
-                  })}
-                </div>
-              </div>
+                    if (preset) applyQuickPreset(preset);
+                  }}
+                >
+                  {QUICK_RACE_PRESETS.map(({ id }) => (
+                    <ToggleGroupItem
+                      key={id}
+                      value={id}
+                      className="flex-auto px-2"
+                    >
+                      {t(`quickPresets.${id}`)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </Field>
 
               <details
                 className={styles.disclosure}
@@ -752,57 +787,36 @@ export function RaceTimePredictorClient({
                     className={styles.disclosureChevron}
                     aria-hidden="true"
                   />
-                  <span>{t("customTargetToggle")}</span>
+                  {t("customTargetToggle")}
                 </summary>
                 <div className={styles.disclosureBody}>
-                  <div className={styles.field}>
-                    <Label htmlFor="race-target">
-                      {t("inputs.customTarget.label")} ({t(`units.${share.unit}`)})
-                    </Label>
-                    <Input
-                      id="race-target"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={share.target}
-                      placeholder={t("inputs.customTarget.placeholder")}
-                      onChange={(event) =>
-                        patch({ target: event.target.value })
-                      }
-                    />
-                    <span className={styles.hint}>
-                      {t("inputs.customTarget.hint")}
-                    </span>
-                  </div>
+                  <DistanceField
+                    id="race-target"
+                    label={t("inputs.customTarget.label")}
+                    unit={share.unit}
+                    value={share.target}
+                    placeholder={t("inputs.customTarget.placeholder")}
+                    hint={t("inputs.customTarget.hint")}
+                    onChange={(target) => patch({ target })}
+                  />
                 </div>
               </details>
-            </div>
-          </div>
+            </FieldGroup>
+          </TabsContent>
 
-          <div
-            role="tabpanel"
-            aria-labelledby={fileTabId}
-            hidden={source !== "file"}
-          >
-            {source === "file" ? (
-              <RaceFileInput
-                onResult={({ filename, window }) => applyFile(filename, window)}
-                onReset={() => setFileName("")}
-              />
-            ) : null}
-          </div>
+          <TabsContent value="file" className="mt-4">
+            <RaceFileInput
+              onResult={({ filename, window }) => applyFile(filename, window)}
+              onReset={() => setFileName("")}
+            />
+          </TabsContent>
 
-          {fileName ? (
+          {fileName && (
             <p role="status" className={styles.fileHint}>
               {t("file.fromFile", { name: fileName })}
             </p>
-          ) : null}
-          {timeInvalid || distanceInvalid ? (
-            <p role="alert" className={styles.alert}>
-              {t("warnings.invalid")}
-            </p>
-          ) : null}
-        </section>
+          )}
+        </Tabs>
 
         <div className={styles.posterWrap}>
           <section id="result" aria-live="polite" className={styles.poster}>
@@ -899,7 +913,7 @@ export function RaceTimePredictorClient({
                       </dl>
                     </div>
                   ) : null}
-                  {gap && !highlight?.isSource ? (
+                  {locale !== "zh" && gap && !highlight?.isSource ? (
                     <p className={styles.posterHint}>
                       {t(`result.gap.${gap}`)} · {t("endurance.why")}
                     </p>
@@ -1228,7 +1242,7 @@ export function RaceTimePredictorClient({
             <p className={styles.formulaEcho}>{t("result.formula")}</p>
             {result?.vdotSupported ? (
               <div className={styles.resultGuidance}>
-                <p>{t("result.guidance.equivalent")}</p>
+                {locale !== "zh" && <p>{t("result.guidance.equivalent")}</p>}
                 {source === "file" ? (
                   <p>{t("result.guidance.file")}</p>
                 ) : null}

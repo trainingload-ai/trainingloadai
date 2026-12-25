@@ -3,6 +3,7 @@
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Printer, Share2 } from "lucide-react";
@@ -24,6 +25,7 @@ import { parseNonNegativeNumber } from "@/lib/tss";
 import type { TrainingLoadInputs } from "./share-inputs";
 import { LoadTrendChart } from "./load-trend-chart";
 import styles from "./training-load-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 function formatSigned(value: number): string {
   const text = formatPmcValue(value);
@@ -35,7 +37,7 @@ export function TrainingLoadCalculatorClient({
   hero,
   initialInputs,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   initialInputs: TrainingLoadInputs;
 }) {
   const t = useTranslations("trainingLoadCalculator.page");
@@ -98,8 +100,8 @@ export function TrainingLoadCalculatorClient({
   };
 
   return (
-    <>
-      <div className={styles.hero}>
+    <div className={hero ? undefined : workspaceStyles.workspaceWide}>
+      <div className={hero ? styles.hero : undefined}>
         {hero}
         <section id="calculator" className={styles.board}>
           <div className={styles.boardHead}>
@@ -110,18 +112,6 @@ export function TrainingLoadCalculatorClient({
               </ToolActionButton>
             </div>
           </div>
-          <p className={styles.boardLead}>{t("board.lead")}</p>
-          <ol className={styles.stepList}>
-            {(["start", "days", "read"] as const).map((step, index) => (
-              <li key={step} className={styles.stepItem}>
-                <span className={styles.stepIndex}>{index + 1}</span>
-                <p>
-                  <strong>{t(`howTo.steps.${step}.title`)}</strong>{" "}
-                  {t(`howTo.steps.${step}.body`)}
-                </p>
-              </li>
-            ))}
-          </ol>
           <div className={styles.seedGrid}>
             <label className={styles.field}>
               <span>{t("board.startingCtl")}</span>
@@ -216,6 +206,23 @@ export function TrainingLoadCalculatorClient({
               {t("board.invalid")}
             </p>
           )}
+          <details className={workspaceStyles.guideDisclosure}>
+            <summary className={workspaceStyles.guideSummary}>
+              {t("howTo.title")}
+            </summary>
+            <p className={styles.boardLead}>{t("board.lead")}</p>
+            <ol className={styles.stepList}>
+              {(["start", "days", "read"] as const).map((step, index) => (
+                <li key={step} className={styles.stepItem}>
+                  <span className={styles.stepIndex}>{index + 1}</span>
+                  <p>
+                    <strong>{t(`howTo.steps.${step}.title`)}</strong>{" "}
+                    {t(`howTo.steps.${step}.body`)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
       </div>
       <Scorecard
@@ -226,7 +233,7 @@ export function TrainingLoadCalculatorClient({
         startingAtlText={startingAtlText}
         startingCtlText={startingCtlText}
       />
-    </>
+    </div>
   );
 }
 
@@ -300,77 +307,77 @@ function Scorecard({
 
   return (
     <div className={styles.posterWrap}>
-      <section id="result" aria-live="polite" className={styles.poster}>
+      <ToolScorecardShell
+        id="result"
+        title={t("summaryTitle")}
+        brand={t("brand")}
+        className={styles.poster}
+        empty={!projection}
+        emptyMessage={t("empty")}
+      >
         <div className={styles.posterSheet}>
-          <div className={styles.posterBrand}>
-            <h2 className={styles.posterHeading}>{t("summaryTitle")}</h2>
-            <p className={styles.posterMark}>{t("brand")}</p>
-          </div>
-          <p className={styles.period}>
-            {t("period", { days: dailyTssText.length })}
-          </p>
-          <div className={styles.metrics}>
-            {(
-              [
-                ["ctl", final?.ctl, t("ctlHint")],
-                ["atl", final?.atl, t("atlHint")],
-                ["tsb", final?.tsb, t("tsbHint")],
-              ] as const
-            ).map(([key, value, hint]) => (
-              <div key={key} className={styles.metric} data-metric={key}>
-                <p className={styles.metricLabel}>{t(key)}</p>
-                <p className={styles.metricValue}>
-                  {typeof value === "number"
-                    ? key === "tsb"
-                      ? formatSigned(value)
-                      : formatPmcValue(value)
-                    : "—"}
-                </p>
-                <p className={styles.metricHint}>{hint}</p>
-              </div>
-            ))}
-          </div>
-          <div className={styles.posterMeta}>
-            {band ? (
-              <p className={styles.band} data-band={band}>
-                {tBand(`${band}.label`)}
-              </p>
-            ) : (
-              <p className={styles.posterEmpty}>{t("empty")}</p>
-            )}
-            {projection ? (
-              <p className={styles.delta}>
-                {t("delta", {
-                  from: formatPmcValue(projection.startingCtl),
-                  to: formatPmcValue(projection.final.ctl),
-                  delta: formatSigned(projection.ctlDelta),
-                })}
-              </p>
-            ) : null}
-          </div>
-          {projection ? <LoadTrendChart projection={projection} /> : null}
           {projection ? (
-            <div className={styles.weekSection}>
-              <p className={styles.weekTitle}>{t("week")}</p>
-              <ol className={styles.week} aria-label={t("week")}>
-                {projection.days.map((day) => (
-                  <li key={day.dayIndex}>
-                    <span>{t("dayN", { day: day.dayIndex + 1 })}</span>
-                    <strong>
-                      {formatPmcValue(day.tss).replace(/\.0$/, "")}
-                    </strong>
-                  </li>
+            <>
+              <p className={styles.period}>
+                {t("period", { days: dailyTssText.length })}
+              </p>
+              <div className={styles.metrics}>
+                {(
+                  [
+                    ["ctl", final?.ctl, t("ctlHint")],
+                    ["atl", final?.atl, t("atlHint")],
+                    ["tsb", final?.tsb, t("tsbHint")],
+                  ] as const
+                ).map(([key, value, hint]) => (
+                  <div key={key} className={styles.metric} data-metric={key}>
+                    <p className={styles.metricLabel}>{t(key)}</p>
+                    <p className={styles.metricValue}>
+                      {typeof value === "number"
+                        ? key === "tsb"
+                          ? formatSigned(value)
+                          : formatPmcValue(value)
+                        : "—"}
+                    </p>
+                    <p className={styles.metricHint}>{hint}</p>
+                  </div>
                 ))}
-              </ol>
-            </div>
+              </div>
+              <div className={styles.posterMeta}>
+                {band ? (
+                  <p className={styles.band} data-band={band}>
+                    {tBand(`${band}.label`)}
+                  </p>
+                ) : null}
+                <p className={styles.delta}>
+                  {t("delta", {
+                    from: formatPmcValue(projection.startingCtl),
+                    to: formatPmcValue(projection.final.ctl),
+                    delta: formatSigned(projection.ctlDelta),
+                  })}
+                </p>
+              </div>
+              <LoadTrendChart projection={projection} />
+              <div className={styles.weekSection}>
+                <p className={styles.weekTitle}>{t("week")}</p>
+                <ol className={styles.week} aria-label={t("week")}>
+                  {projection.days.map((day) => (
+                    <li key={day.dayIndex}>
+                      <span>{t("dayN", { day: day.dayIndex + 1 })}</span>
+                      <strong>
+                        {formatPmcValue(day.tss).replace(/\.0$/, "")}
+                      </strong>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              {band ? (
+                <p className={styles.disclaimer}>{tBand(`${band}.body`)}</p>
+              ) : null}
+              <p className={styles.disclaimer}>{t("disclaimer")}</p>
+            </>
           ) : null}
-
-          {band ? (
-            <p className={styles.disclaimer}>{tBand(`${band}.body`)}</p>
-          ) : null}
-          <p className={styles.disclaimer}>{t("disclaimer")}</p>
         </div>
-      </section>
+      </ToolScorecardShell>
       <ToolResultActions className="tl-share-actions">
         <Button
           type="button"

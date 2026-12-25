@@ -421,6 +421,10 @@
           "line": 174
         },
         {
+          "file": "apps/docs/src/lib/fit-viewer-telemetry.ts",
+          "line": 584
+        },
+        {
           "file": "apps/server/src/agent-capabilities/mcp-setup-guide.builder.ts",
           "line": 43
         },
@@ -429,7 +433,7 @@
           "line": 45
         }
       ],
-      "capability": "product-internal",
+      "capability": "telemetry",
       "owners": [
         "apps"
       ]
@@ -444,7 +448,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 111
+          "line": 110
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -464,11 +468,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 142
+          "line": 147
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 338
+          "line": 371
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -480,7 +484,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
-          "line": 232
+          "line": 227
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pmc-fitness-chart/page.tsx",
@@ -496,11 +500,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 104
+          "line": 102
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
-          "line": 40
+          "line": 44
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -524,7 +528,7 @@
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
-          "line": 53
+          "line": 85
         },
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
@@ -576,7 +580,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
-          "line": 566
+          "line": 555
         }
       ],
       "capability": "product-internal",
@@ -604,7 +608,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 580
+          "line": 569
         }
       ],
       "capability": "product-internal",
@@ -850,35 +854,35 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 150
+          "line": 159
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 161
+          "line": 160
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 888
+          "line": 1094
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
-          "line": 147
+          "line": 148
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 130
+          "line": 138
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 807
+          "line": 812
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 825
+          "line": 830
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 863
+          "line": 868
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1303,7 +1307,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-curve-calculator/page.tsx",
-          "line": 229
+          "line": 238
         }
       ],
       "capability": "auth",
@@ -1317,23 +1321,23 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 149
+          "line": 158
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 160
+          "line": 159
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/client.tsx",
-          "line": 875
+          "line": 1081
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
-          "line": 146
+          "line": 147
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 129
+          "line": 137
         }
       ],
       "capability": "auth",
@@ -1476,7 +1480,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 344
+          "line": 337
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1490,7 +1494,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 328
+          "line": 321
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1504,7 +1508,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 336
+          "line": 329
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1518,7 +1522,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
-          "line": 321
+          "line": 310
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1660,7 +1664,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
-          "line": 242
+          "line": 223
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1674,7 +1678,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 481
+          "line": 492
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1688,7 +1692,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 549
+          "line": 492
         },
         {
           "file": "apps/server/src/fitness-calculation/fitness-methods.ts",
@@ -2088,7 +2092,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 460
+          "line": 451
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -2106,7 +2110,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 459
+          "line": 450
         },
         {
           "file": "apps/docs/src/lib/steps-to-miles.ts",
@@ -2124,7 +2128,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
-          "line": 316
+          "line": 305
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2262,11 +2266,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/client.tsx",
-          "line": 538
+          "line": 545
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 318
+          "line": 329
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -2316,7 +2320,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 262
+          "line": 266
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2330,7 +2334,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 72
+          "line": 73
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2344,7 +2348,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 381
+          "line": 393
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2358,7 +2362,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 78
+          "line": 79
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2386,7 +2390,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 556
+          "line": 499
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2400,7 +2404,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 379
+          "line": 391
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2414,7 +2418,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 323
+          "line": 334
         },
         {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
@@ -2432,7 +2436,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 280
+          "line": 284
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2446,7 +2450,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 328
+          "line": 339
         },
         {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
@@ -2478,7 +2482,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 54
+          "line": 55
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2506,7 +2510,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 89
+          "line": 90
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2548,7 +2552,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 66
+          "line": 67
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2576,7 +2580,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 60
+          "line": 61
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2796,7 +2800,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 99
+          "line": 100
         }
       ],
       "capability": "auth",
@@ -2824,7 +2828,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 94
+          "line": 95
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2880,7 +2884,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
-          "line": 239
+          "line": 220
         }
       ],
       "capability": "third-party-sync",
@@ -3038,7 +3042,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 309
+          "line": 314
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3084,11 +3088,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 301
+          "line": 306
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 83
+          "line": 84
         },
         {
           "file": "apps/docs/src/lib/race-time-education.ts",
@@ -3106,7 +3110,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 341
+          "line": 288
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3120,7 +3124,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 104
+          "line": 105
         },
         {
           "file": "apps/docs/src/lib/running-plan-schedules.ts",
@@ -3138,7 +3142,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 337
+          "line": 320
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3194,7 +3198,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 110
+          "line": 111
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3292,7 +3296,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
-          "line": 386
+          "line": 370
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3304,6 +3308,10 @@
       "host": "www.garmin.com",
       "url": "http://www.garmin.com/xmlschemas/ActivityExtension/v2",
       "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/fit-track-export.ts",
+          "line": 115
+        },
         {
           "file": "apps/docs/src/lib/tcx-to-fit.ts",
           "line": 1461
@@ -3337,6 +3345,10 @@
       "url": "http://www.garmin.com/xmlschemas/TrackPointExtension/v1",
       "references": [
         {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/fit-track-export.ts",
+          "line": 61
+        },
+        {
           "file": "apps/docs/src/lib/gpx-combiner.ts",
           "line": 174
         },
@@ -3358,6 +3370,10 @@
       "host": "www.garmin.com",
       "url": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2",
       "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/fit-track-export.ts",
+          "line": 115
+        },
         {
           "file": "apps/docs/src/lib/tcx-to-fit.ts",
           "line": 1461
@@ -3448,7 +3464,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
-          "line": 393
+          "line": 377
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3618,7 +3634,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 497
+          "line": 508
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3646,7 +3662,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 389
+          "line": 401
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3672,6 +3688,10 @@
       "host": "www.topografix.com",
       "url": "http://www.topografix.com/GPX/1/1",
       "references": [
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/fit-track-export.ts",
+          "line": 61
+        },
         {
           "file": "apps/docs/src/lib/gpx-combiner.ts",
           "line": 171
@@ -3701,11 +3721,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
-          "line": 165
+          "line": 164
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 843
+          "line": 848
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3743,7 +3763,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 60
+          "line": 59
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -3763,7 +3783,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/altitude-pace-calculator/page.tsx",
-          "line": 41
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
@@ -3771,15 +3791,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 43
+          "line": 44
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -3815,19 +3835,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 140
+          "line": 141
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 193
+          "line": 194
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 150
+          "line": 151
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 200
+          "line": 201
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/custom-zones/page.tsx",
@@ -3835,7 +3855,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-calorie-calculator/page.tsx",
-          "line": 56
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-training-plan/page.tsx",
@@ -3871,7 +3891,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -3891,15 +3911,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 176
+          "line": 177
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 226
+          "line": 227
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/half-marathon-training-plan/page.tsx",
@@ -3915,11 +3935,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
-          "line": 42
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/hiking-calorie-calculator/page.tsx",
-          "line": 50
+          "line": 48
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
@@ -3935,11 +3955,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 126
+          "line": 125
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 179
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/marathon-training-plan/page.tsx",
@@ -3959,31 +3979,31 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-band-generator/page.tsx",
-          "line": 30
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 166
+          "line": 167
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 411
+          "line": 412
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 87
+          "line": 88
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 182
+          "line": 183
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 158
+          "line": 159
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 201
+          "line": 202
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -3995,7 +4015,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
-          "line": 173
+          "line": 168
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pmc-fitness-chart/page.tsx",
@@ -4035,19 +4055,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 43
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 41
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 95
+          "line": 94
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rowing-calorie-calculator/page.tsx",
-          "line": 50
+          "line": 48
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -4055,19 +4075,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
-          "line": 61
+          "line": 60
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 42
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 95
+          "line": 94
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/[distance]/page.tsx",
-          "line": 54
+          "line": 53
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -4075,27 +4095,27 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
-          "line": 38
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
-          "line": 42
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3k/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/half-marathon/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
-          "line": 44
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/stationary-bike-calorie-calculator/page.tsx",
@@ -4103,11 +4123,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 126
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 223
+          "line": 224
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -4115,7 +4135,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
-          "line": 39
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
@@ -4127,15 +4147,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 86
+          "line": 87
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 141
+          "line": 146
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/track-split-calculator/page.tsx",
-          "line": 41
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -4151,7 +4171,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 49
+          "line": 47
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",
@@ -4159,39 +4179,39 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 183
+          "line": 184
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 238
+          "line": 243
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
-          "line": 89
+          "line": 88
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
-          "line": 141
+          "line": 140
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 99
+          "line": 92
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 153
+          "line": 146
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 200
+          "line": 201
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 275
+          "line": 276
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/walking-calorie-calculator/page.tsx",
@@ -4267,7 +4287,7 @@
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
-          "line": 32
+          "line": 41
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
@@ -4395,11 +4415,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 379
+          "line": 390
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 473
+          "line": 484
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4431,7 +4451,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 271
+          "line": 275
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4495,7 +4515,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 489
+          "line": 500
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4607,7 +4627,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 773
+          "line": 731
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4621,11 +4641,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/client.tsx",
-          "line": 856
+          "line": 860
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 481
+          "line": 452
         }
       ],
       "capability": "web-asset-or-tooling",

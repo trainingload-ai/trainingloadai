@@ -13957,7 +13957,7 @@
         "Lokale 3D-Route mit hervorgehobenem Höhenprofil",
         "Umschaltbare Diagramme für Record-Messwerte",
         "Prüfung von Datei-, Aktivitäts-, Workout-, Strecken- und Nachrichtendaten",
-        "CSV- und JSON-Export"
+        "Export als JSON, CSV und bei geeigneten Daten als TCX und GPX"
       ]
     },
     "hub": {
@@ -14000,7 +14000,7 @@
       "buttons": {
         "inspect": "Datei prüfen",
         "inspecting": "FIT-Datei wird gelesen …",
-        "reset": "Zurücksetzen",
+        "reset": "Andere Datei auswählen",
         "exportJson": "JSON exportieren",
         "exportCsv": "Gruppe als CSV exportieren",
         "loadMore": "Weitere 100 anzeigen",
@@ -14044,7 +14044,7 @@
         "speedUnavailable": "Keine Geschwindigkeitsdaten",
         "speedUniform": "Die Geschwindigkeit variiert entlang der aufgezeichneten Route nicht",
         "chartTitle": "Record-Daten",
-        "chartDescription": "Zeige jeweils einen Record-Messwert über Distanz oder verstrichene Zeit an.",
+        "chartDescription": "Messwert auswählen",
         "chartUnavailable": "Diese Datei enthält keine darstellbaren Record-Daten.",
         "metric": "Messwert",
         "horizontalAxis": "Horizontale Achse",
@@ -14143,7 +14143,7 @@
           },
           {
             "title": "Benötigte Daten exportieren",
-            "body": "Lade alle dekodierten Daten als JSON oder eine Nachrichtengruppe als CSV herunter. Der Export wird lokal und ohne Netzwerkverbindung erstellt."
+            "body": "Exportiere dekodierte Nachrichten als JSON oder eine Nachrichtengruppe als CSV. Bei ausreichenden Daten kannst du eine TCX-Aktivität oder einen GPX-Track mit ausgewählten Feldern exportieren."
           }
         ]
       },
@@ -14163,7 +14163,7 @@
         },
         {
           "question": "Ist ein FIT-Datei-Reader dasselbe wie ein FIT-Datei-Viewer?",
-          "answer": "Ja. Beide Bezeichnungen meinen dieses lokale Tool: Es öffnet eine FIT-Datei im Browser, damit du Nachrichten und Zusammenfassungen lesen kannst. Die Datei wird weder konvertiert noch hochgeladen."
+          "answer": "Ja. Beide öffnen FIT-Dateien lokal im Browser und zeigen Nachrichten und Zusammenfassungen ohne Upload an."
         },
         {
           "question": "Welche FIT-Dateien kann dieser Viewer öffnen?",
@@ -14193,6 +14193,30 @@
         "fitToTcx": "FIT in TCX konvertieren",
         "tcxToFit": "TCX in FIT konvertieren",
         "allTools": "Alle Trainingstools ansehen"
+      },
+      "viewer": {
+        "parsing": "FIT-Daten werden dekodiert…",
+        "retry": "Erneut versuchen",
+        "previous": "Die vorherige Datei wird weiterhin angezeigt.",
+        "timer": "Timerzeit",
+        "ascent": "Gesamtanstieg",
+        "avgPace": "Ø Pace",
+        "zoomRange": "Bereich vergrößern",
+        "resetZoom": "Gesamte Aktivität anzeigen",
+        "metricLimit": "Bis zu 3 Messwerte auswählen",
+        "maxElevation": "Höchster Punkt",
+        "details": "Dateidetails",
+        "repair": "FIT-Datei prüfen und reparieren (Englisch)",
+        "exportLabel": "Exportieren",
+        "started": "Download der {format}-Datei gestartet",
+        "benefit": "Vergleiche deine Einheiten in TrainingLoad.ai und verfolge, wie sich Pace und Trainingsbelastung entwickeln.",
+        "openApp": "TrainingLoad.ai-App öffnen",
+        "close": "Schließen",
+        "failed": "Download konnte nicht gestartet werden. Bitte erneut versuchen.",
+        "choose": "Messwert auswählen",
+        "running": "Laufen",
+        "trail": "Trailrunning",
+        "cycling": "Radfahren"
       }
     }
   },
@@ -14906,8 +14930,8 @@
       "timeline": "Zeitraum",
       "level": "Niveau",
       "volume": "Umfang",
-      "viewFramework": "Phasenmodell ansehen",
-      "createInApp": "Plan in der App erstellen"
+      "viewFramework": "Phasenreferenz ansehen",
+      "createInApp": "Meinen Plan mit KI-Coach erstellen"
     },
     "collection": {
       "title": "Planungs-Hubs für Rad, Schwimmen und Triathlon",
@@ -14920,7 +14944,7 @@
       "cycling-training-plan": {
         "slug": "cycling-training-plan",
         "sport": "Radsport",
-        "weeks": "12–16-Wochen-Rahmen",
+        "weeks": "12–16 Wochen Orientierung",
         "level": "Fortgeschrittene Fahrer",
         "weeklyVolume": "3–5 Ausfahrten/Woche",
         "metaTitle": "Rad-Trainingsplan: FTP, TSS und bestätigungspflichtige KI",
@@ -14935,22 +14959,22 @@
           "adaptiver Rad-Trainingsplan"
         ],
         "eyebrow": "Planungs-Hub, kein Vorlagen-Export",
-        "title": "Ein Rad-Trainingsplan, der deiner Belastung folgt – kein starres PDF.",
-        "subtitle": "Offizielle wochentagsgenaue Trainingload-Vorlagen gibt es aktuell nur fürs Laufen (5K, 10K, Halbmarathon, Marathon). Diese Rad-Trainingsplan-Seite ist ein belastungsbasierter Hub: Phasen, FTP-/TSS-Kontext und bestätigungspflichtige KI-Anpassungen – kein erfundener Tages-Wattkalender.",
+        "title": "Ein Rad-Trainingsplan, der sich an deine Fitness und Woche anpasst",
+        "subtitle": "Auf FTP und deine Radtage abgestimmt – mit bestätigungspflichtigen Anpassungen aus echten Fahrten.",
         "honestyTitle": "Noch keine offizielle Wochen×Tage-Radvorlage im Produkt",
         "honestyText": "Trainingload veröffentlicht offizielle Finish-, Improve- und Target-Pläne fürs Laufen. Eine exportierbare Finish-Cycling-JSON-Vorlage gibt es nicht. Nutze das folgende 12–16-Wochen-Modell aus Grundlage, Aufbau, Peak und Tapering als Planungsrahmen und erstelle deinen echten Kalender in der App, damit absolvierte Ausfahrten, CTL/ATL/TSB und der KI-Radcoach die nächste Einheit nach deiner Bestätigung anpassen können.",
         "primaryCta": "Phasenmodell ansehen",
         "secondaryCta": "KI-Radcoach öffnen",
-        "promise": "Ein sinnvoller Rad-Trainingsplan beginnt mit FTP oder Leistungskontext, deinen verfügbaren Radtagen und der Trainingsbelastung – nicht mit einer Tabelle zum Herunterladen, die deine gestrige Gruppenausfahrt ignoriert.",
-        "forTitle": "Für wen dieser Rad-Trainingsplan-Hub gedacht ist",
+        "promise": "Starte mit deinem Ziel, deiner aktuellen Form und deinen echten Trainingszeiten. Bei einer ungeplanten Gruppenausfahrt oder engen Woche passt dein Coach die nächste Einheit mit dir an.",
+        "forTitle": "Für wen dieser Rad-Trainingsplan passt",
         "forItems": [
           "Du fährst bereits 60–90 Minuten locker Rad und suchst einen Rad-Trainingsplan für einen Gran Fondo, Radmarathon (Century) oder einen allgemeinen Fitnessblock.",
           "Du trainierst etwa drei- bis fünfmal pro Woche und kannst mindestens eine längere Grundlagenausfahrt einplanen.",
           "Du möchtest, dass CTL, ATL und TSB die nächste Ausfahrt steuern, statt ein starres PDF abzuarbeiten.",
           "Du hast derzeit keine Verletzung, Erkrankung oder medizinische Einschränkung, die dein Radfahren beeinflusst."
         ],
-        "phaseTitle": "12–16-Wochen-Rahmen fürs Radtraining",
-        "phaseSubtitle": "Das sind Phasenschwerpunkte, kein offizieller Trainingload-Workout-Export. Dehne auf 16 Wochen, wenn deine aerobe Ausdauer noch dünn ist; verkürze nur, wenn du bereits regelmäßig und lang fährst.",
+        "phaseTitle": "12–16 Wochen Phasen-Referenz",
+        "phaseSubtitle": "Nutze Basis, Aufbau, Peak und Taper als Orientierung, während dein KI-Coach jede Woche an deine Form und deine Radtage anpasst.",
         "phaseNote": "Nur ein Planungsrahmen. Hier werden keine erfundenen Tages-Wattwerte, TSS-Ziele oder Intervallzahlen als Produktvorlage ausgegeben.",
         "previewRows": [
           [
@@ -14974,8 +14998,8 @@
             "Umfang reduzieren, kurze neuromuskuläre Reize erhalten und mit erholendem TSB an den Start gehen – nicht erschöpft und nicht noch mitten im Aufbau."
           ]
         ],
-        "methodTitle": "So funktioniert belastungsbasierte Radplanung",
-        "methodSubtitle": "Statische PDFs setzen voraus, dass jede Woche exakt wie gedruckt abläuft. Trainingload vergleicht geplante Ausfahrten mit absolvierter Leistung, TSS sowie CTL/ATL/TSB und schlägt Änderungen vor, die du bestätigst.",
+        "methodTitle": "So hält dein Coach deine Radwoche realistisch",
+        "methodSubtitle": "Trainingload vergleicht geplante mit absolvierten Fahrten, Leistung, TSS und Belastung – und entwirft gezielte Anpassungen, die du bestätigst.",
         "methodSections": [
           [
             "Die Woche über FTP und TSS verankern",
@@ -15001,12 +15025,12 @@
             [
               "Immer zuerst geplante und absolvierte Ausfahrten vergleichen.",
               "Die Schlüsseleinheit schützen, wenn unnötige Zwischenintensität das Problem ist.",
-              "Erstelle den Live-Plan in der App – dieser Hub legt keine Vorlage an."
+              "Erstelle und aktualisiere deinen Live-Radkalender in der App – jede Anpassung erfordert deine Bestätigung."
             ]
           ]
         ],
-        "howToTitle": "So startest du einen Rad-Trainingsplan in Trainingload",
-        "howToDescription": "Vier Schritte von diesem Hub in deinen Live-Kalender. Es gibt keine offizielle Radvorlage zum Anklicken; du erstellst den Plan und lässt Belastung und KI-Coach mitprüfen.",
+        "howToTitle": "In vier Schritten zu deinem persönlichen Rad-Trainingsplan",
+        "howToDescription": "Starte mit deinem Ziel und deinen freien Radtagen im KI-Coach, lege die nächsten Wochen in deinen Live-Kalender und passe sie nach echten Fahrten an.",
         "howToSteps": [
           [
             "FTP und Radtage festlegen",
@@ -15026,8 +15050,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Warum das jedes statische Radsport-PDF schlägt",
-        "aiSubtitle": "Ein PDF-Rad-Trainingsplan sieht die Normalized Power deiner gestrigen Gruppenausfahrt nicht. Trainingload verbindet Plan, absolvierte Leistung, Trainingsbelastung und einen bestätigungspflichtigen KI-Entwurf in einem Kreislauf.",
+        "aiTitle": "Wenn echte Ausfahrten deine Woche verändern, zieht dein Plan mit",
+        "aiSubtitle": "Eine harte Gruppenausfahrt oder steigende Ermüdung verändert den nächsten Tag. Dein Coach erklärt den Trade-off und aktualisiert erst nach deiner Bestätigung.",
         "aiSignals": [
           [
             "Ungeplante Gruppenausfahrt",
@@ -15076,11 +15100,11 @@
           ]
         ],
         "faqTitle": "Häufige Fragen zum Rad-Trainingsplan",
-        "faqSubtitle": "Gran Fondo, Radmarathon, FTP, TSS und der Unterschied zwischen diesem Hub und einer offiziellen Laufvorlage.",
+        "faqSubtitle": "Gran Fondo, 100-Meilen-Rennen, FTP, TSS und wie personalisierte Radpläne in der App funktionieren.",
         "faq": [
           [
             "Ist das eine offizielle Trainingload-Vorlage für einen Rad-Trainingsplan?",
-            "Nein. Offizielle Wochen×Tage-Vorlagen decken aktuell nur 5K, 10K, Halbmarathon und Marathon im Laufen ab. Diese Seite ist ein Rad-Trainingsplan-Hub mit Phasenmodell, Belastungsmethode und Einstiegen in die App – ohne erfundenen Wattkalender."
+            "Radpläne werden in der Trainingload-App dynamisch nach deinem Ziel, FTP und deinen verfügbaren Tagen erstellt und nach echten Fahrten mit deiner Bestätigung angepasst (feste Tagesvorlagen decken aktuell Laufpläne von 5K bis Marathon ab)."
           ],
           [
             "Wie lange sollte ein Rad-Trainingsplan dauern?",
@@ -15108,17 +15132,17 @@
           ],
           [
             "Wo erstelle ich meinen eigentlichen Kalender?",
-            "In der Trainingload-App. Diese Seite erklärt die Methode hinter dem Rad-Trainingsplan. Planerstellung, Workout-Editor und KI-Bestätigung finden im Produkt statt."
+            "Direkt in der Trainingload-App: Nach dem Login erstellst du deinen Plan mit dem KI-Coach, passt Einheiten im Editor an und bestätigst jeden Änderungsvorschlag."
           ]
         ],
-        "finalTitle": "Erstelle deinen Live-Radplan. Lass die Belastung die nächste Ausfahrt steuern.",
-        "finalText": "Dieser Hub tut nicht so, als gäbe es eine fertige Radvorlage. Öffne die App, plane deine Ausfahrten und bestätige KI-Anpassungen, sobald dein echtes Training vom Kalender abweicht.",
-        "finalCta": "Meinen Radplan erstellen",
+        "finalTitle": "Erstelle deinen dynamischen Rad-Trainingsplan mit KI-Coach",
+        "finalText": "Teile Ziel, Form und verfügbare Radtage. Dein Kalender entwickelt sich mit deinen echten Ausfahrten weiter – immer unter deiner Kontrolle.",
+        "finalCta": "Meinen Radplan starten",
         "trustItems": [
-          "Ehrlich: keine erfundene Radvorlage",
-          "CTL / ATL / TSB im Fokus",
-          "Bestätigungspflichtige KI-Änderungen",
-          "Bereit für Gran Fondo und Radmarathon"
+          "Auf dein Ziel, deine FTP und deine Radtage zugeschnitten",
+          "Passt sich an absolvierte Fahrten und CTL / ATL / TSB an",
+          "Jede Kalenderänderung erst nach deiner Bestätigung",
+          "Für Gran Fondo, Radmarathon und Formaufbau geeignet"
         ],
         "appIntent": "cycling",
         "cardTitle": "Rad-Trainingsplan",
@@ -15142,14 +15166,14 @@
           "Multisport Trainingsbelastung"
         ],
         "eyebrow": "Planungs-Hub, kein Vorlagen-Export",
-        "title": "Ein IRONMAN 70.3 Trainingsplan muss die Belastung über alle drei Sportarten teilen.",
-        "subtitle": "Es gibt keine offizielle Trainingload-70.3-Wochen×Tage-Vorlage. Dieser 70.3-Trainingsplan-Hub zeigt Schwimm-, Rad- und Laufphasen, Koppeltraining-Schwerpunkte und wie CTL/ATL/TSB plus bestätigungspflichtige KI jedes statische PDF übertreffen.",
+        "title": "Ein IRONMAN 70.3 Trainingsplan, abgestimmt auf deine drei Sportarten",
+        "subtitle": "Stimmt Schwimmen, Rad und Laufen auf dein 70.3-Ziel ab – mit Anpassungen aus der Gesamtbelastung.",
         "honestyTitle": "Keine offizielle 70.3-Vorlagen-JSON im Produkt",
         "honestyText": "Offizielle Trainingload-Vorlagen gibt es nur fürs Laufen. Ein 70.3-Trainingsplan in diesem Produkt ist ein Plan, den du selbst anlegst: Schwimm-, Rad- und Laufeinheiten in einem echten Kalender, abgeglichen mit absolviertem Training und Trainingsbelastung. Der 12–16-Wochen-Überblick unten ist ein Rahmen, kein Produktexport mit erfundenen Watt-, Pace- oder TSS-Werten.",
         "primaryCta": "Phasenmodell ansehen",
         "secondaryCta": "So funktionieren KI-Trainingspläne",
-        "promise": "Ein 70.3 bedeutet 1,9 km Schwimmen, 90 km Radfahren und 21,1 km Laufen. Der Plan muss die Ermüdung über alle drei Disziplinen budgetieren – nicht einfach einen Halbmarathon-Plan kopieren und hoffen.",
-        "forTitle": "Für wen dieser 70.3-Trainingsplan-Hub gedacht ist",
+        "promise": "1,9 km Schwimmen, 90 km Radfahren und 21,1 km Laufen belasten denselben Körper. Dein Coach verteilt die Ermüdung realistisch auf alle drei Disziplinen.",
+        "forTitle": "Für wen dieser 70.3-Trainingsplan passt",
         "forItems": [
           "Du kannst bereits alle drei Disziplinen einzeln schwimmen, radfahren und laufen und suchst einen IRONMAN 70.3 Trainingsplan für ein erstes kontrolliertes Finish.",
           "Du kannst rund fünf bis acht Einheiten pro Woche einplanen, inklusive einer längeren Radausfahrt und eines längeren Laufs.",
@@ -15157,7 +15181,7 @@
           "Das ist kein Couch-to-70.3-Weg. Wenn ein Wochenende auf Olympischer Distanz noch nicht machbar ist, baue zuerst diese Grundlage auf."
         ],
         "phaseTitle": "12–16-Wochen-Rahmen für den 70.3",
-        "phaseSubtitle": "Plane 16 Wochen ein, wenn eine Disziplin deutlich schwächer ist. Zwölf Wochen sind nur dann realistisch, wenn Schwimmen, Radfahren und Laufen an aufeinanderfolgenden Tagen bereits stabil funktionieren.",
+        "phaseSubtitle": "Die 12–16-Wochen-Phasen geben den roten Faden vor; dein Coach steuert Umfang, Koppeltraining und Erholung passend zu deiner schwächeren Disziplin.",
         "phaseNote": "Nur ein Planungsrahmen. Keine offizielle Triathlon-Vorlage und keine tagesgenaue TSS-Vorgabe.",
         "previewRows": [
           [
@@ -15181,8 +15205,8 @@
             "Umfang reduzieren, kurzes Wettkampftempo-Gefühl erhalten und TSB bis zum 70.3-Start erholen lassen."
           ]
         ],
-        "methodTitle": "So funktioniert Multisport-Belastungsplanung",
-        "methodSubtitle": "Schwimmen, Radfahren und Laufen zahlen alle in dasselbe Ermüdungskonto ein. CTL/ATL/TSB müssen die gesamte Woche abbilden – nicht nur die Raddatei.",
+        "methodTitle": "So balanciert Multisport-Coaching alle drei Disziplinen",
+        "methodSubtitle": "Alle drei Sportarten zahlen auf dasselbe Erholungskonto ein. Trainingload bündelt absolvierte Einheiten und Gesamtbelastung in einem Kalender.",
         "methodSections": [
           [
             "Ein Belastungsbild, drei Sportarten",
@@ -15212,8 +15236,8 @@
             ]
           ]
         ],
-        "howToTitle": "So startest du einen 70.3-Trainingsplan in Trainingload",
-        "howToDescription": "Es gibt keinen Button für eine offizielle 70.3-Vorlage. Erstelle einen Multisport-Plan und lass absolvierte Einheiten und Belastung bestätigungspflichtige Anpassungen anstoßen.",
+        "howToTitle": "In vier Schritten zu deinem persönlichen 70.3-Trainingsplan",
+        "howToDescription": "Nenne dem KI-Coach dein 70.3-Ziel, dein Niveau in allen drei Sportarten und deine Wochenstunden für einen anpassungsfähigen Live-Kalender.",
         "howToSteps": [
           [
             "Voraussetzungen prüfen",
@@ -15233,8 +15257,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Warum ein 70.3-PDF scheitert, sobald eine Disziplin überzieht",
-        "aiSubtitle": "Statische 70.3-Trainingspläne merken nicht, dass die 90-km-Ausfahrt bereits den Sonntagslauf aufgebraucht hat. Der Kreislauf von Trainingload lautet: Plan → absolviertes Training → Belastung → KI-Entwurf → deine Bestätigung.",
+        "aiTitle": "Wenn eine Disziplin schwerer ausfällt, balanciert sich die Woche neu",
+        "aiSubtitle": "War die lange Samstagsausfahrt fordernder als gedacht, schlägt dein Coach eine vernünftige Anpassung für den Lauf am Sonntag vor – du bestätigst.",
         "aiSignals": [
           [
             "Lange Ausfahrt war zu hart",
@@ -15323,14 +15347,14 @@
             "Für deine ersten 21,1 km ist der kostenlose Halbmarathon-Finish-Plan ein sinnvoller Startpunkt für die Laufstrecke. Ein vollständiger 70.3-Plan ist er damit noch nicht – Rad und Schwimmen gehören in denselben Kalender."
           ]
         ],
-        "finalTitle": "Erstelle deinen 70.3-Kalender. Lass drei Sportarten ein gemeinsames Belastungsbild teilen.",
-        "finalText": "Dieser Hub bleibt ehrlich: kein erfundener offizieller 70.3-Export. Plane Schwimmen, Radfahren und Laufen in der App und bestätige KI-Anpassungen, wenn das absolvierte Training etwas anderes zeigt.",
-        "finalCta": "Meinen 70.3-Plan erstellen",
+        "finalTitle": "Erstelle deinen dynamischen 70.3-Plan über alle drei Sportarten",
+        "finalText": "Starte mit Renndatum, aktuellem Leistungsstand und Wochenplan. Dein KI-Coach schlägt kluge Multisport-Anpassungen vor, die erst nach deinem Klick gelten.",
+        "finalCta": "Meinen 70.3-Plan starten",
         "trustItems": [
-          "Ehrlich: keine erfundene 70.3-Vorlage",
-          "Schwimmen, Rad und Laufen vereint",
-          "CTL / ATL / TSB sportartübergreifend",
-          "Bestätigungspflichtige KI-Anpassungen"
+          "Zugeschnitten auf dein 70.3-Ziel und deine Wochenstunden",
+          "Schwimmen, Rad und Laufen in einem gemeinsamen Kalender",
+          "Verfolgt die kombinierte CTL / ATL / TSB über alle drei Sportarten",
+          "Jeder Anpassungsvorschlag wartet auf deine Bestätigung"
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 Trainingsplan",
@@ -15354,14 +15378,14 @@
           "CSS FTP Triathlon"
         ],
         "eyebrow": "Planungs-Hub, kein Vorlagen-Export",
-        "title": "Ein Trainingsplan für den Olympischen Triathlon, der deiner Belastung folgt – kein starres PDF.",
-        "subtitle": "Offizielle wochentagsgenaue Trainingload-Vorlagen gibt es heute nur fürs Laufen. Diese Seite für den Olympischen Triathlon ist ein belastungsbasierter Hub: Phasen, Wochenstruktur, Koppeltraining (Brick-Workouts), CSS-/FTP-Kontext und bestätigungspflichtige KI-Anpassungen.",
+        "title": "Ein Trainingsplan für den Olympischen Triathlon, geformt nach deiner Woche",
+        "subtitle": "Plant 1,5 km, 40 km und 10 km rund um deine Woche – mit bestätigbaren Anpassungen bei Planänderungen.",
         "honestyTitle": "Noch keine offizielle Wochen×Tage-Vorlage für die Olympische Distanz",
         "honestyText": "Trainingload veröffentlicht offizielle Finish-, Improve- und Target-Pläne fürs Laufen. Eine exportierbare JSON-Vorlage für den Olympischen Triathlon gibt es nicht. Nutze das folgende 12–16-Wochen-Modell aus Grundlage, Aufbau, Peak und Tapering als Planungsrahmen und erstelle den echten Kalender in der App, damit Schwimmen, Rad, Laufen, Koppeltraining, CTL/ATL/TSB und KI-Analyse die nächste Einheit nach deiner Bestätigung anpassen können.",
         "primaryCta": "Phasenmodell ansehen",
         "secondaryCta": "KI-Trainingsplan öffnen",
-        "promise": "Ein sinnvoller Trainingsplan für den Olympischen Triathlon beginnt bei Schwimm-CSS, Rad-FTP, Laufschwelle, deinen Wochenstunden und deiner Trainingsbelastung – nicht bei einer Tabelle, die das gestrige Koppeltraining ignoriert.",
-        "forTitle": "Für wen dieser Hub für den Olympischen Triathlon gedacht ist",
+        "promise": "Verbinde Schwimmtechnik, Radschwelle, 10-km-Tempo und gezieltes Koppeltraining in deinem echten Wochenrhythmus.",
+        "forTitle": "Für wen dieser Trainingsplan für den Olympischen Triathlon passt",
         "forItems": [
           "Du kannst bereits locker hintereinander schwimmen, radfahren und laufen und suchst einen Triathlon-Trainingsplan für 1,5 km / 40 km / 10 km.",
           "Du kannst etwa sechs bis zehn Einheiten pro Woche absichern, inklusive eines Koppeltrainings in Aufbau- und Peak-Phase.",
@@ -15369,7 +15393,7 @@
           "Du hast derzeit keine Verletzung, Erkrankung oder medizinische Einschränkung, die dein Training in den drei Sportarten beeinflusst."
         ],
         "phaseTitle": "12–16-Wochen-Rahmen für die Olympische Distanz",
-        "phaseSubtitle": "Das sind Phasenschwerpunkte, kein offizieller Trainingload-Workout-Export. Dehne in Richtung 16 Wochen, wenn eine Disziplin noch schwach ist; verkürze nur, wenn du bereits alle drei konstant trainierst.",
+        "phaseSubtitle": "Nutze die 12–16-Wochen-Phasen als Orientierung; dein KI-Coach passt Einheiten und Koppeltraining an deine verfügbaren Trainingstage an.",
         "phaseNote": "Nur ein Planungsrahmen. Hier werden keine täglichen CSS-Splits, Wattvorgaben oder Intervallzahlen als Produktvorlage erfunden.",
         "previewRows": [
           [
@@ -15393,8 +15417,8 @@
             "Umfang reduzieren, kurze neuromuskuläre Reize und Wechselroutine beibehalten und mit erholendem TSB ankommen – nicht mitten im Aufbau."
           ]
         ],
-        "methodTitle": "Wochenstruktur ohne erfundenen Tageskalender",
-        "methodSubtitle": "Statische PDFs gehen davon aus, dass jedes Schwimmen, Radfahren und Laufen exakt wie geplant klappt. Trainingload vergleicht geplantes Training mit absolvierter Belastung und schlägt Änderungen vor, die du bestätigst.",
+        "methodTitle": "So koordiniert dein Coach drei Sportarten in einer echten Woche",
+        "methodSubtitle": "Trainingload führt geplante und absolvierte Einheiten aus allen drei Disziplinen zusammen, damit wichtige Qualitätsreize auch in vollen Wochen sitzen.",
         "methodSections": [
           [
             "CSS, FTP und Laufschwelle als Anker setzen",
@@ -15424,8 +15448,8 @@
             ]
           ]
         ],
-        "howToTitle": "So startest du deinen Olympischen Triathlon-Trainingsplan in Trainingload",
-        "howToDescription": "Vier Schritte von diesem Hub in deinen Live-Kalender. Es gibt keine offizielle Olympische Vorlage zum Anklicken; du erstellst den Plan und lässt Belastung und KI-Coach mitprüfen.",
+        "howToTitle": "In vier Schritten zu deinem Olympischen Triathlon-Plan",
+        "howToDescription": "Teile Rennziel, Ausgangsbasis und verfügbare Stunden mit dem KI-Coach, um einen flexiblen Live-Kalender aufzubauen.",
         "howToSteps": [
           [
             "CSS, FTP und Laufschwelle bestimmen",
@@ -15445,8 +15469,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Warum das jedes statische Kurzdistanz-PDF schlägt",
-        "aiSubtitle": "Ein PDF für den Olympischen Triathlon kennt weder die Normalized Power deiner gestrigen Gruppenausfahrt noch ein zähes Koppeltraining. Trainingload hält Plan, absolviertes Training, Trainingsbelastung und einen bestätigungspflichtigen KI-Entwurf in einem Kreislauf.",
+        "aiTitle": "Wenn Beruf oder Koppeltraining die Woche verschieben, justiert dein Coach nach",
+        "aiSubtitle": "Fällt ein Wochentag weg oder war eine Einheit intensiver als geplant, schlägt dein Coach eine sinnvolle Neuverteilung vor – erst dein Klick aktualisiert den Kalender.",
         "aiSignals": [
           [
             "Hartes Koppeltraining am Samstag",
@@ -15531,14 +15555,14 @@
             "Die Olympische Distanz verlangt schnellere 10 km und eine kürzere, intensivere Radstrecke. Ein 70.3 erfordert mehr Ausdauerfestigkeit und einen Halbmarathon. Derselbe Belastungskreislauf – aber andere Dauer und Verpflegungsanforderungen."
           ]
         ],
-        "finalTitle": "Plane deine Olympische Woche in der App, nicht in einer Tabelle.",
-        "finalText": "Erstelle deinen Live-Triathlon-Trainingsplan für die Olympische Distanz, baue Koppeltrainings im Workout-Editor und bestätige KI-Anpassungen, wenn deine Belastung zeigt, dass das PDF falsch gelegen hätte.",
-        "finalCta": "Plan in der App erstellen",
+        "finalTitle": "Starte deinen dynamischen Olympischen Triathlon-Plan",
+        "finalText": "Gib Ziel, Fitness und Wochenzeit an und halte Schwimmen, Rad, Laufen und Koppeltraining im Gleichgewicht.",
+        "finalCta": "Meinen Olympia-Plan starten",
         "trustItems": [
-          "Keine offizielle Tagesvorlage",
-          "CSS, FTP und Laufschwelle als Anker",
-          "Koppeltraining als Gesamtbelastung gezählt",
-          "KI entwirft, du bestätigst"
+          "Auf 1,5 / 40 / 10 km und deinen Wochenplan zugeschnitten",
+          "Verbindet CSS, FTP und Laufschwelle in einem Kalender",
+          "Bewertet Koppeltraining als kombinierte Belastung",
+          "Coach entwirft Anpassungen; du bestätigst vor der Änderung"
         ],
         "appIntent": "triathlon",
         "cardTitle": "Olympischer Triathlon-Trainingsplan",
@@ -15562,14 +15586,14 @@
           "Becken Trainingsplan"
         ],
         "eyebrow": "Planungs-Hub, kein Vorlagen-Export",
-        "title": "Ein Schwimm-Trainingsplan, der CSS und Belastung folgt – keine starre Tabelle.",
-        "subtitle": "Offizielle wochentagsgenaue Trainingload-Vorlagen gibt es aktuell nur fürs Laufen. Diese Schwimm-Trainingsplan-Seite ist ein belastungsbasierter Hub: aerobe Grundlage, Technik, CSS-Serien und Wettkampfvorbereitung – kein erfundener täglicher Meterplan.",
+        "title": "Ein Schwimm-Trainingsplan, angepasst an deine CSS und Beckentage",
+        "subtitle": "Auf CSS und deine Schwimmtage zugeschnitten – mit bestätigbaren Anpassungen nach echtem Training.",
         "honestyTitle": "Noch keine offizielle Wochen×Tage-Schwimmvorlage im Produkt",
         "honestyText": "Trainingload veröffentlicht offizielle Finish-, Improve- und Target-Pläne fürs Laufen. Eine exportierbare Finish-Swim-JSON-Vorlage gibt es nicht. Nutze das folgende Modell aus Grundlage, Technik, CSS und Wettkampfvorbereitung als Planungsrahmen und erstelle den echten Kalender in der App, damit absolvierte Schwimmeinheiten, Trainingsbelastung und ein bestätigungspflichtiger KI-Entwurf die nächste Einheit steuern können.",
         "primaryCta": "Phasenmodell ansehen",
         "secondaryCta": "KI-Trainingsplan öffnen",
-        "promise": "Ein sinnvoller Schwimm-Trainingsplan beginnt mit deiner CSS, deinen verfügbaren Beckentagen und deiner Trainingsbelastung – nicht mit einer Tabelle, die deine gestrige CSS-Serie nicht kennt.",
-        "forTitle": "Für wen dieser Schwimm-Trainingsplan-Hub gedacht ist",
+        "promise": "Starte mit deiner Critical Swim Speed (CSS), deinen Beckentagen und deinem Ziel – und passe die Woche sauber an, wenn sich dein Zeitplan ändert.",
+        "forTitle": "Für wen dieser Schwimm-Trainingsplan passt",
         "forItems": [
           "Du kannst bereits 30–45 Minuten am Stück schwimmen und suchst einen Schwimm-Trainingsplan für Fitness, einen Triathlon oder einen Beckenwettkampf.",
           "Du trainierst etwa drei- bis fünfmal pro Woche und kannst Technikarbeit sowie eine CSS- oder Schwellenserie einplanen.",
@@ -15577,7 +15601,7 @@
           "Du hast derzeit keine Verletzung, Erkrankung oder medizinische Einschränkung, die dein Schwimmen beeinflusst."
         ],
         "phaseTitle": "Aerobe Grundlage, Technik, CSS-Serien, Wettkampfvorbereitung",
-        "phaseSubtitle": "Das sind Phasenschwerpunkte, kein offizieller Trainingload-Workout-Export. Dehne den Grundlagenblock, wenn deine Technik bei CSS-Tempo einbricht; verkürze nur, wenn du bereits konstant schwimmst.",
+        "phaseSubtitle": "Grundlage, Technik, CSS-Serien und Wettkampfvorbereitung greifen ineinander; dein Coach stimmt jede Woche auf deine realen Beckentage ab.",
         "phaseNote": "Nur ein Planungsrahmen. Hier werden keine täglichen Meterzahlen, Intervallmengen oder ein 12-Wochen-Plan als Produktwahrheit erfunden.",
         "previewRows": [
           [
@@ -15601,8 +15625,8 @@
             "Freiwasser- oder renntempospezifische Arbeit bei einem Wettkampfziel; ansonsten CSS und Grundlage halten und Umfang reduzieren."
           ]
         ],
-        "methodTitle": "Worin sich belastungsbewusstes Schwimmcoaching unterscheidet",
-        "methodSubtitle": "Statische PDFs gehen davon aus, dass jede Woche exakt wie gedruckt funktioniert. Trainingload vergleicht geplante Schwimmeinheiten mit absolvierter Pace, CSS und Trainingsbelastung und schlägt Änderungen vor, die du bestätigst.",
+        "methodTitle": "So steuert belastungsbasiertes Schwimm-Coaching deine Woche",
+        "methodSubtitle": "Trainingload kombiniert deine CSS mit absolvierten Einheiten und Gesamtbelastung, damit dein Coach bei weniger Beckentagen oder Ermüdung fokussiert anpasst.",
         "methodSections": [
           [
             "Die Woche über CSS verankern",
@@ -15632,8 +15656,8 @@
             ]
           ]
         ],
-        "howToTitle": "So startest du einen Schwimm-Trainingsplan in Trainingload",
-        "howToDescription": "Vier Schritte von diesem Hub in deinen Live-Kalender. Es gibt keine offizielle Schwimmvorlage zum Anklicken; du erstellst den Plan und lässt Belastung und KI-Coach mitprüfen.",
+        "howToTitle": "In vier Schritten zu deinem persönlichen Schwimm-Trainingsplan",
+        "howToDescription": "Teile Schwimmziel, CSS und verfügbare Beckentage mit dem KI-Coach und führe deinen Live-Kalender flexibel weiter.",
         "howToSteps": [
           [
             "CSS und Beckentage festlegen",
@@ -15653,8 +15677,8 @@
           ]
         ],
         "howToTotalTime": "P12W",
-        "aiTitle": "Warum das jedes statische Schwimm-PDF schlägt",
-        "aiSubtitle": "Ein PDF-Schwimm-Trainingsplan merkt nicht, dass deine gestrige CSS-Serie 4 Sekunden pro 100 m zu langsam war. Trainingload verbindet Plan, absolviertes Training, Trainingsbelastung und einen bestätigungspflichtigen KI-Entwurf in einem Kreislauf.",
+        "aiTitle": "Wenn sich Beckentage oder Ermüdung ändern, passt sich deine Woche an",
+        "aiSubtitle": "Ob weniger Hallenzeiten oder eine schwere CSS-Serie: Dein Coach schlägt eine fokussierte Anpassung vor und ändert den Kalender erst nach deiner Bestätigung.",
         "aiSignals": [
           [
             "CSS-Serie deutlich langsamer als geplant",
@@ -15729,14 +15753,14 @@
             "In der App. Diese Seite exportiert keinen 12-Wochen-Meterplan. Erstelle deinen Plan und bestätige KI-Anpassungen."
           ]
         ],
-        "finalTitle": "Mach aus dem Phasenmodell einen Live-Schwimmplan",
-        "finalText": "Berechne deine CSS, skizziere Wochen für Grundlage, Technik, Schwelle und Wettkampfvorbereitung und lege dann deinen Kalender an – damit Belastung und ein bestätigungspflichtiger KI-Entwurf sehen, was du wirklich geschwommen bist.",
-        "finalCta": "Plan in der App erstellen",
+        "finalTitle": "Erstelle deinen dynamischen Schwimm-Trainingsplan mit KI-Coach",
+        "finalText": "Starte mit deiner CSS und deinen freien Tagen im Becken – für einen Plan, der sich an dein echtes Training anpasst.",
+        "finalCta": "Meinen Schwimmplan starten",
         "trustItems": [
-          "Kein erfundener 12-Wochen-Meterplan",
-          "CSS-Rechner inklusive",
-          "Belastungsbewusste KI nach Bestätigung",
-          "Funktioniert in Triathlonwochen"
+          "Zugeschnitten auf deine CSS, dein Ziel und deine Beckentage",
+          "Verbindet aerobe Basis, Technik und CSS-Schwellenarbeit",
+          "Berücksichtigt absolvierte Schwimmeinheiten und Gesamtbelastung",
+          "Jede Kalenderänderung erst nach deiner Bestätigung"
         ],
         "appIntent": "swimming",
         "cardTitle": "Schwimm-Trainingsplan",
@@ -18007,6 +18031,11 @@
     },
     "controls": {
       "themeLabel": "Stil",
+      "settings": "Karteneinstellungen",
+      "closeSettings": "Karteneinstellungen schließen",
+      "lockView": "Ansicht sperren",
+      "unlockView": "Ansicht entsperren",
+      "viewLocked": "Ansicht gesperrt",
       "viewModeLabel": "2D / 3D Ansicht wechseln",
       "view3d": "3D Schräg",
       "view2d": "2D Draufsicht",
@@ -18080,7 +18109,11 @@
       "footerText": "Lokal gerendert · trainingload.ai",
       "downloadButton": "PNG herunterladen ({width}×{height})",
       "downloadingButton": "Hochauflösendes PNG wird gerendert…",
-      "previewAlt": "Live-Vorschau des exportierten Routenposters"
+      "previewAlt": "Live-Vorschau des exportierten Routenposters",
+      "configureButton": "Anpassen",
+      "exportButton": "Exportieren",
+      "configSheetTitle": "Poster-Einstellungen",
+      "doneButton": "Fertig"
     }
   },
   "gpxToFit": {

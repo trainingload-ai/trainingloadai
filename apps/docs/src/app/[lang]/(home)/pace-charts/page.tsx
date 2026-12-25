@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -225,18 +226,13 @@ export default async function PaceChartsIndexPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge="Tools"
+        title={copy.h1}
+        subtitle={copy.subtitle}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <a href={`${prefix}/`}>{copy.home}</a>
-              <span aria-hidden>/</span>
-              <span>{copy.charts}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{copy.h1}</h1>
-            <p className={styles.heroSubtitle}>{copy.subtitle}</p>
-          </header>
-
           <div className={styles.hubGrid}>
             {cards.map((card) => (
               <TrackedLink

@@ -19,16 +19,16 @@ import {
   type ConverterDirectionCopy,
 } from "@/lib/converter-directions";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { ToolProductPreview } from "@/components/calculators/tool-product-preview";
 import layout from "@/components/calculators/tool-page.module.css";
 import { normalizeFaqItems } from "@/lib/seo-schema";
 import {
-  ToolHero,
   ToolFaqSection,
   ToolHowToSection,
   ToolJumpNav,
   ToolPageMain,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
+import { cn } from "@/lib/cn";
 import { ConverterRelatedTools } from "@/components/ConverterRelatedTools";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import {
@@ -82,7 +82,15 @@ function parseFilenameFromContentDisposition(
   return null;
 }
 
-export function ConverterClient({ lang }: { lang: string }) {
+export function ConverterClient({
+  lang,
+  expandLabel,
+  collapseLabel,
+}: {
+  lang: string;
+  expandLabel?: string;
+  collapseLabel?: string;
+}) {
   const t = useTranslations("converter.page");
   const convertButtonRef = useRef<HTMLButtonElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -297,18 +305,20 @@ export function ConverterClient({ lang }: { lang: string }) {
 
   return (
     <ToolPageMain>
-      <ToolHero
+      <TopographicPageHero
+        bleed
         badge={ui.badge}
         title={t("title")}
         subtitle={t("subtitle")}
-        primary={{ href: "#converter", label: ui.primary }}
-        secondary={{
-          href: `${prefix}/docs`,
-          label: ui.docs,
-        }}
-        visual={
-          <section id="converter" className={layout.form}>
-            <h2 className={layout.formTitle}>{t("title")}</h2>
+        expandLabel={expandLabel}
+        collapseLabel={collapseLabel}
+      />
+
+      <section
+        id="converter"
+        className={cn(layout.form, "mx-auto w-full max-w-3xl")}
+      >
+        <h2 className={layout.formTitle}>{t("title")}</h2>
             <div className={layout.field}>
               <Label htmlFor="converter-target-format">
                 {t("target.label")}
@@ -436,10 +446,6 @@ export function ConverterClient({ lang }: { lang: string }) {
               </div>
             ) : null}
           </section>
-        }
-      >
-        <ToolProductPreview lang={lang} kind="files" />
-      </ToolHero>
 
       <ToolJumpNav
         links={[

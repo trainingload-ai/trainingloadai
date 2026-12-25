@@ -1,4 +1,5 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   min-height: 100vh;
   overflow-x: clip;
   background: var(--background);
@@ -6,9 +7,11 @@
 }
 
 .shell {
+  position: relative;
+  z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.5rem, 2.8vw, 2.5rem) 1rem 4rem;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4rem;
 }
 
 .stack {
@@ -19,46 +22,6 @@
 
 .stack > * {
   min-width: 0;
-}
-
-.header {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.heroTitle {
-  font-family: var(--tl-font-display);
-  font-size: clamp(2rem, 3.6vw, 2.85rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  text-wrap: balance;
-}
-
-.heroSubtitle {
-  max-width: 48rem;
-  color: var(--muted-foreground);
-  font-size: 0.96rem;
-  line-height: 1.6;
 }
 
 .workbench {
@@ -143,6 +106,7 @@
 
 .rangeInput {
   width: 100%;
+  min-block-size: 2.75rem;
   accent-color: var(--brand);
   cursor: pointer;
 }
@@ -410,9 +374,19 @@
   border-color: var(--foreground);
 }
 
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   .panel,
-  .breadcrumb,
   .chartFigureActions,
   .relatedGrid {
     display: none !important;

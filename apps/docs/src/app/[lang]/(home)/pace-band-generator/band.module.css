@@ -1,33 +1,14 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   width: min(100%, 72rem);
-  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 3vw, 1.5rem) 4rem;
+  padding: 0 clamp(1rem, 3vw, 1.5rem) 4rem;
   margin: auto;
   color: var(--foreground);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(2rem, 4vw, 3.25rem);
+  gap: clamp(1.5rem, 3.2vw, 2.5rem);
+  overflow-x: clip;
 }
-.header {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 0.65rem;
-  max-width: 48rem;
-  margin-inline: auto;
-}
-.header nav {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-.header p {
-  max-width: 42rem;
-  margin-inline: auto;
-}
-.page h1,
 .page h2 {
   font-family: var(--tl-font-display);
   font-weight: 700;
@@ -35,22 +16,24 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.page h1 {
-  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
-}
 
 @media (max-width: 640px) {
   .page {
-    padding: 0.85rem 0.9rem 3.5rem;
+    padding: 0 0.9rem 3.5rem;
     gap: 1.25rem;
-  }
-
-  .header {
-    gap: 0.35rem;
   }
 
   .settings {
     padding: 0.95rem;
+  }
+
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+
+  .page :is(input, select) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
   }
 }
 .page h2 {

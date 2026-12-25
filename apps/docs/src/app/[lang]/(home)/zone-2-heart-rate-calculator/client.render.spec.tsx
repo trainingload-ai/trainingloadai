@@ -46,7 +46,8 @@ describe("Zone 2 calculator render", () => {
     ]) {
       const html = renderLocale("en", inputs);
       expect(html).not.toMatch(/Infinity|NaN/);
-      expect(html).toContain(">—<");
+      expect(html).toContain(en.zone2HeartRateCalculator.page.scorecard.empty);
+      expect(html).not.toContain(">—<");
       expect(html).toContain("disabled");
       expect(html).not.toContain("model=mhr");
     }

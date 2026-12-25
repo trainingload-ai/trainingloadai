@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { RunningStandards } from "@/components/calculators/RunningStandards";
@@ -238,31 +237,17 @@ export default async function RunningTimesThreeMilePage({
     <div className={styles.page} data-distance={DISTANCE_ID}>
       <JsonLd id="running-times-3-mile-structured-data" data={jsonLd} />
 
+      <TopographicPageHero
+        badge={tCommon("breadcrumbTools")}
+        title={tDistance("hero.h1")}
+        subtitle={tDistance("hero.subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              className={styles.breadcrumb}
-              aria-label={tCommon("breadcrumbAria")}
-            >
-              <Link href="/">{tCommon("breadcrumbHome")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{tCommon("breadcrumbTools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tDistance("breadcrumbCurrent")}</span>
-            </nav>
-
-            <h1 className={styles.heroTitle}>{tDistance("hero.h1")}</h1>
-            <ToolIntroToggle
-              align="center"
-              className={styles.heroSubtitle}
-              expandLabel={tIntro("expand")}
-              collapseLabel={tIntro("collapse")}
-            >
-              {tDistance("hero.subtitle")}
-            </ToolIntroToggle>
-
-            <div className={styles.quickAnswer}>
+          <div className={styles.quickAnswer}>
               <div className={styles.quickAnswerGrid}>
                 {quickAnswerItems.map((item) => (
                   <div
@@ -293,7 +278,6 @@ export default async function RunningTimesThreeMilePage({
                 </dl>
               </details>
             </div>
-          </header>
 
           <RunningStandards
             distanceId={DISTANCE_ID}

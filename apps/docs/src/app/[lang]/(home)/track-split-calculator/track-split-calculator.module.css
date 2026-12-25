@@ -57,33 +57,6 @@
   }
 }
 
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem 0.55rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-  transition: color 140ms ease;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.breadcrumbCurrent {
-  color: var(--foreground);
-}
-
 .heroTitle {
   font-family: var(--tl-font-display);
   font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.75rem);
@@ -774,14 +747,12 @@
 .tableScroll:focus-visible,
 .rowFillBtn:focus-visible,
 .relatedLink:focus-visible,
-.breadcrumb a:focus-visible,
 .bridgeNote a:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .breadcrumb a,
   .modeButton,
   .pillBtn,
   .laneBtn,
@@ -815,6 +786,17 @@
   .unitToggleBtn[aria-checked="true"],
   .stepBtn[aria-checked="true"] {
     outline: 2px solid Highlight;
+  }
+}
+
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
   }
 }
 

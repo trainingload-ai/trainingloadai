@@ -76,8 +76,8 @@ describe("/combine-fit-files SEO, i18n messages, schema, and link contract", () 
       "utf8",
     );
 
-    const h1Matches = pageSource.match(/<h1\b/g) ?? [];
-    expect(h1Matches).toHaveLength(1);
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain('namespace: "combineFitFiles"');
     expect(pageSource).not.toContain(combineCopy.metadata.title);
     expect(pageSource).not.toContain(combineCopy.page.faq[0].question);

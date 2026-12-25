@@ -5,5 +5,6 @@ export * from "./themes";
 export * from "./terrarium";
 export * from "./camera";
 export * from "./format";
+export * from "./elevation-profile";
 export * from "./scene-builder";
 export * from "./poster-renderer";

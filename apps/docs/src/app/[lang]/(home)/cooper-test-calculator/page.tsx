@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -138,6 +138,10 @@ export default async function CooperTestCalculatorPage({
     locale: "en",
     namespace: "toolIntro",
   });
+  const tCommon = await getTranslations({
+    locale: "en",
+    namespace: "commonLinks",
+  });
 
   const faqItems = normalizeFaqItems(tPage.raw("faq.items"));
   const relatedItems = (tPage.raw("related.items") as RelatedToolItem[]) ?? [];
@@ -182,32 +186,21 @@ export default async function CooperTestCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="cooper-test-structured-data" data={jsonLd} />
 
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <nav
-            className={styles.breadcrumb}
-            aria-label={tPage("breadcrumbAria")}
-          >
-            <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/tools">{tJsonLd("breadcrumb.tools")}</Link>
-            <span aria-hidden="true">/</span>
-            <span>{tJsonLd("breadcrumb.current")}</span>
-          </nav>
-
-          <h1 className={styles.heroTitle}>{h1}</h1>
-
-          <ToolIntroToggle
-            align="center"
-            className={styles.heroSubtitle}
-            expandLabel={tIntro("expand")}
-            collapseLabel={tIntro("collapse")}
-          >
+      <TopographicPageHero
+        badge={tCommon("tools")}
+        title={h1}
+        subtitle={
+          <>
             {tPage("subtitleBefore")}
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
-          </ToolIntroToggle>
-        </header>
+          </>
+        }
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
+      <div className={styles.shell}>
 
         <CooperTestCalculatorClient />
 

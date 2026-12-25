@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { Button } from "@/components/ui/button";
@@ -123,6 +123,10 @@ export default async function TreadmillCalorieCalculatorPage({
     locale: "en",
     namespace: "treadmillCalorieCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
 
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${TREADMILL_CALORIE_PATH}`;
@@ -175,23 +179,16 @@ export default async function TreadmillCalorieCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="treadmill-calorie-structured-data" data={jsonLd} />
 
+      <TopographicPageHero
+        badge={tPage("breadcrumb.tools")}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={tPage("breadcrumb.ariaLabel")}
-              className={styles.breadcrumb}
-            >
-              <Link href="/">{tPage("breadcrumb.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{tPage("breadcrumb.tools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tPage("breadcrumb.current")}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-            <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-          </header>
-
           <TreadmillCalorieClient />
 
           <section

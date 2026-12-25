@@ -36,6 +36,8 @@ describe("Converter direction page", () => {
     expect(client).toContain('"/converter"');
     expect(client).toContain('"/fit-course-converter"');
     expect(client).not.toContain("ToolRelatedLinks");
+    expect(client).not.toContain("<ToolProductPreview");
+    expect(client).not.toContain("<ProductPreview");
   });
 
   it("links FIT course converter to dedicated directional converters with exact anchors", () => {

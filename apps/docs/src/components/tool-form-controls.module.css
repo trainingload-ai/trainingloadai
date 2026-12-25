@@ -40,7 +40,7 @@
     box-shadow: inset 0 0 0 1.5px var(--destructive);
   }
 
-  @media (pointer: coarse) {
+  @media (max-width: 639px), (pointer: coarse) {
     font-size: max(1rem, 1em);
 
     &:not(textarea) {

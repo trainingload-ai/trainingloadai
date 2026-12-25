@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -147,7 +147,6 @@ export default async function WalkingCalorieCalculatorPage({
   const siteUrl = getSiteUrl();
   const pageUrl = absoluteLocalizedUrl(siteUrl, lang, WALKING_CALORIE_PATH);
   const appId = schemaId(pageUrl, "app");
-  const homeHref = withLocalePath(lang, "/");
   const toolsHref = withLocalePath(lang, "/tools");
   const stepsCalculatorHref = withLocalePath(
     lang,
@@ -162,6 +161,10 @@ export default async function WalkingCalorieCalculatorPage({
   const tPage = await getTranslations({
     locale: lang,
     namespace: "walkingCalorieCalculator.page",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const tClient = await getTranslations({
     locale: lang,
@@ -233,32 +236,26 @@ export default async function WalkingCalorieCalculatorPage({
   return (
     <div className={styles.page} lang={lang}>
       <JsonLd id="walking-calorie-structured-data" data={jsonLd} />
+      <TopographicPageHero
+        badge={tPage("breadcrumb.tools")}
+        title={tPage("h1")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <nav
+          aria-label={tPage("jumpLinks.ariaLabel")}
+          className={styles.jumpLinks}
+        >
+          <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
+          <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
+          <a href="#factors">{tPage("jumpLinks.factors")}</a>
+          <a href="#walking-vs-running">{tPage("jumpLinks.comparison")}</a>
+          <a href="#faq">{tPage("jumpLinks.faq")}</a>
+        </nav>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={tPage("breadcrumb.ariaLabel")}
-              className={styles.breadcrumb}
-            >
-              <Link href={homeHref}>{tPage("breadcrumb.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href={toolsHref}>{tPage("breadcrumb.tools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tPage("breadcrumb.current")}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{tPage("h1")}</h1>
-            <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-            <nav
-              aria-label={tPage("jumpLinks.ariaLabel")}
-              className={styles.jumpLinks}
-            >
-              <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-              <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
-              <a href="#factors">{tPage("jumpLinks.factors")}</a>
-              <a href="#walking-vs-running">{tPage("jumpLinks.comparison")}</a>
-              <a href="#faq">{tPage("jumpLinks.faq")}</a>
-            </nav>
-          </header>
 
           <WalkingCalorieClient
             stepsCalculatorHref={stepsCalculatorHref}

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -153,7 +152,6 @@ export default async function RunningCalorieCalculatorPage({
   const siteUrl = getSiteUrl();
   const pageUrl = absoluteLocalizedUrl(siteUrl, lang, RUNNING_CALORIE_PATH);
   const appId = schemaId(pageUrl, "app");
-  const homeHref = withLocalePath(lang, "/");
   const toolsHref = withLocalePath(lang, "/tools");
   const paceCalcHref = withLocalePath(lang, "/running-pace-calculator");
   const marathonChartHref = withLocalePath(lang, "/pace-charts/marathon");
@@ -236,30 +234,15 @@ export default async function RunningCalorieCalculatorPage({
   return (
     <div className={styles.page} lang={lang}>
       <JsonLd id="running-calorie-structured-data" data={jsonLd} />
+      <TopographicPageHero
+        badge={tPage("breadcrumb.tools")}
+        title={tPage("h1")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={tPage("breadcrumb.ariaLabel")}
-              className={styles.breadcrumb}
-            >
-              <Link href={homeHref}>{tPage("breadcrumb.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href={toolsHref}>{tPage("breadcrumb.tools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tPage("breadcrumb.current")}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{tPage("h1")}</h1>
-            <ToolIntroToggle
-              align="center"
-              className={styles.heroSubtitle}
-              expandLabel={tIntro("expand")}
-              collapseLabel={tIntro("collapse")}
-            >
-              {tPage("subtitle")}
-            </ToolIntroToggle>
-          </header>
-
           <RunningCalorieClient lang={lang} />
 
           {/* H2: Distance Calorie Chart */}

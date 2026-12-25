@@ -30,25 +30,6 @@
   gap: 0.9rem;
 }
 
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
 .heroTitle {
   font-family: var(--tl-font-display);
   font-size: clamp(2.05rem, 3.8vw, 3rem);
@@ -126,7 +107,6 @@
   text-decoration: underline;
 }
 
-.breadcrumb a:focus-visible,
 .jumpLinks a:focus-visible,
 .tableScroll:focus-visible,
 .inlineLink:focus-visible,

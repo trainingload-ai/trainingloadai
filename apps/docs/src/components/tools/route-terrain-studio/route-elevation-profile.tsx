@@ -1,506 +1,302 @@
 "use client";
 
-import { useCallback, useMemo, useRef } from "react";
+import { SampleTooltip } from "@/components/tools/sample-tooltip";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  deriveSmoothedGrades,
+  buildElevationProfileModel,
   formatDistanceM,
   formatElevationM,
   formatGradePct,
-  formatHeartRateBpm,
   formatPaceSecPerKm,
-  formatPowerW,
-  type DetectedClimb,
+  type ElevationGradientTone,
   type ProjectedTrack,
-  type RouteProfileOverlayMode,
-  type RouteStudioThemeId,
 } from "@/lib/route-terrain";
-import { cn } from "@/lib/cn";
 
 export type RouteElevationProfileLabels = {
-  title: string;
   sliderAriaLabel: string;
-  overlayLabel: string;
-  overlayNone: string;
-  overlayHeartRate: string;
-  overlayPace: string;
   readoutGrade: string;
 };
-
 type RouteElevationProfileProps = {
   projected: ProjectedTrack;
-  climbs: DetectedClimb[];
-  themeId: RouteStudioThemeId;
-  overlayMode: RouteProfileOverlayMode;
-  onOverlayChange: (mode: RouteProfileOverlayMode) => void;
   scrubIndex: number | null;
+  boundary: HTMLDivElement | null;
+  aboveScale: boolean;
   onScrubChange: (index: number | null) => void;
+  onRendered?: (info: {
+    pointCount: number;
+    hasElevationVariation: boolean;
+  }) => void;
+  onScrubIntent?: (modality: "mouse" | "touch" | "keyboard") => void;
   lang: string;
   labels: RouteElevationProfileLabels;
 };
 
-const VIEWBOX_W = 920;
-const VIEWBOX_H = 128;
-const PAD_LEFT = 4;
-const PAD_RIGHT = 4;
-const PAD_TOP = 14;
-const PAD_BOTTOM = 20;
-const PLOT_W = VIEWBOX_W - PAD_LEFT - PAD_RIGHT;
-const PLOT_H = VIEWBOX_H - PAD_TOP - PAD_BOTTOM;
+const TONE_CSS_VAR: Record<ElevationGradientTone, string> = {
+  flat: "var(--muted-foreground)",
+  uphill: "var(--chart-warning)",
+  downhill: "var(--chart-fitness)",
+};
+
+function profileGeometry(projected: ProjectedTrack) {
+  const model = buildElevationProfileModel(projected);
+  if (!model) return null;
+  const x = model.xNorm.map((v) => v * 100);
+  const y = model.yNorm.map((v) => v * 96);
+  const line = x.map((v, i) => (i ? "L" : "M") + v + "," + y[i]).join("");
+  return {
+    span: model.spanM,
+    x,
+    y,
+    line,
+    low: model.lowIndex,
+    high: model.highIndex,
+    hasElevationVariation: model.hasElevationVariation,
+    grades: model.grades,
+    stops: model.stops.map((stop) => ({
+      offset: stop.offset,
+      color: TONE_CSS_VAR[stop.tone],
+      opacity: stop.opacity,
+    })),
+    ticks: model.ticks,
+  };
+}
 
 export function RouteElevationProfile({
   projected,
-  climbs,
-  themeId,
-  overlayMode,
-  onOverlayChange,
   scrubIndex,
+  boundary,
+  aboveScale,
   onScrubChange,
+  onRendered,
+  onScrubIntent,
   lang,
   labels,
 }: RouteElevationProfileProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const draggingRef = useRef(false);
-
-  const points = projected.points;
-  const grades = useMemo(() => deriveSmoothedGrades(points), [points]);
-
-  const hasHeartRate = useMemo(
-    () =>
-      points.filter(
-        (p) =>
-          typeof p.heartRateBpm === "number" &&
-          Number.isFinite(p.heartRateBpm) &&
-          p.heartRateBpm >= 35,
-      ).length >= 2,
-    [points],
+  const gradient = useId();
+  const dragging = useRef(false);
+  const pointerInteractingRef = useRef(false);
+  const activeScrubModalityRef = useRef<Set<"mouse" | "touch" | "keyboard">>(
+    new Set(),
   );
+  const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const g = useMemo(() => profileGeometry(projected), [projected]);
+  const { points } = projected;
+  const index = scrubIndex ?? g?.high ?? 0;
+  const point = points[index];
+  const hasRenderedPlot = Boolean(g && point && g.span > 0);
+  const hasElevationVariation = g?.hasElevationVariation ?? false;
 
-  const hasPace = useMemo(
-    () =>
-      points.filter((p) => {
-        const pace =
-          typeof p.paceSecPerKm === "number" && Number.isFinite(p.paceSecPerKm)
-            ? p.paceSecPerKm
-            : typeof p.speedMps === "number" && p.speedMps >= 0.45
-              ? 1000 / p.speedMps
-              : null;
-        return pace !== null && pace >= 90 && pace <= 1500;
-      }).length >= 2,
-    [points],
-  );
+  useEffect(() => {
+    if (!hasRenderedPlot) return;
+    onRendered?.({
+      pointCount: points.length,
+      hasElevationVariation,
+    });
+  }, [hasElevationVariation, hasRenderedPlot, onRendered, points.length]);
 
-  const hasPower = useMemo(
-    () =>
-      points.filter(
-        (p) =>
-          typeof p.powerW === "number" &&
-          Number.isFinite(p.powerW) &&
-          p.powerW >= 10,
-      ).length >= 2,
-    [points],
-  );
-
-  const startDist = points[0]?.distanceM ?? 0;
-  const endDist = points[points.length - 1]?.distanceM ?? 1;
-  const distSpan = Math.max(1, endDist - startDist);
-
-  const elevPadding = Math.max(4, projected.elevationRangeM * 0.14);
-  const minElevPlot = projected.minElevationM - elevPadding * 0.45;
-  const maxElevPlot = projected.maxElevationM + elevPadding;
-  const elevPlotSpan = Math.max(8, maxElevPlot - minElevPlot);
-
-  const xForDistance = useCallback(
-    (distanceM: number) =>
-      PAD_LEFT + ((distanceM - startDist) / distSpan) * PLOT_W,
-    [distSpan, startDist],
-  );
-
-  const yForElevation = useCallback(
-    (elevationM: number) =>
-      PAD_TOP + (1 - (elevationM - minElevPlot) / elevPlotSpan) * PLOT_H,
-    [elevPlotSpan, minElevPlot],
-  );
-
-  const { areaPath, linePath, overlayPath } = useMemo(() => {
-    if (points.length < 2) {
-      return { areaPath: "", linePath: "", overlayPath: "" };
-    }
-
-    const step = Math.max(1, Math.floor(points.length / 360));
-    const sampled: number[] = [];
-    for (let i = 0; i < points.length; i += step) sampled.push(i);
-    if (sampled[sampled.length - 1] !== points.length - 1) {
-      sampled.push(points.length - 1);
-    }
-
-    const lineParts: string[] = [];
-    for (let s = 0; s < sampled.length; s += 1) {
-      const pt = points[sampled[s]];
-      const x = xForDistance(pt.distanceM);
-      const y = yForElevation(pt.elevationM);
-      lineParts.push(`${s === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
-    }
-    const line = lineParts.join(" ");
-    const baseY = PAD_TOP + PLOT_H;
-    const area = `${line} L${xForDistance(points[points.length - 1].distanceM).toFixed(1)},${baseY} L${xForDistance(points[0].distanceM).toFixed(1)},${baseY} Z`;
-
-    let overlay = "";
-    if (overlayMode !== "none") {
-      const rawValues = sampled.map((idx) => {
-        const pt = points[idx];
-        if (overlayMode === "heartRate") {
-          return typeof pt.heartRateBpm === "number" &&
-            Number.isFinite(pt.heartRateBpm) &&
-            pt.heartRateBpm >= 35
-            ? pt.heartRateBpm
-            : null;
-        }
-        const pace =
-          typeof pt.paceSecPerKm === "number" && Number.isFinite(pt.paceSecPerKm)
-            ? pt.paceSecPerKm
-            : typeof pt.speedMps === "number" && pt.speedMps >= 0.45
-              ? 1000 / pt.speedMps
-              : null;
-        return pace !== null && pace >= 90 && pace <= 1500 ? pace : null;
-      });
-      const finite = rawValues.filter((v): v is number => v !== null);
-      if (finite.length >= 2) {
-        const sorted = finite.toSorted((a, b) => a - b);
-        const lo = sorted[Math.floor((sorted.length - 1) * 0.05)];
-        const hi = sorted[Math.floor((sorted.length - 1) * 0.95)];
-        const span = Math.max(1, hi - lo);
-        const parts: string[] = [];
-        let open = false;
-        for (let s = 0; s < sampled.length; s += 1) {
-          const val = rawValues[s];
-          if (val === null) {
-            open = false;
-            continue;
-          }
-          const norm =
-            overlayMode === "pace"
-              ? Math.min(1, Math.max(0, (hi - val) / span))
-              : Math.min(1, Math.max(0, (val - lo) / span));
-          const x = xForDistance(points[sampled[s]].distanceM);
-          const y = PAD_TOP + (1 - norm) * PLOT_H;
-          parts.push(`${open ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`);
-          open = true;
-        }
-        overlay = parts.join(" ");
-      }
-    }
-
-    return { areaPath: area, linePath: line, overlayPath: overlay };
-  }, [overlayMode, points, xForDistance, yForElevation]);
-
-  const indexFromClientX = useCallback(
-    (clientX: number) => {
-      const svg = svgRef.current;
-      if (!svg || points.length < 2) return 0;
-      const rect = svg.getBoundingClientRect();
-      if (rect.width <= 0) return 0;
-      const relX = ((clientX - rect.left) / rect.width) * VIEWBOX_W;
-      const clampedPlot = Math.min(PLOT_W, Math.max(0, relX - PAD_LEFT));
-      const targetDist = startDist + (clampedPlot / PLOT_W) * distSpan;
-
-      let lo = 0;
-      let hi = points.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (points[mid].distanceM < targetDist) lo = mid + 1;
-        else hi = mid;
-      }
-      if (
-        lo > 0 &&
-        Math.abs(points[lo - 1].distanceM - targetDist) <
-          Math.abs(points[lo].distanceM - targetDist)
-      ) {
-        return lo - 1;
-      }
-      return lo;
-    },
-    [distSpan, points, startDist],
-  );
-
-  const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    draggingRef.current = true;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    onScrubChange(indexFromClientX(event.clientX));
+  const emitScrubIntent = (modality: "mouse" | "touch" | "keyboard") => {
+    if (activeScrubModalityRef.current.has(modality)) return;
+    activeScrubModalityRef.current.add(modality);
+    onScrubIntent?.(modality);
   };
 
-  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (draggingRef.current || event.pointerType === "mouse") {
-      onScrubChange(indexFromClientX(event.clientX));
+  function scrub(event: React.PointerEvent<HTMLDivElement>) {
+    if (!g) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const target = (100 * (event.clientX - bounds.left)) / bounds.width;
+    let lo = 0,
+      hi = points.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (g.x[mid] < target) lo = mid + 1;
+      else hi = mid;
     }
-  };
-
-  const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (draggingRef.current) {
-      draggingRef.current = false;
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-    }
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (points.length < 2) return;
-    const step = event.shiftKey
-      ? Math.max(1, Math.round(points.length / 20))
-      : Math.max(1, Math.round(points.length / 120));
-    const current = scrubIndex ?? 0;
-
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      onScrubChange(Math.min(points.length - 1, current + step));
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      onScrubChange(Math.max(0, current - step));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      onScrubChange(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      onScrubChange(points.length - 1);
-    } else if (event.key === "Escape") {
-      onScrubChange(null);
-    }
-  };
-
-  const activeIndex = scrubIndex ?? projected.summitIndex;
-  const activePoint = points[activeIndex] ?? points[0];
-  const activeGrade = grades[activeIndex] ?? null;
-  const activePace =
-    typeof activePoint?.paceSecPerKm === "number" &&
-    Number.isFinite(activePoint.paceSecPerKm) &&
-    activePoint.paceSecPerKm >= 90 &&
-    activePoint.paceSecPerKm <= 1500
-      ? activePoint.paceSecPerKm
-      : typeof activePoint?.speedMps === "number" && activePoint.speedMps >= 0.45
-        ? 1000 / activePoint.speedMps
-        : null;
-
-  const activeX = activePoint ? xForDistance(activePoint.distanceM) : PAD_LEFT;
-  const activeY = activePoint ? yForElevation(activePoint.elevationM) : PAD_TOP;
-
-  const distanceTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
-    x: PAD_LEFT + ratio * PLOT_W,
-    label: formatDistanceM(startDist + ratio * distSpan, lang),
-  }));
-
-  const overlayCandidates: Array<{
-    mode: RouteProfileOverlayMode;
-    label: string;
-    available: boolean;
-  }> = [
-    { mode: "none", label: labels.overlayNone, available: true },
-    { mode: "heartRate", label: labels.overlayHeartRate, available: hasHeartRate },
-    { mode: "pace", label: labels.overlayPace, available: hasPace },
+    onScrubChange(
+      lo > 0 && Math.abs(g.x[lo - 1] - target) < Math.abs(g.x[lo] - target)
+        ? lo - 1
+        : lo,
+    );
+    emitScrubIntent(event.pointerType === "touch" ? "touch" : "mouse");
+  }
+  if (!g || !point || g.span <= 0) return null;
+  const readings = [
+    formatDistanceM(point.distanceM, lang),
+    formatElevationM(point.elevationM, lang),
+    labels.readoutGrade +
+      " " +
+      (g.grades[index] == null ? "—" : formatGradePct(g.grades[index], lang)),
+    point.paceSecPerKm == null ? "—" : formatPaceSecPerKm(point.paceSecPerKm),
   ];
-  const overlayOptions = overlayCandidates.filter((item) => item.available);
-
-  const readoutTokens = [
-    formatDistanceM(activePoint?.distanceM, lang),
-    projected.elevationAvailable
-      ? formatElevationM(activePoint?.elevationM, lang)
-      : null,
-    activeGrade !== null
-      ? `${labels.readoutGrade} ${formatGradePct(activeGrade, lang)}`
-      : null,
-    hasPace && activePace !== null ? formatPaceSecPerKm(activePace) : null,
-    hasHeartRate && activePoint?.heartRateBpm
-      ? formatHeartRateBpm(activePoint.heartRateBpm, lang)
-      : null,
-    hasPower && activePoint?.powerW
-      ? formatPowerW(activePoint.powerW, lang)
-      : null,
-  ].filter(Boolean);
-
-  const sliderValueText = activePoint
-    ? `${formatDistanceM(activePoint.distanceM, lang)} · ${formatElevationM(activePoint.elevationM, lang)}`
-    : "";
-
-  const accentHex = themeId === "mangaInk" ? "#E11D48" : "#F05A28";
-
+  const readout = readings.join(" · ");
   return (
-    <div className="pt-1">
-      {/* Crisp editorial header strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 font-mono text-caption">
-        <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <span className="font-sans text-caption font-semibold text-foreground">
-            {labels.title}
-          </span>
-          {projected.elevationAvailable ? (
-            <span className="tabular-nums">
-              {formatElevationM(projected.minElevationM, lang)}–
-              {formatElevationM(projected.maxElevationM, lang)}
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-medium tabular-nums text-foreground">
-            {readoutTokens.join(" · ")}
-          </span>
-
-          {overlayOptions.length > 1 ? (
-            <div
-              role="group"
-              aria-label={labels.overlayLabel}
-              className="inline-flex items-center gap-0.5 rounded-control bg-muted p-0.5"
-            >
-              {overlayOptions.map((item) => {
-                const active = overlayMode === item.mode;
-                return (
-                  <button
-                    key={item.mode}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onOverlayChange(item.mode)}
-                    className={cn(
-                      "rounded-compact px-2.5 py-1 font-sans text-caption font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Monochrome crisp SVG elevation strip */}
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label={labels.sliderAriaLabel}
-        aria-valuemin={0}
-        aria-valuemax={Math.max(0, points.length - 1)}
-        aria-valuenow={activeIndex}
-        aria-valuetext={sliderValueText}
-        onKeyDown={handleKeyDown}
-        className="rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label={labels.sliderAriaLabel}
+      aria-valuemin={0}
+      aria-valuemax={points.length - 1}
+      aria-valuenow={index}
+      aria-valuetext={readout}
+      data-keyboard-focus={keyboardFocused ? "true" : undefined}
+      className="relative cursor-crosshair touch-pan-y select-none bg-card text-foreground outline-none data-[keyboard-focus=true]:ring-2 data-[keyboard-focus=true]:ring-inset data-[keyboard-focus=true]:ring-foreground/35"
+      onPointerDown={(e) => {
+        pointerInteractingRef.current = true;
+        setKeyboardFocused(false);
+        dragging.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        scrub(e);
+      }}
+      onPointerMove={(e) => {
+        if (dragging.current || e.pointerType === "mouse") scrub(e);
+      }}
+      onPointerUp={(e) => {
+        dragging.current = false;
+        if (e.pointerType === "touch") {
+          activeScrubModalityRef.current.delete("touch");
+        }
+      }}
+      onPointerCancel={() => {
+        dragging.current = false;
+        activeScrubModalityRef.current.clear();
+        onScrubChange(null);
+      }}
+      onPointerLeave={(e) => {
+        if (!dragging.current && e.pointerType === "mouse") {
+          activeScrubModalityRef.current.delete("mouse");
+          onScrubChange(null);
+        }
+      }}
+      onFocus={() => {
+        if (!pointerInteractingRef.current) setKeyboardFocused(true);
+      }}
+      onBlur={() => {
+        pointerInteractingRef.current = false;
+        activeScrubModalityRef.current.delete("keyboard");
+        setKeyboardFocused(false);
+        onScrubChange(null);
+      }}
+      onKeyDown={(e) => {
+        setKeyboardFocused(true);
+        const step = e.shiftKey
+          ? Math.max(1, Math.round(points.length / 20))
+          : 1;
+        if (e.key === "Home") {
+          onScrubChange(0);
+          emitScrubIntent("keyboard");
+        } else if (e.key === "End") {
+          onScrubChange(points.length - 1);
+          emitScrubIntent("keyboard");
+        } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          onScrubChange(Math.min(points.length - 1, index + step));
+          emitScrubIntent("keyboard");
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          onScrubChange(Math.max(0, index - step));
+          emitScrubIntent("keyboard");
+        } else if (e.key === "Escape") {
+          activeScrubModalityRef.current.delete("keyboard");
+          onScrubChange(null);
+        } else return;
+        e.preventDefault();
+      }}
+    >
+      <div className="relative h-36 sm:h-40">
         <svg
-          ref={svgRef}
-          viewBox={`0 0 ${VIEWBOX_W} ${VIEWBOX_H}`}
-          className="h-[118px] w-full touch-none select-none overflow-visible"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          className="absolute inset-0 size-full"
+          viewBox="0 0 100 176"
+          preserveAspectRatio="none"
+          aria-hidden="true"
         >
-          {/* Subtle base strip */}
-          <rect
-            x={PAD_LEFT}
-            y={PAD_TOP}
-            width={PLOT_W}
-            height={PLOT_H}
-            rx={6}
-            className="fill-card"
-          />
-
-          {/* Shaded numbered climb columns */}
-          {climbs.map((climb) => {
-            const x1 = xForDistance(climb.startDistanceM);
-            const x2 = xForDistance(climb.endDistanceM);
-            const w = Math.max(4, x2 - x1);
-            return (
-              <g key={climb.id}>
-                <rect
-                  x={x1}
-                  y={PAD_TOP}
-                  width={w}
-                  height={PLOT_H}
-                  className="fill-foreground/[0.06]"
+          <defs>
+            <linearGradient id={gradient}>
+              {g.stops.map((stop) => (
+                <stop
+                  key={stop.offset}
+                  offset={stop.offset}
+                  stopColor={stop.color}
+                  stopOpacity={stop.opacity}
                 />
-                <text
-                  x={x1 + 5}
-                  y={PAD_TOP + 12}
-                  textAnchor="start"
-                  className="fill-muted-foreground font-mono text-[11px] font-semibold"
-                >
-                  {climb.id}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Crisp monochrome ink fill & 2px elevation stroke */}
-          {areaPath ? (
-            <path
-              d={areaPath}
-              className="fill-foreground/[0.11]"
-            />
-          ) : null}
-          {linePath ? (
-            <path
-              d={linePath}
-              fill="none"
-              className="stroke-foreground"
-              strokeWidth="1.9"
-              strokeLinejoin="round"
-            />
-          ) : null}
-
-          {/* Optional Heart Rate or Pace telemetry overlay */}
-          {overlayPath ? (
-            <path
-              d={overlayPath}
-              fill="none"
-              stroke={
-                overlayMode === "heartRate"
-                  ? "var(--chart-danger)"
-                  : "var(--chart-fitness)"
-              }
-              strokeWidth="1.5"
-              strokeOpacity="0.88"
-              strokeDasharray="4 2.5"
-              strokeLinejoin="round"
-            />
-          ) : null}
-
-          {/* Sharp accent vertical scrub line + ringed dot */}
-          <line
-            x1={activeX}
-            x2={activeX}
-            y1={PAD_TOP}
-            y2={PAD_TOP + PLOT_H}
-            stroke={accentHex}
-            strokeWidth="1.5"
+              ))}
+            </linearGradient>
+          </defs>
+          <rect
+            width="100"
+            height="176"
+            fillOpacity=".18"
+            fill={`url(#${gradient})`}
           />
-          <circle
-            cx={activeX}
-            cy={activeY}
-            r="4.8"
-            fill={accentHex}
-            stroke="var(--card)"
-            strokeWidth="2.2"
-          />
-
-          {/* Distance X-axis ticks */}
-          {distanceTicks.map((tick, idx) => (
-            <text
-              key={idx}
-              x={tick.x}
-              y={VIEWBOX_H - 3}
-              textAnchor={
-                idx === 0
-                  ? "start"
-                  : idx === distanceTicks.length - 1
-                    ? "end"
-                    : "middle"
-              }
-              className="fill-muted-foreground font-mono text-[11px]"
-            >
-              {tick.label}
-            </text>
-          ))}
+          <g transform="translate(0 36)">
+            <path
+              d={g.line + "L100,140 L0,140 Z"}
+              fill={`url(#${gradient})`}
+              fillOpacity=".75"
+            />
+            <path
+              d={g.line}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
         </svg>
+        {[g.high, ...(g.hasElevationVariation ? [g.low] : [])].map((i, j) => (
+          <div key={i}>
+            <span
+              className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-xs bg-card/85 px-1 text-caption font-semibold leading-4 tabular-nums backdrop-blur-[2px]"
+              style={{
+                left: `clamp(3.5rem, ${g.x[i]}%, 100% - 3.5rem)`,
+                ...(j ? { bottom: "8px" } : { top: "8px" }),
+              }}
+            >
+              {j ? "↓" : "↑"} {formatElevationM(points[i].elevationM, lang)}
+            </span>
+            <span
+              className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-card"
+              style={{
+                left: `clamp(5px, ${g.x[i]}%, 100% - 5px)`,
+                top: ((36 + g.y[i]) * 100) / 176 + "%",
+              }}
+            />
+          </div>
+        ))}
+        {scrubIndex != null && (
+          <div
+            className="pointer-events-none absolute inset-y-0 w-px bg-foreground/50"
+            style={{ left: g.x[index] + "%" }}
+          >
+            <span
+              className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-card"
+              style={{ top: ((36 + g.y[index]) * 100) / 176 + "%" }}
+            />
+          </div>
+        )}
+      </div>
+      {scrubIndex != null && (
+        <SampleTooltip
+          onDismiss={() => onScrubChange(null)}
+          percent={g.x[index]}
+          boundary={boundary}
+          aboveScale={aboveScale}
+        >
+          {readings.map((reading, i) => (
+            <span key={i}>{reading}</span>
+          ))}
+        </SampleTooltip>
+      )}
+      <div className="flex justify-between px-3 py-2 text-xs tabular-nums text-muted-foreground">
+        {g.ticks.map((tick) => (
+          <span
+            key={tick.ratio}
+            className={
+              tick.ratio === 0.25 || tick.ratio === 0.75
+                ? "hidden sm:inline"
+                : ""
+            }
+          >
+            {formatDistanceM(tick.distanceM, lang)}
+          </span>
+        ))}
       </div>
     </div>
   );

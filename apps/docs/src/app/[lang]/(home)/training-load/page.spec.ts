@@ -64,6 +64,8 @@ describe("/[lang]/training-load software & recovery tracker contract", () => {
       const html = renderToStaticMarkup(await TrainingLoadPage({ params }));
       const page = new DOMParser().parseFromString(html, "text/html");
       const hero = page.querySelector('[data-hub-section="hero"]')!;
+      const home = lang === "en" ? "/" : `/${lang}`;
+      expect(hero.querySelector(`nav a[href="${home}"]`)).toBeNull();
       const primary = hero.querySelector(
         `a[href="https://app.trainingload.ai/${lang}?from=docs-training-load"]`,
       );
@@ -77,9 +79,16 @@ describe("/[lang]/training-load software & recovery tracker contract", () => {
         copy.loadModel.calculatorLinkLabel,
       );
 
-      expect(await generateMetadata({ params })).toMatchObject(copy.metadata);
+      const metadata = await generateMetadata({ params });
+      expect(metadata).toMatchObject(copy.metadata);
       expect(page.querySelectorAll("h1")).toHaveLength(1);
       expect(hero.querySelector("h1")?.textContent).toBe(copy.ui.title);
+      expect(
+        hero.querySelector('[data-shared-hero="topographic"]'),
+      ).not.toBeNull();
+      expect(
+        hero.querySelector('[data-hero-badge="true"]')?.textContent,
+      ).toBe(readMessages(lang).nav.trainingLoad);
       const schema = JSON.parse(
         page.querySelector("#training-load-structured-data")!.textContent!,
       );
@@ -96,7 +105,17 @@ describe("/[lang]/training-load software & recovery tracker contract", () => {
             acceptedAnswer: { text },
           })),
         },
-        { "@type": "BreadcrumbList" },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { position: 1, name: readMessages(lang).commonLinks.home },
+            {
+              position: 2,
+              name: copy.ui.breadcrumbLabel,
+              item: metadata.alternates?.canonical,
+            },
+          ],
+        },
       ]);
     },
   );
@@ -205,9 +224,10 @@ describe("/[lang]/training-load software & recovery tracker contract", () => {
     ]);
   });
 
-  it("renders unique H1, SoftwareApplication + FAQPage JSON-LD, ContentFreshness, internal links, and zero green-dot slop or native select", () => {
-    const h1Count = (PAGE_SOURCE.match(/<h1\b/g) ?? []).length;
-    expect(h1Count).toBe(1);
+  it("uses shared TopographicPageHero, SoftwareApplication + FAQPage JSON-LD, ContentFreshness, internal links, and zero inline h1 or native select", () => {
+    expect(PAGE_SOURCE).toContain("<TopographicPageHero");
+    expect(PAGE_SOURCE).toContain('tNav("trainingLoad")');
+    expect(PAGE_SOURCE.match(/<h1\b/g) ?? []).toHaveLength(0);
     expect(PAGE_SOURCE).toContain('"@type": "SoftwareApplication"');
     expect(PAGE_SOURCE).toContain("faqPageSchema(");
     expect(PAGE_SOURCE).toContain("breadcrumbSchema(");

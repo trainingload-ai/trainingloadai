@@ -100,6 +100,10 @@ export default async function FitCourseConverterPage({
     locale: lang,
     namespace: "fitCourseConverter.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tDirections = await getTranslations({
     locale: lang,
     namespace: "converterDirections",
@@ -180,7 +184,12 @@ export default async function FitCourseConverterPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <FitCourseConverterClient lang={lang} directionLinks={directionLinks} />
+      <FitCourseConverterClient
+        lang={lang}
+        directionLinks={directionLinks}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
     </>
   );
 }

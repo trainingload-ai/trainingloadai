@@ -102,8 +102,9 @@ describe("/fit-file-repair SEO, i18n messages, schema, and link contract", () =>
       "utf8",
     );
 
+    expect(pageSource).toContain("<TopographicPageHero");
     const h1Matches = `${pageSource}\n${clientSource}`.match(/<h1\b/g) ?? [];
-    expect(h1Matches).toHaveLength(1);
+    expect(h1Matches).toHaveLength(0);
 
     expect(pageSource).toContain('namespace: "fitFileRepair"');
     expect(pageSource).not.toContain(repairCopy.metadata.title);

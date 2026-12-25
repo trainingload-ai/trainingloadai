@@ -3,6 +3,7 @@
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 import { useCommittedFields } from "@/lib/use-committed-fields";
 import { FieldErrorAnnouncement } from "@/components/FieldErrorAnnouncement";
 
@@ -38,6 +39,7 @@ import { trackToolEvent } from "@/lib/tool-analytics";
 import { useInstantToolAnalytics } from "@/lib/use-instant-tool-analytics";
 import { type PowerZonesPrefill } from "@/lib/zone-tool-links";
 import styles from "./power-zones-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 type BaseKey = "FTP" | "CP";
 
@@ -54,7 +56,7 @@ export function PowerZonesCalculatorClient({
   initial,
   methods,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   initial: PowerZonesPrefill;
   methods?: ReactNode;
 }) {
@@ -199,23 +201,15 @@ export function PowerZonesCalculatorClient({
 
   return (
     <>
-      <div className={styles.hero}>
-        {hero}
-        <section id="calculator" className={styles.board}>
-          <FieldErrorAnnouncement
-            message={baseInvalid ? t("warnings.invalid") : ""}
-          />
-          <h2 className={styles.boardLabel}>{t("panel.title")}</h2>
-          <p className={styles.boardLead}>{t("panel.subtitle")}</p>
-          <ol className={styles.panelSteps}>
-            {(["reference", "model", "apply"] as const).map((key, index) => (
-              <li key={key}>
-                <span className={styles.stepIndex}>{index + 1}</span>
-                <span>{t(`panel.steps.${key}`)}</span>
-              </li>
-            ))}
-          </ol>
-          <div className={styles.formStack}>
+      <div className={hero ? undefined : workspaceStyles.workspace}>
+        <div className={hero ? styles.hero : undefined}>
+          {hero}
+          <section id="calculator" className={styles.board}>
+            <FieldErrorAnnouncement
+              message={baseInvalid ? t("warnings.invalid") : ""}
+            />
+            <h2 className={styles.boardLabel}>{t("panel.title")}</h2>
+            <div className={styles.formStack}>
             <div className={styles.field}>
               <label className={styles.fieldLabel} htmlFor="pz-model">
                 {t("inputs.model.label")}
@@ -324,111 +318,115 @@ export function PowerZonesCalculatorClient({
               </div>
             ) : null}
           </div>
+          <details className={workspaceStyles.guideDisclosure}>
+            <summary className={workspaceStyles.guideSummary}>
+              {t("panel.subtitle")}
+            </summary>
+            <ol className={styles.panelSteps}>
+              {(["reference", "model", "apply"] as const).map((key, index) => (
+                <li key={key}>
+                  <span className={styles.stepIndex}>{index + 1}</span>
+                  <span>{t(`panel.steps.${key}`)}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
-      </div>
+        </div>
 
-      <div className={styles.posterWrap}>
-        <section
+        <div className={styles.posterWrap}>
+        <ToolScorecardShell
           id="result"
-          ref={resultRef}
+          cardRef={resultRef}
           tabIndex={-1}
-          aria-live="polite"
-          aria-labelledby="pz-score-title"
+          ariaLabelledBy="pz-score-title"
+          titleId="pz-score-title"
+          title={t("scorecard.summaryTitle")}
           className={styles.poster}
+          empty={roundedBase == null || !zones}
+          emptyMessage={t("scorecard.empty")}
         >
           <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 id="pz-score-title" className={styles.posterHeading}>
-                {t("scorecard.summaryTitle")}
-              </h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div className={styles.posterMain}>
-              <div>
-                <p className={styles.posterEyebrow}>{referenceLabel}</p>
-                <p
-                  className={styles.posterWatts}
-                  data-wide={roundedBase != null && roundedBase >= 1000}
-                >
-                  <span className={styles.posterNumber}>
-                    {roundedBase ?? "—"}
-                  </span>
-                  {roundedBase == null ? null : (
-                    <span className={styles.posterUnit}>W</span>
-                  )}
-                </p>
-                <p className={styles.posterProtocol}>
-                  {roundedBase == null
-                    ? t("scorecard.empty")
-                    : t("scorecard.context", {
+            {roundedBase != null && zones ? (
+              <>
+                <div className={styles.posterMain}>
+                  <div>
+                    <p className={styles.posterEyebrow}>{referenceLabel}</p>
+                    <p
+                      className={styles.posterWatts}
+                      data-wide={roundedBase >= 1000}
+                    >
+                      <span className={styles.posterNumber}>{roundedBase}</span>
+                      <span className={styles.posterUnit}>W</span>
+                    </p>
+                    <p className={styles.posterProtocol}>
+                      {t("scorecard.context", {
                         reference: referenceLabel,
                         model: POWER_ZONE_MODEL_NAMES[model],
                         count: zoneCount,
                       })}
-                </p>
-                {example && zones ? (
-                  <p className={styles.exampleBadge}>
-                    {t("scorecard.exampleBadge")}
-                  </p>
-                ) : null}
-              </div>
-              <div className={styles.pride}>
-                <p className={styles.posterEyebrow}>
-                  {t("scorecard.modelLabel")}
-                </p>
-                <p className={styles.prideValue}>
-                  {POWER_ZONE_MODEL_NAMES[model]}
-                </p>
-                <p className={styles.modelContext}>
-                  {t(
-                    `sports.${model === "COGGAN" || model === "FRIEL" ? "cycling" : "running"}`,
-                  )}{" "}
-                  · {t("scorecard.zoneCount", { count: zoneCount })}
-                </p>
-              </div>
-            </div>
-            <div className={styles.posterZones}>
-              <table className={styles.zoneTable}>
-                <caption className="sr-only">
-                  {t("scorecard.tableCaption")}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("table.zone")}</th>
-                    <th scope="col">{t("table.name")}</th>
-                    <th scope="col">{t("table.power")}</th>
-                    <th scope="col">{t("table.percent")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {zones ? (
-                    zones.map((zone) => (
-                      <tr key={zone.order} data-zone={`z${zone.order}`}>
-                        <th scope="row">
-                          <span className={styles.zoneCode}>Z{zone.order}</span>
-                        </th>
-                        <td>{zoneName(zone.order)}</td>
-                        <td className={styles.zoneFigure}>{zone.wattLabel}</td>
-                        <td className={styles.zonePercent}>
-                          {zone.percentLabel}
-                        </td>
+                    </p>
+                    {example ? (
+                      <p className={styles.exampleBadge}>
+                        {t("scorecard.exampleBadge")}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className={styles.pride}>
+                    <p className={styles.posterEyebrow}>
+                      {t("scorecard.modelLabel")}
+                    </p>
+                    <p className={styles.prideValue}>
+                      {POWER_ZONE_MODEL_NAMES[model]}
+                    </p>
+                    <p className={styles.modelContext}>
+                      {t(
+                        `sports.${model === "COGGAN" || model === "FRIEL" ? "cycling" : "running"}`,
+                      )}{" "}
+                      · {t("scorecard.zoneCount", { count: zoneCount })}
+                    </p>
+                  </div>
+                </div>
+                <div className={styles.posterZones}>
+                  <table className={styles.zoneTable}>
+                    <caption className="sr-only">
+                      {t("scorecard.tableCaption")}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("table.zone")}</th>
+                        <th scope="col">{t("table.name")}</th>
+                        <th scope="col">{t("table.power")}</th>
+                        <th scope="col">{t("table.percent")}</th>
                       </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td className={styles.zoneEmpty} colSpan={4}>
-                        {t("table.empty")}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-              <p className={styles.zoneCaption}>
-                {t(`scorecard.caption.${model.toLowerCase()}`)}
-              </p>
-            </div>
+                    </thead>
+                    <tbody>
+                      {zones.map((zone) => (
+                        <tr key={zone.order} data-zone={`z${zone.order}`}>
+                          <th scope="row">
+                            <span className={styles.zoneCode}>
+                              Z{zone.order}
+                            </span>
+                          </th>
+                          <td>{zoneName(zone.order)}</td>
+                          <td className={styles.zoneFigure}>
+                            {zone.wattLabel}
+                          </td>
+                          <td className={styles.zonePercent}>
+                            {zone.percentLabel}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className={styles.zoneCaption}>
+                    {t(`scorecard.caption.${model.toLowerCase()}`)}
+                  </p>
+                </div>
+              </>
+            ) : null}
           </div>
-        </section>
+        </ToolScorecardShell>
         <ToolResultActions
           className="pz-share-actions"
           leading={
@@ -481,6 +479,7 @@ export function PowerZonesCalculatorClient({
             {t("scorecard.shareError")}
           </p>
         ) : null}
+      </div>
       </div>
       {methods}
     </>

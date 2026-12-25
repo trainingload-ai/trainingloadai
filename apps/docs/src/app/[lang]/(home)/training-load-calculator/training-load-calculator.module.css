@@ -30,9 +30,23 @@
 }
 
 .shell {
+  position: relative;
+  z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(2.75rem, 5vw, 4.5rem) 1.25rem 4.5rem;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+}
+
+.heroSolo {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(input, select, textarea) {
+    font-size: max(1rem, 1em);
+  }
 }
 
 .stack {
@@ -60,22 +74,6 @@
   text-transform: uppercase;
 }
 
-.heroTitle {
-  max-width: 11ch;
-  margin-top: 0.85rem;
-  font-size: clamp(2.65rem, 5.4vw, 4.25rem);
-  font-weight: 700;
-  letter-spacing: -0.04em !important;
-  line-height: 1.02;
-  text-wrap: balance;
-  font-family: var(--tl-font-display);
-}
-
-.heroTitle::after {
-  display: none;
-}
-
-.heroSubtitle,
 .teachingNote,
 .sectionBody,
 .note,
@@ -83,14 +81,6 @@
   color: var(--tl-muted);
   font-size: 1rem;
   line-height: 1.7;
-}
-
-.heroSubtitle {
-  max-width: 38rem;
-  margin-top: 1.35rem;
-  color: var(--tl-muted);
-  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
-  font-weight: 450;
 }
 
 .proofList {
@@ -189,10 +179,7 @@
 }
 
 .board {
-  border: 0;
-  border-radius: var(--tl-radius);
-  background: var(--secondary);
-  padding: clamp(1.35rem, 2.4vw, 1.85rem);
+  composes: board from "../../../../components/calculators/tool-workspace.module.css";
   scroll-margin-top: 6.5rem;
 }
 
@@ -243,14 +230,32 @@
 
 .input {
   width: 100%;
-  height: 2.5rem;
-  border: 1px solid var(--tl-line-strong);
-  border-radius: var(--tl-radius-xs);
-  background: var(--tl-canvas);
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
   padding: 0 0.75rem;
-  color: inherit;
+  color: var(--foreground);
+  box-shadow: none;
   font: inherit;
   font-variant-numeric: tabular-nums;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.input:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--card));
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
 }
 
 .dayTableWrap {
@@ -283,9 +288,10 @@
 }
 
 .dayInput {
-  width: 4.6rem;
-  height: 2rem;
-  padding-inline: 0.5rem;
+  width: 4.8rem;
+  min-height: 2.25rem;
+  height: auto;
+  padding-inline: 0.55rem;
 }
 
 .posterWrap {
@@ -297,100 +303,64 @@
 }
 
 .poster {
-  composes: theme from "../../../../components/tool-scorecard.module.css";
-  position: relative;
-  width: 100%;
+  composes: surface from "../../../../components/tool-scorecard.module.css";
+  min-width: 0;
   max-width: 900px;
   scroll-margin-top: 8rem;
-  border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--score-bg, var(--card));
-  color: var(--score-paper);
-  box-shadow: none;
 }
 
 .posterSheet {
-  background-image:
-    linear-gradient(var(--score-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--score-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-.posterBrand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3rem;
-  border-bottom: 2px solid var(--score-line-strong, var(--border));
-  background: var(--score-bg, var(--card));
-  padding: 0.5rem 1.2rem;
-  gap: 1rem;
-}
-
-.posterHeading {
-  composes: title from "../../../../components/tool-scorecard.module.css";
-}
-
-.posterMark {
-  color: var(--score-paper);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background-image: none;
 }
 
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  padding: 0 1.5rem 1.2rem;
+  gap: var(--tl-space-three);
+  padding: var(--tl-space-one) var(--tl-space-five) var(--tl-space-four);
 }
 
 .metric {
-  min-width: 0;
-  padding: 0 0.85rem;
-  border-left: 1px solid var(--score-line, var(--border));
+  composes: subcard from "../../../../components/tool-scorecard.module.css";
+  padding: var(--tl-space-three) var(--tl-space-four);
 }
 
 .metric:first-child {
   border-left: 0;
-  padding-left: 0;
+  padding-left: var(--tl-space-four);
 }
 
 .metricLabel {
-  color: var(--score-muted, var(--muted-foreground));
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  composes: eyebrow from "../../../../components/tool-scorecard.module.css";
 }
 
 .metricValue {
-  margin-top: 0.35rem;
-  font-size: clamp(2.4rem, 6vw, 4.4rem);
-  font-style: italic;
-  font-weight: 900;
+  margin-top: 0.3rem;
+  font-family: var(--tl-font-display);
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-style: normal;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.06em;
-  line-height: 0.95;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .metric[data-metric="ctl"] .metricValue {
-  color: var(--score-green);
+  color: var(--chart-fitness);
 }
 
 .metric[data-metric="atl"] .metricValue {
-  color: var(--score-yellow);
+  color: var(--chart-fatigue);
 }
 
 .metric[data-metric="tsb"] .metricValue {
-  color: var(--score-coral);
+  color: var(--chart-danger);
 }
 
 .metricHint {
-  margin-top: 0.45rem;
-  color: var(--score-muted, var(--muted-foreground));
-  font-size: 0.72rem;
+  margin-top: 0.35rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -398,29 +368,33 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem 1.2rem;
-  padding: 0 1.5rem 1.3rem;
+  gap: var(--tl-space-two) var(--tl-space-four);
+  padding: 0 var(--tl-space-five) var(--tl-space-four);
 }
 
 .band {
-  display: inline-block;
-  border: 2px solid var(--score-paper);
-  padding: 0.35rem 0.7rem;
-  background: var(--score-fill-coral);
-  color: #17201c;
-  box-shadow: 3px 3px 0 var(--score-paper);
-  font-size: 0.95rem;
-  font-weight: 850;
-  line-height: 1.2;
-  transform: rotate(-1deg);
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: var(--tl-radius-full);
+  padding: 0.28rem 0.75rem;
+  background: var(--destructive-soft);
+  color: var(--destructive);
+  box-shadow: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  transform: none;
 }
 
 .band[data-band="maintaining"] {
-  background: var(--score-fill-yellow);
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .band[data-band="freshening"] {
-  background: var(--score-fill-green);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .delta,
@@ -433,10 +407,9 @@
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.35rem;
+  gap: var(--tl-space-two);
   margin: 0;
-
-  padding: 0.5rem 1.5rem 1rem;
+  padding: var(--tl-space-two) var(--tl-space-five) var(--tl-space-four);
   list-style: none;
   background: var(--score-panel, var(--secondary));
 }
@@ -464,7 +437,7 @@
 
 .formulaEcho,
 .disclaimer {
-  padding: 0 1.5rem 1.15rem;
+  padding: 0 var(--tl-space-five) var(--tl-space-four);
   background: var(--score-panel, var(--secondary));
   color: var(--score-muted, var(--muted-foreground));
   font-size: 0.78rem;
@@ -665,33 +638,18 @@
     justify-self: start;
   }
 
-  .heroTitle {
-    font-size: clamp(2.7rem, 13vw, 3.6rem);
-  }
-
   .metrics {
-    padding-inline: 1rem;
+    padding-inline: var(--tl-space-card);
+    gap: var(--tl-space-two);
   }
   .metric {
-    padding-inline: 0.5rem;
+    padding: var(--tl-space-three) var(--tl-space-two);
   }
   .metricValue {
-    font-size: clamp(1.9rem, 8vw, 3rem);
+    font-size: clamp(1.45rem, 6.5vw, 2rem);
   }
   .metricHint {
-    font-size: 0.65rem;
-  }
-  .posterBrand {
-    min-height: 4rem;
-    align-items: flex-end;
-  }
-  .posterMark {
-    font-size: 0.65rem;
-  }
-  .board {
-    padding: 1.1rem;
-    border: 0;
-    background: var(--secondary);
+    font-size: 0.7rem;
   }
   .dayInput {
     width: 3.8rem;
@@ -701,8 +659,20 @@
     padding-inline: 0.2rem;
     font-size: 0.72rem;
   }
-  .heroTitle {
-    max-width: 8ch;
+}
+
+@media (max-width: 480px) {
+  .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0.5rem 1rem 1rem;
+  }
+  .metrics {
+    padding-inline: 1rem;
+  }
+  .posterMeta,
+  .formulaEcho,
+  .disclaimer {
+    padding-inline: 1rem;
   }
 }
 
@@ -863,6 +833,21 @@
     height: 210px;
   }
 }
+@media (max-width: 480px) {
+  .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0.5rem 1rem 1rem;
+  }
+  .metrics {
+    padding-inline: 1rem;
+  }
+  .posterMeta,
+  .formulaEcho,
+  .disclaimer {
+    padding-inline: 1rem;
+  }
+}
+
 @media print {
   .poster {
     break-inside: avoid;

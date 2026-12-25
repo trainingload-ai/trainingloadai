@@ -41,58 +41,6 @@ export function ToolPageMain({
   );
 }
 
-export function ToolHero({
-  badge,
-  title,
-  subtitle,
-  primary,
-  secondary,
-  visual,
-  children,
-}: {
-  badge: string;
-  title: string;
-  subtitle: string;
-  primary?: ToolRelatedLink;
-  secondary?: ToolRelatedLink;
-  visual?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <header className={cn(styles.hero, visual && styles.split)}>
-      <div className={styles.intro}>
-        <p className={styles.kicker}>{badge}</p>
-        <h1>{title}</h1>
-        <p className={styles.subtitle}>{subtitle}</p>
-        {(primary || secondary) && (
-          <div className={styles.actions}>
-            {[primary, secondary].map((link, index) =>
-              link ? (
-                <TrackedLink
-                  key={link.href}
-                  href={link.href}
-                  className={cn(styles.button, index === 0 && styles.primary)}
-                  eventName="marketing_cta_clicked"
-                  eventProperties={{
-                    href: link.href,
-                    label: link.label,
-                    location: "tool_hero",
-                  }}
-                >
-                  {link.label}
-                  {index === 0 && <ArrowRight className="size-4" aria-hidden />}
-                </TrackedLink>
-              ) : null,
-            )}
-          </div>
-        )}
-        {children}
-      </div>
-      {visual && <div className={styles.heroVisual}>{visual}</div>}
-    </header>
-  );
-}
-
 export function ToolJumpNav({ links }: { links: ToolJumpLink[] }) {
   if (links.length === 0) return null;
 

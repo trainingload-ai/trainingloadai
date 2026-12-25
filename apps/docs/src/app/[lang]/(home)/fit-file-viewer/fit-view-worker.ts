@@ -8,7 +8,9 @@ import {
   type ProfileMesg,
 } from "@garmin/fitsdk";
 import type {
+  ChartRange,
   FitFieldDescriptor,
+  FitExportFormat,
   FitFileHeader,
   FitFileIdentity,
   FitFileSummary,
@@ -20,7 +22,12 @@ import type {
   FitWorkerRequest,
   FitWorkerResponse,
 } from "./fit-view-model";
-import { buildFitVisualization } from "./fit-visualization-model";
+import {
+  buildChartWindow,
+  buildFitVisualization,
+} from "./fit-visualization-model";
+
+import { availableTrackFormats, exportTrack } from "./fit-track-export";
 
 const worker =
   typeof self === "undefined"
@@ -173,12 +180,32 @@ function describeField(group: string, key: string): FitFieldDescriptor {
   };
 }
 
-function collectFields(group: string, rows: FitMessage[]) {
+// Preserve the SDK's nested messages for JSON. Only tabular views expand
+// developer fields, keyed by SDK description ID (names need not be unique).
+function tabularRow(row: FitMessage) {
+  if (!row.developerFields || typeof row.developerFields !== "object")
+    return row;
+  const { developerFields, ...flat } = row;
+  for (const [id, value] of Object.entries(developerFields))
+    flat["developerFields." + id] = value;
+  return flat;
+}
+
+function collectFields(
+  group: string,
+  rows: FitMessage[],
+  descriptions = new Map<string, FitFieldDescriptor>(),
+) {
   const fields = new Set<string>();
   for (const row of rows) {
-    for (const field of Object.keys(row)) fields.add(field);
+    const flat = tabularRow(row);
+    for (const key of Object.keys(flat)) {
+      fields.add(key);
+    }
   }
-  return [...fields].map((field) => describeField(group, field));
+  return [...fields].map(
+    (key) => descriptions.get(key) ?? describeField(group, key),
+  );
 }
 
 function groupFields(group: string, fallbackRows: FitMessage[]) {
@@ -268,18 +295,19 @@ function buildSummary(): FitFileSummary {
   const session = firstMessage("sessionMesgs") ?? {};
   const activity = firstMessage("activityMesgs") ?? {};
   return {
-    startedAt: scalarString(session.startTime ?? activity.timestamp),
-    elapsedSeconds: scalarNumber(
-      session.totalElapsedTime ?? activity.totalTimerTime,
+    startedAt: scalarString(
+      session.startTime ?? groupRows("recordMesgs")[0]?.timestamp,
     ),
+    elapsedSeconds: scalarNumber(session.totalElapsedTime),
     timerSeconds: scalarNumber(
-      session.totalTimerTime ?? activity.totalTimerTime,
+      session.totalTimerTime ??
+        (groupRows("sessionMesgs").length <= 1
+          ? activity.totalTimerTime
+          : null),
     ),
     distanceMeters: scalarNumber(session.totalDistance),
     totalAscentMeters: scalarNumber(session.totalAscent),
-    averageSpeedMps: scalarNumber(
-      session.enhancedAvgSpeed ?? session.avgSpeed,
-    ),
+    averageSpeedMps: scalarNumber(session.enhancedAvgSpeed ?? session.avgSpeed),
     calories: scalarNumber(session.totalCalories),
     averageHeartRate: scalarNumber(session.avgHeartRate),
     maxHeartRate: scalarNumber(session.maxHeartRate),
@@ -304,14 +332,22 @@ function parseFile(
 
   const integrityPassed = decoder.checkIntegrity();
   let definitionCount = 0;
-  let developerFieldCount = 0;
+  const descriptions = new Map<string, FitFieldDescriptor>();
   const decoded = decoder.read({
     includeUnknownData: true,
     mesgDefinitionListener: () => {
       definitionCount += 1;
     },
-    fieldDescriptionListener: () => {
-      developerFieldCount += 1;
+    fieldDescriptionListener: (id, _, description) => {
+      const key = "developerFields." + id;
+      descriptions.set(key, {
+        key,
+        number: id,
+        source: "developer",
+        type: null,
+        label: scalarString(description.fieldName) || undefined,
+        units: scalarString(description.units),
+      });
     },
   });
 
@@ -333,7 +369,7 @@ function parseFile(
       messageNumber: profileMessage?.num ?? rawMessageNumber,
       profileDefined: profileMessage != null,
       count: rows.length,
-      fields: collectFields(key, rows),
+      fields: collectFields(key, rows, descriptions),
     });
   }
   groups.sort(compareGroups);
@@ -342,19 +378,26 @@ function parseFile(
     error instanceof Error ? error.message : String(error),
   );
   const totalMessages = groups.reduce((total, group) => total + group.count, 0);
+  if (!totalMessages) throw new Error("NO_MESSAGES");
+  const identity = buildIdentity();
+  const summary = buildSummary();
   const model: FitViewModel = {
     fileName,
     fileSize,
     header: parseHeader(bytes),
-    identity: buildIdentity(),
-    summary: buildSummary(),
-    visualization: buildFitVisualization(groupRows("recordMesgs")),
+    identity,
+    summary,
+    formats: availableTrackFormats(groupRows("recordMesgs"), identity, summary),
+    visualization: buildFitVisualization(
+      groupRows("recordMesgs"),
+      groupRows("eventMesgs"),
+    ),
     diagnostics: {
       isFit,
       integrityPassed,
       decoderErrors,
       definitionCount,
-      developerFieldCount,
+      developerFieldCount: descriptions.size,
       totalMessages,
       decodedWith: "Garmin FIT JavaScript SDK",
       sdkProfileVersion: `${Profile.version.major}.${Profile.version.minor}.${Profile.version.patch}`,
@@ -393,11 +436,13 @@ function getPage(
     (field) => includeUnknownData || field.source !== "unknown",
   );
   const filtered = normalizedQuery
-    ? allRows.filter((row) => messageMatches(row, normalizedQuery, fields))
+    ? allRows.filter((row) =>
+        messageMatches(tabularRow(row), normalizedQuery, fields),
+      )
     : allRows;
   const safePage = Math.max(1, page);
   const start = (safePage - 1) * pageSize;
-  const rows = filtered.slice(start, start + pageSize);
+  const rows = filtered.slice(start, start + pageSize).map(tabularRow);
   return {
     group,
     query,
@@ -416,13 +461,13 @@ function csvCell(value: FitValue | undefined) {
       : typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
-  if (typeof value === "string" && /^[=+\-@]/.test(text)) {
+  if (typeof value === "string" && /^(?:[\t\r\n]|\s*[=+\-@])/.test(text)) {
     text = `'${text}`;
   }
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-function exportData(format: "csv" | "json", group?: string) {
+function exportData(format: FitExportFormat, group?: string) {
   if (!currentModel) throw new Error("NO_FILE");
   const baseName = currentModel.fileName.replace(/\.fit$/i, "") || "fit-file";
   if (format === "json") {
@@ -434,20 +479,39 @@ function exportData(format: "csv" | "json", group?: string) {
     };
   }
 
+  if (format === "gpx" || format === "tcx") {
+    if (!currentModel.formats[format]) throw new Error("UNAVAILABLE");
+    return exportTrack(
+      format,
+      baseName,
+      groupRows("recordMesgs"),
+      currentModel,
+    );
+  }
   if (!group || !currentMessages.has(group)) throw new Error("NO_GROUP");
   const rows = groupRows(group);
   const fields = groupFields(group, rows);
+  if (!fields.length) throw new Error("NO_FIELDS");
   const lines = [
     fields.map((field) => csvCell(field.key)).join(","),
-    ...rows.map((row) =>
-      fields.map((field) => csvCell(row[field.key])).join(","),
-    ),
+    ...rows.map((row) => {
+      const flat = tabularRow(row);
+      return fields.map((field) => csvCell(flat[field.key])).join(",");
+    }),
   ];
   return {
-    content: `\uFEFF${lines.join("\n")}`,
+    content: `\uFEFF${lines.join("\r\n")}`,
     mimeType: "text/csv;charset=utf-8",
     fileName: `${baseName}.${group.replace(/Mesgs$/, "")}.csv`,
   };
+}
+
+function getChartWindow(range: ChartRange) {
+  return buildChartWindow(
+    groupRows("recordMesgs"),
+    groupRows("eventMesgs"),
+    range,
+  );
 }
 
 worker?.addEventListener("message", (event: MessageEvent<FitWorkerRequest>) => {
@@ -460,6 +524,14 @@ worker?.addEventListener("message", (event: MessageEvent<FitWorkerRequest>) => {
         request.buffer,
       );
       post({ id: request.id, type: "parsed", model });
+      return;
+    }
+    if (request.type === "chart") {
+      post({
+        id: request.id,
+        type: "chart",
+        points: getChartWindow(request.range),
+      });
       return;
     }
     if (request.type === "page") {
@@ -476,10 +548,15 @@ worker?.addEventListener("message", (event: MessageEvent<FitWorkerRequest>) => {
       });
       return;
     }
+    const { content, mimeType, fileName } = exportData(
+      request.format,
+      request.group,
+    );
     post({
       id: request.id,
       type: "export",
-      ...exportData(request.format, request.group),
+      fileName,
+      blob: new Blob([content], { type: mimeType }),
     });
   } catch (error) {
     post({
@@ -492,6 +569,7 @@ worker?.addEventListener("message", (event: MessageEvent<FitWorkerRequest>) => {
 
 export {
   exportData as exportFitDataForTest,
+  getChartWindow as getChartWindowForTest,
   getPage as getFitPageForTest,
   describeField as describeFitFieldForTest,
   parseFile as parseFitFileForTest,

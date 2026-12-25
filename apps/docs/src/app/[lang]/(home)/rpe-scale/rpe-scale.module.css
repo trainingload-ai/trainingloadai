@@ -1,4 +1,5 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   min-height: 100vh;
   overflow-x: clip;
   background: var(--background);
@@ -6,9 +7,11 @@
 }
 
 .shell {
+  position: relative;
+  z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -19,7 +22,7 @@
 
 .stack {
   display: grid;
-  gap: clamp(2rem, 4vw, 3.25rem);
+  gap: clamp(1.75rem, 3.5vw, 3rem);
   min-width: 0;
 }
 
@@ -27,74 +30,12 @@
   min-width: 0;
 }
 
-/* Above-the-fold hero + compact Featured Snippet strip */
-.hero {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 0.6rem;
-  max-width: 52rem;
-  margin-inline: auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.breadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.eyebrow {
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--brand-text);
-}
-
-.heroTitle {
-  font-family: var(--tl-font-display);
-  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-.heroSubtitle {
-  max-width: 44rem;
-  margin-inline: auto;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-  line-height: 1.48;
-  text-wrap: pretty;
-}
-
 .meaningBox {
   display: grid;
   gap: 0.25rem;
   width: 100%;
   max-width: 52rem;
-  margin-top: 0.15rem;
+  margin-inline: auto;
   padding: 0.65rem 0.95rem;
   border: 0;
   border-radius: var(--tl-radius-control);
@@ -111,15 +52,11 @@
 
 @media (max-width: 640px) {
   .shell {
-    padding: 0.85rem 0.9rem 3.5rem;
+    padding: 0.5rem 0.9rem 3.5rem;
   }
 
   .stack {
     gap: 1.15rem;
-  }
-
-  .hero {
-    gap: 0.35rem;
   }
 
   .meaningBox {
@@ -129,6 +66,10 @@
   .meaningBoxText {
     font-size: 0.8rem;
     line-height: 1.42;
+  }
+
+  .workbench button {
+    min-block-size: 2.75rem;
   }
 }
 
@@ -234,7 +175,7 @@
 
   appearance: none;
   inline-size: 100%;
-  block-size: 2.5rem;
+  block-size: 2.75rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1164,9 +1105,19 @@ a.tonalRowItem:focus-visible {
   color: var(--muted-foreground);
 }
 
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   .panel,
-  .breadcrumb,
   .tocSticky,
   .resultActions,
   .downloadLink {

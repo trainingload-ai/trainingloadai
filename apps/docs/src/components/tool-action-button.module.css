@@ -76,7 +76,7 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 639px), (pointer: coarse) {
   .button[data-slot="tool-action"] {
     min-block-size: 2.75rem;
     min-inline-size: 2.75rem;

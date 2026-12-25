@@ -44,6 +44,10 @@ export async function generateConverterDirectionMetadata(
     locale: lang,
     namespace: "converterDirections",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const direction = buildConverterDirection(
     slug,
     t.raw("copy") as ConverterDirectionCopy,
@@ -93,6 +97,10 @@ export async function loadConverterDirectionPageData(
   const t = await getTranslations({
     locale: lang,
     namespace: "converterDirections",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const directionCopy = t.raw("copy") as ConverterDirectionCopy;
   const direction = buildConverterDirection(slug, directionCopy);
@@ -156,7 +164,13 @@ export async function loadConverterDirectionPageData(
     }),
   ]);
 
-  return { direction, relatedDirections, jsonLd };
+  return {
+    direction,
+    relatedDirections,
+    jsonLd,
+    expandLabel: tIntro("expand"),
+    collapseLabel: tIntro("collapse"),
+  };
 }
 
 export async function ConverterDirectionPage({
@@ -167,7 +181,7 @@ export async function ConverterDirectionPage({
   slug: string;
 }) {
   const { lang } = await params;
-  const { direction, relatedDirections, jsonLd } =
+  const { direction, relatedDirections, jsonLd, expandLabel, collapseLabel } =
     await loadConverterDirectionPageData(lang, slug);
 
   let timelessGpxCopy: TimelessGpxCopy | undefined;
@@ -201,6 +215,8 @@ export async function ConverterDirectionPage({
         relatedDirections={relatedDirections}
         lang={lang}
         timelessGpxCopy={timelessGpxCopy}
+        expandLabel={expandLabel}
+        collapseLabel={collapseLabel}
       />
     </>
   );

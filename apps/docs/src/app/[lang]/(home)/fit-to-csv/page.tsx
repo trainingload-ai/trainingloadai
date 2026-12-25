@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ShieldCheck } from "lucide-react";
 import type messages from "../../../../../../../packages/messages/docs/en.json";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -47,6 +47,10 @@ export async function generateMetadata({
   const t = await getTranslations({
     locale: "en",
     namespace: "fitToCsv",
+  });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
   });
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${FIT_TO_CSV_PATH}`;
@@ -98,6 +102,10 @@ export default async function FitToCsvPage() {
     locale: "en",
     namespace: "fitToCsv",
   });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
   const page = t.raw("page") as FitToCsvPageMessages;
   const jsonLdFeatures = t.raw("jsonLd.features") as string[];
   const siteUrl = getSiteUrl();
@@ -147,30 +155,23 @@ export default async function FitToCsvPage() {
   return (
     <div className={styles.page}>
       <JsonLd id="fit-to-csv-structured-data" data={structuredData} />
+      <TopographicPageHero
+        badge={page.breadcrumb.tools}
+        title={page.title}
+        subtitle={page.subtitle}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className={styles.privacyBar}>
+          <ShieldCheck
+            aria-hidden="true"
+            className={`size-4 ${styles.privacyIcon}`}
+          />
+          <span>{page.privacyBadge}</span>
+        </div>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={page.breadcrumb.aria}
-              className={styles.breadcrumb}
-            >
-              <Link href="/">{page.breadcrumb.home}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{page.breadcrumb.tools}</Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{page.title}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{page.title}</h1>
-            <p className={styles.heroSubtitle}>{page.subtitle}</p>
-            <div className={styles.privacyBar}>
-              <ShieldCheck
-                aria-hidden="true"
-                className={`size-4 ${styles.privacyIcon}`}
-              />
-              <span>{page.privacyBadge}</span>
-            </div>
-          </header>
-
           <FitToCsvClient />
 
           <section id="exported-fields" className={styles.section}>

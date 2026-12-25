@@ -6,12 +6,20 @@
  * filling 100% edge-to-edge of the upper poster hero region, with soft atmospheric
  * scrims so typography stays crisp over any mountain peak.
  */
+import { withAlpha } from "@trainingloadai/design-tokens/colors";
 import * as THREE from "three";
 import { computeCameraFraming } from "./camera";
+import {
+  buildElevationProfileModel,
+  resolveElevationProfilePalette,
+  type ElevationGradientTone,
+  type ElevationProfileModel,
+} from "./elevation-profile";
+import { formatDistanceM, formatElevationM } from "./format";
 import { computeRouteMetricScale } from "./metrics";
 import { projectTrackToLocal, trimTrackForPrivacy } from "./projection";
 import { buildRouteTerrainScene } from "./scene-builder";
-import { hexToRgbTuple, resolveRouteStudioTheme } from "./themes";
+import { resolveRouteStudioTheme } from "./themes";
 import type {
   LiveCameraSnapshot,
   PosterAspectRatio,
@@ -61,7 +69,7 @@ export type RenderPosterOptions = {
   privacyTrimMeters: number;
   title: string;
   subtitle: string;
-  stats: PosterStatDisplay[];
+  stats?: PosterStatDisplay[];
   labels: PosterLegendLabels;
   lang: string;
   /** Scale down for fast modal previews (e.g. 0.42), or 1 for full high-res PNG export. */
@@ -119,9 +127,30 @@ function resolvePosterFonts(): { display: string; ui: string; mono: string } {
   };
 }
 
-function hexWithAlpha(hex: string, alpha: number): string {
-  const [r, g, b] = hexToRgbTuple(hex);
-  return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${alpha})`;
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.arcTo(x + width, y, x + width, y + r, r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+  ctx.lineTo(x + r, y + height);
+  ctx.arcTo(x, y + height, x, y + height - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
 }
 
 function wrapDisplayText(
@@ -152,6 +181,81 @@ function wrapDisplayText(
   return lines.slice(0, maxLines);
 }
 
+/**
+ * Fits displaced 3D route vertices cleanly inside the poster hero's safe margins
+ * (clearing the top title/eyebrow scrim and bottom mist blend) along the camera's
+ * current viewing ray, so default desktop and mobile posters share identical centered framing.
+ */
+export function fitRouteToPosterHero(
+  camera: THREE.PerspectiveCamera,
+  target: THREE.Vector3,
+  vertices: ReadonlyArray<readonly [number, number, number]>,
+  width: number,
+  height: number,
+  isLandscape: boolean,
+): void {
+  if (!vertices.length || width <= 0 || height <= 0) return;
+
+  const back = camera.position.clone().sub(target);
+  if (back.lengthSq() < 1e-8) return;
+  back.normalize();
+
+  const right = new THREE.Vector3().crossVectors(camera.up, back);
+  if (right.lengthSq() < 1e-8) {
+    right.set(1, 0, 0);
+  } else {
+    right.normalize();
+  }
+  const up = new THREE.Vector3().crossVectors(back, right).normalize();
+
+  const aspect = Math.max(0.35, width / Math.max(1, height));
+  const tanHalfV = Math.tan((camera.fov * Math.PI) / 360);
+  const tanHalfH = tanHalfV * aspect;
+
+  const leftPad = isLandscape ? 0.09 : 0.1;
+  const rightPad = isLandscape ? 0.09 : 0.1;
+  const topPad = isLandscape ? 0.25 : 0.22;
+  const bottomPad = isLandscape ? 0.12 : 0.13;
+
+  const xMin = (-1 + 2 * leftPad) * tanHalfH;
+  const xMax = (1 - 2 * rightPad) * tanHalfH;
+  const yMin = (-1 + 2 * bottomPad) * tanHalfV;
+  const yMax = (1 - 2 * topPad) * tanHalfV;
+
+  let left = Infinity;
+  let rightmost = -Infinity;
+  let bottom = Infinity;
+  let top = -Infinity;
+  let maxZ = -Infinity;
+  const v = new THREE.Vector3();
+
+  for (const vertex of vertices) {
+    v.set(vertex[0], vertex[1], vertex[2]).sub(target);
+    const x = v.dot(right);
+    const y = v.dot(up);
+    const z = v.dot(back);
+    left = Math.min(left, x + xMin * z);
+    rightmost = Math.max(rightmost, x + xMax * z);
+    bottom = Math.min(bottom, y + yMin * z);
+    top = Math.max(top, y + yMax * z);
+    if (z > maxZ) maxZ = z;
+  }
+
+  const distance = Math.max(
+    60,
+    maxZ + 20,
+    (rightmost - left) / (xMax - xMin),
+    (top - bottom) / (yMax - yMin),
+  );
+
+  target.addScaledVector(
+    right,
+    (rightmost + left - (xMax + xMin) * distance) / 2,
+  );
+  target.addScaledVector(up, (top + bottom - (yMax + yMin) * distance) / 2);
+  camera.position.copy(target).addScaledVector(back, distance);
+}
+
 function renderFullBleedHeroSnapshot(options: {
   projected: ProjectedTrack;
   heightfield: TerrainHeightfield;
@@ -164,6 +268,7 @@ function renderFullBleedHeroSnapshot(options: {
   width: number;
   height: number;
   scale: number;
+  isLandscape: boolean;
 }): HTMLCanvasElement | null {
   const {
     projected,
@@ -177,6 +282,7 @@ function renderFullBleedHeroSnapshot(options: {
     width,
     height,
     scale,
+    isLandscape,
   } = options;
 
   const metricScale =
@@ -195,7 +301,8 @@ function renderFullBleedHeroSnapshot(options: {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const heroAspect = width / Math.max(1, height);
-  const fov = liveCamera?.fov ?? 36;
+  const useUserCamera = Boolean(liveCamera?.userAdjusted);
+  const fov = useUserCamera && liveCamera ? liveCamera.fov : 36;
   const camera = new THREE.PerspectiveCamera(fov, heroAspect, 0.5, 250_000);
 
   const built = buildRouteTerrainScene({
@@ -212,34 +319,62 @@ function renderFullBleedHeroSnapshot(options: {
     routeLineWidth: Math.max(3.6, Math.round(Math.min(width, height) * 0.0052)),
   });
 
-  if (liveCamera) {
-    // Preserve exact user viewing angle & target, gently pulling back along the same ray
-    // if the poster hero is narrower than the live viewport so the full route stays framed.
+  if (useUserCamera && liveCamera) {
     const [px, py, pz] = liveCamera.position;
     const [tx, ty, tz] = liveCamera.target;
     const dx = px - tx;
     const dy = py - ty;
     const dz = pz - tz;
     const liveDist = Math.max(10, Math.hypot(dx, dy, dz));
-    const liveAspect = Math.max(0.5, liveCamera.aspect);
-    const pullback =
-      heroAspect < liveAspect
-        ? Math.min(1.68, Math.max(1.0, (liveAspect / heroAspect) * 0.84))
-        : 1.0;
+    const heightfieldMismatch =
+      Boolean(liveCamera.heightfieldSource) &&
+      liveCamera.heightfieldSource !== heightfield.source;
 
-    camera.near = Math.max(0.5, liveDist * pullback * 0.002);
-    camera.far = Math.max(
-      liveDist * pullback * 18,
-      projected.terrainBounds.horizontalExtentM * 6,
-    );
     camera.up.set(...liveCamera.up);
-    camera.position.set(
-      tx + dx * pullback,
-      ty + dy * pullback,
-      tz + dz * pullback,
-    );
-    camera.lookAt(tx, ty, tz);
+
+    if (heightfieldMismatch) {
+      // Preserve the user's chosen viewing direction while re-fitting to the newly arrived DEM.
+      const target = new THREE.Vector3(tx, ty, tz);
+      camera.position.set(px, py, pz);
+      fitRouteToPosterHero(
+        camera,
+        target,
+        built.routeWorldPositions,
+        width,
+        height,
+        isLandscape,
+      );
+      const refitDist = Math.max(10, camera.position.distanceTo(target));
+      camera.near = Math.max(0.5, refitDist * 0.002);
+      camera.far = Math.max(
+        refitDist * 18,
+        projected.terrainBounds.horizontalExtentM * 6,
+      );
+      camera.lookAt(target);
+    } else {
+      // Preserve exact user viewing angle & target, gently pulling back along the same ray
+      // if the poster hero is narrower than the live viewport so the full route stays framed.
+      const liveAspect = Math.max(0.5, liveCamera.aspect);
+      const pullback =
+        heroAspect < liveAspect
+          ? Math.min(1.68, Math.max(1.0, (liveAspect / heroAspect) * 0.84))
+          : 1.0;
+
+      camera.near = Math.max(0.5, liveDist * pullback * 0.002);
+      camera.far = Math.max(
+        liveDist * pullback * 18,
+        projected.terrainBounds.horizontalExtentM * 6,
+      );
+      camera.position.set(
+        tx + dx * pullback,
+        ty + dy * pullback,
+        tz + dz * pullback,
+      );
+      camera.lookAt(tx, ty, tz);
+    }
   } else {
+    // Default untouched view (or before DEM upgrade): compute terrain-aware framing
+    // directly for the poster hero and fit actual displaced route vertices into safe margins.
     const framing = computeCameraFraming(
       projected,
       exaggeration,
@@ -248,10 +383,24 @@ function renderFullBleedHeroSnapshot(options: {
       viewMode,
       heightfield,
     );
-    camera.near = framing.near;
-    camera.far = framing.far;
+    const target = new THREE.Vector3(...framing.target);
+    camera.up.set(0, 1, 0);
     camera.position.set(...framing.position);
-    camera.lookAt(...framing.target);
+    fitRouteToPosterHero(
+      camera,
+      target,
+      built.routeWorldPositions,
+      width,
+      height,
+      isLandscape,
+    );
+    const fittedDist = Math.max(10, camera.position.distanceTo(target));
+    camera.near = Math.max(0.5, fittedDist * 0.002);
+    camera.far = Math.max(
+      fittedDist * 18,
+      projected.terrainBounds.horizontalExtentM * 6,
+    );
+    camera.lookAt(target);
   }
 
   camera.updateProjectionMatrix();
@@ -271,107 +420,325 @@ function renderFullBleedHeroSnapshot(options: {
   return snapshot;
 }
 
-function drawElevationSilhouette(
-  ctx: CanvasRenderingContext2D,
-  projected: ProjectedTrack,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  fillColor: string,
-  strokeColor: string,
-  scale: number,
-) {
-  const pts = projected.points;
-  if (pts.length < 2) return;
-  const startDist = pts[0].distanceM;
-  const distSpan = Math.max(1, pts[pts.length - 1].distanceM - startDist);
-  const elevSpan = Math.max(1, projected.elevationRangeM);
+export type PosterLayoutMetrics = {
+  width: number;
+  height: number;
+  pad: number;
+  contentW: number;
+  heroH: number;
+  profileBox: { x: number; y: number; width: number; height: number } | null;
+  footerY: number;
+  footerFontSize: number;
+};
 
-  const coords = pts.map((pt) => {
-    const px = x + ((pt.distanceM - startDist) / distSpan) * width;
-    const py =
-      projected.elevationAvailable && projected.elevationRangeM > 1
-        ? y +
-          height -
-          ((pt.elevationM - projected.minElevationM) / elevSpan) * (height * 0.84) -
-          height * 0.08
-        : y + height * 0.65;
-    return { px, py };
-  });
+export function computePosterLayoutMetrics(options: {
+  aspectRatio: PosterAspectRatio;
+  scale: number;
+  hasElevationProfile: boolean;
+}): PosterLayoutMetrics {
+  const { aspectRatio, scale, hasElevationProfile } = options;
+  const baseDims = POSTER_DIMENSIONS[aspectRatio];
+  const width = Math.round(baseDims.width * scale);
+  const height = Math.round(baseDims.height * scale);
+  const isLandscape = aspectRatio === "16:9";
+  const padRatio = isLandscape ? 0.044 : aspectRatio === "4:5" ? 0.056 : 0.058;
+  const pad = Math.round(Math.min(width, height) * padRatio);
+  const contentW = width - pad * 2;
+  const footerFontSize = Math.round((isLandscape ? 13 : 14) * scale);
+  const footerY = height - pad;
+  const footerTopY = footerY - footerFontSize;
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(coords[0].px, y + height);
-  for (let i = 0; i < coords.length; i += 1) {
-    ctx.lineTo(coords[i].px, coords[i].py);
-  }
-  ctx.lineTo(coords[coords.length - 1].px, y + height);
-  ctx.closePath();
-  ctx.fillStyle = fillColor;
-  ctx.fill();
+  const profTopGap = Math.round((isLandscape ? 8 : 16) * scale);
+  const profBottomGap = Math.round((isLandscape ? 14 : 22) * scale);
 
-  ctx.beginPath();
-  for (let i = 0; i < coords.length; i += 1) {
-    if (i === 0) ctx.moveTo(coords[i].px, coords[i].py);
-    else ctx.lineTo(coords[i].px, coords[i].py);
-  }
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = Math.max(1.5, 2.4 * scale);
-  ctx.lineJoin = "round";
-  ctx.stroke();
-  ctx.restore();
+  const footerBandH = hasElevationProfile
+    ? Math.round(height * (isLandscape ? 0.275 : 0.236))
+    : pad + footerFontSize + Math.round((isLandscape ? 22 : 28) * scale);
+
+  const heroH = Math.max(Math.round(220 * scale), height - footerBandH);
+  const profTop = heroH + profTopGap;
+  const profBottom = footerTopY - profBottomGap;
+  const profHeight = Math.max(0, profBottom - profTop);
+
+  return {
+    width,
+    height,
+    pad,
+    contentW,
+    heroH,
+    profileBox:
+      hasElevationProfile && profHeight > 0
+        ? { x: pad, y: profTop, width: contentW, height: profHeight }
+        : null,
+    footerY,
+    footerFontSize,
+  };
 }
 
-function drawStatsRow(
+function drawPosterElevationProfile(
   ctx: CanvasRenderingContext2D,
-  stats: PosterStatDisplay[],
-  x: number,
-  y: number,
-  width: number,
-  scale: number,
-  colors: {
-    label: string;
-    value: string;
-    ascentAccent: string;
-    divider?: string;
+  profile: ElevationProfileModel,
+  box: { x: number; y: number; width: number; height: number },
+  options: {
+    aspectRatio: PosterAspectRatio;
+    colorScheme: RouteStudioColorScheme;
+    isDark: boolean;
+    posterBgHex: string;
+    titleHex: string;
+    mutedHex: string;
+    fonts: { display: string; ui: string; mono: string };
+    lang: string;
+    scale: number;
   },
-  fonts: { display: string; ui: string; mono: string },
-  isLandscape: boolean,
 ) {
-  const visible = stats.slice(0, 4);
-  if (visible.length === 0) return;
-  const colW = width / visible.length;
-  const labelSize = Math.round((isLandscape ? 14 : 16) * scale);
-  const valSize = Math.round((isLandscape ? 36 : 42) * scale);
+  const {
+    aspectRatio,
+    colorScheme,
+    isDark,
+    posterBgHex,
+    titleHex,
+    mutedHex,
+    fonts,
+    lang,
+    scale,
+  } = options;
+  const isLandscape = aspectRatio === "16:9";
+  const palette = resolveElevationProfilePalette(colorScheme);
+  const toneHex: Record<ElevationGradientTone, string> = {
+    flat: palette.flatHex,
+    uphill: palette.uphillHex,
+    downhill: palette.downhillHex,
+  };
+
+  const axisFontSize = Math.round(
+    (isLandscape ? 17 : aspectRatio === "4:5" ? 21 : 19) * scale,
+  );
+  const axisTopGap = Math.round((isLandscape ? 10 : 14) * scale);
+  const axisH = axisTopGap + Math.round(axisFontSize * 1.2);
+  const plotX = box.x;
+  const plotY = box.y;
+  const plotW = box.width;
+  const plotH = Math.max(Math.round(80 * scale), box.height - axisH);
+
+  const badgeFontSize = Math.round(
+    (isLandscape ? 19 : aspectRatio === "4:5" ? 24 : 21) * scale,
+  );
+  const badgePadX = Math.round((isLandscape ? 8 : 11) * scale);
+  const badgePadY = Math.round((isLandscape ? 4 : 5) * scale);
+  const badgeH = badgeFontSize + badgePadY * 2;
+  const padTop = Math.round((isLandscape ? 4 : 6) * scale);
+  const padBottom = Math.round((isLandscape ? 6 : 8) * scale);
+  const badgeCurveGap = Math.round((isLandscape ? 10 : 14) * scale);
+  const curveTop = plotY + padTop + badgeH + badgeCurveGap;
+  const curveBottom = plotY + plotH - padBottom - badgeH - badgeCurveGap;
+  const curveH = Math.max(Math.round(28 * scale), curveBottom - curveTop);
+
+  const coords = profile.xNorm.map((xNorm, i) => ({
+    x: plotX + clamp(xNorm, 0, 1) * plotW,
+    y: curveTop + clamp(profile.yNorm[i], 0, 1) * curveH,
+  }));
+
+  // 1. Seamless under-curve upward gradient (transparent sky on posterBgHex,
+  //    smoothly rising warm-uphill / cool-downhill tint from bottom up onto the curve)
+  const offW = Math.max(1, Math.ceil(plotW));
+  const offH = Math.max(1, Math.ceil(plotH));
+  const offCanvas = document.createElement("canvas");
+  offCanvas.width = offW;
+  offCanvas.height = offH;
+  const offCtx = offCanvas.getContext("2d");
+
+  if (offCtx) {
+    // Horizontal slope color gradient (smoothed opacity weight so uphill/downhill transitions feel organic)
+    const slopeGrad = offCtx.createLinearGradient(0, 0, offW, 0);
+    for (let i = 0; i < profile.stops.length; i += 1) {
+      const stop = profile.stops[i];
+      const prev = profile.stops[Math.max(0, i - 1)];
+      const next = profile.stops[Math.min(profile.stops.length - 1, i + 1)];
+      const smoothedStrength =
+        (prev.opacity + stop.opacity * 2 + next.opacity) / 4;
+      const intensity =
+        stop.tone === "flat"
+          ? isDark
+            ? 0.36
+            : 0.3
+          : clamp(0.62 + smoothedStrength * 1.15, 0.65, 1);
+      slopeGrad.addColorStop(
+        clamp(stop.offset, 0, 1),
+        withAlpha(toneHex[stop.tone], intensity),
+      );
+    }
+
+    offCtx.beginPath();
+    offCtx.moveTo(coords[0].x - plotX, offH);
+    for (let i = 0; i < coords.length; i += 1) {
+      offCtx.lineTo(coords[i].x - plotX, coords[i].y - plotY);
+    }
+    offCtx.lineTo(coords[coords.length - 1].x - plotX, offH);
+    offCtx.closePath();
+    offCtx.fillStyle = slopeGrad;
+    offCtx.fill();
+
+    // Vertical upward fade: dissolves invisibly at the bottom baseline and rises smoothly onto the curve crest
+    const topTargetY = profile.hasElevationVariation
+      ? Math.max(0, curveTop - plotY)
+      : Math.max(0, curveTop + curveH * 0.5 - plotY);
+    const peakAlpha = profile.hasElevationVariation
+      ? isDark
+        ? 0.64
+        : 0.54
+      : isDark
+        ? 0.34
+        : 0.26;
+
+    const fadeMask = offCtx.createLinearGradient(0, offH, 0, topTargetY);
+    fadeMask.addColorStop(0, withAlpha(titleHex, 0));
+    fadeMask.addColorStop(0.24, withAlpha(titleHex, peakAlpha * 0.22));
+    fadeMask.addColorStop(0.58, withAlpha(titleHex, peakAlpha * 0.62));
+    fadeMask.addColorStop(1, withAlpha(titleHex, peakAlpha));
+
+    offCtx.globalCompositeOperation = "destination-in";
+    offCtx.fillStyle = fadeMask;
+    offCtx.fillRect(0, 0, offW, offH);
+
+    ctx.drawImage(offCanvas, plotX, plotY, plotW, plotH);
+  }
+
+  // Crisp proportional elevation curve directly atop the upward-fading fill
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < coords.length; i += 1) {
+    if (i === 0) ctx.moveTo(coords[i].x, coords[i].y);
+    else ctx.lineTo(coords[i].x, coords[i].y);
+  }
+  ctx.strokeStyle = titleHex;
+  ctx.lineWidth = Math.max(1.6, (isLandscape ? 2.6 : 3.2) * scale);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. High & Low dots + arrow elevation labels (seamless poster-paper backing, dedicated top/bottom safe bands)
+  const dotOuterR = (isLandscape ? 6.8 : 8.5) * scale;
+  const dotInnerR = (isLandscape ? 4.4 : 5.5) * scale;
+  const edgePad = Math.round((isLandscape ? 4 : 6) * scale);
+  const badgeRadius = Math.round(5 * scale);
+
+  const extrema: Array<{
+    index: number;
+    elevationM: number;
+    isLow: boolean;
+  }> = [
+    {
+      index: profile.highIndex,
+      elevationM: profile.highElevationM,
+      isLow: false,
+    },
+  ];
+  if (profile.hasElevationVariation) {
+    extrema.push({
+      index: profile.lowIndex,
+      elevationM: profile.lowElevationM,
+      isLow: true,
+    });
+  }
 
   ctx.save();
-  ctx.textBaseline = "top";
-  for (let i = 0; i < visible.length; i += 1) {
-    const stat = visible[i];
-    const sx =
-      x + i * colW + (colors.divider && i > 0 ? Math.round(16 * scale) : 0);
-    if (colors.divider && i > 0) {
-      ctx.strokeStyle = colors.divider;
-      ctx.lineWidth = Math.max(1.2, 2 * scale);
-      ctx.beginPath();
-      ctx.moveTo(x + i * colW, y - Math.round(4 * scale));
-      ctx.lineTo(x + i * colW, y + labelSize + valSize + Math.round(12 * scale));
-      ctx.stroke();
-    }
-    ctx.fillStyle = colors.label;
-    ctx.font = `600 ${labelSize}px ${fonts.mono}`;
-    ctx.fillText(stat.label.toUpperCase(), sx, y, colW - Math.round(24 * scale));
+  ctx.font = `600 ${badgeFontSize}px ${fonts.ui}`;
+  for (const marker of extrema) {
+    const pt = coords[marker.index];
+    if (!pt) continue;
+    const dotX = clamp(pt.x, plotX + dotOuterR + 1, plotX + plotW - dotOuterR - 1);
+    const dotY = pt.y;
 
-    ctx.fillStyle =
-      stat.key === "ascent" ? colors.ascentAccent : colors.value;
-    ctx.font = `700 ${valSize}px ${fonts.ui}`;
-    ctx.fillText(
-      stat.value,
-      sx,
-      y + labelSize + Math.round(8 * scale),
-      colW - Math.round(24 * scale),
+    // Halo matching poster paper + high-contrast dot
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, dotOuterR, 0, Math.PI * 2);
+    ctx.fillStyle = posterBgHex;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, dotInnerR, 0, Math.PI * 2);
+    ctx.fillStyle = titleHex;
+    ctx.fill();
+
+    // Seamless poster-toned backing keeps >= 10:1 WCAG contrast without a stark box sticker
+    const label = `${marker.isLow ? "↓" : "↑"} ${formatElevationM(marker.elevationM, lang)}`;
+    const textW = ctx.measureText(label).width;
+    const badgeW = Math.min(plotW - edgePad * 2, textW + badgePadX * 2);
+    const badgeX = clamp(
+      dotX - badgeW / 2,
+      plotX + edgePad,
+      plotX + plotW - edgePad - badgeW,
     );
+    const badgeY = marker.isLow
+      ? plotY + plotH - padBottom - badgeH
+      : plotY + padTop;
+
+    drawRoundedRectPath(ctx, badgeX, badgeY, badgeW, badgeH, badgeRadius);
+    ctx.fillStyle = withAlpha(posterBgHex, isDark ? 0.86 : 0.88);
+    ctx.fill();
+
+    ctx.fillStyle = titleHex;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      label,
+      badgeX + badgeW / 2,
+      badgeY + badgeH / 2 + 0.5 * scale,
+      badgeW - badgePadX,
+    );
+  }
+  ctx.restore();
+
+  // 3. Distance axis ticks and units
+  ctx.save();
+  ctx.font = `500 ${axisFontSize}px ${fonts.ui}`;
+  ctx.fillStyle = mutedHex;
+  ctx.textBaseline = "top";
+  const tickY = plotY + plotH + axisTopGap;
+  const minTickGap = Math.round(16 * scale);
+
+  const formattedTicks = profile.ticks.map((tick, idx) => {
+    const text = formatDistanceM(tick.distanceM, lang);
+    const width = ctx.measureText(text).width;
+    const isFirst = idx === 0;
+    const isLast = idx === profile.ticks.length - 1;
+    const anchorX = plotX + tick.ratio * plotW;
+    const left = isFirst ? anchorX : isLast ? anchorX - width : anchorX - width / 2;
+    const right = left + width;
+    const align: CanvasTextAlign = isFirst ? "left" : isLast ? "right" : "center";
+    return { text, anchorX, left, right, align, isFirst, isLast };
+  });
+
+  const lastTick = formattedTicks[formattedTicks.length - 1];
+  let lastDrawnRight = -Infinity;
+  let lastDrawnText = "";
+
+  for (const tick of formattedTicks) {
+    if (tick.isFirst) {
+      ctx.textAlign = tick.align;
+      ctx.fillText(tick.text, tick.anchorX, tickY);
+      lastDrawnRight = tick.right;
+      lastDrawnText = tick.text;
+      continue;
+    }
+    if (tick.isLast) {
+      if (tick.left >= lastDrawnRight + minTickGap * 0.5) {
+        ctx.textAlign = tick.align;
+        ctx.fillText(tick.text, tick.anchorX, tickY);
+      }
+      continue;
+    }
+    const clearsPrev = tick.left >= lastDrawnRight + minTickGap;
+    const clearsLast = tick.right + minTickGap <= lastTick.left;
+    const distinctText =
+      tick.text !== lastDrawnText && tick.text !== lastTick.text;
+    if (clearsPrev && clearsLast && distinctText) {
+      ctx.textAlign = tick.align;
+      ctx.fillText(tick.text, tick.anchorX, tickY);
+      lastDrawnRight = tick.right;
+      lastDrawnText = tick.text;
+    }
   }
   ctx.restore();
 }
@@ -384,14 +751,27 @@ export function renderRoutePosterCanvas(
 ): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
 
-  const baseDims = POSTER_DIMENSIONS[options.aspectRatio];
   const scale = options.scale ?? 1;
-  const width = Math.round(baseDims.width * scale);
-  const height = Math.round(baseDims.height * scale);
   const theme = resolveRouteStudioTheme(options.themeId, options.colorScheme);
   const trimmed = trimTrackForPrivacy(options.track, options.privacyTrimMeters);
   const projected = projectTrackToLocal(trimmed.points, options.origin);
   if (!projected) return null;
+
+  const privacyTrimmed =
+    options.privacyTrimMeters > 0 &&
+    (trimmed.points.length < options.track.points.length ||
+      (trimmed.points[0]?.distanceM ?? 0) >
+        (options.track.points[0]?.distanceM ?? 0));
+  const elevationProfile = buildElevationProfileModel(projected, {
+    rebaseDistanceToZero: privacyTrimmed,
+  });
+
+  const layout = computePosterLayoutMetrics({
+    aspectRatio: options.aspectRatio,
+    scale,
+    hasElevationProfile: Boolean(elevationProfile),
+  });
+  const { width, height, pad, contentW, heroH } = layout;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -401,8 +781,6 @@ export function renderRoutePosterCanvas(
 
   const fonts = resolvePosterFonts();
   const isLandscape = options.aspectRatio === "16:9";
-  const pad = Math.round(Math.min(width, height) * (isLandscape ? 0.052 : 0.062));
-  const contentW = width - pad * 2;
   const displayTitle = (options.title.trim() || options.track.summary.title || "").trim();
   const displaySubtitle = options.subtitle.trim();
 
@@ -411,9 +789,6 @@ export function renderRoutePosterCanvas(
   ctx.fillRect(0, 0, width, height);
 
   // 1. Full-Bleed Upper Hero Region (100% edge-to-edge terrain from live viewpoint!)
-  const footerBandH = Math.round(height * (isLandscape ? 0.28 : 0.255));
-  const heroH = Math.max(220, height - footerBandH);
-
   const heroSnapshot = renderFullBleedHeroSnapshot({
     projected,
     heightfield: options.heightfield,
@@ -426,6 +801,7 @@ export function renderRoutePosterCanvas(
     width,
     height: heroH,
     scale,
+    isLandscape,
   });
 
   if (heroSnapshot) {
@@ -433,19 +809,22 @@ export function renderRoutePosterCanvas(
   }
 
   // 2. Soft Top Atmospheric Scrim (keeps overlaid brand/date/title crisp over any peak)
-  const topScrimH = Math.round(heroH * (isLandscape ? 0.36 : 0.32));
+  const topScrimH = Math.round(heroH * (isLandscape ? 0.34 : 0.3));
   const topGrad = ctx.createLinearGradient(0, 0, 0, topScrimH);
-  topGrad.addColorStop(0, hexWithAlpha(theme.posterBgHex, theme.isDark ? 0.92 : 0.88));
-  topGrad.addColorStop(0.58, hexWithAlpha(theme.posterBgHex, theme.isDark ? 0.56 : 0.5));
-  topGrad.addColorStop(1, hexWithAlpha(theme.posterBgHex, 0));
+  topGrad.addColorStop(0, withAlpha(theme.posterBgHex, theme.isDark ? 0.92 : 0.88));
+  topGrad.addColorStop(0.55, withAlpha(theme.posterBgHex, theme.isDark ? 0.54 : 0.48));
+  topGrad.addColorStop(1, withAlpha(theme.posterBgHex, 0));
   ctx.fillStyle = topGrad;
   ctx.fillRect(0, 0, width, topScrimH);
 
-  // Soft Bottom Mist Blend seamlessly melting terrain into the editorial stats band
-  const bottomScrimH = Math.round(heroH * 0.14);
+  // Multi-stop bottom atmospheric mist seamlessly melting terrain into the elevation chart
+  const bottomScrimH = Math.round(heroH * 0.24);
   const bottomGrad = ctx.createLinearGradient(0, heroH - bottomScrimH, 0, heroH);
-  bottomGrad.addColorStop(0, hexWithAlpha(theme.posterBgHex, 0));
-  bottomGrad.addColorStop(1, hexWithAlpha(theme.posterBgHex, 0.96));
+  bottomGrad.addColorStop(0, withAlpha(theme.posterBgHex, 0));
+  bottomGrad.addColorStop(0.28, withAlpha(theme.posterBgHex, 0.08));
+  bottomGrad.addColorStop(0.58, withAlpha(theme.posterBgHex, 0.38));
+  bottomGrad.addColorStop(0.84, withAlpha(theme.posterBgHex, 0.82));
+  bottomGrad.addColorStop(1, withAlpha(theme.posterBgHex, 1));
   ctx.fillStyle = bottomGrad;
   ctx.fillRect(0, heroH - bottomScrimH, width, bottomScrimH);
 
@@ -453,9 +832,7 @@ export function renderRoutePosterCanvas(
   const frameInset = Math.round(pad * 0.42);
   if (options.themeId === "mangaInk") {
     ctx.save();
-    ctx.fillStyle = theme.isDark
-      ? "rgba(226, 232, 240, 0.1)"
-      : "rgba(17, 19, 24, 0.08)";
+    ctx.fillStyle = withAlpha(theme.posterTitleHex, theme.isDark ? 0.1 : 0.08);
     const dotStep = Math.max(4, Math.round(8 * scale));
     const bandH = Math.round(24 * scale);
     for (let dy = frameInset + dotStep; dy < frameInset + bandH; dy += dotStep) {
@@ -505,61 +882,25 @@ export function renderRoutePosterCanvas(
     );
   }
 
-  // 4. Lower Editorial Band: Horizontal Divider + Stats Row + Elevation Silhouette + Mono Footer
-  const dividerY = heroH;
-  ctx.strokeStyle = theme.posterBorderHex;
-  ctx.lineWidth = Math.max(1.5, (options.themeId === "mangaInk" ? 2.6 : 1.8) * scale);
-  ctx.beginPath();
-  ctx.moveTo(pad, dividerY);
-  ctx.lineTo(width - pad, dividerY);
-  ctx.stroke();
-
-  const statsY = dividerY + Math.round((isLandscape ? 22 : 28) * scale);
-  drawStatsRow(
-    ctx,
-    options.stats,
-    pad,
-    statsY,
-    contentW,
-    scale,
-    {
-      label: theme.posterMutedHex,
-      value: theme.posterTitleHex,
-      ascentAccent: theme.posterAccentHex,
-      divider:
-        options.themeId === "mangaInk"
-          ? hexWithAlpha(theme.posterBorderHex, theme.isDark ? 0.35 : 0.9)
-          : undefined,
-    },
-    fonts,
-    isLandscape,
-  );
-
-  // Elevation silhouette strip
-  const profH = Math.round((isLandscape ? 56 : 82) * scale);
-  const profY = height - pad - profH - Math.round((isLandscape ? 34 : 44) * scale);
-  drawElevationSilhouette(
-    ctx,
-    projected,
-    pad,
-    profY,
-    contentW,
-    profH,
-    options.themeId === "animeCel"
-      ? theme.isDark
-        ? "rgba(126, 164, 166, 0.24)"
-        : "rgba(126, 155, 181, 0.32)"
-      : theme.isDark
-        ? "rgba(226, 232, 240, 0.16)"
-        : "rgba(17, 19, 24, 0.14)",
-    theme.posterTitleHex,
-    scale,
-  );
+  // 4. Lower Band: Seamless Upward-Gradient Elevation Profile + Mono Footer
+  if (elevationProfile && layout.profileBox) {
+    drawPosterElevationProfile(ctx, elevationProfile, layout.profileBox, {
+      aspectRatio: options.aspectRatio,
+      colorScheme: options.colorScheme,
+      isDark: theme.isDark,
+      posterBgHex: theme.posterBgHex,
+      titleHex: theme.posterTitleHex,
+      mutedHex: theme.posterMutedHex,
+      fonts,
+      lang: options.lang,
+      scale,
+    });
+  }
 
   // Crisp monospace footer
-  const footerY = height - pad;
+  const footerY = layout.footerY;
   ctx.fillStyle = theme.posterMutedHex;
-  ctx.font = `500 ${Math.round((isLandscape ? 13 : 14) * scale)}px ${fonts.mono}`;
+  ctx.font = `500 ${layout.footerFontSize}px ${fonts.mono}`;
   ctx.textBaseline = "bottom";
   ctx.fillText(options.labels.elevationScale.toUpperCase(), pad, footerY);
   ctx.textAlign = "right";
@@ -577,7 +918,7 @@ export function renderRoutePosterCanvas(
       height - frameInset * 2,
     );
   } else {
-    ctx.strokeStyle = hexWithAlpha(theme.posterBorderHex, theme.isDark ? 0.55 : 0.35);
+    ctx.strokeStyle = withAlpha(theme.posterBorderHex, theme.isDark ? 0.55 : 0.35);
     ctx.lineWidth = Math.max(1.2, 1.8 * scale);
     ctx.strokeRect(
       frameInset,
@@ -593,11 +934,11 @@ export function renderRoutePosterCanvas(
 export async function downloadPosterCanvasPng(
   canvas: HTMLCanvasElement,
   fileName: string,
-): Promise<void> {
+): Promise<boolean> {
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((result) => resolve(result), "image/png"),
   );
-  if (!blob) return;
+  if (!blob) return false;
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -606,4 +947,5 @@ export async function downloadPosterCanvasPng(
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

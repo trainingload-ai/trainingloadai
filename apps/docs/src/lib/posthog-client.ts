@@ -87,7 +87,36 @@ function isLocalAnalyticsSuppressed() {
   );
 }
 
+function getLocalDevTestConfig(): { token: string; apiHost: string } | null {
+  if (process.env.NODE_ENV === "production") return null;
+  if (typeof window === "undefined") return null;
+  if (
+    typeof window.location?.hostname !== "string" ||
+    !isLocalAnalyticsHostname(window.location.hostname)
+  ) {
+    return null;
+  }
+  const cfg = (
+    window as Window & {
+      __TL_LOCAL_POSTHOG_TEST__?: {
+        enabled?: boolean;
+        token?: string;
+        apiHost?: string;
+      };
+    }
+  ).__TL_LOCAL_POSTHOG_TEST__;
+  if (!cfg?.enabled) return null;
+  if (typeof cfg.token !== "string" || !cfg.token) return null;
+  if (typeof cfg.apiHost !== "string" || !cfg.apiHost.startsWith("/")) {
+    return null;
+  }
+  return { token: cfg.token, apiHost: cfg.apiHost };
+}
+
 export function isPostHogEnabled() {
+  if (getLocalDevTestConfig()) {
+    return isDocsTelemetryEnabled();
+  }
   return (
     process.env.NODE_ENV === "production" &&
     typeof window !== "undefined" &&
@@ -239,9 +268,10 @@ function loadPostHogClient(): Promise<PostHog | null> {
   }
   if (postHogClientPromise) return postHogClientPromise;
 
-  const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  const localTest = getLocalDevTestConfig();
+  const token = localTest?.token ?? process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   const { apiHost, uiHost } = resolvePostHogClientHosts(
-    process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    localTest?.apiHost ?? process.env.NEXT_PUBLIC_POSTHOG_HOST,
   );
 
   // Use the self-contained no-external bundle plus inline exception-autocapture
@@ -272,6 +302,7 @@ function loadPostHogClient(): Promise<PostHog | null> {
         person_profiles: "identified_only",
         cross_subdomain_cookie: true,
         respect_dnt: false,
+        ...(localTest ? { opt_out_useragent_filter: true } : {}),
         before_send: (event) => sanitizeDocsPostHogEvent(event, token),
       });
 

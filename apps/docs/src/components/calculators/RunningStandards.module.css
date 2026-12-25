@@ -12,9 +12,21 @@
 }
 
 .shell {
+  position: relative;
+  z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.2rem, 2.2vw, 1.75rem) 1rem 4.5rem;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input, select) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -41,26 +53,6 @@
   max-width: 58rem;
   margin-inline: auto;
   width: 100%;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -103,7 +95,6 @@
 }
 
 .jumpLinks a:focus-visible,
-.breadcrumb a:focus-visible,
 .inlineLink:focus-visible,
 .relatedLink:focus-visible {
   outline: 2px solid var(--ring);

@@ -9,7 +9,9 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  position: relative;
+  z-index: 10;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
   display: grid;
   gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
@@ -32,26 +34,6 @@
   gap: 0.6rem;
   max-width: 48rem;
   margin-inline: auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -108,7 +90,6 @@
   text-decoration: underline;
 }
 
-.breadcrumb a:focus-visible,
 .jumpLinks a:focus-visible,
 .tabButton:focus-visible,
 .selectControl:focus-visible,
@@ -131,12 +112,17 @@
 /* Borderless tonal calculator container */
 .calculator {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.35rem;
   padding: clamp(1.15rem, 2.5vw, 1.65rem);
   background: var(--surface);
   border: 0;
   border-radius: var(--tl-radius-surface);
   scroll-margin-top: 6rem;
+  min-width: 0;
+}
+
+.calculator > * {
   min-width: 0;
 }
 
@@ -151,8 +137,8 @@
 
 .tablist {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow-x: visible;
   gap: 0.25rem;
   max-inline-size: 100%;
   margin-bottom: -1px;
@@ -160,18 +146,22 @@
 
 .tabButton {
   position: relative;
-  flex: none;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
-  padding: 0.72rem 1.05rem 0.88rem;
+  padding: 0.65rem 0.75rem 0.8rem;
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 650;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
   transition: color 140ms ease;
 }
 
@@ -795,5 +785,15 @@
   .tabButton,
   .selectControl {
     min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
   }
 }
