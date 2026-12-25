@@ -184,6 +184,12 @@ export const memoryProposeUpdateTool: AiToolDef<
     const hasReplacement =
       typeof input.afterMarkdown === 'string' &&
       input.afterMarkdown.trim().length > 0;
+    if (input.operation === 'FORGET' && !hasRemoves && !hasReplacement) {
+      return aiToolError(
+        'FORGET requires removeLines or afterMarkdown for memory.propose_update',
+        'INVALID_INPUT',
+      );
+    }
     if (!hasAdds && !hasRemoves && !hasReplacement) {
       return aiToolError(
         'Provide addLines, removeLines, or afterMarkdown for memory.propose_update',
@@ -211,14 +217,18 @@ export const memoryProposeUpdateTool: AiToolDef<
     let addedLines: string[];
     let removedLines: string[];
 
+    const effectiveAddLines =
+      input.operation === 'FORGET' ? [] : (input.addLines ?? []);
+    const effectiveRemoveLines = input.removeLines ?? [];
+
     if (typeof docs.applyDirectUpdate === 'function') {
       const result = await docs.applyDirectUpdate({
         userId,
         operation: input.operation,
         summary,
         section,
-        addedLines: input.addLines ?? [],
-        removedLines: input.removeLines ?? [],
+        addedLines: effectiveAddLines,
+        removedLines: effectiveRemoveLines,
         afterMarkdown: input.afterMarkdown,
         sourceMessageId,
         sessionId: ctx.sid ?? null,
@@ -239,8 +249,7 @@ export const memoryProposeUpdateTool: AiToolDef<
           const current = await docs.read(userId);
           const beforeMarkdown = current.markdown ?? '';
           const hasLinePatch =
-            (input.addLines?.length ?? 0) > 0 ||
-            (input.removeLines?.length ?? 0) > 0;
+            effectiveAddLines.length > 0 || effectiveRemoveLines.length > 0;
           const rawAfter =
             !hasLinePatch &&
             typeof input.afterMarkdown === 'string' &&
@@ -249,8 +258,8 @@ export const memoryProposeUpdateTool: AiToolDef<
               : applyMemoryLinePatch({
                   beforeMarkdown,
                   section,
-                  addedLines: input.addLines ?? [],
-                  removedLines: input.removeLines ?? [],
+                  addedLines: effectiveAddLines,
+                  removedLines: effectiveRemoveLines,
                 });
           const retainedLines = new Set(
             rawAfter
@@ -305,6 +314,7 @@ export const memoryProposeUpdateTool: AiToolDef<
         }
       }
       if (
+        didApply &&
         sourceMessageId &&
         ctx.prisma?.aiCoachMemoryExtractionJob?.updateMany
       ) {
@@ -333,6 +343,15 @@ export const memoryProposeUpdateTool: AiToolDef<
       removedLines = diffRemoved;
     }
 
+    const instruction =
+      input.operation === 'FORGET'
+        ? applied
+          ? `Removed the requested entry from athlete memory (athlete.md, v${documentVersion}). Do NOT ask the athlete to click "Confirm changes" for this memory update. Naturally mention that it has been removed from their athlete memory and that they can view or edit it anytime on the Athlete Memory page.`
+          : `No matching line was found in athlete memory (athlete.md, v${documentVersion}; no change made). Do NOT claim the entry was removed. If the athlete still wants something removed, inspect the current athlete.md text and retry with exact matching text in removeLines (or an updated afterMarkdown).`
+        : applied
+          ? `Athlete memory (athlete.md) has been updated directly (v${documentVersion}). Do NOT ask the athlete to click "Confirm changes" for this memory update. Naturally mention that it has been saved to their athlete memory and that they can view or edit it anytime on the Athlete Memory page.`
+          : `Athlete memory (athlete.md) already includes this fact (v${documentVersion}; no change needed). Do NOT ask the athlete to click "Confirm changes" for memory.`;
+
     return {
       kind: 'athlete_memory_updated',
       status: applied ? 'APPLIED' : 'NO_OP',
@@ -343,9 +362,7 @@ export const memoryProposeUpdateTool: AiToolDef<
       documentVersion,
       addedLines,
       removedLines,
-      instruction: applied
-        ? `Athlete memory (athlete.md) has been updated directly (v${documentVersion}). Do NOT ask the athlete to click "Confirm changes" for this memory update. Naturally mention that it has been saved to their athlete memory and that they can view or edit it anytime on the Athlete Memory page.`
-        : `Athlete memory (athlete.md) already includes this fact (v${documentVersion}; no change needed). Do NOT ask the athlete to click "Confirm changes" for memory.`,
+      instruction,
     };
   },
 });

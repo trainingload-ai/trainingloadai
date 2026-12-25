@@ -83,6 +83,12 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
       });
     });
 
+    afterEach(async () => {
+      if (userId) {
+        await db.t_user.deleteMany({ where: { id: userId } });
+      }
+    });
+
     afterAll(async () => {
       await db.t_user.deleteMany({ where: { id: { in: users } } });
       await Promise.all([db.$disconnect(), peerDb.$disconnect()]);
@@ -569,6 +575,208 @@ const url = process.env.COACH_FACT_TEST_DATABASE_URL;
       });
       expect(undone2.version).toBe(7);
       expect(undone2.markdown).toBe(baseline.markdown);
+    });
+
+    it('first pure noOp direct update creates no empty v1 document, writes no direct-tool-v1 marker, and does not suppress same-turn background extraction', async () => {
+      const sessionId = `sid-noop-${randomUUID()}`;
+      const msgId = `msg-noop-${randomUUID()}`;
+
+      await db.aiCoachSession.create({
+        data: { userId, id: sessionId },
+      });
+      await db.aiCoachMessage.create({
+        data: {
+          id: msgId,
+          userId,
+          sessionId,
+          role: 'USER',
+          content: 'Forget my old swim rule and remember I run at 6am',
+          sequence: 1,
+        },
+      });
+      const pendingJob = await db.aiCoachMemoryExtractionJob.create({
+        data: {
+          id: `job-noop-${randomUUID()}`,
+          userId,
+          sessionId,
+          sourceMessageId: msgId,
+          policyVersion: 'athlete-document-v1',
+          status: 'PENDING',
+        },
+      });
+
+      // Confirm brand-new user has no document row before the call
+      expect(
+        await db.athleteMemoryDocument.findUnique({ where: { userId } }),
+      ).toBeNull();
+
+      // Pure noOp direct update (e.g. FORGET of a line that does not exist)
+      const noOpRes = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'FORGET',
+        summary: 'Forget nonexistent swim rule',
+        section: 'Preferences and regular constraints',
+        removedLines: ['Never swims on Thursdays'],
+        sourceMessageId: msgId,
+        sessionId,
+      });
+      expect(noOpRes).toMatchObject({
+        applied: false,
+        noOp: true,
+        addedLines: [],
+        removedLines: [],
+      });
+      expect(noOpRes.document.version).toBe(1);
+
+      // Must NOT insert an empty v1 document row
+      expect(
+        await db.athleteMemoryDocument.findUnique({ where: { userId } }),
+      ).toBeNull();
+
+      // Must NOT write a direct-tool-v1 marker or suppress same-turn extraction
+      expect(
+        await db.aiCoachMemoryExtractionJob.findUnique({
+          where: {
+            sourceMessageId_policyVersion: {
+              sourceMessageId: msgId,
+              policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+            },
+          },
+        }),
+      ).toBeNull();
+      expect(
+        (
+          await db.aiCoachMemoryExtractionJob.findUnique({
+            where: { id: pendingJob.id },
+          })
+        )?.status,
+      ).toBe('PENDING');
+      await expect(
+        hasExplicitMemoryProposalForSourceMessage(db, userId, msgId),
+      ).resolves.toBe(false);
+
+      // Same-turn background extraction still runs and persists normally
+      await db.aiCoachMemoryExtractionJob.update({
+        where: { id: pendingJob.id },
+        data: {
+          status: 'RUNNING',
+          leaseOwner: 'pg17-noop-worker',
+          leaseExpiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const bgApplied = await serviceB.apply({
+        userId,
+        expectedVersion: 1,
+        jobId: pendingJob.id,
+        leaseOwner: 'pg17-noop-worker',
+        sourceMessageId: msgId,
+        model: 'pg17-fixture',
+        markdown:
+          '# Athlete memory\n\n## Preferences and regular constraints\n- Runs at 6am',
+        timing: [],
+        lineage: [
+          {
+            text: '# Athlete memory',
+            previousLines: [],
+            usesSourceMessage: true,
+          },
+          {
+            text: '## Preferences and regular constraints',
+            previousLines: [],
+            usesSourceMessage: true,
+          },
+          {
+            text: '- Runs at 6am',
+            previousLines: [],
+            usesSourceMessage: true,
+          },
+        ],
+      });
+      expect(bgApplied.applied).toBe(true);
+      const savedDoc = await serviceA.read(userId);
+      expect(savedDoc.version).toBe(2);
+      expect(savedDoc.markdown).toContain('- Runs at 6am');
+    });
+
+    it('skips an already-RUNNING background extraction job in store.apply() when direct update already applied for the same sourceMessageId', async () => {
+      const sessionId = `sid-running-${randomUUID()}`;
+      const msgId = `msg-running-${randomUUID()}`;
+
+      await db.aiCoachSession.create({
+        data: { userId, id: sessionId },
+      });
+      await db.aiCoachMessage.create({
+        data: {
+          id: msgId,
+          userId,
+          sessionId,
+          role: 'USER',
+          content: 'Remember I prefer trail runs on Sundays',
+          sequence: 1,
+        },
+      });
+      const runningJob = await db.aiCoachMemoryExtractionJob.create({
+        data: {
+          id: `job-running-${randomUUID()}`,
+          userId,
+          sessionId,
+          sourceMessageId: msgId,
+          policyVersion: 'athlete-document-v1',
+          status: 'RUNNING',
+          leaseOwner: 'pg17-inflight-worker',
+          leaseExpiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+
+      // Direct tool net-writes athlete.md while background worker already holds RUNNING lease
+      const directRes = await serviceA.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Prefers Sunday trail runs',
+        section: 'Preferences and regular constraints',
+        addedLines: ['Prefers trail runs on Sundays'],
+        sourceMessageId: msgId,
+        sessionId,
+      });
+      expect(directRes.applied).toBe(true);
+      expect(directRes.document.version).toBe(2);
+
+      // In-flight RUNNING worker tries to apply -> store.apply() must detect direct-tool-v1 marker and skip
+      const bgResult = await serviceB.apply({
+        userId,
+        expectedVersion: 1,
+        jobId: runningJob.id,
+        leaseOwner: 'pg17-inflight-worker',
+        sourceMessageId: msgId,
+        model: 'pg17-fixture',
+        markdown:
+          '# Athlete memory\n\n## Preferences and regular constraints\n- Stale duplicate extraction line',
+        timing: [],
+        lineage: [
+          {
+            text: '- Stale duplicate extraction line',
+            previousLines: [],
+            usesSourceMessage: true,
+          },
+        ],
+      });
+      expect(bgResult.applied).toBe(false);
+
+      const finishedJob = await db.aiCoachMemoryExtractionJob.findUnique({
+        where: { id: runningJob.id },
+      });
+      expect(finishedJob?.status).toBe('SUCCEEDED');
+      expect(finishedJob?.decisionJson).toMatchObject({
+        operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+        sourceMessageId: msgId,
+      });
+
+      const docAfter = await serviceA.read(userId);
+      expect(docAfter.version).toBe(2);
+      expect(docAfter.markdown).toContain('- Prefers trail runs on Sundays');
+      expect(docAfter.markdown).not.toContain(
+        'Stale duplicate extraction line',
+      );
     });
   },
 );
