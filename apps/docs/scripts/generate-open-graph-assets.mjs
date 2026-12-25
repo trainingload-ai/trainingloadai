@@ -651,6 +651,18 @@ const assets = {
     ...enMessages.trackSplitCalculator.og,
     preview: "pace",
   },
+  "carb-loading-calculator": {
+    ...enMessages.carbLoadingCalculator.og,
+    preview: "zones",
+  },
+  "race-weight-calculator": {
+    ...enMessages.raceWeightCalculator.og,
+    preview: "pace",
+  },
+  "sweat-rate-calculator": {
+    ...enMessages.sweatRateCalculator.og,
+    preview: "zones",
+  },
   "altitude-pace-calculator": {
     kicker: "RUNNING TOOL",
     title: ["Altitude Pace", "Calculator"],

@@ -112,6 +112,9 @@ it.each([
   "/rowing-calorie-calculator",
   "/hiking-calorie-calculator",
   "/track-split-calculator",
+  "/carb-loading-calculator",
+  "/race-weight-calculator",
+  "/sweat-rate-calculator",
   "/pace-band-generator",
   "/grade-adjusted-pace-calculator",
 ])(

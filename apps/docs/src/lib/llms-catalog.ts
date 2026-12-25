@@ -698,6 +698,21 @@ export const llmFreeToolPages: LlmToolPage[] = [
     description: en.trackSplitCalculator.metadata.description,
   },
   {
+    title: en.carbLoadingCalculator.catalog.title,
+    path: "/carb-loading-calculator",
+    description: en.carbLoadingCalculator.metadata.description,
+  },
+  {
+    title: en.raceWeightCalculator.catalog.title,
+    path: "/race-weight-calculator",
+    description: en.raceWeightCalculator.metadata.description,
+  },
+  {
+    title: en.sweatRateCalculator.catalog.title,
+    path: "/sweat-rate-calculator",
+    description: en.sweatRateCalculator.metadata.description,
+  },
+  {
     title: "Cycling Power Zone Calculator",
     path: "/power-zones-calculator",
     description:

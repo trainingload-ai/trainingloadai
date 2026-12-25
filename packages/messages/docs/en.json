@@ -32120,5 +32120,911 @@
         }
       ]
     }
+  },
+  "carbLoadingCalculator": {
+    "metadata": {
+      "title": "Carb Loading Calculator — Pre-Race Marathon Carbs per Day",
+      "description": "Free carb loading calculator for marathon, half marathon, and triathlon. Get exact daily grams of carbs (8–12 g/kg), meal splits, and low-fiber food ideas.",
+      "keywords": [
+        "carb loading calculator",
+        "marathon carb loading calculator",
+        "how many carbs to eat before a marathon",
+        "2 day vs 3 day carb load",
+        "carb loading grams per kg"
+      ],
+      "openGraph": {
+        "title": "Carb Loading Calculator — Pre-Race Marathon Carbs per Day",
+        "description": "Calculate exact pre-race daily grams of carbs (8–12 g/kg), 6-meal carb splits, glycogen water weight gain, and low-fiber race-week foods.",
+        "imageAlt": "Carb Loading Calculator showing 700 g/day marathon carb target and 6-meal split"
+      }
+    },
+    "og": {
+      "kicker": "RACE FUELING TOOL",
+      "title": [
+        "Carb Loading",
+        "Calculator"
+      ],
+      "description": "Pre-race daily carbs (8–12 g/kg), 6-meal splits & low-fiber foods",
+      "screenTitle": "70 kg · Marathon · 2-Day Standard · 10 g/kg",
+      "metric": "700",
+      "unit": "G CARBS / DAY",
+      "detail": "2,800 kcal · 1,400 g over 2 days · +1.1–1.8 kg glycogen water",
+      "tabs": [
+        "1-DAY RAPID",
+        "2-DAY STANDARD",
+        "3-DAY CLASSIC"
+      ]
+    },
+    "catalog": {
+      "title": "Carb Loading Calculator",
+      "description": "Calculate your exact pre-race daily carbohydrate target (8–12 g/kg/day), 6-meal split, expected glycogen water weight gain, and low-fiber carb food equivalents.",
+      "signal": "CARB LOAD",
+      "bestFor": "Marathon, half marathon, 70.3, Ironman, and ultra athletes planning their final 24–72 hours of race-week fueling",
+      "output": "Daily & protocol carb grams, carb kcal, 6-meal schedule, water gain range, and low-fiber food chart",
+      "question": "How many grams of carbs per day do I need to carb load before my race?",
+      "docsLabel": "Pre-Run Fueling Guide"
+    },
+    "jsonLd": {
+      "description": "Free carb loading calculator for marathon, half marathon, and triathlon athletes. Computes daily carbohydrate grams (7–12 g/kg/day), 6-meal splits, expected glycogen water gain, and low-fiber food equivalents.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Daily and multi-day carbohydrate targets from 7 to 12 g/kg/day",
+        "Race distance presets for half marathon, marathon, 70.3, and Ironman/ultra",
+        "6-meal carbohydrate split that strictly sums to the daily target",
+        "Expected glycogen water weight gain range in kg or lbs",
+        "Low-fiber carb food equivalents with dynamic daily target percentages"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Free Tools",
+        "current": "Carb Loading Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Carb Loading Calculator",
+      "subtitle": "Calculate your exact pre-race daily carbohydrate target based on body weight, race distance, and a 1-, 2-, or 3-day loading protocol.",
+      "explanation": {
+        "title": "How Race-Week Carbohydrate Loading Works",
+        "lead": "Modern sports nutrition replaces old depletion protocols with 24 to 72 hours of high-carbohydrate intake (8–12 g/kg/day) paired with reduced training volume so muscle glycogen stores reach full capacity without GI overload.",
+        "cards": [
+          {
+            "id": "glycogen-capacity",
+            "title": "Why 8–12 g/kg/day",
+            "body": "Endurance muscles store roughly 400–600 g of glycogen when topped up. Eating 8–12 g/kg/day for 1–3 days while tapering maximizes muscle and liver glycogen before races lasting longer than 90 minutes."
+          },
+          {
+            "id": "water-storage",
+            "title": "Water Weight Is a Good Sign",
+            "body": "Each gram of stored muscle glycogen binds roughly 3 grams of water. Seeing the scale rise 1.5–2.5% during carb loading signals successful glycogen supercompensation—not fat gain."
+          },
+          {
+            "id": "gi-comfort",
+            "title": "Low Fiber, Low Fat, Steady Spacing",
+            "body": "Hitting 600–800+ grams of carbs is far easier when you shift from whole grains and heavy fats to white rice, bagels, pasta, bananas, and sports drinks split across six smaller feedings."
+          }
+        ],
+        "formulaLabel": "Sport Nutrition Formulas",
+        "formulaDaily": "Daily Carbs (g) = round(Body Weight kg × Target g/kg/day)",
+        "formulaKcal": "Carb Energy (kcal) = Daily Carbs (g) × 4 kcal/g",
+        "formulaWater": "Expected Glycogen Water Gain = 1.5%–2.5% of Body Weight (~3 g water per 1 g glycogen)"
+      },
+      "related": {
+        "title": "Related Race Fueling & Physiology Tools",
+        "items": [
+          {
+            "href": "/sweat-rate-calculator",
+            "label": "Sweat Rate & Sodium Calculator"
+          },
+          {
+            "href": "/race-weight-calculator",
+            "label": "Race Weight Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/blog/running-electrolytes",
+            "label": "Running Electrolytes & Sodium Guide"
+          },
+          {
+            "href": "/blog/what-to-eat-before-running",
+            "label": "What to Eat Before Running (1–4h Meal Guide)"
+          },
+          {
+            "href": "/pace-charts/marathon",
+            "label": "Marathon Pace Charts"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Carb Loading Calculator FAQ",
+        "items": [
+          {
+            "question": "How many grams of carbs per kg do I need to carb load for a marathon?",
+            "answer": "Most marathoners perform best at 8–12 g of carbohydrate per kilogram of body weight per day for 48 hours before race day. Standard loading is 10 g/kg/day (700 g/day for a 70 kg runner). Newer athletes or runners sensitive to large food volumes can start at 8 g/kg/day, while experienced athletes targeting aggressive glycogen supercompensation use 11–12 g/kg/day."
+          },
+          {
+            "question": "Is a 2-day or 3-day carb load better before a marathon?",
+            "answer": "Current sports science shows that 36–48 hours (a 2-day standard load) at 10–12 g/kg/day fully saturates muscle glycogen when paired with taper rest. A 3-day classic load works well if you prefer a slightly gentler daily target (such as 8–10 g/kg/day) or are preparing for an Ironman or 50K+ ultra, while reducing the feeling of stuffing yourself into two days."
+          },
+          {
+            "question": "Why did I gain 2–4 pounds during carb loading—is that normal?",
+            "answer": "Yes—temporary scale gain of roughly 1.5–2.5% of body weight (about 1.1–1.8 kg or 2.3–3.9 lbs for a 70 kg runner) is expected and desirable. Every gram of muscle glycogen stores about 3 grams of water alongside it, which also provides an extra internal fluid reservoir during warm races."
+          },
+          {
+            "question": "What are the best low-fiber foods for carb loading without stomach issues?",
+            "answer": "Choose low-fiber, low-fat, easily digested carbohydrates: cooked white rice, plain bagels, white pasta with light tomato sauce, ripe bananas, pretzels, applesauce, low-fat pancakes, and liquid carbs like sports drinks or maltodextrin/hydrogel drink mixes. Keep dietary fiber under 15–20 g/day and fat under 50 g/day during the final 24 hours to minimize race-morning GI distress."
+          },
+          {
+            "question": "Do I need to carb load for a 10K or half marathon?",
+            "answer": "You do not need a multi-day carb load for a 10K because muscle glycogen easily covers 35–65 minutes of hard running with normal balanced meals. For a half marathon lasting 90–120 minutes, a light 1-day rapid load (24–36 hours at roughly 8 g/kg/day) tops up liver and muscle stores without feeling heavy on the start line."
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "TrainingLoad.ai",
+        "title": "Pair Race-Week Fueling with Taper Readiness",
+        "body": "Track your taper TSB, final long runs, and race-week training load in TrainingLoad.ai so your glycogen peak lands right on race morning.",
+        "button": "Open TrainingLoad.ai",
+        "note": "Free calculators stay open forever — sync Garmin, Strava, or COROS when you are ready."
+      }
+    },
+    "client": {
+      "workbenchAria": "Carb loading calculator workspace",
+      "formAria": "Carb loading inputs",
+      "resultsAria": "Carb loading results",
+      "unitSystemLabel": "Units",
+      "units": {
+        "kg": "Metric (kg)",
+        "lb": "Imperial (lbs)",
+        "kgShort": "kg",
+        "lbShort": "lbs"
+      },
+      "fields": {
+        "bodyWeightLabel": "Body Weight",
+        "bodyWeightRangeKg": "35–180 kg",
+        "bodyWeightRangeLb": "77–400 lbs",
+        "racePresetLabel": "Target Race Preset",
+        "racePresetMeta": "Auto-sets days & g/kg",
+        "protocolLabel": "Loading Protocol",
+        "intensityLabel": "Target Carb Intensity",
+        "intensityUnit": "g/kg/day",
+        "intensityInputAria": "Target carb intensity in grams per kilogram per day",
+        "intensityDecreaseAria": "Decrease target carb intensity by 0.5 g/kg/day",
+        "intensityIncreaseAria": "Increase target carb intensity by 0.5 g/kg/day",
+        "intensitySliderAria": "Target carbohydrate intensity in grams per kilogram per day",
+        "intensityValueText": "{value} grams per kilogram per day"
+      },
+      "racePresets": {
+        "half_marathon": {
+          "title": "Half Marathon",
+          "meta": "90–120 min · 1d · 8 g/kg"
+        },
+        "marathon": {
+          "title": "Marathon",
+          "meta": "2.5–5 hrs · 2d · 10 g/kg"
+        },
+        "half_ironman": {
+          "title": "70.3 / Half Ironman",
+          "meta": "4–7 hrs · 2d · 10 g/kg"
+        },
+        "ironman_ultra": {
+          "title": "Ironman / 50K+ Ultra",
+          "meta": "6+ hrs · 3d · 11 g/kg"
+        }
+      },
+      "protocols": {
+        "1": {
+          "title": "1-Day Rapid",
+          "meta": "24–36h"
+        },
+        "2": {
+          "title": "2-Day Standard",
+          "meta": "48h"
+        },
+        "3": {
+          "title": "3-Day Classic",
+          "meta": "72h"
+        }
+      },
+      "intensityPresets": {
+        "conservative": "Conservative · 8",
+        "standard": "Standard · 10",
+        "aggressive": "Aggressive · 12"
+      },
+      "errors": {
+        "weightKg": "Enter a body weight between 35 and 180 kg.",
+        "weightLb": "Enter a body weight between 77 and 400 lbs.",
+        "fixInputs": "Fix highlighted inputs to calculate your carb loading targets."
+      },
+      "results": {
+        "dailyTargetLabel": "Daily Carbohydrate Target",
+        "dailyTargetUnit": "g/day",
+        "dailyTargetSub": "{kcal} kcal from carbs · {gkg} g/kg/day",
+        "protocolTotalLabel": "{days}-Day Protocol Total",
+        "protocolTotalUnit": "g total",
+        "protocolTotalSub": "{kcal} kcal across {days} loading {dayWord}",
+        "daySingular": "day",
+        "dayPlural": "days",
+        "waterGainLabel": "Expected Glycogen Water Gain",
+        "waterGainValueKg": "+{min} to +{max} kg",
+        "waterGainValueLb": "+{min} to +{max} lbs",
+        "waterGainNote": "Normal full-glycogen signal (~3 g water per 1 g glycogen)",
+        "guardrailsTitle": "Race-Week Nutrition Guardrails",
+        "fiberLabel": "Fiber (final 24h)",
+        "fiberValue": "<15–20 g/day",
+        "proteinLabel": "Protein (1.2–1.5 g/kg)",
+        "proteinValue": "{min}–{max} g/day",
+        "fatLabel": "Keep Fat Low",
+        "fatValue": "<50 g/day",
+        "mealSplitTitle": "6-Meal Daily Distribution",
+        "mealSplitCaption": "Strictly sums to {total} g/day",
+        "mealGrams": "{grams} g",
+        "mealShare": "{percent}%",
+        "meals": {
+          "breakfast": "Breakfast",
+          "mid_morning": "Mid-Morning Snack",
+          "lunch": "Lunch",
+          "afternoon": "Afternoon Snack",
+          "dinner": "Dinner",
+          "pre_bed": "Pre-Bed Snack"
+        },
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyLink": "Copy Share Link",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Clipboard unavailable",
+        "reset": "Reset",
+        "summaryTemplate": "Carb Loading Plan ({weight} {unit}, {days}-Day @ {gkg} g/kg): {dailyG} g/day ({dailyKcal} kcal/day) · {totalG} g total · Expected water gain {waterRange} · Meals: Breakfast {breakfast}g, Mid-Morning {midMorning}g, Lunch {lunch}g, Afternoon {afternoon}g, Dinner {dinner}g, Pre-Bed {preBed}g."
+      },
+      "foodsSection": {
+        "title": "Low-Fiber Carb Food Equivalents",
+        "lead": "Mix solid low-fiber staples with liquid carbohydrates so you hit {dailyG} g/day comfortably without excess fiber or GI heaviness.",
+        "tableCaption": "Low-fiber carbohydrate food equivalents scaled to daily target",
+        "colFood": "Food & Serving",
+        "colCarbs": "Carbs / Serving",
+        "colDailyShare": "% of Daily Target",
+        "colTip": "Best Timing",
+        "pctSingle": "{pct}%",
+        "pctRange": "{min}%–{max}%",
+        "carbsSingle": "{grams} g",
+        "carbsRange": "{min}–{max} g",
+        "items": {
+          "white_rice": {
+            "name": "Cooked White Rice (1 cup / 185 g)",
+            "tip": "Lunch or dinner staple; virtually zero fiber"
+          },
+          "plain_bagel": {
+            "name": "Plain Bagel (1 large)",
+            "tip": "Breakfast or mid-morning with honey or jam"
+          },
+          "banana": {
+            "name": "Large Banana (1 ripe)",
+            "tip": "Easy snack paired with bagel or rice cakes"
+          },
+          "cooked_pasta": {
+            "name": "Cooked White Pasta (2 cups)",
+            "tip": "Classic dinner anchor with light marinara"
+          },
+          "sports_drink": {
+            "name": "Sports Drink (500 ml)",
+            "tip": "Sip between meals to boost carbs without bulk"
+          },
+          "pretzels": {
+            "name": "Salted Pretzels (50 g)",
+            "tip": "Afternoon snack plus extra race-week sodium"
+          },
+          "energy_gel": {
+            "name": "Energy Gel / Maurten Drink Mix (1 packet)",
+            "tip": "High-density liquid carbs when appetite fades"
+          }
+        }
+      }
+    }
+  },
+  "raceWeightCalculator": {
+    "metadata": {
+      "title": "Race Weight Calculator — Ideal Running & Cycling Weight",
+      "description": "Free race weight calculator for runners, cyclists, and triathletes. Estimate your healthy ideal racing weight range from height or body fat % plus pace impact.",
+      "keywords": [
+        "race weight calculator",
+        "ideal running weight calculator",
+        "ideal racing weight",
+        "running weight pace impact",
+        "healthy body fat percentage runners"
+      ],
+      "openGraph": {
+        "title": "Race Weight Calculator — Ideal Running & Cycling Weight",
+        "description": "Estimate healthy ideal racing weight for running, cycling, or triathlon using height-based Stillman or body-fat LBM formulas with RED-S safety guardrails.",
+        "imageAlt": "Race Weight Calculator displaying healthy ideal range, RED-S BMI floor, and pace impact"
+      }
+    },
+    "og": {
+      "kicker": "ENDURANCE PHYSIOLOGY",
+      "title": [
+        "Race Weight",
+        "Calculator"
+      ],
+      "description": "Healthy racing weight range (Stillman / LBM) & pace impact",
+      "screenTitle": "Male · 175 cm · 72 kg · Running · Marathon 3:45:00",
+      "metric": "63.1–68.0",
+      "unit": "KG IDEAL RANGE",
+      "detail": "BMI 18.5 RED-S floor 56.7 kg · Sport-adjusted body fat targets",
+      "tabs": [
+        "STILLMAN",
+        "BODY FAT LBM",
+        "PACE IMPACT"
+      ]
+    },
+    "catalog": {
+      "title": "Race Weight Calculator",
+      "description": "Estimate your healthy ideal racing weight range for running, cycling, or triathlon using height-based Stillman or body-fat Lean Body Mass formulas with BMI 18.5 RED-S protection.",
+      "signal": "RACE WEIGHT",
+      "bestFor": "Runners, cyclists, and triathletes evaluating healthy race-day body composition and theoretical pace sensitivity",
+      "output": "Ideal race weight range, RED-S BMI 18.5 floor, target body fat band, and capped theoretical pace impact",
+      "question": "What is my healthy ideal racing weight and how does it affect pace?",
+      "docsLabel": "VDOT Calculator"
+    },
+    "jsonLd": {
+      "description": "Free race weight calculator for runners, cyclists, and triathletes. Estimates a healthy ideal racing weight range using height-based Stillman or body fat % Lean Body Mass formulas with a BMI 18.5 RED-S safety floor and capped theoretical pace-impact estimator.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Automatic switching between height-based Stillman and body fat % Lean Body Mass (LBM) modes",
+        "Sex- and sport-specific healthy target body fat bands for running, cycling, and triathlon",
+        "Automatic BMI 18.5 RED-S safety floor clamping and low-weight warning",
+        "Theoretical 5K, 10K, half marathon, and marathon pace-impact estimator capped at 8% body mass",
+        "Instant Metric (cm / kg) and Imperial (ft-in / lbs) switching"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Free Tools",
+        "current": "Race Weight Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Race Weight Calculator",
+      "subtitle": "Estimate your healthy ideal racing weight range for running, cycling, or triathlon—and see how body composition affects aerobic pace without risking under-fueling.",
+      "explanation": {
+        "title": "Two Evidence-Based Models Plus RED-S Guardrails",
+        "lead": "Ideal race weight is a range, not a single number. This tool automatically adapts to the inputs you know while enforcing a strict BMI 18.5 safety floor so performance goals never cross into under-fueling.",
+        "cards": [
+          {
+            "id": "lbm-mode",
+            "title": "Body Fat % (Lean Body Mass) Mode",
+            "body": "When you enter a measured body fat percentage, the calculator preserves 100% of your lean body mass and projects target weight solely from healthy sport-specific body fat ranges (Matt Fitzgerald & ACSM norms)."
+          },
+          {
+            "id": "stillman-mode",
+            "title": "Height-Based Stillman Mode",
+            "body": "If you do not know your body fat %, leave it blank to use the classic Stillman endurance height model (90–97% of base for runners, +5% higher for cycling and triathlon to reflect upper-body and quadriceps mass)."
+          },
+          {
+            "id": "reds-protection",
+            "title": "RED-S Safety Floor (BMI ≥ 18.5)",
+            "body": "No recommendation drops below BMI 18.5 kg/m². If your current weight or body fat is already at or below the floor, cutting weight harms bone density, hormones, immunity, and race speed."
+          }
+        ],
+        "formulaLabel": "Physiology Equations",
+        "formulaLbm": "LBM Mode: Lean Mass = Weight × (1 − BF%/100); Target Weight = Lean Mass / (1 − Target BF%/100)",
+        "formulaStillman": "Stillman Mode: Base (lbs) = (110 M / 100 F) + 5 × (Height in − 60); Running = 90–97% (+5% Cycling/Tri)",
+        "formulaPace": "Pace Impact (capped at 8% mass): ~2.74 sec/km per kg (~2.0 sec/mile per lb) of excess fat lost gradually"
+      },
+      "related": {
+        "title": "Related Pace, Power & Fueling Tools",
+        "items": [
+          {
+            "href": "/vdot-calculator",
+            "label": "VDOT Training Pace Calculator"
+          },
+          {
+            "href": "/race-time-predictor",
+            "label": "Race Time Predictor"
+          },
+          {
+            "href": "/watts-per-kg-calculator",
+            "label": "Watts per Kg (W/kg) Calculator"
+          },
+          {
+            "href": "/carb-loading-calculator",
+            "label": "Carb Loading Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/running-times/marathon",
+            "label": "Average Marathon Time by Age & Gender"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Race Weight Calculator FAQ",
+        "items": [
+          {
+            "question": "How do you calculate ideal racing weight for running or cycling?",
+            "answer": "The most accurate method uses your Lean Body Mass (LBM = current weight × (1 − body fat %)) divided by (1 − target body fat %), which keeps muscle mass intact while projecting a healthy race-day range. When body fat % is unknown, height-based Stillman formulas estimate a runner's baseline range (with a +5% allowance for cycling and triathlon), always clamped above a BMI 18.5 health floor."
+          },
+          {
+            "question": "How much faster do you run per kilogram or pound lost?",
+            "answer": "Because VO2max is expressed relative to body mass (mL/kg/min), losing 1 kg of excess, non-functional fat while preserving muscle and glycogen typically improves distance running pace by roughly 2.74 seconds per kilometer (~2.0 seconds per mile per pound). Across a marathon (42.195 km), a gradual 4 kg fat reduction corresponds to roughly 7 minutes 42 seconds—only if power, recovery, and fueling remain intact."
+          },
+          {
+            "question": "What is a healthy body fat percentage range for distance runners and triathletes?",
+            "answer": "Competitive distance runners typically sit around 6–11% for men (8–12% recreational optimal) and 13–19% for women (15–20% recreational optimal). Cyclists and triathletes generally carry slightly higher healthy ranges—7–12% for men and 14–20% for women—to support swim propulsion, bike power, and multi-hour energy availability."
+          },
+          {
+            "question": "Why is my race weight different for cycling or triathlon than pure running?",
+            "answer": "Running requires lifting your full body weight against gravity on every stride, so lower excess mass has a direct economy advantage. Cycling supports your weight on the saddle (making raw watts on flats and W/kg on climbs dominant), and triathlon adds upper-body swimming musculature—so healthy cycling and triathlon race weights run roughly 5% higher than pure running."
+          },
+          {
+            "question": "When is losing weight harmful to running performance (RED-S warning)?",
+            "answer": "Cutting weight when you are already lean, below BMI 18.5, or in heavy peak training triggers Relative Energy Deficiency in Sport (RED-S). Warning signs include recurrent stress fractures, persistently high fatigue, disrupted menstrual cycles or low testosterone, frequent illness, and declining paces despite higher training volume. If you are at or below the floor, prioritize fueling and progressive training load rather than weight loss."
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "TrainingLoad.ai",
+        "title": "Build Speed Through Training Load—Not Under-Fueling",
+        "body": "Track aerobic fitness (CTL), fatigue (ATL), and W/kg or pace trends over full training blocks in TrainingLoad.ai so gains come from sustainable work.",
+        "button": "Open TrainingLoad.ai",
+        "note": "Free calculators stay open forever — analyze real workouts in TrainingLoad.ai anytime."
+      }
+    },
+    "client": {
+      "workbenchAria": "Race weight calculator workspace",
+      "formAria": "Race weight inputs",
+      "resultsAria": "Race weight results",
+      "unitSystemLabel": "Units",
+      "units": {
+        "metric": "Metric",
+        "imperial": "Imperial",
+        "cm": "cm",
+        "ft": "ft",
+        "in": "in",
+        "kg": "kg",
+        "lb": "lbs"
+      },
+      "fields": {
+        "sexLabel": "Sex",
+        "sportLabel": "Sport",
+        "heightLabel": "Height",
+        "heightRangeCm": "130–225 cm",
+        "heightFeetAria": "Height feet",
+        "heightInchesAria": "Height inches",
+        "currentWeightLabel": "Current Weight",
+        "weightRangeKg": "35–180 kg",
+        "weightRangeLb": "77–400 lbs",
+        "bodyFatLabel": "Current Body Fat % (Optional)",
+        "bodyFatPlaceholder": "Leave blank for height mode",
+        "bodyFatClear": "Clear",
+        "bodyFatRange": "5–45%",
+        "paceSectionTitle": "Optional Pace-Impact Estimator",
+        "paceDistanceLabel": "Race Distance",
+        "paceTimeLabel": "Current Finish Time",
+        "paceTimePlaceholder": "e.g. 3:45:00",
+        "paceTimeHint": "Format MM:SS or H:MM:SS"
+      },
+      "sexOptions": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "sportOptions": {
+        "running": "Running",
+        "cycling": "Cycling",
+        "triathlon": "Triathlon"
+      },
+      "distances": {
+        "5k": "5K",
+        "10k": "10K",
+        "half_marathon": "Half",
+        "marathon": "Marathon"
+      },
+      "errors": {
+        "heightCm": "Enter a height between 130 and 225 cm.",
+        "heightImperial": "Enter a height between 4'0\" and 7'11\".",
+        "weightKg": "Enter a weight between 35 and 180 kg.",
+        "weightLb": "Enter a weight between 77 and 400 lbs.",
+        "bodyFat": "Enter a body fat % between 5 and 45, or leave blank.",
+        "raceTime": "Enter a valid time (MM:SS or H:MM:SS) or leave blank.",
+        "fixInputs": "Fix highlighted inputs to calculate your ideal race weight range."
+      },
+      "results": {
+        "modeBadgeLbm": "Body Fat % LBM Mode",
+        "modeBadgeStillman": "Height-Based Stillman Mode",
+        "idealRangeLabel": "Healthy Ideal Racing Weight",
+        "idealRangeSub": "Midpoint {mid} {unit} · Target body fat {bfMin}–{bfMax}%",
+        "recreationalNote": "Recreational optimal: {recMin}–{recMax}% body fat",
+        "redsFloorLabel": "RED-S Safety Floor (BMI 18.5)",
+        "redsFloorSub": "Current BMI {bmi}",
+        "redsClampedNote": "Range clamped to BMI 18.5 floor",
+        "redsAlertTitle": "RED-S Safety Floor Active",
+        "redsAlertBody": "Already at or below race-weight floor — do not cut weight; focus on fueling and training load",
+        "withinRangeNote": "You are already inside your healthy ideal racing weight range—focus on aerobic fitness and race fueling.",
+        "scaleTitle": "Weight Spectrum vs. RED-S Floor",
+        "scaleFloor": "Floor {val}",
+        "scaleIdeal": "Ideal {min}–{max}",
+        "scaleCurrent": "Current {val}",
+        "zoneFloor": "RED-S Floor",
+        "zoneLean": "Lean Buffer",
+        "zoneIdeal": "Ideal Range",
+        "zoneAbove": "Above Range",
+        "zoneBelowThreshold": "< {val}",
+        "zoneAboveThreshold": "> {val}",
+        "zoneRangeThreshold": "{min}–{max}",
+        "leanMassLabel": "Estimated Lean Body Mass",
+        "leanMassUnknown": "Enter body fat % for exact LBM",
+        "deltaLabel": "Gap to Ideal Midpoint",
+        "deltaAtFloor": "At or below floor",
+        "deltaAbove": "{delta} {unit} above midpoint",
+        "paceImpactTitle": "Theoretical Pace & Finish-Time Impact",
+        "paceImpactSub": "Moving gradually toward {mid} {unit} (−{loss} {unit}{capNote})",
+        "paceCapTag": ", capped at 8% max",
+        "paceGainMetric": "−{secKm} s/km",
+        "paceGainImperial": "−{secMi} s/mi",
+        "projectedFinishLabel": "Projected {distance}",
+        "projectedFinishDelta": "≈ {saved} faster",
+        "projectedPacePair": "{current} → {projected} {paceUnit}",
+        "paceUnitKm": "/km",
+        "paceUnitMi": "/mi",
+        "paceDisclaimer": "Only applies to gradual fat loss while preserving lean muscle and glycogen—crash dieting slows recovery and raises injury/RED-S risk.",
+        "paceUnavailableAtFloor": "Pace-impact reduction is disabled at or below the race-weight floor—further weight loss impairs endurance performance.",
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyLink": "Copy Share Link",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Clipboard unavailable",
+        "reset": "Reset",
+        "summaryTemplate": "Race Weight ({mode}, {sport}, {sex}): Ideal {min}–{max} {unit} (BMI 18.5 floor {floor} {unit}) · Current {current} {unit} (BMI {bmi}) · Target BF {bfMin}–{bfMax}%."
+      },
+      "referenceTable": {
+        "title": "Healthy Target Body Fat Ranges by Sport",
+        "lead": "Reference bands adapted from Matt Fitzgerald's Racing Weight and ACSM endurance guidelines. Always pair body-composition goals with adequate daily energy availability.",
+        "caption": "Healthy athletic body fat ranges by sex and endurance sport",
+        "colGroup": "Athlete Group",
+        "colCompetitive": "Competitive Range",
+        "colRecreational": "Recreational Optimal",
+        "colNotes": "Physiological Context",
+        "rows": [
+          {
+            "id": "male-running",
+            "group": "Male — Running",
+            "competitive": "6% – 11%",
+            "recreational": "8% – 12%",
+            "note": "Weight-bearing economy favors lean mass without crossing essential fat limits"
+          },
+          {
+            "id": "male-cycling-tri",
+            "group": "Male — Cycling & Triathlon",
+            "competitive": "7% – 12%",
+            "recreational": "9% – 13%",
+            "note": "Supports sustained bike power output and multi-discipline recovery"
+          },
+          {
+            "id": "female-running",
+            "group": "Female — Running",
+            "competitive": "13% – 19%",
+            "recreational": "15% – 20%",
+            "note": "Protects endocrine, menstrual, and bone health during high-mileage blocks"
+          },
+          {
+            "id": "female-cycling-tri",
+            "group": "Female — Cycling & Triathlon",
+            "competitive": "14% – 20%",
+            "recreational": "16% – 21%",
+            "note": "Supports swim buoyancy, bike wattage, and long-course energy reserves"
+          }
+        ]
+      }
+    }
+  },
+  "sweatRateCalculator": {
+    "metadata": {
+      "title": "Sweat Rate Calculator — Hourly Fluid Loss & Sodium Needs",
+      "description": "Free sweat rate calculator for runners, cyclists, and triathletes. Enter pre- and post-workout weight, fluid intake, and duration to get L/hr, % dehydration & sodium targets.",
+      "keywords": [
+        "sweat rate calculator",
+        "fluid loss calculator running",
+        "how much to drink per hour running",
+        "sweat sodium loss calculator",
+        "dehydration percentage calculator"
+      ],
+      "openGraph": {
+        "title": "Sweat Rate Calculator — Hourly Fluid Loss & Sodium Needs",
+        "description": "Measure exact hourly sweat rate (L/hr & oz/hr), % dehydration risk tier, per-20-minute fluid intake, and hourly sodium replacement targets.",
+        "imageAlt": "Sweat Rate Calculator showing 1.50 L/hr sweat rate, 1.71% dehydration, and sodium target"
+      }
+    },
+    "og": {
+      "kicker": "HYDRATION & ELECTROLYTES",
+      "title": [
+        "Sweat Rate",
+        "Calculator"
+      ],
+      "description": "Hourly fluid loss (L/hr), % dehydration & sodium replacement",
+      "screenTitle": "70.0 → 68.8 kg · 60 min · 300 ml drunk · 900 mg/L Na",
+      "metric": "1.50",
+      "unit": "L / HR SWEAT",
+      "detail": "1.71% dehydration · 900–1,000 ml/hr fluid · 675–1,015 mg/hr Na",
+      "tabs": [
+        "SWEAT L/HR",
+        "PER-20-MIN",
+        "SODIUM MG/HR"
+      ]
+    },
+    "catalog": {
+      "title": "Sweat Rate Calculator",
+      "description": "Enter pre- and post-workout body weight, session duration, fluid intake, and sweat saltiness to calculate hourly sweat loss (L/hr & oz/hr), % dehydration risk, and sodium targets.",
+      "signal": "SWEAT RATE",
+      "bestFor": "Runners, cyclists, and triathletes building race-day hydration and electrolyte plans from a real weigh-in test",
+      "output": "Sweat rate (L/hr & oz/hr), % dehydration tier, per-20-min fluid plan, and hourly sodium replacement range",
+      "question": "How much fluid and sodium per hour do I lose in sweat during a workout?",
+      "docsLabel": "Running Electrolytes Guide"
+    },
+    "jsonLd": {
+      "description": "Free sweat rate calculator for runners, cyclists, and triathletes. Computes exact hourly sweat loss (L/hr and fl oz/hr), % dehydration risk tier, gastric-capped race hydration targets per hour and per 20 minutes, and hourly sodium replacement needs.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Pre- and post-workout weigh-in sweat rate calculation in Metric (kg/ml/L) or Imperial (lbs/fl oz)",
+        "Optional urine output deduction and hyponatremia over-hydration safety alert",
+        "4-tier dehydration risk gauge (<1%, 1–2%, 2–3%, >3%)",
+        "Practical 60–80% fluid replacement target with gastric emptying safety cap and per-20-minute aid-station split",
+        "Hourly sweat sodium loss and 50–75% replacement guidance across 4 sweat saltiness presets"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Free Tools",
+        "current": "Sweat Rate Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Sweat Rate Calculator",
+      "subtitle": "Weigh yourself before and after a test session to measure exact hourly sweat loss, dehydration %, and practical race-day hydration and sodium targets.",
+      "explanation": {
+        "title": "How to Run an Accurate Sweat Rate Weigh-In Test",
+        "lead": "A single 45–90 minute workout in race-like weather gives you far better hydration numbers than generic rules of thumb.",
+        "cards": [
+          {
+            "id": "weigh-protocol",
+            "title": "1. Standardized Weigh-In",
+            "body": "Use the restroom first, then weigh yourself nude (or in dry underwear) right before starting. After finishing, towel off sweat completely and step back on the exact same scale before eating or drinking anything else."
+          },
+          {
+            "id": "fluid-math",
+            "title": "2. Measure Every Sip",
+            "body": "Weigh your bottles before and after—or measure exact milliliters/ounces drunk during the session. Every 1 kg (2.2 lbs) of net mass lost equals 1.0 liter of sweat once fluid consumed and restroom stops are accounted for."
+          },
+          {
+            "id": "race-replacement",
+            "title": "3. Aim for 60–80%, Not 100%",
+            "body": "Most athletes absorb 0.4–0.9 L/hr comfortably while running (occasionally up to 1.0 L/hr with gut training). Replacing 60–80% of sweat losses keeps dehydration under ~2% while avoiding sloshing and hyponatremia."
+          }
+        ],
+        "formulaLabel": "Hydration & Sodium Equations",
+        "formulaSweat": "Total Sweat Loss (L) = (Pre kg − Post kg) + Fluid Intake (L) − Urine Output (L)",
+        "formulaRate": "Sweat Rate (L/hr) = Total Sweat Loss (L) ÷ Duration (hours);  % Dehydration = (Mass Loss ÷ Pre Weight) × 100",
+        "formulaTargets": "Fluid Target = 60–80% of Sweat Rate (capped at 900–1,000 ml/hr);  Sodium Target = 50–75% of Hourly Sodium Loss"
+      },
+      "related": {
+        "title": "Related Hydration, Heat & Race Fueling Tools",
+        "items": [
+          {
+            "href": "/blog/running-electrolytes",
+            "label": "Running Electrolytes & Sodium Guide"
+          },
+          {
+            "href": "/heat-adjusted-pace-calculator",
+            "label": "Heat-Adjusted Pace Calculator"
+          },
+          {
+            "href": "/carb-loading-calculator",
+            "label": "Carb Loading Calculator"
+          },
+          {
+            "href": "/race-weight-calculator",
+            "label": "Race Weight Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Sweat Rate Calculator FAQ",
+        "items": [
+          {
+            "question": "How do you calculate your sweat rate accurately?",
+            "answer": "Weigh yourself nude right before a 45–90 minute workout after using the bathroom, measure all fluid you drink during the session, towel dry immediately afterward, and re-weigh on the same scale. Add body mass lost (1 kg = 1 L) plus fluid consumed, subtract any urine output (~300 ml per stop), and divide by workout duration in hours."
+          },
+          {
+            "question": "What is a normal sweat rate for running or cycling (L/hr)?",
+            "answer": "Most endurance athletes sweat between 0.5 and 2.0 L/hr (17–68 fl oz/hr), with an average around 1.0–1.4 L/hr in moderate temperatures. Heavy sweaters racing in heat and humidity can exceed 2.0–2.5 L/hr, which is why testing in both cool and warm weather is valuable."
+          },
+          {
+            "question": "Should I replace 100% of my sweat loss during a marathon or triathlon?",
+            "answer": "No. Trying to replace 100% of a high sweat rate often exceeds gastric emptying capacity (typically 0.4–0.9 L/hr, rarely above 1.0 L/hr), causing stomach sloshing and raising the risk of exercise-associated hyponatremia if sodium intake is too low. Aiming to replace 60–80% of fluid losses while keeping body-mass loss below 2% is safer and faster."
+          },
+          {
+            "question": "How much dehydration (%) starts hurting endurance performance?",
+            "answer": "Mild body-mass loss under 1–2% is normal during endurance racing and rarely impairs speed. Once dehydration crosses 2% of starting body weight, heart rate drift rises and aerobic capacity begins to drop, especially in warm conditions; losses above 3% sharply increase heat-stress and cramping risk."
+          },
+          {
+            "question": "How do I know how much sodium (mg/hr) I lose in sweat?",
+            "answer": "Sweat sodium concentration varies widely across athletes—from ~500 mg/L in non-salty sweaters to 1,200–1,600+ mg/L in salty sweaters who finish with white salt crusts on hats, straps, or kits and stinging eyes. Multiply your hourly sweat rate (L/hr) by your estimated sodium concentration (mg/L) to find hourly sodium loss, then target 50–75% replacement during long or hot races."
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "TrainingLoad.ai",
+        "title": "See How Heat and Hydration Affect Your Cardiac Drift",
+        "body": "Upload your test runs and rides into TrainingLoad.ai to inspect pace-to-heart-rate decoupling, weather context, and recovery load side by side.",
+        "button": "Open TrainingLoad.ai",
+        "note": "Free calculators stay open forever — analyze real workouts in TrainingLoad.ai anytime."
+      }
+    },
+    "client": {
+      "workbenchAria": "Sweat rate calculator workspace",
+      "formAria": "Sweat rate inputs",
+      "resultsAria": "Sweat rate results",
+      "unitSystemLabel": "Units",
+      "units": {
+        "metric": "Metric (kg / ml / L)",
+        "imperial": "Imperial (lbs / fl oz)",
+        "kg": "kg",
+        "lb": "lbs",
+        "ml": "ml",
+        "oz": "fl oz",
+        "hr": "hr",
+        "min": "min"
+      },
+      "fields": {
+        "preWeightLabel": "Pre-Workout Weight",
+        "postWeightLabel": "Post-Workout Weight",
+        "durationLabel": "Workout Duration",
+        "hoursAria": "Workout hours",
+        "minutesAria": "Workout minutes",
+        "fluidIntakeLabel": "Fluid Consumed",
+        "urineOutputLabel": "Urine Output (Optional)",
+        "urineHintMetric": "~300 ml per restroom stop",
+        "urineHintImperial": "~10 fl oz per restroom stop",
+        "sodiumLabel": "Estimated Sweat Sodium Concentration"
+      },
+      "sodiumPresets": {
+        "low": {
+          "title": "Low / Non-salty",
+          "meta": "500 mg/L"
+        },
+        "average": {
+          "title": "Average",
+          "meta": "900 mg/L"
+        },
+        "salty": {
+          "title": "Salty · white streaks",
+          "meta": "1,200 mg/L"
+        },
+        "very_salty": {
+          "title": "Very Salty · heavy crusts",
+          "meta": "1,600 mg/L"
+        }
+      },
+      "errors": {
+        "preWeightKg": "Enter pre-workout weight between 35 and 180 kg.",
+        "preWeightLb": "Enter pre-workout weight between 77 and 400 lbs.",
+        "postWeightKg": "Enter post-workout weight between 35 and 180 kg.",
+        "postWeightLb": "Enter post-workout weight between 77 and 400 lbs.",
+        "duration": "Enter a total workout duration between 15 minutes and 12 hours.",
+        "fluidMl": "Enter fluid consumed between 0 and 10,000 ml.",
+        "fluidOz": "Enter fluid consumed between 0 and 340 fl oz.",
+        "urineMl": "Enter urine output between 0 and 3,000 ml.",
+        "urineOz": "Enter urine output between 0 and 100 fl oz.",
+        "fixInputs": "Fix highlighted inputs to calculate your sweat rate and sodium targets."
+      },
+      "results": {
+        "overHydratedTitle": "Over-Hydration / Hyponatremia Warning",
+        "overHydratedBody": "Over-hydrated — fluid intake exceeded sweat loss; avoid drinking above thirst (hyponatremia risk)",
+        "sweatRateLabel": "Hourly Sweat Rate",
+        "sweatRateUnitMetric": "L/hr",
+        "sweatRateUnitImperial": "fl oz/hr",
+        "sweatRateSubMetric": "{ozHr} fl oz/hr · {totalL} L total lost",
+        "sweatRateSubImperial": "{lHr} L/hr · {totalOz} fl oz total lost",
+        "dehydrationLabel": "Session Dehydration",
+        "dehydrationSubMetric": "{lossKg} kg net mass change",
+        "dehydrationSubImperial": "{lossLb} lbs net mass change",
+        "gaugeTitle": "Dehydration Risk Gauge",
+        "tiers": {
+          "overhydrated": {
+            "label": "Over-hydrated",
+            "shortLabel": "Over-hydrated",
+            "range": "< 0%",
+            "detail": "Body weight increased — scale back fluid intake"
+          },
+          "optimal": {
+            "label": "Optimal hydration",
+            "shortLabel": "Optimal",
+            "range": "< 1.0%",
+            "detail": "Minimal fluid deficit; well-controlled thermal strain"
+          },
+          "mild": {
+            "label": "Mild / Normal race tolerance",
+            "shortLabel": "Race tolerance",
+            "range": "1.0%–2.0%",
+            "detail": "Normal endurance range; pace impact stays small"
+          },
+          "decline": {
+            "label": "Performance decline zone",
+            "shortLabel": "Perf. decline",
+            "range": "2.0%–3.0%",
+            "detail": "Aerobic drift rises; raise fluid intake toward 60–80%"
+          },
+          "high": {
+            "label": "High heat-stress & cramp risk",
+            "shortLabel": "Heat-stress",
+            "range": "> 3.0%",
+            "detail": "Significant fluid deficit; prioritize cooling and hydration"
+          }
+        },
+        "fluidTargetLabel": "Race-Day Fluid Target (60–80%)",
+        "fluidTargetMetric": "{min}–{max} ml/hr",
+        "fluidTargetImperial": "{min}–{max} fl oz/hr",
+        "gastricCapNotice": "Capped at 900–1,000 ml/hr practical gastric emptying ceiling—do not force fluids above comfort.",
+        "per20MinLabel": "Every 20 Minutes (Aid-Station Pace)",
+        "per20MinMetric": "{min}–{max} ml / 20 min",
+        "per20MinImperial": "{min}–{max} fl oz / 20 min",
+        "per20MinSubMetric": "≈ {minOz}–{maxOz} fl oz every 20 min",
+        "per20MinSubImperial": "≈ {minMl}–{maxMl} ml every 20 min",
+        "sodiumLossLabel": "Hourly Sodium Loss",
+        "sodiumLossValue": "{loss} mg/hr",
+        "sodiumLossSub": "At {conc} mg/L sweat sodium",
+        "sodiumTargetLabel": "Race Sodium Replacement (50–75%)",
+        "sodiumTargetValue": "{min}–{max} mg/hr",
+        "sodiumTargetSub": "Balance electrolyte mix + gels/chews",
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyLink": "Copy Share Link",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Clipboard unavailable",
+        "reset": "Reset",
+        "summaryTemplate": "Sweat Rate Test: {lHr} L/hr ({ozHr} fl oz/hr) · Dehydration {dehydration}% ({tier}) · Fluid Target {fluidMin}–{fluidMax} ml/hr ({per20Min}–{per20Max} ml / 20 min) · Sodium Loss {naLoss} mg/hr → Target {naMin}–{naMax} mg/hr."
+      },
+      "referenceTable": {
+        "title": "Dehydration Risk Tiers & Sweat Sodium Guide",
+        "lead": "Use these thresholds to interpret your weigh-in test and tune both fluid volume and sodium concentration before race day.",
+        "caption": "Dehydration percentage risk tiers and race-day actions",
+        "colTier": "Dehydration %",
+        "colStatus": "Physiological Zone",
+        "colAction": "Practical Race Adjustment",
+        "rows": [
+          {
+            "id": "tier-optimal",
+            "pct": "< 1.0%",
+            "status": "Optimal hydration",
+            "action": "Maintain current intake; never force extra water beyond thirst"
+          },
+          {
+            "id": "tier-mild",
+            "pct": "1.0% – 2.0%",
+            "status": "Mild / Normal race tolerance",
+            "action": "Ideal race-day finish window; keep sipping steady 20-min splits"
+          },
+          {
+            "id": "tier-decline",
+            "pct": "2.0% – 3.0%",
+            "status": "Performance decline zone (aerobic drift rises)",
+            "action": "Increase hourly fluids toward 60–80% of sweat rate and add sodium"
+          },
+          {
+            "id": "tier-high",
+            "pct": "> 3.0%",
+            "status": "High heat-stress & cramp risk",
+            "action": "Slow early pace in heat, practice gut fluid tolerance, and use external cooling"
+          }
+        ]
+      }
+    }
   }
 }

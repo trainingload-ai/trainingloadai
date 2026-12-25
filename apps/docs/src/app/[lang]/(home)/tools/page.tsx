@@ -11,11 +11,14 @@ import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   ArrowRight,
   Calculator,
+  Droplets,
   FileChartColumn,
+  Flame,
   FlaskConical,
   GitMerge,
   Map,
   RefreshCw,
+  Scale,
   Target,
   Trophy,
   Wind,
@@ -214,6 +217,27 @@ export default async function ToolsPage({
       ? await getTranslations({
           locale: "en",
           namespace: "trackSplitCalculator.hub",
+        })
+      : null;
+  const tCarbLoading =
+    lang === "en" && isEnglishOnlyIndexedPath("/carb-loading-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "carbLoadingCalculator.catalog",
+        })
+      : null;
+  const tRaceWeight =
+    lang === "en" && isEnglishOnlyIndexedPath("/race-weight-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "raceWeightCalculator.catalog",
+        })
+      : null;
+  const tSweatRate =
+    lang === "en" && isEnglishOnlyIndexedPath("/sweat-rate-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "sweatRateCalculator.catalog",
         })
       : null;
   const tGradePace =
@@ -604,6 +628,66 @@ export default async function ToolsPage({
             question: tTrackSplit("question"),
             docsHref: "/vdot-calculator",
             docsLabel: tTrackSplit("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tCarbLoading
+      ? [
+          {
+            key: "carbLoadingCalculator",
+            title: tCarbLoading("title"),
+            description: tCarbLoading("description"),
+            href: "/carb-loading-calculator",
+            icon: Flame,
+            tone: toolTones.race,
+            signal: tCarbLoading("signal"),
+            type: ui.training,
+            bestFor: tCarbLoading("bestFor"),
+            output: tCarbLoading("output"),
+            question: tCarbLoading("question"),
+            docsHref: "/blog/what-to-eat-before-running",
+            docsLabel: tCarbLoading("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tRaceWeight
+      ? [
+          {
+            key: "raceWeightCalculator",
+            title: tRaceWeight("title"),
+            description: tRaceWeight("description"),
+            href: "/race-weight-calculator",
+            icon: Scale,
+            tone: toolTones.physiology,
+            signal: tRaceWeight("signal"),
+            type: ui.training,
+            bestFor: tRaceWeight("bestFor"),
+            output: tRaceWeight("output"),
+            question: tRaceWeight("question"),
+            docsHref: "/vdot-calculator",
+            docsLabel: tRaceWeight("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tSweatRate
+      ? [
+          {
+            key: "sweatRateCalculator",
+            title: tSweatRate("title"),
+            description: tSweatRate("description"),
+            href: "/sweat-rate-calculator",
+            icon: Droplets,
+            tone: toolTones.swim,
+            signal: tSweatRate("signal"),
+            type: ui.training,
+            bestFor: tSweatRate("bestFor"),
+            output: tSweatRate("output"),
+            question: tSweatRate("question"),
+            docsHref: "/blog/running-electrolytes",
+            docsLabel: tSweatRate("docsLabel"),
             featured: false,
           },
         ]
