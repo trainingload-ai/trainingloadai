@@ -3945,6 +3945,10 @@
           "line": 43
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/carb-loading-calculator/page.tsx",
+          "line": 51
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
           "line": 39
         },
@@ -4217,6 +4221,10 @@
           "line": 95
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/race-weight-calculator/page.tsx",
+          "line": 51
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/rowing-calorie-calculator/page.tsx",
           "line": 50
         },
@@ -4281,6 +4289,10 @@
           "line": 223
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/sweat-rate-calculator/page.tsx",
+          "line": 51
+        },
+        {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
           "line": 14
         },
@@ -4298,11 +4310,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 86
+          "line": 89
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 141
+          "line": 144
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/track-split-calculator/page.tsx",

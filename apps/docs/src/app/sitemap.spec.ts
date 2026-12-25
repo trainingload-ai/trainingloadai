@@ -704,6 +704,9 @@ describe("sitemap", () => {
       "/running-times/5-mile",
       "/running-times/10-mile",
       "/track-split-calculator",
+      "/carb-loading-calculator",
+      "/race-weight-calculator",
+      "/sweat-rate-calculator",
     ]) {
       const fullUrl = `https://www.trainingload.ai${path}`;
       const found = entries.find((entry) => entry.url === fullUrl);
