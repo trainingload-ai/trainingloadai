@@ -14,6 +14,8 @@ describe("brick workout page", () => {
     expect(source).not.toContain("week 1 monday");
     expect(source).not.toContain("Z2 3x12");
     expect(source).not.toContain("permanentRedirect");
+    expect(source).not.toContain("<ToolProductPreview");
+    expect(source).not.toContain("<ProductPreview");
     expect(source).not.toContain("-copy.ts");
   });
 });

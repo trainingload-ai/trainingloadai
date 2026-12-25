@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
@@ -20,11 +19,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { TrackedLink } from "@/components/TrackedLink";
-import {
-  absoluteAlternatesForPath,
-  localePrefix,
-  withLocalePath,
-} from "@/lib/locale-url";
+import { absoluteAlternatesForPath, localePrefix } from "@/lib/locale-url";
 import { type PlanCollectionCopy } from "@/lib/running-plan-pages";
 import {
   endurancePlanHubSlugs,
@@ -369,20 +364,6 @@ export default async function PlanCollectionPage({
         <div className={`${styles.bleed} ${styles.heroBanner}`}>
           <HeroContourBackdrop />
           <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
-            <nav
-              aria-label={t("labels.plans")}
-              className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
-            >
-              <Link
-                href={withLocalePath(lang, "/")}
-                className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {t("labels.home")}
-              </Link>
-              <span aria-hidden="true">/</span>
-              <span className="text-foreground">{t("labels.plans")}</span>
-            </nav>
-
             <h1 className={styles.heroTitle}>{copy.title}</h1>
 
             <div className={styles.heroSubtitleWrap}>

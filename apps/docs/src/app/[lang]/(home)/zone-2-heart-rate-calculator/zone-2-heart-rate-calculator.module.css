@@ -34,9 +34,13 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
+}
+
+.heroSolo {
+  width: min(100%, 48rem);
   margin-inline: auto;
-  padding: clamp(2.75rem, 5vw, 4.5rem) 1.25rem 4.5rem;
+  min-width: 0;
 }
 
 .stack {
@@ -67,30 +71,6 @@
   display: block;
 }
 
-.heroTitle {
-  max-width: 12ch;
-  margin-top: 0.85rem;
-  font-size: clamp(2.65rem, 5.4vw, 4.25rem);
-  font-weight: 700;
-  letter-spacing: -0.04em !important;
-  line-height: 1.02;
-  text-wrap: balance;
-  font-family: var(--tl-font-display);
-}
-
-.heroTitle::after {
-  display: none;
-}
-
-.heroSubtitle {
-  max-width: 40rem;
-  margin-top: 1.35rem;
-  color: var(--z2-muted);
-  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
-  font-weight: 450;
-  line-height: 1.65;
-}
-
 .proofList {
   display: flex;
   flex-wrap: wrap;
@@ -104,17 +84,13 @@
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.75rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-six);
 }
 
 .jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
   color: var(--z2-muted);
-  font-size: 0.84rem;
-  font-weight: 550;
-  text-decoration: none;
 }
 
 .jumpItem:hover {
@@ -161,11 +137,7 @@
 }
 
 .board {
-  min-width: 0;
-  border: 0;
-  border-radius: var(--z2-radius);
-  background: var(--secondary);
-  padding: clamp(1.35rem, 2.4vw, 1.85rem);
+  composes: board from "../../../../components/calculators/tool-workspace.module.css";
   scroll-margin-top: 8rem;
 }
 
@@ -281,171 +253,92 @@
 }
 
 .poster {
-  composes: theme from "../../../../components/tool-scorecard.module.css";
-  position: relative;
-  width: 100%;
-  max-width: 800px;
+  composes: surface from "../../../../components/tool-scorecard.module.css";
   scroll-margin-top: 8rem;
-  border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--score-bg, var(--card));
-  color: var(--score-paper);
-  box-shadow: none;
 }
 
 .posterSheet {
-  background-image:
-    linear-gradient(rgb(0 188 125 / 10%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(0 188 125 / 10%) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-.posterBrand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3rem;
-  border-bottom: 2px solid var(--score-line-strong, var(--border));
-  background: var(--score-bg, var(--card));
-  padding: 0.5rem 1.2rem;
-  gap: 1rem;
-}
-
-.posterHeading {
-  composes: title from "../../../../components/tool-scorecard.module.css";
-  text-wrap: balance;
-}
-
-.posterMark {
-  color: var(--score-paper);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background-image: none;
 }
 
 .posterMain {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 1.5rem;
-  padding: 2.1rem 1.8rem 1.4rem;
+  composes: heroSplit from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterEyebrow {
-  color: var(--score-muted, var(--muted-foreground));
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  composes: eyebrow from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterWatts {
-  display: flex;
-  align-items: baseline;
-  gap: 0.08em;
-  margin: 0.45rem 0 0;
-  color: var(--score-green);
-  font-size: clamp(4.2rem, 9vw, 7rem);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.055em;
-  line-height: 0.95;
-}
-
-.posterWatts[data-wide="true"] {
-  font-size: clamp(3rem, 6.4vw, 5rem);
+  composes: primaryMetric from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterNumber {
-  font-style: italic;
-  font-synthesis: style;
+  font-style: normal;
 }
 
 .posterUnit {
-  font-size: 0.28em;
-  font-style: italic;
-  font-weight: 850;
-  letter-spacing: -0.04em;
+  composes: primaryUnit from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterProtocol {
-  margin-top: 1rem;
-  color: var(--score-muted, var(--muted-foreground));
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.5;
+  composes: protocolNote from "../../../../components/tool-scorecard.module.css";
 }
 
 .pride {
-  min-width: 0;
-  border-left: 1px solid var(--score-line, var(--border));
-  padding: 0.4rem 0 0.4rem 1.5rem;
+  composes: subcard from "../../../../components/tool-scorecard.module.css";
 }
 
 .prideFigure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem;
-  margin-top: 0.55rem;
-  color: var(--score-yellow);
+  composes: subFigure from "../../../../components/tool-scorecard.module.css";
 }
 
 .prideValue {
-  font-size: clamp(2.3rem, 5vw, 4rem);
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.06em;
-  line-height: 1;
+  composes: subValue from "../../../../components/tool-scorecard.module.css";
 }
 
 .prideUnit {
-  font-size: 0.8rem;
-  font-weight: 700;
+  composes: subUnit from "../../../../components/tool-scorecard.module.css";
 }
 
 .bandCaption {
-  margin-top: 0.7rem;
-  color: var(--score-muted, var(--muted-foreground));
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.45;
+  margin-top: var(--tl-space-two);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .talkTest,
 .posterHandoff {
   margin: 0;
-  padding: 0 1.8rem 1.15rem;
-  color: #d5ddd6;
-  font-size: 0.95rem;
+  padding: var(--tl-space-three) var(--tl-space-five) var(--tl-space-five);
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
 .talkTest strong {
-  color: var(--success);
-  font-weight: 750;
+  color: var(--foreground);
+  font-weight: 700;
 }
 
 .posterHandoff {
-  border-top: 1px solid var(--score-line, var(--border));
-  padding-top: 0.95rem;
-  padding-bottom: 1.25rem;
+  border-top: 1px solid var(--divider);
+  padding-top: var(--tl-space-four);
+  padding-bottom: var(--tl-space-five);
 }
 
 .posterLink {
-  color: var(--score-yellow);
+  color: var(--brand-text);
   font-weight: 700;
   text-underline-offset: 3px;
 }
 
 .posterZones {
-  border-top: 2px solid var(--score-line-strong, var(--border));
-  padding: 1.1rem 1.8rem 0.4rem;
-  background: var(--score-panel, var(--secondary));
-  color: var(--score-paper);
+  composes: zonesBand from "../../../../components/tool-scorecard.module.css";
+  padding-bottom: var(--tl-space-two);
 }
 
 .zoneHeading {
@@ -709,11 +602,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.5rem;
+  gap: var(--tl-space-section);
   border-radius: var(--tl-radius-xs);
-  padding: clamp(2rem, 4vw, 3rem);
+  padding: var(--tl-space-card);
   background: #10b981;
   color: var(--z2-accent-foreground);
+}
+
+@media (min-width: 768px) {
+  .footerCta {
+    padding: var(--tl-space-section);
+  }
 }
 
 .footerCta h2 {
@@ -777,15 +676,6 @@
   .zoneCell {
     grid-template-columns: 2rem minmax(0, 1fr) 4.4rem 3.4rem;
   }
-
-  .heroTitle {
-    font-size: clamp(2.2rem, 11vw, 2.8rem);
-  }
-
-  .posterMain {
-    padding-right: 0.85rem;
-    padding-left: 0.85rem;
-  }
 }
 
 @media (max-width: 720px) {
@@ -793,31 +683,9 @@
     grid-template-columns: 1fr;
   }
 
-  .heroTitle {
-    font-size: clamp(2.6rem, 12vw, 3.5rem);
-  }
-
-  .posterMain {
-    grid-template-columns: 1fr;
-    gap: 1.1rem;
-    padding: 1.6rem 1rem 1rem;
-  }
-
-  .pride {
-    border-top: 1px solid var(--score-line, var(--border));
-    border-left: 0;
-    padding: 1rem 0 0;
-  }
-
   .talkTest,
   .posterHandoff {
-    padding-right: 1rem;
-    padding-left: 1rem;
-  }
-
-  .posterHeading {
-    max-width: 14rem;
-    text-wrap: balance;
+    padding-inline: var(--tl-space-card);
   }
 }
 
@@ -889,9 +757,6 @@
 }
 
 /* Shared calculator rhythm; product previews and promotion use shared components. */
-.shell {
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
 .hero {
   display: grid;
   gap: 2rem 2.5rem;
@@ -900,11 +765,6 @@
 .hero > *,
 .board {
   min-width: 0;
-}
-.heroSubtitle {
-  font-size: 1.05rem;
-  font-weight: 550;
-  line-height: 1.75;
 }
 .sectionBody,
 .note {
@@ -938,11 +798,6 @@
 @media (max-width: 560px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .board {
-    padding: 1.15rem;
-    border: 0;
-    background: var(--secondary);
   }
   .board :global([data-slot="input"]) {
     font-size: 1rem;

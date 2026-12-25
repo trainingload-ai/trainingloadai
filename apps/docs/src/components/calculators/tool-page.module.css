@@ -8,8 +8,8 @@
   --tool-muted: var(--muted-foreground);
   background: var(--background);
   color: var(--foreground);
-  padding: var(--tl-space-eight) var(--tl-space-four) var(--tl-space-twelve);
-  overflow: clip;
+  padding: 0 var(--tl-space-four) var(--tl-space-twelve);
+  overflow-x: clip;
 }
 :global(.dark) .page {
   --tool-accent: var(--brand);
@@ -29,45 +29,10 @@
   flex-direction: column;
   gap: clamp(2.25rem, 3.5vw, 3.25rem);
 }
-.hero {
-  min-width: 0;
-}
 .split {
   display: grid;
   gap: 2rem;
   align-items: center;
-}
-.intro {
-  min-width: 0;
-}
-.heroVisual {
-  min-width: 0;
-  width: 100%;
-  align-self: center;
-}
-.kicker {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--tool-muted);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.intro h1 {
-  margin-top: 0.75rem;
-  font-family: var(--tl-font-display);
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  line-height: 1.04;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-.subtitle {
-  margin-top: 1rem;
-  max-width: 42rem;
-  color: var(--tool-muted);
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.75;
 }
 .actions {
   display: flex;
@@ -148,16 +113,21 @@
 .form {
   border: 0;
   border-radius: var(--tl-radius-surface);
-  background: var(--surface);
-  padding: 1.25rem;
+  background: var(--secondary);
+  padding: var(--tl-space-five);
   min-width: 0;
 }
 .form {
   scroll-margin-top: 9rem;
-  padding: clamp(1.25rem, 2vw, 1.5rem);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--tl-space-four);
+}
+@media (max-width: 600px) {
+  .card,
+  .form {
+    padding: var(--tl-space-card);
+  }
 }
 .formTitle {
   font-size: 0.9rem;
@@ -299,7 +269,7 @@
 }
 @media (min-width: 768px) {
   .page {
-    padding: var(--tl-space-ten) var(--tl-space-six) var(--tl-space-sixteen);
+    padding: 0 var(--tl-space-six) var(--tl-space-sixteen);
   }
 }
 @media (min-width: 1024px) {
@@ -316,6 +286,20 @@
   }
   .related:has(> :nth-child(2):last-child) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+  .jumpLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
   }
 }
 @media print {

@@ -143,7 +143,7 @@ export function McpHeroDemo({
           addressAriaLabel="TrainingLoad.ai MCP"
           variant="dark"
           right={
-            <span className="flex items-center gap-1.5 font-mono text-[10px] text-emerald-400 sm:text-[11px]">
+            <span className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-400">
               <span className="hidden text-neutral-400 tabular-nums md:inline">
                 {copy.demoLabel} {String(scenarioIndex + 1).padStart(2, "0")} /{" "}
                 {String(copy.scenarios.length).padStart(2, "0")}
@@ -155,13 +155,13 @@ export function McpHeroDemo({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.02] px-4 py-2 sm:px-5">
           <div className="inline-flex max-w-full min-w-0 items-center font-mono text-[11px] text-neutral-300">
-            <span className="truncate">{flowBadge}</span>
+            <span className="break-words">{flowBadge}</span>
           </div>
 
           <div
             role="group"
             aria-label={copy.scenarioTabsAriaLabel}
-            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-compact bg-white/[0.05] p-0.5"
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-compact bg-white/[0.05] p-1"
           >
             {copy.scenarios.map((item, index) => {
               const active = index === scenarioIndex;
@@ -173,7 +173,7 @@ export function McpHeroDemo({
                   onClick={() => handleSelectScenario(index)}
                   data-testid={`mcp-demo-scenario-${index + 1}`}
                   className={cn(
-                    "min-h-6 rounded-compact px-2 py-0.5 font-mono text-[11px] font-medium transition-colors tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400",
+                    "min-h-10 rounded-compact px-3 py-1.5 font-mono text-[11px] font-medium transition-colors tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400",
                     active
                       ? "bg-emerald-400/15 text-emerald-300"
                       : "text-neutral-400 hover:text-neutral-200",

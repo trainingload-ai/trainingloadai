@@ -95,6 +95,10 @@ export default async function ConverterPage({
     locale: lang,
     namespace: "converter.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const pageUrl = `${siteUrl}${prefix}/converter`;
   const appId = schemaId(pageUrl, "app");
   const jsonLd = schemaGraph([
@@ -150,7 +154,11 @@ export default async function ConverterPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ConverterClient lang={lang} />
+      <ConverterClient
+        lang={lang}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
     </>
   );
 }

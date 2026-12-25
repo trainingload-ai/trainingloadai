@@ -6,8 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -206,35 +205,19 @@ export default async function PaceConversionPage({
   return (
     <div className={styles.page}>
       <JsonLd id="pace-conversion-structured-data" data={jsonLd} />
-      <header className={styles.heroHeader}>
-        <TopographicContourBackdrop />
-        <div className={styles.heroInner}>
-          <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/tools">Tools</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" className={styles.breadcrumbCurrent}>
-              Race Pace Conversion Chart
-            </span>
-          </nav>
-          <h1 className={styles.heroTitle}>{H1}</h1>
-          <div className={styles.heroSubtitleWrap}>
-            <ToolIntroToggle align="center" className={styles.heroSubtitle}>
-              Convert your running pace between kilometers and miles, find the
-              equivalent speed, and compare race finish times. Save the chart
-              for your next run.
-            </ToolIntroToggle>
-          </div>
-          <nav className={styles.jumpLinks} aria-label="On this page">
-            <a href="#converter">Converter</a>
-            <a href="#conversion-chart">Full chart</a>
-            <a href="#printable-chart">PNG & PDF</a>
-            <a href="#race-distances">Race distances</a>
-            <a href="#ultra-100k">{tUltra("ultra.jumpLabel")}</a>
-          </nav>
-        </div>
-      </header>
+      <TopographicPageHero
+        badge="Tools"
+        title={H1}
+        subtitle="Convert your running pace between kilometers and miles, find the equivalent speed, and compare race finish times. Save the chart for your next run."
+      >
+        <nav className={styles.jumpLinks} aria-label="On this page">
+          <a href="#converter">Converter</a>
+          <a href="#conversion-chart">Full chart</a>
+          <a href="#printable-chart">PNG & PDF</a>
+          <a href="#race-distances">Race distances</a>
+          <a href="#ultra-100k">{tUltra("ultra.jumpLabel")}</a>
+        </nav>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <PaceConversionClient />
 

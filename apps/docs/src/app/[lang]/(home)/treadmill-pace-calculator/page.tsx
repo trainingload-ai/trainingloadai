@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -232,6 +233,10 @@ export default async function TreadmillPaceCalculatorPage({
 }) {
   const { lang } = await params;
   setRequestLocale(lang);
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const copy = getCopy();
   const prefix = localePrefix(lang);
   const siteUrl = (
@@ -286,20 +291,15 @@ export default async function TreadmillPaceCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={copy.tools}
+        title={copy.h1}
+        subtitle={copy.subtitle}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <a href={`${prefix}/`}>{copy.home}</a>
-              <span aria-hidden>/</span>
-              <a href={`${prefix}/tools`}>{copy.tools}</a>
-              <span aria-hidden>/</span>
-              <span>{copy.h1}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{copy.h1}</h1>
-            <p className={styles.heroSubtitle}>{copy.subtitle}</p>
-          </header>
-
           <TreadmillPaceClient
             copy={{
               converterTitle: copy.converterTitle,

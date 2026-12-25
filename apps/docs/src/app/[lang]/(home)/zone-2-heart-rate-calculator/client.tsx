@@ -3,6 +3,7 @@
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 import { useCommittedFields } from "@/lib/use-committed-fields";
 import { FieldErrorAnnouncement } from "@/components/FieldErrorAnnouncement";
 
@@ -42,6 +43,7 @@ import {
   type Zone2Inputs,
 } from "./share-inputs";
 import styles from "./zone-2-heart-rate-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 const METHODS: Zone2Method[] = ["maxHr", "hrr", "lthr", "age"];
 const AGE_FORMULAS: AgeFormulaKey[] = ["tanaka", "fox"];
@@ -59,7 +61,7 @@ export function Zone2HeartRateCalculatorClient({
   initial,
   methods,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   initial: Zone2Inputs;
   methods?: ReactNode;
 }) {
@@ -216,15 +218,15 @@ export function Zone2HeartRateCalculatorClient({
 
   return (
     <>
-      <div className={styles.hero}>
-        {hero}
-        <section id="calculator" className={styles.board}>
-          <FieldErrorAnnouncement
-            message={invalid ? t("inputs.invalid") : ""}
-          />
-          <h2 className={styles.boardLabel}>{t("panel.title")}</h2>
-          <p className={styles.boardLead}>{t("panel.subtitle")}</p>
-          <div className={styles.formStack}>
+      <div className={hero ? undefined : workspaceStyles.workspace}>
+        <div className={hero ? styles.hero : undefined}>
+          {hero}
+          <section id="calculator" className={styles.board}>
+            <FieldErrorAnnouncement
+              message={invalid ? t("inputs.invalid") : ""}
+            />
+            <h2 className={styles.boardLabel}>{t("panel.title")}</h2>
+            <div className={styles.formStack}>
             <div className={styles.field}>
               <Label htmlFor="zone2-method">{t("inputs.method.label")}</Label>
               <Select value={method} onValueChange={onMethod}>
@@ -447,16 +449,17 @@ export function Zone2HeartRateCalculatorClient({
             ) : null}
           </div>
         </section>
+        </div>
+        <Scorecard
+          result={result}
+          state={state}
+          method={method}
+          onMethod={onMethod}
+          example={example && Boolean(result)}
+          formulaLabel={t(`inputs.ageFormula.short.${ageFormula}`)}
+          zonesHref={zonesHref}
+        />
       </div>
-      <Scorecard
-        result={result}
-        state={state}
-        method={method}
-        onMethod={onMethod}
-        example={example && Boolean(result)}
-        formulaLabel={t(`inputs.ageFormula.short.${ageFormula}`)}
-        zonesHref={zonesHref}
-      />
       {methods}
     </>
   );
@@ -559,71 +562,74 @@ function Scorecard({
 
   return (
     <div className={styles.posterWrap}>
-      <section id="result" aria-live="polite" className={styles.poster}>
+      <ToolScorecardShell
+        id="result"
+        title={t("summaryTitle")}
+        brand={t("brand")}
+        className={styles.poster}
+        empty={!result}
+        emptyMessage={t("empty")}
+      >
         <div className={styles.posterSheet}>
-          <div className={styles.posterBrand}>
-            <h2 className={styles.posterHeading}>{t("summaryTitle")}</h2>
-            <p className={styles.posterMark}>{t("brand")}</p>
-          </div>
-          <div className={styles.posterMain}>
-            <div>
-              <p className={styles.posterEyebrow}>{t("rangeLabel")}</p>
-              <p
-                className={styles.posterWatts}
-                data-wide={wide ? "true" : "false"}
-              >
-                <span className={styles.posterNumber}>
-                  {result ? `${result.bpmMin}–${result.bpmMax}` : "—"}
-                </span>
-                {result ? <span className={styles.posterUnit}>bpm</span> : null}
-              </p>
-              <p className={styles.posterProtocol}>
-                {result
-                  ? t("methodLine", {
+          {result ? (
+            <>
+              <div className={styles.posterMain}>
+                <div>
+                  <p className={styles.posterEyebrow}>{t("rangeLabel")}</p>
+                  <p
+                    className={styles.posterWatts}
+                    data-wide={wide ? "true" : "false"}
+                  >
+                    <span className={styles.posterNumber}>
+                      {`${result.bpmMin}–${result.bpmMax}`}
+                    </span>
+                    <span className={styles.posterUnit}>bpm</span>
+                  </p>
+                  <p className={styles.posterProtocol}>
+                    {t("methodLine", {
                       method: methodLabel,
                       lowPct: result.percentMin,
                       highPct: result.percentMax,
-                    })
-                  : t("empty")}
-              </p>
-              {example ? (
-                <p className={styles.posterHint}>{t("example")}</p>
-              ) : null}
-            </div>
-            <div className={styles.pride}>
-              <p className={styles.posterEyebrow}>{t("benchmarkLabel")}</p>
-              <p className={styles.prideFigure}>
-                <span className={styles.prideValue}>
-                  {result ? formatAnchorBpm(result.anchorBpm) : "—"}
-                </span>
-                {result ? <span className={styles.prideUnit}>bpm</span> : null}
-              </p>
-              {result ? (
-                <p className={styles.bandCaption}>{benchmark}</p>
-              ) : null}
-            </div>
-          </div>
-          <div className={styles.posterZones}>
-            <div className={styles.zoneHeading}>
-              <h3>{t("zonesTitle")}</h3>
-              <span>bpm</span>
-            </div>
-            <ol className={styles.zoneStrip} data-count="1">
-              <li className={styles.zoneCell} data-zone="z2">
-                <span className={styles.zoneSwatch}>Z2</span>
-                <span className={styles.zoneName}>{t("zoneName")}</span>
-                <span className={styles.zoneFigure}>
-                  {result ? `${result.bpmMin}–${result.bpmMax}` : "—"}
-                </span>
-                <span className={styles.zonePercent}>
-                  {result ? `${result.percentMin}–${result.percentMax}%` : "—"}
-                </span>
-              </li>
-            </ol>
-          </div>
-          <p className={styles.talkTest}>{t("talkTest")}</p>
+                    })}
+                  </p>
+                  {example ? (
+                    <p className={styles.posterHint}>{t("example")}</p>
+                  ) : null}
+                </div>
+                <div className={styles.pride}>
+                  <p className={styles.posterEyebrow}>{t("benchmarkLabel")}</p>
+                  <p className={styles.prideFigure}>
+                    <span className={styles.prideValue}>
+                      {formatAnchorBpm(result.anchorBpm)}
+                    </span>
+                    <span className={styles.prideUnit}>bpm</span>
+                  </p>
+                  <p className={styles.bandCaption}>{benchmark}</p>
+                </div>
+              </div>
+              <div className={styles.posterZones}>
+                <div className={styles.zoneHeading}>
+                  <h3>{t("zonesTitle")}</h3>
+                  <span>bpm</span>
+                </div>
+                <ol className={styles.zoneStrip} data-count="1">
+                  <li className={styles.zoneCell} data-zone="z2">
+                    <span className={styles.zoneSwatch}>Z2</span>
+                    <span className={styles.zoneName}>{t("zoneName")}</span>
+                    <span className={styles.zoneFigure}>
+                      {`${result.bpmMin}–${result.bpmMax}`}
+                    </span>
+                    <span className={styles.zonePercent}>
+                      {`${result.percentMin}–${result.percentMax}%`}
+                    </span>
+                  </li>
+                </ol>
+              </div>
+              <p className={styles.talkTest}>{t("talkTest")}</p>
+            </>
+          ) : null}
         </div>
-      </section>
+      </ToolScorecardShell>
       <ToolResultActions
         className="z2-share-actions"
         leading={

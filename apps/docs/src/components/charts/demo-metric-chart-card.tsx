@@ -63,7 +63,7 @@ export function DemoMetricChartCard({
             </span>
           </div>
           {rangeLabel ? (
-            <span className="rounded-compact bg-neutral-100 px-2 py-1 text-[10px] text-muted-foreground dark:bg-muted/45">
+            <span className="rounded-compact bg-neutral-100 px-2 py-1 text-[11px] text-muted-foreground dark:bg-muted/45">
               {rangeLabel}
             </span>
           ) : null}

@@ -1,3 +1,4 @@
+import type { FitFileSummary } from "./fit-view-model";
 const SEMICIRCLES_PER_DEGREE = 2 ** 31 / 180;
 
 export function semicirclesToDegrees(value: number) {
@@ -30,4 +31,16 @@ export function metersPerSecondToKilometersPerHour(value: number) {
 
 export function metersPerSecondToPaceSecondsPerKilometer(value: number) {
   return value > 0 ? 1_000 / value : undefined;
+}
+
+// Never average sampled paces: stops and irregular recording intervals would bias the result.
+export function activitySpeed(summary: FitFileSummary) {
+  const seconds = summary.timerSeconds ?? summary.elapsedSeconds;
+  const meters = summary.distanceMeters;
+  if (seconds === 0 || meters === 0) return undefined;
+  if (seconds != null && seconds > 0 && meters != null && meters > 0)
+    return meters / seconds;
+  return summary.averageSpeedMps != null && summary.averageSpeedMps > 0
+    ? summary.averageSpeedMps
+    : undefined;
 }

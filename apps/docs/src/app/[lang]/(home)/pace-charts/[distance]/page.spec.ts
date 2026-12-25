@@ -149,7 +149,10 @@ describe("pace chart route validation", () => {
     });
     const html = renderToStaticMarkup(element);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+    const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "").replace(
+      /<[^>]+>/g,
+      "",
+    );
     expect(h1).toBe("フルマラソン ペース表（目標タイム別・5km通過タイム早見表）");
     expect(h1).not.toMatch(forbidden);
 
@@ -167,9 +170,9 @@ describe("pace chart route validation", () => {
     expect(html).not.toContain("/ja/running-times/marathon");
     expect(html).not.toContain("/ja/pace-band-generator");
 
+    expect(html).not.toContain('aria-label="パンくずリスト"');
+
     // Live 200 OK JA links + explicit EN pace-band-generator
-    expect(html).toContain('href="/ja"');
-    expect(html).toContain('href="/ja/tools"');
     expect(html).toContain('href="/ja/pace-charts/marathon/3-00"');
     expect(html).toContain('href="/ja/pace-charts/marathon/3-30"');
     expect(html).toContain('href="/ja/pace-charts/marathon/4-00"');

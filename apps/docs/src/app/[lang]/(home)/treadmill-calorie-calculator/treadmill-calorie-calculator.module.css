@@ -6,9 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -24,25 +22,6 @@
 .header {
   display: grid;
   gap: 0.65rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -69,9 +48,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 
   .workbench {
     grid-template-columns: minmax(0, 24.5rem) minmax(0, 1fr);
@@ -82,7 +58,7 @@
 .panel {
   display: grid;
   gap: 1.15rem;
-  padding: 1.35rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -191,7 +167,7 @@
 
   appearance: none;
   inline-size: 100%;
-  block-size: 2.5rem;
+  block-size: 2.75rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -294,7 +270,7 @@
 .metricCard {
   display: grid;
   gap: 0.25rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -339,7 +315,7 @@
 .handrailNote {
   display: grid;
   gap: 0.3rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   box-shadow: inset 3px 0 0 var(--foreground);
   border-radius: var(--tl-radius-surface);
@@ -374,7 +350,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -562,7 +538,7 @@
 .chartFigure {
   display: grid;
   gap: 0.9rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -595,7 +571,7 @@
   display: grid;
   gap: 0.5rem;
   align-content: start;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -643,7 +619,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
-  padding: 0.9rem 1.15rem;
+  padding: var(--tl-space-five);
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -654,6 +630,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary::-webkit-details-marker {
@@ -686,7 +663,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -706,12 +683,35 @@
   outline-offset: 2px;
 }
 
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   .panel,
-  .breadcrumb,
   .resultFooter,
   .chartFigureActions,
   .relatedGrid {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .handrailNote,
+  .resultFooter,
+  .chartFigure,
+  .guideCard,
+  .faqTwoCol [data-slot="tool-faq-item"],
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

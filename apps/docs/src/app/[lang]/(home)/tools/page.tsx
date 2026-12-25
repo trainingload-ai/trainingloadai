@@ -7,6 +7,7 @@ import { optimizeSeoText } from "@/lib/seo-metadata";
 import { getLactateCopy } from "@/lib/lactate-curve-copy";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolCatalogCard, toolToneStyle } from "@/components/ToolCatalogCard";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   ArrowRight,
   Calculator,
@@ -129,6 +130,10 @@ export default async function ToolsPage({
   setRequestLocale(lang);
   const lactateCopy = await getLactateCopy(lang);
   const t = await getTranslations({ locale: lang, namespace: "tools.page" });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -964,43 +969,36 @@ export default async function ToolsPage({
   ]);
 
   return (
-    <div className="client-demo-radius overflow-x-hidden bg-background text-foreground">
+    <div className="client-demo-radius overflow-x-clip bg-background text-foreground">
       <JsonLd id="tools-structured-data" data={structuredData} />
 
-      <section className="bg-card px-4 pb-12 pt-14 md:px-6 md:pb-16 md:pt-20">
-        <div className="mx-auto max-w-7xl">
-          <header className="mx-auto max-w-3xl text-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full bg-brand"
-              />
-              {ui.badge}
-            </div>
-            <h1 className="font-display mt-5 text-balance text-4xl font-bold leading-[1.04] tracking-[-0.035em] md:text-6xl">
-              {ui.headline}
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground md:text-lg">
-              {ui.subtitle}
-            </p>
-            <div className="mt-7 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-              <Link
-                href={withLocalePath(lang, "/running-pace-calculator")}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-              >
-                {ui.primary}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-              <Link
-                href={withLocalePath(lang, "/docs/metrics/pace/zones")}
-                className="inline-flex h-11 items-center justify-center rounded-control bg-secondary px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-              >
-                {ui.secondary}
-              </Link>
-            </div>
-          </header>
+      <TopographicPageHero
+        badge={ui.badge}
+        title={ui.headline}
+        subtitle={ui.subtitle}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className="mt-6 flex flex-col items-stretch justify-center gap-2 sm:mt-7 sm:flex-row sm:items-center">
+          <Link
+            href={withLocalePath(lang, "/running-pace-calculator")}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
+          >
+            {ui.primary}
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+          <Link
+            href={withLocalePath(lang, "/docs/metrics/pace/zones")}
+            className="inline-flex min-h-11 items-center justify-center rounded-control bg-secondary px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
+          >
+            {ui.secondary}
+          </Link>
+        </div>
+      </TopographicPageHero>
 
-          <section aria-labelledby="featured-tools-title" className="mt-12">
+      <section className="relative z-10 px-4 pb-12 pt-4 md:px-6 md:pb-16 md:pt-6">
+        <div className="mx-auto max-w-7xl">
+          <section aria-labelledby="featured-tools-title">
             <div className="mb-4 flex items-end justify-between gap-4 px-1 sm:mb-5">
               <div>
                 <h2

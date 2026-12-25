@@ -6,9 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -30,32 +28,6 @@
   margin-inline: auto;
 }
 
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.breadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
 .heroTitle {
   font-family: var(--tl-font-display);
   font-size: clamp(1.45rem, 3.2vw, 2.5rem);
@@ -75,9 +47,6 @@
 }
 
 @media (max-width: 640px) {
-  .shell {
-    padding: 0.85rem 0.9rem 3.5rem;
-  }
 
   .stack {
     gap: 1.25rem;
@@ -88,7 +57,7 @@
   }
 
   .panel {
-    padding: 0.95rem;
+    padding: var(--tl-space-card);
     gap: 0.75rem;
   }
 }
@@ -100,9 +69,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 
   .workbench {
     grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
@@ -114,7 +80,7 @@
   display: grid;
   gap: 0.95rem;
   min-width: 0;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -148,25 +114,22 @@
 
 .presetGrid {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  padding-bottom: 0.15rem;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
 }
 
 .presetButton {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-inline-size: 100%;
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
-  padding: 0.38rem 0.7rem;
+  padding: 0.45rem 0.75rem;
   border: 0;
   border-radius: 999px;
   background: var(--card);
   color: var(--foreground);
-  white-space: nowrap;
+  white-space: normal;
   text-align: left;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
@@ -269,7 +232,7 @@
 
   appearance: none;
   inline-size: 100%;
-  block-size: 2.5rem;
+  block-size: 2.75rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -373,7 +336,7 @@
 .metricCard {
   display: grid;
   gap: 0.25rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -429,7 +392,7 @@
 .cautionBanner {
   display: grid;
   gap: 0.3rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -463,7 +426,7 @@
 .zonesCard {
   display: grid;
   gap: 0.75rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -504,6 +467,7 @@
   color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
+  min-block-size: 2.75rem;
 }
 
 .inlineActionLink:hover {
@@ -533,7 +497,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -731,7 +695,7 @@
 .chartFigure {
   display: grid;
   gap: 0.9rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -764,7 +728,7 @@
   display: grid;
   gap: 0.55rem;
   align-content: start;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -821,7 +785,7 @@
   border-bottom: 1px solid var(--divider);
   border-radius: 0;
   background: transparent;
-  padding: 0.75rem 0;
+  padding: var(--tl-space-four) 0;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -832,6 +796,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary:focus-visible {
@@ -871,7 +836,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -891,12 +856,35 @@
   outline-offset: 2px;
 }
 
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   .panel,
-  .breadcrumb,
   .resultFooter,
   .chartFigureActions,
   .relatedGrid {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .cautionBanner,
+  .zonesCard,
+  .resultFooter,
+  .chartFigure,
+  .guideCard,
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

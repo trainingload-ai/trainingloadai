@@ -167,7 +167,7 @@ export function FeatureIntentPage({
       <section
         className={cn(
           "relative overflow-hidden border-b border-border px-4 py-12 md:px-6 md:py-16",
-          isEditorial && "px-5 py-12 md:py-16 xl:min-h-[650px]",
+          isEditorial && "xl:min-h-[650px]",
         )}
       >
         <div
@@ -249,7 +249,7 @@ export function FeatureIntentPage({
         <section
           className={cn(
             "border-y border-border bg-card/70 px-4 py-12 md:px-6 md:py-16",
-            isEditorial && "border-t-0 px-5 py-10",
+            isEditorial && "border-t-0 py-10",
           )}
         >
           <div
@@ -262,8 +262,8 @@ export function FeatureIntentPage({
             {copy.methodologyTitle ? (
               <article
                 className={cn(
-                  "rounded-surface border border-border bg-card p-5",
-                  isEditorial && "rounded-overlay p-6 md:p-7",
+                  "rounded-surface border border-border bg-card p-4 md:p-5",
+                  isEditorial && "rounded-overlay p-4 md:p-6",
                 )}
               >
                 {copy.methodologyEyebrow ? (
@@ -284,8 +284,8 @@ export function FeatureIntentPage({
             {sources?.length ? (
               <div
                 className={cn(
-                  "rounded-surface border border-border bg-card p-5",
-                  isEditorial && "rounded-overlay border-dashed p-6",
+                  "rounded-surface border border-border bg-card p-4 md:p-5",
+                  isEditorial && "rounded-overlay border-dashed p-4 md:p-6",
                 )}
               >
                 {copy.updatedLabel ? (
@@ -318,7 +318,7 @@ export function FeatureIntentPage({
         <section
           className={cn(
             "mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16",
-            isEditorial && "max-w-6xl px-5 py-12 md:py-16",
+            isEditorial && "max-w-6xl",
           )}
         >
           <div className="max-w-3xl">
@@ -346,9 +346,9 @@ export function FeatureIntentPage({
               <article
                 key={title}
                 className={cn(
-                  "rounded-surface border border-brand/30 bg-brand-soft p-5",
+                  "rounded-surface border border-brand/30 bg-brand-soft p-4 md:p-5",
                   isEditorial &&
-                    "group rounded-overlay border-border bg-card p-5 transition-colors hover:border-brand",
+                    "group rounded-overlay border-border bg-card p-4 md:p-5 transition-colors hover:border-brand",
                 )}
               >
                 {isEditorial ? (
@@ -371,7 +371,7 @@ export function FeatureIntentPage({
       <section
         className={cn(
           "mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16",
-          isEditorial && "max-w-6xl px-5 py-12 md:py-16",
+          isEditorial && "max-w-6xl",
         )}
       >
         <div className="max-w-3xl">
@@ -393,8 +393,8 @@ export function FeatureIntentPage({
             <article
               key={title}
               className={cn(
-                "rounded-surface border border-border bg-card p-5",
-                isEditorial && "rounded-none border-0 p-6 md:p-7",
+                "rounded-surface border border-border bg-card p-4 md:p-5",
+                isEditorial && "rounded-none border-0 p-4 md:p-6",
               )}
             >
               <div className="flex items-center gap-3">
@@ -417,7 +417,7 @@ export function FeatureIntentPage({
         id="faq"
         className={cn(
           "border-y border-border bg-card/70 px-4 py-12 md:px-6 md:py-16",
-          isEditorial && "scroll-mt-32 px-5 py-12 md:py-16",
+          isEditorial && "scroll-mt-32",
         )}
       >
         <div className={cn("mx-auto max-w-7xl", isEditorial && "max-w-6xl")}>
@@ -437,16 +437,16 @@ export function FeatureIntentPage({
             className={cn(
               "mt-8 grid gap-3 md:grid-cols-2",
               isEditorial &&
-                "gap-0 divide-y divide-border rounded-overlay border border-border bg-card px-6",
+                "gap-0 divide-y divide-border rounded-overlay border border-border bg-card px-4 md:px-6",
             )}
           >
             {faq.map(([question, answer]) => (
               <article
                 key={question}
                 className={cn(
-                  "rounded-surface border border-border bg-card p-5",
+                  "rounded-surface border border-border bg-card p-4 md:p-5",
                   isEditorial &&
-                    "rounded-none border-0 bg-transparent px-0 py-6 md:col-span-2",
+                    "rounded-none border-0 bg-transparent px-0 py-5 md:col-span-2",
                 )}
               >
                 <h3 className="text-lg font-black">{question}</h3>
@@ -491,10 +491,10 @@ export function FeatureIntentPage({
         </div>
       </section>
 
-      <section className="px-5 py-12 md:py-16">
+      <section className="px-4 py-12 md:px-6 md:py-16">
         <div
           className={cn(
-            "mx-auto grid max-w-7xl gap-6 rounded-feature bg-brand p-8 text-brand-foreground md:p-12 lg:grid-cols-[1fr_auto] lg:items-center",
+            "mx-auto grid max-w-7xl gap-6 rounded-feature bg-brand p-4 text-brand-foreground md:p-6 lg:grid-cols-[1fr_auto] lg:items-center",
             isEditorial && "max-w-6xl overflow-hidden rounded-feature bg-brand",
           )}
         >

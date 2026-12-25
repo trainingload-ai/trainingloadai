@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { RunningStandards } from "@/components/calculators/RunningStandards";
@@ -188,35 +188,25 @@ export default async function RunningTimesOneMilePage({
     <div className={styles.page}>
       <JsonLd id="running-times-1-mile-structured-data" data={jsonLd} />
 
+      <TopographicPageHero
+        badge={tCommon("breadcrumbTools")}
+        title={tDistance("hero.h1")}
+        subtitle={tDistance("hero.subtitle")}
+      >
+        <nav
+          className={styles.jumpLinks}
+          aria-label={tCommon("onThisPageAria")}
+        >
+          <a href="#calculator">{tDistance("jump.calculator")}</a>
+          <a href="#standards-tables">{tDistance("jump.tables")}</a>
+          <a href="#all-out-vs-pace">{tDistance("jump.comparison")}</a>
+          <a href="#improve-mile">{tDistance("jump.improve")}</a>
+          <a href="#faq">{tDistance("jump.faq")}</a>
+        </nav>
+      </TopographicPageHero>
+
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              className={styles.breadcrumb}
-              aria-label={tCommon("breadcrumbAria")}
-            >
-              <Link href="/">{tCommon("breadcrumbHome")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{tCommon("breadcrumbTools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tDistance("breadcrumbCurrent")}</span>
-            </nav>
-
-            <h1 className={styles.heroTitle}>{tDistance("hero.h1")}</h1>
-            <p className={styles.heroSubtitle}>
-              {tDistance("hero.subtitle")}
-            </p>
-
-            <nav
-              className={styles.jumpLinks}
-              aria-label={tCommon("onThisPageAria")}
-            >
-              <a href="#calculator">{tDistance("jump.calculator")}</a>
-              <a href="#standards-tables">{tDistance("jump.tables")}</a>
-              <a href="#all-out-vs-pace">{tDistance("jump.comparison")}</a>
-              <a href="#improve-mile">{tDistance("jump.improve")}</a>
-              <a href="#faq">{tDistance("jump.faq")}</a>
-            </nav>
 
             <div className={styles.quickAnswer}>
               <p className={styles.quickAnswerTitle}>
@@ -238,7 +228,6 @@ export default async function RunningTimesOneMilePage({
                 ))}
               </div>
             </div>
-          </header>
 
           <RunningStandards distanceId={DISTANCE_ID} />
 

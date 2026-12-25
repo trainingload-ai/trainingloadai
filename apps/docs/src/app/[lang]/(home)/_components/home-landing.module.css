@@ -20,16 +20,7 @@
 }
 
 .shell {
-  max-width: 1180px;
-  inline-size: 100%;
-  margin-inline: auto;
-  padding-inline: var(--tl-space-four);
-}
-
-@media (min-width: 768px) {
-  .shell {
-    padding-inline: var(--tl-space-six);
-  }
+  composes: toolShell from "../../../../components/page-shell.module.css";
 }
 
 .section {

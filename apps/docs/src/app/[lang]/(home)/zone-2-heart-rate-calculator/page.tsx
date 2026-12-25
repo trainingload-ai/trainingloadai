@@ -1,7 +1,7 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { zone2GuideLink } from "@/lib/zone-2-guide";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { ProductPreview } from "@/components/calculators/product-preview";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -52,13 +52,6 @@ type EducationCard = {
   title: string;
   body: string;
 };
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
 
 function readSourceLinks(raw: unknown): SourceLink[] {
   if (!Array.isArray(raw)) return [];
@@ -180,6 +173,10 @@ export default async function Zone2HeartRateCalculatorPage({
     locale: lang,
     namespace: "zone2HeartRateCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -284,6 +281,13 @@ export default async function Zone2HeartRateCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <Zone2HeartRateCalculatorClient
@@ -356,44 +360,26 @@ export default async function Zone2HeartRateCalculatorPage({
                 </p>
               </Section>
             }
-            hero={
-              <div>
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <ProductPreview
-                  lang={lang}
-                  title={tPage("heroProduct.title")}
-                  body={tPage("heroProduct.body")}
-                  cta={tPage("heroProduct.cta")}
-                  href={`${prefix}/ai-coach`}
-                />
-                <nav aria-label={ui.onThisPage} className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      ["#methods", ui.jump.methods],
-                      ["#what-is-zone-2-heart-rate", ui.jump.definition],
-                      ["#zone-2-heart-rate-by-age", ui.jump.byAge],
-                      ["#how-zone-2-should-feel", ui.jump.feel],
-                      ["#faq", ui.jump.faq],
-                      ["#related", ui.jump.related],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
           />
+
+          <nav aria-label={ui.onThisPage} className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                ["#methods", ui.jump.methods],
+                ["#what-is-zone-2-heart-rate", ui.jump.definition],
+                ["#zone-2-heart-rate-by-age", ui.jump.byAge],
+                ["#how-zone-2-should-feel", ui.jump.feel],
+                ["#faq", ui.jump.faq],
+                ["#related", ui.jump.related],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
       </div>
 

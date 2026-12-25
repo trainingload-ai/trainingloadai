@@ -32,11 +32,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.9rem, 2vw, 1.75rem) 1rem 4rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .toolShell {
@@ -59,219 +55,9 @@
   gap: 1.1rem;
 }
 
-.heroBanner {
-  position: relative;
-  width: 100%;
-  overflow: visible;
-}
-
-.heroAtmosphere {
-  position: absolute;
-  top: -1.5rem;
-  right: 0;
-  bottom: -6rem;
-  left: 0;
-  pointer-events: none;
-  overflow: hidden;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 16%,
-    black 54%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 16%,
-    black 54%,
-    transparent 100%
-  );
-}
-
-.heroGlow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 58% 68% at 50% 18%,
-    color-mix(in oklab, var(--brand) 7%, transparent),
-    transparent 72%
-  );
-}
-
-.heroContours {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: color-mix(in oklab, var(--foreground) 4.5%, transparent);
-}
-
-.heroInner {
-  position: relative;
-  z-index: 10;
-  max-width: 1132px;
-  margin-inline: auto;
-  padding: 0.75rem 1rem 0.5rem;
-  text-align: center;
-}
-
-.heroBreadcrumb {
-  margin-bottom: 0.5rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  letter-spacing: 0.01em;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.heroBreadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.heroBreadcrumb li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.heroBreadcrumb li + li::before {
-  content: "/" / "";
-  color: var(--muted-foreground);
-}
-
-.heroBreadcrumb a {
-  color: inherit;
-  text-decoration: none;
-  transition: color 150ms ease;
-}
-
-.heroBreadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.heroBreadcrumb a:focus-visible {
-  position: relative;
-  z-index: 1;
-  border-radius: var(--tl-radius-control);
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.heroBreadcrumbCurrent {
-  color: var(--foreground) !important;
-  font-weight: 500;
-}
-
-.heroBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  background: var(--brand-soft);
-  padding: 0.25rem 0.75rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  letter-spacing: 0.01em;
-  font-weight: 600;
-  color: var(--brand-text);
-}
-
-.heroBadgeDot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 9999px;
-  background: var(--brand);
-  flex-shrink: 0;
-}
-
-.heroTitle {
-  margin: 0.5rem auto 0;
-  font-family: var(--tl-font-display);
-  font-size: 1.875rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
-  color: var(--foreground);
-  text-wrap: balance;
-}
-
-.heroTitle:lang(zh),
-.heroTitle:lang(ja),
-.heroTitle:lang(zh-hant) {
-  font-size: clamp(1.3rem, 4.8vw, 1.55rem);
-  line-height: 1.22;
-  text-wrap: wrap;
-}
-
-.heroSubtitleWrap {
-  margin: 0.45rem auto 0;
-  max-width: 42rem;
-}
-
-.heroSubtitle {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
 @media (min-width: 640px) {
   .toolShell {
     padding-top: 0.5rem;
-  }
-
-  .heroInner {
-    padding: 2rem 1.5rem 1.25rem;
-  }
-
-  .heroBreadcrumb {
-    margin-bottom: 1rem;
-  }
-
-  .heroTitle {
-    margin-top: 1rem;
-    font-size: 3rem;
-    line-height: 1.08;
-  }
-
-  .heroTitle:lang(zh),
-  .heroTitle:lang(ja),
-  .heroTitle:lang(zh-hant) {
-    font-size: clamp(1.9rem, 2.75vw, 2.45rem);
-    max-width: none;
-    line-height: 1.16;
-    text-wrap: wrap;
-  }
-
-  .heroSubtitleWrap {
-    margin-top: 0.875rem;
-  }
-
-  .heroSubtitle {
-    font-size: 1rem;
-    line-height: 1.75;
-  }
-}
-
-@media (forced-colors: active) {
-  .heroBreadcrumbCurrent {
-    text-decoration: underline;
-  }
-
-  .heroBadge {
-    border: 1px solid CanvasText;
   }
 }
 
@@ -293,7 +79,7 @@
   min-width: 0;
   border: 0;
   border-radius: var(--tl-radius-surface);
-  padding: clamp(1rem, 2.2vw, 1.35rem);
+  padding: var(--tl-space-five);
   background: var(--pace-panel);
   scroll-margin-top: 7.5rem;
 }
@@ -356,6 +142,16 @@
   font-size: 0.8rem;
 }
 
+@media (max-width: 639px), (pointer: coarse) {
+  .presetPillsWrap
+    [data-slot="tool-choice-group"][data-presentation="chips"]
+    button {
+    min-block-size: 2.75rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.875rem;
+  }
+}
+
 .presetPillsWrap
   [data-slot="tool-choice-group"][data-presentation="chips"]
   button:not([data-state="checked"]) {
@@ -413,6 +209,13 @@
   font-weight: 600;
 }
 
+@media (max-width: 639px), (pointer: coarse) {
+  .board :global([data-slot="input"]) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 .workspaceMain {
   display: grid;
   gap: 1.1rem;
@@ -423,7 +226,7 @@
 .heroResultCard {
   display: grid;
   gap: 0.95rem;
-  padding: clamp(1rem, 2.2vw, 1.4rem);
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--pace-surface);
@@ -541,12 +344,12 @@
 }
 
 .heroPrimaryAction {
-  min-block-size: 2rem;
+  min-block-size: 2.75rem;
   font-weight: 600;
 }
 
 .heroSecondaryAction {
-  min-block-size: 2rem;
+  min-block-size: 2.75rem;
   background: var(--pace-panel);
   color: var(--pace-ink);
 }
@@ -580,7 +383,7 @@
 .strategyBar {
   display: grid;
   gap: 0.8rem;
-  padding: 0.95rem 1.05rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--pace-panel);
@@ -752,7 +555,7 @@
 .equivalentsCard {
   display: grid;
   gap: 0.8rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--pace-surface);
@@ -775,6 +578,9 @@
 }
 
 .predictorInlineLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   color: var(--pace-ink);
   font-size: 0.82rem;
   font-weight: 650;
@@ -844,6 +650,7 @@
 }
 
 .workspaceFooterActions a {
+  min-block-size: 2.75rem;
   background: var(--pace-panel);
   color: var(--pace-ink);
 }
@@ -916,7 +723,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.75rem;
   align-items: start;
-  padding: 1rem 1.1rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--pace-panel);
@@ -978,6 +785,8 @@
 
 .relatedMore {
   display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   margin-top: 0.9rem;
   color: var(--pace-ink);
   font-weight: 650;
@@ -1134,6 +943,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-block-size: 2.75rem;
   gap: 1rem;
   padding-block: 0.25rem;
   font-size: 0.96rem;
@@ -1202,10 +1012,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .workbench {
     grid-template-columns: minmax(0, 22.5rem) minmax(0, 1fr);
     gap: 1.75rem;
@@ -1241,10 +1047,6 @@
 }
 
 @media (max-width: 560px) {
-  .shell {
-    padding: 0.55rem 0.75rem 2.75rem;
-  }
-
   .toolShell {
     padding-top: 0.25rem;
   }
@@ -1257,8 +1059,15 @@
     gap: 0.65rem;
   }
 
+  .board,
+  .heroResultCard,
+  .strategyBar,
+  .equivalentsCard,
+  .stepItem {
+    padding: var(--tl-space-card);
+  }
+
   .board {
-    padding: 0.75rem;
     gap: 0.55rem;
   }
 
@@ -1275,12 +1084,9 @@
   }
 
   .presetPillsWrap [data-slot="tool-choice-group"][data-presentation="chips"] {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-snap-type: inline proximity;
-    padding-bottom: 0.1rem;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
   .presetPillsWrap
@@ -1289,8 +1095,9 @@
   }
 
   .board :global([data-slot="input"]) {
-    padding: 0.35rem 0.55rem;
-    font-size: 0.9rem;
+    padding: 0.45rem 0.65rem;
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
   }
 
   .panelNote {
@@ -1303,7 +1110,6 @@
   }
 
   .heroResultCard {
-    padding: 0.8rem;
     gap: 0.6rem;
   }
 
@@ -1370,9 +1176,9 @@
   .presetPillsWrap
     [data-slot="tool-choice-group"][data-presentation="chips"]
     button {
-    min-block-size: 1.9rem;
-    padding: 0.24rem 0.52rem;
-    font-size: 0.76rem;
+    min-block-size: 2.75rem;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
     scroll-snap-align: start;
   }
 
@@ -1400,6 +1206,16 @@
   }
 }
 
+@media (max-width: 639px), (pointer: coarse) {
+  .shell :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .shell :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   @page {
     size: A4 landscape;
@@ -1414,7 +1230,6 @@
   :global(body):has(.page) footer,
   .page > :not(.shell),
   .stack > :not(.tool),
-  .heroBanner,
   .board,
   .heroActionBar,
   .strategyBar,

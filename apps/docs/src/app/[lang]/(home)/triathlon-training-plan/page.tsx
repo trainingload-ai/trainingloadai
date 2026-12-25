@@ -1,6 +1,5 @@
 import { DayMarkerBadge } from "@/components/icons/DayMarkerBadge";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -181,16 +180,6 @@ export default async function TriathlonTrainingPlanPage({
       <div className={styles.shell}>
         <div className={styles.stack}>
           <header className={styles.header}>
-            <nav
-              aria-label={tPage("breadcrumb.ariaLabel")}
-              className={styles.breadcrumb}
-            >
-              <Link href="/">{tPage("breadcrumb.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/plan">{tPage("breadcrumb.plans")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tPage("breadcrumb.current")}</span>
-            </nav>
             <h1 className={styles.heroTitle}>{tPage("title")}</h1>
             <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
           </header>

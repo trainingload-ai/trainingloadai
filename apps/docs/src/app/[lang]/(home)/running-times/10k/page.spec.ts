@@ -69,7 +69,8 @@ describe("/running-times/10k page & SEO contract", () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/running-times/10k");
     expect(isEnglishOnlyIndexedPath("/running-times/10k")).toBe(true);
     expect(pageSource).toContain('if (lang !== "en") notFound();');
-    expect(pageSource.match(/<h1\b/g)).toHaveLength(1);
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain("schemaGraph");
     expect(pageSource).toContain("webPageSchema");
     expect(pageSource).toContain("webApplicationSchema");

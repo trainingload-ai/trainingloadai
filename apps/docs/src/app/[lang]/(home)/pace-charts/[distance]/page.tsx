@@ -39,6 +39,7 @@ import {
   webPageSchema,
   webApplicationSchema,
 } from "@/lib/seo-schema";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { JaPaceChartHero } from "../ja-hero";
 import {
   JaMarathonPaceChartClient,
@@ -265,12 +266,6 @@ export default async function RacePaceChartPage({
           }}
         />
         <JaPaceChartHero
-          breadcrumbAriaLabel={t("breadcrumb.ariaLabel")}
-          breadcrumbs={[
-            { label: t("breadcrumb.home"), href: "/ja" },
-            { label: t("breadcrumb.tools"), href: "/ja/tools" },
-            { label: t("breadcrumb.current") },
-          ]}
           title={t("h1")}
           subtitle={t("subtitle")}
           expandLabel={tIntro("expand")}
@@ -551,20 +546,13 @@ export default async function RacePaceChartPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge="Tools"
+        title={cfg.h1}
+        subtitle={cfg.subtitle}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <a href={`${prefix}/`}>Home</a>
-              <span aria-hidden>/</span>
-              <a href={`${prefix}/pace-charts`}>Pace Charts</a>
-              <span aria-hidden>/</span>
-              <span>{cfg.h1}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{cfg.h1}</h1>
-            <p className={styles.heroSubtitle}>{cfg.subtitle}</p>
-          </header>
-
           <RacePaceChartClient
             lang={lang}
             slug={cfg.slug}

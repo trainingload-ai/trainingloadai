@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   ToolFaqSection,
   ToolPageMain,
@@ -134,32 +133,14 @@ export default async function GradePacePage({ params }: Props) {
   return (
     <ToolPageMain>
       <JsonLd id="grade-pace-structured-data" data={graph} />
-      <header className="mx-auto grid max-w-3xl justify-items-center gap-2 text-center sm:gap-3">
-        <nav
-          aria-label={t("page.breadcrumb")}
-          className="flex flex-wrap justify-center gap-2 text-xs text-muted-foreground"
-        >
-          <Link href="/" className="hover:underline">
-            {crumbs[0].name}
-          </Link>
-          <span aria-hidden>/</span>
-          <Link href="/tools" className="hover:underline">
-            {crumbs[1].name}
-          </Link>
-          <span aria-hidden>/</span>
-          <span>{crumbs[2].name}</span>
-        </nav>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-balance sm:text-4xl">
-          {name}
-        </h1>
-        <ToolIntroToggle
-          align="center"
-          expandLabel={tIntro("expand")}
-          collapseLabel={tIntro("collapse")}
-        >
-          {t("page.subtitle")}
-        </ToolIntroToggle>
-      </header>
+      <TopographicPageHero
+        bleed
+        badge={t("page.tools")}
+        title={name}
+        subtitle={t("page.subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
 
       <GradePaceClient />
 

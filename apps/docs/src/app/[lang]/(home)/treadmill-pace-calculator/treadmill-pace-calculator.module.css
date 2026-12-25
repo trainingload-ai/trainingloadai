@@ -1,4 +1,5 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   min-height: 100vh;
   overflow-x: clip;
   background: var(--background);
@@ -6,9 +7,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.5rem, 2.8vw, 2.5rem) 1rem 4rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -21,46 +20,6 @@
   min-width: 0;
 }
 
-.header {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.heroTitle {
-  font-family: var(--tl-font-display);
-  font-size: clamp(2rem, 3.6vw, 2.85rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  text-wrap: balance;
-}
-
-.heroSubtitle {
-  max-width: 48rem;
-  color: var(--muted-foreground);
-  font-size: 0.96rem;
-  line-height: 1.6;
-}
-
 .workbench {
   display: grid;
   gap: 1.5rem;
@@ -68,9 +27,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
   .workbench {
     grid-template-columns: minmax(0, 21.5rem) minmax(0, 1fr);
     gap: 2rem;
@@ -80,7 +36,7 @@
 .panel {
   display: grid;
   gap: 1rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
 }
@@ -143,6 +99,7 @@
 
 .rangeInput {
   width: 100%;
+  min-block-size: 2.75rem;
   accent-color: var(--brand);
   cursor: pointer;
 }
@@ -168,7 +125,7 @@
 .metricCard {
   display: grid;
   gap: 0.2rem;
-  padding: 0.95rem 1.05rem;
+  padding: var(--tl-space-card);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -203,7 +160,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.65rem;
-  padding: 0.9rem 1rem;
+  padding: var(--tl-space-card);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -316,7 +273,7 @@
 .chartFigure {
   display: grid;
   gap: 0.85rem;
-  padding: 1rem;
+  padding: var(--tl-space-five);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -364,6 +321,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary::-webkit-details-marker {
@@ -396,7 +354,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.85rem 1rem;
+  padding: var(--tl-space-five);
   border: 1px solid var(--border);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -410,11 +368,30 @@
   border-color: var(--foreground);
 }
 
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   .panel,
-  .breadcrumb,
   .chartFigureActions,
   .relatedGrid {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .chartFigure,
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

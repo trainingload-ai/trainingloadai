@@ -183,7 +183,7 @@ export function SwimmingCalorieCalculatorClient() {
         >
           <SelectTrigger
             id={id + "-stroke"}
-            className="w-full"
+            className="h-auto min-h-11 w-full whitespace-normal py-2 text-left *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:whitespace-normal"
             aria-describedby={id + "-detail"}
           >
             <SelectValue />

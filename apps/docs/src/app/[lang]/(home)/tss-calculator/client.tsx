@@ -5,6 +5,7 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 import { scrollBehavior } from "@/lib/scroll-behavior";
 
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -41,6 +42,7 @@ import {
 } from "./share-inputs";
 import layout from "@/components/calculators/tool-page.module.css";
 import styles from "./tss-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 function calculateFromInputs(inputs: TssInputs): TssResult | null {
   const hours = parseNonNegativeNumber(inputs.hours || "0");
@@ -67,7 +69,7 @@ export function TssCalculatorClient({
   hero,
   initialInputs,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   initialInputs: TssInputs;
 }) {
   const t = useTranslations("tssCalculator.client");
@@ -132,8 +134,8 @@ export function TssCalculatorClient({
     }
   }
   return (
-    <div className={styles.calculator}>
-      <div className={layout.split}>
+    <div className={hero ? styles.calculator : `${styles.calculator} ${workspaceStyles.workspace}`}>
+      <div className={hero ? layout.split : undefined}>
         {hero}
         <form
           id="calculator"
@@ -240,36 +242,43 @@ export function TssCalculatorClient({
         id="result"
         className={styles.result}
         aria-label={t("report.title")}
-        aria-live="polite"
       >
-        <article className={styles.report}>
-          <div className={styles.reportHeader}>
-            <span>{t("report.title")}</span>
-            <b>Trainingload.ai</b>
-          </div>
-          <div className={styles.score}>
-            <div>
-              <p>{t("result.tss")}</p>
-              <strong>{result ? formatTssScore(result.tss) : "—"}</strong>
-              <p>
-                {result ? t(`report.${resultInputs.kind}`) : t("report.empty")}
-              </p>
-            </div>
-            <div className={styles.secondary}>
-              <p>{t("result.if")} · IF</p>
-              <b>
-                {result ? formatIntensityFactor(result.intensityFactor) : "—"}
-              </b>
-              <p>{t("report.duration")}</p>
-              <b>
-                {result ? Math.round(result.durationHours * 60) : "—"}{" "}
-                <small>{t("report.minutes")}</small>
-              </b>
-            </div>
-          </div>
-          <div className={styles.reportFooter}>
-            {result ? (
-              <>
+        <ToolScorecardShell
+          as="article"
+          title={t("report.title")}
+          titleAs="span"
+          className={styles.report}
+          empty={!result}
+          emptyMessage={t("report.empty")}
+          emptySubtext={t("result.subtitleEmpty")}
+        >
+          {result ? (
+            <>
+              <div className={styles.score}>
+                <div>
+                  <p className={styles.scoreEyebrow}>{t("result.tss")}</p>
+                  <strong className={styles.scorePrimary}>
+                    {formatTssScore(result.tss)}
+                  </strong>
+                  <p className={styles.scoreNote}>
+                    {t(`report.${resultInputs.kind}`)}
+                  </p>
+                </div>
+                <div className={styles.secondary}>
+                  <p className={styles.scoreEyebrow}>{t("result.if")} · IF</p>
+                  <b className={styles.secondaryValue}>
+                    {formatIntensityFactor(result.intensityFactor)}
+                  </b>
+                  <p className={styles.scoreEyebrow}>{t("report.duration")}</p>
+                  <b className={styles.secondaryValue}>
+                    {Math.round(result.durationHours * 60)}{" "}
+                    <small className={styles.secondaryUnit}>
+                      {t("report.minutes")}
+                    </small>
+                  </b>
+                </div>
+              </div>
+              <div className={styles.reportFooter}>
                 <p>
                   {Number(resultInputs.power)} W / {Number(resultInputs.ftp)} W
                   = {formatIntensityFactor(result.intensityFactor)} IF
@@ -282,12 +291,10 @@ export function TssCalculatorClient({
                   <p>{t("warnings.highIf")}</p>
                 ) : null}
                 <p>{t("result.equivalents")}</p>
-              </>
-            ) : (
-              <p>{t("result.subtitleEmpty")}</p>
-            )}
-          </div>
-        </article>
+              </div>
+            </>
+          ) : null}
+        </ToolScorecardShell>
         <ToolResultActions
           leading={
             <>

@@ -1,4 +1,5 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   min-height: 100vh;
   overflow-x: clip;
   background: var(--background);
@@ -6,19 +7,21 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input, select) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
 }
 
 .targetShell {
   padding-top: clamp(0.65rem, 1.4vw, 1.1rem);
-}
-
-@media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 }
 
 .stack {
@@ -34,25 +37,6 @@
 .header {
   display: grid;
   gap: 0.6rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -112,32 +96,6 @@
     margin-top: 0.35rem;
   }
 }
-
-.targetBreadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem 0.45rem;
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-}
-
-.targetBreadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.targetBreadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.targetBreadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 0.25rem;
-}
 .targetHeroSubtitle {
   max-width: 46rem;
   margin-inline: auto;
@@ -157,7 +115,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -444,7 +402,7 @@
 }
 
 .quickAnswer > div {
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--card);
@@ -482,7 +440,7 @@
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--surface);
-  padding: 1rem 1.2rem;
+  padding: var(--tl-space-five);
   font-size: 0.88rem;
   line-height: 1.58;
   color: var(--foreground);
@@ -525,7 +483,7 @@
   }
 
   .quickAnswer > div {
-    padding: 0.82rem 0.9rem;
+    padding: var(--tl-space-card);
   }
 
   .quickAnswer > div:nth-child(3) {
@@ -537,7 +495,7 @@
   }
 
   .roundingNote {
-    padding: 0.85rem 1rem;
+    padding: var(--tl-space-card);
     font-size: 0.84rem;
     line-height: 1.5;
   }
@@ -569,7 +527,7 @@
 .pngCard {
   display: grid;
   gap: 0.85rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -608,7 +566,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
-  padding: 0.9rem 1.15rem;
+  padding: var(--tl-space-five);
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -619,6 +577,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary::-webkit-details-marker {
@@ -653,6 +612,7 @@
 
 .faqInlineCta {
   margin-top: 0.55rem !important;
+  min-block-size: 2.75rem;
 }
 
 .faqInlineCta a {
@@ -660,6 +620,7 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+  min-block-size: 2.75rem;
 }
 
 .relatedGrid {
@@ -673,7 +634,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -741,7 +702,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  padding: 1.15rem 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--card);
@@ -814,7 +775,7 @@
 
 .jaKpiCard {
   min-width: 0;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--card);
@@ -853,7 +814,7 @@
 .jaRoundingBox {
   display: grid;
   gap: 0.8rem;
-  padding: 1.05rem 1.2rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--surface);
@@ -974,7 +935,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem 1.25rem;
-  padding: 1.05rem 1.2rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--surface);
@@ -1003,12 +964,12 @@
 
 @media (max-width: 640px) {
   .jaDirectCard {
-    padding: 0.95rem 1.05rem;
+    padding: var(--tl-space-card);
     gap: 0.35rem;
   }
 
   .jaKpiCard {
-    padding: 0.85rem 0.92rem;
+    padding: var(--tl-space-card);
   }
 
   .jaKpiCard dd {
@@ -1020,7 +981,7 @@
   }
 
   .jaRoundingBox {
-    padding: 0.9rem 1rem;
+    padding: var(--tl-space-card);
     font-size: 0.84rem;
     line-height: 1.56;
   }
@@ -1046,7 +1007,7 @@
 }
 
 .jaTipCard {
-  padding: 1.15rem 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-card);
   background: var(--surface);
@@ -1131,11 +1092,27 @@
     color: black;
     border-color: #ccc;
   }
-  .breadcrumb,
   .toolbar,
   .expandBtn,
   .pngActions,
   .relatedGrid {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .hubCard,
+  .quickAnswer > div,
+  .roundingNote,
+  .pngCard,
+  .faqTwoCol [data-slot="tool-faq-item"],
+  .relatedCard,
+  .jaDirectCard,
+  .jaKpiCard,
+  .jaRoundingBox,
+  .jaBandPanel,
+  .jaTipCard {
+    padding: var(--tl-space-card);
   }
 }

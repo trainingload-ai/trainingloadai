@@ -338,7 +338,7 @@ describe("endurance plan hub SEO contract", () => {
     expect(swimPage).toContain("EndurancePlanHubPage");
     expect(component).toContain('"@type": "FAQPage"');
     expect(component).toContain("howToSchema");
-    expect(component).toContain('id="honesty"');
+    expect(component).not.toContain('id="honesty"');
     expect(component).not.toContain("getRunningPlanSchedule");
   });
 });

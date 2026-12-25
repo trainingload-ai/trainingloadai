@@ -7,9 +7,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
   display: grid;
   gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
@@ -19,12 +17,6 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-}
-
 .header {
   display: grid;
   justify-items: center;
@@ -32,26 +24,6 @@
   gap: 0.6rem;
   max-width: 48rem;
   margin-inline: auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -75,7 +47,6 @@
 
 @media (max-width: 640px) {
   .shell {
-    padding: 0.85rem 0.9rem 3.5rem;
     gap: 1.25rem;
   }
 
@@ -90,10 +61,8 @@
 }
 
 .jumpLinks {
-  display: flex;
-  flex-wrap: wrap;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
   align-items: center;
-  gap: 0.55rem 1.1rem;
   font-size: 0.85rem;
 }
 
@@ -101,6 +70,13 @@
   color: var(--muted-foreground);
   text-decoration: none;
   text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  white-space: nowrap;
+  flex: none;
 }
 
 .jumpLinks a:hover {
@@ -108,7 +84,6 @@
   text-decoration: underline;
 }
 
-.breadcrumb a:focus-visible,
 .jumpLinks a:focus-visible,
 .tabButton:focus-visible,
 .selectControl:focus-visible,
@@ -131,12 +106,17 @@
 /* Borderless tonal calculator container */
 .calculator {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.35rem;
-  padding: clamp(1.15rem, 2.5vw, 1.65rem);
+  padding: var(--tl-space-five);
   background: var(--surface);
   border: 0;
   border-radius: var(--tl-radius-surface);
   scroll-margin-top: 6rem;
+  min-width: 0;
+}
+
+.calculator > * {
   min-width: 0;
 }
 
@@ -151,8 +131,8 @@
 
 .tablist {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow-x: visible;
   gap: 0.25rem;
   max-inline-size: 100%;
   margin-bottom: -1px;
@@ -160,18 +140,22 @@
 
 .tabButton {
   position: relative;
-  flex: none;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
-  padding: 0.72rem 1.05rem 0.88rem;
+  padding: 0.65rem 0.75rem 0.8rem;
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 650;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
   transition: color 140ms ease;
 }
 
@@ -253,7 +237,7 @@
 .resultPanel {
   display: grid;
   gap: 1.25rem;
-  padding: clamp(1.15rem, 2.5vw, 1.55rem);
+  padding: var(--tl-space-five);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
   border: 0;
@@ -313,7 +297,7 @@
   display: grid;
   gap: 0.28rem;
   align-content: start;
-  padding: 0.95rem 1rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--surface);
 }
@@ -364,7 +348,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem 1.25rem;
-  padding: 0.9rem 1.05rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--surface);
 }
@@ -433,6 +417,7 @@
   font-weight: 600;
   text-decoration: none;
   transition: background-color 140ms ease;
+  min-block-size: 2.75rem;
 }
 
 .resultCtaLink:hover {
@@ -450,7 +435,7 @@
 }
 
 .invalidNotice {
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--card);
@@ -632,7 +617,7 @@
   display: grid;
   align-content: start;
   gap: 0.75rem;
-  padding: 1.35rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -654,7 +639,7 @@
 .formulaBlock {
   display: grid;
   gap: 0.3rem;
-  padding: 0.85rem 1rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--card);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -674,7 +659,7 @@
   display: grid;
   align-content: start;
   gap: 0.5rem;
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -699,7 +684,7 @@
   justify-items: center;
   gap: 0.9rem;
   margin: 0;
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
 }
@@ -732,7 +717,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -777,9 +762,6 @@
 }
 
 @media (max-width: 600px) {
-  .shell {
-    padding-top: 1.25rem;
-  }
 
   .inputGridFour,
   .inputGridThree {
@@ -795,5 +777,28 @@
   .tabButton,
   .selectControl {
     min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .calculator,
+  .resultPanel,
+  .invalidNotice,
+  .formulaCard,
+  .stepCard,
+  .chartFigure,
+  .relatedLink {
+    padding: var(--tl-space-card);
   }
 }

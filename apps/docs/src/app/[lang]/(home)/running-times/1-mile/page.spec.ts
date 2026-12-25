@@ -56,7 +56,8 @@ describe("/running-times/1-mile page & SEO contract", () => {
   it("enforces English-only indexing, single H1, full @graph JSON-LD, and zero broken deferred links", () => {
     expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/running-times/1-mile");
     expect(pageSource).toContain('if (lang !== "en") notFound();');
-    expect(pageSource.match(/<h1\b/g)).toHaveLength(1);
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain("schemaGraph");
     expect(pageSource).toContain("webPageSchema");
     expect(pageSource).toContain("webApplicationSchema");
