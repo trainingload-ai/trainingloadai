@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -155,24 +154,14 @@ export default async function SwimmingCalorieCalculatorPage({ params }: Props) {
   return (
     <div lang="en" className={styles.page}>
       <JsonLd id="swimming-calorie-structured-data" data={graph} />
+      <TopographicPageHero
+        badge={ld("breadcrumb.tools")}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
-        <header className={styles.header}>
-          <nav className={styles.breadcrumb} aria-label={t("breadcrumbLabel")}>
-            <Link href="/">{ld("breadcrumb.home")}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/tools">{ld("breadcrumb.tools")}</Link>
-            <span aria-hidden="true">/</span>
-            <span>{ld("breadcrumb.current")}</span>
-          </nav>
-          <h1>{t("title")}</h1>
-          <ToolIntroToggle
-            align="center"
-            expandLabel={tIntro("expand")}
-            collapseLabel={tIntro("collapse")}
-          >
-            {t("subtitle")}
-          </ToolIntroToggle>
-        </header>
         <SwimmingCalorieCalculatorClient />
         <section id="calorie-chart" className={styles.section}>
           <h2 id="stroke-chart-title">{t("chart.title")}</h2>

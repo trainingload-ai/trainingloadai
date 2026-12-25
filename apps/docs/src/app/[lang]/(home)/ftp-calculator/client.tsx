@@ -7,6 +7,7 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 
 import {
   useCallback,
@@ -36,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import styles from "./ftp-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 import { fileAnalyticsProperties, getErrorDebugInfo } from "@/lib/analytics";
 import { cn } from "@/lib/cn";
 import {
@@ -88,6 +90,26 @@ import {
   POWER_ZONE_MODEL_NAMES,
   type PowerZoneModel,
 } from "@/lib/power-zones";
+
+function formatTabLabel(label: string): ReactNode {
+  const parenIndex = label.search(/[（(]/);
+  if (parenIndex > 0) {
+    const head = label.slice(0, parenIndex).trimEnd();
+    const tail = label.slice(parenIndex);
+    const hasSpace = label[parenIndex - 1] === " ";
+    return (
+      <span>
+        <span className="inline-block whitespace-nowrap">{head}</span>
+        {hasSpace ? " " : <wbr />}
+        <span className="inline-block whitespace-nowrap">{tail}</span>
+      </span>
+    );
+  }
+  if (/^[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]{2,6}$/.test(label)) {
+    return <span className="whitespace-nowrap">{label}</span>;
+  }
+  return label;
+}
 
 function UnitInput({
   suffix,
@@ -395,101 +417,97 @@ function FtpShareCard({
 
   return (
     <div className={styles.posterWrap}>
-      <section id="result" aria-live="polite" className={styles.poster}>
+      <ToolScorecardShell
+        id="result"
+        title={t("fieldResult.summaryTitle")}
+        titleAs="span"
+        className={styles.poster}
+        empty={ftp == null}
+        emptyMessage={emptyLabel ?? t("fieldResult.empty")}
+      >
         <div className={styles.posterSheet}>
-          <div className={styles.posterBrand}>
-            <p className={styles.posterHeading}>
-              {t("fieldResult.summaryTitle")}
-            </p>
-            <p className={styles.posterMark}>Trainingload.ai</p>
-          </div>
-          <div className={styles.posterMain}>
-            <div className={styles.posterPower}>
-              <p className={styles.posterEyebrow}>
-                {metricLabel ?? t("fieldResult.ftpLabel")}
-              </p>
-              <p
-                className={styles.posterWatts}
-                data-wide={ftp != null && ftp >= 1000}
-              >
-                <span className={styles.posterNumber}>
-                  {ftp == null ? "—" : ftp}
-                </span>
-                {ftp == null ? null : (
-                  <span className={styles.posterUnit}>W</span>
-                )}
-              </p>
-              <p className={styles.posterProtocol}>{protocolLabel}</p>
-            </div>
-            <div className={styles.pride}>
-              <p className={styles.posterEyebrow}>
-                {t("fieldResult.wkgLabel")}
-              </p>
-              <p className={styles.prideFigure}>
-                <span className={styles.prideValue}>
-                  {wkg == null ? "—" : formatNumber(wkg, 2)}
-                </span>
-                <span className={styles.prideUnit}>W/kg</span>
-              </p>
-              {band != null ? (
-                <div className={styles.prideClassification}>
-                  <p className={styles.prideBand}>
-                    {t(`fieldResult.categories.${band}`)}
+          {ftp != null ? (
+            <>
+              <div className={styles.posterMain}>
+                <div className={styles.posterPower}>
+                  <p className={styles.posterEyebrow}>
+                    {metricLabel ?? t("fieldResult.ftpLabel")}
                   </p>
-                  <p className={styles.bandCaption}>
-                    {t("fieldResult.bandLabel")}
+                  <p
+                    className={styles.posterWatts}
+                    data-wide={ftp >= 1000}
+                  >
+                    <span className={styles.posterNumber}>{ftp}</span>
+                    <span className={styles.posterUnit}>W</span>
+                  </p>
+                  <p className={styles.posterProtocol}>{protocolLabel}</p>
+                </div>
+                <div className={styles.pride}>
+                  <p className={styles.posterEyebrow}>
+                    {t("fieldResult.wkgLabel")}
+                  </p>
+                  <p className={styles.prideFigure}>
+                    <span className={styles.prideValue}>
+                      {wkg == null ? "—" : formatNumber(wkg, 2)}
+                    </span>
+                    <span className={styles.prideUnit}>W/kg</span>
+                  </p>
+                  {band != null ? (
+                    <div className={styles.prideClassification}>
+                      <p className={styles.prideBand}>
+                        {t(`fieldResult.categories.${band}`)}
+                      </p>
+                      <p className={styles.bandCaption}>
+                        {t("fieldResult.bandLabel")}
+                      </p>
+                    </div>
+                  ) : showWeightHint ? (
+                    <p className={styles.posterHint}>
+                      {t("fieldResult.wkgMissing")}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              {zones ? (
+                <div className={styles.posterZones}>
+                  <div className={styles.zoneHeading}>
+                    <p className={styles.zoneHeadingTitle}>
+                      {t("fieldResult.modelZonesTitle", { model: modelName })}
+                    </p>
+                    <span>{t("fieldResult.wattsCol")} · W</span>
+                  </div>
+                  <ol className={styles.zoneStrip} data-count={zones.length}>
+                    {zones.map((zone) => {
+                      return (
+                        <li
+                          key={zone.order}
+                          className={styles.zoneCell}
+                          data-zone={`z${zone.order}`}
+                          aria-label={`Z${zone.order} ${zoneName(zone.order)} ${zone.wattLabel}, ${zone.percentLabel} FTP`}
+                        >
+                          <span className={styles.zoneSwatch}>Z{zone.order}</span>
+                          <span className={styles.zoneName}>
+                            {zoneName(zone.order)}
+                          </span>
+                          <span className={styles.zoneFigure}>
+                            {zone.wattLabel.replace(/\s*W$/, "")}
+                          </span>
+                          <span className={styles.zonePercent}>
+                            {zone.percentLabel}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className={styles.zoneCaption}>
+                    {t("fieldResult.intensityCaption")}
                   </p>
                 </div>
-              ) : showWeightHint ? (
-                <p className={styles.posterHint}>
-                  {t("fieldResult.wkgMissing")}
-                </p>
               ) : null}
-            </div>
-          </div>
-          {ftp == null ? (
-            <p className={styles.formulaEcho}>
-              {emptyLabel ?? t("fieldResult.empty")}
-            </p>
-          ) : null}
-          {zones ? (
-            <div className={styles.posterZones}>
-              <div className={styles.zoneHeading}>
-                <p className={styles.zoneHeadingTitle}>
-                  {t("fieldResult.modelZonesTitle", { model: modelName })}
-                </p>
-                <span>{t("fieldResult.wattsCol")} · W</span>
-              </div>
-              <ol className={styles.zoneStrip} data-count={zones.length}>
-                {zones.map((zone) => {
-                  return (
-                    <li
-                      key={zone.order}
-                      className={styles.zoneCell}
-                      data-zone={`z${zone.order}`}
-                      aria-label={`Z${zone.order} ${zoneName(zone.order)} ${zone.wattLabel}, ${zone.percentLabel} FTP`}
-                    >
-                      <span className={styles.zoneSwatch}>Z{zone.order}</span>
-                      <span className={styles.zoneName}>
-                        {zoneName(zone.order)}
-                      </span>
-                      <span className={styles.zoneFigure}>
-                        {zone.wattLabel.replace(/\s*W$/, "")}
-                      </span>
-                      <span className={styles.zonePercent}>
-                        {zone.percentLabel}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <p className={styles.zoneCaption}>
-                {t("fieldResult.intensityCaption")}
-              </p>
-            </div>
+            </>
           ) : null}
         </div>
-      </section>
+      </ToolScorecardShell>
 
       <ToolResultActions
         className="ftp-share-actions"
@@ -528,7 +546,7 @@ function FtpShareCard({
   );
 }
 
-export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
+export function FtpCalculatorClient({ hero }: { hero?: ReactNode }) {
   const [zoneModel, setZoneModel] = useState<PowerZoneModel>("COGGAN");
   const t = useTranslations("estimateCp.page");
   const locale = useLocale();
@@ -1083,8 +1101,8 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
   }, [file, fileWeightKg, fileWeightKgText, fileWeightText, locale, t, testType]);
 
   return (
-    <>
-      <div className={styles.hero}>
+    <div className={hero ? undefined : workspaceStyles.workspace}>
+      <div className={hero ? styles.hero : undefined}>
         {hero}
         <section id="calculator" className={styles.board}>
         <div className={styles.boardHead}>
@@ -1115,36 +1133,12 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
           value={inputTab}
           label={t("manual.tablist")}
           options={[
-            { value: "field", label: t("manual.title") },
-            { value: "eftp", label: t("eftp.tab") },
-            { value: "file", label: t("fileOption.tab") },
+            { value: "field", label: formatTabLabel(t("manual.title")) },
+            { value: "eftp", label: formatTabLabel(t("eftp.tab")) },
+            { value: "file", label: formatTabLabel(t("fileOption.tab")) },
           ]}
         />
-        <p className={styles.boardLead}>
-          {inputTab === "field"
-            ? t("manual.lead")
-            : inputTab === "eftp"
-              ? t("eftp.lead")
-              : t("fileOption.lead")}
-        </p>
         <TabsContent value="field" className={styles.formStack}>
-        <ol className={styles.stepList}>
-          {(
-            [
-              ["test", t("howTo.steps.test.title"), t("howTo.steps.test.body")],
-              ["card", t("howTo.steps.card.title"), t("howTo.steps.card.body")],
-              ["zones", t("howTo.steps.zones.title"), t("howTo.steps.zones.body")],
-            ] as const
-          ).map(([key, title, body], index) => (
-            <li key={key} className={styles.stepItem}>
-              <span className={styles.stepIndex}>{index + 1}</span>
-              <p>
-                <strong>{title}</strong> {body}
-              </p>
-            </li>
-          ))}
-        </ol>
-
           <FtpSelect
             id="ftp-protocol"
             label={t("manual.protocol")}
@@ -1204,9 +1198,32 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
             </p>
           ) : null}
           <FieldErrorAnnouncement message={[powerError, weightError].filter(Boolean).join(" ")} />
+          <details className={workspaceStyles.guideDisclosure}>
+            <summary className={workspaceStyles.guideSummary}>
+              {t("howTo.title")}
+            </summary>
+            <p className={styles.boardLead}>{t("manual.lead")}</p>
+            <ol className={styles.stepList}>
+              {(
+                [
+                  ["test", t("howTo.steps.test.title"), t("howTo.steps.test.body")],
+                  ["card", t("howTo.steps.card.title"), t("howTo.steps.card.body")],
+                  ["zones", t("howTo.steps.zones.title"), t("howTo.steps.zones.body")],
+                ] as const
+              ).map(([key, title, body], index) => (
+                <li key={key} className={styles.stepItem}>
+                  <span className={styles.stepIndex}>{index + 1}</span>
+                  <p>
+                    <strong>{title}</strong> {body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </details>
         </TabsContent>
 
         <TabsContent value="eftp" className={styles.formStack}>
+          <p className={styles.boardLead}>{t("eftp.lead")}</p>
           <ToolChoiceGroup
             value={eftpMode}
             onValueChange={(next) => {
@@ -1652,7 +1669,7 @@ export function FtpCalculatorClient({ hero }: { hero: ReactNode }) {
         weightKg={bodyWeightKg}
         showWeightHint={activeFtp != null && !weightText.trim()}
       />
-    </>
+    </div>
   );
 }
 

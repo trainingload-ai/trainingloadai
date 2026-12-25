@@ -27,6 +27,8 @@ describe("TSS calculator page", () => {
       "/docs/metrics/training-load/training-stress-score",
     );
     expect(source).toContain('toolId="tss_calculator"');
+    expect(source).not.toContain("<ToolProductPreview");
+    expect(source).not.toContain("<ProductPreview");
     expect(source).not.toContain("permanentRedirect");
   });
 });

@@ -100,9 +100,10 @@ export default async function FitFileViewerPage({
 }) {
   const { lang } = await params;
   setRequestLocale(lang);
-  const [t, tCommon] = await Promise.all([
+  const [t, tCommon, tIntro] = await Promise.all([
     getTranslations({ locale: lang, namespace: "fitFileViewer" }),
     getTranslations({ locale: lang, namespace: "commonLinks" }),
+    getTranslations({ locale: lang, namespace: "toolIntro" }),
   ]);
   const faq = t.raw("page.faq") as typeof messages.fitFileViewer.page.faq;
   const steps = t.raw(
@@ -187,7 +188,11 @@ export default async function FitFileViewerPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <FitFileViewerClient lang={lang} />
+      <FitFileViewerClient
+        lang={lang}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
     </>
   );
 }

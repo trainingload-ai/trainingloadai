@@ -81,36 +81,7 @@
   }
 }
 
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  transition: color 150ms ease;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-}
-
-.breadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-  border-radius: var(--tl-radius-xs);
-}
-
-.breadcrumb [aria-current="page"] {
-  color: var(--foreground);
-}
-
 .heroTitle {
-  margin-top: 1.125rem;
   font-family: var(--tl-font-display);
   font-size: clamp(2.125rem, 1.4rem + 2.25vw, 3.375rem);
   line-height: 1.07;

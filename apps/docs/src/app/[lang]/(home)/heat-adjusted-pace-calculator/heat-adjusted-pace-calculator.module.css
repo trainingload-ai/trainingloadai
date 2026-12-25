@@ -8,7 +8,9 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  position: relative;
+  z-index: 10;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
 }
 
 .stack {
@@ -28,32 +30,6 @@
   gap: 0.6rem;
   max-width: 48rem;
   margin-inline: auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.breadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 2px;
 }
 
 .heroTitle {
@@ -148,25 +124,22 @@
 
 .presetGrid {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  padding-bottom: 0.15rem;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
 }
 
 .presetButton {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-inline-size: 100%;
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
-  padding: 0.38rem 0.7rem;
+  padding: 0.45rem 0.75rem;
   border: 0;
   border-radius: 999px;
   background: var(--card);
   color: var(--foreground);
-  white-space: nowrap;
+  white-space: normal;
   text-align: left;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
@@ -269,7 +242,7 @@
 
   appearance: none;
   inline-size: 100%;
-  block-size: 2.5rem;
+  block-size: 2.75rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -891,9 +864,19 @@
   outline-offset: 2px;
 }
 
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}
+
 @media print {
   .panel,
-  .breadcrumb,
   .resultFooter,
   .chartFigureActions,
   .relatedGrid {

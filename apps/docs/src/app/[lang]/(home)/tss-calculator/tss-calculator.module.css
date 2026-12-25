@@ -1,7 +1,11 @@
 .calculator {
   composes: fields from "../../../../components/tool-form-controls.module.css";
   display: grid;
-  gap: 4.5rem;
+  gap: 2.5rem;
+}
+.workbench {
+  width: min(100%, 48rem);
+  margin-inline: auto;
 }
 .formHeader {
   display: flex;
@@ -30,80 +34,45 @@
   scroll-margin-top: 9rem;
 }
 .report {
-  composes: theme from "../../../../components/tool-scorecard.module.css";
-  width: 100%;
-  max-width: 800px;
+  composes: surface from "../../../../components/tool-scorecard.module.css";
   margin: auto;
-  border: 0;
-  box-shadow: none;
-  color: var(--score-paper);
-  background: var(--score-bg);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
-  border-radius: var(--tl-radius-surface);
-}
-.reportHeader {
-  padding: 1.2rem 1.6rem;
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--score-line-strong);
-  font-size: 0.8rem;
-  font-family: ui-monospace, monospace;
-}
-.reportHeader span {
-  background: #f5d65d;
-  color: #172219;
-  padding: 0.4rem 0.75rem;
-  font-weight: 700;
-}
-.reportHeader b {
-  align-self: center;
 }
 .score {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 1.5rem;
-  padding: 2rem;
-  background-image:
-    linear-gradient(var(--score-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--score-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
+  composes: heroSplit from "../../../../components/tool-scorecard.module.css";
+  background-image: none;
 }
-.score p {
-  font-size: 0.8rem;
-  font-weight: 600;
+.scoreEyebrow {
+  composes: eyebrow from "../../../../components/tool-scorecard.module.css";
 }
-.score strong {
+.scoreNote {
+  composes: protocolNote from "../../../../components/tool-scorecard.module.css";
+}
+.scorePrimary {
+  composes: primaryMetric from "../../../../components/tool-scorecard.module.css";
   display: block;
-  font-size: clamp(4rem, 10vw, 8rem);
-  color: var(--score-green);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: -0.065em;
-  line-height: 1.3;
+  margin: var(--tl-space-one) 0 var(--tl-space-two);
 }
 .secondary {
-  border-left: 1px solid #516156;
-  padding-left: 1.5rem;
+  composes: subcard from "../../../../components/tool-scorecard.module.css";
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--tl-space-one);
 }
-.secondary b {
-  color: var(--score-yellow);
-  font-size: 2.5rem;
-  line-height: 1.2;
+.secondaryValue {
+  composes: subValue from "../../../../components/tool-scorecard.module.css";
+  color: var(--foreground);
 }
-.secondary small {
-  font-size: 0.8rem;
+.secondaryUnit {
+  composes: subUnit from "../../../../components/tool-scorecard.module.css";
 }
 .reportFooter {
-  border-top: 1px solid var(--score-line-strong);
-  padding: 1.5rem 2rem;
-  font-size: 0.85rem;
-  line-height: 1.8;
+  composes: zonesBand from "../../../../components/tool-scorecard.module.css";
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.65;
 }
 .reportFooter p + p {
   margin-top: 0.4rem;
@@ -115,27 +84,13 @@
 }
 .empty {
   text-align: center;
-  padding: 2rem;
-  border: 1px dashed #84928b;
-  color: #667582;
+  padding: var(--tl-space-six);
+  border: 0;
+  color: var(--muted-foreground);
 }
 @media (max-width: 480px) {
   .fields {
     grid-template-columns: 1fr;
-  }
-  .score {
-    padding: 1.25rem;
-    gap: 1rem;
-  }
-  .secondary {
-    padding-left: 1rem;
-  }
-  .secondary b {
-    font-size: 1.8rem;
-  }
-  .reportHeader {
-    padding: 1rem;
-    font-size: 0.7rem;
   }
 }
 @media print {

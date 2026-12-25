@@ -1,6 +1,6 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { ProductPreview } from "@/components/calculators/product-preview";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -33,13 +33,6 @@ type WorkedRow = {
   update: string;
   result: string;
 };
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
 
 function readWorkedRows(raw: unknown): WorkedRow[] {
   if (!Array.isArray(raw)) return [];
@@ -148,6 +141,10 @@ export default async function TrainingLoadCalculatorPage({
     locale: lang,
     namespace: "trainingLoadCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -245,45 +242,34 @@ export default async function TrainingLoadCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <TrainingLoadCalculatorClient
             key={JSON.stringify(initialInputs)}
             initialInputs={initialInputs}
-            hero={
-              <div key="training-load-hero">
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <ProductPreview
-                  lang={lang}
-                  title={tPage("heroProduct.title")}
-                  body={tPage("heroProduct.body")}
-                  href={`${prefix}/training-load`}
-                  cta={tPage("heroProduct.cta")}
-                />
-                <nav aria-label={ui.jumpLabel} className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      ["#formula", ui.jump.formula],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
           />
+
+          <nav aria-label={ui.jumpLabel} className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                ["#formula", ui.jump.formula],
+                ["#faq", ui.jump.faq],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
 
           <Section
             id="formula"

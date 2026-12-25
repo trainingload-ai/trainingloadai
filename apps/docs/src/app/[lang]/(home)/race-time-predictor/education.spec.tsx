@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "../../../../../../../packages/messages/docs/en.json";
+import zh from "../../../../../../../packages/messages/docs/zh.json";
 import { getRaceTimeLlmText } from "@/lib/race-time-llm";
 import { RaceEducation, RaceSources } from "./education";
 
@@ -64,6 +65,21 @@ describe("Race prediction education", () => {
     expect(html).toContain(en.raceTimePredictor.page.education.examples.note);
     expect(html).toContain(en.raceTimePredictor.page.education.input.privacy);
     expect(html).toContain('href="/marathon-training-plan"');
+  });
+
+  it("keeps the Chinese examples and citations without repeating their notes", async () => {
+    const html = renderToStaticMarkup(await RaceEducation({ lang: "zh" }));
+    const sources = renderToStaticMarkup(await RaceSources({ lang: "zh" }));
+    const { education } = zh.raceTimePredictor.page;
+    expect(html).not.toContain(education.examples.note);
+    expect(html).not.toContain(education.accuracy.research);
+    expect(html).not.toContain(education.comparison.note);
+    expect(html).toContain("半马换算全马");
+    expect(html).toContain("10 公里 · 50:00");
+    expect(html).toContain('href="#race-source-research"');
+    expect(sources).toContain("Daniels VDOT 计算器");
+    expect(sources).toContain("https://vdoto2.com/calculator");
+    expect(sources).toContain("Garmin 训练历史");
   });
 
   it("publishes the same explanations and example values in full LLM context", async () => {

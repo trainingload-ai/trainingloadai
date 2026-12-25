@@ -13959,7 +13959,7 @@
         "Ruta 3D local con el relieve de altitud resaltado",
         "Gráficas con métricas Record intercambiables",
         "Inspección de archivos, actividades, entrenamientos, trayectos y mensajes",
-        "Exportación a CSV y JSON"
+        "Exportación a JSON, CSV y, si hay datos suficientes, TCX y GPX"
       ]
     },
     "hub": {
@@ -14002,7 +14002,7 @@
       "buttons": {
         "inspect": "Examinar archivo",
         "inspecting": "Leyendo el archivo FIT…",
-        "reset": "Restablecer",
+        "reset": "Elegir otro archivo",
         "exportJson": "Exportar JSON",
         "exportCsv": "Exportar grupo en CSV",
         "loadMore": "Mostrar 100 más",
@@ -14046,7 +14046,7 @@
         "speedUnavailable": "Sin datos de velocidad",
         "speedUniform": "La velocidad no varía a lo largo de la ruta registrada",
         "chartTitle": "Datos Record",
-        "chartDescription": "Visualiza una métrica Record cada vez según la distancia o el tiempo transcurrido.",
+        "chartDescription": "Selecciona una métrica",
         "chartUnavailable": "Este archivo no contiene datos Record que se puedan representar.",
         "metric": "Métrica",
         "horizontalAxis": "Eje horizontal",
@@ -14145,7 +14145,7 @@
           },
           {
             "title": "Exporta lo que necesites",
-            "body": "Descarga todos los datos decodificados como JSON o un grupo de mensajes como CSV. La exportación se crea localmente sin conexión de red."
+            "body": "Exporta los mensajes decodificados en JSON o un grupo en CSV. Si hay datos suficientes, exporta una actividad TCX o una ruta GPX con parte de los campos."
           }
         ]
       },
@@ -14165,7 +14165,7 @@
         },
         {
           "question": "¿Un lector de archivos FIT es lo mismo que un visor de archivos FIT?",
-          "answer": "Sí. Ambos nombres describen esta herramienta local: abre un archivo FIT en el navegador para que puedas leer sus mensajes y resúmenes. No convierte ni sube el archivo."
+          "answer": "Sí. Ambos permiten consultar mensajes y resúmenes de archivos FIT en el navegador sin subirlos a un servidor."
         },
         {
           "question": "¿Qué archivos FIT puede abrir este visor?",
@@ -14195,6 +14195,30 @@
         "fitToTcx": "Convertir FIT a TCX",
         "tcxToFit": "Convertir TCX a FIT",
         "allTools": "Explorar todas las herramientas de entrenamiento"
+      },
+      "viewer": {
+        "parsing": "Decodificando datos FIT…",
+        "retry": "Reintentar",
+        "previous": "Se sigue mostrando el archivo anterior.",
+        "timer": "Tiempo del cronómetro",
+        "ascent": "Ascenso acumulado",
+        "avgPace": "Ritmo medio",
+        "zoomRange": "Seleccionar para ampliar",
+        "resetZoom": "Ver actividad completa",
+        "metricLimit": "Elige hasta 3 métricas",
+        "maxElevation": "Altitud máxima",
+        "details": "Detalles del archivo",
+        "repair": "Comprobar y reparar un archivo FIT (en inglés)",
+        "exportLabel": "Exportar",
+        "started": "Se ha iniciado la descarga de {format}",
+        "benefit": "Compara sesiones en TrainingLoad.ai para ver cómo evolucionan tu ritmo y tu carga de entrenamiento.",
+        "openApp": "Abrir la app de TrainingLoad.ai",
+        "close": "Cerrar",
+        "failed": "No se pudo iniciar la descarga. Inténtalo de nuevo.",
+        "choose": "Selecciona una métrica",
+        "running": "Carrera",
+        "trail": "Carrera de montaña",
+        "cycling": "Ciclismo"
       }
     }
   },
@@ -14908,8 +14932,8 @@
       "timeline": "Duración",
       "level": "Nivel",
       "volume": "Volumen",
-      "viewFramework": "Ver marco por fases",
-      "createInApp": "Crear plan en la app"
+      "viewFramework": "Ver referencia de fases",
+      "createInApp": "Crear mi plan con Entrenador IA"
     },
     "collection": {
       "title": "Centros de planificación de ciclismo, natación y triatlón",
@@ -14922,7 +14946,7 @@
       "cycling-training-plan": {
         "slug": "cycling-training-plan",
         "sport": "Ciclismo",
-        "weeks": "Marco de 12–16 semanas",
+        "weeks": "Guía de 12–16 semanas",
         "level": "Ciclista intermedio",
         "weeklyVolume": "3–5 salidas/semana",
         "metaTitle": "Plan de entrenamiento de ciclismo: FTP, TSS e IA confirmable",
@@ -14937,22 +14961,22 @@
           "plan de ciclismo adaptativo"
         ],
         "eyebrow": "Centro de planificación, no plantilla exportable",
-        "title": "Un plan de entrenamiento de ciclismo que sigue la carga, no un PDF congelado.",
-        "subtitle": "Hoy las plantillas oficiales día a día de Trainingload son solo para carrera a pie (5K, 10K, media maratón y maratón). Esta página de plan de ciclismo es un centro basado en carga: fases, contexto de FTP/TSS y ajustes confirmables con IA, no un falso calendario diario de vatios.",
+        "title": "Un plan de entrenamiento de ciclismo adaptado a tu nivel y tu semana",
+        "subtitle": "Diseñado según tu FTP y días de bici, con ajustes según tus salidas reales solo tras tu confirmación.",
         "honestyTitle": "Aún no existe una plantilla oficial de ciclismo semana×día en el producto",
         "honestyText": "Trainingload publica calendarios oficiales de Completar/Mejorar/Objetivo para carrera a pie. No hay ninguna plantilla JSON oficial de ciclismo para exportar. Usa el marco de 12–16 semanas de base/construcción/pico/taper de abajo como referencia y crea tu calendario real en la app para que las salidas completadas, CTL/ATL/TSB y el entrenador de ciclismo con IA ajusten la siguiente sesión cuando tú lo confirmes.",
         "primaryCta": "Ver el marco por fases",
         "secondaryCta": "Abrir el entrenador de ciclismo con IA",
-        "promise": "Un buen plan de entrenamiento de ciclismo parte de tu FTP o contexto de potencia, tus días semanales sobre la bici y la carga de entrenamiento, no de una hoja descargada incapaz de ver la salida grupal de ayer.",
-        "forTitle": "Para quién es este centro de plan de ciclismo",
+        "promise": "Parte de tu objetivo, tu base actual y tu horario semanal real. Si aparece una salida grupal exigente o una semana complicada, el entrenador ajusta la siguiente sesión contigo.",
+        "forTitle": "Para quién es este plan de ciclismo",
         "forItems": [
           "Ya puedes rodar 60–90 minutos suave y buscas un plan de ciclismo para un gran fondo, una marcha century o un bloque general de forma.",
           "Entrenas entre tres y cinco días por semana y puedes proteger al menos una salida larga de resistencia.",
           "Quieres que CTL, ATL y TSB guíen la siguiente salida en lugar de repetir un PDF estático.",
           "Actualmente no gestionas una lesión, enfermedad o restricción médica que cambie cómo montas en bicicleta."
         ],
-        "phaseTitle": "Marco de ciclismo de 12–16 semanas",
-        "phaseSubtitle": "Son objetivos por fase, no una exportación oficial de sesiones de Trainingload. Alarga hasta 16 semanas si tu resistencia aeróbica es justa; acorta solo si ya ruedas largo y con constancia.",
+        "phaseTitle": "Referencia de fases de 12–16 semanas",
+        "phaseSubtitle": "Usa base, construcción, pico y puesta a punto como guía general mientras tu Entrenador IA adapta cada semana a tu nivel y tus días de bici.",
         "phaseNote": "Solo marco de referencia. No inventa vatios diarios, objetivos de TSS ni repeticiones como si fuera una plantilla del producto.",
         "previewRows": [
           [
@@ -14976,8 +15000,8 @@
             "Recorta volumen, conserva algo de chispa neuromuscular y llega con TSB recuperándose: ni vacío ni todavía cargando."
           ]
         ],
-        "methodTitle": "Cómo funciona la planificación de ciclismo basada en carga",
-        "methodSubtitle": "Los PDF estáticos asumen que cada semana sale tal como está escrita. Trainingload compara las salidas planificadas con la potencia completada, el TSS y CTL/ATL/TSB, y luego propone un cambio que tú confirmas.",
+        "methodTitle": "Cómo tu entrenador mantiene realista cada semana",
+        "methodSubtitle": "Trainingload compara lo planificado con tu potencia real, TSS y carga acumulada para que el Entrenador IA proponga ajustes claros que tú confirmas.",
         "methodSections": [
           [
             "Ancla la semana con FTP y TSS",
@@ -15003,12 +15027,12 @@
             [
               "Compara primero salidas planificadas frente a completadas.",
               "Protege la sesión clave cuando el problema es la intensidad de relleno.",
-              "Crea el plan real en la app: este centro no instancia ninguna plantilla."
+              "Crea y actualiza tu calendario real de ciclismo en la app confirmando cada ajuste propuesto."
             ]
           ]
         ],
-        "howToTitle": "Cómo empezar un plan de ciclismo en Trainingload",
-        "howToDescription": "Cuatro pasos desde este centro hasta un calendario vivo. No hay una plantilla oficial de bici para hacer clic; tú creas el plan y luego dejas que la carga y el entrenador con IA lo revisen.",
+        "howToTitle": "Empieza tu plan de ciclismo personalizado en cuatro pasos",
+        "howToDescription": "Comparte tu objetivo y tus días disponibles con el Entrenador IA para crear tu calendario activo y ajustarlo según tus salidas reales.",
         "howToSteps": [
           [
             "Fija tu FTP y los días de bici",
@@ -15028,8 +15052,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Por qué esto supera a un PDF estático de ciclismo",
-        "aiSubtitle": "Un plan de ciclismo en PDF no puede ver la Potencia Normalizada (NP) de la salida en grupo de ayer. Trainingload reúne plan, trabajo completado, carga de entrenamiento y borrador confirmable de IA en un solo ciclo.",
+        "aiTitle": "Cuando tus salidas reales cambian, tu plan evoluciona contigo",
+        "aiSubtitle": "Una salida extra, fatiga elevada o un viaje cambian lo que conviene entrenar mañana. Tu entrenador explica el ajuste y espera tu confirmación.",
         "aiSignals": [
           [
             "Salida grupal no planificada",
@@ -15078,11 +15102,11 @@
           ]
         ],
         "faqTitle": "Preguntas frecuentes sobre el plan de ciclismo",
-        "faqSubtitle": "Gran fondo, century, FTP, TSS y en qué se diferencia este centro de una plantilla oficial de carrera.",
+        "faqSubtitle": "Gran Fondo, rutas largas, FTP, TSS y cómo funciona el plan de ciclismo personalizado en la app.",
         "faq": [
           [
             "¿Es esta una plantilla oficial de ciclismo de Trainingload?",
-            "No. Hoy las plantillas oficiales semana×día cubren carrera a pie en 5K, 10K, media maratón y maratón. Esta página es un centro de planificación de ciclismo: fases, método de carga y accesos directos a la app. No exporta un calendario falso de potencia."
+            "Los planes de ciclismo se generan de forma dinámica en la app Trainingload según tu objetivo, FTP y días disponibles, con ajustes confirmables a partir de tus salidas reales (las plantillas fijas día a día cubren carrera de 5K a maratón)."
           ],
           [
             "¿Cuánto debe durar un plan de entrenamiento de ciclismo?",
@@ -15110,17 +15134,17 @@
           ],
           [
             "¿Dónde creo el calendario real?",
-            "En la app de Trainingload. Esta URL explica el método de planificación ciclista. La creación del plan, el editor de sesiones y la confirmación con IA ocurren dentro del producto."
+            "Dentro de la app Trainingload: inicia sesión para crear tu calendario con el Entrenador IA, afinar sesiones en el editor y confirmar cada ajuste propuesto."
           ]
         ],
-        "finalTitle": "Crea el plan de ciclismo en vivo. Deja que la carga guíe la siguiente salida.",
-        "finalText": "Este centro no finge que exista una plantilla de bici. Abre la app, coloca tus salidas y confirma los ajustes de la IA cuando el entrenamiento completado contradiga al calendario.",
-        "finalCta": "Crear mi plan de ciclismo",
+        "finalTitle": "Crea tu plan de ciclismo dinámico con Entrenador IA",
+        "finalText": "Cuéntale tu objetivo, tu nivel y los días que puedes rodar para entrenar con un calendario vivo siempre bajo tu control.",
+        "finalCta": "Empezar mi plan de ciclismo",
         "trustItems": [
-          "Honesto: sin plantilla falsa de bici",
-          "CTL / ATL / TSB primero",
-          "Ajustes de IA confirmables",
-          "Listo para gran fondo y century"
+          "Adaptado a tu objetivo, FTP y días de bici",
+          "Se ajusta con salidas completadas y CTL / ATL / TSB",
+          "Cada cambio espera tu confirmación antes de aplicarse",
+          "Ideal para gran fondo, largas distancias y mejora de forma"
         ],
         "appIntent": "cycling",
         "cardTitle": "Plan de entrenamiento de ciclismo",
@@ -15144,14 +15168,14 @@
           "carga de entrenamiento multideporte"
         ],
         "eyebrow": "Centro de planificación, no plantilla exportable",
-        "title": "Un plan de entrenamiento IRONMAN 70.3 debe repartir la carga entre tres deportes.",
-        "subtitle": "No existe una plantilla oficial semana×día de 70.3 en Trainingload. Este centro de planificación 70.3 cubre fases de natación/bici/carrera, sesiones combinadas (brick) y cómo CTL/ATL/TSB junto con IA confirmable superan a un PDF estático.",
+        "title": "Un plan de entrenamiento IRONMAN 70.3 diseñado para tus tres deportes",
+        "subtitle": "Equilibra natación, bici y carrera para tu 70.3, proponiendo ajustes según la carga combinada que tú confirmas.",
         "honestyTitle": "No hay plantilla JSON oficial de 70.3 en el producto",
         "honestyText": "Las plantillas oficiales de Trainingload son solo para carrera a pie. Un plan 70.3 en este producto es un plan que tú creas: sesiones de natación, ciclismo y carrera en un calendario real, revisado según el trabajo completado y la carga de entrenamiento. El esquema de 12–16 semanas inferior es un marco, no una exportación con vatios, ritmos o TSS inventados.",
         "primaryCta": "Ver el marco por fases",
         "secondaryCta": "Ver cómo funcionan los planes con IA",
-        "promise": "Un 70.3 son 1,9 km de natación, 90 km de ciclismo y 21,1 km de carrera. El plan debe presupuestar la fatiga en los tres deportes, no copiar un plan de media maratón y cruzar los dedos.",
-        "forTitle": "Para quién es este centro de plan 70.3",
+        "promise": "1,9 km de natación, 90 km de bici y 21,1 km de carrera comparten la misma recuperación. Tu entrenador reparte la fatiga con criterio en las tres disciplinas.",
+        "forTitle": "Para quién es este plan 70.3",
         "forItems": [
           "Ya puedes nadar, rodar y correr por separado y buscas un plan IRONMAN 70.3 para tu primer final controlado.",
           "Puedes proteger entre cinco y ocho sesiones semanales, incluyendo una salida larga en bici y una tirada larga a pie.",
@@ -15159,7 +15183,7 @@
           "Este no es un camino de cero a 70.3. Si aún no puedes completar un fin de semana de distancia olímpica, construye esa base primero."
         ],
         "phaseTitle": "Marco 70.3 de 12–16 semanas",
-        "phaseSubtitle": "Usa 16 semanas si una disciplina es claramente más débil. Doce semanas solo son realistas si natación, bici y carrera ya se sostienen bien en días consecutivos.",
+        "phaseSubtitle": "Estas fases de 12–16 semanas sirven de referencia macro; tu entrenador ajusta el volumen, las transiciones y el descanso según tu disciplina más débil.",
         "phaseNote": "Solo marco de referencia. No es una plantilla oficial de triatlón ni una prescripción diaria de TSS.",
         "previewRows": [
           [
@@ -15183,8 +15207,8 @@
             "Recorta volumen, mantén algo de tacto a ritmo de competición y deja que TSB se recupere hasta la salida del 70.3."
           ]
         ],
-        "methodTitle": "Cómo funciona la planificación de carga multideporte",
-        "methodSubtitle": "Natación, ciclismo y carrera depositan fatiga en el mismo atleta. CTL/ATL/TSB debe leer la semana combinada, no solo el archivo de la bicicleta.",
+        "methodTitle": "Cómo el entrenamiento multideporte equilibra las tres disciplinas",
+        "methodSubtitle": "Las tres disciplinas suman fatiga sobre el mismo cuerpo. Trainingload reúne tus sesiones reales y la carga total para reequilibrar la semana contigo.",
         "methodSections": [
           [
             "Una sola imagen de carga para tres deportes",
@@ -15214,8 +15238,8 @@
             ]
           ]
         ],
-        "howToTitle": "Cómo empezar un plan 70.3 en Trainingload",
-        "howToDescription": "No hay un botón de plantilla oficial de 70.3. Crea un plan multideporte y deja que las sesiones completadas y la carga guíen ajustes confirmables.",
+        "howToTitle": "Empieza tu plan IRONMAN 70.3 personalizado en cuatro pasos",
+        "howToDescription": "Comparte fecha de carrera, base en los tres deportes y horas disponibles con el Entrenador IA para crear un calendario vivo.",
         "howToSteps": [
           [
             "Comprueba tu punto de partida",
@@ -15235,8 +15259,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Por qué falla un PDF de 70.3 cuando un deporte se sobrecarga",
-        "aiSubtitle": "Los planes estáticos de 70.3 no ven que el rodaje de 90 km a ritmo ya vació las piernas para la carrera del domingo. El ciclo de Trainingload es plan → trabajo completado → carga → propuesta de IA → tu confirmación.",
+        "aiTitle": "Cuando un deporte exige más, el resto de la semana se reequilibra",
+        "aiSubtitle": "Si la salida larga del sábado deja más fatiga de la prevista, tu entrenador propone ajustar la carrera del domingo y solo actualiza cuando confirmas.",
         "aiSignals": [
           [
             "Exceso en la bici larga",
@@ -15325,14 +15349,14 @@
             "Para un primer 21,1 km, el calendario gratuito de Completar media maratón es un punto de partida válido para el segmento a pie. Aun así no es un plan completo de 70.3: bici y natación deben convivir en el mismo calendario."
           ]
         ],
-        "finalTitle": "Crea el calendario 70.3. Haz que tres deportes compartan una misma lectura de carga.",
-        "finalText": "Este centro se mantiene honesto: sin exportación oficial inventada de 70.3. Construye natación, bici y carrera en la app y confirma los ajustes de la IA cuando el entrenamiento completado diga otra cosa.",
-        "finalCta": "Crear mi plan 70.3",
+        "finalTitle": "Crea tu plan 70.3 dinámico en los tres deportes",
+        "finalText": "Empieza con tu nivel actual y tu horario semanal para coordinar natación, bici y carrera con ajustes claros y confirmables.",
+        "finalCta": "Empezar mi plan 70.3",
         "trustItems": [
-          "Honesto: sin plantilla falsa de 70.3",
-          "Natación, bici y carrera juntas",
-          "CTL / ATL / TSB entre deportes",
-          "Ajustes de IA confirmables"
+          "Adaptado a tu objetivo 70.3 y tus horas semanales",
+          "Natación, bici y carrera en un solo calendario",
+          "Sigue CTL / ATL / TSB combinados entre deportes",
+          "Cada ajuste del entrenador espera tu confirmación"
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plan de entrenamiento IRONMAN 70.3",
@@ -15356,14 +15380,14 @@
           "planificación carga triatlón"
         ],
         "eyebrow": "Centro de planificación, no plantilla exportable",
-        "title": "Un plan de entrenamiento de triatlón olímpico que sigue la carga, no un PDF congelado.",
-        "subtitle": "Hoy las plantillas oficiales día a día de Trainingload son solo para carrera a pie. Esta página de triatlón distancia olímpica es un centro basado en carga: fases, estructura semanal, sesiones brick, contexto CSS/FTP y ajustes confirmables con IA.",
+        "title": "Un plan de entrenamiento de triatlón olímpico adaptado a tu semana",
+        "subtitle": "Adapta 1,5 km, 40 km y 10 km a tu semana, con ajustes confirmables cuando cambia tu entrenamiento real.",
         "honestyTitle": "Aún no existe una plantilla oficial de triatlón olímpico semana×día en el producto",
         "honestyText": "Trainingload publica calendarios oficiales de Completar/Mejorar/Objetivo para carrera a pie. No existe ninguna plantilla JSON de triatlón olímpico para exportar. Usa el marco de 12–16 semanas de base/construcción/pico/taper de abajo como referencia y crea el calendario real en la app para que natación, bici, carrera, sesiones brick, CTL/ATL/TSB y la revisión con IA ajusten la siguiente sesión tras tu confirmación.",
         "primaryCta": "Ver el marco por fases",
         "secondaryCta": "Abrir plan de entrenamiento con IA",
-        "promise": "Un buen plan de triatlón olímpico parte de tu CSS en natación, FTP en bici, umbral de carrera, horas semanales y carga de entrenamiento, no de una hoja descargada incapaz de ver el brick de ayer.",
-        "forTitle": "Para quién es este centro de plan de triatlón olímpico",
+        "promise": "Integra técnica de natación, umbral en bici, ritmo de 10 km y sesiones brick en tu agenda semanal real sin sobrecargar la semana.",
+        "forTitle": "Para quién es este plan de triatlón olímpico",
         "forItems": [
           "Ya puedes nadar, rodar y correr en días seguidos a ritmo suave y buscas un plan de triatlón olímpico para 1,5 km / 40 km / 10 km.",
           "Puedes proteger entre seis y diez sesiones a la semana, incluyendo una sesión combinada (brick) en construcción y pico.",
@@ -15371,7 +15395,7 @@
           "Actualmente no gestionas una lesión, enfermedad ni restricción médica que condicione cómo entrenas los tres deportes."
         ],
         "phaseTitle": "Marco olímpico de 12–16 semanas",
-        "phaseSubtitle": "Son objetivos por fase, no una exportación oficial de entrenamientos de Trainingload. Acércate a 16 semanas si una disciplina está floja; acorta solo si ya entrenas las tres con regularidad.",
+        "phaseSubtitle": "Usa estas fases de 12–16 semanas como referencia mientras tu entrenador ajusta sesiones y bricks a tu nivel y tus días disponibles.",
         "phaseNote": "Solo marco de referencia. No inventa parciales diarios de CSS, vatios ni series como si fuera una plantilla del producto.",
         "previewRows": [
           [
@@ -15395,8 +15419,8 @@
             "Recorta volumen, conserva algo de trabajo neuromuscular y de transición y llega con TSB recuperándose, no todavía acumulando carga."
           ]
         ],
-        "methodTitle": "Estructura semanal sin un calendario falso",
-        "methodSubtitle": "Los PDF estáticos suponen que cada natación, bici y carrera sale tal cual está escrita. Trainingload compara lo planificado con la carga completada y propone un ajuste que tú confirmas.",
+        "methodTitle": "Cómo tu entrenador coordina tres deportes en una semana real",
+        "methodSubtitle": "Trainingload unifica sesiones planificadas, completadas y bricks en una sola vista de carga para proteger las sesiones clave.",
         "methodSections": [
           [
             "Ancla CSS, FTP y umbral de carrera",
@@ -15426,8 +15450,8 @@
             ]
           ]
         ],
-        "howToTitle": "Cómo empezar un plan de triatlón olímpico en Trainingload",
-        "howToDescription": "Cuatro pasos desde este centro hasta un calendario real. No existe una plantilla oficial olímpica para hacer clic; tú creas el plan y luego dejas que la carga y el entrenador con IA lo revisen.",
+        "howToTitle": "Empieza tu plan de triatlón olímpico personalizado en cuatro pasos",
+        "howToDescription": "Indica tu objetivo, tus referencias en los tres deportes y tus días libres al Entrenador IA para iniciar un calendario adaptable.",
         "howToSteps": [
           [
             "Fija CSS, FTP y umbral de carrera",
@@ -15447,8 +15471,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Por qué esto supera a un PDF estático de triatlón olímpico",
-        "aiSubtitle": "Un plan en PDF de triatlón olímpico no puede ver la Potencia Normalizada (NP) de la salida grupal de ayer ni un brick pesado. Trainingload reúne plan, trabajo completado, carga y propuesta confirmable de IA en un solo ciclo.",
+        "aiTitle": "Si la semana se complica o un brick pesa más, tu entrenador reajusta",
+        "aiSubtitle": "Un día menos disponible o una bici más dura no tienen por qué arruinar tu bloque. Recibe una propuesta clara y confírmala antes de aplicarla.",
         "aiSignals": [
           [
             "Brick exigente el sábado",
@@ -15533,14 +15557,14 @@
             "El olímpico exige un 10 km más rápido y una bici más corta. El 70.3 pide mayor durabilidad y una media maratón a pie. Mismo ciclo de carga; distinta duración y coste nutricional."
           ]
         ],
-        "finalTitle": "Construye tu semana olímpica en la app, no en una hoja de cálculo.",
-        "finalText": "Crea el plan vivo de triatlón olímpico, añade tus sesiones brick en el editor y confirma los ajustes de la IA cuando la carga indique que el PDF se habría equivocado.",
-        "finalCta": "Crear plan en la app",
+        "finalTitle": "Crea tu plan de triatlón olímpico dinámico",
+        "finalText": "Define tu objetivo y tu horario semanal para mantener natación, bici, carrera y bricks alineados con tu carga real.",
+        "finalCta": "Empezar mi plan olímpico",
         "trustItems": [
-          "No es una plantilla diaria oficial",
-          "CSS, FTP y umbral a pie como anclas",
-          "Sesiones brick medidas como carga combinada",
-          "La IA propone; tú confirmas"
+          "Pensado para 1,5 / 40 / 10 km y tu disponibilidad",
+          "Conecta CSS, FTP y umbral de carrera en un calendario",
+          "Cuenta los bricks como carga combinada",
+          "El entrenador propone; tú confirmas cada cambio"
         ],
         "appIntent": "triathlon",
         "cardTitle": "Plan de entrenamiento de triatlón olímpico",
@@ -15564,14 +15588,14 @@
           "plan entrenamiento piscina"
         ],
         "eyebrow": "Centro de planificación, no plantilla exportable",
-        "title": "Un plan de entrenamiento de natación que sigue el CSS y la carga, no una hoja falsa.",
-        "subtitle": "Hoy las plantillas oficiales día a día de Trainingload son solo para carrera a pie. Esta página de plan de natación es un centro basado en carga: base aeróbica, técnica, series CSS y preparación de competición, no un calendario diario inventado de metros.",
+        "title": "Un plan de entrenamiento de natación adaptado a tu CSS y tus días de piscina",
+        "subtitle": "Organizado según tu CSS y días de piscina, con ajustes confirmables a partir de lo que realmente nadas.",
         "honestyTitle": "Aún no existe una plantilla oficial de natación semana×día en el producto",
         "honestyText": "Trainingload publica calendarios oficiales de Completar/Mejorar/Objetivo para carrera a pie. No hay plantilla JSON oficial de natación para exportar. Usa el marco de aeróbico / técnica / CSS / preparación de prueba de abajo como referencia y crea el calendario real en la app para que las sesiones completadas, la carga y las propuestas confirmables de IA ajusten la siguiente sesión.",
         "primaryCta": "Ver el marco por fases",
         "secondaryCta": "Abrir plan de entrenamiento con IA",
-        "promise": "Un buen plan de natación parte del CSS, los días disponibles en piscina y la carga de entrenamiento, no de una hoja descargada incapaz de ver la serie CSS de ayer.",
-        "forTitle": "Para quién es este centro de plan de natación",
+        "promise": "Parte de tu velocidad crítica de nado (CSS), tus días de piscina y tu objetivo para entrenar con sentido incluso cuando cambia tu semana.",
+        "forTitle": "Para quién es este plan de natación",
         "forItems": [
           "Ya puedes nadar 30–45 minutos seguidos y buscas un plan de natación para mejorar tu forma, preparar el agua de un triatlón o competir en piscina.",
           "Entrenas de tres a cinco días por semana y puedes proteger el trabajo técnico más una serie de CSS o umbral.",
@@ -15579,7 +15603,7 @@
           "Actualmente no gestionas una lesión, enfermedad ni restricción médica que cambie cómo nadas."
         ],
         "phaseTitle": "Base aeróbica, técnica, series CSS y preparación de prueba",
-        "phaseSubtitle": "Son objetivos por fase, no una exportación oficial de entrenamientos de Trainingload. Alarga el bloque aeróbico si tu brazada se descompone a ritmo CSS; acorta solo si ya nadas con constancia.",
+        "phaseSubtitle": "Base aeróbica, técnica, series CSS y preparación de carrera se superponen; tu entrenador adapta cada semana a tus días reales de piscina.",
         "phaseNote": "Solo marco de referencia. No inventa metros diarios, series ni hojas de 12 semanas como si fueran una plantilla del producto.",
         "previewRows": [
           [
@@ -15603,8 +15627,8 @@
             "Aguas abiertas o trabajo a ritmo específico si tienes competición; si no, mantén CSS y aeróbico y luego descarga volumen."
           ]
         ],
-        "methodTitle": "En qué se diferencia el entrenamiento de natación guiado por carga",
-        "methodSubtitle": "Los PDF estáticos suponen que cada semana se cumple al pie de la letra. Trainingload compara las nataciones planificadas con el ritmo completado, el CSS y la carga, y propone un ajuste que tú confirmas.",
+        "methodTitle": "Cómo el coaching de natación ajusta cada semana según CSS y carga",
+        "methodSubtitle": "Trainingload combina tu referencia CSS con lo que realmente nadas y tu carga total para ajustar series o volumen cuando cambia tu disponibilidad.",
         "methodSections": [
           [
             "Ancla la semana con CSS",
@@ -15634,8 +15658,8 @@
             ]
           ]
         ],
-        "howToTitle": "Cómo empezar un plan de natación en Trainingload",
-        "howToDescription": "Cuatro pasos desde este centro hasta un calendario vivo. No hay plantilla oficial de natación para hacer clic; tú creas el plan y dejas que la carga y el entrenador con IA lo revisen.",
+        "howToTitle": "Empieza tu plan de natación personalizado en cuatro pasos",
+        "howToDescription": "Comparte tu objetivo, tu CSS y tus días disponibles de piscina con el Entrenador IA para crear un calendario vivo.",
         "howToSteps": [
           [
             "Fija tu CSS y los días de piscina",
@@ -15655,8 +15679,8 @@
           ]
         ],
         "howToTotalTime": "P12W",
-        "aiTitle": "Por qué esto supera a un PDF estático de natación",
-        "aiSubtitle": "Un plan de natación en PDF no ve que la serie CSS de ayer salió 4 segundos más lenta cada 100 metros. Trainingload reúne plan, trabajo completado, carga y borrador confirmable de IA en un único ciclo.",
+        "aiTitle": "Cuando cambian tus días de piscina o tu fatiga, tu semana se adapta",
+        "aiSubtitle": "Si solo puedes nadar dos días o una serie CSS resulta demasiado dura, tu entrenador propone una semana enfocada y espera tu confirmación.",
         "aiSignals": [
           [
             "Serie CSS mucho más lenta de lo previsto",
@@ -15731,14 +15755,14 @@
             "En la app. Esta página no exporta una hoja de metros de 12 semanas. Crea el plan y confirma los ajustes de la IA."
           ]
         ],
-        "finalTitle": "Convierte el marco en un plan de natación en vivo",
-        "finalText": "Calcula tu CSS, esboza semanas de base aeróbica / técnica / umbral / preparación de prueba y crea un calendario donde la carga y la IA confirmable vean lo que realmente nadaste.",
-        "finalCta": "Crear plan en la app",
+        "finalTitle": "Crea tu plan de natación dinámico con Entrenador IA",
+        "finalText": "Empieza con tu CSS y tus días disponibles en la piscina para entrenar con un calendario que responde a tu realidad.",
+        "finalCta": "Empezar mi plan de natación",
         "trustItems": [
-          "Sin hoja falsa de 12 semanas",
-          "Calculadora de CSS incluida",
-          "IA guiada por carga tras confirmar",
-          "Compatible con semanas de triatlón"
+          "Adaptado a tu CSS, objetivo y días de piscina",
+          "Equilibra base aeróbica, técnica y series CSS",
+          "Conecta sesiones completadas con tu carga global",
+          "Cada ajuste del calendario espera tu confirmación"
         ],
         "appIntent": "swimming",
         "cardTitle": "Plan de entrenamiento de natación",
@@ -18009,6 +18033,11 @@
     },
     "controls": {
       "themeLabel": "Estilo",
+      "settings": "Ajustes del mapa",
+      "closeSettings": "Cerrar los ajustes del mapa",
+      "lockView": "Bloquear vista",
+      "unlockView": "Desbloquear vista",
+      "viewLocked": "Vista bloqueada",
       "viewModeLabel": "Alternar vista 2D / 3D",
       "view3d": "3D Oblicua",
       "view2d": "2D Cenital",
@@ -18082,7 +18111,11 @@
       "footerText": "Renderizado localmente · trainingload.ai",
       "downloadButton": "Descargar PNG ({width}×{height})",
       "downloadingButton": "Renderizando PNG en alta resolución…",
-      "previewAlt": "Vista previa en vivo del póster de ruta"
+      "previewAlt": "Vista previa en vivo del póster de ruta",
+      "configureButton": "Configurar",
+      "exportButton": "Exportar",
+      "configSheetTitle": "Ajustes del póster",
+      "doneButton": "Listo"
     }
   },
   "gpxToFit": {

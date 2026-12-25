@@ -40,7 +40,6 @@ import {
   EndurancePlatformBrandIcon,
 } from "@/components/endurance-hub/EnduranceHubBrandIcons";
 import {
-  EnduranceBreadcrumb,
   EnduranceClosingSection,
   EnduranceFaqSection,
   EnduranceProductShowcase,
@@ -190,12 +189,6 @@ export default async function AiCoachCollectionPage({
         <div className={cn(styles.bleed, styles.heroBanner)}>
           <TopographicContourBackdrop />
           <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
-            <EnduranceBreadcrumb
-              lang={lang}
-              ariaLabel={copy.breadcrumbAria}
-              homeLabel={labels.home}
-              currentLabel={labels.aiCoach}
-            />
             <h1 className={styles.heroTitle}>{copy.title}</h1>
             <div className={styles.heroSubtitleWrap}>
               <ToolIntroToggle

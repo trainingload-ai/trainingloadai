@@ -203,6 +203,69 @@ describe("PostHog client loader", () => {
     expect(mocks.captureException).not.toHaveBeenCalled();
   });
 
+  it("keeps the localhost dev test intercept inert in production and rejects non-local/non-relative configs", async () => {
+    const win = globalThis.window as unknown as {
+      location: { hostname: string; pathname: string };
+      __TL_LOCAL_POSTHOG_TEST__?: {
+        enabled?: boolean;
+        token?: string;
+        apiHost?: string;
+      };
+    };
+    win.location.hostname = "127.0.0.1";
+    win.__TL_LOCAL_POSTHOG_TEST__ = {
+      enabled: true,
+      token: "phc_local_test",
+      apiHost: "/ph",
+    };
+
+    // Must remain strictly disabled in production builds even on localhost.
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
+    let mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(false);
+
+    // Must reject non-local hostnames in development.
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "development");
+    win.location.hostname = "www.trainingload.ai";
+    mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(false);
+
+    // Must reject external apiHost URLs in development.
+    vi.resetModules();
+    win.location.hostname = "127.0.0.1";
+    win.__TL_LOCAL_POSTHOG_TEST__ = {
+      enabled: true,
+      token: "phc_local_test",
+      apiHost: "https://us.i.posthog.com",
+    };
+    mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(false);
+
+    // Allows relative proxy /ph strictly on localhost in development.
+    vi.resetModules();
+    win.__TL_LOCAL_POSTHOG_TEST__ = {
+      enabled: true,
+      token: "phc_local_test",
+      apiHost: "/ph",
+    };
+    mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(true);
+    mod.capturePostHogEvent("tool_viewed", {
+      app: "docs",
+      tool_id: "fit_file_viewer",
+    });
+    await vi.waitFor(() => expect(mocks.init).toHaveBeenCalledOnce());
+    expect(mocks.init).toHaveBeenCalledWith(
+      "phc_local_test",
+      expect.objectContaining({
+        api_host: "/ph",
+        opt_out_useragent_filter: true,
+      }),
+    );
+  });
+
   it("maps first-party relative proxy and EU/US hosts to matching ui_host", async () => {
     const { resolvePostHogClientHosts } = await import("@/lib/posthog-client");
     expect(resolvePostHogClientHosts("/ph/")).toEqual({

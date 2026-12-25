@@ -1,16 +1,30 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   background: var(--background);
   color: var(--foreground);
   min-width: 0;
+  overflow-x: clip;
 }
 
 .shell {
+  position: relative;
+  z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input, select) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -42,18 +56,12 @@
   text-wrap: pretty;
 }
 
-.breadcrumb,
 .jumpLinks,
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1rem;
-}
-
-.breadcrumb {
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
 }
 
 .jumpLinks {
@@ -64,7 +72,6 @@
   text-underline-offset: 0.2em;
 }
 
-.breadcrumb a,
 .jumpLinks a {
   text-decoration: none;
 }
@@ -89,11 +96,17 @@
 /* Calculator container */
 .calculator {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   padding: clamp(1.25rem, 2.8vw, 1.85rem);
   background: var(--secondary);
   border: 0;
   border-radius: var(--tl-radius-surface);
+  min-width: 0;
+}
+
+.calculator > * {
+  min-width: 0;
 }
 
 .calculatorTop {
@@ -108,8 +121,8 @@
 
 .tablist {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow-x: visible;
   gap: 0.25rem;
   max-inline-size: 100%;
   margin-bottom: -1px;
@@ -117,18 +130,23 @@
 
 .tabButton {
   position: relative;
-  flex: none;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.05rem 0.9rem;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.75rem 0.8rem;
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
   transition: color 140ms ease;
 }
 
@@ -729,11 +747,14 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 639px), (pointer: coarse) {
   .actions [data-slot="button"],
   .unitToggle,
   .tabButton {
     min-height: 2.75rem;
+  }
+  .unitToggle {
+    min-inline-size: 2.75rem;
   }
 }
 

@@ -1,7 +1,7 @@
 import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { zone2GuideLink } from "@/lib/zone-2-guide";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { ProductPreview } from "@/components/calculators/product-preview";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -36,13 +36,6 @@ type FaqItem = {
   answer: string;
   links?: FaqLink[];
 };
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
 
 function readFaq(raw: unknown): FaqItem[] {
   if (!Array.isArray(raw)) return [];
@@ -157,6 +150,10 @@ export default async function HeartRateZonesCalculatorPage({
   const tPage = await getTranslations({
     locale: lang,
     namespace: "heartRateZonesCalculator.page",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const tCommon = await getTranslations({
     locale: lang,
@@ -294,48 +291,37 @@ export default async function HeartRateZonesCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <HeartRateZonesCalculatorClient
             key={JSON.stringify(initialInputs)}
             initialInputs={initialInputs}
             methods={methods}
-            hero={
-              <header>
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <ProductPreview
-                  lang={lang}
-                  title={tPage("heroProduct.title")}
-                  body={tPage("heroProduct.body")}
-                  cta={tPage("heroProduct.cta")}
-                  href={`${prefix}/docs/metrics/heart-rate/zones`}
-                />
-                <nav aria-label={ui.onThisPage} className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      ["#explained", ui.jump.explained],
-                      ["#models", ui.jump.models],
-                      ["#methods", ui.jump.methods],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </header>
-            }
           />
+
+          <nav aria-label={ui.onThisPage} className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                ["#explained", ui.jump.explained],
+                ["#models", ui.jump.models],
+                ["#methods", ui.jump.methods],
+                ["#faq", ui.jump.faq],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
       </div>
 

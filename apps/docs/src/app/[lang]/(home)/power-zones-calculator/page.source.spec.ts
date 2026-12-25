@@ -35,7 +35,8 @@ describe("power zones calculator page source", () => {
     expect(client).toContain("<table");
     expect(css).toContain("--pz-accent: var(--brand)");
     expect(css).toContain("--pz-canvas: var(--background)");
-    expect(css).toContain("font-style: italic");
+    expect(css).toContain("font-style: normal");
+    expect(css).not.toContain("font-style: italic");
     expect(page).toContain('tPage("title")');
     expect(page).toContain("sections.coggan.rows");
     expect(page).toContain("sections.definition.title");
@@ -48,6 +49,7 @@ describe("power zones calculator page source", () => {
     expect(page).toContain("tModel(card.id)");
     expect(page).toContain("MODEL_CARD_ORDER");
     expect(page).toContain("<PowerZonesAppPromo");
+    expect(page).not.toContain("<ProductPreview");
     expect(page).toContain("/ftp-calculator");
     expect(page).toContain("/critical-power-calculator");
     expect(page).toContain("relatedMore");

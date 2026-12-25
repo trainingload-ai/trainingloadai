@@ -4,8 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -45,6 +43,7 @@ import {
   webApplicationSchema,
   webPageSchema,
 } from "@/lib/seo-schema";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { JaPaceChartHero } from "../../ja-hero";
 import {
   HalfMarathonTargetClient,
@@ -514,15 +513,6 @@ export default async function RaceTargetPacePage({
           }}
         />
         <JaPaceChartHero
-          breadcrumbAriaLabel={t("ui.breadcrumb.ariaLabel")}
-          breadcrumbs={[
-            { label: t("ui.breadcrumb.home"), href: "/ja" },
-            {
-              label: t("ui.breadcrumb.marathonPaceChart"),
-              href: "/ja/pace-charts/marathon",
-            },
-            { label: targetCopy.breadcrumbLabel },
-          ]}
           title={targetCopy.h1}
           subtitle={targetCopy.subtitle}
           expandLabel={tIntro("expand")}
@@ -865,34 +855,11 @@ export default async function RaceTargetPacePage({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
-        <header className={styles.targetHeroHeader}>
-          <TopographicContourBackdrop />
-          <div className={styles.targetHeroInner}>
-            <nav
-              aria-label={t("ui.breadcrumb.ariaLabel")}
-              className={styles.targetBreadcrumb}
-            >
-              <Link href="/">{t("ui.breadcrumb.home")}</Link>
-              <span aria-hidden>/</span>
-              <Link href="/pace-charts">{t("ui.breadcrumb.paceCharts")}</Link>
-              <span aria-hidden>/</span>
-              <Link href="/pace-charts/marathon">
-                {t("ui.breadcrumb.marathonPaceChart")}
-              </Link>
-              <span aria-hidden>/</span>
-              <span>{targetCopy.breadcrumbLabel}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{targetCopy.h1}</h1>
-            <div className={styles.targetHeroSubtitleWrap}>
-              <ToolIntroToggle
-                align="center"
-                className={styles.targetHeroSubtitle}
-              >
-                {targetCopy.subtitle}
-              </ToolIntroToggle>
-            </div>
-          </div>
-        </header>
+        <TopographicPageHero
+          badge="Tools"
+          title={targetCopy.h1}
+          subtitle={targetCopy.subtitle}
+        />
         <div className={`${styles.shell} ${styles.targetShell}`}>
           <div className={styles.stack}>
 
@@ -1213,25 +1180,13 @@ export default async function RaceTargetPacePage({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
+        <TopographicPageHero
+          badge="Tools"
+          title={title}
+          subtitle={subtitle}
+        />
         <div className={styles.shell}>
           <div className={styles.stack}>
-            <header className={styles.header}>
-              <nav
-                aria-label={tUi("breadcrumb.ariaLabel")}
-                className={styles.breadcrumb}
-              >
-                <Link href="/">{homeLabel}</Link>
-                <span aria-hidden>/</span>
-                <Link href="/pace-charts">{paceChartsLabel}</Link>
-                <span aria-hidden>/</span>
-                <Link href={spec.parentPath}>{parentBreadcrumbLabel}</Link>
-                <span aria-hidden>/</span>
-                <span>{breadcrumbLabel}</span>
-              </nav>
-              <h1 className={styles.heroTitle}>{title}</h1>
-              <p className={styles.heroSubtitle}>{subtitle}</p>
-            </header>
-
             <HalfMarathonTargetClient
               spec={spec}
               content={clientContent}

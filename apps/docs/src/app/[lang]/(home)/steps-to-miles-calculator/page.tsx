@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
@@ -238,6 +239,10 @@ export default async function StepsToMilesCalculatorPage({
       locale: "ja",
       namespace: "stepsToMilesCalculator.page",
     });
+    const tIntro = await getTranslations({
+      locale: "ja",
+      namespace: "toolIntro",
+    });
 
     const faqs = normalizeFaqItems(tPage.raw("faqs"));
     const schemaFaqs = normalizeSchemaFaqItems(faqs);
@@ -253,8 +258,6 @@ export default async function StepsToMilesCalculatorPage({
         )
       : [];
     const clientCopy = tRoot.raw("client") as StepsToMilesClientCopy;
-    const homeHref = withLocalePath(lang, "/");
-    const toolsHref = withLocalePath(lang, "/tools");
 
     const jsonLd = schemaGraph([
       webPageSchema({
@@ -298,20 +301,15 @@ export default async function StepsToMilesCalculatorPage({
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
           }}
         />
+        <TopographicPageHero
+          badge={tPage("tools")}
+          title={tPage("h1")}
+          subtitle={tPage("subtitle")}
+          expandLabel={tIntro("expand")}
+          collapseLabel={tIntro("collapse")}
+        />
         <div className={styles.shell}>
           <div className={styles.stack}>
-            <header className={styles.header}>
-              <nav aria-label="パンくずリスト" className={styles.breadcrumb}>
-                <a href={homeHref}>{tPage("home")}</a>
-                <span aria-hidden>/</span>
-                <a href={toolsHref}>{tPage("tools")}</a>
-                <span aria-hidden>/</span>
-                <span>{tPage("h1")}</span>
-              </nav>
-              <h1 className={styles.heroTitle}>{tPage("h1")}</h1>
-              <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-            </header>
-
             <StepsToMilesClient
               lang="ja"
               blog5kHref={withLocalePath("ja", "/walking-calorie-calculator")}
@@ -425,20 +423,13 @@ export default async function StepsToMilesCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={COPY.tools}
+        title={COPY.h1}
+        subtitle={COPY.subtitle}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <a href={`${prefix}/`}>{COPY.home}</a>
-              <span aria-hidden>/</span>
-              <a href={`${prefix}/tools`}>{COPY.tools}</a>
-              <span aria-hidden>/</span>
-              <span>{COPY.h1}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{COPY.h1}</h1>
-            <p className={styles.heroSubtitle}>{COPY.subtitle}</p>
-          </header>
-
           <StepsToMilesClient
             blog5kHref={`${prefix}/blog/how-many-miles-is-5000-steps`}
           />

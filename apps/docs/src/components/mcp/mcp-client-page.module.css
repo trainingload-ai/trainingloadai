@@ -41,7 +41,7 @@
   line-height: 1.08;
   letter-spacing: -0.03em;
   max-width: 22ch;
-  margin: 16px auto 0;
+  margin-inline: auto;
 }
 .page h2 {
   font-size: clamp(1.75rem, 3.2vw, 2.5rem);
@@ -75,7 +75,6 @@
   position: relative;
   padding-top: 20px;
 }
-.breadcrumb,
 .actions,
 .bridge,
 .jump,
@@ -92,18 +91,11 @@
   display: flex;
   align-items: center;
 }
-.breadcrumb,
 .actions {
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
 }
-.breadcrumb {
-  font-size: 13px;
-  color: var(--quiet);
-  gap: 10px;
-}
-.breadcrumb [aria-current],
 .page a:not(.primaryButton):hover,
 .manual summary:hover,
 .manual[open] summary {
@@ -802,9 +794,6 @@
 @media (max-width: 560px) {
   .hero {
     padding-top: 24px;
-  }
-  .hero h1 {
-    margin-top: 20px;
   }
   .lead,
   .hero .lead {

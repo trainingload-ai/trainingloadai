@@ -13879,7 +13879,7 @@
         "Local 3D route with emphasized elevation",
         "Switchable Record metric charts",
         "File, activity, workout, course, and message inspection",
-        "CSV and JSON export"
+        "Export JSON, CSV and, when supported, TCX and GPX"
       ]
     },
     "hub": {
@@ -13922,7 +13922,7 @@
       "buttons": {
         "inspect": "Inspect file",
         "inspecting": "Reading FIT file…",
-        "reset": "Reset",
+        "reset": "Choose another file",
         "exportJson": "Export JSON",
         "exportCsv": "Export group CSV",
         "loadMore": "Show 100 more",
@@ -13966,7 +13966,7 @@
         "speedUnavailable": "No speed data",
         "speedUniform": "Speed does not vary across the recorded route",
         "chartTitle": "Record data",
-        "chartDescription": "View one Record metric at a time across distance or elapsed time.",
+        "chartDescription": "Select a metric to view",
         "chartUnavailable": "This file does not contain chartable Record data.",
         "metric": "Metric",
         "horizontalAxis": "Horizontal axis",
@@ -14065,7 +14065,7 @@
           },
           {
             "title": "Export what you need",
-            "body": "Download all decoded data as JSON or one message group as CSV. The export is created locally without a network connection."
+            "body": "Export decoded messages as JSON or one message group as CSV. When enough data is available, export a TCX activity or GPX track with a subset of fields."
           }
         ]
       },
@@ -14085,7 +14085,7 @@
         },
         {
           "question": "Is a FIT file reader the same as a FIT file viewer?",
-          "answer": "Yes. Both names describe this local tool: it opens a FIT file in your browser so you can read messages and summaries. It does not convert or upload the file."
+          "answer": "Yes. Both let you open FIT files locally in your browser to read messages and summaries without uploading the file."
         },
         {
           "question": "Which FIT files can this viewer open?",
@@ -14116,6 +14116,30 @@
         "tcxToFit": "TCX to FIT Converter",
         "allTools": "Explore all training tools",
         "fitToCsv": "FIT to CSV Converter"
+      },
+      "viewer": {
+        "parsing": "Decoding FIT data…",
+        "retry": "Retry",
+        "previous": "Still showing the previous file.",
+        "timer": "Timer time",
+        "ascent": "Total ascent",
+        "avgPace": "Average pace",
+        "zoomRange": "Drag to zoom",
+        "resetZoom": "Show full activity",
+        "metricLimit": "Choose up to 3 metrics",
+        "maxElevation": "Max elevation",
+        "details": "File details",
+        "repair": "Check and repair a FIT file",
+        "exportLabel": "Export",
+        "started": "{format} download started",
+        "benefit": "Compare sessions in TrainingLoad.ai to see how your pace and training load change over time.",
+        "openApp": "Open the TrainingLoad.ai app",
+        "close": "Close",
+        "failed": "Could not start the download. Try again.",
+        "choose": "Select a metric to view",
+        "running": "Running",
+        "trail": "Trail running",
+        "cycling": "Cycling"
       }
     }
   },
@@ -16098,8 +16122,8 @@
       "timeline": "Timeline",
       "level": "Level",
       "volume": "Volume",
-      "viewFramework": "View phase framework",
-      "createInApp": "Create plan in app"
+      "viewFramework": "View phase reference",
+      "createInApp": "Build my plan with AI Coach"
     },
     "collection": {
       "title": "Cycling, swim, and triathlon planning hubs",
@@ -16112,7 +16136,7 @@
       "cycling-training-plan": {
         "slug": "cycling-training-plan",
         "sport": "Cycling",
-        "weeks": "12–16 week framework",
+        "weeks": "12–16 week guide",
         "level": "Intermediate rider",
         "weeklyVolume": "3–5 rides/week",
         "metaTitle": "Cycling Training Plan: FTP, TSS, and Confirmable AI",
@@ -16127,22 +16151,22 @@
           "adaptive cycling plan"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "A cycling training plan that follows load, not a frozen PDF.",
-        "subtitle": "Official Trainingload week-by-day templates are running-only today (5K, 10K, half, marathon). This cycling training plan page is a load-based hub: phases, FTP/TSS context, and confirmable AI adjustments—not a fake day-by-day power calendar.",
+        "title": "A cycling training plan tailored to your fitness and week",
+        "subtitle": "Built around your FTP and weekly ride days, then adjusted to what you actually ride—only after you confirm.",
         "honestyTitle": "No official bike week×day template in the product yet",
         "honestyText": "Trainingload publishes official finish/improve/target schedules for running. There is no finish-cycling JSON template to export. Use the 12–16 week base/build/peak/taper framework below as planning language, then create the real calendar in the app so completed rides, CTL/ATL/TSB, and the AI cycling coach can change the next session after you confirm.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "Open the AI cycling coach",
-        "promise": "A useful cycling training plan starts from FTP or power context, weekly ride days, and training load—not a downloaded spreadsheet that cannot see yesterday’s group ride.",
-        "forTitle": "Who this cycling training plan hub is for",
+        "promise": "Start from your target event, current riding ability, and real weekly schedule. When an unplanned hard group ride or busy week hits, your coach adapts the next session with you.",
+        "forTitle": "Who this cycling training plan is for",
         "forItems": [
           "You can already ride 60–90 minutes easy and want a cycling training plan for a gran fondo, century, or general fitness block.",
           "You train about three to five days a week and can protect at least one longer endurance ride.",
           "You want CTL, ATL, and TSB to inform the next ride instead of repeating a static PDF.",
           "You are not currently managing an injury, illness, or medical restriction that changes how you ride."
         ],
-        "phaseTitle": "12–16 week cycling framework",
-        "phaseSubtitle": "These are phase themes, not an official Trainingload workout export. Stretch to 16 weeks if aerobic endurance is thin; compress only if you already ride long and consistent.",
+        "phaseTitle": "12–16 week cycling phase reference",
+        "phaseSubtitle": "Use base, build, peak, and taper as a macro guide while your AI coach shapes each week to your endurance base and schedule.",
         "phaseNote": "Framework only. It does not invent daily watts, TSS targets, or interval counts as a product template.",
         "previewRows": [
           [
@@ -16166,8 +16190,8 @@
             "Cut volume, keep a little neuromuscular work, and arrive with TSB recovering—not empty, and not still building."
           ]
         ],
-        "methodTitle": "How load-based cycling planning works",
-        "methodSubtitle": "Static PDFs assume every week lands as written. Trainingload compares planned rides with completed power, TSS, and CTL/ATL/TSB, then drafts a change you confirm.",
+        "methodTitle": "How your coach keeps the week realistic",
+        "methodSubtitle": "Instead of locking you into one rigid schedule, Trainingload compares planned rides against completed power, TSS, and training load, then drafts targeted adjustments you confirm.",
         "methodSections": [
           [
             "Anchor the week with FTP and TSS",
@@ -16193,12 +16217,12 @@
             [
               "Compare planned vs completed rides first.",
               "Keep the key session when filler intensity is the problem.",
-              "Create the live plan in the app—this hub does not instantiate a template."
+              "Build and update your live cycling calendar in the app, confirming every proposed adjustment."
             ]
           ]
         ],
-        "howToTitle": "How to start a cycling training plan in Trainingload",
-        "howToDescription": "Four steps from this hub into a live calendar. There is no official bike template to click; you create the plan, then let load and the AI coach review it.",
+        "howToTitle": "Start your personalized cycling plan in four steps",
+        "howToDescription": "Open AI Coach with your cycling goal, place your first weeks on your live calendar, and let real rides guide every adjustment.",
         "howToSteps": [
           [
             "Set FTP and ride days",
@@ -16218,8 +16242,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Why this beats a static cycling PDF",
-        "aiSubtitle": "A PDF cycling training plan cannot see Normalized Power from yesterday’s bunch ride. Trainingload keeps the plan, completed work, training load, and a confirmable AI draft in one loop.",
+        "aiTitle": "When real riding changes your week, your plan adjusts with you",
+        "aiSubtitle": "An extra group ride, rising fatigue, or travel shifts what tomorrow should look like. Your coach reads completed work and load, explains the tradeoff, and updates the calendar only after you confirm.",
         "aiSignals": [
           [
             "Unplanned group ride",
@@ -16268,11 +16292,11 @@
           ]
         ],
         "faqTitle": "Cycling training plan FAQ",
-        "faqSubtitle": "Gran fondo, century, FTP, TSS, and how this hub differs from an official running template.",
+        "faqSubtitle": "Gran fondo, century rides, FTP, TSS, and how personalized cycling plans work in the app.",
         "faq": [
           [
             "Is this an official Trainingload cycling training plan template?",
-            "No. Official week×day templates today cover running 5K, 10K, half marathon, and marathon. This page is a cycling training plan hub: phases, load method, and CTAs into the app. It does not export a fake power calendar."
+            "Cycling plans are built dynamically in the Trainingload app around your goal, FTP, and weekly ride days, with confirmable adjustments from completed rides; fixed week×day templates currently cover running 5K through marathon."
           ],
           [
             "How long should a cycling training plan be?",
@@ -16300,17 +16324,17 @@
           ],
           [
             "Where do I create the actual calendar?",
-            "In the Trainingload app. This URL explains the cycling training plan method. Plan creation, the workout editor, and AI confirmation happen in the product."
+            "Inside the Trainingload app. Sign in to create your cycling schedule with the AI coach, refine workouts in the editor, and confirm any proposed updates before they write to your calendar."
           ]
         ],
-        "finalTitle": "Create the live cycling plan. Let load change the next ride.",
-        "finalText": "This hub will not pretend a bike template exists. Open the app, place your rides, and confirm AI adjustments when completed training disagrees with the calendar.",
-        "finalCta": "Create my cycling plan",
+        "finalTitle": "Build your live cycling plan with AI Coach",
+        "finalText": "Share your cycling goal, current ability, and weekly ride days. Get a tailored calendar that evolves with your completed rides—always under your confirmation.",
+        "finalCta": "Start my cycling plan",
         "trustItems": [
-          "Honest: no fake bike template",
-          "CTL / ATL / TSB first",
-          "Confirmable AI changes",
-          "Gran fondo and century ready"
+          "Built around your goal, FTP, and ride days",
+          "Adapts from completed rides and CTL / ATL / TSB",
+          "Every schedule change waits for your confirmation",
+          "Works for gran fondo, century, and fitness blocks"
         ],
         "appIntent": "cycling",
         "cardTitle": "Cycling training plan",
@@ -16334,14 +16358,14 @@
           "multi-sport training load"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "An IRONMAN 70.3 training plan should share load across three sports.",
-        "subtitle": "There is no official Trainingload 70.3 week×day template. This 70.3 training plan hub covers swim/bike/run phases, brick themes, and how CTL/ATL/TSB plus confirmable AI beat a static PDF.",
+        "title": "An IRONMAN 70.3 training plan built around your three sports",
+        "subtitle": "Balances swim, bike, and run around your 70.3 base and weekly hours, proposing load-aware tweaks you confirm.",
         "honestyTitle": "No official 70.3 template JSON in the product",
         "honestyText": "Official Trainingload templates are running-only. A 70.3 training plan in this product is a plan you create: swim, bike, and run sessions on a real calendar, reviewed against completed work and training load. The 12–16 week outline below is a framework, not a product export of invented watts, paces, or TSS.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "See how AI training plans work",
-        "promise": "A 70.3 is 1.9 km swim, 90 km bike, and 21.1 km run. The plan has to budget fatigue across all three—not copy a running half-marathon schedule and hope.",
-        "forTitle": "Who this 70.3 training plan hub is for",
+        "promise": "A 1.9 km swim, 90 km bike, and 21.1 km run share one body. Your coach budgets weekly fatigue across all three sports around your real schedule and recovery.",
+        "forTitle": "Who this 70.3 training plan is for",
         "forItems": [
           "You can already swim, ride, and run separately and want an IRONMAN 70.3 training plan for a first controlled finish.",
           "You can protect about five to eight sessions a week, including one longer bike and one longer run.",
@@ -16349,7 +16373,7 @@
           "This is not a couch-to-70.3 path. If you cannot complete an Olympic-distance weekend yet, build that base first."
         ],
         "phaseTitle": "12–16 week 70.3 framework",
-        "phaseSubtitle": "Use 16 weeks if one sport is clearly weaker. Twelve weeks is only honest if swim, bike, and run already hold together on consecutive days.",
+        "phaseSubtitle": "Use these 12–16 week 70.3 phases as macro guidance. Your coach adapts weekly volume, bricks, and recovery to whichever sport needs more support.",
         "phaseNote": "Framework only. Not an official triathlon template and not a day-by-day TSS prescription.",
         "previewRows": [
           [
@@ -16373,8 +16397,8 @@
             "Cut volume, keep a little race-pace feel, and let TSB recover into the 70.3 start."
           ]
         ],
-        "methodTitle": "How multi-sport load planning works",
-        "methodSubtitle": "Swim, bike, and run all deposit fatigue into the same athlete. CTL/ATL/TSB should read the combined week, not only the bike file.",
+        "methodTitle": "How multi-sport coaching balances all three legs",
+        "methodSubtitle": "Swim, bike, and run all draw from the same recovery budget. Trainingload brings completed sessions and training load into one calendar so your coach can rebalance the week with you.",
         "methodSections": [
           [
             "One load picture, three sports",
@@ -16404,8 +16428,8 @@
             ]
           ]
         ],
-        "howToTitle": "How to start a 70.3 training plan in Trainingload",
-        "howToDescription": "There is no official 70.3 template button. Create a multi-sport plan, then let completed sessions and load drive confirmable adjustments.",
+        "howToTitle": "Start your personalized 70.3 plan in four steps",
+        "howToDescription": "Tell AI Coach your 70.3 target, three-sport background, and weekly availability to build a live multi-sport calendar that adapts as you train.",
         "howToSteps": [
           [
             "Check eligibility",
@@ -16425,8 +16449,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Why a 70.3 PDF fails when one sport overreaches",
-        "aiSubtitle": "Static 70.3 training plans cannot see that the 90 km-pace ride already spent Sunday’s run. Trainingload’s loop is plan → completed work → load → AI draft → your confirmation.",
+        "aiTitle": "When one sport runs heavy, the rest of the week rebalances",
+        "aiSubtitle": "A demanding 90 km ride or dense swim block changes what tomorrow’s run should be. Your coach sees combined load across all three sports and drafts confirmable tweaks.",
         "aiSignals": [
           [
             "Long ride overshoot",
@@ -16525,14 +16549,14 @@
             "For a first 21.1 km, the free half marathon finish schedule is a legitimate run-leg starting point. It is still not a full 70.3 template; bike and swim must live on the same calendar."
           ]
         ],
-        "finalTitle": "Create the 70.3 calendar. Let three sports share one load picture.",
-        "finalText": "This hub stays honest: no invented official 70.3 export. Build swim, bike, and run in the app, then confirm AI changes when completed training disagrees.",
-        "finalCta": "Create my 70.3 plan",
+        "finalTitle": "Build your live 70.3 plan across all three sports",
+        "finalText": "Start with your race date, current swim/bike/run ability, and weekly schedule. Let AI Coach propose smart multi-sport adjustments you confirm before they hit your calendar.",
+        "finalCta": "Start my 70.3 plan",
         "trustItems": [
-          "Honest: no fake 70.3 template",
-          "Swim, bike, and run together",
-          "CTL / ATL / TSB across sports",
-          "Confirmable AI adjustments"
+          "Tailored to your 70.3 goal and weekly hours",
+          "Swim, bike, and run on one shared calendar",
+          "Tracks combined CTL / ATL / TSB across three sports",
+          "Every coaching adjustment waits for your confirmation"
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 training plan",
@@ -16556,14 +16580,14 @@
           "CSS FTP triathlon"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "An olympic triathlon training plan that follows load, not a frozen PDF.",
-        "subtitle": "Official Trainingload week-by-day templates are running-only today. This olympic distance triathlon training plan page is a load-based hub: phases, weekly structure, bricks, CSS/FTP context, and confirmable AI adjustments.",
+        "title": "An olympic triathlon training plan shaped by your week",
+        "subtitle": "Shapes 1.5 km swim, 40 km bike, and 10 km run around your week, proposing confirmable tweaks as life shifts.",
         "honestyTitle": "No official Olympic week×day template in the product yet",
         "honestyText": "Trainingload publishes official finish/improve/target schedules for running. There is no olympic-triathlon JSON template to export. Use the 12–16 week base/build/peak/taper framework below as planning language, then create the real calendar in the app so swims, rides, runs, bricks, CTL/ATL/TSB, and AI review can change the next session after you confirm.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "Open AI training plan",
-        "promise": "A useful olympic triathlon training plan starts from swim CSS, bike FTP, run threshold, weekly hours, and training load—not a downloaded spreadsheet that cannot see yesterday’s brick.",
-        "forTitle": "Who this olympic triathlon training plan hub is for",
+        "promise": "Balance swim technique, bike threshold, 10 km run speed, and timely bike-to-run bricks around your real weekly schedule and combined training load.",
+        "forTitle": "Who this olympic triathlon training plan is for",
         "forItems": [
           "You can already swim, bike, and run back-to-back easy and want an olympic distance triathlon training plan for 1.5 km / 40 km / 10 km.",
           "You can protect about six to ten sessions a week, including one brick in build and peak.",
@@ -16571,7 +16595,7 @@
           "You are not currently managing an injury, illness, or medical restriction that changes how you train three sports."
         ],
         "phaseTitle": "12–16 week Olympic framework",
-        "phaseSubtitle": "These are phase themes, not an official Trainingload workout export. Stretch toward 16 weeks if one sport is thin; compress only if you already train all three consistently.",
+        "phaseSubtitle": "Reference these 12–16 week phases as you build toward Olympic distance. Your coach scales weekly sessions and brick timing to your background and available days.",
         "phaseNote": "Framework only. It does not invent daily CSS splits, watts, or interval counts as a product template.",
         "previewRows": [
           [
@@ -16595,8 +16619,8 @@
             "Cut volume, keep a little neuromuscular and transition practice, and arrive with TSB recovering—not still building."
           ]
         ],
-        "methodTitle": "Weekly structure without a fake calendar",
-        "methodSubtitle": "Static PDFs assume every swim, ride, and run lands as written. Trainingload compares planned work with completed load, then drafts a change you confirm.",
+        "methodTitle": "How your coach coordinates three sports in a real week",
+        "methodSubtitle": "Trainingload combines planned and completed swims, rides, runs, and bricks in one load view so your coach can protect key quality sessions without overloading the week.",
         "methodSections": [
           [
             "Anchor CSS, FTP, and run threshold",
@@ -16626,8 +16650,8 @@
             ]
           ]
         ],
-        "howToTitle": "How to start an olympic triathlon training plan in Trainingload",
-        "howToDescription": "Four steps from this hub into a live calendar. There is no official Olympic template to click; you create the plan, then let load and the AI coach review it.",
+        "howToTitle": "Start your personalized Olympic triathlon plan in four steps",
+        "howToDescription": "Share your target race, three-sport baseline, and weekly hours with AI Coach to generate a live calendar that adjusts as your week unfolds.",
         "howToSteps": [
           [
             "Set CSS, FTP, and run threshold",
@@ -16647,8 +16671,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Why this beats a static Olympic PDF",
-        "aiSubtitle": "A PDF olympic distance triathlon training plan cannot see Normalized Power from yesterday’s bunch ride or a heavy brick. Trainingload keeps the plan, completed work, training load, and a confirmable AI draft in one loop.",
+        "aiTitle": "When work or a heavy brick shifts your week, your coach rebalances",
+        "aiSubtitle": "Missing a weekday session or riding harder than planned does not have to derail your block. Your coach proposes a cleaner week and waits for your confirmation.",
         "aiSignals": [
           [
             "Heavy brick on Saturday",
@@ -16743,14 +16767,14 @@
             "Olympic emphasizes a faster 10 km and a shorter bike. 70.3 needs more durability and a half-marathon run. Same load loop; different duration and fueling cost."
           ]
         ],
-        "finalTitle": "Build the Olympic week in the app, not in a spreadsheet.",
-        "finalText": "Create the live olympic triathlon training plan, attach bricks in the workout editor, and confirm AI adjustments when load says the PDF would have been wrong.",
-        "finalCta": "Create plan in app",
+        "finalTitle": "Build your live Olympic triathlon plan with AI Coach",
+        "finalText": "Set your race goal, current swim/bike/run fitness, and weekly days. Keep bricks and threshold sessions aligned with your real load—always confirmed by you.",
+        "finalCta": "Start my Olympic plan",
         "trustItems": [
-          "Not an official day-by-day template",
-          "CSS, FTP, and run threshold as anchors",
-          "Bricks counted as combined load",
-          "AI drafts; you confirm"
+          "Built for 1.5 km / 40 km / 10 km and your schedule",
+          "Connects CSS, FTP, and run threshold in one calendar",
+          "Counts bricks as combined multi-sport load",
+          "Coach drafts changes; you confirm before updating"
         ],
         "appIntent": "triathlon",
         "cardTitle": "Olympic triathlon training plan",
@@ -16774,14 +16798,14 @@
           "pool training plan"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "A swim training plan that follows CSS and load—not a fake spreadsheet.",
-        "subtitle": "Official Trainingload week-by-day templates are running-only today. This swimming training plan page is a load-based hub: aerobic base, technique, CSS sets, and race prep—not a fabricated daily yardage calendar.",
+        "title": "A swim training plan adapted to your CSS and pool days",
+        "subtitle": "Built around your CSS and weekly swim days, proposing confirmable adjustments from completed swims and load.",
         "honestyTitle": "No official swim week×day template in the product yet",
         "honestyText": "Trainingload publishes official finish/improve/target schedules for running. There is no finish-swim JSON template to export. Use the aerobic / technique / CSS / race-prep framework below as planning language, then create the real calendar in the app so completed swims, training load, and a confirmable AI draft can change the next session.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "Open the AI training plan",
-        "promise": "A useful swim training plan starts from CSS, available pool days, and training load—not a downloaded spreadsheet that cannot see yesterday’s CSS set.",
-        "forTitle": "Who this swim training plan hub is for",
+        "promise": "Start from your Critical Swim Speed (CSS), pool schedule, and goal—whether fitness, open water, or a triathlon leg—and adjust cleanly when your week changes.",
+        "forTitle": "Who this swim training plan is for",
         "forItems": [
           "You can already swim 30–45 minutes continuous and want a swimming training plan for fitness, a triathlon swim, or a pool race.",
           "You train about three to five days a week and can protect technique plus one CSS or threshold set.",
@@ -16789,7 +16813,7 @@
           "You are not currently managing an injury, illness, or medical restriction that changes how you swim."
         ],
         "phaseTitle": "Aerobic base, technique, CSS sets, race prep",
-        "phaseSubtitle": "These are phase themes, not an official Trainingload workout export. Stretch the aerobic block if your stroke falls apart at CSS; compress only if you already swim consistently.",
+        "phaseSubtitle": "Use these overlapping aerobic, technique, CSS, and race-prep phases as macro guidance while your coach adapts each week to your actual pool days and stroke consistency.",
         "phaseNote": "Framework only. It does not invent daily yardage, interval counts, or a 12-week spreadsheet as product truth.",
         "previewRows": [
           [
@@ -16813,8 +16837,8 @@
             "Open-water or pace-specific work if you have a race; otherwise keep CSS and aerobic, then taper volume."
           ]
         ],
-        "methodTitle": "How load-aware swim coaching differs",
-        "methodSubtitle": "Static PDFs assume every week lands as written. Trainingload compares planned swims with completed pace, CSS, and training load, then drafts a change you confirm.",
+        "methodTitle": "How load-aware swim coaching adapts each week",
+        "methodSubtitle": "Trainingload pairs your CSS anchor with completed swims and overall training load so your coach can tune threshold sets or technique volume when fatigue or pool access changes.",
         "methodSections": [
           [
             "Anchor the week with CSS",
@@ -16844,8 +16868,8 @@
             ]
           ]
         ],
-        "howToTitle": "How to start a swim training plan in Trainingload",
-        "howToDescription": "Four steps from this hub into a live calendar. There is no official swim template to click; you create the plan, then let load and the AI coach review it.",
+        "howToTitle": "Start your personalized swim plan in four steps",
+        "howToDescription": "Share your swim goal, CSS, and pool availability with AI Coach to build a live swim calendar that evolves with what you actually swim.",
         "howToSteps": [
           [
             "Set CSS and pool days",
@@ -16865,8 +16889,8 @@
           ]
         ],
         "howToTotalTime": "P12W",
-        "aiTitle": "Why this beats a static swimming PDF",
-        "aiSubtitle": "A PDF swimming training plan cannot see that yesterday’s CSS set ran 4 seconds slow per 100. Trainingload keeps the plan, completed work, training load, and a confirmable AI draft in one loop.",
+        "aiTitle": "When pool access or fatigue changes, your swim week adapts cleanly",
+        "aiSubtitle": "Whether a CSS set felt heavy, an extra masters swim showed up, or pool days shrank, your coach drafts a focused adjustment and updates the calendar only when you confirm.",
         "aiSignals": [
           [
             "CSS set much slower than planned",
@@ -16946,14 +16970,14 @@
             "In the app. This page will not export a 12-week yardage sheet. Create the plan, then confirm AI adjustments."
           ]
         ],
-        "finalTitle": "Turn the framework into a live swim plan",
-        "finalText": "Calculate CSS, sketch aerobic / technique / threshold / race-prep weeks, then create the calendar where load and a confirmable AI draft can see what you actually swam.",
-        "finalCta": "Create plan in app",
+        "finalTitle": "Build your live swim plan with AI Coach",
+        "finalText": "Bring your CSS, target event, and available pool days. Let AI Coach shape each week’s swim sessions and propose confirmable updates from your real training.",
+        "finalCta": "Start my swim plan",
         "trustItems": [
-          "No fake 12-week spreadsheet",
-          "CSS calculator included",
-          "Load-aware AI after you confirm",
-          "Works with triathlon weeks"
+          "Tailored to your CSS, goal, and pool days",
+          "Balances aerobic base, technique, and CSS sets",
+          "Reads completed swims and multi-sport load",
+          "Every calendar adjustment waits for your confirmation"
         ],
         "appIntent": "swimming",
         "cardTitle": "Swim training plan",
@@ -29157,6 +29181,11 @@
     },
     "controls": {
       "themeLabel": "Style",
+      "settings": "Map settings",
+      "closeSettings": "Close map settings",
+      "lockView": "Lock view",
+      "unlockView": "Unlock view",
+      "viewLocked": "View locked",
       "viewModeLabel": "Toggle 2D / 3D view",
       "view3d": "3D Oblique",
       "view2d": "2D Top-Down",
@@ -29230,7 +29259,11 @@
       "footerText": "Rendered locally · trainingload.ai",
       "downloadButton": "Download PNG ({width}×{height})",
       "downloadingButton": "Rendering high-res PNG…",
-      "previewAlt": "Live preview of the exported route poster"
+      "previewAlt": "Live preview of the exported route poster",
+      "configureButton": "Configure",
+      "exportButton": "Export",
+      "configSheetTitle": "Poster settings",
+      "doneButton": "Done"
     }
   },
   "gpxToFit": {

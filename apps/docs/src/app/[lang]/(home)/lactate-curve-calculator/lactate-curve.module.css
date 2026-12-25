@@ -1,11 +1,15 @@
 .pageFrame {
-  padding-block: 2.5rem;
+  padding-top: 0;
+  padding-bottom: 2.5rem;
 }
 .pageFrame > div {
   gap: 2.25rem;
 }
-.pageFrame h1 {
-  font-size: clamp(2rem, 4vw, 3.25rem);
+.privacyNote {
+  margin-top: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 .exampleRecording summary {
   cursor: pointer;
@@ -55,9 +59,11 @@
   font-size: 0.75rem;
 }
 .workflowSteps button {
-  display: flex;
+  display: inline-flex;
   gap: 0.45rem;
   align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.35rem;
   cursor: pointer;
 }
 .workflowSteps button[aria-current="step"] {
@@ -1103,6 +1109,17 @@
     gap: 1.5rem;
   }
 }
+@media (max-width: 639px), (pointer: coarse) {
+  .inputTable button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .inputTable input {
+    font-size: max(1rem, 1em);
+    min-height: 2.75rem;
+  }
+}
+
 @media (max-width: 480px) {
   .toolRoot[data-view="report"] .summaryGrid {
     grid-template-columns: 1fr 1fr;

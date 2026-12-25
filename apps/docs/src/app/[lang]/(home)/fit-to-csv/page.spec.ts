@@ -97,8 +97,9 @@ describe("/fit-to-csv page SEO, messages, schema, and link contracts", () => {
   });
 
   it("renders a single H1, required SSR sections, and synced JSON-LD schema types", () => {
+    expect(pageSource).toContain("<TopographicPageHero");
     const h1Matches = `${pageSource}\n${clientSource}`.match(/<h1\b/g) ?? [];
-    expect(h1Matches).toHaveLength(1);
+    expect(h1Matches).toHaveLength(0);
 
     expect(pageSource).toContain("<JsonLd");
     expect(pageSource).toContain('"@type": "SoftwareApplication"');

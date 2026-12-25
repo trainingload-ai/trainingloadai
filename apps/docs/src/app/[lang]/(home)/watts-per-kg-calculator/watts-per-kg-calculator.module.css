@@ -9,7 +9,9 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  position: relative;
+  z-index: 10;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
   display: grid;
   gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
@@ -32,26 +34,6 @@
   gap: 0.6rem;
   max-width: 48rem;
   margin-inline: auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -113,7 +95,6 @@
   text-decoration: underline;
 }
 
-.breadcrumb a:focus-visible,
 .jumpLinks a:focus-visible,
 .presetButton:focus-visible,
 .profileSummary:focus-visible,
@@ -954,5 +935,15 @@
   .presetButton,
   .profileSummary {
     min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
   }
 }

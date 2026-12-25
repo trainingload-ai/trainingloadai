@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import {
   CARB_LOADING_OG_IMAGE,
   CARB_LOADING_PATH,
@@ -185,30 +184,16 @@ export default async function CarbLoadingCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="carb-loading-structured-data" data={jsonLd} />
 
+      <TopographicPageHero
+        badge={tJsonLd("breadcrumb.tools")}
+        title={h1}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              className={styles.breadcrumb}
-              aria-label={tPage("breadcrumbAria")}
-            >
-              <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{tJsonLd("breadcrumb.tools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{tJsonLd("breadcrumb.current")}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{h1}</h1>
-            <ToolIntroToggle
-              align="center"
-              className={styles.heroSubtitle}
-              expandLabel={tIntro("expand")}
-              collapseLabel={tIntro("collapse")}
-            >
-              {tPage("subtitle")}
-            </ToolIntroToggle>
-          </header>
-
           <CarbLoadingCalculatorClient />
 
         <section id="how-carb-loading-works" className={styles.section}>

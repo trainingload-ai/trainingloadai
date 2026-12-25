@@ -90,7 +90,6 @@ type FeaturesMetadataMessages = {
 
 type FeaturesPageMessages = {
   breadcrumbs: {
-    ariaLabel: string;
     home: string;
     features: string;
   };
@@ -425,22 +424,6 @@ export default async function FeaturesPage({
         <div className={`${styles.bleed} ${styles.heroBanner}`}>
           <HeroContourBackdrop />
           <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
-            <nav
-              aria-label={copy.breadcrumbs.ariaLabel}
-              className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
-            >
-              <Link
-                href={withLocalePath(lang, "/")}
-                className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {copy.breadcrumbs.home}
-              </Link>
-              <span aria-hidden="true">/</span>
-              <span className="text-foreground">
-                {copy.breadcrumbs.features}
-              </span>
-            </nav>
-
             <h1 className={styles.heroTitle}>{copy.hero.h1}</h1>
 
             <div className={styles.heroSubtitleWrap}>

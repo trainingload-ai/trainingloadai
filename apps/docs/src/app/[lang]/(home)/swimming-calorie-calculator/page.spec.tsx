@@ -27,7 +27,18 @@ const url = "https://www.trainingload.ai" + route;
 const params = (lang: string) => ({ params: Promise.resolve({ lang }) });
 const messages = { en, zh, ja, de };
 async function render(page: typeof Page, lang: keyof typeof messages = "en") {
-  const body = await page(params(lang));
+  let body = await page(params(lang));
+  while (
+    body &&
+    typeof body === "object" &&
+    "type" in body &&
+    typeof body.type === "function" &&
+    body.type.constructor.name === "AsyncFunction"
+  ) {
+    body = await (body.type as (props: unknown) => Promise<typeof body>)(
+      body.props,
+    );
+  }
   return renderToStaticMarkup(
     <NextIntlClientProvider
       locale={lang}

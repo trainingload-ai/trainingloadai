@@ -194,6 +194,7 @@ describe("/carb-loading-calculator page, SEO, i18n, and guardrails", () => {
     expect(clientSource).not.toContain("<select");
     expect(clientSource).not.toContain('type="range"');
     expect(pageSource).not.toContain("ctaKicker");
+    expect(pageSource).toContain("TopographicPageHero");
     expect(pageSource).not.toContain("TopographicContourBackdrop");
 
     expect(

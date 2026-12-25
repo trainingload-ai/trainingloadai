@@ -76,7 +76,6 @@ export type AiCoachHubCollectionCopy = {
   metaTitle: string;
   metaDescription: string;
   keywords: string[];
-  breadcrumbAria: string;
   title: string;
   subtitle: string;
   primary: string;

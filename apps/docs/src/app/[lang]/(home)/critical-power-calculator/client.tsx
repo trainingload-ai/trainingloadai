@@ -5,6 +5,7 @@ import { ToolTabsList } from "@/components/ToolTabsList";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 
 import {
   useEffect,
@@ -66,6 +67,7 @@ import {
 } from "@/lib/power-zones";
 import { parsePowerZonesPrefill } from "@/lib/zone-tool-links";
 import styles from "./critical-power-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 const CpFitChart = dynamic(
   () => import("./fit-chart").then((module) => module.CpFitChart),
@@ -107,7 +109,7 @@ export function CriticalPowerCalculatorClient({
   hero,
   methods,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   methods: ReactNode;
 }) {
   const t = useTranslations("criticalPowerCalculator.page");
@@ -380,51 +382,41 @@ export function CriticalPowerCalculatorClient({
 
   return (
     <>
-      <div className={styles.hero}>
-        {hero}
-        <section id="calculator" className={styles.board}>
-          <div className={styles.boardHead}>
-            <h2 className={styles.boardLabel}>{t("manual.title")}</h2>
-            <ToolChoiceGroup
-              value={units}
-              onValueChange={selectUnits}
-              label={t("manual.unitsLabel")}
-              options={[
-                {
-                  value: "metric",
-                  id: "cp-units-metric",
-                  label: t("manual.unitsMetric"),
-                },
-                {
-                  value: "imperial",
-                  id: "cp-units-imperial",
-                  label: t("manual.unitsImperial"),
-                },
-              ]}
-            />
-          </div>
-          <Tabs value={inputTab} onValueChange={setInputTab}>
-            <ToolTabsList
-              value={inputTab}
-              label={t("file.inputMode")}
-              options={[
-                { value: "manual", label: t("file.manualTab") },
-                { value: "file", label: t("file.fileTab") },
-              ]}
-            />
-            <TabsContent value="manual">
-              <p className={styles.boardLead}>{t("manual.lead")}</p>
-              <ol className={styles.stepList}>
-                {steps.map(([key, title, body], index) => (
-                  <li key={key} className={styles.stepItem}>
-                    <span className={styles.stepIndex}>{index + 1}</span>
-                    <p>
-                      <strong>{title}</strong> {body}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-              <div className={styles.formStack}>
+      <div className={hero ? undefined : workspaceStyles.workspace}>
+        <div className={hero ? styles.hero : undefined}>
+          {hero}
+          <section id="calculator" className={styles.board}>
+            <div className={styles.boardHead}>
+              <h2 className={styles.boardLabel}>{t("manual.title")}</h2>
+              <ToolChoiceGroup
+                value={units}
+                onValueChange={selectUnits}
+                label={t("manual.unitsLabel")}
+                options={[
+                  {
+                    value: "metric",
+                    id: "cp-units-metric",
+                    label: t("manual.unitsMetric"),
+                  },
+                  {
+                    value: "imperial",
+                    id: "cp-units-imperial",
+                    label: t("manual.unitsImperial"),
+                  },
+                ]}
+              />
+            </div>
+            <Tabs value={inputTab} onValueChange={setInputTab}>
+              <ToolTabsList
+                value={inputTab}
+                label={t("file.inputMode")}
+                options={[
+                  { value: "manual", label: t("file.manualTab") },
+                  { value: "file", label: t("file.fileTab") },
+                ]}
+              />
+              <TabsContent value="manual">
+                <div className={styles.formStack}>
                 {parsedEfforts.map((effort, index) => (
                   <div key={index} className={styles.effort}>
                     <div className={styles.effortHead}>
@@ -649,137 +641,165 @@ export function CriticalPowerCalculatorClient({
               {t("file.source", { filename: sourceFile })}
             </p>
           ) : null}
-        </section>
-      </div>
-
-      <div className={styles.posterWrap}>
-        <section id="result" aria-live="polite" className={styles.poster}>
-          <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 className={styles.posterHeading}>
-                {t("result.summaryTitle")}
-              </h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div className={styles.posterMain}>
-              <div className={styles.posterPower}>
-                <p className={styles.posterEyebrow}>{t("result.cpLabel")}</p>
-                <p
-                  className={styles.posterWatts}
-                  data-wide={cpRounded != null && cpRounded >= 1000}
-                >
-                  <span className={styles.posterNumber}>
-                    {cpRounded ?? "—"}
-                  </span>
-                  {cpRounded != null ? (
-                    <span className={styles.posterUnit}>W</span>
-                  ) : null}
-                </p>
-                <p className={styles.posterProtocol}>
-                  {usable
-                    ? t("result.records", { count: completeEfforts.length })
-                    : t("result.empty")}
-                </p>
-              </div>
-              <div className={styles.pride}>
-                <p className={styles.posterEyebrow}>
-                  {t("result.wPrimeLabel")}
-                </p>
-                <p className={styles.prideFigure}>
-                  <span
-                    className={styles.prideValue}
-                    data-wide={usable != null && usable.wPrimeJoules >= 1000000}
-                  >
-                    {usable ? formatWPrimeKj(usable.wPrimeJoules) : "—"}
-                  </span>
-                  <span className={styles.prideUnit}>kJ</span>
-                </p>
-                {wkg != null ? (
-                  <div className={styles.prideClassification}>
-                    <p className={styles.prideBand}>
-                      {wkg.toFixed(2)} <span>W/kg</span>
-                    </p>
-                    <p className={styles.bandCaption}>{t("result.wkgLabel")}</p>
-                  </div>
-                ) : usable ? (
-                  <p className={styles.posterHint}>{t("result.wkgMissing")}</p>
-                ) : null}
-              </div>
-            </div>
-            {pacing ? (
-              <div
-                className={styles.paceRow}
-                role="group"
-                aria-label={t("result.pacingTitle")}
-              >
-                {(["five", "eight", "twenty"] as const).map((key, index) => (
-                  <div key={key}>
-                    <span>
-                      {t(`result.${["pace5", "pace8", "pace20"][index]}`)}
-                    </span>
-                    <strong>
-                      {pacing[key] == null ? "—" : `${pacing[key]} W`}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            {zones ? (
-              <div className={styles.posterZones}>
-                <div className={styles.zoneHeading}>
-                  <h3>
-                    {t("result.zonesTitle", {
-                      model: POWER_ZONE_MODEL_NAMES[zoneModel],
-                    })}
-                  </h3>
-                  <span>{t("result.wattsCol")} · W</span>
-                </div>
-                <ol className={styles.zoneStrip} data-count={zones.length}>
-                  {zones.map((zone) => (
-                    <li
-                      key={zone.order}
-                      className={styles.zoneCell}
-                      data-zone={`z${zone.order}`}
-                      aria-label={`Z${zone.order} ${zoneName(zone.order)} ${zone.wattLabel}, ${zone.percentLabel} CP`}
-                    >
-                      <span className={styles.zoneSwatch}>Z{zone.order}</span>
-                      <span className={styles.zoneName}>
-                        {zoneName(zone.order)}
-                      </span>
-                      <span className={styles.zoneFigure}>
-                        {zone.wattLabel.replace(/\s*W$/, "")}
-                      </span>
-                      <span className={styles.zonePercent}>
-                        {zone.percentLabel}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-                <p className={styles.zoneCaption}>
-                  {t("result.intensityCaption")}
-                </p>
-                {usable ? (
-                  <p className={styles.posterFit}>
-                    <span>
-                      {usable.rSquared == null
-                        ? t("result.fitExact")
-                        : t("result.fitR2", {
-                            r2: formatRSquared(usable.rSquared),
-                          })}
-                    </span>
-                    {usable.rSquared != null ? (
-                      <span>
-                        {t("result.fitMiss", {
-                          watts: Math.round(usable.maxAbsResidualWatts),
-                        })}
-                      </span>
-                    ) : null}
+          <details className={workspaceStyles.guideDisclosure}>
+            <summary className={workspaceStyles.guideSummary}>
+              {t("howTo.title")}
+            </summary>
+            <p className={styles.boardLead}>{t("manual.lead")}</p>
+            <ol className={styles.stepList}>
+              {steps.map(([key, title, body], index) => (
+                <li key={key} className={styles.stepItem}>
+                  <span className={styles.stepIndex}>{index + 1}</span>
+                  <p>
+                    <strong>{title}</strong> {body}
                   </p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </section>
+        </div>
+
+        <div className={styles.posterWrap}>
+        <ToolScorecardShell
+          id="result"
+          title={t("result.summaryTitle")}
+          className={styles.poster}
+          empty={cpRounded == null}
+          emptyMessage={t("result.empty")}
+        >
+          <div className={styles.posterSheet}>
+            {cpRounded != null ? (
+              <>
+                <div className={styles.posterMain}>
+                  <div className={styles.posterPower}>
+                    <p className={styles.posterEyebrow}>
+                      {t("result.cpLabel")}
+                    </p>
+                    <p
+                      className={styles.posterWatts}
+                      data-wide={cpRounded >= 1000}
+                    >
+                      <span className={styles.posterNumber}>{cpRounded}</span>
+                      <span className={styles.posterUnit}>W</span>
+                    </p>
+                    <p className={styles.posterProtocol}>
+                      {t("result.records", { count: completeEfforts.length })}
+                    </p>
+                  </div>
+                  <div className={styles.pride}>
+                    <p className={styles.posterEyebrow}>
+                      {t("result.wPrimeLabel")}
+                    </p>
+                    <p className={styles.prideFigure}>
+                      <span
+                        className={styles.prideValue}
+                        data-wide={
+                          usable != null && usable.wPrimeJoules >= 1000000
+                        }
+                      >
+                        {usable ? formatWPrimeKj(usable.wPrimeJoules) : "—"}
+                      </span>
+                      <span className={styles.prideUnit}>kJ</span>
+                    </p>
+                    {wkg != null ? (
+                      <div className={styles.prideClassification}>
+                        <p className={styles.prideBand}>
+                          {wkg.toFixed(2)} <span>W/kg</span>
+                        </p>
+                        <p className={styles.bandCaption}>
+                          {t("result.wkgLabel")}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className={styles.posterHint}>
+                        {t("result.wkgMissing")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {pacing ? (
+                  <div
+                    className={styles.paceRow}
+                    role="group"
+                    aria-label={t("result.pacingTitle")}
+                  >
+                    {(["five", "eight", "twenty"] as const).map(
+                      (key, index) => (
+                        <div key={key}>
+                          <span>
+                            {t(
+                              `result.${["pace5", "pace8", "pace20"][index]}`,
+                            )}
+                          </span>
+                          <strong>
+                            {pacing[key] == null ? "—" : `${pacing[key]} W`}
+                          </strong>
+                        </div>
+                      ),
+                    )}
+                  </div>
                 ) : null}
-              </div>
+                {zones ? (
+                  <div className={styles.posterZones}>
+                    <div className={styles.zoneHeading}>
+                      <h3>
+                        {t("result.zonesTitle", {
+                          model: POWER_ZONE_MODEL_NAMES[zoneModel],
+                        })}
+                      </h3>
+                      <span>{t("result.wattsCol")} · W</span>
+                    </div>
+                    <ol className={styles.zoneStrip} data-count={zones.length}>
+                      {zones.map((zone) => (
+                        <li
+                          key={zone.order}
+                          className={styles.zoneCell}
+                          data-zone={`z${zone.order}`}
+                          aria-label={`Z${zone.order} ${zoneName(zone.order)} ${zone.wattLabel}, ${zone.percentLabel} CP`}
+                        >
+                          <span className={styles.zoneSwatch}>
+                            Z{zone.order}
+                          </span>
+                          <span className={styles.zoneName}>
+                            {zoneName(zone.order)}
+                          </span>
+                          <span className={styles.zoneFigure}>
+                            {zone.wattLabel.replace(/\s*W$/, "")}
+                          </span>
+                          <span className={styles.zonePercent}>
+                            {zone.percentLabel}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className={styles.zoneCaption}>
+                      {t("result.intensityCaption")}
+                    </p>
+                    {usable ? (
+                      <p className={styles.posterFit}>
+                        <span>
+                          {usable.rSquared == null
+                            ? t("result.fitExact")
+                            : t("result.fitR2", {
+                                r2: formatRSquared(usable.rSquared),
+                              })}
+                        </span>
+                        {usable.rSquared != null ? (
+                          <span>
+                            {t("result.fitMiss", {
+                              watts: Math.round(usable.maxAbsResidualWatts),
+                            })}
+                          </span>
+                        ) : null}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
             ) : null}
           </div>
-        </section>
+        </ToolScorecardShell>
         <ToolResultActions
           className="cp-share-actions"
           leading={
@@ -813,6 +833,7 @@ export function CriticalPowerCalculatorClient({
             {copied ? t("result.copied") : t("result.copyLink")}
           </Button>
         </ToolResultActions>
+      </div>
       </div>
       <section id="methods" className={styles.section}>
         <div className={styles.sectionHeading}>

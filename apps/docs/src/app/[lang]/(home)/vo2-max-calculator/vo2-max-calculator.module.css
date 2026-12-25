@@ -12,7 +12,7 @@
   --vo2-soft: color-mix(in srgb, var(--vo2-accent) 12%, var(--vo2-surface));
   --vo2-danger: var(--destructive);
   min-height: 100vh;
-  overflow: clip;
+  overflow-x: clip;
   background: var(--vo2-canvas);
   color: var(--vo2-ink);
 }
@@ -31,9 +31,26 @@
 }
 
 .shell {
+  position: relative;
+  z-index: 10;
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(2.75rem, 5vw, 4.5rem) 1.25rem 4.5rem;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+}
+
+.heroSolo {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(input, select, textarea) {
+    font-size: max(1rem, 1em);
+  }
+  .page :is(button, [role="radio"], [role="tab"]) {
+    min-block-size: 2.75rem;
+  }
 }
 
 .stack {
@@ -53,24 +70,6 @@
   letter-spacing: 0.14em;
   line-height: 1;
   text-transform: uppercase;
-}
-
-.heroTitle {
-  margin-top: 0.7rem;
-  letter-spacing: -0.04em !important;
-  line-height: 1.02;
-  text-wrap: balance;
-  font-family: var(--tl-font-display);
-}
-
-.heroTitle::after {
-  display: none;
-}
-
-.heroSubtitle {
-  max-width: 40rem;
-  margin-top: 0.9rem;
-  color: var(--vo2-muted);
 }
 
 .proofList {
@@ -108,8 +107,6 @@
   scroll-margin-top: 9rem;
 }
 
-.form,
-.scorecard,
 .panel {
   border: 1px solid var(--vo2-line);
   border-radius: var(--tl-radius-surface);
@@ -118,9 +115,7 @@
 
 .form {
   display: grid;
-  border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--secondary);
+  gap: var(--tl-space-four);
   box-shadow: none;
 }
 
@@ -182,12 +177,34 @@
 .input,
 .select {
   width: 100%;
-  border: 1px solid var(--vo2-line-strong);
-  background: var(--vo2-canvas);
-  color: var(--vo2-ink);
-  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: none;
+  padding: 0.45rem 0.75rem;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.input:hover:not(:disabled),
+.select:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--card));
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.input[aria-invalid="true"],
+.select[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
 }
 
 .clock {
@@ -647,16 +664,6 @@
 .heroGrid > * {
   min-width: 0;
 }
-.heroTitle {
-  font-size: clamp(2.8rem, 6.3vw, 5.4rem);
-  font-weight: 760;
-  max-width: 12ch;
-}
-.heroSubtitle {
-  font-size: 1.12rem;
-  line-height: 1.8;
-  font-weight: 550;
-}
 .heroProduct {
   display: grid;
   grid-template-columns: minmax(150px, 230px) 1fr;
@@ -703,8 +710,7 @@
   font-size: 0.9rem;
 }
 .form {
-  padding: clamp(1.25rem, 3vw, 2rem);
-  gap: 1.2rem;
+  gap: var(--tl-space-four);
 }
 .formHead h2 {
   font-weight: 700;
@@ -730,87 +736,57 @@
 }
 .input,
 .select {
-  border-radius: var(--tl-radius-xs);
-  min-height: 2.25rem;
+  border-radius: var(--tl-radius-control);
+  min-height: 2.5rem;
 }
 .workspace {
   gap: clamp(3rem, 7vw, 6rem);
 }
 .scoreWrap {
-  width: min(100%, 800px);
-  margin: 1rem auto 2rem;
+  width: 100%;
+  margin: 0;
 }
 .scorecard {
-  --vo2-muted: var(--score-muted);
-  --vo2-line: var(--score-line);
-  --vo2-ink: var(--score-paper);
-  position: relative;
-  border: 0;
-  border-radius: var(--tl-radius-surface);
-  padding: 0 28px 24px;
-  background: var(--score-bg);
-  color: var(--score-paper);
-  box-shadow: none;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  composes: surface from "../../../../components/tool-scorecard.module.css";
+  --vo2-muted: var(--muted-foreground);
+  --vo2-line: var(--divider);
+  --vo2-ink: var(--foreground);
+  padding: 0 0 var(--tl-space-five);
 }
 .scoreHead {
-  border-bottom: 1px solid var(--score-line-strong);
-  margin: 0 -28px;
-  padding: 14px 28px;
-  align-items: center;
-}
-.scoreKicker {
-  composes: title from "../../../../components/tool-scorecard.module.css";
-}
-.scoreMark {
-  color: var(--score-paper);
-  margin-left: auto;
+  margin: 0;
 }
 .scoreProtocol {
-  padding-top: 18px;
+  margin: 0;
+  padding: var(--tl-space-four) var(--tl-space-five) 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 .scoreMain {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 24px;
-  align-items: center;
-  margin: 0 -28px;
-  padding: 12px 28px 30px;
-  background-image:
-    linear-gradient(var(--score-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--score-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
+  composes: heroSplit from "../../../../components/tool-scorecard.module.css";
+  margin: 0;
+  background-image: none;
+}
+.scoreLabel {
+  composes: eyebrow from "../../../../components/tool-scorecard.module.css";
 }
 .scoreNumber {
-  font-family: var(--font-inter), Arial, sans-serif;
-  font-size: clamp(5rem, 11vw, 8.5rem);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.075em;
-  color: var(--score-green);
-  padding-right: 0.1em;
+  composes: primaryMetric from "../../../../components/tool-scorecard.module.css";
+  padding-right: 0;
 }
 .scoreValue {
-  margin: 12px 0 0;
+  margin: 0;
 }
 .scoreUnit {
-  color: var(--score-green);
-  font-size: 1rem;
+  composes: primaryUnit from "../../../../components/tool-scorecard.module.css";
+  margin-top: var(--tl-space-one);
 }
 .scoreReading {
-  border-left: 1px solid var(--score-line);
-  padding-left: 24px;
+  composes: subcard from "../../../../components/tool-scorecard.module.css";
 }
 .levelStamp {
-  display: inline-block;
-  color: #0a1911;
-  background: #ff766a;
-  border: 2px solid var(--score-paper);
-  box-shadow: 3px 3px 0 var(--score-paper);
-  font-size: clamp(1.25rem, 2.8vw, 2rem);
-  font-weight: 800;
-  padding: 5px 12px;
-  margin: 15px 3px 16px 0;
+  composes: badgePill from "../../../../components/tool-scorecard.module.css";
+  margin: var(--tl-space-two) 0;
 }
 .scoreLine {
   color: var(--score-muted);
@@ -818,50 +794,57 @@
 }
 .bands {
   margin: 0;
-  padding-top: 20px;
+  padding: var(--tl-space-four) var(--tl-space-five) 0;
+  border-top: 1px solid var(--divider);
 }
-.bands h3 {
-  margin-bottom: 16px;
+.bandsTitle {
+  composes: eyebrow from "../../../../components/tool-scorecard.module.css";
+  margin-bottom: var(--tl-space-three);
 }
 .bandList {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--tl-space-two);
 }
 .bandList li {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--score-line);
-  padding: 14px 8px;
-  background: var(--score-panel);
-  font-size: 0.8rem;
+  gap: var(--tl-space-one);
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  padding: var(--tl-space-three) var(--tl-space-two);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.78rem;
 }
 .bandList li[data-active="true"] {
-  color: #0a1911;
-  background: var(--score-fill-green);
-  border-color: var(--score-fill-green);
-  box-shadow: none;
+  color: var(--brand-text);
+  background: var(--brand-soft);
+  border: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 36%, transparent);
 }
 .bandList li span:last-child {
-  font-weight: 750;
-  font-size: 1rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
 }
 .source {
   color: var(--score-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.6;
-  margin-top: 12px;
+  margin-top: var(--tl-space-three);
+  padding-inline: var(--tl-space-five);
 }
 .source a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .retest {
-  margin-top: 18px;
+  margin-top: var(--tl-space-three);
 }
 .limitation,
 .retest {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  padding-inline: var(--tl-space-five);
 }
 .vdotLink {
   color: var(--score-green);
@@ -1044,47 +1027,35 @@
     font-size: 0.8rem;
   }
   .scorecard {
-    padding: 0 16px 20px;
-    box-shadow: none;
-    border: 0;
-    border-radius: var(--tl-radius-surface);
+    padding: 0 0 var(--tl-space-card);
   }
-  .scoreHead {
-    margin-inline: -16px;
-    padding: 18px 16px;
+  .scoreProtocol {
+    padding: var(--tl-space-three) var(--tl-space-card) 0;
   }
-  .scoreMain {
-    margin-inline: -16px;
-    padding: 10px 16px 24px;
-    gap: 12px;
-    grid-template-columns: 1.15fr 1fr;
+  .bands {
+    padding: var(--tl-space-card) var(--tl-space-card) 0;
   }
-  .scoreNumber {
-    font-size: clamp(4.2rem, 17vw, 6.5rem);
+  .source,
+  .limitation,
+  .retest {
+    padding-inline: var(--tl-space-card);
   }
-  .scoreReading {
-    padding-left: 12px;
-  }
-  .scoreLabel,
-  .scoreLine {
-    font-size: 0.7rem;
-  }
-  .levelStamp {
-    font-size: 1.1rem;
-    padding: 4px 7px;
+  .resultEvidence {
+    margin-inline: var(--tl-space-card);
   }
   .bandList {
-    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--tl-space-two);
+  }
+  .bandList li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .bandList li {
-    padding: 10px 4px;
-    font-size: 0.6rem;
+    padding: var(--tl-space-two) var(--tl-space-three);
+    font-size: 0.78rem;
   }
   .bandList li span:last-child {
-    font-size: 0.75rem;
-  }
-  .scoreMark {
-    font-size: 0.65rem;
+    font-size: 0.88rem;
   }
   .promo {
     grid-template-columns: 1fr;
@@ -1211,12 +1182,12 @@
 }
 .resultEvidence {
   display: grid;
-  gap: 8px;
-  margin-top: 18px;
-  border-top: 1px solid var(--score-line);
-  padding-top: 16px;
-  font-size: 0.75rem;
-  line-height: 1.7;
+  gap: var(--tl-space-two);
+  margin: var(--tl-space-four) var(--tl-space-five) 0;
+  border-top: 1px solid var(--divider);
+  padding-top: var(--tl-space-four);
+  font-size: 0.78rem;
+  line-height: 1.65;
 }
 .resultEvidence span {
   color: var(--score-muted);
@@ -1388,7 +1359,8 @@
   color: var(--vo2-surface);
 }
 .select {
-  height: 36px;
+  min-height: 2.75rem;
+  height: auto;
 }
 .timeInput span {
   top: 9px;

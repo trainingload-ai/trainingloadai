@@ -1,6 +1,7 @@
 .page {
   min-height: 100vh;
   overflow-x: clip;
+  padding-top: 0;
   background: var(--background);
   color: var(--foreground);
   min-width: 0;
@@ -9,7 +10,9 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.25rem, 2.5vw, 2rem) 1rem 4.5rem;
+  position: relative;
+  z-index: 10;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
 }
 
 @media (min-width: 1024px) {
@@ -28,53 +31,6 @@
   min-width: 0;
 }
 
-.header {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 0.6rem;
-  max-width: 48rem;
-  margin-inline: auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.heroTitle {
-  font-family: var(--tl-font-display);
-  font-size: clamp(1.45rem, 3.2vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-.heroSubtitle {
-  max-width: 44rem;
-  margin-inline: auto;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-  line-height: 1.48;
-  text-wrap: pretty;
-}
-
 @media (max-width: 640px) {
   .shell {
     padding: 0.85rem 0.9rem 3.5rem;
@@ -82,10 +38,6 @@
 
   .stack {
     gap: 1.25rem;
-  }
-
-  .header {
-    gap: 0.35rem;
   }
 }
 

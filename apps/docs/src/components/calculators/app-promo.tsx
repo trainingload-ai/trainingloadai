@@ -18,12 +18,16 @@ export function CalculatorPromo({
   namespace,
   variant = "load",
   appHref,
+  suppressToolViewed = false,
+  ctaSource,
 }: {
   lang: string;
   toolId?: ProductAnalyticsToolId;
   appHref?: string;
   namespace: string;
   variant?: "load" | "recording" | "plan" | "fitness";
+  suppressToolViewed?: boolean;
+  ctaSource?: string;
 }) {
   const t = useTranslations(namespace);
   const common = useTranslations("calculatorProduct");
@@ -53,8 +57,10 @@ export function CalculatorPromo({
   );
   const steps = t.raw("steps") as { title: string; body: string }[];
   useEffect(() => {
-    if (toolId) trackToolEvent("tool_viewed", toolId, { lang });
-  }, [lang, toolId]);
+    if (toolId && !suppressToolViewed) {
+      trackToolEvent("tool_viewed", toolId, { lang });
+    }
+  }, [lang, suppressToolViewed, toolId]);
   return (
     <section
       id="app"
@@ -115,6 +121,13 @@ export function CalculatorPromo({
                   cta_placement: "tool_footer",
                   destination: "app_home",
                   lang,
+                  ...(ctaSource
+                    ? {
+                        action: ctaSource,
+                        cta_source: ctaSource,
+                        locale: lang,
+                      }
+                    : {}),
                 })
               }
             >

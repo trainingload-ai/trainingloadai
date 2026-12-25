@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { KG_PER_LB } from "@/lib/calorie-calculator";
@@ -133,6 +134,14 @@ export default async function CyclingCalorieCalculatorPage({
     locale: "en",
     namespace: "cyclingCalorieCalculator.page",
   });
+  const tCommon = await getTranslations({
+    locale: "en",
+    namespace: "commonLinks",
+  });
+  const tIntro = await getTranslations({
+    locale: "en",
+    namespace: "toolIntro",
+  });
 
   const faqs = (tPage.raw("faq.items") as CyclingFaqItem[]) ?? [];
   const relatedTools = (tPage.raw("related.items") as RelatedToolItem[]) ?? [];
@@ -182,35 +191,32 @@ export default async function CyclingCalorieCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="cycling-calorie-structured-data" data={jsonLd} />
 
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <nav
-            className={styles.breadcrumb}
-            aria-label={tPage("breadcrumbLabel")}
-          >
-            <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/tools">{tJsonLd("breadcrumb.tools")}</Link>
-            <span aria-hidden="true">/</span>
-            <span>{tJsonLd("breadcrumb.current")}</span>
-          </nav>
-          <h1>{h1}</h1>
-          <p>
+      <TopographicPageHero
+        badge={tCommon("tools")}
+        title={h1}
+        subtitle={
+          <>
             {tPage("subtitleBefore")}
             <strong>{tPage("subtitleHighlight")}</strong>
             {tPage("subtitleAfter")}
-          </p>
-          <nav
-            className={styles.jumpLinks}
-            aria-label={tPage("jumpLinksLabel")}
-          >
-            <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
-            <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
-            <a href="#formulas">{tPage("jumpLinks.formulas")}</a>
-            <a href="#printable-chart">{tPage("jumpLinks.printable")}</a>
-            <a href="#faq">{tPage("jumpLinks.faq")}</a>
-          </nav>
-        </header>
+          </>
+        }
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <nav
+          className={styles.jumpLinks}
+          aria-label={tPage("jumpLinksLabel")}
+        >
+          <a href="#calculator">{tPage("jumpLinks.calculator")}</a>
+          <a href="#calorie-chart">{tPage("jumpLinks.chart")}</a>
+          <a href="#formulas">{tPage("jumpLinks.formulas")}</a>
+          <a href="#printable-chart">{tPage("jumpLinks.printable")}</a>
+          <a href="#faq">{tPage("jumpLinks.faq")}</a>
+        </nav>
+      </TopographicPageHero>
+
+      <div className={styles.shell}>
 
         <CyclingCalorieCalculatorClient />
 

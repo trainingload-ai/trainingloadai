@@ -14,18 +14,19 @@ import {
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { ToolProductPreview } from "@/components/calculators/tool-product-preview";
 import layout from "@/components/calculators/tool-page.module.css";
 import {
   ToolCard,
   ToolFaqSection,
-  ToolHero,
   ToolHowToSection,
   ToolJumpNav,
   ToolPageMain,
   ToolRelatedLinks,
   ToolSection,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
+import { TrackedLink } from "@/components/TrackedLink";
+import { ArrowRight } from "lucide-react";
 import {
   breadcrumbSchema,
   faqPageSchema,
@@ -105,6 +106,10 @@ export default async function BrickWorkoutPage({
   const tPage = await getTranslations({
     locale: lang,
     namespace: "brickWorkout.page",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const tCommon = await getTranslations({
     locale: lang,
@@ -192,14 +197,42 @@ export default async function BrickWorkoutPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <ToolHero
+      <TopographicPageHero
+        bleed
         badge={ui.badge}
         title={tPage("title")}
         subtitle={tPage("subtitle")}
-        primary={{ href: "#what-is", label: ui.primary }}
-        secondary={{ href: appCreateUrl, label: ui.plan }}
-        visual={<ToolProductPreview lang={lang} kind="plans" />}
-      />
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <TrackedLink
+            href="#what-is"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            eventName="marketing_cta_clicked"
+            eventProperties={{
+              href: "#what-is",
+              label: ui.primary,
+              location: "tool_hero",
+            }}
+          >
+            {ui.primary}
+            <ArrowRight className="size-4" aria-hidden />
+          </TrackedLink>
+          <TrackedLink
+            href={appCreateUrl}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-secondary px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            eventName="marketing_cta_clicked"
+            eventProperties={{
+              href: appCreateUrl,
+              label: ui.plan,
+              location: "tool_hero",
+            }}
+          >
+            {ui.plan}
+          </TrackedLink>
+        </div>
+      </TopographicPageHero>
 
       <ToolJumpNav
         links={[

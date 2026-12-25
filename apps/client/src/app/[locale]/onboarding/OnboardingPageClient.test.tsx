@@ -1,7 +1,10 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { OnboardingPageClient } from "./OnboardingPageClient";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  OnboardingPageClient,
+  resolveOnboardingUnitSystem,
+} from "./OnboardingPageClient";
 
 const mocks = vi.hoisted(() => ({
   isMobile: true,
@@ -271,5 +274,59 @@ describe("OnboardingPageClient", () => {
       screen.queryByRole("button", { name: "decline" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("processingLabel")).not.toBeInTheDocument();
+  });
+});
+
+describe("resolveOnboardingUnitSystem", () => {
+  const originalLanguageDescriptor = Object.getOwnPropertyDescriptor(
+    window.navigator,
+    "language",
+  );
+
+  afterEach(() => {
+    if (originalLanguageDescriptor) {
+      Object.defineProperty(
+        window.navigator,
+        "language",
+        originalLanguageDescriptor,
+      );
+    } else {
+      delete (window.navigator as { language?: unknown }).language;
+    }
+  });
+
+  function mockNavigatorLanguage(value: string | undefined) {
+    Object.defineProperty(window.navigator, "language", {
+      configurable: true,
+      enumerable: true,
+      get: () => value,
+    });
+  }
+
+  it("resolves POSIX US locale tags to imperial", () => {
+    mockNavigatorLanguage("en-US@posix");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("imperial");
+
+    mockNavigatorLanguage("en_US@posix");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("imperial");
+  });
+
+  it("resolves non-US POSIX, empty, and undefined locales to metric without throwing", () => {
+    mockNavigatorLanguage("de-DE@posix");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
+
+    mockNavigatorLanguage("");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
+
+    mockNavigatorLanguage(undefined);
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
+  });
+
+  it("prefers an explicit saved unit system over navigator.language", () => {
+    mockNavigatorLanguage("en-US@posix");
+    expect(resolveOnboardingUnitSystem("metric")).toBe("metric");
+
+    mockNavigatorLanguage("de-DE@posix");
+    expect(resolveOnboardingUnitSystem("imperial")).toBe("imperial");
   });
 });

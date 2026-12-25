@@ -4,7 +4,6 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { DocsScreenshotVisual } from "@/components/DocsScreenshotVisual";
 import { productScreenshotUrl } from "@/lib/product-screenshot-url.mjs";
 import type { DocsScreenshotMedia } from "@/lib/docs-screenshot";
-import { withLocalePath } from "@/lib/locale-url";
 import { cn } from "@/lib/utils";
 import styles from "./endurance-hub.module.css";
 
@@ -37,36 +36,6 @@ export function TopographicContourBackdrop() {
         </g>
       </svg>
     </div>
-  );
-}
-
-export function EnduranceBreadcrumb({
-  lang,
-  ariaLabel,
-  homeLabel,
-  currentLabel,
-}: {
-  lang: string;
-  ariaLabel: string;
-  homeLabel: string;
-  currentLabel: string;
-}) {
-  return (
-    <nav
-      aria-label={ariaLabel}
-      className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-3"
-    >
-      <Link
-        href={withLocalePath(lang, "/")}
-        className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {homeLabel}
-      </Link>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page" className="text-foreground">
-        {currentLabel}
-      </span>
-    </nav>
   );
 }
 

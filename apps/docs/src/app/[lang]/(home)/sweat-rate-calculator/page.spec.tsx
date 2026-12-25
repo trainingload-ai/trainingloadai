@@ -187,6 +187,7 @@ describe("/sweat-rate-calculator page, SEO, i18n, and guardrails", () => {
     expect(clientSource).not.toContain("<select");
     expect(clientSource).not.toContain("gaugeCell");
     expect(pageSource).not.toContain("ctaKicker");
+    expect(pageSource).toContain("TopographicPageHero");
     expect(pageSource).not.toContain("TopographicContourBackdrop");
 
     expect(

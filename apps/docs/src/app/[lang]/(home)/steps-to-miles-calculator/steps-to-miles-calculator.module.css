@@ -8,7 +8,9 @@
 .shell {
   width: min(100%, 1180px);
   margin-inline: auto;
-  padding: clamp(1.5rem, 2.8vw, 2.5rem) 1rem 4rem;
+  position: relative;
+  z-index: 10;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
 }
 
 .stack {
@@ -24,25 +26,6 @@
 .header {
   display: grid;
   gap: 0.6rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .heroTitle {
@@ -63,8 +46,14 @@
 
 .workbench {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
+  min-width: 0;
+}
+
+.workbench > * {
+  min-width: 0;
 }
 
 @media (min-width: 1024px) {
@@ -79,10 +68,16 @@
 
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  padding: 1.25rem;
+  padding: clamp(1rem, 2.5vw, 1.25rem);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
+  min-width: 0;
+}
+
+.panel > * {
+  min-width: 0;
 }
 
 .panelHead {
@@ -424,4 +419,14 @@
 
 .relatedCard:hover {
   border-color: var(--foreground);
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
 }

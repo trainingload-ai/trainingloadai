@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   absoluteAlternatesForPath,
   robotsForPublicPath,
@@ -172,29 +170,11 @@ export default async function TrackSplitCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="track-split-structured-data" data={jsonLd} />
 
-      <header className={styles.heroHeader}>
-        <TopographicContourBackdrop />
-        <div className={styles.heroInner}>
-          <nav
-            className={styles.breadcrumb}
-            aria-label={tPage("breadcrumbAria")}
-          >
-            <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/tools">{tJsonLd("breadcrumb.tools")}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" className={styles.breadcrumbCurrent}>
-              {tJsonLd("breadcrumb.current")}
-            </span>
-          </nav>
-          <h1 className={styles.heroTitle}>{h1}</h1>
-          <div className={styles.heroSubtitleWrap}>
-            <ToolIntroToggle align="center" className={styles.heroSubtitle}>
-              {tPage("subtitle")}
-            </ToolIntroToggle>
-          </div>
-        </div>
-      </header>
+      <TopographicPageHero
+        badge="Tools"
+        title={h1}
+        subtitle={tPage("subtitle")}
+      />
 
       <div className={styles.shell}>
         <TrackSplitCalculatorClient />

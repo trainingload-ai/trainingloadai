@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { GradePaceLink } from "@/components/GradePaceLink";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
@@ -128,6 +127,10 @@ export default async function AltitudePaceCalculatorPage({
     locale: "en",
     namespace: "toolIntro",
   });
+  const tCommon = await getTranslations({
+    locale: "en",
+    namespace: "commonLinks",
+  });
 
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${ALTITUDE_PACE_PATH}`;
@@ -187,30 +190,16 @@ export default async function AltitudePaceCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="altitude-pace-structured-data" data={jsonLd} />
 
+      <TopographicPageHero
+        badge={tCommon("tools")}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={tPage("breadcrumb.ariaLabel")}
-              className={styles.breadcrumb}
-            >
-              <Link href="/">{tPage("breadcrumb.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{tPage("breadcrumb.tools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span>{tPage("breadcrumb.current")}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-            <ToolIntroToggle
-              align="center"
-              className={styles.heroSubtitle}
-              expandLabel={tIntro("expand")}
-              collapseLabel={tIntro("collapse")}
-            >
-              {tPage("subtitle")}
-            </ToolIntroToggle>
-          </header>
-
           <AltitudePaceClient />
 
           <section
