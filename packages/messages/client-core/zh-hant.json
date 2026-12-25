@@ -7832,7 +7832,14 @@
       "retryLastRequest": "先重試上一條",
       "staleFollowupConfirmTitle": "確認套用不含上一條要求的變更？",
       "staleFollowupConfirmDescription": "上一條補充要求未能完成，目前待確認變更不包含該修改。建議先重試上一條要求，或確認仍要套用目前已有變更。",
-      "confirmExistingChangesAnyway": "仍要套用目前變更"
+      "confirmExistingChangesAnyway": "仍要套用目前變更",
+      "proposalVersionConflict": "相關紀錄在確認前已發生變化，已重新整理待確認清單，請核對後再試。",
+      "proposalAlreadyApplied": "該變更已套用，已重新整理待確認清單。",
+      "proposalAlreadyRejected": "該變更已被撤回或放棄，已重新整理待確認清單。",
+      "proposalAlreadySuperseded": "該變更已被更新的提案取代，已重新整理待確認清單。",
+      "proposalTargetWorkoutConflict": "該課表已關聯其他活動，請先保留一項並撤回另一項後再確認。",
+      "proposalNotFound": "該待確認變更已不存在或已過期，已重新整理待確認清單。",
+      "proposalApplyFailed": "暫時無法套用該項變更，已重新整理待確認清單，請核對後再試。"
     }
   },
   "RollingPlan": {

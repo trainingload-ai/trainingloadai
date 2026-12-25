@@ -7735,7 +7735,14 @@
       "retryLastRequest": "Réessayer la dernière demande",
       "staleFollowupConfirmTitle": "Appliquer les modifications sans votre dernière demande ?",
       "staleFollowupConfirmDescription": "Votre dernier message a échoué ou a été interrompu ; ces modifications en attente n’incluent donc pas cet ajustement. Réessayez d’abord votre dernière demande ou confirmez pour appliquer les modifications existantes.",
-      "confirmExistingChangesAnyway": "Appliquer les modifications existantes"
+      "confirmExistingChangesAnyway": "Appliquer les modifications existantes",
+      "proposalVersionConflict": "L’élément concerné a été modifié avant la confirmation. La liste des changements en attente a été actualisée ; vérifiez et réessayez.",
+      "proposalAlreadyApplied": "Ce changement a déjà été appliqué. La liste en attente a été actualisée.",
+      "proposalAlreadyRejected": "Ce changement a déjà été retiré ou abandonné. La liste en attente a été actualisée.",
+      "proposalAlreadySuperseded": "Ce changement a été remplacé par une mise à jour plus récente. La liste en attente a été actualisée.",
+      "proposalTargetWorkoutConflict": "Une autre activité est déjà associée à cette séance. Gardez-en une et retirez l’autre avant de confirmer.",
+      "proposalNotFound": "Ce changement en attente n’est plus disponible. La liste a été actualisée.",
+      "proposalApplyFailed": "Impossible d’appliquer ce changement pour le moment. La liste en attente a été actualisée ; vérifiez et réessayez."
     }
   },
   "RollingPlan": {

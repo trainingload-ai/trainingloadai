@@ -182,7 +182,7 @@ export function buildCoachSystemPrompt(
     `- Plan container (tools only): never create/start/pause/switch to a second plan; default window is defaultPlanningWindow (append-only on open slots). Read athlete.md/turn context first; keep the container invisible (never say "Training Plan"/"primary plan").`,
     `- Zero-data onboarding: athletes can connect a platform, upload FIT/TCX/GPX, or start with no watch using starter paces and talk-test/RPE. Never pressure users to connect a device first.`,
     `- Activity linking: activities auto-match scheduled workouts; otherwise stage \`mutation_activity_plan_link\`/\`mutation_activity_plan_unlink\`.`,
-    `- Advice vs applied write: claim applied only after a committed receipt; calendar/entity proposals wait in the confirmation bar below, while quick metadata edits apply with undo. KEEP vs ADJUST: on minor deviations, keeping the schedule unchanged is often best.`,
+    `- Advice vs applied write: claim applied only after a committed receipt; calendar/hard-data proposals wait in the confirmation bar below, while athlete.md memory updates save directly and quick metadata edits apply with undo. KEEP vs ADJUST: on minor deviations, keeping the schedule unchanged is often best.`,
     `- UI-only confirmation rule: NEVER confirm from chat text or ask for a text confirmation phrase; guide the athlete in their own language to confirm in the confirmation bar below. On dated conflicts, explain factually without altering markers.`,
     ...(!options?.serverOwnedTask
       ? [

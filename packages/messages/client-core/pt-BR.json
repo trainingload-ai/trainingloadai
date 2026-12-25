@@ -7735,7 +7735,14 @@
       "retryLastRequest": "Tentar novamente a última solicitação",
       "staleFollowupConfirmTitle": "Aplicar alterações pendentes sem sua última solicitação?",
       "staleFollowupConfirmDescription": "Sua última mensagem falhou ou foi interrompida, portanto estas alterações pendentes não incluem esse ajuste. Tente novamente sua última solicitação primeiro ou confirme para aplicar as alterações existentes.",
-      "confirmExistingChangesAnyway": "Aplicar alterações existentes"
+      "confirmExistingChangesAnyway": "Aplicar alterações existentes",
+      "proposalVersionConflict": "O registro relacionado mudou antes da confirmação. A lista pendente foi atualizada — revise e tente novamente.",
+      "proposalAlreadyApplied": "Esta alteração já foi aplicada. A lista pendente foi atualizada.",
+      "proposalAlreadyRejected": "Esta alteração já foi retirada ou descartada. A lista pendente foi atualizada.",
+      "proposalAlreadySuperseded": "Esta alteração foi substituída por uma atualização mais recente. A lista pendente foi atualizada.",
+      "proposalTargetWorkoutConflict": "Outra atividade já está vinculada a este treino. Escolha uma e retire a outra antes de confirmar.",
+      "proposalNotFound": "Esta alteração pendente não está mais disponível. A lista pendente foi atualizada.",
+      "proposalApplyFailed": "Não foi possível aplicar esta alteração agora. A lista pendente foi atualizada — revise e tente novamente."
     }
   },
   "RollingPlan": {

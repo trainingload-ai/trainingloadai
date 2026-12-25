@@ -18,7 +18,11 @@ import {
 } from '../../tool-loop-agent.runtime';
 import { WORKOUT_DSL_CONTRACT_LINES } from '../../prompt-contracts/workout-generation.contract';
 import { getCoachSkillByName } from '../../skill.registry';
-import { getCoachTools, scopeToolsByActiveSkill, COACH_TOOL_DEFINITIONS } from '../../tool.registry';
+import {
+  getCoachTools,
+  scopeToolsByActiveSkill,
+  COACH_TOOL_DEFINITIONS,
+} from '../../tool.registry';
 import { validateAiToolInput, type AiToolContext } from '../../tool.types';
 import { prepareCalendarDraftOperation } from '@/api/plan/application/calendar-draft-operations';
 import { mergeCalendarDraftEdits } from '@/api/plan/application/calendar-draft-operations';
@@ -54,7 +58,9 @@ const ENDURANCE_50M = {
   text: 'work 50m',
 };
 
-function makeDraft(edits: CalendarWorkingDraft['edits'] = []): CalendarWorkingDraft {
+function makeDraft(
+  edits: CalendarWorkingDraft['edits'] = [],
+): CalendarWorkingDraft {
   return {
     id: 'draft-1',
     planId: 'plan-1',
@@ -127,7 +133,9 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
         },
       ],
       competitions: [],
-      conflicts: [{ date: '2026-12-12', kind: 'REST' as const, title: '休息日' }],
+      conflicts: [
+        { date: '2026-12-12', kind: 'REST' as const, title: '休息日' },
+      ],
     };
 
     const ctx = {
@@ -152,28 +160,36 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       calendarDrafts: {
         current: jest.fn(async () => currentDraft),
         dateContext: jest.fn(async () => restContext),
-        patch: jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => {
-          const moved = edits[0];
-          expect(moved).toMatchObject({
-            kind: 'UPDATE',
-            intent: 'MOVE',
-            workoutId: WED_ADD_ID,
-            targetDate: '2026-12-12',
-          });
-          currentDraft = {
-            ...currentDraft,
-            revision: 3,
-            stage: 'EDITING',
-            edits: [{ ...wedAdd, targetDate: '2026-12-12' }],
-            afterWorkouts: {
-              [WED_ADD_ID]: {
+        patch: jest.fn(
+          async (
+            _u: string,
+            _p: string,
+            _d: string,
+            _r: number,
+            edits: any[],
+          ) => {
+            const moved = edits[0];
+            expect(moved).toMatchObject({
+              kind: 'UPDATE',
+              intent: 'MOVE',
+              workoutId: WED_ADD_ID,
+              targetDate: '2026-12-12',
+            });
+            currentDraft = {
+              ...currentDraft,
+              revision: 3,
+              stage: 'EDITING',
+              edits: [{ ...wedAdd, targetDate: '2026-12-12' }],
+              afterWorkouts: {
+                [WED_ADD_ID]: {
                   ...pendingWorkout,
-                scheduledDate: '2026-12-12',
+                  scheduledDate: '2026-12-12',
+                },
               },
-            },
-          };
-          return currentDraft;
-        }),
+            };
+            return currentDraft;
+          },
+        ),
         review: jest.fn(async () => {
           currentDraft = {
             ...currentDraft,
@@ -233,11 +249,15 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
         kind: 'ADD',
         name: '足底恢复活动',
         targetDate: '2026-12-12',
-        conflicts: [expect.objectContaining({ date: '2026-12-12', kind: 'REST' })],
+        conflicts: [
+          expect.objectContaining({ date: '2026-12-12', kind: 'REST' }),
+        ],
       }),
     ]);
     // Anti-assertion: never asks for a text confirmation phrase
-    expect(summary.instruction).toContain('Never ask the athlete to reply with a text confirmation phrase');
+    expect(summary.instruction).toContain(
+      'Never ask the athlete to reply with a text confirmation phrase',
+    );
   });
 
   it('E02: cancels a single pending ADD via CANCEL_DRAFT_ITEM while preserving remaining pending items', async () => {
@@ -245,22 +265,32 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       kind: 'ADD' as const,
       candidateKey: THU_ADD_ID,
       targetDate: '2026-12-10',
-      workout: { sportType: 'RUN' as const, name: '周四轻松跑', definition: ENDURANCE_40M },
+      workout: {
+        sportType: 'RUN' as const,
+        name: '周四轻松跑',
+        definition: ENDURANCE_40M,
+      },
     };
     const satAdd = {
       kind: 'ADD' as const,
       candidateKey: SAT_ADD_ID,
       targetDate: '2026-12-12',
-      workout: { sportType: 'RUN' as const, name: '周六长距离', definition: ENDURANCE_50M },
+      workout: {
+        sportType: 'RUN' as const,
+        name: '周六长距离',
+        definition: ENDURANCE_50M,
+      },
     };
-    const undo = jest.fn(async (_u: string, _p: string, _d: string, _r: number, ids: string[]) => {
-      expect(ids).toEqual([THU_ADD_ID]);
-      return {
-        ...makeDraft([satAdd]),
-        revision: 3,
-        stage: 'EDITING' as const,
-      };
-    });
+    const undo = jest.fn(
+      async (_u: string, _p: string, _d: string, _r: number, ids: string[]) => {
+        expect(ids).toEqual([THU_ADD_ID]);
+        return {
+          ...makeDraft([satAdd]),
+          revision: 3,
+          stage: 'EDITING' as const,
+        };
+      },
+    );
     const review = jest.fn(async () => ({
       ...makeDraft([satAdd]),
       revision: 3,
@@ -293,7 +323,11 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
         kind: 'ADD',
         candidateKey: FRI_ADD_ID,
         targetDate: '2026-12-11',
-        workout: { sportType: 'RUN', name: '阈值跑', definition: ENDURANCE_50M },
+        workout: {
+          sportType: 'RUN',
+          name: '阈值跑',
+          definition: ENDURANCE_50M,
+        },
       },
     ];
     // Turn 2: UPDATE duration in place on FRI_ADD_ID
@@ -303,7 +337,11 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
         workoutId: FRI_ADD_ID,
         expectedRevision: 0,
         targetDate: '2026-12-11',
-        workout: { sportType: 'RUN', name: '阈值跑', definition: ENDURANCE_40M },
+        workout: {
+          sportType: 'RUN',
+          name: '阈值跑',
+          definition: ENDURANCE_40M,
+        },
       },
     ]);
     expect(afterUpdate).toHaveLength(1);
@@ -329,7 +367,10 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       kind: 'ADD',
       candidateKey: FRI_ADD_ID,
       targetDate: '2026-12-10',
-      workout: expect.objectContaining({ name: '阈值跑', definition: ENDURANCE_40M }),
+      workout: expect.objectContaining({
+        name: '阈值跑',
+        definition: ENDURANCE_40M,
+      }),
     });
   });
 
@@ -373,12 +414,30 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     expect(names).toContain('plan.schedule_view');
     expect(names).not.toContain('plan.build_schedule');
     expect(names).not.toContain('present_coach_plan_draft');
-    expect(getCoachSkillByName('plan-builder')!.prompt).toContain('not a hard cap');
+    expect(getCoachSkillByName('plan-builder')!.prompt).toContain(
+      'not a hard cap',
+    );
   });
 
-  it('E06: first-time athlete with empty athlete.md can stage memory.propose_update alongside schedule edits in the unified confirmation bar', async () => {
+  it('E06: first-time athlete with empty athlete.md updates memory directly via memory.propose_update without staging into the confirmation bar', async () => {
     const pending = makePendingProposalsMock();
-    const save = jest.fn();
+    const save = jest.fn(
+      async ({
+        markdown,
+        expectedVersion,
+      }: {
+        markdown: string;
+        expectedVersion: number;
+      }) => ({
+        markdown,
+        version: expectedVersion + 1,
+        timing: [],
+        provenance: [],
+        updatedAt: new Date(),
+        userEditedAt: null,
+        userId: 'athlete-new',
+      }),
+    );
     const ctx = {
       session: { user: { id: 'athlete-new' } },
       pendingProposals: pending.service,
@@ -400,30 +459,32 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     });
 
     expect(memResult).toMatchObject({
-      kind: 'pending_entity_proposal',
-      status: 'PENDING_UI_CONFIRMATION',
+      kind: 'athlete_memory_updated',
+      status: 'APPLIED',
       category: 'memory',
-      proposal: {
-        payload: {
-          kind: 'athlete_memory_update',
-          expectedDocumentVersion: 1,
-          addedLines: [
-            '- Available Tue/Thu/Sat for running, 50 minutes per session',
-          ],
-        },
-      },
+      documentVersion: 2,
+      addedLines: [
+        '- Available Tue/Thu/Sat for running, 50 minutes per session',
+      ],
     });
-    expect(save).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(pending.items).toHaveLength(0);
   });
 
   it('E07: updating core fitness threshold (FTP 240W -> 260W) is globally reachable in any skill and stages Tier-1 proposal without writing DB', async () => {
     // Reachable even under schedule-management or readiness-check (NOT locked to metric-explainer)
-    for (const skillName of ['schedule-management', 'readiness-check', 'plan-builder']) {
+    for (const skillName of [
+      'schedule-management',
+      'readiness-check',
+      'plan-builder',
+    ]) {
       const scoped = scopeToolsByActiveSkill(
         [...COACH_TOOL_DEFINITIONS],
         getCoachSkillByName(skillName),
       );
-      expect(scoped.some((t) => t.name === 'metric.propose_mutation')).toBe(true);
+      expect(scoped.some((t) => t.name === 'metric.propose_mutation')).toBe(
+        true,
+      );
     }
 
     const pending = makePendingProposalsMock();
@@ -599,9 +660,27 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
 
   it('E10: batch postpone moves only PLANNED workouts and protects DONE/activity-linked workouts', () => {
     const courses = [
-      { id: 'w-tue-done', revision: 1, date: '2026-12-08', sportType: 'RUN', mutable: false },
-      { id: 'w-thu-planned', revision: 1, date: '2026-12-10', sportType: 'RUN', mutable: true },
-      { id: 'w-sat-planned', revision: 1, date: '2026-12-12', sportType: 'RUN', mutable: true },
+      {
+        id: 'w-tue-done',
+        revision: 1,
+        date: '2026-12-08',
+        sportType: 'RUN',
+        mutable: false,
+      },
+      {
+        id: 'w-thu-planned',
+        revision: 1,
+        date: '2026-12-10',
+        sportType: 'RUN',
+        mutable: true,
+      },
+      {
+        id: 'w-sat-planned',
+        revision: 1,
+        date: '2026-12-12',
+        sportType: 'RUN',
+        mutable: true,
+      },
     ];
     const prepared = prepareCalendarDraftOperation(
       courses,
@@ -628,8 +707,14 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     expect(movedIds).toEqual(['w-thu-planned', 'w-sat-planned']);
     expect(movedIds).not.toContain('w-tue-done');
     expect(prepared.edits).toEqual([
-      expect.objectContaining({ workoutId: 'w-thu-planned', targetDate: '2026-12-11' }),
-      expect.objectContaining({ workoutId: 'w-sat-planned', targetDate: '2026-12-13' }),
+      expect.objectContaining({
+        workoutId: 'w-thu-planned',
+        targetDate: '2026-12-11',
+      }),
+      expect.objectContaining({
+        workoutId: 'w-sat-planned',
+        targetDate: '2026-12-13',
+      }),
     ]);
   });
 
@@ -640,7 +725,11 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
           kind: 'ADD',
           candidateKey: SAT_ADD_ID,
           targetDate: '2026-12-12',
-          workout: { sportType: 'RUN', name: '明日恢复跑', definition: ENDURANCE_40M },
+          workout: {
+            sportType: 'RUN',
+            name: '明日恢复跑',
+            definition: ENDURANCE_40M,
+          },
         },
       ]),
       revision: 4,
@@ -701,7 +790,10 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       draftId: 'draft-1',
       revision: 2,
     });
-    expect(validation).toMatchObject({ ok: false, code: 'UI_CONFIRMATION_ONLY' });
+    expect(validation).toMatchObject({
+      ok: false,
+      code: 'UI_CONFIRMATION_ONLY',
+    });
 
     await expect(
       planCalendarEditTool.execute(ctx, {
@@ -715,7 +807,10 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     expect((ctx.calendarDrafts as any).confirm).not.toHaveBeenCalled();
 
     // System prompt enforces UI-only confirmation handoff without hardcoding English UI button labels
-    const prompt = buildCoachSystemPrompt('zh', getCoachSkillByName('schedule-management'));
+    const prompt = buildCoachSystemPrompt(
+      'zh',
+      getCoachSkillByName('schedule-management'),
+    );
     expect(prompt).toContain('UI-only confirmation rule');
     expect(prompt).toContain('confirmation bar below');
     expect(prompt).not.toContain('Confirm changes');
@@ -725,13 +820,25 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     const pending = makePendingProposalsMock();
     let currentDraft: CalendarWorkingDraft | null = null;
     const begin = jest.fn(async () => {
-      currentDraft = { ...makeDraft([]), id: 'auto-draft', revision: 1, stage: 'EDITING' };
+      currentDraft = {
+        ...makeDraft([]),
+        id: 'auto-draft',
+        revision: 1,
+        stage: 'EDITING',
+      };
       return currentDraft;
     });
-    const patch = jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => {
-      currentDraft = { ...makeDraft(edits), id: 'auto-draft', revision: 2, stage: 'EDITING' };
-      return currentDraft;
-    });
+    const patch = jest.fn(
+      async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => {
+        currentDraft = {
+          ...makeDraft(edits),
+          id: 'auto-draft',
+          revision: 2,
+          stage: 'EDITING',
+        };
+        return currentDraft;
+      },
+    );
     const review = jest.fn(async () => {
       currentDraft = { ...currentDraft!, revision: 3, stage: 'READY' };
       return currentDraft;
@@ -756,7 +863,9 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       }),
       planCalendarEditTool.execute(ctx, {
         action: 'EDIT',
-        edits: [{ kind: 'DELETE', workoutId: 'w-thu-tempo', expectedRevision: 1 }],
+        edits: [
+          { kind: 'DELETE', workoutId: 'w-thu-tempo', expectedRevision: 1 },
+        ],
       }),
     ]);
 
@@ -789,7 +898,12 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     });
     const readinessNames = readinessTools.map((t) => t.name);
     expect(readinessNames).toEqual(
-      expect.arrayContaining(['plan.schedule_view', 'plan.day_view', 'plan.calendar_edit', 'memory.propose_update']),
+      expect.arrayContaining([
+        'plan.schedule_view',
+        'plan.day_view',
+        'plan.calendar_edit',
+        'memory.propose_update',
+      ]),
     );
 
     const scheduleSkill = getCoachSkillByName('schedule-management')!;
@@ -797,11 +911,13 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     expect(scheduleSkill.suggestedTools).not.toContain('plan.by_id');
 
     const pending = makePendingProposalsMock();
-    const patch = jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => ({
-      ...makeDraft(edits),
-      stage: 'EDITING' as const,
-      revision: 3,
-    }));
+    const patch = jest.fn(
+      async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => ({
+        ...makeDraft(edits),
+        stage: 'EDITING' as const,
+        revision: 3,
+      }),
+    );
     const review = jest.fn(async () => ({
       ...makeDraft([]),
       stage: 'READY' as const,
@@ -811,7 +927,28 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       session: { user: { id: 'athlete-1' } },
       pendingProposals: pending.service,
       athleteMemoryDocuments: {
-        read: jest.fn(async () => ({ markdown: '# Athlete memory', timing: [], version: 2 })),
+        read: jest.fn(async () => ({
+          markdown: '# Athlete memory',
+          timing: [],
+          version: 2,
+        })),
+        save: jest.fn(
+          async ({
+            markdown,
+            expectedVersion,
+          }: {
+            markdown: string;
+            expectedVersion: number;
+          }) => ({
+            markdown,
+            version: expectedVersion + 1,
+            timing: [],
+            provenance: [],
+            updatedAt: new Date(),
+            userEditedAt: null,
+            userId: 'athlete-1',
+          }),
+        ),
       },
       planService: { getPrimaryPlanId: jest.fn(async () => 'plan-1') },
       calendarDrafts: {
@@ -821,7 +958,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       },
     } as unknown as AiToolContext;
 
-    const [memProposal, moved] = await Promise.all([
+    const [memResult, moved] = await Promise.all([
       memoryProposeUpdateTool.execute(ctx, {
         operation: 'UPDATE',
         summary: '记住周三固定不能练',
@@ -830,23 +967,39 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       }),
       planCalendarEditTool.execute(ctx, {
         action: 'EDIT',
-        edits: [{ kind: 'MOVE', workoutId: 'w-wed', expectedRevision: 1, targetDate: '2026-12-10' }],
+        edits: [
+          {
+            kind: 'MOVE',
+            workoutId: 'w-wed',
+            expectedRevision: 1,
+            targetDate: '2026-12-10',
+          },
+        ],
       }),
     ]);
 
-    expect(memProposal).toMatchObject({ kind: 'pending_entity_proposal', category: 'memory' });
+    expect(memResult).toMatchObject({
+      kind: 'athlete_memory_updated',
+      status: 'APPLIED',
+      category: 'memory',
+      documentVersion: 3,
+    });
+    expect(pending.items).toHaveLength(0);
     expect(moved.stage).toBe('READY');
     expect(patch).toHaveBeenCalledTimes(1);
   });
 
   it('T2-3: partial UPDATE preserves existing workout structure and contracts include stretching DSL + 4-line CRUD cheat sheet', async () => {
-    const existingText = 'warmup 10m pace 6:00-6:15\nwork 25m pace 5:15-5:25\ncooldown 10m';
+    const existingText =
+      'warmup 10m pace 6:00-6:15\nwork 25m pace 5:15-5:25\ncooldown 10m';
     const existingNotes = 'Keep cadence smooth around 180 spm';
-    const patch = jest.fn(async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => ({
-      ...makeDraft(edits),
-      stage: 'EDITING' as const,
-      revision: 3,
-    }));
+    const patch = jest.fn(
+      async (_u: string, _p: string, _d: string, _r: number, edits: any[]) => ({
+        ...makeDraft(edits),
+        stage: 'EDITING' as const,
+        revision: 3,
+      }),
+    );
     const review = jest.fn(async () => ({
       ...makeDraft([]),
       stage: 'READY' as const,
@@ -876,7 +1029,12 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
             sportType: 'RUN',
             name: '阈值跑 30m',
             notes: existingNotes,
-            definition: { kind: 'ENDURANCE', version: 1, source: 'TEXT', text: updatedText },
+            definition: {
+              kind: 'ENDURANCE',
+              version: 1,
+              source: 'TEXT',
+              text: updatedText,
+            },
           },
         },
       ],
@@ -885,30 +1043,71 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
       notes: existingNotes,
       definition: { text: expect.stringContaining('warmup 10m') },
     });
-    expect(patch.mock.calls[0][4][0].workout.definition.text).toContain('cooldown 10m');
+    expect(patch.mock.calls[0][4][0].workout.definition.text).toContain(
+      'cooldown 10m',
+    );
 
-    const schedulePrompt = buildCoachSystemPrompt('zh', getCoachSkillByName('schedule-management'));
-    expect(schedulePrompt).toContain('Partial UPDATE must preserve existing structure');
+    const schedulePrompt = buildCoachSystemPrompt(
+      'zh',
+      getCoachSkillByName('schedule-management'),
+    );
+    expect(schedulePrompt).toContain(
+      'Partial UPDATE must preserve existing structure',
+    );
     expect(schedulePrompt).toContain('Quick CRUD Reference');
     expect(schedulePrompt).toContain('swap 2 sessions');
-    expect(WORKOUT_DSL_CONTRACT_LINES.join('\n')).toContain('sportType: "STRETCHING"');
+    expect(WORKOUT_DSL_CONTRACT_LINES.join('\n')).toContain(
+      'sportType: "STRETCHING"',
+    );
   });
 
   it('T2-4: presentCard keeps background lookups silent during planning while honoring explicit presentCard:true', () => {
     const backgroundBlocks = buildCoachUiCardToolUseBlocks({
       tools: [],
       calls: [
-        { id: 'bg-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN' } },
-        { id: 'bg-races', name: 'competition.events.list', input: { startDate: '2026-12-09', endDate: '2026-12-31' } },
-        { id: 'bg-day', name: 'plan.day_view', input: { date: '2026-12-10', presentCard: false } },
+        {
+          id: 'bg-zones',
+          name: 'profile.zone_ranges',
+          input: { sportType: 'RUN' },
+        },
+        {
+          id: 'bg-races',
+          name: 'competition.events.list',
+          input: { startDate: '2026-12-09', endDate: '2026-12-31' },
+        },
+        {
+          id: 'bg-day',
+          name: 'plan.day_view',
+          input: { date: '2026-12-10', presentCard: false },
+        },
       ],
       results: [
-        { id: 'bg-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN' }, ok: true, output: { kind: 'profile_zone_ranges' } },
-        { id: 'bg-races', name: 'competition.events.list', input: { startDate: '2026-12-09', endDate: '2026-12-31' }, ok: true, output: { events: [] } },
-        { id: 'bg-day', name: 'plan.day_view', input: { date: '2026-12-10', presentCard: false }, ok: true, output: { kind: 'plan_day_view' } },
+        {
+          id: 'bg-zones',
+          name: 'profile.zone_ranges',
+          input: { sportType: 'RUN' },
+          ok: true,
+          output: { kind: 'profile_zone_ranges' },
+        },
+        {
+          id: 'bg-races',
+          name: 'competition.events.list',
+          input: { startDate: '2026-12-09', endDate: '2026-12-31' },
+          ok: true,
+          output: { events: [] },
+        },
+        {
+          id: 'bg-day',
+          name: 'plan.day_view',
+          input: { date: '2026-12-10', presentCard: false },
+          ok: true,
+          output: { kind: 'plan_day_view' },
+        },
       ],
     });
-    expect(backgroundBlocks.map((b) => (b.type === 'tool_use' ? b.name : ''))).toEqual([
+    expect(
+      backgroundBlocks.map((b) => (b.type === 'tool_use' ? b.name : '')),
+    ).toEqual([
       'profile.zone_ranges',
       'competition.events.list',
       'plan.day_view',
@@ -917,10 +1116,20 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     const explicitBlocks = buildCoachUiCardToolUseBlocks({
       tools: [],
       calls: [
-        { id: 'ui-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: true } },
+        {
+          id: 'ui-zones',
+          name: 'profile.zone_ranges',
+          input: { sportType: 'RUN', presentCard: true },
+        },
       ],
       results: [
-        { id: 'ui-zones', name: 'profile.zone_ranges', input: { sportType: 'RUN', presentCard: true }, ok: true, output: { kind: 'profile_zone_ranges' } },
+        {
+          id: 'ui-zones',
+          name: 'profile.zone_ranges',
+          input: { sportType: 'RUN', presentCard: true },
+          ok: true,
+          output: { kind: 'profile_zone_ranges' },
+        },
       ],
     });
     expect(explicitBlocks).toEqual([

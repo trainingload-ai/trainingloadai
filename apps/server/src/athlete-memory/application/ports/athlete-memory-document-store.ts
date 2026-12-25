@@ -37,8 +37,34 @@ export type ClearMemoryDocumentResult = {
   preference?: MemoryPreference;
 };
 
+export type DirectMemoryUpdateInput = {
+  userId: string;
+  operation: 'UPDATE' | 'FORGET';
+  summary: string;
+  section?: string | null;
+  addedLines?: string[];
+  removedLines?: string[];
+  afterMarkdown?: string;
+  sourceMessageId?: string | null;
+  sessionId?: string | null;
+  now?: Date;
+  maxAttempts?: number;
+};
+
+export type DirectMemoryUpdateResult = {
+  document: MemoryDocumentRecord;
+  applied: boolean;
+  noOp: boolean;
+  addedLines: string[];
+  removedLines: string[];
+  attempts: number;
+};
+
 export interface AthleteMemoryDocumentStore {
-  read(userId: string, tx?: Prisma.TransactionClient): Promise<MemoryDocumentRecord>;
+  read(
+    userId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<MemoryDocumentRecord>;
   isEnabled?(userId: string, tx?: Prisma.TransactionClient): Promise<boolean>;
   clear(
     userId: string,
@@ -70,6 +96,9 @@ export interface AthleteMemoryDocumentStore {
     },
     tx?: Prisma.TransactionClient,
   ): Promise<MemoryDocumentRecord>;
+  applyDirectUpdate?(
+    input: DirectMemoryUpdateInput,
+  ): Promise<DirectMemoryUpdateResult>;
   apply(
     input: MemoryDocumentUpdate & {
       userId: string;

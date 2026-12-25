@@ -116,7 +116,11 @@ describe("course draft query lifecycle", () => {
       data: { toolName: "memory_propose_update", status: "completed" },
     });
     await vi.advanceTimersByTimeAsync(1000);
-    expect(invalidate).toHaveBeenCalledTimes(3);
+    expect(invalidate).toHaveBeenCalledTimes(4);
+    expect(invalidate).toHaveBeenCalledWith(
+      { queryKey: ["athlete-memory", "document"] },
+      { cancelRefetch: true },
+    );
     invalidate.mockClear();
 
     expect(refresh.finishIfDirty()).toBe(true);

@@ -1,8 +1,14 @@
 import { fork, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
-import { PrismaClient } from '@prisma/client';
-import { PrismaAthleteMemoryDocumentStore } from './prisma-athlete-memory-document.store';
+import { CoachDecisionState, PrismaClient } from '@prisma/client';
+import {
+  DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+  hasExplicitMemoryProposalForSourceMessage,
+  PrismaAthleteMemoryDocumentStore,
+} from './prisma-athlete-memory-document.store';
 import { AthleteMemoryDocumentService } from '../../application/athlete-memory-document.service';
+import { CoachMemoryExtractionEnqueuer } from '@/api/ai/memory/coach-memory-extraction-enqueuer.service';
+import { CoachPendingProposalService } from '@/api/ai/coach-pending-proposal.service';
 
 // The shared helper runs the real complete Core migration chain on an isolated PostgreSQL engine.
 describe('Current athlete.md persistence', () => {
@@ -38,6 +44,13 @@ describe('Current athlete.md persistence', () => {
       prisma as never,
       {
         isEnabled: async () => enabled,
+        isAccountDeletionPending: async (uid: string, tx?: any) => {
+          const row = await (tx ?? prisma).t_user.findUnique({
+            where: { id: uid },
+            select: { accountDeletionRequestedAt: true },
+          });
+          return !row || Boolean(row.accountDeletionRequestedAt);
+        },
         set: async (_userId: string, nextEnabled: boolean) => {
           enabled = nextEnabled;
           return {
@@ -631,9 +644,7 @@ describe('Current athlete.md persistence', () => {
       data: {
         version: 6,
         markdown: '# Athlete memory\n\n## Recent context\n- Foot pain',
-        timing: [
-          { text: '- Foot pain', reviewAfter: '2026-12-13T10:02:00Z' },
-        ],
+        timing: [{ text: '- Foot pain', reviewAfter: '2026-12-13T10:02:00Z' }],
       },
     });
     const reviewConflict = await service
@@ -677,9 +688,10 @@ describe('Current athlete.md persistence', () => {
     });
     expect(skipped).toEqual({ applied: false });
     expect((await service.read('athlete')).markdown).toBe('');
-    const skippedJob = await prisma.aiCoachMemoryExtractionJob.findUniqueOrThrow(
-      { where: { id: sourceExplicit.jobId } },
-    );
+    const skippedJob =
+      await prisma.aiCoachMemoryExtractionJob.findUniqueOrThrow({
+        where: { id: sourceExplicit.jobId },
+      });
     expect(skippedJob.decisionJson).toMatchObject({
       operation: 'SKIPPED_EXPLICIT_PROPOSAL',
       sourceMessageId: 'msg-explicit',
@@ -792,5 +804,375 @@ describe('Current athlete.md persistence', () => {
       timing: [{ text: '- new', validUntil }],
     });
     await expect(commit()).rejects.toThrow(/version conflict/);
+  });
+
+  it('auto-maintains athlete.md directly across turns, deduplicates same-turn extraction, allows next-turn extraction, and stays idempotent on no-op', async () => {
+    const userId = 'athlete';
+    await prisma.aiCoachSession.create({
+      data: { userId, id: 'session-direct' },
+    });
+    await prisma.aiCoachMessage.create({
+      data: {
+        id: 'turn-1-msg',
+        userId,
+        sessionId: 'session-direct',
+        role: 'USER',
+        content: 'Remember I cannot train on Wednesdays',
+        sequence: 1,
+      },
+    });
+    await prisma.aiCoachMemoryExtractionJob.create({
+      data: {
+        id: 'job-turn-1',
+        userId,
+        sessionId: 'session-direct',
+        sourceMessageId: 'turn-1-msg',
+        policyVersion: 'athlete-document-v1',
+        status: 'PENDING',
+      },
+    });
+
+    // Turn 1: direct write updates athlete.md immediately and skips same-turn background job
+    const turn1 = await service.applyDirectUpdate({
+      userId,
+      operation: 'UPDATE',
+      summary: 'No Wednesday training',
+      section: 'Preferences and regular constraints',
+      addedLines: ['Cannot train on Wednesdays'],
+      sourceMessageId: 'turn-1-msg',
+      sessionId: 'session-direct',
+    });
+    expect(turn1).toMatchObject({
+      applied: true,
+      noOp: false,
+      attempts: 1,
+      addedLines: ['- Cannot train on Wednesdays'],
+    });
+    expect(turn1.document.version).toBe(2);
+    expect(turn1.document.markdown).toContain('- Cannot train on Wednesdays');
+
+    // Zero PROPOSED ENTITY_ATHLETE_MEMORY_UPDATE decisions created
+    const memoryDecisions = await prisma.coachDecision.count({
+      where: { decisionType: 'ENTITY_ATHLETE_MEMORY_UPDATE' },
+    });
+    expect(memoryDecisions).toBe(0);
+
+    // Existing PENDING job for turn-1 is marked SUCCEEDED/skipped
+    const turn1Job = await prisma.aiCoachMemoryExtractionJob.findUnique({
+      where: { id: 'job-turn-1' },
+    });
+    expect(turn1Job?.status).toBe('SUCCEEDED');
+    expect(turn1Job?.decisionJson).toMatchObject({
+      operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+      reason: 'DIRECT_MEMORY_UPDATE',
+      sourceMessageId: 'turn-1-msg',
+    });
+
+    // Durable marker exists so even a late enqueue or worker apply for turn-1 is skipped
+    const marker = await prisma.aiCoachMemoryExtractionJob.findUnique({
+      where: {
+        sourceMessageId_policyVersion: {
+          sourceMessageId: 'turn-1-msg',
+          policyVersion: DIRECT_MEMORY_UPDATE_POLICY_VERSION,
+        },
+      },
+    });
+    expect(marker?.status).toBe('SUCCEEDED');
+    await expect(
+      hasExplicitMemoryProposalForSourceMessage(prisma, userId, 'turn-1-msg'),
+    ).resolves.toBe(true);
+
+    const enqueuer = new CoachMemoryExtractionEnqueuer(
+      { isEnabled: async () => true } as never,
+      { isGranted: async () => true } as never,
+    );
+    const lateEnqueue = await prisma.$transaction((tx) =>
+      enqueuer.enqueueEligibleMessage({
+        tx,
+        userId,
+        sessionId: 'session-direct',
+        sourceMessageId: 'turn-1-msg',
+        content: 'Remember I cannot train on Wednesdays',
+        policyVersion: 'athlete-document-v1:late',
+      }),
+    );
+    expect(lateEnqueue).toBeNull();
+
+    // Idempotent repeat of same fact does NOT increment version
+    const repeat = await service.applyDirectUpdate({
+      userId,
+      operation: 'UPDATE',
+      summary: 'No Wednesday training',
+      section: 'Preferences and regular constraints',
+      addedLines: ['Cannot train on Wednesdays'],
+      sourceMessageId: 'turn-1-msg',
+    });
+    expect(repeat).toMatchObject({
+      applied: false,
+      noOp: true,
+      addedLines: [],
+      removedLines: [],
+    });
+    expect(repeat.document.version).toBe(2);
+
+    // Turn 2 (different sourceMessageId): normal background enqueue & apply STILL works
+    await prisma.aiCoachMessage.create({
+      data: {
+        id: 'turn-2-msg',
+        userId,
+        sessionId: 'session-direct',
+        role: 'USER',
+        content: 'I also prefer morning runs',
+        sequence: 2,
+      },
+    });
+    const turn2Enqueued = await prisma.$transaction((tx) =>
+      enqueuer.enqueueEligibleMessage({
+        tx,
+        userId,
+        sessionId: 'session-direct',
+        sourceMessageId: 'turn-2-msg',
+        content: 'I also prefer morning runs',
+      }),
+    );
+    expect(turn2Enqueued?.id).toBeTruthy();
+    await prisma.aiCoachMemoryExtractionJob.update({
+      where: { id: turn2Enqueued!.id },
+      data: {
+        status: 'RUNNING',
+        leaseOwner: 'worker-turn-2',
+        leaseExpiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const turn2Applied = await apply({
+      userId,
+      jobId: turn2Enqueued!.id,
+      sourceMessageId: 'turn-2-msg',
+      leaseOwner: 'worker-turn-2',
+      model: 'fixture',
+      expectedVersion: 2,
+      markdown: `${turn1.document.markdown}\n- Prefers morning runs`,
+      timing: [],
+    });
+    expect(turn2Applied.applied).toBe(true);
+    expect((await service.read(userId)).version).toBe(3);
+
+    // Turn 3: subsequent direct update cleanly merges on top of version 3 without conflict
+    const turn3 = await service.applyDirectUpdate({
+      userId,
+      operation: 'UPDATE',
+      summary: 'Add sub-90 half marathon goal',
+      section: 'Current goals',
+      addedLines: ['Target sub-1:30 half marathon in spring'],
+    });
+    expect(turn3.applied).toBe(true);
+    expect(turn3.document.version).toBe(4);
+    expect(turn3.document.markdown).toContain('- Cannot train on Wednesdays');
+    expect(turn3.document.markdown).toContain('- Prefers morning runs');
+    expect(turn3.document.markdown).toContain(
+      '- Target sub-1:30 half marathon in spring',
+    );
+  });
+
+  it('retries applyDirectUpdate on concurrent version conflict and enforces disabled & pending account deletion guards', async () => {
+    const userId = 'athlete';
+    await service.save({
+      userId,
+      expectedVersion: 1,
+      markdown:
+        '# Athlete memory\n\n## Preferences and regular constraints\n- Existing line',
+    });
+
+    // Simulate one transient version conflict before succeeding on attempt 2
+    const origTx = prisma.$transaction.bind(prisma);
+    let injectedConflict = false;
+    const txSpy = jest.spyOn(prisma, '$transaction').mockImplementation((async (
+      fn: any,
+      opts?: any,
+    ) => {
+      if (!injectedConflict) {
+        injectedConflict = true;
+        // Advance version concurrently to simulate background extraction racing
+        await prisma.athleteMemoryDocument.update({
+          where: { userId },
+          data: {
+            markdown:
+              '# Athlete memory\n\n## Preferences and regular constraints\n- Existing line\n- Background fact',
+            version: { increment: 1 },
+          },
+        });
+        const err: any = new Error('Simulated serialization conflict');
+        err.code = 'P2034';
+        throw err;
+      }
+      return origTx(fn, opts);
+    }) as never);
+
+    try {
+      const merged = await service.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Add hill allergy',
+        section: 'Preferences and regular constraints',
+        addedLines: ['Avoids steep downhill reps'],
+      });
+      expect(merged.applied).toBe(true);
+      expect(merged.attempts).toBe(2);
+      expect(merged.document.version).toBe(4);
+      expect(merged.document.markdown).toContain('- Background fact');
+      expect(merged.document.markdown).toContain(
+        '- Avoids steep downhill reps',
+      );
+    } finally {
+      txSpy.mockRestore();
+    }
+
+    // Memory disabled blocks direct write
+    enabled = false;
+    await expect(
+      service.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Blocked while disabled',
+        addedLines: ['Should not write'],
+      }),
+    ).rejects.toThrow(/disabled/i);
+    enabled = true;
+
+    // Pending account deletion blocks direct write
+    await prisma.t_user.update({
+      where: { id: userId },
+      data: { accountDeletionRequestedAt: new Date() },
+    });
+    await expect(
+      service.applyDirectUpdate({
+        userId,
+        operation: 'UPDATE',
+        summary: 'Blocked during deletion',
+        addedLines: ['Should not write'],
+      }),
+    ).rejects.toThrow(/deletion/i);
+  });
+
+  it('excludes legacy PROPOSED ENTITY_ATHLETE_MEMORY_UPDATE from listPending and retires it safely on mixed confirmProposals', async () => {
+    const userId = 'athlete';
+    const plan = await prisma.plan.create({
+      data: {
+        userId,
+        title: 'Primary Plan',
+        status: 'ACTIVE',
+        startDate: new Date('2026-12-01T00:00:00.000Z'),
+      },
+    });
+    const context = await prisma.coachContext.create({
+      data: { userId, planId: plan.id, status: 'ACTIVE' },
+    });
+    const thread = await prisma.coachThread.create({
+      data: { contextId: context.id, kind: 'MAIN', status: 'OPEN' },
+    });
+    const branch = await prisma.coachBranch.create({
+      data: {
+        threadId: thread.id,
+        contextId: context.id,
+        status: 'OPEN',
+        baseEventSeq: 0,
+        openedBy: userId,
+        openReason: 'entity_proposals',
+      },
+    });
+
+    const legacyMemory = await prisma.coachDecision.create({
+      data: {
+        branchId: branch.id,
+        contextId: context.id,
+        state: CoachDecisionState.PROPOSED,
+        riskTier: 'HIGH',
+        decisionType: 'ENTITY_ATHLETE_MEMORY_UPDATE',
+        payload: {
+          summary: 'Stale legacy memory proposal',
+          payload: {
+            kind: 'athlete_memory_update',
+            operation: 'UPDATE',
+            summary: 'Stale legacy memory proposal',
+            expectedDocumentVersion: 1,
+            beforeMarkdown: '',
+            afterMarkdown: '- Stale fact',
+            addedLines: ['- Stale fact'],
+            removedLines: [],
+          },
+        },
+        createdBy: userId,
+      },
+    });
+    const validMarker = await prisma.coachDecision.create({
+      data: {
+        branchId: branch.id,
+        contextId: context.id,
+        state: CoachDecisionState.PROPOSED,
+        riskTier: 'HIGH',
+        decisionType: 'ENTITY_DAY_MARKER_UPDATE',
+        payload: {
+          summary: 'Mark Dec 28 as REST',
+          payload: {
+            kind: 'day_marker_update',
+            dates: ['2026-12-28'],
+            type: 'REST',
+            note: 'Planned recovery',
+          },
+        },
+        createdBy: userId,
+      },
+    });
+
+    const pendingService = new CoachPendingProposalService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      service,
+    );
+
+    // Read-only listPending strictly excludes legacy memory proposal while keeping validMarker
+    const pending = await pendingService.listPending(userId);
+    expect(pending.map((item) => item.id)).toEqual([validMarker.id]);
+    // Still untouched in DB (listPending has zero side effects)
+    expect(
+      (
+        await prisma.coachDecision.findUnique({
+          where: { id: legacyMemory.id },
+        })
+      )?.state,
+    ).toBe(CoachDecisionState.PROPOSED);
+
+    // Mixed batch confirm from an older client retires legacy memory without VERSION_CONFLICT
+    // and applies the valid day marker proposal cleanly
+    const confirmed = await pendingService.confirmProposals(userId, [
+      legacyMemory.id,
+      validMarker.id,
+    ]);
+    expect(confirmed.failed).toEqual([]);
+    expect(confirmed.appliedIds).toEqual([legacyMemory.id, validMarker.id]);
+    expect(
+      (
+        await prisma.coachDecision.findUnique({
+          where: { id: legacyMemory.id },
+        })
+      )?.state,
+    ).toBe(CoachDecisionState.SUPERSEDED);
+    expect(
+      (await prisma.coachDecision.findUnique({ where: { id: validMarker.id } }))
+        ?.state,
+    ).toBe(CoachDecisionState.APPLIED);
+    const markerRow = await prisma.calendarDayMarker.findUnique({
+      where: {
+        userId_date: {
+          userId,
+          date: new Date('2026-12-28T00:00:00.000Z'),
+        },
+      },
+    });
+    expect(markerRow?.type).toBe('REST');
   });
 });

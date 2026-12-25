@@ -59,9 +59,7 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
     });
 
     expect(
-      rawSqlCalls.some((call) =>
-        /t_user.*FOR\s+UPDATE/i.test(call.sql),
-      ),
+      rawSqlCalls.some((call) => /t_user.*FOR\s+UPDATE/i.test(call.sql)),
     ).toBe(false);
     expect(
       rawSqlCalls.some(
@@ -95,7 +93,10 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
       updateMany: jest.fn(async () => ({ count: 3 })),
     };
     const service = new PlanActivityLinkService({} as never, links, workouts);
-    await service.unlinkHiddenActivitiesInTransaction([30, 10, 20, 10], {} as never);
+    await service.unlinkHiddenActivitiesInTransaction(
+      [30, 10, 20, 10],
+      {} as never,
+    );
 
     expect(lockedActivities).toEqual([10, 20, 30]);
     expect(lockedWorkouts).toEqual(['w-a', 'w-b', 'w-c']);
@@ -158,15 +159,16 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
         return 1;
       }),
       coachDecision: {
-        findFirst: jest.fn(async ({ where }: any) =>
-          stored.find(
-            (r) =>
-              r.id === where.id &&
-              (!where.state || r.state === where.state),
-          ) ?? null,
+        findFirst: jest.fn(
+          async ({ where }: any) =>
+            stored.find(
+              (r) =>
+                r.id === where.id && (!where.state || r.state === where.state),
+            ) ?? null,
         ),
-        findUnique: jest.fn(async ({ where }: any) =>
-          stored.find((r) => r.id === where.id) ?? null,
+        findUnique: jest.fn(
+          async ({ where }: any) =>
+            stored.find((r) => r.id === where.id) ?? null,
         ),
         findMany: jest.fn(async () => stored),
         updateMany: jest.fn(async ({ where, data }: any) => {
@@ -212,17 +214,18 @@ describe('Deadlock & concurrency guards (Phase A regressions)', () => {
       'prop-marker-1',
     ]);
     expect(res.appliedIds).toEqual(['prop-mem-1', 'prop-marker-1']);
-    expect(memoryDocuments.save).toHaveBeenCalledWith(
-      { userId: 'u-1', markdown: 'new', expectedVersion: 3 },
-      { tx, preserveProvenance: true },
-    );
-    expect(memoryDocuments.notifyChanged).toHaveBeenCalledWith('u-1', 'CORRECTED');
+    expect(res.failed).toEqual([]);
+    expect(stored[0].state).toBe(CoachDecisionState.SUPERSEDED);
+    expect(memoryDocuments.save).not.toHaveBeenCalled();
+    expect(memoryDocuments.notifyChanged).not.toHaveBeenCalled();
     expect(upsertedDates).toEqual(['2026-12-12', '2026-12-14', '2026-12-15']);
 
     lockKeys.length = 0;
     await service.withdrawProposal('u-1', 'prop-mem-1');
     await service.discardAll('u-1', ['prop-mem-1', 'prop-marker-1']);
-    expect(lockKeys.filter((k) => k === 'u-1').length).toBeGreaterThanOrEqual(2);
+    expect(lockKeys.filter((k) => k === 'u-1').length).toBeGreaterThanOrEqual(
+      2,
+    );
   });
 
   it('PlanCalendarDraftService.current avoids Serializable write transaction when no edits are expired', async () => {

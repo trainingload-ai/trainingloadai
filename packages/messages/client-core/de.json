@@ -7735,7 +7735,14 @@
       "retryLastRequest": "Letzte Anfrage wiederholen",
       "staleFollowupConfirmTitle": "Ausstehende Änderungen ohne letzte Anfrage anwenden?",
       "staleFollowupConfirmDescription": "Deine letzte Nachricht ist fehlgeschlagen oder wurde unterbrochen, sodass diese ausstehenden Änderungen diese Anpassung nicht enthalten. Wiederhole zuerst deine letzte Anfrage oder wende die vorhandenen Änderungen an.",
-      "confirmExistingChangesAnyway": "Vorhandene Änderungen anwenden"
+      "confirmExistingChangesAnyway": "Vorhandene Änderungen anwenden",
+      "proposalVersionConflict": "Der zugrunde liegende Eintrag wurde vor der Bestätigung geändert. Die Liste der ausstehenden Änderungen wurde aktualisiert – bitte prüfen und erneut versuchen.",
+      "proposalAlreadyApplied": "Diese Änderung wurde bereits angewendet. Die Liste der ausstehenden Änderungen wurde aktualisiert.",
+      "proposalAlreadyRejected": "Diese Änderung wurde bereits zurückgezogen oder verworfen. Die Liste der ausstehenden Änderungen wurde aktualisiert.",
+      "proposalAlreadySuperseded": "Diese Änderung wurde durch eine neuere Aktualisierung ersetzt. Die Liste der ausstehenden Änderungen wurde aktualisiert.",
+      "proposalTargetWorkoutConflict": "Mit diesem Training ist bereits eine andere Aktivität verknüpft. Wähle eine aus und ziehe die andere vor der Bestätigung zurück.",
+      "proposalNotFound": "Diese ausstehende Änderung ist nicht mehr verfügbar. Die Liste wurde aktualisiert.",
+      "proposalApplyFailed": "Diese Änderung konnte derzeit nicht angewendet werden. Die Liste der ausstehenden Änderungen wurde aktualisiert – bitte prüfen und erneut versuchen."
     }
   },
   "RollingPlan": {

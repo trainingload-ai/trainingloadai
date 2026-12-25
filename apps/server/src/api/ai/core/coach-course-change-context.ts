@@ -31,20 +31,11 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
   // Independent workout drafts and legacy multi-plan branching decisions are
   // retired under single primary plan mode; read only the active draft and
   // pending entity proposals.
-  const [calendar, entityProposals, memoryEnabled] = await Promise.allSettled([
+  const [calendar, entityProposals] = await Promise.allSettled([
     calendarRead,
     (async () => {
       if (!ctx.pendingProposals?.listPending) return [];
       return ctx.pendingProposals.listPending(userId);
-    })(),
-    (async () => {
-      if (typeof ctx.athleteMemoryPreferences?.isEnabled === 'function') {
-        return ctx.athleteMemoryPreferences.isEnabled(userId);
-      }
-      if (typeof ctx.athleteMemoryDocuments?.isEnabled === 'function') {
-        return ctx.athleteMemoryDocuments.isEnabled(userId);
-      }
-      return true;
     })(),
   ]);
   const unavailable = [
@@ -53,8 +44,6 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
       ? ['pendingEntityProposals']
       : []),
   ];
-  const canExposeMemoryProposals =
-    memoryEnabled.status === 'fulfilled' ? memoryEnabled.value : false;
   const draft = calendar.status === 'fulfilled' ? calendar.value.draft : null;
   const pendingDraft =
     draft &&
@@ -123,12 +112,17 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
               : [];
             return {
               kind:
-                edit.kind === 'UPDATE' && edit.intent === 'MOVE' && !edit.workout
+                edit.kind === 'UPDATE' &&
+                edit.intent === 'MOVE' &&
+                !edit.workout
                   ? 'MOVE'
                   : edit.kind,
               itemId,
               ...(edit.kind === 'ADD'
-                ? { draftItemId: edit.candidateKey, candidateKey: edit.candidateKey }
+                ? {
+                    draftItemId: edit.candidateKey,
+                    candidateKey: edit.candidateKey,
+                  }
                 : { workoutId: edit.workoutId }),
               ...(name ? { name: name.slice(0, 160) } : {}),
               ...(sportType ? { sportType } : {}),
@@ -156,28 +150,15 @@ export async function readCurrentCourseChanges(ctx: AiToolContext) {
         ? entityProposals.value
             .filter(
               (item) =>
-                canExposeMemoryProposals ||
-                (item.category !== 'memory' &&
-                  item.payload.kind !== 'athlete_memory_update'),
+                item.category !== 'memory' &&
+                item.payload.kind !== 'athlete_memory_update',
             )
             .slice(0, 40)
             .map((item) => ({
               id: item.id,
               category: item.category,
               summary: item.summary,
-              payload:
-                item.payload.kind === 'athlete_memory_update'
-                  ? {
-                      kind: item.payload.kind,
-                      operation: item.payload.operation,
-                      summary: item.payload.summary,
-                      section: item.payload.section ?? null,
-                      expectedDocumentVersion:
-                        item.payload.expectedDocumentVersion,
-                      addedLines: item.payload.addedLines,
-                      removedLines: item.payload.removedLines,
-                    }
-                  : item.payload,
+              payload: item.payload,
             }))
         : [],
   };

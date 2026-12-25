@@ -8353,7 +8353,14 @@
       "retryLastRequest": "Retry last request",
       "staleFollowupConfirmTitle": "Apply pending changes without your latest request?",
       "staleFollowupConfirmDescription": "Your latest message failed or was interrupted, so these pending changes do not include that adjustment. Retry your last request first, or confirm to apply the existing pending changes.",
-      "confirmExistingChangesAnyway": "Apply existing changes"
+      "confirmExistingChangesAnyway": "Apply existing changes",
+      "proposalVersionConflict": "The underlying record changed before confirmation. The pending list has been refreshed—please review and try again.",
+      "proposalAlreadyApplied": "This change was already applied. The pending list has been refreshed.",
+      "proposalAlreadyRejected": "This change was already withdrawn or discarded. The pending list has been refreshed.",
+      "proposalAlreadySuperseded": "This change was replaced by a newer update. The pending list has been refreshed.",
+      "proposalTargetWorkoutConflict": "Another activity is already linked to this workout. Choose one and withdraw the other before confirming.",
+      "proposalNotFound": "This pending change is no longer available. The pending list has been refreshed.",
+      "proposalApplyFailed": "This change could not be applied right now. The pending list has been refreshed—please review and try again."
     }
   },
   "RollingPlan": {

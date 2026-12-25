@@ -7735,7 +7735,14 @@
       "retryLastRequest": "Riprova ultima richiesta",
       "staleFollowupConfirmTitle": "Applicare le modifiche in sospeso senza la tua ultima richiesta?",
       "staleFollowupConfirmDescription": "Il tuo ultimo messaggio non è riuscito o è stato interrotto, quindi queste modifiche in sospeso non includono tale aggiornamento. Riprova prima la tua ultima richiesta oppure conferma per applicare le modifiche esistenti.",
-      "confirmExistingChangesAnyway": "Applica modifiche esistenti"
+      "confirmExistingChangesAnyway": "Applica modifiche esistenti",
+      "proposalVersionConflict": "Il record sottostante è cambiato prima della conferma. L’elenco in sospeso è stato aggiornato: verifica e riprova.",
+      "proposalAlreadyApplied": "Questa modifica è già stata applicata. L’elenco in sospeso è stato aggiornato.",
+      "proposalAlreadyRejected": "Questa modifica è già stata ritirata o scartata. L’elenco in sospeso è stato aggiornato.",
+      "proposalAlreadySuperseded": "Questa modifica è stata sostituita da un aggiornamento più recente. L’elenco in sospeso è stato aggiornato.",
+      "proposalTargetWorkoutConflict": "Un’altra attività è già collegata a questo allenamento. Scegline una e ritira l’altra prima di confermare.",
+      "proposalNotFound": "Questa modifica in sospeso non è più disponibile. L’elenco è stato aggiornato.",
+      "proposalApplyFailed": "Impossibile applicare questa modifica in questo momento. L’elenco in sospeso è stato aggiornato: verifica e riprova."
     }
   },
   "RollingPlan": {

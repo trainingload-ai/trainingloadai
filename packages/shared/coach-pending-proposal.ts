@@ -36,6 +36,34 @@ export const ALL_ENTITY_PROPOSAL_DECISION_TYPES: string[] = [
   COACH_ACTIVITY_PLAN_UNLINK_DECISION_TYPE,
 ];
 
+/**
+ * Active Tier-1 entity proposal types that require UI confirmation.
+ * Athlete memory (`ENTITY_ATHLETE_MEMORY_UPDATE`) is auto-maintained directly
+ * and intentionally excluded from pending confirmation queries.
+ */
+export const CONFIRMABLE_ENTITY_PROPOSAL_DECISION_TYPES: string[] = [
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.metrics,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.competitions,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.activities,
+  COACH_ACTIVITY_PLAN_LINK_DECISION_TYPE,
+  COACH_ACTIVITY_PLAN_UNLINK_DECISION_TYPE,
+];
+
+export function isLegacyMemoryEntityProposal(
+  proposal:
+    | Pick<CoachPendingEntityProposal, "category" | "decisionType" | "payload">
+    | null
+    | undefined,
+): boolean {
+  if (!proposal) return false;
+  return (
+    proposal.category === "memory" ||
+    proposal.decisionType === COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory ||
+    proposal.payload?.kind === "athlete_memory_update"
+  );
+}
+
 const DECISION_TYPE_TO_CATEGORY = new Map<string, PendingProposalCategory>([
   ...(
     Object.entries(COACH_ENTITY_PROPOSAL_DECISION_TYPES) as Array<
@@ -680,4 +708,189 @@ export function pendingEntityProposalFingerprint(
     summary: proposal.summary,
     payload: proposal.payload,
   });
+}
+
+export type PendingEntityProposalFailureItem =
+  ConfirmPendingEntityProposalsResponse["failed"][number];
+
+export type PendingEntityProposalErrorKind =
+  | "version_conflict"
+  | "already_applied"
+  | "already_rejected"
+  | "already_superseded"
+  | "target_workout_conflict"
+  | "not_found"
+  | "proposal_failed";
+
+export type ClassifiedPendingEntityProposalError = {
+  kind: PendingEntityProposalErrorKind;
+  code?: string;
+  category?: PendingProposalCategory;
+  serverMessage?: string;
+  shouldRefresh: boolean;
+  shouldExpand: boolean;
+};
+
+type PendingEntityProposalErrorLike = {
+  code?: unknown;
+  errorCode?: unknown;
+  category?: unknown;
+  message?: unknown;
+  status?: unknown;
+  failed?: ReadonlyArray<{
+    id?: unknown;
+    category?: unknown;
+    code?: unknown;
+    message?: unknown;
+  }>;
+  data?: unknown;
+};
+
+function readFailureList(
+  error: PendingEntityProposalErrorLike,
+): ReadonlyArray<{
+  category?: PendingProposalCategory;
+  code?: string;
+  message?: string;
+}> {
+  const rawList = Array.isArray(error.failed)
+    ? error.failed
+    : error.data &&
+        typeof error.data === "object" &&
+        Array.isArray((error.data as { failed?: unknown }).failed)
+      ? ((error.data as { failed: unknown[] }).failed as Array<
+          Record<string, unknown>
+        >)
+      : [];
+  return rawList
+    .filter((item): item is Record<string, unknown> =>
+      Boolean(item && typeof item === "object"),
+    )
+    .map((item) => ({
+      category:
+        typeof item.category === "string" &&
+        (PENDING_PROPOSAL_CATEGORIES as readonly string[]).includes(
+          item.category,
+        )
+          ? (item.category as PendingProposalCategory)
+          : undefined,
+      code: typeof item.code === "string" ? item.code.trim() : undefined,
+      message:
+        typeof item.message === "string" ? item.message.trim() : undefined,
+    }));
+}
+
+/**
+ * Classifies structured failures from `/ai/coach/pending-proposals/*` so UI
+ * surfaces never conflate entity proposal conflicts/status changes with
+ * calendar working draft update failures.
+ */
+export function classifyPendingEntityProposalError(
+  error: PendingEntityProposalErrorLike | null | undefined,
+  options?: { isEntityProposalContext?: boolean },
+): ClassifiedPendingEntityProposalError | null {
+  if (!error || typeof error !== "object") return null;
+  const failures = readFailureList(error);
+  const firstFailed = failures[0];
+  const rawCode =
+    firstFailed?.code ||
+    (typeof error.code === "string" ? error.code.trim() : "") ||
+    (typeof error.errorCode === "string" ? error.errorCode.trim() : "");
+  const code = rawCode.toUpperCase();
+  const category =
+    firstFailed?.category ??
+    (typeof error.category === "string" &&
+    (PENDING_PROPOSAL_CATEGORIES as readonly string[]).includes(error.category)
+      ? (error.category as PendingProposalCategory)
+      : undefined);
+  const serverMessage =
+    firstFailed?.message ||
+    (typeof error.message === "string" ? error.message.trim() : undefined);
+
+  if (
+    code === "VERSION_CONFLICT" ||
+    code === "REFERENCE_CONFLICT" ||
+    code === "MEMORY_DOCUMENT_CONFLICT" ||
+    code === "MEMORY_DOCUMENT_CONFLICT_REFRESHED" ||
+    code === "CONFLICT"
+  ) {
+    return {
+      kind: "version_conflict",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: true,
+    };
+  }
+  if (code === "ALREADY_APPLIED") {
+    return {
+      kind: "already_applied",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (code === "ALREADY_REJECTED") {
+    return {
+      kind: "already_rejected",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (code === "ALREADY_SUPERSEDED") {
+    return {
+      kind: "already_superseded",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (code === "TARGET_WORKOUT_CONFLICT") {
+    return {
+      kind: "target_workout_conflict",
+      code,
+      category: category ?? "activities",
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: true,
+    };
+  }
+  if (
+    code === "NOT_FOUND" ||
+    (options?.isEntityProposalContext && error.status === 404)
+  ) {
+    return {
+      kind: "not_found",
+      code: code || "NOT_FOUND",
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (
+    failures.length > 0 ||
+    code === "APPLY_FAILED" ||
+    code === "INVALID_PROPOSAL" ||
+    code === "INVALID_PROPOSAL_IDS" ||
+    options?.isEntityProposalContext
+  ) {
+    return {
+      kind: "proposal_failed",
+      code: code || "APPLY_FAILED",
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: true,
+    };
+  }
+  return null;
 }

@@ -1,9 +1,10 @@
-import type { CoachPendingEntityProposal } from '@shared/coach-pending-proposal';
 import {
   applyMemoryLinePatch,
   computeMemoryLineDiff,
+  MemoryDocumentConflictError,
   validateMemoryDocument,
 } from '@/athlete-memory/domain/memory-document';
+import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
 import {
   aiToolError,
   buildAiTool,
@@ -33,18 +34,42 @@ type Input = {
 };
 
 export type MemoryProposeUpdateOutput = {
-  kind: 'pending_entity_proposal';
-  status: 'PENDING_UI_CONFIRMATION';
+  kind: 'athlete_memory_updated';
+  status: 'APPLIED' | 'NO_OP';
   category: 'memory';
-  proposal: CoachPendingEntityProposal;
+  operation: 'UPDATE' | 'FORGET';
+  summary: string;
+  section: MemorySection;
+  documentVersion: number;
+  addedLines: string[];
+  removedLines: string[];
   instruction: string;
 };
+
+async function isAccountDeletionPending(ctx: AiToolContext): Promise<boolean> {
+  const userId = ctx.session?.user?.id;
+  if (!userId) return false;
+  if (
+    typeof ctx.athleteMemoryPreferences?.isAccountDeletionPending === 'function'
+  ) {
+    return ctx.athleteMemoryPreferences.isAccountDeletionPending(userId);
+  }
+  const userRepo =
+    typeof ctx.users?.users === 'function' ? ctx.users.users() : null;
+  if (typeof userRepo?.findUnique !== 'function') return false;
+  const user = await userRepo.findUnique({
+    where: { id: userId },
+    select: { accountDeletionRequestedAt: true },
+  });
+  return Boolean(user && user.accountDeletionRequestedAt);
+}
 
 async function isAthleteMemoryEnabledForContext(
   ctx: AiToolContext,
 ): Promise<boolean> {
   const userId = ctx.session?.user?.id;
   if (!userId) return false;
+  if (await isAccountDeletionPending(ctx)) return false;
   if (typeof ctx.athleteMemoryPreferences?.isEnabled === 'function') {
     return ctx.athleteMemoryPreferences.isEnabled(userId);
   }
@@ -59,20 +84,22 @@ export const memoryProposeUpdateTool: AiToolDef<
   MemoryProposeUpdateOutput
 > = buildAiTool({
   name: 'memory.propose_update',
-  aliases: ['athlete_memory.propose_update', 'memory_propose_update'],
-  kind: 'draft',
+  aliases: [
+    'athlete_memory.propose_update',
+    'memory_propose_update',
+    'memory.update',
+    'athlete_memory.update',
+  ],
+  kind: 'mutation',
   isReadOnly: false,
   isConcurrencySafe: false,
   cost: 'low',
   description:
-    'Stage a pending diff proposal to update or forget facts in the athlete’s persistent athlete.md memory document when the athlete explicitly asks to remember, update, or forget personal training constraints, preferences, goals, equipment, or injury history. Captures the current documentVersion for optimistic concurrency safety. Does NOT write athlete.md directly — enters the "Memory" group in the UI confirmation bar and writes ONLY after the athlete clicks "Confirm changes".',
-  searchHint: 'athlete memory remember forget update preferences constraints md',
+    'Directly save, update, or forget persistent facts in the athlete’s athlete.md memory document when the athlete shares durable training constraints, preferences, goals, equipment, or injury history or asks to remember/forget them. Writes athlete.md safely with optimistic-concurrency retry and unified automatic-memory maintenance; does NOT enter the UI confirmation bar. Naturally tell the athlete it has been saved to their athlete memory and can be viewed or edited anytime on the Athlete Memory page.',
+  searchHint:
+    'athlete memory remember forget update preferences constraints md',
   isEnabled: async (ctx) => {
-    if (
-      !hasSignedInUser(ctx) ||
-      !ctx.pendingProposals ||
-      !ctx.athleteMemoryDocuments
-    ) {
+    if (!hasSignedInUser(ctx) || !ctx.athleteMemoryDocuments) {
       return false;
     }
     return isAthleteMemoryEnabledForContext(ctx);
@@ -80,6 +107,12 @@ export const memoryProposeUpdateTool: AiToolDef<
   checkPermissions: async (ctx) => {
     const auth = requireSignedInUser(ctx);
     if (!auth.ok) return auth;
+    if (await isAccountDeletionPending(ctx)) {
+      return aiToolError(
+        'Athlete memory cannot be updated while account deletion is pending.',
+        'ACCOUNT_DELETION_PENDING',
+      );
+    }
     if (!(await isAthleteMemoryEnabledForContext(ctx))) {
       return aiToolError(
         'Athlete memory is currently disabled.',
@@ -104,7 +137,7 @@ export const memoryProposeUpdateTool: AiToolDef<
         minLength: 1,
         maxLength: 240,
         description:
-          'Concise human-readable summary shown in the confirmation bar (in the athlete’s language).',
+          'Concise human-readable summary of the memory update (in the athlete’s language).',
       },
       section: {
         type: 'string',
@@ -161,92 +194,158 @@ export const memoryProposeUpdateTool: AiToolDef<
   },
   execute: async (ctx, input) => {
     const userId = ctx.session.user.id;
+    if (await isAccountDeletionPending(ctx)) {
+      throw new Error('Account deletion is pending');
+    }
     if (!(await isAthleteMemoryEnabledForContext(ctx))) {
       throw new Error('Athlete memory is disabled');
     }
-    const current = await ctx.athleteMemoryDocuments!.read(userId);
-    const beforeMarkdown = current.markdown ?? '';
     const section: MemorySection =
       input.section ?? 'Preferences and regular constraints';
-
-    const rawAfter =
-      typeof input.afterMarkdown === 'string' && input.afterMarkdown.trim()
-        ? input.afterMarkdown.trim()
-        : applyMemoryLinePatch({
-            beforeMarkdown,
-            section,
-            addedLines: input.addLines ?? [],
-            removedLines: input.removeLines ?? [],
-          });
-
-    const lines = new Set(rawAfter.split('\n').map((l) => l.trim()));
-    const validated = validateMemoryDocument(
-      {
-        markdown: rawAfter,
-        timing: (current.timing ?? []).filter((rule) =>
-          lines.has(rule.text.trim()),
-        ),
-      },
-      beforeMarkdown.length,
-    );
-
-    const { addedLines, removedLines } = computeMemoryLineDiff(
-      beforeMarkdown,
-      validated.markdown,
-    );
+    const summary = input.summary.trim();
     const sourceMessageId = ctx.currentUserMessageId ?? null;
+    const docs = ctx.athleteMemoryDocuments!;
 
-    const proposal = await ctx.pendingProposals!.createProposal({
-      userId,
-      category: 'memory',
-      summary: input.summary.trim(),
-      rationale: input.rationale ?? null,
-      dedupeKey: 'athlete-memory-document',
-      payload: {
-        kind: 'athlete_memory_update',
+    let documentVersion: number;
+    let applied: boolean;
+    let addedLines: string[];
+    let removedLines: string[];
+
+    if (typeof docs.applyDirectUpdate === 'function') {
+      const result = await docs.applyDirectUpdate({
+        userId,
         operation: input.operation,
-        summary: input.summary.trim(),
+        summary,
         section,
-        expectedDocumentVersion: current.version,
-        beforeMarkdown,
-        afterMarkdown: validated.markdown,
-        addedLines,
-        removedLines,
-        baseTiming: current.timing ?? [],
+        addedLines: input.addLines ?? [],
+        removedLines: input.removeLines ?? [],
+        afterMarkdown: input.afterMarkdown,
         sourceMessageId,
-      },
-    });
-
-    if (
-      sourceMessageId &&
-      ctx.prisma?.aiCoachMemoryExtractionJob?.updateMany
-    ) {
-      await ctx.prisma.aiCoachMemoryExtractionJob.updateMany({
-        where: {
-          userId,
-          sourceMessageId,
-          status: { in: ['PENDING', 'FAILED'] },
-        },
-        data: {
-          status: 'SUCCEEDED',
-          finishedAt: new Date(),
-          nextRetryAt: null,
-          decisionJson: {
-            operation: 'SKIPPED_EXPLICIT_PROPOSAL',
-            proposalId: proposal.id,
-            sourceMessageId,
-          },
-        },
+        sessionId: ctx.sid ?? null,
       });
+      documentVersion = result.document.version;
+      applied = result.applied;
+      addedLines = result.addedLines;
+      removedLines = result.removedLines;
+    } else {
+      // Fallback path for lightweight test doubles that mock only read/save.
+      const maxAttempts = 3;
+      let savedVersion = 1;
+      let didApply = false;
+      let diffAdded: string[] = [];
+      let diffRemoved: string[] = [];
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+          const current = await docs.read(userId);
+          const beforeMarkdown = current.markdown ?? '';
+          const hasLinePatch =
+            (input.addLines?.length ?? 0) > 0 ||
+            (input.removeLines?.length ?? 0) > 0;
+          const rawAfter =
+            !hasLinePatch &&
+            typeof input.afterMarkdown === 'string' &&
+            input.afterMarkdown.trim()
+              ? input.afterMarkdown.trim()
+              : applyMemoryLinePatch({
+                  beforeMarkdown,
+                  section,
+                  addedLines: input.addLines ?? [],
+                  removedLines: input.removeLines ?? [],
+                });
+          const retainedLines = new Set(
+            rawAfter
+              .split('\n')
+              .map((line) => line.trim())
+              .filter(Boolean),
+          );
+          const validated = validateMemoryDocument(
+            {
+              markdown: rawAfter,
+              timing: (current.timing ?? []).filter((rule) =>
+                retainedLines.has(rule.text.trim()),
+              ),
+            },
+            beforeMarkdown.length,
+          );
+          const diff = computeMemoryLineDiff(
+            beforeMarkdown,
+            validated.markdown,
+          );
+          const hasNetChange = hasLinePatch
+            ? diff.addedLines.length > 0 || diff.removedLines.length > 0
+            : beforeMarkdown.trim() !== validated.markdown.trim();
+          if (!hasNetChange) {
+            savedVersion = current.version;
+            didApply = false;
+            diffAdded = [];
+            diffRemoved = [];
+            break;
+          }
+          const saved = await docs.save(
+            {
+              userId,
+              markdown: validated.markdown,
+              expectedVersion: current.version,
+            },
+            { preserveProvenance: true },
+          );
+          savedVersion = saved?.version ?? current.version + 1;
+          didApply = true;
+          diffAdded = diff.addedLines;
+          diffRemoved = diff.removedLines;
+          break;
+        } catch (error) {
+          const isConflict =
+            error instanceof MemoryDocumentConflictError ||
+            (error instanceof MemoryValidationError &&
+              /version conflict/i.test(error.message));
+          if (!isConflict || attempt >= maxAttempts) {
+            throw error;
+          }
+        }
+      }
+      if (
+        sourceMessageId &&
+        ctx.prisma?.aiCoachMemoryExtractionJob?.updateMany
+      ) {
+        await ctx.prisma.aiCoachMemoryExtractionJob.updateMany({
+          where: {
+            userId,
+            sourceMessageId,
+            status: { in: ['PENDING', 'FAILED'] },
+          },
+          data: {
+            status: 'SUCCEEDED',
+            finishedAt: new Date(),
+            nextRetryAt: null,
+            decisionJson: {
+              operation: 'SKIPPED_EXPLICIT_PROPOSAL',
+              reason: 'DIRECT_MEMORY_UPDATE',
+              sourceMessageId,
+              documentVersion: savedVersion,
+            },
+          },
+        });
+      }
+      documentVersion = savedVersion;
+      applied = didApply;
+      addedLines = diffAdded;
+      removedLines = diffRemoved;
     }
 
     return {
-      kind: 'pending_entity_proposal',
-      status: 'PENDING_UI_CONFIRMATION',
+      kind: 'athlete_memory_updated',
+      status: applied ? 'APPLIED' : 'NO_OP',
       category: 'memory',
-      proposal,
-      instruction:
-        'Memory update proposal is staged in the confirmation bar under Memory (with documentVersion protection). athlete.md has NOT been written yet. Explain the proposed memory change concisely and guide the athlete to click "Confirm changes" in the confirmation bar below.',
+      operation: input.operation,
+      summary,
+      section,
+      documentVersion,
+      addedLines,
+      removedLines,
+      instruction: applied
+        ? `Athlete memory (athlete.md) has been updated directly (v${documentVersion}). Do NOT ask the athlete to click "Confirm changes" for this memory update. Naturally mention that it has been saved to their athlete memory and that they can view or edit it anytime on the Athlete Memory page.`
+        : `Athlete memory (athlete.md) already includes this fact (v${documentVersion}; no change needed). Do NOT ask the athlete to click "Confirm changes" for memory.`,
     };
   },
 });
