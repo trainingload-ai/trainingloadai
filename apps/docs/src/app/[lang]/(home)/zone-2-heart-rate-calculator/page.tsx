@@ -53,13 +53,6 @@ type EducationCard = {
   body: string;
 };
 
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
-
 function readSourceLinks(raw: unknown): SourceLink[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((row): row is SourceLink => {

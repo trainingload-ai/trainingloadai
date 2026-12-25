@@ -71,7 +71,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const c = await getLactateCopy(lang);
-  const tIntro = await getTranslations({ locale: lang, namespace: "toolIntro" });
   const url = absoluteLocalizedUrl(siteUrl(), lang, PATH);
   const title = `${c.title} | LT1, LT2 & Dmax`;
   return {

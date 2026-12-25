@@ -95,12 +95,6 @@ describe("/combine-fit-files SEO, i18n messages, schema, and link contract", () 
   });
 
   it("links only to verified existing routes in apps/docs and avoids deferred non-existent pages", () => {
-    const pageSource = readFileSync(
-      new URL("./page.tsx", import.meta.url),
-      "utf8",
-    );
-    const serializedMessages = JSON.stringify(combineCopy);
-
     for (const [href, labelKey] of COMBINE_FIT_RELATED_ROUTES) {
       const slug = href.replace(/^\//, "");
       const routePage = path.join(HOME_APP_DIR, slug, "page.tsx");

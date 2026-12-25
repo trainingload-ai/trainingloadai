@@ -34,13 +34,6 @@ type WorkedRow = {
   result: string;
 };
 
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
-
 function readWorkedRows(raw: unknown): WorkedRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((row): row is WorkedRow => {

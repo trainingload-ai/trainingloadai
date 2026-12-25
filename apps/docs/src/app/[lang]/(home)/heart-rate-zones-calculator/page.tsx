@@ -37,13 +37,6 @@ type FaqItem = {
   links?: FaqLink[];
 };
 
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
-
 function readFaq(raw: unknown): FaqItem[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((item) => {

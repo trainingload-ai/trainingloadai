@@ -47,13 +47,6 @@ type WorkoutTargetRow = {
   use: string;
 };
 
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
-
 function readCogganRows(raw: unknown): CogganRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((row): row is CogganRow => {

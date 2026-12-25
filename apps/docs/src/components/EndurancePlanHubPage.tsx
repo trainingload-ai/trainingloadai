@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from "react";
 import { ArrowRight, CheckCircle2, ChevronDown } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -66,20 +65,19 @@ function renderPlanHeroTitle(title: string, lang: string): ReactNode {
   });
 }
 
-export async function EndurancePlanHubPage({
+export function EndurancePlanHubPage({
   lang,
   page,
   labels,
+  introLabels,
+  screenshotLabels,
 }: {
   lang: string;
   page: EndurancePlanHub;
   labels: EndurancePlanHubLabels;
+  introLabels?: { expand: string; collapse: string };
+  screenshotLabels?: { webPlatform: string; mobilePlatform: string };
 }) {
-  const [tIntro, tScreenshot] = await Promise.all([
-    getTranslations({ locale: lang, namespace: "toolIntro" }),
-    getTranslations({ locale: lang, namespace: "docsScreenshot" }),
-  ]);
-
   const prefix = localePrefix(lang);
   const siteUrl = getSiteUrl();
   const appUrl = `https://app.trainingload.ai/${lang}`;
@@ -167,8 +165,8 @@ export async function EndurancePlanHubPage({
         badge={heroBadge}
         title={renderPlanHeroTitle(page.title, lang)}
         subtitle={heroSubtitle}
-        expandLabel={tIntro("expand")}
-        collapseLabel={tIntro("collapse")}
+        expandLabel={introLabels?.expand}
+        collapseLabel={introLabels?.collapse}
       >
         <div className={styles.heroActions}>
           <TrackedLink
@@ -242,8 +240,8 @@ export async function EndurancePlanHubPage({
           <EnduranceProductPreview
             lang={lang}
             surfaces={profile.surfaceOrder}
-            webLabel={tScreenshot("webPlatform")}
-            mobileLabel={tScreenshot("mobilePlatform")}
+            webLabel={screenshotLabels?.webPlatform ?? "Web"}
+            mobileLabel={screenshotLabels?.mobilePlatform ?? "Mobile"}
             ui={ui}
           />
 

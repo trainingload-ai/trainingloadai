@@ -4,8 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {

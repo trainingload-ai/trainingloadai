@@ -55,10 +55,6 @@ export async function generateMetadata({
     locale: "en",
     namespace: "combineFitFiles",
   });
-  const tIntro = await getTranslations({
-    locale: "en",
-    namespace: "toolIntro",
-  });
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${COMBINE_FIT_PATH}`;
   const ogImageUrl = `${siteUrl}${HOME_OPEN_GRAPH_IMAGE_PATH}`;

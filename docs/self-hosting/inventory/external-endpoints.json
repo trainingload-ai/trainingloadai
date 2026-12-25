@@ -528,7 +528,7 @@
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
-          "line": 85
+          "line": 83
         },
         {
           "file": "apps/docs/src/components/ReleaseBanner.tsx",
@@ -854,7 +854,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 159
+          "line": 155
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
@@ -870,7 +870,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 138
+          "line": 134
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
@@ -1321,7 +1321,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-curve-calculator/page.tsx",
-          "line": 238
+          "line": 237
         }
       ],
       "capability": "auth",
@@ -1335,7 +1335,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 158
+          "line": 154
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
@@ -1351,7 +1351,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 137
+          "line": 133
         }
       ],
       "capability": "auth",
@@ -1494,7 +1494,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 337
+          "line": 330
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1508,7 +1508,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 321
+          "line": 314
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1522,7 +1522,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 329
+          "line": 322
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1692,7 +1692,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 492
+          "line": 485
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2284,7 +2284,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 329
+          "line": 322
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -2334,7 +2334,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 266
+          "line": 259
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2348,7 +2348,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 73
+          "line": 72
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2376,7 +2376,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 79
+          "line": 78
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2418,7 +2418,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 391
+          "line": 383
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2432,7 +2432,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 334
+          "line": 327
         },
         {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
@@ -2450,7 +2450,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 284
+          "line": 277
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2464,7 +2464,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 339
+          "line": 332
         },
         {
           "file": "apps/docs/src/lib/heart-rate-llm.ts",
@@ -2496,7 +2496,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 55
+          "line": 54
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2524,7 +2524,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 90
+          "line": 89
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2566,7 +2566,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 67
+          "line": 66
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2594,7 +2594,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 61
+          "line": 60
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -2814,7 +2814,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 100
+          "line": 99
         }
       ],
       "capability": "auth",
@@ -2842,7 +2842,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 95
+          "line": 94
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3106,7 +3106,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 84
+          "line": 83
         },
         {
           "file": "apps/docs/src/lib/race-time-education.ts",
@@ -3138,7 +3138,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 105
+          "line": 104
         },
         {
           "file": "apps/docs/src/lib/running-plan-schedules.ts",
@@ -3212,7 +3212,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 111
+          "line": 110
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3648,7 +3648,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 508
+          "line": 501
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3849,11 +3849,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 141
+          "line": 133
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 194
+          "line": 186
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
@@ -3925,11 +3925,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 177
+          "line": 176
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 227
+          "line": 226
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
@@ -3941,11 +3941,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 99
+          "line": 92
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 154
+          "line": 147
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
@@ -3981,11 +3981,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 82
+          "line": 75
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 141
+          "line": 134
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/olympic-triathlon-training-plan/page.tsx",
@@ -3997,11 +3997,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 167
+          "line": 165
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 412
+          "line": 410
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
@@ -4045,11 +4045,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 126
+          "line": 119
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 178
+          "line": 171
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
@@ -4177,11 +4177,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 89
+          "line": 82
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 144
+          "line": 137
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
@@ -4221,11 +4221,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 201
+          "line": 200
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 276
+          "line": 275
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/walking-calorie-calculator/page.tsx",
@@ -4237,19 +4237,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
-          "line": 72
+          "line": 65
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
-          "line": 125
+          "line": 118
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 127
+          "line": 120
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 176
+          "line": 169
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
@@ -4301,7 +4301,7 @@
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
-          "line": 41
+          "line": 40
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
@@ -4429,11 +4429,11 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 390
+          "line": 383
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 484
+          "line": 477
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4465,7 +4465,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 275
+          "line": 268
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4529,7 +4529,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 500
+          "line": 493
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4641,7 +4641,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ftp-calculator/page.tsx",
-          "line": 731
+          "line": 727
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4659,7 +4659,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
-          "line": 452
+          "line": 450
         }
       ],
       "capability": "web-asset-or-tooling",

@@ -27,13 +27,6 @@ import { WorkoutAppPromo, WorkoutFooterCta } from "./promo";
 import { readWorkoutShare, serializeWorkoutWorkflow } from "./share-inputs";
 import styles from "./workout-editor.module.css";
 
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
-
 function isExample(paragraph: string) {
   const text = paragraph.trim();
   return (

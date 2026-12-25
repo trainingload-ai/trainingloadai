@@ -3,7 +3,6 @@ import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
@@ -80,13 +79,6 @@ function readMethodDetails(raw: unknown): MethodDetail[] {
       typeof item.limits === "string"
     );
   });
-}
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
 }
 
 function readPageLinks(raw: unknown): PageLinks {

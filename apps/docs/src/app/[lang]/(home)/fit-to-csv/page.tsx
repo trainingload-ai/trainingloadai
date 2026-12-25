@@ -48,10 +48,6 @@ export async function generateMetadata({
     locale: "en",
     namespace: "fitToCsv",
   });
-  const tIntro = await getTranslations({
-    locale: "en",
-    namespace: "toolIntro",
-  });
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${FIT_TO_CSV_PATH}`;
   const ogImageUrl = `${siteUrl}/og/converter.png`;

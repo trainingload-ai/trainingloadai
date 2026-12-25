@@ -44,10 +44,6 @@ export async function generateConverterDirectionMetadata(
     locale: lang,
     namespace: "converterDirections",
   });
-  const tIntro = await getTranslations({
-    locale: lang,
-    namespace: "toolIntro",
-  });
   const direction = buildConverterDirection(
     slug,
     t.raw("copy") as ConverterDirectionCopy,

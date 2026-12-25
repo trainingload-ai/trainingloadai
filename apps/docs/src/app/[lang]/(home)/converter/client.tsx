@@ -279,7 +279,6 @@ export function ConverterClient({
 
   const faqRaw = t.raw("faq");
   const faq = Array.isArray(faqRaw) ? (faqRaw as unknown[]) : [];
-  const prefix = lang === "en" ? "" : `/${lang}`;
   const tDirections = useTranslations("converterDirections");
   const converterDirectionLinks = buildConverterDirections(
     tDirections.raw("copy") as ConverterDirectionCopy,

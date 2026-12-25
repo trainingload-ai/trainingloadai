@@ -4,7 +4,6 @@ import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { applyVo2Search } from "@/lib/vo2-field";
 import { Vo2ResultPromo, Vo2FooterCta } from "./promo";
@@ -301,7 +300,6 @@ export default async function Vo2MaxCalculatorPage({
   );
   const protocolRows = readProtocolRows(tPage.raw("protocolGuide.rows"));
   const methodRows = readMethodRows(tPage.raw("methodsTable.rows"));
-  const proof = readStrings(tPage.raw("proof"));
   const pageUrl = `${siteUrl}${prefix}/vo2-max-calculator`;
   const appId = schemaId(pageUrl, "app");
   const testKeys = [

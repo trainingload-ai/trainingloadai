@@ -3,7 +3,6 @@ import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
@@ -262,9 +261,6 @@ export default async function FtpCalculatorPage({
   const curveDetails = readProtocolDetails(
     tPage.raw("sections.protocols.groups.curve.details"),
   ).filter((detail) => detail.id !== "ten_km");
-  const phoneLocale = ["en", "zh", "zh-hant", "ja"].includes(lang)
-    ? lang
-    : "en";
   const bandRows = readBandRows(tPage.raw("sections.levels.rows"));
   const eftpParagraphs = readProof(tPage.raw("sections.eftp.paragraphs"));
   const pageLinks = readPageLinks(tPage.raw("links"));
