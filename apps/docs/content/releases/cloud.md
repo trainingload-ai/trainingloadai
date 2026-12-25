@@ -11,6 +11,26 @@ Write short paragraphs or flat bullet lists about user-visible changes.
 
 ### en
 
+Version 1.4.11.
+
+- **Automatic athlete memory updates and clearer AI Coach confirmation notices.** Athlete profile details that **AI Coach** records during conversations are now saved automatically instead of waiting for manual confirmation in the pending changes bar (you can still review, edit, or undo them anytime on the **Athlete Memory** page), and legacy pending memory confirmation items are cleaned up automatically. Fixed confirmation error notices in the Web pending changes bar so all 10 supported languages display the actual reason when a confirmation fails instead of misreporting it as a calendar draft error.
+- **Chart loading and onboarding unit detection fixes.** Fixed an issue where training charts could fail to load on iOS 16 devices under certain regional settings, and made automatic metric/imperial unit detection during new-user onboarding more reliable.
+- **Redesigned FIT File Viewer, Route Terrain Studio, and endurance tool hubs.** Launched a redesigned **FIT File Viewer** on the website along with interactive route terrain visualization (**Route Terrain Studio**), updated topographic page headers, and refreshed endurance tool hubs.
+- **New English-only race fueling and physiology calculators.** Published three new English-only calculator pages—the **Carb Loading Calculator**, **Race Weight Calculator**, and **Sweat Rate Calculator**—to help athletes plan race-week fueling and hydration.
+
+### zh-Hans
+
+1.4.11 版本更新。
+
+- **运动员记忆自动维护与 AI 教练确认提示更清晰。** AI 教练在对话中记录的运动员档案更新现已改为自动保存，不再需要每次在「待确认变更」栏中手动确认（仍可随时在**运动员记忆**页查看、修改或撤销），同时自动清理旧版残留的记忆待确认项；修复网页端「待确认变更」栏在确认失败时的错误提示，全部 10 种支持语言均可展示准确原因，不再误报为日历草稿失败。
+- **图表加载与新用户引导单位识别优化。** 修复部分地区设置下 iOS 16 设备加载训练图表报错的问题，并提升新用户引导流程中公制/英制单位自动识别的稳定性。
+- **官网 FIT 文件查看器、路线地形工作室与耐力工具中心焕新。** 全新改版官网 **FIT 文件查看器**，上线交互式路线地形可视化（**Route Terrain Studio**）、全新地形页头以及焕新的耐力工具中心。
+- **新增英文赛事补给与运动生理计算器专题页。** 上线三款**英文**赛事补给与运动生理计算器专题页（**Carb Loading Calculator**、**Race Weight Calculator** 与 **Sweat Rate Calculator**，仅提供英文页面），帮助耐力运动者规划赛前碳水补给、比赛体重与出汗率补液方案。
+
+## 2026-12-25
+
+### en
+
 Version 1.4.10.
 
 - **Redesigned Today’s Suggestion experience.** Rebuilt **Today’s Suggestion** so background syncing, refreshes, or transient errors no longer overwrite your last valid advice with placeholder fallbacks, and updated the card footer and view copy consistently across all 10 languages on the Web client and homepage interactive demo. Added support for user location and weather context (rolled out gradually where enabled), and removed the extra AI consent gate for self-hosted deployments.
