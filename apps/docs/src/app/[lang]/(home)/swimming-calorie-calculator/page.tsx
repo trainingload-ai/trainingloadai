@@ -219,7 +219,7 @@ export default async function SwimmingCalorieCalculatorPage({ params }: Props) {
             {client("strokes.open_water_triathlon.detail")}
           </p>
           <details>
-            <summary className="cursor-pointer font-medium">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
               {t("chart.preview")}
             </summary>
             <figure className={styles.chartFigure}>

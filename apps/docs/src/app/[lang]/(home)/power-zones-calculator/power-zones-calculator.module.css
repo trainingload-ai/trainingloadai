@@ -34,11 +34,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .heroSolo {
@@ -93,17 +89,13 @@
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.15rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-four);
 }
 
 .jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
   color: var(--pz-muted);
-  font-size: 0.84rem;
-  font-weight: 550;
-  text-decoration: none;
 }
 
 .jumpItem:hover {
@@ -537,7 +529,13 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
-  padding: 1rem 1.05rem;
+  padding: var(--tl-space-five);
+}
+
+@media (max-width: 600px) {
+  .infoCard {
+    padding: var(--tl-space-card);
+  }
 }
 
 .infoCard h3 {
@@ -562,8 +560,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.95rem 1.05rem;
+  min-block-size: 2.75rem;
+  gap: var(--tl-space-four);
+  padding: var(--tl-space-three) var(--tl-space-card);
   cursor: pointer;
   list-style: none;
   font-weight: 650;
@@ -604,11 +603,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.5rem;
+  gap: var(--tl-space-section);
   border-radius: var(--tl-radius-xs);
-  padding: clamp(1.6rem, 3vw, 2.4rem);
+  padding: var(--tl-space-card);
   background: var(--pz-accent);
   color: var(--pz-accent-foreground);
+}
+
+@media (min-width: 768px) {
+  .footerCta {
+    padding: var(--tl-space-section);
+  }
 }
 
 :global(.dark) .footerCta {
@@ -709,6 +714,9 @@
   color: var(--pz-muted);
 }
 .referenceHelp a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   color: var(--success);
   font-weight: 650;
 }
@@ -821,10 +829,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .hero {
     grid-template-columns: minmax(0, 0.9fr) minmax(340px, 0.86fr);
     gap: 2rem 2.5rem;
@@ -1000,9 +1004,6 @@
 }
 
 /* Shared calculator rhythm; product previews and promotion use shared components. */
-.shell {
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
 .hero {
   display: grid;
   gap: 2rem 2.5rem;

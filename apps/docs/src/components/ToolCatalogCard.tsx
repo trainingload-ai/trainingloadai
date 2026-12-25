@@ -62,7 +62,7 @@ export function ToolCatalogCard({
               className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transform-none"
             />
           </div>
-          <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--tool-tone-strong)]">
+          <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--tool-tone-strong)]">
             {signal}
           </div>
         </div>
@@ -70,15 +70,17 @@ export function ToolCatalogCard({
       <p className="mt-3 line-clamp-3 text-[12.5px] leading-5 text-muted-foreground">
         {description}
       </p>
-      <div className="mt-auto flex items-center gap-2 pt-4 text-[11px] text-muted-foreground">
-        <span
-          aria-hidden="true"
-          className="size-1.5 shrink-0 rounded-full bg-[var(--tool-tone)]"
-        />
-        <span className="font-semibold uppercase tracking-[0.1em]">
-          {output.label}
+      <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pt-4 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-1.5 shrink-0 rounded-full bg-[var(--tool-tone)]"
+          />
+          <span className="font-semibold uppercase tracking-[0.1em]">
+            {output.label}
+          </span>
         </span>
-        <span className="ml-auto max-w-[68%] truncate font-medium text-foreground/70">
+        <span className="min-w-0 font-medium leading-4 text-foreground/70 [overflow-wrap:anywhere]">
           {output.value}
         </span>
       </div>

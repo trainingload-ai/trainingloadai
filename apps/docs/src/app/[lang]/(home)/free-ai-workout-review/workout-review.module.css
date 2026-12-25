@@ -31,11 +31,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1280px);
-  margin-inline: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 5rem;
+  composes: marketingPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -660,7 +656,13 @@
 }
 
 .step {
-  padding: 1.2rem;
+  padding: var(--tl-space-five);
+}
+
+@media (max-width: 600px) {
+  .step {
+    padding: var(--tl-space-card);
+  }
 }
 
 .step:nth-child(2) {
@@ -771,10 +773,6 @@
 }
 
 @media (min-width: 768px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

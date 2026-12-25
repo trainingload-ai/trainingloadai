@@ -7,11 +7,7 @@
 }
 
 .shell {
-  position: relative;
-  z-index: 10;
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(0.75rem, 1.8vw, 1.5rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
   display: grid;
   gap: clamp(2rem, 4vw, 3.25rem);
   min-width: 0;
@@ -27,12 +23,6 @@
   .page :is(input, select) {
     font-size: max(1rem, 1em);
     min-block-size: 2.75rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
   }
 }
 
@@ -73,6 +63,7 @@
 }
 
 .jumpLinks {
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
   font-size: 0.85rem;
 }
 
@@ -82,6 +73,13 @@
 
 .jumpLinks a {
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  white-space: nowrap;
+  flex: none;
 }
 
 .shell a:not([data-slot="button"]):hover {
@@ -107,7 +105,7 @@
 .calculator {
   display: grid;
   gap: 1.35rem;
-  padding: clamp(1.15rem, 2.5vw, 1.65rem);
+  padding: var(--tl-space-five);
   background: var(--surface);
   border: 0;
   border-radius: var(--tl-radius-surface);
@@ -246,11 +244,11 @@
 
   .bikeSplit .resultPanel {
     gap: 0.9rem;
-    padding: 1.15rem;
+    padding: var(--tl-space-five);
   }
 
   .bikeSplit .metricCard {
-    padding: 0.75rem 0.85rem;
+    padding: var(--tl-space-card);
   }
 
   .bikeSplit .metricCard dd {
@@ -430,7 +428,7 @@
 .resultPanel {
   display: grid;
   gap: 1.15rem;
-  padding: clamp(1.15rem, 2.5vw, 1.5rem);
+  padding: var(--tl-space-five);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
   border: 0;
@@ -467,7 +465,7 @@
   display: grid;
   gap: 0.28rem;
   align-content: start;
-  padding: 0.92rem 1rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -510,7 +508,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding: 0.9rem 1.05rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--surface);
   border: 0;
@@ -548,7 +546,7 @@
 .consoleNotice {
   display: grid;
   gap: 0.25rem;
-  padding: 0.9rem 1.05rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -585,6 +583,7 @@
   font-weight: 600;
   text-decoration: none;
   transition: background-color 140ms ease;
+  min-block-size: 2.75rem;
 }
 
 .resultCtaLink:hover {
@@ -603,7 +602,7 @@
 }
 
 .invalidNotice {
-  padding: 1rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -761,7 +760,7 @@
   display: grid;
   align-content: start;
   gap: 0.75rem;
-  padding: 1.35rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
@@ -776,7 +775,7 @@
 }
 
 .formulaBlock {
-  padding: 0.8rem 0.95rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--card);
   border: 0;
@@ -816,7 +815,7 @@
   display: grid;
   justify-items: center;
   gap: 0.9rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
 }
@@ -847,7 +846,7 @@
   display: grid;
   align-content: start;
   gap: 0.45rem;
-  padding: 0.95rem 0;
+  padding: var(--tl-space-four) 0;
   border-bottom: 1px solid var(--divider);
   border-radius: 0;
   background: transparent;
@@ -872,7 +871,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--surface);
@@ -912,7 +911,6 @@
 
 @media (max-width: 640px) {
   .shell {
-    padding: 0.85rem 0.9rem 3.5rem;
     gap: 1.25rem;
   }
 
@@ -921,7 +919,7 @@
   }
 
   .calculator {
-    padding: 0.9rem;
+    padding: var(--tl-space-card);
     gap: 0.95rem;
   }
 }
@@ -1038,5 +1036,18 @@
     padding: 1.7mm 2.2mm;
     background: white;
     color: black;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .calculator,
+  .resultPanel,
+  .invalidNotice,
+  .formulaCard,
+  .comparisonCard,
+  .chartFigure,
+  .relatedLink {
+    padding: var(--tl-space-card);
   }
 }

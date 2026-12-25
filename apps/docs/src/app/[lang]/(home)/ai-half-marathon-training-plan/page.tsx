@@ -334,7 +334,7 @@ export default async function AiHalfMarathonPlanPage({
       </section>
 
       <section className="px-4 py-12 md:px-6 md:py-16">
-        <div className="mx-auto grid max-w-7xl gap-6 rounded-compact bg-emerald-500 p-8 text-neutral-950 shadow-2xl shadow-emerald-500/20 md:p-12 lg:grid-cols-[1fr_auto] lg:items-center dark:text-neutral-950">
+        <div className="mx-auto grid max-w-7xl gap-6 rounded-compact bg-emerald-500 p-4 text-neutral-950 shadow-2xl shadow-emerald-500/20 md:p-6 lg:grid-cols-[1fr_auto] lg:items-center dark:text-neutral-950">
           <div>
             <Target className="size-6" />
             <h2 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
