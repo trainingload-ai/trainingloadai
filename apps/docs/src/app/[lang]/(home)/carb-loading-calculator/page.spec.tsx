@@ -194,6 +194,7 @@ describe("/carb-loading-calculator page, SEO, i18n, and guardrails", () => {
     expect(clientSource).not.toContain("<select");
     expect(clientSource).not.toContain('type="range"');
     expect(pageSource).not.toContain("ctaKicker");
+    expect(pageSource).not.toContain("TopographicContourBackdrop");
 
     expect(
       existsSync(path.join(docsRoot, "public", CARB_LOADING_OG_IMAGE.slice(1))),

@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
-import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
 import { ToolIntroToggle } from "@/components/ToolIntroToggle";
 import {
   RACE_WEIGHT_OG_IMAGE,
@@ -125,8 +124,9 @@ export default async function RaceWeightCalculatorPage({
 }) {
   const { lang } = await params;
   if (lang !== "en") notFound();
+  setRequestLocale(lang);
 
-  const [tJsonLd, tPage] = await Promise.all([
+  const [tJsonLd, tPage, tIntro] = await Promise.all([
     getTranslations({
       locale: "en",
       namespace: "raceWeightCalculator.jsonLd",
@@ -134,6 +134,10 @@ export default async function RaceWeightCalculatorPage({
     getTranslations({
       locale: "en",
       namespace: "raceWeightCalculator.page",
+    }),
+    getTranslations({
+      locale: "en",
+      namespace: "toolIntro",
     }),
   ]);
 
@@ -181,32 +185,31 @@ export default async function RaceWeightCalculatorPage({
     <div className={styles.page} lang="en">
       <JsonLd id="race-weight-structured-data" data={jsonLd} />
 
-      <header className={styles.heroHeader}>
-        <TopographicContourBackdrop />
-        <div className={styles.heroInner}>
-          <nav
-            className={styles.breadcrumb}
-            aria-label={tPage("breadcrumbAria")}
-          >
-            <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/tools">{tJsonLd("breadcrumb.tools")}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page" className={styles.breadcrumbCurrent}>
-              {tJsonLd("breadcrumb.current")}
-            </span>
-          </nav>
-          <h1 className={styles.heroTitle}>{h1}</h1>
-          <div className={styles.heroSubtitleWrap}>
-            <ToolIntroToggle align="center" className={styles.heroSubtitle}>
+      <div className={styles.shell}>
+        <div className={styles.stack}>
+          <header className={styles.header}>
+            <nav
+              className={styles.breadcrumb}
+              aria-label={tPage("breadcrumbAria")}
+            >
+              <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
+              <span aria-hidden="true">/</span>
+              <Link href="/tools">{tJsonLd("breadcrumb.tools")}</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">{tJsonLd("breadcrumb.current")}</span>
+            </nav>
+            <h1 className={styles.heroTitle}>{h1}</h1>
+            <ToolIntroToggle
+              align="center"
+              className={styles.heroSubtitle}
+              expandLabel={tIntro("expand")}
+              collapseLabel={tIntro("collapse")}
+            >
               {tPage("subtitle")}
             </ToolIntroToggle>
-          </div>
-        </div>
-      </header>
+          </header>
 
-      <div className={styles.shell}>
-        <RaceWeightCalculatorClient />
+          <RaceWeightCalculatorClient />
 
         <section id="methodology" className={styles.section}>
           <h2 className={styles.sectionTitle}>{tPage("explanation.title")}</h2>
@@ -276,6 +279,7 @@ export default async function RaceWeightCalculatorPage({
             ))}
           </div>
         </section>
+        </div>
       </div>
 
       <section className={styles.ctaBand} aria-labelledby="race-weight-cta">
