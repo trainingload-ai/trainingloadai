@@ -140,6 +140,8 @@ describe("/carb-loading-calculator page, SEO, i18n, and guardrails", () => {
     expect(html).toContain("1,400");
     expect(html).toContain("2,800");
     expect(html).not.toContain("<select");
+    expect(html).not.toContain('type="range"');
+    expect(html.match(/<details\b/g)).toHaveLength(5);
     expect(html).not.toMatch(/\bHub\b/);
     expect(html).not.toMatch(/\bv4\b/i);
     expect(html).not.toMatch(/\bBeta\b/i);
@@ -190,6 +192,8 @@ describe("/carb-loading-calculator page, SEO, i18n, and guardrails", () => {
     );
     expect(pageSource).not.toContain("<select");
     expect(clientSource).not.toContain("<select");
+    expect(clientSource).not.toContain('type="range"');
+    expect(pageSource).not.toContain("ctaKicker");
 
     expect(
       existsSync(path.join(docsRoot, "public", CARB_LOADING_OG_IMAGE.slice(1))),

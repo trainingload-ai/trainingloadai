@@ -7,9 +7,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
-import { Check, Copy, Link2, RotateCcw } from "lucide-react";
+import { Check, Copy, Link2, Minus, Plus, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   CARB_INTENSITY_PRESETS,
@@ -44,12 +43,13 @@ export function CarbLoadingCalculatorClient() {
   const t = useTranslations("carbLoadingCalculator.client");
 
   const weightInputId = useId();
-  const sliderId = useId();
+  const intensityInputId = useId();
   const foodsCaptionId = useId();
 
   const [state, setState] = useState<CarbLoadingQueryState>(() =>
     createDefaultCarbLoadingState(),
   );
+  const [intensityDraft, setIntensityDraft] = useState<string | null>(null);
   const [urlReady, setUrlReady] = useState(false);
   const [copyMode, setCopyMode] = useState<"idle" | "summary" | "link" | "err">(
     "idle",
@@ -125,6 +125,7 @@ export function CarbLoadingCalculatorClient() {
 
   function handleRacePresetSelect(presetId: CarbRacePresetId) {
     const preset = getCarbRacePreset(presetId);
+    setIntensityDraft(null);
     setState((prev) => ({
       ...prev,
       racePreset: presetId,
@@ -138,7 +139,22 @@ export function CarbLoadingCalculatorClient() {
   }
 
   function handleGramsPerKgChange(gramsPerKg: number) {
+    setIntensityDraft(null);
     setState((prev) => ({ ...prev, gramsPerKg: clampGramsPerKg(gramsPerKg) }));
+  }
+
+  function handleIntensityInputChange(raw: string) {
+    setIntensityDraft(raw);
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const numeric = Number(trimmed);
+    if (
+      Number.isFinite(numeric) &&
+      numeric >= CARB_LOADING_LIMITS.gramsPerKg.min &&
+      numeric <= CARB_LOADING_LIMITS.gramsPerKg.max
+    ) {
+      setState((prev) => ({ ...prev, gramsPerKg: clampGramsPerKg(numeric) }));
+    }
   }
 
   function flashStatus(
@@ -206,16 +222,11 @@ export function CarbLoadingCalculatorClient() {
   }
 
   function handleReset() {
+    setIntensityDraft(null);
     setState(createDefaultCarbLoadingState());
     setCopyMode("idle");
     setStatusMessage("");
   }
-
-  const sliderStyle = {
-    "--attr-min": CARB_LOADING_LIMITS.gramsPerKg.min,
-    "--attr-max": CARB_LOADING_LIMITS.gramsPerKg.max,
-    "--control-value": state.gramsPerKg,
-  } as CSSProperties;
 
   const maxMealGrams = result
     ? Math.max(...result.meals.map((meal) => meal.grams), 1)
@@ -363,18 +374,13 @@ export function CarbLoadingCalculatorClient() {
             </div>
           </fieldset>
 
-          <div className={styles.sliderBlock}>
-            <div className={styles.sliderHeader}>
-              <label htmlFor={sliderId} className={styles.fieldLabel}>
-                {t("fields.intensityLabel")}
-              </label>
-              <span className={styles.sliderReadout}>
-                {formatOneDecimal(state.gramsPerKg)}{" "}
-                <span className={styles.fieldMeta}>
-                  {t("fields.intensityUnit")}
-                </span>
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>
+              <span>{t("fields.intensityLabel")}</span>
+              <span className={styles.intensityReadout}>
+                {formatOneDecimal(state.gramsPerKg)} {t("fields.intensityUnit")}
               </span>
-            </div>
+            </legend>
 
             <div
               role="radiogroup"
@@ -395,32 +401,62 @@ export function CarbLoadingCalculatorClient() {
               ))}
             </div>
 
-            <input
-              id={sliderId}
-              type="range"
-              min={CARB_LOADING_LIMITS.gramsPerKg.min}
-              max={CARB_LOADING_LIMITS.gramsPerKg.max}
-              step={CARB_LOADING_LIMITS.gramsPerKg.step}
-              value={state.gramsPerKg}
-              onChange={(event) =>
-                handleGramsPerKgChange(Number(event.target.value))
-              }
-              aria-label={t("fields.intensitySliderAria")}
-              aria-valuetext={t("fields.intensityValueText", {
-                value: formatOneDecimal(state.gramsPerKg),
-              })}
-              style={sliderStyle}
-              className={styles.rangeSlider}
-            />
-            <div className={styles.sliderScaleTicks} aria-hidden="true">
-              <span>7</span>
-              <span>8</span>
-              <span>9</span>
-              <span>10</span>
-              <span>11</span>
-              <span>12</span>
+            <div className={styles.stepperCapsule}>
+              <button
+                type="button"
+                className={styles.stepperBtn}
+                aria-label={t("fields.intensityDecreaseAria")}
+                disabled={
+                  state.gramsPerKg <= CARB_LOADING_LIMITS.gramsPerKg.min
+                }
+                onClick={() =>
+                  handleGramsPerKgChange(
+                    state.gramsPerKg - CARB_LOADING_LIMITS.gramsPerKg.step,
+                  )
+                }
+              >
+                <Minus className="size-3.5" aria-hidden="true" />
+              </button>
+
+              <div className={styles.stepperCenter}>
+                <input
+                  id={intensityInputId}
+                  name="gramsPerKg"
+                  type="number"
+                  inputMode="decimal"
+                  min={CARB_LOADING_LIMITS.gramsPerKg.min}
+                  max={CARB_LOADING_LIMITS.gramsPerKg.max}
+                  step={CARB_LOADING_LIMITS.gramsPerKg.step}
+                  value={intensityDraft ?? formatOneDecimal(state.gramsPerKg)}
+                  aria-label={t("fields.intensityInputAria")}
+                  onChange={(event) =>
+                    handleIntensityInputChange(event.target.value)
+                  }
+                  onBlur={() => setIntensityDraft(null)}
+                  className={styles.stepperInput}
+                />
+                <span className={styles.stepperUnit} aria-hidden="true">
+                  {t("fields.intensityUnit")}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className={styles.stepperBtn}
+                aria-label={t("fields.intensityIncreaseAria")}
+                disabled={
+                  state.gramsPerKg >= CARB_LOADING_LIMITS.gramsPerKg.max
+                }
+                onClick={() =>
+                  handleGramsPerKgChange(
+                    state.gramsPerKg + CARB_LOADING_LIMITS.gramsPerKg.step,
+                  )
+                }
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+              </button>
             </div>
-          </div>
+          </fieldset>
         </form>
 
         <section
@@ -505,6 +541,7 @@ export function CarbLoadingCalculatorClient() {
                         <div className={styles.barTrack} aria-hidden="true">
                           <div
                             className={styles.barFill}
+                            data-kind={meal.percent >= 20 ? "meal" : "snack"}
                             style={{ inlineSize: `${widthPct}%` }}
                           />
                         </div>

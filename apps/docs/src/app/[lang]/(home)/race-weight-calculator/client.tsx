@@ -317,30 +317,116 @@ export function RaceWeightCalculatorClient() {
   const refRows = (t.raw("referenceTable.rows") as BodyFatRefRow[]) ?? [];
   const bfPresets = RACE_WEIGHT_BODY_FAT_PRESETS[state.sex];
 
-  const spectrumPositions = useMemo(() => {
+  const spectrumModel = useMemo(() => {
     if (!result) return null;
-    const minAxis = Math.max(
-      35,
-      Math.min(result.floorKg, result.currentWeightKg) - 6,
-    );
-    const maxAxis =
-      Math.max(result.targetMaxKg, result.currentWeightKg, result.floorKg) + 6;
-    const span = Math.max(1, maxAxis - minAxis);
-    const toPct = (kg: number) =>
-      Math.max(0, Math.min(100, ((kg - minAxis) / span) * 100));
+    const floorDisplay = isMetric ? result.floorKg : result.floorLb;
+    const idealMinDisplay = isMetric ? result.targetMinKg : result.targetMinLb;
+    const idealMaxDisplay = isMetric ? result.targetMaxKg : result.targetMaxLb;
+    const currentDisplay = isMetric
+      ? result.currentWeightKg
+      : result.currentWeightLb;
 
-    const floorPct = toPct(result.floorKg);
-    const idealStartPct = toPct(result.targetMinKg);
-    const idealEndPct = toPct(result.targetMaxKg);
-    const currentPct = toPct(result.currentWeightKg);
+    let activeIndex: 0 | 1 | 2 | 3;
+    let activeFillPct: number;
+
+    if (result.currentWeightKg < result.floorKg) {
+      activeIndex = 0;
+      activeFillPct = Math.max(
+        22,
+        Math.min(
+          100,
+          Math.round(
+            (result.currentWeightKg / Math.max(1, result.floorKg)) * 100,
+          ),
+        ),
+      );
+    } else if (result.currentWeightKg < result.targetMinKg) {
+      activeIndex = 1;
+      const span = Math.max(0.5, result.targetMinKg - result.floorKg);
+      activeFillPct = Math.max(
+        22,
+        Math.min(
+          100,
+          Math.round(((result.currentWeightKg - result.floorKg) / span) * 100),
+        ),
+      );
+    } else if (result.currentWeightKg <= result.targetMaxKg) {
+      activeIndex = 2;
+      const span = Math.max(0.5, result.targetMaxKg - result.targetMinKg);
+      activeFillPct = Math.max(
+        22,
+        Math.min(
+          100,
+          Math.round(
+            ((result.currentWeightKg - result.targetMinKg) / span) * 100,
+          ),
+        ),
+      );
+    } else {
+      activeIndex = 3;
+      const excessSpan = Math.max(8, result.targetMaxKg * 0.25);
+      activeFillPct = Math.max(
+        22,
+        Math.min(
+          100,
+          Math.round(
+            ((result.currentWeightKg - result.targetMaxKg) / excessSpan) * 100,
+          ),
+        ),
+      );
+    }
+
+    const floorStr = floorDisplay.toFixed(1);
+    const idealMinStr = idealMinDisplay.toFixed(1);
+    const idealMaxStr = idealMaxDisplay.toFixed(1);
+    const currentStr = currentDisplay.toFixed(1);
+
+    const zones = [
+      {
+        id: "floor" as const,
+        tone: "coral" as const,
+        label: t("results.zoneFloor"),
+        threshold: t("results.zoneBelowThreshold", {
+          val: `${floorStr} ${weightUnitLabel}`,
+        }),
+        tintedTrack: false,
+      },
+      {
+        id: "lean" as const,
+        tone: "sky" as const,
+        label: t("results.zoneLean"),
+        threshold:
+          idealMinDisplay > floorDisplay + 0.05
+            ? `${t("results.zoneRangeThreshold", { min: floorStr, max: idealMinStr })} ${weightUnitLabel}`
+            : `${floorStr} ${weightUnitLabel}`,
+        tintedTrack: false,
+      },
+      {
+        id: "ideal" as const,
+        tone: "emerald" as const,
+        label: t("results.zoneIdeal"),
+        threshold: `${t("results.zoneRangeThreshold", { min: idealMinStr, max: idealMaxStr })} ${weightUnitLabel}`,
+        tintedTrack: true,
+      },
+      {
+        id: "above" as const,
+        tone: "amber" as const,
+        label: t("results.zoneAbove"),
+        threshold: t("results.zoneAboveThreshold", {
+          val: `${idealMaxStr} ${weightUnitLabel}`,
+        }),
+        tintedTrack: false,
+      },
+    ];
 
     return {
-      floorPct,
-      idealStartPct,
-      idealWidthPct: Math.max(3, idealEndPct - idealStartPct),
-      currentPct,
+      zones,
+      activeIndex,
+      activeFillPct,
+      activeZone: zones[activeIndex],
+      currentFormatted: `${currentStr} ${weightUnitLabel}`,
     };
-  }, [result]);
+  }, [result, isMetric, weightUnitLabel, t]);
 
   return (
     <>
@@ -645,66 +731,65 @@ export function RaceWeightCalculatorClient() {
             <span className={styles.subSectionLabel}>
               {t("fields.paceSectionTitle")}
             </span>
-            <fieldset className={styles.fieldset}>
-              <legend className={styles.legend}>
-                {t("fields.paceDistanceLabel")}
-              </legend>
-              <div
-                role="radiogroup"
-                aria-label={t("fields.paceDistanceLabel")}
-                className={`${styles.segmentedGroup} ${styles.segmentedGroupFour}`}
-              >
-                {RACE_DISTANCE_IDS.map((dist) => (
-                  <button
-                    key={dist}
-                    type="button"
-                    role="radio"
-                    aria-checked={state.raceDistance === dist}
-                    className={styles.segmentedButton}
-                    onClick={() => handleDistanceChange(dist)}
-                  >
-                    {t(`distances.${dist}`)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <div className={styles.field}>
-              <label htmlFor={raceTimeId} className={styles.fieldLabel}>
-                <span>{t("fields.paceTimeLabel")}</span>
-                <span className={styles.fieldMeta}>
-                  {t("fields.paceTimeHint")}
-                </span>
-              </label>
-              <input
-                id={raceTimeId}
-                name="raceTime"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={t("fields.paceTimePlaceholder")}
-                value={state.raceTimeText}
-                onChange={(event) =>
-                  setState((prev) => ({
-                    ...prev,
-                    raceTimeText: event.target.value,
-                  }))
-                }
-                aria-invalid={raceTimeError ? "true" : undefined}
-                aria-describedby={
-                  raceTimeError ? `${raceTimeId}-error` : undefined
-                }
-                className={styles.input}
-              />
-              {raceTimeError ? (
-                <p
-                  id={`${raceTimeId}-error`}
-                  role="alert"
-                  className={styles.fieldError}
+            <div className={styles.paceEstimatorRow}>
+              <fieldset className={styles.fieldset}>
+                <legend className={styles.legend}>
+                  {t("fields.paceDistanceLabel")}
+                </legend>
+                <div
+                  role="radiogroup"
+                  aria-label={t("fields.paceDistanceLabel")}
+                  className={`${styles.segmentedGroup} ${styles.segmentedGroupFour}`}
                 >
-                  {raceTimeError}
-                </p>
-              ) : null}
+                  {RACE_DISTANCE_IDS.map((dist) => (
+                    <button
+                      key={dist}
+                      type="button"
+                      role="radio"
+                      aria-checked={state.raceDistance === dist}
+                      className={styles.segmentedButton}
+                      onClick={() => handleDistanceChange(dist)}
+                    >
+                      {t(`distances.${dist}`)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className={styles.field}>
+                <label htmlFor={raceTimeId} className={styles.fieldLabel}>
+                  <span>{t("fields.paceTimeLabel")}</span>
+                </label>
+                <input
+                  id={raceTimeId}
+                  name="raceTime"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={t("fields.paceTimePlaceholder")}
+                  value={state.raceTimeText}
+                  onChange={(event) =>
+                    setState((prev) => ({
+                      ...prev,
+                      raceTimeText: event.target.value,
+                    }))
+                  }
+                  aria-invalid={raceTimeError ? "true" : undefined}
+                  aria-describedby={
+                    raceTimeError ? `${raceTimeId}-error` : undefined
+                  }
+                  className={styles.input}
+                />
+                {raceTimeError ? (
+                  <p
+                    id={`${raceTimeId}-error`}
+                    role="alert"
+                    className={styles.fieldError}
+                  >
+                    {raceTimeError}
+                  </p>
+                ) : null}
+              </div>
             </div>
           </div>
         </form>
@@ -787,58 +872,62 @@ export function RaceWeightCalculatorClient() {
                 </div>
               </div>
 
-              {spectrumPositions ? (
+              {spectrumModel ? (
                 <div className={styles.spectrumBlock}>
                   <div className={styles.blockHeader}>
                     <span className={styles.blockTitle}>
                       {t("results.scaleTitle")}
                     </span>
-                    {result.wasClampedByFloor ? (
-                      <span className={styles.blockCaption}>
-                        {t("results.redsClampedNote")}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className={styles.spectrumTrack} aria-hidden="true">
-                    <div
-                      className={styles.spectrumFloorBand}
-                      style={{ inlineSize: `${spectrumPositions.floorPct}%` }}
-                    />
-                    <div
-                      className={styles.spectrumIdealBand}
-                      style={{
-                        insetInlineStart: `${spectrumPositions.idealStartPct}%`,
-                        inlineSize: `${spectrumPositions.idealWidthPct}%`,
-                      }}
-                    />
-                    <div
-                      className={styles.spectrumMarker}
-                      style={{
-                        insetInlineStart: `${spectrumPositions.currentPct}%`,
-                      }}
-                    />
-                  </div>
-                  <div className={styles.spectrumLegend}>
-                    <span>
-                      {t("results.scaleFloor", {
-                        val: `${(isMetric ? result.floorKg : result.floorLb).toFixed(1)} ${weightUnitLabel}`,
-                      })}
-                    </span>
-                    <span>
-                      {t("results.scaleIdeal", {
-                        min: (isMetric
-                          ? result.targetMinKg
-                          : result.targetMinLb
-                        ).toFixed(1),
-                        max: `${(isMetric ? result.targetMaxKg : result.targetMaxLb).toFixed(1)} ${weightUnitLabel}`,
-                      })}
-                    </span>
-                    <span>
-                      {t("results.scaleCurrent", {
-                        val: `${(isMetric ? result.currentWeightKg : result.currentWeightLb).toFixed(1)} ${weightUnitLabel}`,
-                      })}
+                    <span
+                      className={styles.statusPill}
+                      data-tone={spectrumModel.activeZone.tone}
+                    >
+                      {spectrumModel.activeZone.label} ·{" "}
+                      {spectrumModel.currentFormatted}
                     </span>
                   </div>
+                  <div className={styles.telemetryZones}>
+                    {spectrumModel.zones.map((zone, index) => {
+                      const isActive = index === spectrumModel.activeIndex;
+                      const fillPct = isActive
+                        ? spectrumModel.activeFillPct
+                        : 0;
+                      return (
+                        <div
+                          key={zone.id}
+                          className={styles.telemetrySegment}
+                          data-tone={zone.tone}
+                          data-active={isActive ? "true" : undefined}
+                          data-tinted-track={
+                            zone.tintedTrack ? "true" : undefined
+                          }
+                        >
+                          <div
+                            className={styles.telemetryTrack}
+                            aria-hidden="true"
+                          >
+                            {fillPct > 0 ? (
+                              <div
+                                className={styles.telemetryFill}
+                                style={{ inlineSize: `${fillPct}%` }}
+                              />
+                            ) : null}
+                          </div>
+                          <span className={styles.telemetryName}>
+                            {zone.label}
+                          </span>
+                          <span className={styles.telemetryRange}>
+                            {zone.threshold}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {result.wasClampedByFloor ? (
+                    <span className={styles.spectrumClampedNote}>
+                      {t("results.redsClampedNote")}
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
 

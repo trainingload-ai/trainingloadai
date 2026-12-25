@@ -139,12 +139,18 @@
 
 .inputPanel {
   display: grid;
-  gap: 0.95rem;
-  padding: clamp(1rem, 1.8vw, 1.35rem);
+  gap: 0.82rem;
+  padding: clamp(0.95rem, 1.6vw, 1.25rem);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
   border: 0;
   min-width: 0;
+}
+
+:global(.dark) .inputPanel {
+  --surface: #121215;
+  --card: #1e1e24;
+  background: var(--surface);
 }
 
 .resultPanel {
@@ -171,7 +177,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.48rem;
+  gap: 0.36rem;
   min-width: 0;
 }
 
@@ -184,7 +190,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-block-size: 28px;
+  min-block-size: 22px;
+  line-height: 1.25;
+}
+
+.legend {
+  width: 100%;
+  margin-block-end: 0.36rem;
 }
 
 .fieldMeta {
@@ -194,13 +206,29 @@
   white-space: nowrap;
 }
 
+.intensityReadout {
+  font-family: var(--tl-font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
 .segmentedGroup {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.22rem;
+  gap: 0.2rem;
+  min-block-size: 44px;
+  block-size: 44px;
+  padding: 3px;
+  align-items: stretch;
   border-radius: var(--tl-radius-control);
-  background: var(--secondary);
+  background: color-mix(in oklab, var(--foreground) 7%, var(--surface));
+}
+
+:global(.dark) .segmentedGroup {
+  background: #0e0e12;
 }
 
 .segmentedGroupThree {
@@ -213,7 +241,7 @@
 
 .segmentedButton {
   min-block-size: 38px;
-  padding: 0.4rem 0.55rem;
+  padding: 0.35rem 0.45rem;
   border: 0;
   border-radius: calc(var(--tl-radius-control) - 2px);
   background: transparent;
@@ -225,7 +253,8 @@
   white-space: nowrap;
   transition:
     background-color 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    box-shadow 140ms ease;
   text-align: center;
   line-height: 1.2;
 }
@@ -234,10 +263,25 @@
   color: var(--foreground);
 }
 
+.segmentedButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
 .segmentedButton[aria-checked="true"],
 .segmentedButton[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+:global(.dark) .segmentedButton[aria-checked="true"],
+:global(.dark) .segmentedButton[aria-pressed="true"] {
+  background: #26262e;
+  color: var(--foreground);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
 }
 
 .choiceGridTwo {
@@ -275,17 +319,31 @@
   touch-action: manipulation;
   transition:
     background-color 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .choiceTile:hover {
-  background: var(--secondary);
+  background: color-mix(in oklab, var(--foreground) 4%, var(--card));
+}
+
+.choiceTile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .choiceTile[aria-checked="true"],
 .choiceTile[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: color-mix(in oklab, #10b981 13%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #10b981 55%, transparent);
+}
+
+:global(.dark) .choiceTile[aria-checked="true"],
+:global(.dark) .choiceTile[aria-pressed="true"] {
+  background: color-mix(in oklab, #34d399 16%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #34d399 58%, transparent);
 }
 
 .choiceTitle {
@@ -298,15 +356,34 @@
   font-size: 0.73rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  opacity: 0.78;
+  color: var(--muted-foreground);
+}
+
+.choiceTile[aria-checked="true"] .choiceMeta,
+.choiceTile[aria-pressed="true"] .choiceMeta {
+  color: var(--foreground);
+  opacity: 0.82;
 }
 
 /* Uniform 44px horizontal baseline two-column input rows */
 .twoColFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 0.9rem;
+  gap: 0.7rem 0.85rem;
   align-items: start;
+}
+
+.paceEstimatorRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr);
+  gap: 0.7rem 0.85rem;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .paceEstimatorRow {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 480px) {
@@ -316,7 +393,7 @@
 
   .twoColFields .fieldLabel {
     font-size: 0.76rem;
-    min-block-size: 24px;
+    min-block-size: 22px;
   }
 
   .twoColFields .fieldMeta {
@@ -326,7 +403,7 @@
 
 .field {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.36rem;
   align-content: start;
   min-width: 0;
 }
@@ -415,6 +492,7 @@
   border: 0;
   border-radius: var(--tl-radius-compact);
   background: var(--card);
+  box-shadow: var(--tl-shadow-card);
   color: var(--foreground);
   font-size: 0.76rem;
   font-weight: 600;
@@ -423,16 +501,29 @@
   touch-action: manipulation;
   transition:
     background-color 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .presetPill:hover {
-  background: var(--secondary);
+  background: color-mix(in oklab, var(--foreground) 5%, var(--card));
+}
+
+.presetPill:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .presetPill[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: color-mix(in oklab, #10b981 13%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #10b981 55%, transparent);
+}
+
+:global(.dark) .presetPill[aria-pressed="true"] {
+  background: color-mix(in oklab, #34d399 16%, var(--card));
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #34d399 58%, transparent);
 }
 
 .clearBtn {
@@ -451,142 +542,113 @@
   color: var(--foreground);
 }
 
-/* Modern Web Guidance native range slider */
-.sliderBlock {
+/* 44px tactile stepper capsule (matches RunningStandards stepper) */
+.stepperCapsule {
   display: grid;
-  gap: 0.55rem;
-  padding: 0.85rem 0.95rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 0.25rem;
+  border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
-}
-
-.sliderHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-
-.sliderReadout {
-  font-family: var(--tl-font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
   color: var(--foreground);
 }
 
-.rangeSlider {
-  --slider-track-size: 0.42rem;
-  --slider-thumb-size: 1.18rem;
-  --slider-track-radius: 999px;
-  --slider-thumb-radius: 50%;
-  --slider-track-color: color-mix(in oklab, var(--foreground) 18%, var(--card));
-  --slider-fill-color: var(--primary);
-  --slider-thumb-color: var(--primary);
-  --slider-direction: to right;
-  --attr-min: 7;
-  --attr-max: 12;
-  --control-value: 10;
-  --slider-progress: calc(
-    progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
-  );
+.stepperCapsule:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 
-  appearance: none;
-  inline-size: 100%;
+.stepperBtn {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
   block-size: 2.25rem;
-  margin: 0;
+  border: 0;
+  border-radius: var(--tl-radius-compact);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.stepperBtn:enabled:hover,
+.stepperBtn:focus-visible {
+  color: var(--foreground);
+  background: var(--surface);
+}
+
+.stepperBtn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.stepperBtn:enabled:active {
+  background: var(--muted);
+}
+
+.stepperBtn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.stepperCenter {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.stepperInput {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  inline-size: 3.4ch;
+  max-inline-size: 4.5ch;
+  block-size: 38px;
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
-  cursor: pointer;
-}
-
-@supports not (opacity: progress(1, 0, 100)) {
-  .rangeSlider {
-    --slider-progress: calc(
-      (var(--control-value) - var(--attr-min)) /
-        (var(--attr-max) - var(--attr-min)) * 100%
-    );
-  }
-}
-
-/* WebKit/Blink slider pseudo-elements (separate block from Firefox) */
-.rangeSlider::-webkit-slider-runnable-track {
-  block-size: var(--slider-track-size);
-  border: 0;
-  border-radius: var(--slider-track-radius);
-  background: linear-gradient(
-    var(--slider-direction),
-    var(--slider-fill-color) var(--slider-progress),
-    var(--slider-track-color) var(--slider-progress)
-  );
-}
-
-.rangeSlider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  inline-size: var(--slider-thumb-size);
-  block-size: var(--slider-thumb-size);
-  margin-block-start: calc(
-    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
-  );
-  border: 2px solid var(--card);
-  border-radius: var(--slider-thumb-radius);
-  background: var(--slider-thumb-color);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-}
-
-/* Firefox slider pseudo-elements (separate block from WebKit) */
-.rangeSlider::-moz-range-track {
-  block-size: var(--slider-track-size);
-  border: 0;
-  border-radius: var(--slider-track-radius);
-  background: var(--slider-track-color);
-}
-
-.rangeSlider::-moz-range-progress {
-  block-size: var(--slider-track-size);
-  border-radius: var(--slider-track-radius);
-  background: var(--slider-fill-color);
-}
-
-.rangeSlider::-moz-range-thumb {
-  inline-size: var(--slider-thumb-size);
-  block-size: var(--slider-thumb-size);
-  border: 2px solid var(--card);
-  border-radius: var(--slider-thumb-radius);
-  background: var(--slider-thumb-color);
-}
-
-.rangeSlider:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 4px;
-  border-radius: var(--tl-radius-xs);
-}
-
-.sliderScaleTicks {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.72rem;
+  color: var(--foreground);
+  font: inherit;
+  font-size: max(1rem, 1em);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+}
+
+.stepperInput::-webkit-inner-spin-button,
+.stepperInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stepperUnit {
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--muted-foreground);
-  margin-top: -0.35rem;
+  white-space: nowrap;
 }
 
 .dividerGroup {
-  padding-top: 0.85rem;
+  padding-top: 0.72rem;
   border-top: 1px solid var(--divider);
   display: grid;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 .subSectionLabel {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
   color: var(--muted-foreground);
 }
 
@@ -799,130 +861,177 @@
 
 .barTrack {
   inline-size: 100%;
-  block-size: 7px;
+  block-size: 8px;
   border-radius: 999px;
-  background: var(--secondary);
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
   overflow: hidden;
 }
 
 .barFill {
   block-size: 100%;
   border-radius: 999px;
-  background: var(--primary);
+  background: #10b981;
   transition: inline-size 180ms ease;
 }
 
-/* Race weight spectrum bar */
-.spectrumBlock {
-  display: grid;
-  gap: 0.55rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--divider);
+.barFill[data-kind="snack"] {
+  background: #0ea5e9;
 }
 
-.spectrumTrack {
-  position: relative;
-  block-size: 14px;
-  border-radius: 999px;
-  background: var(--secondary);
-  overflow: visible;
+:global(.dark) .barFill {
+  background: #34d399;
 }
 
-.spectrumFloorBand {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  border-radius: 999px 0 0 999px;
-  background: color-mix(in oklab, var(--destructive) 28%, transparent);
+:global(.dark) .barFill[data-kind="snack"] {
+  background: #38bdf8;
 }
 
-.spectrumIdealBand {
-  position: absolute;
-  inset-block: 0;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--primary) 34%, transparent);
-}
-
-.spectrumMarker {
-  position: absolute;
-  inset-block-start: 50%;
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 50%;
-  background: var(--primary);
-  border: 2px solid var(--card);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.28);
-  transform: translate(-50%, -50%);
-}
-
-.spectrumLegend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-  font-size: 0.76rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
-}
-
-/* 4-tier dehydration gauge */
+/* Shared 4-segment colored athletic telemetry bar (Race Weight & Dehydration) */
+.spectrumBlock,
 .gaugeBlock {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.6rem;
   padding-top: 0.9rem;
   border-top: 1px solid var(--divider);
 }
 
-.gaugeGrid {
+.telemetryZones [data-tone="coral"],
+.statusPill[data-tone="coral"] {
+  --zone-color: #ef4444;
+  --zone-dark: #f87171;
+}
+
+.telemetryZones [data-tone="sky"],
+.statusPill[data-tone="sky"] {
+  --zone-color: #0ea5e9;
+  --zone-dark: #38bdf8;
+}
+
+.telemetryZones [data-tone="emerald"],
+.statusPill[data-tone="emerald"] {
+  --zone-color: #10b981;
+  --zone-dark: #34d399;
+}
+
+.telemetryZones [data-tone="amber"],
+.statusPill[data-tone="amber"] {
+  --zone-color: #f59e0b;
+  --zone-dark: #fbbf24;
+}
+
+:global(.dark) .telemetryZones [data-tone],
+:global(.dark) .statusPill[data-tone] {
+  --zone-color: var(--zone-dark);
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--zone-color) 14%, transparent);
+  color: color-mix(in oklab, var(--zone-color) 42%, var(--foreground));
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statusPill::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--zone-color);
+  flex-shrink: 0;
+}
+
+.telemetryZones {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.32rem;
+  gap: 0.4rem;
 }
 
-@media (max-width: 460px) {
-  .gaugeGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.gaugeCell {
+.telemetrySegment {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.14rem;
-  padding: 0.52rem 0.6rem;
-  border-radius: var(--tl-radius-control);
-  background: var(--surface);
-  opacity: 0.62;
+  min-width: 0;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.telemetryTrack {
+  inline-size: 100%;
+  block-size: 8px;
+  margin-block-end: 0.24rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+  overflow: hidden;
+}
+
+.telemetrySegment[data-tinted-track="true"] .telemetryTrack {
+  background: color-mix(in oklab, var(--zone-color) 24%, transparent);
+}
+
+.telemetryFill {
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--zone-color);
   transition:
-    opacity 140ms ease,
-    background-color 140ms ease;
+    inline-size 180ms ease,
+    opacity 180ms ease;
 }
 
-.gaugeCell[data-active="true"] {
-  opacity: 1;
-  background: var(--secondary);
-  box-shadow: inset 0 0 0 1.5px var(--primary);
+.telemetrySegment[data-passed="true"] .telemetryFill {
+  opacity: 0.72;
 }
 
-.gaugeCell[data-active="true"][data-severity="high"] {
-  box-shadow: inset 0 0 0 1.5px var(--destructive);
+.telemetryName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
-.gaugeRange {
-  font-size: 0.72rem;
-  font-weight: 700;
+.telemetryRange {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.71rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.telemetrySegment[data-active="true"] .telemetryName {
+  font-weight: 700;
   color: var(--foreground);
 }
 
-.gaugeName {
-  font-size: 0.74rem;
-  line-height: 1.25;
+.telemetrySegment[data-active="true"] .telemetryRange {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.spectrumClampedNote {
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 
-.gaugeCell[data-active="true"] .gaugeName {
-  color: var(--foreground);
-  font-weight: 600;
+@media (max-width: 480px) {
+  .telemetryZones {
+    gap: 0.3rem;
+  }
+
+  .telemetryName {
+    font-size: 0.66rem;
+  }
+
+  .telemetryRange {
+    font-size: 0.64rem;
+  }
 }
 
 /* Metric breakdown strips */
@@ -1194,10 +1303,10 @@
 
 .formulaLabel {
   font-family: var(--tl-font-sans, inherit);
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.01em;
   color: var(--muted-foreground);
 }
 
@@ -1241,27 +1350,88 @@
 
 .faqGrid {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.65rem;
 }
 
 .faqItem {
-  display: grid;
-  gap: 0.45rem;
-  padding: 1.15rem 1.25rem;
+  border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
+  overflow: hidden;
 }
 
-.faqItem h3 {
-  font-size: 0.98rem;
+.faqItem::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.faqItem:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faqItem::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 240ms;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.faqSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.25rem;
+  font-size: 0.96rem;
   font-weight: 650;
-  line-height: 1.35;
+  line-height: 1.38;
+  color: var(--foreground);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+
+.faqSummary::-webkit-details-marker {
+  display: none;
+}
+
+.faqSummary:hover {
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+}
+
+.faqSummary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--tl-radius-surface);
+}
+
+.faqToggleIcon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted-foreground);
+  transition: transform 180ms ease;
+}
+
+.faqItem[open] .faqToggleIcon {
+  transform: rotate(45deg);
   color: var(--foreground);
 }
 
-.faqItem p {
+.faqAnswer {
+  margin: 0;
+  padding: 0 1.25rem 1.15rem;
   font-size: 0.89rem;
-  line-height: 1.62;
+  line-height: 1.64;
   color: var(--muted-foreground);
 }
 
@@ -1295,13 +1465,6 @@
 .ctaCopy {
   display: grid;
   gap: 0.4rem;
-}
-
-.ctaKicker {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--muted-foreground);
 }
 
 .ctaTitle {
@@ -1355,4 +1518,29 @@
 .ctaNote {
   font-size: 0.78rem;
   color: var(--muted-foreground);
+}
+
+@media (forced-colors: active) {
+  .input,
+  .stepperCapsule,
+  .choiceTile,
+  .presetPill,
+  .segmentedGroup,
+  .faqItem {
+    border: 1px solid ButtonText;
+  }
+
+  .segmentedButton[aria-checked="true"],
+  .segmentedButton[aria-pressed="true"],
+  .choiceTile[aria-checked="true"],
+  .choiceTile[aria-pressed="true"],
+  .presetPill[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .telemetryFill,
+  .barFill {
+    background: Highlight;
+  }
 }

@@ -133,6 +133,8 @@ describe("/sweat-rate-calculator page, SEO, i18n, and guardrails", () => {
     expect(html).toContain("1,350 mg/hr");
     expect(html).toContain("675–1,015 mg/hr");
     expect(html).not.toContain("<select");
+    expect(html).not.toContain('type="range"');
+    expect(html.match(/<details\b/g)).toHaveLength(5);
     expect(html).not.toMatch(/\bHub\b/);
     expect(html).not.toMatch(/\bv4\b/i);
     expect(html).not.toMatch(/\bBeta\b/i);
@@ -183,6 +185,8 @@ describe("/sweat-rate-calculator page, SEO, i18n, and guardrails", () => {
     );
     expect(pageSource).not.toContain("<select");
     expect(clientSource).not.toContain("<select");
+    expect(clientSource).not.toContain("gaugeCell");
+    expect(pageSource).not.toContain("ctaKicker");
 
     expect(
       existsSync(path.join(docsRoot, "public", SWEAT_RATE_OG_IMAGE.slice(1))),

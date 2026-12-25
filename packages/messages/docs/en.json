@@ -32258,6 +32258,9 @@
         "protocolLabel": "Loading Protocol",
         "intensityLabel": "Target Carb Intensity",
         "intensityUnit": "g/kg/day",
+        "intensityInputAria": "Target carb intensity in grams per kilogram per day",
+        "intensityDecreaseAria": "Decrease target carb intensity by 0.5 g/kg/day",
+        "intensityIncreaseAria": "Increase target carb intensity by 0.5 g/kg/day",
         "intensitySliderAria": "Target carbohydrate intensity in grams per kilogram per day",
         "intensityValueText": "{value} grams per kilogram per day"
       },
@@ -32612,6 +32615,13 @@
         "scaleFloor": "Floor {val}",
         "scaleIdeal": "Ideal {min}–{max}",
         "scaleCurrent": "Current {val}",
+        "zoneFloor": "RED-S Floor",
+        "zoneLean": "Lean Buffer",
+        "zoneIdeal": "Ideal Range",
+        "zoneAbove": "Above Range",
+        "zoneBelowThreshold": "< {val}",
+        "zoneAboveThreshold": "> {val}",
+        "zoneRangeThreshold": "{min}–{max}",
         "leanMassLabel": "Estimated Lean Body Mass",
         "leanMassUnknown": "Enter body fat % for exact LBM",
         "deltaLabel": "Gap to Ideal Midpoint",
@@ -32896,26 +32906,31 @@
         "tiers": {
           "overhydrated": {
             "label": "Over-hydrated",
+            "shortLabel": "Over-hydrated",
             "range": "< 0%",
             "detail": "Body weight increased — scale back fluid intake"
           },
           "optimal": {
             "label": "Optimal hydration",
+            "shortLabel": "Optimal",
             "range": "< 1.0%",
             "detail": "Minimal fluid deficit; well-controlled thermal strain"
           },
           "mild": {
             "label": "Mild / Normal race tolerance",
-            "range": "1.0% – 2.0%",
+            "shortLabel": "Race tolerance",
+            "range": "1.0%–2.0%",
             "detail": "Normal endurance range; pace impact stays small"
           },
           "decline": {
             "label": "Performance decline zone",
-            "range": "2.0% – 3.0%",
+            "shortLabel": "Perf. decline",
+            "range": "2.0%–3.0%",
             "detail": "Aerobic drift rises; raise fluid intake toward 60–80%"
           },
           "high": {
             "label": "High heat-stress & cramp risk",
+            "shortLabel": "Heat-stress",
             "range": "> 3.0%",
             "detail": "Significant fluid deficit; prioritize cooling and hydration"
           }

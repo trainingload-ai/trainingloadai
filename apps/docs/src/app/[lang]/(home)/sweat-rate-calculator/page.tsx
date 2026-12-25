@@ -254,14 +254,25 @@ export default async function SweatRateCalculatorPage({
           </div>
         </section>
 
-        <section id="faq" className={styles.section}>
-          <h2 className={styles.sectionTitle}>{tPage("faq.title")}</h2>
+        <section
+          id="faq"
+          aria-labelledby="sweat-rate-faq"
+          className={styles.section}
+        >
+          <h2 id="sweat-rate-faq" className={styles.sectionTitle}>
+            {tPage("faq.title")}
+          </h2>
           <div className={styles.faqGrid}>
             {faqItems.map((item) => (
-              <article key={item.question} className={styles.faqItem}>
-                <h3>{item.question}</h3>
-                <p>{item.answer}</p>
-              </article>
+              <details key={item.question} className={styles.faqItem}>
+                <summary className={styles.faqSummary}>
+                  <span>{item.question}</span>
+                  <span aria-hidden="true" className={styles.faqToggleIcon}>
+                    +
+                  </span>
+                </summary>
+                <p className={styles.faqAnswer}>{item.answer}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -270,7 +281,6 @@ export default async function SweatRateCalculatorPage({
       <section className={styles.ctaBand} aria-labelledby="sweat-rate-cta">
         <div className={styles.ctaInner}>
           <div className={styles.ctaCopy}>
-            <p className={styles.ctaKicker}>{tPage("cta.kicker")}</p>
             <h2 id="sweat-rate-cta" className={styles.ctaTitle}>
               {tPage("cta.title")}
             </h2>

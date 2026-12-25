@@ -127,6 +127,8 @@ describe("/race-weight-calculator page, SEO, i18n, and guardrails", () => {
     expect(html).toContain("68.0");
     expect(html).toContain("56.7");
     expect(html).not.toContain("<select");
+    expect(html).not.toContain('type="range"');
+    expect(html.match(/<details\b/g)).toHaveLength(5);
     expect(html).not.toMatch(/\bHub\b/);
     expect(html).not.toMatch(/\bv4\b/i);
     expect(html).not.toMatch(/\bBeta\b/i);
@@ -177,6 +179,8 @@ describe("/race-weight-calculator page, SEO, i18n, and guardrails", () => {
     );
     expect(pageSource).not.toContain("<select");
     expect(clientSource).not.toContain("<select");
+    expect(clientSource).not.toContain("spectrumMarker");
+    expect(pageSource).not.toContain("ctaKicker");
 
     expect(
       existsSync(path.join(docsRoot, "public", RACE_WEIGHT_OG_IMAGE.slice(1))),

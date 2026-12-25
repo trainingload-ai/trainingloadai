@@ -37,7 +37,28 @@ type DehydrationRefRow = {
   action: string;
 };
 
-const GAUGE_TIERS = ["optimal", "mild", "decline", "high"] as const;
+const GAUGE_TIERS = [
+  { id: "optimal", tone: "sky", minPct: 0, maxPct: 1 },
+  { id: "mild", tone: "emerald", minPct: 1, maxPct: 2 },
+  { id: "decline", tone: "amber", minPct: 2, maxPct: 3 },
+  { id: "high", tone: "coral", minPct: 3, maxPct: 4.5 },
+] as const;
+
+function getDehydrationTone(
+  tier: "overhydrated" | "optimal" | "mild" | "decline" | "high",
+): "sky" | "emerald" | "amber" | "coral" {
+  switch (tier) {
+    case "optimal":
+      return "sky";
+    case "mild":
+      return "emerald";
+    case "decline":
+      return "amber";
+    case "high":
+    case "overhydrated":
+      return "coral";
+  }
+}
 
 function formatInt(value: number): string {
   return Math.round(value).toLocaleString("en-US");
@@ -645,29 +666,61 @@ export function SweatRateCalculatorClient() {
                   <span className={styles.blockTitle}>
                     {t("results.gaugeTitle")}
                   </span>
-                  <span className={styles.blockCaption}>
-                    {t(`results.tiers.${result.dehydrationTier}.label`)}
+                  <span
+                    className={styles.statusPill}
+                    data-tone={getDehydrationTone(result.dehydrationTier)}
+                  >
+                    {t(`results.tiers.${result.dehydrationTier}.shortLabel`)} ·{" "}
+                    {result.dehydrationPct.toFixed(2)}%
                   </span>
                 </div>
-                <div className={styles.gaugeGrid}>
-                  {GAUGE_TIERS.map((tierId) => {
-                    const active = result.dehydrationTier === tierId;
+                <div className={styles.telemetryZones}>
+                  {GAUGE_TIERS.map((tier, index) => {
+                    const activeTierIndex = GAUGE_TIERS.findIndex(
+                      (item) => item.id === result.dehydrationTier,
+                    );
+                    const isActive = index === activeTierIndex;
+                    const isPassed =
+                      activeTierIndex > -1 && index < activeTierIndex;
+                    const span = Math.max(0.5, tier.maxPct - tier.minPct);
+                    const fillPct = isPassed
+                      ? 100
+                      : isActive
+                        ? Math.max(
+                            18,
+                            Math.min(
+                              100,
+                              Math.round(
+                                ((result.dehydrationPct - tier.minPct) / span) *
+                                  100,
+                              ),
+                            ),
+                          )
+                        : 0;
                     return (
                       <div
-                        key={tierId}
-                        className={styles.gaugeCell}
-                        data-active={active ? "true" : undefined}
-                        data-severity={
-                          tierId === "high" || tierId === "decline"
-                            ? "high"
-                            : undefined
-                        }
+                        key={tier.id}
+                        className={styles.telemetrySegment}
+                        data-tone={tier.tone}
+                        data-active={isActive ? "true" : undefined}
+                        data-passed={isPassed ? "true" : undefined}
                       >
-                        <span className={styles.gaugeRange}>
-                          {t(`results.tiers.${tierId}.range`)}
+                        <div
+                          className={styles.telemetryTrack}
+                          aria-hidden="true"
+                        >
+                          {fillPct > 0 ? (
+                            <div
+                              className={styles.telemetryFill}
+                              style={{ inlineSize: `${fillPct}%` }}
+                            />
+                          ) : null}
+                        </div>
+                        <span className={styles.telemetryRange}>
+                          {t(`results.tiers.${tier.id}.range`)}
                         </span>
-                        <span className={styles.gaugeName}>
-                          {t(`results.tiers.${tierId}.label`)}
+                        <span className={styles.telemetryName}>
+                          {t(`results.tiers.${tier.id}.shortLabel`)}
                         </span>
                       </div>
                     );
