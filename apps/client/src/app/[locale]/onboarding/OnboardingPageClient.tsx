@@ -299,14 +299,17 @@ function safeNumber(value: string) {
   return Number.isFinite(numeric) ? numeric : undefined;
 }
 
-function resolveOnboardingUnitSystem(
+export function resolveOnboardingUnitSystem(
   savedValue: string | null | undefined,
 ): UnitSystem {
   if (savedValue === "metric" || savedValue === "imperial") {
     return savedValue;
   }
   if (typeof navigator === "undefined") return "metric";
-  const region = navigator.language.split("-")[1]?.toUpperCase();
+  const region = (navigator.language ?? "")
+    .split("@")[0]
+    .split(/[-_]/)[1]
+    ?.toUpperCase();
   return region === "US" ? "imperial" : "metric";
 }
 
