@@ -760,7 +760,7 @@ describe("sitemap", () => {
 
     for (const [batch9Path, expectedPriority] of [
       ["/blog/whoop-vs-garmin", 0.7],
-      ["/docs/guide/best-fitness-mcp-servers", 0.8],
+      ["/blog/best-fitness-mcp-servers", 0.7],
       ["/trust", 0.6],
     ] as const) {
       const fullUrl = `https://www.trainingload.ai${batch9Path}`;
@@ -790,5 +790,10 @@ describe("sitemap", () => {
         ).toBe(false);
       }
     }
+    expect(
+      entries.some((entry) =>
+        entry.url.includes("/docs/guide/best-fitness-mcp-servers"),
+      ),
+    ).toBe(false);
   });
 });

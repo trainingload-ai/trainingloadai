@@ -143,7 +143,7 @@ describe("/blog/whoop-vs-garmin English-only article contract", () => {
       "/blog/what-are-ctl-atl-tsb",
       "/docs/guide/garmin-connect-alternative-for-training-load",
       "/ai-coach",
-      "/docs/guide/best-fitness-mcp-servers",
+      "/blog/best-fitness-mcp-servers",
       "/trust",
     ]) {
       expect(internalLinks).toContain(requiredOutbound);

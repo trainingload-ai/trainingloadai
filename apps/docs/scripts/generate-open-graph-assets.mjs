@@ -651,6 +651,10 @@ const assets = {
     ...enMessages.blogWhoopVsGarmin.og,
     preview: "zones",
   },
+  "blog-best-fitness-mcp-servers": {
+    ...enMessages.blogBestFitnessMcpServers.og,
+    preview: "viewer",
+  },
   trust: {
     ...enMessages.trustPage.og,
     preview: "viewer",

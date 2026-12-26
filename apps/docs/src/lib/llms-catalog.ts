@@ -319,12 +319,6 @@ export const llmGuidePages: LlmToolPage[] = [
       "Use history tabs and activity estimates, distinguish the current value from the four-week outlook and reference range, and handle unavailable or outdated running observations.",
   },
   {
-    title: "Best Fitness & Garmin MCP Servers in 2026: Architecture, Privacy & Pricing Compared",
-    path: "/api/docs-markdown/en/guide/best-fitness-mcp-servers",
-    description:
-      "Compare the best fitness and Garmin MCP servers in 2026: open-source AGPL-3.0 vs closed paid SaaS aggregators vs DIY local scripts, OAuth 2.1 PKCE security, CTL/ATL/TSB training load math, and watch sync.",
-  },
-  {
     title: "Garmin Connect Alternative for Serious Training Load Analysis",
     path: "/api/docs-markdown/en/guide/garmin-connect-alternative-for-training-load",
     description:
@@ -640,6 +634,18 @@ export const llmFreeToolPages: LlmToolPage[] = [
     title: en.blogRunningFormDrills.post.seoTitle,
     path: "/blog/running-form-drills",
     description: en.blogRunningFormDrills.post.description,
+  },
+  {
+    title: "WHOOP vs Garmin (2026): Which Is Better for Endurance Data?",
+    path: "/blog/whoop-vs-garmin",
+    description:
+      "Honest WHOOP vs Garmin comparison for runners, cyclists, and triathletes: GPS accuracy, HRV recovery, 3-year cost, and how to use your data with AI coaches.",
+  },
+  {
+    title: "Best Fitness & Garmin MCP Servers (2026) — Honest Guide",
+    path: "/blog/best-fitness-mcp-servers",
+    description:
+      "Compare the best fitness and Garmin MCP servers in 2026: open-source vs paid SaaS vs local DIY scripts, OAuth 2.1 security, training load math, and watch sync.",
   },
   {
     title: "Running Calorie Calculator",

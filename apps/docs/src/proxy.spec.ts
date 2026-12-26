@@ -323,7 +323,7 @@ describe("locale proxy", () => {
     "/sweat-rate-calculator",
     "/trust",
     "/blog/whoop-vs-garmin",
-    "/docs/guide/best-fitness-mcp-servers",
+    "/blog/best-fitness-mcp-servers",
   ])(
     "serves %s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
     (routePath) => {

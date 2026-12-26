@@ -80,7 +80,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "/features/mcp/wahoo",
   "/trust",
   "/blog/whoop-vs-garmin",
-  "/docs/guide/best-fitness-mcp-servers",
+  "/blog/best-fitness-mcp-servers",
 ] as const;
 
 /** Bilingual EN + JA routes; all other 8 locales return HTTP 404. */

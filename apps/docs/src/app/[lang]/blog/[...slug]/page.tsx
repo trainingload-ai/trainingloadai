@@ -85,6 +85,8 @@ export async function generateMetadata(props: {
   const ogImage = resolveAbsoluteUrl(siteUrl, ogImageRaw);
 
   const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
+  const isBestFitnessMcp = slugPath === "best-fitness-mcp-servers";
+  const isBatch9Editorial = isWhoopVsGarmin || isBestFitnessMcp;
   const rawTitle = page.data.seoTitle || page.data.title;
   const brandSuffix =
     contentLanguage === "zh" ||
@@ -120,7 +122,7 @@ export async function generateMetadata(props: {
           alt: page.data.title,
         },
       ],
-      siteName: isWhoopVsGarmin ? "TrainingLoad.ai" : "Trainingload.ai",
+      siteName: isBatch9Editorial ? "TrainingLoad.ai" : "Trainingload.ai",
       locale: openGraphLocale(contentLanguage),
     },
     twitter: {
@@ -133,7 +135,7 @@ export async function generateMetadata(props: {
       slugPath === "zone-2-training-guide" ||
       slugPath === "hrv-numbers-by-age" ||
       slugPath === "running-form-drills" ||
-      isWhoopVsGarmin
+      isBatch9Editorial
         ? page.data.tags
         : [
             ...(page.data.tags ?? []),
@@ -142,7 +144,7 @@ export async function generateMetadata(props: {
             "Trainingload.ai",
           ],
     authors: page.data.author ? [{ name: page.data.author }] : undefined,
-    ...(isWhoopVsGarmin
+    ...(isBatch9Editorial
       ? { creator: "TrainingLoad.ai", publisher: "TrainingLoad.ai" }
       : {}),
     robots: isFallback ? { index: false, follow: true } : undefined,
@@ -174,6 +176,12 @@ export default async function BlogPostPage(props: {
 
   const isHrv = slugPath === "hrv-numbers-by-age";
   const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
+  const isBestFitnessMcp = slugPath === "best-fitness-mcp-servers";
+  const batch9EditorialMeta = isWhoopVsGarmin
+    ? en.blogWhoopVsGarmin
+    : isBestFitnessMcp
+      ? en.blogBestFitnessMcpServers
+      : null;
   const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
   const isRunningFormDrills = slugPath === "running-form-drills";
   const formDrills = isRunningFormDrills ? runningFormDrillsGuide : null;
@@ -357,7 +365,7 @@ export default async function BlogPostPage(props: {
           mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
         }),
       ])
-    : isWhoopVsGarmin
+    : batch9EditorialMeta
       ? schemaGraph([
           {
             "@type": "Article",
@@ -374,11 +382,11 @@ export default async function BlogPostPage(props: {
             dateModified: "2026-12-26",
             author: {
               "@type": page.data.authorType || "Organization",
-              name: page.data.author || en.blogWhoopVsGarmin.author,
+              name: page.data.author || batch9EditorialMeta.author,
             },
             publisher: {
               "@type": "Organization",
-              name: en.blogWhoopVsGarmin.publisher,
+              name: batch9EditorialMeta.publisher,
               logo: {
                 "@type": "ImageObject",
                 url: `${siteUrl}/LOGO_LIGHT.svg`,
@@ -396,17 +404,17 @@ export default async function BlogPostPage(props: {
           breadcrumbSchema({
             id: schemaId(url, "breadcrumb"),
             items: [
-              { name: en.blogWhoopVsGarmin.home, item: `${siteUrl}/` },
-              { name: en.blogWhoopVsGarmin.blog, item: `${siteUrl}/blog` },
+              { name: batch9EditorialMeta.home, item: `${siteUrl}/` },
+              { name: batch9EditorialMeta.blog, item: `${siteUrl}/blog` },
               {
-                name: en.blogWhoopVsGarmin.breadcrumbTitle,
+                name: batch9EditorialMeta.breadcrumbTitle,
                 item: url,
               },
             ],
           }),
           faqPageSchema({
             id: schemaId(url, "faq"),
-            mainEntity: normalizeSchemaFaqItems(en.blogWhoopVsGarmin.faq),
+            mainEntity: normalizeSchemaFaqItems(batch9EditorialMeta.faq),
           }),
         ])
       : isRunningElectrolytes || guide || formDrills
@@ -597,7 +605,7 @@ export default async function BlogPostPage(props: {
 
         <header className={isCompactToolBlog ? "mb-4" : "mb-10"}>
           {!isCompactToolBlog &&
-            !isWhoopVsGarmin &&
+            !batch9EditorialMeta &&
             page.data.tags &&
             page.data.tags.length > 0 && (
               <p className="mb-4 text-xs font-medium tracking-normal text-muted-foreground">

@@ -1,31 +1,13 @@
 ---
 title: "Best Fitness & Garmin MCP Servers in 2026: Architecture, Privacy & Pricing Compared"
-description: "Compare the best fitness and Garmin MCP servers in 2026: open-source vs paid SaaS vs local DIY scripts, OAuth 2.1 security, training load math, and watch sync."
 seoTitle: "Best Fitness & Garmin MCP Servers (2026) — Honest Guide"
-seoDescription: "Compare the best fitness and Garmin MCP servers in 2026: open-source vs paid SaaS vs local DIY scripts, OAuth 2.1 security, training load math, and watch sync."
-keywords:
-  [
-    "best fitness mcp server",
-    "garmin mcp server comparison",
-    "wearable mcp server",
-    "connect garmin to claude mcp",
-    "open source garmin mcp",
-    "strava mcp server",
-  ]
-faq:
-  - question: "What is the best free Garmin MCP server for Claude and ChatGPT?"
-    answer: "TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) is the strongest free Garmin MCP server for endurance athletes using Claude, ChatGPT, Codex, Cursor, or Gemini. It is open-source under AGPL-3.0, authenticates via OAuth 2.1 with PKCE, exposes 23 structured training tools, and computes transparent CTL, ATL, and TSB load curves without charging a $9–$10/month connector subscription."
-  - question: "Is it safe to connect Garmin or Apple Health to an MCP server?"
-    answer: "It is safe when the server uses OAuth 2.1 with PKCE, least-privilege read-only default scopes, and auditable code rather than asking you to paste your watch password into a local .env file. In TrainingLoad.ai MCP, default grants are read-only (training:read, activities:read, plans:read), Apple Health biometric access (health:read) is off by default until explicitly enabled, and you can revoke any client anytime."
-  - question: "Why use a remote OAuth 2.1 MCP server instead of a local Python Garmin script?"
-    answer: "Local Python or Node stdio scripts rely on unofficial login scraping or cookie libraries that break when Garmin changes authentication, require maintaining a local runtime, and cannot connect to Claude or ChatGPT on mobile. A remote Streamable HTTP MCP server with OAuth 2.1 works across desktop and mobile clients in two minutes while keeping credentials out of chat and environment files."
-  - question: "Can a fitness MCP server push workouts back to my Garmin or COROS watch?"
-    answer: "Most read-only wearable aggregators only pull summaries and cannot schedule structured workouts onto your watch. TrainingLoad.ai keeps MCP read-only by default and guards any workout proposal behind explicit user confirmation—once you review and approve a planned session on your calendar, supported platforms (Garmin, COROS, Wahoo, Suunto, and Intervals.icu) receive automatic structured workout push, while Strava remains completed activity sync only."
-  - question: "Can I self-host a fitness MCP server or run my training data locally?"
-    answer: "Yes. Unlike closed SaaS aggregators, TrainingLoad.ai is open-source under AGPL-3.0. You can run the Personal Desktop app (Electron with embedded PGlite) so your entire database stays locally on your own disk, or deploy the Self-Host Docker stack with your own PostgreSQL database, BYOK AI key, and private local MCP endpoint."
+description: "Compare the best fitness and Garmin MCP servers in 2026: open-source vs paid SaaS vs local DIY scripts, OAuth 2.1 security, training load math, and watch sync."
+author: TrainingLoad.ai Editorial Team
+authorType: Organization
+date: 2026-12-26
+socialImage: /og/blog-best-fitness-mcp-servers.png
+tags: ["best fitness mcp server", "garmin mcp server comparison", "wearable mcp server", "connect garmin to claude mcp", "open source garmin mcp", "strava mcp server"]
 ---
-
-# Best Fitness & Garmin MCP Servers in 2026: Architecture, Privacy & Pricing Compared
 
 Endurance athletes no longer want to screenshot Garmin Connect charts or paste giant CSV exports into Claude and ChatGPT just to ask whether they are overreaching before a race. The Model Context Protocol (MCP) solves that workflow—letting AI assistants query your real training history on demand—but **not all fitness MCP servers are built the same**.
 
