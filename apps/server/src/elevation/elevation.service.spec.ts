@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 import { promises as fs } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import sharp = require('sharp');
+import { loadSharp } from '@/runtime/sharp-runtime';
 import type { ActivityRecordType } from 'trackswap';
 import { ElevationService } from './elevation.service';
 
@@ -59,6 +59,7 @@ describe('ElevationService provider degradation', () => {
     const red = Math.floor(encoded / 65_536);
     const green = Math.floor((encoded % 65_536) / 256);
     const blue = encoded % 256;
+    const sharp = await loadSharp();
     const tile = await sharp({
       create: {
         width: 1,

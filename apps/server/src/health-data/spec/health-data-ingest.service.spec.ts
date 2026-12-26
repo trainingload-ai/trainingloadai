@@ -27,7 +27,7 @@ function createService() {
     externalHealthSample: {
       upsert: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
       findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
-      updateMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+      updateMany: jest.fn<(args: { where: Record<string, unknown> }) => Promise<unknown>>(),
     },
     userDailyHealthMetric: {
       upsert: jest.fn<(...args: unknown[]) => Promise<unknown>>(),

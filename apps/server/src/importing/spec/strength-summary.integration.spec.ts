@@ -193,6 +193,7 @@ describe('strength summary canonical persistence and coaching facts', () => {
       externalId: '123',
       accountRef: '456',
       activity: {
+        index: 0,
         sport: 'GENERIC',
         subSport: 'strength_training',
         activityName: 'Synthetic strength session',

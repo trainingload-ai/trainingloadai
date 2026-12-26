@@ -93,6 +93,7 @@ test('refuses VERIFIED while ASSOCIATION_MISSING or pending raw remains', () => 
   assert.throws(
     () => assertCanMarkVerified(counts),
     (error) => {
+      assert.ok(error instanceof Error && 'pendingRawSourceCount' in error);
       assert.equal(error.message, RAW_SOURCE_REVIEW_REQUIRED);
       assert.equal(error.pendingRawSourceCount, 28);
       return true;
@@ -103,7 +104,7 @@ test('refuses VERIFIED while ASSOCIATION_MISSING or pending raw remains', () => 
 test('retry of RAW_SOURCE_REVIEW_REQUIRED cannot skip the raw ledger', () => {
   assert.throws(
     () => assertRetryAllowed(RAW_SOURCE_REVIEW_REQUIRED),
-    (error) => error.message === RAW_REVIEW_REQUIRES_RESTART,
+    (error) => error instanceof Error && error.message === RAW_REVIEW_REQUIRES_RESTART,
   );
   assert.doesNotThrow(() =>
     assertRetryAllowed('ACTIVITY_MIGRATION_IMPORT_FAILED'),
@@ -133,7 +134,7 @@ test('checksum duplicates stay on the merge path and do not write covers', async
     apply: true,
     persistence: {
       findSource: async () => null,
-      createCover: async (row) => writes.push(row),
+      createCover: async (row) => { writes.push(row); },
       resetAnalyzing: async () => 1,
     },
   });
@@ -190,7 +191,7 @@ test('covers a brick twin, resets ANALYZING, then allows VERIFIED', async () => 
       sourceId: 'cover-run',
       sourceObjectId: 'fit-brick',
       isPrimary: false,
-      associationRole: 'cover',
+      associationRole: 'cover' as const,
     },
   ];
   const unresolved = unresolvedAssociationSegments({
@@ -224,8 +225,9 @@ test('covers a brick twin, resets ANALYZING, then allows VERIFIED', async () => 
       generation: 'next',
     },
   );
-  assert.equal(restarted.reviewedRawScope, undefined);
-  assert.equal(restarted.pendingRawSourceCount, undefined);
+  assert.equal('reviewedRawScope' in restarted, false);
+  assert.equal('pendingRawSourceCount' in restarted, false);
+  assert.ok('protectedHash' in restarted);
   assert.equal(restarted.protectedHash, 'fresh');
   assert.equal(restarted.restartHistory[0].before.pendingRawSourceCount, 28);
   assert.doesNotThrow(() =>
@@ -284,7 +286,7 @@ test('an existing cover link is not an association gap', () => {
         activityId: 11,
         sourceId: 'cover-run',
         isPrimary: false,
-        associationRole: 'cover',
+        associationRole: 'cover' as const,
       },
     ],
     singlePrimaryLegacyMapped: false,
