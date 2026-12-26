@@ -7,6 +7,26 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-26
+
+### en
+
+Version 1.4.12.
+
+- **More Reliable Fitness Baselines, Pace Zones & Load Estimates.** Hardened automatic max heart rate detection against optical sensor spikes, automatically downgraded outdated auto-estimated VO2max values (older than 120 days) so pace zones fall back cleanly to your current threshold pace or critical speed, and aligned dynamic-zone workout load estimates with the matching physiological benchmark.
+- **Smarter AI Coach Planning, Time Awareness & Memory Hygiene.** Unified local date and time-of-day formatting across AI Coach and **Today's Suggestion** so cross-timezone and early-morning/afternoon workouts are always interpreted accurately; kept unconfirmed calendar drafts isolated from daily training suggestions with automatic cleanup of expired drafts; improved multi-edit calendar draft reliability; validated future target race dates across calendar years; and prevented duplicate memory updates on short acknowledgements.
+- **Stronger Privacy Consent Controls & Telemetry Isolation.** Enforced immediate opt-out and consent checks across first-party surfaces while keeping session replay disabled and ensuring Desktop and Self-Host deployments keep external telemetry off by default.
+- **New English-Only Trust Center, Comparison & MCP Guide.** Published three new English-only pages—the **Trust & Security** center (`/trust`), **WHOOP vs Garmin** comparison (`/blog/whoop-vs-garmin`), and **Best Fitness MCP Servers** guide (`/blog/best-fitness-mcp-servers`).
+
+### zh-Hans
+
+1.4.12 版本更新。
+
+- **体能基准、配速区间与负荷估算更稳健。** 加固自动最大心率识别以过滤光电心率异常尖峰；自动降级超过 120 天的旧版自动估算 VO2max，使配速区间平滑回退至当前阈值配速（TP）或临界速度（CS）；并统一动态区间训练负荷的同源基准估算。
+- **AI 教练排课、时间理解与记忆维护全面加固。** 在 AI 教练与**今日建议**全链路统一活动本地日期与时段表达，消除跨时区与早晚时段误判；将未确认日历草稿与今日建议彻底隔离并支持超期未确认草稿自动清理；提升批量日历草稿编辑稳定性；新增跨年目标比赛日期校验；并避免对简短确认回复产生重复记忆写入。
+- **隐私同意控制与遥测隔离升级。** 在第一方端严格执行分析同意校验与撤回即时生效，持续关闭会话录屏，并确保桌面端与自托管版默认不开启外部遥测。
+- **新增英文信任中心、设备对比与 MCP 指南专题页。** 上线三篇**英文**内容页——**Trust & Security** 信任中心（`/trust`）、**WHOOP vs Garmin** 深度对比（`/blog/whoop-vs-garmin`）与 **Best Fitness MCP Servers** 指南（`/blog/best-fitness-mcp-servers`，仅提供英文页面）。
+
 ## 2026-12-25
 
 ### en
