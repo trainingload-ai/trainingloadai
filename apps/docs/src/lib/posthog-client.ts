@@ -1,5 +1,6 @@
 import type { PostHog } from "posthog-js/dist/module.no-external.js";
 import {
+  browserConsent,
   isLocalAnalyticsHostname,
   redactAnalyticsText,
   safeBrowserProperties,
@@ -51,7 +52,8 @@ type QueuedDocsOp =
 const MAX_PENDING_QUEUE_SIZE = 100;
 let postHogClient: PostHog | null = null;
 let postHogClientPromise: Promise<PostHog | null> | null = null;
-const pendingQueue: QueuedDocsOp[] = [];
+let consent: ReturnType<typeof browserConsent> | undefined;
+const pendingQueue: { op: QueuedDocsOp; epoch: string }[] = [];
 
 function isLocalAnalyticsAllowed() {
   return (
@@ -143,8 +145,9 @@ function sanitizeDocsError(error: unknown): Error {
   return new Error("Unexpected docs error");
 }
 
-function applyDocsOp(posthog: PostHog, op: QueuedDocsOp) {
+function applyDocsOp(posthog: PostHog, op: QueuedDocsOp, epoch?: string) {
   try {
+    if (!consent?.sync(posthog, epoch)) return;
     if (op.type === "capture") {
       posthog.capture(op.eventName, op.properties);
     } else {
@@ -159,7 +162,7 @@ function flushPendingQueue(posthog: PostHog) {
   if (pendingQueue.length === 0) return;
   const items = pendingQueue.splice(0, pendingQueue.length);
   for (const item of items) {
-    applyDocsOp(posthog, item);
+    applyDocsOp(posthog, item.op, item.epoch);
   }
 }
 
@@ -187,6 +190,8 @@ function loadPostHogClient(): Promise<PostHog | null> {
     .then(([{ default: posthog }]) => {
       if (!token) return null;
 
+      const boundary = (consent ??= browserConsent(token));
+      if (!boundary.canInitialize()) return null;
       posthog.init(token, {
         api_host: apiHost,
         ui_host: uiHost,
@@ -208,7 +213,11 @@ function loadPostHogClient(): Promise<PostHog | null> {
           capture_console_errors: false,
         },
         person_profiles: "identified_only",
-        cross_subdomain_cookie: true,
+        cross_subdomain_cookie: boundary.shared,
+        opt_out_capturing_persistence_type: "cookie",
+        opt_out_persistence_by_default: true,
+        enable_heatmaps: false,
+        capture_dead_clicks: false,
         respect_dnt: false,
         ...(localTest ? { opt_out_useragent_filter: true } : {}),
         before_send: (event) => {
@@ -218,15 +227,34 @@ function loadPostHogClient(): Promise<PostHog | null> {
             ...safeBrowserProperties(raw, "docs", token),
             ...marketingProperties(raw),
           };
-          if (raw.distinct_id && !properties.distinct_id) return null;
-          return {
+          if (
+            [
+              "distinct_id",
+              "$user_id",
+              "$distinct_id",
+              "$anon_distinct_id",
+            ].some((key) => Object.hasOwn(raw, key) && !properties[key])
+          )
+            return null;
+          return boundary.stamp(posthog, {
             event: event.event,
             uuid: event.uuid,
             timestamp: event.timestamp,
             properties,
-          };
+          });
         },
       });
+      const retry = posthog._retryQueue;
+      if (retry)
+        retry.retriableRequest = boundary.guard(
+          retry.retriableRequest.bind(retry),
+          posthog,
+        );
+      if (posthog._send_request)
+        posthog._send_request = boundary.guard(
+          posthog._send_request.bind(posthog),
+          posthog,
+        );
 
       postHogClient = posthog;
       flushPendingQueue(posthog);
@@ -249,7 +277,12 @@ function enqueueDocsOp(op: QueuedDocsOp) {
   if (pendingQueue.length >= MAX_PENDING_QUEUE_SIZE) {
     pendingQueue.shift();
   }
-  pendingQueue.push(op);
+  const token =
+    getLocalDevTestConfig()?.token ??
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  if (!token) return;
+  const epoch = (consent ??= browserConsent(token)).epoch();
+  if (epoch !== null) pendingQueue.push({ op, epoch });
   void loadPostHogClient();
 }
 
@@ -294,5 +327,6 @@ export function capturePostHogException(
 export function __resetDocsPostHogForTest() {
   postHogClient = null;
   postHogClientPromise = null;
+  consent = undefined;
   pendingQueue.length = 0;
 }

@@ -1,3 +1,4 @@
+import { loginAttribution } from "./request-path-header";
 import {
   analyticsCampaign,
   analyticsPath,
@@ -150,16 +151,18 @@ export function buildAppSessionStartedProperties({
     searchParams.get("callbackURL") ?? searchParams.get("callbackUrl");
   if (
     !searchParams.get("from") &&
-    callback?.startsWith("/") &&
-    !callback.startsWith("//")
+    callback &&
+    (callback.startsWith("/") || callback.startsWith(origin + "/")) &&
+    !/^\/(?:[\/\\]|%2f|%5c)/i.test(callback)
   ) {
     try {
       const nested = new URL(callback, origin);
-      if (
-        nested.origin === origin &&
-        nested.searchParams.get("from") === "docs-tool"
-      ) {
-        searchParams = nested.searchParams;
+      if (nested.origin === origin) {
+        const allowed = loginAttribution(nested.searchParams);
+        const direct = searchParams;
+        searchParams = {
+          get: (key: string) => direct.get(key) || allowed.get(key),
+        };
       }
     } catch {
       // Invalid callback URLs must not break authentication.

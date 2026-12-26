@@ -5,7 +5,7 @@ export const analyticsLocales = "en de fr es pt-BR it ko ja zh zh-hant".split(
   " ",
 );
 const roots = new Set(
-  "home today analysis competitions dashboard day heart-rate map me pace pmc power routes usage features alternatives rpe-scale login signup onboarding auth oauth activities activity calendar plans plan workouts workout health recovery metrics fitness performance settings account ai-coach coach mcp exercise-library pricing subscription billing tools blog docs releases download training-plans privacy terms contact about api users user charts providers third-party imports v2 jobs notifications".split(
+  "home today analysis competitions dashboard day heart-rate map me pace pmc power routes usage features alternatives rpe-scale login signup onboarding auth oauth activities activity calendar plans plan workouts workout health recovery metrics fitness performance settings account ai-coach coach mcp exercise-library pricing subscription billing tools blog docs releases download training-plans privacy terms terms-and-conditions trust contact about api users user charts providers third-party imports v2 jobs notifications".split(
     " ",
   ),
 );
@@ -116,6 +116,53 @@ function channelFields(input: Fields) {
   return fields;
 }
 
+// Webpack uses static route names and encoded dynamic *placeholders*, never
+// the actual page's slug. Do not accept arbitrary directory names or escapes.
+const docsPageChunks = new Set(
+  "10k-training-plan 10k-training-plan/improve 10k-training-plan/target 404 5k-to-10k-training-plan 5k-training-plan 5k-training-plan/intermediate age-grading-calculator ai-coach ai-coach/[coach] ai-half-marathon-training-plan ai-marathon-training-plan ai-training-plan alternatives altitude-pace-calculator best-efforts brick-workout carb-loading-calculator combine-fit-files combine-gpx-files contact converter cooper-test-calculator couch-to-10k-training-plan couch-to-5k-training-plan cp-ftp-lthr-estimator critical-power-calculator css-calculator custom-zones cycling-calorie-calculator cycling-training-plan daniels-running-formula download effective-vo2max-trend estimate-cp features features/best-efforts features/cp-ftp-lthr-estimator features/custom-zones features/effective-vo2max-trend features/fitness-fatigue-form features/mcp features/mcp/[client] features/pmc-fitness-chart features/power-curve features/power-rankings fit-course-converter fit-file-repair fit-file-viewer fit-to-csv fit-to-gpx fit-to-tcx fit-view fitness-chart fitness-fatigue-form free-ai-workout-review ftp-calculator gpx-converter gpx-to-fit gpx-to-tcx grade-adjusted-pace-calculator half-marathon-training-plan half-marathon-training-plan/improve half-marathon-training-plan/target heart-rate-zones-calculator heat-adjusted-pace-calculator hiking-calorie-calculator ironman-70-3-training-plan ironman-training-plan lactate-curve-calculator lactate-threshold-calculator marathon-training-plan marathon-training-plan/improve marathon-training-plan/target max-heart-rate-calculator olympic-triathlon-training-plan pace-band-generator pace-charts pace-charts/[distance] pace-charts/[distance]/[target] plan pmc-fitness-chart power-curve power-rankings power-zones-calculator pricing privacy race-pace-conversion-chart race-time-predictor race-weight-calculator releases rowing-calorie-calculator rpe-scale running-calorie-calculator running-pace-calculator running-times/1-mile running-times/10k running-times/3-mile running-times/3k running-times/5k running-times/[distance] running-times/half-marathon running-times/marathon stationary-bike-calorie-calculator steps-to-miles-calculator sweat-rate-calculator swim-training-plan swimming-calorie-calculator tcx-to-fit tcx-to-gpx terms-and-conditions tools track-split-calculator training-analysis training-load training-load-calculator treadmill-calorie-calculator treadmill-pace-calculator triathlon-training-plan trust tss-calculator vdot-calculator vdot-training-plan-generator vo2-max-calculator vo2max-calculator walking-calorie-calculator watts-per-kg-calculator workout-editor zone-2-heart-rate-calculator".split(
+    " ",
+  ),
+);
+const layoutChunks = new Set(
+  "[lang] [lang]/(home) [lang]/[...rest] [lang]/blog [lang]/blog/[...slug] [lang]/docs [lang]/docs/[[...slug]] _global-error _not-found".split(
+    " ",
+  ),
+);
+function buildChunk(value: string) {
+  if (value.length > 300) return;
+  const match =
+    /^(?:https:\/\/(?:(?:www|app)\.)?trainingload\.ai)?(\/_next\/static\/chunks\/([^?#\\\s]+))$/.exec(
+      value,
+    );
+  if (!match) return;
+  const name = match[2];
+  if (
+    /^(?:(?:[a-f0-9]+|webpack|framework|main|main-app|polyfills|fit-file-viewer)[.-])?[a-f0-9]{8,32}\.js$/i.test(
+      name,
+    )
+  )
+    return match[1];
+  if (/^app\/not-found-[a-f0-9]{8,32}\.js$/.test(name)) return match[1];
+  if (
+    /^next\/dist\/client\/components\/builtin\/(?:global-error|unauthorized|forbidden|app-error|layout)-[a-f0-9]{8,32}\.js$/.test(
+      name,
+    )
+  )
+    return match[1];
+  const directory =
+    /^app\/(.+)\/(?:page|layout|error|loading|not-found|global-error)-[a-f0-9]{8,32}\.js$/.exec(
+      name,
+    )?.[1];
+  if (!directory) return;
+  const route = directory.replace(/%5B/gi, "[").replace(/%5D/gi, "]");
+  if (
+    layoutChunks.has(route) ||
+    (route.startsWith("[lang]/(home)/") &&
+      docsPageChunks.has(route.slice("[lang]/(home)/".length)))
+  )
+    return match[1];
+}
+
 function safeException(raw: unknown) {
   const item = Array.isArray(raw) ? raw[0] : null;
   const type = [
@@ -133,12 +180,9 @@ function safeException(raw: unknown) {
   if (Array.isArray(item?.stacktrace?.frames)) {
     for (const frame of item.stacktrace.frames.slice(-32)) {
       if (typeof frame?.filename !== "string") continue;
-      const match =
-        /^(?:https:\/\/(?:www\.|app\.)?trainingload\.ai)?(\/_next\/static\/chunks\/[a-z0-9_-]*[a-f0-9]{8,}\.js)(?:[?#].*)?$/i.exec(
-          frame.filename,
-        );
-      if (!match) continue;
-      const safe: Fields = { filename: match[1] };
+      const filename = buildChunk(frame.filename);
+      if (!filename) continue;
+      const safe: Fields = { filename };
       for (const key of ["lineno", "colno"])
         if (Number.isSafeInteger(frame[key])) safe[key] = frame[key];
       frames.push(safe);

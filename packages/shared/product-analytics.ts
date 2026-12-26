@@ -444,7 +444,7 @@ export const RUNNING_STANDARD_TOOL_IDS = {
   "10k": "running_standards_10k",
   "10-mile": "running_standards_10_mile",
   "half-marathon": "running_standards_half_marathon",
-  "marathon": "running_standards_marathon",
+  marathon: "running_standards_marathon",
 } as const;
 
 const BASE_TOOL_IDS = [
@@ -608,3 +608,4 @@ export {
   isAnalyticsRequestId,
   safeBrowserProperties,
 } from "./analytics-privacy";
+export { browserConsent } from "./browser-consent";

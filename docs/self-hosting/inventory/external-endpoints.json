@@ -1209,7 +1209,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 27
+          "line": 28
         }
       ],
       "capability": "telemetry",
@@ -1558,11 +1558,11 @@
         },
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 63
+          "line": 97
         },
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 67
+          "line": 99
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3078,7 +3078,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 17
+          "line": 18
         }
       ],
       "capability": "telemetry",
@@ -3092,11 +3092,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 22
+          "line": 23
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 28
+          "line": 29
         }
       ],
       "capability": "telemetry",

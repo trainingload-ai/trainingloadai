@@ -48,6 +48,40 @@ export function sanitizeServerCallbackPath(
   }
 }
 
+export function loginAttribution(params: URLSearchParams) {
+  const clean = new URLSearchParams();
+  const from = params.get("from");
+  const tool = params.get("tool");
+  const cta = params.get("cta");
+  if (
+    from === "docs-tool" &&
+    isProductAnalyticsToolId(tool) &&
+    isToolCtaPlacement(cta)
+  ) {
+    clean.set("from", from);
+    clean.set("tool", tool);
+    clean.set("cta", cta);
+  } else if (
+    from &&
+    [
+      "docs-ai-coach",
+      "docs-running-coach",
+      "docs-cycling-coach",
+      "docs-training-load",
+      "docs-alt",
+      "docs",
+      "converter",
+      "fit-course-converter",
+    ].includes(from)
+  )
+    clean.set("from", from);
+  for (const [key, value] of Object.entries(
+    analyticsCampaign((key) => params.get(key)),
+  ))
+    clean.set(key, value);
+  return clean;
+}
+
 export function buildUnauthenticatedRedirectLocation(options: {
   locale: string;
   isSelfHost: boolean;
@@ -61,16 +95,14 @@ export function buildUnauthenticatedRedirectLocation(options: {
     // The home route must not become a return URL. Keep only known attribution.
     try {
       const home = new URL(options.requestPath, "http://internal.local");
-      const tool = home.searchParams.get("tool");
-      const cta = home.searchParams.get("cta");
       if (
         home.origin === "http://internal.local" &&
-        (home.pathname === "/" || LOCALE_ONLY_PATH_RE.test(home.pathname)) &&
-        home.searchParams.get("from") === "docs-tool" &&
-        isProductAnalyticsToolId(tool) &&
-        isToolCtaPlacement(cta)
+        options.requestPath.startsWith("/") &&
+        !options.requestPath.startsWith("//") &&
+        (home.pathname === "/" || LOCALE_ONLY_PATH_RE.test(home.pathname))
       ) {
-        return `${basePath}?${new URLSearchParams({ from: "docs-tool", tool, cta, ...analyticsCampaign((key) => home.searchParams.get(key)) })}`;
+        const attribution = loginAttribution(home.searchParams).toString();
+        if (attribution) return basePath + "?" + attribution;
       }
     } catch {
       return basePath;

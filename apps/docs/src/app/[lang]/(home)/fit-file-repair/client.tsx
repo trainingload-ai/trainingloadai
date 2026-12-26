@@ -180,6 +180,7 @@ export function FitFileRepairClient() {
         setError(mapRepairError(err, mod));
         trackToolEvent("tool_failed", "activity_file_converter", {
           action: "fit_file_repair",
+          input_origin: "user",
           error_code: "parse_failed",
         });
       } finally {

@@ -54,3 +54,8 @@
 | BUG-SELFHOST-001 | 2026-12-26 | Compose 冒烟首次启动 | High | core-local 继承联网地图默认值，API 拒绝启动并报 SELF_HOST_CONFIG_INVALID | smoke-compose.mjs 为临时实例显式生成 MAP_PROVIDER=none | smoke-compose.test.mjs 校验生成环境 | E2E-REG-033 初次健康检查与迁移 | Fixed |
 | BUG-SELFHOST-002 | 2026-12-26 | Compose 冒烟备份 | High | 运行容器标记了源码目录，管理命令核对临时实例归属时报 SELF_HOST_PROJECT_NAME_CONFLICT | smoke-compose.mjs 只在构建阶段使用源码目录，运行与恢复均以各自实例为项目目录 | smoke-compose.test.mjs 校验构建与两个运行目录 | E2E-REG-034 备份与异目录恢复 | Fixed |
 | BUG-SELFHOST-003 | 2026-12-26 | Compose 冒烟恢复后再次启动 | Medium | 安全卸载后冷启动尝试拉取仅本地存在的临时标签，报 SELF_HOST_IMAGE_PULL_FAILED | smoke-compose.mjs 仅在临时恢复副本中指定 pull_policy=never，沿用已验证镜像 | smoke-compose.test.mjs 校验恢复副本全部服务 | E2E-REG-035 卸载与保留数据的冷启动 | Fixed |
+| BUG-OBS-012 | 2026-12-26 | 官网隐私 | High | 同项目跨子域共享身份却未共享退出，历史本地拒绝可能被已有同意覆盖，重试仍可发送旧批次 | 在 SDK 加载前迁移拒绝，按项目 Cookie 及最近撤回时间检查排队、首次发送、重试和离页批次 | posthog-client.spec.ts | E2E-REG-038 | Fixed |
+| BUG-OBS-013 | 2026-12-26 | Server 导入 | High | 内部 FIT 修复和来源重建发布用户导入终态 | 仅在已知用户批次提交或 DEAD 后发布，静默通知不影响用户导入 | user-post-process.worker.spec.ts | E2E-REG-039 | Fixed |
+| BUG-OBS-014 | 2026-12-26 | 官网内容和工具 | Medium | Trust、条款、部分导出动作和修复状态被过滤，用户文件失败没有来源 | 补已知静态路径、动作、状态和用户来源枚举 | marketing-properties.spec.ts、client.interaction.spec.tsx | E2E-REG-040 | Fixed |
+| BUG-OBS-015 | 2026-12-26 | 官网异常 | Medium | Webpack 页面子目录和点分块缺失源码坐标 | 仅保留受信源的已知构建目录、哈希文件、行列 | marketing-properties.spec.ts | E2E-REG-041 | Fixed |
+| BUG-OBS-016 | 2026-12-26 | 登录跳转 | Medium | 非工具官网入口和合规渠道在首页及受保护路由登录时丢失 | 同源回跳复用渠道白名单并限制官网来源 | app-entry-analytics.test.ts | E2E-REG-042 | Fixed |

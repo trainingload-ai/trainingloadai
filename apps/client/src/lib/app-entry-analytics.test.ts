@@ -311,3 +311,66 @@ it("drops untrusted campaign values and foreign nested callbacks", () => {
   expect(entry.entry_source).toBe("direct");
   expect(entry.source_tool_id).toBeUndefined();
 });
+
+it.each(["/", "/en", "/en/calendar"])(
+  "keeps only supported signup channels via %s",
+  (route) => {
+    for (const [from, entry_source] of [
+      ["docs-ai-coach", "docs"],
+      ["docs-running-coach", "docs"],
+      ["", "paid"],
+    ]) {
+      const origin = "https://app.trainingload.ai";
+      const query = new URL(
+        buildUnauthenticatedRedirectLocation({
+          requestPath:
+            route +
+            "?from=" +
+            from +
+            "&utm_medium=cpc&utm_source=google&ref=www&utm_campaign=CANARY",
+          locale: "en",
+          isSelfHost: false,
+        }),
+        origin,
+      ).searchParams;
+      const entry = buildAppSessionStartedProperties({
+        pathname: "/en/login",
+        authenticated: false,
+        referrer: "",
+        origin,
+        searchParams: query,
+      });
+      expect(entry).toMatchObject({
+        entry_source,
+        utm_medium: "cpc",
+        utm_source: "google",
+        ref: "www",
+      });
+      expect(buildSignUpAttribution(entry)).toMatchObject({
+        signup_source: entry_source,
+        utm_source: "google",
+        ref: "www",
+      });
+      expect(JSON.stringify(entry)).not.toContain("CANARY");
+    }
+  },
+);
+it.each([
+  "//other.invalid/",
+  "/\\other.invalid/",
+  "https://other.invalid/",
+  "javascript:alert(1)",
+  "/%2f%2fother.invalid/",
+])("rejects a foreign channel in %s", (callback) => {
+  const result = buildAppSessionStartedProperties({
+    pathname: "/en/login",
+    origin: "https://app.trainingload.ai",
+    referrer: "",
+    authenticated: false,
+    searchParams: new URLSearchParams({
+      callbackURL: callback + "?from=docs-ai-coach&utm_medium=cpc",
+    }),
+  });
+  expect(result.entry_source).toBe("direct");
+  expect(result.utm_medium).toBeUndefined();
+});

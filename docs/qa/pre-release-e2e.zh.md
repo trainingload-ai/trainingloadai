@@ -98,3 +98,21 @@ pnpm selfhost:compose-smoke --mode=source --http-port=37706
 pnpm selfhost:compose-smoke --mode=prebuilt --http-port=37706 \
   --migrate-image="$MIGRATE_IMAGE" --server-image="$SERVER_IMAGE" --client-image="$CLIENT_IMAGE"
 ```
+
+### 隐私、导入与渠道回归 E2E-REG-038 至 042
+
+在独立工作目录中执行。测试仅使用合成数据。浏览器直接加载本地正式构建的 HTML 和静态文件，拦截所有请求，禁止 DNS 解析。关闭自动化浏览器识别仅用于让已安装 SDK 在测试页实际执行。不得替换为真实项目标识。
+
+```sh
+NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=phc_local_ui_only NEXT_PUBLIC_POSTHOG_HOST=/ph NEXT_PUBLIC_TELEMETRY_ENABLED=true NEXT_BUILD_CPUS=3 pnpm docs:build
+node scripts/e2e/docs-analytics.mjs
+pnpm --dir apps/docs run test marketing-properties.spec.ts posthog-client.spec.ts fit-file-repair/client.interaction.spec.tsx
+pnpm --dir apps/server test:core --runInBand user-post-process.worker.spec
+pnpm --dir apps/client test:selfhost app-entry-analytics.test.ts
+```
+
+- E2E-REG-038 在 www 接受事件后写入旧版拒绝记录并刷新，确认该项目已迁移拒绝，主域页面再次访问也无新请求。其他域或其他项目不得修改该决定。
+- E2E-REG-039 用真实 Worker 配合隔离数据库替身执行提交、重试、DEAD。维护修复和来源重建不发布导入结果，通知静默的普通用户导入仍发布一次。重试阶段不发布。
+- E2E-REG-040 打开 Trust、条款和 FIT 修复页，各收到一个规范浏览事件。选择错误文件仅收到一次用户来源失败，不能出现文件名、原始 URL 或录屏。
+- E2E-REG-041 逐个检查当前应用浏览器分块，包括动态路由占位符的两种编码。新增静态路由须核对源码再登记。拒绝查询、片段、未知目录、目录穿越和异源。
+- E2E-REG-042 串联首页、语言首页、受保护路径、登录回跳、首次会话和注册来源构造，保留已审核的渠道及来源，拒绝外站、反斜杠和编码绕过。此用例不创建账号。

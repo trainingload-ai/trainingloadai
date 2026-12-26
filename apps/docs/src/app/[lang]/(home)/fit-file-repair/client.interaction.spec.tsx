@@ -111,6 +111,32 @@ function makeCleanFitBuffer(recordCount = 12): ArrayBuffer {
 }
 
 describe("FitFileRepairClient interaction", () => {
+  it("marks a failed user file separately from a failed example", async () => {
+    const file = new File(["invalid"], "test.fit");
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => {
+        throw new Error("invalid");
+      },
+    });
+    const input = container.querySelector<HTMLInputElement>(
+      "#fit-repair-file-input",
+    )!;
+    Object.defineProperty(input, "files", { value: [file] });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await import("@/lib/fit-repair");
+    });
+    expect(trackToolEvent).toHaveBeenCalledWith(
+      "tool_failed",
+      "activity_file_converter",
+      {
+        action: "fit_file_repair",
+        input_origin: "user",
+        error_code: "parse_failed",
+      },
+    );
+  });
+
   it("loads sample corrupt FIT, displays diagnostics & 99.4% recovery rate, live-updates on option toggles, and replaces cleanly on user upload", async () => {
     expect(container.textContent).toContain("1. Upload Corrupt .FIT File");
     expect(container.textContent).toContain("Ready to Diagnose & Repair");

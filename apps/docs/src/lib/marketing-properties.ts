@@ -81,7 +81,7 @@ const choices = {
   input_method:
     "manual picker drop sample handoff file paste csv example".split(" "),
   action:
-    "walking_calorie_distance walking_calorie_time walking_calorie_steps walking_calorie_summary walking_calorie_link walking_calorie_chart_png running_calorie_calculator running_calorie_summary running_calorie_share_link running_calorie_print calculate_running_pace calculate_heart_rate_zones calculate_hrmax calculate_lactate_threshold calculate_power_zones calculate_training_load calculate_zone_2 calculate_critical_power calculate_css activity_file analyze auto_convert calculate calculate_tss calculate_vdot calculate_vo2_max combine_fit_files combine_fit_files_sample combine_gpx_files combine_gpx_files_sample convert_file copy copy_link copy_share_link create_fit_course download_fit estimate_cp_file estimate_ftp export_result fit_file_repair fit_file_repair_download fit_file_repair_sample import_file import_intervals import_plan load_example native_share print_opened share_result training_plan_prompt try_example build".split(
+    "walking_calorie_distance walking_calorie_time walking_calorie_steps walking_calorie_summary walking_calorie_link walking_calorie_chart_png running_calorie_calculator running_calorie_summary running_calorie_share_link running_calorie_print running_calorie_chart_png share_result_card print_result_card copy_zones_table copy_predictions_summary copy_splits_table download_pace_band_png print_pace_band select_file markdown calculate_running_pace calculate_heart_rate_zones calculate_hrmax calculate_lactate_threshold calculate_power_zones calculate_training_load calculate_zone_2 calculate_critical_power calculate_css activity_file analyze auto_convert calculate calculate_tss calculate_vdot calculate_vo2_max combine_fit_files combine_fit_files_sample combine_gpx_files combine_gpx_files_sample convert_file copy copy_link copy_share_link create_fit_course download_fit estimate_cp_file estimate_ftp export_result fit_file_repair fit_file_repair_download fit_file_repair_sample import_file import_intervals import_plan load_example native_share print_opened share_result training_plan_prompt try_example build".split(
       " ",
     ),
   error_code:
@@ -96,7 +96,10 @@ const choices = {
   output_format: formats,
   source_format: formats,
   export_format: formats,
-  status: "success failed complete partial unavailable error".split(" "),
+  status:
+    "success failed complete partial unavailable error repaired parsed".split(
+      " ",
+    ),
 };
 
 export function marketingProperties(raw: Record<string, unknown>) {

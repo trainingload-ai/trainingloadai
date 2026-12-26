@@ -1278,6 +1278,7 @@ export class UserPostProcessWorkerService
     );
     heartbeat.unref?.();
     let sourceKind = 'UNKNOWN';
+    let userImport = false;
     let skipped = false;
     try {
       const row = await this.importJobs.postProcessJobs().findUnique({
@@ -1302,7 +1303,18 @@ export class UserPostProcessWorkerService
       });
       sourceKind = batch?.sourceKind ?? 'UNKNOWN';
       skipped = batch?.successCount === 0 && batch.skippedCount > 0;
-      const postProcessPolicy = importPostProcessPolicy(batch?.requestContext);
+      const context = jsonRecord(batch?.requestContext);
+      const postProcessPolicy = importPostProcessPolicy(context);
+      // Notification suppression alone is also used for silent user imports.
+      // The release corpus explicitly suppresses both downstream side effects.
+      userImport =
+        !!batch &&
+        context.source !== 'fit_activity_data_repair' &&
+        context.trigger !== 'activity_source_primary_reselected' &&
+        !(
+          postProcessPolicy.suppressAthleteStateReassessment &&
+          postProcessPolicy.suppressThirdPartyExport
+        );
 
       const sportTypes = asSportTypes(row.affectedSportTypes);
       const now = new Date(Date.now());
@@ -1494,18 +1506,19 @@ export class UserPostProcessWorkerService
       }
       const finalStatus = await this.resolveFinalBatchStatus(job.batchJobId);
       await this.completeClaimedJob(job, finalStatus, exportOutcome);
-      this.publishSettlement({
-        userId: job.userId,
-        sourceKind,
-        outcome:
-          finalStatus === 'FAILED'
-            ? 'failed'
-            : finalStatus === 'PARTIAL_FAILED'
-              ? 'partial'
-              : skipped
-                ? 'skipped'
-                : 'success',
-      });
+      if (userImport)
+        this.publishSettlement({
+          userId: job.userId,
+          sourceKind,
+          outcome:
+            finalStatus === 'FAILED'
+              ? 'failed'
+              : finalStatus === 'PARTIAL_FAILED'
+                ? 'partial'
+                : skipped
+                  ? 'skipped'
+                  : 'success',
+        });
 
       this.logImportPipelineEvent({
         batchJobId: job.batchJobId,
@@ -1550,11 +1563,12 @@ export class UserPostProcessWorkerService
       }
 
       if (failure.exhausted) {
-        this.publishSettlement({
-          userId: job.userId,
-          sourceKind,
-          outcome: 'processing_failed',
-        });
+        if (userImport)
+          this.publishSettlement({
+            userId: job.userId,
+            sourceKind,
+            outcome: 'processing_failed',
+          });
         reportServerErrorSafely(this.errorReporter, importReportError(msg), {
           source: 'worker_dead',
           workerName: 'user-post-process',
