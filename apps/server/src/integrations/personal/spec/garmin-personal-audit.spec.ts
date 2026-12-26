@@ -349,7 +349,7 @@ describe('Garmin transport and connection lifecycle', () => {
     [404, 'PROVIDER_NOT_FOUND'],
   ] as const)(
     'does not classify %s as an expired token',
-    async (status, code) => {
+    async (...[status, code]) => {
       jest
         .spyOn(globalThis, 'fetch')
         .mockResolvedValue(new Response('upstream private data', { status }));

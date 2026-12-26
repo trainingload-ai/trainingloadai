@@ -109,7 +109,7 @@ describe('personal delivery worker recovery', () => {
     expect(writes.run).not.toHaveBeenCalled();
   });
   it('never starts a timer, queries jobs, or schedules personal sync in Cloud', async () => {
-    const env = { ...process.env, DEPLOYMENT_MODE: 'cloud' };
+    const env: NodeJS.ProcessEnv = { ...process.env, DEPLOYMENT_MODE: 'cloud' };
     delete env.SELF_HOST_MODE;
     jest.replaceProperty(process, 'env', env);
     const query = jest.fn<any>(),

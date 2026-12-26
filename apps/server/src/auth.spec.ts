@@ -8,8 +8,8 @@ import {
 } from '@jest/globals';
 
 const betterAuthMock = jest.fn();
-const prismaAdapterMock = jest.fn(() => ({ id: 'mock-prisma-adapter' }));
-const getDeploymentAuthPluginsMock = jest.fn(() => []);
+const prismaAdapterMock = jest.fn((..._args: unknown[]) => ({ id: 'mock-prisma-adapter' }));
+const getDeploymentAuthPluginsMock = jest.fn((..._args: unknown[]) => []);
 
 jest.mock('better-auth', () => ({
   betterAuth: (...args: unknown[]) => betterAuthMock(...args),

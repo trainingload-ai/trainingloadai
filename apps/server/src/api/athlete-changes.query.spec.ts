@@ -14,12 +14,12 @@ const zoneDb = {
 describe('athlete incremental changes query', () => {
   it('reads only requested domains in commit sequence order and marks late arrivals', async () => {
     const findUnique = jest.fn(async () => ({
-      lastSeq: 12n,
-      retentionFloorSeq: 0n,
+      lastSeq: BigInt(12),
+      retentionFloorSeq: BigInt(0),
     }));
     const findMany = jest.fn(async () => [
       {
-        seq: 10n,
+        seq: BigInt(10),
         domain: 'activity',
         entityType: 'activity',
         entityId: 'late-run-nov',
@@ -29,7 +29,7 @@ describe('athlete incremental changes query', () => {
         metadata: { sportType: 'RUN', date: '2026-11-10' },
       },
       {
-        seq: 11n,
+        seq: BigInt(11),
         domain: 'memory',
         entityType: 'marker',
         entityId: 'marker:m-1',
@@ -65,7 +65,7 @@ describe('athlete incremental changes query', () => {
         where: {
           userId: 'user-1',
           domain: { in: ['activity', 'memory'] },
-          seq: { gt: 9n, lte: 12n },
+          seq: { gt: BigInt(9), lte: BigInt(12) },
         },
         orderBy: { seq: 'asc' },
         take: 11,
@@ -104,14 +104,14 @@ describe('athlete incremental changes query', () => {
       ...zoneDb,
       athleteChangeSequence: {
         findUnique: jest.fn(async () => ({
-          lastSeq: 5n,
-          retentionFloorSeq: 2n,
+          lastSeq: BigInt(5),
+          retentionFloorSeq: BigInt(2),
         })),
       },
       athleteChangeLog: {
         findMany: jest.fn(async () => [
           {
-            seq: 4n,
+            seq: BigInt(4),
             domain: 'plan',
             entityType: 'workout',
             entityId: 'workout:w-1',
@@ -121,7 +121,7 @@ describe('athlete incremental changes query', () => {
             metadata: { date: '2026-12-17', sportType: 'RUN', status: 'PLANNED', revision: 2 },
           },
           {
-            seq: 5n,
+            seq: BigInt(5),
             domain: 'load',
             entityType: 'pmc_day',
             entityId: 'pmc:2026-12-16',
@@ -160,8 +160,8 @@ describe('athlete incremental changes query', () => {
       ...zoneDb,
       athleteChangeSequence: {
         findUnique: jest.fn(async () => ({
-          lastSeq: 50n,
-          retentionFloorSeq: 20n,
+          lastSeq: BigInt(50),
+          retentionFloorSeq: BigInt(20),
         })),
       },
       athleteChangeLog: { findMany: jest.fn() },

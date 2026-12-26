@@ -1622,7 +1622,7 @@ describe('AI coach client output contract through the controller', () => {
     ['AI_OPERATION_COMPLETION_PENDING', { operationId: 'active' }, false],
   ] as const)(
     'logs structured warn with readable copy when operations.begin rejects (%s)',
-    async (code, data, checkLease) => {
+    async (...[code, data, checkLease]) => {
       const { run, aiService, operations, coachRuns, logger, runSnapshots } =
         setup([]);
       operations.begin.mockRejectedValueOnce(aiOperationError(code, data));

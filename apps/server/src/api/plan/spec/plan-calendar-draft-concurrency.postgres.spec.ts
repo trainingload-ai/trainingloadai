@@ -135,7 +135,7 @@ postgres(
       const beforeFitnessRow = await prisma.fitnessEvidenceRevision.findUnique({
         where: { userId: 'owner' },
       });
-      const beforeRevision = Number(beforeFitnessRow?.revision ?? 0n);
+      const beforeRevision = Number(beforeFitnessRow?.revision ?? BigInt(0));
 
       let keepWriting = true;
       let backgroundWrites = 0;
@@ -241,7 +241,7 @@ postgres(
       const afterFitnessRow = await prisma.fitnessEvidenceRevision.findUnique({
         where: { userId: 'owner' },
       });
-      const afterRevision = Number(afterFitnessRow?.revision ?? 0n);
+      const afterRevision = Number(afterFitnessRow?.revision ?? BigInt(0));
       expect(afterRevision).toBeGreaterThanOrEqual(
         beforeRevision + backgroundWrites + rounds,
       );
@@ -249,7 +249,7 @@ postgres(
       const [changeRow] = await prisma.$queryRaw<Array<{ revision: bigint }>>`
         SELECT revision FROM t_plan_workout_change_revision WHERE user_id = 'owner'
       `;
-      expect(Number(changeRow?.revision ?? 0n)).toBeGreaterThanOrEqual(rounds);
+      expect(Number(changeRow?.revision ?? BigInt(0))).toBeGreaterThanOrEqual(rounds);
 
       const persistedWorkouts = await prisma.planWorkout.count({
         where: { userId: 'owner', planId: createdPlan.plan.id },

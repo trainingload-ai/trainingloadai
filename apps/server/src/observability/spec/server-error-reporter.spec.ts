@@ -61,7 +61,7 @@ describe('SERVER_ERROR_REPORTER integration', () => {
   it('reports 5xx HttpExceptions with sanitized route and requestId while filtering 4xx', () => {
     const logger = { warn: jest.fn(), error: jest.fn(), log: jest.fn() };
     const reporter: ServerErrorReporterPort = {
-      captureException: jest.fn(),
+      captureException: jest.fn<ServerErrorReporterPort['captureException']>(),
     };
     const filter = new HttpExceptionFilter(logger as unknown as Logger, reporter);
 
@@ -102,7 +102,7 @@ describe('SERVER_ERROR_REPORTER integration', () => {
 
   it('reports unhandled 5xx exceptions via AllExceptionsFilter and ignores client aborts', () => {
     const logger = { warn: jest.fn(), error: jest.fn(), log: jest.fn() };
-    const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
+    const reporter: ServerErrorReporterPort = { captureException: jest.fn<ServerErrorReporterPort['captureException']>() };
     const filter = new AllExceptionsFilter(logger as unknown as Logger, reporter);
 
     const aborted = {
@@ -145,7 +145,7 @@ describe('SERVER_ERROR_REPORTER integration', () => {
   });
 
   it('reports only 5xx BusinessExceptions, logs error, sanitizes path, and skips 4xx business codes', () => {
-    const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
+    const reporter: ServerErrorReporterPort = { captureException: jest.fn<ServerErrorReporterPort['captureException']>() };
     const filter = new BusinessExceptionFilter(reporter);
     const errorSpy = jest
       .spyOn(Logger.prototype, 'error')
@@ -229,7 +229,7 @@ describe('SERVER_ERROR_REPORTER integration', () => {
 
   it('scrubs stack and query details when reporting personal provider 5xx errors and falls back to req.requestId', () => {
     const logger = { warn: jest.fn(), error: jest.fn(), log: jest.fn() };
-    const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
+    const reporter: ServerErrorReporterPort = { captureException: jest.fn<ServerErrorReporterPort['captureException']>() };
     const httpFilter = new HttpExceptionFilter(
       logger as unknown as Logger,
       reporter,
@@ -291,8 +291,8 @@ describe('SERVER_ERROR_REPORTER integration', () => {
 
   it('does not let NOOP_SERVER_ERROR_REPORTER or another reporter suppress reporting on a separate reporter instance', () => {
     const sharedError = new Error('shared cross-reporter error');
-    const reporterA: ServerErrorReporterPort = { captureException: jest.fn() };
-    const reporterB: ServerErrorReporterPort = { captureException: jest.fn() };
+    const reporterA: ServerErrorReporterPort = { captureException: jest.fn<ServerErrorReporterPort['captureException']>() };
+    const reporterB: ServerErrorReporterPort = { captureException: jest.fn<ServerErrorReporterPort['captureException']>() };
 
     reportServerErrorSafely(NOOP_SERVER_ERROR_REPORTER, sharedError, {
       source: 'worker_dead',
@@ -318,7 +318,7 @@ describe('SERVER_ERROR_REPORTER integration', () => {
     const loggerErrorSpy = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
-    const reporter: ServerErrorReporterPort = { captureException: jest.fn() };
+    const reporter: ServerErrorReporterPort = { captureException: jest.fn<ServerErrorReporterPort['captureException']>() };
     const filter = new BusinessExceptionFilter(reporter);
 
     const request = {

@@ -30,12 +30,12 @@ function createOrchestrator(storedConsent: string | null = null) {
     {} as never,
   );
   const sink = {
-    start: jest.fn(),
-    emit: jest.fn(),
-    end: jest.fn(),
+    start: jest.fn(() => undefined),
+    emit: jest.fn(() => undefined),
+    end: jest.fn(() => undefined),
     isClosed: () => false,
-    onClose: jest.fn(),
-    offClose: jest.fn(),
+    onClose: jest.fn(() => undefined),
+    offClose: jest.fn(() => undefined),
   };
   return { orchestrator, findUnique, sink };
 }

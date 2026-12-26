@@ -13,7 +13,7 @@ function migration(phase: string) {
   };
   const updates: Array<Record<string, unknown>> = [];
   const tx = {
-    $queryRaw: jest.fn(async () => [{ revision: 1n }]),
+    $queryRaw: jest.fn(async () => [{ revision: BigInt(1) }]),
     activityDataMigration: {
       findUniqueOrThrow: jest.fn(async () => row),
       update: jest.fn(async ({ data }) => {

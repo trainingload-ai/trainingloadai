@@ -61,7 +61,7 @@ describe('HealthDataIngestService', () => {
     ['VO2_MAX', 50, 'ml/kg/min'],
   ] as const)(
     'persists %s measurements without starting a background AI assessment',
-    async (metricType, value, unit) => {
+    async (...[metricType, value, unit]) => {
       const { prisma } = createService();
       const module = await Test.createTestingModule({
         imports: [EventEmitterModule.forRoot()],

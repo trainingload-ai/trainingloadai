@@ -282,7 +282,7 @@ describe('real execution lifecycle / fallback fences', () => {
     ['buffered', 429, true, 1, '', undefined],
   ] as const)(
     'isolates %s text on upstream %s (cancelled=%s)',
-    async (visibility, status, cancel, attempts, expectedText, usageStatus) => {
+    async (...[visibility, status, cancel, attempts, expectedText, usageStatus]) => {
       process.env.OPENROUTER_DEFAULT_FALLBACK_MODELS = 'test-fallback';
       textBeforeFailure = visibility;
       upstreamStatus = status;

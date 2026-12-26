@@ -117,7 +117,7 @@ describe('ActivityFitnessContextResolverService', () => {
     ['insufficient', [{ metadata: { datasetQuality: { powerCoverage: 0 } } }]],
   ] as const)(
     'does not bootstrap CP from an activity whose measured power is %s',
-    async (_label, sources) => {
+    async (...[_label, sources]) => {
       const prisma = {
         activityPeakMetric: { findFirst: jest.fn(async () => null) },
         activitySource: { findMany: jest.fn(async () => sources) },
