@@ -130,6 +130,9 @@ describe('buildUnifiedActivityAnalysisInput', () => {
     expect(input.start_time).toBe('2026-08-24 21:25');
     expect(input.temporal_context).toEqual({
       activity_local_date: '2026-08-24',
+      activity_day_of_week: 'Monday',
+      activity_local_time: '21:25',
+      activity_time_of_day: 'evening',
       activity_timezone: 'Asia/Shanghai',
       historical_load_as_of: '2026-08-24',
       historical_load_window_days: 14,

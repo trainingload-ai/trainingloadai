@@ -1145,8 +1145,11 @@ function parseSnapshotToolPayload(
  * single-snapshot turns untouched.
  */
 export function deduplicateScheduleSnapshotsInModelMessages(
-  messages: ModelMessage[],
+  messages: ModelMessage[] | undefined,
 ): { messages: ModelMessage[]; compactedCount: number } {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return { messages: messages ?? [], compactedCount: 0 };
+  }
   type SnapshotRef = {
     msgIndex: number;
     partIndex: number;

@@ -7,6 +7,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { HttpException, Logger } from '@nestjs/common';
+import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
 import {
   checkAiToolActiveSkill,
   checkAiToolPermissions,
@@ -599,6 +600,17 @@ async function executeCoachTool(args: {
         ...(typeof problem.stage === 'string' || problem.stage === null
           ? { draftStage: problem.stage }
           : {}),
+      };
+    }
+    if (
+      err instanceof MemoryValidationError &&
+      (err.code === 'PAST_TARGET_GOAL_DATE' ||
+        err.code === 'INVALID_REPORTED_DATE')
+    ) {
+      return {
+        error: err.validationFeedback ?? msg,
+        code: err.code,
+        stage: 'execute',
       };
     }
     if (guardFailed) throw err;

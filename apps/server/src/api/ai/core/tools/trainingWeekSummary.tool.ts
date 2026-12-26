@@ -7,6 +7,10 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import { projectTrainingWeekSummaryCard } from '../coach-metric-card-projector';
+import {
+  formatActivityTemporalFacts,
+  weekdayFromYmd,
+} from '@/timezone/activity-temporal.util';
 
 type Input = {
   asOf?: string;
@@ -27,6 +31,14 @@ type ActivitySummary = {
   } | null;
   sportType: string;
   startTime?: string;
+  timezone?: string;
+  activityDate?: string;
+  localDate?: string;
+  dayOfWeek?: string;
+  localTime?: string;
+  localDateTime?: string;
+  localTimeOfDay?: string;
+  relativeDay?: string;
   durationMin?: number;
   distanceKm?: number;
   avgHr?: number;
@@ -115,15 +127,58 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ input, output }) => ({
-    sportType: output.sportType,
-    week: output.week,
-    plan: output.plan,
-    summary: output.summary,
-    comparison: output.comparison,
-    activities: output.activities.slice(0, 8),
-    cardPresented: Boolean(input.presentCard === true && output.metricCard),
-  }),
+  summarizeForModel: ({ ctx, input, output }) => {
+    const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
+    const anchorDate = ctx?.currentTurnCalendar?.date ?? output.anchorDate ?? null;
+    return {
+      sportType: output.sportType,
+      week: output.week,
+      plan: output.plan,
+      summary: output.summary,
+      comparison: output.comparison,
+      activities: output.activities.slice(0, 8).map((item) => {
+        const { startTime, ...itemRest } = item;
+        const temporal = formatActivityTemporalFacts({
+          startTime,
+          activityTimezone: item.timezone,
+          athleteTimezone: athleteTz,
+          anchorLocalDate: anchorDate,
+        });
+        const localDate =
+          item.localDate ?? item.activityDate ?? temporal?.localDate;
+        return {
+          ...itemRest,
+          ...(localDate ? { localDate } : {}),
+          ...(item.dayOfWeek ??
+          temporal?.dayOfWeek ??
+          (localDate ? weekdayFromYmd(localDate) : undefined)
+            ? {
+                dayOfWeek:
+                  item.dayOfWeek ??
+                  temporal?.dayOfWeek ??
+                  weekdayFromYmd(localDate!),
+              }
+            : {}),
+          ...(item.localTime ?? temporal?.localTime
+            ? { localTime: item.localTime ?? temporal?.localTime }
+            : {}),
+          ...(item.localDateTime ?? temporal?.localDateTime
+            ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
+            : {}),
+          ...(item.localTimeOfDay ?? temporal?.localTimeOfDay
+            ? { localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay }
+            : {}),
+          ...(item.timezone ?? temporal?.timezone
+            ? { timezone: item.timezone ?? temporal?.timezone }
+            : {}),
+          ...(item.relativeDay ?? temporal?.relativeDay
+            ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
+            : {}),
+        };
+      }),
+      cardPresented: Boolean(input.presentCard === true && output.metricCard),
+    };
+  },
   execute: async (ctx, input) => {
     const data = await ctx.coachTools.trainingWeekSummary(ctx, input);
     const observedAt = (ctx.currentTurnStartedAt ?? new Date()).toISOString();

@@ -122,13 +122,27 @@ export class PlanCalendarDraftService {
     planId: string;
     revision: number;
     data: Prisma.JsonValue;
+    createdAt?: Date;
     updatedAt: Date;
   }): CalendarWorkingDraft {
+    const data = row.data as unknown as CalendarWorkingDraft;
+    const createdAtIso =
+      typeof data.createdAt === 'string' && data.createdAt
+        ? data.createdAt
+        : row.createdAt instanceof Date
+          ? row.createdAt.toISOString()
+          : undefined;
+    const lastUserEditAtIso =
+      typeof data.lastUserEditAt === 'string' && data.lastUserEditAt
+        ? data.lastUserEditAt
+        : createdAtIso;
     return {
-      ...(row.data as unknown as CalendarWorkingDraft),
+      ...data,
       id: row.id,
       planId: row.planId,
       revision: row.revision,
+      ...(createdAtIso ? { createdAt: createdAtIso } : {}),
+      ...(lastUserEditAtIso ? { lastUserEditAt: lastUserEditAtIso } : {}),
       updatedAt: row.updatedAt.toISOString(),
     };
   }
@@ -161,6 +175,55 @@ export class PlanCalendarDraftService {
 
   private static readonly STALE_EMPTY_DRAFT_AGE_MS = 60_000;
   private static readonly ACTIVE_COACHING_RUN_MAX_AGE_MS = 90_000;
+  private static readonly UNCONFIRMED_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  private static readonly ROLLED_OVER_UNCONFIRMED_DRAFT_TTL_MS =
+    72 * 60 * 60 * 1000;
+
+  private draftLastUserActivityMs(draft: CalendarWorkingDraft): number {
+    const candidate = draft.lastUserEditAt ?? draft.createdAt ?? draft.updatedAt;
+    const parsed = Date.parse(candidate);
+    return Number.isFinite(parsed) ? parsed : Date.now();
+  }
+
+  private referenceNowMs(timeContext?: {
+    date?: string;
+    refreshAt?: string;
+  }): number {
+    const realNow = Date.now();
+    const realUtcToday = new Date(realNow).toISOString().slice(0, 10);
+    if (
+      timeContext?.date &&
+      /^\d{4}-\d{2}-\d{2}$/.test(timeContext.date) &&
+      Math.abs(
+        Date.parse(`${timeContext.date}T00:00:00.000Z`) -
+          Date.parse(`${realUtcToday}T00:00:00.000Z`),
+      ) > 86_400_000
+    ) {
+      return Date.parse(`${timeContext.date}T12:00:00.000Z`);
+    }
+    return realNow;
+  }
+
+  private isExpiredUnconfirmedDraft(
+    draft: CalendarWorkingDraft,
+    hasRolledOverExpiredItems: boolean,
+    nowMs = Date.now(),
+  ): boolean {
+    if (!['READY', 'NEEDS_ATTENTION', 'EDITING'].includes(draft.stage)) {
+      return false;
+    }
+    const ageMs = nowMs - this.draftLastUserActivityMs(draft);
+    if (ageMs > PlanCalendarDraftService.UNCONFIRMED_DRAFT_TTL_MS) {
+      return true;
+    }
+    if (
+      hasRolledOverExpiredItems &&
+      ageMs > PlanCalendarDraftService.ROLLED_OVER_UNCONFIRMED_DRAFT_TTL_MS
+    ) {
+      return true;
+    }
+    return false;
+  }
 
   private isStaleEmptyDraft(draft: CalendarWorkingDraft): boolean {
     if (
@@ -200,8 +263,11 @@ export class PlanCalendarDraftService {
         row.planId,
         this.prisma,
       );
+      const expiredCount = this.expiredKeys(draft, timeContext.date).size;
+      const nowMs = this.referenceNowMs(timeContext);
       if (
-        this.expiredKeys(draft, timeContext.date).size > 0 ||
+        expiredCount > 0 ||
+        this.isExpiredUnconfirmedDraft(draft, expiredCount > 0, nowMs) ||
         (discardStaleEmpty && this.isStaleEmptyDraft(draft))
       ) {
         needsMaintenance = true;
@@ -228,7 +294,20 @@ export class PlanCalendarDraftService {
           tx,
         );
         const expired = this.expiredKeys(draft, timeContext.date);
+        const nowMs = this.referenceNowMs(timeContext);
         let needsAutoReview = false;
+        if (this.isExpiredUnconfirmedDraft(draft, expired.size > 0, nowMs)) {
+          await this.invalidateReview(draft, tx);
+          draft.stage = 'DISCARDED';
+          draft.discardReason = 'EXPIRED_UNCONFIRMED';
+          draft.operation = undefined;
+          draft.issues = undefined;
+          draft.warnings = undefined;
+          draft.loadPreview = undefined;
+          draft.calendarContext = undefined;
+          await this.save(draft, tx, true);
+          continue;
+        }
         if (expired.size) {
           await this.invalidateReview(draft, tx);
           draft.edits = mergeCalendarDraftEdits(
@@ -942,6 +1021,7 @@ export class PlanCalendarDraftService {
       });
       if (!plan?.startDate)
         throw new NotFoundException('Scheduled plan not found');
+      const nowIso = new Date().toISOString();
       return this.view(
         await tx.planCalendarDraft.create({
           data: {
@@ -953,6 +1033,8 @@ export class PlanCalendarDraftService {
               edits: [],
               workouts: {},
               progress: { completed: 0, total: 0 },
+              createdAt: nowIso,
+              lastUserEditAt: nowIso,
             }),
           },
         }),
@@ -1310,6 +1392,7 @@ export class PlanCalendarDraftService {
           ? warnings.length - MAX_DRAFT_WARNINGS
           : undefined;
       draft.loadPreview = undefined;
+      draft.lastUserEditAt = new Date().toISOString();
       draft.progress = {
         completed: draft.edits.length,
         total: draft.edits.length,
@@ -1756,6 +1839,7 @@ export class PlanCalendarDraftService {
         draft.loadPreview = undefined;
         return this.save(draft, tx, true);
       }
+      draft.lastUserEditAt = new Date().toISOString();
       draft.stage = 'EDITING';
       return this.save(draft, tx);
     });

@@ -37,6 +37,7 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from './calendar-facts.util';
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
 import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
@@ -696,6 +697,7 @@ export class CoachToolsService {
   private getWorkoutIntensityCoverage(
     activities: IntensityActivityRow[],
     metric: ZoneFocusMetric,
+    athleteTimezone = 'UTC',
   ): WorkoutIntensityMetricCoverage {
     const hasMetric = (row: IntensityActivityRow) => {
       if (metric === 'pace') {
@@ -734,7 +736,10 @@ export class CoachToolsService {
           : 0,
       status: this.getMetricCoverageStatus(observed.length, activities.length),
       lastObservedAt: observed[0]?.startTime
-        ? dayjs(observed[0].startTime).format('YYYY-MM-DD')
+        ? (formatActivityTemporalFacts({
+            startTime: observed[0].startTime,
+            athleteTimezone,
+          })?.localDate ?? dayjs.utc(observed[0].startTime).format('YYYY-MM-DD'))
         : undefined,
     };
   }
@@ -852,10 +857,37 @@ export class CoachToolsService {
             extras.calendarTimezone,
           )
         : null;
-    const calendar = resolvedActivityDate
+    const temporal = a.startTime
+      ? formatActivityTemporalFacts({
+          startTime: a.startTime,
+          activityTimezone: a.timezone,
+          athleteTimezone: extras?.calendarTimezone,
+        })
+      : null;
+    const effectiveLocalDate = resolvedActivityDate ?? temporal?.localDate ?? null;
+    const calendar: {
+      activityDate?: string;
+      localDate?: string;
+      dayOfWeek?: string;
+      localTime?: string;
+      localDateTime?: string;
+      localTimeOfDay?: string;
+      timezone?: string;
+      linkedWorkout?: { id: string; planId: string | null; name: string | null } | null;
+    } = effectiveLocalDate
       ? {
-          activityDate: resolvedActivityDate,
-          dayOfWeek: dayOfWeekLabel(resolvedActivityDate).dayOfWeek,
+          activityDate: effectiveLocalDate,
+          localDate: effectiveLocalDate,
+          dayOfWeek:
+            temporal?.dayOfWeek ?? dayOfWeekLabel(effectiveLocalDate).dayOfWeek,
+          ...(temporal
+            ? {
+                localTime: temporal.localTime,
+                localDateTime: temporal.localDateTime,
+                localTimeOfDay: temporal.localTimeOfDay,
+                timezone: temporal.timezone,
+              }
+            : {}),
           linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
         }
       : {};
@@ -2281,10 +2313,24 @@ export class CoachToolsService {
       vo2maxBenchmarkMismatchCaution || staleVo2maxCaution,
     );
 
+    const coverageTimezone =
+      ctx.currentTurnCalendar?.timezone ?? profile?.timezone ?? 'UTC';
     const coverage = {
-      pace: this.getWorkoutIntensityCoverage(activities, 'pace'),
-      heartRate: this.getWorkoutIntensityCoverage(activities, 'heartRate'),
-      power: this.getWorkoutIntensityCoverage(activities, 'power'),
+      pace: this.getWorkoutIntensityCoverage(
+        activities,
+        'pace',
+        coverageTimezone,
+      ),
+      heartRate: this.getWorkoutIntensityCoverage(
+        activities,
+        'heartRate',
+        coverageTimezone,
+      ),
+      power: this.getWorkoutIntensityCoverage(
+        activities,
+        'power',
+        coverageTimezone,
+      ),
     };
     const priority = this.getZonePriorityForSport(sportType);
     const zoneHintsByGoal = this.getZoneHintsByGoal(workoutGoal);
@@ -3573,32 +3619,47 @@ export class CoachToolsService {
           ? peakWeek
           : null,
       longestSession: longestActivity
-        ? {
-            durationMin: round(activityDurationMin(longestActivity), 1),
-            distanceKm: round(activityDistanceKm(longestActivity), 2),
-            date: longestActivity.startTime
-              ? dayjs(longestActivity.startTime).format('YYYY-MM-DD')
-              : undefined,
-            activityName: longestActivity.activityName ?? undefined,
-            displayTitle:
-              resolveLocalizedActivityTitleOrNull(
-                {
-                  activityName: longestActivity.activityName,
-                  titleSource: longestActivity.titleSource,
-                  sportType: longestActivity.sportType
-                    ? String(longestActivity.sportType)
-                    : null,
-                  sportDefinitionCode:
-                    longestActivity.sportDefinitionCode ?? null,
-                  startTime: longestActivity.startTime,
-                  timezone: longestActivity.timezone ?? athleteTimezone,
-                },
-                ctx.lang,
-              ) ?? undefined,
-            titleSource: isActivityTitleSource(longestActivity.titleSource)
-              ? longestActivity.titleSource
-              : null,
-          }
+        ? (() => {
+            const longestTemporal = formatActivityTemporalFacts({
+              startTime: longestActivity.startTime,
+              activityTimezone: longestActivity.timezone,
+              athleteTimezone,
+            });
+            return {
+              durationMin: round(activityDurationMin(longestActivity), 1),
+              distanceKm: round(activityDistanceKm(longestActivity), 2),
+              date: longestTemporal?.localDate,
+              ...(longestTemporal
+                ? {
+                    localDate: longestTemporal.localDate,
+                    dayOfWeek: longestTemporal.dayOfWeek,
+                    localTime: longestTemporal.localTime,
+                    localDateTime: longestTemporal.localDateTime,
+                    localTimeOfDay: longestTemporal.localTimeOfDay,
+                    timezone: longestTemporal.timezone,
+                  }
+                : {}),
+              activityName: longestActivity.activityName ?? undefined,
+              displayTitle:
+                resolveLocalizedActivityTitleOrNull(
+                  {
+                    activityName: longestActivity.activityName,
+                    titleSource: longestActivity.titleSource,
+                    sportType: longestActivity.sportType
+                      ? String(longestActivity.sportType)
+                      : null,
+                    sportDefinitionCode:
+                      longestActivity.sportDefinitionCode ?? null,
+                    startTime: longestActivity.startTime,
+                    timezone: longestActivity.timezone ?? athleteTimezone,
+                  },
+                  ctx.lang,
+                ) ?? undefined,
+              titleSource: isActivityTitleSource(longestActivity.titleSource)
+                ? longestActivity.titleSource
+                : null,
+            };
+          })()
         : null,
       trend:
         firstHalf.length > 0 && secondHalf.length > 0
@@ -3897,6 +3958,12 @@ export class CoachToolsService {
       },
       activities: activities.slice(0, 12).map((a) => {
         const actualLoad = readActivityActualLoad(a);
+        const temporal = formatActivityTemporalFacts({
+          startTime: a.startTime,
+          activityTimezone: a.timezone,
+          athleteTimezone,
+          anchorLocalDate: anchorDate,
+        });
         const displayTitle =
           resolveLocalizedActivityTitleOrNull(
             {
@@ -3936,6 +4003,20 @@ export class CoachToolsService {
             ? { sportDefinitionCode: a.sportDefinitionCode }
             : {}),
           startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
+          ...(temporal
+            ? {
+                activityDate: temporal.localDate,
+                localDate: temporal.localDate,
+                dayOfWeek: temporal.dayOfWeek,
+                localTime: temporal.localTime,
+                localDateTime: temporal.localDateTime,
+                localTimeOfDay: temporal.localTimeOfDay,
+                timezone: temporal.timezone,
+                ...(temporal.relativeDay
+                  ? { relativeDay: temporal.relativeDay }
+                  : {}),
+              }
+            : { timezone: a.timezone ?? athleteTimezone }),
           durationMin:
             typeof a.timerTime === 'number'
               ? round(a.timerTime / 60, 1)
@@ -4316,6 +4397,7 @@ export class CoachToolsService {
         activityName: true,
         sportType: true,
         startTime: true,
+        timezone: true,
         timerTime: true,
         elapsedTime: true,
         distance: true,
@@ -4514,9 +4596,14 @@ export class CoachToolsService {
         message: ctx.i18n.t('common.error.missing_user_id'),
       });
     }
-    const today =
-      ctx.currentTurnCalendar?.date ??
-      (await this.currentTime(ctx)).athleteLocalToday;
+    const clock = ctx.currentTurnCalendar
+      ? {
+          athleteLocalToday: ctx.currentTurnCalendar.date,
+          athleteTimezone: ctx.currentTurnCalendar.timezone,
+        }
+      : await this.currentTime(ctx);
+    const athleteTimezone = clock.athleteTimezone || 'UTC';
+    const today = clock.athleteLocalToday;
     const toStr = input.to ?? today;
     const fromStr =
       input.from ??
@@ -4525,8 +4612,8 @@ export class CoachToolsService {
         .subtract(Math.max(1, (input.days ?? 30) - 1), 'day')
         .format('YYYY-MM-DD');
 
-    const from = dayjs.utc(fromStr).startOf('day');
-    const to = dayjs.utc(toStr).endOf('day');
+    const from = dayjs.tz(fromStr, athleteTimezone).startOf('day');
+    const to = dayjs.tz(toStr, athleteTimezone).endOf('day');
     if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -4534,7 +4621,7 @@ export class CoachToolsService {
           ctx.i18n.t('common.error.invalid_date_range') ?? 'Invalid date range',
       });
     }
-    const days = to.startOf('day').diff(from, 'day') + 1;
+    const days = dayjs.utc(toStr).diff(dayjs.utc(fromStr), 'day') + 1;
     if (days > MAX_SERVER_QUERY_DAYS) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -4542,7 +4629,11 @@ export class CoachToolsService {
       });
     }
 
-    const prevStart = from.subtract(days, 'day');
+    const prevFromStr = dayjs
+      .utc(fromStr)
+      .subtract(days, 'day')
+      .format('YYYY-MM-DD');
+    const prevStart = dayjs.tz(prevFromStr, athleteTimezone).startOf('day');
 
     const rows = await this.activities(ctx).findMany({
       where: readyActivityWhere({
@@ -4557,6 +4648,7 @@ export class CoachToolsService {
       select: {
         id: true,
         startTime: true,
+        timezone: true,
         timerTime: true,
         elapsedTime: true,
         strengthExercises: {
@@ -4595,20 +4687,23 @@ export class CoachToolsService {
     const dailyMap = new Map<string, Bucket>();
     if (days <= 365) {
       for (let i = 0; i < days; i += 1) {
-        const key = from.add(i, 'day').format('YYYY-MM-DD');
+        const key = dayjs.utc(fromStr).add(i, 'day').format('YYYY-MM-DD');
         dailyMap.set(key, emptyBucket());
       }
     }
 
-    const currentStartMs = from.valueOf();
     for (const row of rows) {
-      const ts = row.startTime?.getTime();
-      if (!ts) continue;
-      const inCurrent = ts >= currentStartMs;
+      if (!row.startTime) continue;
+      const localDayKey =
+        formatActivityTemporalFacts({
+          startTime: row.startTime,
+          activityTimezone: row.timezone,
+          athleteTimezone,
+        })?.localDate ?? dayjs.utc(row.startTime).format('YYYY-MM-DD');
+      if (localDayKey < prevFromStr || localDayKey > toStr) continue;
+      const inCurrent = localDayKey >= fromStr && localDayKey <= toStr;
       const target = inCurrent ? current : previous;
-      const dayKey = inCurrent
-        ? dayjs.utc(row.startTime!).format('YYYY-MM-DD')
-        : null;
+      const dayKey = inCurrent ? localDayKey : null;
       const dayBucket = dayKey ? dailyMap.get(dayKey) : undefined;
       const duration = Math.round(
         Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,

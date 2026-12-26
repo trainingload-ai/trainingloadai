@@ -15,7 +15,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
-import { hasExplicitMemoryProposalForSourceMessage } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
+import {
+  findMemoryAppliedSourceMessageIds,
+  hasExplicitMemoryProposalForSourceMessage,
+} from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 import {
   formatLocalDateTime,
   MemoryIsolationError,
@@ -63,6 +66,29 @@ export function isEphemeralLanguageProbeMessage(raw: string): boolean {
     .trim();
   if (!cleaned || cleaned.length > 36) return false;
   return EPHEMERAL_LANGUAGE_PROBE_RE.test(cleaned);
+}
+
+const SHORT_ACK_RE =
+  /^(?:ok|okay|k|kk|yes|yep|yeah|yup|sure|alright|got\s+it|sounds\s+good|thanks|thank\s+you|thx|ty|great|cool|nice|perfect|understood|noted|continue|go\s+ahead|好的|好|好哒|好滴|好呀|好吧|收到|明白|明白了|知道了|知道|了解|谢谢|谢谢你|感谢|多谢|嗯|嗯嗯|行|行吧|可以|继续|没问题|没毛病|太好了|辛苦了)$/i;
+
+const GOAL_OR_FACT_CUE_RE =
+  /\d|race|marathon|goal|injur|pain|hurt|rest|week|day|run|bike|swim|km|mile|比赛|马拉松|目标|伤|痛|休息|周|天|跑|骑|游/i;
+
+/**
+ * Deterministic pre-filter for short polite acknowledgements (<= 16 chars, no
+ * digits/dates/goal cues) such as "ok", "thanks", "好的", "收到". Prevents
+ * Turn N+1 acknowledgements from triggering redundant Judge rewrites of facts
+ * already saved on Turn N.
+ */
+export function isShortAcknowledgementMessage(raw: string): boolean {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/[?!？！.,，。;；:："'`()（）[\]【】~～👍👌🙏]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned.length > 16) return false;
+  if (GOAL_OR_FACT_CUE_RE.test(cleaned)) return false;
+  return SHORT_ACK_RE.test(cleaned);
 }
 
 type MemoryMessageRowLike = {
@@ -619,6 +645,23 @@ export class AiCoachMemoryExtractionWorker
         });
         return;
       }
+      if (isShortAcknowledgementMessage(sourceText)) {
+        await this.completeWithoutApply(job.id, job.userId, {
+          operation: 'IGNORE',
+          reason: 'SHORT_ACKNOWLEDGEMENT',
+        });
+        return;
+      }
+      const priorRecentUserIds = recent
+        .filter((row) => row.role === 'USER' && row.id !== message.id)
+        .map((row) => row.id);
+      const appliedPriorUserIds = await findMemoryAppliedSourceMessageIds(
+        this.prisma,
+        job.userId,
+        priorRecentUserIds,
+      );
+      const localDateTime = formatLocalDateTime(message.createdAt, timezone);
+      const asOfLocalDate = localDateTime.slice(0, 10);
       let validationFeedback: string | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         await this.extendLease(job.id, job.userId);
@@ -644,7 +687,7 @@ export class AiCoachMemoryExtractionWorker
             },
             conversationClock: {
               timezone,
-              localDateTime: formatLocalDateTime(message.createdAt, timezone),
+              localDateTime,
             },
             recentConversation: [...recent].reverse().map((row) => ({
               role:
@@ -658,6 +701,9 @@ export class AiCoachMemoryExtractionWorker
                 1_500,
               ),
               createdAt: row.createdAt.toISOString(),
+              ...(row.role === 'USER' && appliedPriorUserIds.has(row.id)
+                ? { alreadyAppliedToMemory: true }
+                : {}),
             })),
           });
           await this.extendLease(job.id, job.userId);
@@ -688,6 +734,7 @@ export class AiCoachMemoryExtractionWorker
             jobId: job.id,
             leaseOwner: this.ownerId,
             sourceMessageId: message.id,
+            asOfLocalDate,
             model: judged.model,
           });
           return;

@@ -4,6 +4,10 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
+import {
+  formatActivityTemporalFacts,
+  weekdayFromYmd,
+} from '@/timezone/activity-temporal.util';
 
 type Input = {
   text?: string;
@@ -25,7 +29,14 @@ type Output = {
     sportType?: string;
     sportDefinitionCode?: string;
     startTime?: string;
+    timezone?: string;
     activityDate?: string | null;
+    localDate?: string;
+    dayOfWeek?: string;
+    localTime?: string;
+    localDateTime?: string;
+    localTimeOfDay?: string;
+    relativeDay?: string;
     linkedWorkout?: {
       id: string;
       planId: string | null;
@@ -67,21 +78,54 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ output }) => ({
-    itemCount: output.items.length,
-    items: output.items.slice(0, 6).map((item) => ({
-      hashId: item.hashId,
-      activityName: item.activityName,
-      displayTitle: item.displayTitle,
-      titleSource: item.titleSource ?? null,
-      sportType: item.sportType,
-      startTime: item.startTime,
-      activityDate: item.activityDate,
-      linkedWorkout: item.linkedWorkout,
-      durationMin: item.durationMin,
-      distanceKm: item.distanceKm,
-      load: item.load,
-    })),
-  }),
+  summarizeForModel: ({ ctx, output }) => {
+    const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
+    const anchorDate = ctx?.currentTurnCalendar?.date ?? null;
+    return {
+      itemCount: output.items.length,
+      items: output.items.slice(0, 6).map((item) => {
+        const temporal = formatActivityTemporalFacts({
+          startTime: item.startTime,
+          activityTimezone: item.timezone,
+          athleteTimezone: athleteTz,
+          anchorLocalDate: anchorDate,
+        });
+        const localDate = item.localDate ?? item.activityDate ?? temporal?.localDate ?? null;
+        const dayOfWeek =
+          item.dayOfWeek ??
+          temporal?.dayOfWeek ??
+          (localDate ? weekdayFromYmd(localDate) : undefined);
+        return {
+          hashId: item.hashId,
+          activityName: item.activityName,
+          displayTitle: item.displayTitle,
+          titleSource: item.titleSource ?? null,
+          sportType: item.sportType,
+          activityDate: localDate,
+          ...(localDate ? { localDate } : {}),
+          ...(dayOfWeek ? { dayOfWeek } : {}),
+          ...(item.localTime ?? temporal?.localTime
+            ? { localTime: item.localTime ?? temporal?.localTime }
+            : {}),
+          ...(item.localDateTime ?? temporal?.localDateTime
+            ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
+            : {}),
+          ...(item.localTimeOfDay ?? temporal?.localTimeOfDay
+            ? { localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay }
+            : {}),
+          ...(item.timezone ?? temporal?.timezone
+            ? { timezone: item.timezone ?? temporal?.timezone }
+            : {}),
+          ...(item.relativeDay ?? temporal?.relativeDay
+            ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
+            : {}),
+          linkedWorkout: item.linkedWorkout,
+          durationMin: item.durationMin,
+          distanceKm: item.distanceKm,
+          load: item.load,
+        };
+      }),
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.activitySearch(ctx, input),
 });

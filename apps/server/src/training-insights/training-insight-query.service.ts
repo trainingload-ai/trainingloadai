@@ -21,6 +21,7 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from '@/api/ai/core/calendar-facts.util';
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 
 export const READINESS_SPORT_ALIASES: Record<
   string,
@@ -240,14 +241,23 @@ export class TrainingInsightQueryService {
             : undefined,
       },
       recentActivities: recent.slice(0, 7).map((activity) => {
-        const localDate = resolveActivityLocalYmd(
-          {
-            startTime: activity.startTime,
-            timezone:
-              (activity as { timezone?: string | null }).timezone ?? timezone,
-          },
-          timezone,
-        );
+        const activityTimezone =
+          (activity as { timezone?: string | null }).timezone ?? null;
+        const temporal = formatActivityTemporalFacts({
+          startTime: activity.startTime,
+          activityTimezone,
+          athleteTimezone: timezone,
+          anchorLocalDate: asOf,
+        });
+        const localDate =
+          temporal?.localDate ??
+          resolveActivityLocalYmd(
+            {
+              startTime: activity.startTime,
+              timezone: activityTimezone ?? timezone,
+            },
+            timezone,
+          );
         return {
           hashId: activity.hashId,
           sportType: String(activity.sportType),
@@ -255,7 +265,20 @@ export class TrainingInsightQueryService {
           ...(localDate
             ? {
                 activityDate: localDate,
-                dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek,
+                localDate,
+                dayOfWeek:
+                  temporal?.dayOfWeek ?? dayOfWeekLabel(localDate).dayOfWeek,
+              }
+            : {}),
+          ...(temporal
+            ? {
+                localTime: temporal.localTime,
+                localDateTime: temporal.localDateTime,
+                localTimeOfDay: temporal.localTimeOfDay,
+                timezone: temporal.timezone,
+                ...(temporal.relativeDay
+                  ? { relativeDay: temporal.relativeDay }
+                  : {}),
               }
             : {}),
           durationMin:

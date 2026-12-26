@@ -1024,11 +1024,12 @@ describe('activity-first today suggestion regressions', () => {
       afterWorkouts: {},
       progress: { completed: 1, total: 1 },
     });
+    // Unconfirmed calendar drafts must NOT trigger PLAN_CHANGED cache invalidation
     const afterDraft = await service.get(args);
-    expect(afterDraft.suggestion?.generationToken).not.toBe(
+    expect(afterDraft.suggestion?.generationToken).toBe(
       afterMarker.suggestion!.generationToken,
     );
-    expect(agent.run).toHaveBeenCalledTimes(3);
+    expect(agent.run).toHaveBeenCalledTimes(2);
   });
 
   it('honors transient failure cooldown without writing fake fallback and recovers after one minute', async () => {

@@ -18,6 +18,7 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from '../core/calendar-facts.util';
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type {
   TodaySuggestionAgentRun,
@@ -101,6 +102,7 @@ function compactWorkout(workout: TodaySuggestionWorkoutFact) {
 function compactActivity(
   raw: Record<string, unknown>,
   timezone: string,
+  anchorLocalDate: string,
   linkedWorkoutName?: string,
 ) {
   const durationMinutes =
@@ -128,16 +130,24 @@ function compactActivity(
     typeof raw.actualLoad === 'number' && Number.isFinite(raw.actualLoad)
       ? Math.round(raw.actualLoad * 10) / 10
       : undefined;
-  const localDate = resolveActivityLocalYmd(
-    {
-      activityDate:
-        typeof raw.activityDate === 'string' ? raw.activityDate : null,
-      localDate: typeof raw.localDate === 'string' ? raw.localDate : null,
-      startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
-      timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
-    },
-    timezone,
-  );
+  const temporal = formatActivityTemporalFacts({
+    startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
+    activityTimezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+    athleteTimezone: timezone,
+    anchorLocalDate,
+  });
+  const localDate =
+    temporal?.localDate ??
+    resolveActivityLocalYmd(
+      {
+        activityDate:
+          typeof raw.activityDate === 'string' ? raw.activityDate : null,
+        localDate: typeof raw.localDate === 'string' ? raw.localDate : null,
+        startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
+        timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+      },
+      timezone,
+    );
   return {
     ...(typeof raw.hashId === 'string' && raw.hashId
       ? { hashId: raw.hashId }
@@ -148,12 +158,21 @@ function compactActivity(
     ...(typeof raw.sportType === 'string' && raw.sportType
       ? { sportType: raw.sportType }
       : {}),
-    ...(localDate
-      ? { localDate, dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek }
-      : {}),
-    ...(typeof raw.startTime === 'string' && raw.startTime
-      ? { startTime: raw.startTime }
-      : {}),
+    ...(temporal
+      ? {
+          localDate: temporal.localDate,
+          dayOfWeek: temporal.dayOfWeek,
+          localTime: temporal.localTime,
+          localDateTime: temporal.localDateTime,
+          localTimeOfDay: temporal.localTimeOfDay,
+          timezone: temporal.timezone,
+          ...(temporal.relativeDay
+            ? { relativeDay: temporal.relativeDay }
+            : {}),
+        }
+      : localDate
+        ? { localDate, dayOfWeek: dayOfWeekLabel(localDate).dayOfWeek }
+        : {}),
     ...(durationMinutes !== undefined ? { durationMinutes } : {}),
     ...(distanceKm !== undefined ? { distanceKm } : {}),
     ...(avgHeartRate !== undefined ? { avgHeartRate } : {}),
@@ -220,6 +239,7 @@ function collectLatestActivities(
       compactActivity(
         rec,
         timezone,
+        projection.date,
         hashId ? linkedNameByHash.get(hashId) : undefined,
       ),
     );
@@ -408,6 +428,9 @@ export function buildTodaySuggestionSeedContext(
     ...(projection.pendingInquiry
       ? { pendingInquiry: { caseId: projection.pendingInquiry.caseId } }
       : {}),
+    ...(projection.pendingCalendarDraft
+      ? { unconfirmedCalendarDraft: projection.pendingCalendarDraft }
+      : {}),
     ...(relevantDecisions.length ? { relevantDecisions } : {}),
   };
 
@@ -437,9 +460,6 @@ export function buildTodaySuggestionSeedContext(
       reason: 'PLAN_CHANGED',
       todayWorkouts: compactTodayWorkouts,
       tomorrowWorkouts: compactTomorrowWorkouts,
-      ...(projection.pendingCalendarDraft
-        ? { pendingCalendarDraft: projection.pendingCalendarDraft }
-        : {}),
       ...(workoutMatching.length ? { workoutMatching } : {}),
     };
   } else {
@@ -499,7 +519,8 @@ function buildTodaySuggestionTaskInstructions(
     '- The underlying plan container is invisible to the athlete: NEVER mention "Training Plan" or generic container titles (e.g., "your training plan" in any language). Refer directly to today’s/tomorrow’s calendar workouts, actual activities, and recovery.',
     '- NEVER call an unscheduled day (no workouts in `todayWorkouts` and no `REST` day marker) a "planned rest day" or "scheduled rest day"; if relevant, say plainly that nothing is on the calendar yet.',
     '- Respect safety and explicit constraints: never recommend `TRAIN` or `HARD` intensity when today has a `REST`/`SICK`/`INJURED`/`VACATION` marker, under `HIGH_CONCERN`, when today’s scheduled workouts are `COMPLETED`, or after `REST_TODAY`/`TRAINED_ELSEWHERE`/`DATA_PENDING` feedback. Any `TRAIN` duration must fit within `minutesUntilDayEnd`.',
-    '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied.',
+    '- Never quote extreme or low-baseline weekly percentage spikes (such as +150% or higher); describe volume with absolute training load points, session count, or duration instead. Do not fabricate numbers, workouts, URLs, or claim unconfirmed pending draft edits are already applied. NEVER refer to any workout inside `baseContext.unconfirmedCalendarDraft` as a scheduled or planned workout on today’s or tomorrow’s calendar (it is an unconfirmed draft, not on the calendar yet; at most gently mention an unconfirmed draft is waiting for review).',
+    '- For activity timestamps, ALWAYS read `localDate`, `dayOfWeek`, `localTime`, `localTimeOfDay` (`early_morning`/`morning`/`afternoon`/`evening`/`night`), and `relativeDay` directly—NEVER infer time-of-day or weekday by converting timestamps manually.',
     hasWeather
       ? '- Weather is available in `baseContext.weather`: use concise qualitative cues only (never invent exact numbers not present), never make weather primary for indoor/strength/completed sessions, treat `LOW` confidence as light background only, and always let safety constraints override weather.'
       : '- No weather data is available: do not mention, imply, or speculate about weather.',
