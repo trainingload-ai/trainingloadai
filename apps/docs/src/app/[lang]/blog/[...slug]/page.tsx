@@ -84,6 +84,9 @@ export async function generateMetadata(props: {
     page.data.socialImage || page.data.image || HOME_OPEN_GRAPH_IMAGE_PATH;
   const ogImage = resolveAbsoluteUrl(siteUrl, ogImageRaw);
 
+  const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
+  const isBestFitnessMcp = slugPath === "best-fitness-mcp-servers";
+  const isBatch9Editorial = isWhoopVsGarmin || isBestFitnessMcp;
   const rawTitle = page.data.seoTitle || page.data.title;
   const brandSuffix =
     contentLanguage === "zh" ||
@@ -119,7 +122,7 @@ export async function generateMetadata(props: {
           alt: page.data.title,
         },
       ],
-      siteName: "Trainingload.ai",
+      siteName: isBatch9Editorial ? "TrainingLoad.ai" : "Trainingload.ai",
       locale: openGraphLocale(contentLanguage),
     },
     twitter: {
@@ -131,7 +134,8 @@ export async function generateMetadata(props: {
     keywords:
       slugPath === "zone-2-training-guide" ||
       slugPath === "hrv-numbers-by-age" ||
-      slugPath === "running-form-drills"
+      slugPath === "running-form-drills" ||
+      isBatch9Editorial
         ? page.data.tags
         : [
             ...(page.data.tags ?? []),
@@ -140,6 +144,9 @@ export async function generateMetadata(props: {
             "Trainingload.ai",
           ],
     authors: page.data.author ? [{ name: page.data.author }] : undefined,
+    ...(isBatch9Editorial
+      ? { creator: "TrainingLoad.ai", publisher: "TrainingLoad.ai" }
+      : {}),
     robots: isFallback ? { index: false, follow: true } : undefined,
   };
 }
@@ -168,6 +175,13 @@ export default async function BlogPostPage(props: {
   const url = `${siteUrl}${canonicalPrefix}/blog/${slugPath}`;
 
   const isHrv = slugPath === "hrv-numbers-by-age";
+  const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
+  const isBestFitnessMcp = slugPath === "best-fitness-mcp-servers";
+  const batch9EditorialMeta = isWhoopVsGarmin
+    ? en.blogWhoopVsGarmin
+    : isBestFitnessMcp
+      ? en.blogBestFitnessMcpServers
+      : null;
   const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
   const isRunningFormDrills = slugPath === "running-form-drills";
   const formDrills = isRunningFormDrills ? runningFormDrillsGuide : null;
@@ -351,7 +365,59 @@ export default async function BlogPostPage(props: {
           mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
         }),
       ])
-    : isRunningElectrolytes || guide || formDrills
+    : batch9EditorialMeta
+      ? schemaGraph([
+          {
+            "@type": "Article",
+            "@id": schemaId(url, "article"),
+            mainEntityOfPage: {
+              "@type": "WebPage",
+              "@id": url,
+            },
+            headline: page.data.title,
+            description: page.data.description,
+            url,
+            inLanguage: schemaLanguage(contentLanguage),
+            datePublished: "2026-12-26",
+            dateModified: "2026-12-26",
+            author: {
+              "@type": page.data.authorType || "Organization",
+              name: page.data.author || batch9EditorialMeta.author,
+            },
+            publisher: {
+              "@type": "Organization",
+              name: batch9EditorialMeta.publisher,
+              logo: {
+                "@type": "ImageObject",
+                url: `${siteUrl}/LOGO_LIGHT.svg`,
+              },
+            },
+            image:
+              page.data.socialImage || page.data.image
+                ? resolveAbsoluteUrl(
+                    siteUrl,
+                    page.data.socialImage || page.data.image || "",
+                  )
+                : undefined,
+            keywords: page.data.tags?.join(", "),
+          },
+          breadcrumbSchema({
+            id: schemaId(url, "breadcrumb"),
+            items: [
+              { name: batch9EditorialMeta.home, item: `${siteUrl}/` },
+              { name: batch9EditorialMeta.blog, item: `${siteUrl}/blog` },
+              {
+                name: batch9EditorialMeta.breadcrumbTitle,
+                item: url,
+              },
+            ],
+          }),
+          faqPageSchema({
+            id: schemaId(url, "faq"),
+            mainEntity: normalizeSchemaFaqItems(batch9EditorialMeta.faq),
+          }),
+        ])
+      : isRunningElectrolytes || guide || formDrills
     ? schemaGraph([
         guide || formDrills ? null : webPageSchema({
           id: schemaId(url, "webpage"),
@@ -527,11 +593,11 @@ export default async function BlogPostPage(props: {
       )}
       <article
         lang={schemaLanguage(contentLanguage)}
-        className={`mx-auto max-w-5xl px-4 md:px-6 sm:px-6 lg:px-8 ${isCompactToolBlog ? "py-6 md:py-8" : "py-12 md:py-16"}`}
+        className={`mx-auto w-full min-w-0 max-w-5xl overflow-x-clip px-4 md:px-6 sm:px-6 lg:px-8 ${isCompactToolBlog ? "py-6 md:py-8" : "py-12 md:py-16"}`}
       >
         <Link
           href={`${prefix}/blog`}
-          className={`${isCompactToolBlog ? "mb-4" : "mb-10"} inline-flex items-center font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground`}
+          className={`${isCompactToolBlog ? "mb-2" : "mb-6"} inline-flex min-h-11 items-center font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground`}
         >
           <ChevronLeft className="mr-1 size-4" />
           {t("backToBlog")}
@@ -539,10 +605,11 @@ export default async function BlogPostPage(props: {
 
         <header className={isCompactToolBlog ? "mb-4" : "mb-10"}>
           {!isCompactToolBlog &&
+            !batch9EditorialMeta &&
             page.data.tags &&
             page.data.tags.length > 0 && (
-              <p className="mb-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
-                {page.data.tags.slice(0, 4).join("  /  ")}
+              <p className="mb-4 text-xs font-medium tracking-normal text-muted-foreground">
+                {page.data.tags.slice(0, 4).join(" / ")}
               </p>
             )}
 
@@ -593,11 +660,11 @@ export default async function BlogPostPage(props: {
         )}
 
         <div
-          className={isHrv ? "max-w-4xl" : `prose prose-lg prose-neutral mx-auto max-w-4xl dark:prose-invert
+          className={isHrv ? "max-w-4xl" : `blog-prose prose prose-lg prose-neutral mx-auto max-w-4xl dark:prose-invert
         prose-code:before:content-none prose-code:after:content-none
         prose-p:leading-8 prose-li:leading-8 prose-headings:scroll-mt-40 prose-headings:tracking-[-0.025em]
         prose-h2:mt-10 prose-h2:text-3xl prose-h2:font-bold prose-h2:leading-tight
-        prose-blockquote:border-emerald-600 prose-blockquote:text-xl prose-blockquote:font-medium prose-blockquote:not-italic dark:prose-blockquote:border-emerald-400
+        prose-blockquote:not-italic prose-blockquote:font-normal prose-blockquote:border-l-0
         [&_pre]:my-5 [&_pre]:overflow-x-auto [&_table]:w-full [&_table]:min-w-[42rem]`}
         >
           {isHrv ? (

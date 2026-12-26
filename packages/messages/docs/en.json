@@ -1249,6 +1249,7 @@
     "company": "Company",
     "contact": "Contact",
     "privacyPolicy": "Privacy Policy",
+    "trustAndSecurity": "Trust & Security",
     "termsAndConditions": "Terms and Conditions",
     "support": "Support",
     "copyright": "© {year} Trainingload.ai. All rights reserved.",
@@ -33024,6 +33025,362 @@
             "action": "Slow early pace in heat, practice gut fluid tolerance, and use external cooling"
           }
         ]
+      }
+    }
+  },
+  "blogWhoopVsGarmin": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "WHOOP vs Garmin",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "WEARABLE COMPARISON",
+      "title": [
+        "WHOOP vs Garmin",
+        "2026 Endurance Guide"
+      ],
+      "description": "GPS accuracy, HRV recovery, 3-year total cost & AI coaching workflows",
+      "screenTitle": "Garmin Forerunner/Fenix · WHOOP 4.0/5.0 · Oura Ring 4",
+      "metric": "$0/mo",
+      "unit": "GARMIN SUB",
+      "detail": "Multiband GPS & FIT files vs 24/7 screenless HRV band",
+      "tabs": [
+        "GPS & PACE",
+        "HRV & SLEEP",
+        "3-YR COST"
+      ]
+    },
+    "faq": [
+      {
+        "question": "Is WHOOP or Garmin better for marathon and triathlon training?",
+        "answer": "Garmin is the stronger primary device for marathon and triathlon training because it includes built-in multiband GPS, live pace and power screens, structured interval execution on the wrist, and native .FIT exports without a mandatory monthly subscription. WHOOP works better as a secondary 24/7 sleep and recovery strap or for athletes who already record workouts on a dedicated cycling computer."
+      },
+      {
+        "question": "Is Garmin HRV as accurate as WHOOP for recovery tracking?",
+        "answer": "Both WHOOP and modern Garmin watches measure overnight heart rate variability (RMSSD) reliably during sleep, though they process the window differently. WHOOP weights readings around slow-wave sleep, while Garmin averages 5-minute overnight RMSSD windows against your rolling multi-week baseline. For endurance training decisions, consistency against your own baseline matters far more than the small methodological difference between sensors."
+      },
+      {
+        "question": "Why do some runners wear both a WHOOP band and a Garmin watch?",
+        "answer": "Many endurance athletes wear a Garmin watch for GPS pacing, power, and structured workouts, then keep a screenless WHOOP strap on the opposite wrist or bicep because it feels lighter during sleep and stays on during dress occasions or strength sessions. The downside is paying for two ecosystems that score strain and recovery differently without sharing one continuous training load model."
+      },
+      {
+        "question": "How does the 3-year cost of WHOOP compare to a Garmin watch?",
+        "answer": "A mid-range Garmin Forerunner typically costs $250 to $500 once with $0 mandatory monthly fees, keeping 3-year ownership right around the purchase price. A WHOOP membership typically runs roughly $239 to $359 per year depending on billing tier, totaling about $717 to $1,077 over 36 months—and the strap stops logging new insights if you cancel."
+      },
+      {
+        "question": "Can I analyze my Garmin training load and recovery with Claude or ChatGPT?",
+        "answer": "Yes. Once your Garmin activities sync into TrainingLoad.ai, you can connect Claude, ChatGPT, Codex, Cursor, or Gemini to the free remote OAuth 2.1 MCP server at https://api.trainingload.ai/mcp. Your AI assistant gets structured CTL, ATL, TSB, pace or power zones, and workout splits—plus optional opt-in recovery context—without pasting raw CSV files or watch credentials into chat."
+      }
+    ]
+  },
+  "blogBestFitnessMcpServers": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "Best Fitness MCP Servers",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "MCP ARCHITECTURE GUIDE",
+      "title": [
+        "Best Fitness & Garmin",
+        "MCP Servers (2026)"
+      ],
+      "description": "Open-source AGPL-3.0 vs paid SaaS vs DIY local scripts, OAuth 2.1 & watch sync",
+      "screenTitle": "TrainingLoad.ai MCP · OAuth 2.1 PKCE · 23 Tools",
+      "metric": "FREE",
+      "unit": "REMOTE MCP",
+      "detail": "https://api.trainingload.ai/mcp · CTL/ATL/TSB · Local Desktop & Docker",
+      "tabs": [
+        "OAUTH 2.1",
+        "23 TOOLS",
+        "AGPL-3.0"
+      ]
+    },
+    "faq": [
+      {
+        "question": "What is the best free Garmin MCP server for Claude and ChatGPT?",
+        "answer": "TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) is the strongest free Garmin MCP server for endurance athletes using Claude, ChatGPT, Codex, Cursor, or Gemini. It is open-source under AGPL-3.0, authenticates via OAuth 2.1 with PKCE, exposes 23 structured training tools, and computes transparent CTL, ATL, and TSB load curves without charging a $9–$10/month connector subscription."
+      },
+      {
+        "question": "Is it safe to connect Garmin or Apple Health to an MCP server?",
+        "answer": "It is safe when the server uses OAuth 2.1 with PKCE, least-privilege read-only default scopes, and auditable code rather than asking you to paste your watch password into a local .env file. In TrainingLoad.ai MCP, default grants are read-only (training:read, activities:read, plans:read), Apple Health biometric access (health:read) is off by default until explicitly enabled, and you can revoke any client anytime."
+      },
+      {
+        "question": "Why use a remote OAuth 2.1 MCP server instead of a local Python Garmin script?",
+        "answer": "Local Python or Node stdio scripts rely on unofficial login scraping or cookie libraries that break when Garmin changes authentication, require maintaining a local runtime, and cannot connect to Claude or ChatGPT on mobile. A remote Streamable HTTP MCP server with OAuth 2.1 works across desktop and mobile clients in two minutes while keeping credentials out of chat and environment files."
+      },
+      {
+        "question": "Can a fitness MCP server push workouts back to my Garmin or COROS watch?",
+        "answer": "Most read-only wearable aggregators only pull summaries and cannot schedule structured workouts onto your watch. TrainingLoad.ai keeps MCP read-only by default and guards any workout proposal behind explicit user confirmation—once you review and approve a planned session on your calendar, supported platforms (Garmin, COROS, Wahoo, Suunto, and Intervals.icu) receive automatic structured workout push, while Strava remains completed activity sync only."
+      },
+      {
+        "question": "Can I self-host a fitness MCP server or run my training data locally?",
+        "answer": "Yes. Unlike closed SaaS aggregators, TrainingLoad.ai is open-source under AGPL-3.0. You can run the Personal Desktop app (Electron with embedded PGlite) so your entire database stays locally on your own disk, or deploy the Self-Host Docker stack with your own PostgreSQL database, BYOK AI key, and private local MCP endpoint."
+      }
+    ]
+  },
+  "trustPage": {
+    "metadata": {
+      "title": "Trust & Security — Data Privacy at TrainingLoad.ai",
+      "description": "How TrainingLoad.ai protects your Garmin, Apple Health, Strava, and training data: open-source AGPL-3.0 code, local desktop mode, OAuth 2.1, and zero AI training.",
+      "keywords": [
+        "TrainingLoad.ai trust",
+        "fitness data privacy",
+        "Garmin OAuth 2.1 security",
+        "Apple Health privacy",
+        "open source endurance analytics",
+        "local first training load app",
+        "MCP security permissions"
+      ],
+      "openGraph": {
+        "title": "Trust & Security — Data Privacy at TrainingLoad.ai",
+        "description": "Open-source AGPL-3.0 code, local desktop mode, OAuth 2.1 with PKCE, read-only default MCP scopes, and zero AI model training on athlete data.",
+        "imageAlt": "TrainingLoad.ai Trust and Security overview"
+      }
+    },
+    "og": {
+      "kicker": "TRUST & SECURITY",
+      "title": [
+        "Trust, Privacy",
+        "& Open Security"
+      ],
+      "description": "AGPL-3.0 open-source code, OAuth 2.1 PKCE, local desktop mode & zero AI training",
+      "screenTitle": "TrainingLoad.ai · Data Architecture & MCP Scopes",
+      "metric": "AGPL-3.0",
+      "unit": "AUDITABLE",
+      "detail": "Read-only defaults · Explicit write confirmation · Local PGlite option",
+      "tabs": [
+        "ZERO AI TRAINING",
+        "OAUTH 2.1 PKCE",
+        "LOCAL MODE"
+      ]
+    },
+    "jsonLd": {
+      "name": "Trust, Privacy & Security at TrainingLoad.ai",
+      "description": "How TrainingLoad.ai protects your Garmin, Apple Health, Strava, and training data: open-source AGPL-3.0 code, local desktop mode, OAuth 2.1, and zero AI training.",
+      "breadcrumb": {
+        "home": "Home",
+        "current": "Trust & Security"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumbs",
+      "heroBadge": "Trust & Security",
+      "h1": "Trust, Privacy & Security at TrainingLoad.ai",
+      "subtitle": "Your endurance and health data belongs to you. We build in the open so you can verify how your data is stored, synced, and shared with AI—or keep it 100% on your own machine.",
+      "commitments": {
+        "title": "Four Core Privacy Commitments",
+        "lead": "Instead of asking you to trust a closed black box, every commitment below maps directly to our public codebase, permission defaults, and deployment architecture.",
+        "items": [
+          {
+            "id": "zero-ai-training",
+            "title": "Zero AI Training on Your Data",
+            "body": "We never sell athlete data and never use your workouts, HRV, sleep, or health metrics to train foundation AI models. Data sent for an AI review or coaching turn is strictly scoped to answer your request."
+          },
+          {
+            "id": "open-source-auditable",
+            "title": "Open-Source & Auditable (AGPL-3.0)",
+            "body": "TrainingLoad.ai core sync logic, database schemas, and MCP permission checks are open-source under AGPL-3.0 on GitHub (github.com/trainingload-ai/trainingloadai) so engineers and security-minded athletes can inspect every line."
+          },
+          {
+            "id": "local-first-self-host",
+            "title": "Local-First & Self-Host Options",
+            "body": "Prefer zero cloud storage? Run the Personal Desktop app (Electron + embedded PGlite) so your database stays on your own disk, or deploy the Self-Host Docker stack with your own PostgreSQL instance and BYOK AI key."
+          },
+          {
+            "id": "own-the-exit",
+            "title": "You Own the Exit",
+            "body": "Export your training history anytime and permanently delete your account and synced records without lock-in. You can revoke connected wearable or MCP OAuth grants individually whenever you choose."
+          }
+        ]
+      },
+      "oauth": {
+        "title": "OAuth 2.1 & MCP Permission Model",
+        "lead": "Connecting Claude, ChatGPT, Codex, Cursor, or Gemini to TrainingLoad.ai uses our remote Streamable HTTP endpoint (https://api.trainingload.ai/mcp, server key trainingloadai) with least-privilege OAuth 2.1 authorization—never pasted passwords or static keys in chat.",
+        "tableCaption": "TrainingLoad.ai OAuth 2.1 and MCP permission controls",
+        "columns": {
+          "control": "Security Control",
+          "implementation": "How It Works",
+          "scopeDetail": "Default State & Scopes"
+        },
+        "rows": [
+          {
+            "id": "transport-pkce",
+            "control": "Streamable HTTP + OAuth 2.1 (PKCE)",
+            "implementation": "AI clients authenticate through standard OAuth 2.1 discovery with PKCE (S256) and resource-bound tokens. You never paste Garmin, Strava, or TrainingLoad.ai passwords into chat or local .env files.",
+            "scopeDetail": "Endpoint: https://api.trainingload.ai/mcp · Server key: trainingloadai"
+          },
+          {
+            "id": "read-only-default",
+            "control": "Read-Only by Default",
+            "implementation": "Standard training scopes allow your AI assistant to inspect CTL/ATL/TSB load curves, activity summaries, and scheduled workouts without modifying your calendar or profile.",
+            "scopeDetail": "Default read scopes: training:read, activities:read, plans:read"
+          },
+          {
+            "id": "opt-in-health",
+            "control": "Opt-In Health Data (health:read)",
+            "implementation": "Sensitive biometric and wellness metrics—including Apple Health records synced via the TrainingLoad.ai iOS app and wearable recovery summaries—stay isolated from AI clients unless explicitly enabled.",
+            "scopeDetail": "health:read is OFF by default; requires explicit opt-in on consent screen"
+          },
+          {
+            "id": "explicit-writes",
+            "control": "Explicit Confirmation for Writes",
+            "implementation": "No external AI assistant can silently overwrite your training calendar. Proposed workout edits or schedule updates remain drafts until you explicitly review and confirm them.",
+            "scopeDetail": "Write permissions disabled by default; confirmation gate required"
+          }
+        ]
+      },
+      "platforms": {
+        "title": "Platform Sync & Credential Boundaries",
+        "lead": "Different wearable vendors expose different API capabilities. We document exact sync directions and credential boundaries transparently so you know what leaves your device and what stays local.",
+        "tableCaption": "Platform sync capabilities and credential boundaries at TrainingLoad.ai",
+        "columns": {
+          "platform": "Platform / Tool",
+          "syncCapability": "Sync Direction & Scope",
+          "boundary": "Credential & Privacy Boundary"
+        },
+        "rows": [
+          {
+            "id": "two-way-watches",
+            "platform": "Garmin, COROS, Wahoo, Suunto & Intervals.icu",
+            "syncCapability": "Completed activity sync plus automatic structured workout push to supported devices and calendars",
+            "boundary": "Authorized via official provider OAuth or personal API/self-host keys; revocable per platform in Account settings"
+          },
+          {
+            "id": "strava",
+            "platform": "Strava",
+            "syncCapability": "Completed activity sync only (Strava API does not receive pushed structured workouts from TrainingLoad.ai)",
+            "boundary": "Scoped Strava OAuth token; disconnect anytime to stop future imports"
+          },
+          {
+            "id": "polar",
+            "platform": "Polar",
+            "syncCapability": "Completed activity sync",
+            "boundary": "Provider OAuth authorization scoped to synced training sessions"
+          },
+          {
+            "id": "apple-health",
+            "platform": "Apple Health",
+            "syncCapability": "Synced via the TrainingLoad.ai iOS App with granular HealthKit category selection",
+            "boundary": "Explicit opt-in inside iOS HealthKit; MCP health:read remains off by default until you turn it on"
+          },
+          {
+            "id": "local-file-tools",
+            "platform": "Browser FIT / TCX / GPX Tools",
+            "syncCapability": "Local file inspection, conversion, merging, and repair directly in your browser",
+            "boundary": "Zero server upload—files are parsed in browser memory and never persisted to TrainingLoad.ai servers"
+          }
+        ]
+      },
+      "deployment": {
+        "title": "Deployment Trust Spectrum",
+        "lead": "Choose the privacy model that matches your comfort level—from zero-setup managed Cloud to 100% local disk storage with zero cloud database.",
+        "tableCaption": "Comparison of Official Cloud, Personal Desktop App, and Self-Host Docker privacy models",
+        "columns": {
+          "mode": "Deployment Mode",
+          "storage": "Where Your Data Lives",
+          "aiAndMcp": "AI & MCP Access",
+          "bestFor": "Best For"
+        },
+        "rows": [
+          {
+            "id": "official-cloud",
+            "mode": "Official Cloud",
+            "storage": "Managed PostgreSQL with HTTPS/TLS transport encryption; export or delete anytime",
+            "aiAndMcp": "Built-in AI Coach plus free hosted OAuth 2.1 remote MCP at https://api.trainingload.ai/mcp",
+            "bestFor": "Athletes who want instant multi-device sync, mobile iOS support, and zero server maintenance"
+          },
+          {
+            "id": "personal-desktop",
+            "mode": "Personal Desktop App (Electron + PGlite)",
+            "storage": "Embedded PGlite database stored locally on your own computer—no cloud training database required",
+            "aiAndMcp": "Local Streamable HTTP MCP with personal bearer token + bring your own AI API key (BYOK)",
+            "bestFor": "Privacy-first athletes who want full local ownership without running Docker or managing servers"
+          },
+          {
+            "id": "self-host-docker",
+            "mode": "Self-Host Docker (AGPL-3.0)",
+            "storage": "Your own PostgreSQL server and encrypted backup archive on hardware you control",
+            "aiAndMcp": "Full AGPL-3.0 stack with BYOK AI provider keys and local/private MCP endpoint",
+            "bestFor": "Engineers, coaches, and power users who want auditable infrastructure and direct personal API control"
+          }
+        ]
+      },
+      "resources": {
+        "title": "Security, Architecture & Legal Resources",
+        "lead": "Read the underlying documentation, inspect the source code, or review our legal policies in full.",
+        "items": [
+          {
+            "id": "mcp-security",
+            "href": "/docs/mcp/security",
+            "label": "MCP Security & Privacy Architecture",
+            "description": "OAuth 2.1 scope boundaries, data minimization, rate limits, and prompt-injection hygiene."
+          },
+          {
+            "id": "athlete-memory-privacy",
+            "href": "/docs/guide/athlete-memory-and-ai-privacy",
+            "label": "Athlete Memory & AI Privacy",
+            "description": "How AI coaching memory works, how to inspect stored notes, and how to delete them."
+          },
+          {
+            "id": "self-host-vs-cloud",
+            "href": "/docs/self-host/self-host-vs-cloud",
+            "label": "Self-Host vs Official Cloud",
+            "description": "Side-by-side guide to data residency, backups, personal API sync, and BYOK AI costs."
+          },
+          {
+            "id": "privacy-policy",
+            "href": "/privacy",
+            "label": "Privacy Policy",
+            "description": "Full legal disclosure of data collection, third-party processors, retention, and user rights."
+          },
+          {
+            "id": "terms",
+            "href": "/terms-and-conditions",
+            "label": "Terms & Conditions",
+            "description": "Service terms, acceptable use, intellectual property, and account termination rules."
+          },
+          {
+            "id": "github-repo",
+            "href": "https://github.com/trainingload-ai/trainingloadai",
+            "label": "Public AGPL-3.0 GitHub Repository",
+            "description": "Audit the source code, inspect database migrations, or report security issues directly on GitHub.",
+            "external": true
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "Does TrainingLoad.ai use my Garmin or Apple Health data to train AI models?",
+            "answer": "No. TrainingLoad.ai never sells athlete data and never uses your Garmin workouts, Apple Health biometrics, HRV trends, or training notes to train foundation AI models. When you ask AI Coach or a connected MCP assistant a question, only the bounded training summaries needed for that specific response are accessed."
+          },
+          {
+            "question": "Can Claude or ChatGPT change my training calendar without asking me?",
+            "answer": "No. TrainingLoad.ai MCP defaults to read-only scopes (training:read, activities:read, plans:read), so connected assistants cannot modify your calendar out of the box. Even if you opt into workout proposal capabilities, every proposed calendar or workout change stays as a draft until you explicitly review and confirm it."
+          },
+          {
+            "question": "Can I use TrainingLoad.ai without storing my workout data in the cloud?",
+            "answer": "Yes. You can run the open-source Personal Desktop app (Electron with embedded PGlite) so your entire training database lives locally on your machine, or deploy the AGPL-3.0 Self-Host Docker stack on your own server with your own PostgreSQL database and BYOK AI key. Our browser FIT/TCX/GPX tools also run 100% locally with zero upload."
+          },
+          {
+            "question": "How does TrainingLoad.ai handle Apple Health privacy?",
+            "answer": "Apple Health data is synced exclusively through the TrainingLoad.ai iOS App using Apple's explicit HealthKit permission prompts, where you choose which categories to share. Inside MCP, the health:read scope is turned off by default so external AI clients cannot read Apple Health or daily recovery biometrics unless you explicitly opt in."
+          },
+          {
+            "question": "How can I verify TrainingLoad.ai's security practices or delete my data?",
+            "answer": "You can audit the open-source AGPL-3.0 repository directly on GitHub (github.com/trainingload-ai/trainingloadai) and review our MCP security and privacy documentation. To leave at any time, export your data and permanently delete your account and synced training records from Account settings, or revoke any individual wearable or MCP OAuth grant immediately."
+          }
+        ]
+      },
+      "cta": {
+        "title": "Inspect the code, run locally, or connect with OAuth 2.1",
+        "body": "Start on Official Cloud with read-only default MCP permissions, download the local Personal Desktop app, or audit our AGPL-3.0 codebase on GitHub.",
+        "primaryButton": "Explore TrainingLoad.ai MCP",
+        "secondaryButton": "Inspect Code on GitHub",
+        "note": "AGPL-3.0 open-source · No watch passwords in chat · Export or delete anytime"
       }
     }
   }

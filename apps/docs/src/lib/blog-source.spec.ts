@@ -32,6 +32,20 @@ const { pages, source } = vi.hoisted(() => {
         title: "Running Electrolytes: How Much Sodium You Need & When to Take Them",
       },
     },
+    {
+      path: "en/whoop-vs-garmin",
+      slugs: ["whoop-vs-garmin"],
+      data: {
+        title: "WHOOP vs Garmin for Runners & Cyclists: An Honest 2026 Comparison",
+      },
+    },
+    {
+      path: "en/best-fitness-mcp-servers",
+      slugs: ["best-fitness-mcp-servers"],
+      data: {
+        title: "Best Fitness & Garmin MCP Servers in 2026: Architecture, Privacy & Pricing Compared",
+      },
+    },
   ];
 
   return {
@@ -114,7 +128,7 @@ describe("blog localization and SEO", () => {
     expect(fallback?.contentLanguage).toBe("en");
     expect(fallback?.isFallback).toBe(true);
     expect(fallback?.page.data.title).toContain("CTL");
-    expect(pages).toHaveLength(5);
+    expect(pages).toHaveLength(7);
   });
 
   it("resolves the HRV listing and article from one English message namespace", () => {
@@ -211,4 +225,46 @@ describe("blog localization and SEO", () => {
       "x-default": "https://www.trainingload.ai/blog/running-electrolytes",
     });
   });
+
+  it.each(["whoop-vs-garmin", "best-fitness-mcp-servers"])(
+    "isolates English-only /blog/%s from non-EN routes, static params, alternates, and blog index lists",
+    (slugName) => {
+      const slug = [slugName];
+      const english = getBlogPageWithFallback(slug, "en");
+      expect(english?.contentLanguage).toBe("en");
+      expect(english?.isFallback).toBe(false);
+
+      for (const locale of [
+        "zh",
+        "zh-hant",
+        "ja",
+        "ko",
+        "de",
+        "es",
+        "fr",
+        "pt-BR",
+        "it",
+      ]) {
+        expect(getBlogPageWithFallback(slug, locale)).toBeUndefined();
+        expect(
+          getBlogPagesWithFallback(locale).map((p) => p.slugs.join("/")),
+        ).not.toContain(slugName);
+      }
+
+      expect(
+        getBlogPagesWithFallback("en").map((p) => p.slugs.join("/")),
+      ).toContain(slugName);
+      expect(
+        generateBlogParamsWithFallback().filter(
+          ({ slug: s }) => s.join("/") === slugName,
+        ),
+      ).toEqual([{ lang: "en", slug }]);
+      expect(
+        blogAlternatesForSlug("https://www.trainingload.ai/", slug),
+      ).toEqual({
+        en: `https://www.trainingload.ai/blog/${slugName}`,
+        "x-default": `https://www.trainingload.ai/blog/${slugName}`,
+      });
+    },
+  );
 });

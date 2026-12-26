@@ -757,5 +757,43 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/blog/running-form-drills"),
       ),
     ).toBe(false);
+
+    for (const [batch9Path, expectedPriority] of [
+      ["/blog/whoop-vs-garmin", 0.7],
+      ["/blog/best-fitness-mcp-servers", 0.7],
+      ["/trust", 0.6],
+    ] as const) {
+      const fullUrl = `https://www.trainingload.ai${batch9Path}`;
+      const found = entries.find((entry) => entry.url === fullUrl);
+      expect(found, `missing sitemap entry for ${batch9Path}`).toBeDefined();
+      expect(found?.priority).toBe(expectedPriority);
+      expect(found?.lastModified).toEqual(
+        new Date("2026-12-26T00:00:00.000Z"),
+      );
+      expect(found?.alternates?.languages).toEqual({
+        en: fullUrl,
+        "x-default": fullUrl,
+      });
+      for (const locale of [
+        "zh",
+        "zh-hant",
+        "ja",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        expect(
+          entries.some((entry) => entry.url.endsWith(`/${locale}${batch9Path}`)),
+        ).toBe(false);
+      }
+    }
+    expect(
+      entries.some((entry) =>
+        entry.url.includes("/docs/guide/best-fitness-mcp-servers"),
+      ),
+    ).toBe(false);
   });
 });
