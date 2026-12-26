@@ -32,6 +32,13 @@ const { pages, source } = vi.hoisted(() => {
         title: "Running Electrolytes: How Much Sodium You Need & When to Take Them",
       },
     },
+    {
+      path: "en/whoop-vs-garmin",
+      slugs: ["whoop-vs-garmin"],
+      data: {
+        title: "WHOOP vs Garmin for Runners & Cyclists: An Honest 2026 Comparison",
+      },
+    },
   ];
 
   return {
@@ -114,7 +121,7 @@ describe("blog localization and SEO", () => {
     expect(fallback?.contentLanguage).toBe("en");
     expect(fallback?.isFallback).toBe(true);
     expect(fallback?.page.data.title).toContain("CTL");
-    expect(pages).toHaveLength(5);
+    expect(pages).toHaveLength(6);
   });
 
   it("resolves the HRV listing and article from one English message namespace", () => {
@@ -209,6 +216,45 @@ describe("blog localization and SEO", () => {
     ).toEqual({
       en: "https://www.trainingload.ai/blog/running-electrolytes",
       "x-default": "https://www.trainingload.ai/blog/running-electrolytes",
+    });
+  });
+
+  it("isolates English-only /blog/whoop-vs-garmin from non-EN routes, static params, alternates, and blog index lists", () => {
+    const slug = ["whoop-vs-garmin"];
+    const english = getBlogPageWithFallback(slug, "en");
+    expect(english?.contentLanguage).toBe("en");
+    expect(english?.isFallback).toBe(false);
+
+    for (const locale of [
+      "zh",
+      "zh-hant",
+      "ja",
+      "ko",
+      "de",
+      "es",
+      "fr",
+      "pt-BR",
+      "it",
+    ]) {
+      expect(getBlogPageWithFallback(slug, locale)).toBeUndefined();
+      expect(
+        getBlogPagesWithFallback(locale).map((p) => p.slugs.join("/")),
+      ).not.toContain("whoop-vs-garmin");
+    }
+
+    expect(
+      getBlogPagesWithFallback("en").map((p) => p.slugs.join("/")),
+    ).toContain("whoop-vs-garmin");
+    expect(
+      generateBlogParamsWithFallback().filter(
+        ({ slug: s }) => s.join("/") === "whoop-vs-garmin",
+      ),
+    ).toEqual([{ lang: "en", slug }]);
+    expect(
+      blogAlternatesForSlug("https://www.trainingload.ai/", slug),
+    ).toEqual({
+      en: "https://www.trainingload.ai/blog/whoop-vs-garmin",
+      "x-default": "https://www.trainingload.ai/blog/whoop-vs-garmin",
     });
   });
 });

@@ -179,6 +179,37 @@ function getBreadcrumbItems(
   const siteUrl = getSiteUrl();
   const prefix = localePrefix(lang);
   const segments = slug ?? [];
+  if (
+    lang === i18n.defaultLanguage &&
+    segments.join("/") === "guide/best-fitness-mcp-servers"
+  ) {
+    return [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: `${siteUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Docs",
+        item: `${siteUrl}/docs`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: "Guides",
+        item: `${siteUrl}/docs/guide`,
+      },
+      {
+        "@type": "ListItem",
+        position: 4,
+        name: "Best Fitness MCP Servers",
+        item: `${siteUrl}/docs/guide/best-fitness-mcp-servers`,
+      },
+    ];
+  }
   const items = [
     {
       "@type": "ListItem",
@@ -234,6 +265,8 @@ export default async function Page(props: {
     id: docsNodeId(url, "faq"),
     mainEntity: normalizeSchemaFaqItems(page.data.faq),
   });
+  const isBestFitnessMcp = docsPath === "/docs/guide/best-fitness-mcp-servers";
+  const brandName = isBestFitnessMcp ? "TrainingLoad.ai" : "Trainingload.ai";
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -243,7 +276,7 @@ export default async function Page(props: {
         name: page.data.title,
         description:
           page.data.description ??
-          `${page.data.title} documentation for Trainingload.ai.`,
+          `${page.data.title} documentation for ${brandName}.`,
         lang,
         mainEntityId: docsNodeId(url, "article"),
       }),
@@ -255,14 +288,17 @@ export default async function Page(props: {
         keywords,
         url,
         inLanguage: schemaLanguage(lang),
+        ...(isBestFitnessMcp
+          ? { datePublished: "2026-12-26", dateModified: "2026-12-26" }
+          : {}),
         ...(mainEntity ? { mainEntity: { "@id": mainEntity["@id"] } } : {}),
         author: {
           "@type": "Organization",
-          name: "Trainingload.ai Team",
+          name: `${brandName} Team`,
         },
         publisher: {
           "@type": "Organization",
-          name: "Trainingload.ai",
+          name: brandName,
           logo: {
             "@type": "ImageObject",
             url: `${getSiteUrl()}${HOME_OPEN_GRAPH_IMAGE_PATH}`,
@@ -411,10 +447,20 @@ export async function generateMetadata(props: {
       `${page.data.title} documentation for Trainingload.ai.`,
   });
 
+  const isBestFitnessMcp = docsPath === "/docs/guide/best-fitness-mcp-servers";
+  const brandName = isBestFitnessMcp ? "TrainingLoad.ai" : "Trainingload.ai";
+
   return {
     title: seo.title,
     description: seo.description,
     keywords,
+    ...(isBestFitnessMcp
+      ? {
+          authors: [{ name: `${brandName} Team` }],
+          creator: brandName,
+          publisher: brandName,
+        }
+      : {}),
     alternates: {
       canonical,
       languages: docsAlternatesForPath(siteUrl, docsPath, slug),
@@ -433,7 +479,7 @@ export async function generateMetadata(props: {
       description: seo.description,
       type: "article",
       url: canonical,
-      siteName: "Trainingload.ai",
+      siteName: brandName,
       locale: openGraphLocale(lang),
       images: [
         {

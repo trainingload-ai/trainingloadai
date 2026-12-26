@@ -1430,6 +1430,10 @@
           "line": 260
         },
         {
+          "file": "apps/docs/src/app/[lang]/(home)/trust/page.tsx",
+          "line": 25
+        },
+        {
           "file": "apps/docs/src/components/Footer.tsx",
           "line": 15
         },
@@ -2688,19 +2692,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 300
+          "line": 306
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 484
+          "line": 542
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
-          "line": 501
+          "line": 559
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 238
+          "line": 271
         },
         {
           "file": "apps/docs/src/lib/seo-schema.ts",
@@ -4226,6 +4230,10 @@
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
           "line": 39
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/trust/page.tsx",
+          "line": 27
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",

@@ -84,6 +84,7 @@ export async function generateMetadata(props: {
     page.data.socialImage || page.data.image || HOME_OPEN_GRAPH_IMAGE_PATH;
   const ogImage = resolveAbsoluteUrl(siteUrl, ogImageRaw);
 
+  const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
   const rawTitle = page.data.seoTitle || page.data.title;
   const brandSuffix =
     contentLanguage === "zh" ||
@@ -119,7 +120,7 @@ export async function generateMetadata(props: {
           alt: page.data.title,
         },
       ],
-      siteName: "Trainingload.ai",
+      siteName: isWhoopVsGarmin ? "TrainingLoad.ai" : "Trainingload.ai",
       locale: openGraphLocale(contentLanguage),
     },
     twitter: {
@@ -131,7 +132,8 @@ export async function generateMetadata(props: {
     keywords:
       slugPath === "zone-2-training-guide" ||
       slugPath === "hrv-numbers-by-age" ||
-      slugPath === "running-form-drills"
+      slugPath === "running-form-drills" ||
+      isWhoopVsGarmin
         ? page.data.tags
         : [
             ...(page.data.tags ?? []),
@@ -140,6 +142,9 @@ export async function generateMetadata(props: {
             "Trainingload.ai",
           ],
     authors: page.data.author ? [{ name: page.data.author }] : undefined,
+    ...(isWhoopVsGarmin
+      ? { creator: "TrainingLoad.ai", publisher: "TrainingLoad.ai" }
+      : {}),
     robots: isFallback ? { index: false, follow: true } : undefined,
   };
 }
@@ -168,6 +173,7 @@ export default async function BlogPostPage(props: {
   const url = `${siteUrl}${canonicalPrefix}/blog/${slugPath}`;
 
   const isHrv = slugPath === "hrv-numbers-by-age";
+  const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
   const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
   const isRunningFormDrills = slugPath === "running-form-drills";
   const formDrills = isRunningFormDrills ? runningFormDrillsGuide : null;
@@ -351,7 +357,59 @@ export default async function BlogPostPage(props: {
           mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
         }),
       ])
-    : isRunningElectrolytes || guide || formDrills
+    : isWhoopVsGarmin
+      ? schemaGraph([
+          {
+            "@type": "Article",
+            "@id": schemaId(url, "article"),
+            mainEntityOfPage: {
+              "@type": "WebPage",
+              "@id": url,
+            },
+            headline: page.data.title,
+            description: page.data.description,
+            url,
+            inLanguage: schemaLanguage(contentLanguage),
+            datePublished: "2026-12-26",
+            dateModified: "2026-12-26",
+            author: {
+              "@type": page.data.authorType || "Organization",
+              name: page.data.author || en.blogWhoopVsGarmin.author,
+            },
+            publisher: {
+              "@type": "Organization",
+              name: en.blogWhoopVsGarmin.publisher,
+              logo: {
+                "@type": "ImageObject",
+                url: `${siteUrl}/LOGO_LIGHT.svg`,
+              },
+            },
+            image:
+              page.data.socialImage || page.data.image
+                ? resolveAbsoluteUrl(
+                    siteUrl,
+                    page.data.socialImage || page.data.image || "",
+                  )
+                : undefined,
+            keywords: page.data.tags?.join(", "),
+          },
+          breadcrumbSchema({
+            id: schemaId(url, "breadcrumb"),
+            items: [
+              { name: en.blogWhoopVsGarmin.home, item: `${siteUrl}/` },
+              { name: en.blogWhoopVsGarmin.blog, item: `${siteUrl}/blog` },
+              {
+                name: en.blogWhoopVsGarmin.breadcrumbTitle,
+                item: url,
+              },
+            ],
+          }),
+          faqPageSchema({
+            id: schemaId(url, "faq"),
+            mainEntity: normalizeSchemaFaqItems(en.blogWhoopVsGarmin.faq),
+          }),
+        ])
+      : isRunningElectrolytes || guide || formDrills
     ? schemaGraph([
         guide || formDrills ? null : webPageSchema({
           id: schemaId(url, "webpage"),
@@ -527,7 +585,7 @@ export default async function BlogPostPage(props: {
       )}
       <article
         lang={schemaLanguage(contentLanguage)}
-        className={`mx-auto max-w-5xl px-4 md:px-6 sm:px-6 lg:px-8 ${isCompactToolBlog ? "py-6 md:py-8" : "py-12 md:py-16"}`}
+        className={`mx-auto w-full min-w-0 max-w-5xl overflow-x-clip px-4 md:px-6 sm:px-6 lg:px-8 ${isCompactToolBlog ? "py-6 md:py-8" : "py-12 md:py-16"}`}
       >
         <Link
           href={`${prefix}/blog`}
