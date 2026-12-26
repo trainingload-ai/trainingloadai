@@ -850,11 +850,15 @@ describe('I-17A/B/C + P2 End-to-End CI Regression Suite', () => {
         {} as never,
       );
       const reviewSpy = jest.spyOn(draftService, 'review');
-
-      const currentAfter = await draftService.current(
-        'u_eaf57cbccac2',
-        'plan-1',
-      );
+      const nowSpy = jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(Date.parse('2026-12-25T12:00:00.000Z'));
+      let currentAfter: CalendarWorkingDraft | null;
+      try {
+        currentAfter = await draftService.current('u_eaf57cbccac2', 'plan-1');
+      } finally {
+        nowSpy.mockRestore();
+      }
       expect(currentAfter).toBeNull();
       expect(storedRow.current).toBeNull();
       expect(storedRow.data.stage).toBe('DISCARDED');

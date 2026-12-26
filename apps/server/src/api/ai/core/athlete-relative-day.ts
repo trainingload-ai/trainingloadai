@@ -89,7 +89,7 @@ export function coachCalendarWeekPromptLines(clock: CoachPromptClock): string[] 
     `- Current calendar month: ${calendar.currentMonth.from}..${calendar.currentMonth.to} (day ${calendar.currentMonth.dayOfMonth}/${calendar.currentMonth.daysInMonth}, remainingDays: ${calendar.currentMonth.remainingDays}).`,
     `- Next calendar month: ${calendar.nextMonth.from}..${calendar.nextMonth.to}.`,
     `- Default planning window (defaultPlanningWindow): ${calendar.defaultPlanningWindow.from} through ${calendar.defaultPlanningWindow.to}, inclusive (remaining days of this week + next full calendar week).`,
-    '- Resolve calendar-relative requests against these ranges (ISO weekdays Mon=1..Sun=7; plan weeks anchor to plan start). Yearless future race/goal dates roll forward to the next upcoming year.',
+    '- Resolve calendar-relative requests against these ranges (ISO weekdays Mon=1..Sun=7; plan-relative week/day is anchored to the agreed plan start date). Yearless future race/goal dates roll forward to next year.',
   ];
 }
 

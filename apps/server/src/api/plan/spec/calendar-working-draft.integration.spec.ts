@@ -971,34 +971,35 @@ describe('durable calendar workspace / PostgreSQL', () => {
       where: { planId },
       orderBy: { dayOffset: 'asc' },
     });
-    const draft = await drafts.begin('user', planId);
-    const stop = new AbortController();
-    await expect(
-      drafts.operate(
-        'user',
-        planId,
-        draft.id,
-        draft.revision,
-        'interrupted-delete',
-        {
-          kind: 'DELETE',
-          selection: {
-            workoutIds: courses.slice(0, 2).map((course) => course.id),
-          },
-        },
-        async () => {
-          stop.abort();
-        },
-        stop.signal,
-      ),
-    ).rejects.toThrow();
-    const pending = await drafts.current('user', planId);
-    expect(pending?.stage).toBe('ARRANGING');
-    expect(pending?.edits).toHaveLength(0);
     const clock = jest
       .spyOn(Date, 'now')
-      .mockReturnValue(Date.parse('2099-11-25T01:00:00Z'));
+      .mockReturnValue(Date.parse('2099-11-24T23:00:00Z'));
     try {
+      const draft = await drafts.begin('user', planId);
+      const stop = new AbortController();
+      await expect(
+        drafts.operate(
+          'user',
+          planId,
+          draft.id,
+          draft.revision,
+          'interrupted-delete',
+          {
+            kind: 'DELETE',
+            selection: {
+              workoutIds: courses.slice(0, 2).map((course) => course.id),
+            },
+          },
+          async () => {
+            stop.abort();
+          },
+          stop.signal,
+        ),
+      ).rejects.toThrow();
+      const pending = await drafts.current('user', planId);
+      expect(pending?.stage).toBe('ARRANGING');
+      expect(pending?.edits).toHaveLength(0);
+      clock.mockReturnValue(Date.parse('2099-11-25T01:00:00Z'));
       const current = await drafts.current('user', planId);
       expect(current?.edits).toEqual([
         {
