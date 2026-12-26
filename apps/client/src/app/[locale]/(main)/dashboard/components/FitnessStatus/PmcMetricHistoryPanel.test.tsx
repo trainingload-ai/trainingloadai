@@ -59,12 +59,16 @@ function makeProjectionHistory(): PmcProjectionResult {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
   capturedChartResult = null;
 });
 
 describe("PmcMetricHistoryPanel deep-link sport & absolute date range (AD06)", () => {
   it("queries the linked sport and slices history to the exact linked date range instead of global sport & 7d", () => {
+    // Keep the request horizon aligned with the projected 'today', independent of CI time.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
     usePmcProjectionMock.mockReturnValue({
       data: makeProjectionHistory(),
       isPending: false,
