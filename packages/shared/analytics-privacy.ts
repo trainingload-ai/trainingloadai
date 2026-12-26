@@ -86,15 +86,26 @@ const attribution = {
   utm_content: ["first_download_dialog", "footer_promo", "hero", "footer"],
   ref: ["docs", "blog", "www", "fit_file_viewer"],
 };
+// Use the same channel allowlist at redirect, session, signup and SDK exit.
+export function analyticsCampaign(get: (name: string) => unknown) {
+  const fields: Partial<Record<keyof typeof attribution, string>> = {};
+  for (const key of Object.keys(attribution) as (keyof typeof attribution)[]) {
+    const value = get(key);
+    if (typeof value === "string" && attribution[key].includes(value))
+      fields[key] = value;
+  }
+  return fields;
+}
+
 function channelFields(input: Fields) {
   // Never copy a URL, even after removing its query. Dynamic segments may be private.
-  const fields = enumProperties(input, attribution);
+  const fields: Fields = analyticsCampaign((key) => input[key]);
   try {
     if (typeof input.$current_url === "string") {
       const params = new URL(input.$current_url).searchParams;
       Object.assign(
         fields,
-        enumProperties(Object.fromEntries(params), attribution),
+        analyticsCampaign((key) => params.get(key)),
       );
       for (const key of ["gclid", "msclkid", "fbclid"])
         if (params.has(key)) fields["has_" + key] = true;

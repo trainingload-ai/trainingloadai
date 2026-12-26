@@ -403,7 +403,7 @@ export function WalkingCalorieClient({
   ]);
 
   useInstantToolAnalytics(
-    "running_pace_calculator",
+    "walking_calorie_calculator",
     `walking_calorie_${state.mode}`,
     Boolean(result),
   );
@@ -587,7 +587,7 @@ export function WalkingCalorieClient({
     try {
       await navigator.clipboard.writeText(summaryText);
       setCopyStatus("copied");
-      trackToolEvent("tool_result_copied", "running_pace_calculator", {
+      trackToolEvent("tool_result_copied", "walking_calorie_calculator", {
         action: "walking_calorie_summary",
       });
       window.setTimeout(() => setCopyStatus("idle"), 2000);
@@ -600,7 +600,7 @@ export function WalkingCalorieClient({
     try {
       await navigator.clipboard.writeText(window.location.href);
       setLinkCopied(true);
-      trackToolEvent("tool_result_copied", "running_pace_calculator", {
+      trackToolEvent("tool_result_copied", "walking_calorie_calculator", {
         action: "walking_calorie_link",
       });
       window.setTimeout(() => setLinkCopied(false), 2000);

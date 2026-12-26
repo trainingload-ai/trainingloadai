@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
+import { buildToolAppUrl } from "@shared/product-analytics";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   SWEAT_RATE_OG_IMAGE,
@@ -277,11 +278,13 @@ export default async function SweatRateCalculatorPage({
           </div>
           <div className={styles.ctaActions}>
             <TrackedLink
-              href="https://app.trainingload.ai/en"
+              href={buildToolAppUrl({ locale: "en", toolId: TOOL_ID, ctaPlacement: "tool_footer", destination: "app_home" })}
               className={styles.ctaButton}
               eventName="marketing_cta_clicked"
               eventProperties={{
                 tool_id: TOOL_ID,
+                cta_placement: "tool_footer",
+                destination: "app_home",
                 location: "sweat_rate_footer_cta",
               }}
             >

@@ -251,7 +251,7 @@ export default async function RowingCalorieCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="power_zones_calculator"
+        toolId="rowing_calorie_calculator"
         namespace="powerZonesCalculator.page.promo"
         variant="load"
       />

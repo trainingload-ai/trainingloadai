@@ -1,4 +1,5 @@
 import {
+  analyticsCampaign,
   analyticsPath,
   isProductAnalyticsToolId,
   isToolCtaPlacement,
@@ -29,7 +30,7 @@ export type AppEntrySource =
 type SearchParamsReader = Pick<URLSearchParams, "get">;
 type SessionStorageLike = Pick<Storage, "getItem" | "setItem">;
 
-export type SignUpAttribution = {
+export type SignUpAttribution = ReturnType<typeof analyticsCampaign> & {
   cta_name?: "start_free";
   source_context: "docs" | "other" | "tool_page" | "tool_result";
   source_tool_id?: string;
@@ -171,6 +172,7 @@ export function buildAppSessionStartedProperties({
     event_schema_version: PRODUCT_ANALYTICS_SCHEMA_VERSION,
     landing_path: analyticsPath(pathname) ?? "/",
     auth_state: authenticated ? "authenticated" : "anonymous",
+    ...analyticsCampaign((key) => searchParams.get(key)),
     entry_source: resolveAppEntrySource({ searchParams, referrer, origin }),
     source_tool_id: isProductAnalyticsToolId(sourceToolId)
       ? sourceToolId
@@ -189,6 +191,7 @@ export function buildSignUpAttribution(
       : undefined;
 
   return {
+    ...analyticsCampaign((key) => appEntry[key]),
     signup_source: entrySource,
     source_page: String(appEntry.landing_path),
     source_context: sourceToolId

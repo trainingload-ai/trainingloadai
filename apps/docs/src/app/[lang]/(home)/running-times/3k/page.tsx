@@ -458,6 +458,7 @@ export default async function RunningTimesThreeKPage({
       </div>
 
       <CalculatorPromo
+        toolId={TOOL_ID}
         lang={lang}
         namespace="toolExperience.plans.promo"
         variant="fitness"

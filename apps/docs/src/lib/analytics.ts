@@ -1,5 +1,9 @@
 import { capturePostHogEvent, isPostHogEnabled } from "@/lib/posthog-client";
-import { toGa4ToolName, toolSourceContext } from "@shared/product-analytics";
+import {
+  isProductAnalyticsToolId,
+  toGa4ToolName,
+  toolSourceContext,
+} from "@shared/product-analytics";
 
 type AnalyticsValue = string | number | boolean | null | undefined;
 type AnalyticsProperties = Record<string, AnalyticsValue>;
@@ -248,7 +252,20 @@ export function trackMarketingEvent(
   }
 
   try {
-    if (isPostHogEnabled()) capturePostHogEvent(eventName, payload);
+    if (isPostHogEnabled()) {
+      // Legacy marketing links retain their GA event. Use the tool funnel
+      // exactly once in PostHog when the link has an explicit tool origin.
+      const toolFooter =
+        eventName === "marketing_cta_clicked" &&
+        properties.cta_placement === "tool_footer" &&
+        properties.destination === "app_home" &&
+        typeof properties.tool_id === "string" &&
+        isProductAnalyticsToolId(properties.tool_id);
+      capturePostHogEvent(
+        toolFooter ? "tool_app_cta_clicked" : eventName,
+        payload,
+      );
+    }
   } catch {
     // One analytics sink must never block another sink or the user path.
   }

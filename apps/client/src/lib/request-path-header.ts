@@ -1,4 +1,5 @@
 import {
+  analyticsCampaign,
   isProductAnalyticsToolId,
   isToolCtaPlacement,
 } from "@shared/product-analytics";
@@ -69,7 +70,7 @@ export function buildUnauthenticatedRedirectLocation(options: {
         isProductAnalyticsToolId(tool) &&
         isToolCtaPlacement(cta)
       ) {
-        return `${basePath}?${new URLSearchParams({ from: "docs-tool", tool, cta })}`;
+        return `${basePath}?${new URLSearchParams({ from: "docs-tool", tool, cta, ...analyticsCampaign((key) => home.searchParams.get(key)) })}`;
       }
     } catch {
       return basePath;

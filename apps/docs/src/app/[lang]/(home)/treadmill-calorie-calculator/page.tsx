@@ -436,7 +436,7 @@ export default async function TreadmillCalorieCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="treadmill_calorie_calculator"
         namespace="treadmillCalorieCalculator.page.promo"
         variant="recording"
       />

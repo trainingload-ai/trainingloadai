@@ -467,31 +467,62 @@ async function main() {
 
   // E2E-REG-009: Slow-network (700ms) skeleton verification on /zh/settings/mcp and /zh/settings
   console.log("[E2E] Checking E2E-REG-009 (700ms slow-network skeletons & zero unavailable flash)...");
-  const slowCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const cookies = await context.cookies();
-  await slowCtx.addCookies(cookies);
-  await restrictNetwork(slowCtx);
-  const slowPage = await slowCtx.newPage();
-  const slowErrors = [];
-  slowPage.on("pageerror", (e) => slowErrors.push(String(e)));
-  await slowPage.route("**/api/proxy/**", async (route) => {
-    await new Promise((r) => setTimeout(r, 700));
-    await route.continue();
-  });
-  await slowPage.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "domcontentloaded" });
-  await slowPage.waitForTimeout(250);
-  const busySkeletonSeen = (await slowPage.locator('[role="status"][aria-busy="true"]').count()) > 0;
-  const mainTextDuringLoad = (await slowPage.locator("main").innerText().catch(() => "")) || "";
-  assert.equal(busySkeletonSeen, true, "Expected McpHubSkeleton while loading");
-  assert.equal(mainTextDuringLoad.includes("外部 AI 连接未启用"), false, "Must not flash unavailable state while loading");
-  await slowPage.waitForLoadState("networkidle");
-  await slowPage.goto(`${opts.baseUrl}/zh/settings`, { waitUntil: "domcontentloaded" });
-  await slowPage.waitForTimeout(250);
-  const entrySkeletonSeen = (await slowPage.getByTestId("mcp-settings-entry-skeleton").count()) > 0;
-  assert.equal(entrySkeletonSeen, true, "Expected McpSettingsEntrySkeleton on /settings");
-  await slowPage.waitForLoadState("networkidle");
-  assert.equal(slowErrors.length, 0, `Slow-network pageErrors: ${JSON.stringify(slowErrors)}`);
-  await slowCtx.close();
+  const rounds = opts.offline ? Number(process.env.DESKTOP_SLOW_ROUNDS ?? 1) : 1;
+  assert.ok(Number.isInteger(rounds) && rounds >= 1 && rounds <= 20);
+  const slowNetwork = [];
+  for (let round = 1; round <= rounds; round++) {
+    const slowCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const cookies = await context.cookies();
+    await slowCtx.addCookies(cookies);
+    await restrictNetwork(slowCtx);
+    const slowPage = await slowCtx.newPage();
+    const metrics = {
+      round, pageErrors: 0, consoleErrors: 0, hydrationErrors: 0,
+      react418: { mcp: 0, settings: 0 }, consoleKinds: {}, telemetryRequests: 0,
+    };
+    const requestsBefore = summary.telemetryRequests ?? 0;
+    const markHydration = (message) => {
+      if (/#418\b/.test(message)) {
+        const route = slowPage.url().includes("/settings/mcp") ? "mcp" : "settings";
+        metrics.react418[route]++;
+      }
+      if (/#418\b|hydration failed|hydration mismatch/i.test(message)) metrics.hydrationErrors++;
+    };
+    slowPage.on("pageerror", (e) => {
+      metrics.pageErrors++;
+      markHydration(String(e));
+    });
+    slowPage.on("console", (event) => {
+      if (event.type() === "error") {
+        metrics.consoleErrors++;
+        const kind = event.text().match(/\b[45]\d\d\b|ERR_[A-Z_]+/)?.[0] ?? "other";
+        metrics.consoleKinds[kind] = (metrics.consoleKinds[kind] ?? 0) + 1;
+      }
+      markHydration(event.text());
+    });
+    await slowPage.route("**/api/proxy/**", async (route) => {
+      await new Promise((r) => setTimeout(r, 700));
+      await route.continue();
+    });
+    await slowPage.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "domcontentloaded" });
+    await slowPage.waitForTimeout(250);
+    const busySkeletonSeen = (await slowPage.locator('[role="status"][aria-busy="true"]').count()) > 0;
+    const mainTextDuringLoad = (await slowPage.locator("main").innerText().catch(() => "")) || "";
+    assert.equal(busySkeletonSeen, true, "Expected McpHubSkeleton while loading");
+    assert.equal(mainTextDuringLoad.includes("外部 AI 连接未启用"), false, "Must not flash unavailable state while loading");
+    await slowPage.waitForLoadState("networkidle");
+    await slowPage.goto(`${opts.baseUrl}/zh/settings`, { waitUntil: "domcontentloaded" });
+    await slowPage.waitForTimeout(250);
+    const entrySkeletonSeen = (await slowPage.getByTestId("mcp-settings-entry-skeleton").count()) > 0;
+    assert.equal(entrySkeletonSeen, true, "Expected McpSettingsEntrySkeleton on /settings");
+    await slowPage.waitForLoadState("networkidle");
+    await slowCtx.close();
+    metrics.telemetryRequests = (summary.telemetryRequests ?? 0) - requestsBefore;
+    console.log("SLOW_NETWORK_RESULT", JSON.stringify(metrics));
+    slowNetwork.push(metrics);
+  }
+  assert.ok(slowNetwork.every((m) => !m.pageErrors && !m.hydrationErrors && !m.telemetryRequests),
+    "Unexpected slow-network errors or telemetry. See SLOW_NETWORK_RESULT counts");
   summary.regressions["E2E-REG-009"] = "PASS";
 
   // Clean up prior PreRelease E2E tokens & mint Basic + Full PATs via UI

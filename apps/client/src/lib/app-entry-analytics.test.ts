@@ -243,3 +243,71 @@ it.each(["app_home", "ai_coach"] as const)(
     expect(JSON.stringify(entry)).not.toContain("PRIVATE");
   },
 );
+
+it.each([
+  ["result", "tool_result"],
+  ["tool_footer", "tool_page"],
+])(
+  "keeps only known campaign fields and separates %s after login",
+  (placement, context) => {
+    const login = new URL(
+      buildUnauthenticatedRedirectLocation({
+        locale: "en",
+        isSelfHost: false,
+        requestPath:
+          "/en/?from=docs-tool&tool=fit_file_viewer&cta=" +
+          placement +
+          "&utm_source=docs_tool&utm_medium=tool_cta&utm_campaign=fit_file_viewer&utm_content=footer_promo&ref=fit_file_viewer&token=PRIVATE&gclid=PRIVATE&utm_term=PRIVATE",
+      }),
+      "https://app.trainingload.ai",
+    );
+    const entry = buildAppSessionStartedProperties({
+      pathname: login.pathname,
+      searchParams: login.searchParams,
+      authenticated: false,
+      origin: login.origin,
+      referrer: "",
+    });
+    const channel = {
+      utm_source: "docs_tool",
+      utm_medium: "tool_cta",
+      utm_campaign: "fit_file_viewer",
+      utm_content: "footer_promo",
+      ref: "fit_file_viewer",
+    };
+    expect(login.href).not.toContain("PRIVATE");
+    expect(Object.fromEntries(login.searchParams)).toMatchObject(channel);
+    expect(entry).toMatchObject({
+      ...channel,
+      entry_source: "docs_tool",
+      cta_placement: placement,
+    });
+    expect(buildSignUpAttribution(entry)).toMatchObject({
+      ...channel,
+      source_context: context,
+      signup_source: "docs_tool",
+    });
+  },
+);
+
+it("drops untrusted campaign values and foreign nested callbacks", () => {
+  const login = buildUnauthenticatedRedirectLocation({
+    locale: "en",
+    isSelfHost: false,
+    requestPath:
+      "/en/?from=docs-tool&tool=fit_file_viewer&cta=tool_footer&utm_source=PRIVATE",
+  });
+  expect(login).not.toContain("PRIVATE");
+  const entry = buildAppSessionStartedProperties({
+    pathname: "/en/login",
+    origin: "https://app.trainingload.ai",
+    authenticated: false,
+    referrer: "",
+    searchParams: new URLSearchParams({
+      callbackURL:
+        "//not-the-app.invalid/?from=docs-tool&tool=fit_file_viewer&cta=result",
+    }),
+  });
+  expect(entry.entry_source).toBe("direct");
+  expect(entry.source_tool_id).toBeUndefined();
+});

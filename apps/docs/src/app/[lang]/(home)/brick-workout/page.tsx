@@ -368,7 +368,9 @@ export default async function BrickWorkoutPage({
         <CalculatorPromo
           lang={lang}
           namespace="toolExperience.plans.promo"
-          appHref={`https://app.trainingload.ai/${lang}/plans/create?source=brick-workout&sport=triathlon&placement=final`}
+          toolId="brick_workout"
+          destination="plan_create"
+          appHref={`https://app.trainingload.ai/${lang}/plans/create?source=brick-workout&sport=triathlon&from=docs-tool&tool=brick_workout&cta=tool_footer&placement=final`}
         />
       </div>
     </ToolPageMain>

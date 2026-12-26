@@ -418,7 +418,7 @@
         },
         {
           "file": "apps/docs/src/lib/analytics.ts",
-          "line": 168
+          "line": 172
         },
         {
           "file": "apps/docs/src/lib/fit-viewer-telemetry.ts",
@@ -472,7 +472,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 371
+          "line": 373
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -504,7 +504,7 @@
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
-          "line": 44
+          "line": 46
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -561,20 +561,8 @@
       "url": "https://app.trainingload.ai/en",
       "references": [
         {
-          "file": "apps/docs/src/app/[lang]/(home)/carb-loading-calculator/page.tsx",
-          "line": 280
-        },
-        {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
           "line": 125
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/race-weight-calculator/page.tsx",
-          "line": 280
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/sweat-rate-calculator/page.tsx",
-          "line": 280
         },
         {
           "file": "apps/docs/src/app/pricing.md/route.ts",
@@ -588,11 +576,11 @@
     },
     {
       "host": "app.trainingload.ai",
-      "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer",
+      "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&from=docs-tool&tool=ironman_training_plan_scheduler&cta=tool_footer&placement=footer",
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
-          "line": 555
+          "line": 557
         }
       ],
       "capability": "product-internal",
@@ -616,11 +604,11 @@
     },
     {
       "host": "app.trainingload.ai",
-      "url": "https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&placement=final",
+      "url": "https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&from=docs-tool&tool=triathlon_training_plan&cta=tool_footer&placement=final",
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 569
+          "line": 571
         }
       ],
       "capability": "product-internal",
@@ -1562,19 +1550,19 @@
       "references": [
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 30
-        },
-        {
-          "file": "apps/client/src/lib/request-path-header.ts",
           "line": 31
         },
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 62
+          "line": 32
         },
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 66
+          "line": 63
+        },
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 67
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3829,7 +3817,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/carb-loading-calculator/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
@@ -4105,7 +4093,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-weight-calculator/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rowing-calorie-calculator/page.tsx",
@@ -4173,7 +4161,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/sweat-rate-calculator/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",

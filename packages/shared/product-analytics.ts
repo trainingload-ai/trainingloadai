@@ -432,7 +432,31 @@ export function toSelfHostGa4OperationName(
   return eventName;
 }
 
+export const RUNNING_STANDARD_TOOL_IDS = {
+  "1k": "running_standards_1k",
+  "1-mile": "running_standards_1_mile",
+  "1-5-mile": "running_standards_1_5_mile",
+  "3k": "running_standards_3k",
+  "2-mile": "running_standards_2_mile",
+  "3-mile": "running_standards_3_mile",
+  "5k": "running_standards_5k",
+  "5-mile": "running_standards_5_mile",
+  "10k": "running_standards_10k",
+  "10-mile": "running_standards_10_mile",
+  "half-marathon": "running_standards_half_marathon",
+  "marathon": "running_standards_marathon",
+} as const;
+
 const BASE_TOOL_IDS = [
+  "running_calorie_calculator",
+  "altitude_pace_calculator",
+  "heat_adjusted_pace_calculator",
+  "steps_to_miles_calculator",
+  "treadmill_pace_calculator",
+  "pace_charts",
+  "triathlon_training_plan",
+  "brick_workout",
+  ...Object.values(RUNNING_STANDARD_TOOL_IDS),
   "age_grading_calculator",
   "carb_loading_calculator",
   "cooper_test_calculator",
@@ -514,6 +538,7 @@ export const TOOL_APP_DESTINATIONS = [
   "ai_coach",
   "app_home",
   "plan_import",
+  "plan_create",
   "signup",
 ] as const;
 
@@ -550,6 +575,7 @@ export function buildToolAppUrl({
   const destinationPath = {
     ai_coach: "ai-coach",
     app_home: "",
+    plan_create: "plans/create",
     signup: "signup",
   }[destination];
   const url = new URL(
@@ -574,6 +600,7 @@ export function toolSourceContext(placement: unknown) {
 }
 
 export {
+  analyticsCampaign,
   analyticsLocales,
   analyticsPath,
   enumProperties,

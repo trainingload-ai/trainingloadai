@@ -422,6 +422,7 @@ export default async function RunningTimesTenKPage({
       </div>
 
       <CalculatorPromo
+        toolId={TOOL_ID}
         lang={lang}
         namespace="toolExperience.plans.promo"
         variant="fitness"
