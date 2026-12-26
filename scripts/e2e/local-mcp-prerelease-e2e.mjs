@@ -155,6 +155,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--base-url" && argv[i + 1]) opts.baseUrl = argv[++i].replace(/\/+$/, "");
+    else if (arg === "--offline") opts.offline = true;
     else if (arg === "--mode" && argv[i + 1]) opts.mode = argv[++i];
     else if (arg === "--evidence-dir" && argv[i + 1]) opts.evidenceDir = path.resolve(argv[++i]);
     else if (arg === "--deepseek-key-file" && argv[i + 1]) opts.deepseekKeyFile = path.resolve(argv[++i]);
@@ -240,7 +241,9 @@ ${trackpoints.join("\n")}
 </TrainingCenterDatabase>`;
 }
 
+const calledTools = new Set();
 async function mcpRpc(baseUrl, token, method, params = {}, extraHeaders = {}) {
+  if(method === "tools/call") calledTools.add(params.name);
   const headers = {
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
@@ -315,11 +318,28 @@ async function main() {
     http5xx: [],
   };
 
-  const browser = await chromium.launch({ headless: true });
+  if (opts.offline) {
+    assert.equal(baseUrlObj.hostname, "127.0.0.1");
+    assert.ok(!opts.deepseekKeyFile && !opts.providersEnvFile && !opts.allowIntervalsDeliveryWrite);
+    summary.telemetryRequests = 0;
+  }
+  const browser = await chromium.launch({ headless: true, args: opts.offline ? ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"] : [] });
+  async function restrictNetwork(ctx) {
+    if (!opts.offline) return;
+    await ctx.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (/posthog|google-analytics|googletagmanager/i.test(url.hostname) || /^\/(ph|ingest)(\/|$)/.test(url.pathname)) {
+        summary.telemetryRequests++;
+        return route.abort();
+      }
+      return url.origin === baseUrlObj.origin ? route.continue() : route.abort();
+    });
+  }
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     permissions: ["clipboard-read", "clipboard-write"],
   });
+  await restrictNetwork(context);
   if (resolvedMode === "desktop") {
     await context.addInitScript((port) => {
       window.trainingloadDesktop = {
@@ -364,11 +384,12 @@ async function main() {
   if (page.url().includes("/setup")) {
     await page.waitForTimeout(1500);
     if (page.url().includes("/setup")) {
-      const submitBtn = page.locator('button[type="submit"]').first();
+      const submitBtn = page.locator('form:has(#self-host-owner-name) button[type="submit"]').first();
+      if (opts.offline) await submitBtn.waitFor({state:"visible",timeout:10000});
       if (await submitBtn.isVisible().catch(() => false)) {
         const nameInput = page.locator('input[name="name"], input[type="text"]').first();
         if (await nameInput.isVisible().catch(() => false)) {
-          await nameInput.fill("PreRelease E2E Athlete");
+          await nameInput.fill("E2E Athlete");
         }
         await submitBtn.click();
       }
@@ -399,6 +420,7 @@ async function main() {
       }
     }
     if (page.url().includes("/onboarding")) {
+      summary.onboarding = "api-fallback";
       await page.evaluate(async () => {
         await fetch("/api/proxy/users/set-new-user-status", {
           method: "POST",
@@ -409,6 +431,7 @@ async function main() {
     }
     await page.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "load" });
     await page.waitForTimeout(800);
+    summary.onboarding ??= "ui";
   }
 
   // E2E-REG-007: Verify /api/v2/home has zero sectionErrors and /zh/health renders without home-active-plan-error-banner
@@ -447,6 +470,7 @@ async function main() {
   const slowCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const cookies = await context.cookies();
   await slowCtx.addCookies(cookies);
+  await restrictNetwork(slowCtx);
   const slowPage = await slowCtx.newPage();
   const slowErrors = [];
   slowPage.on("pageerror", (e) => slowErrors.push(String(e)));
@@ -667,11 +691,14 @@ async function main() {
     ["get_training_day", { date: todayDate, include: ["plan", "load", "health", "constraints"] }],
     ["project_training_load", { asOf: todayDate, horizon: 7, proposedSessions: [{ date: tomorrowDate, load: 55 }] }],
     ["read_calendar", { range: { from: weekAgoDate, through: nextWeekDate }, kinds: ["workout"] }],
+    ["get_strength_summary", {range: {from: weekAgoDate, through: todayDate}}],
+    ["get_fitness_trends", {range: {from: weekAgoDate, through: todayDate}, sport:"RUN", metric:"VO2_MAX",source:"AUTO"}],
+    ["get_personal_bests", {range: {from: weekAgoDate, through: todayDate}, sport:"RUN",targets:[{type:"DISTANCE",value:5000}]}],
     ["read_athlete_memory", {}],
     ["get_updates", {}],
   ]) {
     const r = await mcpRpc(opts.baseUrl, fullToken, "tools/call", { name: toolName, arguments: args });
-    assert.ok(!r.json?.result?.isError, `MCP tool ${toolName} failed: ${JSON.stringify(r.json)}`);
+    assert.ok(r.json?.result && !r.json.result.isError, `MCP tool ${toolName} failed (HTTP ${r.status})`);
   }
 
   // Memory optimistic lock test (seed ## Preferences if absent so test works on fresh DB too)
@@ -830,6 +857,25 @@ async function main() {
   summary.regressions["E2E-REG-011"] = "PASS";
   summary.regressions["E2E-REG-012"] = "PASS";
 
+  for (const [name, args] of [
+    ["inspect_activity", { activityId: sparseBike.hashId, sections:["summary"] }],
+    ["analyze_intervals", { activityId: sparseBike.hashId, metric:"power", windows:[{startSec:0,endSec:20}] }],
+    ["compare_activities", {activityIds:[sparseBike.hashId, parsedStrength.hashId],alignment:"lap"}],
+    ["get_delivery_status", {workoutIds:["workout:offline_missing"]}],
+  ]) {
+    const call = await mcpRpc(opts.baseUrl, fullToken, "tools/call", {name,arguments:args});
+    assert.ok(call.json?.result && !call.json.result.isError, `MCP tool ${name} failed (HTTP ${call.status})`);
+  }
+  if (opts.offline) {
+    // A nonexistent target and workout exercise rejection without queuing external delivery.
+    const denied = await mcpRpc(opts.baseUrl,fullToken,"tools/call",{name:"apply_delivery",arguments:{
+      workoutIds:["workout:offline_missing"],revisions:[1],targets:["offline_missing"],action:"send",requestKey:randomUUID(),
+    }});
+    assert.ok(denied.json?.result?.isError || denied.json?.result?.structuredContent?.status === "rejected");
+    summary.mcpToolsCalled = [...calledTools].sort();
+    assert.deepEqual(summary.mcpToolsCalled,[...summary.mcpToolsChecked].sort());
+  }
+
   // E2E-REG-013: GET /pace/zones & /power/zones without sportType
   const zoneChecks = await page.evaluate(async () => {
     const r1 = await fetch("/api/proxy/pace/zones");
@@ -946,6 +992,7 @@ async function main() {
 
   await shot(page, "prerelease-e2e-final.png");
   await browser.close();
+  if (opts.offline) assert.equal(summary.telemetryRequests, 0);
 
   const serialized = JSON.stringify(summary, null, 2);
   for (const s of secretValues) {

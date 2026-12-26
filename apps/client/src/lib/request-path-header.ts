@@ -1,3 +1,7 @@
+import {
+  isProductAnalyticsToolId,
+  isToolCtaPlacement,
+} from "@shared/product-analytics";
 import { isSupportedLocale, LOCALE_PATH_PATTERN } from "@/i18n/locales";
 
 export const REQUEST_PATH_HEADER = "x-trainingload-request-path";
@@ -52,6 +56,25 @@ export function buildUnauthenticatedRedirectLocation(options: {
   const targetRoute = options.isSelfHost ? "setup" : "login";
   const basePath = `/${safeLocale}/${targetRoute}`;
   const callbackPath = sanitizeServerCallbackPath(options.requestPath);
+  if (!callbackPath && !options.isSelfHost && options.requestPath) {
+    // The home route must not become a return URL. Keep only known attribution.
+    try {
+      const home = new URL(options.requestPath, "http://internal.local");
+      const tool = home.searchParams.get("tool");
+      const cta = home.searchParams.get("cta");
+      if (
+        home.origin === "http://internal.local" &&
+        (home.pathname === "/" || LOCALE_ONLY_PATH_RE.test(home.pathname)) &&
+        home.searchParams.get("from") === "docs-tool" &&
+        isProductAnalyticsToolId(tool) &&
+        isToolCtaPlacement(cta)
+      ) {
+        return `${basePath}?${new URLSearchParams({ from: "docs-tool", tool, cta })}`;
+      }
+    } catch {
+      return basePath;
+    }
+  }
   if (!callbackPath) {
     return basePath;
   }

@@ -28,6 +28,10 @@ import {
   postProcessCoalescingSql,
   postProcessWindowMs,
 } from './post-process-coalescing';
+import {
+  IMPORT_BATCH_SETTLED_EVENT,
+  type ImportBatchSettled,
+} from './importing.events';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { UserService } from '@/api/user/user.service';
@@ -453,6 +457,14 @@ export class UserPostProcessWorkerService
     });
     if (result.count !== 1) {
       this.logger.warn(`[用户后处理] 租约续期失败，job=${job.id}`);
+    }
+  }
+
+  private publishSettlement(event: ImportBatchSettled) {
+    try {
+      this.events.emit(IMPORT_BATCH_SETTLED_EVENT, event);
+    } catch {
+      // A deployment listener cannot change a committed job's outcome.
     }
   }
 
@@ -1265,6 +1277,8 @@ export class UserPostProcessWorkerService
       Math.max(30_000, Math.floor(this.leaseMs() / 3)),
     );
     heartbeat.unref?.();
+    let sourceKind = 'UNKNOWN';
+    let skipped = false;
     try {
       const row = await this.importJobs.postProcessJobs().findUnique({
         where: { id: job.id },
@@ -1279,8 +1293,15 @@ export class UserPostProcessWorkerService
 
       const batch = await this.importJobs.batchJobs().findUnique({
         where: { id: job.batchJobId },
-        select: { requestContext: true },
+        select: {
+          requestContext: true,
+          sourceKind: true,
+          successCount: true,
+          skippedCount: true,
+        },
       });
+      sourceKind = batch?.sourceKind ?? 'UNKNOWN';
+      skipped = batch?.successCount === 0 && batch.skippedCount > 0;
       const postProcessPolicy = importPostProcessPolicy(batch?.requestContext);
 
       const sportTypes = asSportTypes(row.affectedSportTypes);
@@ -1471,11 +1492,20 @@ export class UserPostProcessWorkerService
           message: '维护批次已关闭第三方活动回写',
         });
       }
-      await this.completeClaimedJob(
-        job,
-        await this.resolveFinalBatchStatus(job.batchJobId),
-        exportOutcome,
-      );
+      const finalStatus = await this.resolveFinalBatchStatus(job.batchJobId);
+      await this.completeClaimedJob(job, finalStatus, exportOutcome);
+      this.publishSettlement({
+        userId: job.userId,
+        sourceKind,
+        outcome:
+          finalStatus === 'FAILED'
+            ? 'failed'
+            : finalStatus === 'PARTIAL_FAILED'
+              ? 'partial'
+              : skipped
+                ? 'skipped'
+                : 'success',
+      });
 
       this.logImportPipelineEvent({
         batchJobId: job.batchJobId,
@@ -1520,6 +1550,11 @@ export class UserPostProcessWorkerService
       }
 
       if (failure.exhausted) {
+        this.publishSettlement({
+          userId: job.userId,
+          sourceKind,
+          outcome: 'processing_failed',
+        });
         reportServerErrorSafely(this.errorReporter, importReportError(msg), {
           source: 'worker_dead',
           workerName: 'user-post-process',

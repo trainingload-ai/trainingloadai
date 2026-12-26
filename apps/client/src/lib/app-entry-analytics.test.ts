@@ -1,3 +1,4 @@
+import { buildUnauthenticatedRedirectLocation } from "@/lib/request-path-header";
 import {
   APP_SESSION_STARTED_STORAGE_KEY,
   buildAppSessionStartedProperties,
@@ -150,7 +151,9 @@ describe("app entry analytics", () => {
     expect(readSignUpAttribution(sessionStorage)).toEqual({
       cta_name: "start_free",
       signup_source: "docs_tool",
-      source_context: "tool_page",
+      source_context: "tool_result",
+      source_tool_id: "activity_file_converter_gpx-to-fit",
+      cta_placement: "result",
       source_page: "/en/signup",
       tool_name: "gpx_to_fit",
     });
@@ -199,3 +202,44 @@ describe("app entry analytics", () => {
     expect(claim(blockedStorage)).toBe(false);
   });
 });
+
+it.each(["app_home", "ai_coach"] as const)(
+  "carries %s tool origin through the actual login redirect",
+  (destination) => {
+    const original = new URL(
+      buildToolAppUrl({
+        locale: "en",
+        toolId: "activity_file_converter_fit-to-csv",
+        ctaPlacement: "result_sidebar",
+        destination,
+      }),
+    );
+    const login = new URL(
+      buildUnauthenticatedRedirectLocation({
+        locale: "en",
+        isSelfHost: false,
+        requestPath: original.pathname + original.search + "&secret=PRIVATE",
+      }),
+      original.origin,
+    );
+    const entry = buildAppSessionStartedProperties({
+      pathname: login.pathname,
+      searchParams: login.searchParams,
+      authenticated: false,
+      origin: original.origin,
+      referrer: "",
+    });
+    expect(entry).toMatchObject({
+      entry_source: "docs_tool",
+      source_tool_id: "activity_file_converter_fit-to-csv",
+      cta_placement: "result_sidebar",
+    });
+    expect(buildSignUpAttribution(entry)).toMatchObject({
+      signup_source: "docs_tool",
+      tool_name: "fit_to_csv",
+      source_context: "tool_result",
+      cta_placement: "result_sidebar",
+    });
+    expect(JSON.stringify(entry)).not.toContain("PRIVATE");
+  },
+);

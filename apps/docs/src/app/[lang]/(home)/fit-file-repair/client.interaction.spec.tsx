@@ -16,6 +16,7 @@ import {
 import enMessages from "../../../../../../../packages/messages/docs/en.json";
 import { ConverterRelatedTools } from "@/components/ConverterRelatedTools";
 import type { ConverterDirection } from "@/lib/converter-directions";
+import { trackToolEvent } from "@/lib/tool-analytics";
 import { FitFileRepairClient } from "./client";
 
 vi.mock("@/lib/tool-analytics", () => ({
@@ -26,6 +27,7 @@ let root: Root;
 let container: HTMLDivElement;
 
 beforeEach(async () => {
+  vi.mocked(trackToolEvent).mockClear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -135,7 +137,9 @@ describe("FitFileRepairClient interaction", () => {
     expect(container.textContent).toContain("Extreme HR / Power Spikes");
     expect(container.textContent).toContain("1 heart rate spike(s) > 240 bpm");
     // Repaired max HR must not show 249 bpm when sensor spike stripping is enabled
-    const summaryEl = container.querySelector('[data-testid="repaired-summary"]');
+    const summaryEl = container.querySelector(
+      '[data-testid="repaired-summary"]',
+    );
     expect(summaryEl?.textContent).not.toContain("/ 249 bpm");
 
     // Unchecking sensor spike stripping live-updates summary & diagnostic counts
@@ -146,7 +150,9 @@ describe("FitFileRepairClient interaction", () => {
       sensorCheckbox.click();
     });
 
-    expect(container.textContent).toContain("6 of 7 Issues Repaired (1 skipped)");
+    expect(container.textContent).toContain(
+      "6 of 7 Issues Repaired (1 skipped)",
+    );
     expect(summaryEl?.textContent).toContain("/ 249 bpm");
 
     // Re-checking restores 7 of 7 repaired
@@ -181,9 +187,7 @@ describe("FitFileRepairClient interaction", () => {
     expect(container.textContent).not.toContain(
       "garmin-forerunner-marathon-crash.fit",
     );
-    expect(
-      container.querySelector('[data-testid="sample-banner"]'),
-    ).toBeNull();
+    expect(container.querySelector('[data-testid="sample-banner"]')).toBeNull();
     expect(container.textContent).toContain("No Corruption Detected");
     expect(container.textContent).toContain("my-sunday-ride-repaired.fit");
   });
@@ -270,6 +274,11 @@ describe("FitFileRepairClient interaction", () => {
       buttonByText("Download Repaired .FIT").click();
     });
 
+    expect(vi.mocked(trackToolEvent).mock.calls.map(([name]) => name)).toEqual([
+      "tool_started",
+      "tool_completed",
+      "tool_exported",
+    ]);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mock-fit");

@@ -1,5 +1,5 @@
 import { capturePostHogEvent, isPostHogEnabled } from "@/lib/posthog-client";
-import { toGa4ToolName } from "@shared/product-analytics";
+import { toGa4ToolName, toolSourceContext } from "@shared/product-analytics";
 
 type AnalyticsValue = string | number | boolean | null | undefined;
 type AnalyticsProperties = Record<string, AnalyticsValue>;
@@ -59,14 +59,6 @@ function localeFromPath(path: string | undefined) {
   return path?.split("/").filter(Boolean)[0];
 }
 
-function sourceContextFromPlacement(placement: string | undefined) {
-  return placement === "result" ||
-    placement === "result_sidebar" ||
-    placement === "post_conversion_prompt"
-    ? "tool_result"
-    : "tool_page";
-}
-
 function toGa4Event(
   eventName: string,
   payload: AnalyticsProperties,
@@ -89,6 +81,8 @@ function toGa4Event(
           stage: payload.stage,
         })
       : {};
+
+  if (eventName === "download_clicked") return null;
 
   if (eventName === "tool_input_rejected" || eventName === "tool_no_result") {
     return {
@@ -148,7 +142,7 @@ function toGa4Event(
       name: "signup_click",
       properties: cleanProperties({
         source_page: pagePath,
-        source_context: sourceContextFromPlacement(
+        source_context: toolSourceContext(
           typeof payload.cta_placement === "string"
             ? payload.cta_placement
             : undefined,

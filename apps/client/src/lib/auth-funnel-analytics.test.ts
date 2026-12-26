@@ -52,6 +52,27 @@ describe("auth funnel analytics", () => {
     });
   });
 
+  it("does not count an unsolicited callback or leak the previous signup source", () => {
+    expect(trackSignUpCompleted("user-1")).toBe(false);
+    window.sessionStorage.setItem(
+      APP_ENTRY_ATTRIBUTION_STORAGE_KEY,
+      JSON.stringify({
+        signup_source: "docs_tool",
+        source_context: "tool_page",
+        source_page: "/en/signup",
+        tool_name: "fit_file_viewer",
+      }),
+    );
+    beginAuthAnalyticsFlow("google");
+    expect(trackSignUpCompleted("user-1")).toBe(true);
+    beginAuthAnalyticsFlow("email");
+    expect(trackSignUpCompleted("user-2")).toBe(true);
+    expect(trackProductFunnelEvent).toHaveBeenLastCalledWith(
+      "signup_completed",
+      { method: "email" },
+    );
+  });
+
   it("does not turn an existing-user login into a signup", () => {
     beginAuthAnalyticsFlow("email");
     expect(getPendingAuthMethod()).toBe("email");

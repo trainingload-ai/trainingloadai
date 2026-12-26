@@ -3669,7 +3669,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 77
+          "line": 58
         }
       ]
     },
@@ -4600,7 +4600,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 274
+          "line": 119
+        },
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 178
         }
       ]
     },
@@ -4617,11 +4621,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 125
+          "line": 120
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 272
+          "line": 176
         }
       ]
     },
@@ -4771,6 +4775,10 @@
       ],
       "references": [
         {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 103
+        },
+        {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
           "line": 17
         }
@@ -4837,11 +4845,11 @@
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 91
+          "line": 72
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 121
+          "line": 110
         },
         {
           "file": "apps/docs/src/lib/product-releases.ts",

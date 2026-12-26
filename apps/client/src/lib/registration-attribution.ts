@@ -32,9 +32,7 @@ export function getWebRegistrationAttribution(
   registrationMethod: Exclude<UserRegistrationMethod, "UNKNOWN">,
 ): UserRegistrationAttribution {
   const attribution =
-    typeof window === "undefined"
-      ? undefined
-      : readSignUpAttribution(window.sessionStorage);
+    typeof window === "undefined" ? undefined : readSignUpAttribution();
   return {
     registrationPlatform: "WEB",
     registrationMethod,

@@ -44,7 +44,8 @@ const SENSITIVE_BEARER_GLOBAL_PATTERN =
 const SENSITIVE_MCP_PAT_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/i;
 const SENSITIVE_MCP_PAT_GLOBAL_PATTERN = /\btl_mcp_[A-Za-z0-9._-]+/gi;
 const SENSITIVE_SK_KEY_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/i;
-const SENSITIVE_SK_KEY_GLOBAL_PATTERN = /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/gi;
+const SENSITIVE_SK_KEY_GLOBAL_PATTERN =
+  /\bsk-(?:proj-|ant-)?[A-Za-z0-9._-]{8,}/gi;
 const SENSITIVE_PLATFORM_KEY_PATTERN =
   /\b(?:gh[pousr]_[A-Za-z0-9]{16,}|ph[cx]_[A-Za-z0-9._-]{8,}|AKIA[A-Z0-9]{16})\b/;
 const SENSITIVE_PLATFORM_KEY_GLOBAL_PATTERN =
@@ -163,7 +164,10 @@ function redactEmailsLinear(text: string): string {
     }
 
     const domainStart = i + sepLen;
-    const domainLimit = Math.min(text.length, domainStart + EMAIL_DOMAIN_MAX_LENGTH);
+    const domainLimit = Math.min(
+      text.length,
+      domainStart + EMAIL_DOMAIN_MAX_LENGTH,
+    );
     let end = domainStart;
     while (end < domainLimit && isEmailDomainChar(text.charCodeAt(end))) {
       end += 1;
@@ -220,7 +224,10 @@ export function stripInlineUrlQueriesAndHashes(input: string): string {
         if (isUrlBoundaryChar(code) || code === 63 || code === 35) break;
         j += 1;
       }
-      if (j < input.length && (input.charCodeAt(j) === 63 || input.charCodeAt(j) === 35)) {
+      if (
+        j < input.length &&
+        (input.charCodeAt(j) === 63 || input.charCodeAt(j) === 35)
+      ) {
         let k = j + 1;
         while (k < input.length && !isUrlBoundaryChar(input.charCodeAt(k))) {
           k += 1;
@@ -244,7 +251,10 @@ export function stripInlineUrlQueriesAndHashes(input: string): string {
         if (isUrlBoundaryChar(code) || code === 63 || code === 35) break;
         j += 1;
       }
-      if (j < input.length && (input.charCodeAt(j) === 63 || input.charCodeAt(j) === 35)) {
+      if (
+        j < input.length &&
+        (input.charCodeAt(j) === 63 || input.charCodeAt(j) === 35)
+      ) {
         let k = j + 1;
         while (k < input.length && !isUrlBoundaryChar(input.charCodeAt(k))) {
           k += 1;
@@ -423,6 +433,22 @@ export function toSelfHostGa4OperationName(
 }
 
 const BASE_TOOL_IDS = [
+  "age_grading_calculator",
+  "carb_loading_calculator",
+  "cooper_test_calculator",
+  "cycling_calorie_calculator",
+  "hiking_calorie_calculator",
+  "ironman_training_plan_scheduler",
+  "race_pace_conversion_chart",
+  "race_weight_calculator",
+  "rowing_calorie_calculator",
+  "stationary_bike_calorie_calculator",
+  "sweat_rate_calculator",
+  "swimming_calorie_calculator",
+  "track_split_calculator",
+  "treadmill_calorie_calculator",
+  "walking_calorie_calculator",
+  "watts_per_kg_calculator",
   "lactate_curve_calculator",
   "activity_file_converter",
   "critical_power_calculator",
@@ -447,6 +473,7 @@ const BASE_TOOL_IDS = [
 ] as const;
 
 const CONVERTER_DIRECTION_TOOL_IDS = [
+  "activity_file_converter_fit-to-csv",
   "activity_file_converter_fit-to-gpx",
   "activity_file_converter_gpx-to-fit",
   "activity_file_converter_tcx-to-gpx",
@@ -537,3 +564,20 @@ export function buildToolAppUrl({
 
   return url.toString();
 }
+
+export function toolSourceContext(placement: unknown) {
+  return placement === "result" ||
+    placement === "result_sidebar" ||
+    placement === "post_conversion_prompt"
+    ? "tool_result"
+    : "tool_page";
+}
+
+export {
+  analyticsLocales,
+  analyticsPath,
+  enumProperties,
+  isAnalyticsIdentity,
+  isAnalyticsRequestId,
+  safeBrowserProperties,
+} from "./analytics-privacy";

@@ -1,4 +1,7 @@
-import { readSignUpAttribution } from "@/lib/app-entry-analytics";
+import {
+  readSignUpAttribution,
+  clearSignUpAttribution,
+} from "@/lib/app-entry-analytics";
 import { trackProductFunnelEvent } from "@deployment/managed-ui";
 
 export type AuthAnalyticsMethod = string;
@@ -50,13 +53,16 @@ export function finishAuthAnalyticsFlowWithoutSignup() {
   if (typeof window === "undefined") return;
   const state = readState();
   if (state) writeState({ ...state, completed: true });
+  clearSignUpAttribution();
 }
 
 export function trackSignUpCompleted(userId?: string | null) {
   if (typeof window === "undefined") return false;
 
   const state = readState();
-  if (state?.completed) return false;
+  if (!state || state.completed || !userId) return false;
+  const attribution = readSignUpAttribution();
+  clearSignUpAttribution();
   if (userId) {
     try {
       const userKey = `analytics:sign-up-completed:v1:${userId}`;
@@ -73,7 +79,7 @@ export function trackSignUpCompleted(userId?: string | null) {
 
   trackProductFunnelEvent("signup_completed", {
     method: state?.method,
-    ...readSignUpAttribution(window.sessionStorage),
+    ...attribution,
   });
   return true;
 }

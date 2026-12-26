@@ -418,7 +418,7 @@
         },
         {
           "file": "apps/docs/src/lib/analytics.ts",
-          "line": 174
+          "line": 168
         },
         {
           "file": "apps/docs/src/lib/fit-viewer-telemetry.ts",
@@ -936,7 +936,7 @@
       "references": [
         {
           "file": "apps/docs/src/components/Footer.tsx",
-          "line": 18
+          "line": 19
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1221,7 +1221,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 22
+          "line": 27
         }
       ],
       "capability": "telemetry",
@@ -1423,7 +1423,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeOpenSourceSection.tsx",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -1431,7 +1431,7 @@
         },
         {
           "file": "apps/docs/src/components/Footer.tsx",
-          "line": 15
+          "line": 16
         },
         {
           "file": "scripts/selfhost/release-artifact.mjs",
@@ -1562,11 +1562,19 @@
       "references": [
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 26
+          "line": 30
         },
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 27
+          "line": 31
+        },
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 62
+        },
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 66
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3082,7 +3090,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 12
+          "line": 17
         }
       ],
       "capability": "telemetry",
@@ -3096,11 +3104,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 17
+          "line": 22
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 23
+          "line": 28
         }
       ],
       "capability": "telemetry",
@@ -4697,7 +4705,7 @@
       "references": [
         {
           "file": "apps/docs/src/components/Footer.tsx",
-          "line": 19
+          "line": 20
         }
       ],
       "capability": "web-asset-or-tooling",

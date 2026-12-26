@@ -535,6 +535,10 @@
       "types": "./src/importing/import-batch.service.ts",
       "default": "./src/importing/import-batch.service.ts"
     },
+    "./importing/importing.events": {
+      "types": "./src/importing/importing.events.ts",
+      "default": "./src/importing/importing.events.ts"
+    },
     "./importing/import-completion-presenter.port": {
       "types": "./src/importing/import-completion-presenter.port.ts",
       "default": "./src/importing/import-completion-presenter.port.ts"
