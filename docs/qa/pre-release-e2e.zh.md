@@ -65,3 +65,16 @@ pnpm e2e:prerelease -- --base-url http://127.0.0.1:43212 --mode desktop
 1. **严禁提交任何密钥或截图证据到仓库**：临时 Key 文件仅放在 `/tmp`（权限 `600`），验收完成后立刻删除。
 2. **脚本输出自动脱敏**：`local-mcp-prerelease-e2e.mjs` 严禁向终端、日志或 JSON 输出任何 API Key 或 PAT 明文，并强制断言 DOM 与输出摘要中不存在任何密钥片段。
 3. **测试隔离**：禁止在包含个人正式数据的生产或 Release 桌面库上运行写入测试；Desktop 必须使用独立 `development` profile，Docker Self-host 必须使用独立 `-p` 项目名并在测后 `down -v` 清理。
+
+### E2E-REG-009 慢网水合复测
+
+先准备 Desktop runtime。以下命令分别打开 20 组独立浏览器上下文，覆盖两个设置页。它们按页面统计 React #418、其他页面异常、控制台错误和遥测。校验入口卡片和 MCP 页面最终可用，加载期不误报未启用。保留本地未配置 AI 的 503 控制台记录。
+
+```sh
+for delay in 700 1500; do
+  DESKTOP_PRERELEASE_E2E=1 DESKTOP_SLOW_ROUNDS=20 DESKTOP_SLOW_DELAY_MS="$delay" \
+    node apps/desktop/scripts/smoke-runtime.mjs
+done
+```
+
+每个页面的 `pageErrors`、`react418` 及 `telemetryRequests` 应为零。检查每轮输出，两个批次都应完成 14 项回归和 23 个 MCP 工具调用。
