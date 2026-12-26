@@ -59,3 +59,5 @@
 | BUG-OBS-014 | 2026-12-26 | 官网内容和工具 | Medium | Trust、条款、部分导出动作和修复状态被过滤，用户文件失败没有来源 | 补已知静态路径、动作、状态和用户来源枚举 | marketing-properties.spec.ts、client.interaction.spec.tsx | E2E-REG-040 | Fixed |
 | BUG-OBS-015 | 2026-12-26 | 官网异常 | Medium | Webpack 页面子目录和点分块缺失源码坐标 | 仅保留受信源的已知构建目录、哈希文件、行列 | marketing-properties.spec.ts | E2E-REG-041 | Fixed |
 | BUG-OBS-016 | 2026-12-26 | 登录跳转 | Medium | 非工具官网入口和合规渠道在首页及受保护路由登录时丢失 | 同源回跳复用渠道白名单并限制官网来源 | app-entry-analytics.test.ts | E2E-REG-042 | Fixed |
+| BUG-OBS-021 | 2026-12-26 | 官网隐私 | Medium | 退出后重新同意，身份标记遇到只读存储时重复重置并丢失后续事件 | 授权状态可读且身份重置成功后先更新内存代次，仅允许身份标记落盘失败。授权状态不可读时继续拒绝 | browser-consent.spec.ts | E2E-REG-047 | Fixed |
+| BUG-OBS-022 | 2026-12-26 | 官网隐私 | Medium | 同名主机 Cookie 可遮住共享拒绝或新的撤回时间，导致撤回后仍发出排队事件 | 任一拒绝优先，采用最大有效撤回时间。在子域确认两份拒绝后才清除主机副本，写入失败保留原拒绝 | browser-consent.spec.ts、docs-analytics.mjs | E2E-REG-048 | Fixed |

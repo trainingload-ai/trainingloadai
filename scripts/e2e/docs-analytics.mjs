@@ -150,13 +150,11 @@ try {
   await visit("trust");
   await visit("terms-and-conditions");
   await visit("fit-file-repair");
-  await page
-    .locator("#fit-repair-file-input")
-    .setInputFiles({
-      name: "CANARY.fit",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from("invalid"),
-    });
+  await page.locator("#fit-repair-file-input").setInputFiles({
+    name: "CANARY.fit",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("invalid"),
+  });
   for (
     let i = 0;
     i < 100 && !events.some((e) => e.event === "tool_failed");
@@ -168,12 +166,22 @@ try {
   assert.equal(failures[0].properties.input_origin, "user");
   assert.equal(failures[0].properties.action, "fit_file_repair");
   const before = events.length;
-  await page.evaluate((k) => localStorage.setItem(k, "0"), key);
+  await page.evaluate((k) => {
+    document.cookie = k + "=1; Path=/; Secure";
+    document.cookie = k + "_out_at=9; Path=/; Secure";
+    localStorage.setItem(k, "0");
+  }, key);
   await page.reload();
   await page.waitForFunction(
     (k) => document.cookie.split(/; */).includes(k + "=0"),
     key,
   );
+  const decisions = (await ctx.cookies(www)).filter((c) => c.name === key);
+  assert.deepEqual(
+    decisions.map((c) => [c.domain, c.value]),
+    [[".trainingload.ai", "0"]],
+  );
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), null);
   const sibling = await ctx.newPage();
   await sibling.goto(apex + "/en/trust");
   await sibling.waitForTimeout(4000);
