@@ -321,6 +321,9 @@ describe("locale proxy", () => {
     "/carb-loading-calculator",
     "/race-weight-calculator",
     "/sweat-rate-calculator",
+    "/trust",
+    "/blog/whoop-vs-garmin",
+    "/blog/best-fitness-mcp-servers",
   ])(
     "serves %s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
     (routePath) => {

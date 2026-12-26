@@ -213,6 +213,9 @@ export async function Footer({ lang }: { lang: string }) {
               {[
                 localizedLink("/contact", t("contact")),
                 localizedLink("/privacy", t("privacyPolicy")),
+                ...(lang === "en"
+                  ? [localizedLink("/trust", t("trustAndSecurity"))]
+                  : []),
                 localizedLink("/terms-and-conditions", t("termsAndConditions")),
               ].map((link) => (
                 <li key={link.href}>

@@ -647,6 +647,18 @@ const assets = {
     ...enMessages.blogRunningFormDrills.og,
     preview: "pace",
   },
+  "blog-whoop-vs-garmin": {
+    ...enMessages.blogWhoopVsGarmin.og,
+    preview: "zones",
+  },
+  "blog-best-fitness-mcp-servers": {
+    ...enMessages.blogBestFitnessMcpServers.og,
+    preview: "viewer",
+  },
+  trust: {
+    ...enMessages.trustPage.og,
+    preview: "viewer",
+  },
   "track-split-calculator": {
     ...enMessages.trackSplitCalculator.og,
     preview: "pace",

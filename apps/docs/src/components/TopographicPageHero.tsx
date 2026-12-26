@@ -55,7 +55,8 @@ function renderHeroTitle(title: ReactNode): ReactNode {
 }
 
 export type TopographicPageHeroProps = {
-  badge: ReactNode;
+  badge?: ReactNode;
+  breadcrumb?: ReactNode;
   title: ReactNode;
   subtitle: ReactNode;
   expandLabel?: string;
@@ -68,6 +69,7 @@ export type TopographicPageHeroProps = {
 
 export function TopographicPageHero({
   badge,
+  breadcrumb,
   title,
   subtitle,
   expandLabel,
@@ -98,10 +100,14 @@ export function TopographicPageHero({
       </div>
 
       <div className={styles.inner}>
-        <div className={styles.badge} data-hero-badge="true">
-          <span aria-hidden="true" className={styles.badgeDot} />
-          {badge}
-        </div>
+        {breadcrumb ? (
+          <div className={styles.breadcrumbWrap}>{breadcrumb}</div>
+        ) : badge ? (
+          <div className={styles.badge} data-hero-badge="true">
+            <span aria-hidden="true" className={styles.badgeDot} />
+            {badge}
+          </div>
+        ) : null}
 
         <h1 className={styles.title}>{renderHeroTitle(title)}</h1>
 

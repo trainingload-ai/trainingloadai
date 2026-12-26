@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../../../../../packages/messages/client-core/en.json";
 import type { PmcProjectionResult } from "@shared/pmc-projection";
 
@@ -58,7 +58,13 @@ function makeProjectionHistory(): PmcProjectionResult {
   } as unknown as PmcProjectionResult;
 }
 
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
   capturedChartResult = null;
 });
