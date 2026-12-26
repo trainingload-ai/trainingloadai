@@ -256,31 +256,31 @@ describe('estimateCriticalSpeedFromPeaks (Plan 3 constrained upper envelope)', (
         [
           {
             activityId: 101,
-            scaleType: 'DISTANCE',
+            scaleType: 'DISTANCE' as const,
             scaleValue: 400,
             speedMps: 400 / 169,
           },
           {
             activityId: 101,
-            scaleType: 'DISTANCE',
+            scaleType: 'DISTANCE' as const,
             scaleValue: 800,
             speedMps: 800 / 354,
           },
           {
             activityId: 101,
-            scaleType: 'DISTANCE',
+            scaleType: 'DISTANCE' as const,
             scaleValue: 1000,
             speedMps: 1000 / 447,
           },
           {
             activityId: 101,
-            scaleType: 'DISTANCE',
+            scaleType: 'DISTANCE' as const,
             scaleValue: 1609,
             speedMps: 1609 / 730,
           },
           {
             activityId: 101,
-            scaleType: 'DISTANCE',
+            scaleType: 'DISTANCE' as const,
             scaleValue: 3000,
             speedMps: 3000 / 1393.5,
           },

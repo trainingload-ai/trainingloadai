@@ -337,13 +337,15 @@ describe('Local MCP Core units', () => {
         mapping: { syncState: 'FAILED', lastError: 'GARMIN_CUSTOM_ERR' },
         extraErrorMapper: () => ({
           code: 'PROVIDER_TEMPORARY_ERROR',
-          providerCode: 'GARMIN_CUSTOM_MAPPED',
+          provider_code: 'GARMIN_CUSTOM_MAPPED',
+          category: 'transient_retryable',
+          agent_next_action: 'retry_failed_items_after_delay',
           message: 'Mapped Garmin error',
           retryable: true,
         }),
       });
       expect(failed.status).toBe('failed');
-      expect(failed.error?.providerCode).toBe('GARMIN_CUSTOM_MAPPED');
+      expect(failed.error?.provider_code).toBe('GARMIN_CUSTOM_MAPPED');
     });
   });
 

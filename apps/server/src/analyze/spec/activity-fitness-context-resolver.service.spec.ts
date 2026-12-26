@@ -249,6 +249,9 @@ describe('ActivityFitnessContextResolverService', () => {
         timerTime: 3600,
         elapsedTime: 3600,
         eftp: 260,
+        ecp: null,
+        ewPrime: null,
+        epmax: null,
       },
       projector: new FitnessTimelineProjector(),
     });

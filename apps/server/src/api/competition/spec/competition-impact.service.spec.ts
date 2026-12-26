@@ -380,7 +380,7 @@ describe('CompetitionImpactService in-flight deduplication', () => {
   it('cleans up in-flight state after failure so subsequent calls retry cleanly', async () => {
     const evaluate = jest.fn(async () => aiResult);
     const upsert = jest
-      .fn()
+      .fn<(args: { create: Record<string, unknown> }) => Promise<Record<string, unknown>>>()
       .mockRejectedValueOnce(new Error('DB transient error'))
       .mockImplementationOnce(
         async (args: { create: Record<string, unknown> }) => ({

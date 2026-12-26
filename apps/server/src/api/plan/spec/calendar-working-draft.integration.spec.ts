@@ -1489,7 +1489,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
       const created = await f.service.createPlan('user', {
         title: `Primary ${planningMode} plan`,
         planningMode,
-        ...(planningMode === 'FIXED' ? { periodWeeks: 2 } : {}),
+        periodWeeks: planningMode === 'FIXED' ? 2 : undefined,
         generationMetadata: {
           scheduleConstraints: {
             version: 1,
