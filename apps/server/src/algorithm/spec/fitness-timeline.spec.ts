@@ -163,6 +163,76 @@ describe('FitnessTimelineProjector', () => {
     ).toEqual(expect.objectContaining({ origin: 'AUTO', value: 195 }));
   });
 
+  it('protects a 1970-01-01 MANUAL baseline from historical pre-authored AUTO observations while allowing post-authored evolution', () => {
+    const baselineAt = at('1970-01-01T00:00:00.000Z');
+    const authoredAt = at('2026-12-23T20:11:11.000Z');
+    const projector = new FitnessTimelineProjector([
+      {
+        ...observation(175, baselineAt),
+        origin: 'MANUAL',
+        authoredAt,
+      },
+    ]);
+
+    const historical = projector.applyObservationGroup({
+      effectiveAt: at('2014-03-01T08:00:00.000Z'),
+      observations: [observation(195, at('2014-03-01T08:00:00.000Z'))],
+      autoUpdateEnabled: true,
+    });
+    expect(historical).toEqual([]);
+    expect(
+      projector.resolve({
+        metric: 'MAX_HR',
+        sport: 'UNKNOWN',
+        at: at('2026-12-24T00:00:00.000Z'),
+      }),
+    ).toEqual(expect.objectContaining({ origin: 'MANUAL', value: 175 }));
+
+    const future = projector.applyObservationGroup({
+      effectiveAt: at('2026-12-28T08:00:00.000Z'),
+      observations: [observation(182, at('2026-12-28T08:00:00.000Z'))],
+      autoUpdateEnabled: true,
+    });
+    expect(future).toHaveLength(1);
+    expect(
+      projector.resolve({
+        metric: 'MAX_HR',
+        sport: 'UNKNOWN',
+        at: at('2026-12-29T00:00:00.000Z'),
+      }),
+    ).toEqual(expect.objectContaining({ origin: 'AUTO', value: 182 }));
+  });
+
+  it('expires AUTO MAX_HR monotonicity after the 24-month rolling window so newer lower peaks can replace old highs', () => {
+    const projector = new FitnessTimelineProjector();
+    projector.applyObservationGroup({
+      effectiveAt: at('2023-01-01T10:00:00.000Z'),
+      observations: [observation(198, at('2023-01-01T10:00:00.000Z'))],
+      autoUpdateEnabled: true,
+    });
+    // Within 24 months: monotonic lock prevents lowering
+    const withinWindow = projector.applyObservationGroup({
+      effectiveAt: at('2024-06-01T10:00:00.000Z'),
+      observations: [observation(186, at('2024-06-01T10:00:00.000Z'))],
+      autoUpdateEnabled: true,
+    });
+    expect(withinWindow).toEqual([]);
+    // Beyond 24 months (>730 days): newer observation replaces expired high
+    const beyondWindow = projector.applyObservationGroup({
+      effectiveAt: at('2025-06-01T10:00:00.000Z'),
+      observations: [observation(186, at('2025-06-01T10:00:00.000Z'))],
+      autoUpdateEnabled: true,
+    });
+    expect(beyondWindow).toHaveLength(1);
+    expect(
+      projector.resolve({
+        metric: 'MAX_HR',
+        sport: 'UNKNOWN',
+        at: at('2025-06-02T10:00:00.000Z'),
+      }),
+    ).toEqual(expect.objectContaining({ origin: 'AUTO', value: 186 }));
+  });
+
   it('uses the versioned resting-heart-rate default only when explicitly allowed', () => {
     const projector = new FitnessTimelineProjector();
     const denied = projector.resolve({

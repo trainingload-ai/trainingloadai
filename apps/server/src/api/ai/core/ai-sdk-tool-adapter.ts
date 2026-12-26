@@ -7,6 +7,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { HttpException, Logger } from '@nestjs/common';
+import { MemoryValidationError } from '@/athlete-memory/domain/memory-time';
 import {
   checkAiToolActiveSkill,
   checkAiToolPermissions,
@@ -574,6 +575,44 @@ async function executeCoachTool(args: {
       problem?.code === 'COACH_MUTATION_INVOCATION_INVALID'
     )
       return { error: msg, code: problem.code, stage: 'execute' };
+    if (
+      problem?.code === 'CALENDAR_DRAFT_CHANGED' ||
+      problem?.code === 'CALENDAR_DRAFT_ID_MISMATCH' ||
+      problem?.code === 'CALENDAR_DRAFT_REVISION_MISMATCH'
+    ) {
+      const refinedCode =
+        problem.conflictCode === 'CALENDAR_DRAFT_ID_MISMATCH' ||
+        problem.conflictCode === 'CALENDAR_DRAFT_REVISION_MISMATCH'
+          ? problem.conflictCode
+          : problem.code;
+      return {
+        error: msg,
+        code: refinedCode,
+        stage: 'execute',
+        ...(typeof problem.currentDraftId === 'string' ||
+        problem.currentDraftId === null
+          ? { currentDraftId: problem.currentDraftId }
+          : {}),
+        ...(typeof problem.currentRevision === 'number' ||
+        problem.currentRevision === null
+          ? { currentRevision: problem.currentRevision }
+          : {}),
+        ...(typeof problem.stage === 'string' || problem.stage === null
+          ? { draftStage: problem.stage }
+          : {}),
+      };
+    }
+    if (
+      err instanceof MemoryValidationError &&
+      (err.code === 'PAST_TARGET_GOAL_DATE' ||
+        err.code === 'INVALID_REPORTED_DATE')
+    ) {
+      return {
+        error: err.validationFeedback ?? msg,
+        code: err.code,
+        stage: 'execute',
+      };
+    }
     if (guardFailed) throw err;
     return { error: msg, stage: 'execute' };
   }

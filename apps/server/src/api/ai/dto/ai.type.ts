@@ -163,6 +163,17 @@ export interface UnifiedActivityAnalysisInput {
   temporal_context?: {
     /** Calendar date of the activity in the activity/athlete timezone. */
     activity_local_date: string;
+    /** Server-computed English weekday name (Monday..Sunday) for the activity-local date. */
+    activity_day_of_week?: string;
+    /** 24-hour local start time (HH:mm) in the activity/athlete timezone. */
+    activity_local_time?: string;
+    /** Fine-grained local period of day (early_morning/morning/afternoon/evening/night). */
+    activity_time_of_day?:
+      | 'night'
+      | 'early_morning'
+      | 'morning'
+      | 'afternoon'
+      | 'evening';
     /** IANA timezone used to interpret the activity-local date. */
     activity_timezone: string;
     /** The historical load window ends on this activity-local date. */

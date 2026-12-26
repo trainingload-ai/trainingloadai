@@ -143,18 +143,22 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
             : from;
       const safeTo = to < from ? from : to;
 
+      const isTodaySuggestion =
+        ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION';
       const snapshot = await loadProjectedSchedule({
         ctx,
         from,
         to: safeTo,
         planId: input.planId,
+        includePendingDraft: !isTodaySuggestion,
       });
 
-      if (ctx.backgroundTask?.taskType === 'TODAY_SUGGESTION') {
+      if (isTodaySuggestion) {
         return {
           kind: 'plan_schedule_view',
           ...snapshot,
           plan: null,
+          draft: null,
         };
       }
 

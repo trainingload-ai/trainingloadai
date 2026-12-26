@@ -136,7 +136,6 @@ type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type UnitSystem = "metric" | "imperial";
 type TranslateFn = ReturnType<typeof useTranslations>;
 
-const FIRST_EFFECTIVE_DATE = "1970-01-01";
 const KILOGRAMS_PER_POUND = 0.45359237;
 const CENTIMETERS_PER_INCH = 2.54;
 const DEFAULT_BIRTH_MONTH = "1995-09";
@@ -217,8 +216,11 @@ function getLocalTodayDateString(tz?: string) {
   return now.toISOString().slice(0, 10);
 }
 
-function resolveOnboardingEffectiveDate(hasExistingValue: boolean, tz?: string) {
-  return hasExistingValue ? getLocalTodayDateString(tz) : FIRST_EFFECTIVE_DATE;
+function resolveOnboardingEffectiveDate(
+  _hasExistingValue: boolean,
+  tz?: string,
+) {
+  return getLocalTodayDateString(tz);
 }
 
 function getOnboardingStepProperties(

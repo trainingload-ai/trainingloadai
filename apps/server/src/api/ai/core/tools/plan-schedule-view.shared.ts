@@ -438,8 +438,10 @@ export async function loadProjectedSchedule(args: {
   from: string;
   to: string;
   planId?: string;
+  includePendingDraft?: boolean;
 }): Promise<ProjectedScheduleSnapshot> {
   const { ctx, from, to } = args;
+  const includePendingDraft = args.includePendingDraft !== false;
   const userId = ctx.session?.user?.id;
   const today = dayjs(ctx.currentTurnCalendar?.date).startOf('day');
   const todayYmd = (today.isValid() ? today : dayjs().startOf('day')).format(
@@ -480,9 +482,12 @@ export async function loadProjectedSchedule(args: {
 
   const [detail, rawDraft] = await Promise.all([
     ctx.planService.getPlanDetail(userId!, plan.id),
-    ctx.calendarDrafts?.current?.(userId!, plan.id) ?? Promise.resolve(null),
+    includePendingDraft
+      ? (ctx.calendarDrafts?.current?.(userId!, plan.id) ??
+        Promise.resolve(null))
+      : Promise.resolve(null),
   ]);
-  const activeDraft = activeDraftOrNull(rawDraft);
+  const activeDraft = includePendingDraft ? activeDraftOrNull(rawDraft) : null;
   const workoutsRaw = Array.isArray(detail.plan?.workouts)
     ? detail.plan.workouts
     : Array.isArray(plan.workouts)

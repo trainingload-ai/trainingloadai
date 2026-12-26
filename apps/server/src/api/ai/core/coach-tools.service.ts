@@ -37,8 +37,10 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from './calendar-facts.util';
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
+import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
 import {
   PACE_ZONE_CONVERSION_RULE,
   PACE_ZONE_SEMANTICS,
@@ -695,6 +697,7 @@ export class CoachToolsService {
   private getWorkoutIntensityCoverage(
     activities: IntensityActivityRow[],
     metric: ZoneFocusMetric,
+    athleteTimezone = 'UTC',
   ): WorkoutIntensityMetricCoverage {
     const hasMetric = (row: IntensityActivityRow) => {
       if (metric === 'pace') {
@@ -733,7 +736,10 @@ export class CoachToolsService {
           : 0,
       status: this.getMetricCoverageStatus(observed.length, activities.length),
       lastObservedAt: observed[0]?.startTime
-        ? dayjs(observed[0].startTime).format('YYYY-MM-DD')
+        ? (formatActivityTemporalFacts({
+            startTime: observed[0].startTime,
+            athleteTimezone,
+          })?.localDate ?? dayjs.utc(observed[0].startTime).format('YYYY-MM-DD'))
         : undefined,
     };
   }
@@ -851,10 +857,37 @@ export class CoachToolsService {
             extras.calendarTimezone,
           )
         : null;
-    const calendar = resolvedActivityDate
+    const temporal = a.startTime
+      ? formatActivityTemporalFacts({
+          startTime: a.startTime,
+          activityTimezone: a.timezone,
+          athleteTimezone: extras?.calendarTimezone,
+        })
+      : null;
+    const effectiveLocalDate = resolvedActivityDate ?? temporal?.localDate ?? null;
+    const calendar: {
+      activityDate?: string;
+      localDate?: string;
+      dayOfWeek?: string;
+      localTime?: string;
+      localDateTime?: string;
+      localTimeOfDay?: string;
+      timezone?: string;
+      linkedWorkout?: { id: string; planId: string | null; name: string | null } | null;
+    } = effectiveLocalDate
       ? {
-          activityDate: resolvedActivityDate,
-          dayOfWeek: dayOfWeekLabel(resolvedActivityDate).dayOfWeek,
+          activityDate: effectiveLocalDate,
+          localDate: effectiveLocalDate,
+          dayOfWeek:
+            temporal?.dayOfWeek ?? dayOfWeekLabel(effectiveLocalDate).dayOfWeek,
+          ...(temporal
+            ? {
+                localTime: temporal.localTime,
+                localDateTime: temporal.localDateTime,
+                localTimeOfDay: temporal.localTimeOfDay,
+                timezone: temporal.timezone,
+              }
+            : {}),
           linkedWorkout: a.planWorkoutLinks?.[0]?.planWorkout ?? null,
         }
       : {};
@@ -1912,6 +1945,7 @@ export class CoachToolsService {
           tp: profile?.tp,
           cs: profile?.cs,
           paceZoneModel: profile?.paceZoneModel,
+          paceZoneBenchmarkFallback: profile?.paceZoneBenchmarkFallback,
         }),
         ctx.userService.getHeartRateZoneSetting(userId, sportType, {
           maxHeartRate: profile?.maxHeartRate,
@@ -1978,6 +2012,22 @@ export class CoachToolsService {
     const normalized = {
       pace: {
         ...normalizedPaceBase,
+        ...(profile?.paceZoneBenchmarkFallback
+          ? {
+              staleReferenceOnly: true as const,
+              vo2maxReferenceOnly: {
+                value: round(
+                  profile.paceZoneBenchmarkFallback.excludedVo2max,
+                  2,
+                ),
+                recordedAt:
+                  profile.paceZoneBenchmarkFallback.excludedRecordedAt,
+                code: profile.paceZoneBenchmarkFallback.code,
+                fallbackBenchmark:
+                  profile.paceZoneBenchmarkFallback.fallbackBenchmark,
+              },
+            }
+          : {}),
         paceSemantics: PACE_ZONE_SEMANTICS,
         preferredUnitSystem: unitSystem,
         conversionRule: PACE_ZONE_CONVERSION_RULE,
@@ -2120,10 +2170,167 @@ export class CoachToolsService {
       };
     }
 
+    // Detect cross-metric drift or staleness when RUN pace zones rely on
+    // VO2MAX (Daniels) while current TP/CS or recent observed running pace
+    // disagrees significantly (e.g. legacy VO2_MAX=65.63 vs TP=6:15/km).
+    let vo2maxBenchmarkMismatchCaution: string | null = null;
+    let staleVo2maxCaution: string | null = null;
+    if (sportType === SportType.RUN && profile?.paceZoneBenchmarkFallback) {
+      const fb = profile.paceZoneBenchmarkFallback;
+      const recordedDate = fb.excludedRecordedAt.slice(0, 10);
+      const fallbackLabel = fb.fallbackBenchmark ?? 'recent pace/heart-rate';
+      if (fb.code === 'CONTRADICTORY_AUTO_VO2MAX') {
+        vo2maxBenchmarkMismatchCaution = `BENCHMARK_MISMATCH: Legacy AUTO VO2MAX (${round(fb.excludedVo2max, 1)}, ${recordedDate}) contradicted newer running thresholds and was automatically excluded; pace zones now use ${fallbackLabel}. Gently suggest the athlete verify VO2max/HR settings if needed.`;
+      } else {
+        staleVo2maxCaution = `STALE_VO2MAX: Legacy AUTO VO2MAX (${round(fb.excludedVo2max, 1)}, ${recordedDate}) expired beyond the active VO2max window and was automatically excluded; pace zones fell back to ${fallbackLabel}.`;
+      }
+    }
+    const paceBenchmark = String(
+      zoneRanges.pace.benchmark ?? zoneRanges.pace.basis?.benchmarkMetric ?? '',
+    ).toUpperCase();
+    if (
+      sportType === SportType.RUN &&
+      zoneRanges.pace.configured &&
+      paceBenchmark === 'VO2MAX' &&
+      typeof profile?.vo2max === 'number' &&
+      profile.vo2max > 0
+    ) {
+      const vVo2Mps = vVo2MaxFromVDOT(profile.vo2max) / 60;
+      const danielsTPaceSecPerKm =
+        vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.9) : null;
+      const danielsZ1SlowSecPerKm =
+        vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.59) : null;
+      const hasTp = typeof profile.tp === 'number' && profile.tp > 0;
+      const hasCs = typeof profile.cs === 'number' && profile.cs > 0;
+      const anchorSpeedMps = hasTp
+        ? profile.tp!
+        : hasCs
+          ? profile.cs!
+          : null;
+      const anchorLabel = hasTp ? 'TP' : hasCs ? 'CS' : null;
+      const anchorPaceSecPerKm = anchorSpeedMps ? 1000 / anchorSpeedMps : null;
+      const tpDeviation =
+        danielsTPaceSecPerKm && anchorPaceSecPerKm
+          ? Math.abs(anchorPaceSecPerKm - danielsTPaceSecPerKm) /
+            Math.min(anchorPaceSecPerKm, danielsTPaceSecPerKm)
+          : null;
+
+      const observedSpeeds = activities
+        .map((a) => (typeof a.avgSpeed === 'number' ? a.avgSpeed : null))
+        .filter((v): v is number => v !== null && v > 0)
+        .sort((a, b) => a - b);
+      const observedMedianPaceSecPerKm = observedSpeeds.length
+        ? 1000 / observedSpeeds[Math.floor(observedSpeeds.length / 2)]
+        : null;
+      const observedSlowerThanZ1Ratio =
+        danielsZ1SlowSecPerKm && observedMedianPaceSecPerKm
+          ? (observedMedianPaceSecPerKm - danielsZ1SlowSecPerKm) /
+            danielsZ1SlowSecPerKm
+          : null;
+
+      let vo2RecordedAt: Date | null = zoneRanges.pace.basis?.effectiveRecordedAt
+        ? new Date(zoneRanges.pace.basis.effectiveRecordedAt)
+        : null;
+      if (vo2RecordedAt && Number.isNaN(vo2RecordedAt.getTime())) {
+        vo2RecordedAt = null;
+      }
+      let anchorRecordedAt: Date | null = null;
+      if (typeof ctx.userService?.getEffectiveUserFitnessMetric === 'function') {
+        const [vo2Metric, anchorMetric] = await Promise.all([
+          !vo2RecordedAt
+            ? ctx.userService
+                .getEffectiveUserFitnessMetric(
+                  userId,
+                  UserFitnessMetricType.VO2_MAX,
+                  undefined,
+                  SportType.UNKNOWN,
+                )
+                .catch(() => null)
+            : Promise.resolve(null),
+          anchorLabel
+            ? ctx.userService
+                .getEffectiveUserFitnessMetric(
+                  userId,
+                  anchorLabel === 'TP'
+                    ? UserFitnessMetricType.TP
+                    : UserFitnessMetricType.CS,
+                  undefined,
+                  SportType.RUN,
+                )
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
+        if (!vo2RecordedAt && vo2Metric?.recordedAt) {
+          vo2RecordedAt = new Date(vo2Metric.recordedAt);
+        }
+        if (anchorMetric?.recordedAt) {
+          anchorRecordedAt = new Date(anchorMetric.recordedAt);
+        }
+      }
+      const refDate = anchorRecordedAt ?? anchor.toDate();
+      const vo2AgeGapDays =
+        vo2RecordedAt && !Number.isNaN(vo2RecordedAt.getTime())
+          ? Math.floor(
+              (refDate.getTime() - vo2RecordedAt.getTime()) /
+                (24 * 60 * 60 * 1000),
+            )
+          : null;
+
+      const significantTpDrift = tpDeviation != null && tpDeviation > 0.25;
+      const significantObservedDrift =
+        observedSlowerThanZ1Ratio != null && observedSlowerThanZ1Ratio > 0.25;
+      const isStaleAndDivergent =
+        vo2AgeGapDays != null &&
+        vo2AgeGapDays > 365 &&
+        ((tpDeviation != null && tpDeviation > 0.15) ||
+          (observedSlowerThanZ1Ratio != null &&
+            observedSlowerThanZ1Ratio > 0.15));
+
+      if (significantTpDrift || significantObservedDrift) {
+        const impliedStr = danielsTPaceSecPerKm
+          ? formatPaceSeconds(danielsTPaceSecPerKm)
+          : 'unknown';
+        const refStr =
+          significantTpDrift && anchorPaceSecPerKm && anchorLabel
+            ? `${anchorLabel} ${formatPaceSeconds(anchorPaceSecPerKm)}/km (${Math.round(tpDeviation! * 100)}% gap)`
+            : observedMedianPaceSecPerKm
+              ? `recent observed median pace ${formatPaceSeconds(observedMedianPaceSecPerKm)}/km`
+              : 'recent pace evidence';
+        vo2maxBenchmarkMismatchCaution = `BENCHMARK_MISMATCH: VO2MAX (${round(profile.vo2max, 1)}) implies a Daniels threshold pace of ${impliedStr}/km, which conflicts with ${refStr}. VO2MAX pace zones were excluded; prescribe targets from ${anchorLabel ?? 'recent observed pace'} or heart rate instead, and suggest reviewing VO2max or switching the pace zone benchmark.`;
+      }
+      if (isStaleAndDivergent) {
+        staleVo2maxCaution = `STALE_VO2MAX: Effective VO2MAX (${round(profile.vo2max, 1)}) is ${vo2AgeGapDays} days older than newer running benchmarks and diverges from current pace; do not use VO2MAX pace zones until the athlete updates VO2max or switches to TP/CS pace zones.`;
+      }
+      if (vo2maxBenchmarkMismatchCaution || staleVo2maxCaution) {
+        zoneRanges.pace = {
+          ...zoneRanges.pace,
+          configured: false,
+          zones: [],
+        };
+      }
+    }
+    const vo2maxPaceExcluded = Boolean(
+      vo2maxBenchmarkMismatchCaution || staleVo2maxCaution,
+    );
+
+    const coverageTimezone =
+      ctx.currentTurnCalendar?.timezone ?? profile?.timezone ?? 'UTC';
     const coverage = {
-      pace: this.getWorkoutIntensityCoverage(activities, 'pace'),
-      heartRate: this.getWorkoutIntensityCoverage(activities, 'heartRate'),
-      power: this.getWorkoutIntensityCoverage(activities, 'power'),
+      pace: this.getWorkoutIntensityCoverage(
+        activities,
+        'pace',
+        coverageTimezone,
+      ),
+      heartRate: this.getWorkoutIntensityCoverage(
+        activities,
+        'heartRate',
+        coverageTimezone,
+      ),
+      power: this.getWorkoutIntensityCoverage(
+        activities,
+        'power',
+        coverageTimezone,
+      ),
     };
     const priority = this.getZonePriorityForSport(sportType);
     const zoneHintsByGoal = this.getZoneHintsByGoal(workoutGoal);
@@ -2162,6 +2369,17 @@ export class CoachToolsService {
               ) ?? null)
             : null,
         vo2max: typeof profile?.vo2max === 'number' ? profile.vo2max : null,
+        ...(profile?.paceZoneBenchmarkFallback
+          ? {
+              vo2maxStaleReferenceOnly: true as const,
+              vo2maxReferenceValue: round(
+                profile.paceZoneBenchmarkFallback.excludedVo2max,
+                2,
+              ),
+              vo2maxReferenceRecordedAt:
+                profile.paceZoneBenchmarkFallback.excludedRecordedAt,
+            }
+          : {}),
       },
       heartRate: {
         lthr: typeof profile?.lthr === 'number' ? profile.lthr : null,
@@ -2185,7 +2403,13 @@ export class CoachToolsService {
         const zones = zoneRanges[metric].zones;
         const hasZones = zoneRanges[metric].configured;
         const metricCoverage = coverage[metric];
-        const fixedAnchorSource = this.getFixedAnchorSource(profile, metric);
+        const rawFixedAnchorSource = this.getFixedAnchorSource(profile, metric);
+        const fixedAnchorSource =
+          metric === 'pace' &&
+          vo2maxPaceExcluded &&
+          rawFixedAnchorSource === 'profile.vo2max'
+            ? null
+            : rawFixedAnchorSource;
         const hasFixedAnchor = Boolean(fixedAnchorSource);
         const canPreferZone =
           hasZones &&
@@ -2242,6 +2466,12 @@ export class CoachToolsService {
           cautions.push(
             `DIRTY_ZONE_CONFIG: Configured pace zones failed physiological sanity checks and were excluded. Prescribe concrete fixed pace in ${preferredPaceUnit} and gently suggest the athlete review their pace zone settings.`,
           );
+        }
+        if (metric === 'pace' && vo2maxBenchmarkMismatchCaution) {
+          cautions.push(vo2maxBenchmarkMismatchCaution);
+        }
+        if (metric === 'pace' && staleVo2maxCaution) {
+          cautions.push(staleVo2maxCaution);
         }
         if (
           hasZones &&
@@ -2413,6 +2643,10 @@ export class CoachToolsService {
                 `DIRTY_ZONE_CONFIG: Gently suggest the athlete verify their pace zone settings; use realistic fixed pace (${preferredPaceUnit}) instead of pace zones.`,
               ]
             : []),
+          ...(vo2maxBenchmarkMismatchCaution
+            ? [vo2maxBenchmarkMismatchCaution]
+            : []),
+          ...(staleVo2maxCaution ? [staleVo2maxCaution] : []),
           ...(expression === 'duration_only'
             ? [
                 'Use RPE, talk-test, breathing, or relaxed/controlled effort cues in notes.',
@@ -3385,32 +3619,47 @@ export class CoachToolsService {
           ? peakWeek
           : null,
       longestSession: longestActivity
-        ? {
-            durationMin: round(activityDurationMin(longestActivity), 1),
-            distanceKm: round(activityDistanceKm(longestActivity), 2),
-            date: longestActivity.startTime
-              ? dayjs(longestActivity.startTime).format('YYYY-MM-DD')
-              : undefined,
-            activityName: longestActivity.activityName ?? undefined,
-            displayTitle:
-              resolveLocalizedActivityTitleOrNull(
-                {
-                  activityName: longestActivity.activityName,
-                  titleSource: longestActivity.titleSource,
-                  sportType: longestActivity.sportType
-                    ? String(longestActivity.sportType)
-                    : null,
-                  sportDefinitionCode:
-                    longestActivity.sportDefinitionCode ?? null,
-                  startTime: longestActivity.startTime,
-                  timezone: longestActivity.timezone ?? athleteTimezone,
-                },
-                ctx.lang,
-              ) ?? undefined,
-            titleSource: isActivityTitleSource(longestActivity.titleSource)
-              ? longestActivity.titleSource
-              : null,
-          }
+        ? (() => {
+            const longestTemporal = formatActivityTemporalFacts({
+              startTime: longestActivity.startTime,
+              activityTimezone: longestActivity.timezone,
+              athleteTimezone,
+            });
+            return {
+              durationMin: round(activityDurationMin(longestActivity), 1),
+              distanceKm: round(activityDistanceKm(longestActivity), 2),
+              date: longestTemporal?.localDate,
+              ...(longestTemporal
+                ? {
+                    localDate: longestTemporal.localDate,
+                    dayOfWeek: longestTemporal.dayOfWeek,
+                    localTime: longestTemporal.localTime,
+                    localDateTime: longestTemporal.localDateTime,
+                    localTimeOfDay: longestTemporal.localTimeOfDay,
+                    timezone: longestTemporal.timezone,
+                  }
+                : {}),
+              activityName: longestActivity.activityName ?? undefined,
+              displayTitle:
+                resolveLocalizedActivityTitleOrNull(
+                  {
+                    activityName: longestActivity.activityName,
+                    titleSource: longestActivity.titleSource,
+                    sportType: longestActivity.sportType
+                      ? String(longestActivity.sportType)
+                      : null,
+                    sportDefinitionCode:
+                      longestActivity.sportDefinitionCode ?? null,
+                    startTime: longestActivity.startTime,
+                    timezone: longestActivity.timezone ?? athleteTimezone,
+                  },
+                  ctx.lang,
+                ) ?? undefined,
+              titleSource: isActivityTitleSource(longestActivity.titleSource)
+                ? longestActivity.titleSource
+                : null,
+            };
+          })()
         : null,
       trend:
         firstHalf.length > 0 && secondHalf.length > 0
@@ -3709,6 +3958,12 @@ export class CoachToolsService {
       },
       activities: activities.slice(0, 12).map((a) => {
         const actualLoad = readActivityActualLoad(a);
+        const temporal = formatActivityTemporalFacts({
+          startTime: a.startTime,
+          activityTimezone: a.timezone,
+          athleteTimezone,
+          anchorLocalDate: anchorDate,
+        });
         const displayTitle =
           resolveLocalizedActivityTitleOrNull(
             {
@@ -3748,6 +4003,20 @@ export class CoachToolsService {
             ? { sportDefinitionCode: a.sportDefinitionCode }
             : {}),
           startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
+          ...(temporal
+            ? {
+                activityDate: temporal.localDate,
+                localDate: temporal.localDate,
+                dayOfWeek: temporal.dayOfWeek,
+                localTime: temporal.localTime,
+                localDateTime: temporal.localDateTime,
+                localTimeOfDay: temporal.localTimeOfDay,
+                timezone: temporal.timezone,
+                ...(temporal.relativeDay
+                  ? { relativeDay: temporal.relativeDay }
+                  : {}),
+              }
+            : { timezone: a.timezone ?? athleteTimezone }),
           durationMin:
             typeof a.timerTime === 'number'
               ? round(a.timerTime / 60, 1)
@@ -4128,6 +4397,7 @@ export class CoachToolsService {
         activityName: true,
         sportType: true,
         startTime: true,
+        timezone: true,
         timerTime: true,
         elapsedTime: true,
         distance: true,
@@ -4326,9 +4596,14 @@ export class CoachToolsService {
         message: ctx.i18n.t('common.error.missing_user_id'),
       });
     }
-    const today =
-      ctx.currentTurnCalendar?.date ??
-      (await this.currentTime(ctx)).athleteLocalToday;
+    const clock = ctx.currentTurnCalendar
+      ? {
+          athleteLocalToday: ctx.currentTurnCalendar.date,
+          athleteTimezone: ctx.currentTurnCalendar.timezone,
+        }
+      : await this.currentTime(ctx);
+    const athleteTimezone = clock.athleteTimezone || 'UTC';
+    const today = clock.athleteLocalToday;
     const toStr = input.to ?? today;
     const fromStr =
       input.from ??
@@ -4337,8 +4612,8 @@ export class CoachToolsService {
         .subtract(Math.max(1, (input.days ?? 30) - 1), 'day')
         .format('YYYY-MM-DD');
 
-    const from = dayjs.utc(fromStr).startOf('day');
-    const to = dayjs.utc(toStr).endOf('day');
+    const from = dayjs.tz(fromStr, athleteTimezone).startOf('day');
+    const to = dayjs.tz(toStr, athleteTimezone).endOf('day');
     if (!from.isValid() || !to.isValid() || to.isBefore(from)) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -4346,7 +4621,7 @@ export class CoachToolsService {
           ctx.i18n.t('common.error.invalid_date_range') ?? 'Invalid date range',
       });
     }
-    const days = to.startOf('day').diff(from, 'day') + 1;
+    const days = dayjs.utc(toStr).diff(dayjs.utc(fromStr), 'day') + 1;
     if (days > MAX_SERVER_QUERY_DAYS) {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
@@ -4354,7 +4629,11 @@ export class CoachToolsService {
       });
     }
 
-    const prevStart = from.subtract(days, 'day');
+    const prevFromStr = dayjs
+      .utc(fromStr)
+      .subtract(days, 'day')
+      .format('YYYY-MM-DD');
+    const prevStart = dayjs.tz(prevFromStr, athleteTimezone).startOf('day');
 
     const rows = await this.activities(ctx).findMany({
       where: readyActivityWhere({
@@ -4369,6 +4648,7 @@ export class CoachToolsService {
       select: {
         id: true,
         startTime: true,
+        timezone: true,
         timerTime: true,
         elapsedTime: true,
         strengthExercises: {
@@ -4407,20 +4687,23 @@ export class CoachToolsService {
     const dailyMap = new Map<string, Bucket>();
     if (days <= 365) {
       for (let i = 0; i < days; i += 1) {
-        const key = from.add(i, 'day').format('YYYY-MM-DD');
+        const key = dayjs.utc(fromStr).add(i, 'day').format('YYYY-MM-DD');
         dailyMap.set(key, emptyBucket());
       }
     }
 
-    const currentStartMs = from.valueOf();
     for (const row of rows) {
-      const ts = row.startTime?.getTime();
-      if (!ts) continue;
-      const inCurrent = ts >= currentStartMs;
+      if (!row.startTime) continue;
+      const localDayKey =
+        formatActivityTemporalFacts({
+          startTime: row.startTime,
+          activityTimezone: row.timezone,
+          athleteTimezone,
+        })?.localDate ?? dayjs.utc(row.startTime).format('YYYY-MM-DD');
+      if (localDayKey < prevFromStr || localDayKey > toStr) continue;
+      const inCurrent = localDayKey >= fromStr && localDayKey <= toStr;
       const target = inCurrent ? current : previous;
-      const dayKey = inCurrent
-        ? dayjs.utc(row.startTime!).format('YYYY-MM-DD')
-        : null;
+      const dayKey = inCurrent ? localDayKey : null;
       const dayBucket = dayKey ? dailyMap.get(dayKey) : undefined;
       const duration = Math.round(
         Number(row.timerTime ?? row.elapsedTime ?? 0) || 0,

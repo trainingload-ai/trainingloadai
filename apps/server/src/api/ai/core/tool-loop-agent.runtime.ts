@@ -41,6 +41,7 @@ import {
 import {
   buildContextWindowSnapshot,
   compactMessagesForBudget,
+  SCHEDULE_SNAPSHOT_TOOL_NAMES,
   type ContextWindowSnapshot,
 } from './context-window';
 import {
@@ -83,6 +84,7 @@ import {
 } from './coach-message.util';
 import {
   COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION,
+  COACH_DSML_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION,
   MAX_COACH_DSML_CORRECTION_RETRIES,
   createCoachDsmlLeakStreamGuard,
   logCoachDsmlLeakWarning,
@@ -1107,6 +1109,145 @@ export function stopAfterCoachTaskResult({
   );
 }
 
+function canonicalScheduleSnapshotFamily(toolName: string): string | null {
+  if (!SCHEDULE_SNAPSHOT_TOOL_NAMES.has(toolName)) return null;
+  if (toolName === 'plan.calendar_edit' || toolName === 'plan_calendar_edit') {
+    return 'plan_calendar_edit';
+  }
+  return 'plan_schedule_view';
+}
+
+function parseSnapshotToolPayload(
+  output: unknown,
+): { payload: Record<string, unknown>; isText: boolean } | null {
+  const out = asRecord(output);
+  if (!out) return null;
+  if (out.type === 'text' && typeof out.value === 'string') {
+    try {
+      const parsed = JSON.parse(out.value) as unknown;
+      const obj = asRecord(parsed);
+      return obj ? { payload: obj, isText: true } : null;
+    } catch {
+      return null;
+    }
+  }
+  if (out.type === 'json') {
+    const obj = asRecord(out.value);
+    return obj ? { payload: obj, isText: false } : null;
+  }
+  return null;
+}
+
+/**
+ * Deduplicate repeated successful schedule/draft snapshots within the same
+ * turn so multi-step loops do not resend multiple full calendar payloads.
+ * Preserves the latest successful snapshot per tool family intact and leaves
+ * single-snapshot turns untouched.
+ */
+export function deduplicateScheduleSnapshotsInModelMessages(
+  messages: ModelMessage[] | undefined,
+): { messages: ModelMessage[]; compactedCount: number } {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return { messages: messages ?? [], compactedCount: 0 };
+  }
+  type SnapshotRef = {
+    msgIndex: number;
+    partIndex: number;
+    family: string;
+    toolName: string;
+    isText: boolean;
+    draftId?: string;
+    revision?: number;
+    stage?: string;
+  };
+  const refsByFamily = new Map<string, SnapshotRef[]>();
+
+  messages.forEach((message, msgIndex) => {
+    if (message.role !== 'tool' || !Array.isArray(message.content)) return;
+    message.content.forEach((part, partIndex) => {
+      if (!part || typeof part !== 'object' || part.type !== 'tool-result') {
+        return;
+      }
+      const toolName = String(part.toolName ?? '');
+      const family = canonicalScheduleSnapshotFamily(toolName);
+      if (!family) return;
+      const parsed = parseSnapshotToolPayload(part.output);
+      if (!parsed) return;
+      const raw = parsed.payload;
+      if (raw.superseded === true || typeof raw.error === 'string') return;
+      const effective =
+        raw.truncated === true && asRecord(raw.summary)
+          ? (raw.summary as Record<string, unknown>)
+          : raw;
+      if (typeof effective.error === 'string') return;
+      const draftId =
+        typeof effective.id === 'string' && effective.id.trim()
+          ? effective.id.trim()
+          : typeof effective.draftId === 'string' && effective.draftId.trim()
+            ? effective.draftId.trim()
+            : undefined;
+      const revision =
+        typeof effective.revision === 'number' ? effective.revision : undefined;
+      const stage =
+        typeof effective.stage === 'string' ? effective.stage : undefined;
+      const list = refsByFamily.get(family) ?? [];
+      list.push({
+        msgIndex,
+        partIndex,
+        family,
+        toolName,
+        isText: parsed.isText,
+        draftId,
+        revision,
+        stage,
+      });
+      refsByFamily.set(family, list);
+    });
+  });
+
+  const supersedeMap = new Map<string, SnapshotRef>();
+  for (const list of refsByFamily.values()) {
+    if (list.length <= 1) continue;
+    for (const ref of list.slice(0, -1)) {
+      supersedeMap.set(`${ref.msgIndex}:${ref.partIndex}`, ref);
+    }
+  }
+  if (supersedeMap.size === 0) {
+    return { messages, compactedCount: 0 };
+  }
+
+  let compactedCount = 0;
+  const nextMessages = messages.map((message, msgIndex) => {
+    if (message.role !== 'tool' || !Array.isArray(message.content)) {
+      return message;
+    }
+    let changed = false;
+    const nextContent = message.content.map((part, partIndex) => {
+      const ref = supersedeMap.get(`${msgIndex}:${partIndex}`);
+      if (!ref || !part || typeof part !== 'object') return part;
+      changed = true;
+      compactedCount += 1;
+      const compactPayload = {
+        superseded: true,
+        tool: ref.toolName,
+        ...(ref.draftId ? { draftId: ref.draftId } : {}),
+        ...(ref.revision != null ? { revision: ref.revision } : {}),
+        ...(ref.stage ? { stage: ref.stage } : {}),
+        note: 'Superseded by a newer snapshot in this turn; rely on the latest tool result.',
+      };
+      return {
+        ...part,
+        output: ref.isText
+          ? { type: 'text' as const, value: JSON.stringify(compactPayload) }
+          : { type: 'json' as const, value: compactPayload },
+      };
+    });
+    return changed ? ({ ...message, content: nextContent } as ModelMessage) : message;
+  });
+
+  return { messages: nextMessages, compactedCount };
+}
+
 function stopAfterRepeatedTodaySuggestionRejection({
   steps,
 }: {
@@ -1128,6 +1269,84 @@ function stopAfterRepeatedTodaySuggestionRejection({
     return output?.code === last.code && output?.error === last.error;
   });
   return matchingRejections.length >= 3;
+}
+
+const REPEATED_TOOL_FAILURE_BREAKER_THRESHOLD = 2;
+
+const COACH_TOOL_LOOP_BREAKER_INSTRUCTION =
+  '\n\nSTOP RETRYING TOOLS: A tool call repeated the same business error across steps (including across READ/EDIT oscillation). Tool calls are now disabled for this final reply—summarize any completed or staged draft changes accurately or concisely explain the blocker in plain language.';
+
+/**
+ * Detect repeated identical business/execution errors on a non-UI tool across
+ * steps in the main conversation, including EDIT(fail) <-> READ(ok) oscillation
+ * where a read-only call sits between identical mutating failures.
+ */
+export function detectRepeatedToolFailureLoop(steps: ToolLoopStep[]): {
+  toolName: string;
+  code?: string;
+  error: string;
+  count: number;
+} | null {
+  const countsByTool = new Map<
+    string,
+    Map<string, { code?: string; error: string; count: number }>
+  >();
+
+  for (const step of steps) {
+    for (const result of step.toolResults ?? []) {
+      const toolName = String(result.toolName ?? '');
+      if (!toolName || UI_SURFACE_PAYLOAD_TOOLS.has(toolName)) continue;
+      const raw = asRecord(result.output);
+      if (!raw) continue;
+      const effective =
+        raw.truncated === true && asRecord(raw.summary)
+          ? (raw.summary as Record<string, unknown>)
+          : raw;
+      const errorText =
+        typeof effective.error === 'string' ? effective.error.trim() : '';
+
+      if (errorText) {
+        const code =
+          typeof effective.code === 'string' && effective.code.trim()
+            ? effective.code.trim()
+            : undefined;
+        const normalizedError = errorText.replace(/\s+/g, ' ').slice(0, 160);
+        const signature = `${code ?? ''}::${normalizedError}`;
+        let bySignature = countsByTool.get(toolName);
+        if (!bySignature) {
+          bySignature = new Map();
+          countsByTool.set(toolName, bySignature);
+        }
+        const prev = bySignature.get(signature);
+        const nextCount = (prev?.count ?? 0) + 1;
+        bySignature.set(signature, {
+          code,
+          error: normalizedError,
+          count: nextCount,
+        });
+        if (nextCount >= REPEATED_TOOL_FAILURE_BREAKER_THRESHOLD) {
+          return {
+            toolName,
+            code,
+            error: normalizedError,
+            count: nextCount,
+          };
+        }
+        continue;
+      }
+
+      // Reset failure counter only on a successful non-READ operation of the
+      // same tool so READ-between-failed-EDIT oscillation never resets it.
+      const isCalendarEdit =
+        toolName === 'plan_calendar_edit' || toolName === 'plan.calendar_edit';
+      const isReadOnlyCalendarCall =
+        isCalendarEdit && effective.requestedAction === 'READ';
+      if (!isReadOnlyCalendarCall) {
+        countsByTool.delete(toolName);
+      }
+    }
+  }
+  return null;
 }
 
 function toolResultOk(output: unknown): boolean {
@@ -1674,10 +1893,12 @@ export async function* streamCoachAnswer(args: {
       const completedTurnMessages: ChatCompletionMessageParam[] = [];
       let completedToolSteps = 0;
       let dsmlCorrectionAttempt = 0;
+      let forcedDeliveryOnly = false;
 
       while (true) {
         let retryForDsmlLeak = false;
         let retryProducedVisibleOutput = false;
+        deliveryOnly = forcedDeliveryOnly;
         const agentMaxSteps =
           dsmlCorrectionAttempt > 0
             ? Math.max(2, maxSteps - completedToolSteps)
@@ -1711,7 +1932,10 @@ export async function* streamCoachAnswer(args: {
           },
           ({ steps }) =>
             steps.length > 1 &&
-            (needsCoachDeliverySummary(steps.slice(0, -1)) ||
+            (forcedDeliveryOnly ||
+              needsCoachDeliverySummary(steps.slice(0, -1)) ||
+              (!ctx.backgroundTask &&
+                Boolean(detectRepeatedToolFailureLoop(steps.slice(0, -1)))) ||
               (steps.length > agentMaxSteps &&
                 needsCalendarProgressReply(steps.slice(0, -1)))),
           stopAfterUiSurfaceTool,
@@ -1725,8 +1949,18 @@ export async function* streamCoachAnswer(args: {
           thinking,
           provider,
         }),
-        prepareStep: ({ stepNumber, steps }) => {
+        prepareStep: ({ stepNumber, steps, messages: stepMessages }) => {
+          const repeatedToolFailure = !ctx.backgroundTask
+            ? detectRepeatedToolFailureLoop(steps)
+            : null;
+          if (repeatedToolFailure) {
+            logger.warn(
+              `[AI][coach][tool_loop_breaker] stopping repeated tool failures tool=${repeatedToolFailure.toolName} code=${repeatedToolFailure.code ?? 'none'} count=${repeatedToolFailure.count} step=${stepNumber + 1} sessionId=${ctx.sid ?? 'none'}`,
+            );
+          }
           deliveryOnly =
+            forcedDeliveryOnly ||
+            Boolean(repeatedToolFailure) ||
             needsCoachDeliverySummary(steps) ||
             (steps.length >= agentMaxSteps && needsCalendarProgressReply(steps));
           const activeSkillName = runtimeState.currentActiveSkill?.name;
@@ -1814,7 +2048,9 @@ export async function* streamCoachAnswer(args: {
               ].join('\n')
             : null;
           const baseSystem = deliveryOnly
-            ? systemPrompt + COACH_DELIVERY_SUMMARY_INSTRUCTION
+            ? systemPrompt +
+              COACH_DELIVERY_SUMMARY_INSTRUCTION +
+              (repeatedToolFailure ? COACH_TOOL_LOOP_BREAKER_INSTRUCTION : '')
             : requirePlanReassessment
               ? systemPrompt +
                 '\nReview the refreshed evidence returned by the previous assessment and reassess the goal before scheduling or replying. Do not reuse the rejected strategy unchanged without judging those facts.'
@@ -1831,8 +2067,13 @@ export async function* streamCoachAnswer(args: {
                       : systemPrompt;
           const system =
             dsmlCorrectionAttempt > 0
-              ? baseSystem + COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION
+              ? baseSystem +
+                (deliveryOnly
+                  ? COACH_DSML_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION
+                  : COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION)
               : baseSystem;
+          const dedupedStepMessages =
+            deduplicateScheduleSnapshotsInModelMessages(stepMessages);
           const contextWindow = buildContextWindowSnapshot({
             model,
             messages: [
@@ -1845,11 +2086,14 @@ export async function* streamCoachAnswer(args: {
           runtimeState.pendingStepContext = {
             ...contextWindow,
             step: stepNumber + 1,
-            compressed: false,
-            compactedMessages: 0,
+            compressed: dedupedStepMessages.compactedCount > 0,
+            compactedMessages: dedupedStepMessages.compactedCount,
           };
           return {
             system,
+            ...(dedupedStepMessages.compactedCount > 0
+              ? { messages: dedupedStepMessages.messages }
+              : {}),
             activeTools: deliveryOnly
               ? []
               : (constrainedTools ??
@@ -2403,12 +2647,38 @@ export async function* streamCoachAnswer(args: {
             stepDsmlGuard = createCoachDsmlLeakStreamGuard();
             if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
               dsmlCorrectionAttempt += 1;
+              if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
               retryForDsmlLeak = true;
               logger.warn(
-                `[AI][coach][dsml_leak] scheduling corrective retry model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps}`,
+                `[AI][coach][dsml_leak] scheduling corrective retry model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
               );
               void fullStreamIterator.return?.().catch(() => undefined);
               break;
+            }
+            if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+              logger.warn(
+                `[AI][coach][dsml_leak] delivering change summary fallback after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+              );
+              yield deliverChangeSummaryFallback();
+              for (const usage of attemptUsageEvents) {
+                yield {
+                  type: 'model_usage',
+                  usage,
+                  model,
+                  provider: provider ?? undefined,
+                  status: 'SUCCESS',
+                };
+              }
+              yield {
+                type: 'result',
+                subtype: 'success',
+                is_error: false,
+                result: visibleTextBuf || '',
+                usage: lastUsage,
+                model,
+                provider: provider ?? undefined,
+              };
+              return;
             }
             for (const usage of attemptUsageEvents) {
               yield {
@@ -2606,11 +2876,37 @@ export async function* streamCoachAnswer(args: {
             stepDsmlGuard = createCoachDsmlLeakStreamGuard();
             if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
               dsmlCorrectionAttempt += 1;
+              if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
               retryForDsmlLeak = true;
               logger.warn(
-                `[AI][coach][dsml_leak] scheduling corrective retry on finish model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps}`,
+                `[AI][coach][dsml_leak] scheduling corrective retry on finish model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
               );
               break;
+            }
+            if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+              logger.warn(
+                `[AI][coach][dsml_leak] delivering change summary fallback on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+              );
+              yield deliverChangeSummaryFallback();
+              for (const usage of attemptUsageEvents) {
+                yield {
+                  type: 'model_usage',
+                  usage,
+                  model,
+                  provider: provider ?? undefined,
+                  status: 'SUCCESS',
+                };
+              }
+              yield {
+                type: 'result',
+                subtype: 'success',
+                is_error: false,
+                result: visibleTextBuf || '',
+                usage: lastUsage,
+                model,
+                provider: provider ?? undefined,
+              };
+              return;
             }
             for (const usage of attemptUsageEvents) {
               yield {
@@ -2699,7 +2995,9 @@ export async function* streamCoachAnswer(args: {
             };
             return;
           }
-          if (
+          if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+            yield deliverChangeSummaryFallback();
+          } else if (
             dsmlCorrectionAttempt > 0 &&
             !retryProducedVisibleOutput &&
             !pausedForUi
@@ -2718,11 +3016,9 @@ export async function* streamCoachAnswer(args: {
             );
             yield dsmlLeakFallbackResult({ ctx });
             return;
-          }
-
-          if (summaryRequired && !pausedForUi)
+          } else if (summaryRequired && !pausedForUi) {
             yield deliverChangeSummaryFallback();
-          else if (
+          } else if (
             !pausedForUi &&
             deliveredNonQuestionCard &&
             !visibleTextBuf.trim()
@@ -2793,10 +3089,36 @@ export async function* streamCoachAnswer(args: {
         stepDsmlGuard = createCoachDsmlLeakStreamGuard();
         if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
           dsmlCorrectionAttempt += 1;
+          if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
           logger.warn(
-            `[AI][coach][dsml_leak] scheduling corrective retry after stream end model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps}`,
+            `[AI][coach][dsml_leak] scheduling corrective retry after stream end model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
           );
           continue;
+        }
+        if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+          logger.warn(
+            `[AI][coach][dsml_leak] delivering change summary fallback after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+          );
+          yield deliverChangeSummaryFallback();
+          for (const usage of attemptUsageEvents) {
+            yield {
+              type: 'model_usage',
+              usage,
+              model,
+              provider: provider ?? undefined,
+              status: 'SUCCESS',
+            };
+          }
+          yield {
+            type: 'result',
+            subtype: 'success',
+            is_error: false,
+            result: visibleTextBuf || '',
+            usage: lastUsage,
+            model,
+            provider: provider ?? undefined,
+          };
+          return;
         }
         for (const usage of attemptUsageEvents) {
           yield {
@@ -2856,7 +3178,9 @@ export async function* streamCoachAnswer(args: {
           },
         };
       }
-      if (
+      if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+        yield deliverChangeSummaryFallback();
+      } else if (
         dsmlCorrectionAttempt > 0 &&
         !retryProducedVisibleOutput &&
         !pausedForUi
@@ -2875,9 +3199,9 @@ export async function* streamCoachAnswer(args: {
         );
         yield dsmlLeakFallbackResult({ ctx });
         return;
-      }
-      if (summaryRequired && !pausedForUi) yield deliverChangeSummaryFallback();
-      else if (
+      } else if (summaryRequired && !pausedForUi) {
+        yield deliverChangeSummaryFallback();
+      } else if (
         !pausedForUi &&
         deliveredNonQuestionCard &&
         !visibleTextBuf.trim()

@@ -132,6 +132,7 @@ export class TrainingDataCoverageQueryService {
         sportType: true,
         sportDefinitionCode: true,
         startTime: true,
+        timezone: true,
         timerTime: true,
         elapsedTime: true,
         calories: true,
@@ -178,6 +179,7 @@ export class TrainingDataCoverageQueryService {
         avgPower: row.avgPower,
         sessionRpe: row.sessionRpe,
         startTime: row.startTime?.toISOString() ?? null,
+        timezone: row.timezone ?? null,
         updatedAt: row.updatedAt.toISOString(),
         readyAt: row.readyAt?.toISOString() ?? null,
         ...(summaryOnly

@@ -163,6 +163,10 @@ export class AthleteMemoryDocumentService {
             ),
           },
           (current.markdown ?? '').length,
+          {
+            previousMarkdown: current.markdown ?? '',
+            asOfLocalDate: input.asOfLocalDate,
+          },
         );
         const { addedLines, removedLines } = computeMemoryLineDiff(
           current.markdown ?? '',

@@ -49,6 +49,7 @@ export {
 const LOW_BASE_PREVIOUS_WEEK_LOAD_THRESHOLD = 50;
 const ABSURD_WEEKLY_LOAD_PERCENT_THRESHOLD = 150;
 const SPARSE_READY_ACTIVITY_COUNT = 3;
+const FRESH_UNCONFIRMED_DRAFT_MAX_AGE_HOURS = 48;
 
 function workoutFact(
   workout: Awaited<
@@ -108,8 +109,18 @@ function projectPendingCalendarDraft(
   draft: CalendarWorkingDraft | null,
   todayDate: string,
   tomorrowDate: string,
+  now = new Date(),
 ): TodaySuggestionPendingDraftFact | null {
   if (!draft || !Array.isArray(draft.edits) || draft.edits.length === 0) {
+    return null;
+  }
+  const activityTimestamp =
+    draft.lastUserEditAt ?? draft.createdAt ?? draft.updatedAt;
+  const parsedMs = Date.parse(activityTimestamp);
+  const ageHours = Number.isFinite(parsedMs)
+    ? Math.max(0, (now.getTime() - parsedMs) / 3_600_000)
+    : 0;
+  if (ageHours > FRESH_UNCONFIRMED_DRAFT_MAX_AGE_HOURS) {
     return null;
   }
   const windowDates = new Set([todayDate, tomorrowDate]);
@@ -190,6 +201,9 @@ function projectPendingCalendarDraft(
     draftId: draft.id,
     revision: draft.revision,
     stage: draft.stage,
+    confirmed: false,
+    ageHours: Math.round(ageHours * 10) / 10,
+    note: 'Unconfirmed draft only — NOT on the athlete calendar yet.',
     totalEditCount: draft.edits.length,
     affectingTodayOrTomorrow,
   };
@@ -729,6 +743,7 @@ export class TodaySuggestionConstraintProjector {
       rawPendingDraft.draft,
       date,
       tomorrowDate,
+      new Date(),
     );
 
     // Strictly separate `allowAi` (user AI consent + not pending deletion) from
@@ -957,14 +972,6 @@ export class TodaySuggestionConstraintProjector {
               `${b.date}:${b.type}:${b.note ?? ''}`,
             ),
           ),
-        pendingCalendarDraft: pendingCalendarDraft
-          ? {
-              draftId: pendingCalendarDraft.draftId,
-              revision: pendingCalendarDraft.revision,
-              stage: pendingCalendarDraft.stage,
-              totalEditCount: pendingCalendarDraft.totalEditCount,
-            }
-          : null,
       }),
     );
     const whitelistTriggerHash = sha256Hex(

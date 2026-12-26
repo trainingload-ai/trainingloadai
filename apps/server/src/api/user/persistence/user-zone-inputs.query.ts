@@ -61,6 +61,7 @@ export async function readEffectiveZoneInputs(args: {
             value: true,
             value2: true,
             recordedAt: true,
+            createdAt: true,
           },
         })
       : Promise.resolve(undefined),

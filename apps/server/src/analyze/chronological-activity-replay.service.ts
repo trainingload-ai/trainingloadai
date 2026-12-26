@@ -291,6 +291,9 @@ function timelineValue(row: UserFitnessMetric): FitnessTimelineValue {
     value: row.value,
     value2: row.value2,
     effectiveAt: row.recordedAt,
+    ...(row.source === MetricSource.MANUAL && row.createdAt
+      ? { authoredAt: row.createdAt }
+      : {}),
     origin: row.source === MetricSource.AUTO ? 'AUTO' : 'MANUAL',
     sourceMetricId: row.id,
     evidenceFingerprint:

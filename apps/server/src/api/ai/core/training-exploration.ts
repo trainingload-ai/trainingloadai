@@ -1,6 +1,7 @@
 import { publicRuntimeText } from '@/utils/public-runtime-copy';
 import { combineExplorationAxes } from '@shared/training-chart-model';
 import dayjs = require('dayjs');
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
 import type { SportType } from '@prisma/client';
@@ -256,6 +257,7 @@ export async function queryTrainingExploration(
         hashId: true,
         activityName: true,
         startTime: true,
+        timezone: true,
         sportType: true,
         timerTime: true,
         distance: true,
@@ -314,10 +316,18 @@ export async function queryTrainingExploration(
         }
         const key = r.sportType ?? 'OTHER';
         const series = groups.get(key) ?? { id: key, label: key, points: [] };
+        const temporal = formatActivityTemporalFacts({
+          startTime: r.startTime,
+          activityTimezone: r.timezone,
+          athleteTimezone: tz,
+        });
+        const dateLabel = temporal
+          ? `${temporal.localDate} (${temporal.dayOfWeek} ${temporal.localTime} ${temporal.localTimeOfDay})`
+          : '';
         series.points.push({
           x,
           y,
-          label: `${r.startTime ? dayjs(r.startTime).tz(tz).format('YYYY-MM-DD') : ''} · ${r.activityName ?? r.hashId}`,
+          label: `${dateLabel} · ${r.activityName ?? r.hashId}`,
         });
         groups.set(key, series);
       }

@@ -27,6 +27,10 @@ import {
   calendarWeekRange,
   type CalendarWeekStart,
 } from '@shared/calendar-week';
+import {
+  formatActivityTemporalFacts,
+  weekdayFromYmd,
+} from '@/timezone/activity-temporal.util';
 import { MAX_SERVER_QUERY_DAYS } from './metric-card-policy';
 
 dayjs.extend(utc);
@@ -47,6 +51,7 @@ export type TrainingAggregateActivity = {
   activityName: string | null;
   sportType: SportType | null;
   startTime: Date | null;
+  timezone?: string | null;
   timerTime: number | null;
   elapsedTime: number | null;
   distance: number | null;
@@ -198,7 +203,13 @@ export function bucketForDate(
     };
   }
   const key = local.format('YYYY-MM-DD');
-  return { key, label: key, start: key, end: key };
+  return {
+    key,
+    label: key,
+    start: key,
+    end: key,
+    dayOfWeek: weekdayFromYmd(key),
+  };
 }
 
 type ActivityAccumulator = {
@@ -207,6 +218,10 @@ type ActivityAccumulator = {
   label: string;
   start?: string;
   end?: string;
+  dayOfWeek?: string;
+  localTime?: string;
+  localTimeOfDay?: string;
+  timezone?: string;
   sportType?: string;
   activityHashId?: string;
 };
@@ -355,13 +370,25 @@ export function buildActivityTrainingDataset(args: {
     if (!activity.startTime) continue;
     const bucket = (() => {
       if (args.query.groupBy === 'ACTIVITY') {
-        const local = dayjs(activity.startTime).tz(args.timezone);
+        const temporal = formatActivityTemporalFacts({
+          startTime: activity.startTime,
+          activityTimezone: activity.timezone,
+          athleteTimezone: args.timezone,
+        });
+        const localDate =
+          temporal?.localDate ?? dayjs(activity.startTime).tz(args.timezone).format('YYYY-MM-DD');
         return {
           key: activity.hashId,
           label:
-            activity.activityName?.trim() || local.format('YYYY-MM-DD HH:mm'),
-          start: local.format('YYYY-MM-DD'),
-          end: local.format('YYYY-MM-DD'),
+            activity.activityName?.trim() ||
+            temporal?.localDateTime ||
+            dayjs(activity.startTime).tz(args.timezone).format('YYYY-MM-DD HH:mm'),
+          start: localDate,
+          end: localDate,
+          dayOfWeek: temporal?.dayOfWeek ?? weekdayFromYmd(localDate),
+          localTime: temporal?.localTime,
+          localTimeOfDay: temporal?.localTimeOfDay,
+          timezone: temporal?.timezone ?? args.timezone,
           sportType: activity.sportType ?? 'UNKNOWN',
           activityHashId: activity.hashId,
         };
@@ -370,10 +397,11 @@ export function buildActivityTrainingDataset(args: {
         const key = activity.sportType ?? 'UNKNOWN';
         return { key, label: key, sportType: key };
       }
+      const effectiveTz = activity.timezone?.trim() || args.timezone;
       return bucketForDate(
         activity.startTime,
         args.query.groupBy,
-        args.timezone,
+        effectiveTz,
         args.calendarWeekStart,
       );
     })();
@@ -389,6 +417,12 @@ export function buildActivityTrainingDataset(args: {
       label: bucket.label,
       start: bucket.start,
       end: bucket.end,
+      ...(bucket.dayOfWeek ? { dayOfWeek: bucket.dayOfWeek } : {}),
+      ...(bucket.localTime ? { localTime: bucket.localTime } : {}),
+      ...(bucket.localTimeOfDay
+        ? { localTimeOfDay: bucket.localTimeOfDay }
+        : {}),
+      ...(bucket.timezone ? { timezone: bucket.timezone } : {}),
       sportType: bucket.sportType,
       activityHashId: bucket.activityHashId,
       values: summarizeActivities(bucket.rows, args.query.measures).values,

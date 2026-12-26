@@ -245,7 +245,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
     expect(edited.stage).toBe('READY');
     expect(summary.edits).toEqual([
       expect.objectContaining({
-        itemId: WED_ADD_ID,
+        draftItemId: WED_ADD_ID,
         kind: 'ADD',
         name: '足底恢复活动',
         targetDate: '2026-12-12',
@@ -766,7 +766,7 @@ describe('Single Primary Plan 12-Case Eval Suite (E01–E12)', () => {
 
     expect(summary.edits).toHaveLength(1);
     expect(summary.edits[0]).toMatchObject({
-      itemId: SAT_ADD_ID,
+      draftItemId: SAT_ADD_ID,
       name: '明日恢复跑',
       targetDate: '2026-12-12',
     });

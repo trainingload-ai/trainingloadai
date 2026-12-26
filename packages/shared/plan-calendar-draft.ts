@@ -165,8 +165,15 @@ export type CalendarWorkingDraft = {
     target?: import("./plan-quality").PlanRepairTarget;
   }>;
   warnings?: CalendarDraftWarning[];
+  warningsOmittedCount?: number;
   loadPreview?: CalendarDraftLoadPreview;
   receipt?: CalendarAdjustmentReceipt;
+  /** ISO timestamp when this working draft was first created. */
+  createdAt?: string;
+  /** ISO timestamp of the last explicit user/coach edit (never refreshed by rollover). */
+  lastUserEditAt?: string;
+  /** Optional machine-readable reason when a draft is automatically discarded. */
+  discardReason?: string;
   updatedAt: string;
 };
 export type CalendarDraftActivity = {

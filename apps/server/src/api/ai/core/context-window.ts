@@ -66,7 +66,7 @@ function stringifyMessageContent(
   return '';
 }
 
-const SCHEDULE_SNAPSHOT_TOOL_NAMES = new Set([
+export const SCHEDULE_SNAPSHOT_TOOL_NAMES = new Set([
   'plan.schedule_view',
   'plan_schedule_view',
   'plan_schedule',

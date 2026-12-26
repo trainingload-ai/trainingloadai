@@ -17,6 +17,7 @@ import {
 } from '@prisma/client';
 import type { PmcListRangeOptions } from '@/training-load/pmc.service';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
+import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
 import ComposedProfile, {
   UnifiedActivityAnalysisInput,
   type UnifiedActivityZone,
@@ -289,10 +290,17 @@ export async function buildUnifiedActivityAnalysisInput(
   const activityTimezone = inferActivityTimezone(activity);
   userTimezone = userTimezone || activityTimezone || 'UTC';
 
-  // 活动开始时间
-  const start_time = activity.startTime
-    ? dayjs(activity.startTime).tz(userTimezone).format('YYYY-MM-DD HH:mm')
-    : undefined;
+  // 活动开始时间（统一使用活动时间事实格式化器）
+  const temporalFacts = formatActivityTemporalFacts({
+    startTime: activity.startTime,
+    activityTimezone: activity?.timezone ?? activityTimezone,
+    athleteTimezone: profile?.timezone ?? userTimezone,
+  });
+  const start_time =
+    temporalFacts?.localDateTime ??
+    (activity.startTime
+      ? dayjs(activity.startTime).tz(userTimezone).format('YYYY-MM-DD HH:mm')
+      : undefined);
 
   // 主心率区间
   const mainHeartRateZone = primaryActivityZone(
@@ -352,8 +360,15 @@ export async function buildUnifiedActivityAnalysisInput(
     temporal_context:
       activityLocalDate && loadDate
         ? {
-            activity_local_date: activityLocalDate,
-            activity_timezone: userTimezone,
+            activity_local_date: temporalFacts?.localDate ?? activityLocalDate,
+            ...(temporalFacts
+              ? {
+                  activity_day_of_week: temporalFacts.dayOfWeek,
+                  activity_local_time: temporalFacts.localTime,
+                  activity_time_of_day: temporalFacts.localTimeOfDay,
+                }
+              : {}),
+            activity_timezone: temporalFacts?.timezone ?? userTimezone,
             historical_load_as_of: loadDate,
             historical_load_window_days: 14,
           }

@@ -244,6 +244,9 @@ export type ProjectedScheduleWeekSummary = {
   from: string;
   to: string;
   totalSessions: number;
+  publishedSessionCount: number;
+  pendingAddCount: number;
+  pendingDeleteCount: number;
   bySport: Record<string, number>;
   emptyDays: string[];
   multiSessionDays: Array<{
@@ -292,6 +295,20 @@ export function buildProjectedScheduleSummary(
       w.date >= safeFrom &&
       w.date <= safeTo,
   );
+  const pendingDeletesByDate = new Map<string, number>();
+  for (const w of workouts) {
+    if (
+      w.state === 'PENDING_DELETE' &&
+      w.date &&
+      w.date >= safeFrom &&
+      w.date <= safeTo
+    ) {
+      pendingDeletesByDate.set(
+        w.date,
+        (pendingDeletesByDate.get(w.date) ?? 0) + 1,
+      );
+    }
+  }
 
   const byDate = new Map<string, ProjectedScheduleSummaryWorkout[]>();
   for (const w of activeWorkouts) {
@@ -340,11 +357,15 @@ export function buildProjectedScheduleSummary(
     const multiSessionDays: ProjectedScheduleWeekSummary['multiSessionDays'] =
       [];
     let totalSessions = 0;
+    let publishedSessionCount = 0;
+    let pendingAddCount = 0;
+    let pendingDeleteCount = 0;
     let completedPastSessions = 0;
     let missedOrUnlinkedPastSessions = 0;
     const trackPastAdherence = Boolean(todayYmd && isCalendarDate(todayYmd));
 
     for (const date of bucket.dates) {
+      pendingDeleteCount += pendingDeletesByDate.get(date) ?? 0;
       const { dayOfWeek } = dayOfWeekLabel(date);
       const daySessions = byDate.get(date) ?? [];
       if (daySessions.length === 0) {
@@ -355,6 +376,11 @@ export function buildProjectedScheduleSummary(
       const sports: string[] = [];
       const workoutNames: string[] = [];
       for (const s of daySessions) {
+        if (s.state === 'PENDING_ADD') {
+          pendingAddCount += 1;
+        } else {
+          publishedSessionCount += 1;
+        }
         const sport = String(s.sportType ?? 'UNKNOWN').toUpperCase();
         bySport[sport] = (bySport[sport] ?? 0) + 1;
         sports.push(sport);
@@ -387,6 +413,9 @@ export function buildProjectedScheduleSummary(
       from: bucket.dates[0] ?? bucket.from,
       to: bucket.dates[bucket.dates.length - 1] ?? bucket.to,
       totalSessions,
+      publishedSessionCount,
+      pendingAddCount,
+      pendingDeleteCount,
       bySport,
       emptyDays,
       multiSessionDays,

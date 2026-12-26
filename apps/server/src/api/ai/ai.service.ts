@@ -4,6 +4,7 @@ import {
   startDecisionCardIds,
 } from './core/coach-start-card-state';
 import { CoachFactContextService } from './core/coach-fact-context.service';
+import { resolveAthleteClock } from './core/athlete-relative-day';
 import { HealthDataQueryService } from '@/health-data/health-data-query.service';
 import { powerService } from '@/power/power.service';
 import { isTrainingVisualizationV2 } from '@shared/training-exploration';
@@ -1600,7 +1601,19 @@ export class AiService {
       currentUserMessageId: params.currentUserMessageId,
       currentTurnCalendar: coachFacts
         ? { date: coachFacts.date, timezone: coachFacts.timezone }
-        : undefined,
+        : userId && typeof this.userService?.getPreferredTimezone === 'function'
+          ? await (async () => {
+              const clock = await resolveAthleteClock({
+                userService: this.userService,
+                userId,
+                now: currentTurnStartedAt,
+              });
+              return {
+                date: clock.athleteLocalToday,
+                timezone: clock.timezone,
+              };
+            })()
+          : undefined,
       webEvidence: this.webEvidence,
       webEvidenceBudget: { searchCalls: 0, fetchCalls: 0 },
       athleteStateSafetyMode,

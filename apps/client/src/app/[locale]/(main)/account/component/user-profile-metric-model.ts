@@ -79,8 +79,8 @@ export function formatMetricDateInput(date: Date) {
   return `${y}-${m}-${d}`;
 }
 
-export function getDefaultMetricEffectiveDate(hasExistingRows: boolean) {
-  return hasExistingRows ? new Date().toISOString().slice(0, 10) : "1970-01-01";
+export function getDefaultMetricEffectiveDate(_hasExistingRows = false) {
+  return new Date().toISOString().slice(0, 10);
 }
 
 const STANDARD_TIMEZONE_OPTIONS = getSharedTimezoneOptions();
