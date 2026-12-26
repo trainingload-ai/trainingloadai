@@ -469,10 +469,10 @@ async function main() {
   console.log("[E2E] Checking E2E-REG-009 (700ms slow-network skeletons & zero unavailable flash)...");
   const rounds = opts.offline ? Number(process.env.DESKTOP_SLOW_ROUNDS ?? 1) : 1;
   assert.ok(Number.isInteger(rounds) && rounds >= 1 && rounds <= 20);
+  const cookies = await context.cookies();
   const slowNetwork = [];
   for (let round = 1; round <= rounds; round++) {
     const slowCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    const cookies = await context.cookies();
     await slowCtx.addCookies(cookies);
     await restrictNetwork(slowCtx);
     const slowPage = await slowCtx.newPage();
