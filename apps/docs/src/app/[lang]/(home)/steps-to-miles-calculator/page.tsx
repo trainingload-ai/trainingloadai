@@ -369,7 +369,7 @@ export default async function StepsToMilesCalculatorPage({
         </div>
         <CalculatorPromo
           lang="ja"
-          toolId="running_pace_calculator"
+          toolId="steps_to_miles_calculator"
           namespace="runningPaceCalculator.page.promo"
           variant="recording"
         />
@@ -502,7 +502,7 @@ export default async function StepsToMilesCalculatorPage({
       </div>
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="steps_to_miles_calculator"
         namespace="runningPaceCalculator.page.promo"
         variant="recording"
       />

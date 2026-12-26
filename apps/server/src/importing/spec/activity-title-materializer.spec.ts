@@ -1,3 +1,4 @@
+import { PrismaService } from '@/prisma/prisma.service';
 import { describe, expect, it, jest } from '@jest/globals';
 import { ActivityTitleSource } from '@prisma/client';
 import { CanonicalActivityMaterializer } from '../canonical-activity.materializer';
@@ -204,7 +205,9 @@ function createHarness() {
     new SensorFileRepository(prisma as never),
   );
   const ingest = new ActivityIngestService(prisma as never);
-  const jobs = new ImportingJobService(importingJobRepository(prisma));
+  const repositoryClient: PrismaService = Object.create(PrismaService.prototype);
+  Object.assign(repositoryClient, prisma);
+  const jobs = new ImportingJobService(importingJobRepository(repositoryClient));
 
   const materializer = new CanonicalActivityMaterializer(
     prisma as never,
@@ -226,6 +229,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     const { prisma, materializer } = createHarness();
 
     await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({ name: '  Lunch Run  ' }),
     });
@@ -238,6 +242,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     });
 
     await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({ name: '  奥森 10km 节奏跑  ' }),
     });
@@ -250,6 +255,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     });
 
     await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({ name: '   ', timezone: 'Asia/Shanghai' }),
     });
@@ -408,6 +414,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     prisma.activitySource.findFirst.mockResolvedValueOnce(primaryGarminSource);
 
     const res = await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({
         kind: 'STRAVA',
@@ -452,6 +459,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     prisma.activitySource.findFirst.mockResolvedValueOnce(primaryGarminSource);
 
     const protectedRes = await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({
         kind: 'STRAVA',
@@ -525,6 +533,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     prisma.activitySource.findFirst.mockResolvedValueOnce(primaryGarminSource);
 
     const renamed = await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({
         kind: 'STRAVA',
@@ -566,6 +575,7 @@ describe('CanonicalActivityMaterializer title provenance and merge priority', ()
     prisma.activitySource.findFirst.mockResolvedValueOnce(primaryGarminSource);
 
     const blocked = await materializer.materialize({
+      itemJobId: 'item-1',
       userId: 'user-1',
       payload: makePayload({
         kind: 'INTERVALS_ICU',

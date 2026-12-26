@@ -356,7 +356,7 @@ describe('FitnessTimelineObservationService', () => {
     ['insufficient', 0],
   ] as const)(
     'does not emit a power model when measured power is %s',
-    async (_label, coverage) => {
+    async (...[_label, coverage]) => {
       const observations = await observePower(modeledCurve, coverage);
 
       expect(observations).toEqual([]);

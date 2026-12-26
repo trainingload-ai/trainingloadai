@@ -16,6 +16,20 @@ export function TrackedLink({
     string | number | boolean | null | undefined
   >;
 }) {
+  if (eventName === "download_clicked") {
+    // Downloads must keep native anchor navigation (no route prefetch).
+    return (
+      <a
+        href={linkProps.href}
+        className={linkProps.className}
+        target={linkProps.target}
+        rel={linkProps.rel}
+        onClick={() => trackMarketingEvent(eventName, eventProperties)}
+      >
+        {linkProps.children}
+      </a>
+    );
+  }
   return (
     <Link
       {...linkProps}

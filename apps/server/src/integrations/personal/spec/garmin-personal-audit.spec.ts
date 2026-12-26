@@ -63,7 +63,7 @@ function harness() {
       ...a.data,
     })),
     update: jest.fn<any>().mockResolvedValue({}),
-    updateMany: jest.fn<any>().mockResolvedValue({ count: 1 }),
+    updateMany: jest.fn<(args: { data: { result: Record<string, unknown> } }) => Promise<{ count: number }>>().mockResolvedValue({ count: 1 }),
     upsert: jest.fn<any>().mockResolvedValue({ id: 'sync', status: 'QUEUED' }),
   };
   const db = {
@@ -96,7 +96,7 @@ function harness() {
   };
   const health = {
     replaceProviderDailyCandidates: jest
-      .fn<any>()
+      .fn<(args: { managedMetricTypes: string[]; candidates: unknown[] }) => Promise<{ sampleCount: number }>>()
       .mockResolvedValue({ sampleCount: 1 }),
   };
   const lifecycle = {
@@ -349,7 +349,7 @@ describe('Garmin transport and connection lifecycle', () => {
     [404, 'PROVIDER_NOT_FOUND'],
   ] as const)(
     'does not classify %s as an expired token',
-    async (status, code) => {
+    async (...[status, code]) => {
       jest
         .spyOn(globalThis, 'fetch')
         .mockResolvedValue(new Response('upstream private data', { status }));

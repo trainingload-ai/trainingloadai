@@ -82,7 +82,7 @@ describe('presentCoachPlanDraftTool competition integration', () => {
     expect(await presentCoachPlanDraftTool.execute(ctx, saturday)).toMatchObject({ qualityContract: { maxMinutesByIsoWeekday: { 1: 45, 3: 45 } } });
   });
   it('validates and delivers assessed training weekdays as actual calendar days', async () => {
-    const ctx = {
+    const ctx = Object.assign({} as AiToolContext, {
       ...context('2027-12-31'),
       activeSkillName: 'plan-builder',
       currentTurnCalendar: { date: '2026-11-25', timezone: 'Asia/Shanghai' },
@@ -103,7 +103,7 @@ describe('presentCoachPlanDraftTool competition integration', () => {
           },
         },
       },
-    } as AiToolContext;
+    });
     const workout = {
       weekIndex: 1,
       dayIndex: 3,
@@ -508,7 +508,7 @@ describe('presentCoachPlanDraftTool competition integration', () => {
       ],
     });
     expect(revised).toMatchObject({ ok: false, modelRepair: expect.stringContaining('inline=39m') });
-    if (!revised.ok) {
+    if (revised.ok === false) {
       expect(revised.modelRepair).toMatch(/easy[^\n]*W1\/D1[^\n]*work 35m/);
       expect(revised.modelRepair).toMatch(/easy[^\n]*W2\/D1[^\n]*work 40m/);
     }
@@ -521,7 +521,7 @@ describe('presentCoachPlanDraftTool competition integration', () => {
       workouts: [{ weekIndexes: [1, 2], dayIndex: 1, templateId: 'broken' }],
     });
     expect(result).toMatchObject({ ok: false, modelRepair: expect.stringContaining('INVALID_WORKOUT_PRESCRIPTION') });
-    if (!result.ok) {
+    if (result.ok === false) {
       expect(result.modelRepair?.match(/INVALID_WORKOUT_PRESCRIPTION/g)).toHaveLength(1);
       expect(result.modelRepair).toMatch(/W1\/D1\/S1, W2\/D1\/S1/);
       expect(result.modelRepair).toContain('broken step');
@@ -868,7 +868,7 @@ describe('whole-day interval budget feedback', () => {
       title: 'Habit-building', periodWeeks: 1, qualityContract: { maxDailyMinutes: 30 }, workouts: [interval, ...extra],
     });
     expect(result).toMatchObject({ ok: false, modelRepair: expect.stringContaining('5m + 3 × (7m + 2m) + 4m = 36m') });
-    if (!result.ok) expect(result.modelRepair).toContain(`at most ${remaining} for all repeats`);
+    if (result.ok === false) expect(result.modelRepair).toContain(`at most ${remaining} for all repeats`);
   });
 
   it('keeps the timed interval breakdown equation when a prescription includes cooldown 0m', async () => {

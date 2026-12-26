@@ -258,7 +258,7 @@ export default async function PaceChartsIndexPage({
       </div>
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="pace_charts"
         namespace="runningPaceCalculator.page.promo"
         variant="plan"
       />

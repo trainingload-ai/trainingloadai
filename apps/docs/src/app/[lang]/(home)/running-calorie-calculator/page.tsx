@@ -331,7 +331,7 @@ export default async function RunningCalorieCalculatorPage({
                     download="running-calorie-burned-chart.png"
                     eventName="tool_exported"
                     eventProperties={{
-                      tool_id: "running_pace_calculator",
+                      tool_id: "running_calorie_calculator",
                       output_format: "png",
                       action: "running_calorie_chart_png",
                     }}
@@ -648,7 +648,7 @@ export default async function RunningCalorieCalculatorPage({
 
       <CalculatorPromo
         lang={lang}
-        toolId="running_pace_calculator"
+        toolId="running_calorie_calculator"
         namespace="runningCalorieCalculator.page.promo"
         variant="recording"
       />

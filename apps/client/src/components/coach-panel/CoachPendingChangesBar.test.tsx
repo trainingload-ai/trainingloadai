@@ -2682,7 +2682,7 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     fireEvent.click(
       screen
         .getAllByRole("button", {
-          name: zhMessages.CalendarMove.workingDraft.discardChanges,
+          name: zhMessages.CalendarMove.workingDraft.discardShort,
         })
         .at(-1)!,
     );

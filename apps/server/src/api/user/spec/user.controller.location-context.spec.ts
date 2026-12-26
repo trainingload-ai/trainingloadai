@@ -111,7 +111,7 @@ describe('UsersController PUT /users/location-context', () => {
   it('returns THROTTLED and CONSENT_REQUIRED statuses transparently', async () => {
     const capturedAt = new Date().toISOString();
     const upsertFromClient = jest
-      .fn()
+      .fn<() => Promise<{ ok: boolean; status: 'CONSENT_REQUIRED' | 'THROTTLED'; observedAt: string | null }>>()
       .mockResolvedValueOnce({
         ok: true,
         status: 'THROTTLED',

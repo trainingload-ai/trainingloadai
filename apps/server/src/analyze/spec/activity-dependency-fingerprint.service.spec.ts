@@ -125,14 +125,14 @@ describe('ActivityDependencyFingerprintService', () => {
     const changed = context();
     changed.profile.loadSources = ['PACE'];
     changed.profile.timezone = 'Asia/Shanghai';
-    changed.bodyMetrics.push({
+    changed.bodyMetrics = [...changed.bodyMetrics, {
       type: BodyMetricType.TIMEZONE,
       value: 'Asia/Shanghai',
       effectiveAt: new Date('2025-12-01T00:00:00.000Z'),
       sourceId: 'timezone-1',
       evidenceFingerprint: 'timezone-evidence-1',
       reason: null,
-    });
+    }];
     changed.zones[0].effectiveAt = new Date('2025-12-30T10:00:00.000Z');
 
     const second = service.resolve(changed);

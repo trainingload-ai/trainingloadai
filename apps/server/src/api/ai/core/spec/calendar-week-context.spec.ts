@@ -11,7 +11,7 @@ describe('athlete calendar weeks', () => {
     ['2026-11-29', 'monday', '2026-11-23', '2026-11-29'],
     ['2027-01-01', 'sunday', '2026-12-27', '2027-01-02'],
     ['2026-03-29', 'sunday', '2026-03-29', '2026-04-04'],
-  ] as const)('resolves %s with %s start', (date, preference, from, to) => {
+  ] as const)('resolves %s with %s start', (...[date, preference, from, to]) => {
     expect(calendarWeekRange(date, preference)).toEqual({ from, to });
   });
 

@@ -418,7 +418,7 @@
         },
         {
           "file": "apps/docs/src/lib/analytics.ts",
-          "line": 174
+          "line": 172
         },
         {
           "file": "apps/docs/src/lib/fit-viewer-telemetry.ts",
@@ -472,7 +472,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 371
+          "line": 373
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -504,7 +504,7 @@
         },
         {
           "file": "apps/docs/src/components/calculators/app-promo.tsx",
-          "line": 44
+          "line": 46
         },
         {
           "file": "apps/docs/src/components/CustomHeader.tsx",
@@ -561,20 +561,8 @@
       "url": "https://app.trainingload.ai/en",
       "references": [
         {
-          "file": "apps/docs/src/app/[lang]/(home)/carb-loading-calculator/page.tsx",
-          "line": 280
-        },
-        {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
           "line": 125
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/race-weight-calculator/page.tsx",
-          "line": 280
-        },
-        {
-          "file": "apps/docs/src/app/[lang]/(home)/sweat-rate-calculator/page.tsx",
-          "line": 280
         },
         {
           "file": "apps/docs/src/app/pricing.md/route.ts",
@@ -588,11 +576,11 @@
     },
     {
       "host": "app.trainingload.ai",
-      "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer",
+      "url": "https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&from=docs-tool&tool=ironman_training_plan_scheduler&cta=tool_footer&placement=footer",
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-training-plan/page.tsx",
-          "line": 555
+          "line": 557
         }
       ],
       "capability": "product-internal",
@@ -616,11 +604,11 @@
     },
     {
       "host": "app.trainingload.ai",
-      "url": "https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&placement=final",
+      "url": "https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&from=docs-tool&tool=triathlon_training_plan&cta=tool_footer&placement=final",
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 569
+          "line": 571
         }
       ],
       "capability": "product-internal",
@@ -936,7 +924,7 @@
       "references": [
         {
           "file": "apps/docs/src/components/Footer.tsx",
-          "line": 18
+          "line": 19
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1146,7 +1134,7 @@
       "references": [
         {
           "file": "scripts/selfhost/smoke-compose.mjs",
-          "line": 474
+          "line": 492
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1221,7 +1209,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 22
+          "line": 28
         }
       ],
       "capability": "telemetry",
@@ -1423,7 +1411,7 @@
       "references": [
         {
           "file": "apps/docs/src/app/[lang]/(home)/_components/HomeOpenSourceSection.tsx",
-          "line": 16
+          "line": 17
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -1431,7 +1419,7 @@
         },
         {
           "file": "apps/docs/src/components/Footer.tsx",
-          "line": 15
+          "line": 16
         },
         {
           "file": "scripts/selfhost/release-artifact.mjs",
@@ -1562,11 +1550,19 @@
       "references": [
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 26
+          "line": 31
         },
         {
           "file": "apps/client/src/lib/request-path-header.ts",
-          "line": 27
+          "line": 32
+        },
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 97
+        },
+        {
+          "file": "apps/client/src/lib/request-path-header.ts",
+          "line": 99
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3082,7 +3078,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 12
+          "line": 18
         }
       ],
       "capability": "telemetry",
@@ -3096,11 +3092,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 17
+          "line": 23
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 23
+          "line": 29
         }
       ],
       "capability": "telemetry",
@@ -3821,7 +3817,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/carb-loading-calculator/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
@@ -4097,7 +4093,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-weight-calculator/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rowing-calorie-calculator/page.tsx",
@@ -4165,7 +4161,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/sweat-rate-calculator/page.tsx",
-          "line": 49
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -4701,7 +4697,7 @@
       "references": [
         {
           "file": "apps/docs/src/components/Footer.tsx",
-          "line": 19
+          "line": 20
         }
       ],
       "capability": "web-asset-or-tooling",

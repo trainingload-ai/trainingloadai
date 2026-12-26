@@ -332,6 +332,7 @@ describe('Activity summary UTC boundaries / PostgreSQL', () => {
     const charts = chartsFor(db);
     const rows = await charts.getChartRowsByMode(userId, 'count', {
       mode: 'day',
+      end: '2026-12-09',
       endDate: '2026-12-09',
       timezone: 'Asia/Shanghai',
       days: 7,

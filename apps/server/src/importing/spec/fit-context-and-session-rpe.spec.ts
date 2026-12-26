@@ -1,3 +1,4 @@
+import { PrismaService } from '@/prisma/prisma.service';
 import { describe, expect, it, jest } from '@jest/globals';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -293,6 +294,8 @@ function createMaterializerHarness(overrides?: {
     ),
   } as unknown as ActivityAssociationService;
 
+  const repositoryClient: PrismaService = Object.create(PrismaService.prototype);
+  Object.assign(repositoryClient, prisma);
   const materializer = new CanonicalActivityMaterializer(
     prisma as never,
     { findIanaTimezone: jest.fn(() => 'UTC') } as never,
@@ -311,7 +314,7 @@ function createMaterializerHarness(overrides?: {
     new ActivityDatasetSelectorService(),
     new SensorFileQueryService(new SensorFileRepository(prisma as never)),
     new ActivityIngestService(prisma as never),
-    new ImportingJobService(importingJobRepository(prisma)),
+    new ImportingJobService(importingJobRepository(repositoryClient)),
   );
 
   return {

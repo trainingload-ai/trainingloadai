@@ -1,3 +1,4 @@
+import { RUNNING_STANDARD_TOOL_IDS } from "@shared/product-analytics";
 import { vdotFromRace } from "./vdot-calculator";
 import {
   AGE_FACTOR_ANCHORS,
@@ -400,10 +401,8 @@ export function buildVdotHrefForStandard(
   return `/vdot-calculator?d=${config.distanceMeters}&t=${Math.round(timeSeconds)}&unit=${config.defaultPaceUnit}`;
 }
 
-export function runningStandardsToolId(
-  distanceId: RunningStandardsDistanceId,
-): string {
-  return `running_standards_${distanceId.replaceAll("-", "_")}`;
+export function runningStandardsToolId(distanceId: RunningStandardsDistanceId) {
+  return RUNNING_STANDARD_TOOL_IDS[distanceId];
 }
 
 export function buildRacePredictorHrefForStandard(

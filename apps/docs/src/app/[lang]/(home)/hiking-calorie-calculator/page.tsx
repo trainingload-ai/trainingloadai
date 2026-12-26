@@ -251,7 +251,7 @@ export default async function HikingCalorieCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="running_pace_calculator"
+        toolId="hiking_calorie_calculator"
         namespace="runningPaceCalculator.page.promo"
         variant="recording"
       />

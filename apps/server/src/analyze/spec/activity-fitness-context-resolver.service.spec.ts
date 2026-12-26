@@ -117,7 +117,7 @@ describe('ActivityFitnessContextResolverService', () => {
     ['insufficient', [{ metadata: { datasetQuality: { powerCoverage: 0 } } }]],
   ] as const)(
     'does not bootstrap CP from an activity whose measured power is %s',
-    async (_label, sources) => {
+    async (...[_label, sources]) => {
       const prisma = {
         activityPeakMetric: { findFirst: jest.fn(async () => null) },
         activitySource: { findMany: jest.fn(async () => sources) },
@@ -249,6 +249,9 @@ describe('ActivityFitnessContextResolverService', () => {
         timerTime: 3600,
         elapsedTime: 3600,
         eftp: 260,
+        ecp: null,
+        ewPrime: null,
+        epmax: null,
       },
       projector: new FitnessTimelineProjector(),
     });

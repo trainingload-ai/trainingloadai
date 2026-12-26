@@ -1,3 +1,4 @@
+import { TrackedLink } from "@/components/TrackedLink";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -89,13 +90,19 @@ export async function HomeOpenSourceSection({
             tag={t("cloud.tag")}
             description={t("cloud.description")}
           >
-            <Link
+            <TrackedLink
+              eventName="marketing_cta_clicked"
+              eventProperties={{
+                destination: "app",
+                location: "home",
+                href: appUrl,
+              }}
               href={appUrl}
               className={`${action} bg-foreground px-4 text-background hover:bg-foreground/90`}
             >
               {t("cloud.start")}
               <ArrowRight aria-hidden="true" className="size-3.5" />
-            </Link>
+            </TrackedLink>
           </DeploymentCard>
 
           <DeploymentCard
@@ -104,13 +111,16 @@ export async function HomeOpenSourceSection({
             tag={t("mac.tag")}
             description={t("mac.description")}
           >
-            <a
+            <TrackedLink
+              prefetch={false}
+              eventName="download_clicked"
+              eventProperties={{ destination: "macos", location: "home" }}
               href={withLocalePath(lang, "/download/macos")}
               className={secondaryAction}
             >
               <Download aria-hidden="true" className="size-3.5" />
               {t("mac.download")}
-            </a>
+            </TrackedLink>
             <Link
               href={withLocalePath(lang, "/releases#macos")}
               className={inlineLink}

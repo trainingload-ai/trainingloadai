@@ -308,7 +308,7 @@ describe('planSuitabilityAssessTool', () => {
       ],
       blueprint: {
         designSummary: 'Easy run plus strength',
-        sports: ['RUN', 'STRENGTH'],
+        sports: ['RUN' as const, 'STRENGTH' as const],
         weeklyTrainingDays: { min: 2, max: 3 },
         longestPlannedSessionMinutes: 40,
         durationPolicy: 'REQUIRED' as const,
@@ -352,8 +352,8 @@ describe('planSuitabilityAssessTool', () => {
       scenarios,
     });
     expect(result).toEqual({ ok: true });
-    expect(scenarios[0]?.recommended).toBe(true);
-    expect(scenarios[1]?.recommended).toBeUndefined();
+    expect(scenarios[0]).toHaveProperty('recommended', true);
+    expect(scenarios[1]).not.toHaveProperty('recommended');
   });
 
   it('requires coherent scenario packages instead of a one-field patch', async () => {
@@ -472,7 +472,7 @@ describe('planSuitabilityAssessTool', () => {
       assessmentId: expect.any(String),
     });
     expect(context.planSuitability?.latest).toMatchObject({
-      assessmentId: output.assessmentId,
+      assessmentId: 'assessmentId' in output ? output.assessmentId : undefined,
       status: 'READY',
       constraints: { maxDailyMinutes: 120, periodWeeks: 12 },
       weekTargets,

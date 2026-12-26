@@ -42,9 +42,8 @@ describe("PostHog client loader", () => {
   });
 
   it("loads the self-contained no-external bundle once with full collection and no replay", async () => {
-    const { capturePostHogEvent, capturePostHogException } = await import(
-      "@/lib/posthog-client"
-    );
+    const { capturePostHogEvent, capturePostHogException } =
+      await import("@/lib/posthog-client");
 
     capturePostHogEvent("$pageview", {
       app: "docs",
@@ -79,6 +78,9 @@ describe("PostHog client loader", () => {
         capture_pageleave: true,
         capture_pageview: false,
         cross_subdomain_cookie: true,
+        opt_out_capturing_persistence_type: "cookie",
+        enable_heatmaps: false,
+        capture_dead_clicks: false,
         disable_session_recording: true,
         person_profiles: "identified_only",
         respect_dnt: false,
@@ -103,7 +105,7 @@ describe("PostHog client loader", () => {
     });
   });
 
-  it("preserves attribution allowlist params while stripping secrets, hashes, and poisoned values", async () => {
+  it("preserves allowlisted channel dimensions while stripping secrets, hashes, and poisoned values", async () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://eu.i.posthog.com");
     const { capturePostHogEvent } = await import("@/lib/posthog-client");
 
@@ -119,13 +121,14 @@ describe("PostHog client loader", () => {
     expect(config.ui_host).toBe("https://eu.posthog.com");
 
     const sanitized = config.before_send({
+      event: "$exception",
       $set: {
         email: "user@example.com",
         note: "Bearer leak",
       },
       properties: {
         token: "phc_docs_test",
-        distinct_id: "anon-1",
+        distinct_id: "bb1f00e1-308d-42f0-a365-83b45bb0434c",
         access_token: "drop-me",
         $current_url:
           "https://www.trainingload.ai/en/tools?utm_source=google&utm_campaign=launch&ref=blog&gclid=g1&token=secret&code=abc&email=a@b.com&callbackURL=https://evil.test#top",
@@ -139,7 +142,8 @@ describe("PostHog client loader", () => {
             stacktrace: {
               frames: [
                 {
-                  filename: "https://www.trainingload.ai/_next/app.js?token=leak",
+                  filename:
+                    "https://www.trainingload.ai/_next/app.js?token=leak",
                 },
               ],
             },
@@ -158,25 +162,22 @@ describe("PostHog client loader", () => {
     expect(serialized).not.toContain("token=leak");
     expect(serialized).not.toContain("#top");
     expect(sanitized.properties.token).toBe("phc_docs_test");
-    expect(sanitized.properties.access_token).toBe("[REDACTED]");
-    expect(sanitized.properties.$current_url).toBe(
-      "https://www.trainingload.ai/en/tools?utm_source=google&utm_campaign=launch&ref=blog&gclid=g1",
-    );
-    expect(sanitized.properties.$initial_referrer).toBe(
-      "https://search.example/result?utm_medium=organic",
-    );
-    expect(sanitized.properties.$referrer).toBe("$direct");
-    expect(sanitized.$set).toEqual({
-      email: "[REDACTED]",
-      note: "Bearer [REDACTED]",
+    expect(sanitized.properties).toMatchObject({
+      utm_source: "google",
+      utm_campaign: "launch",
+      ref: "blog",
+      has_gclid: true,
     });
+    expect(sanitized.properties.$current_url).toBeUndefined();
+    expect(sanitized.properties.$initial_referrer).toBeUndefined();
+    expect(sanitized.properties.access_token).toBeUndefined();
+    expect(sanitized.$set).toBeUndefined();
   });
 
   it("does not load PostHog when the production token is absent", async () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
-    const { capturePostHogEvent, capturePostHogException } = await import(
-      "@/lib/posthog-client"
-    );
+    const { capturePostHogEvent, capturePostHogException } =
+      await import("@/lib/posthog-client");
 
     capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
     capturePostHogException(new Error("boom"));
@@ -190,9 +191,8 @@ describe("PostHog client loader", () => {
   it("does not load PostHog for self-host unless telemetry is explicit", async () => {
     vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "core-local");
     vi.stubEnv("NEXT_PUBLIC_TELEMETRY_ENABLED", "false");
-    const { capturePostHogEvent, capturePostHogException } = await import(
-      "@/lib/posthog-client"
-    );
+    const { capturePostHogEvent, capturePostHogException } =
+      await import("@/lib/posthog-client");
 
     capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
     capturePostHogException(new Error("boom"));
@@ -282,7 +282,7 @@ describe("PostHog client loader", () => {
     });
   });
 
-  it("redacts bare 3-segment JWTs, encoded emails/Bearer, preserves null/undefined frame URLs, and runs in linear time", async () => {
+  it("redacts bare 3-segment JWTs, encoded emails/Bearer, drops untrusted frame URLs, and runs in linear time", async () => {
     const { capturePostHogEvent } = await import("@/lib/posthog-client");
     capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
     await vi.waitFor(() => expect(mocks.init).toHaveBeenCalledOnce());
@@ -291,6 +291,7 @@ describe("PostHog client loader", () => {
     const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEyMyJ9.secret_sig_tail";
     const start = performance.now();
     const sanitized = config.before_send({
+      event: "$exception",
       properties: {
         token: "phc_docs_test",
         message: `jwt=${jwt} mail=runner%40example.com auth=Bearer%20secret_tok`,
@@ -314,15 +315,9 @@ describe("PostHog client loader", () => {
     });
     expect(performance.now() - start).toBeLessThan(50);
 
-    expect(sanitized.properties.message).toBe(
-      "jwt=[REDACTED_JWT] mail=[REDACTED_EMAIL] auth=Bearer [REDACTED]",
-    );
-    expect(sanitized.properties.$exception_list[0].value).toBe(
-      "bad [REDACTED_JWT]",
-    );
-    expect(sanitized.properties.$exception_list[0].stacktrace.frames[0]).toEqual({
-      filename: undefined,
-      abs_path: null,
-    });
+    expect(sanitized.properties.message).toBeUndefined();
+    expect(sanitized.properties.$exception_list).toEqual([
+      { type: "Error", value: "Error" },
+    ]);
   });
 });

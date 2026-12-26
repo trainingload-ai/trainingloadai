@@ -465,7 +465,7 @@ export default async function WattsPerKgCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="power_zones_calculator"
+        toolId="watts_per_kg_calculator"
         namespace="powerZonesCalculator.page.promo"
         variant="load"
       />

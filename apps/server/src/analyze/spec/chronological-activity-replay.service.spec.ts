@@ -339,7 +339,7 @@ function replayHarness(args?: {
     users,
     metrics,
     observations,
-    contexts,
+    contexts, resolved,
     leases,
     impacts,
     loadReadout,
@@ -876,8 +876,10 @@ describe('ChronologicalActivityReplayService', () => {
           at: args.activity.startTime,
         });
         return {
+          ...harness.resolved,
           calculationFingerprint: 'calculation-1',
           provenanceFingerprint: 'provenance-1',
+          resolutionVersion: 3,
           activityId: args.activity.id,
           activityStart: args.activity.startTime,
           activityEnd: args.activity.endTime,
@@ -1474,6 +1476,7 @@ describe('ChronologicalActivityReplayService', () => {
     const [eventName, payload] = emitSpy.mock.calls[0];
     expect(eventName).toBe(ACTIVITY_READY_EVENT);
     expect(payload).toBeInstanceOf(ActivityReadyEvent);
+    if (!(payload instanceof ActivityReadyEvent)) throw new Error('Expected a ready event');
     expect(payload.activityIds).toEqual(expect.arrayContaining([501, 502]));
     expect(payload.latestActivityStartTime).toEqual(
       new Date('2026-01-01T10:00:00.000Z'),

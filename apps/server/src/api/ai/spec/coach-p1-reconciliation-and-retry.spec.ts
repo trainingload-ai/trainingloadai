@@ -8,11 +8,8 @@ function createRetryAndReconcileHarness() {
   const messages = new Map<string, Record<string, any>>();
   const sessions = new Map<string, Record<string, any>>();
 
-  const prisma = {
+  const tables = {
     $executeRaw: jest.fn(async () => 0),
-    $transaction: jest.fn(async (fn: (tx: typeof prisma) => Promise<unknown>) =>
-      fn(prisma),
-    ),
     aiCoachSession: {
       upsert: jest.fn(async ({ where, create, update }: any) => {
         const key = `${where.userId_id.userId}:${where.userId_id.id}`;
@@ -175,8 +172,12 @@ function createRetryAndReconcileHarness() {
     },
   };
 
+  const prisma = {
+    ...tables,
+    $transaction: jest.fn(async (fn: (tx: typeof tables) => Promise<unknown>) => fn(tables)),
+  };
   const factScopes: jest.Mocked<CoachFactScopeValidator> = {
-    current: jest.fn(async () => []),
+    current: jest.fn(async (_userId: string, _timezone?: string, _excludeMemorySourceMessageId?: string) => []),
   };
   const store = new CoachRunStore(
     prisma as never,

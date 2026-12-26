@@ -566,7 +566,9 @@ export default async function TriathlonTrainingPlanPage({
         lang="en"
         namespace="triathlonTrainingPlan.page.promo"
         variant="plan"
-        appHref="https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&placement=final"
+        toolId="triathlon_training_plan"
+        destination="plan_create"
+        appHref="https://app.trainingload.ai/en/plans/create?source=triathlon-training-plan&sport=triathlon&from=docs-tool&tool=triathlon_training_plan&cta=tool_footer&placement=final"
       />
     </div>
   );

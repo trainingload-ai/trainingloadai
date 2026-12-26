@@ -2,7 +2,7 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { addCalendarDays } from '@shared/plan-calendar';
 import { CoachReviewContextService } from '@/review/coach-review-context.service';
 import { ReviewDigestContextService } from '@/review/review-digest-context.service';
@@ -238,7 +238,7 @@ describe('Committed schedule advice caches / PostgreSQL', () => {
           contextId: context.id,
           decisionType: 'PLAN_SCHEDULE',
           state: 'APPROVED',
-          payload: preview.decisionPayload,
+          payload: preview.decisionPayload as Prisma.InputJsonValue,
         },
       });
       return prisma.$transaction(

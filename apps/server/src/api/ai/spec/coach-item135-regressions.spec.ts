@@ -55,6 +55,8 @@ describe('Item 135 server regressions', () => {
       invocationKey: null,
       invocationAttemptId: null,
       invocationPayload: null,
+      invocationInputHash: null,
+      forwardData: null,
     });
 
     expect(receipt.undoUntil).toBeNull();

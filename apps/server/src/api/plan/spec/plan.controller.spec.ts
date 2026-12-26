@@ -140,7 +140,7 @@ describe('PlanController', () => {
       );
       const needsAttentionFromMissingAuth =
         scheduling.hasAuthorization === false;
-      const latest = result.jobs[0] as { state?: string } | undefined;
+      const latest = result.jobs.at(0) as { state?: string } | undefined;
       const interrupted =
         latest?.state === 'BLOCKED' || latest?.state === 'FAILED';
 

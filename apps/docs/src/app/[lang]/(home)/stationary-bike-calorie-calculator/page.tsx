@@ -479,7 +479,7 @@ export default async function StationaryBikeCalorieCalculatorPage({
 
       <CalculatorPromo
         lang="en"
-        toolId="power_zones_calculator"
+        toolId="stationary_bike_calorie_calculator"
         namespace="powerZonesCalculator.page.promo"
         variant="load"
       />

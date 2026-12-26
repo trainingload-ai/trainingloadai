@@ -11,9 +11,9 @@ describe('validateTodaySuggestionDraft', () => {
     summary:
       'An easy session fits the time available. Keep the session conversational and stop if pain appears.',
     recommendation: {
-      kind: 'TRAIN',
+      kind: 'TRAIN' as const,
       durationMinutes: 30,
-      intensity: 'EASY',
+      intensity: 'EASY' as const,
       details: ['Keep breathing relaxed.'],
     },
     confidence: 'MEDIUM',
@@ -382,7 +382,7 @@ describe('validateTodaySuggestionDraft', () => {
       expect(() =>
         validateTodaySuggestionDraftForProjection(valid, {
           ...projection,
-          userFeedback: { feedback, updatedAt: '2026-12-24T08:00:00.000Z' },
+          userFeedback: { feedback, recordedAt: '2026-12-24T08:00:00.000Z', quietUntil: null },
         }),
       ).toThrow('TODAY_SUGGESTION_OUTPUT_REJECTED_EXPLICIT_FEEDBACK');
     }

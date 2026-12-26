@@ -1,14 +1,20 @@
 import type { PostHog } from "posthog-js/dist/module.no-external.js";
 import {
+  browserConsent,
   isLocalAnalyticsHostname,
   redactAnalyticsText,
-  sanitizeAnalyticsUrl,
+  safeBrowserProperties,
 } from "@shared/product-analytics";
-import { isDocsTelemetryEnabled } from "./telemetry-config.mjs";
+import {
+  isDocsTelemetryEnabled,
+  isSelfHostedDocs,
+} from "./telemetry-config.mjs";
 
-export function resolvePostHogClientHosts(
-  rawHost?: string | null,
-): { apiHost: string; uiHost: string } {
+import { marketingEvents, marketingProperties } from "./marketing-properties";
+export function resolvePostHogClientHosts(rawHost?: string | null): {
+  apiHost: string;
+  uiHost: string;
+} {
   const trimmed = rawHost?.trim() || "https://us.i.posthog.com";
   if (trimmed.startsWith("/")) {
     const normalized = trimmed.replace(/\/+$/, "") || "/ph";
@@ -44,33 +50,10 @@ type QueuedDocsOp =
     };
 
 const MAX_PENDING_QUEUE_SIZE = 100;
-const SENSITIVE_KEY_PATTERN =
-  /(authorization|cookie|set[-_]?cookie|token|secret|password|passcode|api[-_]?key|apikey|credential|athlete[-_]?md|markdown|email)/i;
-const ATTRIBUTION_URL_KEYS = new Set([
-  "$current_url",
-  "$referrer",
-  "$initial_referrer",
-  "page_url",
-]);
-const STRICT_URL_KEYS = new Set([
-  "endpoint",
-  "route",
-  "url",
-  "filename",
-  "abs_path",
-]);
-const SAFE_INTERNAL_KEYS = new Set([
-  "$lib_rate_limit_remaining_tokens",
-  "distinct_id",
-  "$distinct_id",
-  "$session_id",
-  "$window_id",
-  "$device_id",
-]);
-
 let postHogClient: PostHog | null = null;
 let postHogClientPromise: Promise<PostHog | null> | null = null;
-const pendingQueue: QueuedDocsOp[] = [];
+let consent: ReturnType<typeof browserConsent> | undefined;
+const pendingQueue: { op: QueuedDocsOp; epoch: string }[] = [];
 
 function isLocalAnalyticsAllowed() {
   return (
@@ -107,13 +90,21 @@ function getLocalDevTestConfig(): { token: string; apiHost: string } | null {
   ).__TL_LOCAL_POSTHOG_TEST__;
   if (!cfg?.enabled) return null;
   if (typeof cfg.token !== "string" || !cfg.token) return null;
-  if (typeof cfg.apiHost !== "string" || !cfg.apiHost.startsWith("/")) {
+  if (
+    typeof cfg.apiHost !== "string" ||
+    !/^\/[a-zA-Z0-9_-]+$/.test(cfg.apiHost)
+  ) {
     return null;
   }
   return { token: cfg.token, apiHost: cfg.apiHost };
 }
 
 export function isPostHogEnabled() {
+  if (
+    isSelfHostedDocs() ||
+    process.env.NEXT_PUBLIC_TELEMETRY_ENABLED === "false"
+  )
+    return false;
   if (getLocalDevTestConfig()) {
     return isDocsTelemetryEnabled();
   }
@@ -122,6 +113,12 @@ export function isPostHogEnabled() {
     typeof window !== "undefined" &&
     isDocsTelemetryEnabled() &&
     !isLocalAnalyticsSuppressed() &&
+    (["www.trainingload.ai", "trainingload.ai"].includes(
+      window.location.hostname,
+    ) ||
+      (isLocalAnalyticsAllowed() &&
+        isLocalAnalyticsHostname(window.location.hostname) &&
+        process.env.NEXT_PUBLIC_POSTHOG_HOST === "/ph")) &&
     Boolean(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN)
   );
 }
@@ -133,98 +130,6 @@ function stripStrictUrlSearchAndHash(value: string): string {
 
 function redactDocsText(input: string): string {
   return redactAnalyticsText(input);
-}
-
-function sanitizeDocsValue(
-  value: unknown,
-  seen: WeakSet<object>,
-  depth: number,
-  activeProjectToken?: string,
-): unknown {
-  if (typeof value === "string") {
-    return redactDocsText(value);
-  }
-  if (typeof value === "bigint") {
-    return value.toString();
-  }
-  if (value === null || value === undefined || typeof value !== "object") {
-    return value;
-  }
-  if (seen.has(value)) return "[CIRCULAR]";
-  seen.add(value);
-  if (Array.isArray(value)) {
-    return value.map((item) =>
-      sanitizeDocsValue(item, seen, depth + 1, activeProjectToken),
-    );
-  }
-  const output: Record<string, unknown> = {};
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (
-      depth === 0 &&
-      key === "token" &&
-      typeof child === "string" &&
-      activeProjectToken &&
-      child === activeProjectToken
-    ) {
-      output[key] = child;
-    } else if (depth === 0 && SAFE_INTERNAL_KEYS.has(key)) {
-      output[key] = typeof child === "string" ? redactDocsText(child) : child;
-    } else if (SENSITIVE_KEY_PATTERN.test(key)) {
-      output[key] = "[REDACTED]";
-    } else if (ATTRIBUTION_URL_KEYS.has(key)) {
-      output[key] = sanitizeAnalyticsUrl(child);
-    } else if (STRICT_URL_KEYS.has(key)) {
-      output[key] =
-        child == null
-          ? child
-          : typeof child === "string"
-            ? redactDocsText(stripStrictUrlSearchAndHash(child))
-            : "[REDACTED]";
-    } else {
-      output[key] = sanitizeDocsValue(
-        child,
-        seen,
-        depth + 1,
-        activeProjectToken,
-      );
-    }
-  }
-  return output;
-}
-
-export function sanitizeDocsPostHogEvent<
-  T extends
-    | {
-        properties?: Record<string, unknown>;
-        $set?: Record<string, unknown>;
-        $set_once?: Record<string, unknown>;
-      }
-    | null,
->(event: T, activeProjectToken?: string): T {
-  if (!event) return event;
-  if (event.properties && typeof event.properties === "object") {
-    event.properties = sanitizeDocsValue(
-      event.properties,
-      new WeakSet<object>(),
-      0,
-      activeProjectToken,
-    ) as Record<string, unknown>;
-  }
-  if (event.$set && typeof event.$set === "object") {
-    event.$set = sanitizeDocsValue(
-      event.$set,
-      new WeakSet<object>(),
-      1,
-    ) as Record<string, unknown>;
-  }
-  if (event.$set_once && typeof event.$set_once === "object") {
-    event.$set_once = sanitizeDocsValue(
-      event.$set_once,
-      new WeakSet<object>(),
-      1,
-    ) as Record<string, unknown>;
-  }
-  return event;
 }
 
 function sanitizeDocsError(error: unknown): Error {
@@ -240,8 +145,9 @@ function sanitizeDocsError(error: unknown): Error {
   return new Error("Unexpected docs error");
 }
 
-function applyDocsOp(posthog: PostHog, op: QueuedDocsOp) {
+function applyDocsOp(posthog: PostHog, op: QueuedDocsOp, epoch?: string) {
   try {
+    if (!consent?.sync(posthog, epoch)) return;
     if (op.type === "capture") {
       posthog.capture(op.eventName, op.properties);
     } else {
@@ -256,7 +162,7 @@ function flushPendingQueue(posthog: PostHog) {
   if (pendingQueue.length === 0) return;
   const items = pendingQueue.splice(0, pendingQueue.length);
   for (const item of items) {
-    applyDocsOp(posthog, item);
+    applyDocsOp(posthog, item.op, item.epoch);
   }
 }
 
@@ -269,7 +175,8 @@ function loadPostHogClient(): Promise<PostHog | null> {
   if (postHogClientPromise) return postHogClientPromise;
 
   const localTest = getLocalDevTestConfig();
-  const token = localTest?.token ?? process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  const token =
+    localTest?.token ?? process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   const { apiHost, uiHost } = resolvePostHogClientHosts(
     localTest?.apiHost ?? process.env.NEXT_PUBLIC_POSTHOG_HOST,
   );
@@ -283,6 +190,8 @@ function loadPostHogClient(): Promise<PostHog | null> {
     .then(([{ default: posthog }]) => {
       if (!token) return null;
 
+      const boundary = (consent ??= browserConsent(token));
+      if (!boundary.canInitialize()) return null;
       posthog.init(token, {
         api_host: apiHost,
         ui_host: uiHost,
@@ -291,6 +200,10 @@ function loadPostHogClient(): Promise<PostHog | null> {
         capture_pageleave: true,
         autocapture: false,
         disable_session_recording: true,
+        advanced_disable_flags: true,
+        disable_external_dependency_loading: true,
+        capture_performance: false,
+        ip: false,
         disable_surveys: true,
         disable_web_experiments: true,
         advanced_disable_feature_flags: true,
@@ -300,11 +213,48 @@ function loadPostHogClient(): Promise<PostHog | null> {
           capture_console_errors: false,
         },
         person_profiles: "identified_only",
-        cross_subdomain_cookie: true,
+        cross_subdomain_cookie: boundary.shared,
+        opt_out_capturing_persistence_type: "cookie",
+        opt_out_persistence_by_default: true,
+        enable_heatmaps: false,
+        capture_dead_clicks: false,
         respect_dnt: false,
         ...(localTest ? { opt_out_useragent_filter: true } : {}),
-        before_send: (event) => sanitizeDocsPostHogEvent(event, token),
+        before_send: (event) => {
+          if (!event || !marketingEvents.has(event.event)) return null;
+          const raw = event.properties ?? {};
+          const properties = {
+            ...safeBrowserProperties(raw, "docs", token),
+            ...marketingProperties(raw),
+          };
+          if (
+            [
+              "distinct_id",
+              "$user_id",
+              "$distinct_id",
+              "$anon_distinct_id",
+            ].some((key) => Object.hasOwn(raw, key) && !properties[key])
+          )
+            return null;
+          return boundary.stamp(posthog, {
+            event: event.event,
+            uuid: event.uuid,
+            timestamp: event.timestamp,
+            properties,
+          });
+        },
       });
+      const retry = posthog._retryQueue;
+      if (retry)
+        retry.retriableRequest = boundary.guard(
+          retry.retriableRequest.bind(retry),
+          posthog,
+        );
+      if (posthog._send_request)
+        posthog._send_request = boundary.guard(
+          posthog._send_request.bind(posthog),
+          posthog,
+        );
 
       postHogClient = posthog;
       flushPendingQueue(posthog);
@@ -327,7 +277,12 @@ function enqueueDocsOp(op: QueuedDocsOp) {
   if (pendingQueue.length >= MAX_PENDING_QUEUE_SIZE) {
     pendingQueue.shift();
   }
-  pendingQueue.push(op);
+  const token =
+    getLocalDevTestConfig()?.token ??
+    process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  if (!token) return;
+  const epoch = (consent ??= browserConsent(token)).epoch();
+  if (epoch !== null) pendingQueue.push({ op, epoch });
   void loadPostHogClient();
 }
 
@@ -372,5 +327,6 @@ export function capturePostHogException(
 export function __resetDocsPostHogForTest() {
   postHogClient = null;
   postHogClientPromise = null;
+  consent = undefined;
   pendingQueue.length = 0;
 }

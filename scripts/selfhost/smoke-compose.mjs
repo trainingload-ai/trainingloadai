@@ -10,12 +10,13 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isolateComposeEnvironment } from "./compose-environment.mjs";
 import { evaluateComposeState, parseComposePs } from "./compose-state.mjs";
+import YAML from "yaml";
 
-export { evaluateComposeState, parseComposePs } from "./compose-state.mjs";
+export { evaluateComposeState, materializeReleaseDirectory, parseComposePs };
 
 const repositoryRoot = resolve(
   fileURLToPath(new URL("../..", import.meta.url)),
@@ -183,7 +184,7 @@ export async function cleanupSmokeResources({
   return cleanupErrors;
 }
 
-async function materializeReleaseDirectory(directory) {
+async function materializeReleaseDirectory(directory, { localImages = false } = {}) {
   await mkdir(resolve(directory, "docker/selfhost"), { recursive: true });
   for (const file of [
     ".env.example",
@@ -191,11 +192,23 @@ async function materializeReleaseDirectory(directory) {
     "compose.build.yml",
     "package.json",
   ]) {
-    await copyFile(resolve(repositoryRoot, file), resolve(directory, file));
+    if (localImages && file === "compose.yml") {
+      // The restored instance reuses images already exercised by the source
+      // stack. Random smoke tags only exist locally, including after uninstall.
+      const model = YAML.parseDocument(
+        await readFile(resolve(repositoryRoot, file), "utf8"),
+      );
+      for (const service of Object.keys(model.toJS().services)) {
+        model.setIn(["services", service, "pull_policy"], "never");
+      }
+      await writeFile(resolve(directory, file), String(model));
+    } else {
+      await copyFile(resolve(repositoryRoot, file), resolve(directory, file));
+    }
   }
 }
 
-async function writeEnvironmentFile(
+export async function writeEnvironmentFile(
   path,
   { dataRoot, images, packageVersion, projectName, publicOrigin, httpPort, secrets },
 ) {
@@ -215,6 +228,7 @@ async function writeEnvironmentFile(
       `SELF_HOST_CLIENT_IMAGE=${images.client}`,
       `SELF_HOST_VERSION=${packageVersion}`,
       "SELF_HOST_MODE=core-local",
+      "MAP_PROVIDER=none",
       "TELEMETRY_ENABLED=false",
       "",
     ].join("\n"),
@@ -222,7 +236,10 @@ async function writeEnvironmentFile(
   );
 }
 
-function composeArguments({ environmentFile, projectDirectory, projectName }) {
+export function composeArguments({ environmentFile, projectName, build = false }) {
+  // Compose stamps the working directory on each container. Management commands
+  // verify that label against the instance, even when building from source.
+  const projectDirectory = build ? repositoryRoot : dirname(environmentFile);
   return [
     "compose",
     "--project-name",
@@ -233,6 +250,7 @@ function composeArguments({ environmentFile, projectDirectory, projectName }) {
     environmentFile,
     "-f",
     resolve(projectDirectory, "compose.yml"),
+    ...(build ? ["-f", resolve(repositoryRoot, "compose.build.yml")] : []),
   ];
 }
 
@@ -502,27 +520,21 @@ async function main() {
       composeEnvironmentSources,
     );
 
-    const composeArgs = composeArguments({
-      environmentFile,
-      projectDirectory: repositoryRoot,
-      projectName,
-    });
-    if (options.mode === "source") {
-      composeArgs.push(
-        "-f",
-        resolve(repositoryRoot, "compose.build.yml"),
-      );
-    }
+    const project = { environmentFile, projectName };
+    const composeArgs = composeArguments(project);
     cleanupStacks.push({ composeArgs, dataRoot });
 
     runSelfHost(["init", "--directory", workspace]);
     run("docker", [...composeArgs, "config", "--quiet"]);
+    if (options.mode === "source") {
+      run("docker", [...composeArguments({ ...project, build: true }), "build"]);
+    }
     stackTouched = true;
     run("docker", [
       ...composeArgs,
       "up",
       "-d",
-      ...(options.mode === "source" ? ["--build"] : ["--pull", "never"]),
+      ...(options.mode === "prebuilt" ? ["--pull", "never"] : []),
     ]);
     await waitForReady(composeArgs, publicOrigin, options.timeoutSeconds);
 
@@ -606,7 +618,7 @@ async function main() {
     const restoreDataRoot = join(restoreDirectory, "data");
     const restoreEnvironmentFile = join(restoreDirectory, ".env.selfhost");
     await mkdir(restoreDirectory, { recursive: true });
-    await materializeReleaseDirectory(restoreDirectory);
+    await materializeReleaseDirectory(restoreDirectory, { localImages: true });
     await writeEnvironmentFile(restoreEnvironmentFile, {
       dataRoot: restoreDataRoot,
       images,
@@ -626,7 +638,6 @@ async function main() {
     runSelfHost(["init", "--directory", restoreDirectory]);
     const restoreComposeArgs = composeArguments({
       environmentFile: restoreEnvironmentFile,
-      projectDirectory: restoreDirectory,
       projectName: restoreProjectName,
     });
     cleanupStacks.push({

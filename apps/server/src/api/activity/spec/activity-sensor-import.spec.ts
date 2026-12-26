@@ -44,8 +44,9 @@ describe('Activity sensor import', () => {
         parquetPath: 'staged/test.parquet',
       }),
     );
-    const service = Object.assign(
-      Object.create(ActivityService.prototype) as ActivityService,
+    const service = Object.create(ActivityService.prototype) as ActivityService;
+    Object.assign(
+      service,
       {
         logger: new Logger('ActivitySensorImportTest'),
         userService: { getComposedUserProfile: jest.fn(async () => ({})) },

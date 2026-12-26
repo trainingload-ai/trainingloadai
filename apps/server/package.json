@@ -163,6 +163,10 @@
       "types": "./src/ai-data-consent/ai-data-consent.service.ts",
       "default": "./src/ai-data-consent/ai-data-consent.service.ts"
     },
+    "./analyze/activity-ready.events": {
+      "types": "./src/analyze/activity-ready.events.ts",
+      "default": "./src/analyze/activity-ready.events.ts"
+    },
     "./analyze/activity-recompute-job.writer": {
       "types": "./src/analyze/activity-recompute-job.writer.ts",
       "default": "./src/analyze/activity-recompute-job.writer.ts"
@@ -534,6 +538,10 @@
     "./importing/import-batch.service": {
       "types": "./src/importing/import-batch.service.ts",
       "default": "./src/importing/import-batch.service.ts"
+    },
+    "./importing/importing.events": {
+      "types": "./src/importing/importing.events.ts",
+      "default": "./src/importing/importing.events.ts"
     },
     "./importing/import-completion-presenter.port": {
       "types": "./src/importing/import-completion-presenter.port.ts",

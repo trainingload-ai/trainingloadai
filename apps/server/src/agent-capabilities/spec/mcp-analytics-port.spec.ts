@@ -60,9 +60,9 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
 
   it('reports MCP auth failures without exposing bearer tokens and carries requestId', async () => {
     const analytics: McpAnalyticsPort = {
-      trackInitialized: jest.fn(),
-      trackToolCalled: jest.fn(),
-      trackAuthFailed: jest.fn(),
+      trackInitialized: jest.fn<McpAnalyticsPort['trackInitialized']>(),
+      trackToolCalled: jest.fn<McpAnalyticsPort['trackToolCalled']>(),
+      trackAuthFailed: jest.fn<McpAnalyticsPort['trackAuthFailed']>(),
     };
     const bearer = {
       verifyRequestDetailed: jest.fn(async () => ({
@@ -115,14 +115,14 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
   it('reports tool executions asynchronously without blocking or including raw tool arguments', async () => {
     let releaseAnalytics!: () => void;
     const analytics: McpAnalyticsPort = {
-      trackInitialized: jest.fn(),
+      trackInitialized: jest.fn<McpAnalyticsPort['trackInitialized']>(),
       trackToolCalled: jest.fn(
         () =>
           new Promise<void>((resolve) => {
             releaseAnalytics = resolve;
           }),
       ),
-      trackAuthFailed: jest.fn(),
+      trackAuthFailed: jest.fn<McpAnalyticsPort['trackAuthFailed']>(),
     };
     const definition = {
       name: 'review_training',
@@ -222,9 +222,9 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
 
   it('reports initialize handshake metadata and propagates ALS x-request-id in McpServerService', async () => {
     const analytics: McpAnalyticsPort = {
-      trackInitialized: jest.fn(),
-      trackToolCalled: jest.fn(),
-      trackAuthFailed: jest.fn(),
+      trackInitialized: jest.fn<McpAnalyticsPort['trackInitialized']>(),
+      trackToolCalled: jest.fn<McpAnalyticsPort['trackToolCalled']>(),
+      trackAuthFailed: jest.fn<McpAnalyticsPort['trackAuthFailed']>(),
     };
     const service = new McpServerService(
       {} as never,
@@ -289,9 +289,9 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
 
   it('skips trackAuthFailed for initial unauthenticated discovery probes', async () => {
     const analytics: McpAnalyticsPort = {
-      trackInitialized: jest.fn(),
-      trackToolCalled: jest.fn(),
-      trackAuthFailed: jest.fn(),
+      trackInitialized: jest.fn<McpAnalyticsPort['trackInitialized']>(),
+      trackToolCalled: jest.fn<McpAnalyticsPort['trackToolCalled']>(),
+      trackAuthFailed: jest.fn<McpAnalyticsPort['trackAuthFailed']>(),
     };
     const bearer = {
       verifyRequestDetailed: jest.fn(async () => ({
@@ -333,9 +333,9 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
     process.env.NEXT_PUBLIC_APP_URL = 'https://app.trainingload.ai';
     try {
       const analytics: McpAnalyticsPort = {
-        trackInitialized: jest.fn(),
-        trackToolCalled: jest.fn(),
-        trackAuthFailed: jest.fn(),
+        trackInitialized: jest.fn<McpAnalyticsPort['trackInitialized']>(),
+        trackToolCalled: jest.fn<McpAnalyticsPort['trackToolCalled']>(),
+        trackAuthFailed: jest.fn<McpAnalyticsPort['trackAuthFailed']>(),
       };
       const bearer = {
         verifyRequestDetailed: jest.fn(async () => ({
@@ -449,9 +449,9 @@ describe('MCP_ANALYTICS_PORT & requestId propagation', () => {
 
   it('propagates requestId and emits trackToolCalled error analytics from auditSdkFailure', async () => {
     const analytics: McpAnalyticsPort = {
-      trackInitialized: jest.fn(),
-      trackToolCalled: jest.fn(),
-      trackAuthFailed: jest.fn(),
+      trackInitialized: jest.fn<McpAnalyticsPort['trackInitialized']>(),
+      trackToolCalled: jest.fn<McpAnalyticsPort['trackToolCalled']>(),
+      trackAuthFailed: jest.fn<McpAnalyticsPort['trackAuthFailed']>(),
     };
     const audit = {
       record: jest.fn(async () => undefined),

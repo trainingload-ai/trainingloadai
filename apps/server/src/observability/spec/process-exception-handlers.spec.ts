@@ -9,7 +9,7 @@ describe('installProcessExceptionHandlers', () => {
     const logger = { error: jest.fn(), warn: jest.fn(), log: jest.fn() };
     const flush = jest.fn(async () => undefined);
     const reporter: ServerErrorReporterPort = {
-      captureException: jest.fn(),
+      captureException: jest.fn<ServerErrorReporterPort['captureException']>(),
       flush,
     };
 
@@ -63,7 +63,7 @@ describe('installProcessExceptionHandlers', () => {
       log: jest.fn(),
     };
     const reporter: ServerErrorReporterPort = {
-      captureException: jest.fn(),
+      captureException: jest.fn<ServerErrorReporterPort['captureException']>(),
       flush: jest.fn(async () => undefined),
     };
     const exitSpy = jest

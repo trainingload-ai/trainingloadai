@@ -1,8 +1,12 @@
+import { loginAttribution } from "./request-path-header";
 import {
+  analyticsCampaign,
+  analyticsPath,
   isProductAnalyticsToolId,
   isToolCtaPlacement,
   PRODUCT_ANALYTICS_SCHEMA_VERSION,
   toGa4ToolName,
+  toolSourceContext,
 } from "@shared/product-analytics";
 import type { AnalyticsProperties } from "@/lib/analytics";
 
@@ -27,9 +31,11 @@ export type AppEntrySource =
 type SearchParamsReader = Pick<URLSearchParams, "get">;
 type SessionStorageLike = Pick<Storage, "getItem" | "setItem">;
 
-export type SignUpAttribution = {
+export type SignUpAttribution = ReturnType<typeof analyticsCampaign> & {
   cta_name?: "start_free";
-  source_context: "docs" | "other" | "tool_page";
+  source_context: "docs" | "other" | "tool_page" | "tool_result";
+  source_tool_id?: string;
+  cta_placement?: string;
   source_page: string;
   signup_source: AppEntrySource;
   tool_name?: string;
@@ -141,13 +147,35 @@ export function buildAppSessionStartedProperties({
   referrer: string;
   origin: string;
 }): AnalyticsProperties {
+  const callback =
+    searchParams.get("callbackURL") ?? searchParams.get("callbackUrl");
+  if (
+    !searchParams.get("from") &&
+    callback &&
+    (callback.startsWith("/") || callback.startsWith(origin + "/")) &&
+    !/^\/(?:[\/\\]|%2f|%5c)/i.test(callback)
+  ) {
+    try {
+      const nested = new URL(callback, origin);
+      if (nested.origin === origin) {
+        const allowed = loginAttribution(nested.searchParams);
+        const direct = searchParams;
+        searchParams = {
+          get: (key: string) => direct.get(key) || allowed.get(key),
+        };
+      }
+    } catch {
+      // Invalid callback URLs must not break authentication.
+    }
+  }
   const sourceToolId = searchParams.get("tool")?.trim();
   const ctaPlacement = searchParams.get("cta")?.trim();
 
   return {
     event_schema_version: PRODUCT_ANALYTICS_SCHEMA_VERSION,
-    landing_path: pathname,
+    landing_path: analyticsPath(pathname) ?? "/",
     auth_state: authenticated ? "authenticated" : "anonymous",
+    ...analyticsCampaign((key) => searchParams.get(key)),
     entry_source: resolveAppEntrySource({ searchParams, referrer, origin }),
     source_tool_id: isProductAnalyticsToolId(sourceToolId)
       ? sourceToolId
@@ -166,13 +194,19 @@ export function buildSignUpAttribution(
       : undefined;
 
   return {
+    ...analyticsCampaign((key) => appEntry[key]),
     signup_source: entrySource,
     source_page: String(appEntry.landing_path),
     source_context: sourceToolId
-      ? "tool_page"
+      ? toolSourceContext(appEntry.cta_placement)
       : entrySource === "docs"
         ? "docs"
         : "other",
+    source_tool_id: sourceToolId,
+    cta_placement:
+      typeof appEntry.cta_placement === "string"
+        ? appEntry.cta_placement
+        : undefined,
     tool_name: toGa4ToolName(sourceToolId),
     cta_name: sourceToolId ? "start_free" : undefined,
   };
@@ -193,11 +227,21 @@ export function rememberSignUpAttribution(
   }
 }
 
+export function clearSignUpAttribution() {
+  try {
+    window.sessionStorage.removeItem(APP_ENTRY_ATTRIBUTION_STORAGE_KEY);
+  } catch {
+    // Storage is optional.
+  }
+}
+
 export function readSignUpAttribution(
   storage?: Pick<Storage, "getItem">,
 ): SignUpAttribution | undefined {
   try {
-    const raw = storage?.getItem(APP_ENTRY_ATTRIBUTION_STORAGE_KEY);
+    const raw = (storage ?? window.sessionStorage).getItem(
+      APP_ENTRY_ATTRIBUTION_STORAGE_KEY,
+    );
     if (!raw) return undefined;
     const value = JSON.parse(raw) as Partial<SignUpAttribution>;
     if (

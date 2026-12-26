@@ -3,13 +3,13 @@ import { ActivityReadService } from '../activity-read.service';
 
 describe('ActivityReadService.dataCoverageSince', () => {
   it('excludes terminal FAILED and PARTIAL_FAILED activities, status=FAILED, stale orphan rows, and merged duplicates from processing and ready counts', async () => {
-    const activityGroupBy = jest.fn(async () => [
+    const activityGroupBy = jest.fn(async (_query: { where: { OR: { processingUpdatedAt: { gte: Date } }[] } }) => [
       {
         processingStatus: ActivityProcessingStatus.ANALYZING,
         _count: { _all: 1 },
       },
     ]);
-    const activityCount = jest.fn(async () => 5);
+    const activityCount = jest.fn(async (_query: { where: Record<string, unknown> }) => 5);
     const activityFindFirst = jest.fn(async () => ({
       startTime: new Date('2026-12-23T08:00:00.000Z'),
       readyAt: new Date('2026-12-23T08:05:00.000Z'),

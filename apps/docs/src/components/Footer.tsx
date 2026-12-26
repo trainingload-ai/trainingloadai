@@ -1,3 +1,4 @@
+import { TrackedLink } from "./TrackedLink";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -140,7 +141,9 @@ export async function Footer({ lang }: { lang: string }) {
           <p className="mt-5 text-sm leading-6 text-muted-foreground">
             {t("brandDescription")}
           </p>
-          <a
+          <TrackedLink
+            eventName="download_clicked"
+            eventProperties={{ destination: "ios", location: "footer" }}
             href={IOS_APP_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
@@ -159,7 +162,7 @@ export async function Footer({ lang }: { lang: string }) {
                 />
               </span>
             </span>
-          </a>
+          </TrackedLink>
           <div className="-ml-2.5 mt-4 flex items-center gap-1">
             {socialLinks.map(({ key, href, Icon }) => (
               <a

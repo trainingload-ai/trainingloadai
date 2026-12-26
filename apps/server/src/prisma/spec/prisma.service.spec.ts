@@ -97,6 +97,7 @@ describe('PrismaService structured event logging', () => {
 
     runWithRequestContext(
       {
+        startedAt: Date.now(),
         requestId: 'req-prisma-log-1',
         method: 'POST',
         route: '/plans/:id/confirm',

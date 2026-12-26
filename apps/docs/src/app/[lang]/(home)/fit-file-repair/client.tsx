@@ -136,6 +136,11 @@ export function FitFileRepairClient() {
     async (file: File, method: "drop" | "picker") => {
       setIsLoading(true);
       setError(null);
+      trackToolEvent("tool_started", "activity_file_converter", {
+        action: "fit_file_repair",
+        input_method: method,
+        input_origin: "user",
+      });
       const wasSample = inputOrigin === "example" && parsed != null;
       let mod: FitRepairModule | undefined;
       try {
@@ -152,15 +157,22 @@ export function FitFileRepairClient() {
           source_format: "fit",
           status: "repaired",
         });
+        trackToolEvent("tool_completed", "activity_file_converter", {
+          action: "fit_file_repair",
+          input_origin: "user",
+          output_format: "fit",
+        });
         announce(
           wasSample
             ? t("announcements.replacedSample", {
                 fileName: file.name,
-                records: nextResult.summary.repairedRecordCount.toLocaleString(),
+                records:
+                  nextResult.summary.repairedRecordCount.toLocaleString(),
               })
             : t("announcements.repairedFile", {
                 fileName: file.name,
-                records: nextResult.summary.repairedRecordCount.toLocaleString(),
+                records:
+                  nextResult.summary.repairedRecordCount.toLocaleString(),
                 rate: nextResult.summary.recoveryRatePct.toFixed(1),
               }),
         );
@@ -168,19 +180,32 @@ export function FitFileRepairClient() {
         setError(mapRepairError(err, mod));
         trackToolEvent("tool_failed", "activity_file_converter", {
           action: "fit_file_repair",
+          input_origin: "user",
           error_code: "parse_failed",
         });
       } finally {
         setIsLoading(false);
       }
     },
-    [announce, ensureRepairModule, inputOrigin, mapRepairError, options, parsed, t],
+    [
+      announce,
+      ensureRepairModule,
+      inputOrigin,
+      mapRepairError,
+      options,
+      parsed,
+      t,
+    ],
   );
 
   const handleLoadSample = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     let mod: FitRepairModule | undefined;
+    trackToolEvent("tool_started", "activity_file_converter", {
+      action: "fit_file_repair_sample",
+      input_origin: "example",
+    });
     try {
       mod = await ensureRepairModule();
       const sample = mod.createSampleCorruptFitFile();
@@ -193,7 +218,7 @@ export function FitFileRepairClient() {
       setInputOrigin("example");
       setParsed(nextParsed);
       setRepairedResult(nextResult);
-      trackToolEvent("tool_started", "activity_file_converter", {
+      trackToolEvent("tool_completed", "activity_file_converter", {
         action: "fit_file_repair_sample",
         input_origin: "example",
       });
@@ -204,6 +229,11 @@ export function FitFileRepairClient() {
       );
     } catch (err) {
       setError(mapRepairError(err, mod));
+      trackToolEvent("tool_failed", "activity_file_converter", {
+        action: "fit_file_repair_sample",
+        input_origin: "example",
+        error_code: "parse_failed",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -252,7 +282,10 @@ export function FitFileRepairClient() {
 
   const handleDownload = useCallback(() => {
     if (!repairedResult) return;
-    downloadBinaryFit(repairedResult.bytes, repairedResult.summary.outputFileName);
+    downloadBinaryFit(
+      repairedResult.bytes,
+      repairedResult.summary.outputFileName,
+    );
     trackToolEvent("tool_exported", "activity_file_converter", {
       action: "fit_file_repair_download",
       output_format: "fit",
@@ -431,7 +464,10 @@ export function FitFileRepairClient() {
 
           {error ? (
             <div role="alert" className={styles.alertBox}>
-              <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <AlertTriangle
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
               <span>{error}</span>
             </div>
           ) : null}
@@ -455,7 +491,10 @@ export function FitFileRepairClient() {
             </div>
 
             <div className={styles.optionsForm}>
-              <label htmlFor="opt-remove-timestamps" className={styles.choiceCard}>
+              <label
+                htmlFor="opt-remove-timestamps"
+                className={styles.choiceCard}
+              >
                 <input
                   id="opt-remove-timestamps"
                   type="checkbox"
@@ -473,7 +512,10 @@ export function FitFileRepairClient() {
                 </span>
               </label>
 
-              <label htmlFor="opt-remove-gps-spikes" className={styles.choiceCard}>
+              <label
+                htmlFor="opt-remove-gps-spikes"
+                className={styles.choiceCard}
+              >
                 <input
                   id="opt-remove-gps-spikes"
                   type="checkbox"
@@ -491,7 +533,10 @@ export function FitFileRepairClient() {
                 </span>
               </label>
 
-              <label htmlFor="opt-strip-sensor-spikes" className={styles.choiceCard}>
+              <label
+                htmlFor="opt-strip-sensor-spikes"
+                className={styles.choiceCard}
+              >
                 <input
                   id="opt-strip-sensor-spikes"
                   type="checkbox"
@@ -640,7 +685,8 @@ export function FitFileRepairClient() {
                     {summary.repairedRecordCount.toLocaleString()}
                   </span>
                   <span className={styles.heroMetricSub}>
-                    {t("summary.recoveryRate")}: {summary.recoveryRatePct.toFixed(1)}%
+                    {t("summary.recoveryRate")}:{" "}
+                    {summary.recoveryRatePct.toFixed(1)}%
                   </span>
                 </div>
                 <div className={styles.heroMetricCell}>
@@ -679,8 +725,12 @@ export function FitFileRepairClient() {
 
               <div className={styles.metricGrid}>
                 <div className={styles.metricCell}>
-                  <span className={styles.metricLabel}>{t("summary.sport")}</span>
-                  <span className={`${styles.metricValue} ${styles.sportValue}`}>
+                  <span className={styles.metricLabel}>
+                    {t("summary.sport")}
+                  </span>
+                  <span
+                    className={`${styles.metricValue} ${styles.sportValue}`}
+                  >
                     {summary.sport}
                   </span>
                 </div>
@@ -695,11 +745,16 @@ export function FitFileRepairClient() {
                 </div>
                 {summary.lapCount > 0 ? (
                   <div className={styles.metricCell}>
-                    <span className={styles.metricLabel}>{t("summary.laps")}</span>
-                    <span className={styles.metricValue}>{summary.lapCount}</span>
+                    <span className={styles.metricLabel}>
+                      {t("summary.laps")}
+                    </span>
+                    <span className={styles.metricValue}>
+                      {summary.lapCount}
+                    </span>
                   </div>
                 ) : null}
-                {summary.avgHeartRate != null && summary.maxHeartRate != null ? (
+                {summary.avgHeartRate != null &&
+                summary.maxHeartRate != null ? (
                   <div className={styles.metricCell}>
                     <span className={styles.metricLabel}>
                       {t("summary.avgMaxHr")}
@@ -732,7 +787,9 @@ export function FitFileRepairClient() {
             </div>
           ) : (
             <div className={styles.emptyState}>
-              <h2 className={styles.emptyStateTitle}>{t("summary.emptyTitle")}</h2>
+              <h2 className={styles.emptyStateTitle}>
+                {t("summary.emptyTitle")}
+              </h2>
               <p className={styles.emptyStateBody}>{t("summary.emptyBody")}</p>
             </div>
           )}

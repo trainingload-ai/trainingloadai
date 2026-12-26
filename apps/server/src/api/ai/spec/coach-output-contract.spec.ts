@@ -81,7 +81,7 @@ function setup(events: CoachUiStreamYield[]) {
     ),
   };
   const aiUsage = {
-    recordUsageEvent: jest.fn(async () => undefined),
+    recordUsageEvent: jest.fn(async (_event: { usage: { inputTokens: number; outputTokens: number; cachedInputTokens: number } }) => undefined),
     recordUsageEvents: jest.fn(async () => undefined),
   };
   const operation = (overrides: Record<string, unknown> = {}) => ({
@@ -167,7 +167,7 @@ function setup(events: CoachUiStreamYield[]) {
         }),
       },
     })),
-    checkpointStreamTerminal: jest.fn(async (handle: CoachRunHandle, _status?: CoachRunStatus) =>
+    checkpointStreamTerminal: jest.fn(async (handle: CoachRunHandle, _status?: CoachRunStatus, _legacy?: unknown, _options?: { factsChangedMessage?: string }) =>
       checkpoint(handle),
     ),
     checkpointStreamProgress: jest.fn(checkpoint),
@@ -190,7 +190,7 @@ function setup(events: CoachUiStreamYield[]) {
     resolve: jest.fn(),
   };
   const coachBranching = {
-    appendBranchMessage: jest.fn(async () => undefined),
+    appendBranchMessage: jest.fn(async (_input: { role: string }) => undefined),
     openBranch: jest.fn(async () => ({ branch: { id: 'branch-opened' } })),
   };
   const coachTurns = Object.assign(Object.create(CoachTurnOrchestrator.prototype), {
@@ -1622,7 +1622,7 @@ describe('AI coach client output contract through the controller', () => {
     ['AI_OPERATION_COMPLETION_PENDING', { operationId: 'active' }, false],
   ] as const)(
     'logs structured warn with readable copy when operations.begin rejects (%s)',
-    async (code, data, checkLease) => {
+    async (...[code, data, checkLease]) => {
       const { run, aiService, operations, coachRuns, logger, runSnapshots } =
         setup([]);
       operations.begin.mockRejectedValueOnce(aiOperationError(code, data));
@@ -1706,7 +1706,7 @@ describe('AI coach client output contract through the controller', () => {
       success,
     ]);
     const peekAdmission = jest
-      .fn()
+      .fn<() => Promise<{ allowed: true } | { allowed: false; code: 'AI_OPERATION_IN_PROGRESS'; data: { operationId: string } }>>()
       .mockResolvedValueOnce({
         allowed: false as const,
         code: 'AI_OPERATION_IN_PROGRESS' as const,

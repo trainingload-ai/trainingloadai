@@ -17,8 +17,10 @@ import {
   buildAppSessionStartedProperties,
   buildSignUpAttribution,
   claimAppSessionStart,
+  clearSignUpAttribution,
   rememberSignUpAttribution,
 } from "@/lib/app-entry-analytics";
+import { analyticsPath } from "@shared/product-analytics";
 import { isPublicDemoBrowser } from "@/public-demo/public-demo-runtime";
 
 type AppEntrySnapshot = {
@@ -72,35 +74,39 @@ export function AnalyticsProvider() {
   }, [pathname, searchParams, session?.user?.id, suppressAnalytics]);
 
   useEffect(() => {
-    if (suppressAnalytics || !pathname) return;
-    if (trackedPagePathRef.current === pathname) return;
-    trackedPagePathRef.current = pathname;
-
-    const searchKeys = Array.from(searchParams.keys()).sort();
-    trackPageView({
-      locale,
-      page_path: pathname,
-      page_search_keys: searchKeys.length > 0 ? searchKeys : undefined,
-    });
-  }, [locale, pathname, searchParams, suppressAnalytics]);
+    if (suppressAnalytics || isPending) return;
+    const userId = session?.user?.id ?? null;
+    if (identifiedUserIdRef.current && identifiedUserIdRef.current !== userId) {
+      resetAnalytics();
+      clearSignUpAttribution();
+    }
+    if (userId && identifiedUserIdRef.current !== userId)
+      identify(userId, { locale });
+    identifiedUserIdRef.current = userId;
+  }, [isPending, locale, session?.user?.id, suppressAnalytics]);
 
   useEffect(() => {
-    if (suppressAnalytics || isPending) return;
-
-    const userId = session?.user?.id;
-    if (userId) {
-      identify(userId, {
-        locale,
-      });
-      identifiedUserIdRef.current = userId;
+    if (
+      suppressAnalytics ||
+      isPending ||
+      !pathname ||
+      trackedPagePathRef.current === pathname
+    )
       return;
-    }
-
-    if (identifiedUserIdRef.current) {
-      resetAnalytics();
-      identifiedUserIdRef.current = null;
-    }
-  }, [isPending, locale, session?.user?.id, suppressAnalytics]);
+    trackedPagePathRef.current = pathname;
+    const page = analyticsPath(pathname) ?? "/";
+    const pageModule =
+      page
+        .split("/")
+        .filter(Boolean)
+        .filter((segment) => segment !== locale)[0] ?? "home";
+    trackPageView({
+      locale,
+      page_path: page,
+      module: pageModule,
+      auth_state: session?.user?.id ? "authenticated" : "anonymous",
+    });
+  }, [locale, pathname, isPending, suppressAnalytics, session?.user?.id]);
 
   useEffect(() => {
     if (

@@ -470,6 +470,7 @@ export default async function DynamicRunningTimesPage({
       </div>
 
       <CalculatorPromo
+        toolId={toolId}
         lang={lang}
         namespace="toolExperience.plans.promo"
         variant="fitness"
