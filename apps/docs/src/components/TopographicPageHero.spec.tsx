@@ -2,6 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import Link from "next/link";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TopographicPageHero, splitCjkTitleClauses } from "./TopographicPageHero";
@@ -211,12 +212,12 @@ describe("TopographicPageHero", () => {
           <nav aria-label="Breadcrumbs">
             <ol>
               <li>
-                <a href="/">Home</a>
+                <Link href="/">Home</Link>
               </li>
               <li>
-                <a href="/trust" aria-current="page">
+                <Link href="/trust" aria-current="page">
                   Trust &amp; Security
-                </a>
+                </Link>
               </li>
             </ol>
           </nav>

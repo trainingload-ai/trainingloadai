@@ -116,9 +116,10 @@ describe("/blog/whoop-vs-garmin English-only article contract", () => {
 
     expect(parsedVisibleFaqs).toHaveLength(5);
     expect(parsedVisibleFaqs).toEqual(en.blogWhoopVsGarmin.faq);
-    // Ensure currency $ in MDX body are escaped to prevent remark-math/KaTeX corruption,
-    // while JSON-LD FAQ copy stays clean with zero stray backslashes.
+    // Ensure currency $ and approximation ~ in MDX body are escaped to prevent remark-math/KaTeX
+    // and GFM single-tilde <del> strikethrough corruption, while JSON-LD FAQ copy stays clean.
     expect(body).not.toMatch(/(?<!\\)\$\d/);
+    expect(body).not.toMatch(/(?<!\\)~\S/);
     expect(JSON.stringify(en.blogWhoopVsGarmin.faq)).not.toContain("\\");
     expect(parsedVisibleFaqs.map((item) => item.question)).toEqual([
       "Is WHOOP or Garmin better for marathon and triathlon training?",

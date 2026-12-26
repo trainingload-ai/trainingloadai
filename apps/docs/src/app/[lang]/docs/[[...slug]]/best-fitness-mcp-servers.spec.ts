@@ -172,9 +172,10 @@ describe("/docs/guide/best-fitness-mcp-servers SEO, content & schema contract", 
     );
 
     expect(parsedVisibleFaqs).toEqual(frontmatter.faq);
-    // Ensure currency $ in MDX body are escaped to prevent remark-math/KaTeX corruption,
-    // while YAML frontmatter FAQ JSON-LD stays clean with zero stray backslashes.
+    // Ensure currency $ and approximation ~ in MDX body are escaped to prevent remark-math/KaTeX
+    // and GFM single-tilde <del> strikethrough corruption, while YAML frontmatter stays clean.
     expect(body).not.toMatch(/(?<!\\)\$\d/);
+    expect(body).not.toMatch(/(?<!\\)~\S/);
     expect(JSON.stringify(frontmatter.faq)).not.toContain("\\");
     expect(frontmatter.faq.map((item) => item.question)).toEqual([
       "What is the best free Garmin MCP server for Claude and ChatGPT?",
