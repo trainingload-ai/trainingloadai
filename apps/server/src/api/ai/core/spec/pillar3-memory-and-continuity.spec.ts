@@ -118,8 +118,8 @@ describe('Pillar 3 Batch A: Cold-start ACWR suppression & baseline guards', () =
     });
 
     expect(card.subtitle).toContain('基线建立中');
-    expect(card.body.snapshotVariant).toBe('readiness_strip');
-    expect(card.body.gauge).toBeUndefined();
+    expect(card.body).toHaveProperty('snapshotVariant', 'readiness_strip');
+    expect(card.body).not.toHaveProperty('gauge');
   });
 
   it('includes cold-start guard in athleteStateSkill and coach voice prompt', () => {

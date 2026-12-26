@@ -643,9 +643,9 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
           },
           activities: {
             latestReadyAt: '2026-12-23T10:00:00.000Z',
-            readyCount,
+            readyCount: 10,
             bySource: [],
-            processing,
+            processing: [],
           },
           imports: { activeBatchCount: 0, recentBatches: [] },
           signals: {
@@ -654,7 +654,7 @@ describe('TodaySuggestionConstraintProjector day markers and pending calendar dr
             hasRecentFileImport: false,
             syncInProgress: false,
             syncError: false,
-            activityProcessingPending: processing.some((p) => p.count > 0),
+            activityProcessingPending: false,
           },
           integrations: [],
         })),

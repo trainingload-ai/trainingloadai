@@ -24,7 +24,7 @@ import { skillActivateTool } from '../tools/skillActivate.tool';
 describe('coach skill capability composition', () => {
   it('keeps removed workflows out of every generated conversational prompt', () => {
     for (const skill of [null, ...listCoachSkillsForPrompt().map(({ name }) => getCoachSkillByName(name))]) {
-      const prompt = buildCoachSystemPrompt('zh', skill);
+      const prompt = buildCoachSystemPrompt('zh', skill && { ...skill, suggestedTools: skill.suggestedTools ?? [], activatedBy: 'user' });
       for (const removed of ['plan-day-review', 'plan-cycle-review', 'plan-start', 'SUPERSEDE', 'Saving and starting are separate']) {
         expect(prompt).not.toContain(removed);
       }
@@ -355,7 +355,7 @@ describe('coach skill capability composition', () => {
 
   it('never leaks hardcoded English "Confirm changes" or internal FitnessAssessmentCard component names in prompts, skills, or delivery rules', () => {
     for (const skill of [null, ...getCoachSkills()]) {
-      const prompt = buildCoachSystemPrompt('zh', skill);
+      const prompt = buildCoachSystemPrompt('zh', skill && { ...skill, suggestedTools: skill.suggestedTools ?? [], activatedBy: 'user' });
       expect(prompt).not.toContain('Confirm changes');
       expect(prompt).not.toContain('FitnessAssessmentCard');
     }

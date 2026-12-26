@@ -37,6 +37,7 @@ describe('planScheduleViewTool', () => {
     const result = await planScheduleViewTool.execute(ctx, {});
     expect(result.plan).toBeNull();
     const summarized = planScheduleViewTool.summarizeForModel!({
+      maxChars: 16000,
       ctx,
       input: {},
       output: result,

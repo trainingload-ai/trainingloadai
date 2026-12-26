@@ -158,6 +158,7 @@ function harness(draftOverrides: Partial<TodaySuggestionDraft> = {}) {
         projection,
       }: {
         projection: TodaySuggestionConstraintProjection;
+          onRunStarted: (runId: string, attemptId: string) => void;
       }) => {
         const scheduled = todaySuggestionScheduledWorkout(projection, {});
         const blockedByMarker = (projection.constraints ?? []).some((code) =>
@@ -855,7 +856,8 @@ describe('activity-first today suggestion regressions', () => {
             .flatMap((message) =>
               message.role === 'tool' ? message.content : [],
             )
-            .find((part) => part.toolName === 'coach_task_submit_result');
+            .filter((part) => part.type === 'tool-result')
+        .find((part) => part.toolName === 'coach_task_submit_result');
           expect(
             toolReply?.output.type === 'text'
               ? JSON.parse(toolReply.output.value)

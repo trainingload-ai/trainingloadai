@@ -43,9 +43,9 @@ describe('ask_user_question response boundary', () => {
 
   it('blocks another structured question after the athlete declined the set', async () => {
     const result = await askUserQuestionTool.validateInput?.(
-      {
+      Object.assign({} as AiToolContext, {
         questionResponse: { declinedAll: true, skippedQuestionIds: [] },
-      } as AiToolContext,
+      } satisfies Pick<AiToolContext, 'questionResponse'>),
       input,
     );
 

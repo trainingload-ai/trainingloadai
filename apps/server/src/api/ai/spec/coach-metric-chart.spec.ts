@@ -47,7 +47,8 @@ function setup(overrides?: Partial<TrainingAnalysisQuery>) {
     return buildActivityTrainingDataset({ query: request, timezone, activities, truncated: false });
   });
   const isGranted = jest.fn(async () => true);
-  const service = Object.assign(Object.create(AiService.prototype) as AiService, {
+  const service: AiService = Object.create(AiService.prototype);
+  Object.assign(service, {
     aiDataConsent: { isGranted }, prisma: { aiCoachMessage: { findFirst } },
     coachTools: { trainingAggregate },
   });

@@ -109,7 +109,7 @@ it('returns precise week-budget feedback before accepting the next four weeks an
   expect(await validateAiToolInput(presentCoachPlanDraftTool, ctx, request)).toEqual({ ok: true });
   const draft = await presentCoachPlanDraftTool.execute(ctx, request);
   expect(draft.workouts.map(w => [w.weekIndex, w.text])).toEqual(weeks.map(week => [week, week >= 5 && week <= 8 ? 'work 27m' : 'work 30m']));
-  expect(draft.qualityReport?.valid).toBe(true);
+  expect(draft).toHaveProperty('qualityReport.valid', true);
 });
 
 it('compares recovery against the preceding accepted window, and retains plan-wide disciplines until the final check', async () => {

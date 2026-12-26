@@ -1,5 +1,4 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import type { DailyHealthData } from '@shared/health-overview';
 import { readCoachHealthVisualization } from '../coach-health-visualization';
 import { buildCoachUiCardToolUseBlocks } from '../tool-loop-agent.runtime';
 import {
@@ -9,14 +8,14 @@ import {
 } from '../coach-history-messages';
 
 const observedAt = '2026-11-22T04:00:00.000Z';
-const source = (date: string, type: string, value: number, provider: string): DailyHealthData => ({
-  date, timezone: 'Asia/Shanghai', metrics: [{ type, value, provider, unit: 'ms' }],
+const source = (date: string, type: string, value: number, provider: string) => ({
+  date, timezone: 'Asia/Shanghai', sleepSummary: null, metrics: [{ type, value, provider, unit: 'ms' }],
 });
 const days = [
   source('2026-11-19', 'HRV_RMSSD_MS', 52, 'GARMIN'),
   source('2026-11-20', 'HRV_SDNN_MS', 35, 'APPLE_HEALTH'),
   source('2026-11-21', 'HRV_SDNN_MS', 39, 'APPLE_HEALTH'),
-  { date: '2026-11-22', timezone: 'Asia/Shanghai', metrics: [] },
+  { date: '2026-11-22', timezone: 'Asia/Shanghai', sleepSummary: null, metrics: [] },
 ];
 
 describe('coach health card and chart', () => {
