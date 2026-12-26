@@ -469,6 +469,8 @@ async function main() {
   console.log("[E2E] Checking E2E-REG-009 (700ms slow-network skeletons & zero unavailable flash)...");
   const rounds = opts.offline ? Number(process.env.DESKTOP_SLOW_ROUNDS ?? 1) : 1;
   assert.ok(Number.isInteger(rounds) && rounds >= 1 && rounds <= 20);
+  const delayMs = opts.offline ? Number(process.env.DESKTOP_SLOW_DELAY_MS ?? 700) : 700;
+  assert.ok(Number.isInteger(delayMs) && delayMs >= 700 && delayMs <= 4000);
   const cookies = await context.cookies();
   const slowNetwork = [];
   for (let round = 1; round <= rounds; round++) {
@@ -476,8 +478,11 @@ async function main() {
     await slowCtx.addCookies(cookies);
     await restrictNetwork(slowCtx);
     const slowPage = await slowCtx.newPage();
+    let routeName = "mcp";
+    const counters = () => ({ pageErrors: 0, consoleErrors: 0, telemetryRequests: 0 });
     const metrics = {
-      round, pageErrors: 0, consoleErrors: 0, hydrationErrors: 0,
+      paths: { mcp: counters(), settings: counters() },
+      delayMs, round, pageErrors: 0, consoleErrors: 0, hydrationErrors: 0,
       react418: { mcp: 0, settings: 0 }, consoleKinds: {}, telemetryRequests: 0,
     };
     const requestsBefore = summary.telemetryRequests ?? 0;
@@ -489,11 +494,13 @@ async function main() {
       if (/#418\b|hydration failed|hydration mismatch/i.test(message)) metrics.hydrationErrors++;
     };
     slowPage.on("pageerror", (e) => {
+      metrics.paths[routeName].pageErrors++;
       metrics.pageErrors++;
       markHydration(String(e));
     });
     slowPage.on("console", (event) => {
       if (event.type() === "error") {
+        metrics.paths[routeName].consoleErrors++;
         metrics.consoleErrors++;
         const kind = event.text().match(/\b[45]\d\d\b|ERR_[A-Z_]+/)?.[0] ?? "other";
         metrics.consoleKinds[kind] = (metrics.consoleKinds[kind] ?? 0) + 1;
@@ -501,7 +508,7 @@ async function main() {
       markHydration(event.text());
     });
     await slowPage.route("**/api/proxy/**", async (route) => {
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, delayMs));
       await route.continue();
     });
     await slowPage.goto(`${opts.baseUrl}/zh/settings/mcp`, { waitUntil: "domcontentloaded" });
@@ -511,13 +518,18 @@ async function main() {
     assert.equal(busySkeletonSeen, true, "Expected McpHubSkeleton while loading");
     assert.equal(mainTextDuringLoad.includes("外部 AI 连接未启用"), false, "Must not flash unavailable state while loading");
     await slowPage.waitForLoadState("networkidle");
+    if (opts.offline) await slowPage.getByTestId("mcp-endpoint-url").first().waitFor({ state: "visible" });
+    metrics.paths.mcp.telemetryRequests = (summary.telemetryRequests ?? 0) - requestsBefore;
+    routeName = "settings";
     await slowPage.goto(`${opts.baseUrl}/zh/settings`, { waitUntil: "domcontentloaded" });
     await slowPage.waitForTimeout(250);
     const entrySkeletonSeen = (await slowPage.getByTestId("mcp-settings-entry-skeleton").count()) > 0;
     assert.equal(entrySkeletonSeen, true, "Expected McpSettingsEntrySkeleton on /settings");
     await slowPage.waitForLoadState("networkidle");
+    if (opts.offline) await slowPage.locator('main a[href$="/settings/mcp"]').first().waitFor({ state: "visible" });
     await slowCtx.close();
     metrics.telemetryRequests = (summary.telemetryRequests ?? 0) - requestsBefore;
+    metrics.paths.settings.telemetryRequests = metrics.telemetryRequests - metrics.paths.mcp.telemetryRequests;
     console.log("SLOW_NETWORK_RESULT", JSON.stringify(metrics));
     slowNetwork.push(metrics);
   }
