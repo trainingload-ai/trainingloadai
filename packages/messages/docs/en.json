@@ -33119,6 +33119,7 @@
       }
     },
     "page": {
+      "breadcrumbAria": "Breadcrumbs",
       "heroBadge": "Trust & Security",
       "h1": "Trust, Privacy & Security at TrainingLoad.ai",
       "subtitle": "Your endurance and health data belongs to you. We build in the open so you can verify how your data is stored, synced, and shared with AI—or keep it 100% on your own machine.",

@@ -60,6 +60,11 @@
   text-align: center;
 }
 
+.breadcrumbWrap {
+  display: flex;
+  justify-content: center;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

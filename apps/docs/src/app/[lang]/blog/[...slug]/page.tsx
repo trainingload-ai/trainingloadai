@@ -589,7 +589,7 @@ export default async function BlogPostPage(props: {
       >
         <Link
           href={`${prefix}/blog`}
-          className={`${isCompactToolBlog ? "mb-4" : "mb-10"} inline-flex items-center font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground`}
+          className={`${isCompactToolBlog ? "mb-2" : "mb-6"} inline-flex min-h-11 items-center font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground`}
         >
           <ChevronLeft className="mr-1 size-4" />
           {t("backToBlog")}
@@ -597,10 +597,11 @@ export default async function BlogPostPage(props: {
 
         <header className={isCompactToolBlog ? "mb-4" : "mb-10"}>
           {!isCompactToolBlog &&
+            !isWhoopVsGarmin &&
             page.data.tags &&
             page.data.tags.length > 0 && (
-              <p className="mb-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
-                {page.data.tags.slice(0, 4).join("  /  ")}
+              <p className="mb-4 text-xs font-medium tracking-normal text-muted-foreground">
+                {page.data.tags.slice(0, 4).join(" / ")}
               </p>
             )}
 
@@ -651,11 +652,11 @@ export default async function BlogPostPage(props: {
         )}
 
         <div
-          className={isHrv ? "max-w-4xl" : `prose prose-lg prose-neutral mx-auto max-w-4xl dark:prose-invert
+          className={isHrv ? "max-w-4xl" : `blog-prose prose prose-lg prose-neutral mx-auto max-w-4xl dark:prose-invert
         prose-code:before:content-none prose-code:after:content-none
         prose-p:leading-8 prose-li:leading-8 prose-headings:scroll-mt-40 prose-headings:tracking-[-0.025em]
         prose-h2:mt-10 prose-h2:text-3xl prose-h2:font-bold prose-h2:leading-tight
-        prose-blockquote:border-emerald-600 prose-blockquote:text-xl prose-blockquote:font-medium prose-blockquote:not-italic dark:prose-blockquote:border-emerald-400
+        prose-blockquote:not-italic prose-blockquote:font-normal prose-blockquote:border-l-0
         [&_pre]:my-5 [&_pre]:overflow-x-auto [&_table]:w-full [&_table]:min-w-[42rem]`}
         >
           {isHrv ? (

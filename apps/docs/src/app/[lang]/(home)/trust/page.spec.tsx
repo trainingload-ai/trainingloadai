@@ -139,6 +139,16 @@ describe("/trust English-only page contract", () => {
     expect(html).toContain("<h1");
     expect(html).toContain("Trust, Privacy &amp; Security at TrainingLoad.ai");
     expect(html).toContain("data-shared-hero=\"topographic\"");
+    // Zero green-dot hero badge; standard accessible breadcrumb trail instead
+    expect(html).not.toContain('data-hero-badge="true"');
+    expect(html).toContain('aria-label="Breadcrumbs"');
+    expect(html).toContain('aria-current="page"');
+    // Closing CTA band has exactly one primary button while GitHub repo remains in #resources
+    const ctaBandSection = html.split('aria-labelledby="trust-cta"')[1] ?? "";
+    const ctaLinks = ctaBandSection.match(/<a\b/g) ?? [];
+    expect(ctaLinks).toHaveLength(1);
+    expect(ctaBandSection).toContain('href="/features/mcp"');
+    expect(html).toContain("https://github.com/trainingload-ai/trainingloadai");
     expect(html).toContain("AGPL-3.0");
     expect(html).toContain("https://api.trainingload.ai/mcp");
     expect(html).toContain("trainingloadai");

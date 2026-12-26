@@ -166,12 +166,16 @@ describe("/docs/guide/best-fitness-mcp-servers SEO, content & schema contract", 
     const faqSection = body.split("## Frequently Asked Questions")[1] ?? "";
     const parsedVisibleFaqs = [...faqSection.matchAll(/^### (.+)\n\n(.+)$/gm)].map(
       ([, question, answer]) => ({
-        question: question.trim(),
-        answer: answer.trim(),
+        question: question.trim().replace(/\\\$/g, "$"),
+        answer: answer.trim().replace(/\\\$/g, "$"),
       }),
     );
 
     expect(parsedVisibleFaqs).toEqual(frontmatter.faq);
+    // Ensure currency $ in MDX body are escaped to prevent remark-math/KaTeX corruption,
+    // while YAML frontmatter FAQ JSON-LD stays clean with zero stray backslashes.
+    expect(body).not.toMatch(/(?<!\\)\$\d/);
+    expect(JSON.stringify(frontmatter.faq)).not.toContain("\\");
     expect(frontmatter.faq.map((item) => item.question)).toEqual([
       "What is the best free Garmin MCP server for Claude and ChatGPT?",
       "Is it safe to connect Garmin or Apple Health to an MCP server?",

@@ -204,6 +204,37 @@ describe("TopographicPageHero", () => {
     expect(doc.querySelectorAll("h1")).toHaveLength(1);
   });
 
+  it("renders optional breadcrumb trail without a green-dot badge when breadcrumb is passed", () => {
+    const html = renderToStaticMarkup(
+      <TopographicPageHero
+        breadcrumb={
+          <nav aria-label="Breadcrumbs">
+            <ol>
+              <li>
+                <a href="/">Home</a>
+              </li>
+              <li>
+                <a href="/trust" aria-current="page">
+                  Trust &amp; Security
+                </a>
+              </li>
+            </ol>
+          </nav>
+        }
+        title="Trust, Privacy & Security"
+        subtitle="Open-source and auditable."
+      />,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const header = doc.querySelector('header[data-shared-hero="topographic"]');
+
+    expect(header?.querySelector('[data-hero-badge="true"]')).toBeNull();
+    expect(header?.querySelector('nav[aria-label="Breadcrumbs"]')).not.toBeNull();
+    expect(header?.querySelector('a[aria-current="page"]')?.textContent).toBe(
+      "Trust & Security",
+    );
+  });
+
   it("splits multi-clause CJK headings at punctuation boundaries while preserving exact H1 text", () => {
     expect(splitCjkTitleClauses("完赛时间预测")).toBeNull();
     expect(splitCjkTitleClauses("VDOT 计算器")).toBeNull();

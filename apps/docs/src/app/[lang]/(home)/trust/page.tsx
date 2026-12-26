@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  HardDrive,
+  LogOut,
+  ShieldCheck,
+} from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
@@ -22,11 +29,17 @@ import styles from "./trust.module.css";
 
 const TRUST_PATH = "/trust";
 const TRUST_OG_IMAGE = "/og/trust.png";
-const GITHUB_REPO_URL = "https://github.com/trainingload-ai/trainingloadai";
 const SITE_URL = (
   process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
 ).replace(/\/+$/, "");
 const PAGE_URL = `${SITE_URL}${TRUST_PATH}`;
+
+const COMMITMENT_ICONS: Record<string, typeof ShieldCheck> = {
+  "zero-ai-training": ShieldCheck,
+  "open-source-auditable": Code2,
+  "local-first-self-host": HardDrive,
+  "own-the-exit": LogOut,
+};
 
 type CommitmentItem = {
   id: string;
@@ -187,40 +200,68 @@ export default async function TrustPage({
       <JsonLd id="trust-structured-data" data={jsonLd} />
 
       <TopographicPageHero
-        badge={tPage("heroBadge")}
+        breadcrumb={
+          <nav
+            aria-label={tPage("breadcrumbAria")}
+            className={styles.breadcrumb}
+          >
+            <ol>
+              <li>
+                <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
+              </li>
+              <li>
+                <Link href={TRUST_PATH} aria-current="page">
+                  {tJsonLd("breadcrumb.current")}
+                </Link>
+              </li>
+            </ol>
+          </nav>
+        }
         title={h1}
         subtitle={tPage("subtitle")}
         expandLabel={tIntro("expand")}
         collapseLabel={tIntro("collapse")}
       />
 
-      <div className={styles.shell}>
-        <div className={styles.stack}>
-          <section
-            id="commitments"
-            aria-labelledby="trust-commitments"
-            className={styles.section}
-          >
+      <section
+        id="commitments"
+        aria-labelledby="trust-commitments"
+        className={`${styles.bandBase} ${styles.bandFirst}`}
+      >
+        <div className={styles.shell}>
+          <div className={styles.section}>
             <h2 id="trust-commitments" className={styles.sectionTitle}>
               {tPage("commitments.title")}
             </h2>
             <p className={styles.sectionLead}>{tPage("commitments.lead")}</p>
 
             <div className={styles.commitmentGrid}>
-              {commitments.map((item) => (
-                <article key={item.id} className={styles.surfaceCard}>
-                  <h3 className={styles.cardTitle}>{item.title}</h3>
-                  <p className={styles.cardBody}>{item.body}</p>
-                </article>
-              ))}
+              {commitments.map((item) => {
+                const Icon = COMMITMENT_ICONS[item.id] ?? ShieldCheck;
+                return (
+                  <article key={item.id} className={styles.surfaceCard}>
+                    <div className={styles.cardHeader}>
+                      <span className={styles.cardIcon} aria-hidden="true">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <h3 className={styles.cardTitle}>{item.title}</h3>
+                    </div>
+                    <p className={styles.cardBody}>{item.body}</p>
+                  </article>
+                );
+              })}
             </div>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <section
-            id="oauth-mcp"
-            aria-labelledby="trust-oauth"
-            className={styles.section}
-          >
+      <section
+        id="oauth-mcp"
+        aria-labelledby="trust-oauth"
+        className={styles.bandSurface}
+      >
+        <div className={styles.shell}>
+          <div className={styles.section}>
             <h2 id="trust-oauth" className={styles.sectionTitle}>
               {tPage("oauth.title")}
             </h2>
@@ -264,13 +305,17 @@ export default async function TrustPage({
                 </tbody>
               </table>
             </div>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <section
-            id="platform-boundaries"
-            aria-labelledby="trust-platforms"
-            className={styles.section}
-          >
+      <section
+        id="platform-boundaries"
+        aria-labelledby="trust-platforms"
+        className={styles.bandBase}
+      >
+        <div className={styles.shell}>
+          <div className={styles.section}>
             <h2 id="trust-platforms" className={styles.sectionTitle}>
               {tPage("platforms.title")}
             </h2>
@@ -313,13 +358,17 @@ export default async function TrustPage({
                 </tbody>
               </table>
             </div>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <section
-            id="deployment-spectrum"
-            aria-labelledby="trust-deployment"
-            className={styles.section}
-          >
+      <section
+        id="deployment-spectrum"
+        aria-labelledby="trust-deployment"
+        className={styles.bandSurface}
+      >
+        <div className={styles.shell}>
+          <div className={styles.section}>
             <h2 id="trust-deployment" className={styles.sectionTitle}>
               {tPage("deployment.title")}
             </h2>
@@ -364,73 +413,85 @@ export default async function TrustPage({
                 </tbody>
               </table>
             </div>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <section
-            id="resources"
-            aria-labelledby="trust-resources"
-            className={styles.section}
-          >
-            <h2 id="trust-resources" className={styles.sectionTitle}>
-              {tPage("resources.title")}
-            </h2>
-            <p className={styles.sectionLead}>{tPage("resources.lead")}</p>
+      <div className={styles.bandBase}>
+        <div className={styles.shell}>
+          <div className={styles.stack}>
+            <section
+              id="resources"
+              aria-labelledby="trust-resources"
+              className={styles.section}
+            >
+              <h2 id="trust-resources" className={styles.sectionTitle}>
+                {tPage("resources.title")}
+              </h2>
+              <p className={styles.sectionLead}>{tPage("resources.lead")}</p>
 
-            <div className={styles.resourceGrid}>
-              {resourceItems.map((item) =>
-                item.external ? (
-                  <a
-                    key={item.id}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.resourceCard}
-                  >
-                    <span className={styles.resourceHeader}>
-                      <span>{item.label}</span>
-                      <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
-                    </span>
-                    <p className={styles.resourceDesc}>{item.description}</p>
-                  </a>
-                ) : (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    className={styles.resourceCard}
-                  >
-                    <span className={styles.resourceHeader}>
-                      <span>{item.label}</span>
-                      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                    </span>
-                    <p className={styles.resourceDesc}>{item.description}</p>
-                  </Link>
-                ),
-              )}
-            </div>
-          </section>
+              <div className={styles.resourceGrid}>
+                {resourceItems.map((item) =>
+                  item.external ? (
+                    <a
+                      key={item.id}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.resourceCard}
+                    >
+                      <span className={styles.resourceHeader}>
+                        <span>{item.label}</span>
+                        <ArrowUpRight
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <p className={styles.resourceDesc}>{item.description}</p>
+                    </a>
+                  ) : (
+                    <Link
+                      key={item.id}
+                      href={item.href}
+                      className={styles.resourceCard}
+                    >
+                      <span className={styles.resourceHeader}>
+                        <span>{item.label}</span>
+                        <ArrowRight
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <p className={styles.resourceDesc}>{item.description}</p>
+                    </Link>
+                  ),
+                )}
+              </div>
+            </section>
 
-          <section
-            id="faq"
-            aria-labelledby="trust-faq"
-            className={styles.section}
-          >
-            <h2 id="trust-faq" className={styles.sectionTitle}>
-              {tPage("faq.title")}
-            </h2>
-            <div className={styles.faqGrid}>
-              {faqItems.map((item) => (
-                <details key={item.question} className={styles.faqItem}>
-                  <summary className={styles.faqSummary}>
-                    <span>{item.question}</span>
-                    <span aria-hidden="true" className={styles.faqToggleIcon}>
-                      +
-                    </span>
-                  </summary>
-                  <p className={styles.faqAnswer}>{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
+            <section
+              id="faq"
+              aria-labelledby="trust-faq"
+              className={styles.section}
+            >
+              <h2 id="trust-faq" className={styles.sectionTitle}>
+                {tPage("faq.title")}
+              </h2>
+              <div className={styles.faqGrid}>
+                {faqItems.map((item) => (
+                  <details key={item.question} className={styles.faqItem}>
+                    <summary className={styles.faqSummary}>
+                      <span>{item.question}</span>
+                      <span aria-hidden="true" className={styles.faqToggleIcon}>
+                        +
+                      </span>
+                    </summary>
+                    <p className={styles.faqAnswer}>{item.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
 
@@ -443,21 +504,10 @@ export default async function TrustPage({
             <p className={styles.ctaBody}>{tPage("cta.body")}</p>
           </div>
           <div className={styles.ctaActions}>
-            <div className={styles.ctaButtons}>
-              <Link href="/features/mcp" className={styles.ctaPrimary}>
-                <span>{tPage("cta.primaryButton")}</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-              <a
-                href={GITHUB_REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.ctaSecondary}
-              >
-                <span>{tPage("cta.secondaryButton")}</span>
-                <ArrowUpRight className="size-4" aria-hidden="true" />
-              </a>
-            </div>
+            <Link href="/features/mcp" className={styles.ctaPrimary}>
+              <span>{tPage("cta.primaryButton")}</span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
             <p className={styles.ctaNote}>{tPage("cta.note")}</p>
           </div>
         </div>

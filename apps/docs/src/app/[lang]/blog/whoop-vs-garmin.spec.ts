@@ -109,13 +109,17 @@ describe("/blog/whoop-vs-garmin English-only article contract", () => {
     const faqSection = body.split("## Frequently Asked Questions")[1] ?? "";
     const parsedVisibleFaqs = [...faqSection.matchAll(/^### (.+)\n\n(.+)$/gm)].map(
       ([, question, answer]) => ({
-        question: question.trim(),
-        answer: answer.trim(),
+        question: question.trim().replace(/\\\$/g, "$"),
+        answer: answer.trim().replace(/\\\$/g, "$"),
       }),
     );
 
     expect(parsedVisibleFaqs).toHaveLength(5);
     expect(parsedVisibleFaqs).toEqual(en.blogWhoopVsGarmin.faq);
+    // Ensure currency $ in MDX body are escaped to prevent remark-math/KaTeX corruption,
+    // while JSON-LD FAQ copy stays clean with zero stray backslashes.
+    expect(body).not.toMatch(/(?<!\\)\$\d/);
+    expect(JSON.stringify(en.blogWhoopVsGarmin.faq)).not.toContain("\\");
     expect(parsedVisibleFaqs.map((item) => item.question)).toEqual([
       "Is WHOOP or Garmin better for marathon and triathlon training?",
       "Is Garmin HRV as accurate as WHOOP for recovery tracking?",

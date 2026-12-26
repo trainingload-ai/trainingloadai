@@ -1430,10 +1430,6 @@
           "line": 260
         },
         {
-          "file": "apps/docs/src/app/[lang]/(home)/trust/page.tsx",
-          "line": 25
-        },
-        {
           "file": "apps/docs/src/components/Footer.tsx",
           "line": 15
         },
@@ -4233,7 +4229,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/trust/page.tsx",
-          "line": 27
+          "line": 33
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
