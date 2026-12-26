@@ -51,3 +51,6 @@
 | `BUG-OBS-006` | 2026-12-26 | 官网工具 | High | 步行热量等工具复用跑步或功率 ID，部分页脚缺少工具来源，跑步页自身与推广组件重复计浏览 | 按实际工具绑定 ID 与渠道，跑步推广不再重复计入浏览 | walking-calorie-calculator/client.interaction.spec.tsx、analytics.spec.ts | E2E-REG-028 真实构建页脚与结果链接，单次浏览 | Fixed |
 | `BUG-OBS-007` | 2026-12-26 | 登录回跳 | Medium | 首页经登录跳转丢失已允许的 FIT 渠道字段 | 重定向、首次会话及注册共用已审核的渠道枚举 | app-entry-analytics.test.ts | E2E-REG-029 真实应用回跳与合成身份 | Fixed |
 | `BUG-QA-001` | 2026-12-26 | Client 运动状态历史 | Medium | 固定数据以 12 月 13 日为今天，用例却和墙上时间比较。11 月 1 日超过 55 天后实际请求范围变为 90 天。 | 将用例时钟固定到样例当天，结束恢复，保留 60 天请求和 30 天历史切片断言 | `PmcMetricHistoryPanel.test.tsx` | `AD06` | Fixed |
+| BUG-SELFHOST-001 | 2026-12-26 | Compose 冒烟首次启动 | High | core-local 继承联网地图默认值，API 拒绝启动并报 SELF_HOST_CONFIG_INVALID | smoke-compose.mjs 为临时实例显式生成 MAP_PROVIDER=none | smoke-compose.test.mjs 校验生成环境 | E2E-REG-033 初次健康检查与迁移 | Fixed |
+| BUG-SELFHOST-002 | 2026-12-26 | Compose 冒烟备份 | High | 运行容器标记了源码目录，管理命令核对临时实例归属时报 SELF_HOST_PROJECT_NAME_CONFLICT | smoke-compose.mjs 只在构建阶段使用源码目录，运行与恢复均以各自实例为项目目录 | smoke-compose.test.mjs 校验构建与两个运行目录 | E2E-REG-034 备份与异目录恢复 | Fixed |
+| BUG-SELFHOST-003 | 2026-12-26 | Compose 冒烟恢复后再次启动 | Medium | 安全卸载后冷启动尝试拉取仅本地存在的临时标签，报 SELF_HOST_IMAGE_PULL_FAILED | smoke-compose.mjs 仅在临时恢复副本中指定 pull_policy=never，沿用已验证镜像 | smoke-compose.test.mjs 校验恢复副本全部服务 | E2E-REG-035 卸载与保留数据的冷启动 | Fixed |

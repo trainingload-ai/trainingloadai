@@ -1460,63 +1460,70 @@
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 135,
+      "line": 136,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "removeWorkspace = (path, options) => rm(path, options),"
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 187,
+      "line": 188,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await mkdir(resolve(directory, \"docker/selfhost\"), { recursive: true });"
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 194,
+      "line": 204,
+      "owner": "scripts",
+      "classification": "runtime-write",
+      "expression": "await writeFile(resolve(directory, file), String(model));"
+    },
+    {
+      "file": "scripts/selfhost/smoke-compose.mjs",
+      "line": 206,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await copyFile(resolve(repositoryRoot, file), resolve(directory, file));"
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 202,
+      "line": 215,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await writeFile("
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 405,
+      "line": 423,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "`const fs=require('node:fs');fs.mkdirSync('/data/uploads/selfhost-restore-smoke',{recursive:true});fs.writeFileSync('/data/uploads/selfhost-restore-smoke/fixture.txt',Buffer.from(${JSON.stringify(encodedFile)},'base64'),{mode:0o600});`,"
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 429,
+      "line": 447,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "\"process.stdout.write(require('node:fs').readFileSync('/data/uploads/selfhost-restore-smoke/fixture.txt','utf8'));\","
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 461,
+      "line": 479,
       "owner": "scripts",
       "classification": "ephemeral",
       "expression": "const workspace = await mkdtemp("
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 462,
+      "line": 480,
       "owner": "scripts",
       "classification": "ephemeral",
       "expression": "join(tmpdir(), \"trainingload-selfhost-smoke-\"),"
     },
     {
       "file": "scripts/selfhost/smoke-compose.mjs",
-      "line": 608,
+      "line": 620,
       "owner": "scripts",
       "classification": "runtime-write",
       "expression": "await mkdir(restoreDirectory, { recursive: true });"

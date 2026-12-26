@@ -78,3 +78,23 @@ done
 ```
 
 每个页面的 `pageErrors`、`react418` 及 `telemetryRequests` 应为零。检查每轮输出，两个批次都应完成 14 项回归和 23 个 MCP 工具调用。
+
+### Docker Self-host 冒烟回归 E2E-REG-033 至 035
+
+在使用独立临时目录的本地 Docker 环境运行。先确认测试端口空闲，不提供业务实例的环境文件或数据卷。
+
+```sh
+node --test scripts/selfhost/smoke-compose.test.mjs
+pnpm selfhost:compose-smoke --mode=source --http-port=37706
+```
+
+- E2E-REG-033 验证 core-local 关闭地图与遥测，首次启动迁移、API 和页面可用。
+- E2E-REG-034 验证运行容器归属于临时实例目录，备份后可以恢复至另一个空实例，业务记录和上传文件均保留。
+- E2E-REG-035 验证安全卸载后，使用本地已有镜像重新启动恢复实例，数据仍可读。临时恢复目录的拉取策略只用于冒烟测试。
+
+仅当脚本输出 PASS 且退出码为零时通过。镜像构建失败时，可以用已在本地准备好的同版本镜像复测后三步，单独记录构建缺口。
+
+```sh
+pnpm selfhost:compose-smoke --mode=prebuilt --http-port=37706 \
+  --migrate-image="$MIGRATE_IMAGE" --server-image="$SERVER_IMAGE" --client-image="$CLIENT_IMAGE"
+```

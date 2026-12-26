@@ -1134,7 +1134,7 @@
       "references": [
         {
           "file": "scripts/selfhost/smoke-compose.mjs",
-          "line": 474
+          "line": 492
         }
       ],
       "capability": "web-asset-or-tooling",
