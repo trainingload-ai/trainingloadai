@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { mapFitnessMetricEffectiveRows } from "./user-profile-metric-model";
+import {
+  getDefaultMetricEffectiveDate,
+  mapFitnessMetricEffectiveRows,
+} from "./user-profile-metric-model";
+
+describe("getDefaultMetricEffectiveDate", () => {
+  it("defaults new manual baselines to today instead of 1970-01-01", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    expect(getDefaultMetricEffectiveDate(false)).toBe(today);
+    expect(getDefaultMetricEffectiveDate(true)).toBe(today);
+    expect(getDefaultMetricEffectiveDate(false)).not.toBe("1970-01-01");
+  });
+});
 
 describe("mapFitnessMetricEffectiveRows", () => {
   it("prefers the server calendar date over the UTC timestamp date", () => {

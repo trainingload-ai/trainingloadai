@@ -16,6 +16,8 @@ export type FitnessMetricValidationResult =
   | { valid: true }
   | { valid: false; reason: string };
 
+export const AUTO_MAX_HR_CEILING = 210;
+
 export type FitnessMetricValidationOptions = {
   /** 自动推算需要必要参照；手动/外部实测允许独立建档。 */
   requireReferenceMetrics?: boolean;
@@ -59,6 +61,14 @@ export function validateFitnessMetricCandidate(
     value < 1.8
   ) {
     return invalid('auto_running_cs_below_minimum:1.8');
+  }
+  if (
+    type === UserFitnessMetricType.MAX_HR &&
+    (candidate.source === MetricSource.AUTO ||
+      candidate.source === MetricSource.ESTIMATED) &&
+    value > AUTO_MAX_HR_CEILING
+  ) {
+    return invalid(`auto_max_hr_above_maximum:${AUTO_MAX_HR_CEILING}`);
   }
 
   const maxHr = positive(context[UserFitnessMetricType.MAX_HR]);

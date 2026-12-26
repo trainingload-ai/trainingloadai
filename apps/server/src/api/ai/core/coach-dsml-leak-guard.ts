@@ -39,6 +39,9 @@ export const COACH_DSML_LEAK_FALLBACK_DEFAULT_EN =
 export const COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION =
   '\n\nCRITICAL FORMAT CORRECTION: Your previous draft emitted raw internal XML/DSML tool-call markup as plain text, which was blocked and discarded. Never output raw tool-call tags, angle-bracket pipe markers, or pseudo-XML invoke/parameter blocks in visible text. If you still need to run a tool, invoke it strictly through the native structured function-calling interface; otherwise reply directly to the athlete in clean natural language.';
 
+export const COACH_DSML_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION =
+  '\n\nCRITICAL FORMAT CORRECTION: Your previous draft emitted raw internal XML/DSML tool-call markup as plain text, which was blocked and discarded. Never output raw tool-call tags, angle-bracket pipe markers, or pseudo-XML invoke/parameter blocks in visible text. Tool calls are disabled for this final response—reply directly to the athlete in clean natural language summarizing the completed or staged changes.';
+
 const DEFAULT_LOGGER = new Logger('CoachDsmlLeakGuard');
 
 export function resolveCoachDsmlLeakFallbackCopy(args: {

@@ -125,6 +125,43 @@ export function buildCoachFailureReceipt(args: {
       }
 
       if (
+        toolName === 'plan_calendar_edit' ||
+        toolName === 'plan.calendar_edit'
+      ) {
+        const effective =
+          result.truncated === true && isRecord(result.summary)
+            ? result.summary
+            : result;
+        const requestedAction = compact(effective.requestedAction, 40);
+        const changesCount =
+          typeof effective.changes === 'number'
+            ? effective.changes
+            : Array.isArray(effective.edits)
+              ? effective.edits.length
+              : 0;
+        if (
+          !effective.error &&
+          effective.stage === 'READY' &&
+          requestedAction !== 'READ' &&
+          changesCount > 0
+        ) {
+          const entry = {
+            type: 'calendar_draft_ready',
+            summary: `Staged ${changesCount} calendar workout change(s) in a READY draft awaiting confirmation in the confirmation bar.`,
+          };
+          const existingIdx = completedChanges.findIndex(
+            (item) => item.type === 'calendar_draft_ready',
+          );
+          if (existingIdx >= 0) {
+            completedChanges[existingIdx] = entry;
+          } else {
+            completedChanges.push(entry);
+          }
+        }
+        continue;
+      }
+
+      if (
         toolName.startsWith('mutation_') &&
         result.kind === 'mutation_applied' &&
         result.ok === true

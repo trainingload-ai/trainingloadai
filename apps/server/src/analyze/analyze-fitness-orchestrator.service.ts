@@ -28,7 +28,11 @@ import {
   permitsMeasuredPowerFitness,
   resolveMeasuredPowerEvidence,
 } from '@/training-load/measured-power-evidence';
-import { validateFitnessMetricCandidate } from '@/api/user/fitness-metric-validator';
+import {
+  AUTO_MAX_HR_CEILING,
+  validateFitnessMetricCandidate,
+} from '@/api/user/fitness-metric-validator';
+import { FITNESS_TIMELINE_WINDOWS_DAYS } from '@/algorithm/fitness-timeline';
 import { powerModelOriginPayload } from '@/api/user/power-metric-evidence';
 import {
   selectLthrEstimate,
@@ -632,7 +636,7 @@ export class AnalyzeFitnessOrchestratorService {
     }
 
     const HR_MIN = 80;
-    const HR_MAX = 240;
+    const HR_MAX = AUTO_MAX_HR_CEILING;
 
     const valueWhere = {
       gt: 0,
@@ -647,48 +651,87 @@ export class AnalyzeFitnessOrchestratorService {
       PrismaSportType.UNKNOWN,
     );
     const previous = current?.value != null ? Math.round(current.value) : 0;
-    const requiredWindowSeconds = previous ? 1 : 5;
+    // Always require at least a 5-second sustained peak within a 24-month
+    // rolling window so 1-second optical spikes and old peaks never lock MAX_HR.
+    const requiredWindowSeconds = 5;
+    const rollingWindowStart = dayjs(calculationDate)
+      .subtract(FITNESS_TIMELINE_WINDOWS_DAYS.MAX_HR_ROLLING, 'day')
+      .startOf('day')
+      .toDate();
+    const isPlausiblePeak = (
+      peakValue: number | null | undefined,
+      avgHr: number | null | undefined,
+    ) => {
+      if (peakValue == null || !Number.isFinite(Number(peakValue))) return false;
+      const v = Number(peakValue);
+      if (v < HR_MIN || v > HR_MAX) return false;
+      if (
+        typeof avgHr === 'number' &&
+        Number.isFinite(avgHr) &&
+        avgHr > 0 &&
+        v - avgHr > 70 &&
+        v / avgHr > 1.55
+      ) {
+        return false;
+      }
+      return true;
+    };
 
-    let peak = await this.prisma.activityPeakMetric.findFirst({
+    const primaryPeaks = await this.prisma.activityPeakMetric.findMany({
       where: {
         type: PeakType.hr,
         scaleType: ScaleType.TIME,
         scaleValue: requiredWindowSeconds,
         value: valueWhere,
         activity: readyOrScopedActivityWhere(
-          { userId },
+          { userId, startTime: { gte: rollingWindowStart, lte: calculationDate } },
           scope.includeActivityIds,
         ),
       },
       orderBy: { value: 'desc' },
+      take: 10,
       select: {
         activityId: true,
         scaleValue: true,
         value: true,
-        activity: { select: { hashId: true, startTime: true } },
+        activity: {
+          select: { hashId: true, startTime: true, avgHeartRate: true },
+        },
       },
     });
+    let peak = primaryPeaks.find((row) =>
+      isPlausiblePeak(row.value, row.activity?.avgHeartRate),
+    );
 
-    // 历史数据可能没有 1s 窗口；已有基准时保留原来的兼容回退。
     if (!peak && previous) {
-      peak = await this.prisma.activityPeakMetric.findFirst({
+      const fallbackPeaks = await this.prisma.activityPeakMetric.findMany({
         where: {
           type: PeakType.hr,
           scaleType: ScaleType.TIME,
+          scaleValue: { gte: requiredWindowSeconds },
           value: valueWhere,
           activity: readyOrScopedActivityWhere(
-            { userId },
+            {
+              userId,
+              startTime: { gte: rollingWindowStart, lte: calculationDate },
+            },
             scope.includeActivityIds,
           ),
         },
         orderBy: { value: 'desc' },
+        take: 10,
         select: {
           activityId: true,
           scaleValue: true,
           value: true,
-          activity: { select: { hashId: true, startTime: true } },
+          activity: {
+            select: { hashId: true, startTime: true, avgHeartRate: true },
+          },
         },
       });
+      peak = fallbackPeaks.find((row) =>
+        isPlausiblePeak(row.value, row.activity?.avgHeartRate),
+      );
     }
 
     if (peak?.value == null || !Number.isFinite(Number(peak.value))) {

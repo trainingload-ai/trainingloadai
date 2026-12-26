@@ -165,6 +165,7 @@ export type CalendarWorkingDraft = {
     target?: import("./plan-quality").PlanRepairTarget;
   }>;
   warnings?: CalendarDraftWarning[];
+  warningsOmittedCount?: number;
   loadPreview?: CalendarDraftLoadPreview;
   receipt?: CalendarAdjustmentReceipt;
   updatedAt: string;

@@ -86,6 +86,7 @@ import {
 import { emitPmcInvalidate } from '@/training-load/events/pmc.events';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
 import {
+  AUTO_MAX_HR_CEILING,
   type FitnessMetricValidationContext,
   validateFitnessMetricCandidate,
 } from './fitness-metric-validator';
@@ -211,6 +212,7 @@ const PROFILE_METRIC_SELECT = {
   value: true,
   value2: true,
   recordedAt: true,
+  createdAt: true,
 } as const;
 
 @Injectable()
@@ -1737,7 +1739,15 @@ export class UserService {
                   value: { lt: 1.8 },
                 },
               }
-            : {}),
+            : type === UserFitnessMetricType.MAX_HR
+              ? {
+                  NOT: {
+                    type: UserFitnessMetricType.MAX_HR,
+                    source: MetricSource.AUTO,
+                    value: { gt: AUTO_MAX_HR_CEILING },
+                  },
+                }
+              : {}),
           ...(at ? { recordedAt: { lte: at } } : {}),
         }),
         orderBy: { recordedAt: 'desc' },
@@ -2123,6 +2133,9 @@ export class UserService {
       tp?: number;
       cs?: number;
       paceZoneModel?: $Enums.PaceZoneModel;
+      paceZoneBenchmarkFallback?: {
+        fallbackBenchmark: 'TP' | 'CS' | null;
+      };
     },
     tx?: PrismaTx,
   ): Promise<UserZoneSetting> {
@@ -2149,6 +2162,9 @@ export class UserService {
       tp: userProfile?.tp || profile?.tp,
       cs: userProfile?.cs || profile?.cs,
       paceZoneModel: userProfile?.paceZoneModel || profile?.paceZoneModel,
+      paceZoneBenchmarkFallback:
+        userProfile?.paceZoneBenchmarkFallback ??
+        profile?.paceZoneBenchmarkFallback,
     };
     if (saved) {
       const resolved = resolvePaceZoneSettings(saved, {

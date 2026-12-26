@@ -11,6 +11,7 @@ export const FITNESS_TIMELINE_WINDOWS_DAYS = {
   LTHR_CORROBORATION: 42,
   VO2_MAX_DECAY: 40,
   VO2_MAX_TRUNCATION: 120,
+  MAX_HR_ROLLING: 730,
 } as const;
 
 export type FitnessTimelineMetric =
@@ -41,6 +42,8 @@ export type FitnessTimelineValue = {
   value: number;
   value2?: number | null;
   effectiveAt: Date;
+  /** Creation timestamp for MANUAL 1970-01-01 baselines so historical imports cannot overwrite them. */
+  authoredAt?: Date | null;
   origin: Exclude<FitnessValueOrigin, 'UNAVAILABLE'>;
   evidenceFingerprint: string;
   sourceMetricId?: string | null;
@@ -208,12 +211,17 @@ export class FitnessTimelineProjector {
       a.localeCompare(b),
     )) {
       const previous = this.current.get(key);
-      // MANUAL wins an exact-timestamp tie. A later AUTO change point may
-      // evolve the timeline again when automatic updates remain enabled,
-      // matching the existing recordedAt-based effective-value semantics.
+      // MANUAL wins an exact-timestamp tie. Also protect legacy MANUAL initial
+      // baselines (recordedAt <= 1970-01-02) from being overwritten by
+      // historical AUTO activities recorded before the user authored them.
+      const legacyBaselineCutoffMs = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
       if (
         previous?.origin === 'MANUAL' &&
-        previous.effectiveAt.getTime() === args.effectiveAt.getTime()
+        (previous.effectiveAt.getTime() === args.effectiveAt.getTime() ||
+          (previous.effectiveAt.getTime() <= legacyBaselineCutoffMs &&
+            previous.authoredAt instanceof Date &&
+            previous.authoredAt.getTime() > legacyBaselineCutoffMs &&
+            args.effectiveAt.getTime() < previous.authoredAt.getTime()))
       )
         continue;
       const sorted = [...group].sort((left, right) => {
@@ -230,7 +238,14 @@ export class FitnessTimelineProjector {
         selected = sorted.reduce((best, candidate) =>
           candidate.value > best.value ? candidate : best,
         );
-        if (previous && previous.value >= selected.value) continue;
+        const rollingWindowMs =
+          FITNESS_TIMELINE_WINDOWS_DAYS.MAX_HR_ROLLING * 24 * 60 * 60 * 1000;
+        const previousExpiredAuto =
+          previous?.origin === 'AUTO' &&
+          args.effectiveAt.getTime() - previous.effectiveAt.getTime() >
+            rollingWindowMs;
+        if (previous && !previousExpiredAuto && previous.value >= selected.value)
+          continue;
       }
       if (sameValue(previous, selected)) continue;
 

@@ -27,7 +27,18 @@ afterEach(() => {
 
 function fixture(lthrRows: object[] = []) {
   const activityPeakMetric = {
-    findMany: jest.fn(async () => []),
+    findMany: jest.fn(async (args?: { where?: { type?: unknown } }) =>
+      args?.where?.type === PeakType.hr
+        ? [
+            {
+              activityId: 42,
+              scaleValue: 5,
+              value: 184,
+              activity: { avgHeartRate: 158 },
+            },
+          ]
+        : [],
+    ),
     findFirst: jest.fn(async () => ({
       activityId: 42,
       scaleValue: 5,
@@ -71,18 +82,54 @@ describe('FitnessTimelineObservationService', () => {
     expect(observations).toEqual([
       expect.objectContaining({ metric: 'MAX_HR', value: 184 }),
     ]);
-    expect(activityPeakMetric.findFirst).toHaveBeenCalledWith(
+    expect(activityPeakMetric.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
+          type: PeakType.hr,
           scaleValue: 5,
-          activity: {
+          value: { gte: 80, lte: 210 },
+          activity: expect.objectContaining({
             sportType: {
               in: [SportType.RUN, SportType.CYCLING, SportType.SWIM],
             },
-          },
+          }),
         }),
       }),
     );
+  });
+
+  it('rejects 240 bpm optical ceiling and avgHr=126 spike peaks even when a baseline exists', async () => {
+    const { service, activityPeakMetric } = fixture();
+    activityPeakMetric.findMany.mockImplementation(
+      async (args?: { where?: { type?: unknown } }) =>
+        args?.where?.type === PeakType.hr
+          ? [
+              {
+                activityId: 7294,
+                scaleValue: 5,
+                value: 240,
+                activity: { avgHeartRate: 126 },
+              },
+              {
+                activityId: 7295,
+                scaleValue: 5,
+                value: 215,
+                activity: { avgHeartRate: 126 },
+              },
+            ]
+          : [],
+    );
+
+    const observations = await service.calculate({
+      userId: 'user-1',
+      effectiveAt: new Date('2014-03-01T11:00:00.000Z'),
+      eligibleActivityIds: [7294, 7295],
+      profile: {},
+      currentMaxHr: 175,
+      currentRestingHr: null,
+    });
+
+    expect(observations.filter((o) => o.metric === 'MAX_HR')).toEqual([]);
   });
 
   it('does not publish a single uncorroborated LTHR observation', async () => {

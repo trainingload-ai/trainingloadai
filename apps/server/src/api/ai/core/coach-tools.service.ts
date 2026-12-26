@@ -39,6 +39,7 @@ import {
 } from './calendar-facts.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
+import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
 import {
   PACE_ZONE_CONVERSION_RULE,
   PACE_ZONE_SEMANTICS,
@@ -1912,6 +1913,7 @@ export class CoachToolsService {
           tp: profile?.tp,
           cs: profile?.cs,
           paceZoneModel: profile?.paceZoneModel,
+          paceZoneBenchmarkFallback: profile?.paceZoneBenchmarkFallback,
         }),
         ctx.userService.getHeartRateZoneSetting(userId, sportType, {
           maxHeartRate: profile?.maxHeartRate,
@@ -1978,6 +1980,22 @@ export class CoachToolsService {
     const normalized = {
       pace: {
         ...normalizedPaceBase,
+        ...(profile?.paceZoneBenchmarkFallback
+          ? {
+              staleReferenceOnly: true as const,
+              vo2maxReferenceOnly: {
+                value: round(
+                  profile.paceZoneBenchmarkFallback.excludedVo2max,
+                  2,
+                ),
+                recordedAt:
+                  profile.paceZoneBenchmarkFallback.excludedRecordedAt,
+                code: profile.paceZoneBenchmarkFallback.code,
+                fallbackBenchmark:
+                  profile.paceZoneBenchmarkFallback.fallbackBenchmark,
+              },
+            }
+          : {}),
         paceSemantics: PACE_ZONE_SEMANTICS,
         preferredUnitSystem: unitSystem,
         conversionRule: PACE_ZONE_CONVERSION_RULE,
@@ -2120,6 +2138,149 @@ export class CoachToolsService {
       };
     }
 
+    // Detect cross-metric drift or staleness when RUN pace zones rely on
+    // VO2MAX (Daniels) while current TP/CS or recent observed running pace
+    // disagrees significantly (e.g. legacy VO2_MAX=65.63 vs TP=6:15/km).
+    let vo2maxBenchmarkMismatchCaution: string | null = null;
+    let staleVo2maxCaution: string | null = null;
+    if (sportType === SportType.RUN && profile?.paceZoneBenchmarkFallback) {
+      const fb = profile.paceZoneBenchmarkFallback;
+      const recordedDate = fb.excludedRecordedAt.slice(0, 10);
+      const fallbackLabel = fb.fallbackBenchmark ?? 'recent pace/heart-rate';
+      if (fb.code === 'CONTRADICTORY_AUTO_VO2MAX') {
+        vo2maxBenchmarkMismatchCaution = `BENCHMARK_MISMATCH: Legacy AUTO VO2MAX (${round(fb.excludedVo2max, 1)}, ${recordedDate}) contradicted newer running thresholds and was automatically excluded; pace zones now use ${fallbackLabel}. Gently suggest the athlete verify VO2max/HR settings if needed.`;
+      } else {
+        staleVo2maxCaution = `STALE_VO2MAX: Legacy AUTO VO2MAX (${round(fb.excludedVo2max, 1)}, ${recordedDate}) expired beyond the active VO2max window and was automatically excluded; pace zones fell back to ${fallbackLabel}.`;
+      }
+    }
+    const paceBenchmark = String(
+      zoneRanges.pace.benchmark ?? zoneRanges.pace.basis?.benchmarkMetric ?? '',
+    ).toUpperCase();
+    if (
+      sportType === SportType.RUN &&
+      zoneRanges.pace.configured &&
+      paceBenchmark === 'VO2MAX' &&
+      typeof profile?.vo2max === 'number' &&
+      profile.vo2max > 0
+    ) {
+      const vVo2Mps = vVo2MaxFromVDOT(profile.vo2max) / 60;
+      const danielsTPaceSecPerKm =
+        vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.9) : null;
+      const danielsZ1SlowSecPerKm =
+        vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.59) : null;
+      const hasTp = typeof profile.tp === 'number' && profile.tp > 0;
+      const hasCs = typeof profile.cs === 'number' && profile.cs > 0;
+      const anchorSpeedMps = hasTp
+        ? profile.tp!
+        : hasCs
+          ? profile.cs!
+          : null;
+      const anchorLabel = hasTp ? 'TP' : hasCs ? 'CS' : null;
+      const anchorPaceSecPerKm = anchorSpeedMps ? 1000 / anchorSpeedMps : null;
+      const tpDeviation =
+        danielsTPaceSecPerKm && anchorPaceSecPerKm
+          ? Math.abs(anchorPaceSecPerKm - danielsTPaceSecPerKm) /
+            Math.min(anchorPaceSecPerKm, danielsTPaceSecPerKm)
+          : null;
+
+      const observedSpeeds = activities
+        .map((a) => (typeof a.avgSpeed === 'number' ? a.avgSpeed : null))
+        .filter((v): v is number => v !== null && v > 0)
+        .sort((a, b) => a - b);
+      const observedMedianPaceSecPerKm = observedSpeeds.length
+        ? 1000 / observedSpeeds[Math.floor(observedSpeeds.length / 2)]
+        : null;
+      const observedSlowerThanZ1Ratio =
+        danielsZ1SlowSecPerKm && observedMedianPaceSecPerKm
+          ? (observedMedianPaceSecPerKm - danielsZ1SlowSecPerKm) /
+            danielsZ1SlowSecPerKm
+          : null;
+
+      let vo2RecordedAt: Date | null = zoneRanges.pace.basis?.effectiveRecordedAt
+        ? new Date(zoneRanges.pace.basis.effectiveRecordedAt)
+        : null;
+      if (vo2RecordedAt && Number.isNaN(vo2RecordedAt.getTime())) {
+        vo2RecordedAt = null;
+      }
+      let anchorRecordedAt: Date | null = null;
+      if (typeof ctx.userService?.getEffectiveUserFitnessMetric === 'function') {
+        const [vo2Metric, anchorMetric] = await Promise.all([
+          !vo2RecordedAt
+            ? ctx.userService
+                .getEffectiveUserFitnessMetric(
+                  userId,
+                  UserFitnessMetricType.VO2_MAX,
+                  undefined,
+                  SportType.UNKNOWN,
+                )
+                .catch(() => null)
+            : Promise.resolve(null),
+          anchorLabel
+            ? ctx.userService
+                .getEffectiveUserFitnessMetric(
+                  userId,
+                  anchorLabel === 'TP'
+                    ? UserFitnessMetricType.TP
+                    : UserFitnessMetricType.CS,
+                  undefined,
+                  SportType.RUN,
+                )
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
+        if (!vo2RecordedAt && vo2Metric?.recordedAt) {
+          vo2RecordedAt = new Date(vo2Metric.recordedAt);
+        }
+        if (anchorMetric?.recordedAt) {
+          anchorRecordedAt = new Date(anchorMetric.recordedAt);
+        }
+      }
+      const refDate = anchorRecordedAt ?? anchor.toDate();
+      const vo2AgeGapDays =
+        vo2RecordedAt && !Number.isNaN(vo2RecordedAt.getTime())
+          ? Math.floor(
+              (refDate.getTime() - vo2RecordedAt.getTime()) /
+                (24 * 60 * 60 * 1000),
+            )
+          : null;
+
+      const significantTpDrift = tpDeviation != null && tpDeviation > 0.25;
+      const significantObservedDrift =
+        observedSlowerThanZ1Ratio != null && observedSlowerThanZ1Ratio > 0.25;
+      const isStaleAndDivergent =
+        vo2AgeGapDays != null &&
+        vo2AgeGapDays > 365 &&
+        ((tpDeviation != null && tpDeviation > 0.15) ||
+          (observedSlowerThanZ1Ratio != null &&
+            observedSlowerThanZ1Ratio > 0.15));
+
+      if (significantTpDrift || significantObservedDrift) {
+        const impliedStr = danielsTPaceSecPerKm
+          ? formatPaceSeconds(danielsTPaceSecPerKm)
+          : 'unknown';
+        const refStr =
+          significantTpDrift && anchorPaceSecPerKm && anchorLabel
+            ? `${anchorLabel} ${formatPaceSeconds(anchorPaceSecPerKm)}/km (${Math.round(tpDeviation! * 100)}% gap)`
+            : observedMedianPaceSecPerKm
+              ? `recent observed median pace ${formatPaceSeconds(observedMedianPaceSecPerKm)}/km`
+              : 'recent pace evidence';
+        vo2maxBenchmarkMismatchCaution = `BENCHMARK_MISMATCH: VO2MAX (${round(profile.vo2max, 1)}) implies a Daniels threshold pace of ${impliedStr}/km, which conflicts with ${refStr}. VO2MAX pace zones were excluded; prescribe targets from ${anchorLabel ?? 'recent observed pace'} or heart rate instead, and suggest reviewing VO2max or switching the pace zone benchmark.`;
+      }
+      if (isStaleAndDivergent) {
+        staleVo2maxCaution = `STALE_VO2MAX: Effective VO2MAX (${round(profile.vo2max, 1)}) is ${vo2AgeGapDays} days older than newer running benchmarks and diverges from current pace; do not use VO2MAX pace zones until the athlete updates VO2max or switches to TP/CS pace zones.`;
+      }
+      if (vo2maxBenchmarkMismatchCaution || staleVo2maxCaution) {
+        zoneRanges.pace = {
+          ...zoneRanges.pace,
+          configured: false,
+          zones: [],
+        };
+      }
+    }
+    const vo2maxPaceExcluded = Boolean(
+      vo2maxBenchmarkMismatchCaution || staleVo2maxCaution,
+    );
+
     const coverage = {
       pace: this.getWorkoutIntensityCoverage(activities, 'pace'),
       heartRate: this.getWorkoutIntensityCoverage(activities, 'heartRate'),
@@ -2162,6 +2323,17 @@ export class CoachToolsService {
               ) ?? null)
             : null,
         vo2max: typeof profile?.vo2max === 'number' ? profile.vo2max : null,
+        ...(profile?.paceZoneBenchmarkFallback
+          ? {
+              vo2maxStaleReferenceOnly: true as const,
+              vo2maxReferenceValue: round(
+                profile.paceZoneBenchmarkFallback.excludedVo2max,
+                2,
+              ),
+              vo2maxReferenceRecordedAt:
+                profile.paceZoneBenchmarkFallback.excludedRecordedAt,
+            }
+          : {}),
       },
       heartRate: {
         lthr: typeof profile?.lthr === 'number' ? profile.lthr : null,
@@ -2185,7 +2357,13 @@ export class CoachToolsService {
         const zones = zoneRanges[metric].zones;
         const hasZones = zoneRanges[metric].configured;
         const metricCoverage = coverage[metric];
-        const fixedAnchorSource = this.getFixedAnchorSource(profile, metric);
+        const rawFixedAnchorSource = this.getFixedAnchorSource(profile, metric);
+        const fixedAnchorSource =
+          metric === 'pace' &&
+          vo2maxPaceExcluded &&
+          rawFixedAnchorSource === 'profile.vo2max'
+            ? null
+            : rawFixedAnchorSource;
         const hasFixedAnchor = Boolean(fixedAnchorSource);
         const canPreferZone =
           hasZones &&
@@ -2242,6 +2420,12 @@ export class CoachToolsService {
           cautions.push(
             `DIRTY_ZONE_CONFIG: Configured pace zones failed physiological sanity checks and were excluded. Prescribe concrete fixed pace in ${preferredPaceUnit} and gently suggest the athlete review their pace zone settings.`,
           );
+        }
+        if (metric === 'pace' && vo2maxBenchmarkMismatchCaution) {
+          cautions.push(vo2maxBenchmarkMismatchCaution);
+        }
+        if (metric === 'pace' && staleVo2maxCaution) {
+          cautions.push(staleVo2maxCaution);
         }
         if (
           hasZones &&
@@ -2413,6 +2597,10 @@ export class CoachToolsService {
                 `DIRTY_ZONE_CONFIG: Gently suggest the athlete verify their pace zone settings; use realistic fixed pace (${preferredPaceUnit}) instead of pace zones.`,
               ]
             : []),
+          ...(vo2maxBenchmarkMismatchCaution
+            ? [vo2maxBenchmarkMismatchCaution]
+            : []),
+          ...(staleVo2maxCaution ? [staleVo2maxCaution] : []),
           ...(expression === 'duration_only'
             ? [
                 'Use RPE, talk-test, breathing, or relaxed/controlled effort cues in notes.',

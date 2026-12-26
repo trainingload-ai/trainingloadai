@@ -192,4 +192,76 @@ describe('coach failed-run receipt', () => {
     expect(JSON.stringify(messages)).not.toContain('previous_run_receipt');
     expect(JSON.stringify(messages)).not.toContain('submitted 1 time(s)');
   });
+
+  it('I-16: records READY plan_calendar_edit drafts (including truncated wrapper) in completedChanges without leaking draft IDs', () => {
+    const receipt = buildCoachFailureReceipt({
+      outcome: 'failed',
+      terminal: { code: 'business', message: 'Formatting issue' },
+      providerHistory: [
+        {
+          role: 'ASSISTANT',
+          content: '',
+          message: {
+            role: 'assistant',
+            content: [
+              {
+                type: 'tool_use',
+                id: 'call-edit-1',
+                name: 'plan_calendar_edit',
+                input: { action: 'EDIT' },
+              },
+              {
+                type: 'tool_use',
+                id: 'call-read-1',
+                name: 'plan_calendar_edit',
+                input: { action: 'READ' },
+              },
+            ],
+          },
+        },
+        {
+          role: 'USER',
+          content: '',
+          message: {
+            role: 'user',
+            content: [
+              {
+                type: 'tool_result',
+                tool_use_id: 'call-edit-1',
+                content: JSON.stringify({
+                  truncated: true,
+                  summary: {
+                    id: '23fdaf75-71cf-47e9-8fe3-5b51708475d9',
+                    stage: 'READY',
+                    changes: 25,
+                    requestedAction: 'EDIT',
+                  },
+                }),
+              },
+              {
+                type: 'tool_result',
+                tool_use_id: 'call-read-1',
+                content: JSON.stringify({
+                  id: '23fdaf75-71cf-47e9-8fe3-5b51708475d9',
+                  stage: 'READY',
+                  changes: 25,
+                  requestedAction: 'READ',
+                }),
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    expect(receipt).not.toBeNull();
+    expect(receipt?.completedChanges).toHaveLength(1);
+    expect(receipt?.completedChanges[0]).toMatchObject({
+      type: 'calendar_draft_ready',
+      summary: expect.stringContaining('25'),
+    });
+    expect(JSON.stringify(receipt)).not.toContain(
+      '23fdaf75-71cf-47e9-8fe3-5b51708475d9',
+    );
+  });
 });

@@ -914,7 +914,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1139
+          "line": 1355
         }
       ]
     },
@@ -956,11 +956,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1502
+          "line": 1718
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1707
+          "line": 1925
         }
       ]
     },
@@ -1187,7 +1187,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 471
+          "line": 473
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 497
+          "line": 499
         }
       ]
     },
@@ -1622,7 +1622,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 484
+          "line": 486
         }
       ]
     },
@@ -1639,7 +1639,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 509
+          "line": 511
         }
       ]
     },
@@ -2432,7 +2432,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 477
+          "line": 479
         }
       ]
     },
@@ -2449,7 +2449,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 502
+          "line": 504
         }
       ]
     },
@@ -5285,7 +5285,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 489
+          "line": 491
         }
       ]
     },
@@ -5302,7 +5302,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 515
+          "line": 517
         }
       ]
     },
@@ -6687,7 +6687,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1229
+          "line": 1230
         }
       ]
     },

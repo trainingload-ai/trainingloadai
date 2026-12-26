@@ -809,6 +809,37 @@ export class PlanCalendarDraftService {
     }
     return false;
   }
+  private readDraftStage(data: unknown): CalendarWorkingDraft['stage'] | null {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const stage = (data as { stage?: unknown }).stage;
+    return typeof stage === 'string'
+      ? (stage as CalendarWorkingDraft['stage'])
+      : null;
+  }
+
+  private buildDraftChangedException(args: {
+    requestedId?: string | null;
+    requestedRevision?: number | null;
+    current: { id: string; revision: number; data?: unknown } | null;
+  }): ConflictException {
+    const requestedId = args.requestedId?.trim() || null;
+    const current = args.current;
+    const currentStage = current ? this.readDraftStage(current.data) : null;
+    const conflictCode = !current
+      ? 'CALENDAR_DRAFT_NOT_FOUND'
+      : requestedId && current.id !== requestedId
+        ? 'CALENDAR_DRAFT_ID_MISMATCH'
+        : 'CALENDAR_DRAFT_REVISION_MISMATCH';
+    return new ConflictException({
+      code: 'CALENDAR_DRAFT_CHANGED',
+      conflictCode,
+      message: 'Reload the current working draft before continuing',
+      currentDraftId: current?.id ?? null,
+      currentRevision: current?.revision ?? null,
+      stage: currentStage,
+    });
+  }
+
   private async require(
     userId: string,
     planId: string,
@@ -816,14 +847,24 @@ export class PlanCalendarDraftService {
     revision: number,
     tx: PlanDb,
   ) {
-    const row = await tx.planCalendarDraft.findFirst({
-      where: { id, userId, planId, current: true },
-    });
-    if (!row || row.revision !== revision)
-      throw new ConflictException({
-        code: 'CALENDAR_DRAFT_CHANGED',
-        message: 'Reload the current working draft before continuing',
+    const normalizedId = id.trim();
+    const row = normalizedId
+      ? await tx.planCalendarDraft.findFirst({
+          where: { id: normalizedId, userId, planId, current: true },
+        })
+      : null;
+    if (!row || row.revision !== revision) {
+      const current =
+        row ??
+        (await tx.planCalendarDraft.findFirst({
+          where: { userId, planId, current: true },
+        }));
+      throw this.buildDraftChangedException({
+        requestedId: normalizedId,
+        requestedRevision: revision,
+        current,
       });
+    }
     return this.view(row);
   }
   private async requireOrCreate(
@@ -833,20 +874,22 @@ export class PlanCalendarDraftService {
     revision: number | null | undefined,
     tx: PlanDb,
   ) {
-    if (id && typeof revision === 'number') {
-      return this.require(userId, planId, id, revision, tx);
+    const normalizedId = id?.trim() || null;
+    if (normalizedId && typeof revision === 'number') {
+      return this.require(userId, planId, normalizedId, revision, tx);
     }
     const prior = await tx.planCalendarDraft.findFirst({
       where: { userId, planId, current: true },
     });
     if (prior) {
       if (
-        (id && prior.id !== id) ||
+        (normalizedId && prior.id !== normalizedId) ||
         (typeof revision === 'number' && prior.revision !== revision)
       ) {
-        throw new ConflictException({
-          code: 'CALENDAR_DRAFT_CHANGED',
-          message: 'Reload the current working draft before continuing',
+        throw this.buildDraftChangedException({
+          requestedId: normalizedId,
+          requestedRevision: revision,
+          current: prior,
         });
       }
       return this.view(prior);
@@ -1036,6 +1079,7 @@ export class PlanCalendarDraftService {
               !cancelIds.has(w.existingDraftItemId),
           );
           draft.warnings = remaining.length ? remaining : undefined;
+          draft.warningsOmittedCount = undefined;
         }
       }
       const touchedWorkoutIds = [
@@ -1161,11 +1205,14 @@ export class PlanCalendarDraftService {
         ) {
           const incomingName = normalizeName(normalized.workout.name);
           if (incomingName) {
-            const candidatePool = [...draft.edits, ...incoming];
-            const duplicate = candidatePool.find(
+            // Only flag against already-staged draft edits on the exact same
+            // date; multi-week recurring sessions with the same name (e.g.
+            // weekly Easy Run 30 min) are normal and must not trigger warnings.
+            const duplicate = draft.edits.find(
               (existing) =>
                 existing.kind === 'ADD' &&
                 existing.candidateKey !== normalized.candidateKey &&
+                existing.targetDate === normalized.targetDate &&
                 existing.workout.sportType === normalized.workout.sportType &&
                 normalizeName(existing.workout.name) === incomingName,
             );
@@ -1178,7 +1225,7 @@ export class PlanCalendarDraftService {
                 targetDate: normalized.targetDate,
                 name: normalized.workout.name ?? '',
                 sportType: normalized.workout.sportType,
-                message: `A similar pending ADD "${duplicate.workout.name}" (${duplicate.workout.sportType}) already exists on ${duplicate.targetDate} with draftItemId "${duplicate.candidateKey}". If you intended to reschedule it, cancel the duplicate and use MOVE with draftItemId "${duplicate.candidateKey}".`,
+                message: `A similar pending ADD "${duplicate.workout.name}" (${duplicate.workout.sportType}) already exists on ${duplicate.targetDate} with draftItemId "${duplicate.candidateKey}". If you intended to revise it, cancel the duplicate and update draftItemId "${duplicate.candidateKey}".`,
               });
             }
           }
@@ -1254,7 +1301,14 @@ export class PlanCalendarDraftService {
       draft.stage = 'EDITING';
       draft.review = undefined;
       draft.issues = undefined;
-      draft.warnings = warnings.length ? warnings : undefined;
+      const MAX_DRAFT_WARNINGS = 5;
+      draft.warnings = warnings.length
+        ? warnings.slice(0, MAX_DRAFT_WARNINGS)
+        : undefined;
+      draft.warningsOmittedCount =
+        warnings.length > MAX_DRAFT_WARNINGS
+          ? warnings.length - MAX_DRAFT_WARNINGS
+          : undefined;
       draft.loadPreview = undefined;
       draft.progress = {
         completed: draft.edits.length,

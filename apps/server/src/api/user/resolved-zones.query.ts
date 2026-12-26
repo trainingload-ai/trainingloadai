@@ -31,6 +31,7 @@ import {
   resolveComposedProfileSport,
   type ComposedProfileBase,
 } from './composed-user-profile';
+import { AUTO_MAX_HR_CEILING } from './fitness-metric-validator';
 import {
   selectEffectiveFitnessMetric,
   type EffectiveFitnessMetricCandidate,
@@ -403,6 +404,11 @@ export async function resolveEffectiveZonesForSport(
         row.source === MetricSource.AUTO &&
         row.type === UserFitnessMetricType.CS &&
         Number(row.value) < 1.8
+      ) &&
+      !(
+        row.source === MetricSource.AUTO &&
+        row.type === UserFitnessMetricType.MAX_HR &&
+        Number(row.value) > AUTO_MAX_HR_CEILING
       ),
   );
 

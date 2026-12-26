@@ -60,25 +60,143 @@ describe('composed user profile helpers', () => {
     expect(thresholdPaceToMetersPerSecond(3.5, null)).toBe(3.5);
   });
 
-  it('drops noisy AUTO run CS in the fitness query, not after assembly', () => {
+  it('drops noisy AUTO run CS and AUTO MAX_HR > 210 in the fitness query, not after assembly', () => {
     const runWhere = composedFitnessMetricWhere(
       'user-1',
       SportType.RUN,
       new Date('2026-08-02T00:00:00.000Z'),
     );
-    expect(runWhere.NOT).toEqual({
-      type: UserFitnessMetricType.CS,
-      sport: SportType.RUN,
-      source: MetricSource.AUTO,
-      value: { lt: 1.8 },
-    });
+    expect(runWhere.NOT).toEqual([
+      {
+        type: UserFitnessMetricType.MAX_HR,
+        source: MetricSource.AUTO,
+        value: { gt: 210 },
+      },
+      {
+        type: UserFitnessMetricType.CS,
+        sport: SportType.RUN,
+        source: MetricSource.AUTO,
+        value: { lt: 1.8 },
+      },
+    ]);
     expect(
       composedFitnessMetricWhere(
         'user-1',
         SportType.CYCLING,
         new Date('2026-08-02T00:00:00.000Z'),
       ).NOT,
-    ).toBeUndefined();
+    ).toEqual([
+      {
+        type: UserFitnessMetricType.MAX_HR,
+        source: MetricSource.AUTO,
+        value: { gt: 210 },
+      },
+    ]);
+  });
+
+  it('excludes stale/contradictory AUTO VO2_MAX and falls back to Friel TP pace zones while preserving MANUAL MAX_HR 1970 baseline', () => {
+    const profile = composeUserProfile({
+      sport: SportType.RUN,
+      base: { paceZoneModel: PaceZoneModel.DANIELS },
+      bodyMetrics: [],
+      asOf: new Date('2026-12-26T00:00:00.000Z'),
+      fitnessMetrics: [
+        {
+          type: UserFitnessMetricType.MAX_HR,
+          sport: SportType.UNKNOWN,
+          source: MetricSource.MANUAL,
+          recordedAt: new Date('1970-01-01T00:00:00.000Z'),
+          createdAt: new Date('2026-12-23T20:11:11.000Z'),
+          value: 175,
+        },
+        {
+          type: UserFitnessMetricType.MAX_HR,
+          sport: SportType.UNKNOWN,
+          source: MetricSource.AUTO,
+          recordedAt: new Date('2014-03-01T08:00:00.000Z'),
+          value: 240,
+        },
+        {
+          type: UserFitnessMetricType.VO2_MAX,
+          sport: SportType.UNKNOWN,
+          source: MetricSource.AUTO,
+          recordedAt: new Date('2023-09-10T00:00:00.000Z'),
+          value: 65.63,
+        },
+        {
+          type: UserFitnessMetricType.TP,
+          sport: SportType.RUN,
+          source: MetricSource.AUTO,
+          recordedAt: new Date('2025-01-03T00:00:00.000Z'),
+          value: 1000 / 375.308,
+          value2: 375.308,
+        },
+      ],
+    });
+
+    expect(profile.maxHeartRate).toBe(175);
+    expect(profile.vo2max).toBeUndefined();
+    expect(profile.paceZoneModel).toBe(PaceZoneModel.FRIEL);
+    expect(profile.paceZoneBenchmarkFallback).toMatchObject({
+      code: 'STALE_AUTO_VO2MAX',
+      staleReferenceOnly: true,
+      excludedVo2max: 65.63,
+      fallbackBenchmark: 'TP',
+    });
+
+    // Strictly honors 120-day VO2_MAX truncation window even without TP/CS
+    const stale121d = composeUserProfile({
+      sport: SportType.RUN,
+      base: { paceZoneModel: PaceZoneModel.DANIELS },
+      bodyMetrics: [],
+      asOf: new Date('2026-12-26T00:00:00.000Z'),
+      fitnessMetrics: [
+        {
+          type: UserFitnessMetricType.VO2_MAX,
+          sport: SportType.UNKNOWN,
+          source: MetricSource.AUTO,
+          recordedAt: new Date('2026-08-20T00:00:00.000Z'), // 128 days old
+          value: 52,
+        },
+      ],
+    });
+    expect(stale121d.vo2max).toBeUndefined();
+    expect(stale121d.paceZoneBenchmarkFallback).toMatchObject({
+      code: 'STALE_AUTO_VO2MAX',
+      staleReferenceOnly: true,
+      excludedVo2max: 52,
+      fallbackBenchmark: null,
+    });
+  });
+
+  it('never expires or overrides an explicit MANUAL VO2_MAX', () => {
+    const profile = composeUserProfile({
+      sport: SportType.RUN,
+      base: { paceZoneModel: PaceZoneModel.DANIELS },
+      bodyMetrics: [],
+      asOf: new Date('2026-12-26T00:00:00.000Z'),
+      fitnessMetrics: [
+        {
+          type: UserFitnessMetricType.VO2_MAX,
+          sport: SportType.UNKNOWN,
+          source: MetricSource.MANUAL,
+          recordedAt: new Date('2023-09-10T00:00:00.000Z'),
+          value: 55,
+        },
+        {
+          type: UserFitnessMetricType.TP,
+          sport: SportType.RUN,
+          source: MetricSource.AUTO,
+          recordedAt: new Date('2025-01-03T00:00:00.000Z'),
+          value: 1000 / 375.308,
+          value2: 375.308,
+        },
+      ],
+    });
+
+    expect(profile.vo2max).toBe(55);
+    expect(profile.paceZoneModel).toBe(PaceZoneModel.DANIELS);
+    expect(profile.paceZoneBenchmarkFallback).toBeUndefined();
   });
 
   it('assembles a run profile and omits power on swim', () => {

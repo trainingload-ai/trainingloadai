@@ -227,19 +227,19 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
 
     expect(summary.edits).toEqual([
       {
-        itemId: candidateKey,
         draftItemId: candidateKey,
-        candidateKey,
         kind: 'ADD',
         name: '足底恢复活动',
         sportType: 'STRETCHING',
-        originalDate: null,
         targetDate: '2026-12-12',
         targetDayOfWeek: 'Saturday',
         durationMinutes: 15,
         conflicts: [{ date: '2026-12-12', kind: 'REST' }],
       },
     ]);
+    expect(summary.calendarContext).toEqual({
+      conflicts: [{ date: '2026-12-12', kind: 'REST' }],
+    });
     expect(String(summary.instruction)).toContain('confirmation bar below');
     expect(String(summary.instruction)).not.toContain('Confirm changes');
     expect(String(summary.instruction)).toContain('Never ask the athlete to reply with a text confirmation phrase');
@@ -419,5 +419,155 @@ describe('plan.calendar_edit UI-only confirmation & draft primitives', () => {
         ],
       }),
     ).toMatchObject({ ok: true });
+  });
+
+  it('I-16: uses server-authoritative active draft id even when model supplies a corrupted/padded draftId, while marking READ mismatch', async () => {
+    const { ctx, drafts } = setup();
+    drafts.current.mockResolvedValue({ ...ready, id: 'draft-auth', revision: 4 });
+    drafts.patch.mockResolvedValue({ ...ready, id: 'draft-auth', revision: 5 });
+
+    await planCalendarEditTool.execute(ctx, {
+      action: 'EDIT',
+      draftId: '  draft-corrupted-uuid  ',
+      revision: 4,
+      edits: [
+        {
+          kind: 'MOVE',
+          workoutId: 'course',
+          expectedRevision: 1,
+          targetDate: '2026-12-12',
+        },
+      ],
+    });
+    expect(drafts.patch).toHaveBeenCalledWith(
+      'athlete',
+      'plan',
+      'draft-auth',
+      4,
+      expect.any(Array),
+      { skipLoadPreview: true },
+    );
+
+    const read = await planCalendarEditTool.execute(ctx, {
+      action: 'READ',
+      draftId: 'wrong-draft-id',
+    });
+    const summary = planCalendarEditTool.summarizeForModel!({
+      ctx,
+      input: { action: 'READ', draftId: 'wrong-draft-id' },
+      output: read,
+      maxChars: 10_000,
+    }) as Record<string, unknown>;
+    expect(summary.requestedDraftIdMismatch).toBe(true);
+    expect(summary.id).toBe('draft-auth');
+  });
+
+  it('I-16: keeps 6-week 25-edit draft summary compact (< 10,000 chars) and caps warnings with warningsOmittedCount', () => {
+    const edits: CalendarWorkingDraft['edits'] = [];
+    const afterWorkouts: Record<string, unknown> = {};
+    const workouts: Record<string, unknown> = {};
+    for (let i = 0; i < 6; i += 1) {
+      const wid = `existing-workout-${i}`;
+      edits.push({ kind: 'DELETE', workoutId: wid, expectedRevision: 1 });
+      workouts[wid] = {
+        id: wid,
+        name: `Old Session ${i}`,
+        sportType: 'RUN',
+        scheduledDate: `2026-12-${String(26 + (i % 5)).padStart(2, '0')}`,
+      };
+    }
+    for (let i = 0; i < 19; i += 1) {
+      const key = `a84c14f5-1098-49bf-afeb-15db12c175${String(i).padStart(2, '0')}`;
+      const day = new Date(Date.UTC(2026, 11, 27 + i * 2))
+        .toISOString()
+        .slice(0, 10);
+      edits.push({
+        kind: 'ADD',
+        candidateKey: key,
+        targetDate: day,
+        workout: {
+          sportType: 'RUN',
+          name: 'Easy Run 30 min',
+          definition: {
+            kind: 'ENDURANCE',
+            version: 1,
+            source: 'TEXT',
+            text: 'work 30m pace z1',
+          },
+        },
+      });
+      afterWorkouts[key] = {
+        id: key,
+        name: 'Easy Run 30 min',
+        sportType: 'RUN',
+        scheduledDate: day,
+        plannedDurationSeconds: 1800,
+        estimatedLoad: 24.5,
+      };
+    }
+
+    const summary = planCalendarEditTool.summarizeForModel!({
+      ctx: {} as AiToolContext,
+      input: { action: 'EDIT' },
+      output: {
+        ...ready,
+        edits,
+        workouts,
+        afterWorkouts,
+        warnings: Array.from({ length: 7 }, (_, idx) => ({
+          code: 'SIMILAR_PENDING_ADD_EXISTS' as const,
+          draftItemId: `d-${idx}`,
+          existingDraftItemId: `e-${idx}`,
+          existingDate: '2026-12-27',
+          targetDate: '2026-12-27',
+          name: 'Easy Run 30 min',
+          sportType: 'RUN',
+          message: 'Duplicate same-day ADD.',
+        })),
+        progress: { completed: 25, total: 25 },
+      },
+      maxChars: 10_000,
+    }) as Record<string, unknown>;
+
+    const serialized = JSON.stringify(summary);
+    expect(serialized.length).toBeLessThan(10_000);
+    expect((summary.warnings as unknown[]).length).toBe(5);
+    expect(summary.warningsOmittedCount).toBe(2);
+    expect(String(summary.instruction)).toContain('Draft READY');
+  });
+
+  it('I-16: ai-sdk-tool-adapter whitelists CALENDAR_DRAFT_REVISION_MISMATCH diagnostics', async () => {
+    const { ConflictException } = await import('@nestjs/common');
+    const { createAiSdkCoachTools } = await import('../../ai-sdk-tool-adapter');
+    const failingTool = {
+      ...planCalendarEditTool,
+      execute: async () => {
+        throw new ConflictException({
+          code: 'CALENDAR_DRAFT_CHANGED',
+          conflictCode: 'CALENDAR_DRAFT_REVISION_MISMATCH',
+          message: 'Reload the current working draft before continuing',
+          currentDraftId: 'draft-auth',
+          currentRevision: 5,
+          stage: 'READY',
+        });
+      },
+    };
+    const { ctx } = setup();
+    const tools = createAiSdkCoachTools({
+      tools: [failingTool as never],
+      ctx: { ...ctx, signal: new AbortController().signal },
+    });
+    const out = await tools.plan_calendar_edit.execute!(
+      { action: 'READ' },
+      { toolCallId: 'c1', messages: [] },
+    );
+    expect(out).toEqual({
+      error: 'Reload the current working draft before continuing',
+      code: 'CALENDAR_DRAFT_REVISION_MISMATCH',
+      stage: 'execute',
+      currentDraftId: 'draft-auth',
+      currentRevision: 5,
+      draftStage: 'READY',
+    });
   });
 });

@@ -136,33 +136,36 @@ function summarizeDraftEdit(
         : null;
 
   return {
-    itemId,
     ...(edit.kind === 'ADD'
-      ? { draftItemId: edit.candidateKey, candidateKey: edit.candidateKey }
+      ? { draftItemId: edit.candidateKey }
       : { workoutId: edit.workoutId }),
     kind: summaryKind,
     name,
     sportType,
-    originalDate,
     ...(originalDate
-      ? { originalDayOfWeek: dayOfWeekLabel(originalDate).dayOfWeek }
+      ? {
+          originalDate,
+          originalDayOfWeek: dayOfWeekLabel(originalDate).dayOfWeek,
+        }
       : {}),
-    targetDate,
     ...(targetDate
-      ? { targetDayOfWeek: dayOfWeekLabel(targetDate).dayOfWeek }
+      ? {
+          targetDate,
+          targetDayOfWeek: dayOfWeekLabel(targetDate).dayOfWeek,
+        }
       : {}),
-    durationMinutes,
+    ...(durationMinutes != null ? { durationMinutes } : {}),
     ...(estimatedLoad != null ? { estimatedLoad } : {}),
-    conflicts,
+    ...(conflicts.length ? { conflicts } : {}),
   };
 }
 
 function summarizeInstruction(
   output: CalendarWorkingDraft & { requestedAction?: Input['action'] },
 ): string {
-  if (output.warnings?.length) {
-    return 'WARNING: A similar pending ADD already exists in this draft. Check warnings[].existingDraftItemId — if you intended to move or revise that pending workout, cancel the duplicate with CANCEL_DRAFT_ITEM and use MOVE/UPDATE with the existing draftItemId.';
-  }
+  const warningNote = output.warnings?.length
+    ? ' Note: warnings[] flags a same-day duplicate pending ADD; only cancel the duplicate if unintended, and do not block delivery.'
+    : '';
   if (output.stage === 'APPLIED') {
     return 'Changes are already applied to the published schedule. Confirm concisely.';
   }
@@ -180,22 +183,26 @@ function summarizeInstruction(
     return 'Selected pending changes were cancelled and no pending edits remain; the published schedule is unchanged.';
   }
   if (output.stage === 'READY' && output.calendarContext?.conflicts.length) {
-    return 'Draft READY with dated calendar conflicts (pending UI confirmation in the confirmation bar below). Ground counts/days in projectedScheduleSummary, state conflict dates/reasons factually without altering markers, and avoid repeating prior disclaimers. Never ask the athlete to reply with a text confirmation phrase.';
+    return `Draft READY with dated calendar conflicts (pending UI confirmation in the confirmation bar below). Ground counts/days in projectedScheduleSummary, state conflict dates/reasons factually without altering markers, and avoid repeating prior disclaimers. Never ask the athlete to reply with a text confirmation phrase.${warningNote}`;
   }
   if (
     output.stage === 'READY' &&
     output.loadPreview?.loadGuardrailWarnings?.length
   ) {
-    return 'Draft READY with soft guardrail warnings in loadPreview.loadGuardrailWarnings (pending UI confirmation in the confirmation bar below). Ground counts/days in projectedScheduleSummary, address the specific warning transparently, and state only what changed in this turn without repeating prior disclaimers. Never ask the athlete to reply with a text confirmation phrase.';
+    return `Draft READY with soft guardrail warnings in loadPreview.loadGuardrailWarnings (pending UI confirmation in the confirmation bar below). Ground counts/days in projectedScheduleSummary, address the specific warning transparently, and state only what changed in this turn without repeating prior disclaimers. Never ask the athlete to reply with a text confirmation phrase.${warningNote}`;
   }
   if (output.stage === 'READY') {
-    return 'Draft READY (pending UI confirmation in the confirmation bar below). Ground counts/days strictly in projectedScheduleSummary; state only what changed in this turn without repeating prior disclaimers or unchanged full-week tables. Never ask the athlete to reply with a text confirmation phrase.';
+    return `Draft READY (pending UI confirmation in the confirmation bar below). Ground counts/days strictly in projectedScheduleSummary; state only what changed in this turn without repeating prior disclaimers or unchanged full-week tables. Never ask the athlete to reply with a text confirmation phrase.${warningNote}`;
+  }
+  if (output.warnings?.length) {
+    return 'WARNING: A similar same-day pending ADD already exists in this draft. Check warnings[].existingDraftItemId — if you intended to revise that pending workout, cancel the duplicate with CANCEL_DRAFT_ITEM and use UPDATE with the existing draftItemId.';
   }
   return 'Continue this current draft; never recreate already completed operations.';
 }
 
 type PlanCalendarEditOutput = CalendarWorkingDraft & {
   requestedAction?: Input['action'];
+  requestedDraftIdMismatch?: boolean;
   projectedScheduleSummary?: ProjectedScheduleSummary;
 };
 
@@ -497,34 +504,83 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
           'No pending calendar draft exists. Use action:"EDIT" directly when staging new course changes.',
       };
     }
+    const cappedWarnings = output.warnings?.length
+      ? output.warnings.slice(0, 5)
+      : undefined;
+    const omittedWarningsCount =
+      (output.warningsOmittedCount ?? 0) +
+      Math.max(0, (output.warnings?.length ?? 0) - 5);
+    const compactCalendarContext =
+      output.calendarContext &&
+      (output.calendarContext.conflicts.length > 0 ||
+        output.calendarContext.competitions.length > 0)
+        ? {
+            ...(output.calendarContext.conflicts.length > 0
+              ? { conflicts: output.calendarContext.conflicts }
+              : {}),
+            ...(output.calendarContext.competitions.length > 0
+              ? {
+                  competitions: output.calendarContext.competitions.map((c) => ({
+                    startDate: c.startDate,
+                    endDate: c.endDate,
+                    title: c.title,
+                    importance: c.importance,
+                  })),
+                }
+              : {}),
+          }
+        : undefined;
+    const compactProjectedSchedule = output.projectedScheduleSummary
+      ? output.projectedScheduleSummary.days.length > 14
+        ? {
+            from: output.projectedScheduleSummary.from,
+            to: output.projectedScheduleSummary.to,
+            weeks: output.projectedScheduleSummary.weeks,
+          }
+        : output.projectedScheduleSummary
+      : undefined;
+    const showProgress =
+      output.progress &&
+      output.progress.total > 0 &&
+      output.progress.completed !== output.progress.total;
     return {
       id: output.id,
       planId: output.planId,
       revision: output.revision,
       requestedAction: output.requestedAction,
+      ...(output.requestedDraftIdMismatch
+        ? { requestedDraftIdMismatch: true }
+        : {}),
       stage: output.stage,
-      coachAssessmentComplete: output.review?.coachAssessmentComplete,
+      ...(output.review?.coachAssessmentComplete !== undefined
+        ? { coachAssessmentComplete: output.review.coachAssessmentComplete }
+        : {}),
       changes: output.edits.length,
-      progress: output.progress,
-      issues: output.issues,
-      ...(output.warnings?.length
+      ...(showProgress ? { progress: output.progress } : {}),
+      ...(output.issues?.length ? { issues: output.issues } : {}),
+      ...(cappedWarnings?.length
         ? {
-            warning: output.warnings[0].code,
-            warnings: output.warnings,
+            warning: cappedWarnings[0].code,
+            warnings: cappedWarnings,
+            ...(omittedWarningsCount > 0
+              ? { warningsOmittedCount: omittedWarningsCount }
+              : {}),
           }
         : {}),
       ...(output.protectedWorkouts?.length
         ? { protectedWorkouts: output.protectedWorkouts }
         : {}),
-      calendarContext: output.calendarContext,
-      ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
-      ...(output.projectedScheduleSummary
-        ? { projectedScheduleSummary: output.projectedScheduleSummary }
+      ...(compactCalendarContext
+        ? { calendarContext: compactCalendarContext }
         : {}),
-      timeContext: output.timeContext,
-      rollover: output.rollover,
+      ...(output.loadPreview ? { loadPreview: output.loadPreview } : {}),
+      ...(compactProjectedSchedule
+        ? { projectedScheduleSummary: compactProjectedSchedule }
+        : {}),
+      ...(output.timeContext ? { timeContext: output.timeContext } : {}),
+      ...(output.rollover ? { rollover: output.rollover } : {}),
       edits: output.edits.map((edit) => summarizeDraftEdit(output, edit)),
-      unfinished: Boolean(output.operation),
+      ...(output.operation ? { unfinished: true } : {}),
       ...(output.rollover
         ? {
             dateReminder:
@@ -552,12 +608,15 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
       );
     }
 
+    const requestedDraftId = input.draftId?.trim() || undefined;
     const resolveDraftHandle = async (options?: {
       allowCreate?: boolean;
     }): Promise<{ draftId: string | null; revision: number | null }> => {
-      if (input.draftId && typeof input.revision === 'number') {
-        return { draftId: input.draftId, revision: input.revision };
-      }
+      // Single active draft server authority: DB enforces at most one
+      // current=true draft per (userId, planId). Always resolve against the
+      // authoritative draft id so hallucinated/truncated UUIDs never trap the
+      // model in a reload loop, while still preserving optimistic concurrency
+      // conflict checks on stale revision numbers.
       const existing =
         typeof drafts.current === 'function'
           ? await drafts.current(userId, planId)
@@ -567,28 +626,23 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
           typeof input.revision === 'number' &&
           existing.revision !== input.revision
         ) {
-          // Preserve optimistic concurrency protection when a caller provides a
-          // stale revision against an existing draft.
           return {
-            draftId: input.draftId ?? existing.id,
+            draftId: existing.id,
             revision: input.revision,
-          };
-        }
-        if (input.draftId && input.draftId !== existing.id) {
-          return {
-            draftId: input.draftId,
-            revision: input.revision ?? existing.revision,
           };
         }
         return { draftId: existing.id, revision: existing.revision };
       }
       if (!options?.allowCreate) {
+        if (requestedDraftId && typeof input.revision === 'number') {
+          return { draftId: requestedDraftId, revision: input.revision };
+        }
         throw new BadRequestException(
           'No pending calendar draft exists to update or cancel.',
         );
       }
       return {
-        draftId: input.draftId ?? null,
+        draftId: requestedDraftId ?? null,
         revision: typeof input.revision === 'number' ? input.revision : null,
       };
     };
@@ -653,8 +707,15 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
           requestedAction: 'READ' as const,
         };
       }
+      const requestedDraftIdMismatch = Boolean(
+        requestedDraftId && draft.id && requestedDraftId !== draft.id,
+      );
       await event(draft, 'completed');
-      return { ...draft, requestedAction: 'READ' as const };
+      return {
+        ...draft,
+        ...(requestedDraftIdMismatch ? { requestedDraftIdMismatch: true } : {}),
+        requestedAction: 'READ' as const,
+      };
     }
 
     if (input.action === 'CANCEL_DRAFT_ITEM' || input.action === 'UNDO') {
@@ -684,11 +745,12 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
     }
 
     if (input.action === 'RESUME') {
+      const handle = await resolveDraftHandle({ allowCreate: false });
       const resumed = await drafts.resume(
         userId,
         planId,
-        input.draftId!,
-        input.revision!,
+        handle.draftId!,
+        handle.revision!,
         (d) => event(d),
         ctx.signal,
         ctx.mutationRun,
@@ -707,11 +769,12 @@ export const planCalendarEditTool: AiToolDef<Input, PlanCalendarEditOutput> =
     if (input.action === 'REVIEW') {
       const current = await drafts.current(userId, planId);
       if (current) await event(current);
+      const handle = await resolveDraftHandle({ allowCreate: false });
       const result = await drafts.review(
         userId,
         planId,
-        input.draftId!,
-        input.revision!,
+        handle.draftId!,
+        handle.revision!,
         ctx.mutationRun,
       );
       await event(result, 'completed');
