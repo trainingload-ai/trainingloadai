@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 const trackProductFunnelEvent = vi.hoisted(() => vi.fn());
 
 vi.mock("@deployment/managed-ui", () => ({ trackProductFunnelEvent }));
@@ -73,10 +74,18 @@ describe("auth funnel analytics", () => {
     );
   });
 
+  it("does not confuse unfinished onboarding with account creation", () => {
+    beginAuthAnalyticsFlow("google");
+    expect(trackSignUpCompleted("user-1", new Date(Date.now() - 86400000))).toBe(false);
+    expect(getPendingAuthMethod()).toBeUndefined();
+    expect(trackProductFunnelEvent).not.toHaveBeenCalled();
+  });
+
   it("does not turn an existing-user login into a signup", () => {
     beginAuthAnalyticsFlow("email");
     expect(getPendingAuthMethod()).toBe("email");
     finishAuthAnalyticsFlowWithoutSignup();
+    expect(getPendingAuthMethod()).toBeUndefined();
 
     expect(trackSignUpCompleted("user-1")).toBe(false);
     expect(trackProductFunnelEvent).not.toHaveBeenCalled();

@@ -10,6 +10,7 @@ const AUTH_FLOW_STORAGE_KEY = "analytics:auth-flow:v1";
 
 type AuthFlowState = {
   completed: boolean;
+  startedAt: number;
   method: AuthAnalyticsMethod;
 };
 
@@ -19,6 +20,8 @@ function readState(): AuthFlowState | undefined {
     if (!raw) return undefined;
     const value = JSON.parse(raw) as Partial<AuthFlowState>;
     if (
+      typeof value.startedAt !== "number" ||
+      Date.now() - value.startedAt > 60 * 60 * 1000 ||
       typeof value.completed !== "boolean" ||
       typeof value.method !== "string" ||
       value.method.length === 0
@@ -41,12 +44,13 @@ function writeState(state: AuthFlowState) {
 
 export function beginAuthAnalyticsFlow(method: AuthAnalyticsMethod) {
   if (typeof window === "undefined") return;
-  writeState({ completed: false, method });
+  writeState({ completed: false, method, startedAt: Date.now() });
 }
 
 export function getPendingAuthMethod() {
   if (typeof window === "undefined") return undefined;
-  return readState()?.method;
+  const state = readState();
+  return state && !state.completed ? state.method : undefined;
 }
 
 export function finishAuthAnalyticsFlowWithoutSignup() {
@@ -56,11 +60,23 @@ export function finishAuthAnalyticsFlowWithoutSignup() {
   clearSignUpAttribution();
 }
 
-export function trackSignUpCompleted(userId?: string | null) {
+export function trackSignUpCompleted(
+  userId?: string | null,
+  createdAt?: Date | string,
+) {
   if (typeof window === "undefined") return false;
 
   const state = readState();
   if (!state || state.completed || !userId) return false;
+  // isNewUser also remains true on a returning account until onboarding ends.
+  // Use the session timestamp only locally. Allow a small client/server clock skew.
+  if (createdAt !== undefined) {
+    const created = new Date(createdAt).getTime();
+    if (!Number.isFinite(created) || created < state.startedAt - 60_000) {
+      finishAuthAnalyticsFlowWithoutSignup();
+      return false;
+    }
+  }
   const attribution = readSignUpAttribution();
   clearSignUpAttribution();
   if (userId) {

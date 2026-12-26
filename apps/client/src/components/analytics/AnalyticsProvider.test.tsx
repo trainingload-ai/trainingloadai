@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { StrictMode } from "react";
 import { render, waitFor } from "@testing-library/react";
 
