@@ -52,6 +52,7 @@ export class ActivityRecomputeExecutorService {
       | 'DATA_REPAIR';
     sportType?: SportType;
     effectiveFrom: Date;
+    afterActivityId?: number | null;
     effectiveTo?: Date;
     lookbackDays: number;
     priority?: number;
@@ -67,6 +68,9 @@ export class ActivityRecomputeExecutorService {
       sourceJobType: 'ACTIVITY_RECOMPUTE',
       sourceJobId: params.sourceJobId,
       effectiveFrom: params.effectiveFrom,
+      ...(params.afterActivityId != null
+        ? { afterActivityId: params.afterActivityId }
+        : {}),
       effectiveTo: params.effectiveTo,
       includeActivityEnds: true,
       priority: params.priority ?? 100,

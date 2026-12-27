@@ -128,6 +128,11 @@ function replayCheckpointEffectiveFrom(value: unknown): Date | null {
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
+function replayCheckpointAfterActivityId(value: unknown): number | undefined {
+  const raw = jsonRecord(value).afterActivityId;
+  return typeof raw === 'number' && Number.isSafeInteger(raw) ? raw : undefined;
+}
+
 function checkpointInstant(value: unknown, key: string): Date | null {
   const raw = jsonRecord(value)[key];
   if (typeof raw !== 'string') return null;
@@ -181,6 +186,13 @@ function postProcessClaimableSql(alias: string) {
       ${alias}.status = 'RUNNING'
       AND (${alias}.lease_expires_at IS NULL OR ${alias}.lease_expires_at <= ${POST_PROCESS_NOW_SQL})
       AND ${alias}.attempts + 1 < $7
+      AND NOT EXISTS (
+        SELECT 1
+        FROM t_activity_analysis_lease lease
+        WHERE lease.source_job_type = 'USER_POST_PROCESS'
+          AND lease.source_job_id = ${alias}.id
+          AND lease.lease_expires_at > ${POST_PROCESS_NOW_SQL}
+      )
     )
   )`;
 }
@@ -376,6 +388,13 @@ export class UserPostProcessWorkerService
       WHERE j.status = 'RUNNING'
         AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
         AND j.attempts + 1 >= ${maxAttempts}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM t_activity_analysis_lease lease
+          WHERE lease.source_job_type = 'USER_POST_PROCESS'
+            AND lease.source_job_id = j.id
+            AND lease.lease_expires_at > (${now}::timestamptz AT TIME ZONE 'UTC')
+        )
       ORDER BY j.lease_expires_at ASC NULLS FIRST, j.id ASC
       LIMIT 50
     `;
@@ -400,9 +419,22 @@ export class UserPostProcessWorkerService
               AND status = 'RUNNING'
               AND (lease_expires_at IS NULL OR lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
               AND attempts + 1 >= ${maxAttempts}
+              AND NOT EXISTS (
+                SELECT 1
+                FROM t_activity_analysis_lease lease
+                WHERE lease.source_job_type = 'USER_POST_PROCESS'
+                  AND lease.source_job_id = t_user_post_process_job.id
+                  AND lease.lease_expires_at > (${now}::timestamptz AT TIME ZONE 'UTC')
+              )
             RETURNING attempts
           `;
           if (!deadRow) return null;
+          await tx.$executeRaw`
+            DELETE FROM t_activity_analysis_lease
+            WHERE source_job_type = 'USER_POST_PROCESS'
+              AND source_job_id = ${candidate.id}
+              AND lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC')
+          `;
           const deadReconcile = await this.finalizeDeadBatch(
             { batchJobId: candidate.batchJobId, userId: candidate.userId },
             lang,
@@ -1538,12 +1570,25 @@ export class UserPostProcessWorkerService
       }
       if (!replayCovered && replayFrom && batchAnalysisActivityIds.length > 0) {
         const effectiveFrom = replayFrom;
-        const replayTo = ownReplayTo && ownReplayTo > now ? ownReplayTo : now;
+        const checkpointAfterActivityId = replayCheckpointAfterActivityId(
+          row.replayCheckpoint,
+        );
+        const checkpointReplayTo = checkpointInstant(
+          row.replayCheckpoint,
+          'replayTo',
+        );
+        let replayTo = ownReplayTo && ownReplayTo > now ? ownReplayTo : now;
+        if (checkpointReplayTo && checkpointReplayTo > replayTo) {
+          replayTo = checkpointReplayTo;
+        }
         const replayResult = await this.chronologicalReplay.replay({
           userId: job.userId,
           sourceJobType: 'USER_POST_PROCESS',
           sourceJobId: job.id,
           effectiveFrom,
+          ...(checkpointAfterActivityId != null
+            ? { afterActivityId: checkpointAfterActivityId }
+            : {}),
           effectiveTo: replayTo,
           includeActivityEnds: true,
           includeActivityIds: replayActivityIds,

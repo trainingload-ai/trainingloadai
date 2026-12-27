@@ -323,6 +323,8 @@ describe('UserPostProcessWorkerService', () => {
     );
     expect(sql).toContain('attempts < $7');
     expect(sql).toContain('attempts + 1 < $7');
+    expect(sql).toContain('FROM t_activity_analysis_lease lease');
+    expect(sql).toContain("lease.source_job_type = 'USER_POST_PROCESS'");
     expect(sql).toContain('lease_expires_at IS NULL');
     expect(sql).toContain('started_at=COALESCE(j.started_at, ($1::timestamptz');
     expect(sql).toContain('updated_at=($1::timestamptz');

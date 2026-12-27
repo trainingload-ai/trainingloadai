@@ -1696,6 +1696,655 @@ describe('ChronologicalActivityReplayService', () => {
       expect(emit2).not.toHaveBeenCalled();
     }
   });
+
+  it('P1-1: replays 1:1 poison pill 8352 followed by another activity with bounded end and zero TIMELINE_PROJECTION_OUT_OF_RANGE', async () => {
+    const poisonStart = '2016-09-12T22:06:32.000Z';
+    const poisonEnd = '2026-12-27T11:04:13.000Z';
+    const laterStart = '2016-10-12T22:06:32.000Z';
+    const laterEnd = '2016-10-12T23:06:32.000Z';
+    const poison = {
+      ...replayActivity(8352, poisonStart, poisonEnd),
+      elapsedTime: 2_529_042,
+      timerTime: 7_231,
+      processingStatus: 'READY',
+    };
+    const later = {
+      ...replayActivity(8353, laterStart, laterEnd),
+      processingStatus: 'READY',
+    };
+    const allActivities = [poison, later];
+
+    const harness = replayHarness({ activities: allActivities });
+    const projectionBatches: Array<{
+      replaceFrom: Date;
+      replaceTo: Date;
+      projections: Array<{ effectiveAt: Date; value: number }>;
+    }> = [];
+    const assertStrictBatchBounds = (input: {
+      replaceFrom: Date;
+      replaceTo: Date;
+      projections: Array<{ effectiveAt: Date; value: number }>;
+    }) => {
+      expect(input.replaceTo.getTime()).toBeGreaterThanOrEqual(
+        input.replaceFrom.getTime(),
+      );
+      for (const item of input.projections) {
+        if (
+          item.effectiveAt < input.replaceFrom ||
+          item.effectiveAt > input.replaceTo
+        ) {
+          throw new Error('TIMELINE_PROJECTION_OUT_OF_RANGE');
+        }
+      }
+      projectionBatches.push(input);
+    };
+    harness.users.applyTimelineProjectionBatch.mockImplementation(
+      async (input: unknown) => {
+        assertStrictBatchBounds(
+          input as {
+            replaceFrom: Date;
+            replaceTo: Date;
+            projections: Array<{ effectiveAt: Date; value: number }>;
+          },
+        );
+        return {};
+      },
+    );
+    harness.users.saveTimelineEstimatesBatch.mockImplementation(
+      async (input: unknown) => {
+        assertStrictBatchBounds(
+          input as {
+            replaceFrom: Date;
+            replaceTo: Date;
+            projections: Array<{ effectiveAt: Date; value: number }>;
+          },
+        );
+        return {};
+      },
+    );
+    harness.observations.calculate.mockImplementation(
+      async ({ eligibleActivityIds }: { eligibleActivityIds: number[] }) =>
+        eligibleActivityIds.length > 0
+          ? [
+              {
+                metric: 'FTP',
+                sport: 'RUN',
+                value: 250 + eligibleActivityIds.length * 10,
+                evidenceFingerprint: `ev-${eligibleActivityIds.join(',')}`,
+                sourceActivityIds: [...eligibleActivityIds],
+              },
+            ]
+          : [],
+    );
+
+    const evaluateWhere = (
+      row: (typeof allActivities)[number],
+      clause: Record<string, unknown>,
+    ): boolean => {
+      if (Array.isArray(clause.AND)) {
+        return (clause.AND as Record<string, unknown>[]).every((c) =>
+          evaluateWhere(row, c),
+        );
+      }
+      if (Array.isArray(clause.OR)) {
+        const matched = (clause.OR as Record<string, unknown>[]).some((c) =>
+          evaluateWhere(row, c),
+        );
+        if (!matched) return false;
+      }
+      const st = clause.startTime as
+        | Date
+        | { gte?: Date; lte?: Date; gt?: Date; lt?: Date }
+        | undefined;
+      if (st instanceof Date) {
+        if (row.startTime.getTime() !== st.getTime()) return false;
+      } else if (st && typeof st === 'object') {
+        if (st.gte && row.startTime < st.gte) return false;
+        if (st.lte && row.startTime > st.lte) return false;
+        if (st.gt && row.startTime <= st.gt) return false;
+        if (st.lt && row.startTime >= st.lt) return false;
+      }
+      const et = clause.endTime as { gte?: Date } | undefined;
+      if (et?.gte && row.endTime < et.gte) return false;
+      const idFilter = clause.id as { gt?: number; lte?: number } | undefined;
+      if (idFilter?.gt != null && row.id <= idFilter.gt) return false;
+      if (idFilter?.lte != null && row.id > idFilter.lte) return false;
+      return true;
+    };
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: {
+        where?: Record<string, unknown>;
+        take?: number;
+        select?: Record<string, unknown>;
+      }) => {
+        const matched = allActivities
+          .filter((row) =>
+            query.where ? evaluateWhere(row, query.where) : true,
+          )
+          .sort(
+            (a, b) =>
+              a.startTime.getTime() - b.startTime.getTime() || a.id - b.id,
+          );
+        return query.take != null ? matched.slice(0, query.take) : matched;
+      },
+    );
+
+    // Page 1: maxActivities = 1 picks poison pill 8352; next activity is 30d later.
+    const page1 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'job-poison-8352',
+      effectiveFrom: new Date(poisonStart),
+      effectiveTo: new Date(poisonEnd),
+      maxActivities: 1,
+    });
+
+    expect(page1.completed).toBe(false);
+    expect(page1.processedActivities).toBe(1);
+    expect(page1.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: laterStart,
+      lastActivityId: 8352,
+    });
+    const expectedBoundedEnd = new Date(
+      Date.parse(poisonStart) + MAX_CAUSAL_ACTIVITY_SPAN_MS,
+    );
+    const page1AutoBatch = projectionBatches[0];
+    expect(page1AutoBatch.projections).toHaveLength(1);
+    expect(page1AutoBatch.projections[0].effectiveAt).toEqual(
+      expectedBoundedEnd,
+    );
+
+    // Page 2: replays the subsequent activity cleanly to completion.
+    const page2 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'job-poison-8352',
+      effectiveFrom: new Date(page1.nextCheckpoint!.nextEffectiveFrom),
+      effectiveTo: new Date(poisonEnd),
+      maxActivities: 1,
+    });
+    expect(page2.completed).toBe(true);
+    expect(page2.processedActivities).toBe(1);
+  });
+
+  it('P1-1: defers cross-page ACTIVITY_END when 5x overlap chain truncates and publishes it legally on the next page', async () => {
+    const baseMs = Date.parse('2026-02-01T00:00:00.000Z');
+    // 7 overlapping activities; maxActivities=1 -> 5x cap = 5 on page 1.
+    // Activity 1 ends at +4h which is AFTER page 1's projectionReplaceTo (+0h49m59.999s).
+    const allActivities = Array.from({ length: 7 }, (_, idx) => ({
+      ...replayActivity(
+        100 + idx,
+        new Date(baseMs + idx * 10 * 60_000).toISOString(),
+        new Date(baseMs + (4 + idx * 0.1) * 3600_000).toISOString(),
+      ),
+      processingStatus: 'ANALYZING',
+    }));
+
+    const harness = replayHarness({ activities: allActivities });
+    const committedAutoProjections: Array<{
+      effectiveAt: Date;
+      sourceActivityIds: number[];
+    }> = [];
+    const strictApply = (
+      input: {
+        replaceFrom: Date;
+        replaceTo: Date;
+        projections: Array<{
+          effectiveAt: Date;
+          originPayload?: { sourceActivityIds?: number[] };
+        }>;
+      },
+      recordAuto: boolean,
+    ) => {
+      expect(input.replaceTo.getTime()).toBeGreaterThanOrEqual(
+        input.replaceFrom.getTime(),
+      );
+      for (const item of input.projections) {
+        if (
+          item.effectiveAt < input.replaceFrom ||
+          item.effectiveAt > input.replaceTo
+        ) {
+          throw new Error('TIMELINE_PROJECTION_OUT_OF_RANGE');
+        }
+        if (recordAuto) {
+          committedAutoProjections.push({
+            effectiveAt: item.effectiveAt,
+            sourceActivityIds: item.originPayload?.sourceActivityIds ?? [],
+          });
+        }
+      }
+      return {};
+    };
+    harness.users.applyTimelineProjectionBatch.mockImplementation(
+      async (input: unknown) => strictApply(input as never, true),
+    );
+    harness.users.saveTimelineEstimatesBatch.mockImplementation(
+      async (input: unknown) => strictApply(input as never, false),
+    );
+    harness.observations.calculate.mockImplementation(
+      async ({ eligibleActivityIds }: { eligibleActivityIds: number[] }) =>
+        eligibleActivityIds.length > 0
+          ? [
+              {
+                metric: 'FTP',
+                sport: 'RUN',
+                value: 200 + eligibleActivityIds.length * 5,
+                evidenceFingerprint: `overlap-${eligibleActivityIds.sort((a, b) => a - b).join(',')}`,
+                sourceActivityIds: [...eligibleActivityIds].sort(
+                  (a, b) => a - b,
+                ),
+              },
+            ]
+          : [],
+    );
+
+    const evaluateWhere = (
+      row: (typeof allActivities)[number],
+      clause: Record<string, unknown>,
+    ): boolean => {
+      if (Array.isArray(clause.AND)) {
+        return (clause.AND as Record<string, unknown>[]).every((c) =>
+          evaluateWhere(row, c),
+        );
+      }
+      if (Array.isArray(clause.OR)) {
+        if (
+          !(clause.OR as Record<string, unknown>[]).some((c) =>
+            evaluateWhere(row, c),
+          )
+        ) {
+          return false;
+        }
+      }
+      if (
+        clause.processingStatus === 'READY' &&
+        row.processingStatus !== 'READY'
+      )
+        return false;
+      const st = clause.startTime as
+        | Date
+        | { gte?: Date; lte?: Date; gt?: Date; lt?: Date }
+        | undefined;
+      if (st instanceof Date) {
+        if (row.startTime.getTime() !== st.getTime()) return false;
+      } else if (st && typeof st === 'object') {
+        if (st.gte && row.startTime < st.gte) return false;
+        if (st.lte && row.startTime > st.lte) return false;
+        if (st.gt && row.startTime <= st.gt) return false;
+        if (st.lt && row.startTime >= st.lt) return false;
+      }
+      const et = clause.endTime as { gte?: Date } | undefined;
+      if (et?.gte && row.endTime < et.gte) return false;
+      const idFilter = clause.id as { gt?: number; lte?: number } | undefined;
+      if (idFilter?.gt != null && row.id <= idFilter.gt) return false;
+      if (idFilter?.lte != null && row.id > idFilter.lte) return false;
+      return true;
+    };
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: { where?: Record<string, unknown>; take?: number }) => {
+        const matched = allActivities
+          .filter((row) =>
+            query.where ? evaluateWhere(row, query.where) : true,
+          )
+          .sort(
+            (a, b) =>
+              a.startTime.getTime() - b.startTime.getTime() || a.id - b.id,
+          );
+        return query.take != null ? matched.slice(0, query.take) : matched;
+      },
+    );
+    harness.tx.activity.update.mockImplementation(
+      async ({ where }: { where: { id: number } }) => {
+        const found = allActivities.find((a) => a.id === where.id);
+        if (found) found.processingStatus = 'READY';
+        return {};
+      },
+    );
+
+    let effectiveFrom = new Date(baseMs);
+    let afterActivityId: number | undefined;
+    let effectiveTo = new Date(baseMs + 24 * 3600_000);
+    let pages = 0;
+    let totalProcessed = 0;
+    let completed = false;
+    while (!completed && pages < 5) {
+      pages += 1;
+      const result = await harness.service.replay({
+        userId: 'user-1',
+        sourceJobType: 'USER_POST_PROCESS',
+        sourceJobId: 'job-overlap-5x',
+        effectiveFrom,
+        afterActivityId,
+        effectiveTo,
+        maxActivities: 1,
+      });
+      totalProcessed += result.processedActivities;
+      completed = result.completed;
+      if (result.nextCheckpoint) {
+        effectiveFrom = new Date(result.nextCheckpoint.nextEffectiveFrom);
+        afterActivityId = result.nextCheckpoint.afterActivityId;
+        if (result.nextCheckpoint.replayTo) {
+          const cpTo = new Date(result.nextCheckpoint.replayTo);
+          if (cpTo > effectiveTo) effectiveTo = cpTo;
+        }
+      }
+    }
+
+    expect(completed).toBe(true);
+    expect(pages).toBe(2);
+    expect(totalProcessed).toBe(7);
+    // Page 1 deferred all cross-page ACTIVITY_ENDs; Page 2 published them all legally.
+    const finalSources = committedAutoProjections.at(-1)?.sourceActivityIds;
+    expect(finalSources).toEqual([100, 101, 102, 103, 104, 105, 106]);
+  });
+
+  it('P1-2: converges monotonically for 11 same-millisecond activities (maxActivities=2) without overwriting projections', async () => {
+    const sameStartIso = '2026-01-01T00:00:00.000Z';
+    const sameEndIso = '2026-01-01T01:00:00.000Z';
+    const allActivities = Array.from({ length: 11 }, (_, idx) => ({
+      ...replayActivity(200 + idx, sameStartIso, sameEndIso),
+      processingStatus: 'ANALYZING',
+    }));
+
+    const harness = replayHarness({ activities: allActivities });
+    const storedProjections = new Map<
+      string,
+      { effectiveAt: Date; sourceActivityIds: number[] }
+    >();
+    const applyBatch = (
+      input: {
+        replaceFrom: Date;
+        replaceTo: Date;
+        projections: Array<{
+          type: string;
+          sport: string;
+          effectiveAt: Date;
+          originPayload?: { sourceActivityIds?: number[] };
+        }>;
+      },
+      record: boolean,
+    ) => {
+      if (input.replaceTo < input.replaceFrom) {
+        throw new Error('INVALID_TIMELINE_PROJECTION_RANGE');
+      }
+      for (const item of input.projections) {
+        if (
+          item.effectiveAt < input.replaceFrom ||
+          item.effectiveAt > input.replaceTo
+        ) {
+          throw new Error('TIMELINE_PROJECTION_OUT_OF_RANGE');
+        }
+      }
+      if (record) {
+        for (const [k, existing] of storedProjections.entries()) {
+          if (
+            existing.effectiveAt >= input.replaceFrom &&
+            existing.effectiveAt <= input.replaceTo
+          ) {
+            storedProjections.delete(k);
+          }
+        }
+        for (const item of input.projections) {
+          storedProjections.set(
+            `${item.type}:${item.sport}:${item.effectiveAt.toISOString()}`,
+            {
+              effectiveAt: item.effectiveAt,
+              sourceActivityIds: item.originPayload?.sourceActivityIds ?? [],
+            },
+          );
+        }
+      }
+      return {};
+    };
+    harness.users.applyTimelineProjectionBatch.mockImplementation(
+      async (input: unknown) => applyBatch(input as never, true),
+    );
+    harness.users.saveTimelineEstimatesBatch.mockImplementation(
+      async (input: unknown) => applyBatch(input as never, false),
+    );
+    harness.observations.calculate.mockImplementation(
+      async ({ eligibleActivityIds }: { eligibleActivityIds: number[] }) =>
+        eligibleActivityIds.length > 0
+          ? [
+              {
+                metric: 'FTP',
+                sport: 'RUN',
+                value: 200 + eligibleActivityIds.length,
+                evidenceFingerprint: `same-ms-${eligibleActivityIds.sort((a, b) => a - b).join(',')}`,
+                sourceActivityIds: [...eligibleActivityIds].sort(
+                  (a, b) => a - b,
+                ),
+              },
+            ]
+          : [],
+    );
+
+    const evaluateWhere = (
+      row: (typeof allActivities)[number],
+      clause: Record<string, unknown>,
+    ): boolean => {
+      if (Array.isArray(clause.AND)) {
+        return (clause.AND as Record<string, unknown>[]).every((c) =>
+          evaluateWhere(row, c),
+        );
+      }
+      if (Array.isArray(clause.OR)) {
+        if (
+          !(clause.OR as Record<string, unknown>[]).some((c) =>
+            evaluateWhere(row, c),
+          )
+        ) {
+          return false;
+        }
+      }
+      if (
+        clause.processingStatus === 'READY' &&
+        row.processingStatus !== 'READY'
+      )
+        return false;
+      const st = clause.startTime as
+        | Date
+        | { gte?: Date; lte?: Date; gt?: Date; lt?: Date }
+        | undefined;
+      if (st instanceof Date) {
+        if (row.startTime.getTime() !== st.getTime()) return false;
+      } else if (st && typeof st === 'object') {
+        if (st.gte && row.startTime < st.gte) return false;
+        if (st.lte && row.startTime > st.lte) return false;
+        if (st.gt && row.startTime <= st.gt) return false;
+        if (st.lt && row.startTime >= st.lt) return false;
+      }
+      const et = clause.endTime as { gte?: Date } | undefined;
+      if (et?.gte && row.endTime < et.gte) return false;
+      const idFilter = clause.id as { gt?: number; lte?: number } | undefined;
+      if (idFilter?.gt != null && row.id <= idFilter.gt) return false;
+      if (idFilter?.lte != null && row.id > idFilter.lte) return false;
+      return true;
+    };
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: { where?: Record<string, unknown>; take?: number }) => {
+        const matched = allActivities
+          .filter((row) =>
+            query.where ? evaluateWhere(row, query.where) : true,
+          )
+          .sort(
+            (a, b) =>
+              a.startTime.getTime() - b.startTime.getTime() || a.id - b.id,
+          );
+        return query.take != null ? matched.slice(0, query.take) : matched;
+      },
+    );
+    harness.tx.activity.update.mockImplementation(
+      async ({ where }: { where: { id: number } }) => {
+        const found = allActivities.find((a) => a.id === where.id);
+        if (found) found.processingStatus = 'READY';
+        return {};
+      },
+    );
+
+    let effectiveFrom = new Date(sameStartIso);
+    let afterActivityId: number | undefined;
+    const effectiveTo = new Date('2026-01-02T00:00:00.000Z');
+    const seenCursors = new Set<string>();
+    let pages = 0;
+    let totalProcessed = 0;
+    let completed = false;
+
+    while (!completed && pages < 5) {
+      const cursorKey = `${effectiveFrom.toISOString()}#${afterActivityId ?? 'none'}`;
+      expect(seenCursors.has(cursorKey)).toBe(false);
+      seenCursors.add(cursorKey);
+      pages += 1;
+
+      const result = await harness.service.replay({
+        userId: 'user-1',
+        sourceJobType: 'USER_POST_PROCESS',
+        sourceJobId: 'job-same-ms',
+        effectiveFrom,
+        afterActivityId,
+        effectiveTo,
+        maxActivities: 2,
+      });
+      totalProcessed += result.processedActivities;
+      completed = result.completed;
+      if (result.nextCheckpoint) {
+        expect(result.nextCheckpoint.afterActivityId).toBe(209);
+        effectiveFrom = new Date(result.nextCheckpoint.nextEffectiveFrom);
+        afterActivityId = result.nextCheckpoint.afterActivityId;
+      }
+    }
+
+    expect(completed).toBe(true);
+    expect(pages).toBe(2);
+    expect(totalProcessed).toBe(11);
+    // Page 1 skipped projection write (same-ms continuation); Page 2 wrote all 11 intact.
+    expect(harness.users.applyTimelineProjectionBatch).toHaveBeenCalledTimes(1);
+    const persisted = [...storedProjections.values()];
+    expect(persisted).toHaveLength(1);
+    expect(persisted[0].effectiveAt).toEqual(new Date(sameEndIso));
+    expect(persisted[0].sourceActivityIds).toEqual([
+      200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
+    ]);
+  });
+
+  it('P1-2: preserves expanded replayTo on tailCapReason so fixed effectiveTo jobs never hit inverted window and drop tail activities', async () => {
+    const requestedReplayTo = new Date('2026-03-01T10:00:00.000Z');
+    // Activity 300 straddles requestedReplayTo (09:30 -> 14:00); 11 tail activities
+    // start between 10:10 and 11:50 (all > requestedReplayTo and <= 14:00).
+    // With maxActivities=2 (5x=10), page 1 caps in the tail at 10 activities.
+    const straddler = {
+      ...replayActivity(
+        300,
+        '2026-03-01T09:30:00.000Z',
+        '2026-03-01T14:00:00.000Z',
+      ),
+      processingStatus: 'READY',
+    };
+    const tailActivities = Array.from({ length: 11 }, (_, idx) => ({
+      ...replayActivity(
+        301 + idx,
+        new Date(
+          Date.parse('2026-03-01T10:10:00.000Z') + idx * 10 * 60_000,
+        ).toISOString(),
+        new Date(
+          Date.parse('2026-03-01T10:40:00.000Z') + idx * 10 * 60_000,
+        ).toISOString(),
+      ),
+      processingStatus: 'READY',
+    }));
+    const allActivities = [straddler, ...tailActivities];
+
+    const harness = replayHarness({ activities: allActivities });
+    const evaluateWhere = (
+      row: (typeof allActivities)[number],
+      clause: Record<string, unknown>,
+    ): boolean => {
+      if (Array.isArray(clause.AND)) {
+        return (clause.AND as Record<string, unknown>[]).every((c) =>
+          evaluateWhere(row, c),
+        );
+      }
+      if (Array.isArray(clause.OR)) {
+        if (
+          !(clause.OR as Record<string, unknown>[]).some((c) =>
+            evaluateWhere(row, c),
+          )
+        ) {
+          return false;
+        }
+      }
+      const st = clause.startTime as
+        | Date
+        | { gte?: Date; lte?: Date; gt?: Date; lt?: Date }
+        | undefined;
+      if (st instanceof Date) {
+        if (row.startTime.getTime() !== st.getTime()) return false;
+      } else if (st && typeof st === 'object') {
+        if (st.gte && row.startTime < st.gte) return false;
+        if (st.lte && row.startTime > st.lte) return false;
+        if (st.gt && row.startTime <= st.gt) return false;
+        if (st.lt && row.startTime >= st.lt) return false;
+      }
+      const et = clause.endTime as { gte?: Date } | undefined;
+      if (et?.gte && row.endTime < et.gte) return false;
+      const idFilter = clause.id as { gt?: number; lte?: number } | undefined;
+      if (idFilter?.gt != null && row.id <= idFilter.gt) return false;
+      if (idFilter?.lte != null && row.id > idFilter.lte) return false;
+      return true;
+    };
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: { where?: Record<string, unknown>; take?: number }) => {
+        const matched = allActivities
+          .filter((row) =>
+            query.where ? evaluateWhere(row, query.where) : true,
+          )
+          .sort(
+            (a, b) =>
+              a.startTime.getTime() - b.startTime.getTime() || a.id - b.id,
+          );
+        return query.take != null ? matched.slice(0, query.take) : matched;
+      },
+    );
+
+    const page1 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'ACTIVITY_RECOMPUTE',
+      sourceJobId: 'job-fixed-tail',
+      effectiveFrom: new Date('2026-03-01T00:00:00.000Z'),
+      effectiveTo: requestedReplayTo,
+      maxActivities: 2,
+    });
+
+    expect(page1.completed).toBe(false);
+    expect(page1.processedActivities).toBe(10);
+    expect(page1.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: tailActivities[9].startTime.toISOString(),
+      lastActivityId: tailActivities[8].id,
+      replayTo: '2026-03-01T14:00:00.000Z',
+    });
+
+    // Page 2 resumes with the persisted expanded replayTo (not the stale 10:00 cap).
+    const resumedEffectiveTo = new Date(
+      Math.max(
+        requestedReplayTo.getTime(),
+        Date.parse(page1.nextCheckpoint!.replayTo!),
+      ),
+    );
+    const page2 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'ACTIVITY_RECOMPUTE',
+      sourceJobId: 'job-fixed-tail',
+      effectiveFrom: new Date(page1.nextCheckpoint!.nextEffectiveFrom),
+      afterActivityId: page1.nextCheckpoint!.afterActivityId,
+      effectiveTo: resumedEffectiveTo,
+      maxActivities: 2,
+    });
+
+    expect(page2.completed).toBe(true);
+    expect(page2.processedActivities).toBe(2);
+  });
 });
 
 describe('short replay transaction conflicts', () => {

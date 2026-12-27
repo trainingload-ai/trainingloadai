@@ -77,6 +77,12 @@ export type ChronologicalReplayRequest = {
   sourceJobType: 'USER_POST_PROCESS' | 'ACTIVITY_RECOMPUTE';
   sourceJobId: string;
   effectiveFrom: Date;
+  /**
+   * Keyset tie-breaker for same-millisecond startTime pagination. When present,
+   * activities starting at effectiveFrom with id <= afterActivityId were already
+   * replayed on an earlier page and are loaded as priorActivities instead.
+   */
+  afterActivityId?: number | null;
   effectiveTo?: Date | null;
   /** Cover selected activities' end events while keeping effectiveTo as the latest eligible start. */
   includeActivityEnds?: boolean;
@@ -108,6 +114,8 @@ export type ChronologicalReplayResult = {
     schemaVersion: 1;
     nextEffectiveFrom: string;
     lastActivityId: number;
+    afterActivityId?: number;
+    replayTo?: string;
   } | null;
 };
 
@@ -270,13 +278,21 @@ export function selectCausallyClosedActivityPage<T extends ReplayPageActivity>(
       nextCheckpoint: null,
     };
   }
+  const lastSelected = selected.at(-1)!;
+  const sameStartAsLast =
+    lastSelected.startTime != null &&
+    lastSelected.startTime.getTime() === next.startTime.getTime();
   return {
     activities: selected,
     replayTo: causalCutoff,
     nextCheckpoint: {
       schemaVersion: 1 as const,
       nextEffectiveFrom: next.startTime.toISOString(),
-      lastActivityId: selected.at(-1)!.id,
+      lastActivityId: lastSelected.id,
+      ...(sameStartAsLast ? { afterActivityId: lastSelected.id } : {}),
+      ...(causalCutoff > requestedReplayTo
+        ? { replayTo: causalCutoff.toISOString() }
+        : {}),
     },
   };
 }
@@ -576,20 +592,42 @@ export class ChronologicalActivityReplayService {
     const evidenceThrough = activityPage.then((page) =>
       page.replayTo > replayTo ? page.replayTo : replayTo,
     );
-    const [loadedMetricRows, priorActivities, page, autoUpdateVersions] =
-      await Promise.all([
-        evidenceThrough.then((through) =>
-          this.users.listTimelineFitnessMetrics(request.userId, through),
-        ),
-        this.prisma.activity.findMany({
-          where: readyActivityWhere({
+    const priorActivityWhere: Prisma.ActivityWhereInput =
+      request.afterActivityId != null
+        ? {
+            userId: request.userId,
+            OR: [
+              {
+                startTime: {
+                  lt: request.effectiveFrom,
+                  gte: evidenceLookbackStart,
+                },
+              },
+              {
+                startTime: { lt: request.effectiveFrom },
+                endTime: { gte: request.effectiveFrom },
+              },
+              {
+                startTime: request.effectiveFrom,
+                id: { lte: request.afterActivityId },
+              },
+            ],
+          }
+        : {
             userId: request.userId,
             startTime: { lt: request.effectiveFrom },
             OR: [
               { startTime: { gte: evidenceLookbackStart } },
               { endTime: { gte: request.effectiveFrom } },
             ],
-          }),
+          };
+    const [loadedMetricRows, priorActivities, page, autoUpdateVersions] =
+      await Promise.all([
+        evidenceThrough.then((through) =>
+          this.users.listTimelineFitnessMetrics(request.userId, through),
+        ),
+        this.prisma.activity.findMany({
+          where: readyActivityWhere(priorActivityWhere),
           select: {
             id: true,
             startTime: true,
@@ -612,9 +650,26 @@ export class ChronologicalActivityReplayService {
 
     const activities = page.activities;
     const effectiveReplayTo = page.replayTo;
-    const projectionReplaceTo = page.nextCheckpoint
-      ? new Date(Date.parse(page.nextCheckpoint.nextEffectiveFrom) - 1)
-      : effectiveReplayTo;
+    const nextEffectiveFromMs = page.nextCheckpoint
+      ? Date.parse(page.nextCheckpoint.nextEffectiveFrom)
+      : null;
+    // When a single millisecond holds more activities than maxPageActivities,
+    // defer projection writes and ACTIVITY_END publication until the final
+    // slice of that millisecond commits, so replaceFrom <= replaceTo always
+    // holds and earlier same-millisecond slices are never overwritten.
+    const isSameMsContinuation =
+      nextEffectiveFromMs != null &&
+      nextEffectiveFromMs === request.effectiveFrom.getTime();
+    const projectionReplaceTo =
+      nextEffectiveFromMs != null
+        ? new Date(nextEffectiveFromMs - 1)
+        : effectiveReplayTo;
+    const projectionEventCutoff = isSameMsContinuation
+      ? null
+      : projectionReplaceTo;
+    const externalMetricCutoff = isSameMsContinuation
+      ? request.effectiveFrom
+      : projectionReplaceTo;
     const preparedObservations = await this.observations.prepare(
       request.userId,
       [...priorActivities, ...activities].map((activity) => activity.id),
@@ -680,12 +735,17 @@ export class ChronologicalActivityReplayService {
       )
       .map(timelineValue);
     const projector = new FitnessTimelineProjector(seeds);
-    const crossingBoundary = priorActivities.flatMap((activity) => {
-      const end = activityEnd(activity);
-      return end && end >= request.effectiveFrom && end <= effectiveReplayTo
-        ? [{ activity, end }]
-        : [];
-    });
+    const crossingBoundary =
+      projectionEventCutoff == null
+        ? []
+        : priorActivities.flatMap((activity) => {
+            const end = boundedCausalActivityEnd(activity).end;
+            return end &&
+              end >= request.effectiveFrom &&
+              end <= projectionEventCutoff
+              ? [{ activity, end }]
+              : [];
+          });
     const events: ReplayEvent[] = [
       ...causalMetricRows
         .filter(
@@ -694,7 +754,7 @@ export class ChronologicalActivityReplayService {
             (row.source === MetricSource.MANUAL ||
               isMonthlyBaselineAutoRow(row)) &&
             row.recordedAt >= request.effectiveFrom &&
-            row.recordedAt <= effectiveReplayTo,
+            row.recordedAt <= externalMetricCutoff,
         )
         .map(
           (row): ReplayEvent => ({
@@ -711,17 +771,20 @@ export class ChronologicalActivityReplayService {
         }),
       ),
       ...activities.flatMap((activity): ReplayEvent[] => {
-        const end = activityEnd(activity);
+        const end = boundedCausalActivityEnd(activity).end;
         if (!activity.startTime || !end) return [];
-        return [
+        const activityEvents: ReplayEvent[] = [
           { kind: 'ACTIVITY_START', at: activity.startTime, activity },
-          { kind: 'ACTIVITY_END', at: end, activity },
         ];
+        if (projectionEventCutoff != null && end <= projectionEventCutoff) {
+          activityEvents.push({ kind: 'ACTIVITY_END', at: end, activity });
+        }
+        return activityEvents;
       }),
     ].sort(eventOrder);
     const eligibleActivityIds = new Set(
       priorActivities.flatMap((activity) => {
-        const end = activityEnd(activity);
+        const end = boundedCausalActivityEnd(activity).end;
         return end && end < request.effectiveFrom ? [activity.id] : [];
       }),
     );
@@ -871,7 +934,11 @@ export class ChronologicalActivityReplayService {
         if (
           event.kind === 'ACTIVITY_END' &&
           successfullyAnalyzed.has(event.activity.id) &&
-          !eligibleActivityIds.has(event.activity.id)
+          !eligibleActivityIds.has(event.activity.id) &&
+          // Zero-duration activities starting at this exact instant (including
+          // same-millisecond continuation slices) publish after START so every
+          // activity starting at `at` shares the same pre-start context.
+          event.activity.startTime?.getTime() !== at.getTime()
         ) {
           eligibleActivityIds.add(event.activity.id);
           newlyEligibleActivityIds.push(event.activity.id);
@@ -898,7 +965,7 @@ export class ChronologicalActivityReplayService {
         const activityEstimates = await calculateObservations(
           at,
           [...eligibleActivityIds, event.activity.id],
-          activityEnd(event.activity)!,
+          boundedCausalActivityEnd(event.activity).end!,
         );
         const resolved = await this.contexts.resolve({
           activity: event.activity,
@@ -1106,11 +1173,12 @@ export class ChronologicalActivityReplayService {
     expectedRevision = await this.commitProjections({
       request,
       runId,
-      projections,
-      estimatedOnly: estimatedProjections,
+      projections: isSameMsContinuation ? [] : projections,
+      estimatedOnly: isSameMsContinuation ? [] : estimatedProjections,
       expectedRevision,
       lease,
       replayTo: projectionReplaceTo,
+      skipProjectionWrite: isSameMsContinuation,
       pageStats: { processedActivities, highFrequencyReads, fingerprintHits },
       nextCheckpoint: page.nextCheckpoint,
       pmcRecomputeFrom,
@@ -1210,7 +1278,13 @@ export class ChronologicalActivityReplayService {
         take,
       });
 
-    let buffer = [...(await fetchAfter(null, limit + 1, requestedReplayTo))];
+    const initialCursor =
+      request.afterActivityId != null
+        ? { startTime: request.effectiveFrom, id: request.afterActivityId }
+        : null;
+    let buffer = [
+      ...(await fetchAfter(initialCursor, limit + 1, requestedReplayTo)),
+    ];
     const selected = buffer.splice(0, limit);
     if (selected.length === 0) {
       return {
@@ -1219,6 +1293,25 @@ export class ChronologicalActivityReplayService {
         nextCheckpoint: null,
       };
     }
+
+    const buildNextCheckpoint = (
+      nextStartTime: Date,
+      lastActivity: Activity,
+      cutoff: Date,
+    ) => {
+      const sameStartAsLast =
+        lastActivity.startTime != null &&
+        lastActivity.startTime.getTime() === nextStartTime.getTime();
+      return {
+        schemaVersion: 1 as const,
+        nextEffectiveFrom: nextStartTime.toISOString(),
+        lastActivityId: lastActivity.id,
+        ...(sameStartAsLast ? { afterActivityId: lastActivity.id } : {}),
+        ...(cutoff > requestedReplayTo
+          ? { replayTo: cutoff.toISOString() }
+          : {}),
+      };
+    };
 
     const selectedIds = new Set(selected.map((activity) => activity.id));
     const maxPageActivities = limit * MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER;
@@ -1363,11 +1456,11 @@ export class ChronologicalActivityReplayService {
             return {
               activities: selected,
               replayTo: causalCutoff,
-              nextCheckpoint: {
-                schemaVersion: 1 as const,
-                nextEffectiveFrom: tailNext.startTime.toISOString(),
-                lastActivityId: selected.at(-1)!.id,
-              },
+              nextCheckpoint: buildNextCheckpoint(
+                tailNext.startTime,
+                selected.at(-1)!,
+                causalCutoff,
+              ),
             };
           }
         }
@@ -1382,11 +1475,11 @@ export class ChronologicalActivityReplayService {
     return {
       activities: selected,
       replayTo: causalCutoff,
-      nextCheckpoint: {
-        schemaVersion: 1 as const,
-        nextEffectiveFrom: next.startTime.toISOString(),
-        lastActivityId: selected.at(-1)!.id,
-      },
+      nextCheckpoint: buildNextCheckpoint(
+        next.startTime,
+        selected.at(-1)!,
+        causalCutoff,
+      ),
     };
   }
 
@@ -1622,12 +1715,16 @@ export class ChronologicalActivityReplayService {
       const checkpoint = withoutPendingPmc(currentCheckpoint);
       const pageStats = replayCheckpointRecord(checkpoint.pageStats);
       const pageKey = Number.isFinite(args.request.effectiveFrom.getTime())
-        ? args.request.effectiveFrom.toISOString()
+        ? args.request.afterActivityId != null
+          ? `${args.request.effectiveFrom.toISOString()}#${args.request.afterActivityId}`
+          : args.request.effectiveFrom.toISOString()
         : 'invalid-effective-from';
       pageStats[pageKey] = args.pageStats;
       checkpoint.pageStats = pageStats;
       delete checkpoint.nextEffectiveFrom;
       delete checkpoint.lastActivityId;
+      delete checkpoint.afterActivityId;
+      delete checkpoint.replayTo;
       delete checkpoint.completedAt;
       delete checkpoint.runId;
       // Clear per-page evidence drift deferral budget once forward progress commits.

@@ -431,5 +431,166 @@ postgres(
         }),
       ).toMatchObject({ status: 'RUNNING', attempts: 1 });
     });
+
+    it('UserPostProcessWorkerService protects RUNNING jobs with an active t_activity_analysis_lease from reaping and stealing', async () => {
+      const now = new Date('2026-12-27T12:00:00.000Z');
+      const { postJob } = await seedPostProcessJob({
+        status: 'RUNNING',
+        attempts: 2, // attempts + 1 === maxAttempts (3)
+        leaseExpiresAt: at(now, -5_000),
+        successCount: 0,
+        now,
+      });
+      await db.activityAnalysisLease.create({
+        data: {
+          userId: 'poison-owner',
+          ownerToken: 'active-analysis-owner',
+          sourceJobType: 'USER_POST_PROCESS',
+          sourceJobId: postJob.id,
+          leaseExpiresAt: at(now, 5 * 60_000),
+        },
+      });
+
+      const worker = createPostProcessWorker(3);
+      expect(await worker.claimBatch(5, now)).toEqual([]);
+
+      // Active analysis lease prevented both DEAD reaping and premature takeover.
+      const intact = await db.userPostProcessJob.findUniqueOrThrow({
+        where: { id: postJob.id },
+      });
+      expect(intact.status).toBe('RUNNING');
+      expect(intact.attempts).toBe(2);
+      expect(intact.lockToken).toBe('crashed-worker-token');
+      expect(
+        await db.activityAnalysisLease.count({
+          where: { sourceJobId: postJob.id },
+        }),
+      ).toBe(1);
+
+      // Also verify non-exhausted (attempts=0) RUNNING job with active lease is not stolen.
+      await db.userPostProcessJob.update({
+        where: { id: postJob.id },
+        data: { attempts: 0 },
+      });
+      expect(await worker.claimBatch(5, now)).toEqual([]);
+      expect(
+        await db.userPostProcessJob.findUniqueOrThrow({
+          where: { id: postJob.id },
+        }),
+      ).toMatchObject({ status: 'RUNNING', attempts: 0 });
+    });
+
+    it('both workers atomically delete expired t_activity_analysis_lease rows on DEAD reaping without touching other active leases', async () => {
+      const now = new Date('2026-12-27T12:00:00.000Z');
+      await db.t_user.createMany({
+        data: [
+          {
+            id: 'recompute-owner',
+            name: 'Recompute Owner',
+            email: 'recompute-owner@example.invalid',
+            emailVerified: true,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: 'healthy-owner',
+            name: 'Healthy Owner',
+            email: 'healthy-owner@example.invalid',
+            emailVerified: true,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ],
+      });
+
+      // 1. Exhausted expired UserPostProcessJob + its expired analysis lease.
+      const { postJob } = await seedPostProcessJob({
+        status: 'RUNNING',
+        attempts: 2,
+        leaseExpiresAt: at(now, -10_000),
+        successCount: 0,
+        now,
+      });
+      await db.activityAnalysisLease.create({
+        data: {
+          userId: 'poison-owner',
+          ownerToken: 'expired-post-lease',
+          sourceJobType: 'USER_POST_PROCESS',
+          sourceJobId: postJob.id,
+          leaseExpiresAt: at(now, -5_000),
+        },
+      });
+
+      // 2. Exhausted expired ActivityRecomputeJob + its expired analysis lease.
+      const recomputeJob = await db.activityRecomputeJob.create({
+        data: {
+          userId: 'recompute-owner',
+          dedupeKey: 'dead-reap-lease-cleanup',
+          metricType: 'FTP',
+          recomputeFrom: new Date('2026-01-01T00:00:00.000Z'),
+          recomputeTo: new Date('2026-12-27T00:00:00.000Z'),
+          lookbackDays: 60,
+          status: 'RUNNING',
+          availableAt: at(now, -60_000),
+          attempts: 2,
+          maxAttempts: 3,
+          lockToken: 'crashed-recompute',
+          leaseExpiresAt: at(now, -10_000),
+        },
+      });
+      await db.activityAnalysisLease.create({
+        data: {
+          userId: 'recompute-owner',
+          ownerToken: 'expired-recompute-lease',
+          sourceJobType: 'ACTIVITY_RECOMPUTE',
+          sourceJobId: recomputeJob.id,
+          leaseExpiresAt: at(now, -5_000),
+        },
+      });
+
+      // 3. Unrelated user's active lease that must remain untouched.
+      await db.activityAnalysisLease.create({
+        data: {
+          userId: 'healthy-owner',
+          ownerToken: 'healthy-active-lease',
+          sourceJobType: 'USER_POST_PROCESS',
+          sourceJobId: 'healthy-job-id',
+          leaseExpiresAt: at(now, 10 * 60_000),
+        },
+      });
+
+      expect(await createPostProcessWorker(3).claimBatch(5, now)).toEqual([]);
+      expect(await createRecomputeWorker(3).claimBatch(5, now)).toEqual([]);
+
+      expect(
+        await db.userPostProcessJob.findUniqueOrThrow({
+          where: { id: postJob.id },
+        }),
+      ).toMatchObject({ status: 'DEAD', attempts: 3 });
+      expect(
+        await db.activityRecomputeJob.findUniqueOrThrow({
+          where: { id: recomputeJob.id },
+        }),
+      ).toMatchObject({ status: 'DEAD', attempts: 3 });
+
+      expect(
+        await db.activityAnalysisLease.count({
+          where: { sourceJobId: postJob.id },
+        }),
+      ).toBe(0);
+      expect(
+        await db.activityAnalysisLease.count({
+          where: { sourceJobId: recomputeJob.id },
+        }),
+      ).toBe(0);
+      expect(
+        await db.activityAnalysisLease.count({
+          where: {
+            userId: 'healthy-owner',
+            ownerToken: 'healthy-active-lease',
+          },
+        }),
+      ).toBe(1);
+    });
   },
 );

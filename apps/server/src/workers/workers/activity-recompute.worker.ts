@@ -70,6 +70,21 @@ function checkpointEffectiveFrom(value: unknown): Date | null {
   return Number.isFinite(parsed.getTime()) ? parsed : null;
 }
 
+function checkpointAfterActivityId(value: unknown): number | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return undefined;
+  const raw = (value as Record<string, unknown>).afterActivityId;
+  return typeof raw === 'number' && Number.isSafeInteger(raw) ? raw : undefined;
+}
+
+function checkpointReplayTo(value: unknown): Date | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = (value as Record<string, unknown>).replayTo;
+  if (typeof raw !== 'string') return null;
+  const parsed = new Date(raw);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
+}
+
 function includeActivityIds(value: unknown): number[] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
   const raw = (value as Record<string, unknown>).includeActivityIds;
@@ -182,32 +197,42 @@ export class ActivityRecomputeWorkerService
         ORDER BY lease_expires_at ASC NULLS FIRST, id ASC
         LIMIT 50
         FOR UPDATE SKIP LOCKED
+      ),
+      dead_jobs AS (
+        UPDATE t_activity_recompute_job j
+        SET status='DEAD',
+            attempts=j.attempts + 1,
+            last_error=${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_ERROR},
+            last_error_code=${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE},
+            failure_stats=jsonb_build_object(
+              'schemaVersion', 1,
+              'stage', 'LEASE_EXPIRY_RECOVERY',
+              'errorCode', ${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE}::text,
+              'attempts', j.attempts + 1,
+              'maxAttempts', COALESCE(j.max_attempts, ${defaultMaxAttempts}::int),
+              'metricType', j.metric_type
+            ),
+            completed_at=(${now}::timestamptz AT TIME ZONE 'UTC'),
+            lock_token=NULL,
+            lease_expires_at=NULL,
+            updated_at=(${now}::timestamptz AT TIME ZONE 'UTC')
+        FROM expired
+        WHERE j.id = expired.id
+        RETURNING
+          j.id,
+          j.user_id,
+          j.metric_type,
+          j.attempts::int AS attempts,
+          COALESCE(j.max_attempts, ${defaultMaxAttempts}::int)::int AS max_attempts
+      ),
+      cleaned_leases AS (
+        DELETE FROM t_activity_analysis_lease
+        WHERE source_job_type = 'ACTIVITY_RECOMPUTE'
+          AND source_job_id IN (SELECT id FROM dead_jobs)
+          AND lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC')
       )
-      UPDATE t_activity_recompute_job j
-      SET status='DEAD',
-          attempts=j.attempts + 1,
-          last_error=${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_ERROR},
-          last_error_code=${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE},
-          failure_stats=jsonb_build_object(
-            'schemaVersion', 1,
-            'stage', 'LEASE_EXPIRY_RECOVERY',
-            'errorCode', ${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE}::text,
-            'attempts', j.attempts + 1,
-            'maxAttempts', COALESCE(j.max_attempts, ${defaultMaxAttempts}::int),
-            'metricType', j.metric_type
-          ),
-          completed_at=(${now}::timestamptz AT TIME ZONE 'UTC'),
-          lock_token=NULL,
-          lease_expires_at=NULL,
-          updated_at=(${now}::timestamptz AT TIME ZONE 'UTC')
-      FROM expired
-      WHERE j.id = expired.id
-      RETURNING
-        j.id,
-        j.user_id,
-        j.metric_type,
-        j.attempts::int AS attempts,
-        COALESCE(j.max_attempts, ${defaultMaxAttempts}::int)::int AS max_attempts;
+      SELECT id, user_id, metric_type, attempts, max_attempts
+      FROM dead_jobs;
     `;
     for (const row of deadRows) {
       const alert = {
@@ -350,6 +375,10 @@ export class ActivityRecomputeWorkerService
       const persistedEffectiveFrom = checkpointEffectiveFrom(
         job.replayCheckpoint,
       );
+      const persistedAfterActivityId = checkpointAfterActivityId(
+        job.replayCheckpoint,
+      );
+      const persistedReplayTo = checkpointReplayTo(job.replayCheckpoint);
       const isActivityRemovalTrigger =
         job.triggerSource === 'activity_deleted' ||
         job.triggerSource === 'activities_batch_deleted' ||
@@ -368,9 +397,13 @@ export class ActivityRecomputeWorkerService
                 24 * 60 * 60 * 1000,
             )
           : undefined;
-      const effectiveTo = shouldExtendEffectiveToNow(job)
+      const baseEffectiveTo = shouldExtendEffectiveToNow(job)
         ? new Date(Math.max(job.recomputeTo.getTime(), Date.now()))
         : job.recomputeTo;
+      const effectiveTo =
+        persistedReplayTo && persistedReplayTo > baseEffectiveTo
+          ? persistedReplayTo
+          : baseEffectiveTo;
       const replayResult =
         await this.recomputeExecutor.executeMetricChangeRecompute({
           sourceJobId: job.id,
@@ -378,6 +411,9 @@ export class ActivityRecomputeWorkerService
           metricType: job.metricType,
           sportType: job.sportType,
           effectiveFrom: persistedEffectiveFrom ?? job.recomputeFrom,
+          ...(persistedAfterActivityId != null
+            ? { afterActivityId: persistedAfterActivityId }
+            : {}),
           effectiveTo,
           lookbackDays: job.lookbackDays,
           priority: job.priority,

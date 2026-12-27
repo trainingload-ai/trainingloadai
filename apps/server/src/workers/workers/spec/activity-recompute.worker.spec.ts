@@ -40,6 +40,7 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
     expect(reapSql).toContain("SET status='DEAD'");
     expect(reapSql).toContain('attempts=j.attempts + 1');
     expect(reapSql).toContain('attempts + 1 >= COALESCE(max_attempts, ?)');
+    expect(reapSql).toContain('DELETE FROM t_activity_analysis_lease');
     expect(reapSql).not.toContain('NOW()');
     const reapClaimTime = reapParameters[0] as Date;
     expect(reapClaimTime).toBeInstanceOf(Date);
@@ -283,5 +284,53 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
         effectiveTo: Date;
       },
     ).toMatchObject({ effectiveTo: fixedInputTo });
+  });
+
+  it('forwards checkpoint afterActivityId and extends fixed ACTIVITY_INPUT effectiveTo to persisted checkpoint replayTo', async () => {
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const prisma = {
+      activityRecomputeJob: { updateMany },
+      $transaction: jest.fn(),
+    };
+    const executor = {
+      executeMetricChangeRecompute: jest.fn(async () => ({
+        completed: true,
+        nextCheckpoint: null,
+        processedActivities: 2,
+      })),
+    };
+    const worker = new ActivityRecomputeWorkerService(
+      prisma as never,
+      { get: jest.fn(() => 3) } as never,
+      executor as never,
+    );
+
+    const fixedInputTo = new Date('2026-03-01T10:00:00.000Z');
+    const expandedReplayTo = new Date('2026-03-01T14:00:00.000Z');
+    await (
+      worker as unknown as { processJob(input: unknown): Promise<void> }
+    ).processJob(
+      job({
+        reason: 'ACTIVITY_INPUT_CHANGED',
+        metricType: 'ACTIVITY_INPUT',
+        recomputeFrom: new Date('2026-03-01T00:00:00.000Z'),
+        recomputeTo: fixedInputTo,
+        replayCheckpoint: {
+          schemaVersion: 1,
+          nextEffectiveFrom: '2026-03-01T11:40:00.000Z',
+          lastActivityId: 309,
+          afterActivityId: 309,
+          replayTo: expandedReplayTo.toISOString(),
+        },
+      }),
+    );
+
+    expect(executor.executeMetricChangeRecompute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        effectiveFrom: new Date('2026-03-01T11:40:00.000Z'),
+        afterActivityId: 309,
+        effectiveTo: expandedReplayTo,
+      }),
+    );
   });
 });
