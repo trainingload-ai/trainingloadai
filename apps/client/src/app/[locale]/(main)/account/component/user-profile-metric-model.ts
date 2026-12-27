@@ -60,19 +60,24 @@ const ORIGIN_PROVIDER_LABEL_MAP: Record<string, string> = {
   suunto_app: "suunto",
   upload: "imported",
   file: "imported",
-  unknown: "unknown",
 };
 
-export function normalizeMetricOriginProvider(
+function cleanMetricOriginProviderToken(
   provider: string | null | undefined,
 ): string | null {
   const normalized = String(provider ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[-.\s]+/g, "_")
-    .replace(/_+/g, "_")
+    .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
-  if (!normalized) return null;
+  return normalized || null;
+}
+
+export function normalizeMetricOriginProvider(
+  provider: string | null | undefined,
+): string | null {
+  const normalized = cleanMetricOriginProviderToken(provider);
+  if (!normalized || normalized === "unknown") return null;
   return ORIGIN_PROVIDER_LABEL_MAP[normalized] ?? null;
 }
 
@@ -269,14 +274,21 @@ export function metricSourceLabelKey(
   sourceInfo: TrainingSettingSourceInfo | null | undefined,
   source?: MetricSource,
 ) {
+  // Explicit user-manual edits always take top precedence (aligned with editable=true).
+  if (sourceInfo?.changeSource === "USER_MANUAL") {
+    return "manual";
+  }
+
   const externalId = String(sourceInfo?.originExternalId ?? "").trim();
   if (externalId.startsWith(MONTHLY_BASELINE_ORIGIN_PREFIX)) {
     return "monthly_baseline";
   }
 
-  const rawProvider = String(sourceInfo?.originProvider ?? "").trim();
-  if (rawProvider) {
-    const mappedProvider = normalizeMetricOriginProvider(rawProvider);
+  const providerToken = cleanMetricOriginProviderToken(
+    sourceInfo?.originProvider,
+  );
+  if (providerToken && providerToken !== "unknown") {
+    const mappedProvider = ORIGIN_PROVIDER_LABEL_MAP[providerToken];
     if (mappedProvider) return mappedProvider;
     return sourceInfo?.changeSource === "SYSTEM_IMPORTED"
       ? "imported"
@@ -290,9 +302,7 @@ export function metricSourceLabelKey(
       return "auto";
     case "SYSTEM_IMPORTED":
       return "imported";
-    case "USER_MANUAL":
-      return "manual";
     default:
-      return "manual";
+      return providerToken === "unknown" ? "unknown" : "manual";
   }
 }

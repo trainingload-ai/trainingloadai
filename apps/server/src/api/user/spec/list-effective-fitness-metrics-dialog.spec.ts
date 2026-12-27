@@ -329,18 +329,18 @@ describe('UserService Apple Health attribution hardening', () => {
     }
   });
 
-  it('persists attribution in upsertAppleHealthWeight and does not overwrite explicit USER_MANUAL weight', async () => {
-    const findFirst = jest.fn<() => Promise<unknown>>();
+  it('persists attribution in upsertAppleHealthWeight, protects USER_MANUAL and legacy manual rows, and preserves monthly baselines', async () => {
+    const findMany = jest.fn<() => Promise<unknown>>();
     const create = jest.fn(async (_args?: unknown) => ({}));
     const update = jest.fn(async (_args?: unknown) => ({}));
     const { service, emitAsync } = createRealUserService({
-      userBodyMetric: { findFirst, create, update },
+      userBodyMetric: { findMany, create, update },
     });
     const date = new Date('2026-12-20T00:00:00.000Z');
     const syncedAt = new Date('2026-12-20T09:00:00.000Z');
 
-    // 1. Creates new weight row with explicit attribution
-    findFirst.mockResolvedValueOnce(null);
+    // 1. Creates new weight row with explicit attribution when day is empty
+    findMany.mockResolvedValueOnce([]);
     await service.upsertAppleHealthWeight({
       userId: 'user-w-1',
       date,
@@ -352,6 +352,19 @@ describe('UserService Apple Health attribution hardening', () => {
         originSyncedAt: syncedAt,
       },
     });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: 'user-w-1',
+          type: BodyMetricType.WEIGHT,
+          effectiveDate: {
+            gte: new Date('2026-12-20T00:00:00.000Z'),
+            lt: new Date('2026-12-21T00:00:00.000Z'),
+          },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+    );
     expect(create).toHaveBeenCalledWith({
       data: {
         userId: 'user-w-1',
@@ -366,21 +379,135 @@ describe('UserService Apple Health attribution hardening', () => {
     });
     expect(emitAsync).toHaveBeenCalledTimes(1);
 
-    // 2. Preserves an existing USER_MANUAL weight row on the same date
-    findFirst.mockResolvedValueOnce({
-      id: 'manual-weight-1',
-      value: '70',
-      changeSource: ChangeSource.USER_MANUAL,
-      originProvider: null,
-      originExternalId: null,
-      originSyncedAt: null,
-    });
+    // 2. Preserves an existing explicit USER_MANUAL weight row even if another imported row exists same day
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'imported-weight-same-day',
+        value: '68.0',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+      {
+        id: 'manual-weight-1',
+        value: '70',
+        changeSource: ChangeSource.USER_MANUAL,
+        originProvider: null,
+        originExternalId: null,
+        originSyncedAt: null,
+      },
+    ]);
     await service.upsertAppleHealthWeight({
       userId: 'user-w-1',
       date,
       bodyMassKg: 68.5,
     });
     expect(update).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
     expect(emitAsync).toHaveBeenCalledTimes(1);
+
+    // 3. Preserves legacy manual weight rows (changeSource=null, originProvider=null, originExternalId=null)
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'legacy-manual-weight-1',
+        value: '71',
+        changeSource: null,
+        originProvider: null,
+        originExternalId: null,
+        originSyncedAt: null,
+      },
+    ]);
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-1',
+      date,
+      bodyMassKg: 68.5,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(update).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(emitAsync).toHaveBeenCalledTimes(1);
+
+    // 4. Deterministically updates matching originExternalId row when multiple imported rows exist and never overwrites SYSTEM_CALCULATED baseline
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'monthly-baseline-weight',
+        value: '69.0',
+        changeSource: ChangeSource.SYSTEM_CALCULATED,
+        originProvider: null,
+        originExternalId: 'monthly-health-baseline:2026-12:WEIGHT',
+        originSyncedAt: null,
+      },
+      {
+        id: 'other-provider-weight',
+        value: '68.9',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.garmin,
+        originExternalId: 'garmin:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+      {
+        id: 'matching-external-id-weight',
+        value: '68.1',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    ]);
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-1',
+      date,
+      bodyMassKg: 68.6,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'matching-external-id-weight' },
+      data: {
+        value: '68.6',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledTimes(2);
+
+    // 5. When only a SYSTEM_CALCULATED monthly baseline exists on the same day, creates an independent imported row without overwriting the baseline
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'monthly-baseline-only',
+        value: '69.0',
+        changeSource: ChangeSource.SYSTEM_CALCULATED,
+        originProvider: null,
+        originExternalId: 'monthly-health-baseline:2026-12:WEIGHT',
+        originSyncedAt: null,
+      },
+    ]);
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-1',
+      date,
+      bodyMassKg: 68.7,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(emitAsync).toHaveBeenCalledTimes(3);
   });
 });

@@ -4919,12 +4919,25 @@ export class UserService {
       originSyncedAt,
     };
 
-    const existing = await this.users.bodyMetrics().findFirst({
+    const dayStart = new Date(
+      Date.UTC(
+        args.date.getUTCFullYear(),
+        args.date.getUTCMonth(),
+        args.date.getUTCDate(),
+      ),
+    );
+    const dayEndExclusive = new Date(dayStart.getTime() + 86_400_000);
+
+    const sameDayRows = await this.users.bodyMetrics().findMany({
       where: {
         userId: args.userId,
         type: BodyMetricType.WEIGHT,
-        effectiveDate: args.date,
+        effectiveDate: {
+          gte: dayStart,
+          lt: dayEndExclusive,
+        },
       },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: {
         id: true,
         value: true,
@@ -4934,10 +4947,38 @@ export class UserService {
         originSyncedAt: true,
       },
     });
+
+    // Preserve any user-manual weight on the same calendar day, including
+    // legacy manual rows (changeSource === null && originProvider === null && originExternalId === null)
+    // to stay consistent with getUserBodyMetrics, replaceUserBodyMetrics, and MonthlyHealthBaselineService.
+    const hasManualRow = sameDayRows.some(
+      (row) =>
+        row.changeSource === ChangeSource.USER_MANUAL ||
+        (row.changeSource === null &&
+          row.originProvider === null &&
+          row.originExternalId === null),
+    );
+    if (hasManualRow) {
+      return;
+    }
+
+    // Never overwrite a SYSTEM_CALCULATED monthly baseline row; target only
+    // matching imported rows deterministically by (originExternalId -> originProvider -> SYSTEM_IMPORTED).
+    const updatableRows = sameDayRows.filter(
+      (row) => row.changeSource !== ChangeSource.SYSTEM_CALCULATED,
+    );
+    const existing =
+      (originExternalId
+        ? updatableRows.find((row) => row.originExternalId === originExternalId)
+        : undefined) ??
+      (originProvider
+        ? updatableRows.find((row) => row.originProvider === originProvider)
+        : undefined) ??
+      updatableRows.find(
+        (row) => row.changeSource === ChangeSource.SYSTEM_IMPORTED,
+      );
+
     if (existing) {
-      if (existing.changeSource === ChangeSource.USER_MANUAL) {
-        return;
-      }
       const sameValue = String(existing.value) === String(args.bodyMassKg);
       const sameAttribution =
         (existing.changeSource ?? null) === attributionData.changeSource &&

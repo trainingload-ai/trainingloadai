@@ -64,6 +64,28 @@ describe("metricSourceLabelKey and KNOWN_METRIC_SOURCE_LABEL_KEYS", () => {
     );
   });
 
+  it("gives explicit USER_MANUAL top precedence over originProvider and monthly-health-baseline:*", () => {
+    expect(
+      metricSourceLabelKey(
+        {
+          changeSource: "USER_MANUAL",
+          originProvider: "garmin",
+        },
+        "MANUAL",
+      ),
+    ).toBe("manual");
+
+    expect(
+      metricSourceLabelKey(
+        {
+          changeSource: "USER_MANUAL",
+          originExternalId: "monthly-health-baseline:2026-12:RESTING_HR",
+        },
+        "MANUAL",
+      ),
+    ).toBe("manual");
+  });
+
   it("prioritizes monthly-health-baseline:* over AUTO, SYSTEM_CALCULATED, and provider fields", () => {
     expect(
       metricSourceLabelKey(
@@ -108,7 +130,6 @@ describe("metricSourceLabelKey and KNOWN_METRIC_SOURCE_LABEL_KEYS", () => {
       ["suunto", "suunto"],
       ["suunto-app", "suunto"],
       ["upload", "imported"],
-      ["unknown", "unknown"],
     ];
 
     for (const [raw, expected] of cases) {
@@ -120,6 +141,51 @@ describe("metricSourceLabelKey and KNOWN_METRIC_SOURCE_LABEL_KEYS", () => {
         }),
       ).toBe(expected);
     }
+
+    // Punctuation-only and placeholder "unknown" providers normalize to null
+    expect(normalizeMetricOriginProvider("---")).toBeNull();
+    expect(normalizeMetricOriginProvider("... ")).toBeNull();
+    expect(normalizeMetricOriginProvider("unknown")).toBeNull();
+    expect(normalizeMetricOriginProvider("UNKNOWN")).toBeNull();
+  });
+
+  it("does not let punctuation-only or placeholder unknown originProvider short-circuit AUTO or SYSTEM_CALCULATED", () => {
+    expect(
+      metricSourceLabelKey(
+        { changeSource: "SYSTEM_CALCULATED", originProvider: "---" },
+        "AUTO",
+      ),
+    ).toBe("auto");
+    expect(
+      metricSourceLabelKey({
+        changeSource: "SYSTEM_CALCULATED",
+        originProvider: "unknown",
+      }),
+    ).toBe("auto");
+    expect(
+      metricSourceLabelKey(
+        { changeSource: "SYSTEM_CALCULATED", originProvider: "UNKNOWN" },
+        "AUTO",
+      ),
+    ).toBe("auto");
+    expect(
+      metricSourceLabelKey({
+        changeSource: "SYSTEM_IMPORTED",
+        originProvider: "---",
+      }),
+    ).toBe("imported");
+    expect(
+      metricSourceLabelKey({
+        changeSource: "SYSTEM_IMPORTED",
+        originProvider: "unknown",
+      }),
+    ).toBe("imported");
+    expect(
+      metricSourceLabelKey({
+        changeSource: null,
+        originProvider: "unknown",
+      }),
+    ).toBe("unknown");
   });
 
   it("maps manual, auto, imported, and safely falls back for unknown future providers without leaking raw keys", () => {
