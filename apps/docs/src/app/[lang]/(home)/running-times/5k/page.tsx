@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
@@ -11,7 +11,10 @@ import { CalculatorPromo } from "@/components/calculators/app-promo";
 import styles from "@/components/calculators/RunningStandards.module.css";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
+  withLocalePath,
 } from "@/lib/locale-url";
 import {
   buildMilestonePaceRows,
@@ -38,7 +41,6 @@ const TOOL_ID = runningStandardsToolId(DISTANCE_ID);
 const SITE_URL = (
   process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
 ).replace(/\/+$/, "");
-const PAGE_URL = `${SITE_URL}${CONFIG.path}`;
 
 type QuickAnswerItem = {
   label: string;
@@ -72,7 +74,7 @@ type RelatedItem = {
 };
 
 export function generateStaticParams() {
-  return [{ lang: "en" }];
+  return [{ lang: "en" }, { lang: "ja" }];
 }
 
 export async function generateMetadata({
@@ -81,8 +83,9 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();
 
+  const pageUrl = absoluteLocalizedUrl(SITE_URL, lang, CONFIG.path);
   const tDistance = await getTranslations({
     locale: lang,
     namespace: `runningStandards.distances.${DISTANCE_ID}`,
@@ -95,6 +98,7 @@ export async function generateMetadata({
     context: "calculator",
     title: rawTitle,
     description: rawDescription,
+    optimizeShortDescription: lang === "en",
   });
   const keywords = tDistance.raw("metadata.keywords") as string[];
   const ogImageUrl = `${SITE_URL}${CONFIG.ogImagePath}`;
@@ -105,7 +109,7 @@ export async function generateMetadata({
     keywords,
     robots: robotsForPublicPath(lang, CONFIG.path),
     alternates: {
-      canonical: PAGE_URL,
+      canonical: pageUrl,
       languages: absoluteAlternatesForPath(SITE_URL, CONFIG.path),
     },
     openGraph: {
@@ -113,7 +117,7 @@ export async function generateMetadata({
       description: seo.description,
       type: "website",
       locale: openGraphLocale(lang),
-      url: PAGE_URL,
+      url: pageUrl,
       images: [
         {
           url: ogImageUrl,
@@ -138,7 +142,14 @@ export default async function RunningTimesFiveKPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();
+  setRequestLocale(lang);
+
+  const pageUrl = absoluteLocalizedUrl(SITE_URL, lang, CONFIG.path);
+  const showImperialPace = lang !== "ja";
+  const paceChartHref = isLocaleAllowedForPath(lang, "/pace-charts/5k")
+    ? withLocalePath(lang, "/pace-charts/5k")
+    : withLocalePath(lang, "/running-pace-calculator");
 
   const tCommon = await getTranslations({
     locale: lang,
@@ -171,11 +182,11 @@ export default async function RunningTimesFiveKPage({
   const relatedItems = tDistance.raw("related.items") as RelatedItem[];
   const featureList = tDistance.raw("schema.featureList") as string[];
 
-  const appId = schemaId(PAGE_URL, "app");
+  const appId = schemaId(pageUrl, "app");
   const jsonLd = schemaGraph([
     webPageSchema({
-      id: schemaId(PAGE_URL, "webpage"),
-      url: PAGE_URL,
+      id: schemaId(pageUrl, "webpage"),
+      url: pageUrl,
       name: tDistance("hero.h1"),
       description: tDistance("metadata.description"),
       lang,
@@ -184,22 +195,28 @@ export default async function RunningTimesFiveKPage({
     }),
     webApplicationSchema({
       id: appId,
-      url: PAGE_URL,
+      url: pageUrl,
       name: tDistance("schema.appName"),
       description: tDistance("metadata.description"),
       applicationCategory: "SportsApplication",
       featureList,
     }),
     faqPageSchema({
-      id: schemaId(PAGE_URL, "faq"),
+      id: schemaId(pageUrl, "faq"),
       mainEntity: normalizeSchemaFaqItems(faqItems),
     }),
     breadcrumbSchema({
-      id: schemaId(PAGE_URL, "breadcrumb"),
+      id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: tCommon("breadcrumbHome"), item: `${SITE_URL}/` },
-        { name: tCommon("breadcrumbTools"), item: `${SITE_URL}/tools` },
-        { name: tDistance("breadcrumbCurrent"), item: PAGE_URL },
+        {
+          name: tCommon("breadcrumbHome"),
+          item: absoluteLocalizedUrl(SITE_URL, lang, "/"),
+        },
+        {
+          name: tCommon("breadcrumbTools"),
+          item: absoluteLocalizedUrl(SITE_URL, lang, "/tools"),
+        },
+        { name: tDistance("breadcrumbCurrent"), item: pageUrl },
       ],
     }),
   ]);
@@ -227,7 +244,7 @@ export default async function RunningTimesFiveKPage({
   );
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={lang}>
       <JsonLd id="running-times-5k-structured-data" data={jsonLd} />
 
       <TopographicPageHero
@@ -274,6 +291,7 @@ export default async function RunningTimesFiveKPage({
 
           <RunningStandards
             distanceId={DISTANCE_ID}
+            lang={lang}
             betweenCalculatorAndTables={walkJogRaceSection}
           />
 
@@ -305,9 +323,11 @@ export default async function RunningTimesFiveKPage({
                     <th scope="col">
                       {tDistance("milestonesSection.colPaceKm")}
                     </th>
-                    <th scope="col">
-                      {tDistance("milestonesSection.colPaceMi")}
-                    </th>
+                    {showImperialPace ? (
+                      <th scope="col">
+                        {tDistance("milestonesSection.colPaceMi")}
+                      </th>
+                    ) : null}
                     <th scope="col">
                       {tDistance("milestonesSection.colVdot")}
                     </th>
@@ -322,7 +342,12 @@ export default async function RunningTimesFiveKPage({
                 <tbody>
                   {milestoneRows.map((row) => {
                     const copy = milestoneRowsCopy[row.id];
-                    const splitsHref = `/pace-charts/5k?target=${row.timeSeconds}`;
+                    const splitsHref = isLocaleAllowedForPath(
+                      lang,
+                      "/pace-charts/5k",
+                    )
+                      ? `/pace-charts/5k?target=${row.timeSeconds}`
+                      : withLocalePath(lang, "/running-pace-calculator");
                     return (
                       <tr key={row.id} data-milestone-row={row.id}>
                         <th scope="row">{copy.label}</th>
@@ -331,11 +356,13 @@ export default async function RunningTimesFiveKPage({
                             pace: formatDurationClock(row.paceSecPerKm),
                           })}
                         </td>
-                        <td className={styles.monoCell}>
-                          {tCommon("pacePerMi", {
-                            pace: formatDurationClock(row.paceSecPerMile),
-                          })}
-                        </td>
+                        {showImperialPace ? (
+                          <td className={styles.monoCell}>
+                            {tCommon("pacePerMi", {
+                              pace: formatDurationClock(row.paceSecPerMile),
+                            })}
+                          </td>
+                        ) : null}
                         <td className={styles.monoCell}>
                           {row.vdot != null
                             ? row.vdot.toFixed(1)
@@ -366,12 +393,12 @@ export default async function RunningTimesFiveKPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("milestonesSection.paceChartPrompt")}</span>
               <TrackedLink
-                href="/pace-charts/5k"
+                href={paceChartHref}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/pace-charts/5k",
+                  href: paceChartHref,
                   location: "milestones_section",
                   label: tDistance("milestonesSection.paceChartLink"),
                 }}

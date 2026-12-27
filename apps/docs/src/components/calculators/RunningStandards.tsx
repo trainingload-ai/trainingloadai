@@ -516,18 +516,22 @@ export function RunningStandards({
                           pace: formatDurationClock(evaluation.paceSecPerMile),
                         })}
                   </span>
-                  <span
-                    className={styles.metricMeta}
-                    data-testid="average-pace-secondary"
-                  >
-                    {preferredPaceUnit === "km"
-                      ? tCommon("pacePerMi", {
-                          pace: formatDurationClock(evaluation.paceSecPerMile),
-                        })
-                      : tCommon("pacePerKm", {
-                          pace: formatDurationClock(evaluation.paceSecPerKm),
-                        })}
-                  </span>
+                  {lang !== "ja" ? (
+                    <span
+                      className={styles.metricMeta}
+                      data-testid="average-pace-secondary"
+                    >
+                      {preferredPaceUnit === "km"
+                        ? tCommon("pacePerMi", {
+                            pace: formatDurationClock(
+                              evaluation.paceSecPerMile,
+                            ),
+                          })
+                        : tCommon("pacePerKm", {
+                            pace: formatDurationClock(evaluation.paceSecPerKm),
+                          })}
+                    </span>
+                  ) : null}
                   {config.showTrackLapSplit ? (
                     <span
                       className={styles.metricMeta}
@@ -715,7 +719,12 @@ export function RunningStandards({
                   {tCommon("ctaPredictor")}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </TrackedLink>
-                {evaluation.paceChartHref ? (
+                {evaluation.paceChartHref &&
+                (lang === "en" ||
+                  isLocaleAllowedForPath(
+                    lang,
+                    evaluation.paceChartHref.split("?")[0],
+                  )) ? (
                   <TrackedLink
                     href={localizeHref(lang, evaluation.paceChartHref)}
                     className={buttonVariants({

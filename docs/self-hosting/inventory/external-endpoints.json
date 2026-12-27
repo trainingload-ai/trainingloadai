@@ -870,19 +870,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 134
+          "line": 149
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 896
+          "line": 958
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 914
+          "line": 996
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 952
+          "line": 1034
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -1351,7 +1351,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 133
+          "line": 148
         }
       ],
       "capability": "auth",
@@ -3747,7 +3747,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 932
+          "line": 1014
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -3925,7 +3925,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 33
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fitness-fatigue-form/page.tsx",
@@ -4125,7 +4125,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
-          "line": 37
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
@@ -4137,11 +4137,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
-          "line": 39
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/half-marathon/page.tsx",
-          "line": 39
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
@@ -4181,11 +4181,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 90
+          "line": 91
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 149
+          "line": 150
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/track-split-calculator/page.tsx",

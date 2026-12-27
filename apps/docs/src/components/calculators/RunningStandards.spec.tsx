@@ -492,6 +492,31 @@ describe("<RunningStandards />", () => {
     },
   );
 
+  it("keeps JA running standards metric-only and omits EN-only pace-chart CTAs on 5k/10k/half-marathon", () => {
+    for (const distanceId of ["5k", "10k", "half-marathon"] as const) {
+      const html = renderToStaticMarkup(
+        <NextIntlClientProvider
+          locale="ja"
+          messages={{ runningStandards: ja.runningStandards }}
+        >
+          <RunningStandards distanceId={distanceId} lang="ja" />
+        </NextIntlClientProvider>,
+      );
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      expect(doc.querySelector('[data-testid="average-pace"]')?.textContent).toMatch(
+        /\/km$/,
+      );
+      expect(doc.querySelector('[data-testid="average-pace-secondary"]')).toBeNull();
+      expect(doc.querySelector('[data-testid="cta-pace-chart"]')).toBeNull();
+      expect(
+        doc.querySelector('[data-testid="cta-vdot"]')?.getAttribute("href"),
+      ).toMatch(/^\/ja\/vdot-calculator\?/);
+      expect(
+        doc.querySelector('[data-testid="cta-predictor"]')?.getAttribute("href"),
+      ).toMatch(/^\/ja\/race-time-predictor\?/);
+    }
+  });
+
   it("shows five age-specific cutoffs and fills the spectrum from building base to elite", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const container = document.createElement("div");

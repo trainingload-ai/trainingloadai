@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { TrackedLink } from "@/components/TrackedLink";
+import { withLocalePath } from "@/lib/locale-url";
 import {
   MAX_FIT_CSV_FILE_BYTES,
   PREVIEW_ROW_LIMIT,
@@ -74,8 +75,21 @@ function triggerCsvDownload(content: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
-export function FitToCsvClient() {
+export function FitToCsvClient({ lang = "en" }: { lang?: string } = {}) {
   const t = useTranslations("fitToCsv");
+  const columnLabels =
+    lang === "ja"
+      ? (t.raw("client.columnLabels") as Record<string, string>)
+      : null;
+  const formatColumnLabel = useCallback(
+    (key: string, csvHeader: string) => {
+      const localized = columnLabels?.[key];
+      return localized ? `${localized} (${csvHeader})` : csvHeader;
+    },
+    [columnLabels],
+  );
+  const viewerHref = withLocalePath(lang, "/fit-file-viewer");
+  const reviewHref = withLocalePath(lang, "/free-ai-workout-review");
   const idPrefix = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const tabRefs = useRef<Record<FitCsvDatasetId, HTMLButtonElement | null>>({
@@ -759,7 +773,10 @@ export function FitToCsvClient() {
                         onChange={() => handleToggleColumn(col.key)}
                       />
                       <span>
-                        {col.csvHeader(exportOptions)}{" "}
+                        {formatColumnLabel(
+                          col.key,
+                          col.csvHeader(exportOptions),
+                        )}{" "}
                         <span className={styles.checkboxUnit}>
                           ({col.unitLabel(exportOptions)})
                         </span>
@@ -799,7 +816,7 @@ export function FitToCsvClient() {
                       <tr>
                         {previewTable.columns.map((col) => (
                           <th key={col.key} scope="col">
-                            {col.header}
+                            {formatColumnLabel(col.key, col.header)}
                           </th>
                         ))}
                       </tr>
@@ -845,11 +862,11 @@ export function FitToCsvClient() {
             </div>
             <div className={styles.uploadActionGroup}>
               <TrackedLink
-                href="/fit-file-viewer"
+                href={viewerHref}
                 className={`${styles.btn} ${styles.btnPrimary}`}
                 eventName="related_tool_clicked"
                 eventProperties={{
-                  href: "/fit-file-viewer",
+                  href: viewerHref,
                   label: t("client.postParseCta.viewerLabel"),
                   location: "fit_to_csv_post_parse",
                 }}
@@ -858,11 +875,11 @@ export function FitToCsvClient() {
                 <ArrowRight aria-hidden="true" className="size-4" />
               </TrackedLink>
               <TrackedLink
-                href="/free-ai-workout-review"
+                href={reviewHref}
                 className={styles.btn}
                 eventName="related_tool_clicked"
                 eventProperties={{
-                  href: "/free-ai-workout-review",
+                  href: reviewHref,
                   label: t("client.postParseCta.reviewLabel"),
                   location: "fit_to_csv_post_parse",
                 }}

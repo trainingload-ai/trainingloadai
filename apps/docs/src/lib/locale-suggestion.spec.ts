@@ -61,9 +61,6 @@ describe("browser language suggestions", () => {
     "/running-times/1-mile",
     "/running-times/3k",
     "/running-times/3-mile",
-    "/running-times/5k",
-    "/running-times/10k",
-    "/running-times/half-marathon",
     "/cooper-test-calculator",
     "/swimming-calorie-calculator",
     "/stationary-bike-calorie-calculator",
@@ -80,7 +77,7 @@ describe("browser language suggestions", () => {
   });
 
   it.each([
-    "/fit-to-csv",
+    "/combine-fit-files",
     "/running-pace-calculator",
     "/docs/metrics",
   ])("keeps available translations of %s regardless of indexing", (path) => {
@@ -92,7 +89,11 @@ describe("browser language suggestions", () => {
   it("only suggests JA or EN on bilingual EN+JA routes", () => {
     for (const path of [
       "/pace-charts/marathon/4-00",
+      "/running-times/5k",
+      "/running-times/10k",
+      "/running-times/half-marathon",
       "/running-times/marathon",
+      "/fit-to-csv",
       "/steps-to-miles-calculator",
       "/walking-calorie-calculator",
       "/running-calorie-calculator",

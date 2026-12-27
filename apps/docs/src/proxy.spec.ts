@@ -14,17 +14,39 @@ const proxyMatcher = new RegExp(`^${PROXY_MATCHER}$`);
 const event = {} as NextFetchEvent;
 
 describe("locale proxy", () => {
-  it("serves English-only /fit-to-csv without redirecting when a non-English locale cookie is set", () => {
-    const response = proxy(
+  it("serves /fit-to-csv in English for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of [
+      "zh",
+      "zh-hant",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
+      const response = proxy(
+        new NextRequest("https://www.trainingload.ai/fit-to-csv", {
+          headers: { cookie: `NEXT_LOCALE=${locale}` },
+        }),
+        event,
+      ) as Response;
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        "https://www.trainingload.ai/en/fit-to-csv",
+      );
+    }
+
+    const jaResponse = proxy(
       new NextRequest("https://www.trainingload.ai/fit-to-csv", {
-        headers: { cookie: "NEXT_LOCALE=zh" },
+        headers: { cookie: "NEXT_LOCALE=ja" },
       }),
       event,
     ) as Response;
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-    expect(response.headers.get("x-middleware-rewrite")).toBe(
-      "https://www.trainingload.ai/en/fit-to-csv",
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/fit-to-csv",
     );
   });
 
@@ -489,8 +511,17 @@ describe("locale proxy", () => {
     }
   });
 
-  it("serves /running-times/5k in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["de", "zh", "ja"]) {
+  it("serves /running-times/5k in English for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of [
+      "de",
+      "zh",
+      "zh-hant",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
       const response = proxy(
         new NextRequest("https://www.trainingload.ai/running-times/5k", {
           headers: { cookie: `NEXT_LOCALE=${locale}` },
@@ -503,10 +534,30 @@ describe("locale proxy", () => {
         "https://www.trainingload.ai/en/running-times/5k",
       );
     }
+
+    const jaResponse = proxy(
+      new NextRequest("https://www.trainingload.ai/running-times/5k", {
+        headers: { cookie: "NEXT_LOCALE=ja" },
+      }),
+      event,
+    ) as Response;
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/running-times/5k",
+    );
   });
 
-  it("serves /running-times/10k in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["de", "zh", "ja"]) {
+  it("serves /running-times/10k in English for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of [
+      "de",
+      "zh",
+      "zh-hant",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
       const response = proxy(
         new NextRequest("https://www.trainingload.ai/running-times/10k", {
           headers: { cookie: `NEXT_LOCALE=${locale}` },
@@ -519,6 +570,17 @@ describe("locale proxy", () => {
         "https://www.trainingload.ai/en/running-times/10k",
       );
     }
+
+    const jaResponse = proxy(
+      new NextRequest("https://www.trainingload.ai/running-times/10k", {
+        headers: { cookie: "NEXT_LOCALE=ja" },
+      }),
+      event,
+    ) as Response;
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/running-times/10k",
+    );
   });
 
   it("serves /running-times/marathon in English for blocked locales and redirects JA cookie to /ja", () => {
@@ -637,8 +699,17 @@ describe("locale proxy", () => {
     }
   });
 
-  it("serves /running-times/half-marathon in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {
-    for (const locale of ["de", "zh", "ja"]) {
+  it("serves /running-times/half-marathon in English for blocked locales and redirects JA cookie to /ja", () => {
+    for (const locale of [
+      "de",
+      "zh",
+      "zh-hant",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
       const response = proxy(
         new NextRequest(
           "https://www.trainingload.ai/running-times/half-marathon",
@@ -654,6 +725,20 @@ describe("locale proxy", () => {
         "https://www.trainingload.ai/en/running-times/half-marathon",
       );
     }
+
+    const jaResponse = proxy(
+      new NextRequest(
+        "https://www.trainingload.ai/running-times/half-marathon",
+        {
+          headers: { cookie: "NEXT_LOCALE=ja" },
+        },
+      ),
+      event,
+    ) as Response;
+    expect(jaResponse.status).toBe(307);
+    expect(jaResponse.headers.get("location")).toBe(
+      "https://www.trainingload.ai/ja/running-times/half-marathon",
+    );
   });
 
   it("serves /watts-per-kg-calculator in English with HTTP 200 despite a non-English NEXT_LOCALE cookie", () => {

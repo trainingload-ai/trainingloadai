@@ -5,9 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import ja from "@trainingloadai/messages/docs/ja.json";
 import {
-  ENGLISH_ONLY_INDEXED_PATHS,
-  isEnglishOnlyIndexedPath,
+  BILINGUAL_EN_JA_PATHS,
+  isLocaleAllowedForPath,
 } from "@/lib/locale-url";
 import { isPaceChartSlug } from "@/lib/pace-charts";
 import { getHalfMarathonTargetPageSpec } from "@/lib/race-target-paces";
@@ -117,15 +118,29 @@ describe("/running-times/half-marathon page & SEO contract", () => {
     expect(lowerKeywords).not.toContain("half marathon training plan");
   });
 
-  it("enforces English-only indexing, returns notFound for non-EN locales, and renders full SSR HTML + @graph JSON-LD", async () => {
-    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain(
-      "/running-times/half-marathon",
+  it("enforces EN+JA bilingual whitelist, returns notFound for 8 other locales, and renders full EN + JA SSR HTML + @graph JSON-LD", async () => {
+    expect(BILINGUAL_EN_JA_PATHS).toContain("/running-times/half-marathon");
+    expect(isLocaleAllowedForPath("en", "/running-times/half-marathon")).toBe(
+      true,
     );
-    expect(isEnglishOnlyIndexedPath("/running-times/half-marathon")).toBe(true);
-    expect(pageSource).toContain('if (lang !== "en") notFound();');
+    expect(isLocaleAllowedForPath("ja", "/running-times/half-marathon")).toBe(
+      true,
+    );
+    expect(pageSource).toContain(
+      "if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();",
+    );
 
-    for (const nonEn of ["zh", "ja", "de"]) {
-      const props = { params: Promise.resolve({ lang: nonEn }) };
+    for (const blocked of [
+      "zh",
+      "zh-hant",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
+      const props = { params: Promise.resolve({ lang: blocked }) };
       await expect(generateMetadata(props)).rejects.toThrow(
         "NEXT_HTTP_ERROR_FALLBACK;404",
       );
@@ -142,8 +157,77 @@ describe("/running-times/half-marathon page & SEO contract", () => {
     );
     expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
+
+    const jaMetadata = await generateMetadata({
+      params: Promise.resolve({ lang: "ja" }),
+    });
+    expect(jaMetadata.title).toBe(
+      "ハーフマラソン平均タイム｜男女・年代別＆2時間切りレベル目安",
+    );
+    expect(jaMetadata.description).toBe(
+      "ハーフマラソン（21.0975km）の平均タイムを男女別・年代別・レベル別で一覧表示。2時間切り・1時間45分切り・1時間30分切りに必要な1kmペースとフルマラソン換算も確認できます。",
+    );
+    expect(jaMetadata.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/ja/running-times/half-marathon",
+    );
+    expect(jaMetadata.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/running-times/half-marathon",
+      ja: "https://www.trainingload.ai/ja/running-times/half-marathon",
+      "x-default": "https://www.trainingload.ai/running-times/half-marathon",
+    });
+
+    const jaElement = await RunningTimesHalfMarathonPage({
+      params: Promise.resolve({ lang: "ja" }),
+    });
+    const jaHtml = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="ja"
+        timeZone="UTC"
+        messages={{ runningStandards: ja.runningStandards }}
+      >
+        {jaElement}
+      </NextIntlClientProvider>,
+    );
+    expect(jaHtml.match(/<h1\b/g)).toHaveLength(1);
+    expect(jaHtml).toContain("ハーフマラソン平均タイム｜男女・年代別レベル目安");
+    expect(jaHtml).toContain("21.0975km");
+    expect(jaHtml).toContain("2時間30分切り");
+    expect(jaHtml).toContain("2時間切り");
+    expect(jaHtml).toContain("1時間45分切り");
+    expect(jaHtml).toContain("1時間30分切り");
+    expect(jaHtml).toContain("ハーフ×2 + 10〜15分");
+    expect(jaHtml).toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).toContain('href="/ja/running-times/10k"');
+    expect(jaHtml).toContain('href="/ja/running-times/marathon"');
+    expect(jaHtml).toContain('href="/ja/running-pace-calculator"');
+    expect(jaHtml).toContain('href="/ja/race-time-predictor"');
+    expect(jaHtml).toContain('href="/ja/vdot-calculator"');
+    expect(jaHtml).toContain('href="/ja/pace-charts/marathon"');
+    expect(jaHtml).not.toContain("/pace-charts/half-marathon");
+    expect(jaHtml).not.toContain("/ja/running-times/1k");
+    expect(jaHtml).not.toMatch(
+      /計算機|変換機|Beginner|Novice|Intermediate|Advanced|Elite|Trainingload\.ai|\bHub\b|ハブ|\bv4\b|\bBeta\b/,
+    );
+    const jaLdMatches = [
+      ...jaHtml.matchAll(
+        /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jaLdMatches).toHaveLength(1);
+    const jaGraph = JSON.parse(jaLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    expect(jaGraph.map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "WebApplication",
+      "FAQPage",
+      "BreadcrumbList",
+    ]);
+    const jaFaqNode = jaGraph.find((node) => node["@type"] === "FAQPage");
+    expect(jaFaqNode?.mainEntity).toHaveLength(5);
 
     const element = await RunningTimesHalfMarathonPage({
       params: Promise.resolve({ lang: "en" }),

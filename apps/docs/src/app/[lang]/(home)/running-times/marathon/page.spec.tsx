@@ -205,8 +205,11 @@ describe("/running-times/marathon page & SEO contract", () => {
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon/3-30"');
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon/3-00"');
     expect(jaHtml).toContain('href="/ja/race-time-predictor"');
+    expect(jaHtml).toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).toContain('href="/ja/running-times/10k"');
+    expect(jaHtml).toContain('href="/ja/running-times/half-marathon"');
     expect(jaHtml).not.toContain('href="/ja/pace-charts/marathon/3-45"');
-    expect(jaHtml).not.toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).not.toContain('href="/ja/running-times/1k"');
     expect(jaHtml).not.toMatch(/Trainingload\.ai|\bHub\b|ハブ|\bv4\b|\bBeta\b/);
     const jaLdMatches = [
       ...jaHtml.matchAll(

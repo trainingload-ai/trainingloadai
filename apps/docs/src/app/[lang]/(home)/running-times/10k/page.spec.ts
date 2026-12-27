@@ -1,10 +1,15 @@
+import "@/i18n/mock-server-translations";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import { describe, expect, it, vi } from "vitest";
 import en from "@trainingloadai/messages/docs/en.json";
+import ja from "@trainingloadai/messages/docs/ja.json";
 import {
-  ENGLISH_ONLY_INDEXED_PATHS,
-  isEnglishOnlyIndexedPath,
+  BILINGUAL_EN_JA_PATHS,
+  isLocaleAllowedForPath,
 } from "@/lib/locale-url";
 import { isPaceChartSlug } from "@/lib/pace-charts";
 import {
@@ -12,6 +17,12 @@ import {
   optimizeSeoText,
   seoDisplayUnits,
 } from "@/lib/seo-metadata";
+
+vi.mock("@/components/calculators/app-promo", () => ({
+  CalculatorPromo: () => null,
+}));
+
+import RunningTimesTenKPage, { generateMetadata } from "./page";
 
 describe("/running-times/10k page & SEO contract", () => {
   const pageSource = readFileSync(
@@ -65,10 +76,121 @@ describe("/running-times/10k page & SEO contract", () => {
     expect(optimized.description).toBe(copy.metadata.description);
   });
 
-  it("enforces English-only indexing, single H1, full @graph JSON-LD, milestone benchmarks, and zero broken links", () => {
-    expect(ENGLISH_ONLY_INDEXED_PATHS).toContain("/running-times/10k");
-    expect(isEnglishOnlyIndexedPath("/running-times/10k")).toBe(true);
-    expect(pageSource).toContain('if (lang !== "en") notFound();');
+  it("enforces EN+JA bilingual whitelist, returns notFound for 8 other locales, renders full JA SSR HTML + @graph JSON-LD, and keeps zero broken links", async () => {
+    expect(BILINGUAL_EN_JA_PATHS).toContain("/running-times/10k");
+    expect(isLocaleAllowedForPath("en", "/running-times/10k")).toBe(true);
+    expect(isLocaleAllowedForPath("ja", "/running-times/10k")).toBe(true);
+    expect(pageSource).toContain(
+      "if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();",
+    );
+
+    for (const blocked of [
+      "zh",
+      "zh-hant",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "ko",
+      "pt-BR",
+    ]) {
+      const props = { params: Promise.resolve({ lang: blocked }) };
+      await expect(generateMetadata(props)).rejects.toThrow(
+        "NEXT_HTTP_ERROR_FALLBACK;404",
+      );
+      await expect(RunningTimesTenKPage(props)).rejects.toThrow(
+        "NEXT_HTTP_ERROR_FALLBACK;404",
+      );
+    }
+
+    const enMetadata = await generateMetadata({
+      params: Promise.resolve({ lang: "en" }),
+    });
+    expect(enMetadata.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/running-times/10k",
+    );
+    expect(Object.keys(enMetadata.alternates?.languages ?? {})).toEqual([
+      "en",
+      "ja",
+      "x-default",
+    ]);
+
+    const jaMetadata = await generateMetadata({
+      params: Promise.resolve({ lang: "ja" }),
+    });
+    expect(jaMetadata.title).toBe(
+      "10km（10キロ）ランニング平均タイム｜男女・年代別＆レベル目安",
+    );
+    expect(jaMetadata.description).toBe(
+      "10km（10キロ）マラソンの平均タイムを男女別・年代別・レベル別で詳しく解説。60分切り・50分切り・45分切り・40分切りに必要な1kmペースと練習の目安がすぐ分かります。",
+    );
+    expect(jaMetadata.alternates?.canonical).toBe(
+      "https://www.trainingload.ai/ja/running-times/10k",
+    );
+    expect(jaMetadata.alternates?.languages).toEqual({
+      en: "https://www.trainingload.ai/running-times/10k",
+      ja: "https://www.trainingload.ai/ja/running-times/10k",
+      "x-default": "https://www.trainingload.ai/running-times/10k",
+    });
+
+    const jaElement = await RunningTimesTenKPage({
+      params: Promise.resolve({ lang: "ja" }),
+    });
+    const IntlProvider = NextIntlClientProvider as ComponentType<{
+      locale: string;
+      timeZone: string;
+      messages: Record<string, unknown>;
+      children?: ReactNode;
+    }>;
+    const jaHtml = renderToStaticMarkup(
+      createElement(
+        IntlProvider,
+        {
+          locale: "ja",
+          timeZone: "UTC",
+          messages: { runningStandards: ja.runningStandards },
+        },
+        jaElement,
+      ),
+    );
+    expect(jaHtml.match(/<h1\b/g)).toHaveLength(1);
+    expect(jaHtml).toContain(
+      "10km（10キロ）ランニング平均タイム｜男女・年代別レベル目安",
+    );
+    expect(jaHtml).toContain("60分切り");
+    expect(jaHtml).toContain("50分切り");
+    expect(jaHtml).toContain("45分切り");
+    expect(jaHtml).toContain("40分切り");
+    expect(jaHtml).toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).toContain('href="/ja/running-times/half-marathon"');
+    expect(jaHtml).toContain('href="/ja/running-times/marathon"');
+    expect(jaHtml).toContain('href="/ja/running-pace-calculator"');
+    expect(jaHtml).toContain('href="/ja/race-time-predictor"');
+    expect(jaHtml).toContain('href="/ja/vdot-calculator"');
+    expect(jaHtml).toContain('href="/ja/pace-charts/marathon"');
+    expect(jaHtml).not.toContain("/pace-charts/10k");
+    expect(jaHtml).not.toContain("/ja/running-times/1k");
+    expect(jaHtml).not.toMatch(
+      /計算機|変換機|Beginner|Novice|Intermediate|Advanced|Elite|Trainingload\.ai|\bHub\b|ハブ|\bv4\b|\bBeta\b/,
+    );
+    const jaLdMatches = [
+      ...jaHtml.matchAll(
+        /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(jaLdMatches).toHaveLength(1);
+    const jaGraph = JSON.parse(jaLdMatches[0][1])["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    expect(jaGraph.map((node) => node["@type"])).toEqual([
+      "WebPage",
+      "WebApplication",
+      "FAQPage",
+      "BreadcrumbList",
+    ]);
+    const jaFaqNode = jaGraph.find((node) => node["@type"] === "FAQPage");
+    expect(jaFaqNode?.mainEntity).toHaveLength(5);
+
     expect(pageSource).toContain("<TopographicPageHero");
     expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain("schemaGraph");
