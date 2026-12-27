@@ -44,4 +44,33 @@ describe("PlanExecutionAdviceCard", () => {
     expect(screen.getByText("Keep the session easy")).toBeInTheDocument();
     expect(screen.queryByText("coachThinking")).toBeNull();
   });
+
+  it("hides the default Training Plan container subtitle in sidebar and mobile layouts", () => {
+    state.query = { data: { summary: "Calendar is empty" }, isLoading: false, isPending: false };
+    const { rerender } = render(
+      <PlanExecutionAdviceCard
+        {...props}
+        planPresentation={{
+          layout: "sidebar",
+          planTitle: "Training Plan",
+          metrics: [{ label: "Current week", value: "0/0" }],
+        }}
+      />,
+    );
+    expect(screen.getByText("Coach advice")).toBeInTheDocument();
+    expect(screen.queryByText("Training Plan")).toBeNull();
+
+    rerender(
+      <PlanExecutionAdviceCard
+        {...props}
+        planPresentation={{
+          layout: "mobile",
+          planTitle: "Training Plan",
+          metrics: [{ label: "Current week", value: "0/0" }],
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Coach advice" })).toBeInTheDocument();
+    expect(screen.queryByText(/Training Plan/)).toBeNull();
+  });
 });

@@ -83,10 +83,30 @@ describe('ExternalProviderStatusQueryService Core', () => {
         ]),
       },
       $queryRawUnsafe: jest.fn(async () => [
-        { connection_id: 'conn-1', sync_state: 'SYNCED', delivery_quality: 'LOSSLESS', cnt: 4 },
-        { connection_id: 'conn-1', sync_state: 'SYNCED', delivery_quality: 'DEGRADED', cnt: 2 },
-        { connection_id: 'conn-1', sync_state: 'SKIPPED_UNSUPPORTED', delivery_quality: 'UNSUPPORTED', cnt: 1 },
-        { connection_id: 'conn-1', sync_state: 'FAILED', delivery_quality: null, cnt: 1 },
+        {
+          connection_id: 'conn-1',
+          sync_state: 'SYNCED',
+          delivery_quality: 'LOSSLESS',
+          cnt: 4,
+        },
+        {
+          connection_id: 'conn-1',
+          sync_state: 'SYNCED',
+          delivery_quality: 'DEGRADED',
+          cnt: 2,
+        },
+        {
+          connection_id: 'conn-1',
+          sync_state: 'SKIPPED_UNSUPPORTED',
+          delivery_quality: 'UNSUPPORTED',
+          cnt: 1,
+        },
+        {
+          connection_id: 'conn-1',
+          sync_state: 'FAILED',
+          delivery_quality: null,
+          cnt: 1,
+        },
       ]),
     };
     const module = await Test.createTestingModule({
@@ -99,11 +119,22 @@ describe('ExternalProviderStatusQueryService Core', () => {
 
     const [status] = await module
       .get(ExternalProviderStatusQueryService)
-      .listForUser('user-1', 'intervals_icu');
+      .listForUser(
+        'user-1',
+        'intervals_icu',
+        new Date('2026-12-10T10:00:00.000Z'),
+      );
 
     expect(status.planSyncSummary).toEqual({
+      rollingWindowDays: 7,
+      windowStartDate: '2026-12-10',
+      windowEndDate: '2026-12-16',
       syncedCount: 6,
+      losslessCount: 4,
       degradedCount: 2,
+      degradedReasonCodes: [],
+      outOfWindowPlannedCount: 0,
+      nextOutOfWindowDate: null,
       skippedUnsupportedCount: 1,
       failedCount: 1,
       blockedReason: null,

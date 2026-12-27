@@ -1,0 +1,553 @@
+import { isValidGpsCoordinate } from '@/importing/cross-source-activity-match.policy';
+
+export type ActivityEnvironment = 'OUTDOOR' | 'INDOOR' | 'VIRTUAL';
+
+export type ActivityEnvironmentClassification = {
+  environment: ActivityEnvironment;
+  isIndoorOrVirtual: boolean;
+  environmentSignals: string[];
+};
+
+/**
+ * Layer 1: Outdoor endurance sport definition whitelist.
+ * Indoor or predominantly indoor sports (INDOOR_CYCLING, TREADMILL_RUNNING,
+ * POOL_SWIMMING, STRENGTH_TRAINING, ROWING, etc.) are excluded by design.
+ */
+export const OUTDOOR_GPS_SPORT_DEFINITION_CODES = new Set<string>([
+  'ROAD_RUNNING',
+  'TRAIL_RUNNING',
+  'ROAD_CYCLING',
+  'MOUNTAIN_BIKING',
+  'GRAVEL_CYCLING',
+  'E_BIKING',
+  'OPEN_WATER_SWIMMING',
+  'WALKING',
+  'HIKING',
+  'ALPINE_SKIING',
+  'SNOWBOARDING',
+]);
+
+export const VIRTUAL_SPORT_DEFINITION_CODES = new Set<string>([
+  'VIRTUAL_CYCLING',
+  'VIRTUAL_RUNNING',
+  'VIRTUAL_RIDE',
+  'VIRTUAL_RUN',
+  'VIRTUAL_ACTIVITY',
+]);
+
+export const INDOOR_SPORT_DEFINITION_CODES = new Set<string>([
+  'INDOOR_CYCLING',
+  'SPINNING',
+  'TREADMILL_RUNNING',
+  'INDOOR_RUNNING',
+  'INDOOR_WALKING',
+  'POOL_SWIMMING',
+  'LAP_SWIMMING',
+  'STRENGTH_TRAINING',
+  'WEIGHT_TRAINING',
+  'FUNCTIONAL_STRENGTH_TRAINING',
+  'CORE_TRAINING',
+  'STRENGTH',
+  'STRETCHING',
+  'FLEXIBILITY_TRAINING',
+  'MOBILITY',
+  'YOGA',
+  'PILATES',
+  'HIIT',
+  'ELLIPTICAL',
+  'STAIR_CLIMBING',
+  'ROWING',
+  'INDOOR_ROWING',
+  'INDOOR_SNOW',
+]);
+
+/**
+ * Layer 2: FIT Profile raw `sub_sport` integer blacklist for indoor/virtual sessions.
+ */
+export const INDOOR_OR_VIRTUAL_FIT_SUB_SPORTS = new Set<number>([
+  1, // treadmill
+  5, // spin
+  6, // indoor_cycling
+  14, // indoor_rowing
+  15, // elliptical
+  16, // stair_climbing
+  17, // lap_swimming
+  19, // flexibility_training
+  20, // strength_training
+  27, // indoor_walking
+  44, // indoor_snow
+  45, // indoor_running
+  58, // virtual_activity
+]);
+
+export const VIRTUAL_FIT_SUB_SPORTS = new Set<number>([58]);
+
+export const INDOOR_OR_VIRTUAL_SUB_SPORT_NAMES = new Set<string>([
+  'treadmill',
+  'treadmill_running',
+  'spin',
+  'indoor_cycling',
+  'indoor_bike',
+  'indoor_ride',
+  'indoor_rowing',
+  'elliptical',
+  'stair_climbing',
+  'lap_swimming',
+  'pool_swimming',
+  'flexibility',
+  'flexibility_training',
+  'strength',
+  'strength_training',
+  'indoor_walking',
+  'indoor_snow',
+  'indoor_running',
+  'indoor_run',
+  'virtual_activity',
+  'virtual_ride',
+  'virtual_run',
+  'virtual_cycling',
+  'virtual_running',
+]);
+
+export const VIRTUAL_SUB_SPORT_NAMES = new Set<string>([
+  'virtual_activity',
+  'virtual_ride',
+  'virtual_run',
+  'virtual_cycling',
+  'virtual_running',
+]);
+
+/**
+ * Layer 3: Case-insensitive keyword blacklist for virtual training platforms
+ * and indoor trainers/ergometers that often inject synthetic WGS84 tracks.
+ */
+export const VIRTUAL_PLATFORM_KEYWORDS: readonly string[] = [
+  'zwift',
+  'rouvy',
+  'mywhoosh',
+  'peloton',
+  'trainerroad',
+  'bkool',
+  'kinomap',
+  'fulgaz',
+  'onelap',
+  'ictrainer',
+  'virtupro',
+  'indievelo',
+  'trainingpeaks virtual',
+  'wahoo systm',
+  'sufferfest',
+  'tacx training',
+  'concept2',
+  'ergdata',
+  'ifit',
+  'nordictrack',
+  'technogym',
+];
+
+export const VIRTUAL_RAW_SPORT_TYPES = new Set<string>([
+  'virtualride',
+  'virtualrun',
+  'virtual_ride',
+  'virtual_run',
+  'virtualcycling',
+  'virtual_cycling',
+  'virtualrunning',
+  'virtual_running',
+  'virtualactivity',
+  'virtual_activity',
+]);
+
+/**
+ * Strict title prefix fallback for legacy imports lacking device/sub_sport metadata
+ * (e.g. "Zwift - Recovery Ride" or "MyWhoosh: Tempo").
+ */
+const VIRTUAL_ACTIVITY_NAME_PREFIX_RE =
+  /^\s*(zwift|rouvy|mywhoosh|fulgaz|indievelo|bkool|kinomap|onelap|trainerroad|trainingpeaks\s+virtual)\b(?:\s*[-–:|/]|$)/i;
+
+/**
+ * Layer 4: Zwift Watopia synthetic island bounding box in the South Pacific.
+ */
+export const WATOPIA_GEOFENCE = {
+  minLat: -12.0,
+  maxLat: -11.4,
+  minLng: 166.7,
+  maxLng: 167.2,
+} as const;
+
+export type ActivityEnvironmentSourceCandidate = {
+  metadata?: unknown;
+  fileName?: string | null;
+};
+
+export type ActivityEnvironmentCandidate = {
+  sportType?: string | null;
+  sportDefinitionCode?: string | null;
+  subSport?: number | null;
+  subSportName?: string | number | null;
+  activityName?: string | null;
+  startLat?: number | null;
+  startLng?: number | null;
+  fileName?: string | null;
+  metadata?: unknown;
+  activitySources?: readonly ActivityEnvironmentSourceCandidate[];
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function normalizeToken(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.toLowerCase() : null;
+}
+
+export function normalizeSubSportName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed
+    .replace(/([a-z\d])([A-Z])/g, '$1_$2')
+    .replace(/[\s-]+/g, '_')
+    .toLowerCase();
+}
+
+export function findVirtualPlatformKeyword(text: string): string | null {
+  const lower = text.toLowerCase();
+  for (const keyword of VIRTUAL_PLATFORM_KEYWORDS) {
+    if (lower.includes(keyword)) return keyword;
+  }
+  return null;
+}
+
+export function isInsideWatopiaGeofence(lat: number, lng: number): boolean {
+  return (
+    lat >= WATOPIA_GEOFENCE.minLat &&
+    lat <= WATOPIA_GEOFENCE.maxLat &&
+    lng >= WATOPIA_GEOFENCE.minLng &&
+    lng <= WATOPIA_GEOFENCE.maxLng
+  );
+}
+
+/**
+ * Extract normalized indoor/virtual metadata (`trainer`, `deviceName`,
+ * `providerSportType`) from upstream provider records (Intervals.icu, Strava,
+ * Garmin summary payloads) so every import adapter feeds identical signals into
+ * `classifyActivityEnvironment`.
+ */
+export function extractProviderEnvironmentMetadata(raw: unknown): {
+  trainer?: boolean;
+  deviceName?: string;
+  device_name?: string;
+  providerSportType?: string;
+} {
+  const rec = asRecord(raw);
+  if (!rec) return {};
+  const result: {
+    trainer?: boolean;
+    deviceName?: string;
+    device_name?: string;
+    providerSportType?: string;
+  } = {};
+
+  if (
+    typeof rec.trainer === 'boolean' ||
+    rec.trainer === 0 ||
+    rec.trainer === 1
+  ) {
+    result.trainer = Boolean(rec.trainer);
+  }
+  const rawDevice =
+    typeof rec.device_name === 'string'
+      ? rec.device_name
+      : typeof rec.deviceName === 'string'
+        ? rec.deviceName
+        : undefined;
+  const normalizedDevice = rawDevice?.trim();
+  if (normalizedDevice) {
+    result.deviceName = normalizedDevice;
+    result.device_name = normalizedDevice;
+  }
+  const rawSport =
+    typeof rec.sport_type === 'string'
+      ? rec.sport_type
+      : typeof rec.sportType === 'string'
+        ? rec.sportType
+        : typeof rec.activityType === 'string'
+          ? rec.activityType
+          : typeof rec.type === 'string'
+            ? rec.type
+            : undefined;
+  const normalizedSport = rawSport?.trim();
+  if (normalizedSport) {
+    result.providerSportType = normalizedSport;
+  }
+  return result;
+}
+
+function collectSources(
+  candidate: ActivityEnvironmentCandidate,
+): ActivityEnvironmentSourceCandidate[] {
+  const list: ActivityEnvironmentSourceCandidate[] = [];
+  if (candidate.metadata !== undefined || candidate.fileName !== undefined) {
+    list.push({
+      metadata: candidate.metadata,
+      fileName: candidate.fileName,
+    });
+  }
+  if (candidate.activitySources?.length) {
+    list.push(...candidate.activitySources);
+  }
+  return list;
+}
+
+export function hasBlockedFitSubSport(
+  subSport: number | null | undefined,
+  sources: readonly ActivityEnvironmentSourceCandidate[] | undefined,
+  subSportName?: string | number | null,
+): boolean {
+  const inspected = inspectFitSubSportSignals(subSport, sources, subSportName);
+  return (
+    inspected.indoorSignals.length > 0 || inspected.virtualSignals.length > 0
+  );
+}
+
+function inspectFitSubSportSignals(
+  subSport: number | null | undefined,
+  sources: readonly ActivityEnvironmentSourceCandidate[] | undefined,
+  subSportName?: string | number | null,
+): { indoorSignals: string[]; virtualSignals: string[] } {
+  const indoorSignals: string[] = [];
+  const virtualSignals: string[] = [];
+
+  const checkRaw = (rawValue: unknown, origin: string) => {
+    if (typeof rawValue === 'number' && Number.isInteger(rawValue)) {
+      if (VIRTUAL_FIT_SUB_SPORTS.has(rawValue)) {
+        virtualSignals.push(`${origin}:${rawValue}`);
+      } else if (INDOOR_OR_VIRTUAL_FIT_SUB_SPORTS.has(rawValue)) {
+        indoorSignals.push(`${origin}:${rawValue}`);
+      }
+      return;
+    }
+    if (typeof rawValue === 'string' && /^\d+$/.test(rawValue.trim())) {
+      const parsed = Number(rawValue.trim());
+      if (VIRTUAL_FIT_SUB_SPORTS.has(parsed)) {
+        virtualSignals.push(`${origin}:${parsed}`);
+      } else if (INDOOR_OR_VIRTUAL_FIT_SUB_SPORTS.has(parsed)) {
+        indoorSignals.push(`${origin}:${parsed}`);
+      }
+      return;
+    }
+    const normalized = normalizeSubSportName(rawValue);
+    if (!normalized) return;
+    if (VIRTUAL_SUB_SPORT_NAMES.has(normalized)) {
+      virtualSignals.push(`${origin}:${normalized}`);
+    } else if (INDOOR_OR_VIRTUAL_SUB_SPORT_NAMES.has(normalized)) {
+      indoorSignals.push(`${origin}:${normalized}`);
+    }
+  };
+
+  if (subSport != null) checkRaw(subSport, 'fit_sub_sport');
+  if (subSportName != null) checkRaw(subSportName, 'sub_sport_name');
+
+  for (const source of sources ?? []) {
+    const metadata = asRecord(source.metadata);
+    if (!metadata) continue;
+    checkRaw(metadata.trackswapSubSportRaw, 'source_sub_sport');
+    checkRaw(metadata.subSport, 'source_sub_sport');
+    checkRaw(metadata.sub_sport, 'source_sub_sport');
+    checkRaw(metadata.trackswapSubSport, 'source_sub_sport');
+  }
+
+  return { indoorSignals, virtualSignals };
+}
+
+export function hasVirtualOrIndoorMetadata(
+  sources: readonly ActivityEnvironmentSourceCandidate[] | undefined,
+): boolean {
+  const inspected = inspectSourceMetadataSignals(sources);
+  return (
+    inspected.indoorSignals.length > 0 || inspected.virtualSignals.length > 0
+  );
+}
+
+function inspectSourceMetadataSignals(
+  sources: readonly ActivityEnvironmentSourceCandidate[] | undefined,
+): { indoorSignals: string[]; virtualSignals: string[] } {
+  const indoorSignals: string[] = [];
+  const virtualSignals: string[] = [];
+
+  for (const source of sources ?? []) {
+    if (typeof source.fileName === 'string' && source.fileName.trim()) {
+      const kw = findVirtualPlatformKeyword(source.fileName);
+      if (kw) virtualSignals.push(`file_name:${kw}`);
+    }
+    const metadata = asRecord(source.metadata);
+    if (!metadata) continue;
+    const rawPayload = asRecord(metadata.rawPayload);
+    const listActivity = asRecord(rawPayload?.listActivity);
+    const original = asRecord(rawPayload?.original);
+    const fitContext = asRecord(metadata.fitContext);
+
+    if (
+      metadata.trainer === true ||
+      metadata.isIndoor === true ||
+      rawPayload?.trainer === true ||
+      rawPayload?.isIndoor === true ||
+      listActivity?.trainer === true ||
+      original?.trainer === true
+    ) {
+      indoorSignals.push('metadata_trainer_or_indoor');
+    }
+
+    if (metadata.environment === 'VIRTUAL') {
+      virtualSignals.push('persisted_environment:VIRTUAL');
+    } else if (metadata.environment === 'INDOOR') {
+      indoorSignals.push('persisted_environment:INDOOR');
+    }
+
+    const sportTypeCandidates = [
+      metadata.providerSportType,
+      metadata.sportType,
+      metadata.sport_type,
+      metadata.activityType,
+      rawPayload?.sport_type,
+      rawPayload?.sportType,
+      rawPayload?.type,
+      listActivity?.sport_type,
+      listActivity?.type,
+      original?.sport_type,
+      original?.type,
+    ];
+    for (const candidate of sportTypeCandidates) {
+      const normalized = normalizeToken(candidate);
+      if (normalized && VIRTUAL_RAW_SPORT_TYPES.has(normalized)) {
+        virtualSignals.push(`raw_sport_type:${normalized}`);
+      }
+    }
+
+    const textCandidates: Array<[string, unknown]> = [
+      ['fit_device', fitContext?.deviceName],
+      ['fit_manufacturer', fitContext?.manufacturer],
+      ['fit_product', fitContext?.product],
+      ['device', metadata.deviceName],
+      ['device', metadata.device_name],
+      ['manufacturer', metadata.manufacturer],
+      ['product', metadata.product],
+      ['source', metadata.source],
+      ['raw_device', rawPayload?.device_name],
+      ['raw_device', rawPayload?.deviceName],
+      ['raw_source', rawPayload?.source],
+      ['list_device', listActivity?.device_name],
+      ['list_source', listActivity?.source],
+      ['original_device', original?.device_name],
+    ];
+    for (const [origin, candidate] of textCandidates) {
+      if (typeof candidate === 'string' && candidate.trim()) {
+        const kw = findVirtualPlatformKeyword(candidate);
+        if (kw) virtualSignals.push(`${origin}:${kw}`);
+      }
+    }
+  }
+
+  return { indoorSignals, virtualSignals };
+}
+
+/**
+ * Shared zero-I/O classifier for activity environment (`OUTDOOR` | `INDOOR` | `VIRTUAL`).
+ * Used consistently by:
+ * 1. Activity write-side timezone guards (`trackswap-canonical.mapper`, `canonical-activity.materializer`, `activity.service`)
+ * 2. Account timezone initialization guard (`user-timezone-initializer.service`)
+ * 3. Outdoor GPS location context funnel (`outdoor-activity-location.policy`)
+ * 4. Read-side temporal formatting (`activity-temporal.util`, `plan-execution-context`, AI tools)
+ */
+export function classifyActivityEnvironment(
+  candidate: ActivityEnvironmentCandidate,
+): ActivityEnvironmentClassification {
+  const virtualSignals = new Set<string>();
+  const indoorSignals = new Set<string>();
+
+  // Layer 1: Sport definition code
+  const sportCode =
+    typeof candidate.sportDefinitionCode === 'string'
+      ? candidate.sportDefinitionCode.trim().toUpperCase()
+      : '';
+  if (sportCode) {
+    if (VIRTUAL_SPORT_DEFINITION_CODES.has(sportCode)) {
+      virtualSignals.add(`sport_definition:${sportCode}`);
+    } else if (INDOOR_SPORT_DEFINITION_CODES.has(sportCode)) {
+      indoorSignals.add(`sport_definition:${sportCode}`);
+    }
+  }
+
+  // Raw sportType fallback when virtual/indoor
+  const rawSportType =
+    typeof candidate.sportType === 'string'
+      ? candidate.sportType.trim().toUpperCase()
+      : '';
+  if (rawSportType && VIRTUAL_SPORT_DEFINITION_CODES.has(rawSportType)) {
+    virtualSignals.add(`sport_type:${rawSportType}`);
+  }
+
+  // Layer 2: FIT sub_sport
+  const sources = collectSources(candidate);
+  const subSportInspection = inspectFitSubSportSignals(
+    candidate.subSport,
+    sources,
+    candidate.subSportName,
+  );
+  for (const s of subSportInspection.virtualSignals) virtualSignals.add(s);
+  for (const s of subSportInspection.indoorSignals) indoorSignals.add(s);
+
+  // Layer 3: Source / device / trainer / virtual platform metadata
+  const metadataInspection = inspectSourceMetadataSignals(sources);
+  for (const s of metadataInspection.virtualSignals) virtualSignals.add(s);
+  for (const s of metadataInspection.indoorSignals) indoorSignals.add(s);
+
+  // Layer 4: Watopia geofence + strict virtual title prefix
+  if (
+    isValidGpsCoordinate(candidate.startLat, candidate.startLng) &&
+    isInsideWatopiaGeofence(
+      candidate.startLat as number,
+      candidate.startLng as number,
+    )
+  ) {
+    virtualSignals.add('geofence:watopia');
+  }
+
+  if (
+    typeof candidate.activityName === 'string' &&
+    candidate.activityName.trim()
+  ) {
+    const match = VIRTUAL_ACTIVITY_NAME_PREFIX_RE.exec(candidate.activityName);
+    if (match?.[1]) {
+      virtualSignals.add(
+        `title_prefix:${match[1].toLowerCase().replace(/\s+/g, '_')}`,
+      );
+    }
+  }
+
+  const environmentSignals = [...virtualSignals, ...indoorSignals];
+  if (virtualSignals.size > 0) {
+    return {
+      environment: 'VIRTUAL',
+      isIndoorOrVirtual: true,
+      environmentSignals,
+    };
+  }
+  if (indoorSignals.size > 0) {
+    return {
+      environment: 'INDOOR',
+      isIndoorOrVirtual: true,
+      environmentSignals,
+    };
+  }
+  return {
+    environment: 'OUTDOOR',
+    isIndoorOrVirtual: false,
+    environmentSignals: [],
+  };
+}

@@ -54,6 +54,8 @@ export interface ActivityFitContext {
   recoveryHrDropBpm?: number;
   hrSourceKind?: CanonicalHrSourceKind;
   deviceName?: string;
+  manufacturer?: string;
+  product?: string;
   hasPowerMeter?: boolean;
 }
 
@@ -116,6 +118,8 @@ export interface CanonicalActivitySummary {
   recoveryHrDropBpm?: number;
   hrSourceKind?: CanonicalHrSourceKind;
   deviceName?: string;
+  manufacturer?: string;
+  product?: string;
   hasPowerMeter?: boolean;
 }
 

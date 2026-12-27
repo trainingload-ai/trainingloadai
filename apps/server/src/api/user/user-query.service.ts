@@ -29,6 +29,13 @@ export class UserQueryService {
     return this.identity.bodyMetrics(tx);
   }
 
+  getLatestTimezone(
+    userId: string,
+    tx?: Parameters<UserIdentityRepository['bodyMetrics']>[0],
+  ): Promise<string | null> {
+    return this.identity.findLatestTimezone(userId, tx);
+  }
+
   fitnessMetrics(tx?: Parameters<UserIdentityRepository['fitnessMetrics']>[0]) {
     return this.identity.fitnessMetrics(tx);
   }
@@ -54,7 +61,10 @@ export class UserQueryService {
     return setting?.value === 'sunday' ? 'sunday' : 'monday';
   }
 
-  async getDefaultSwimPool(userId: string, tx?: Parameters<UserIdentityRepository['settings']>[0]): Promise<ResolvedUserDefaultSwimPool> {
+  async getDefaultSwimPool(
+    userId: string,
+    tx?: Parameters<UserIdentityRepository['settings']>[0],
+  ): Promise<ResolvedUserDefaultSwimPool> {
     if (typeof this.settings !== 'function') {
       return resolveUserDefaultSwimPool({});
     }

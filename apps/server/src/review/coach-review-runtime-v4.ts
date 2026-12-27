@@ -179,7 +179,9 @@ export function buildCoachReviewFallback(
   const tomorrow = addCalendarDays(context.meta.reviewedThrough, 1);
   const recoveryConcern = extra.some(
     (activity) =>
-      (activity.dayPeriod === 'evening' || activity.dayPeriod === 'night') &&
+      (activity.dayPeriod === 'evening' ||
+        activity.dayPeriod === 'late_night' ||
+        activity.dayPeriod === 'night') &&
       target.date === tomorrow &&
       (activity.load == null || substantialExtra?.id === activity.id),
   );

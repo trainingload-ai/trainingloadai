@@ -8,14 +8,21 @@ export const EXTERNAL_PROVIDER_CAPABILITY_RESOLVER = Symbol(
 );
 
 /**
- * 托管部署可用此端口按远端授权范围收窄产品能力；核心与自托管默认使用产品能力矩阵。
+ * Managed deployments can implement this port to resolve deployment-level
+ * product capabilities (e.g. Garmin Connect OAuth / Training API enablement)
+ * and connection-level effective capabilities after OAuth permissions/region.
  */
 export interface ExternalIntegrationPort {
+  resolveProductCapabilities?(args: {
+    provider: ThirdPartyProviderId;
+    productCapabilities: ThirdPartyCapabilities;
+  }): ThirdPartyCapabilities;
+
   resolve(args: {
     provider: ThirdPartyProviderId;
-    connection: { metadata?: unknown } | null;
+    connection: { metadata?: unknown; region?: string | null } | null;
     productCapabilities: ThirdPartyCapabilities;
   }): ThirdPartyCapabilities;
 }
 
-export interface ExternalProviderCapabilityResolver extends ExternalIntegrationPort {}
+export type ExternalProviderCapabilityResolver = ExternalIntegrationPort;

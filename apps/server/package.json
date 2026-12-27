@@ -155,6 +155,10 @@
       "types": "./src/account-lifecycle/account-deletion-obligations.port.ts",
       "default": "./src/account-lifecycle/account-deletion-obligations.port.ts"
     },
+    "./activity/indoor-virtual-activity.policy": {
+      "types": "./src/activity/indoor-virtual-activity.policy.ts",
+      "default": "./src/activity/indoor-virtual-activity.policy.ts"
+    },
     "./ai-data-consent/ai-data-consent.module": {
       "types": "./src/ai-data-consent/ai-data-consent.module.ts",
       "default": "./src/ai-data-consent/ai-data-consent.module.ts"

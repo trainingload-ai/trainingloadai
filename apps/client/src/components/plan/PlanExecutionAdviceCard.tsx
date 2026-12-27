@@ -20,6 +20,7 @@ import { useDeviceTimezone } from "@/hooks/use-device-timezone";
 import { useAiDataConsent } from "@/api/ai-data-consent";
 import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import { featureAllowed, useFeatureAccess } from "@/api/feature-access";
+import { isDefaultPlanContainerTitle } from "@shared/ai-coach-schema";
 
 type PlanPresentation = {
   layout: "mobile" | "sidebar";
@@ -108,6 +109,11 @@ export function PlanExecutionAdviceCard({
       ? data.tags
       : fallbackTags;
 
+  const visiblePlanTitle =
+    planPresentation && !isDefaultPlanContainerTitle(planPresentation.planTitle)
+      ? planPresentation.planTitle.trim()
+      : null;
+
   if (planPresentation?.layout === "sidebar") {
     return (
       <section
@@ -121,9 +127,11 @@ export function PlanExecutionAdviceCard({
             <div className="text-caption font-semibold uppercase text-brand-text">
               {title}
             </div>
-            <div className="mt-1 truncate text-caption font-medium text-muted-foreground">
-              {planPresentation.planTitle}
-            </div>
+            {visiblePlanTitle ? (
+              <div className="mt-1 truncate text-caption font-medium text-muted-foreground">
+                {visiblePlanTitle}
+              </div>
+            ) : null}
           </div>
           <AccessGuardedLink
             href={askHref}
@@ -166,8 +174,8 @@ export function PlanExecutionAdviceCard({
         <header className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="flex min-w-0 flex-1 items-center gap-2 text-body font-normal text-muted-foreground">
             <HugeIcon icon={Calendar03Icon} className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate" title={planPresentation.planTitle}>
-              {title} · {planPresentation.planTitle}
+            <span className="truncate" title={visiblePlanTitle ?? title}>
+              {visiblePlanTitle ? `${title} · ${visiblePlanTitle}` : title}
             </span>
           </h2>
           <AccessGuardedLink

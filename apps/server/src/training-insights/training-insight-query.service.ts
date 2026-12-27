@@ -243,18 +243,26 @@ export class TrainingInsightQueryService {
       recentActivities: recent.slice(0, 7).map((activity) => {
         const activityTimezone =
           (activity as { timezone?: string | null }).timezone ?? null;
+        const sportDefinitionCode =
+          (activity as { sportDefinitionCode?: string | null })
+            .sportDefinitionCode ?? null;
+        const activityName =
+          (activity as { activityName?: string | null }).activityName ?? null;
         const temporal = formatActivityTemporalFacts({
           startTime: activity.startTime,
           activityTimezone,
           athleteTimezone: timezone,
           anchorLocalDate: asOf,
+          sportType: activity.sportType ? String(activity.sportType) : null,
+          sportDefinitionCode,
+          activityName,
         });
         const localDate =
           temporal?.localDate ??
           resolveActivityLocalYmd(
             {
               startTime: activity.startTime,
-              timezone: activityTimezone ?? timezone,
+              timezone: temporal?.timezone ?? activityTimezone ?? timezone,
             },
             timezone,
           );
@@ -704,7 +712,9 @@ export class TrainingInsightQueryService {
         storedDays: number;
       }
     >();
-    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(args.userId);
+    const calendarWeekStart = await this.users.getPreferredCalendarWeekStart(
+      args.userId,
+    );
     for (const point of series) {
       const weekStart = calendarWeekRange(point.date, calendarWeekStart).from;
       const bucket = weeks.get(weekStart) ?? {
