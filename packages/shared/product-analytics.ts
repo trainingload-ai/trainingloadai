@@ -36,6 +36,7 @@ export {
   safeBrowserProperties,
   sanitizeAnalyticsUrl,
   stripInlineUrlQueriesAndHashes,
+  stripUrlCredentials,
 } from "./analytics-privacy";
 
 // Self-host analytics has a deliberately smaller contract than the managed

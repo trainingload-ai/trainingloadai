@@ -6,6 +6,7 @@ import {
   safeBrowserPersonProperties,
   safeBrowserProperties,
   sanitizeAnalyticsUrl,
+  stripUrlCredentials,
   toSelfHostGa4OperationName,
 } from "@shared/product-analytics";
 
@@ -122,8 +123,39 @@ describe("sanitizeAnalyticsUrl", () => {
     ).toBe("https://app.trainingload.ai/en?ref=clean");
   });
 
-  it("completes in linear time on pathological email-like inputs without ReDoS", () => {
-    const samples = ["a".repeat(50000), `a@${"b.".repeat(20000)}`];
+  it("redacts URL credentials, cookies, and sensitive key-value pairs in linear time without ReDoS", () => {
+    const mixed = redactAnalyticsText(
+      "Failed cookie=sid_CANARY password=pass_CANARY access_token=tok_CANARY http://admin:secret_CANARY@localhost:3001/api",
+    );
+    expect(mixed).toBe(
+      "Failed cookie=[REDACTED] password=[REDACTED] access_token=[REDACTED] http://localhost:3001/api",
+    );
+    expect(mixed).not.toContain("CANARY");
+
+    const cookieHeader = redactAnalyticsText(
+      "cookie: a=1; better-auth.session_token=CANARY",
+    );
+    expect(cookieHeader).toBe("cookie: [REDACTED]");
+    expect(cookieHeader).not.toContain("CANARY");
+
+    const multi = redactAnalyticsText(
+      "a=1; better-auth.session_token=CANARY id_token=CANARY client_secret=CANARY Authorization: Basic dXNlcjpwYXNz",
+    );
+    expect(multi).not.toContain("CANARY");
+    expect(multi).not.toContain("dXNlcjpwYXNz");
+
+    expect(
+      stripUrlCredentials("http://admin:secret_CANARY@localhost:3001/api"),
+    ).toBe("http://localhost:3001/api");
+
+    const samples = [
+      "a".repeat(50000),
+      "a".repeat(100000),
+      "a.".repeat(50000),
+      `a@${"b.".repeat(20000)}`,
+      ":=".repeat(50000),
+      `${"//".repeat(25000)}a@`,
+    ];
     for (const sample of samples) {
       const start = performance.now();
       const out = redactAnalyticsText(sample);
@@ -258,6 +290,39 @@ describe("safeBrowserProperties and safeBrowserPersonProperties", () => {
     expect(props.$current_url).toBe(
       "https://www.trainingload.ai/zh/tools/:id/:id",
     );
+
+    const clientCases = [
+      [
+        "https://app.trainingload.ai/en/activities/abc123/CANARY",
+        "/en/activities/:id/:id",
+      ],
+      [
+        "https://app.trainingload.ai/en/gift/redeem/GIFT-CANARY",
+        "/en/gift/redeem/:id",
+      ],
+      ["https://app.trainingload.ai/en/calendar/CANARY", "/en/calendar/:id"],
+    ] as const;
+    for (const [url, expectedPath] of clientCases) {
+      const res = safeBrowserProperties({ $current_url: url }, "client");
+      expect(res.$pathname).toBe(expectedPath);
+      expect(res.$current_url).toBe(`https://app.trainingload.ai${expectedPath}`);
+    }
+
+    const docsCases = [
+      [
+        "https://www.trainingload.ai/en/fit-file-viewer/My_Private_Run.fit",
+        "/en/fit-file-viewer/:id",
+      ],
+      [
+        "https://www.trainingload.ai/en/tools/my%20private%20file",
+        "/en/tools/:id",
+      ],
+    ] as const;
+    for (const [url, expectedPath] of docsCases) {
+      const res = safeBrowserProperties({ $current_url: url }, "docs");
+      expect(res.$pathname).toBe(expectedPath);
+      expect(res.$current_url).toBe(`https://www.trainingload.ai${expectedPath}`);
+    }
 
     expect(
       safeBrowserPersonProperties(

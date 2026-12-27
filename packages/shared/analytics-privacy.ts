@@ -283,8 +283,294 @@ function scrubUrlPathSegments(pathname: string): string {
   );
 }
 
+function isSensitiveKeyChar(code: number): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 95 || // _
+    code === 46 || // .
+    code === 45 // -
+  );
+}
+
+function isSensitiveValueDelimiter(code: number): boolean {
+  return (
+    code <= 32 ||
+    code === 44 || // ,
+    code === 59 || // ;
+    code === 39 || // '
+    code === 34 || // "
+    code === 38 || // &
+    code === 41 || // )
+    code === 125 // }
+  );
+}
+
+function isCookieKeyName(lower: string): boolean {
+  return (
+    lower === "cookie" ||
+    lower === "set-cookie" ||
+    lower.endsWith(".cookie") ||
+    lower.endsWith("-cookie") ||
+    lower.endsWith("_cookie") ||
+    lower.endsWith(".set-cookie")
+  );
+}
+
+function isAuthorizationKeyName(lower: string): boolean {
+  return (
+    lower === "authorization" ||
+    lower.endsWith(".authorization") ||
+    lower.endsWith("-authorization") ||
+    lower.endsWith("_authorization")
+  );
+}
+
+function isSensitiveKeyName(lower: string): boolean {
+  return (
+    isCookieKeyName(lower) ||
+    isAuthorizationKeyName(lower) ||
+    lower === "password" ||
+    lower === "passcode" ||
+    lower === "secret" ||
+    lower === "otp" ||
+    lower === "api-key" ||
+    lower === "api_key" ||
+    lower === "apikey" ||
+    lower.endsWith("token") ||
+    lower.endsWith("secret") ||
+    lower.endsWith(".password") ||
+    lower.endsWith("-password") ||
+    lower.endsWith("_password") ||
+    lower.endsWith(".passcode") ||
+    lower.endsWith("-passcode") ||
+    lower.endsWith("_passcode") ||
+    lower.endsWith(".otp") ||
+    lower.endsWith("-otp") ||
+    lower.endsWith("_otp") ||
+    lower.endsWith("api-key") ||
+    lower.endsWith("api_key") ||
+    lower.endsWith("apikey")
+  );
+}
+
+/**
+ * Single-pass linear scanner that strips embedded `user:pass@` credentials from
+ * `scheme://...` and `//...` URLs without backtracking.
+ */
+export function stripUrlCredentials(input: string): string {
+  if (!input.includes("//") || !input.includes("@")) return input;
+  const parts: string[] = [];
+  let lastEmit = 0;
+  let cursor = 0;
+  while (cursor < input.length) {
+    const marker = input.indexOf("//", cursor);
+    if (marker === -1) break;
+    const prefixEnd = marker + 2;
+    let lastAt = -1;
+    let i = prefixEnd;
+    while (i < input.length) {
+      const code = input.charCodeAt(i);
+      if (
+        code === 47 || // /
+        code === 63 || // ?
+        code === 35 || // #
+        code <= 32 ||
+        code === 34 || // "
+        code === 39 || // '
+        code === 41 // )
+      ) {
+        break;
+      }
+      if (code === 64) lastAt = i;
+      i += 1;
+    }
+    if (lastAt !== -1) {
+      parts.push(input.slice(lastEmit, prefixEnd));
+      lastEmit = lastAt + 1;
+      cursor = lastAt + 1;
+    } else {
+      cursor = i === prefixEnd ? marker + 1 : i;
+    }
+  }
+  if (lastEmit === 0) return input;
+  parts.push(input.slice(lastEmit));
+  return parts.join("");
+}
+
+/**
+ * Linear-time key-value redactor anchored on `=` and `:` separators.
+ * Redacts multi-segment Cookie / Set-Cookie values, Authorization scheme+token
+ * pairs, passwords, OTPs, API keys, and any `*token` / `*secret` keys without
+ * backtracking regexes.
+ */
+function redactSensitiveKeyValuesLinear(input: string): string {
+  if (!input.includes("=") && !input.includes(":")) return input;
+  const parts: string[] = [];
+  let lastEmit = 0;
+  let i = 0;
+
+  while (i < input.length) {
+    const sep = input.charCodeAt(i);
+    if (sep !== 61 && sep !== 58) {
+      i += 1;
+      continue;
+    }
+
+    let keyEnd = i;
+    while (
+      keyEnd > lastEmit &&
+      (input.charCodeAt(keyEnd - 1) === 32 || input.charCodeAt(keyEnd - 1) === 9)
+    ) {
+      keyEnd -= 1;
+    }
+    if (
+      keyEnd > lastEmit &&
+      (input.charCodeAt(keyEnd - 1) === 34 ||
+        input.charCodeAt(keyEnd - 1) === 39)
+    ) {
+      keyEnd -= 1;
+    }
+    let keyStart = keyEnd;
+    while (
+      keyStart > lastEmit &&
+      isSensitiveKeyChar(input.charCodeAt(keyStart - 1))
+    ) {
+      keyStart -= 1;
+    }
+    if (keyStart === keyEnd) {
+      i += 1;
+      continue;
+    }
+
+    const lowerKey = input
+      .slice(Math.max(keyStart, keyEnd - 64), keyEnd)
+      .toLowerCase();
+    if (!isSensitiveKeyName(lowerKey)) {
+      i += 1;
+      continue;
+    }
+
+    let valStart = i + 1;
+    while (
+      valStart < input.length &&
+      (input.charCodeAt(valStart) === 32 || input.charCodeAt(valStart) === 9)
+    ) {
+      valStart += 1;
+    }
+    if (
+      valStart >= input.length ||
+      input.charCodeAt(valStart) === 10 ||
+      input.charCodeAt(valStart) === 13
+    ) {
+      i += 1;
+      continue;
+    }
+
+    const firstCode = input.charCodeAt(valStart);
+    if (firstCode === 34 || firstCode === 39) {
+      let j = valStart + 1;
+      let closed = false;
+      while (j < input.length) {
+        const ch = input.charCodeAt(j);
+        if (ch === 10 || ch === 13) break;
+        if (ch === 92 && j + 1 < input.length) {
+          j += 2;
+          continue;
+        }
+        if (ch === firstCode) {
+          j += 1;
+          closed = true;
+          break;
+        }
+        j += 1;
+      }
+      const quote = input[valStart];
+      parts.push(
+        input.slice(lastEmit, valStart),
+        closed ? `${quote}[REDACTED]${quote}` : "[REDACTED]",
+      );
+      lastEmit = j;
+      i = j;
+      continue;
+    }
+
+    let j = valStart;
+    while (
+      j < input.length &&
+      !isSensitiveValueDelimiter(input.charCodeAt(j))
+    ) {
+      j += 1;
+    }
+    if (j === valStart) {
+      i += 1;
+      continue;
+    }
+
+    if (isCookieKeyName(lowerKey)) {
+      while (j < input.length && input.charCodeAt(j) === 59) {
+        let nextStart = j + 1;
+        while (
+          nextStart < input.length &&
+          (input.charCodeAt(nextStart) === 32 ||
+            input.charCodeAt(nextStart) === 9)
+        ) {
+          nextStart += 1;
+        }
+        let nextEnd = nextStart;
+        while (
+          nextEnd < input.length &&
+          !isSensitiveValueDelimiter(input.charCodeAt(nextEnd))
+        ) {
+          nextEnd += 1;
+        }
+        if (nextEnd === nextStart) break;
+        j = nextEnd;
+      }
+    } else if (isAuthorizationKeyName(lowerKey)) {
+      const scheme = input.slice(valStart, j).toLowerCase();
+      if (
+        scheme === "bearer" ||
+        scheme === "basic" ||
+        scheme === "digest" ||
+        scheme === "token"
+      ) {
+        let tokStart = j;
+        while (
+          tokStart < input.length &&
+          (input.charCodeAt(tokStart) === 32 ||
+            input.charCodeAt(tokStart) === 9)
+        ) {
+          tokStart += 1;
+        }
+        let tokEnd = tokStart;
+        while (
+          tokEnd < input.length &&
+          !isSensitiveValueDelimiter(input.charCodeAt(tokEnd))
+        ) {
+          tokEnd += 1;
+        }
+        if (tokEnd > tokStart) j = tokEnd;
+      }
+    }
+
+    parts.push(input.slice(lastEmit, valStart), "[REDACTED]");
+    lastEmit = j;
+    i = j;
+  }
+
+  if (lastEmit === 0) return input;
+  parts.push(input.slice(lastEmit));
+  return parts.join("");
+}
+
 export function redactAnalyticsText(input: string): string {
-  return scrubUrlPathSegments(stripInlineUrlQueriesAndHashes(input));
+  return redactSensitiveKeyValuesLinear(
+    scrubUrlPathSegments(
+      stripInlineUrlQueriesAndHashes(stripUrlCredentials(input)),
+    ),
+  );
 }
 
 function filterAttributionSearchParams(rawSearch: string): string {
@@ -300,10 +586,6 @@ function filterAttributionSearchParams(rawSearch: string): string {
   }
   const serialized = kept.toString();
   return serialized ? `?${serialized}` : "";
-}
-
-function stripEmbeddedCredentialsFallback(url: string): string {
-  return url.replace(/^([a-z][a-z0-9+.-]*:\/\/|\/\/)[^/@?#]+@/i, "$1");
 }
 
 /**
@@ -332,7 +614,7 @@ export function sanitizeAnalyticsUrl(value: unknown): unknown {
     } catch {
       const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
       const [base = "", query = ""] = withoutHash.split("?", 2);
-      return `${scrubUrlPathSegments(stripEmbeddedCredentialsFallback(base))}${filterAttributionSearchParams(query)}`;
+      return `${scrubUrlPathSegments(stripUrlCredentials(base))}${filterAttributionSearchParams(query)}`;
     }
   }
 
@@ -348,7 +630,7 @@ export function sanitizeAnalyticsUrl(value: unknown): unknown {
     } catch {
       const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
       const [base = "", query = ""] = withoutHash.split("?", 2);
-      return `${scrubUrlPathSegments(stripEmbeddedCredentialsFallback(base))}${filterAttributionSearchParams(query)}`;
+      return `${scrubUrlPathSegments(stripUrlCredentials(base))}${filterAttributionSearchParams(query)}`;
     }
   }
 
@@ -360,7 +642,7 @@ export function sanitizeAnalyticsUrl(value: unknown): unknown {
 
   const withoutHash = trimmed.split("#", 1)[0] ?? trimmed;
   const withoutQuery = withoutHash.split("?", 1)[0] ?? withoutHash;
-  return scrubUrlPathSegments(stripEmbeddedCredentialsFallback(withoutQuery));
+  return scrubUrlPathSegments(stripUrlCredentials(withoutQuery));
 }
 
 const roots = new Set(
@@ -401,11 +683,8 @@ const clientStaticSegments = new Set([
   "marathon",
   "hr",
 ]);
-const dynamicParents = new Set(
-  "activities activity plans plan workouts workout day routes coach sessions users user imports jobs import templates".split(
-    " ",
-  ),
-);
+const PERSONAL_FILE_EXT_PATTERN =
+  /\.(?:fit|gpx|tcx|csv|zip|json|zwo|erg|mrc|ics|pdf|png|jpe?g)$/i;
 const NUMERIC_SEGMENT_PATTERN = /^\d+$/;
 const UUID_SEGMENT_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -465,25 +744,24 @@ function safeBrowserPathname(
   if (rawSegments.length === 0) return "/";
 
   const sanitized: string[] = [];
-  let prev = "";
   for (let idx = 0; idx < rawSegments.length; idx += 1) {
     const seg = rawSegments[idx];
     if (seg === "." || seg === "..") continue;
     if (app === "client") {
-      const afterDynamicParent = dynamicParents.has(prev);
       const isDynamic =
+        !clientStaticSegments.has(seg) ||
         isSensitiveOrOpaqueSegment(seg) ||
-        NUMERIC_SEGMENT_PATTERN.test(seg) ||
-        (afterDynamicParent && !clientStaticSegments.has(seg));
+        NUMERIC_SEGMENT_PATTERN.test(seg);
       sanitized.push(isDynamic ? ":id" : seg);
     } else {
       const isDynamic =
         isSensitiveOrOpaqueSegment(seg) ||
+        PERSONAL_FILE_EXT_PATTERN.test(seg) ||
+        seg.includes("%") ||
         /^\d{6,}$/.test(seg) ||
         seg.length > 96;
       sanitized.push(isDynamic ? ":id" : seg);
     }
-    prev = seg;
   }
 
   const normalized = "/" + sanitized.join("/");
