@@ -367,7 +367,10 @@ export function stripUrlCredentials(input: string): string {
   while (cursor < input.length) {
     const marker = input.indexOf("//", cursor);
     if (marker === -1) break;
-    const prefixEnd = marker + 2;
+    let prefixEnd = marker + 2;
+    while (prefixEnd < input.length && input.charCodeAt(prefixEnd) === 47) {
+      prefixEnd += 1;
+    }
     let lastAt = -1;
     let i = prefixEnd;
     while (i < input.length) {
@@ -391,7 +394,7 @@ export function stripUrlCredentials(input: string): string {
       lastEmit = lastAt + 1;
       cursor = lastAt + 1;
     } else {
-      cursor = i === prefixEnd ? marker + 1 : i;
+      cursor = i;
     }
   }
   if (lastEmit === 0) return input;
@@ -414,6 +417,14 @@ function redactSensitiveKeyValuesLinear(input: string): string {
   while (i < input.length) {
     const sep = input.charCodeAt(i);
     if (sep !== 61 && sep !== 58) {
+      i += 1;
+      continue;
+    }
+    if (
+      i === lastEmit ||
+      input.charCodeAt(i - 1) === 58 ||
+      input.charCodeAt(i - 1) === 61
+    ) {
       i += 1;
       continue;
     }
