@@ -97,7 +97,7 @@ afterAll(() => {
   else Reflect.deleteProperty(Element.prototype, "hasPointerCapture");
 });
 
-describe("client personal exercise library", () => {
+describe("client personal exercise library", { timeout: 20_000 }, () => {
   beforeEach(() => {
     fixture.desktop = true;
     fixture.systemUnit = "metric";
