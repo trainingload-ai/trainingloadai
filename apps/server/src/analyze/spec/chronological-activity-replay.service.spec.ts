@@ -2345,6 +2345,469 @@ describe('ChronologicalActivityReplayService', () => {
     expect(page2.completed).toBe(true);
     expect(page2.processedActivities).toBe(2);
   });
+
+  it('P2 X1: aligns EXTERNAL_METRIC and prior ACTIVITY_END context across a T0 < T1 same-millisecond boundary split while keeping committed projections <= T1 - 1ms', async () => {
+    const t0Iso = '2026-04-01T08:00:00.000Z';
+    const t1Iso = '2026-04-01T09:00:00.000Z';
+    const t1Minus1Ms = new Date(Date.parse(t1Iso) - 1);
+    // Activity 400 starts at T0 and ends at T1 (straddles T0..T1).
+    // Activities 401..405 all start at T1 and end at T1 + 1h.
+    // With maxActivities=1 (5x cap = 5), Page 1 takes [400, 401, 402, 403, 404]
+    // and splits at T1 (afterActivityId=404); Page 2 takes [405].
+    const priorEndingAtT1 = {
+      ...replayActivity(400, t0Iso, t1Iso),
+      processingStatus: 'ANALYZING',
+    };
+    const sameMsAtT1 = Array.from({ length: 5 }, (_, idx) => ({
+      ...replayActivity(401 + idx, t1Iso, '2026-04-01T10:00:00.000Z'),
+      processingStatus: 'ANALYZING',
+    }));
+    const allActivities = [priorEndingAtT1, ...sameMsAtT1];
+
+    const harness = replayHarness({ activities: allActivities });
+    harness.users.listTimelineFitnessMetrics.mockResolvedValue([
+      {
+        id: 9001,
+        userId: 'user-1',
+        type: UserFitnessMetricType.FTP,
+        sport: SportType.RUN,
+        value: 320,
+        value2: null,
+        recordedAt: new Date(t1Iso),
+        source: MetricSource.MANUAL,
+        originPayload: null,
+      },
+    ]);
+
+    // Prior activity 400 produces LTHR=174 when it completes at T1.
+    harness.observations.calculate.mockImplementation(
+      async ({ eligibleActivityIds }: { eligibleActivityIds: number[] }) => {
+        const obs: Array<{
+          metric: 'LTHR';
+          sport: 'RUN';
+          value: number;
+          evidenceFingerprint: string;
+          sourceActivityIds: number[];
+        }> = [];
+        if (eligibleActivityIds.includes(400)) {
+          obs.push({
+            metric: 'LTHR',
+            sport: 'RUN',
+            value: 174,
+            evidenceFingerprint: 'lthr-400',
+            sourceActivityIds: [400],
+          });
+        }
+        return obs;
+      },
+    );
+
+    const seenContextByActivity = new Map<
+      number,
+      { ftp: number | null; lthr: number | null }
+    >();
+    harness.contexts.resolve.mockImplementation(
+      async ({
+        activity,
+        projector,
+      }: {
+        activity: { id: number; startTime: Date; endTime: Date };
+        projector: {
+          resolve: (q: { metric: string; sport: string; at: Date }) => {
+            value: number | null;
+          };
+        };
+      }) => {
+        const ftp = projector.resolve({
+          metric: 'FTP',
+          sport: 'RUN',
+          at: activity.startTime,
+        }).value;
+        const lthr = projector.resolve({
+          metric: 'LTHR',
+          sport: 'RUN',
+          at: activity.startTime,
+        }).value;
+        seenContextByActivity.set(activity.id, { ftp, lthr });
+        return {
+          activityId: activity.id,
+          activityStart: activity.startTime,
+          activityEnd: activity.endTime,
+          sport: SportType.RUN,
+          metrics: {},
+          analysisConfig: { loadSources: ['POWER', 'HR', 'PACE'] },
+          calculationFingerprint: `fp-${activity.id}-${ftp}-${lthr}`,
+          provenanceFingerprint: `prov-${activity.id}`,
+          provenance: {},
+          inputDimensionFingerprints: {},
+          analysisConfigFingerprint: 'cfg',
+        };
+      },
+    );
+
+    const autoCommitCalls: Array<{
+      replaceFrom: Date;
+      replaceTo: Date;
+      projections: Array<{ effectiveAt: Date; value: number; type: string }>;
+    }> = [];
+    const strictCheck = (
+      input: {
+        replaceFrom: Date;
+        replaceTo: Date;
+        projections: Array<{ effectiveAt: Date; value: number; type: string }>;
+      },
+      record: boolean,
+    ) => {
+      expect(input.replaceTo.getTime()).toBeGreaterThanOrEqual(
+        input.replaceFrom.getTime(),
+      );
+      for (const p of input.projections) {
+        if (
+          p.effectiveAt < input.replaceFrom ||
+          p.effectiveAt > input.replaceTo
+        ) {
+          throw new Error('TIMELINE_PROJECTION_OUT_OF_RANGE');
+        }
+      }
+      if (record) autoCommitCalls.push(input);
+      return {};
+    };
+    harness.users.applyTimelineProjectionBatch.mockImplementation(
+      async (input: unknown) => strictCheck(input as never, true),
+    );
+    harness.users.saveTimelineEstimatesBatch.mockImplementation(
+      async (input: unknown) => strictCheck(input as never, false),
+    );
+
+    const evaluateWhere = (
+      row: (typeof allActivities)[number],
+      clause: Record<string, unknown>,
+    ): boolean => {
+      if (Array.isArray(clause.AND)) {
+        return (clause.AND as Record<string, unknown>[]).every((c) =>
+          evaluateWhere(row, c),
+        );
+      }
+      if (Array.isArray(clause.OR)) {
+        if (
+          !(clause.OR as Record<string, unknown>[]).some((c) =>
+            evaluateWhere(row, c),
+          )
+        ) {
+          return false;
+        }
+      }
+      if (
+        clause.processingStatus === 'READY' &&
+        row.processingStatus !== 'READY'
+      )
+        return false;
+      const st = clause.startTime as
+        | Date
+        | { gte?: Date; lte?: Date; gt?: Date; lt?: Date }
+        | undefined;
+      if (st instanceof Date) {
+        if (row.startTime.getTime() !== st.getTime()) return false;
+      } else if (st && typeof st === 'object') {
+        if (st.gte && row.startTime < st.gte) return false;
+        if (st.lte && row.startTime > st.lte) return false;
+        if (st.gt && row.startTime <= st.gt) return false;
+        if (st.lt && row.startTime >= st.lt) return false;
+      }
+      const et = clause.endTime as { gte?: Date } | undefined;
+      if (et?.gte && row.endTime < et.gte) return false;
+      const idFilter = clause.id as { gt?: number; lte?: number } | undefined;
+      if (idFilter?.gt != null && row.id <= idFilter.gt) return false;
+      if (idFilter?.lte != null && row.id > idFilter.lte) return false;
+      return true;
+    };
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: { where?: Record<string, unknown>; take?: number }) => {
+        const matched = allActivities
+          .filter((row) =>
+            query.where ? evaluateWhere(row, query.where) : true,
+          )
+          .sort(
+            (a, b) =>
+              a.startTime.getTime() - b.startTime.getTime() || a.id - b.id,
+          );
+        return query.take != null ? matched.slice(0, query.take) : matched;
+      },
+    );
+    harness.tx.activity.update.mockImplementation(
+      async ({ where }: { where: { id: number } }) => {
+        const found = allActivities.find((a) => a.id === where.id);
+        if (found) found.processingStatus = 'READY';
+        return {};
+      },
+    );
+
+    const page1 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'job-x1',
+      effectiveFrom: new Date(t0Iso),
+      effectiveTo: new Date('2026-04-01T12:00:00.000Z'),
+      maxActivities: 1,
+    });
+    expect(page1.completed).toBe(false);
+    expect(page1.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: t1Iso,
+      lastActivityId: 404,
+      afterActivityId: 404,
+    });
+    // Page 1 committed strictly <= T1 - 1ms (zero T1 projections leaked).
+    expect(autoCommitCalls).toHaveLength(1);
+    expect(autoCommitCalls[0].replaceTo).toEqual(t1Minus1Ms);
+    expect(autoCommitCalls[0].projections).toEqual([]);
+
+    const page2 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'job-x1',
+      effectiveFrom: new Date(page1.nextCheckpoint!.nextEffectiveFrom),
+      afterActivityId: page1.nextCheckpoint!.afterActivityId,
+      effectiveTo: new Date('2026-04-01T12:00:00.000Z'),
+      maxActivities: 1,
+    });
+    expect(page2.completed).toBe(true);
+    expect(page2.processedActivities).toBe(1);
+
+    // Every T1 activity across both pages observed the exact same FTP=320 and LTHR=174.
+    for (const id of [401, 402, 403, 404, 405]) {
+      expect(seenContextByActivity.get(id)).toEqual({ ftp: 320, lthr: 174 });
+    }
+    // Page 2 legally committed activity 400's LTHR=174 projection at T1.
+    expect(autoCommitCalls).toHaveLength(2);
+    expect(autoCommitCalls[1].projections).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: UserFitnessMetricType.LTHR,
+          value: 174,
+          effectiveAt: new Date(t1Iso),
+        }),
+      ]),
+    );
+  });
+
+  it('P2 X2: preserves prior ACTIVITY_END (startTime < T && end === T) context across isSameMsContinuation slices with zero duplicate or lost projections', async () => {
+    const tIso = '2026-05-01T09:00:00.000Z';
+    const priorReadyEndingAtT = {
+      ...replayActivity(500, '2026-05-01T08:00:00.000Z', tIso),
+      processingStatus: 'READY',
+    };
+    // 11 activities all starting at T (maxActivities=2 -> 5x cap = 10 -> Page 1 isSameMsContinuation).
+    const sameMsAtT = Array.from({ length: 11 }, (_, idx) => ({
+      ...replayActivity(501 + idx, tIso, '2026-05-01T10:00:00.000Z'),
+      processingStatus: 'ANALYZING',
+    }));
+    const allActivities = [priorReadyEndingAtT, ...sameMsAtT];
+
+    const harness = replayHarness({ activities: allActivities });
+    harness.observations.calculate.mockImplementation(
+      async ({ eligibleActivityIds }: { eligibleActivityIds: number[] }) => {
+        if (!eligibleActivityIds.includes(500)) return [];
+        const hasLater = eligibleActivityIds.some((id) => id >= 501);
+        return [
+          {
+            metric: 'FTP',
+            sport: 'RUN',
+            value: hasLater ? 265 : 250,
+            evidenceFingerprint: hasLater ? 'ftp-all' : 'ftp-500',
+            sourceActivityIds: [...eligibleActivityIds].sort((a, b) => a - b),
+          },
+        ];
+      },
+    );
+
+    const seenFtpByActivity = new Map<number, number | null>();
+    harness.contexts.resolve.mockImplementation(
+      async ({
+        activity,
+        projector,
+      }: {
+        activity: { id: number; startTime: Date; endTime: Date };
+        projector: {
+          resolve: (q: { metric: string; sport: string; at: Date }) => {
+            value: number | null;
+          };
+        };
+      }) => {
+        const ftp = projector.resolve({
+          metric: 'FTP',
+          sport: 'RUN',
+          at: activity.startTime,
+        }).value;
+        seenFtpByActivity.set(activity.id, ftp);
+        return {
+          activityId: activity.id,
+          activityStart: activity.startTime,
+          activityEnd: activity.endTime,
+          sport: SportType.RUN,
+          metrics: {},
+          analysisConfig: { loadSources: ['POWER', 'HR', 'PACE'] },
+          calculationFingerprint: `fp-${activity.id}-${ftp}`,
+          provenanceFingerprint: `prov-${activity.id}`,
+          provenance: {},
+          inputDimensionFingerprints: {},
+          analysisConfigFingerprint: 'cfg',
+        };
+      },
+    );
+
+    const committedBatches: Array<{
+      replaceFrom: Date;
+      replaceTo: Date;
+      projections: Array<{
+        effectiveAt: Date;
+        value: number;
+        originPayload?: { sourceActivityIds?: number[] };
+      }>;
+    }> = [];
+    const strictCheck = (
+      input: {
+        replaceFrom: Date;
+        replaceTo: Date;
+        projections: Array<{
+          effectiveAt: Date;
+          value: number;
+          originPayload?: { sourceActivityIds?: number[] };
+        }>;
+      },
+      record: boolean,
+    ) => {
+      expect(input.replaceTo.getTime()).toBeGreaterThanOrEqual(
+        input.replaceFrom.getTime(),
+      );
+      for (const p of input.projections) {
+        if (
+          p.effectiveAt < input.replaceFrom ||
+          p.effectiveAt > input.replaceTo
+        ) {
+          throw new Error('TIMELINE_PROJECTION_OUT_OF_RANGE');
+        }
+      }
+      if (record) committedBatches.push(input);
+      return {};
+    };
+    harness.users.applyTimelineProjectionBatch.mockImplementation(
+      async (input: unknown) => strictCheck(input as never, true),
+    );
+    harness.users.saveTimelineEstimatesBatch.mockImplementation(
+      async (input: unknown) => strictCheck(input as never, false),
+    );
+
+    const evaluateWhere = (
+      row: (typeof allActivities)[number],
+      clause: Record<string, unknown>,
+    ): boolean => {
+      if (Array.isArray(clause.AND)) {
+        return (clause.AND as Record<string, unknown>[]).every((c) =>
+          evaluateWhere(row, c),
+        );
+      }
+      if (Array.isArray(clause.OR)) {
+        if (
+          !(clause.OR as Record<string, unknown>[]).some((c) =>
+            evaluateWhere(row, c),
+          )
+        ) {
+          return false;
+        }
+      }
+      if (
+        clause.processingStatus === 'READY' &&
+        row.processingStatus !== 'READY'
+      )
+        return false;
+      const st = clause.startTime as
+        | Date
+        | { gte?: Date; lte?: Date; gt?: Date; lt?: Date }
+        | undefined;
+      if (st instanceof Date) {
+        if (row.startTime.getTime() !== st.getTime()) return false;
+      } else if (st && typeof st === 'object') {
+        if (st.gte && row.startTime < st.gte) return false;
+        if (st.lte && row.startTime > st.lte) return false;
+        if (st.gt && row.startTime <= st.gt) return false;
+        if (st.lt && row.startTime >= st.lt) return false;
+      }
+      const et = clause.endTime as { gte?: Date } | undefined;
+      if (et?.gte && row.endTime < et.gte) return false;
+      const idFilter = clause.id as { gt?: number; lte?: number } | undefined;
+      if (idFilter?.gt != null && row.id <= idFilter.gt) return false;
+      if (idFilter?.lte != null && row.id > idFilter.lte) return false;
+      return true;
+    };
+    harness.prisma.activity.findMany.mockImplementation(
+      async (query: { where?: Record<string, unknown>; take?: number }) => {
+        const matched = allActivities
+          .filter((row) =>
+            query.where ? evaluateWhere(row, query.where) : true,
+          )
+          .sort(
+            (a, b) =>
+              a.startTime.getTime() - b.startTime.getTime() || a.id - b.id,
+          );
+        return query.take != null ? matched.slice(0, query.take) : matched;
+      },
+    );
+    harness.tx.activity.update.mockImplementation(
+      async ({ where }: { where: { id: number } }) => {
+        const found = allActivities.find((a) => a.id === where.id);
+        if (found) found.processingStatus = 'READY';
+        return {};
+      },
+    );
+
+    const page1 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'job-x2',
+      effectiveFrom: new Date(tIso),
+      effectiveTo: new Date('2026-05-01T12:00:00.000Z'),
+      maxActivities: 2,
+    });
+    expect(page1.completed).toBe(false);
+    expect(page1.processedActivities).toBe(10);
+    expect(page1.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: tIso,
+      lastActivityId: 510,
+      afterActivityId: 510,
+    });
+    // Page 1 is a same-ms continuation slice so no projection batch write occurred yet.
+    expect(committedBatches).toHaveLength(0);
+
+    const page2 = await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'USER_POST_PROCESS',
+      sourceJobId: 'job-x2',
+      effectiveFrom: new Date(page1.nextCheckpoint!.nextEffectiveFrom),
+      afterActivityId: page1.nextCheckpoint!.afterActivityId,
+      effectiveTo: new Date('2026-05-01T12:00:00.000Z'),
+      maxActivities: 2,
+    });
+    expect(page2.completed).toBe(true);
+    expect(page2.processedActivities).toBe(1);
+
+    // Every same-ms activity on both Page 1 (501..510) and Page 2 (511) saw FTP=250 from prior activity 500.
+    for (let id = 501; id <= 511; id += 1) {
+      expect(seenFtpByActivity.get(id)).toBe(250);
+    }
+    // Final slice committed both the T projection (FTP=250 from 500) and T+1h projection (FTP=265 from all 12) once.
+    expect(committedBatches).toHaveLength(1);
+    expect(committedBatches[0].projections).toHaveLength(2);
+    expect(committedBatches[0].projections[0]).toMatchObject({
+      effectiveAt: new Date(tIso),
+      value: 250,
+    });
+    expect(committedBatches[0].projections[1]).toMatchObject({
+      effectiveAt: new Date('2026-05-01T10:00:00.000Z'),
+      value: 265,
+    });
+  });
 });
 
 describe('short replay transaction conflicts', () => {

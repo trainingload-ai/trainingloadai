@@ -657,6 +657,7 @@ export class ChronologicalActivityReplayService {
     // defer projection writes and ACTIVITY_END publication until the final
     // slice of that millisecond commits, so replaceFrom <= replaceTo always
     // holds and earlier same-millisecond slices are never overwritten.
+    const isSameMsBoundarySplit = page.nextCheckpoint?.afterActivityId != null;
     const isSameMsContinuation =
       nextEffectiveFromMs != null &&
       nextEffectiveFromMs === request.effectiveFrom.getTime();
@@ -667,9 +668,18 @@ export class ChronologicalActivityReplayService {
     const projectionEventCutoff = isSameMsContinuation
       ? null
       : projectionReplaceTo;
-    const externalMetricCutoff = isSameMsContinuation
-      ? request.effectiveFrom
+    const externalMetricCutoff = isSameMsBoundarySplit
+      ? new Date(nextEffectiveFromMs!)
       : projectionReplaceTo;
+    const shouldIncludeBoundarySplitPriorEnd = (
+      activity: { startTime: Date | null },
+      end: Date,
+    ) =>
+      isSameMsBoundarySplit &&
+      nextEffectiveFromMs != null &&
+      end.getTime() <= nextEffectiveFromMs &&
+      activity.startTime != null &&
+      activity.startTime.getTime() < nextEffectiveFromMs;
     const preparedObservations = await this.observations.prepare(
       request.userId,
       [...priorActivities, ...activities].map((activity) => activity.id),
@@ -735,17 +745,19 @@ export class ChronologicalActivityReplayService {
       )
       .map(timelineValue);
     const projector = new FitnessTimelineProjector(seeds);
-    const crossingBoundary =
-      projectionEventCutoff == null
-        ? []
-        : priorActivities.flatMap((activity) => {
-            const end = boundedCausalActivityEnd(activity).end;
-            return end &&
-              end >= request.effectiveFrom &&
-              end <= projectionEventCutoff
-              ? [{ activity, end }]
-              : [];
-          });
+    const crossingBoundary = priorActivities.flatMap((activity) => {
+      const end = boundedCausalActivityEnd(activity).end;
+      if (!end || end < request.effectiveFrom) return [];
+      const withinReplaceWindow =
+        projectionEventCutoff != null && end <= projectionEventCutoff;
+      if (
+        withinReplaceWindow ||
+        shouldIncludeBoundarySplitPriorEnd(activity, end)
+      ) {
+        return [{ activity, end }];
+      }
+      return [];
+    });
     const events: ReplayEvent[] = [
       ...causalMetricRows
         .filter(
@@ -776,7 +788,12 @@ export class ChronologicalActivityReplayService {
         const activityEvents: ReplayEvent[] = [
           { kind: 'ACTIVITY_START', at: activity.startTime, activity },
         ];
-        if (projectionEventCutoff != null && end <= projectionEventCutoff) {
+        const withinReplaceWindow =
+          projectionEventCutoff != null && end <= projectionEventCutoff;
+        if (
+          withinReplaceWindow ||
+          shouldIncludeBoundarySplitPriorEnd(activity, end)
+        ) {
           activityEvents.push({ kind: 'ACTIVITY_END', at: end, activity });
         }
         return activityEvents;
@@ -1130,46 +1147,58 @@ export class ChronologicalActivityReplayService {
       }
     }
 
-    const projections = projector.changePoints().map(
-      (change): TimelineFitnessProjection => ({
-        type: metricType(change.metric),
-        sport: sportType(change.sport),
-        value: change.value,
-        value2: change.value2,
-        effectiveAt: change.effectiveAt,
-        projectionVersion: change.projectionVersion,
-        projectionFingerprint: change.projectionFingerprint,
-        originPayload: {
-          sourceActivityIds: change.sourceActivityIds ?? [],
-          evidenceFingerprint: change.evidenceFingerprint,
-        },
-      }),
-    );
-    const estimatedProjections = estimateProjector.changePoints().map(
-      (change): TimelineFitnessProjection => ({
-        type: metricType(change.metric),
-        sport: sportType(change.sport),
-        value: change.value,
-        value2: change.value2,
-        effectiveAt: change.effectiveAt,
-        projectionVersion: FITNESS_TIMELINE_PROJECTION_VERSION,
-        projectionFingerprint: fitnessTimelineFingerprint({
-          source: 'ESTIMATED',
-          candidate: {
-            metric: change.metric,
-            sport: change.sport,
-            value: change.value,
-            value2: change.value2,
+    const projections = projector
+      .changePoints()
+      .filter(
+        (change) =>
+          !isSameMsContinuation && change.effectiveAt <= projectionReplaceTo,
+      )
+      .map(
+        (change): TimelineFitnessProjection => ({
+          type: metricType(change.metric),
+          sport: sportType(change.sport),
+          value: change.value,
+          value2: change.value2,
+          effectiveAt: change.effectiveAt,
+          projectionVersion: change.projectionVersion,
+          projectionFingerprint: change.projectionFingerprint,
+          originPayload: {
+            sourceActivityIds: change.sourceActivityIds ?? [],
             evidenceFingerprint: change.evidenceFingerprint,
-            sourceActivityIds: change.sourceActivityIds,
           },
         }),
-        originPayload: {
-          sourceActivityIds: change.sourceActivityIds ?? [],
-          evidenceFingerprint: change.evidenceFingerprint,
-        },
-      }),
-    );
+      );
+    const estimatedProjections = estimateProjector
+      .changePoints()
+      .filter(
+        (change) =>
+          !isSameMsContinuation && change.effectiveAt <= projectionReplaceTo,
+      )
+      .map(
+        (change): TimelineFitnessProjection => ({
+          type: metricType(change.metric),
+          sport: sportType(change.sport),
+          value: change.value,
+          value2: change.value2,
+          effectiveAt: change.effectiveAt,
+          projectionVersion: FITNESS_TIMELINE_PROJECTION_VERSION,
+          projectionFingerprint: fitnessTimelineFingerprint({
+            source: 'ESTIMATED',
+            candidate: {
+              metric: change.metric,
+              sport: change.sport,
+              value: change.value,
+              value2: change.value2,
+              evidenceFingerprint: change.evidenceFingerprint,
+              sourceActivityIds: change.sourceActivityIds,
+            },
+          }),
+          originPayload: {
+            sourceActivityIds: change.sourceActivityIds ?? [],
+            evidenceFingerprint: change.evidenceFingerprint,
+          },
+        }),
+      );
     expectedRevision = await this.commitProjections({
       request,
       runId,
