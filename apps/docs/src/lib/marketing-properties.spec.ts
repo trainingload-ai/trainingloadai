@@ -62,3 +62,80 @@ it("retains only known route chunks and build coordinates", () => {
     },
   ]);
 });
+
+it("preserves Client route chunks, chunk_id, frame metadata, mechanism, and redacted exception value", () => {
+  const clientChunk =
+    "/_next/static/chunks/app/%5Blocale%5D/%28main%29/calendar/page-0123456789abcdef.js";
+  const mcpChunk =
+    "/_next/static/chunks/app/[locale]/(main)/settings/mcp/page-abcdef0123456789.js";
+  const chunkId = "01941234-5678-7abc-8def-0123456789ab";
+  const result = safeBrowserProperties(
+    {
+      $exception_level: "error",
+      $exception_list: [
+        {
+          type: "TypeError",
+          value: "Cannot read properties for athlete@example.com with sk-1234567890abcdef",
+          mechanism: { type: "onerror", handled: false, secret: "CANARY" },
+          stacktrace: {
+            frames: [
+              {
+                filename: "https://app.trainingload.ai" + clientChunk,
+                chunk_id: chunkId,
+                platform: "web:javascript",
+                in_app: true,
+                lineno: 42,
+                colno: 7,
+                function: "renderCalendar https://app.trainingload.ai/x?token=CANARY",
+                context_line: "CANARY",
+              },
+              {
+                filename: "https://app.trainingload.ai" + mcpChunk,
+                chunk_id: "bad chunk id!",
+                platform: "web:javascript",
+                in_app: true,
+                lineno: 10,
+                colno: 3,
+              },
+              {
+                filename: "https://app.trainingload.ai/_next/static/chunks/app/%5Blocale%5D/%28main%29/secret/page-0123456789abcdef.js",
+                lineno: 1,
+              },
+            ],
+          },
+        },
+      ],
+    },
+    "client",
+  );
+  expect(result.$exception_level).toBe("error");
+  expect(result.$exception_list).toEqual([
+    {
+      type: "TypeError",
+      value: "Cannot read properties for [REDACTED_EMAIL] with sk-[REDACTED]",
+      mechanism: { type: "onerror", handled: false },
+      stacktrace: {
+        type: "raw",
+        frames: [
+          {
+            filename: clientChunk,
+            chunk_id: chunkId,
+            platform: "web:javascript",
+            in_app: true,
+            lineno: 42,
+            colno: 7,
+            function: "renderCalendar https://app.trainingload.ai/x",
+          },
+          {
+            filename: mcpChunk,
+            platform: "web:javascript",
+            in_app: true,
+            lineno: 10,
+            colno: 3,
+          },
+        ],
+      },
+    },
+  ]);
+  expect(JSON.stringify(result)).not.toContain("CANARY");
+});
