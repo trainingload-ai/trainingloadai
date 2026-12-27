@@ -1599,7 +1599,9 @@ export class UserService {
     const persistedRecordedAt =
       source === MetricSource.AUTO || preserveExactTimestamp
         ? recordedAt
-        : new Date(`${dayjs.utc(recordedAt).format('YYYY-MM-DD')}T00:00:00.000Z`);
+        : new Date(
+            `${dayjs.utc(recordedAt).format('YYYY-MM-DD')}T00:00:00.000Z`,
+          );
 
     if (
       current &&
@@ -2177,7 +2179,8 @@ export class UserService {
         (saved.benchmark === ZoneBase.TP &&
           Number.isFinite(context.tp) &&
           (context.tp ?? 0) > 0) ||
-        ((saved.benchmark === ZoneBase.CS || saved.benchmark === ZoneBase.CSS) &&
+        ((saved.benchmark === ZoneBase.CS ||
+          saved.benchmark === ZoneBase.CSS) &&
           Number.isFinite(context.cs) &&
           (context.cs ?? 0) > 0) ||
         (saved.benchmark === ZoneBase.VO2MAX &&
@@ -2399,7 +2402,9 @@ export class UserService {
     }
   }
 
-  async getDefaultSwimPool(userId: string): Promise<ResolvedUserDefaultSwimPool> {
+  async getDefaultSwimPool(
+    userId: string,
+  ): Promise<ResolvedUserDefaultSwimPool> {
     if (typeof this.users?.getDefaultSwimPool === 'function') {
       return this.users.getDefaultSwimPool(userId);
     }
@@ -2433,9 +2438,10 @@ export class UserService {
       benchmark !== ZoneBase.CUSTOM &&
       typeof this.getComposedUserProfile === 'function'
     ) {
-      const profile = await this.getComposedUserProfile(userId, sportType).catch(
-        () => null,
-      );
+      const profile = await this.getComposedUserProfile(
+        userId,
+        sportType,
+      ).catch(() => null);
       if (benchmark === ZoneBase.TP && profile?.tp && profile.tp > 0) {
         benchmarkVal = Number(profile.tp);
       } else if (
@@ -2653,7 +2659,11 @@ export class UserService {
           source: { in: [MetricSource.AUTO, MetricSource.MANUAL] },
           sport: sportType ?? SportType.UNKNOWN,
         },
-        orderBy: { recordedAt: 'desc' },
+        orderBy: [
+          { recordedAt: 'desc' },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
       }),
       this.getPreferredTimezone(userId).catch(() => null),
     ]);
@@ -2678,24 +2688,59 @@ export class UserService {
       return dayjs.utc(date).format('YYYY-MM-DD');
     };
 
-    return metrics.map((m) => ({
-      id: m.id,
-      value: m.value,
-      value2: m.value2,
-      recordedAt: m.recordedAt,
-      // AUTO entries store exact UTC instants; display them in the athlete's local day (MB05).
-      effectiveDate:
-        m.source === MetricSource.AUTO
-          ? formatLocalYmd(m.recordedAt, preferredTimezone)
-          : dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
-      time: m.recordedAt,
-      source: m.source,
-      editable:
-        m.source === MetricSource.MANUAL &&
-        (m.changeSource === null ||
-          m.changeSource === ChangeSource.USER_MANUAL),
-      sourceInfo: this.toSourceInfo(m),
-    }));
+    const sourcePriority = (source: MetricSource): number => {
+      if (source === MetricSource.MANUAL) return 0;
+      if (source === MetricSource.AUTO) return 1;
+      return 2;
+    };
+
+    const timestampMs = (value: Date | null | undefined): number => {
+      if (!(value instanceof Date)) return 0;
+      const ms = value.getTime();
+      return Number.isFinite(ms) ? ms : 0;
+    };
+
+    return metrics
+      .map((m) => ({
+        row: {
+          id: m.id,
+          value: m.value,
+          value2: m.value2,
+          recordedAt: m.recordedAt,
+          // AUTO entries store exact UTC instants; display them in the athlete's local day (MB05).
+          effectiveDate:
+            m.source === MetricSource.AUTO
+              ? formatLocalYmd(m.recordedAt, preferredTimezone)
+              : dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
+          time: m.recordedAt,
+          source: m.source,
+          editable:
+            m.source === MetricSource.MANUAL &&
+            (m.changeSource === null ||
+              m.changeSource === ChangeSource.USER_MANUAL),
+          sourceInfo: this.toSourceInfo(m),
+        },
+        createdAtMs: timestampMs(m.createdAt),
+      }))
+      .sort((left, right) => {
+        // Order by displayed effective date desc so same-day MANUAL always precedes
+        // same-day AUTO (matching selectEffectiveFitnessMetric precedence without
+        // relying on PostgreSQL enum_metric_source ordering).
+        const dateDiff = right.row.effectiveDate.localeCompare(
+          left.row.effectiveDate,
+        );
+        if (dateDiff !== 0) return dateDiff;
+        const sourceDiff =
+          sourcePriority(left.row.source) - sourcePriority(right.row.source);
+        if (sourceDiff !== 0) return sourceDiff;
+        const recordedDiff =
+          timestampMs(right.row.recordedAt) - timestampMs(left.row.recordedAt);
+        if (recordedDiff !== 0) return recordedDiff;
+        const createdDiff = right.createdAtMs - left.createdAtMs;
+        if (createdDiff !== 0) return createdDiff;
+        return String(right.row.id).localeCompare(String(left.row.id));
+      })
+      .map(({ row }) => row);
   }
 
   /**
@@ -4855,20 +4900,110 @@ export class UserService {
     userId: string;
     date: Date;
     bodyMassKg: number;
+    attribution?: {
+      changeSource?: ChangeSource | null;
+      originProvider?: ThirdPartyProvider | null;
+      originExternalId?: string | null;
+      originSyncedAt?: Date | null;
+    };
   }) {
-    const existing = await this.users.bodyMetrics().findFirst({
+    const changeSource =
+      args.attribution?.changeSource ?? ChangeSource.SYSTEM_IMPORTED;
+    const originProvider = args.attribution?.originProvider ?? null;
+    const originExternalId = args.attribution?.originExternalId ?? null;
+    const originSyncedAt = args.attribution?.originSyncedAt ?? null;
+    const attributionData = {
+      changeSource,
+      originProvider,
+      originExternalId,
+      originSyncedAt,
+    };
+
+    const dayStart = new Date(
+      Date.UTC(
+        args.date.getUTCFullYear(),
+        args.date.getUTCMonth(),
+        args.date.getUTCDate(),
+      ),
+    );
+    const dayEndExclusive = new Date(dayStart.getTime() + 86_400_000);
+
+    const sameDayRows = await this.users.bodyMetrics().findMany({
       where: {
         userId: args.userId,
         type: BodyMetricType.WEIGHT,
-        effectiveDate: args.date,
+        effectiveDate: {
+          gte: dayStart,
+          lt: dayEndExclusive,
+        },
       },
-      select: { id: true, value: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        value: true,
+        changeSource: true,
+        originProvider: true,
+        originExternalId: true,
+        originSyncedAt: true,
+      },
     });
+
+    // Preserve any user-manual weight on the same calendar day, including
+    // legacy manual rows (changeSource === null && originProvider === null && originExternalId === null)
+    // to stay consistent with getUserBodyMetrics, replaceUserBodyMetrics, and MonthlyHealthBaselineService.
+    const hasManualRow = sameDayRows.some(
+      (row) =>
+        row.changeSource === ChangeSource.USER_MANUAL ||
+        (row.changeSource === null &&
+          row.originProvider === null &&
+          row.originExternalId === null),
+    );
+    if (hasManualRow) {
+      return;
+    }
+
+    // Never overwrite a SYSTEM_CALCULATED monthly baseline row or hijack another
+    // provider's attributed SYSTEM_IMPORTED row; only match same-provider rows or
+    // legacy unattributed SYSTEM_IMPORTED rows.
+    const updatableRows = sameDayRows.filter(
+      (row) => row.changeSource !== ChangeSource.SYSTEM_CALCULATED,
+    );
+    const existing =
+      (originExternalId
+        ? updatableRows.find(
+            (row) =>
+              row.originExternalId === originExternalId &&
+              (!originProvider ||
+                row.originProvider === null ||
+                row.originProvider === originProvider),
+          )
+        : undefined) ??
+      (originProvider
+        ? updatableRows.find((row) => row.originProvider === originProvider)
+        : undefined) ??
+      updatableRows.find(
+        (row) =>
+          row.changeSource === ChangeSource.SYSTEM_IMPORTED &&
+          row.originProvider === null &&
+          row.originExternalId === null,
+      );
+
     if (existing) {
-      if (String(existing.value) === String(args.bodyMassKg)) return;
+      const sameValue = String(existing.value) === String(args.bodyMassKg);
+      const sameAttribution =
+        (existing.changeSource ?? null) === attributionData.changeSource &&
+        (existing.originProvider ?? null) === attributionData.originProvider &&
+        (existing.originExternalId ?? null) ===
+          attributionData.originExternalId &&
+        (existing.originSyncedAt?.getTime() ?? null) ===
+          (attributionData.originSyncedAt?.getTime() ?? null);
+      if (sameValue && sameAttribution) return;
       await this.users.bodyMetrics().update({
         where: { id: existing.id },
-        data: { value: String(args.bodyMassKg) },
+        data: {
+          value: String(args.bodyMassKg),
+          ...attributionData,
+        },
       });
     } else {
       await this.users.bodyMetrics().create({
@@ -4877,6 +5012,7 @@ export class UserService {
           type: BodyMetricType.WEIGHT,
           value: String(args.bodyMassKg),
           effectiveDate: args.date,
+          ...attributionData,
         },
       });
     }
@@ -4899,20 +5035,22 @@ export class UserService {
     const label = kind === 'PROJECTION' ? 'projection' : 'estimate';
     const logInvalid = (reason: string) => {
       this.logger.warn(
-        `[fitness-timeline] Rejected invalid timeline ${label} ${JSON.stringify({
-          userId: input.userId,
-          projectionRunId: input.projectionRunId,
-          replacementReason: input.replacementReason,
-          metricType: item.type,
-          sport: item.sport,
-          reason,
-          effectiveAt: Number.isFinite(item.effectiveAt.getTime())
-            ? item.effectiveAt.toISOString()
-            : 'INVALID_DATE',
-          replaceFrom: input.replaceFrom.toISOString(),
-          replaceTo: input.replaceTo ? input.replaceTo.toISOString() : null,
-          sourceActivityIds: extractSourceActivityIds(item.originPayload),
-        })}`,
+        `[fitness-timeline] Rejected invalid timeline ${label} ${JSON.stringify(
+          {
+            userId: input.userId,
+            projectionRunId: input.projectionRunId,
+            replacementReason: input.replacementReason,
+            metricType: item.type,
+            sport: item.sport,
+            reason,
+            effectiveAt: Number.isFinite(item.effectiveAt.getTime())
+              ? item.effectiveAt.toISOString()
+              : 'INVALID_DATE',
+            replaceFrom: input.replaceFrom.toISOString(),
+            replaceTo: input.replaceTo ? input.replaceTo.toISOString() : null,
+            sourceActivityIds: extractSourceActivityIds(item.originPayload),
+          },
+        )}`,
       );
     };
 
@@ -4962,7 +5100,19 @@ export class UserService {
     date: Date;
     restingHeartRateBpm?: number;
     vo2Max?: number;
+    attribution?: {
+      changeSource?: ChangeSource | null;
+      originProvider?: ThirdPartyProvider | null;
+      originExternalId?: string | null;
+      originSyncedAt?: Date | null;
+    };
   }) {
+    const changeSource =
+      args.attribution?.changeSource ?? ChangeSource.SYSTEM_IMPORTED;
+    const originProvider = args.attribution?.originProvider ?? null;
+    const originExternalId = args.attribution?.originExternalId ?? null;
+    const originSyncedAt = args.attribution?.originSyncedAt ?? null;
+
     const write = async (type: UserFitnessMetricType, value?: number) => {
       if (typeof value !== 'number') return;
       const validation = validateFitnessMetricCandidate({
@@ -4972,22 +5122,25 @@ export class UserService {
       });
       if (validation.valid === false) {
         this.logger.warn(
-          `[apple-health] Skipping invalid fitness metric candidate ${JSON.stringify({
-            userId: args.userId,
-            metricType: type,
-            sport: SportType.UNKNOWN,
-            value: Number.isFinite(value) ? value : String(value),
-            reason: validation.reason,
-            recordedAt: Number.isFinite(args.date.getTime())
-              ? args.date.toISOString()
-              : 'INVALID_DATE',
-          })}`,
+          `[apple-health] Skipping invalid fitness metric candidate ${JSON.stringify(
+            {
+              userId: args.userId,
+              metricType: type,
+              sport: SportType.UNKNOWN,
+              value: Number.isFinite(value) ? value : String(value),
+              reason: validation.reason,
+              recordedAt: Number.isFinite(args.date.getTime())
+                ? args.date.toISOString()
+                : 'INVALID_DATE',
+            },
+          )}`,
         );
         return;
       }
       await Promise.all(
-        [MetricSource.ESTIMATED, MetricSource.AUTO].map((source) =>
-          this.users.fitnessMetrics().upsert({
+        [MetricSource.ESTIMATED, MetricSource.AUTO].map((source) => {
+          rejectSystemCalculatedManualWrite({ source, changeSource });
+          return this.users.fitnessMetrics().upsert({
             where: {
               userId_type_source_sport_recordedAt: {
                 userId: args.userId,
@@ -5004,10 +5157,20 @@ export class UserService {
               sport: SportType.UNKNOWN,
               value,
               recordedAt: args.date,
+              changeSource,
+              originProvider,
+              originExternalId,
+              originSyncedAt,
             },
-            update: { value },
-          }),
-        ),
+            update: {
+              value,
+              changeSource,
+              originProvider,
+              originExternalId,
+              originSyncedAt,
+            },
+          });
+        }),
       );
     };
     await write(UserFitnessMetricType.RESTING_HR, args.restingHeartRateBpm);

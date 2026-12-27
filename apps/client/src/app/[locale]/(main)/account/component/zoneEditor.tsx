@@ -166,7 +166,7 @@ export function ZoneEditor({
     if (KNOWN_METRIC_SOURCE_LABEL_KEYS.has(key)) {
       return profileT(`historyTable.sourceLabels.${key}`);
     }
-    return key;
+    return profileT("historyTable.sourceLabels.unknown");
   })();
   const isDirtyRef = useRef(false);
 
