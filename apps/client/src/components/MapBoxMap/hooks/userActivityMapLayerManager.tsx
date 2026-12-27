@@ -143,6 +143,9 @@ export const useActivityLayerManager = ({
   // Route/focus updates must not tear down the basemap or reset its camera.
   useEffect(() => {
     if (centerLng == null || centerLat == null || !mapProvider) return;
+    if (mapengine.canInitializeMapEngine?.(mapConfig ?? undefined) === false) {
+      return;
+    }
     mapengine.configureMapEngine(mapConfig ?? undefined);
     const currentMap = new mapengine.Map({
       container: containerId,

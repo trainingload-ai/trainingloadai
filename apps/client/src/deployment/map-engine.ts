@@ -4,6 +4,12 @@ import { configureMapLibreWorker } from "@/lib/map/maplibre-worker";
 
 export * from "maplibre-gl";
 
+export function canInitializeMapEngine(_config?: {
+  publicToken?: string | null;
+}) {
+  return true;
+}
+
 export function configureMapEngine(_config?: { publicToken?: string | null }) {
   configureMapLibreWorker();
 }

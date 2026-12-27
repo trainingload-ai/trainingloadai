@@ -384,6 +384,9 @@ export const useMapInitialization = ({
 
   useEffect(() => {
     if (!mapProvider) return;
+    if (mapengine.canInitializeMapEngine?.(mapConfig ?? undefined) === false) {
+      return;
+    }
     mapengine.configureMapEngine(mapConfig ?? undefined);
     const mapTheme = theme === "dark" ? "dark" : "light";
     // Mini maps follow the configured provider as well. Whether a deployment

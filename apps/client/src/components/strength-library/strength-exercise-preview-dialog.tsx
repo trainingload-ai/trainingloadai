@@ -14,7 +14,7 @@ import {
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import { cn } from "@/lib/utils";
 import { DualMuscleAnatomyCard } from "./muscle-anatomy-figure";
-import { MuscleAnatomyIcon } from "./muscle-anatomy-icon";
+import { MuscleAnatomyIcon } from "@/components/strength-library/muscle-anatomy-icon";
 import { useStrengthLibraryLabels } from "./strength-library-labels";
 
 export type StrengthExercisePreviewTarget = {

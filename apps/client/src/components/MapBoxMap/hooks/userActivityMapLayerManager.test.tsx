@@ -144,6 +144,7 @@ vi.mock("@deployment/map-engine", () => {
       }
       remove = vi.fn();
     },
+    canInitializeMapEngine: vi.fn(() => true),
     configureMapEngine: vi.fn(),
     getMapAttributionOptions: () => ({}),
   };
