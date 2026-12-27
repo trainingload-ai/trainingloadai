@@ -55,10 +55,10 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
   const uploadFile = jest.fn();
   const batchCreate = jest.fn<() => Promise<{ id: string }>>();
   const itemCreate = jest.fn<() => Promise<{ id: string }>>();
-  const activityFindFirst = jest.fn();
-  const activityUpdate = jest.fn();
-  const draftUpdate = jest.fn();
-  const recomputeCreate = jest.fn();
+  const activityFindFirst = jest.fn<() => Promise<{ id: number; startTime: Date; processingStatus?: $Enums.ActivityProcessingStatus }>>();
+  const activityUpdate = jest.fn<() => Promise<{ count: number }>>();
+  const draftUpdate = jest.fn<() => Promise<{ id: string }>>();
+  const recomputeCreate = jest.fn<() => Promise<{ id: string }>>();
   const tx = {
     $executeRaw: executeRaw,
     activity: { findFirst: activityFindFirst, updateMany: activityUpdate },
@@ -71,7 +71,7 @@ function createService(queryResults: unknown[], executeResults: number[] = []) {
     }
     return Promise.all(callback as Promise<unknown>[]);
   });
-  const findCommittedActivity = jest.fn();
+  const findCommittedActivity = jest.fn<() => Promise<{ hashId: string; activityName?: string }>>();
   const service = new ActivityImportDraftService(
     {
       $queryRaw: queryRaw,

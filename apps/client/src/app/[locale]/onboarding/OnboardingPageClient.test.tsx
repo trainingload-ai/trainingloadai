@@ -1,11 +1,15 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { OnboardingPageClient } from "./OnboardingPageClient";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  OnboardingPageClient,
+  resolveOnboardingUnitSystem,
+} from "./OnboardingPageClient";
 
 const mocks = vi.hoisted(() => ({
   isMobile: true,
   preferredSports: ["STRENGTH"] as string[],
+  deployment: "managed" as "managed" | "self-host",
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -87,9 +91,15 @@ vi.mock("@/api/self-host-bootstrap", () => ({
 
 vi.mock("@/api/runtime-capabilities", () => ({
   useRuntimeCapabilities: () => ({
-    data: { deployment: "managed", capabilities: {} },
+    data: {
+      deployment: mocks.deployment,
+      aiDataConsentRequired: mocks.deployment !== "self-host",
+      capabilities: {},
+    },
     isLoading: false,
   }),
+  isSelfHostRuntime: (caps?: { deployment?: string; aiDataConsentRequired?: boolean }) =>
+    caps?.aiDataConsentRequired === false || caps?.deployment === "self-host",
 }));
 
 vi.mock("@/api/use-user", () => ({
@@ -176,6 +186,7 @@ describe("OnboardingPageClient", () => {
   beforeEach(() => {
     mocks.isMobile = true;
     mocks.preferredSports = ["STRENGTH"];
+    mocks.deployment = "managed";
     window.history.replaceState({}, "", "/zh/onboarding");
   });
 
@@ -247,5 +258,75 @@ describe("OnboardingPageClient", () => {
     expect(footer).toContainElement(declineButton);
     expect(footer).toContainElement(backButton);
     expect(scrollRegion).not.toContainElement(acceptButton);
+  });
+
+  it("skips Cloud AI consent disclosure on step 8 in Self-host / Desktop mode", async () => {
+    mocks.deployment = "self-host";
+    mocks.isMobile = false;
+    window.history.replaceState({}, "", "/zh/onboarding?step=ai-provider");
+
+    render(<OnboardingPageClient />);
+
+    expect(
+      screen.queryByRole("button", { name: "accept" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "decline" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("processingLabel")).not.toBeInTheDocument();
+  });
+});
+
+describe("resolveOnboardingUnitSystem", () => {
+  const originalLanguageDescriptor = Object.getOwnPropertyDescriptor(
+    window.navigator,
+    "language",
+  );
+
+  afterEach(() => {
+    if (originalLanguageDescriptor) {
+      Object.defineProperty(
+        window.navigator,
+        "language",
+        originalLanguageDescriptor,
+      );
+    } else {
+      delete (window.navigator as { language?: unknown }).language;
+    }
+  });
+
+  function mockNavigatorLanguage(value: string | undefined) {
+    Object.defineProperty(window.navigator, "language", {
+      configurable: true,
+      enumerable: true,
+      get: () => value,
+    });
+  }
+
+  it("resolves POSIX US locale tags to imperial", () => {
+    mockNavigatorLanguage("en-US@posix");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("imperial");
+
+    mockNavigatorLanguage("en_US@posix");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("imperial");
+  });
+
+  it("resolves non-US POSIX, empty, and undefined locales to metric without throwing", () => {
+    mockNavigatorLanguage("de-DE@posix");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
+
+    mockNavigatorLanguage("");
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
+
+    mockNavigatorLanguage(undefined);
+    expect(resolveOnboardingUnitSystem(undefined)).toBe("metric");
+  });
+
+  it("prefers an explicit saved unit system over navigator.language", () => {
+    mockNavigatorLanguage("en-US@posix");
+    expect(resolveOnboardingUnitSystem("metric")).toBe("metric");
+
+    mockNavigatorLanguage("de-DE@posix");
+    expect(resolveOnboardingUnitSystem("imperial")).toBe("imperial");
   });
 });

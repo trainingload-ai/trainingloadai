@@ -789,7 +789,7 @@ describe('Codex Batch 3B — Matching & Execution Statistics (MA02–MA13)', () 
     it('findCoachPlanSnapshot does not return NOT_GENERATED for ROLLING primary plan (MA10)', async () => {
       const plans = {
         findFirst: jest
-          .fn()
+          .fn<() => Promise<{ id: string; planningMode: string; title?: string; status?: string; workouts?: unknown[] }>>()
           .mockResolvedValueOnce({ id: 'p-1', planningMode: 'ROLLING' })
           .mockResolvedValueOnce({
             id: 'p-1',
@@ -824,9 +824,8 @@ describe('Codex Batch 3B — Matching & Execution Statistics (MA02–MA13)', () 
         {} as never,
         {} as never,
         {} as never,
-        {} as never,
-        {} as never,
         { t: (k: string) => k } as never,
+        {} as never,
       );
       const context = {
         contextId: null,

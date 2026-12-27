@@ -1901,6 +1901,233 @@ if (process.argv.includes("--running-standards-marathon")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--running-standards-ja")) {
+  const { createRequire } = await import("node:module");
+  const {
+    buildStandardsTableRows,
+    formatDurationClock,
+    formatTimeMMSS,
+    RUNNING_STANDARDS_TIERS,
+  } = await import("../src/lib/running-standards-data.ts");
+
+  const req = createRequire(import.meta.url);
+  let chromium;
+  try {
+    ({ chromium } = req("playwright"));
+  } catch {
+    ({ chromium } = req(
+      path.resolve(process.cwd(), "../client/node_modules/@playwright/test"),
+    ));
+  }
+
+  const jaChartSpecs = [
+    {
+      distanceId: "5k",
+      fileName: "average-5k-time-by-age-chart-ja.png",
+      kicker: "5km（5キロ） · 年代別ランニングタイム基準",
+      title: "5km（5キロ）年代別・男女別 平均タイム一覧",
+      subtitle:
+        "初心者〜エリートまでの5km基準タイム（分:秒）｜市民大会の一般的な完走目安 30〜38分",
+      banner:
+        "20〜35歳 中級者目安：男性 22:41（4:32/km） · 女性 27:19（5:28/km）｜WMA年齢係数 15〜70歳以上",
+      maleTitle: "男性 5km 基準タイム（分:秒）",
+      femaleTitle: "女性 5km 基準タイム（分:秒）",
+      footerPath: "trainingload.ai/ja/running-times/5k",
+      footerNote: "初心者〜エリート5段階目安 · 15〜70歳以上 · 印刷・保存対応（無料）",
+      highlightAge: 30,
+      panelTop: 196,
+      rowH: 45,
+      fontSize: 14.5,
+      formatCell: formatTimeMMSS,
+      colOffsets: [18, 136, 226, 316, 406, 524],
+    },
+    {
+      distanceId: "10k",
+      fileName: "average-10k-time-by-age-chart-ja.png",
+      kicker: "10km（10キロ） · 年代別ランニングタイム基準",
+      title: "10km（10キロ）年代別・男女別 平均タイム一覧",
+      subtitle:
+        "初心者〜エリートまでの10km基準タイム（時間:分:秒 / 分:秒）｜50分切り = 5:00/km · VDOT 40.0",
+      banner:
+        "20〜35歳 中級者目安：男性 48:28（4:51/km） · 女性 56:14（5:37/km）｜初心者目安：男性 1:05:16 · 女性 1:15:40",
+      maleTitle: "男性 10km 基準タイム（分:秒）",
+      femaleTitle: "女性 10km 基準タイム（分:秒）",
+      footerPath: "trainingload.ai/ja/running-times/10k",
+      footerNote: "60分・50分・45分・40分切り対応 · 15〜70歳以上 · 印刷・保存対応（無料）",
+      highlightAge: 30,
+      panelTop: 196,
+      rowH: 45,
+      fontSize: 14,
+      formatCell: formatDurationClock,
+      colOffsets: [16, 146, 238, 330, 422, 526],
+    },
+    {
+      distanceId: "half-marathon",
+      fileName: "average-half-marathon-time-by-age-chart-ja.png",
+      kicker: "ハーフマラソン（21.0975km） · 年代別ランニングタイム基準",
+      title: "ハーフマラソン 年代別・男女別 平均タイム一覧",
+      subtitle:
+        "初心者〜エリートまでの21.0975km基準タイム（時間:分:秒）｜市民大会の完走平均 約2:05〜2:20",
+      banner:
+        "20〜35歳 中級者目安：男性 1:45:48（5:01/km） · 女性 2:02:58（5:50/km）｜2時間切り = 5:41/km · 18〜70歳以上",
+      maleTitle: "男性 ハーフマラソン基準（時間:分:秒）",
+      femaleTitle: "女性 ハーフマラソン基準（時間:分:秒）",
+      footerPath: "trainingload.ai/ja/running-times/half-marathon",
+      footerNote:
+        "2時間切り・1時間45分切り・1時間30分切り対応 · 18〜70歳以上 · 印刷・保存対応（無料）",
+      highlightAge: 30,
+      panelTop: 196,
+      rowH: 45,
+      fontSize: 14,
+      formatCell: formatDurationClock,
+      colOffsets: [16, 146, 238, 330, 422, 526],
+    },
+    {
+      distanceId: "marathon",
+      fileName: "average-marathon-time-by-age-chart-ja.png",
+      kicker: "フルマラソン（42.195km） · 年代別ランニングタイム基準",
+      title: "フルマラソン 年代別・男女別 平均タイム一覧",
+      subtitle:
+        "初心者〜エリートまでの42.195km基準タイム（時間:分:秒）｜市民大会の世界平均 約4:21〜4:32",
+      banner:
+        "20〜35歳 中級者目安：男性 3:42:39（5:17/km） · 女性 4:19:06（6:08/km）｜サブ4 = 5:41/km · 18〜75歳以上",
+      maleTitle: "男性 フルマラソン基準（時間:分:秒）",
+      femaleTitle: "女性 フルマラソン基準（時間:分:秒）",
+      footerPath: "trainingload.ai/ja/running-times/marathon",
+      footerNote: "サブ4・サブ3.5・サブ3対応 · 18〜75歳以上 · 印刷・保存対応（無料）",
+      highlightAge: 35,
+      panelTop: 192,
+      rowH: 44,
+      fontSize: 13.5,
+      formatCell: formatDurationClock,
+      colOffsets: [16, 146, 238, 330, 422, 526],
+    },
+  ];
+
+  const width = 1200;
+  const height = 900;
+  const padX = 44;
+  const gap = 24;
+  const panelW = (width - padX * 2 - gap) / 2;
+  const panelHeadH = 44;
+  const colHeadH = 38;
+  const headers = ["年齢", "初心者", "初級者", "中級者", "上級者", "エリート"];
+  const jaSans =
+    "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans CJK JP', -apple-system, BlinkMacSystemFont, sans-serif";
+  const mono =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor: 1,
+    });
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+
+    for (const spec of jaChartSpecs) {
+      const maleRows = buildStandardsTableRows(spec.distanceId, "male");
+      const femaleRows = buildStandardsTableRows(spec.distanceId, "female");
+      const panelH = panelHeadH + colHeadH + maleRows.length * spec.rowH;
+
+      const renderPanel = (panelTitle, rows, startX, clipId) => {
+        const out = [
+          `<g clip-path="url(#${clipId})">`,
+          `  <rect x="${startX}" y="${spec.panelTop}" width="${panelW}" height="${panelH}" fill="#FFFFFF"/>`,
+          `  <rect x="${startX}" y="${spec.panelTop}" width="${panelW}" height="${panelHeadH}" fill="#18181B"/>`,
+          `  <text x="${startX + 18}" y="${spec.panelTop + 28}" font-family="${jaSans}" font-size="15" font-weight="700" fill="#FFFFFF">${escapeXml(panelTitle)}</text>`,
+          `  <rect x="${startX}" y="${spec.panelTop + panelHeadH}" width="${panelW}" height="${colHeadH}" fill="#F4F4F5"/>`,
+          `  <line x1="${startX}" y1="${spec.panelTop + panelHeadH + colHeadH}" x2="${startX + panelW}" y2="${spec.panelTop + panelHeadH + colHeadH}" stroke="#D4D4D8" stroke-width="1"/>`,
+        ];
+        headers.forEach((col, i) => {
+          const align = i === 0 ? "start" : "end";
+          out.push(
+            `  <text x="${startX + spec.colOffsets[i]}" y="${spec.panelTop + panelHeadH + 24}" text-anchor="${align}" font-family="${jaSans}" font-size="12" font-weight="700" fill="#3F3F46">${escapeXml(col)}</text>`,
+          );
+        });
+        rows.forEach((row, idx) => {
+          const y = spec.panelTop + panelHeadH + colHeadH + idx * spec.rowH;
+          const highlight = row.age === spec.highlightAge;
+          const bg = highlight ? "#F4F4F5" : idx % 2 === 1 ? "#FAFAFA" : "#FFFFFF";
+          out.push(
+            `  <rect x="${startX}" y="${y}" width="${panelW}" height="${spec.rowH}" fill="${bg}"/>`,
+            `  <line x1="${startX}" y1="${y + spec.rowH}" x2="${startX + panelW}" y2="${y + spec.rowH}" stroke="#E4E4E7" stroke-width="1"/>`,
+          );
+          if (highlight) {
+            out.push(
+              `  <rect x="${startX}" y="${y}" width="4" height="${spec.rowH}" fill="#18181B"/>`,
+            );
+          }
+          const ageLabel = row.isPlusBracket ? `${row.age}+` : String(row.age);
+          const cells = [
+            ageLabel,
+            ...RUNNING_STANDARDS_TIERS.map((tier) =>
+              spec.formatCell(row.benchmarks[tier]),
+            ),
+          ];
+          cells.forEach((cell, i) => {
+            const align = i === 0 ? "start" : "end";
+            const weight = highlight || i === 0 || i === 3 ? "700" : "500";
+            const fill = highlight || i === 0 ? "#09090B" : "#3F3F46";
+            out.push(
+              `  <text x="${startX + spec.colOffsets[i]}" y="${y + Math.round(spec.rowH * 0.62)}" text-anchor="${align}" font-family="${mono}" font-size="${spec.fontSize}" font-weight="${weight}" fill="${fill}">${escapeXml(cell)}</text>`,
+            );
+          });
+        });
+        out.push(
+          `</g>`,
+          `<rect x="${startX}" y="${spec.panelTop}" width="${panelW}" height="${panelH}" rx="12" stroke="#D4D4D8" stroke-width="1.25"/>`,
+        );
+        return out.join("\n");
+      };
+
+      const svg = [
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none">`,
+        `<defs>`,
+        `  <clipPath id="maleJaClip"><rect x="${padX}" y="${spec.panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+        `  <clipPath id="femaleJaClip"><rect x="${padX + panelW + gap}" y="${spec.panelTop}" width="${panelW}" height="${panelH}" rx="12"/></clipPath>`,
+        `</defs>`,
+        `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+        `<text x="${padX}" y="50" font-family="${jaSans}" font-size="13" font-weight="700" letter-spacing="0.8" fill="#71717A">${escapeXml(spec.kicker)}</text>`,
+        `<text x="${padX}" y="94" font-family="${jaSans}" font-size="33" font-weight="800" letter-spacing="-0.4" fill="#09090B">${escapeXml(spec.title)}</text>`,
+        `<text x="${padX}" y="126" font-family="${jaSans}" font-size="15.5" font-weight="500" fill="#52525B">${escapeXml(spec.subtitle)}</text>`,
+        `<g transform="translate(${width - padX - 206} 36) scale(0.34)">`,
+        `  <path d="M20 18H76L72 30H64L60 42H56L40 82H18L22 70H26L30 58H34L38 46H42L46 34H14L16 28H20Z" fill="#09090B"/>`,
+        `  <path d="M68 42H74V50H72V58H68V66H64V70H88L86 76H82L80 82H46L50 70H54V62H58V54H62V46H68Z" fill="#09090B"/>`,
+        `</g>`,
+        `<text x="${width - padX}" y="60" text-anchor="end" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.4" fill="#09090B">TrainingLoad.ai</text>`,
+        `<rect x="${padX}" y="146" width="${width - padX * 2}" height="32" rx="8" fill="#F4F4F5"/>`,
+        `<text x="${padX + 16}" y="167" font-family="${jaSans}" font-size="13" font-weight="600" fill="#3F3F46">${escapeXml(spec.banner)}</text>`,
+        renderPanel(spec.maleTitle, maleRows, padX, "maleJaClip"),
+        renderPanel(
+          spec.femaleTitle,
+          femaleRows,
+          padX + panelW + gap,
+          "femaleJaClip",
+        ),
+        `<text x="${padX}" y="${height - 22}" font-family="${jaSans}" font-size="13" font-weight="600" fill="#52525B">${escapeXml(spec.footerPath)}</text>`,
+        `<text x="${width - padX}" y="${height - 22}" text-anchor="end" font-family="${jaSans}" font-size="12.5" font-weight="500" fill="#71717A">${escapeXml(spec.footerNote)}</text>`,
+        `</svg>`,
+      ].join("\n");
+
+      await page.setContent(
+        `<!doctype html><html lang="ja"><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:1200px;height:900px;overflow:hidden;background:#fff;}svg{display:block;width:1200px;height:900px;}</style></head><body>${svg}</body></html>`,
+        { waitUntil: "load" },
+      );
+      const rawPng = await page.screenshot({
+        type: "png",
+        clip: { x: 0, y: 0, width, height },
+      });
+      const target = path.join(OUT_DIR, spec.fileName);
+      await sharp(rawPng).png({ compressionLevel: 9 }).toFile(target);
+      console.log(`Generated ${path.relative(process.cwd(), target)}`);
+    }
+  } finally {
+    await browser.close();
+  }
+  process.exit(0);
+}
+
 if (process.argv.includes("--watts-per-kg")) {
   const {
     COGGAN_POWER_PROFILE,

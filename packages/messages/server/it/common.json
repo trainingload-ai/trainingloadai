@@ -275,6 +275,7 @@
     "calendar_plan_changed": "Il calendario pubblicato è cambiato dopo la verifica della bozza. Scartala o chiedi al coach di aggiornarla.",
     "calendar_course_changed": "Un allenamento nel calendario è cambiato. Aggiorna il calendario prima di modificare.",
     "calendar_draft_operation_in_progress": "Un'altra operazione sul calendario è ancora in corso. Attendi il completamento e riprova.",
+    "calendar_concurrent_conflict": "Il tuo calendario è stato aggiornato in background. Riprova a confermare tra un momento.",
     "ai_operation_access_required": "L’AI non è disponibile. Controlla la configurazione dell’istanza o l’accesso del tuo account.",
     "ai_operation_in_progress": "È già in corso un'altra azione AI. Attendi che termini e riprova.",
     "ai_operation_completion_pending": "L’operazione AI precedente è ancora in fase di completamento. Riprova tra poco.",

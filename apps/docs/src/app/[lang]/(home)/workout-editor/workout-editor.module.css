@@ -35,15 +35,13 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(2.75rem, 5vw, 4.5rem) 1.25rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
   display: grid;
   min-width: 0;
-  gap: clamp(3.5rem, 6vw, 5.5rem);
+  gap: clamp(2.5rem, 5vw, 4.5rem);
 }
 
 .stack > * {
@@ -52,79 +50,17 @@
 
 .lead {
   display: grid;
-  gap: 1.35rem;
-}
-
-.kicker {
-  color: var(--success);
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.16em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.heroTitle {
-  max-width: 18ch;
-  margin-top: 0.7rem;
-  font-size: clamp(2.65rem, 5.4vw, 4.25rem);
-  font-weight: 700;
-  letter-spacing: -0.04em !important;
-  line-height: 1.02;
-  text-wrap: balance;
-  font-family: var(--tl-font-display);
-}
-
-.heroTitle::after {
-  display: none;
-}
-
-.heroSubtitle {
-  max-width: 42rem;
-  margin-top: 1rem;
-  color: var(--we-muted);
-  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
-  font-weight: 450;
-  line-height: 1.65;
-}
-
-.benefitStrip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 1rem 0 0;
-  padding: 0.45rem;
-  border-radius: var(--tl-radius-surface);
-  background: linear-gradient(
-    90deg,
-    var(--we-accent) 0%,
-    var(--we-accent) 100%
-  );
-  list-style: none;
-}
-
-.benefitStrip li {
-  border-radius: var(--tl-radius-full);
-  background: rgba(255, 255, 255, 0.92);
-  padding: 0.38rem 0.75rem;
-  color: var(--we-accent-foreground);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  gap: 1.5rem;
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.15rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-four);
 }
 
 .jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
   color: var(--we-muted);
-  font-size: 0.84rem;
-  font-weight: 550;
-  text-decoration: none;
 }
 
 .jumpItem:hover {
@@ -217,6 +153,9 @@
 }
 
 .notes summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   color: var(--we-muted);
   font-size: 0.84rem;
@@ -478,6 +417,9 @@
 }
 
 .rawList summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   font-size: 0.82rem;
   font-weight: 650;
@@ -697,11 +639,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.25rem;
+  gap: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--we-accent);
-  padding: clamp(1.4rem, 3vw, 2rem);
+  padding: var(--tl-space-card);
   color: var(--we-accent-foreground);
+}
+
+@media (min-width: 768px) {
+  .footerCta {
+    padding: var(--tl-space-section);
+  }
 }
 
 .footerCta h2 {
@@ -738,10 +686,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
-
   .workbench {
     grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
     grid-template-areas: "settings preview" "steps preview";
@@ -813,10 +757,6 @@
   .workbench {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .heroTitle {
-    max-width: none;
-  }
 }
 
 @media (max-width: 560px) {
@@ -830,14 +770,6 @@
 }
 
 @media (max-width: 420px) {
-  .shell {
-    padding-inline: 0.85rem;
-  }
-
-  .heroTitle {
-    font-size: 2rem;
-  }
-
   .metrics {
     grid-template-columns: 1fr 1fr;
   }
@@ -880,9 +812,6 @@
 }
 
 /* Shared calculator rhythm; product previews and promotion use shared components. */
-.shell {
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
 .hero {
   display: grid;
   gap: 2rem 2.5rem;
@@ -891,11 +820,6 @@
 .hero > *,
 .board {
   min-width: 0;
-}
-.heroSubtitle {
-  font-size: 1.05rem;
-  font-weight: 550;
-  line-height: 1.75;
 }
 .sectionBody,
 .note {
@@ -926,7 +850,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .board {
-    padding: 1.15rem;
+    padding: var(--tl-space-card);
   }
 }
 @media print {
@@ -946,10 +870,6 @@
   border-radius: 0;
   color: var(--we-muted);
   font-weight: 600;
-}
-.heroTitle {
-  font-size: clamp(2.7rem, 4.8vw, 4.5rem);
-  max-width: 13ch;
 }
 .lead > header {
   display: grid;

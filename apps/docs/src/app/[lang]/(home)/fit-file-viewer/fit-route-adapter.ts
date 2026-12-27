@@ -1,3 +1,4 @@
+import { activitySpeed } from "./fit-value-format";
 import {
   haversineDistanceM,
   type RouteTerrainPoint,
@@ -21,12 +22,17 @@ function formatSportLabel(sport: string | null): string | undefined {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function computePositiveAscent(points: readonly RouteTerrainPoint[]): number | undefined {
+function computePositiveAscent(
+  points: readonly RouteTerrainPoint[],
+): number | undefined {
   let gain = 0;
   let lastElev: number | null = null;
   let validCount = 0;
   for (const point of points) {
-    if (typeof point.elevationM !== "number" || !Number.isFinite(point.elevationM)) {
+    if (
+      typeof point.elevationM !== "number" ||
+      !Number.isFinite(point.elevationM)
+    ) {
       continue;
     }
     validCount += 1;
@@ -46,11 +52,20 @@ function computePositiveAscent(points: readonly RouteTerrainPoint[]): number | u
   return validCount >= 2 ? Math.round(gain) : undefined;
 }
 
-function meanFinite(values: Array<number | undefined>, min: number, max: number): number | undefined {
+function meanFinite(
+  values: Array<number | undefined>,
+  min: number,
+  max: number,
+): number | undefined {
   let sum = 0;
   let count = 0;
   for (const value of values) {
-    if (typeof value === "number" && Number.isFinite(value) && value >= min && value <= max) {
+    if (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= min &&
+      value <= max
+    ) {
       sum += value;
       count += 1;
     }
@@ -78,6 +93,13 @@ export function fitViewModelToRouteTerrainTrack(
   if (geolocated.length < 2) return null;
 
   let cumulativeDistance = 0;
+  // Keep the scrubber monotonic if recorded distance resets or disappears.
+  const useRecordedDistance =
+    geolocated.every(
+      (p, i) =>
+        p.distanceM != null &&
+        (!i || p.distanceM >= geolocated[i - 1].distanceM!),
+    ) && geolocated.at(-1)!.distanceM! > geolocated[0].distanceM!;
   const points: RouteTerrainPoint[] = [];
 
   for (let i = 0; i < geolocated.length; i += 1) {
@@ -92,6 +114,7 @@ export function fitViewModelToRouteTerrainTrack(
       );
     }
     const distanceM =
+      useRecordedDistance &&
       typeof raw.distanceM === "number" &&
       Number.isFinite(raw.distanceM) &&
       raw.distanceM >= 0
@@ -101,8 +124,7 @@ export function fitViewModelToRouteTerrainTrack(
     const validSpeed =
       typeof raw.speedMps === "number" &&
       Number.isFinite(raw.speedMps) &&
-      raw.speedMps >= 0.45 &&
-      raw.speedMps <= 40
+      raw.speedMps > 0
         ? raw.speedMps
         : undefined;
 
@@ -129,32 +151,20 @@ export function fitViewModelToRouteTerrainTrack(
       ? model.summary.distanceMeters
       : Math.max(
           cumulativeDistance,
-          (points[points.length - 1]?.distanceM ?? 0) - (points[0]?.distanceM ?? 0),
+          (points[points.length - 1]?.distanceM ?? 0) -
+            (points[0]?.distanceM ?? 0),
         );
 
   const totalAscentM =
-    model.summary.totalAscentMeters != null && model.summary.totalAscentMeters >= 0
+    model.summary.totalAscentMeters != null &&
+    model.summary.totalAscentMeters >= 0
       ? Math.round(model.summary.totalAscentMeters)
       : computePositiveAscent(points);
 
-  const avgSpeedFromSummary =
-    model.summary.averageSpeedMps != null &&
-    model.summary.averageSpeedMps >= 0.45
-      ? model.summary.averageSpeedMps
-      : model.summary.timerSeconds != null &&
-          model.summary.timerSeconds > 0 &&
-          totalDistanceM > 0
-        ? totalDistanceM / model.summary.timerSeconds
-        : meanFinite(
-            points.map((p) => p.speedMps),
-            0.45,
-            40,
-          );
-
-  const avgPaceSecPerKm =
-    avgSpeedFromSummary !== undefined && avgSpeedFromSummary >= 0.45
-      ? 1000 / avgSpeedFromSummary
-      : undefined;
+  const avgSpeedFromSummary = activitySpeed(model.summary);
+  const avgPaceSecPerKm = avgSpeedFromSummary
+    ? 1000 / avgSpeedFromSummary
+    : undefined;
 
   const avgHeartRateBpm =
     model.summary.averageHeartRate != null && model.summary.averageHeartRate > 0
@@ -192,7 +202,8 @@ export function fitViewModelToRouteTerrainTrack(
       avgSpeedMps: avgSpeedFromSummary,
       avgHeartRateBpm,
       avgPowerW,
-      durationSec: model.summary.timerSeconds ?? model.summary.elapsedSeconds ?? undefined,
+      durationSec:
+        model.summary.timerSeconds ?? model.summary.elapsedSeconds ?? undefined,
     },
   };
 }

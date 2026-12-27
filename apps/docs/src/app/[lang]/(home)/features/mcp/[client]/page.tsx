@@ -222,7 +222,6 @@ export default async function McpClientLandingPage({
 
   const baseUrl = siteUrl();
   const pageUrl = absoluteLocalizedUrl(baseUrl, lang, config.routePath);
-  const homeHref = withLocalePath(lang, "/");
   const mcpHref = withLocalePath(lang, "/features/mcp");
   const docsGuideHref = withLocalePath(lang, config.docsGuideHref);
   const relatedPageHref =
@@ -319,13 +318,6 @@ export default async function McpClientLandingPage({
       <header className={styles.hero}>
         <TopographicContourBackdrop />
         <div className={styles.shell}>
-          <nav aria-label={common.breadcrumbAria} className={styles.breadcrumb}>
-            <Link href={homeHref}>{common.breadcrumbHome}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href={mcpHref}>{common.breadcrumbMcp}</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{copy.breadcrumbLabel}</span>
-          </nav>
           <h1>{copy.hero.h1}</h1>
           <p className={styles.lead}>{copy.hero.lead ?? common.lead}</p>
           <div className={styles.actions}>

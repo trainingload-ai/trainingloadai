@@ -96,15 +96,21 @@ export type CalendarDraftProjectedPmcSummary = {
 export type CalendarDraftLoadGuardrailCode =
   | "WEEKLY_RAMP_HIGH"
   | "PROJECTED_TSB_DEEP_FATIGUE"
-  | "CONSECUTIVE_HARD_DAYS";
+  | "CONSECUTIVE_HARD_DAYS"
+  | "SAME_DAY_DOUBLE_IMPACT"
+  | "SAME_DAY_MULTIPLE_SESSIONS";
 export type CalendarDraftLoadGuardrailWarning = {
   code: CalendarDraftLoadGuardrailCode;
   severity: "warning";
   weekStart?: string;
   date?: string;
+  dayOfWeek?: string;
   rampPct?: number;
   projectedTsb?: number;
   consecutiveDays?: number;
+  sessionCount?: number;
+  sports?: string[];
+  workoutNames?: string[];
   message: string;
 };
 export type CalendarDraftLoadPreview = {
@@ -159,8 +165,15 @@ export type CalendarWorkingDraft = {
     target?: import("./plan-quality").PlanRepairTarget;
   }>;
   warnings?: CalendarDraftWarning[];
+  warningsOmittedCount?: number;
   loadPreview?: CalendarDraftLoadPreview;
   receipt?: CalendarAdjustmentReceipt;
+  /** ISO timestamp when this working draft was first created. */
+  createdAt?: string;
+  /** ISO timestamp of the last explicit user/coach edit (never refreshed by rollover). */
+  lastUserEditAt?: string;
+  /** Optional machine-readable reason when a draft is automatically discarded. */
+  discardReason?: string;
   updatedAt: string;
 };
 export type CalendarDraftActivity = {
@@ -214,6 +227,9 @@ export function isCalendarDraftActivity(
   );
 }
 
+export const CALENDAR_CONCURRENT_CONFLICT_CODE =
+  "CALENDAR_CONCURRENT_CONFLICT" as const;
+
 export type CalendarDraftErrorKind =
   | "draft_changed"
   | "date_conflict"
@@ -221,6 +237,7 @@ export type CalendarDraftErrorKind =
   | "coach_review_incomplete"
   | "plan_changed"
   | "operation_in_progress"
+  | "concurrent_conflict"
   | "schedule_invalid"
   | "other";
 
@@ -351,6 +368,9 @@ export function classifyCalendarDraftError(
   }
   if (code === "CALENDAR_DRAFT_OPERATION_IN_PROGRESS") {
     return { kind: "operation_in_progress" };
+  }
+  if (code === CALENDAR_CONCURRENT_CONFLICT_CODE) {
+    return { kind: "concurrent_conflict" };
   }
   const issues = extractCalendarDraftIssues(error.data);
   const serverMessage = cleanDraftServerMessage(error.message);

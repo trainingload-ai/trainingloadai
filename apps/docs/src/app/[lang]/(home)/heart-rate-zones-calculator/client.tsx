@@ -3,6 +3,7 @@
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 import { useCommittedFields } from "@/lib/use-committed-fields";
 import { FieldErrorAnnouncement } from "@/components/FieldErrorAnnouncement";
 
@@ -44,6 +45,7 @@ import { buildHeartRateZonesSearch } from "@/lib/zone-tool-links";
 import type { HeartRateZonesInputs } from "./share-inputs";
 import { HeartRateFileInput, type HeartRateFileEstimate } from "./file-input";
 import styles from "./heart-rate-zones-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 type ModelKey = HeartRateZonesInputs["model"];
 type Source = "manual" | "file";
@@ -67,7 +69,7 @@ export function HeartRateZonesCalculatorClient({
 }: {
   initialInputs: HeartRateZonesInputs;
   methods: ReactNode;
-  hero: ReactNode;
+  hero?: ReactNode;
 }) {
   const t = useTranslations("heartRateZonesCalculator.client");
   const tPage = useTranslations("heartRateZonesCalculator.page");
@@ -294,10 +296,11 @@ export function HeartRateZonesCalculatorClient({
 
   return (
     <div className={styles.tool}>
-      <div className={styles.hero}>
-        {hero}
-        <section
-          id="calculator"
+      <div className={hero ? undefined : workspaceStyles.workspace}>
+        <div className={hero ? styles.hero : undefined}>
+          {hero}
+          <section
+            id="calculator"
           className={styles.board}
           onBlurCapture={() =>
             committed.commit("reserve", `${maxHrText}:${restHrText}`)
@@ -506,83 +509,85 @@ export function HeartRateZonesCalculatorClient({
             {t("example.banner")}
           </p>
         ) : null}
-        <section id="result" aria-live="polite" className={styles.poster}>
+        <ToolScorecardShell
+          id="result"
+          title={t("scorecard.title")}
+          className={styles.poster}
+          empty={!zones}
+          emptyMessage={t("scorecard.empty")}
+        >
           <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 className={styles.posterHeading}>{t("scorecard.title")}</h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div className={styles.posterMain}>
-              <div>
-                <p className={styles.posterEyebrow}>
-                  {model === "FRIEL"
-                    ? t("scorecard.anchorLthr")
-                    : t("scorecard.anchorMax")}
-                </p>
-                <p
-                  className={styles.posterWatts}
-                  data-wide={anchorText.length >= 4}
-                >
-                  <span className={styles.posterNumber}>{anchorText}</span>
-                  {anchorText === "—" ? null : (
-                    <span className={styles.posterUnit}>
-                      {t("scorecard.unit")}
-                    </span>
-                  )}
-                </p>
-                <p className={styles.posterProtocol}>
-                  {t(`scorecard.models.${slug}`)}
-                </p>
-              </div>
-              <div className={styles.pride}>
-                <p className={styles.posterEyebrow}>
-                  {model === "KARVONEN"
-                    ? t("scorecard.prideRest")
-                    : t("scorecard.prideZones")}
-                </p>
-                <p className={styles.prideFigure}>
-                  <span
-                    className={styles.prideValue}
-                    data-wide={prideText.length >= 4}
-                  >
-                    {prideText}
-                  </span>
-                  {model === "KARVONEN" && prideText !== "—" ? (
-                    <span className={styles.prideUnit}>
-                      {t("scorecard.unit")}
-                    </span>
-                  ) : null}
-                </p>
-              </div>
-            </div>
             {zones ? (
-              <div className={styles.posterZones}>
-                <ol className={styles.zoneStrip} data-count={zones.length}>
-                  {zones.map((zone) => (
-                    <li
-                      key={zone.code}
-                      className={styles.zoneCell}
-                      data-zone={`z${zone.order}`}
+              <>
+                <div className={styles.posterMain}>
+                  <div>
+                    <p className={styles.posterEyebrow}>
+                      {model === "FRIEL"
+                        ? t("scorecard.anchorLthr")
+                        : t("scorecard.anchorMax")}
+                    </p>
+                    <p
+                      className={styles.posterWatts}
+                      data-wide={anchorText.length >= 4}
                     >
-                      <span className={styles.zoneSwatch}>{zone.code}</span>
-                      <span className={styles.zoneName}>
-                        {t(`zoneNames.${slug}.z${zone.order}`)}
+                      <span className={styles.posterNumber}>{anchorText}</span>
+                      {anchorText === "—" ? null : (
+                        <span className={styles.posterUnit}>
+                          {t("scorecard.unit")}
+                        </span>
+                      )}
+                    </p>
+                    <p className={styles.posterProtocol}>
+                      {t(`scorecard.models.${slug}`)}
+                    </p>
+                  </div>
+                  <div className={styles.pride}>
+                    <p className={styles.posterEyebrow}>
+                      {model === "KARVONEN"
+                        ? t("scorecard.prideRest")
+                        : t("scorecard.prideZones")}
+                    </p>
+                    <p className={styles.prideFigure}>
+                      <span
+                        className={styles.prideValue}
+                        data-wide={prideText.length >= 4}
+                      >
+                        {prideText}
                       </span>
-                      <span className={styles.zoneFigure}>
-                        {formatZoneBpm(zone.bpmMin, zone.bpmMax)}
-                      </span>
-                      <span className={styles.zonePercent}>
-                        {zone.percentLabel}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : (
-              <p className={styles.formulaEcho}>{t("scorecard.empty")}</p>
-            )}
+                      {model === "KARVONEN" && prideText !== "—" ? (
+                        <span className={styles.prideUnit}>
+                          {t("scorecard.unit")}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                </div>
+                <div className={styles.posterZones}>
+                  <ol className={styles.zoneStrip} data-count={zones.length}>
+                    {zones.map((zone) => (
+                      <li
+                        key={zone.code}
+                        className={styles.zoneCell}
+                        data-zone={`z${zone.order}`}
+                      >
+                        <span className={styles.zoneSwatch}>{zone.code}</span>
+                        <span className={styles.zoneName}>
+                          {t(`zoneNames.${slug}.z${zone.order}`)}
+                        </span>
+                        <span className={styles.zoneFigure}>
+                          {formatZoneBpm(zone.bpmMin, zone.bpmMax)}
+                        </span>
+                        <span className={styles.zonePercent}>
+                          {zone.percentLabel}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </>
+            ) : null}
           </div>
-        </section>
+        </ToolScorecardShell>
 
         <ToolResultActions
           leading={
@@ -645,6 +650,7 @@ export function HeartRateZonesCalculatorClient({
             {shareError}
           </p>
         ) : null}
+      </div>
       </div>
 
       {methods}

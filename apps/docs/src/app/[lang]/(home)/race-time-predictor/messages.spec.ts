@@ -110,6 +110,14 @@ describe("Race time predictor messages", () => {
     );
   });
 
+  it("keeps Chinese mileage notes independent of the source race", () => {
+    const { tiers } = zh.raceTimePredictor.client.endurance;
+    for (const { note } of Object.values(tiers)) {
+      expect(note).not.toContain("半马换算全马");
+    }
+    expect(tiers.standard.note).not.toMatch(/半马|全马|公里|英里|\d/);
+  });
+
   it("keeps indexed-locale metadata stable for snippets", () => {
     for (const lang of SEO_INDEXED_LANGUAGES) {
       const copy = messages[lang].raceTimePredictor;

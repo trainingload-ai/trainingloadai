@@ -107,21 +107,21 @@ describe('AS08 / AS09 / AS10: Training readiness thresholds, sport aliases, and 
       lang: 'zh',
       observedAt: '2026-12-13T00:00:00Z',
     });
-    expect(at130.body.gauge?.statusTone).toBe('optimal');
+    expect(at130.body).toHaveProperty('gauge.statusTone', 'optimal');
 
     const at150 = projectTrainingReadinessCard({
       output: { ...base, current: { ATL: 75, CTL: 50, TSB: -25, AC_ratio: 1.5 } },
       lang: 'zh',
       observedAt: '2026-12-13T00:00:00Z',
     });
-    expect(at150.body.gauge?.statusTone).toBe('warning');
+    expect(at150.body).toHaveProperty('gauge.statusTone', 'warning');
 
     const at151 = projectTrainingReadinessCard({
       output: { ...base, current: { ATL: 75.5, CTL: 50, TSB: -25.5, AC_ratio: 1.51 } },
       lang: 'zh',
       observedAt: '2026-12-13T00:00:00Z',
     });
-    expect(at151.body.gauge?.statusTone).toBe('danger');
+    expect(at151.body).toHaveProperty('gauge.statusTone', 'danger');
   });
 
   it('AS10: annotates actual observation date and stops calling stale (>7d) PMC snapshots current', () => {

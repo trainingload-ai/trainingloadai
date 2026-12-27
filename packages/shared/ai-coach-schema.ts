@@ -228,7 +228,35 @@ export type CoachPlanCalendar = {
   initialDate: string;
 };
 
-const DEFAULT_COACH_PLAN_CALENDAR_TITLE = "Training Plan";
+export const DEFAULT_COACH_PLAN_CALENDAR_TITLE = "Training Plan";
+
+const DEFAULT_PLAN_CONTAINER_TITLES = new Set([
+  "training plan",
+  "my training plan",
+  "训练计划",
+  "訓練計畫",
+  "訓練計劃",
+  "trainingsplan",
+  "plan de entrenamiento",
+  "plan d'entraînement",
+  "piano di allenamento",
+  "トレーニングプラン",
+  "트레이닝 플랜",
+  "plano de treino",
+]);
+
+/**
+ * Returns true when a plan title is empty or matches the invisible default
+ * single-primary-plan container shell name (e.g. "Training Plan").
+ */
+export function isDefaultPlanContainerTitle(
+  title: string | null | undefined,
+): boolean {
+  if (typeof title !== "string") return true;
+  const normalized = title.trim().toLowerCase();
+  if (!normalized) return true;
+  return DEFAULT_PLAN_CONTAINER_TITLES.has(normalized);
+}
 
 export function readCoachPlanCalendar(value: unknown): CoachPlanCalendar | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;

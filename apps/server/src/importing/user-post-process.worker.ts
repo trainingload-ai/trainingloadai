@@ -28,6 +28,10 @@ import {
   postProcessCoalescingSql,
   postProcessWindowMs,
 } from './post-process-coalescing';
+import {
+  IMPORT_BATCH_SETTLED_EVENT,
+  type ImportBatchSettled,
+} from './importing.events';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationDomainService } from '@/notification/notification-domain.service';
 import { UserService } from '@/api/user/user.service';
@@ -453,6 +457,14 @@ export class UserPostProcessWorkerService
     });
     if (result.count !== 1) {
       this.logger.warn(`[用户后处理] 租约续期失败，job=${job.id}`);
+    }
+  }
+
+  private publishSettlement(event: ImportBatchSettled) {
+    try {
+      this.events.emit(IMPORT_BATCH_SETTLED_EVENT, event);
+    } catch {
+      // A deployment listener cannot change a committed job's outcome.
     }
   }
 
@@ -1265,6 +1277,9 @@ export class UserPostProcessWorkerService
       Math.max(30_000, Math.floor(this.leaseMs() / 3)),
     );
     heartbeat.unref?.();
+    let sourceKind = 'UNKNOWN';
+    let userImport = false;
+    let skipped = false;
     try {
       const row = await this.importJobs.postProcessJobs().findUnique({
         where: { id: job.id },
@@ -1279,9 +1294,27 @@ export class UserPostProcessWorkerService
 
       const batch = await this.importJobs.batchJobs().findUnique({
         where: { id: job.batchJobId },
-        select: { requestContext: true },
+        select: {
+          requestContext: true,
+          sourceKind: true,
+          successCount: true,
+          skippedCount: true,
+        },
       });
-      const postProcessPolicy = importPostProcessPolicy(batch?.requestContext);
+      sourceKind = batch?.sourceKind ?? 'UNKNOWN';
+      skipped = batch?.successCount === 0 && batch.skippedCount > 0;
+      const context = jsonRecord(batch?.requestContext);
+      const postProcessPolicy = importPostProcessPolicy(context);
+      // Notification suppression alone is also used for silent user imports.
+      // The release corpus explicitly suppresses both downstream side effects.
+      userImport =
+        !!batch &&
+        context.source !== 'fit_activity_data_repair' &&
+        context.trigger !== 'activity_source_primary_reselected' &&
+        !(
+          postProcessPolicy.suppressAthleteStateReassessment &&
+          postProcessPolicy.suppressThirdPartyExport
+        );
 
       const sportTypes = asSportTypes(row.affectedSportTypes);
       const now = new Date(Date.now());
@@ -1471,11 +1504,21 @@ export class UserPostProcessWorkerService
           message: '维护批次已关闭第三方活动回写',
         });
       }
-      await this.completeClaimedJob(
-        job,
-        await this.resolveFinalBatchStatus(job.batchJobId),
-        exportOutcome,
-      );
+      const finalStatus = await this.resolveFinalBatchStatus(job.batchJobId);
+      await this.completeClaimedJob(job, finalStatus, exportOutcome);
+      if (userImport)
+        this.publishSettlement({
+          userId: job.userId,
+          sourceKind,
+          outcome:
+            finalStatus === 'FAILED'
+              ? 'failed'
+              : finalStatus === 'PARTIAL_FAILED'
+                ? 'partial'
+                : skipped
+                  ? 'skipped'
+                  : 'success',
+        });
 
       this.logImportPipelineEvent({
         batchJobId: job.batchJobId,
@@ -1520,6 +1563,12 @@ export class UserPostProcessWorkerService
       }
 
       if (failure.exhausted) {
+        if (userImport)
+          this.publishSettlement({
+            userId: job.userId,
+            sourceKind,
+            outcome: 'processing_failed',
+          });
         reportServerErrorSafely(this.errorReporter, importReportError(msg), {
           source: 'worker_dead',
           workerName: 'user-post-process',

@@ -31,15 +31,17 @@ describe("VDOT calculator page source", () => {
     expect(page).not.toContain('aria-label="On this page"');
     expect(page).toContain("styles.examplesTitle");
     expect(css).toMatch(/\.examplesTitle \{[^}]*margin-top/);
-    expect(page).toContain("<h1");
-    expect(page.indexOf("<h1")).toBe(page.lastIndexOf("<h1"));
+    expect(page).toContain("<TopographicPageHero");
+    expect(page).toContain('badge={tPage("kicker")}');
+    expect(page).not.toContain("<h1");
+    expect(css).not.toMatch(/\.hero(?:Header|Banner|Atmosphere|Contours|Badge|Title)\b/);
     expect(page).toContain("faqItems");
     expect(page).toContain("<ToolFaqItem");
     expect(page).toContain("method.rows");
     expect(page).toContain("methods={methods}");
     expect(page).toContain("relatedMore");
     expect(page).toContain("allToolsAction");
-    expect(page).toContain("<ProductPreview");
+    expect(page).not.toContain("<ProductPreview");
     expect(page).toContain("<VdotAppPromo");
     expect(page).not.toMatch(/-copy\.ts/);
     expect(page).not.toContain("computeFitnessLevel");
@@ -71,7 +73,6 @@ describe("VDOT calculator page source", () => {
     expect(css).toContain("print-color-adjust: exact");
     expect(css).toContain("size: A4 landscape");
     expect(css).toContain("@media (max-width: 680px)");
-    expect(css).toContain("@media (max-width: 560px)");
     expect(css).toContain("@media (max-width: 420px)");
     expect(promo).toContain('toolId: "vdot_calculator"');
     expect(promo).toContain('ctaPlacement: "tool_footer"');

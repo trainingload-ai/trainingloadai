@@ -66,7 +66,9 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     expect(projected!.isFlat).toBe(true);
     expect(projected!.defaultExaggeration).toBeGreaterThanOrEqual(2.5);
     expect(projected!.defaultExaggeration).toBeLessThanOrEqual(4.0);
-    expect(model.visualization.verticalExaggeration).toBeGreaterThanOrEqual(2.5);
+    expect(model.visualization.verticalExaggeration).toBeGreaterThanOrEqual(
+      2.5,
+    );
     expect(model.visualization.verticalExaggeration).toBeLessThanOrEqual(4.0);
 
     const paceScale = computeRouteMetricScale(track!.points, "pace");
@@ -114,4 +116,48 @@ describe("FIT-to-RouteTerrainTrack adapter & sample FIT pipeline", () => {
     };
     expect(fitViewModelToRouteTerrainTrack(withoutGps)).toBeNull();
   });
+});
+
+it("uses timer and distance for poster pace even if device speed disagrees", () => {
+  const bytes = buildScenicSampleFitBytes();
+  const model = parseFitFileForTest(
+    "run.fit",
+    bytes.byteLength,
+    toArrayBuffer(bytes),
+  );
+  Object.assign(model.summary, {
+    timerSeconds: 9786,
+    elapsedSeconds: 10000,
+    distanceMeters: 14710,
+    averageSpeedMps: 2,
+  });
+  expect(
+    Math.round(
+      fitViewModelToRouteTerrainTrack(model)!.summary.avgPaceSecPerKm!,
+    ),
+  ).toBe(665);
+  model.summary.timerSeconds = null;
+  expect(
+    Math.round(
+      fitViewModelToRouteTerrainTrack(model)!.summary.avgPaceSecPerKm!,
+    ),
+  ).toBe(680);
+  model.summary.distanceMeters = 0;
+  expect(
+    fitViewModelToRouteTerrainTrack(model)!.summary.avgPaceSecPerKm,
+  ).toBeUndefined();
+});
+
+it("retains slow measured pace in the route readout and leaves stopped pace absent", () => {
+  const bytes = buildFlatSampleFitBytes();
+  const model = parseFitFileForTest(
+    "slow.fit",
+    bytes.byteLength,
+    toArrayBuffer(bytes),
+  );
+  model.visualization.route3d[0].speedMps = 0.4;
+  model.visualization.route3d[1].speedMps = 0;
+  const track = fitViewModelToRouteTerrainTrack(model)!;
+  expect(track.points[0].paceSecPerKm).toBe(2500);
+  expect(track.points[1].paceSecPerKm).toBeUndefined();
 });

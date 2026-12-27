@@ -25,8 +25,9 @@ describe("Zone 2 heart rate calculator page", () => {
     expect(page).toContain("sections.methods.rows");
     expect(page).toContain("<Zone2AppPromo");
     expect(page).toContain("key={JSON.stringify(initial)}");
-    expect(page).toContain("<ProductPreview");
-    expect(page.match(/<h1/g)).toHaveLength(1);
+    expect(page).not.toContain("<ProductPreview");
+    expect(page).toContain("<TopographicPageHero");
+    expect(page.match(/<h1/g)).toBeNull();
     expect(page).toContain("/heart-rate-zones-calculator");
     expect(page).toContain("/max-heart-rate-calculator");
     expect(page).toContain("/features/custom-zones");

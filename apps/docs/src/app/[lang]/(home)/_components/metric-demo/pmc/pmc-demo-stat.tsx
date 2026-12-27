@@ -102,7 +102,7 @@ export function PmcDemoStat({
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-muted-foreground">
             <span className="min-w-0 truncate">{title}</span>
-            <span className="text-[10px] text-muted-foreground/70">{abbr}</span>
+            <span className="text-[11px] text-muted-foreground/70">{abbr}</span>
           </div>
           <Dialog>
             <DialogTrigger asChild>

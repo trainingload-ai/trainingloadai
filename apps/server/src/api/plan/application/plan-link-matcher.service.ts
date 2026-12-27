@@ -372,6 +372,7 @@ export class PlanLinkMatcherService {
                 : undefined,
               sportType: activity.sportType,
               sportDefinitionCode: activity.sportDefinitionCode,
+              title: activity.activityName,
               durationSeconds:
                 activity.timerTime && activity.timerTime > 0
                   ? activity.timerTime
@@ -385,6 +386,7 @@ export class PlanLinkMatcherService {
               id: workout.id,
               sportType: workout.sportType,
               sportDefinitionCode: workout.sportDefinitionCode,
+              title: workout.name,
               strengthExercises: workout.strengthExercises ?? [],
               ...expected(workout),
             })),

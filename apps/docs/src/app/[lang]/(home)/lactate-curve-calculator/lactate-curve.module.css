@@ -1,13 +1,20 @@
 .pageFrame {
-  padding-block: 2.5rem;
+  padding-top: 0;
+  padding-bottom: 2.5rem;
 }
 .pageFrame > div {
   gap: 2.25rem;
 }
-.pageFrame h1 {
-  font-size: clamp(2rem, 4vw, 3.25rem);
+.privacyNote {
+  margin-top: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 .exampleRecording summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   font-size: 0.8rem;
   color: var(--muted-foreground);
@@ -55,9 +62,11 @@
   font-size: 0.75rem;
 }
 .workflowSteps button {
-  display: flex;
+  display: inline-flex;
   gap: 0.45rem;
   align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.35rem;
   cursor: pointer;
 }
 .workflowSteps button[aria-current="step"] {
@@ -167,7 +176,10 @@
   background: var(--lactate-zone-2);
 }
 .thresholdBasis button {
-  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-size: 0.75rem;
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -195,6 +207,9 @@
   color: var(--muted-foreground);
 }
 .inputGuide summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
 }
 .inputGuide p {
@@ -478,6 +493,9 @@
   line-height: 1.8;
 }
 .bibliography summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   width: fit-content;
   font-weight: 550;
   cursor: pointer;
@@ -518,9 +536,17 @@
 }
 .check {
   display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  font-size: 0.8rem;
+  align-items: center;
+  min-block-size: 2.75rem;
+  gap: var(--tl-space-three);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.check input[type="checkbox"] {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
 }
 .error {
   color: var(--destructive);
@@ -939,7 +965,7 @@
   font-weight: 650;
 }
 .methodButton span {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--lactate-zone-1);
   white-space: nowrap;
@@ -993,6 +1019,9 @@
   padding-top: 1.2rem;
 }
 .diagnostics summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   font-size: 0.85rem;
   font-weight: 550;
   cursor: pointer;
@@ -1062,6 +1091,9 @@
   gap: 1rem;
 }
 .protocol summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 500;
@@ -1103,6 +1135,17 @@
     gap: 1.5rem;
   }
 }
+@media (max-width: 639px), (pointer: coarse) {
+  .inputTable button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .inputTable input {
+    font-size: max(1rem, 1em);
+    min-height: 2.75rem;
+  }
+}
+
 @media (max-width: 480px) {
   .toolRoot[data-view="report"] .summaryGrid {
     grid-template-columns: 1fr 1fr;
@@ -1200,7 +1243,7 @@
     height: 290px;
   }
   .actions > button {
-    min-height: 36px;
+    min-height: 2.75rem;
   }
 }
 @media print {

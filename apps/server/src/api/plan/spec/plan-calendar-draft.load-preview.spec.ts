@@ -116,7 +116,7 @@ function createStatefulDraftHarness(options?: {
 
   const prisma = {
     planCalendarDraft: tx.planCalendarDraft,
-    $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) =>
+    $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>, _options?: unknown) =>
       fn(tx),
     ),
   };

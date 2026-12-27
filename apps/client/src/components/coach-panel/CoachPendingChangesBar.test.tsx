@@ -4,7 +4,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
 import zhMessages from "../../../../../packages/messages/client-core/zh.json";
-import type { CoachPendingEntityProposal } from "@shared/coach-pending-proposal";
+import {
+  classifyPendingEntityProposalError,
+  type CoachPendingEntityProposal,
+} from "@shared/coach-pending-proposal";
 import type { CalendarWorkingDraft } from "@shared/plan-calendar-draft";
 import type { UseChatHelpers } from "@ai-sdk/react";
 import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
@@ -105,21 +108,16 @@ const SAMPLE_PROPOSALS: CoachPendingEntityProposal[] = [
     createdAt: "2026-12-09T10:00:00.000Z",
   },
   {
-    id: "prop-memory-1",
-    category: "memory",
-    decisionType: "ENTITY_ATHLETE_MEMORY_UPDATE",
+    id: "prop-marker-1",
+    category: "dayMarkers",
+    decisionType: "ENTITY_DAY_MARKER_UPDATE",
     state: "PROPOSED",
-    summary: "Record mild left knee soreness",
+    summary: "Mark Dec 22 as REST",
     payload: {
-      kind: "athlete_memory_update",
-      operation: "UPDATE",
-      summary: "Record mild left knee soreness",
-      section: "Injury & Constraints",
-      expectedDocumentVersion: 4,
-      beforeMarkdown: "# Athlete\n- Healthy",
-      afterMarkdown: "# Athlete\n- Mild left knee soreness on stairs",
-      removedLines: ["- Healthy"],
-      addedLines: ["- Mild left knee soreness on stairs"],
+      kind: "day_marker_update",
+      dates: ["2026-12-22"],
+      type: "REST",
+      note: "Recovery day before long run",
     },
     createdAt: "2026-12-09T10:01:00.000Z",
   },
@@ -188,19 +186,19 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     fireEvent.click(summaryBtn);
 
     // Verify all 3 category group headings appear because groups.length > 1
+    expect(screen.getByText("Calendar markers (1)")).toBeTruthy();
     expect(screen.getByText("Fitness metrics (1)")).toBeTruthy();
     expect(screen.getByText("Competitions (1)")).toBeTruthy();
-    expect(screen.getByText("Memory (1)")).toBeTruthy();
 
-    // Clicking Memory row invokes openLocal with athlete_memory target
+    // Clicking Day marker row invokes openLocal with calendar target
     fireEvent.click(
-      screen.getByRole("button", { name: /^Update Record mild left knee soreness/i }),
+      screen.getByRole("button", { name: /^Update 2026-12-22/i }),
     );
     expect(openLocal).toHaveBeenCalledWith(
-      "pending-proposal:prop-memory-1",
-      "Memory",
+      "pending-proposal:prop-marker-1",
+      "Calendar markers",
       expect.anything(),
-      { kind: "athlete_memory" },
+      { kind: "day_markers", date: "2026-12-22" },
     );
 
     // Single-item withdraw calls DELETE for just that proposal
@@ -218,7 +216,7 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     await waitFor(() => {
       expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
         "prop-metric-1",
-        "prop-memory-1",
+        "prop-marker-1",
         "prop-comp-1",
       ]);
     });
@@ -401,7 +399,7 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     // Clicking a proposal row in page mode opens its Tier 2 Radix Dialog portal
     fireEvent.click(
       screen.getByRole("button", {
-        name: /^Update Record mild left knee soreness/i,
+        name: /^Update 2026-12-22/i,
       }),
     );
 
@@ -487,8 +485,11 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     });
     fireEvent.click(summaryBtn);
 
-    // Chinese Memory group title — zero English "Memory" leak
-    expect(screen.getByText("记忆 (1)")).toBeTruthy();
+    // Localized Chinese group titles — memory group is no longer shown in confirmation bar
+    expect(screen.getByText("日历状态 (1)")).toBeTruthy();
+    expect(screen.getByText("体能指标 (1)")).toBeTruthy();
+    expect(screen.getByText("赛事 (1)")).toBeTruthy();
+    expect(screen.queryByText(/记忆 \(/)).toBeNull();
     expect(screen.queryByText(/Memory/i)).toBeNull();
     expect(screen.getByText("活动 (2)")).toBeTruthy();
 
@@ -2139,16 +2140,11 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     });
     await screen.findByRole("button", { name: /待确认变更 \(2\)/ });
 
-    // First click while collapsed expands the bar and does NOT open destructive dialog directly.
-    fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
-    expect(document.querySelector("[data-destructive-review-dialog]")).toBeNull();
-    expect(document.querySelector("[data-stale-draft-confirm-dialog]")).toBeNull();
-    expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
-
-    // Second click (now expanded) must open staleConfirmReview FIRST.
+    // Clicking Confirm directly while collapsed opens staleConfirmReview FIRST without swallowing the click.
     fireEvent.click(screen.getByRole("button", { name: /^确认变更$/ }));
     const staleDialog = await screen.findByRole("alertdialog");
     expect(staleDialog).toHaveAttribute("data-stale-draft-confirm-dialog");
+    expect(document.querySelector("[data-destructive-review-dialog]")).toBeNull();
     expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
 
     // Confirming stale dialog proceeds to destructiveReview SECOND.
@@ -2161,7 +2157,8 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
     expect(destructiveDialog).toHaveAttribute("data-destructive-review-dialog");
     expect(mocks.confirmPendingEntityProposals).not.toHaveBeenCalled();
 
-    // Confirming destructive dialog finally applies.
+    // Confirming destructive dialog finally applies and emits success toast.
+    const toastSuccessSpy = vi.spyOn(toast, "success");
     fireEvent.click(
       screen.getByRole("button", {
         name: zhMessages.CalendarMove.workingDraft.confirmDestructive,
@@ -2172,6 +2169,797 @@ describe("CoachPendingChangesBar grouped entity proposals (G7 + G10)", () => {
         SAMPLE_PROPOSALS[0].id,
         destructiveProposal.id,
       ]);
+    });
+    expect(toastSuccessSpy).toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.applied,
+    );
+    toastSuccessSpy.mockRestore();
+  });
+
+  it("offers an Ask Coach to fix button on NEEDS_ATTENTION drafts and sends concrete issue messages", async () => {
+    const blockedDraft: CalendarWorkingDraft = {
+      id: "draft-blocked",
+      planId: "plan-1",
+      title: "Primary Plan",
+      stage: "NEEDS_ATTENTION",
+      revision: 4,
+      updatedAt: "2026-12-10T10:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": { id: "wk-1", name: "Easy Run", scheduledDate: "2026-12-14", revision: 1 },
+      },
+      issues: [
+        {
+          code: "CUSTOM_CONFLICT_DETAIL",
+          date: "2026-12-15",
+          message: "Target workout revision changed concurrently",
+        },
+      ],
+    };
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: blockedDraft.id,
+        planId: blockedDraft.planId,
+        title: blockedDraft.title,
+        stage: blockedDraft.stage,
+        revision: blockedDraft.revision,
+        changeCount: 1,
+        updatedAt: blockedDraft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(blockedDraft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+
+    const sendMessage = vi.fn().mockResolvedValue(undefined);
+    const fakeChat = {
+      messages: [],
+      status: "ready",
+      error: undefined,
+      sendMessage,
+      setMessages: vi.fn(),
+      stop: vi.fn(),
+    } as unknown as UseChatHelpers<CoachUiMessage>;
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachChatProvider chat={fakeChat} onStopError={vi.fn()}>
+            <CoachPendingChangesBar enabled running={false} />
+          </CoachChatProvider>
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const fixButton = await screen.findByRole("button", {
+      name: zhMessages.CalendarMove.workingDraft.reassess,
+    });
+    expect(fixButton).toHaveAttribute("data-pending-action", "ask-coach-fix");
+
+    // Expand to verify concrete backend message renders instead of generic fallback
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.summaryBlocked,
+      }),
+    );
+    expect(
+      await screen.findByText(/Target workout revision changed concurrently/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(fixButton);
+    await waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+    });
+    expect(JSON.stringify(sendMessage.mock.calls[0][0])).toContain(
+      "Target workout revision changed concurrently",
+    );
+  });
+
+  it("filters legacy memory proposals out of CoachPendingChangesBar and never submits them", async () => {
+    const legacyMemoryProposal: CoachPendingEntityProposal = {
+      id: "prop-legacy-memory-1",
+      category: "memory",
+      decisionType: "ENTITY_ATHLETE_MEMORY_UPDATE",
+      state: "PROPOSED",
+      summary: "Legacy memory update",
+      payload: {
+        kind: "athlete_memory_update",
+        operation: "UPDATE",
+        summary: "Legacy memory update",
+        section: "Current goals",
+        expectedDocumentVersion: 4,
+        beforeMarkdown: "# Athlete",
+        afterMarkdown: "# Athlete\n- Sub-90 half",
+        addedLines: ["- Sub-90 half"],
+        removedLines: [],
+      },
+      createdAt: "2026-12-09T10:01:00.000Z",
+    };
+
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([
+      SAMPLE_PROPOSALS[0],
+      legacyMemoryProposal,
+    ]);
+    mocks.confirmPendingEntityProposals.mockResolvedValue({
+      appliedIds: [SAMPLE_PROPOSALS[0].id],
+      failed: [],
+    });
+
+    renderBar();
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /Pending changes \(1\)/i,
+    });
+    fireEvent.click(summaryBtn);
+
+    expect(screen.queryByText(/Memory/i)).toBeNull();
+    expect(screen.queryByText(/Legacy memory update/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Confirm changes/i }));
+    await waitFor(() => {
+      expect(mocks.confirmPendingEntityProposals).toHaveBeenCalledWith([
+        SAMPLE_PROPOSALS[0].id,
+      ]);
+    });
+  });
+
+  it.each([
+    {
+      code: "VERSION_CONFLICT",
+      category: "competitions" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalVersionConflict,
+    },
+    {
+      code: "ALREADY_APPLIED",
+      category: "metrics" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalAlreadyApplied,
+    },
+    {
+      code: "ALREADY_REJECTED",
+      category: "dayMarkers" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalAlreadyRejected,
+    },
+    {
+      code: "ALREADY_SUPERSEDED",
+      category: "metrics" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalAlreadySuperseded,
+    },
+    {
+      code: "TARGET_WORKOUT_CONFLICT",
+      category: "activities" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalTargetWorkoutConflict,
+    },
+    {
+      code: "NOT_FOUND",
+      category: "competitions" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalNotFound,
+    },
+    {
+      code: "APPLY_FAILED",
+      category: "competitions" as const,
+      expectedToast: zhMessages.CalendarMove.workingDraft.proposalApplyFailed,
+    },
+  ])(
+    "preserves structured entity proposal error code $code without misreporting CalendarMove.workingDraft.failed",
+    async ({ code, category, expectedToast }) => {
+      mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+      mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+      mocks.confirmPendingEntityProposals.mockResolvedValue({
+        appliedIds: [],
+        results: [
+          {
+            id: SAMPLE_PROPOSALS[0].id,
+            category,
+            status: code === "VERSION_CONFLICT" ? "CONFLICT" : "FAILED",
+            code,
+            message: `Server error ${code}`,
+          },
+        ],
+        failed: [
+          {
+            id: SAMPLE_PROPOSALS[0].id,
+            category,
+            code,
+            message: `Server error ${code}`,
+          },
+        ],
+      });
+
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+      render(
+        <NextIntlClientProvider locale="zh" messages={zhMessages}>
+          <QueryClientProvider client={client}>
+            <CoachPendingChangesBar enabled />
+          </QueryClientProvider>
+        </NextIntlClientProvider>,
+      );
+
+      const confirmBtn = await screen.findByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+      });
+      fireEvent.click(confirmBtn);
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(expectedToast);
+      });
+      expect(toast.error).not.toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.failed,
+      );
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ["coach-pending-entity-proposals"],
+      });
+    },
+  );
+
+  it("reports proposalAlreadyRejected instead of workingDraft.failed when withdrawing a proposal returns withdrawn=false", async () => {
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.withdrawPendingEntityProposal.mockResolvedValue({
+      id: SAMPLE_PROPOSALS[0].id,
+      withdrawn: false,
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const summaryBtn = await screen.findByRole("button", {
+      name: /待确认变更 \(1\)/,
+    });
+    fireEvent.click(summaryBtn);
+
+    const undoBtn = screen.getByRole("button", {
+      name: /撤销这项变更/,
+    });
+    fireEvent.click(undoBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.proposalAlreadyRejected,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.failed,
+    );
+  });
+
+  it("classifies mixed batch failure (draft succeeds + entity proposal fails) with completed count, specific proposal reason, and auto-expands popover", async () => {
+    const draft: CalendarWorkingDraft = {
+      id: "draft-mixed-fail-1",
+      planId: "plan-mixed-fail",
+      title: "Primary Plan",
+      stage: "READY",
+      revision: 3,
+      review: {
+        adjustmentId: "draft-mixed-fail-1",
+        versionId: "ver-3",
+        revision: 3,
+      },
+      updatedAt: "2026-12-12T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Tempo Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.writeCalendarWorkingDraft.mockResolvedValueOnce({
+      ...draft,
+      stage: "APPLIED",
+      revision: 4,
+    });
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: [],
+      failed: [
+        {
+          id: SAMPLE_PROPOSALS[0].id,
+          category: "metrics",
+          code: "VERSION_CONFLICT",
+          message: "Metric modified concurrently",
+        },
+      ],
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+    });
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        `${zhMessages.CalendarMove.workingDraft.partiallyApplied.replace("{count}", "1")} ${zhMessages.CalendarMove.workingDraft.proposalVersionConflict}`,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.failed,
+    );
+    expect(
+      container.querySelector("[data-coach-pending-popover]"),
+    ).not.toBeNull();
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["coach-pending-entity-proposals"],
+    });
+  });
+
+  it("classifies partial entity proposal failure (1 applied + 1 TARGET_WORKOUT_CONFLICT) with completed count, conflict message, and auto-expands popover", async () => {
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([
+      SAMPLE_PROPOSALS[0],
+      SAMPLE_PROPOSALS[1],
+    ]);
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: [SAMPLE_PROPOSALS[0].id],
+      failed: [
+        {
+          id: SAMPLE_PROPOSALS[1].id,
+          category: "activities",
+          code: "TARGET_WORKOUT_CONFLICT",
+          message: "Target workout already bound",
+        },
+      ],
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+    });
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        `${zhMessages.CalendarMove.workingDraft.partiallyApplied.replace("{count}", "1")} ${zhMessages.CalendarMove.workingDraft.proposalTargetWorkoutConflict}`,
+      );
+    });
+    expect(
+      container.querySelector("[data-coach-pending-popover]"),
+    ).not.toBeNull();
+  });
+
+  it("expands popover on blocking entity proposal conflict (shouldExpand=true) and picks highest-severity failure across failed[]", async () => {
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([
+      SAMPLE_PROPOSALS[0],
+      SAMPLE_PROPOSALS[1],
+    ]);
+    mocks.confirmPendingEntityProposals.mockResolvedValueOnce({
+      appliedIds: [],
+      failed: [
+        {
+          id: SAMPLE_PROPOSALS[0].id,
+          category: "metrics",
+          code: "ALREADY_APPLIED",
+          message: "Already applied",
+        },
+        {
+          id: SAMPLE_PROPOSALS[1].id,
+          category: "competitions",
+          code: "VERSION_CONFLICT",
+          message: "Competition changed concurrently",
+        },
+      ],
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    const confirmBtn = await screen.findByRole("button", {
+      name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+    });
+    expect(container.querySelector("[data-coach-pending-popover]")).toBeNull();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.proposalVersionConflict,
+      );
+    });
+    expect(
+      container.querySelector("[data-coach-pending-popover]"),
+    ).not.toBeNull();
+  });
+
+  it("classifies non-ApiFetchError network/abort failures on pure entity proposal confirm, discard, and withdraw as proposalApplyFailed instead of workingDraft.failed", async () => {
+    // 1. Confirm throws TypeError('Failed to fetch')
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.confirmPendingEntityProposals.mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+
+    const client1 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { container } = render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client1}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+      }),
+    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.proposalApplyFailed,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.failed,
+    );
+    expect(
+      container.querySelector("[data-coach-pending-popover]"),
+    ).not.toBeNull();
+
+    // 2. Discard throws AbortError
+    vi.clearAllMocks();
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    const abortErr = new Error("The operation was aborted");
+    abortErr.name = "AbortError";
+    mocks.discardPendingEntityProposals.mockRejectedValueOnce(abortErr);
+
+    fireEvent.click(
+      screen
+        .getAllByRole("button", {
+          name: zhMessages.CalendarMove.workingDraft.discardShort,
+        })
+        .at(-1)!,
+    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.proposalApplyFailed,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.failed,
+    );
+
+    // 3. Withdraw throws TypeError('Failed to fetch')
+    vi.clearAllMocks();
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([]);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.withdrawPendingEntityProposal.mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /撤销这项变更/,
+      }),
+    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.proposalApplyFailed,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.failed,
+    );
+  });
+
+  it("isolates calendar draft confirm, mixed draft-phase failure, and working draft withdraw from classifyPendingEntityProposalError on NOT_FOUND / VERSION_CONFLICT", async () => {
+    const draft: CalendarWorkingDraft = {
+      id: "draft-iso-1",
+      planId: "plan-iso-1",
+      title: "Primary Plan",
+      stage: "READY",
+      revision: 2,
+      review: {
+        adjustmentId: "draft-iso-1",
+        versionId: "ver-2",
+        revision: 2,
+      },
+      updatedAt: "2026-12-12T08:00:00.000Z",
+      progress: { completed: 1, total: 1 },
+      edits: [
+        {
+          kind: "UPDATE",
+          workoutId: "wk-1",
+          expectedRevision: 1,
+          targetDate: "2026-12-15",
+        },
+      ],
+      workouts: {
+        "wk-1": {
+          id: "wk-1",
+          name: "Easy Run",
+          sportType: "RUN",
+          scheduledDate: "2026-12-14",
+        },
+      },
+    };
+
+    // Case 1: Pure calendar draft confirm fails with NOT_FOUND -> must stay workingDraft.failed (not proposalNotFound)
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.writeCalendarWorkingDraft.mockRejectedValueOnce(
+      new ApiFetchError("Draft not found", 404, "NOT_FOUND"),
+    );
+
+    const client1 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client1}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+      }),
+    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.failed,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.proposalNotFound,
+    );
+
+    // Case 2: Mixed batch fails during draft phase with VERSION_CONFLICT -> must stay workingDraft.failed (not proposalVersionConflict)
+    cleanup();
+    vi.clearAllMocks();
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([SAMPLE_PROPOSALS[0]]);
+    mocks.writeCalendarWorkingDraft.mockRejectedValueOnce(
+      new ApiFetchError("Version mismatch", 409, "VERSION_CONFLICT"),
+    );
+
+    const client2 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client2}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: zhMessages.CalendarMove.workingDraft.confirmChanges,
+      }),
+    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.failed,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.proposalVersionConflict,
+    );
+
+    // Case 3: Working draft single-item withdraw fails with VERSION_CONFLICT -> must stay workingDraft.failed (not proposalVersionConflict)
+    cleanup();
+    vi.clearAllMocks();
+    mocks.listCalendarWorkingDrafts.mockResolvedValue([
+      {
+        id: draft.id,
+        planId: draft.planId,
+        title: draft.title,
+        stage: draft.stage,
+        revision: draft.revision,
+        updatedAt: draft.updatedAt,
+      },
+    ]);
+    mocks.getCalendarWorkingDraft.mockResolvedValue(draft);
+    mocks.fetchPendingEntityProposals.mockResolvedValue([]);
+    mocks.writeCalendarWorkingDraft.mockRejectedValueOnce(
+      new ApiFetchError("Version mismatch", 409, "VERSION_CONFLICT"),
+    );
+
+    const client3 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <NextIntlClientProvider locale="zh" messages={zhMessages}>
+        <QueryClientProvider client={client3}>
+          <CoachPendingChangesBar enabled />
+        </QueryClientProvider>
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /待确认变更 \(1\)/,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /撤销这项变更/,
+      }),
+    );
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        zhMessages.CalendarMove.workingDraft.failed,
+      );
+    });
+    expect(toast.error).not.toHaveBeenCalledWith(
+      zhMessages.CalendarMove.workingDraft.proposalVersionConflict,
+    );
+  });
+
+  describe("classifyPendingEntityProposalError severity & error.data fallback", () => {
+    it("prioritizes blocking conflict over ALREADY_APPLIED across failed[]", () => {
+      const classified = classifyPendingEntityProposalError({
+        code: "ALREADY_APPLIED",
+        failed: [
+          { id: "p1", category: "metrics", code: "ALREADY_APPLIED" },
+          {
+            id: "p2",
+            category: "competitions",
+            code: "VERSION_CONFLICT",
+            message: "Competition updated concurrently",
+          },
+        ],
+      });
+      expect(classified).toEqual({
+        kind: "version_conflict",
+        code: "VERSION_CONFLICT",
+        category: "competitions",
+        serverMessage: "Competition updated concurrently",
+        shouldRefresh: true,
+        shouldExpand: true,
+      });
+    });
+
+    it("prioritizes not_found over already_superseded/already_rejected", () => {
+      const classified = classifyPendingEntityProposalError({
+        failed: [
+          { id: "p1", code: "ALREADY_SUPERSEDED" },
+          { id: "p2", code: "NOT_FOUND", message: "Proposal missing" },
+        ],
+      });
+      expect(classified).toEqual({
+        kind: "not_found",
+        code: "NOT_FOUND",
+        category: undefined,
+        serverMessage: "Proposal missing",
+        shouldRefresh: true,
+        shouldExpand: false,
+      });
+    });
+
+    it("reads code, errorCode, category, and message from error.data as fallback", () => {
+      expect(
+        classifyPendingEntityProposalError({
+          data: {
+            code: "VERSION_CONFLICT",
+            category: "competitions",
+            message: "Stale competition revision",
+          },
+        }),
+      ).toEqual({
+        kind: "version_conflict",
+        code: "VERSION_CONFLICT",
+        category: "competitions",
+        serverMessage: "Stale competition revision",
+        shouldRefresh: true,
+        shouldExpand: true,
+      });
+
+      expect(
+        classifyPendingEntityProposalError({
+          data: {
+            errorCode: "TARGET_WORKOUT_CONFLICT",
+            message: "Workout already linked",
+          },
+        }),
+      ).toEqual({
+        kind: "target_workout_conflict",
+        code: "TARGET_WORKOUT_CONFLICT",
+        category: "activities",
+        serverMessage: "Workout already linked",
+        shouldRefresh: true,
+        shouldExpand: true,
+      });
     });
   });
 });

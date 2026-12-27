@@ -1,5 +1,5 @@
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { ProductPreview } from "@/components/calculators/product-preview";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -26,13 +26,6 @@ import { WorkoutEditorClient } from "./client";
 import { WorkoutAppPromo, WorkoutFooterCta } from "./promo";
 import { readWorkoutShare, serializeWorkoutWorkflow } from "./share-inputs";
 import styles from "./workout-editor.module.css";
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
 
 function isExample(paragraph: string) {
   const text = paragraph.trim();
@@ -129,6 +122,10 @@ export default async function WorkoutEditorPage({
     locale: lang,
     namespace: "workoutEditor.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -224,46 +221,16 @@ export default async function WorkoutEditorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <div className={styles.lead}>
-            <header>
-              <div className={styles.leadCopy}>
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.benefitStrip}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-
-                <nav aria-label="On this page" className={styles.jumpList}>
-                  {(
-                    [
-                      ["#builder", ui.jump.builder],
-                      ["#result", ui.jump.export],
-                      ["#how-to", ui.jump.howTo],
-                      ["#limits", ui.jump.limits],
-                      ["#faq", ui.jump.faq],
-                      ["#related", ui.jump.related],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-              <ProductPreview
-                lang={lang}
-                title={tPage("heroProduct.title")}
-                body={tPage("heroProduct.body")}
-                cta={tPage("heroProduct.cta")}
-                href={docsHref}
-                variant="plan"
-              />
-            </header>
             <WorkoutEditorClient
               key={`${shareKey}:${initialInputs.draft.sport}:${initialInputs.draft.name}`}
               docsHref={docsHref}
@@ -271,6 +238,22 @@ export default async function WorkoutEditorPage({
               lang={lang}
               initialInputs={initialInputs}
             />
+            <nav aria-label="On this page" className={styles.jumpList}>
+              {(
+                [
+                  ["#builder", ui.jump.builder],
+                  ["#result", ui.jump.export],
+                  ["#how-to", ui.jump.howTo],
+                  ["#limits", ui.jump.limits],
+                  ["#faq", ui.jump.faq],
+                  ["#related", ui.jump.related],
+                ] as const
+              ).map(([href, label]) => (
+                <a key={href} href={href} className={styles.jumpItem}>
+                  {label}
+                </a>
+              ))}
+            </nav>
           </div>
 
           <Section id="how-to" title={tPage("howTo.title")}>

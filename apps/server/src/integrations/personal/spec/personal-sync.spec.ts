@@ -33,7 +33,7 @@ function harness() {
   const jobs = {
     findMany: jest.fn<any>().mockResolvedValue([]),
     findUnique: jest.fn<any>().mockResolvedValue(null),
-    create: jest.fn<any>().mockImplementation(async (args: any) => ({
+    create: jest.fn<(args: { data: Record<string, unknown> }) => Promise<Record<string, unknown>>>().mockImplementation(async (args: any) => ({
       id: args.data.requestId,
       ...args.data,
     })),

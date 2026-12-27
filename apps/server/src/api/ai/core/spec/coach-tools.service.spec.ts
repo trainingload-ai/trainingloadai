@@ -1054,6 +1054,72 @@ describe('CoachToolsService zone range priorities', () => {
     expect(yardResult.swimPoolConfigured).toBe(true);
     expect(yardResult.preferredPaceUnit).toBe('sec/100yd');
   });
+
+  it('I-16: flags BENCHMARK_MISMATCH and STALE_VO2MAX and downgrades away from conflicting VO2MAX pace zones', async () => {
+    const ctx = createCtx({
+      profile: {
+        vo2max: 65.63,
+        tp: 1000 / 375.308,
+        paceZoneModel: 'DANIELS',
+      },
+      paceZones: [
+        { order: 1, name: 'Z1 Easy (E)', min: 0.2493, max: 0.3127 },
+        { order: 2, name: 'Z2 Marathon (M)', min: 0.2196, max: 0.246 },
+        { order: 3, name: 'Z3 Threshold (T)', min: 0.2005, max: 0.2096 },
+      ],
+      activities: [
+        {
+          startTime: new Date('2026-12-20'),
+          distance: 4650,
+          timerTime: 2280,
+          avgSpeed: 4650 / 2280,
+        },
+        {
+          startTime: new Date('2026-12-23'),
+          distance: 4600,
+          timerTime: 2250,
+          avgSpeed: 4600 / 2250,
+        },
+      ],
+    }) as any;
+    ctx.userService.getPaceZoneSettingResolved = jest.fn(async () => ({
+      benchmark: 'VO2MAX',
+      model: 'DANIELS',
+      configurationSource: 'generated',
+      zones: [
+        { order: 1, name: 'Z1 Easy (E)', min: 0.2493, max: 0.3127 },
+        { order: 2, name: 'Z2 Marathon (M)', min: 0.2196, max: 0.246 },
+        { order: 3, name: 'Z3 Threshold (T)', min: 0.2005, max: 0.2096 },
+      ],
+    }));
+    ctx.userService.getEffectiveUserFitnessMetric = jest.fn(
+      async (_uid: string, metricType: string) =>
+        metricType === 'VO2_MAX'
+          ? { value: 65.63, recordedAt: new Date('2023-09-10T00:00:00.000Z') }
+          : metricType === 'TP'
+            ? {
+                value: 1000 / 375.308,
+                recordedAt: new Date('2025-01-03T00:00:00.000Z'),
+              }
+            : null,
+    );
+
+    const result = await createService().workoutIntensityStrategy(ctx, {
+      sportType: 'RUN',
+      workoutGoal: 'endurance',
+      asOf: '2026-12-26',
+    });
+
+    const paceCandidate = result.candidates.find((c) => c.metric === 'pace');
+    expect(paceCandidate?.hasZones).toBe(false);
+    expect(paceCandidate?.cautions.join('\n')).toContain('BENCHMARK_MISMATCH');
+    expect(paceCandidate?.cautions.join('\n')).toContain('STALE_VO2MAX');
+    expect(paceCandidate?.fixedAnchorSource).toBe('profile.tp');
+    expect(result.recommendation.expression).toBe('fixed');
+    expect(result.recommendation.notesGuidance.join('\n')).toContain(
+      'BENCHMARK_MISMATCH',
+    );
+  });
 });
 
 describe('CoachToolsService competition event mutations', () => {

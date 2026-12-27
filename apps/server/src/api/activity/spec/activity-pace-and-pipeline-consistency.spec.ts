@@ -123,8 +123,8 @@ describe('Canonical average speed and staged canonicalRecords passthrough', () =
 
   it('passes in-memory canonicalRecords from staged Parquet creation directly into LIGHT metrics', async () => {
     const inMemoryRecords: CanonicalActivityRecord[] = [
-      { time: '2026-12-20T01:00:00.000Z', speed: 3.3, heartRate: 145 },
-      { time: '2026-12-20T01:00:01.000Z', speed: 3.4, heartRate: 148 },
+      { tMs: Date.parse('2026-12-20T01:00:00.000Z'), time: '2026-12-20T01:00:00.000Z', speed: 3.3, heartRate: 145 },
+      { tMs: Date.parse('2026-12-20T01:00:01.000Z'), time: '2026-12-20T01:00:01.000Z', speed: 3.4, heartRate: 148 },
     ];
     const stageParquetFilesByCanonicalPayload = jest.fn(
       async (

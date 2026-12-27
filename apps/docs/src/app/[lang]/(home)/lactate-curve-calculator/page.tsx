@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { i18n } from "@/lib/i18n";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import Link from "next/link";
 import {
   ToolPageMain,
-  ToolHero,
   ToolSection,
   ToolFaqSection,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   absoluteAlternatesForPath,
   absoluteLocalizedUrl,
@@ -105,6 +105,7 @@ export default async function LactateCurveCalculatorPage({
   const { lang } = await params;
   setRequestLocale(lang);
   const c = await getLactateCopy(lang);
+  const tIntro = await getTranslations({ locale: lang, namespace: "toolIntro" });
   const context = await getLactateMethodContext(lang);
   const url = absoluteLocalizedUrl(siteUrl(), lang, PATH);
   const schema = schemaGraph([
@@ -141,9 +142,16 @@ export default async function LactateCurveCalculatorPage({
         }}
       />
       <div className={styles.noPrint}>
-        <ToolHero badge={c.badge} title={c.title} subtitle={c.description}>
-          <p className={styles.muted}>{c.privacy}</p>
-        </ToolHero>
+        <TopographicPageHero
+          bleed
+          badge={c.badge}
+          title={c.title}
+          subtitle={c.description}
+          expandLabel={tIntro("expand")}
+          collapseLabel={tIntro("collapse")}
+        >
+          <p className={styles.privacyNote}>{c.privacy}</p>
+        </TopographicPageHero>
       </div>
       <LactateCurveCalculatorClient copy={c} lang={lang} />
       <div className={styles.noPrint}>

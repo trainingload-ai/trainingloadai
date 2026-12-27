@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ShieldCheck } from "lucide-react";
 import type messages from "../../../../../../../packages/messages/docs/en.json";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import { optimizeSeoText } from "@/lib/seo-metadata";
@@ -16,6 +19,7 @@ import {
   breadcrumbSchema,
   faqPageSchema,
   normalizeSchemaFaqItems,
+  openGraphLocale,
   schemaGraph,
   schemaId,
   webApplicationSchema,
@@ -35,7 +39,7 @@ function getSiteUrl() {
 }
 
 export function generateStaticParams() {
-  return [{ lang: "en" }];
+  return [{ lang: "en" }, { lang: "ja" }];
 }
 
 export async function generateMetadata({
@@ -44,18 +48,21 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  if (!isLocaleAllowedForPath(lang, FIT_TO_CSV_PATH)) notFound();
+
   const t = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "fitToCsv",
   });
   const siteUrl = getSiteUrl();
-  const pageUrl = `${siteUrl}${FIT_TO_CSV_PATH}`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, FIT_TO_CSV_PATH);
   const ogImageUrl = `${siteUrl}/og/converter.png`;
   const seo = optimizeSeoText({
-    locale: "en",
+    locale: lang,
     context: "converter",
     title: t("metadata.title"),
     description: t("metadata.description"),
+    optimizeShortDescription: lang === "en",
   });
 
   return {
@@ -70,9 +77,9 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: openGraphLocale(lang),
       url: pageUrl,
-      siteName: "Trainingload.ai",
+      siteName: lang === "ja" ? "TrainingLoad.ai" : "Trainingload.ai",
       title: seo.title,
       description: seo.description,
       images: [
@@ -93,15 +100,27 @@ export async function generateMetadata({
   };
 }
 
-export default async function FitToCsvPage() {
+export default async function FitToCsvPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (!isLocaleAllowedForPath(lang, FIT_TO_CSV_PATH)) notFound();
+  setRequestLocale(lang);
+
   const t = await getTranslations({
-    locale: "en",
+    locale: lang,
     namespace: "fitToCsv",
+  });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
   });
   const page = t.raw("page") as FitToCsvPageMessages;
   const jsonLdFeatures = t.raw("jsonLd.features") as string[];
   const siteUrl = getSiteUrl();
-  const pageUrl = `${siteUrl}${FIT_TO_CSV_PATH}`;
+  const pageUrl = absoluteLocalizedUrl(siteUrl, lang, FIT_TO_CSV_PATH);
   const appId = schemaId(pageUrl, "application");
 
   const structuredData = schemaGraph([
@@ -110,7 +129,7 @@ export default async function FitToCsvPage() {
       url: pageUrl,
       name: t("jsonLd.name"),
       description: t("jsonLd.description"),
-      lang: "en",
+      lang,
       mainEntityId: appId,
     }),
     {
@@ -122,9 +141,9 @@ export default async function FitToCsvPage() {
         applicationCategory: t("jsonLd.category"),
         featureList: jsonLdFeatures,
       }),
-      "@type": "SoftwareApplication",
+      ...(lang === "en" ? { "@type": "SoftwareApplication" } : {}),
       browserRequirements: t("jsonLd.browserRequirements"),
-      inLanguage: "en",
+      inLanguage: lang,
       isBasedOn: [
         "https://github.com/garmin/fit-javascript-sdk",
         "https://developer.garmin.com/fit/",
@@ -137,41 +156,40 @@ export default async function FitToCsvPage() {
     breadcrumbSchema({
       id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: page.breadcrumb.home, item: `${siteUrl}/` },
-        { name: page.breadcrumb.tools, item: `${siteUrl}/tools` },
+        {
+          name: page.breadcrumb.home,
+          item: absoluteLocalizedUrl(siteUrl, lang, "/"),
+        },
+        {
+          name: page.breadcrumb.tools,
+          item: absoluteLocalizedUrl(siteUrl, lang, "/tools"),
+        },
         { name: page.title, item: pageUrl },
       ],
     }),
   ]);
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={lang}>
       <JsonLd id="fit-to-csv-structured-data" data={structuredData} />
+      <TopographicPageHero
+        badge={page.breadcrumb.tools}
+        title={page.title}
+        subtitle={page.subtitle}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className={styles.privacyBar}>
+          <ShieldCheck
+            aria-hidden="true"
+            className={`size-4 ${styles.privacyIcon}`}
+          />
+          <span>{page.privacyBadge}</span>
+        </div>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={page.breadcrumb.aria}
-              className={styles.breadcrumb}
-            >
-              <Link href="/">{page.breadcrumb.home}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{page.breadcrumb.tools}</Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{page.title}</span>
-            </nav>
-            <h1 className={styles.heroTitle}>{page.title}</h1>
-            <p className={styles.heroSubtitle}>{page.subtitle}</p>
-            <div className={styles.privacyBar}>
-              <ShieldCheck
-                aria-hidden="true"
-                className={`size-4 ${styles.privacyIcon}`}
-              />
-              <span>{page.privacyBadge}</span>
-            </div>
-          </header>
-
-          <FitToCsvClient />
+          <FitToCsvClient lang={lang} />
 
           <section id="exported-fields" className={styles.section}>
             <h2 className={styles.sectionTitle}>
@@ -274,7 +292,7 @@ export default async function FitToCsvPage() {
       </div>
 
       <CalculatorPromo
-        lang="en"
+        lang={lang}
         toolId="activity_file_converter_fit-to-csv"
         namespace="toolExperience.files.promo"
       />

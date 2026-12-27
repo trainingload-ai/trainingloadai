@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Download, TriangleAlert } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import { i18n } from "@/lib/i18n";
@@ -247,39 +247,24 @@ export default async function RpeScalePage({
         }}
       />
 
+      <TopographicPageHero
+        badge={copy.eyebrow}
+        title={copy.title}
+        subtitle={copy.subtitle}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.hero}>
-            <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-              <Link href={`${prefix}/`}>{copy.homeLabel}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href={`${prefix}/tools`}>
-                {copy.jsonLd.toolsBreadcrumb}
-              </Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{copy.shortTitle}</span>
-            </nav>
-
-            <p className={styles.eyebrow}>{copy.eyebrow}</p>
-            <h1 className={styles.heroTitle}>{copy.title}</h1>
-            <ToolIntroToggle
-              align="center"
-              className={styles.heroSubtitle}
-              expandLabel={tIntro("expand")}
-              collapseLabel={tIntro("collapse")}
-            >
-              {copy.subtitle}
-            </ToolIntroToggle>
-
-            <div className={styles.meaningBox} data-testid="rpe-meaning-box">
-              <p className={styles.meaningBoxText}>
-                <strong className={styles.meaningBoxLabel}>
-                  {copy.meaningBoxLabel}:
-                </strong>{" "}
-                {copy.meaningBoxBody}
-              </p>
-            </div>
-          </header>
+          <div className={styles.meaningBox} data-testid="rpe-meaning-box">
+            <p className={styles.meaningBoxText}>
+              <strong className={styles.meaningBoxLabel}>
+                {copy.meaningBoxLabel}:
+              </strong>{" "}
+              {copy.meaningBoxBody}
+            </p>
+          </div>
 
           <RpeScaleClient />
 

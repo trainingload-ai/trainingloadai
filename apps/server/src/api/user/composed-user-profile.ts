@@ -14,6 +14,18 @@ import {
   selectEffectiveFitnessMetric,
   type EffectiveFitnessMetricCandidate,
 } from './fitness-metric-selection';
+import { AUTO_MAX_HR_CEILING } from './fitness-metric-validator';
+import { FITNESS_TIMELINE_WINDOWS_DAYS } from '@/algorithm/fitness-timeline';
+import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
+
+/**
+ * Maximum age for an automatic VO2_MAX reading before it degrades to
+ * reference-only (aligned with TimeDecayEstimator VO2_MAX_TRUNCATION = 120d).
+ */
+export const AUTO_VO2_MAX_MAX_AGE_DAYS =
+  FITNESS_TIMELINE_WINDOWS_DAYS.VO2_MAX_TRUNCATION;
+export const AUTO_VO2_MAX_ANCHOR_DRIFT_RATIO = 0.25;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const COMPOSED_PROFILE_SPORTS = [
   SportType.RUN,
@@ -125,22 +137,28 @@ export function composedFitnessMetricWhere(
   sport: ComposedProfileSport | null,
   cutoff: Date,
 ) {
+  const excludedDirtyAutoMetrics: Array<Record<string, unknown>> = [
+    {
+      type: UserFitnessMetricType.MAX_HR,
+      source: MetricSource.AUTO,
+      value: { gt: AUTO_MAX_HR_CEILING },
+    },
+  ];
+  if (sport === SportType.RUN) {
+    excludedDirtyAutoMetrics.push({
+      type: UserFitnessMetricType.CS,
+      sport: SportType.RUN,
+      source: MetricSource.AUTO,
+      value: { lt: 1.8 },
+    });
+  }
   return {
     userId,
     source: { in: [MetricSource.MANUAL, MetricSource.AUTO] },
     OR: sport
       ? [{ sport }, { sport: SportType.UNKNOWN }]
       : [{ sport: SportType.UNKNOWN }],
-    ...(sport === SportType.RUN
-      ? {
-          NOT: {
-            type: UserFitnessMetricType.CS,
-            sport: SportType.RUN,
-            source: MetricSource.AUTO,
-            value: { lt: 1.8 },
-          },
-        }
-      : {}),
+    NOT: excludedDirtyAutoMetrics,
     recordedAt: { lte: cutoff },
   };
 }
@@ -186,9 +204,18 @@ export function composeUserProfile(args: {
       : readPowerSnapshot(args.fitnessMetrics, args.sport);
   const pace =
     args.sport === SportType.RUN || args.sport === SportType.SWIM
-      ? readPaceSnapshot(args.fitnessMetrics, args.sport)
-      : {};
+      ? readPaceSnapshot(
+          args.fitnessMetrics,
+          args.sport,
+          args.asOf ?? new Date(),
+          args.base?.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace,
+        )
+      : null;
   const includeRunPrefs = args.sport === SportType.RUN || args.sport == null;
+  const resolvedPaceZoneModel =
+    pace?.effectivePaceZoneModel ??
+    args.base?.paceZoneModel ??
+    DEFAULT_ZONE_MODELS.pace;
 
   return {
     type: args.sport,
@@ -198,7 +225,18 @@ export function composeUserProfile(args: {
     bikeWeight: undefined,
     ...heartRate,
     ...power,
-    ...pace,
+    ...(pace
+      ? {
+          cs: pace.cs,
+          tp: pace.tp,
+          dPrime: pace.dPrime,
+          aerobicThresholdPaceSec: pace.aerobicThresholdPaceSec,
+          vo2max: pace.vo2max,
+          ...(pace.paceZoneBenchmarkFallback
+            ? { paceZoneBenchmarkFallback: pace.paceZoneBenchmarkFallback }
+            : {}),
+        }
+      : {}),
     loadSources: parseLoadSourcesCsv(args.base?.loadSources),
     altitudeOptimizationModel:
       args.base?.altitudeOptimizationModel ?? undefined,
@@ -211,7 +249,7 @@ export function composeUserProfile(args: {
       : undefined,
     heartRateZoneModel:
       args.base?.heartRateZoneModel ?? DEFAULT_ZONE_MODELS.heartRate,
-    paceZoneModel: args.base?.paceZoneModel ?? DEFAULT_ZONE_MODELS.pace,
+    paceZoneModel: resolvedPaceZoneModel,
     powerZoneModel: args.base?.powerZoneModel ?? DEFAULT_ZONE_MODELS.power,
   };
 }
@@ -306,6 +344,8 @@ function readPowerSnapshot(
 function readPaceSnapshot(
   rows: EffectiveFitnessMetricCandidate[],
   sport: typeof SportType.RUN | typeof SportType.SWIM,
+  asOf: Date,
+  requestedPaceZoneModel: PaceZoneModel,
 ) {
   const cs = metricValue(rows, UserFitnessMetricType.CS, sport);
   const tp = metricValue(rows, UserFitnessMetricType.TP, sport);
@@ -313,18 +353,88 @@ function readPaceSnapshot(
     sport === SportType.RUN
       ? metricValue(rows, UserFitnessMetricType.AET_PACE, sport)
       : undefined;
-  const vo2max =
+  const vo2maxMetric =
     sport === SportType.RUN
       ? metricValue(rows, UserFitnessMetricType.VO2_MAX, sport)
       : undefined;
+  const csValue = cs ? numericMetricValue(cs.value) : undefined;
+  const tpValue = thresholdPaceToMetersPerSecond(
+    numericMetricValue(tp?.value),
+    numericMetricValue(tp?.value2),
+  );
+  let vo2maxValue = vo2maxMetric
+    ? numericMetricValue(vo2maxMetric.value)
+    : undefined;
+  let effectivePaceZoneModel: PaceZoneModel | undefined;
+  let paceZoneBenchmarkFallback:
+    | UserProfileResponse['paceZoneBenchmarkFallback']
+    | undefined;
+
+  // Automatic VO2_MAX is computed by TimeDecayEstimator over a 120-day window.
+  // When no recent activity produces a fresh estimate, do not let an expired or
+  // contradictory AUTO VO2_MAX override current running pace zones (MANUAL
+  // entries are never auto-expired).
+  if (
+    sport === SportType.RUN &&
+    vo2maxMetric?.source === MetricSource.AUTO &&
+    typeof vo2maxValue === 'number' &&
+    vo2maxValue > 0
+  ) {
+    const ageDays =
+      (asOf.getTime() - vo2maxMetric.recordedAt.getTime()) / MS_PER_DAY;
+    const anchorMetric = tpValue ? tp : csValue ? cs : undefined;
+    const anchorSpeedMps = tpValue ?? csValue;
+    const danielsTSpeedMps = (vVo2MaxFromVDOT(vo2maxValue) / 60) * 0.9;
+    const danielsTPaceSecPerKm =
+      danielsTSpeedMps > 0 ? 1000 / danielsTSpeedMps : null;
+    const anchorPaceSecPerKm =
+      anchorSpeedMps && anchorSpeedMps > 0 ? 1000 / anchorSpeedMps : null;
+    const driftRatio =
+      danielsTPaceSecPerKm && anchorPaceSecPerKm
+        ? Math.abs(anchorPaceSecPerKm - danielsTPaceSecPerKm) /
+          Math.min(anchorPaceSecPerKm, danielsTPaceSecPerKm)
+        : null;
+    const anchorIsNewer = Boolean(
+      anchorMetric &&
+        anchorMetric.recordedAt.getTime() > vo2maxMetric.recordedAt.getTime(),
+    );
+    const isStale = ageDays > AUTO_VO2_MAX_MAX_AGE_DAYS;
+    const isContradictory = Boolean(
+      anchorIsNewer &&
+        driftRatio != null &&
+        driftRatio > AUTO_VO2_MAX_ANCHOR_DRIFT_RATIO,
+    );
+    if (isStale || isContradictory) {
+      const excludedVo2max = vo2maxValue;
+      vo2maxValue = undefined;
+      const fallbackBenchmark: 'TP' | 'CS' | null = tpValue
+        ? 'TP'
+        : csValue
+          ? 'CS'
+          : null;
+      if (
+        requestedPaceZoneModel === PaceZoneModel.DANIELS &&
+        fallbackBenchmark === 'TP'
+      ) {
+        effectivePaceZoneModel = PaceZoneModel.FRIEL;
+      }
+      paceZoneBenchmarkFallback = {
+        code: isStale ? 'STALE_AUTO_VO2MAX' : 'CONTRADICTORY_AUTO_VO2MAX',
+        staleReferenceOnly: true,
+        excludedVo2max,
+        excludedRecordedAt: vo2maxMetric.recordedAt.toISOString(),
+        fallbackBenchmark,
+      };
+    }
+  }
+
   return {
-    cs: cs ? numericMetricValue(cs.value) : undefined,
-    tp: thresholdPaceToMetersPerSecond(
-      numericMetricValue(tp?.value),
-      numericMetricValue(tp?.value2),
-    ),
+    cs: csValue,
+    tp: tpValue,
     dPrime: numericMetricValue(cs?.value2),
     aerobicThresholdPaceSec: aet ? numericMetricValue(aet.value) : undefined,
-    vo2max: vo2max ? numericMetricValue(vo2max.value) : undefined,
+    vo2max: vo2maxValue,
+    effectivePaceZoneModel,
+    paceZoneBenchmarkFallback,
   };
 }

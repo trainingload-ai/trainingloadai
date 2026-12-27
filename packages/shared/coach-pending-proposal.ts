@@ -36,6 +36,34 @@ export const ALL_ENTITY_PROPOSAL_DECISION_TYPES: string[] = [
   COACH_ACTIVITY_PLAN_UNLINK_DECISION_TYPE,
 ];
 
+/**
+ * Active Tier-1 entity proposal types that require UI confirmation.
+ * Athlete memory (`ENTITY_ATHLETE_MEMORY_UPDATE`) is auto-maintained directly
+ * and intentionally excluded from pending confirmation queries.
+ */
+export const CONFIRMABLE_ENTITY_PROPOSAL_DECISION_TYPES: string[] = [
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.dayMarkers,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.metrics,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.competitions,
+  COACH_ENTITY_PROPOSAL_DECISION_TYPES.activities,
+  COACH_ACTIVITY_PLAN_LINK_DECISION_TYPE,
+  COACH_ACTIVITY_PLAN_UNLINK_DECISION_TYPE,
+];
+
+export function isLegacyMemoryEntityProposal(
+  proposal:
+    | Pick<CoachPendingEntityProposal, "category" | "decisionType" | "payload">
+    | null
+    | undefined,
+): boolean {
+  if (!proposal) return false;
+  return (
+    proposal.category === "memory" ||
+    proposal.decisionType === COACH_ENTITY_PROPOSAL_DECISION_TYPES.memory ||
+    proposal.payload?.kind === "athlete_memory_update"
+  );
+}
+
 const DECISION_TYPE_TO_CATEGORY = new Map<string, PendingProposalCategory>([
   ...(
     Object.entries(COACH_ENTITY_PROPOSAL_DECISION_TYPES) as Array<
@@ -679,5 +707,254 @@ export function pendingEntityProposalFingerprint(
     decisionType: proposal.decisionType,
     summary: proposal.summary,
     payload: proposal.payload,
+  });
+}
+
+export type PendingEntityProposalFailureItem =
+  ConfirmPendingEntityProposalsResponse["failed"][number];
+
+export type PendingEntityProposalErrorKind =
+  | "version_conflict"
+  | "already_applied"
+  | "already_rejected"
+  | "already_superseded"
+  | "target_workout_conflict"
+  | "not_found"
+  | "proposal_failed";
+
+export type ClassifiedPendingEntityProposalError = {
+  kind: PendingEntityProposalErrorKind;
+  code?: string;
+  category?: PendingProposalCategory;
+  serverMessage?: string;
+  shouldRefresh: boolean;
+  shouldExpand: boolean;
+};
+
+type PendingEntityProposalErrorLike = {
+  code?: unknown;
+  errorCode?: unknown;
+  category?: unknown;
+  message?: unknown;
+  status?: unknown;
+  failed?: ReadonlyArray<{
+    id?: unknown;
+    category?: unknown;
+    code?: unknown;
+    message?: unknown;
+  }>;
+  data?: unknown;
+};
+
+const PENDING_ENTITY_PROPOSAL_SEVERITY: Record<
+  PendingEntityProposalErrorKind,
+  number
+> = {
+  target_workout_conflict: 4,
+  version_conflict: 4,
+  proposal_failed: 3,
+  not_found: 2,
+  already_superseded: 1,
+  already_rejected: 1,
+  already_applied: 1,
+};
+
+function readNonEmptyString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parsePendingProposalCategory(
+  value: unknown,
+): PendingProposalCategory | undefined {
+  return typeof value === "string" &&
+    (PENDING_PROPOSAL_CATEGORIES as readonly string[]).includes(value)
+    ? (value as PendingProposalCategory)
+    : undefined;
+}
+
+function readErrorDataObject(data: unknown): Record<string, unknown> | null {
+  return data && typeof data === "object" && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : null;
+}
+
+function readFailureList(
+  error: PendingEntityProposalErrorLike,
+): ReadonlyArray<{
+  category?: PendingProposalCategory;
+  code?: string;
+  message?: string;
+}> {
+  const dataObj = readErrorDataObject(error.data);
+  const rawList = Array.isArray(error.failed)
+    ? error.failed
+    : dataObj && Array.isArray(dataObj.failed)
+      ? (dataObj.failed as Array<Record<string, unknown>>)
+      : [];
+  return rawList
+    .filter((item): item is Record<string, unknown> =>
+      Boolean(item && typeof item === "object"),
+    )
+    .map((item) => ({
+      category: parsePendingProposalCategory(item.category),
+      code: readNonEmptyString(item.code),
+      message: readNonEmptyString(item.message),
+    }));
+}
+
+function classifySinglePendingEntityProposalCode(input: {
+  rawCode: string;
+  category?: PendingProposalCategory;
+  serverMessage?: string;
+  status?: unknown;
+  isEntityProposalContext: boolean;
+  hasFailures: boolean;
+}): ClassifiedPendingEntityProposalError | null {
+  const code = input.rawCode.toUpperCase();
+  const { category, serverMessage, status, isEntityProposalContext, hasFailures } =
+    input;
+
+  if (
+    code === "VERSION_CONFLICT" ||
+    code === "REFERENCE_CONFLICT" ||
+    code === "MEMORY_DOCUMENT_CONFLICT" ||
+    code === "MEMORY_DOCUMENT_CONFLICT_REFRESHED" ||
+    code === "CONFLICT"
+  ) {
+    return {
+      kind: "version_conflict",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: true,
+    };
+  }
+  if (code === "ALREADY_APPLIED") {
+    return {
+      kind: "already_applied",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (code === "ALREADY_REJECTED") {
+    return {
+      kind: "already_rejected",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (code === "ALREADY_SUPERSEDED") {
+    return {
+      kind: "already_superseded",
+      code,
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (code === "TARGET_WORKOUT_CONFLICT") {
+    return {
+      kind: "target_workout_conflict",
+      code,
+      category: category ?? "activities",
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: true,
+    };
+  }
+  if (code === "NOT_FOUND" || (isEntityProposalContext && status === 404)) {
+    return {
+      kind: "not_found",
+      code: code || "NOT_FOUND",
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: false,
+    };
+  }
+  if (
+    hasFailures ||
+    code === "APPLY_FAILED" ||
+    code === "INVALID_PROPOSAL" ||
+    code === "INVALID_PROPOSAL_IDS" ||
+    isEntityProposalContext
+  ) {
+    return {
+      kind: "proposal_failed",
+      code: code || "APPLY_FAILED",
+      category,
+      serverMessage,
+      shouldRefresh: true,
+      shouldExpand: true,
+    };
+  }
+  return null;
+}
+
+/**
+ * Classifies structured failures from `/ai/coach/pending-proposals/*` so UI
+ * surfaces never conflate entity proposal conflicts/status changes with
+ * calendar working draft update failures.
+ */
+export function classifyPendingEntityProposalError(
+  error: PendingEntityProposalErrorLike | null | undefined,
+  options?: { isEntityProposalContext?: boolean },
+): ClassifiedPendingEntityProposalError | null {
+  if (!error || typeof error !== "object") return null;
+  const isEntityProposalContext = Boolean(options?.isEntityProposalContext);
+  const dataObj = readErrorDataObject(error.data);
+  const topRawCode =
+    readNonEmptyString(error.code) ||
+    readNonEmptyString(error.errorCode) ||
+    readNonEmptyString(dataObj?.code) ||
+    readNonEmptyString(dataObj?.errorCode) ||
+    "";
+  const topCategory =
+    parsePendingProposalCategory(error.category) ??
+    parsePendingProposalCategory(dataObj?.category);
+  const topServerMessage =
+    readNonEmptyString(error.message) || readNonEmptyString(dataObj?.message);
+
+  const failures = readFailureList(error);
+  if (failures.length > 0) {
+    let best: ClassifiedPendingEntityProposalError | null = null;
+    for (const item of failures) {
+      const candidate = classifySinglePendingEntityProposalCode({
+        rawCode: item.code ?? "",
+        category: item.category ?? topCategory,
+        serverMessage: item.message ?? topServerMessage,
+        status: error.status,
+        isEntityProposalContext,
+        hasFailures: true,
+      });
+      if (
+        candidate &&
+        (!best ||
+          PENDING_ENTITY_PROPOSAL_SEVERITY[candidate.kind] >
+            PENDING_ENTITY_PROPOSAL_SEVERITY[best.kind])
+      ) {
+        best = candidate;
+      }
+    }
+    return best;
+  }
+
+  return classifySinglePendingEntityProposalCode({
+    rawCode: topRawCode,
+    category: topCategory,
+    serverMessage: topServerMessage,
+    status: error.status,
+    isEntityProposalContext,
+    hasFailures: false,
   });
 }

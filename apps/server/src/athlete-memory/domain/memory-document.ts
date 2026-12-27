@@ -10,8 +10,220 @@ export const MEMORY_DOCUMENT_MAX_LENGTH = 32_000;
 const READ_REFRESH_SUFFIX_RE =
   / _\(status needs confirmation(?: as of \d{4}-\d{2}-\d{2})?\)_$/;
 
+const NO_EXPIRY_MEMORY_SECTIONS = new Set([
+  'training background',
+  'preferences and regular constraints',
+]);
+
+const REPORTED_DATE_RE =
+  /\breported(?:\s+on)?\s+(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?)/gi;
+
+const PAST_COMPLETED_CONTEXT_RE =
+  /\b(?:completed|finished|raced|ran|previous|past|last\s+year|history|historical|pb|pr|personal\s+best|achieved)\b/i;
+
+const EXPLICIT_TARGET_GOAL_DATE_RE =
+  /\b(?:target(?:\s+(?:race|event|goal))?\s+date|race\s+date|goal\s+date|event\s+date|(?:race|marathon|half\s+marathon|triathlon|ironman|ultra|10k|5k)\s+on|by|for|on)\s*:?\s*(\d{4}-\d{2}-\d{2})\b/gi;
+
+const GOAL_LINE_CUE_RE =
+  /\b(?:target|race|goal|event|marathon|half\s+marathon|triathlon|ironman|ultra|10k|5k|championship|qualifier)\b/i;
+
+const NON_TARGET_DATE_PREFIX_RE =
+  /\b(?:reported(?:\s+on)?|as\s+of|since|from|started(?:\s+on)?|updated(?:\s+on)?)\s*:?\s*$/i;
+
+const YMD_DATE_RE = /\b(\d{4}-\d{2}-\d{2})\b/g;
+
+function parseReportedDateMs(raw: string): number | null {
+  const value = raw.trim();
+  if (!value) return null;
+  const iso = value.includes('T') ? value : `${value}T00:00:00.000Z`;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function isValidYmd(ymd: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+function resolveAnchorLocalDate(args: {
+  asOfLocalDate?: string | null;
+  sourceCreatedAt?: string | Date;
+}): string | null {
+  const explicit = String(args.asOfLocalDate ?? '').trim();
+  if (isValidYmd(explicit)) return explicit;
+  if (args.sourceCreatedAt != null) {
+    const ms =
+      args.sourceCreatedAt instanceof Date
+        ? args.sourceCreatedAt.getTime()
+        : Date.parse(String(args.sourceCreatedAt));
+    if (Number.isFinite(ms)) {
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+  }
+  return null;
+}
+
+function computeSuggestedNextUpcomingDate(
+  pastYmd: string,
+  anchorYmd: string,
+): string {
+  const [, mmStr, ddStr] = pastYmd.split('-');
+  const mm = Number(mmStr);
+  const dd = Number(ddStr);
+  const anchorYear = Number(anchorYmd.slice(0, 4));
+  const candidateSameYear = `${anchorYear}-${mmStr}-${ddStr}`;
+  const startYear =
+    isValidYmd(candidateSameYear) && candidateSameYear > anchorYmd
+      ? anchorYear
+      : anchorYear + 1;
+  for (let year = startYear; year <= startYear + 4; year += 1) {
+    const candidate = `${year}-${mmStr}-${ddStr}`;
+    if (isValidYmd(candidate) && candidate > anchorYmd) {
+      return candidate;
+    }
+  }
+  const fallbackDay = mm === 2 && dd === 29 ? '28' : ddStr;
+  return `${startYear}-${mmStr}-${fallbackDay}`;
+}
+
+function extractTargetGoalDatesFromLine(line: string): string[] {
+  const found = new Set<string>();
+  EXPLICIT_TARGET_GOAL_DATE_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = EXPLICIT_TARGET_GOAL_DATE_RE.exec(line)) !== null) {
+    const ymd = match[1];
+    if (isValidYmd(ymd)) found.add(ymd);
+  }
+  if (found.size === 0 && GOAL_LINE_CUE_RE.test(line)) {
+    YMD_DATE_RE.lastIndex = 0;
+    while ((match = YMD_DATE_RE.exec(line)) !== null) {
+      const ymd = match[1];
+      if (!isValidYmd(ymd)) continue;
+      const prefix = line.slice(Math.max(0, match.index - 24), match.index);
+      if (NON_TARGET_DATE_PREFIX_RE.test(prefix)) continue;
+      found.add(ymd);
+    }
+  }
+  return [...found];
+}
+
+export type MemorySemanticDateValidationOptions = {
+  asOfLocalDate?: string | null;
+  sourceCreatedAt?: string | Date;
+};
+
+/**
+ * Single shared semantic date validator used by both memory write paths
+ * (`memory.propose_update` / `applyDirectUpdate` and `MemoryJudgeService` /
+ * `store.apply`). Checks only newly added or rewritten lines so untouched
+ * legacy entries never block unrelated edits.
+ */
+export function validateMemoryDocumentSemanticDates(args: {
+  markdown: string;
+  previousMarkdown: string;
+  asOfLocalDate?: string | null;
+  sourceCreatedAt?: string | Date;
+}): void {
+  const anchorYmd = resolveAnchorLocalDate(args);
+  const sourceMs =
+    args.sourceCreatedAt != null
+      ? args.sourceCreatedAt instanceof Date
+        ? args.sourceCreatedAt.getTime()
+        : Date.parse(String(args.sourceCreatedAt))
+      : anchorYmd
+        ? Date.parse(`${anchorYmd}T23:59:59.999Z`)
+        : NaN;
+  if (!anchorYmd && !Number.isFinite(sourceMs)) return;
+
+  const previousTrimmed = new Set(
+    normalizeLineEndings(args.previousMarkdown)
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+  );
+  const currentLines = normalizeLineEndings(args.markdown)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const sectionByLine = sectionTitleByTrimmedLine(args.markdown);
+
+  // Allow up to +24h for athlete-local timezone ahead of UTC while strictly
+  // blocking future race/target dates written as "reported <future date>".
+  const maxAllowedReportedMs = Number.isFinite(sourceMs)
+    ? sourceMs + 86_400_000
+    : null;
+
+  for (const line of currentLines) {
+    if (previousTrimmed.has(line) || /^#{1,6}\s+/.test(line)) continue;
+
+    if (maxAllowedReportedMs != null) {
+      REPORTED_DATE_RE.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = REPORTED_DATE_RE.exec(line)) !== null) {
+        const matchedDate = match[1];
+        const reportedMs = parseReportedDateMs(matchedDate);
+        if (reportedMs != null && reportedMs > maxAllowedReportedMs) {
+          throw lineageError(
+            'INVALID_REPORTED_DATE',
+            `reported=${matchedDate}`,
+            `Line "${line}" uses a future reported timestamp (${matchedDate}) later than the conversation time. A report date must be the conversation local date (YYYY-MM-DD), never a future race or target date; write future event dates as "target race date YYYY-MM-DD" without "reported".`,
+          );
+        }
+      }
+    }
+
+    if (
+      anchorYmd &&
+      sectionByLine.get(line) === 'current goals' &&
+      !PAST_COMPLETED_CONTEXT_RE.test(line)
+    ) {
+      for (const targetYmd of extractTargetGoalDatesFromLine(line)) {
+        if (targetYmd < anchorYmd) {
+          const suggestedNextDate = computeSuggestedNextUpcomingDate(
+            targetYmd,
+            anchorYmd,
+          );
+          throw lineageError(
+            'PAST_TARGET_GOAL_DATE',
+            `targetDate=${targetYmd}, asOf=${anchorYmd}`,
+            `Line "${line}" under "## Current goals" sets a target/race date (${targetYmd}) earlier than athlete-local today (${anchorYmd}). If the athlete mentioned an upcoming race without a year, roll it forward to the next upcoming date (${suggestedNextDate}). If it is a past completed race, move it under "## Training background".`,
+          );
+        }
+      }
+    }
+  }
+}
+
 function normalizeLineEndings(value: string): string {
   return value.replace(/\r\n?/g, '\n');
+}
+
+function sectionTitleByTrimmedLine(markdown: string): Map<string, string> {
+  const map = new Map<string, string>();
+  let currentSection = '';
+  for (const rawLine of normalizeLineEndings(markdown).split('\n')) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const headingMatch = trimmed.match(/^##\s+(.+)$/);
+    if (headingMatch) {
+      currentSection = headingMatch[1].trim().toLowerCase();
+      continue;
+    }
+    if (/^#\s+/.test(trimmed)) {
+      currentSection = '';
+      continue;
+    }
+    if (currentSection && !map.has(trimmed)) {
+      map.set(trimmed, currentSection);
+    }
+  }
+  return map;
 }
 
 function registerUniqueLine(
@@ -111,6 +323,7 @@ export type MemoryDocumentUpdate = MemoryDocumentContent & {
 export function validateMemoryDocumentUpdate(
   raw: unknown,
   previousDocument: MemoryDocumentContent | string,
+  options?: MemorySemanticDateValidationOptions,
 ): MemoryDocumentUpdate {
   const previousMarkdown = normalizeLineEndings(
     typeof previousDocument === 'string'
@@ -272,9 +485,44 @@ export function validateMemoryDocumentUpdate(
     );
   }
 
+  if (options?.sourceCreatedAt != null || options?.asOfLocalDate != null) {
+    validateMemoryDocumentSemanticDates({
+      markdown: content.markdown,
+      previousMarkdown,
+      asOfLocalDate: options.asOfLocalDate,
+      sourceCreatedAt: options.sourceCreatedAt,
+    });
+  }
+
   const providedTiming = new Set(
     content.timing.map((rule) => rule.text.trim()),
   );
+  const previousTimingByText = new Map(
+    typeof previousDocument === 'string'
+      ? []
+      : previousDocument.timing.map((rule) => [rule.text.trim(), rule]),
+  );
+  const sectionByLine = sectionTitleByTrimmedLine(content.markdown);
+  for (const rule of content.timing) {
+    if (!rule.validUntil) continue;
+    const key = rule.text.trim();
+    const existingRule = previousTimingByText.get(key);
+    if (
+      previous.has(key) &&
+      existingRule?.validUntil === rule.validUntil
+    ) {
+      // Preserve legacy untouched timing entries without breaking reads/unrelated edits.
+      continue;
+    }
+    const section = sectionByLine.get(key);
+    if (section && NO_EXPIRY_MEMORY_SECTIONS.has(section)) {
+      throw lineageError(
+        'INVALID_SECTION_TIMING',
+        `section=${section}`,
+        `Timing rule for "${key}" sets validUntil under "## ${section}", which is forbidden. Recurring habits, standing weekly schedules, and training background do not expire: omit validUntil (and remove any expiry date from the line), or move a genuinely temporary date-bounded constraint under "## Recent context".`,
+      );
+    }
+  }
   const currentLines = new Set(
     content.markdown.split('\n').map((line) => line.trim()),
   );
@@ -304,6 +552,7 @@ export function validateMemoryDocumentUpdate(
 export function validateMemoryDocument(
   raw: unknown,
   previousLength = 0,
+  options?: MemorySemanticDateValidationOptions & { previousMarkdown?: string },
 ): MemoryDocumentContent {
   const value = raw as Partial<MemoryDocumentContent> | null;
   if (
@@ -363,6 +612,14 @@ export function validateMemoryDocument(
       ...(rule.reviewAfter
         ? { reviewAfter: new Date(rule.reviewAfter).toISOString() }
         : {}),
+    });
+  }
+  if (options?.asOfLocalDate != null || options?.sourceCreatedAt != null) {
+    validateMemoryDocumentSemanticDates({
+      markdown: normalizedMarkdown,
+      previousMarkdown: options.previousMarkdown ?? '',
+      asOfLocalDate: options.asOfLocalDate,
+      sourceCreatedAt: options.sourceCreatedAt,
     });
   }
   return {

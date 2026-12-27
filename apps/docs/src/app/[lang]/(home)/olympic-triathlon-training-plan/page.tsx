@@ -73,14 +73,26 @@ export default async function OlympicTriathlonTrainingPlanPage({
 }) {
   const { lang } = await params;
   setRequestLocale(lang);
-  const t = await getTranslations({
-    locale: lang,
-    namespace: "endurancePlanHubs",
-  });
+  const [t, tIntro, tScreenshot] = await Promise.all([
+    getTranslations({ locale: lang, namespace: "endurancePlanHubs" }),
+    getTranslations({ locale: lang, namespace: "toolIntro" }),
+    getTranslations({ locale: lang, namespace: "docsScreenshot" }),
+  ]);
   const page = normalizeEndurancePlanHub(
     t.raw("pages.olympic-triathlon-training-plan") as EndurancePlanHub,
     "olympic-triathlon-training-plan",
   );
   const labels = t.raw("labels") as EndurancePlanHubLabels;
-  return <EndurancePlanHubPage lang={lang} page={page} labels={labels} />;
+  return (
+    <EndurancePlanHubPage
+      lang={lang}
+      page={page}
+      labels={labels}
+      introLabels={{ expand: tIntro("expand"), collapse: tIntro("collapse") }}
+      screenshotLabels={{
+        webPlatform: tScreenshot("webPlatform"),
+        mobilePlatform: tScreenshot("mobilePlatform"),
+      }}
+    />
+  );
 }

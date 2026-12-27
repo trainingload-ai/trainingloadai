@@ -117,10 +117,14 @@ export const zoneRangesProfileTool: AiToolDef<Input, Output> = buildAiTool({
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
   summarizeForModel: ({ input, output }) => {
-    const { metricCard, pace, ...rest } = output;
+    const { metricCard, pace, unitHints, ...rest } = output;
     const unitSystem: PaceUnitSystem = pace.preferredUnitSystem ?? 'METRIC';
     return {
       ...rest,
+      unitHints: {
+        ...unitHints,
+        pace: 'formatted_pace (quote displayRange / paceRangePerKm / paceRangePerMi directly)',
+      },
       pace: {
         ...pace,
         paceSemantics: pace.paceSemantics ?? PACE_ZONE_SEMANTICS,

@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import type { UseChatHelpers } from "@ai-sdk/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -600,5 +601,47 @@ describe("Item 126 coach side panel resilience", () => {
         name: zhHantMessages.AiCoachPage.sidePanel.openFullPage,
       }),
     ).toBeInTheDocument();
+  });
+
+  it("displays pending change count badge on CoachSidePanelToggleButton when closed and hides it when opened", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(
+      ["calendar-working-drafts"],
+      [
+        {
+          id: "draft-1",
+          planId: "plan-1",
+          title: "Primary Plan",
+          stage: "READY",
+          revision: 2,
+          changeCount: 3,
+          updatedAt: "2026-12-12T00:00:00.000Z",
+        },
+      ],
+    );
+    client.setQueryData(
+      ["coach-pending-entity-proposals"],
+      [{ id: "prop-1" }],
+    );
+
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider locale="zh" messages={messages}>
+          <CoachPanelProvider>
+            <CoachSidePanelToggleButton />
+          </CoachPanelProvider>
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    const badge = await screen.findByTestId("coach-pending-badge");
+    expect(badge).toHaveTextContent("4");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: messages.topBar.askCoach }),
+    );
+    expect(screen.queryByTestId("coach-pending-badge")).toBeNull();
   });
 });

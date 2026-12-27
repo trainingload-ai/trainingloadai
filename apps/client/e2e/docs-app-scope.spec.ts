@@ -415,24 +415,103 @@ test("embedded metric preview buttons have meaningful names", async ({
 
 test("FIT results stay operable after local worker parsing", async ({
   page,
+  baseURL,
 }) => {
-  await page.goto("/zh/fit-file-viewer");
-  await page.locator('input[type="file"]').setInputFiles({
-    name: "scope-fixture.fit",
-    mimeType: "application/octet-stream",
-    buffer: fit,
+  const sample = resolve(
+    process.cwd(),
+    "../docs/public/samples/tour-du-mont-blanc-170k-sample.fit",
+  );
+  const labels = copy.fitFileViewer.page;
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === new URL(baseURL!).origin &&
+      route.request().method() === "GET" &&
+      !/^\/(api|ph)\//.test(url.pathname)
+      ? route.continue()
+      : route.abort();
   });
-  await page
-    .getByRole("button", {
-      name: copy.fitFileViewer.page.buttons.inspect,
-      exact: true,
-    })
+  await page.goto("/zh/fit-file-viewer");
+  const viewer = page.locator("#viewer");
+  const input = viewer.locator('input[type="file"]');
+  await input.setInputFiles(sample);
+  const tabs = viewer.getByRole("tab");
+  await expect(tabs).toHaveCount(4);
+  await expect(viewer.getByText("161.51", { exact: false })).toBeVisible();
+  const width = page.viewportSize()!.width;
+  if (width < 640) {
+    const summary = viewer.getByRole("tabpanel").locator("dl").first();
+    expect((await summary.boundingBox())!.width).toBeGreaterThanOrEqual(
+      width - 32,
+    );
+    await tabs.nth(1).click();
+    const profile = viewer.getByRole("slider");
+    await expect(profile).toBeVisible();
+    expect((await profile.boundingBox())!.width).toBe(width);
+  }
+  await tabs.nth(2).click();
+  for (const metric of [
+    labels.results.paceMetric,
+    labels.results.elevationMetric,
+  ]) {
+    await expect(
+      viewer.getByRole("button", { name: new RegExp(metric) }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
+  await viewer
+    .getByRole("button", { name: new RegExp(labels.results.speedMetric) })
     .click();
-  const tabs = page.getByRole("tablist").getByRole("tab");
-  await expect(tabs.first()).toBeVisible();
-  await tabs.first().press("End");
+  await expect(
+    viewer
+      .getByRole("group", { name: labels.results.metric })
+      .locator('[aria-pressed="true"]'),
+  ).toHaveCount(3);
+  if (width < 640) {
+    const plot = await viewer.getByRole("slider").boundingBox();
+    expect(plot!.width).toBeGreaterThanOrEqual(width - 96);
+  }
+  const chooser = page.waitForEvent("filechooser");
+  await viewer.getByRole("button", { name: labels.buttons.reset }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "invalid.fit",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("malformed FIT"),
+  });
+  await expect(viewer.getByRole("alert")).toContainText("invalid.fit");
+  await expect(viewer.getByRole("alert").getByRole("link")).toHaveAttribute(
+    "href",
+    "/fit-file-repair",
+  );
+  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+  await tabs.nth(2).press("End");
   await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toBeVisible();
+  await expect(viewer.getByRole("table")).toBeVisible();
+  if (width < 640) {
+    const scroller = viewer.locator('[role="region"]:has(table)');
+    expect((await scroller.boundingBox())!.width).toBe(width);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  const json = viewer.getByRole("button", { name: "JSON", exact: true });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    json.click(),
+  ]);
+  const decoded = JSON.parse(readFileSync(await download.path(), "utf8"));
+  expect(decoded.messages.recordMesgs).toHaveLength(2501);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("JSON");
+  await page.keyboard.press("Escape");
+  await expect(json).toBeFocused();
+  await page.reload();
+  await input.setInputFiles(sample);
+  await Promise.all([page.waitForEvent("download"), json.click()]);
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    viewer.getByRole("status").filter({ hasText: "JSON" }),
+  ).toBeVisible();
   expect(await page.getByRole("main").count()).toBe(1);
 });
 

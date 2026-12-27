@@ -227,7 +227,15 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         source: "baseline",
       },
       {
-        id: "0072_strength_superset_and_dual_record_fusion",
+        id: "0072_today_suggestion_proactive_unread",
+        source: "baseline",
+      },
+      {
+        id: "0073_user_location_context",
+        source: "baseline",
+      },
+      {
+        id: "0074_strength_superset_and_dual_record_fusion",
         source: "baseline",
       },
     ]);

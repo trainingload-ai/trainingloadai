@@ -79,11 +79,19 @@ export class AthleteMemoryPreferenceService {
     return preference.effectiveEnabled;
   }
 
-  async set(
+  async isAccountDeletionPending(
     userId: string,
-    enabled: boolean,
     tx?: Prisma.TransactionClient,
-  ) {
+  ): Promise<boolean> {
+    if (typeof this.users?.users !== 'function') return false;
+    const user = await this.users.users(tx).findUnique({
+      where: { id: userId },
+      select: { accountDeletionRequestedAt: true },
+    });
+    return !user || Boolean(user.accountDeletionRequestedAt);
+  }
+
+  async set(userId: string, enabled: boolean, tx?: Prisma.TransactionClient) {
     await this.write(userId, enabled, tx);
     return this.get(userId, tx);
   }

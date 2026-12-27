@@ -5,6 +5,7 @@ import { DocsTable } from "@/components/DocsTable";
 import { Mermaid } from "@/components/Mermaid";
 import * as TabsComponents from "fumadocs-ui/components/tabs";
 import { ZoomableImage } from "@/components/ZoomableImage";
+import { DocsDiagram } from "@/components/DocsDiagram";
 import { DocsScreenshot } from "@/components/DocsScreenshot";
 import { DocsTaskCard, DocsTaskGrid } from "@/components/DocsTaskGrid";
 
@@ -31,6 +32,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Mermaid,
     pre: DocsCodeBlock,
     table: DocsTable,
+    DocsDiagram,
     DocsScreenshot,
     DocsTaskCard,
     DocsTaskGrid,

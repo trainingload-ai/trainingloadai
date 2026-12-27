@@ -44,7 +44,8 @@ describe('plan-builder prompt architecture', () => {
     expect(prompt).toContain('athlete.md');
     expect(prompt).toContain('defaultPlanningWindow');
     expect(prompt).toContain('shared calendar draft');
-    expect(prompt).toContain('Confirm changes');
+    expect(prompt).toContain('confirmation bar below');
+    expect(prompt).not.toContain('Confirm changes');
     expect(prompt).not.toContain('plan.proposal_preview');
     expect(prompt).not.toContain('present_coach_plan_draft');
   });
@@ -89,7 +90,7 @@ describe('plan-builder prompt architecture', () => {
     expect(prompt).not.toContain(
       'Keep concrete executable fixed pace/power targets in DSL for watch/Garmin compatibility',
     );
-    expect(prompt).toContain('expression === "zone"');
+    expect(prompt).toContain('expression="zone"');
     expect(prompt).toContain('DEFAULT to zone targets in DSL');
     expect(prompt).toContain('pace z1');
     expect(prompt).toContain('DIRTY_ZONE_CONFIG');

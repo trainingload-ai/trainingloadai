@@ -1,25 +1,15 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { TopographicContourBackdrop } from "@/components/endurance-hub/EnduranceHubPrimitives";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
-import styles from "./pace-charts.module.css";
-
-export type JaBreadcrumbItem = {
-  label: string;
-  href?: string;
-};
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 
 export function JaPaceChartHero({
-  breadcrumbAriaLabel,
-  breadcrumbs,
+  badge = "ツール",
   title,
   subtitle,
   expandLabel,
   collapseLabel,
   children,
 }: {
-  breadcrumbAriaLabel: string;
-  breadcrumbs: readonly JaBreadcrumbItem[];
+  badge?: ReactNode;
   title: string;
   subtitle: string;
   expandLabel?: string;
@@ -27,38 +17,14 @@ export function JaPaceChartHero({
   children?: ReactNode;
 }) {
   return (
-    <header className={styles.targetHeroHeader}>
-      <TopographicContourBackdrop />
-      <div className={styles.targetHeroInner}>
-        <nav
-          aria-label={breadcrumbAriaLabel}
-          className={styles.targetBreadcrumb}
-        >
-          {breadcrumbs.map((item, idx) => (
-            <span key={item.label} className="inline-flex items-center gap-1.5">
-              {idx > 0 ? <span aria-hidden="true">/</span> : null}
-              {item.href ? (
-                <Link href={item.href}>{item.label}</Link>
-              ) : (
-                <span aria-current="page">{item.label}</span>
-              )}
-            </span>
-          ))}
-        </nav>
-
-        <h1 className={styles.jaHeroTitle}>{title}</h1>
-        <div className={styles.targetHeroSubtitleWrap}>
-          <ToolIntroToggle
-            align="center"
-            className={styles.jaHeroSubtitle}
-            expandLabel={expandLabel}
-            collapseLabel={collapseLabel}
-          >
-            {subtitle}
-          </ToolIntroToggle>
-        </div>
-        {children}
-      </div>
-    </header>
+    <TopographicPageHero
+      badge={badge}
+      title={title}
+      subtitle={subtitle}
+      expandLabel={expandLabel}
+      collapseLabel={collapseLabel}
+    >
+      {children}
+    </TopographicPageHero>
   );
 }

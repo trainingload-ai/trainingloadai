@@ -238,7 +238,7 @@ describe('PlanExternalSyncService synchronization persistence', () => {
 
   it('persists stepAnnotations (and Prisma.DbNull when absent) in replaceWorkoutSteps', async () => {
     const f = fixture();
-    const createStep = jest.fn(async () => ({ id: 'step-1' }));
+    const createStep = jest.fn(async (_input: { data: { stepAnnotations: unknown } }) => ({ id: 'step-1' }));
     const linksWithStep = {
       ...f.links,
       createStep,

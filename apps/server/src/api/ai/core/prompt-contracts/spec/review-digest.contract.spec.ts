@@ -117,9 +117,12 @@ describe('review-digest prompt contract', () => {
       lang: 'en',
     });
     expect(prompt).toContain(`Prompt version: ${REVIEW_DIGEST_PROMPT_VERSION}`);
+    expect(prompt).toContain('# Role and outcome');
+    expect(prompt).toContain('# Coach voice');
     expect(prompt).toContain('Trainingload.ai AI Coach');
-    expect(prompt).toContain('speaking directly to your athlete');
-    expect(prompt).toContain('Never expose or narrate internal mechanics');
+    expect(prompt).toContain('dedicated personal endurance coach');
+    expect(prompt).toContain('speaking directly to them');
+    expect(prompt).toContain('internal mechanics');
     expect(prompt).toContain('separate Coach Runtime job');
     expect(prompt).toContain('do not identify internal ids');
     expect(prompt).toContain('Write in locale: en');
@@ -174,12 +177,15 @@ describe('review-digest prompt contract', () => {
     expect(new Set([daily, weekly, monthly]).size).toBe(3);
   });
 
-  it('supports background Agent result delivery', () => {
+  it('supports background Agent result delivery without stacking # Role or # Coach voice', () => {
     const prompt = buildReviewDigestSystemPrompt({
       type: 'DAILY',
       lang: 'zh',
       delivery: 'agent-tool',
     });
+    expect(prompt).toContain('# Task outcome');
+    expect(prompt).not.toContain('# Role and outcome');
+    expect(prompt).not.toContain('# Coach voice');
     expect(prompt).toContain('server-owned background task');
     expect(prompt).toContain('coach_task_submit_result');
     expect(prompt).toContain(

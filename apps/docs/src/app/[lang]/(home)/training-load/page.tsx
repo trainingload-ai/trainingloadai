@@ -27,14 +27,12 @@ import {
 } from "@/lib/seo-schema";
 import { JsonLd } from "@/components/JsonLd";
 import { ContentFreshness } from "@/components/ContentFreshness";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { EnduranceAiClientGlyph } from "@/components/endurance-hub/EnduranceHubBrandIcons";
 import {
-  EnduranceBreadcrumb,
   EnduranceClosingSection,
   EnduranceFaqSection,
   EnduranceProductShowcase,
-  TopographicContourBackdrop,
   hubPrimaryButtonClass,
 } from "@/components/endurance-hub/EnduranceHubPrimitives";
 import {
@@ -104,9 +102,10 @@ export default async function TrainingLoadPage({
   const appUrl = `https://app.trainingload.ai/${lang}?from=docs-training-load`;
   const pageUrl = absoluteLocalizedUrl(siteUrl, lang, "/training-load");
 
-  const [t, tCommon, tScreenshot, tIntro] = await Promise.all([
+  const [t, tCommon, tNav, tScreenshot, tIntro] = await Promise.all([
     getTranslations({ locale: lang, namespace: "trainingLoadPage" }),
     getTranslations({ locale: lang, namespace: "commonLinks" }),
+    getTranslations({ locale: lang, namespace: "nav" }),
     getTranslations({ locale: lang, namespace: "docsScreenshot" }),
     getTranslations({ locale: lang, namespace: "toolIntro" }),
   ]);
@@ -187,39 +186,24 @@ export default async function TrainingLoadPage({
     <div className={styles.page}>
       <JsonLd id="training-load-structured-data" data={jsonLd} />
 
-      {/* Chapter 1: Hero — Pixel-Aligned with /features Contour Banner + Dual-Device Showcase */}
-      <header className={styles.heroHeader} data-hub-section="hero">
-        <div className={cn(styles.bleed, styles.heroBanner)}>
-          <TopographicContourBackdrop />
-          <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-9 sm:pb-5">
-            <EnduranceBreadcrumb
-              lang={lang}
-              ariaLabel={copy.ui.breadcrumbAria}
-              homeLabel={tCommon("home")}
-              currentLabel={copy.ui.breadcrumbLabel}
-            />
-            <h1 className={styles.heroTitle}>{copy.ui.title}</h1>
-            <div className={styles.heroSubtitleWrap}>
-              <ToolIntroToggle
-                align="center"
-                className={styles.heroSubtitle}
-                expandLabel={tIntro("expand")}
-                collapseLabel={tIntro("collapse")}
-              >
-                {copy.ui.subtitle}
-              </ToolIntroToggle>
-            </div>
-
-            <div className="mt-5 flex justify-center sm:mt-7">
-              <Link href={appUrl} className={hubPrimaryButtonClass}>
-                <span>{copy.ui.primary}</span>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-              </Link>
-            </div>
+      {/* Chapter 1: Hero — Shared TopographicPageHero + Dual-Device Showcase */}
+      <div className={styles.heroHeader} data-hub-section="hero">
+        <TopographicPageHero
+          badge={tNav("trainingLoad")}
+          title={copy.ui.title}
+          subtitle={copy.ui.subtitle}
+          expandLabel={tIntro("expand")}
+          collapseLabel={tIntro("collapse")}
+        >
+          <div className="mt-5 flex justify-center sm:mt-7">
+            <Link href={appUrl} className={hubPrimaryButtonClass}>
+              <span>{copy.ui.primary}</span>
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+            </Link>
           </div>
-        </div>
+        </TopographicPageHero>
 
-        <div className={cn(styles.shell, "relative z-10 mt-8 sm:mt-11")}>
+        <div className={cn(styles.shell, "relative z-10 mt-2 sm:mt-4")}>
           <div className={cn(styles.heroStage, "text-left")}>
             <div className="relative z-10">
               <EnduranceProductShowcase
@@ -235,7 +219,7 @@ export default async function TrainingLoadPage({
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Chapter 2: Tailark Quartz Visual-75% Telemetry Cards + Compact 6-Chip Analytics Strip */}
       <section

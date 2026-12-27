@@ -5,6 +5,7 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 import { scrollBehavior } from "@/lib/scroll-behavior";
 
 import { useCommittedFields } from "@/lib/use-committed-fields";
@@ -50,6 +51,7 @@ import { heartRateZonesMaxHrHref } from "@/lib/zone-tool-links";
 import { MaxHrFileInput, UseObservedPeakButton } from "./file-input";
 import type { MaxHeartRateInputs } from "./share-inputs";
 import styles from "./max-heart-rate-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 const FormulaComparisonChart = dynamic(
   () =>
@@ -75,7 +77,7 @@ export function MaxHeartRateCalculatorClient({
   methods,
   initialInputs,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   methods: ReactNode;
   initialInputs: MaxHeartRateInputs;
 }) {
@@ -280,9 +282,10 @@ export function MaxHeartRateCalculatorClient({
 
   return (
     <>
-      <div className={styles.hero}>
-        {hero}
-        <section id="calculator" className={styles.board}>
+      <div className={hero ? undefined : workspaceStyles.workspace}>
+        <div className={hero ? styles.hero : undefined}>
+          {hero}
+          <section id="calculator" className={styles.board}>
           <FieldErrorAnnouncement
             message={[
               ageInvalid ? t("ageError") : "",
@@ -464,196 +467,173 @@ export function MaxHeartRateCalculatorClient({
       </div>
 
       <div className={styles.posterWrap}>
-        <section id="result" aria-live="polite" className={styles.poster}>
+        <ToolScorecardShell
+          id="result"
+          title={t("scorecard.summaryTitle")}
+          className={styles.poster}
+          empty={activeBpm == null && observed == null}
+          emptyMessage={t("scorecard.empty")}
+        >
           <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 className={styles.posterHeading}>
-                {t("scorecard.summaryTitle")}
-              </h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div className={styles.posterMain}>
-              <div>
-                <p className={styles.posterEyebrow}>{t("scorecard.eyebrow")}</p>
-                <p
-                  className={styles.posterWatts}
-                  data-wide={activeBpm != null && activeBpm >= 100}
-                >
-                  <span className={styles.posterNumber}>
-                    {activeBpm ?? "—"}
-                  </span>
-                  {activeBpm != null ? (
-                    <span className={styles.posterUnit}>bpm</span>
-                  ) : null}
-                </p>
-                <p className={styles.posterProtocol}>{protocolLine}</p>
-                {example && activeBpm != null ? (
+            {activeBpm != null || observed != null ? (
+              <>
+                <div className={styles.posterMain}>
+                  <div>
+                    <p className={styles.posterEyebrow}>
+                      {t("scorecard.eyebrow")}
+                    </p>
+                    <p
+                      className={styles.posterWatts}
+                      data-wide={activeBpm != null && activeBpm >= 100}
+                    >
+                      <span className={styles.posterNumber}>
+                        {activeBpm ?? "—"}
+                      </span>
+                      {activeBpm != null ? (
+                        <span className={styles.posterUnit}>bpm</span>
+                      ) : null}
+                    </p>
+                    <p className={styles.posterProtocol}>{protocolLine}</p>
+                    {example && activeBpm != null ? (
+                      <p className={styles.posterHint}>
+                        {t("scorecard.exampleBadge")}
+                      </p>
+                    ) : null}
+                    {usingMeasured ? (
+                      <p className={styles.posterHint}>
+                        {t(
+                          usingObserved
+                            ? "scorecard.observedNote"
+                            : "scorecard.measuredNote",
+                        )}
+                      </p>
+                    ) : resolvedFormula ? (
+                      <p className={styles.posterHint}>
+                        {t(`formulas.${resolvedFormula}.equation`)}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className={styles.pride}>
+                    <p className={styles.posterEyebrow}>
+                      {displayedPeak != null
+                        ? t("scorecard.observedLabel")
+                        : seeBand
+                          ? t("scorecard.seeLabel")
+                          : usingMeasured
+                            ? t("scorecard.measuredSource")
+                            : t("scorecard.formulaNoteLabel")}
+                    </p>
+                    <p
+                      className={styles.prideValue}
+                      data-wide={seeBand != null || displayedPeak != null}
+                    >
+                      {displayedPeak != null
+                        ? displayedPeak
+                        : seeBand
+                          ? `${seeBand.min}–${seeBand.max}`
+                          : usingMeasured
+                            ? t("scorecard.measuredValue")
+                            : "—"}
+                    </p>
+                    {displayedPeak != null ? (
+                      <p className={styles.posterHint}>
+                        {t("scorecard.observedNote")}
+                      </p>
+                    ) : seeBand ? (
+                      <p className={styles.posterHint}>
+                        {t("scorecard.seeNote")}{" "}
+                        <a href="https://pubmed.ncbi.nlm.nih.gov/11153730/">
+                          {t("scorecard.seeLink")}
+                        </a>
+                      </p>
+                    ) : activeBpm != null && !usingMeasured ? (
+                      <p className={styles.posterHint}>
+                        {t("scorecard.formulaNote")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                {showSources ? (
+                  <ul className={styles.sourceRow}>
+                    <li>
+                      <span>{t("scorecard.formulaColumn")}</span>
+                      <strong>{formulaBpm ?? "—"}</strong>
+                    </li>
+                    <li>
+                      <span>{t("scorecard.measuredColumn")}</span>
+                      <strong>
+                        {usingObserved ? "—" : (measuredBpm ?? "—")}
+                      </strong>
+                    </li>
+                    <li>
+                      <span>{t("scorecard.observedLabel")}</span>
+                      <strong>{displayedPeak ?? "—"}</strong>
+                    </li>
+                  </ul>
+                ) : null}
+                {filename ? (
                   <p className={styles.posterHint}>
-                    {t("scorecard.exampleBadge")}
+                    {t("file.fromFile", { filename })}
                   </p>
                 ) : null}
-                {usingMeasured ? (
+                {comparison === "higher" ? (
                   <p className={styles.posterHint}>
-                    {t(
-                      usingObserved
-                        ? "scorecard.observedNote"
-                        : "scorecard.measuredNote",
-                    )}
-                  </p>
-                ) : resolvedFormula ? (
-                  <p className={styles.posterHint}>
-                    {t(`formulas.${resolvedFormula}.equation`)}
+                    {t("scorecard.observedHigher")}
                   </p>
                 ) : null}
-              </div>
-              <div className={styles.pride}>
-                <p className={styles.posterEyebrow}>
-                  {displayedPeak != null
-                    ? t("scorecard.observedLabel")
-                    : seeBand
-                      ? t("scorecard.seeLabel")
-                      : usingMeasured
-                        ? t("scorecard.measuredSource")
-                        : t("scorecard.formulaNoteLabel")}
-                </p>
-                <p
-                  className={styles.prideValue}
-                  data-wide={seeBand != null || displayedPeak != null}
-                >
-                  {displayedPeak != null
-                    ? displayedPeak
-                    : seeBand
-                      ? `${seeBand.min}–${seeBand.max}`
-                      : usingMeasured
-                        ? t("scorecard.measuredValue")
-                        : "—"}
-                </p>
-                {displayedPeak != null ? (
+                {comparison === "lower" ? (
                   <p className={styles.posterHint}>
-                    {t("scorecard.observedNote")}
-                  </p>
-                ) : seeBand ? (
-                  <p className={styles.posterHint}>
-                    {t("scorecard.seeNote")}{" "}
-                    <a href="https://pubmed.ncbi.nlm.nih.gov/11153730/">
-                      {t("scorecard.seeLink")}
-                    </a>
-                  </p>
-                ) : activeBpm != null && !usingMeasured ? (
-                  <p className={styles.posterHint}>
-                    {t("scorecard.formulaNote")}
+                    {t("scorecard.observedLower")}
                   </p>
                 ) : null}
-              </div>
-            </div>
-            {showSources ? (
-              <ul className={styles.sourceRow}>
-                <li>
-                  <span>{t("scorecard.formulaColumn")}</span>
-                  <strong>{formulaBpm ?? "—"}</strong>
-                </li>
-                <li>
-                  <span>{t("scorecard.measuredColumn")}</span>
-                  <strong>{usingObserved ? "—" : (measuredBpm ?? "—")}</strong>
-                </li>
-                <li>
-                  <span>{t("scorecard.observedLabel")}</span>
-                  <strong>{displayedPeak ?? "—"}</strong>
-                </li>
-              </ul>
+                {observed != null ? (
+                  <UseObservedPeakButton
+                    disabled={usingObserved && measuredBpm === observed}
+                    onClick={() => {
+                      setExample(false);
+                      setMeasuredText(String(observed));
+                      setReferenceSource("observed");
+                      setMode("manual");
+                    }}
+                  />
+                ) : null}
+                {zones ? (
+                  <div className={styles.posterZones}>
+                    <div className={styles.zoneHeading}>
+                      <h3>{t("scorecard.zonesTitle")}</h3>
+                      <span>bpm</span>
+                    </div>
+                    <ol className={styles.zoneStrip}>
+                      {zones.map((zone) => (
+                        <li
+                          key={zone.key}
+                          className={styles.zoneCell}
+                          data-zone={zone.key}
+                        >
+                          <span className={styles.zoneSwatch}>
+                            {zone.key.toUpperCase()}
+                          </span>
+                          <span className={styles.zoneName}>
+                            {t(`zones.${zone.key}.label`)}
+                          </span>
+                          <span className={styles.zoneFigure}>
+                            {`${zone.bpmMin}–${zone.bpmMax}`}
+                          </span>
+                          <span className={styles.zonePercent}>
+                            {zone.percentLabel}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className={styles.zoneCaption}>
+                      {t("scorecard.zonesWhy")}
+                    </p>
+                  </div>
+                ) : null}
+              </>
             ) : null}
-            {filename ? (
-              <p className={styles.posterHint}>
-                {t("file.fromFile", { filename })}
-              </p>
-            ) : null}
-            {comparison === "higher" ? (
-              <p className={styles.posterHint}>
-                {t("scorecard.observedHigher")}
-              </p>
-            ) : null}
-            {comparison === "lower" ? (
-              <p className={styles.posterHint}>
-                {t("scorecard.observedLower")}
-              </p>
-            ) : null}
-            {observed != null ? (
-              <UseObservedPeakButton
-                disabled={usingObserved && measuredBpm === observed}
-                onClick={() => {
-                  setExample(false);
-                  setMeasuredText(String(observed));
-                  setReferenceSource("observed");
-                  setMode("manual");
-                }}
-              />
-            ) : null}
-            <div className={styles.posterZones}>
-              <div className={styles.zoneHeading}>
-                <h3>{t("scorecard.zonesTitle")}</h3>
-                <span>bpm</span>
-              </div>
-              <ol className={styles.zoneStrip}>
-                {(
-                  zones ?? [
-                    {
-                      key: "z1",
-                      percentLabel: "50%–60%",
-                      bpmMin: null,
-                      bpmMax: null,
-                    },
-                    {
-                      key: "z2",
-                      percentLabel: "60%–70%",
-                      bpmMin: null,
-                      bpmMax: null,
-                    },
-                    {
-                      key: "z3",
-                      percentLabel: "70%–80%",
-                      bpmMin: null,
-                      bpmMax: null,
-                    },
-                    {
-                      key: "z4",
-                      percentLabel: "80%–90%",
-                      bpmMin: null,
-                      bpmMax: null,
-                    },
-                    {
-                      key: "z5",
-                      percentLabel: "90%–100%",
-                      bpmMin: null,
-                      bpmMax: null,
-                    },
-                  ]
-                ).map((zone) => (
-                  <li
-                    key={zone.key}
-                    className={styles.zoneCell}
-                    data-zone={zone.key}
-                  >
-                    <span className={styles.zoneSwatch}>
-                      {zone.key.toUpperCase()}
-                    </span>
-                    <span className={styles.zoneName}>
-                      {t(`zones.${zone.key}.label`)}
-                    </span>
-                    <span className={styles.zoneFigure}>
-                      {zone.bpmMin == null || zone.bpmMax == null
-                        ? "—"
-                        : `${zone.bpmMin}–${zone.bpmMax}`}
-                    </span>
-                    <span className={styles.zonePercent}>
-                      {zone.percentLabel}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <p className={styles.zoneCaption}>{t("scorecard.zonesWhy")}</p>
-            </div>
           </div>
-        </section>
+        </ToolScorecardShell>
         <ToolResultActions
           className="hrmax-share-actions"
           leading={
@@ -738,6 +718,7 @@ export function MaxHeartRateCalculatorClient({
         {activeBpm != null ? (
           <p className={styles.disclaimer}>{t("medicalDisclaimer")}</p>
         ) : null}
+      </div>
       </div>
 
       {comparisons.length > 0 ? (

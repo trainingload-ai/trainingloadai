@@ -1,3 +1,5 @@
+import { axisValue } from "./fit-chart-axis";
+import type { ChartRange } from "./fit-view-model";
 import type {
   FitMessage,
   FitRecordTrendPoint,
@@ -5,7 +7,8 @@ import type {
   FitVisualization,
 } from "./fit-view-model";
 import { semicirclesToDegrees } from "./fit-value-format";
-import { computeDefaultExaggeration } from "@/lib/route-terrain";
+import { computeDefaultExaggeration } from "@/lib/route-terrain/projection";
+import { deriveSmoothedGrades } from "@/lib/route-terrain/metrics";
 
 const EARTH_RADIUS_M = 6_371_000;
 const MAX_ROUTE_POINTS = 1_500;
@@ -20,7 +23,7 @@ const TREND_METRICS = [
   "gradePercent",
 ] as const satisfies ReadonlyArray<keyof FitRecordTrendPoint>;
 
-function finite(row: FitMessage, ...keys: string[]) {
+export function finite(row: FitMessage, ...keys: string[]) {
   for (const key of keys) {
     const value = row[key];
     if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -97,20 +100,33 @@ function sampleTrends(
     }
   }
 
-  const sampled = [...selected]
-    .toSorted((left, right) => left - right)
-    .map((index) => values[index]);
-  return sampled.length <= maximum ? sampled : sample(sampled, maximum);
+  const positions = [...selected].toSorted((left, right) => left - right);
+  const sampled = positions.map((index) => values[index]);
+  // A missing measurement between retained samples must still interrupt its line.
+  for (let i = 1; i < sampled.length; i++) {
+    // Window positions are local but point.index always identifies the source Record.
+    const next = sampled[i];
+    if (positions[i] - positions[i - 1] <= 1) continue;
+    const skipped = values.slice(positions[i - 1] + 1, positions[i]);
+    if (skipped.some((p) => p.breakBefore)) next.breakBefore = true;
+    if (skipped.some((p) => p.slopeBreak || p.slope == null))
+      next.slopeBreak = true;
+    next.gaps = [...metrics, "elapsedSec", "distanceM"].filter((key) =>
+      skipped.some((p) => p[key as keyof FitRecordTrendPoint] == null),
+    );
+    if (skipped.some((p) => p.speedMps === 0)) next.gaps.push("pace");
+  }
+  return sampled;
 }
 
-function timestampMs(row: FitMessage) {
+export function timestampMs(row: FitMessage) {
   const value = row.timestamp;
   if (typeof value !== "string") return undefined;
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function coordinate(row: FitMessage) {
+export function coordinate(row: FitMessage) {
   const latitude = finite(row, "positionLat");
   const longitude = finite(row, "positionLong");
   if (latitude === undefined || longitude === undefined) return undefined;
@@ -150,15 +166,57 @@ function segmentSpeed(left: FitMessage, right: FitMessage) {
     : undefined;
 }
 
-function recordSpeeds(records: FitMessage[]) {
+// A stop at a record's timestamp closes the preceding segment. The next
+// segment must not use that record, even if recording resumed seconds later.
+function timerBreaks(records: FitMessage[], events: FitMessage[]) {
+  const breaks = new Set<number>();
+  const timer = events
+    .flatMap((row) => {
+      const time = timestampMs(row);
+      if (
+        row.event !== "timer" ||
+        time === undefined ||
+        typeof row.eventType !== "string"
+      )
+        return [];
+      if (row.eventType === "start") return [{ time, paused: false }];
+      if (row.eventType.startsWith("stop")) return [{ time, paused: true }];
+      return [];
+    })
+    .sort((a, b) => a.time - b.time);
+  if (timer.length === 0) return breaks;
+  let paused = false,
+    cursor = 0;
+  records.forEach((row, index) => {
+    const time = timestampMs(row);
+    if (time === undefined) {
+      breaks.add(index);
+      return;
+    }
+    let interrupted = paused;
+    while (cursor < timer.length && timer[cursor].time <= time) {
+      const event = timer[cursor++];
+      paused = event.paused;
+      if (paused && event.time < time) interrupted = true;
+    }
+    if (index > 0 && interrupted) breaks.add(index);
+  });
+  return breaks;
+}
+
+function recordSpeeds(records: FitMessage[], breaks: Set<number>) {
+  const recordedSpeeds = records.some(
+    (record) => finite(record, "enhancedSpeed", "speed") != null,
+  );
   return records.map((record, index) => {
     const recorded = finite(record, "enhancedSpeed", "speed");
     if (recorded !== undefined && recorded >= 0) return recorded;
-    if (index > 0) {
+    if (recordedSpeeds) return undefined;
+    if (index > 0 && !breaks.has(index)) {
       const previous = segmentSpeed(records[index - 1], record);
       if (previous !== undefined) return previous;
     }
-    if (index < records.length - 1) {
+    if (index < records.length - 1 && !breaks.has(index + 1)) {
       return segmentSpeed(record, records[index + 1]);
     }
     return undefined;
@@ -172,48 +230,98 @@ function cadence(row: FitMessage) {
   return whole + (fractional ?? 0);
 }
 
-function buildTrends(records: FitMessage[], speeds: Array<number | undefined>) {
+function buildTrends(
+  records: FitMessage[],
+  speeds: Array<number | undefined>,
+  breaks: Set<number>,
+) {
   const firstTimestamp = records.reduce<number | undefined>((first, record) => {
     if (first !== undefined) return first;
     return timestampMs(record);
   }, undefined);
 
-  const trends = records
-    .map((record, index): FitRecordTrendPoint => {
-      const currentTimestamp = timestampMs(record);
-      return {
-        index,
-        elapsedSec:
-          firstTimestamp !== undefined &&
-          currentTimestamp !== undefined &&
-          currentTimestamp >= firstTimestamp
-            ? round((currentTimestamp - firstTimestamp) / 1_000, 1)
-            : undefined,
-        distanceM: finite(record, "distance"),
-        speedMps: speeds[index],
-        altitudeM: finite(record, "enhancedAltitude", "altitude"),
-        heartRateBpm: finite(record, "heartRate"),
-        powerW: finite(record, "power"),
-        cadenceRpm: cadence(record),
-        temperatureC: finite(record, "temperature"),
-        gradePercent: finite(record, "grade"),
-      };
-    })
-    .filter((point) =>
-      [
-        point.speedMps,
-        point.altitudeM,
-        point.heartRateBpm,
-        point.powerW,
-        point.cadenceRpm,
-        point.temperatureC,
-        point.gradePercent,
-      ].some((value) => value !== undefined),
-    );
-  return sampleTrends(trends, MAX_TREND_POINTS);
+  const useGpsDistance = !records.some(
+    (row) => finite(row, "distance") != null,
+  );
+  let gpsDistance = 0;
+  const trends = records.map((record, index): FitRecordTrendPoint => {
+    const currentTimestamp = timestampMs(record);
+    const step =
+      useGpsDistance && index && !breaks.has(index)
+        ? coordinateDistance(records[index - 1], record)
+        : undefined;
+    if (step != null) gpsDistance += step;
+    return {
+      index,
+      elapsedSec:
+        firstTimestamp !== undefined &&
+        currentTimestamp !== undefined &&
+        currentTimestamp >= firstTimestamp
+          ? round((currentTimestamp - firstTimestamp) / 1_000, 1)
+          : undefined,
+      distanceM:
+        useGpsDistance && coordinate(record)
+          ? gpsDistance
+          : finite(record, "distance"),
+      speedMps: speeds[index],
+      altitudeM: finite(record, "enhancedAltitude", "altitude"),
+      heartRateBpm: finite(record, "heartRate"),
+      powerW: finite(record, "power"),
+      cadenceRpm: cadence(record),
+      temperatureC: finite(record, "temperature"),
+      gradePercent: finite(record, "grade"),
+    };
+  });
+  // Smooth on full resolution, stopping at gaps, stationary points and resets.
+  // The shared terrain helper uses a 25 m window either side and rejects spikes.
+  let start = 0;
+  for (let i = 1; i <= trends.length; i++) {
+    const previous = trends[i - 1],
+      point = trends[i];
+    if (point) {
+      const dt =
+        point.elapsedSec != null && previous.elapsedSec != null
+          ? point.elapsedSec - previous.elapsedSec
+          : undefined;
+      const dx =
+        point.distanceM != null && previous.distanceM != null
+          ? point.distanceM - previous.distanceM
+          : undefined;
+      point.breakBefore =
+        breaks.has(i) ||
+        (dt != null && (dt < 0 || dt > 300)) ||
+        (dx != null && (dx < 0 || dx > 300));
+      if (
+        !point.breakBefore &&
+        dx != null &&
+        dx > 0 &&
+        point.altitudeM != null &&
+        previous.altitudeM != null
+      )
+        continue;
+      point.slopeBreak = true;
+    }
+    if (i - start >= 2) {
+      const segment = trends.slice(start, i);
+      const grades = deriveSmoothedGrades(
+        segment.map((p) => ({
+          lat: 0,
+          lon: 0,
+          distanceM: p.distanceM!,
+          elevationM: p.altitudeM,
+          gradePct: p.gradePercent,
+        })),
+      );
+      segment.forEach((p, j) => {
+        p.slope = grades[j] ?? undefined;
+      });
+    }
+    start = i;
+  }
+  return trends;
 }
 
-function buildRoute(records: FitMessage[], speeds: Array<number | undefined>) {
+function buildRoute(records: FitMessage[], trends: FitRecordTrendPoint[]) {
   const geolocated = records
     .map((record, index) => ({ record, index, coordinate: coordinate(record) }))
     .filter(
@@ -236,8 +344,29 @@ function buildRoute(records: FitMessage[], speeds: Array<number | undefined>) {
     geolocated.reduce((sum, item) => sum + item.coordinate.lon, 0) /
     geolocated.length;
   const centerLatRad = (centerLat * Math.PI) / 180;
-  const route3d: FitRoutePoint[] = sample(geolocated, MAX_ROUTE_POINTS).map(
-    ({ record, index, coordinate: point }) => ({
+  // Keep exact extrema in addition to the evenly spaced route samples.
+  const selected = new Set(sample(geolocated, MAX_ROUTE_POINTS - 2));
+  let low = Infinity,
+    high = -Infinity;
+  let minPoint, maxPoint;
+  for (const item of geolocated) {
+    const altitude = finite(item.record, "enhancedAltitude", "altitude");
+    if (altitude == null) continue;
+    if (altitude < low) {
+      low = altitude;
+      minPoint = item;
+    }
+    if (altitude > high) {
+      high = altitude;
+      maxPoint = item;
+    }
+  }
+  if (minPoint) selected.add(minPoint);
+  if (maxPoint) selected.add(maxPoint);
+  const route3d: FitRoutePoint[] = [...selected]
+    .sort((a, b) => a.index - b.index)
+    .map(({ record, index, coordinate: point }) => ({
+      index,
       xM: round(
         EARTH_RADIUS_M *
           (((point.lon - centerLon) * Math.PI) / 180) *
@@ -248,14 +377,13 @@ function buildRoute(records: FitMessage[], speeds: Array<number | undefined>) {
       lon: round(point.lon, 6),
       altitudeM: finite(record, "enhancedAltitude", "altitude"),
       distanceM: finite(record, "distance"),
-      speedMps: speeds[index],
+      speedMps: trends[index].speedMps,
       heartRateBpm: finite(record, "heartRate"),
       powerW: finite(record, "power"),
       cadenceRpm: cadence(record),
-      gradePct: finite(record, "grade"),
+      gradePct: trends[index].gradePercent ?? trends[index].slope,
       timestampMs: timestampMs(record),
-    }),
-  );
+    }));
   const altitudes = route3d
     .map((point) => point.altitudeM)
     .filter((value): value is number => value !== undefined);
@@ -277,11 +405,41 @@ function buildRoute(records: FitMessage[], speeds: Array<number | undefined>) {
   };
 }
 
-export function buildFitVisualization(records: FitMessage[]): FitVisualization {
-  const speeds = recordSpeeds(records);
-  const route = buildRoute(records, speeds);
+export function buildFitVisualization(
+  records: FitMessage[],
+  events: FitMessage[] = [],
+): FitVisualization {
+  const breaks = timerBreaks(records, events);
+  const speeds = recordSpeeds(records, breaks);
+  const trends = buildTrends(records, speeds, breaks);
+  const route = buildRoute(records, trends);
   return {
     ...route,
-    trends: buildTrends(records, speeds),
+    trends: sampleTrends(trends, MAX_TREND_POINTS),
   };
+}
+
+// Resample from the original Records, never from a previous viewport.
+// Resolve timers, neighbouring speeds and the distance origin before clipping.
+export function buildChartWindow(
+  records: FitMessage[],
+  events: FitMessage[],
+  { axis, from, to }: ChartRange,
+) {
+  const low = Math.min(from, to),
+    high = Math.max(from, to);
+  const breaks = timerBreaks(records, events);
+  const points = buildTrends(
+    records,
+    recordSpeeds(records, breaks),
+    breaks,
+  ).filter((point) => {
+    const x = axisValue(point, axis);
+    return x != null && x >= low && x <= high;
+  });
+  for (let i = 1; i < points.length; i++) {
+    if (points[i].index !== points[i - 1].index + 1)
+      points[i].breakBefore = true;
+  }
+  return sampleTrends(points, 4096);
 }

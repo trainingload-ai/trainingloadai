@@ -171,16 +171,6 @@ export default async function AiCoachSportPage({
         <TopographicContourBackdrop />
         <div className={cn(styles.shell, styles.heroGrid)}>
           <div>
-            <nav aria-label={labels.breadcrumbAria} className={styles.breadcrumb}>
-              <Link href={withLocalePath(lang, "/")}>{labels.home}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href={withLocalePath(lang, "/ai-coach")}>
-                {labels.aiCoach}
-              </Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{page.sport}</span>
-            </nav>
-
             <h1 className={styles.heroTitle}>{page.title}</h1>
             <p className={styles.heroSubtitle}>{page.subtitle}</p>
 

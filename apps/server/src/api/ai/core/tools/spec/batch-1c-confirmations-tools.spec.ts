@@ -225,7 +225,7 @@ describe('Batch 1C server confirmations, tools, units, events, and concurrency g
 
   it('Spec:S03: historical fitness metric proposal queries target-date manual/effective snapshot instead of later date latest value', async () => {
     const findFirst = jest
-      .fn()
+      .fn<() => Promise<{ id?: string; value: number; value2: number | null }>>()
       // First query: exact target date manual row (2026-12-10 = 220W)
       .mockResolvedValueOnce({ id: 'row-dec10', value: 220, value2: null })
       // Second query: effective on target date

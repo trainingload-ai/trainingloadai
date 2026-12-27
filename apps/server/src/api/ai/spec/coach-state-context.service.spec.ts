@@ -38,6 +38,7 @@ describe('CoachStateContextService', () => {
     } as never);
     const result = await service.build({
       userId: 'athlete',
+      contextId: null,
       anchorDate: '2026-11-18',
       recentEvents: [],
     });
@@ -75,6 +76,7 @@ describe('CoachStateContextService', () => {
     } as never);
     const state = await service.build({
       userId: 'athlete',
+      contextId: null,
       anchorDate: '2026-11-13',
       recentEvents: [],
     });
@@ -89,6 +91,7 @@ describe('CoachStateContextService', () => {
       memorySemanticRevision: null,
       decisionId: null,
       expiresAt: expiresAt.toISOString(),
+      safetyFlags: [],
     });
   });
 

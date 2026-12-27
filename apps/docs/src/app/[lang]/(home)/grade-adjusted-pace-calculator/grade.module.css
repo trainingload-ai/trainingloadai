@@ -42,3 +42,13 @@
 .scroll th[rowspan] {
   background: var(--surface);
 }
+
+@media (max-width: 639px), (pointer: coarse) {
+  .board :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .board :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"]), select, textarea) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
+}

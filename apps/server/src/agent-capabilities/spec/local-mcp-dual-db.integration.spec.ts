@@ -261,12 +261,28 @@ async function runLocalMcpEndToEndSuite(args: {
       data: [{ userId, category: 'UNIT_SYSTEM', value: 'METRIC' }],
     });
 
+    const utcDateOffset = (days: number) => {
+      const date = new Date(
+        Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth(),
+          now.getUTCDate() + days,
+        ),
+      );
+      return { date, iso: date.toISOString().slice(0, 10) };
+    };
+    const planStart = utcDateOffset(-6);
+    const reviewThrough = utcDateOffset(0);
+    const ownWorkoutDate = utcDateOffset(2);
+    const thirdPartyWorkoutDate = utcDateOffset(3);
+    const futureAddWorkoutDate = utcDateOffset(4);
+
     const plan = await prisma.plan.create({
       data: {
         userId,
         title: 'Local Marathon Plan',
         status: 'ACTIVE',
-        startDate: new Date('2026-12-14T00:00:00Z'),
+        startDate: planStart.date,
       },
     });
     const ownWorkout = await prisma.planWorkout.create({
@@ -274,7 +290,7 @@ async function runLocalMcpEndToEndSuite(args: {
         userId,
         planId: plan.id,
         dayOffset: 8,
-        scheduledDate: new Date('2026-12-22T00:00:00Z'),
+        scheduledDate: ownWorkoutDate.date,
         sportType: 'RUN',
         name: 'TrainingLoad Coach Tempo',
         text: 'work 20m hr z2',
@@ -300,7 +316,7 @@ async function runLocalMcpEndToEndSuite(args: {
         userId,
         planId: plan.id,
         dayOffset: 9,
-        scheduledDate: new Date('2026-12-23T00:00:00Z'),
+        scheduledDate: thirdPartyWorkoutDate.date,
         sportType: 'RUN',
         name: 'Intervals Synced Run',
         text: 'work 30m hr z2',
@@ -369,7 +385,9 @@ async function runLocalMcpEndToEndSuite(args: {
     const storedRow = await prisma.mcpAccessToken.findUnique({
       where: { id: fullNeverExpirePat.accessToken.id },
     });
-    expect(storedRow?.tokenHash).toBe(tokens.hashToken(fullNeverExpirePat.token));
+    expect(storedRow?.tokenHash).toBe(
+      tokens.hashToken(fullNeverExpirePat.token),
+    );
     expect(storedRow?.tokenHash).not.toBe(fullNeverExpirePat.token);
     expect(storedRow?.expiresAt).toBeNull();
 
@@ -474,7 +492,9 @@ async function runLocalMcpEndToEndSuite(args: {
       method: 'tools/call',
       params: {
         name: 'review_training',
-        arguments: { period: { from: '2026-12-14', through: '2026-12-20' } },
+        arguments: {
+          period: { from: planStart.iso, through: reviewThrough.iso },
+        },
       },
     });
     expect(reviewCall.status).toBe(200);
@@ -558,7 +578,7 @@ async function runLocalMcpEndToEndSuite(args: {
             {
               type: 'add',
               clientWorkoutKey: 'ai-easy-1',
-              toDate: '2026-12-24',
+              toDate: futureAddWorkoutDate.iso,
               workout: {
                 name: 'AI Easy Aerobic Run',
                 sportType: 'RUN',
@@ -588,7 +608,7 @@ async function runLocalMcpEndToEndSuite(args: {
             {
               type: 'add',
               clientWorkoutKey: 'ai-easy-1',
-              toDate: '2026-12-24',
+              toDate: futureAddWorkoutDate.iso,
               workout: {
                 name: 'AI Easy Aerobic Run',
                 sportType: 'RUN',
@@ -654,7 +674,8 @@ async function runLocalMcpEndToEndSuite(args: {
           name: 'apply_calendar_change',
           arguments: {
             requestKey: `cal-blocked-${idx}-${randomUUID()}`,
-            previewDigest: blockedPreview.json.result.structuredContent.baseline,
+            previewDigest:
+              blockedPreview.json.result.structuredContent.baseline,
             edits: [
               {
                 type: 'delete',
@@ -702,33 +723,35 @@ describe('Local MCP Dual-DB Integration (PGlite + PostgreSQL)', () => {
   pgliteIt(
     'runs complete local MCP flow end-to-end on real PGlite (CORE_MIGRATION_DIALECT=pglite)',
     async () => {
-    const pglite = await startPGliteChildServer();
-    try {
-      const databaseUrl = pglite.databaseUrl;
-      execFileSync(
-        'pnpm',
-        [
-          '--dir',
-          'packages/prisma',
-          'exec',
-          'node',
-          'core/runner/core-migration-runner.mjs',
-        ],
-        {
-          cwd: repoRoot,
-          env: {
-            ...process.env,
-            DATABASE_URL: databaseUrl,
-            CORE_MIGRATION_DIALECT: 'pglite',
+      const pglite = await startPGliteChildServer();
+      try {
+        const databaseUrl = pglite.databaseUrl;
+        execFileSync(
+          'pnpm',
+          [
+            '--dir',
+            'packages/prisma',
+            'exec',
+            'node',
+            'core/runner/core-migration-runner.mjs',
+          ],
+          {
+            cwd: repoRoot,
+            env: {
+              ...process.env,
+              DATABASE_URL: databaseUrl,
+              CORE_MIGRATION_DIALECT: 'pglite',
+            },
+            stdio: 'pipe',
           },
-          stdio: 'pipe',
-        },
-      );
-      await runLocalMcpEndToEndSuite({ dialect: 'pglite', databaseUrl });
-    } finally {
-      await pglite.stop();
-    }
-  }, 60_000);
+        );
+        await runLocalMcpEndToEndSuite({ dialect: 'pglite', databaseUrl });
+      } finally {
+        await pglite.stop();
+      }
+    },
+    60_000,
+  );
 
   const pgUrl = process.env.LOCAL_MCP_TEST_DATABASE_URL?.trim();
   const pgIt = pgUrl ? it : it.skip;

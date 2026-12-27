@@ -7,14 +7,19 @@ import { optimizeSeoText } from "@/lib/seo-metadata";
 import { getLactateCopy } from "@/lib/lactate-curve-copy";
 import { JsonLd } from "@/components/JsonLd";
 import { ToolCatalogCard, toolToneStyle } from "@/components/ToolCatalogCard";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   ArrowRight,
   Calculator,
+  Droplets,
   FileChartColumn,
+  FileSpreadsheet,
+  Flame,
   FlaskConical,
   GitMerge,
   Map,
   RefreshCw,
+  Scale,
   Target,
   Trophy,
   Wind,
@@ -129,6 +134,10 @@ export default async function ToolsPage({
   setRequestLocale(lang);
   const lactateCopy = await getLactateCopy(lang);
   const t = await getTranslations({ locale: lang, namespace: "tools.page" });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -147,6 +156,13 @@ export default async function ToolsPage({
     string,
     { bestFor: string; output: string; question: string; docsLabel: string }
   >;
+  const tRunningStandards =
+    lang === "ja"
+      ? await getTranslations({
+          locale: "ja",
+          namespace: "runningStandards",
+        })
+      : null;
   const tFitFileViewer = await getTranslations({
     locale: lang,
     namespace: "fitFileViewer",
@@ -209,6 +225,27 @@ export default async function ToolsPage({
       ? await getTranslations({
           locale: "en",
           namespace: "trackSplitCalculator.hub",
+        })
+      : null;
+  const tCarbLoading =
+    lang === "en" && isEnglishOnlyIndexedPath("/carb-loading-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "carbLoadingCalculator.catalog",
+        })
+      : null;
+  const tRaceWeight =
+    lang === "en" && isEnglishOnlyIndexedPath("/race-weight-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "raceWeightCalculator.catalog",
+        })
+      : null;
+  const tSweatRate =
+    lang === "en" && isEnglishOnlyIndexedPath("/sweat-rate-calculator")
+      ? await getTranslations({
+          locale: "en",
+          namespace: "sweatRateCalculator.catalog",
         })
       : null;
   const tGradePace =
@@ -355,6 +392,60 @@ export default async function ToolsPage({
       docsLabel: toolDetails.runningPaceCalculator.docsLabel,
       featured: false,
     },
+    ...(tRunningStandards
+      ? [
+          {
+            key: "runningTimes5k",
+            title: t("runningTimes5k.title"),
+            description: t("runningTimes5k.description"),
+            href: withLocalePath(lang, "/running-times/5k"),
+            icon: RunIcon,
+            tone: toolTones.running,
+            signal: t("runningTimes5k.signal"),
+            type: ui.training,
+            bestFor: t("runningTimes5k.bestFor"),
+            output: t("runningTimes5k.output"),
+            question: tRunningStandards("distances.5k.calculator.heading"),
+            docsHref: withLocalePath(lang, "/running-times/5k"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+          {
+            key: "runningTimes10k",
+            title: t("runningTimes10k.title"),
+            description: t("runningTimes10k.description"),
+            href: withLocalePath(lang, "/running-times/10k"),
+            icon: RunIcon,
+            tone: toolTones.running,
+            signal: t("runningTimes10k.signal"),
+            type: ui.training,
+            bestFor: t("runningTimes10k.bestFor"),
+            output: t("runningTimes10k.output"),
+            question: tRunningStandards("distances.10k.calculator.heading"),
+            docsHref: withLocalePath(lang, "/running-times/10k"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+          {
+            key: "runningTimesHalfMarathon",
+            title: t("runningTimesHalfMarathon.title"),
+            description: t("runningTimesHalfMarathon.description"),
+            href: withLocalePath(lang, "/running-times/half-marathon"),
+            icon: Trophy,
+            tone: toolTones.running,
+            signal: t("runningTimesHalfMarathon.signal"),
+            type: ui.training,
+            bestFor: t("runningTimesHalfMarathon.bestFor"),
+            output: t("runningTimesHalfMarathon.output"),
+            question: tRunningStandards(
+              "distances.half-marathon.calculator.heading",
+            ),
+            docsHref: withLocalePath(lang, "/running-times/half-marathon"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+        ]
+      : []),
     ...(band
       ? [
           {
@@ -603,6 +694,66 @@ export default async function ToolsPage({
           },
         ]
       : []),
+    ...(tCarbLoading
+      ? [
+          {
+            key: "carbLoadingCalculator",
+            title: tCarbLoading("title"),
+            description: tCarbLoading("description"),
+            href: "/carb-loading-calculator",
+            icon: Flame,
+            tone: toolTones.race,
+            signal: tCarbLoading("signal"),
+            type: ui.training,
+            bestFor: tCarbLoading("bestFor"),
+            output: tCarbLoading("output"),
+            question: tCarbLoading("question"),
+            docsHref: "/blog/what-to-eat-before-running",
+            docsLabel: tCarbLoading("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tRaceWeight
+      ? [
+          {
+            key: "raceWeightCalculator",
+            title: tRaceWeight("title"),
+            description: tRaceWeight("description"),
+            href: "/race-weight-calculator",
+            icon: Scale,
+            tone: toolTones.physiology,
+            signal: tRaceWeight("signal"),
+            type: ui.training,
+            bestFor: tRaceWeight("bestFor"),
+            output: tRaceWeight("output"),
+            question: tRaceWeight("question"),
+            docsHref: "/vdot-calculator",
+            docsLabel: tRaceWeight("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
+    ...(tSweatRate
+      ? [
+          {
+            key: "sweatRateCalculator",
+            title: tSweatRate("title"),
+            description: tSweatRate("description"),
+            href: "/sweat-rate-calculator",
+            icon: Droplets,
+            tone: toolTones.swim,
+            signal: tSweatRate("signal"),
+            type: ui.training,
+            bestFor: tSweatRate("bestFor"),
+            output: tSweatRate("output"),
+            question: tSweatRate("question"),
+            docsHref: "/blog/running-electrolytes",
+            docsLabel: tSweatRate("docsLabel"),
+            featured: false,
+          },
+        ]
+      : []),
     ...(tSwimmingCalorie
       ? [
           {
@@ -808,6 +959,26 @@ export default async function ToolsPage({
       docsLabel: tFitFileViewer("hub.docsLabel"),
       featured: false,
     },
+    ...(lang === "ja"
+      ? [
+          {
+            key: "fitToCsv",
+            title: t("fitToCsv.title"),
+            description: t("fitToCsv.description"),
+            href: withLocalePath(lang, "/fit-to-csv"),
+            icon: FileSpreadsheet,
+            tone: toolTones.files,
+            signal: t("fitToCsv.signal"),
+            type: ui.utility,
+            bestFor: t("fitToCsv.title"),
+            output: t("fitToCsv.output"),
+            question: t("fitToCsv.description"),
+            docsHref: withLocalePath(lang, "/fit-to-csv"),
+            docsLabel: ui.openTool,
+            featured: false,
+          },
+        ]
+      : []),
     ...(lang === "en"
       ? [
           {
@@ -964,43 +1135,36 @@ export default async function ToolsPage({
   ]);
 
   return (
-    <div className="client-demo-radius overflow-x-hidden bg-background text-foreground">
+    <div className="client-demo-radius overflow-x-clip bg-background text-foreground">
       <JsonLd id="tools-structured-data" data={structuredData} />
 
-      <section className="bg-card px-4 pb-12 pt-14 md:px-6 md:pb-16 md:pt-20">
-        <div className="mx-auto max-w-7xl">
-          <header className="mx-auto max-w-3xl text-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full bg-brand"
-              />
-              {ui.badge}
-            </div>
-            <h1 className="font-display mt-5 text-balance text-4xl font-bold leading-[1.04] tracking-[-0.035em] md:text-6xl">
-              {ui.headline}
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground md:text-lg">
-              {ui.subtitle}
-            </p>
-            <div className="mt-7 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-              <Link
-                href={withLocalePath(lang, "/running-pace-calculator")}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-              >
-                {ui.primary}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-              <Link
-                href={withLocalePath(lang, "/docs/metrics/pace/zones")}
-                className="inline-flex h-11 items-center justify-center rounded-control bg-secondary px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-              >
-                {ui.secondary}
-              </Link>
-            </div>
-          </header>
+      <TopographicPageHero
+        badge={ui.badge}
+        title={ui.headline}
+        subtitle={ui.subtitle}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className="mt-6 flex flex-col items-stretch justify-center gap-2 sm:mt-7 sm:flex-row sm:items-center">
+          <Link
+            href={withLocalePath(lang, "/running-pace-calculator")}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/88 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
+          >
+            {ui.primary}
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+          <Link
+            href={withLocalePath(lang, "/docs/metrics/pace/zones")}
+            className="inline-flex min-h-11 items-center justify-center rounded-control bg-secondary px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
+          >
+            {ui.secondary}
+          </Link>
+        </div>
+      </TopographicPageHero>
 
-          <section aria-labelledby="featured-tools-title" className="mt-12">
+      <section className="relative z-10 px-4 pb-12 pt-4 md:px-6 md:pb-16 md:pt-6">
+        <div className="mx-auto max-w-7xl">
+          <section aria-labelledby="featured-tools-title">
             <div className="mb-4 flex items-end justify-between gap-4 px-1 sm:mb-5">
               <div>
                 <h2

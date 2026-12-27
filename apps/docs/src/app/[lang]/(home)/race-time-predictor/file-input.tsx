@@ -7,7 +7,14 @@ import { ToolActionButton } from "@/components/ToolActionButton";
 import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import {
   bestRaceWindow,
   listRaceWindows,
@@ -112,7 +119,7 @@ export function RaceFileInput({
   }
 
   return (
-    <div className={styles.filePanel}>
+    <FieldGroup className="gap-4">
       <ToolFileDropzone
         file={file}
         onFileChange={(next) => {
@@ -133,8 +140,10 @@ export function RaceFileInput({
         </p>
       ) : null}
       {windows.length > 0 ? (
-        <fieldset className={styles.field}>
-          <legend className={styles.fieldLabel}>{t("window")}</legend>
+        <FieldSet className="min-w-0">
+          <FieldLegend variant="label" className="mb-2">
+            {t("window")}
+          </FieldLegend>
           <ToolChoiceGroup
             value={selected}
             onValueChange={(next) => {
@@ -148,34 +157,37 @@ export function RaceFileInput({
               label: t(`windows.${window.key}`),
             }))}
           />
-        </fieldset>
+        </FieldSet>
       ) : null}
       {records.length > 0 ? (
         <details className={styles.disclosure}>
           <summary className={styles.disclosureSummary}>
-            <ChevronDown className={styles.disclosureChevron} aria-hidden="true" />
+            <ChevronDown
+              className={styles.disclosureChevron}
+              aria-hidden="true"
+            />
             <span>{tClient("fileAdjustToggle")}</span>
           </summary>
           <div className={styles.disclosureBody}>
-            <div className={styles.paceGrid}>
-              <div className={styles.field}>
-                <Label htmlFor="race-file-start">{t("start")}</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <Field className="min-w-0 gap-2">
+                <FieldLabel htmlFor="race-file-start">{t("start")}</FieldLabel>
                 <Input
                   id="race-file-start"
                   inputMode="decimal"
                   value={start}
                   onChange={(event) => setStart(event.target.value)}
                 />
-              </div>
-              <div className={styles.field}>
-                <Label htmlFor="race-file-end">{t("end")}</Label>
+              </Field>
+              <Field className="min-w-0 gap-2">
+                <FieldLabel htmlFor="race-file-end">{t("end")}</FieldLabel>
                 <Input
                   id="race-file-end"
                   inputMode="decimal"
                   value={end}
                   onChange={(event) => setEnd(event.target.value)}
                 />
-              </div>
+              </Field>
             </div>
             <ToolActionButton
               intent="primary"
@@ -187,11 +199,7 @@ export function RaceFileInput({
           </div>
         </details>
       ) : null}
-      {error ? (
-        <p role="alert" className={styles.alert}>
-          {error}
-        </p>
-      ) : null}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </FieldGroup>
   );
 }

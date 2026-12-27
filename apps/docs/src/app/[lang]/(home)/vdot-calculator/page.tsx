@@ -1,6 +1,6 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
-import { ProductPreview } from "@/components/calculators/product-preview";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
@@ -42,13 +42,6 @@ const PACE_GUIDES = [
   "interval",
   "repetition",
 ] as const;
-
-function readProof(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (item): item is string => typeof item === "string" && item.length > 0,
-  );
-}
 
 function readExamples(raw: unknown): ExampleRow[] {
   if (!Array.isArray(raw)) return [];
@@ -156,6 +149,10 @@ export default async function VdotCalculatorPage({
     locale: lang,
     namespace: "vdotCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tLd = await getTranslations({
     locale: lang,
     namespace: "vdotCalculator.jsonLd",
@@ -256,64 +253,73 @@ export default async function VdotCalculatorPage({
     namespace: "commonLinks",
   });
   const methods = (
-    <Section
-      id="method"
-      title={tPage("method.title")}
-      description={tPage("method.description")}
-    >
-      <p className={styles.formula}>{tPage("method.formula")}</p>
-      <h3 className={styles.examplesTitle}>{tPage("method.examplesTitle")}</h3>
-      <ScrollableRegion
-        label={tPage("method.examplesTitle")}
-        className={styles.tableWrap}
+    <>
+      <nav aria-label={tPage("onThisPage")} className={styles.jumpList}>
+        {jump.map(([href, label]) => (
+          <a key={href} href={href} className={styles.jumpItem}>
+            {label}
+          </a>
+        ))}
+      </nav>
+      <Section
+        id="method"
+        title={tPage("method.title")}
+        description={tPage("method.description")}
       >
-        <table className={styles.table}>
-          <caption className="sr-only">{tPage("method.examplesTitle")}</caption>
-          <thead>
-            <tr>
-              {(["vdot", "fiveK", "threshold", "marathon"] as const).map(
-                (header) => (
-                  <th key={header} scope="col">
-                    {tPage(`method.headers.${header}`)}
-                  </th>
-                ),
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {examples.map((row) => (
-              <tr key={row.vdot}>
-                <th scope="row">{row.vdot}</th>
-                <td className={styles.mono}>{row.fiveK}</td>
-                <td className={styles.mono}>{row.threshold}</td>
-                <td className={styles.mono}>{row.marathon}</td>
+        <p className={styles.formula}>{tPage("method.formula")}</p>
+        <h3 className={styles.examplesTitle}>{tPage("method.examplesTitle")}</h3>
+        <ScrollableRegion
+          label={tPage("method.examplesTitle")}
+          className={styles.tableWrap}
+        >
+          <table className={styles.table}>
+            <caption className="sr-only">{tPage("method.examplesTitle")}</caption>
+            <thead>
+              <tr>
+                {(["vdot", "fiveK", "threshold", "marathon"] as const).map(
+                  (header) => (
+                    <th key={header} scope="col">
+                      {tPage(`method.headers.${header}`)}
+                    </th>
+                  ),
+                )}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollableRegion>
-      <p className={styles.note}>{tPage("method.examplesNote")}</p>
-      <p className={styles.note}>{tPage("method.assumptions")}</p>
-      <p className={styles.note}>{tPage("method.limits")}</p>
-      <p className={styles.sourceNote}>
-        {tPage("method.source")}{" "}
-        <a
-          href="https://vdoto2.com/calculator"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {tPage("method.officialLink")}
-        </a>
-        {" · "}
-        <a
-          href="https://us.humankinetics.com/products/daniels-running-formula-4th-edition-pdf-with-web-resource"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {tPage("method.danielsLink")}
-        </a>
-      </p>
-    </Section>
+            </thead>
+            <tbody>
+              {examples.map((row) => (
+                <tr key={row.vdot}>
+                  <th scope="row">{row.vdot}</th>
+                  <td className={styles.mono}>{row.fiveK}</td>
+                  <td className={styles.mono}>{row.threshold}</td>
+                  <td className={styles.mono}>{row.marathon}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollableRegion>
+        <p className={styles.note}>{tPage("method.examplesNote")}</p>
+        <p className={styles.note}>{tPage("method.assumptions")}</p>
+        <p className={styles.note}>{tPage("method.limits")}</p>
+        <p className={styles.sourceNote}>
+          {tPage("method.source")}{" "}
+          <a
+            href="https://vdoto2.com/calculator"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {tPage("method.officialLink")}
+          </a>
+          {" · "}
+          <a
+            href="https://us.humankinetics.com/products/daniels-running-formula-4th-edition-pdf-with-web-resource"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {tPage("method.danielsLink")}
+          </a>
+        </p>
+      </Section>
+    </>
   );
 
   return (
@@ -322,42 +328,19 @@ export default async function VdotCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className={styles.shell}>
+      <TopographicPageHero
+        badge={tPage("kicker")}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+      <div className={`${styles.shell} ${styles.toolShell}`}>
         <div className={styles.stack}>
           <VdotCalculatorClient
             key={JSON.stringify(initialInputs)}
             initialInputs={initialInputs}
             methods={methods}
-            hero={
-              <div>
-                <p className={styles.kicker}>{tPage("kicker")}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <ProductPreview
-                  lang={lang}
-                  title={tPage("heroProduct.title")}
-                  body={tPage("heroProduct.body")}
-                  cta={tPage("heroProduct.cta")}
-                  href={`${prefix}/daniels-running-formula`}
-                />
-
-                <nav
-                  aria-label={tPage("onThisPage")}
-                  className={styles.jumpList}
-                >
-                  {jump.map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
           />
         </div>
       </div>
@@ -390,6 +373,18 @@ export default async function VdotCalculatorPage({
               ))}
             </div>
             <p className={styles.note}>{tPage("trainingPaces.note")}</p>
+            <p className={styles.inlineLinks}>
+              <TrackedLink
+                href={`${prefix}/daniels-running-formula`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/daniels-running-formula`,
+                  location: "calculator_hero",
+                }}
+              >
+                {tPage("heroProduct.cta")} <span aria-hidden="true">→</span>
+              </TrackedLink>
+            </p>
           </Section>
 
           <Section id="vdot-vs-vo2" title={tPage("vdotVsVo2.title")}>

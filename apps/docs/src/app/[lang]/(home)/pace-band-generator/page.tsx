@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import messages from "@trainingloadai/messages/docs/en.json";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolRelatedLinks } from "@/components/ToolPageLayout";
 import {
   absoluteAlternatesForPath,
@@ -121,23 +120,14 @@ export default async function Page({ params }: Props) {
   return (
     <div className={styles.page}>
       <JsonLd data={graph} />
-      <header className={styles.header}>
-        <nav aria-label={copy.breadcrumb}>
-          <Link href="/">{copy.home}</Link>
-          <span aria-hidden>/</span>
-          <Link href="/tools">{copy.tools}</Link>
-          <span aria-hidden>/</span>
-          {copy.name}
-        </nav>
-        <h1>{copy.h1}</h1>
-        <ToolIntroToggle
-          align="center"
-          expandLabel={messages.toolIntro.expand}
-          collapseLabel={messages.toolIntro.collapse}
-        >
-          {copy.intro}
-        </ToolIntroToggle>
-      </header>
+      <TopographicPageHero
+        bleed
+        badge={copy.tools}
+        title={copy.h1}
+        subtitle={copy.intro}
+        expandLabel={messages.toolIntro.expand}
+        collapseLabel={messages.toolIntro.collapse}
+      />
       <PaceBandGenerator copy={copy.tool} />
       <section className={styles.explanation}>
         <div>

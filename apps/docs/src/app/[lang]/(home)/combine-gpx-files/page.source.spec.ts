@@ -103,8 +103,8 @@ describe("/combine-gpx-files SEO, i18n messages, schema, OG asset, and link cont
       "utf8",
     );
 
-    const h1Matches = pageSource.match(/<h1\b/g) ?? [];
-    expect(h1Matches).toHaveLength(1);
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain('namespace: "combineGpxFiles"');
     expect(pageSource).not.toContain(combineCopy.metadata.title);
     expect(pageSource).not.toContain(combineCopy.page.faq[0].question);

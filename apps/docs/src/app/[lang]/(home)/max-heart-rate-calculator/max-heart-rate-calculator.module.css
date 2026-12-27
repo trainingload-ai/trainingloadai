@@ -32,9 +32,13 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
+}
+
+.heroSolo {
+  width: min(100%, 48rem);
   margin-inline: auto;
-  padding: clamp(2.75rem, 5vw, 4.5rem) 1.25rem 4.5rem;
+  min-width: 0;
 }
 
 .stack {
@@ -63,30 +67,6 @@
   text-transform: uppercase;
 }
 
-.heroTitle {
-  max-width: 14ch;
-  margin-top: 0.85rem;
-  font-size: clamp(2.65rem, 5.4vw, 4.25rem);
-  font-weight: 700;
-  letter-spacing: -0.04em !important;
-  line-height: 1.02;
-  text-wrap: balance;
-  font-family: var(--tl-font-display);
-}
-
-.heroTitle::after {
-  display: none;
-}
-
-.heroSubtitle {
-  max-width: 36rem;
-  margin-top: 1.15rem;
-  color: var(--hr-muted);
-  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
-  font-weight: 450;
-  line-height: 1.65;
-}
-
 .proofList {
   display: flex;
   flex-wrap: wrap;
@@ -100,15 +80,20 @@
 }
 
 .jumpList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-top: 1.35rem;
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
+  margin-top: var(--tl-space-five);
 }
 
-.jumpItem,
+.jumpItem {
+  composes: jumpLink from "../../../../components/calculators/tool-jump-nav.module.css";
+  color: var(--hr-muted);
+}
+
 .inlineLink,
 .relatedLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.5rem;
   color: var(--hr-muted);
   font-size: 0.84rem;
   font-weight: 550;
@@ -131,10 +116,7 @@
 }
 
 .board {
-  border: 0;
-  border-radius: var(--hr-radius);
-  background: var(--secondary);
-  padding: clamp(1.15rem, 2vw, 1.6rem);
+  composes: board from "../../../../components/calculators/tool-workspace.module.css";
   scroll-margin-top: 6.5rem;
 }
 
@@ -192,18 +174,18 @@
 .input,
 .select {
   width: 100%;
-  height: 2.5rem;
-  border: 1px solid var(--hr-line-strong);
-  border-radius: var(--tl-radius-control-lg);
-  background: var(--hr-surface);
-  color: var(--hr-ink);
-  padding: 0 0.75rem;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0 var(--tl-space-three);
   font-size: 0.95rem;
 }
 
 .input[aria-invalid="true"],
 .select[aria-invalid="true"] {
-  border-color: var(--hr-danger);
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
 }
 
 .hint,
@@ -236,134 +218,62 @@
 }
 
 .poster {
-  composes: theme from "../../../../components/tool-scorecard.module.css";
-  position: relative;
-  width: 100%;
-  max-width: 800px;
+  composes: surface from "../../../../components/tool-scorecard.module.css";
   scroll-margin-top: 6.5rem;
-  border: 0;
-  border-radius: var(--tl-radius-surface);
-  background: var(--score-bg, var(--card));
-  color: var(--score-paper);
-  box-shadow: none;
 }
 
 .posterSheet {
-  background-image:
-    linear-gradient(var(--score-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--score-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-.posterBrand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3rem;
-  border-bottom: 2px solid var(--score-line-strong, var(--border));
-  background: var(--score-bg, var(--card));
-  padding: 0.5rem 1.2rem;
-  gap: 1rem;
-}
-
-.posterHeading {
-  composes: title from "../../../../components/tool-scorecard.module.css";
-}
-
-.posterMark {
-  color: var(--score-paper);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background-image: none;
 }
 
 .posterMain {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 1.5rem;
-  padding: 2.1rem 1.8rem 1.6rem;
+  composes: heroSplit from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterEyebrow {
-  color: var(--score-muted, var(--muted-foreground));
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
+  composes: eyebrow from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterWatts {
-  display: flex;
-  align-items: baseline;
-  gap: 0.065em;
-  margin: 0.35rem 0 0;
-  color: var(--score-green);
-  font-size: clamp(5.4rem, 12vw, 8.6rem);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.065em;
-  line-height: 0.92;
-}
-
-.posterWatts[data-wide="true"] {
-  font-size: clamp(4.2rem, 10vw, 6.7rem);
+  composes: primaryMetric from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterNumber {
-  padding-right: 0.04em;
-  font-style: italic;
-  font-synthesis: style;
+  padding-right: 0;
+  font-style: normal;
 }
 
 .posterUnit {
-  font-size: 0.22em;
-  font-style: italic;
-  font-weight: 850;
+  composes: primaryUnit from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterProtocol {
-  margin-top: 0.9rem;
-  color: var(--score-muted, var(--muted-foreground));
-  font-size: 0.92rem;
-  font-weight: 650;
-  line-height: 1.45;
+  composes: protocolNote from "../../../../components/tool-scorecard.module.css";
 }
 
 .posterHint {
-  margin-top: 0.35rem;
-  color: var(--score-muted, var(--muted-foreground));
-  font-size: 0.8rem;
+  margin-top: var(--tl-space-one);
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
   line-height: 1.45;
 }
 
 .posterHint a {
-  color: var(--score-green);
+  color: var(--brand-text);
   text-underline-offset: 2px;
 }
 
 .pride {
-  min-width: 0;
-  border-left: 1px solid var(--score-line, var(--border));
-  padding: 0.2rem 0 0.2rem 1.35rem;
+  composes: subcard from "../../../../components/tool-scorecard.module.css";
 }
 
 .prideValue {
-  margin-top: 0.45rem;
-  color: var(--score-yellow);
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  composes: subValue from "../../../../components/tool-scorecard.module.css";
+  margin-top: var(--tl-space-one);
 }
 
 .posterZones {
-  border-top: 2px solid var(--score-line-strong, var(--border));
-  padding: 1.1rem 1.5rem 1rem;
-  background: var(--score-panel, var(--secondary));
+  composes: zonesBand from "../../../../components/tool-scorecard.module.css";
 }
 
 .zoneHeading {
@@ -371,7 +281,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--tl-font-ui);
 }
 
 .zoneHeading h3 {
@@ -604,7 +514,14 @@
 
 .formulaCard,
 .zoneCard {
-  padding: 1rem 1.05rem;
+  padding: var(--tl-space-five);
+}
+
+@media (max-width: 600px) {
+  .formulaCard,
+  .zoneCard {
+    padding: var(--tl-space-card);
+  }
 }
 
 .equation {
@@ -698,9 +615,9 @@
 .sourceRow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: var(--tl-space-three);
   margin: 0;
-  padding: 0 1.5rem 1rem;
+  padding: 0 var(--tl-space-five) var(--tl-space-four);
   list-style: none;
 }
 
@@ -733,11 +650,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--tl-space-four);
   border-radius: var(--tl-radius-surface);
   background: var(--hr-accent-foreground);
   color: #f4fff9;
-  padding: 1.25rem 1.3rem;
+  padding: var(--tl-space-card);
+}
+
+@media (min-width: 640px) {
+  .footerCta {
+    padding: var(--tl-space-five);
+  }
 }
 
 .footerCta h2 {
@@ -853,26 +776,6 @@
 }
 
 @media (max-width: 680px) {
-  .posterMain {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    padding: 1.7rem 1rem 1.2rem;
-  }
-
-  .pride {
-    border-top: 1px solid var(--score-line, var(--border));
-    border-left: 0;
-    padding: 0.8rem 0 0;
-  }
-
-  .posterWatts {
-    font-size: clamp(4.4rem, 22vw, 6rem);
-  }
-
-  .posterWatts[data-wide="true"] {
-    font-size: clamp(3.4rem, 18vw, 5rem);
-  }
-
   .zoneStrip {
     grid-template-columns: 1fr;
   }
@@ -904,10 +807,6 @@
   .sourceRow {
     grid-template-columns: 1fr;
   }
-
-  .heroTitle {
-    font-size: 2.5rem;
-  }
 }
 
 @media (max-width: 420px) {
@@ -929,10 +828,6 @@
     grid-row: 2;
     justify-self: end;
     text-align: right;
-  }
-
-  .shell {
-    padding-inline: 0.9rem;
   }
 }
 
@@ -997,9 +892,6 @@
 }
 
 /* Shared calculator rhythm; product previews and promotion use shared components. */
-.shell {
-  padding-top: clamp(2rem, 4vw, 3.5rem);
-}
 .hero {
   display: grid;
   gap: 2rem 2.5rem;
@@ -1008,11 +900,6 @@
 .hero > *,
 .board {
   min-width: 0;
-}
-.heroSubtitle {
-  font-size: 1.05rem;
-  font-weight: 550;
-  line-height: 1.75;
 }
 .sectionBody,
 .note {
@@ -1051,11 +938,6 @@
 @media (max-width: 560px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .board {
-    padding: 1.15rem;
-    border: 0;
-    background: var(--secondary);
   }
   .board :global([data-slot="input"]) {
     font-size: 1rem;

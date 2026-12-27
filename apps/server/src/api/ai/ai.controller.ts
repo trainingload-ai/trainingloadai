@@ -1,4 +1,3 @@
-
 import { PlanStartService } from '../plan/application/plan-start.service';
 import { PlanStartAssessmentService } from './plan-start-assessment.service';
 import { TodaySuggestionGuidanceService } from './today-suggestion/today-suggestion-guidance.service';
@@ -51,11 +50,18 @@ import {
   CoachActionService,
   CoachActionUndoError,
 } from './core/coach-action.service';
-import { normalizeCoachUserMessage, writeCoachSse } from './core/coach-message.util';
-import { resolveSupportedLocale } from '@/utils/locale.util';
+import {
+  normalizeCoachUserMessage,
+  writeCoachSse,
+} from './core/coach-message.util';
+import {
+  resolveSupportedLocale,
+  type SupportedAppLocale,
+} from '@/utils/locale.util';
 import { TodaySuggestionBodyDto } from './dto/today-suggestion.dto';
 import {
   TodaySuggestionInteractionDto,
+  TodaySuggestionOpenDto,
   TodaySuggestionReminderDto,
 } from './dto/today-suggestion-action.dto';
 import type { TodaySuggestionInteractionInput } from '@shared/ai-today-suggestion-contract';
@@ -271,51 +277,24 @@ export class AiController {
     @CurrentUserId() userId: string,
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Body() body: PlanExecutionAdviceBody = {},
+    @Query('lang') langQuery?: string,
+    @Headers('x-lang') xLang?: string,
+    @Headers('accept-language') acceptLanguage?: string,
   ): Promise<PlanExecutionAdviceResult> {
     const allowAi = publicDemo
       ? true
       : await this.aiDataConsent.isGranted(userId);
-    const locale = resolveSupportedLocale(
-      body.locale ?? I18nContext.current()?.lang,
-    );
+    const locale = await this.resolveExplicitOrPreferredLocale({
+      userId,
+      bodyLocale: body.locale,
+      xLang,
+      queryLang: langQuery,
+      acceptLanguage,
+    });
     return this.planExecutionAdvice.generatePlanExecutionAdvice({
       userId,
       locale,
       body,
-      allowAi,
-      allowWithoutConsent: Boolean(publicDemo),
-      publicDemo: Boolean(publicDemo),
-    });
-  }
-
-  @Get('today-suggestion')
-  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
-  async getTodaySuggestion(
-    @CurrentUserId() userId: string,
-    @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
-    @Query('locale') localeQuery?: string,
-    @Query('timezone') timezoneQuery?: string,
-    @Query('cachedOnly') cachedOnlyQuery?: string,
-  ) {
-    const allowAi = publicDemo
-      ? true
-      : await this.aiDataConsent.isGranted(userId);
-    const locale = resolveSupportedLocale(
-      localeQuery ?? I18nContext.current()?.lang,
-    );
-    if (cachedOnlyQuery === '1' || cachedOnlyQuery === 'true') {
-      return this.todaySuggestion.peekCached({
-        userId,
-        locale,
-        timezone: timezoneQuery,
-        allowAi,
-        publicDemo: Boolean(publicDemo),
-      });
-    }
-    return this.todaySuggestion.get({
-      userId,
-      locale,
-      timezone: timezoneQuery,
       allowAi,
       allowWithoutConsent: Boolean(publicDemo),
       publicDemo: Boolean(publicDemo),
@@ -328,21 +307,102 @@ export class AiController {
     @CurrentUserId() userId: string,
     @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
     @Body() body: TodaySuggestionBodyDto = {},
+    @Query('contractVersion') contractVersionQuery?: string,
+    @Query('lang') langQuery?: string,
+    @Headers('x-lang') xLang?: string,
+    @Headers('accept-language') acceptLanguage?: string,
   ) {
     const allowAi = publicDemo
       ? true
       : await this.aiDataConsent.isGranted(userId);
-    const locale = resolveSupportedLocale(
-      body.locale ?? I18nContext.current()?.lang,
-    );
-    return this.todaySuggestion.get({
+    const locale = await this.resolveExplicitOrPreferredLocale({
       userId,
+      bodyLocale: body.locale,
+      xLang,
+      queryLang: langQuery,
+      acceptLanguage,
+    });
+    const contractVersion = this.resolveTodaySuggestionContractVersion(
+      body.contractVersion ?? contractVersionQuery,
+    );
+    const cachedOnly = body?.cachedOnly === true;
+    const response = cachedOnly
+      ? await this.todaySuggestion.peekCached({
+          userId,
+          locale,
+          timezone: body.timezone,
+          allowAi,
+          publicDemo: Boolean(publicDemo),
+        })
+      : await this.todaySuggestion.get({
+          userId,
+          locale,
+          timezone: body.timezone,
+          location: body.location,
+          allowAi,
+          allowWithoutConsent: Boolean(publicDemo),
+          publicDemo: Boolean(publicDemo),
+        });
+    if (contractVersion === 3) {
+      return response;
+    }
+    return this.todaySuggestion.toContractV2(response, {
       locale,
-      timezone: body.timezone,
-      location: body.location,
-      allowAi,
-      allowWithoutConsent: Boolean(publicDemo),
-      publicDemo: Boolean(publicDemo),
+      cached: cachedOnly,
+    });
+  }
+
+  private async resolveExplicitOrPreferredLocale(args: {
+    userId: string;
+    bodyLocale?: string | null;
+    xLang?: string | null;
+    queryLang?: string | null;
+    acceptLanguage?: string | null;
+  }): Promise<SupportedAppLocale> {
+    const explicit =
+      args.bodyLocale?.trim() ||
+      args.xLang?.trim() ||
+      args.queryLang?.trim() ||
+      null;
+    if (explicit) {
+      return resolveSupportedLocale(explicit);
+    }
+    const primaryAcceptLanguage =
+      args.acceptLanguage?.split(',')[0]?.split(';')[0]?.trim() || null;
+    if (typeof this.todaySuggestion?.resolvePreferredLocale === 'function') {
+      return this.todaySuggestion.resolvePreferredLocale(
+        args.userId,
+        primaryAcceptLanguage,
+      );
+    }
+    return primaryAcceptLanguage
+      ? resolveSupportedLocale(primaryAcceptLanguage)
+      : 'en';
+  }
+
+  private resolveTodaySuggestionContractVersion(
+    value?: string | number | null,
+  ): 2 | 3 {
+    return value === 3 || value === '3' ? 3 : 2;
+  }
+
+  @Post('today-suggestion/open')
+  @AllowPublicDemo(PUBLIC_DEMO_CAPABILITIES.AI_PASSIVE_GENERATION)
+  openTodaySuggestion(
+    @CurrentUserId() userId: string,
+    @CurrentPublicDemo() publicDemo: PublicDemoRequestContext | null,
+    @Body() body: TodaySuggestionOpenDto = {},
+  ) {
+    if (publicDemo) {
+      return {
+        ok: true as const,
+        openedGenerationToken: null,
+        openedAt: null,
+      };
+    }
+    return this.todaySuggestionEngagement.markOpened({
+      userId,
+      generationToken: body?.generationToken,
     });
   }
 
@@ -601,7 +661,8 @@ export class AiController {
       startDate: body.startDate,
       revision: body.revision,
       choice: body.choice,
-      previewId: typeof body.previewId === 'string' ? body.previewId : undefined,
+      previewId:
+        typeof body.previewId === 'string' ? body.previewId : undefined,
     });
   }
 
@@ -878,7 +939,13 @@ export class AiController {
         if (command)
           body = { ...body, protocolVersion: 2, runCommand: command };
       }
-      await this.coachTurns.run({ userId, session, body, idempotencyKey, sink });
+      await this.coachTurns.run({
+        userId,
+        session,
+        body,
+        idempotencyKey,
+        sink,
+      });
     } catch (err) {
       const safeMessage =
         err instanceof BusinessException

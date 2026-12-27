@@ -18,12 +18,18 @@ export function CalculatorPromo({
   namespace,
   variant = "load",
   appHref,
+  destination = "app_home",
+  suppressToolViewed = false,
+  ctaSource,
 }: {
   lang: string;
   toolId?: ProductAnalyticsToolId;
   appHref?: string;
+  destination?: "app_home" | "plan_create";
   namespace: string;
   variant?: "load" | "recording" | "plan" | "fitness";
+  suppressToolViewed?: boolean;
+  ctaSource?: string;
 }) {
   const t = useTranslations(namespace);
   const common = useTranslations("calculatorProduct");
@@ -35,7 +41,7 @@ export function CalculatorPromo({
           locale: lang,
           toolId,
           ctaPlacement: "tool_footer",
-          destination: "app_home",
+          destination,
         })
       : `https://app.trainingload.ai/${lang}/calendar`);
   const phoneSrc =
@@ -53,8 +59,10 @@ export function CalculatorPromo({
   );
   const steps = t.raw("steps") as { title: string; body: string }[];
   useEffect(() => {
-    if (toolId) trackToolEvent("tool_viewed", toolId, { lang });
-  }, [lang, toolId]);
+    if (toolId && !suppressToolViewed) {
+      trackToolEvent("tool_viewed", toolId, { lang });
+    }
+  }, [lang, suppressToolViewed, toolId]);
   return (
     <section
       id="app"
@@ -113,8 +121,15 @@ export function CalculatorPromo({
                 toolId &&
                 trackToolEvent("tool_app_cta_clicked", toolId, {
                   cta_placement: "tool_footer",
-                  destination: "app_home",
+                  destination,
                   lang,
+                  ...(ctaSource
+                    ? {
+                        action: ctaSource,
+                        cta_source: ctaSource,
+                        locale: lang,
+                      }
+                    : {}),
                 })
               }
             >

@@ -1,4 +1,10 @@
-import { IsIn, IsISO8601, IsOptional, IsString } from 'class-validator';
+import {
+  IsIn,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import {
   TODAY_SUGGESTION_FEEDBACK_VALUES,
   TODAY_SUGGESTION_INTENT_TYPES,
@@ -25,4 +31,11 @@ export class TodaySuggestionReminderDto {
   @IsString()
   @IsISO8601()
   remindAt!: string;
+}
+
+export class TodaySuggestionOpenDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  generationToken?: string;
 }

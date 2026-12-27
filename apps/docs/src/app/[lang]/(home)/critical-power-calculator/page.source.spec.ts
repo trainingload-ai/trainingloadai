@@ -27,7 +27,8 @@ describe("critical power calculator page source", () => {
     expect(client).not.toContain("Pmax");
     expect(css).toContain("--cp-accent: var(--brand)");
     expect(css).toContain("--cp-canvas: var(--background)");
-    expect(css).toContain("font-style: italic");
+    expect(css).toContain("font-style: normal");
+    expect(css).not.toContain("font-style: italic");
     expect(page).toContain('tPage("title")');
     expect(page).toContain("sections.methods.details");
     expect(page).toContain("<CpAppPromo");

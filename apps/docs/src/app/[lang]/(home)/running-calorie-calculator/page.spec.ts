@@ -159,7 +159,8 @@ describe("/running-calorie-calculator SEO, i18n, asset, and link-guard contract"
         /if \(!isLocaleAllowedForPath\(lang, RUNNING_CALORIE_PATH\)\) notFound\(\)/g,
       )?.length,
     ).toBe(2);
-    expect(pageSource.match(/<h1\b/g)?.length).toBe(1);
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain("getTranslations");
     expect(pageSource).toContain("<JsonLd");
     expect(pageSource).toContain("webPageSchema");

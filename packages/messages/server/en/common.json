@@ -275,6 +275,7 @@
     "calendar_plan_changed": "The published schedule changed after this draft was reviewed. Discard this draft or ask the coach to re-adjust against the latest schedule.",
     "calendar_course_changed": "A workout in the schedule changed. Refresh the calendar before editing.",
     "calendar_draft_operation_in_progress": "Another calendar operation is still running. Wait for it to finish and try again.",
+    "calendar_concurrent_conflict": "Your calendar was updated in the background. Please try confirming again.",
     "ai_operation_access_required": "AI is not available. Check the instance configuration or your account access.",
     "ai_operation_in_progress": "Another AI action is already running. Wait for it to finish and try again.",
     "ai_operation_completion_pending": "The previous AI operation is still finishing. Please try again shortly.",

@@ -1249,6 +1249,7 @@
     "company": "Company",
     "contact": "Contact",
     "privacyPolicy": "Privacy Policy",
+    "trustAndSecurity": "Trust & Security",
     "termsAndConditions": "Terms and Conditions",
     "support": "Support",
     "copyright": "© {year} Trainingload.ai. All rights reserved.",
@@ -13879,7 +13880,7 @@
         "Local 3D route with emphasized elevation",
         "Switchable Record metric charts",
         "File, activity, workout, course, and message inspection",
-        "CSV and JSON export"
+        "Export JSON, CSV and, when supported, TCX and GPX"
       ]
     },
     "hub": {
@@ -13922,7 +13923,7 @@
       "buttons": {
         "inspect": "Inspect file",
         "inspecting": "Reading FIT file…",
-        "reset": "Reset",
+        "reset": "Choose another file",
         "exportJson": "Export JSON",
         "exportCsv": "Export group CSV",
         "loadMore": "Show 100 more",
@@ -13966,7 +13967,7 @@
         "speedUnavailable": "No speed data",
         "speedUniform": "Speed does not vary across the recorded route",
         "chartTitle": "Record data",
-        "chartDescription": "View one Record metric at a time across distance or elapsed time.",
+        "chartDescription": "Select a metric to view",
         "chartUnavailable": "This file does not contain chartable Record data.",
         "metric": "Metric",
         "horizontalAxis": "Horizontal axis",
@@ -14065,7 +14066,7 @@
           },
           {
             "title": "Export what you need",
-            "body": "Download all decoded data as JSON or one message group as CSV. The export is created locally without a network connection."
+            "body": "Export decoded messages as JSON or one message group as CSV. When enough data is available, export a TCX activity or GPX track with a subset of fields."
           }
         ]
       },
@@ -14085,7 +14086,7 @@
         },
         {
           "question": "Is a FIT file reader the same as a FIT file viewer?",
-          "answer": "Yes. Both names describe this local tool: it opens a FIT file in your browser so you can read messages and summaries. It does not convert or upload the file."
+          "answer": "Yes. Both let you open FIT files locally in your browser to read messages and summaries without uploading the file."
         },
         {
           "question": "Which FIT files can this viewer open?",
@@ -14116,6 +14117,30 @@
         "tcxToFit": "TCX to FIT Converter",
         "allTools": "Explore all training tools",
         "fitToCsv": "FIT to CSV Converter"
+      },
+      "viewer": {
+        "parsing": "Decoding FIT data…",
+        "retry": "Retry",
+        "previous": "Still showing the previous file.",
+        "timer": "Timer time",
+        "ascent": "Total ascent",
+        "avgPace": "Average pace",
+        "zoomRange": "Drag to zoom",
+        "resetZoom": "Show full activity",
+        "metricLimit": "Choose up to 3 metrics",
+        "maxElevation": "Max elevation",
+        "details": "File details",
+        "repair": "Check and repair a FIT file",
+        "exportLabel": "Export",
+        "started": "{format} download started",
+        "benefit": "Compare sessions in TrainingLoad.ai to see how your pace and training load change over time.",
+        "openApp": "Open the TrainingLoad.ai app",
+        "close": "Close",
+        "failed": "Could not start the download. Try again.",
+        "choose": "Select a metric to view",
+        "running": "Running",
+        "trail": "Trail running",
+        "cycling": "Cycling"
       }
     }
   },
@@ -16098,8 +16123,8 @@
       "timeline": "Timeline",
       "level": "Level",
       "volume": "Volume",
-      "viewFramework": "View phase framework",
-      "createInApp": "Create plan in app"
+      "viewFramework": "View phase reference",
+      "createInApp": "Build my plan with AI Coach"
     },
     "collection": {
       "title": "Cycling, swim, and triathlon planning hubs",
@@ -16112,7 +16137,7 @@
       "cycling-training-plan": {
         "slug": "cycling-training-plan",
         "sport": "Cycling",
-        "weeks": "12–16 week framework",
+        "weeks": "12–16 week guide",
         "level": "Intermediate rider",
         "weeklyVolume": "3–5 rides/week",
         "metaTitle": "Cycling Training Plan: FTP, TSS, and Confirmable AI",
@@ -16127,22 +16152,22 @@
           "adaptive cycling plan"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "A cycling training plan that follows load, not a frozen PDF.",
-        "subtitle": "Official Trainingload week-by-day templates are running-only today (5K, 10K, half, marathon). This cycling training plan page is a load-based hub: phases, FTP/TSS context, and confirmable AI adjustments—not a fake day-by-day power calendar.",
+        "title": "A cycling training plan tailored to your fitness and week",
+        "subtitle": "Built around your FTP and weekly ride days, then adjusted to what you actually ride—only after you confirm.",
         "honestyTitle": "No official bike week×day template in the product yet",
         "honestyText": "Trainingload publishes official finish/improve/target schedules for running. There is no finish-cycling JSON template to export. Use the 12–16 week base/build/peak/taper framework below as planning language, then create the real calendar in the app so completed rides, CTL/ATL/TSB, and the AI cycling coach can change the next session after you confirm.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "Open the AI cycling coach",
-        "promise": "A useful cycling training plan starts from FTP or power context, weekly ride days, and training load—not a downloaded spreadsheet that cannot see yesterday’s group ride.",
-        "forTitle": "Who this cycling training plan hub is for",
+        "promise": "Start from your target event, current riding ability, and real weekly schedule. When an unplanned hard group ride or busy week hits, your coach adapts the next session with you.",
+        "forTitle": "Who this cycling training plan is for",
         "forItems": [
           "You can already ride 60–90 minutes easy and want a cycling training plan for a gran fondo, century, or general fitness block.",
           "You train about three to five days a week and can protect at least one longer endurance ride.",
           "You want CTL, ATL, and TSB to inform the next ride instead of repeating a static PDF.",
           "You are not currently managing an injury, illness, or medical restriction that changes how you ride."
         ],
-        "phaseTitle": "12–16 week cycling framework",
-        "phaseSubtitle": "These are phase themes, not an official Trainingload workout export. Stretch to 16 weeks if aerobic endurance is thin; compress only if you already ride long and consistent.",
+        "phaseTitle": "12–16 week cycling phase reference",
+        "phaseSubtitle": "Use base, build, peak, and taper as a macro guide while your AI coach shapes each week to your endurance base and schedule.",
         "phaseNote": "Framework only. It does not invent daily watts, TSS targets, or interval counts as a product template.",
         "previewRows": [
           [
@@ -16166,8 +16191,8 @@
             "Cut volume, keep a little neuromuscular work, and arrive with TSB recovering—not empty, and not still building."
           ]
         ],
-        "methodTitle": "How load-based cycling planning works",
-        "methodSubtitle": "Static PDFs assume every week lands as written. Trainingload compares planned rides with completed power, TSS, and CTL/ATL/TSB, then drafts a change you confirm.",
+        "methodTitle": "How your coach keeps the week realistic",
+        "methodSubtitle": "Instead of locking you into one rigid schedule, Trainingload compares planned rides against completed power, TSS, and training load, then drafts targeted adjustments you confirm.",
         "methodSections": [
           [
             "Anchor the week with FTP and TSS",
@@ -16193,12 +16218,12 @@
             [
               "Compare planned vs completed rides first.",
               "Keep the key session when filler intensity is the problem.",
-              "Create the live plan in the app—this hub does not instantiate a template."
+              "Build and update your live cycling calendar in the app, confirming every proposed adjustment."
             ]
           ]
         ],
-        "howToTitle": "How to start a cycling training plan in Trainingload",
-        "howToDescription": "Four steps from this hub into a live calendar. There is no official bike template to click; you create the plan, then let load and the AI coach review it.",
+        "howToTitle": "Start your personalized cycling plan in four steps",
+        "howToDescription": "Open AI Coach with your cycling goal, place your first weeks on your live calendar, and let real rides guide every adjustment.",
         "howToSteps": [
           [
             "Set FTP and ride days",
@@ -16218,8 +16243,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Why this beats a static cycling PDF",
-        "aiSubtitle": "A PDF cycling training plan cannot see Normalized Power from yesterday’s bunch ride. Trainingload keeps the plan, completed work, training load, and a confirmable AI draft in one loop.",
+        "aiTitle": "When real riding changes your week, your plan adjusts with you",
+        "aiSubtitle": "An extra group ride, rising fatigue, or travel shifts what tomorrow should look like. Your coach reads completed work and load, explains the tradeoff, and updates the calendar only after you confirm.",
         "aiSignals": [
           [
             "Unplanned group ride",
@@ -16268,11 +16293,11 @@
           ]
         ],
         "faqTitle": "Cycling training plan FAQ",
-        "faqSubtitle": "Gran fondo, century, FTP, TSS, and how this hub differs from an official running template.",
+        "faqSubtitle": "Gran fondo, century rides, FTP, TSS, and how personalized cycling plans work in the app.",
         "faq": [
           [
             "Is this an official Trainingload cycling training plan template?",
-            "No. Official week×day templates today cover running 5K, 10K, half marathon, and marathon. This page is a cycling training plan hub: phases, load method, and CTAs into the app. It does not export a fake power calendar."
+            "Cycling plans are built dynamically in the Trainingload app around your goal, FTP, and weekly ride days, with confirmable adjustments from completed rides; fixed week×day templates currently cover running 5K through marathon."
           ],
           [
             "How long should a cycling training plan be?",
@@ -16300,17 +16325,17 @@
           ],
           [
             "Where do I create the actual calendar?",
-            "In the Trainingload app. This URL explains the cycling training plan method. Plan creation, the workout editor, and AI confirmation happen in the product."
+            "Inside the Trainingload app. Sign in to create your cycling schedule with the AI coach, refine workouts in the editor, and confirm any proposed updates before they write to your calendar."
           ]
         ],
-        "finalTitle": "Create the live cycling plan. Let load change the next ride.",
-        "finalText": "This hub will not pretend a bike template exists. Open the app, place your rides, and confirm AI adjustments when completed training disagrees with the calendar.",
-        "finalCta": "Create my cycling plan",
+        "finalTitle": "Build your live cycling plan with AI Coach",
+        "finalText": "Share your cycling goal, current ability, and weekly ride days. Get a tailored calendar that evolves with your completed rides—always under your confirmation.",
+        "finalCta": "Start my cycling plan",
         "trustItems": [
-          "Honest: no fake bike template",
-          "CTL / ATL / TSB first",
-          "Confirmable AI changes",
-          "Gran fondo and century ready"
+          "Built around your goal, FTP, and ride days",
+          "Adapts from completed rides and CTL / ATL / TSB",
+          "Every schedule change waits for your confirmation",
+          "Works for gran fondo, century, and fitness blocks"
         ],
         "appIntent": "cycling",
         "cardTitle": "Cycling training plan",
@@ -16334,14 +16359,14 @@
           "multi-sport training load"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "An IRONMAN 70.3 training plan should share load across three sports.",
-        "subtitle": "There is no official Trainingload 70.3 week×day template. This 70.3 training plan hub covers swim/bike/run phases, brick themes, and how CTL/ATL/TSB plus confirmable AI beat a static PDF.",
+        "title": "An IRONMAN 70.3 training plan built around your three sports",
+        "subtitle": "Balances swim, bike, and run around your 70.3 base and weekly hours, proposing load-aware tweaks you confirm.",
         "honestyTitle": "No official 70.3 template JSON in the product",
         "honestyText": "Official Trainingload templates are running-only. A 70.3 training plan in this product is a plan you create: swim, bike, and run sessions on a real calendar, reviewed against completed work and training load. The 12–16 week outline below is a framework, not a product export of invented watts, paces, or TSS.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "See how AI training plans work",
-        "promise": "A 70.3 is 1.9 km swim, 90 km bike, and 21.1 km run. The plan has to budget fatigue across all three—not copy a running half-marathon schedule and hope.",
-        "forTitle": "Who this 70.3 training plan hub is for",
+        "promise": "A 1.9 km swim, 90 km bike, and 21.1 km run share one body. Your coach budgets weekly fatigue across all three sports around your real schedule and recovery.",
+        "forTitle": "Who this 70.3 training plan is for",
         "forItems": [
           "You can already swim, ride, and run separately and want an IRONMAN 70.3 training plan for a first controlled finish.",
           "You can protect about five to eight sessions a week, including one longer bike and one longer run.",
@@ -16349,7 +16374,7 @@
           "This is not a couch-to-70.3 path. If you cannot complete an Olympic-distance weekend yet, build that base first."
         ],
         "phaseTitle": "12–16 week 70.3 framework",
-        "phaseSubtitle": "Use 16 weeks if one sport is clearly weaker. Twelve weeks is only honest if swim, bike, and run already hold together on consecutive days.",
+        "phaseSubtitle": "Use these 12–16 week 70.3 phases as macro guidance. Your coach adapts weekly volume, bricks, and recovery to whichever sport needs more support.",
         "phaseNote": "Framework only. Not an official triathlon template and not a day-by-day TSS prescription.",
         "previewRows": [
           [
@@ -16373,8 +16398,8 @@
             "Cut volume, keep a little race-pace feel, and let TSB recover into the 70.3 start."
           ]
         ],
-        "methodTitle": "How multi-sport load planning works",
-        "methodSubtitle": "Swim, bike, and run all deposit fatigue into the same athlete. CTL/ATL/TSB should read the combined week, not only the bike file.",
+        "methodTitle": "How multi-sport coaching balances all three legs",
+        "methodSubtitle": "Swim, bike, and run all draw from the same recovery budget. Trainingload brings completed sessions and training load into one calendar so your coach can rebalance the week with you.",
         "methodSections": [
           [
             "One load picture, three sports",
@@ -16404,8 +16429,8 @@
             ]
           ]
         ],
-        "howToTitle": "How to start a 70.3 training plan in Trainingload",
-        "howToDescription": "There is no official 70.3 template button. Create a multi-sport plan, then let completed sessions and load drive confirmable adjustments.",
+        "howToTitle": "Start your personalized 70.3 plan in four steps",
+        "howToDescription": "Tell AI Coach your 70.3 target, three-sport background, and weekly availability to build a live multi-sport calendar that adapts as you train.",
         "howToSteps": [
           [
             "Check eligibility",
@@ -16425,8 +16450,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Why a 70.3 PDF fails when one sport overreaches",
-        "aiSubtitle": "Static 70.3 training plans cannot see that the 90 km-pace ride already spent Sunday’s run. Trainingload’s loop is plan → completed work → load → AI draft → your confirmation.",
+        "aiTitle": "When one sport runs heavy, the rest of the week rebalances",
+        "aiSubtitle": "A demanding 90 km ride or dense swim block changes what tomorrow’s run should be. Your coach sees combined load across all three sports and drafts confirmable tweaks.",
         "aiSignals": [
           [
             "Long ride overshoot",
@@ -16525,14 +16550,14 @@
             "For a first 21.1 km, the free half marathon finish schedule is a legitimate run-leg starting point. It is still not a full 70.3 template; bike and swim must live on the same calendar."
           ]
         ],
-        "finalTitle": "Create the 70.3 calendar. Let three sports share one load picture.",
-        "finalText": "This hub stays honest: no invented official 70.3 export. Build swim, bike, and run in the app, then confirm AI changes when completed training disagrees.",
-        "finalCta": "Create my 70.3 plan",
+        "finalTitle": "Build your live 70.3 plan across all three sports",
+        "finalText": "Start with your race date, current swim/bike/run ability, and weekly schedule. Let AI Coach propose smart multi-sport adjustments you confirm before they hit your calendar.",
+        "finalCta": "Start my 70.3 plan",
         "trustItems": [
-          "Honest: no fake 70.3 template",
-          "Swim, bike, and run together",
-          "CTL / ATL / TSB across sports",
-          "Confirmable AI adjustments"
+          "Tailored to your 70.3 goal and weekly hours",
+          "Swim, bike, and run on one shared calendar",
+          "Tracks combined CTL / ATL / TSB across three sports",
+          "Every coaching adjustment waits for your confirmation"
         ],
         "appIntent": "triathlon",
         "cardTitle": "IRONMAN 70.3 training plan",
@@ -16556,14 +16581,14 @@
           "CSS FTP triathlon"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "An olympic triathlon training plan that follows load, not a frozen PDF.",
-        "subtitle": "Official Trainingload week-by-day templates are running-only today. This olympic distance triathlon training plan page is a load-based hub: phases, weekly structure, bricks, CSS/FTP context, and confirmable AI adjustments.",
+        "title": "An olympic triathlon training plan shaped by your week",
+        "subtitle": "Shapes 1.5 km swim, 40 km bike, and 10 km run around your week, proposing confirmable tweaks as life shifts.",
         "honestyTitle": "No official Olympic week×day template in the product yet",
         "honestyText": "Trainingload publishes official finish/improve/target schedules for running. There is no olympic-triathlon JSON template to export. Use the 12–16 week base/build/peak/taper framework below as planning language, then create the real calendar in the app so swims, rides, runs, bricks, CTL/ATL/TSB, and AI review can change the next session after you confirm.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "Open AI training plan",
-        "promise": "A useful olympic triathlon training plan starts from swim CSS, bike FTP, run threshold, weekly hours, and training load—not a downloaded spreadsheet that cannot see yesterday’s brick.",
-        "forTitle": "Who this olympic triathlon training plan hub is for",
+        "promise": "Balance swim technique, bike threshold, 10 km run speed, and timely bike-to-run bricks around your real weekly schedule and combined training load.",
+        "forTitle": "Who this olympic triathlon training plan is for",
         "forItems": [
           "You can already swim, bike, and run back-to-back easy and want an olympic distance triathlon training plan for 1.5 km / 40 km / 10 km.",
           "You can protect about six to ten sessions a week, including one brick in build and peak.",
@@ -16571,7 +16596,7 @@
           "You are not currently managing an injury, illness, or medical restriction that changes how you train three sports."
         ],
         "phaseTitle": "12–16 week Olympic framework",
-        "phaseSubtitle": "These are phase themes, not an official Trainingload workout export. Stretch toward 16 weeks if one sport is thin; compress only if you already train all three consistently.",
+        "phaseSubtitle": "Reference these 12–16 week phases as you build toward Olympic distance. Your coach scales weekly sessions and brick timing to your background and available days.",
         "phaseNote": "Framework only. It does not invent daily CSS splits, watts, or interval counts as a product template.",
         "previewRows": [
           [
@@ -16595,8 +16620,8 @@
             "Cut volume, keep a little neuromuscular and transition practice, and arrive with TSB recovering—not still building."
           ]
         ],
-        "methodTitle": "Weekly structure without a fake calendar",
-        "methodSubtitle": "Static PDFs assume every swim, ride, and run lands as written. Trainingload compares planned work with completed load, then drafts a change you confirm.",
+        "methodTitle": "How your coach coordinates three sports in a real week",
+        "methodSubtitle": "Trainingload combines planned and completed swims, rides, runs, and bricks in one load view so your coach can protect key quality sessions without overloading the week.",
         "methodSections": [
           [
             "Anchor CSS, FTP, and run threshold",
@@ -16626,8 +16651,8 @@
             ]
           ]
         ],
-        "howToTitle": "How to start an olympic triathlon training plan in Trainingload",
-        "howToDescription": "Four steps from this hub into a live calendar. There is no official Olympic template to click; you create the plan, then let load and the AI coach review it.",
+        "howToTitle": "Start your personalized Olympic triathlon plan in four steps",
+        "howToDescription": "Share your target race, three-sport baseline, and weekly hours with AI Coach to generate a live calendar that adjusts as your week unfolds.",
         "howToSteps": [
           [
             "Set CSS, FTP, and run threshold",
@@ -16647,8 +16672,8 @@
           ]
         ],
         "howToTotalTime": "P16W",
-        "aiTitle": "Why this beats a static Olympic PDF",
-        "aiSubtitle": "A PDF olympic distance triathlon training plan cannot see Normalized Power from yesterday’s bunch ride or a heavy brick. Trainingload keeps the plan, completed work, training load, and a confirmable AI draft in one loop.",
+        "aiTitle": "When work or a heavy brick shifts your week, your coach rebalances",
+        "aiSubtitle": "Missing a weekday session or riding harder than planned does not have to derail your block. Your coach proposes a cleaner week and waits for your confirmation.",
         "aiSignals": [
           [
             "Heavy brick on Saturday",
@@ -16743,14 +16768,14 @@
             "Olympic emphasizes a faster 10 km and a shorter bike. 70.3 needs more durability and a half-marathon run. Same load loop; different duration and fueling cost."
           ]
         ],
-        "finalTitle": "Build the Olympic week in the app, not in a spreadsheet.",
-        "finalText": "Create the live olympic triathlon training plan, attach bricks in the workout editor, and confirm AI adjustments when load says the PDF would have been wrong.",
-        "finalCta": "Create plan in app",
+        "finalTitle": "Build your live Olympic triathlon plan with AI Coach",
+        "finalText": "Set your race goal, current swim/bike/run fitness, and weekly days. Keep bricks and threshold sessions aligned with your real load—always confirmed by you.",
+        "finalCta": "Start my Olympic plan",
         "trustItems": [
-          "Not an official day-by-day template",
-          "CSS, FTP, and run threshold as anchors",
-          "Bricks counted as combined load",
-          "AI drafts; you confirm"
+          "Built for 1.5 km / 40 km / 10 km and your schedule",
+          "Connects CSS, FTP, and run threshold in one calendar",
+          "Counts bricks as combined multi-sport load",
+          "Coach drafts changes; you confirm before updating"
         ],
         "appIntent": "triathlon",
         "cardTitle": "Olympic triathlon training plan",
@@ -16774,14 +16799,14 @@
           "pool training plan"
         ],
         "eyebrow": "Planning hub, not a template export",
-        "title": "A swim training plan that follows CSS and load—not a fake spreadsheet.",
-        "subtitle": "Official Trainingload week-by-day templates are running-only today. This swimming training plan page is a load-based hub: aerobic base, technique, CSS sets, and race prep—not a fabricated daily yardage calendar.",
+        "title": "A swim training plan adapted to your CSS and pool days",
+        "subtitle": "Built around your CSS and weekly swim days, proposing confirmable adjustments from completed swims and load.",
         "honestyTitle": "No official swim week×day template in the product yet",
         "honestyText": "Trainingload publishes official finish/improve/target schedules for running. There is no finish-swim JSON template to export. Use the aerobic / technique / CSS / race-prep framework below as planning language, then create the real calendar in the app so completed swims, training load, and a confirmable AI draft can change the next session.",
         "primaryCta": "See the phase framework",
         "secondaryCta": "Open the AI training plan",
-        "promise": "A useful swim training plan starts from CSS, available pool days, and training load—not a downloaded spreadsheet that cannot see yesterday’s CSS set.",
-        "forTitle": "Who this swim training plan hub is for",
+        "promise": "Start from your Critical Swim Speed (CSS), pool schedule, and goal—whether fitness, open water, or a triathlon leg—and adjust cleanly when your week changes.",
+        "forTitle": "Who this swim training plan is for",
         "forItems": [
           "You can already swim 30–45 minutes continuous and want a swimming training plan for fitness, a triathlon swim, or a pool race.",
           "You train about three to five days a week and can protect technique plus one CSS or threshold set.",
@@ -16789,7 +16814,7 @@
           "You are not currently managing an injury, illness, or medical restriction that changes how you swim."
         ],
         "phaseTitle": "Aerobic base, technique, CSS sets, race prep",
-        "phaseSubtitle": "These are phase themes, not an official Trainingload workout export. Stretch the aerobic block if your stroke falls apart at CSS; compress only if you already swim consistently.",
+        "phaseSubtitle": "Use these overlapping aerobic, technique, CSS, and race-prep phases as macro guidance while your coach adapts each week to your actual pool days and stroke consistency.",
         "phaseNote": "Framework only. It does not invent daily yardage, interval counts, or a 12-week spreadsheet as product truth.",
         "previewRows": [
           [
@@ -16813,8 +16838,8 @@
             "Open-water or pace-specific work if you have a race; otherwise keep CSS and aerobic, then taper volume."
           ]
         ],
-        "methodTitle": "How load-aware swim coaching differs",
-        "methodSubtitle": "Static PDFs assume every week lands as written. Trainingload compares planned swims with completed pace, CSS, and training load, then drafts a change you confirm.",
+        "methodTitle": "How load-aware swim coaching adapts each week",
+        "methodSubtitle": "Trainingload pairs your CSS anchor with completed swims and overall training load so your coach can tune threshold sets or technique volume when fatigue or pool access changes.",
         "methodSections": [
           [
             "Anchor the week with CSS",
@@ -16844,8 +16869,8 @@
             ]
           ]
         ],
-        "howToTitle": "How to start a swim training plan in Trainingload",
-        "howToDescription": "Four steps from this hub into a live calendar. There is no official swim template to click; you create the plan, then let load and the AI coach review it.",
+        "howToTitle": "Start your personalized swim plan in four steps",
+        "howToDescription": "Share your swim goal, CSS, and pool availability with AI Coach to build a live swim calendar that evolves with what you actually swim.",
         "howToSteps": [
           [
             "Set CSS and pool days",
@@ -16865,8 +16890,8 @@
           ]
         ],
         "howToTotalTime": "P12W",
-        "aiTitle": "Why this beats a static swimming PDF",
-        "aiSubtitle": "A PDF swimming training plan cannot see that yesterday’s CSS set ran 4 seconds slow per 100. Trainingload keeps the plan, completed work, training load, and a confirmable AI draft in one loop.",
+        "aiTitle": "When pool access or fatigue changes, your swim week adapts cleanly",
+        "aiSubtitle": "Whether a CSS set felt heavy, an extra masters swim showed up, or pool days shrank, your coach drafts a focused adjustment and updates the calendar only when you confirm.",
         "aiSignals": [
           [
             "CSS set much slower than planned",
@@ -16946,14 +16971,14 @@
             "In the app. This page will not export a 12-week yardage sheet. Create the plan, then confirm AI adjustments."
           ]
         ],
-        "finalTitle": "Turn the framework into a live swim plan",
-        "finalText": "Calculate CSS, sketch aerobic / technique / threshold / race-prep weeks, then create the calendar where load and a confirmable AI draft can see what you actually swam.",
-        "finalCta": "Create plan in app",
+        "finalTitle": "Build your live swim plan with AI Coach",
+        "finalText": "Bring your CSS, target event, and available pool days. Let AI Coach shape each week’s swim sessions and propose confirmable updates from your real training.",
+        "finalCta": "Start my swim plan",
         "trustItems": [
-          "No fake 12-week spreadsheet",
-          "CSS calculator included",
-          "Load-aware AI after you confirm",
-          "Works with triathlon weeks"
+          "Tailored to your CSS, goal, and pool days",
+          "Balances aerobic base, technique, and CSS sets",
+          "Reads completed swims and multi-sport load",
+          "Every calendar adjustment waits for your confirmation"
         ],
         "appIntent": "swimming",
         "cardTitle": "Swim training plan",
@@ -29157,6 +29182,11 @@
     },
     "controls": {
       "themeLabel": "Style",
+      "settings": "Map settings",
+      "closeSettings": "Close map settings",
+      "lockView": "Lock view",
+      "unlockView": "Unlock view",
+      "viewLocked": "View locked",
       "viewModeLabel": "Toggle 2D / 3D view",
       "view3d": "3D Oblique",
       "view2d": "2D Top-Down",
@@ -29230,7 +29260,11 @@
       "footerText": "Rendered locally · trainingload.ai",
       "downloadButton": "Download PNG ({width}×{height})",
       "downloadingButton": "Rendering high-res PNG…",
-      "previewAlt": "Live preview of the exported route poster"
+      "previewAlt": "Live preview of the exported route poster",
+      "configureButton": "Configure",
+      "exportButton": "Export",
+      "configSheetTitle": "Poster settings",
+      "doneButton": "Done"
     }
   },
   "gpxToFit": {
@@ -32087,5 +32121,1384 @@
         }
       ]
     }
+  },
+  "carbLoadingCalculator": {
+    "metadata": {
+      "title": "Carb Loading Calculator — Pre-Race Marathon Carbs per Day",
+      "description": "Free carb loading calculator for marathon, half marathon, and triathlon. Get exact daily grams of carbs (8–12 g/kg), meal splits, and low-fiber food ideas.",
+      "keywords": [
+        "carb loading calculator",
+        "marathon carb loading calculator",
+        "how many carbs to eat before a marathon",
+        "2 day vs 3 day carb load",
+        "carb loading grams per kg"
+      ],
+      "openGraph": {
+        "title": "Carb Loading Calculator — Pre-Race Marathon Carbs per Day",
+        "description": "Calculate exact pre-race daily grams of carbs (8–12 g/kg), 6-meal carb splits, glycogen water weight gain, and low-fiber race-week foods.",
+        "imageAlt": "Carb Loading Calculator showing 700 g/day marathon carb target and 6-meal split"
+      }
+    },
+    "og": {
+      "kicker": "RACE FUELING TOOL",
+      "title": [
+        "Carb Loading",
+        "Calculator"
+      ],
+      "description": "Pre-race daily carbs (8–12 g/kg), 6-meal splits & low-fiber foods",
+      "screenTitle": "70 kg · Marathon · 2-Day Standard · 10 g/kg",
+      "metric": "700",
+      "unit": "G CARBS / DAY",
+      "detail": "2,800 kcal · 1,400 g over 2 days · +1.1–1.8 kg glycogen water",
+      "tabs": [
+        "1-DAY RAPID",
+        "2-DAY STANDARD",
+        "3-DAY CLASSIC"
+      ]
+    },
+    "catalog": {
+      "title": "Carb Loading Calculator",
+      "description": "Calculate your exact pre-race daily carbohydrate target (8–12 g/kg/day), 6-meal split, expected glycogen water weight gain, and low-fiber carb food equivalents.",
+      "signal": "CARB LOAD",
+      "bestFor": "Marathon, half marathon, 70.3, Ironman, and ultra athletes planning their final 24–72 hours of race-week fueling",
+      "output": "Daily & protocol carb grams, carb kcal, 6-meal schedule, water gain range, and low-fiber food chart",
+      "question": "How many grams of carbs per day do I need to carb load before my race?",
+      "docsLabel": "Pre-Run Fueling Guide"
+    },
+    "jsonLd": {
+      "description": "Free carb loading calculator for marathon, half marathon, and triathlon athletes. Computes daily carbohydrate grams (7–12 g/kg/day), 6-meal splits, expected glycogen water gain, and low-fiber food equivalents.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Daily and multi-day carbohydrate targets from 7 to 12 g/kg/day",
+        "Race distance presets for half marathon, marathon, 70.3, and Ironman/ultra",
+        "6-meal carbohydrate split that strictly sums to the daily target",
+        "Expected glycogen water weight gain range in kg or lbs",
+        "Low-fiber carb food equivalents with dynamic daily target percentages"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Free Tools",
+        "current": "Carb Loading Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Carb Loading Calculator",
+      "subtitle": "Calculate your exact pre-race daily carbohydrate target based on body weight, race distance, and a 1-, 2-, or 3-day loading protocol.",
+      "explanation": {
+        "title": "How Race-Week Carbohydrate Loading Works",
+        "lead": "Modern sports nutrition replaces old depletion protocols with 24 to 72 hours of high-carbohydrate intake (8–12 g/kg/day) paired with reduced training volume so muscle glycogen stores reach full capacity without GI overload.",
+        "cards": [
+          {
+            "id": "glycogen-capacity",
+            "title": "Why 8–12 g/kg/day",
+            "body": "Endurance muscles store roughly 400–600 g of glycogen when topped up. Eating 8–12 g/kg/day for 1–3 days while tapering maximizes muscle and liver glycogen before races lasting longer than 90 minutes."
+          },
+          {
+            "id": "water-storage",
+            "title": "Water Weight Is a Good Sign",
+            "body": "Each gram of stored muscle glycogen binds roughly 3 grams of water. Seeing the scale rise 1.5–2.5% during carb loading signals successful glycogen supercompensation—not fat gain."
+          },
+          {
+            "id": "gi-comfort",
+            "title": "Low Fiber, Low Fat, Steady Spacing",
+            "body": "Hitting 600–800+ grams of carbs is far easier when you shift from whole grains and heavy fats to white rice, bagels, pasta, bananas, and sports drinks split across six smaller feedings."
+          }
+        ],
+        "formulaLabel": "Sport Nutrition Formulas",
+        "formulaDaily": "Daily Carbs (g) = round(Body Weight kg × Target g/kg/day)",
+        "formulaKcal": "Carb Energy (kcal) = Daily Carbs (g) × 4 kcal/g",
+        "formulaWater": "Expected Glycogen Water Gain = 1.5%–2.5% of Body Weight (~3 g water per 1 g glycogen)"
+      },
+      "related": {
+        "title": "Related Race Fueling & Physiology Tools",
+        "items": [
+          {
+            "href": "/sweat-rate-calculator",
+            "label": "Sweat Rate & Sodium Calculator"
+          },
+          {
+            "href": "/race-weight-calculator",
+            "label": "Race Weight Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/blog/running-electrolytes",
+            "label": "Running Electrolytes & Sodium Guide"
+          },
+          {
+            "href": "/blog/what-to-eat-before-running",
+            "label": "What to Eat Before Running (1–4h Meal Guide)"
+          },
+          {
+            "href": "/pace-charts/marathon",
+            "label": "Marathon Pace Charts"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Carb Loading Calculator FAQ",
+        "items": [
+          {
+            "question": "How many grams of carbs per kg do I need to carb load for a marathon?",
+            "answer": "Most marathoners perform best at 8–12 g of carbohydrate per kilogram of body weight per day for 48 hours before race day. Standard loading is 10 g/kg/day (700 g/day for a 70 kg runner). Newer athletes or runners sensitive to large food volumes can start at 8 g/kg/day, while experienced athletes targeting aggressive glycogen supercompensation use 11–12 g/kg/day."
+          },
+          {
+            "question": "Is a 2-day or 3-day carb load better before a marathon?",
+            "answer": "Current sports science shows that 36–48 hours (a 2-day standard load) at 10–12 g/kg/day fully saturates muscle glycogen when paired with taper rest. A 3-day classic load works well if you prefer a slightly gentler daily target (such as 8–10 g/kg/day) or are preparing for an Ironman or 50K+ ultra, while reducing the feeling of stuffing yourself into two days."
+          },
+          {
+            "question": "Why did I gain 2–4 pounds during carb loading—is that normal?",
+            "answer": "Yes—temporary scale gain of roughly 1.5–2.5% of body weight (about 1.1–1.8 kg or 2.3–3.9 lbs for a 70 kg runner) is expected and desirable. Every gram of muscle glycogen stores about 3 grams of water alongside it, which also provides an extra internal fluid reservoir during warm races."
+          },
+          {
+            "question": "What are the best low-fiber foods for carb loading without stomach issues?",
+            "answer": "Choose low-fiber, low-fat, easily digested carbohydrates: cooked white rice, plain bagels, white pasta with light tomato sauce, ripe bananas, pretzels, applesauce, low-fat pancakes, and liquid carbs like sports drinks or maltodextrin/hydrogel drink mixes. Keep dietary fiber under 15–20 g/day and fat under 50 g/day during the final 24 hours to minimize race-morning GI distress."
+          },
+          {
+            "question": "Do I need to carb load for a 10K or half marathon?",
+            "answer": "You do not need a multi-day carb load for a 10K because muscle glycogen easily covers 35–65 minutes of hard running with normal balanced meals. For a half marathon lasting 90–120 minutes, a light 1-day rapid load (24–36 hours at roughly 8 g/kg/day) tops up liver and muscle stores without feeling heavy on the start line."
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "TrainingLoad.ai",
+        "title": "Pair Race-Week Fueling with Taper Readiness",
+        "body": "Track your taper TSB, final long runs, and race-week training load in TrainingLoad.ai so your glycogen peak lands right on race morning.",
+        "button": "Open TrainingLoad.ai",
+        "note": "Free calculators stay open forever — sync Garmin, Strava, or COROS when you are ready."
+      }
+    },
+    "client": {
+      "workbenchAria": "Carb loading calculator workspace",
+      "formAria": "Carb loading inputs",
+      "resultsAria": "Carb loading results",
+      "unitSystemLabel": "Units",
+      "units": {
+        "kg": "Metric (kg)",
+        "lb": "Imperial (lbs)",
+        "kgShort": "kg",
+        "lbShort": "lbs"
+      },
+      "fields": {
+        "bodyWeightLabel": "Body Weight",
+        "bodyWeightRangeKg": "35–180 kg",
+        "bodyWeightRangeLb": "77–400 lbs",
+        "racePresetLabel": "Target Race Preset",
+        "racePresetMeta": "Auto-sets days & g/kg",
+        "protocolLabel": "Loading Protocol",
+        "intensityLabel": "Target Carb Intensity",
+        "intensityUnit": "g/kg/day",
+        "intensityInputAria": "Target carb intensity in grams per kilogram per day",
+        "intensityDecreaseAria": "Decrease target carb intensity by 0.5 g/kg/day",
+        "intensityIncreaseAria": "Increase target carb intensity by 0.5 g/kg/day",
+        "intensitySliderAria": "Target carbohydrate intensity in grams per kilogram per day",
+        "intensityValueText": "{value} grams per kilogram per day"
+      },
+      "racePresets": {
+        "half_marathon": {
+          "title": "Half Marathon",
+          "meta": "90–120 min · 1d · 8 g/kg"
+        },
+        "marathon": {
+          "title": "Marathon",
+          "meta": "2.5–5 hrs · 2d · 10 g/kg"
+        },
+        "half_ironman": {
+          "title": "70.3 / Half Ironman",
+          "meta": "4–7 hrs · 2d · 10 g/kg"
+        },
+        "ironman_ultra": {
+          "title": "Ironman / 50K+ Ultra",
+          "meta": "6+ hrs · 3d · 11 g/kg"
+        }
+      },
+      "protocols": {
+        "1": {
+          "title": "1-Day Rapid",
+          "meta": "24–36h"
+        },
+        "2": {
+          "title": "2-Day Standard",
+          "meta": "48h"
+        },
+        "3": {
+          "title": "3-Day Classic",
+          "meta": "72h"
+        }
+      },
+      "intensityPresets": {
+        "conservative": "Conservative · 8",
+        "standard": "Standard · 10",
+        "aggressive": "Aggressive · 12"
+      },
+      "errors": {
+        "weightKg": "Enter a body weight between 35 and 180 kg.",
+        "weightLb": "Enter a body weight between 77 and 400 lbs.",
+        "fixInputs": "Fix highlighted inputs to calculate your carb loading targets."
+      },
+      "results": {
+        "dailyTargetLabel": "Daily Carbohydrate Target",
+        "dailyTargetUnit": "g/day",
+        "dailyTargetSub": "{kcal} kcal from carbs · {gkg} g/kg/day",
+        "protocolTotalLabel": "{days}-Day Protocol Total",
+        "protocolTotalUnit": "g total",
+        "protocolTotalSub": "{kcal} kcal across {days} loading {dayWord}",
+        "daySingular": "day",
+        "dayPlural": "days",
+        "waterGainLabel": "Expected Glycogen Water Gain",
+        "waterGainValueKg": "+{min} to +{max} kg",
+        "waterGainValueLb": "+{min} to +{max} lbs",
+        "waterGainNote": "Normal full-glycogen signal (~3 g water per 1 g glycogen)",
+        "guardrailsTitle": "Race-Week Nutrition Guardrails",
+        "fiberLabel": "Fiber (final 24h)",
+        "fiberValue": "<15–20 g/day",
+        "proteinLabel": "Protein (1.2–1.5 g/kg)",
+        "proteinValue": "{min}–{max} g/day",
+        "fatLabel": "Keep Fat Low",
+        "fatValue": "<50 g/day",
+        "mealSplitTitle": "6-Meal Daily Distribution",
+        "mealSplitCaption": "Strictly sums to {total} g/day",
+        "mealGrams": "{grams} g",
+        "mealShare": "{percent}%",
+        "meals": {
+          "breakfast": "Breakfast",
+          "mid_morning": "Mid-Morning Snack",
+          "lunch": "Lunch",
+          "afternoon": "Afternoon Snack",
+          "dinner": "Dinner",
+          "pre_bed": "Pre-Bed Snack"
+        },
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyLink": "Copy Share Link",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Clipboard unavailable",
+        "reset": "Reset",
+        "summaryTemplate": "Carb Loading Plan ({weight} {unit}, {days}-Day @ {gkg} g/kg): {dailyG} g/day ({dailyKcal} kcal/day) · {totalG} g total · Expected water gain {waterRange} · Meals: Breakfast {breakfast}g, Mid-Morning {midMorning}g, Lunch {lunch}g, Afternoon {afternoon}g, Dinner {dinner}g, Pre-Bed {preBed}g."
+      },
+      "foodsSection": {
+        "title": "Low-Fiber Carb Food Equivalents",
+        "lead": "Mix solid low-fiber staples with liquid carbohydrates so you hit {dailyG} g/day comfortably without excess fiber or GI heaviness.",
+        "tableCaption": "Low-fiber carbohydrate food equivalents scaled to daily target",
+        "colFood": "Food & Serving",
+        "colCarbs": "Carbs / Serving",
+        "colDailyShare": "% of Daily Target",
+        "colTip": "Best Timing",
+        "pctSingle": "{pct}%",
+        "pctRange": "{min}%–{max}%",
+        "carbsSingle": "{grams} g",
+        "carbsRange": "{min}–{max} g",
+        "items": {
+          "white_rice": {
+            "name": "Cooked White Rice (1 cup / 185 g)",
+            "tip": "Lunch or dinner staple; virtually zero fiber"
+          },
+          "plain_bagel": {
+            "name": "Plain Bagel (1 large)",
+            "tip": "Breakfast or mid-morning with honey or jam"
+          },
+          "banana": {
+            "name": "Large Banana (1 ripe)",
+            "tip": "Easy snack paired with bagel or rice cakes"
+          },
+          "cooked_pasta": {
+            "name": "Cooked White Pasta (2 cups)",
+            "tip": "Classic dinner anchor with light marinara"
+          },
+          "sports_drink": {
+            "name": "Sports Drink (500 ml)",
+            "tip": "Sip between meals to boost carbs without bulk"
+          },
+          "pretzels": {
+            "name": "Salted Pretzels (50 g)",
+            "tip": "Afternoon snack plus extra race-week sodium"
+          },
+          "energy_gel": {
+            "name": "Energy Gel / Maurten Drink Mix (1 packet)",
+            "tip": "High-density liquid carbs when appetite fades"
+          }
+        }
+      }
+    }
+  },
+  "raceWeightCalculator": {
+    "metadata": {
+      "title": "Race Weight Calculator — Ideal Running & Cycling Weight",
+      "description": "Free race weight calculator for runners, cyclists, and triathletes. Estimate your healthy ideal racing weight range from height or body fat % plus pace impact.",
+      "keywords": [
+        "race weight calculator",
+        "ideal running weight calculator",
+        "ideal racing weight",
+        "running weight pace impact",
+        "healthy body fat percentage runners"
+      ],
+      "openGraph": {
+        "title": "Race Weight Calculator — Ideal Running & Cycling Weight",
+        "description": "Estimate healthy ideal racing weight for running, cycling, or triathlon using height-based Stillman or body-fat LBM formulas with RED-S safety guardrails.",
+        "imageAlt": "Race Weight Calculator displaying healthy ideal range, RED-S BMI floor, and pace impact"
+      }
+    },
+    "og": {
+      "kicker": "ENDURANCE PHYSIOLOGY",
+      "title": [
+        "Race Weight",
+        "Calculator"
+      ],
+      "description": "Healthy racing weight range (Stillman / LBM) & pace impact",
+      "screenTitle": "Male · 175 cm · 72 kg · Running · Marathon 3:45:00",
+      "metric": "63.1–68.0",
+      "unit": "KG IDEAL RANGE",
+      "detail": "BMI 18.5 RED-S floor 56.7 kg · Sport-adjusted body fat targets",
+      "tabs": [
+        "STILLMAN",
+        "BODY FAT LBM",
+        "PACE IMPACT"
+      ]
+    },
+    "catalog": {
+      "title": "Race Weight Calculator",
+      "description": "Estimate your healthy ideal racing weight range for running, cycling, or triathlon using height-based Stillman or body-fat Lean Body Mass formulas with BMI 18.5 RED-S protection.",
+      "signal": "RACE WEIGHT",
+      "bestFor": "Runners, cyclists, and triathletes evaluating healthy race-day body composition and theoretical pace sensitivity",
+      "output": "Ideal race weight range, RED-S BMI 18.5 floor, target body fat band, and capped theoretical pace impact",
+      "question": "What is my healthy ideal racing weight and how does it affect pace?",
+      "docsLabel": "VDOT Calculator"
+    },
+    "jsonLd": {
+      "description": "Free race weight calculator for runners, cyclists, and triathletes. Estimates a healthy ideal racing weight range using height-based Stillman or body fat % Lean Body Mass formulas with a BMI 18.5 RED-S safety floor and capped theoretical pace-impact estimator.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Automatic switching between height-based Stillman and body fat % Lean Body Mass (LBM) modes",
+        "Sex- and sport-specific healthy target body fat bands for running, cycling, and triathlon",
+        "Automatic BMI 18.5 RED-S safety floor clamping and low-weight warning",
+        "Theoretical 5K, 10K, half marathon, and marathon pace-impact estimator capped at 8% body mass",
+        "Instant Metric (cm / kg) and Imperial (ft-in / lbs) switching"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Free Tools",
+        "current": "Race Weight Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Race Weight Calculator",
+      "subtitle": "Estimate your healthy ideal racing weight range for running, cycling, or triathlon—and see how body composition affects aerobic pace without risking under-fueling.",
+      "explanation": {
+        "title": "Two Evidence-Based Models Plus RED-S Guardrails",
+        "lead": "Ideal race weight is a range, not a single number. This tool automatically adapts to the inputs you know while enforcing a strict BMI 18.5 safety floor so performance goals never cross into under-fueling.",
+        "cards": [
+          {
+            "id": "lbm-mode",
+            "title": "Body Fat % (Lean Body Mass) Mode",
+            "body": "When you enter a measured body fat percentage, the calculator preserves 100% of your lean body mass and projects target weight solely from healthy sport-specific body fat ranges (Matt Fitzgerald & ACSM norms)."
+          },
+          {
+            "id": "stillman-mode",
+            "title": "Height-Based Stillman Mode",
+            "body": "If you do not know your body fat %, leave it blank to use the classic Stillman endurance height model (90–97% of base for runners, +5% higher for cycling and triathlon to reflect upper-body and quadriceps mass)."
+          },
+          {
+            "id": "reds-protection",
+            "title": "RED-S Safety Floor (BMI ≥ 18.5)",
+            "body": "No recommendation drops below BMI 18.5 kg/m². If your current weight or body fat is already at or below the floor, cutting weight harms bone density, hormones, immunity, and race speed."
+          }
+        ],
+        "formulaLabel": "Physiology Equations",
+        "formulaLbm": "LBM Mode: Lean Mass = Weight × (1 − BF%/100); Target Weight = Lean Mass / (1 − Target BF%/100)",
+        "formulaStillman": "Stillman Mode: Base (lbs) = (110 M / 100 F) + 5 × (Height in − 60); Running = 90–97% (+5% Cycling/Tri)",
+        "formulaPace": "Pace Impact (capped at 8% mass): ~2.74 sec/km per kg (~2.0 sec/mile per lb) of excess fat lost gradually"
+      },
+      "related": {
+        "title": "Related Pace, Power & Fueling Tools",
+        "items": [
+          {
+            "href": "/vdot-calculator",
+            "label": "VDOT Training Pace Calculator"
+          },
+          {
+            "href": "/race-time-predictor",
+            "label": "Race Time Predictor"
+          },
+          {
+            "href": "/watts-per-kg-calculator",
+            "label": "Watts per Kg (W/kg) Calculator"
+          },
+          {
+            "href": "/carb-loading-calculator",
+            "label": "Carb Loading Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          },
+          {
+            "href": "/running-times/marathon",
+            "label": "Average Marathon Time by Age & Gender"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Race Weight Calculator FAQ",
+        "items": [
+          {
+            "question": "How do you calculate ideal racing weight for running or cycling?",
+            "answer": "The most accurate method uses your Lean Body Mass (LBM = current weight × (1 − body fat %)) divided by (1 − target body fat %), which keeps muscle mass intact while projecting a healthy race-day range. When body fat % is unknown, height-based Stillman formulas estimate a runner's baseline range (with a +5% allowance for cycling and triathlon), always clamped above a BMI 18.5 health floor."
+          },
+          {
+            "question": "How much faster do you run per kilogram or pound lost?",
+            "answer": "Because VO2max is expressed relative to body mass (mL/kg/min), losing 1 kg of excess, non-functional fat while preserving muscle and glycogen typically improves distance running pace by roughly 2.74 seconds per kilometer (~2.0 seconds per mile per pound). Across a marathon (42.195 km), a gradual 4 kg fat reduction corresponds to roughly 7 minutes 42 seconds—only if power, recovery, and fueling remain intact."
+          },
+          {
+            "question": "What is a healthy body fat percentage range for distance runners and triathletes?",
+            "answer": "Competitive distance runners typically sit around 6–11% for men (8–12% recreational optimal) and 13–19% for women (15–20% recreational optimal). Cyclists and triathletes generally carry slightly higher healthy ranges—7–12% for men and 14–20% for women—to support swim propulsion, bike power, and multi-hour energy availability."
+          },
+          {
+            "question": "Why is my race weight different for cycling or triathlon than pure running?",
+            "answer": "Running requires lifting your full body weight against gravity on every stride, so lower excess mass has a direct economy advantage. Cycling supports your weight on the saddle (making raw watts on flats and W/kg on climbs dominant), and triathlon adds upper-body swimming musculature—so healthy cycling and triathlon race weights run roughly 5% higher than pure running."
+          },
+          {
+            "question": "When is losing weight harmful to running performance (RED-S warning)?",
+            "answer": "Cutting weight when you are already lean, below BMI 18.5, or in heavy peak training triggers Relative Energy Deficiency in Sport (RED-S). Warning signs include recurrent stress fractures, persistently high fatigue, disrupted menstrual cycles or low testosterone, frequent illness, and declining paces despite higher training volume. If you are at or below the floor, prioritize fueling and progressive training load rather than weight loss."
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "TrainingLoad.ai",
+        "title": "Build Speed Through Training Load—Not Under-Fueling",
+        "body": "Track aerobic fitness (CTL), fatigue (ATL), and W/kg or pace trends over full training blocks in TrainingLoad.ai so gains come from sustainable work.",
+        "button": "Open TrainingLoad.ai",
+        "note": "Free calculators stay open forever — analyze real workouts in TrainingLoad.ai anytime."
+      }
+    },
+    "client": {
+      "workbenchAria": "Race weight calculator workspace",
+      "formAria": "Race weight inputs",
+      "resultsAria": "Race weight results",
+      "unitSystemLabel": "Units",
+      "units": {
+        "metric": "Metric",
+        "imperial": "Imperial",
+        "cm": "cm",
+        "ft": "ft",
+        "in": "in",
+        "kg": "kg",
+        "lb": "lbs"
+      },
+      "fields": {
+        "sexLabel": "Sex",
+        "sportLabel": "Sport",
+        "heightLabel": "Height",
+        "heightRangeCm": "130–225 cm",
+        "heightFeetAria": "Height feet",
+        "heightInchesAria": "Height inches",
+        "currentWeightLabel": "Current Weight",
+        "weightRangeKg": "35–180 kg",
+        "weightRangeLb": "77–400 lbs",
+        "bodyFatLabel": "Current Body Fat % (Optional)",
+        "bodyFatPlaceholder": "Leave blank for height mode",
+        "bodyFatClear": "Clear",
+        "bodyFatRange": "5–45%",
+        "paceSectionTitle": "Optional Pace-Impact Estimator",
+        "paceDistanceLabel": "Race Distance",
+        "paceTimeLabel": "Current Finish Time",
+        "paceTimePlaceholder": "e.g. 3:45:00",
+        "paceTimeHint": "Format MM:SS or H:MM:SS"
+      },
+      "sexOptions": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "sportOptions": {
+        "running": "Running",
+        "cycling": "Cycling",
+        "triathlon": "Triathlon"
+      },
+      "distances": {
+        "5k": "5K",
+        "10k": "10K",
+        "half_marathon": "Half",
+        "marathon": "Marathon"
+      },
+      "errors": {
+        "heightCm": "Enter a height between 130 and 225 cm.",
+        "heightImperial": "Enter a height between 4'0\" and 7'11\".",
+        "weightKg": "Enter a weight between 35 and 180 kg.",
+        "weightLb": "Enter a weight between 77 and 400 lbs.",
+        "bodyFat": "Enter a body fat % between 5 and 45, or leave blank.",
+        "raceTime": "Enter a valid time (MM:SS or H:MM:SS) or leave blank.",
+        "fixInputs": "Fix highlighted inputs to calculate your ideal race weight range."
+      },
+      "results": {
+        "modeBadgeLbm": "Body Fat % LBM Mode",
+        "modeBadgeStillman": "Height-Based Stillman Mode",
+        "idealRangeLabel": "Healthy Ideal Racing Weight",
+        "idealRangeSub": "Midpoint {mid} {unit} · Target body fat {bfMin}–{bfMax}%",
+        "recreationalNote": "Recreational optimal: {recMin}–{recMax}% body fat",
+        "redsFloorLabel": "RED-S Safety Floor (BMI 18.5)",
+        "redsFloorSub": "Current BMI {bmi}",
+        "redsClampedNote": "Range clamped to BMI 18.5 floor",
+        "redsAlertTitle": "RED-S Safety Floor Active",
+        "redsAlertBody": "Already at or below race-weight floor — do not cut weight; focus on fueling and training load",
+        "withinRangeNote": "You are already inside your healthy ideal racing weight range—focus on aerobic fitness and race fueling.",
+        "scaleTitle": "Weight Spectrum vs. RED-S Floor",
+        "scaleFloor": "Floor {val}",
+        "scaleIdeal": "Ideal {min}–{max}",
+        "scaleCurrent": "Current {val}",
+        "zoneFloor": "RED-S Floor",
+        "zoneLean": "Lean Buffer",
+        "zoneIdeal": "Ideal Range",
+        "zoneAbove": "Above Range",
+        "zoneBelowThreshold": "< {val}",
+        "zoneAboveThreshold": "> {val}",
+        "zoneRangeThreshold": "{min}–{max}",
+        "leanMassLabel": "Estimated Lean Body Mass",
+        "leanMassUnknown": "Enter body fat % for exact LBM",
+        "deltaLabel": "Gap to Ideal Midpoint",
+        "deltaAtFloor": "At or below floor",
+        "deltaAbove": "{delta} {unit} above midpoint",
+        "paceImpactTitle": "Theoretical Pace & Finish-Time Impact",
+        "paceImpactSub": "Moving gradually toward {mid} {unit} (−{loss} {unit}{capNote})",
+        "paceCapTag": ", capped at 8% max",
+        "paceGainMetric": "−{secKm} s/km",
+        "paceGainImperial": "−{secMi} s/mi",
+        "projectedFinishLabel": "Projected {distance}",
+        "projectedFinishDelta": "≈ {saved} faster",
+        "projectedPacePair": "{current} → {projected} {paceUnit}",
+        "paceUnitKm": "/km",
+        "paceUnitMi": "/mi",
+        "paceDisclaimer": "Only applies to gradual fat loss while preserving lean muscle and glycogen—crash dieting slows recovery and raises injury/RED-S risk.",
+        "paceUnavailableAtFloor": "Pace-impact reduction is disabled at or below the race-weight floor—further weight loss impairs endurance performance.",
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyLink": "Copy Share Link",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Clipboard unavailable",
+        "reset": "Reset",
+        "summaryTemplate": "Race Weight ({mode}, {sport}, {sex}): Ideal {min}–{max} {unit} (BMI 18.5 floor {floor} {unit}) · Current {current} {unit} (BMI {bmi}) · Target BF {bfMin}–{bfMax}%."
+      },
+      "referenceTable": {
+        "title": "Healthy Target Body Fat Ranges by Sport",
+        "lead": "Reference bands adapted from Matt Fitzgerald's Racing Weight and ACSM endurance guidelines. Always pair body-composition goals with adequate daily energy availability.",
+        "caption": "Healthy athletic body fat ranges by sex and endurance sport",
+        "colGroup": "Athlete Group",
+        "colCompetitive": "Competitive Range",
+        "colRecreational": "Recreational Optimal",
+        "colNotes": "Physiological Context",
+        "rows": [
+          {
+            "id": "male-running",
+            "group": "Male — Running",
+            "competitive": "6% – 11%",
+            "recreational": "8% – 12%",
+            "note": "Weight-bearing economy favors lean mass without crossing essential fat limits"
+          },
+          {
+            "id": "male-cycling-tri",
+            "group": "Male — Cycling & Triathlon",
+            "competitive": "7% – 12%",
+            "recreational": "9% – 13%",
+            "note": "Supports sustained bike power output and multi-discipline recovery"
+          },
+          {
+            "id": "female-running",
+            "group": "Female — Running",
+            "competitive": "13% – 19%",
+            "recreational": "15% – 20%",
+            "note": "Protects endocrine, menstrual, and bone health during high-mileage blocks"
+          },
+          {
+            "id": "female-cycling-tri",
+            "group": "Female — Cycling & Triathlon",
+            "competitive": "14% – 20%",
+            "recreational": "16% – 21%",
+            "note": "Supports swim buoyancy, bike wattage, and long-course energy reserves"
+          }
+        ]
+      }
+    }
+  },
+  "sweatRateCalculator": {
+    "metadata": {
+      "title": "Sweat Rate Calculator — Hourly Fluid Loss & Sodium Needs",
+      "description": "Free sweat rate calculator for runners, cyclists, and triathletes. Enter pre- and post-workout weight, fluid intake, and duration to get L/hr, % dehydration & sodium targets.",
+      "keywords": [
+        "sweat rate calculator",
+        "fluid loss calculator running",
+        "how much to drink per hour running",
+        "sweat sodium loss calculator",
+        "dehydration percentage calculator"
+      ],
+      "openGraph": {
+        "title": "Sweat Rate Calculator — Hourly Fluid Loss & Sodium Needs",
+        "description": "Measure exact hourly sweat rate (L/hr & oz/hr), % dehydration risk tier, per-20-minute fluid intake, and hourly sodium replacement targets.",
+        "imageAlt": "Sweat Rate Calculator showing 1.50 L/hr sweat rate, 1.71% dehydration, and sodium target"
+      }
+    },
+    "og": {
+      "kicker": "HYDRATION & ELECTROLYTES",
+      "title": [
+        "Sweat Rate",
+        "Calculator"
+      ],
+      "description": "Hourly fluid loss (L/hr), % dehydration & sodium replacement",
+      "screenTitle": "70.0 → 68.8 kg · 60 min · 300 ml drunk · 900 mg/L Na",
+      "metric": "1.50",
+      "unit": "L / HR SWEAT",
+      "detail": "1.71% dehydration · 900–1,000 ml/hr fluid · 675–1,015 mg/hr Na",
+      "tabs": [
+        "SWEAT L/HR",
+        "PER-20-MIN",
+        "SODIUM MG/HR"
+      ]
+    },
+    "catalog": {
+      "title": "Sweat Rate Calculator",
+      "description": "Enter pre- and post-workout body weight, session duration, fluid intake, and sweat saltiness to calculate hourly sweat loss (L/hr & oz/hr), % dehydration risk, and sodium targets.",
+      "signal": "SWEAT RATE",
+      "bestFor": "Runners, cyclists, and triathletes building race-day hydration and electrolyte plans from a real weigh-in test",
+      "output": "Sweat rate (L/hr & oz/hr), % dehydration tier, per-20-min fluid plan, and hourly sodium replacement range",
+      "question": "How much fluid and sodium per hour do I lose in sweat during a workout?",
+      "docsLabel": "Running Electrolytes Guide"
+    },
+    "jsonLd": {
+      "description": "Free sweat rate calculator for runners, cyclists, and triathletes. Computes exact hourly sweat loss (L/hr and fl oz/hr), % dehydration risk tier, gastric-capped race hydration targets per hour and per 20 minutes, and hourly sodium replacement needs.",
+      "applicationCategory": "HealthApplication",
+      "featureList": [
+        "Pre- and post-workout weigh-in sweat rate calculation in Metric (kg/ml/L) or Imperial (lbs/fl oz)",
+        "Optional urine output deduction and hyponatremia over-hydration safety alert",
+        "4-tier dehydration risk gauge (<1%, 1–2%, 2–3%, >3%)",
+        "Practical 60–80% fluid replacement target with gastric emptying safety cap and per-20-minute aid-station split",
+        "Hourly sweat sodium loss and 50–75% replacement guidance across 4 sweat saltiness presets"
+      ],
+      "breadcrumb": {
+        "home": "Home",
+        "tools": "Free Tools",
+        "current": "Sweat Rate Calculator"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumb",
+      "h1": "Sweat Rate Calculator",
+      "subtitle": "Weigh yourself before and after a test session to measure exact hourly sweat loss, dehydration %, and practical race-day hydration and sodium targets.",
+      "explanation": {
+        "title": "How to Run an Accurate Sweat Rate Weigh-In Test",
+        "lead": "A single 45–90 minute workout in race-like weather gives you far better hydration numbers than generic rules of thumb.",
+        "cards": [
+          {
+            "id": "weigh-protocol",
+            "title": "1. Standardized Weigh-In",
+            "body": "Use the restroom first, then weigh yourself nude (or in dry underwear) right before starting. After finishing, towel off sweat completely and step back on the exact same scale before eating or drinking anything else."
+          },
+          {
+            "id": "fluid-math",
+            "title": "2. Measure Every Sip",
+            "body": "Weigh your bottles before and after—or measure exact milliliters/ounces drunk during the session. Every 1 kg (2.2 lbs) of net mass lost equals 1.0 liter of sweat once fluid consumed and restroom stops are accounted for."
+          },
+          {
+            "id": "race-replacement",
+            "title": "3. Aim for 60–80%, Not 100%",
+            "body": "Most athletes absorb 0.4–0.9 L/hr comfortably while running (occasionally up to 1.0 L/hr with gut training). Replacing 60–80% of sweat losses keeps dehydration under ~2% while avoiding sloshing and hyponatremia."
+          }
+        ],
+        "formulaLabel": "Hydration & Sodium Equations",
+        "formulaSweat": "Total Sweat Loss (L) = (Pre kg − Post kg) + Fluid Intake (L) − Urine Output (L)",
+        "formulaRate": "Sweat Rate (L/hr) = Total Sweat Loss (L) ÷ Duration (hours);  % Dehydration = (Mass Loss ÷ Pre Weight) × 100",
+        "formulaTargets": "Fluid Target = 60–80% of Sweat Rate (capped at 900–1,000 ml/hr);  Sodium Target = 50–75% of Hourly Sodium Loss"
+      },
+      "related": {
+        "title": "Related Hydration, Heat & Race Fueling Tools",
+        "items": [
+          {
+            "href": "/blog/running-electrolytes",
+            "label": "Running Electrolytes & Sodium Guide"
+          },
+          {
+            "href": "/heat-adjusted-pace-calculator",
+            "label": "Heat-Adjusted Pace Calculator"
+          },
+          {
+            "href": "/carb-loading-calculator",
+            "label": "Carb Loading Calculator"
+          },
+          {
+            "href": "/race-weight-calculator",
+            "label": "Race Weight Calculator"
+          },
+          {
+            "href": "/running-calorie-calculator",
+            "label": "Running Calorie Calculator"
+          }
+        ]
+      },
+      "faq": {
+        "title": "Sweat Rate Calculator FAQ",
+        "items": [
+          {
+            "question": "How do you calculate your sweat rate accurately?",
+            "answer": "Weigh yourself nude right before a 45–90 minute workout after using the bathroom, measure all fluid you drink during the session, towel dry immediately afterward, and re-weigh on the same scale. Add body mass lost (1 kg = 1 L) plus fluid consumed, subtract any urine output (~300 ml per stop), and divide by workout duration in hours."
+          },
+          {
+            "question": "What is a normal sweat rate for running or cycling (L/hr)?",
+            "answer": "Most endurance athletes sweat between 0.5 and 2.0 L/hr (17–68 fl oz/hr), with an average around 1.0–1.4 L/hr in moderate temperatures. Heavy sweaters racing in heat and humidity can exceed 2.0–2.5 L/hr, which is why testing in both cool and warm weather is valuable."
+          },
+          {
+            "question": "Should I replace 100% of my sweat loss during a marathon or triathlon?",
+            "answer": "No. Trying to replace 100% of a high sweat rate often exceeds gastric emptying capacity (typically 0.4–0.9 L/hr, rarely above 1.0 L/hr), causing stomach sloshing and raising the risk of exercise-associated hyponatremia if sodium intake is too low. Aiming to replace 60–80% of fluid losses while keeping body-mass loss below 2% is safer and faster."
+          },
+          {
+            "question": "How much dehydration (%) starts hurting endurance performance?",
+            "answer": "Mild body-mass loss under 1–2% is normal during endurance racing and rarely impairs speed. Once dehydration crosses 2% of starting body weight, heart rate drift rises and aerobic capacity begins to drop, especially in warm conditions; losses above 3% sharply increase heat-stress and cramping risk."
+          },
+          {
+            "question": "How do I know how much sodium (mg/hr) I lose in sweat?",
+            "answer": "Sweat sodium concentration varies widely across athletes—from ~500 mg/L in non-salty sweaters to 1,200–1,600+ mg/L in salty sweaters who finish with white salt crusts on hats, straps, or kits and stinging eyes. Multiply your hourly sweat rate (L/hr) by your estimated sodium concentration (mg/L) to find hourly sodium loss, then target 50–75% replacement during long or hot races."
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "TrainingLoad.ai",
+        "title": "See How Heat and Hydration Affect Your Cardiac Drift",
+        "body": "Upload your test runs and rides into TrainingLoad.ai to inspect pace-to-heart-rate decoupling, weather context, and recovery load side by side.",
+        "button": "Open TrainingLoad.ai",
+        "note": "Free calculators stay open forever — analyze real workouts in TrainingLoad.ai anytime."
+      }
+    },
+    "client": {
+      "workbenchAria": "Sweat rate calculator workspace",
+      "formAria": "Sweat rate inputs",
+      "resultsAria": "Sweat rate results",
+      "unitSystemLabel": "Units",
+      "units": {
+        "metric": "Metric (kg / ml / L)",
+        "imperial": "Imperial (lbs / fl oz)",
+        "kg": "kg",
+        "lb": "lbs",
+        "ml": "ml",
+        "oz": "fl oz",
+        "hr": "hr",
+        "min": "min"
+      },
+      "fields": {
+        "preWeightLabel": "Pre-Workout Weight",
+        "postWeightLabel": "Post-Workout Weight",
+        "durationLabel": "Workout Duration",
+        "hoursAria": "Workout hours",
+        "minutesAria": "Workout minutes",
+        "fluidIntakeLabel": "Fluid Consumed",
+        "urineOutputLabel": "Urine Output (Optional)",
+        "urineHintMetric": "~300 ml per restroom stop",
+        "urineHintImperial": "~10 fl oz per restroom stop",
+        "sodiumLabel": "Estimated Sweat Sodium Concentration"
+      },
+      "sodiumPresets": {
+        "low": {
+          "title": "Low / Non-salty",
+          "meta": "500 mg/L"
+        },
+        "average": {
+          "title": "Average",
+          "meta": "900 mg/L"
+        },
+        "salty": {
+          "title": "Salty · white streaks",
+          "meta": "1,200 mg/L"
+        },
+        "very_salty": {
+          "title": "Very Salty · heavy crusts",
+          "meta": "1,600 mg/L"
+        }
+      },
+      "errors": {
+        "preWeightKg": "Enter pre-workout weight between 35 and 180 kg.",
+        "preWeightLb": "Enter pre-workout weight between 77 and 400 lbs.",
+        "postWeightKg": "Enter post-workout weight between 35 and 180 kg.",
+        "postWeightLb": "Enter post-workout weight between 77 and 400 lbs.",
+        "duration": "Enter a total workout duration between 15 minutes and 12 hours.",
+        "fluidMl": "Enter fluid consumed between 0 and 10,000 ml.",
+        "fluidOz": "Enter fluid consumed between 0 and 340 fl oz.",
+        "urineMl": "Enter urine output between 0 and 3,000 ml.",
+        "urineOz": "Enter urine output between 0 and 100 fl oz.",
+        "fixInputs": "Fix highlighted inputs to calculate your sweat rate and sodium targets."
+      },
+      "results": {
+        "overHydratedTitle": "Over-Hydration / Hyponatremia Warning",
+        "overHydratedBody": "Over-hydrated — fluid intake exceeded sweat loss; avoid drinking above thirst (hyponatremia risk)",
+        "sweatRateLabel": "Hourly Sweat Rate",
+        "sweatRateUnitMetric": "L/hr",
+        "sweatRateUnitImperial": "fl oz/hr",
+        "sweatRateSubMetric": "{ozHr} fl oz/hr · {totalL} L total lost",
+        "sweatRateSubImperial": "{lHr} L/hr · {totalOz} fl oz total lost",
+        "dehydrationLabel": "Session Dehydration",
+        "dehydrationSubMetric": "{lossKg} kg net mass change",
+        "dehydrationSubImperial": "{lossLb} lbs net mass change",
+        "gaugeTitle": "Dehydration Risk Gauge",
+        "tiers": {
+          "overhydrated": {
+            "label": "Over-hydrated",
+            "shortLabel": "Over-hydrated",
+            "range": "< 0%",
+            "detail": "Body weight increased — scale back fluid intake"
+          },
+          "optimal": {
+            "label": "Optimal hydration",
+            "shortLabel": "Optimal",
+            "range": "< 1.0%",
+            "detail": "Minimal fluid deficit; well-controlled thermal strain"
+          },
+          "mild": {
+            "label": "Mild / Normal race tolerance",
+            "shortLabel": "Race tolerance",
+            "range": "1.0%–2.0%",
+            "detail": "Normal endurance range; pace impact stays small"
+          },
+          "decline": {
+            "label": "Performance decline zone",
+            "shortLabel": "Perf. decline",
+            "range": "2.0%–3.0%",
+            "detail": "Aerobic drift rises; raise fluid intake toward 60–80%"
+          },
+          "high": {
+            "label": "High heat-stress & cramp risk",
+            "shortLabel": "Heat-stress",
+            "range": "> 3.0%",
+            "detail": "Significant fluid deficit; prioritize cooling and hydration"
+          }
+        },
+        "fluidTargetLabel": "Race-Day Fluid Target (60–80%)",
+        "fluidTargetMetric": "{min}–{max} ml/hr",
+        "fluidTargetImperial": "{min}–{max} fl oz/hr",
+        "gastricCapNotice": "Capped at 900–1,000 ml/hr practical gastric emptying ceiling—do not force fluids above comfort.",
+        "per20MinLabel": "Every 20 Minutes (Aid-Station Pace)",
+        "per20MinMetric": "{min}–{max} ml / 20 min",
+        "per20MinImperial": "{min}–{max} fl oz / 20 min",
+        "per20MinSubMetric": "≈ {minOz}–{maxOz} fl oz every 20 min",
+        "per20MinSubImperial": "≈ {minMl}–{maxMl} ml every 20 min",
+        "sodiumLossLabel": "Hourly Sodium Loss",
+        "sodiumLossValue": "{loss} mg/hr",
+        "sodiumLossSub": "At {conc} mg/L sweat sodium",
+        "sodiumTargetLabel": "Race Sodium Replacement (50–75%)",
+        "sodiumTargetValue": "{min}–{max} mg/hr",
+        "sodiumTargetSub": "Balance electrolyte mix + gels/chews",
+        "copySummary": "Copy Summary",
+        "copiedSummary": "Summary copied",
+        "copyLink": "Copy Share Link",
+        "copiedLink": "Share link copied",
+        "copyFailed": "Clipboard unavailable",
+        "reset": "Reset",
+        "summaryTemplate": "Sweat Rate Test: {lHr} L/hr ({ozHr} fl oz/hr) · Dehydration {dehydration}% ({tier}) · Fluid Target {fluidMin}–{fluidMax} ml/hr ({per20Min}–{per20Max} ml / 20 min) · Sodium Loss {naLoss} mg/hr → Target {naMin}–{naMax} mg/hr."
+      },
+      "referenceTable": {
+        "title": "Dehydration Risk Tiers & Sweat Sodium Guide",
+        "lead": "Use these thresholds to interpret your weigh-in test and tune both fluid volume and sodium concentration before race day.",
+        "caption": "Dehydration percentage risk tiers and race-day actions",
+        "colTier": "Dehydration %",
+        "colStatus": "Physiological Zone",
+        "colAction": "Practical Race Adjustment",
+        "rows": [
+          {
+            "id": "tier-optimal",
+            "pct": "< 1.0%",
+            "status": "Optimal hydration",
+            "action": "Maintain current intake; never force extra water beyond thirst"
+          },
+          {
+            "id": "tier-mild",
+            "pct": "1.0% – 2.0%",
+            "status": "Mild / Normal race tolerance",
+            "action": "Ideal race-day finish window; keep sipping steady 20-min splits"
+          },
+          {
+            "id": "tier-decline",
+            "pct": "2.0% – 3.0%",
+            "status": "Performance decline zone (aerobic drift rises)",
+            "action": "Increase hourly fluids toward 60–80% of sweat rate and add sodium"
+          },
+          {
+            "id": "tier-high",
+            "pct": "> 3.0%",
+            "status": "High heat-stress & cramp risk",
+            "action": "Slow early pace in heat, practice gut fluid tolerance, and use external cooling"
+          }
+        ]
+      }
+    }
+  },
+  "blogWhoopVsGarmin": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "WHOOP vs Garmin",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "WEARABLE COMPARISON",
+      "title": [
+        "WHOOP vs Garmin",
+        "2026 Endurance Guide"
+      ],
+      "description": "GPS accuracy, HRV recovery, 3-year total cost & AI coaching workflows",
+      "screenTitle": "Garmin Forerunner/Fenix · WHOOP 4.0/5.0 · Oura Ring 4",
+      "metric": "$0/mo",
+      "unit": "GARMIN SUB",
+      "detail": "Multiband GPS & FIT files vs 24/7 screenless HRV band",
+      "tabs": [
+        "GPS & PACE",
+        "HRV & SLEEP",
+        "3-YR COST"
+      ]
+    },
+    "faq": [
+      {
+        "question": "Is WHOOP or Garmin better for marathon and triathlon training?",
+        "answer": "Garmin is the stronger primary device for marathon and triathlon training because it includes built-in multiband GPS, live pace and power screens, structured interval execution on the wrist, and native .FIT exports without a mandatory monthly subscription. WHOOP works better as a secondary 24/7 sleep and recovery strap or for athletes who already record workouts on a dedicated cycling computer."
+      },
+      {
+        "question": "Is Garmin HRV as accurate as WHOOP for recovery tracking?",
+        "answer": "Both WHOOP and modern Garmin watches measure overnight heart rate variability (RMSSD) reliably during sleep, though they process the window differently. WHOOP weights readings around slow-wave sleep, while Garmin averages 5-minute overnight RMSSD windows against your rolling multi-week baseline. For endurance training decisions, consistency against your own baseline matters far more than the small methodological difference between sensors."
+      },
+      {
+        "question": "Why do some runners wear both a WHOOP band and a Garmin watch?",
+        "answer": "Many endurance athletes wear a Garmin watch for GPS pacing, power, and structured workouts, then keep a screenless WHOOP strap on the opposite wrist or bicep because it feels lighter during sleep and stays on during dress occasions or strength sessions. The downside is paying for two ecosystems that score strain and recovery differently without sharing one continuous training load model."
+      },
+      {
+        "question": "How does the 3-year cost of WHOOP compare to a Garmin watch?",
+        "answer": "A mid-range Garmin Forerunner typically costs $250 to $500 once with $0 mandatory monthly fees, keeping 3-year ownership right around the purchase price. A WHOOP membership typically runs roughly $239 to $359 per year depending on billing tier, totaling about $717 to $1,077 over 36 months—and the strap stops logging new insights if you cancel."
+      },
+      {
+        "question": "Can I analyze my Garmin training load and recovery with Claude or ChatGPT?",
+        "answer": "Yes. Once your Garmin activities sync into TrainingLoad.ai, you can connect Claude, ChatGPT, Codex, Cursor, or Gemini to the free remote OAuth 2.1 MCP server at https://api.trainingload.ai/mcp. Your AI assistant gets structured CTL, ATL, TSB, pace or power zones, and workout splits—plus optional opt-in recovery context—without pasting raw CSV files or watch credentials into chat."
+      }
+    ]
+  },
+  "blogBestFitnessMcpServers": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "Best Fitness MCP Servers",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "MCP ARCHITECTURE GUIDE",
+      "title": [
+        "Best Fitness & Garmin",
+        "MCP Servers (2026)"
+      ],
+      "description": "Open-source AGPL-3.0 vs paid SaaS vs DIY local scripts, OAuth 2.1 & watch sync",
+      "screenTitle": "TrainingLoad.ai MCP · OAuth 2.1 PKCE · 23 Tools",
+      "metric": "FREE",
+      "unit": "REMOTE MCP",
+      "detail": "https://api.trainingload.ai/mcp · CTL/ATL/TSB · Local Desktop & Docker",
+      "tabs": [
+        "OAUTH 2.1",
+        "23 TOOLS",
+        "AGPL-3.0"
+      ]
+    },
+    "faq": [
+      {
+        "question": "What is the best free Garmin MCP server for Claude and ChatGPT?",
+        "answer": "TrainingLoad.ai MCP (https://api.trainingload.ai/mcp) is the strongest free Garmin MCP server for endurance athletes using Claude, ChatGPT, Codex, Cursor, or Gemini. It is open-source under AGPL-3.0, authenticates via OAuth 2.1 with PKCE, exposes 23 structured training tools, and computes transparent CTL, ATL, and TSB load curves without charging a $9–$10/month connector subscription."
+      },
+      {
+        "question": "Is it safe to connect Garmin or Apple Health to an MCP server?",
+        "answer": "It is safe when the server uses OAuth 2.1 with PKCE, least-privilege read-only default scopes, and auditable code rather than asking you to paste your watch password into a local .env file. In TrainingLoad.ai MCP, default grants are read-only (training:read, activities:read, plans:read), Apple Health biometric access (health:read) is off by default until explicitly enabled, and you can revoke any client anytime."
+      },
+      {
+        "question": "Why use a remote OAuth 2.1 MCP server instead of a local Python Garmin script?",
+        "answer": "Local Python or Node stdio scripts rely on unofficial login scraping or cookie libraries that break when Garmin changes authentication, require maintaining a local runtime, and cannot connect to Claude or ChatGPT on mobile. A remote Streamable HTTP MCP server with OAuth 2.1 works across desktop and mobile clients in two minutes while keeping credentials out of chat and environment files."
+      },
+      {
+        "question": "Can a fitness MCP server push workouts back to my Garmin or COROS watch?",
+        "answer": "Most read-only wearable aggregators only pull summaries and cannot schedule structured workouts onto your watch. TrainingLoad.ai keeps MCP read-only by default and guards any workout proposal behind explicit user confirmation—once you review and approve a planned session on your calendar, supported platforms (Garmin, COROS, Wahoo, Suunto, and Intervals.icu) receive automatic structured workout push, while Strava remains completed activity sync only."
+      },
+      {
+        "question": "Can I self-host a fitness MCP server or run my training data locally?",
+        "answer": "Yes. Unlike closed SaaS aggregators, TrainingLoad.ai is open-source under AGPL-3.0. You can run the Personal Desktop app (Electron with embedded PGlite) so your entire database stays locally on your own disk, or deploy the Self-Host Docker stack with your own PostgreSQL database, BYOK AI key, and private local MCP endpoint."
+      }
+    ]
+  },
+  "trustPage": {
+    "metadata": {
+      "title": "Trust & Security — Data Privacy at TrainingLoad.ai",
+      "description": "How TrainingLoad.ai protects your Garmin, Apple Health, Strava, and training data: open-source AGPL-3.0 code, local desktop mode, OAuth 2.1, and zero AI training.",
+      "keywords": [
+        "TrainingLoad.ai trust",
+        "fitness data privacy",
+        "Garmin OAuth 2.1 security",
+        "Apple Health privacy",
+        "open source endurance analytics",
+        "local first training load app",
+        "MCP security permissions"
+      ],
+      "openGraph": {
+        "title": "Trust & Security — Data Privacy at TrainingLoad.ai",
+        "description": "Open-source AGPL-3.0 code, local desktop mode, OAuth 2.1 with PKCE, read-only default MCP scopes, and zero AI model training on athlete data.",
+        "imageAlt": "TrainingLoad.ai Trust and Security overview"
+      }
+    },
+    "og": {
+      "kicker": "TRUST & SECURITY",
+      "title": [
+        "Trust, Privacy",
+        "& Open Security"
+      ],
+      "description": "AGPL-3.0 open-source code, OAuth 2.1 PKCE, local desktop mode & zero AI training",
+      "screenTitle": "TrainingLoad.ai · Data Architecture & MCP Scopes",
+      "metric": "AGPL-3.0",
+      "unit": "AUDITABLE",
+      "detail": "Read-only defaults · Explicit write confirmation · Local PGlite option",
+      "tabs": [
+        "ZERO AI TRAINING",
+        "OAUTH 2.1 PKCE",
+        "LOCAL MODE"
+      ]
+    },
+    "jsonLd": {
+      "name": "Trust, Privacy & Security at TrainingLoad.ai",
+      "description": "How TrainingLoad.ai protects your Garmin, Apple Health, Strava, and training data: open-source AGPL-3.0 code, local desktop mode, OAuth 2.1, and zero AI training.",
+      "breadcrumb": {
+        "home": "Home",
+        "current": "Trust & Security"
+      }
+    },
+    "page": {
+      "breadcrumbAria": "Breadcrumbs",
+      "heroBadge": "Trust & Security",
+      "h1": "Trust, Privacy & Security at TrainingLoad.ai",
+      "subtitle": "Your endurance and health data belongs to you. We build in the open so you can verify how your data is stored, synced, and shared with AI—or keep it 100% on your own machine.",
+      "commitments": {
+        "title": "Four Core Privacy Commitments",
+        "lead": "Instead of asking you to trust a closed black box, every commitment below maps directly to our public codebase, permission defaults, and deployment architecture.",
+        "items": [
+          {
+            "id": "zero-ai-training",
+            "title": "Zero AI Training on Your Data",
+            "body": "We never sell athlete data and never use your workouts, HRV, sleep, or health metrics to train foundation AI models. Data sent for an AI review or coaching turn is strictly scoped to answer your request."
+          },
+          {
+            "id": "open-source-auditable",
+            "title": "Open-Source & Auditable (AGPL-3.0)",
+            "body": "TrainingLoad.ai core sync logic, database schemas, and MCP permission checks are open-source under AGPL-3.0 on GitHub (github.com/trainingload-ai/trainingloadai) so engineers and security-minded athletes can inspect every line."
+          },
+          {
+            "id": "local-first-self-host",
+            "title": "Local-First & Self-Host Options",
+            "body": "Prefer zero cloud storage? Run the Personal Desktop app (Electron + embedded PGlite) so your database stays on your own disk, or deploy the Self-Host Docker stack with your own PostgreSQL instance and BYOK AI key."
+          },
+          {
+            "id": "own-the-exit",
+            "title": "You Own the Exit",
+            "body": "Export your training history anytime and permanently delete your account and synced records without lock-in. You can revoke connected wearable or MCP OAuth grants individually whenever you choose."
+          }
+        ]
+      },
+      "oauth": {
+        "title": "OAuth 2.1 & MCP Permission Model",
+        "lead": "Connecting Claude, ChatGPT, Codex, Cursor, or Gemini to TrainingLoad.ai uses our remote Streamable HTTP endpoint (https://api.trainingload.ai/mcp, server key trainingloadai) with least-privilege OAuth 2.1 authorization—never pasted passwords or static keys in chat.",
+        "tableCaption": "TrainingLoad.ai OAuth 2.1 and MCP permission controls",
+        "columns": {
+          "control": "Security Control",
+          "implementation": "How It Works",
+          "scopeDetail": "Default State & Scopes"
+        },
+        "rows": [
+          {
+            "id": "transport-pkce",
+            "control": "Streamable HTTP + OAuth 2.1 (PKCE)",
+            "implementation": "AI clients authenticate through standard OAuth 2.1 discovery with PKCE (S256) and resource-bound tokens. You never paste Garmin, Strava, or TrainingLoad.ai passwords into chat or local .env files.",
+            "scopeDetail": "Endpoint: https://api.trainingload.ai/mcp · Server key: trainingloadai"
+          },
+          {
+            "id": "read-only-default",
+            "control": "Read-Only by Default",
+            "implementation": "Standard training scopes allow your AI assistant to inspect CTL/ATL/TSB load curves, activity summaries, and scheduled workouts without modifying your calendar or profile.",
+            "scopeDetail": "Default read scopes: training:read, activities:read, plans:read"
+          },
+          {
+            "id": "opt-in-health",
+            "control": "Opt-In Health Data (health:read)",
+            "implementation": "Sensitive biometric and wellness metrics—including Apple Health records synced via the TrainingLoad.ai iOS app and wearable recovery summaries—stay isolated from AI clients unless explicitly enabled.",
+            "scopeDetail": "health:read is OFF by default; requires explicit opt-in on consent screen"
+          },
+          {
+            "id": "explicit-writes",
+            "control": "Explicit Confirmation for Writes",
+            "implementation": "No external AI assistant can silently overwrite your training calendar. Proposed workout edits or schedule updates remain drafts until you explicitly review and confirm them.",
+            "scopeDetail": "Write permissions disabled by default; confirmation gate required"
+          }
+        ]
+      },
+      "platforms": {
+        "title": "Platform Sync & Credential Boundaries",
+        "lead": "Different wearable vendors expose different API capabilities. We document exact sync directions and credential boundaries transparently so you know what leaves your device and what stays local.",
+        "tableCaption": "Platform sync capabilities and credential boundaries at TrainingLoad.ai",
+        "columns": {
+          "platform": "Platform / Tool",
+          "syncCapability": "Sync Direction & Scope",
+          "boundary": "Credential & Privacy Boundary"
+        },
+        "rows": [
+          {
+            "id": "two-way-watches",
+            "platform": "Garmin, COROS, Wahoo, Suunto & Intervals.icu",
+            "syncCapability": "Completed activity sync plus automatic structured workout push to supported devices and calendars",
+            "boundary": "Authorized via official provider OAuth or personal API/self-host keys; revocable per platform in Account settings"
+          },
+          {
+            "id": "strava",
+            "platform": "Strava",
+            "syncCapability": "Completed activity sync only (Strava API does not receive pushed structured workouts from TrainingLoad.ai)",
+            "boundary": "Scoped Strava OAuth token; disconnect anytime to stop future imports"
+          },
+          {
+            "id": "polar",
+            "platform": "Polar",
+            "syncCapability": "Completed activity sync",
+            "boundary": "Provider OAuth authorization scoped to synced training sessions"
+          },
+          {
+            "id": "apple-health",
+            "platform": "Apple Health",
+            "syncCapability": "Synced via the TrainingLoad.ai iOS App with granular HealthKit category selection",
+            "boundary": "Explicit opt-in inside iOS HealthKit; MCP health:read remains off by default until you turn it on"
+          },
+          {
+            "id": "local-file-tools",
+            "platform": "Browser FIT / TCX / GPX Tools",
+            "syncCapability": "Local file inspection, conversion, merging, and repair directly in your browser",
+            "boundary": "Zero server upload—files are parsed in browser memory and never persisted to TrainingLoad.ai servers"
+          }
+        ]
+      },
+      "deployment": {
+        "title": "Deployment Trust Spectrum",
+        "lead": "Choose the privacy model that matches your comfort level—from zero-setup managed Cloud to 100% local disk storage with zero cloud database.",
+        "tableCaption": "Comparison of Official Cloud, Personal Desktop App, and Self-Host Docker privacy models",
+        "columns": {
+          "mode": "Deployment Mode",
+          "storage": "Where Your Data Lives",
+          "aiAndMcp": "AI & MCP Access",
+          "bestFor": "Best For"
+        },
+        "rows": [
+          {
+            "id": "official-cloud",
+            "mode": "Official Cloud",
+            "storage": "Managed PostgreSQL with HTTPS/TLS transport encryption; export or delete anytime",
+            "aiAndMcp": "Built-in AI Coach plus free hosted OAuth 2.1 remote MCP at https://api.trainingload.ai/mcp",
+            "bestFor": "Athletes who want instant multi-device sync, mobile iOS support, and zero server maintenance"
+          },
+          {
+            "id": "personal-desktop",
+            "mode": "Personal Desktop App (Electron + PGlite)",
+            "storage": "Embedded PGlite database stored locally on your own computer—no cloud training database required",
+            "aiAndMcp": "Local Streamable HTTP MCP with personal bearer token + bring your own AI API key (BYOK)",
+            "bestFor": "Privacy-first athletes who want full local ownership without running Docker or managing servers"
+          },
+          {
+            "id": "self-host-docker",
+            "mode": "Self-Host Docker (AGPL-3.0)",
+            "storage": "Your own PostgreSQL server and encrypted backup archive on hardware you control",
+            "aiAndMcp": "Full AGPL-3.0 stack with BYOK AI provider keys and local/private MCP endpoint",
+            "bestFor": "Engineers, coaches, and power users who want auditable infrastructure and direct personal API control"
+          }
+        ]
+      },
+      "resources": {
+        "title": "Security, Architecture & Legal Resources",
+        "lead": "Read the underlying documentation, inspect the source code, or review our legal policies in full.",
+        "items": [
+          {
+            "id": "mcp-security",
+            "href": "/docs/mcp/security",
+            "label": "MCP Security & Privacy Architecture",
+            "description": "OAuth 2.1 scope boundaries, data minimization, rate limits, and prompt-injection hygiene."
+          },
+          {
+            "id": "athlete-memory-privacy",
+            "href": "/docs/guide/athlete-memory-and-ai-privacy",
+            "label": "Athlete Memory & AI Privacy",
+            "description": "How AI coaching memory works, how to inspect stored notes, and how to delete them."
+          },
+          {
+            "id": "self-host-vs-cloud",
+            "href": "/docs/self-host/self-host-vs-cloud",
+            "label": "Self-Host vs Official Cloud",
+            "description": "Side-by-side guide to data residency, backups, personal API sync, and BYOK AI costs."
+          },
+          {
+            "id": "privacy-policy",
+            "href": "/privacy",
+            "label": "Privacy Policy",
+            "description": "Full legal disclosure of data collection, third-party processors, retention, and user rights."
+          },
+          {
+            "id": "terms",
+            "href": "/terms-and-conditions",
+            "label": "Terms & Conditions",
+            "description": "Service terms, acceptable use, intellectual property, and account termination rules."
+          },
+          {
+            "id": "github-repo",
+            "href": "https://github.com/trainingload-ai/trainingloadai",
+            "label": "Public AGPL-3.0 GitHub Repository",
+            "description": "Audit the source code, inspect database migrations, or report security issues directly on GitHub.",
+            "external": true
+          }
+        ]
+      },
+      "faq": {
+        "title": "Frequently Asked Questions",
+        "items": [
+          {
+            "question": "Does TrainingLoad.ai use my Garmin or Apple Health data to train AI models?",
+            "answer": "No. TrainingLoad.ai never sells athlete data and never uses your Garmin workouts, Apple Health biometrics, HRV trends, or training notes to train foundation AI models. When you ask AI Coach or a connected MCP assistant a question, only the bounded training summaries needed for that specific response are accessed."
+          },
+          {
+            "question": "Can Claude or ChatGPT change my training calendar without asking me?",
+            "answer": "No. TrainingLoad.ai MCP defaults to read-only scopes (training:read, activities:read, plans:read), so connected assistants cannot modify your calendar out of the box. Even if you opt into workout proposal capabilities, every proposed calendar or workout change stays as a draft until you explicitly review and confirm it."
+          },
+          {
+            "question": "Can I use TrainingLoad.ai without storing my workout data in the cloud?",
+            "answer": "Yes. You can run the open-source Personal Desktop app (Electron with embedded PGlite) so your entire training database lives locally on your machine, or deploy the AGPL-3.0 Self-Host Docker stack on your own server with your own PostgreSQL database and BYOK AI key. Our browser FIT/TCX/GPX tools also run 100% locally with zero upload."
+          },
+          {
+            "question": "How does TrainingLoad.ai handle Apple Health privacy?",
+            "answer": "Apple Health data is synced exclusively through the TrainingLoad.ai iOS App using Apple's explicit HealthKit permission prompts, where you choose which categories to share. Inside MCP, the health:read scope is turned off by default so external AI clients cannot read Apple Health or daily recovery biometrics unless you explicitly opt in."
+          },
+          {
+            "question": "How can I verify TrainingLoad.ai's security practices or delete my data?",
+            "answer": "You can audit the open-source AGPL-3.0 repository directly on GitHub (github.com/trainingload-ai/trainingloadai) and review our MCP security and privacy documentation. To leave at any time, export your data and permanently delete your account and synced training records from Account settings, or revoke any individual wearable or MCP OAuth grant immediately."
+          }
+        ]
+      },
+      "cta": {
+        "title": "Inspect the code, run locally, or connect with OAuth 2.1",
+        "body": "Start on Official Cloud with read-only default MCP permissions, download the local Personal Desktop app, or audit our AGPL-3.0 codebase on GitHub.",
+        "primaryButton": "Explore TrainingLoad.ai MCP",
+        "secondaryButton": "Inspect Code on GitHub",
+        "note": "AGPL-3.0 open-source · No watch passwords in chat · Export or delete anytime"
+      }
+    }
+  },
+  "docsMcpPrompts": {
+    "home": "Home",
+    "docs": "Docs",
+    "mcp": "MCP",
+    "breadcrumbTitle": "Coach Prompts",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "MCP PROMPT RECIPES",
+      "title": [
+        "15 Copy-Paste Fitness",
+        "& Garmin MCP Prompts"
+      ],
+      "description": "Ready-to-run Claude, ChatGPT & Gemini prompts for CTL/ATL/TSB, pacing & watch sync",
+      "screenTitle": "https://api.trainingload.ai/mcp · OAuth 2.1 PKCE",
+      "metric": "15",
+      "unit": "PROMPTS",
+      "detail": "Read-only defaults · Confirm before calendar write · Garmin & COROS",
+      "tabs": [
+        "PMC AUDITS",
+        "RACE PREP",
+        "WATCH PUSH"
+      ]
+    }
+  },
+  "blogCorosVsGarmin": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "COROS vs Garmin",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "ENDURANCE WATCH GUIDE",
+      "title": [
+        "COROS vs Garmin",
+        "2026 Runner Comparison"
+      ],
+      "description": "Battery life, dual-frequency GPS, EvoLab vs Garmin Connect load & switching data",
+      "screenTitle": "PACE 3 · PACE Pro · APEX 2 Pro vs Forerunner 265/965 · Fenix 8",
+      "metric": "38H+",
+      "unit": "GPS BATTERY",
+      "detail": "Keep CTL/ATL/TSB continuous when switching Garmin and COROS watches",
+      "tabs": [
+        "BATTERY",
+        "GPS & HR",
+        "TRAINING LOAD"
+      ]
+    },
+    "faq": [
+      {
+        "question": "Is COROS or Garmin more accurate for GPS and marathon pacing?",
+        "answer": "In 2026, dual-frequency GNSS accuracy on COROS (PACE 3, PACE Pro, APEX 2 Pro) and multiband SatIQ on Garmin (Forerunner 265, 965, Fenix 8) are practically tied for road marathons and trail running. Garmin's SatIQ adds automatic band switching to save battery without manual toggling, while COROS matches its track precision at a lower entry price."
+      },
+      {
+        "question": "Which is better value: COROS PACE 3 / PACE Pro or Garmin Forerunner 265?",
+        "answer": "For pure running value per dollar, the COROS PACE 3 ($229) and PACE Pro ($349 with AMOLED and offline maps) undercut the Garmin Forerunner 265 ($449) while offering longer dual-frequency GPS battery life. The Forerunner 265 justifies its higher price only if you specifically want offline Spotify/music streaming, Garmin Pay, and Garmin's broader daily wellness features."
+      },
+      {
+        "question": "Can I move my historical workouts from Garmin to COROS without losing training load trends?",
+        "answer": "Yes. You can bulk-import historical Garmin .FIT exports into COROS, or—better yet—connect both your Garmin and COROS accounts into TrainingLoad.ai alongside your historical .FIT archive. That keeps your 42-day CTL (Fitness), 7-day ATL (Fatigue), and TSB (Form) curve completely continuous across the watch transition."
+      },
+      {
+        "question": "Which is better for triathlon and cycling: COROS or Garmin?",
+        "answer": "Garmin holds the advantage for triathletes and serious cyclists because its Edge bike computers, Varia radar, Rally power meters, and ANT+ sensor ecosystem integrate seamlessly with Forerunner and Fenix watches. COROS handles triathlon recording and Bluetooth power meters well, making it a strong budget choice for athletes whose primary focus is running."
+      },
+      {
+        "question": "Can I connect both Garmin and COROS data to Claude or ChatGPT via MCP?",
+        "answer": "Yes. Once your Garmin and COROS accounts sync into TrainingLoad.ai, you can connect Claude, ChatGPT, Gemini, Codex, or Cursor to the free remote OAuth 2.1 MCP server at https://api.trainingload.ai/mcp (server key trainingloadai). Your AI assistant reads unified CTL, ATL, TSB, pace or power zones, and splits across both brands with read-only defaults and explicit confirmation before any calendar or watch push."
+      }
+    ]
+  },
+  "blogGarminConnectPlusAlternatives": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "Garmin Connect+ Alternatives",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "SUBSCRIPTION REVIEW",
+      "title": [
+        "Is Garmin Connect+",
+        "Worth It? (2026)"
+      ],
+      "description": "Honest Active Intelligence review & best free open-source alternatives with MCP",
+      "screenTitle": "Garmin Connect+ ($6.99/mo) vs Free PMC & AI Coaching",
+      "metric": "$0/mo",
+      "unit": "FREE MCP",
+      "detail": "TrainingLoad.ai · Intervals.icu · Runalyze · TrainingPeaks compared",
+      "tabs": [
+        "CONNECT+",
+        "FREE PMC",
+        "CLAUDE MCP"
+      ]
+    },
+    "faq": [
+      {
+        "question": "Do I need Garmin Connect+ to use my Garmin watch?",
+        "answer": "No. Every core Garmin watch feature—including Bluetooth sync, GPS tracking, HRV Status, Body Battery, sleep scores, Training Readiness, structured workout syncing, and original .FIT exports—remains completely free in standard Garmin Connect."
+      },
+      {
+        "question": "Is Garmin Connect+ Active Intelligence worth paying for if I train for marathons?",
+        "answer": "For most marathoners, no. At $6.99/month ($69.99/year), Active Intelligence provides short one-way summary cards rather than interactive multi-turn coaching, forward 4-week PMC taper projections, or cross-platform load tracking. Free alternatives give marathon runners deeper analytics and actionable schedule adjustments without an extra monthly fee."
+      },
+      {
+        "question": "What is the best free alternative to Garmin Connect+ for AI training analysis?",
+        "answer": "TrainingLoad.ai is the strongest free and open-source (AGPL-3.0) alternative to Garmin Connect+ for endurance athletes. It combines transparent CTL/ATL/TSB load charts, a built-in AI Coach with confirm-before-write workout adjustments, and a free hosted OAuth 2.1 MCP server so you can analyze your Garmin data directly inside Claude, ChatGPT, or Gemini."
+      },
+      {
+        "question": "Can I connect my Garmin workouts to Claude or ChatGPT without paying for a monthly MCP subscription?",
+        "answer": "Yes. After syncing your Garmin account into TrainingLoad.ai, connect Claude, ChatGPT, Gemini, Codex, or Cursor to https://api.trainingload.ai/mcp (server key trainingloadai) using OAuth 2.1 at $0/month. Default scopes are read-only, sensitive health:read metrics stay off until you explicitly opt in, and no watch passwords are ever shared with your AI client."
+      },
+      {
+        "question": "Will my Garmin watch workouts sync automatically with TrainingLoad.ai?",
+        "answer": "Yes. On TrainingLoad.ai Cloud you can authorize official Garmin OAuth so newly completed workouts sync automatically and confirmed structured workouts push back to your Garmin calendar and watch. You can also import older Garmin export archives—or self-host with Docker using your own Garmin Personal API credentials—while keeping Garmin Connect installed as your watch companion."
+      }
+    ]
   }
 }

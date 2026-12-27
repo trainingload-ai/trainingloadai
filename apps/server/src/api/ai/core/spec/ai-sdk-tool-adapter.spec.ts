@@ -74,7 +74,7 @@ describe('createAiSdkCoachTools', () => {
   it('rejects an out-of-scope draft before validation or rejection auditing', async () => {
     const validateInput = jest.fn(() => ({ ok: true as const }));
     const execute = jest.fn(async () => ({}));
-    const onPlanValidationRejected = jest.fn();
+    const onPlanValidationRejected = jest.fn(() => undefined);
     const tools = createAiSdkCoachTools({
       tools: [
         baseTool({
@@ -178,7 +178,7 @@ describe('createAiSdkCoachTools', () => {
           allowedToolNames: ['training.data_coverage'],
           requiredToolNames: ['training.data_coverage'],
           completedToolNames,
-          submitResult: jest.fn(),
+          submitResult: jest.fn(() => undefined),
         },
       },
     });
@@ -330,7 +330,7 @@ describe('createAiSdkCoachTools', () => {
   });
 
   it('defers plan_stage_phase schema checks to validateInput so rejections are audited and actionable', async () => {
-    const onPlanValidationRejected = jest.fn();
+    const onPlanValidationRejected = jest.fn(() => undefined);
     const execute = jest.fn(async () => ({ kind: 'plan_phase_staged' }));
     const tools = createAiSdkCoachTools({
       tools: [

@@ -143,4 +143,58 @@ describe('selectEffectiveFitnessMetric', () => {
     expect(selected?.source).toBe('MANUAL');
     expect(selected?.value).toBe(36);
   });
+
+  it('prevents pre-authored historical AUTO rows from overwriting a 1970-01-01 MANUAL baseline', () => {
+    const selected = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'MANUAL',
+          recordedAt: new Date('1970-01-01T00:00:00.000Z'),
+          createdAt: new Date('2026-12-23T20:11:11.000Z'),
+          value: 175,
+        },
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'AUTO',
+          recordedAt: new Date('2014-03-01T08:00:00.000Z'),
+          value: 195,
+        },
+      ],
+      'MAX_HR',
+      'RUN',
+    );
+
+    expect(selected?.source).toBe('MANUAL');
+    expect(selected?.value).toBe(175);
+  });
+
+  it('still allows a newer AUTO observation recorded AFTER a 1970-01-01 MANUAL baseline was authored', () => {
+    const selected = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'MANUAL',
+          recordedAt: new Date('1970-01-01T00:00:00.000Z'),
+          createdAt: new Date('2026-12-23T20:11:11.000Z'),
+          value: 175,
+        },
+        {
+          type: 'MAX_HR',
+          sport: 'UNKNOWN',
+          source: 'AUTO',
+          recordedAt: new Date('2026-12-28T08:00:00.000Z'),
+          value: 182,
+        },
+      ],
+      'MAX_HR',
+      'RUN',
+    );
+
+    expect(selected?.source).toBe('AUTO');
+    expect(selected?.value).toBe(182);
+  });
 });

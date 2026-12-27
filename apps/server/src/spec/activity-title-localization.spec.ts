@@ -106,6 +106,7 @@ describe('Server activity title localization (AI Coach & MCP)', () => {
   describe('activitySearchTool.summarizeForModel', () => {
     it('surfaces displayTitle, titleSource, activityName, and linkedWorkout', () => {
       const summary = activitySearchTool.summarizeForModel?.({
+      maxChars: 16000,
         input: {},
         output: {
           items: [

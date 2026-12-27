@@ -13,6 +13,7 @@ import {
   useRuntimeCapabilities,
   type RuntimeCapabilitySnapshot,
 } from "@/api/runtime-capabilities";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { useRuntimeEnvironment } from "@/hooks/use-runtime-environment";
 import { DesktopCoachCapabilityState } from "./desktop-coach-capability-state";
@@ -78,6 +79,7 @@ export function AiCoachClientLoader({
   const capability = effectiveRuntimeData?.capabilities.ai;
   const { isDesktopSelfHost } = useRuntimeEnvironment();
   const t = useTranslations("AiCoachPage.transcript");
+  const tSetup = useTranslations("AiCoachPage.setup");
 
   // Streaming SSR shell components (e.g. PersonalFocusSync) can populate the
   // shared QueryClient runtime-capabilities cache before ai-coach's async
@@ -157,7 +159,14 @@ export function AiCoachClientLoader({
               </p>
             </div>
           </div>
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex items-center justify-end gap-2">
+            {selfHosted && confirmedDisabled ? (
+              <Button asChild size="sm">
+                <Link href="/settings#self-host-ai">
+                  {tSetup("configure")}
+                </Link>
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"

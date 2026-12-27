@@ -32,7 +32,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 437
+          "line": 440
         }
       ]
     },
@@ -129,7 +129,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1890
+          "line": 1907
         }
       ]
     },
@@ -699,7 +699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 955
+          "line": 1022
         }
       ]
     },
@@ -716,7 +716,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 456
+          "line": 457
         }
       ]
     },
@@ -821,7 +821,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 636
+          "line": 637
         }
       ]
     },
@@ -838,7 +838,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 296
+          "line": 336
         }
       ]
     },
@@ -855,7 +855,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1150
+          "line": 1151
         }
       ]
     },
@@ -872,7 +872,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 224
+          "line": 264
         }
       ]
     },
@@ -889,7 +889,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 210
+          "line": 250
         }
       ]
     },
@@ -906,7 +906,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/ai-sdk-tool-adapter.ts",
-          "line": 107
+          "line": 108
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
@@ -914,7 +914,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1136
+          "line": 1358
         }
       ]
     },
@@ -931,7 +931,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/ai-sdk-tool-adapter.ts",
-          "line": 100
+          "line": 101
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
@@ -956,11 +956,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1498
+          "line": 1721
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1702
+          "line": 1928
         }
       ]
     },
@@ -977,7 +977,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 941
+          "line": 942
         }
       ]
     },
@@ -994,11 +994,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2961
+          "line": 2978
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 524
+          "line": 539
         }
       ]
     },
@@ -1015,27 +1015,27 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2445
+          "line": 2462
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2505
+          "line": 2522
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2592
+          "line": 2609
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2791
+          "line": 2808
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 2945
+          "line": 2962
         },
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 526
+          "line": 541
         }
       ]
     },
@@ -1073,7 +1073,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 215
+          "line": 221
         }
       ]
     },
@@ -1090,7 +1090,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 214
+          "line": 220
         }
       ]
     },
@@ -1145,11 +1145,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 533
+          "line": 534
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 940
+          "line": 941
         }
       ]
     },
@@ -1166,7 +1166,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 215
+          "line": 255
         }
       ]
     },
@@ -1187,7 +1187,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 468
+          "line": 473
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 494
+          "line": 499
         }
       ]
     },
@@ -1221,7 +1221,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 562
+          "line": 579
         }
       ]
     },
@@ -1256,11 +1256,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 173
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 762
+          "line": 213
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1289,7 +1285,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 174
+          "line": 214
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1314,7 +1310,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/coach-turn-orchestrator.service.ts",
-          "line": 115
+          "line": 116
         }
       ]
     },
@@ -1348,7 +1344,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/ai-sdk-tool-adapter.ts",
-          "line": 93
+          "line": 94
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
@@ -1412,7 +1408,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 165
+          "line": 205
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -1450,11 +1446,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 178
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 763
+          "line": 218
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1483,7 +1475,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
-          "line": 180
+          "line": 220
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1508,7 +1500,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 224
+          "line": 230
         }
       ]
     },
@@ -1525,7 +1517,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.controller.ts",
-          "line": 223
+          "line": 229
         }
       ]
     },
@@ -1604,10 +1596,6 @@
           "line": 53
         },
         {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 764
-        },
-        {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
           "line": 273
         },
@@ -1634,7 +1622,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 481
+          "line": 486
         }
       ]
     },
@@ -1651,7 +1639,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 506
+          "line": 511
         }
       ]
     },
@@ -1689,7 +1677,7 @@
       "references": [
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.service.ts",
-          "line": 20
+          "line": 28
         }
       ]
     },
@@ -1757,7 +1745,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 26
+          "line": 27
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -1798,7 +1786,7 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 25
+          "line": 26
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -2064,7 +2052,7 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 477
+          "line": 478
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -2098,7 +2086,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 482
+          "line": 483
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -2444,7 +2432,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 474
+          "line": 479
         }
       ]
     },
@@ -2461,7 +2449,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 499
+          "line": 504
         }
       ]
     },
@@ -2524,15 +2512,11 @@
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 758
-        },
-        {
-          "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",
-          "line": 845
+          "line": 1067
         },
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 85
+          "line": 84
         },
         {
           "file": "apps/server/src/bootstrap/deployment-edition.ts",
@@ -2552,7 +2536,7 @@
         },
         {
           "file": "apps/server/src/runtime-capabilities/runtime-capability.resolver.ts",
-          "line": 526
+          "line": 534
         },
         {
           "file": "apps/server/src/self-host/self-host-owner.guard.ts",
@@ -2627,7 +2611,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 201
+          "line": 205
         }
       ]
     },
@@ -2764,7 +2748,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 1324
+          "line": 1326
         },
         {
           "file": "apps/server/src/api/ai/core/tools/fitnessAssessment.tools.ts",
@@ -2844,7 +2828,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 301
+          "line": 305
         }
       ]
     },
@@ -3194,7 +3178,7 @@
       "references": [
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 285
+          "line": 289
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -3460,7 +3444,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 222
+          "line": 443
         }
       ]
     },
@@ -3477,7 +3461,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 35
+          "line": 44
         }
       ]
     },
@@ -3494,7 +3478,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 587
+          "line": 873
         }
       ]
     },
@@ -3511,7 +3495,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/ai-coach-memory-extraction.worker.ts",
-          "line": 134
+          "line": 355
         }
       ]
     },
@@ -3528,7 +3512,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/memory/memory-judge.service.ts",
-          "line": 46
+          "line": 48
         }
       ]
     },
@@ -3668,7 +3652,7 @@
       "references": [
         {
           "file": "apps/client/src/api/ai-today-suggestion.ts",
-          "line": 92
+          "line": 104
         }
       ]
     },
@@ -3685,7 +3669,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 77
+          "line": 61
         }
       ]
     },
@@ -3738,7 +3722,7 @@
         },
         {
           "file": "apps/server/src/oauth/oauth-bearer.service.ts",
-          "line": 191
+          "line": 195
         },
         {
           "file": "apps/server/src/oauth/oauth.controller.ts",
@@ -3881,7 +3865,7 @@
         },
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 443
+          "line": 446
         }
       ]
     },
@@ -3930,7 +3914,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-coach/page.tsx",
-          "line": 60
+          "line": 59
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ai-half-marathon-training-plan/page.tsx",
@@ -3950,7 +3934,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/altitude-pace-calculator/page.tsx",
-          "line": 41
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/best-efforts/page.tsx",
@@ -3958,15 +3942,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/brick-workout/page.tsx",
-          "line": 43
+          "line": 44
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/carb-loading-calculator/page.tsx",
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-fit-files/page.tsx",
-          "line": 39
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/combine-gpx-files/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/contact/page.tsx",
@@ -4002,19 +3990,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 140
+          "line": 133
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/critical-power-calculator/page.tsx",
-          "line": 193
+          "line": 186
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 150
+          "line": 151
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/css-calculator/page.tsx",
-          "line": 200
+          "line": 201
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/custom-zones/page.tsx",
@@ -4022,7 +4010,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-calorie-calculator/page.tsx",
-          "line": 56
+          "line": 57
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/cycling-training-plan/page.tsx",
@@ -4058,7 +4046,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-repair/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-file-viewer/page.tsx",
@@ -4066,7 +4054,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fit-to-csv/page.tsx",
-          "line": 33
+          "line": 37
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/fitness-fatigue-form/page.tsx",
@@ -4086,7 +4074,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/grade-adjusted-pace-calculator/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/half-marathon-training-plan/page.tsx",
@@ -4094,19 +4082,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 99
+          "line": 92
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heart-rate-zones-calculator/page.tsx",
-          "line": 154
+          "line": 147
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/heat-adjusted-pace-calculator/page.tsx",
-          "line": 42
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/hiking-calorie-calculator/page.tsx",
-          "line": 50
+          "line": 48
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/ironman-70-3-training-plan/page.tsx",
@@ -4122,11 +4110,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 126
+          "line": 125
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/lactate-threshold-calculator/page.tsx",
-          "line": 179
+          "line": 178
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/marathon-training-plan/page.tsx",
@@ -4134,11 +4122,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 82
+          "line": 75
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/max-heart-rate-calculator/page.tsx",
-          "line": 141
+          "line": 134
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/olympic-triathlon-training-plan/page.tsx",
@@ -4146,31 +4134,31 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-band-generator/page.tsx",
-          "line": 30
+          "line": 29
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 166
+          "line": 165
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/[target]/page.tsx",
-          "line": 411
+          "line": 410
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 87
+          "line": 88
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/[distance]/page.tsx",
-          "line": 182
+          "line": 183
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 158
+          "line": 159
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pace-charts/page.tsx",
-          "line": 201
+          "line": 202
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/page.tsx",
@@ -4182,7 +4170,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/plan/page.tsx",
-          "line": 173
+          "line": 168
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pmc-fitness-chart/page.tsx",
@@ -4198,11 +4186,11 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 126
+          "line": 119
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/power-zones-calculator/page.tsx",
-          "line": 178
+          "line": 171
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/pricing/page.tsx",
@@ -4222,19 +4210,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-pace-conversion-chart/page.tsx",
-          "line": 43
+          "line": 42
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 41
+          "line": 40
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/race-time-predictor/page.tsx",
-          "line": 95
+          "line": 94
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/race-weight-calculator/page.tsx",
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rowing-calorie-calculator/page.tsx",
-          "line": 50
+          "line": 48
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/rpe-scale/page.tsx",
@@ -4242,19 +4234,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-calorie-calculator/page.tsx",
-          "line": 61
+          "line": 60
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 42
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-pace-calculator/page.tsx",
-          "line": 95
+          "line": 94
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/[distance]/page.tsx",
-          "line": 54
+          "line": 53
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/1-mile/page.tsx",
@@ -4262,23 +4254,23 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/10k/page.tsx",
-          "line": 38
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3-mile/page.tsx",
-          "line": 42
+          "line": 41
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/3k/page.tsx",
-          "line": 40
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/5k/page.tsx",
-          "line": 40
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/half-marathon/page.tsx",
-          "line": 40
+          "line": 43
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/running-times/marathon/page.tsx",
@@ -4290,11 +4282,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 126
+          "line": 127
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/steps-to-miles-calculator/page.tsx",
-          "line": 223
+          "line": 224
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/sweat-rate-calculator/page.tsx",
+          "line": 50
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swim-training-plan/page.tsx",
@@ -4302,7 +4298,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/swimming-calorie-calculator/page.tsx",
-          "line": 39
+          "line": 38
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/terms-and-conditions/page.tsx",
@@ -4314,15 +4310,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 86
+          "line": 91
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tools/page.tsx",
-          "line": 141
+          "line": 150
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/track-split-calculator/page.tsx",
-          "line": 41
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-analysis/page.tsx",
@@ -4330,15 +4326,15 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 89
+          "line": 82
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load-calculator/page.tsx",
-          "line": 144
+          "line": 137
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/training-load/page.tsx",
-          "line": 49
+          "line": 47
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-calorie-calculator/page.tsx",
@@ -4346,31 +4342,35 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 183
+          "line": 184
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/treadmill-pace-calculator/page.tsx",
-          "line": 238
+          "line": 243
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/triathlon-training-plan/page.tsx",
-          "line": 40
+          "line": 39
+        },
+        {
+          "file": "apps/docs/src/app/[lang]/(home)/trust/page.tsx",
+          "line": 33
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
-          "line": 89
+          "line": 88
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/tss-calculator/page.tsx",
-          "line": 141
+          "line": 140
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 99
+          "line": 92
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vdot-calculator/page.tsx",
-          "line": 153
+          "line": 146
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/vo2-max-calculator/page.tsx",
@@ -4390,19 +4390,19 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
-          "line": 72
+          "line": 65
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/workout-editor/page.tsx",
-          "line": 125
+          "line": 118
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 127
+          "line": 120
         },
         {
           "file": "apps/docs/src/app/[lang]/(home)/zone-2-heart-rate-calculator/page.tsx",
-          "line": 176
+          "line": 169
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/[...slug]/page.tsx",
@@ -4414,7 +4414,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
-          "line": 38
+          "line": 39
         },
         {
           "file": "apps/docs/src/app/[lang]/layout.tsx",
@@ -4454,7 +4454,7 @@
         },
         {
           "file": "apps/docs/src/components/EndurancePlanHubPage.tsx",
-          "line": 32
+          "line": 40
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
@@ -4570,7 +4570,7 @@
       "references": [
         {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 138
+          "line": 102
         }
       ]
     },
@@ -4604,7 +4604,11 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 244
+          "line": 122
+        },
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 182
         }
       ]
     },
@@ -4621,11 +4625,15 @@
       "references": [
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 96
+          "line": 123
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 242
+          "line": 180
+        },
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 305
         }
       ]
     },
@@ -4662,8 +4670,16 @@
           "line": 21
         },
         {
+          "file": "apps/client/src/api/runtime-capabilities-shared.ts",
+          "line": 101
+        },
+        {
+          "file": "apps/client/src/api/runtime-capabilities-shared.ts",
+          "line": 121
+        },
+        {
           "file": "apps/client/src/api/runtime-capabilities.ts",
-          "line": 92
+          "line": 55
         },
         {
           "file": "apps/client/src/api/self-host-bootstrap.ts",
@@ -4671,7 +4687,7 @@
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/ai-coach/ai-coach-client-loader.tsx",
-          "line": 132
+          "line": 134
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/layout.tsx",
@@ -4684,10 +4700,6 @@
         {
           "file": "apps/client/src/app/[locale]/(main)/usage/page.tsx",
           "line": 146
-        },
-        {
-          "file": "apps/client/src/app/[locale]/onboarding/OnboardingPageClient.tsx",
-          "line": 1243
         },
         {
           "file": "apps/client/src/components/auth/RequireSignedIn.tsx",
@@ -4704,10 +4716,6 @@
         {
           "file": "apps/client/src/hooks/use-runtime-environment.ts",
           "line": 20
-        },
-        {
-          "file": "apps/client/src/hooks/useSelfHostAiAccess.ts",
-          "line": 9
         },
         {
           "file": "apps/client/src/lib/bff-upstream-headers.ts",
@@ -4735,7 +4743,11 @@
         },
         {
           "file": "apps/client/src/server/ai-coach-server.ts",
-          "line": 170
+          "line": 132
+        },
+        {
+          "file": "apps/client/src/server/ai-coach-server.ts",
+          "line": 171
         },
         {
           "file": "apps/client/src/server/calendar-server.ts",
@@ -4743,7 +4755,11 @@
         },
         {
           "file": "apps/client/src/server/v2-home-server.ts",
-          "line": 201
+          "line": 204
+        },
+        {
+          "file": "apps/client/src/server/v2-home-server.ts",
+          "line": 360
         },
         {
           "file": "apps/docs/src/app/api/proxy/[...path]/route.ts",
@@ -4766,6 +4782,10 @@
         "apps"
       ],
       "references": [
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 106
+        },
         {
           "file": "apps/docs/src/lib/telemetry-config.mjs",
           "line": 17
@@ -4833,7 +4853,11 @@
         },
         {
           "file": "apps/docs/src/lib/posthog-client.ts",
-          "line": 92
+          "line": 75
+        },
+        {
+          "file": "apps/docs/src/lib/posthog-client.ts",
+          "line": 113
         },
         {
           "file": "apps/docs/src/lib/product-releases.ts",
@@ -4877,11 +4901,11 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 69
+          "line": 70
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 278
+          "line": 282
         },
         {
           "file": "apps/server/src/bootstrap/self-host-network-security.ts",
@@ -4906,6 +4930,14 @@
         {
           "file": "apps/server/src/observability/structured-json.logger.ts",
           "line": 247
+        },
+        {
+          "file": "apps/server/src/prisma/prisma.service.ts",
+          "line": 25
+        },
+        {
+          "file": "apps/server/src/weather/user-location-context.service.ts",
+          "line": 88
         }
       ]
     },
@@ -4994,7 +5026,7 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 477
+          "line": 478
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -5265,7 +5297,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 486
+          "line": 491
         }
       ]
     },
@@ -5282,7 +5314,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 512
+          "line": 517
         }
       ]
     },
@@ -5320,11 +5352,15 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 301
+          "line": 305
         },
         {
           "file": "apps/server/src/config/config.ts",
           "line": 28
+        },
+        {
+          "file": "apps/server/src/oauth/oauth-bearer.service.ts",
+          "line": 208
         }
       ]
     },
@@ -5460,7 +5496,7 @@
       "references": [
         {
           "file": "apps/server/src/api/user/account-deletion.service.ts",
-          "line": 442
+          "line": 445
         }
       ]
     },
@@ -5670,7 +5706,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-delivery-policy.ts",
-          "line": 24
+          "line": 25
         },
         {
           "file": "apps/server/src/api/user/account-deletion-crypto.ts",
@@ -5714,7 +5750,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-client:1.4.9",
+      "exampleDefault": "trainingload-selfhost-client:1.4.12",
       "owners": [
         "compose.yml"
       ],
@@ -5940,7 +5976,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-migrate:1.4.9",
+      "exampleDefault": "trainingload-selfhost-migrate:1.4.12",
       "owners": [
         "compose.yml"
       ],
@@ -5978,7 +6014,7 @@
         },
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
-          "line": 468
+          "line": 469
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
@@ -6034,7 +6070,7 @@
         },
         {
           "file": "apps/server/src/prisma/prisma.service.ts",
-          "line": 20
+          "line": 64
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -6136,7 +6172,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "trainingload-selfhost-server:1.4.9",
+      "exampleDefault": "trainingload-selfhost-server:1.4.12",
       "owners": [
         "compose.yml"
       ],
@@ -6286,7 +6322,7 @@
       "mode": "core-or-feature",
       "sensitive": false,
       "documented": true,
-      "exampleDefault": "1.4.9",
+      "exampleDefault": "1.4.12",
       "owners": [
         "compose.build.yml",
         "compose.yml"
@@ -6331,15 +6367,15 @@
       "references": [
         {
           "file": "apps/server/src/app.module.ts",
-          "line": 81
+          "line": 80
+        },
+        {
+          "file": "apps/server/src/app.module.ts",
+          "line": 90
         },
         {
           "file": "apps/server/src/app.module.ts",
           "line": 91
-        },
-        {
-          "file": "apps/server/src/app.module.ts",
-          "line": 92
         }
       ]
     },
@@ -6625,7 +6661,7 @@
         },
         {
           "file": "apps/server/src/bootstrap/bootstrap-application.ts",
-          "line": 202
+          "line": 206
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
@@ -6663,7 +6699,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1211
+          "line": 1283
         }
       ]
     },

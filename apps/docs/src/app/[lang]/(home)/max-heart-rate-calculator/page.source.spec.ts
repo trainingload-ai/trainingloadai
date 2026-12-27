@@ -11,7 +11,8 @@ describe("max heart rate calculator page source", () => {
       "utf8",
     );
 
-    expect(page.match(/<h1/g)).toHaveLength(1);
+    expect(page).toContain("<TopographicPageHero");
+    expect(page.match(/<h1/g)).toBeNull();
     expect(client).not.toContain("<h1");
     expect(page).toContain("readMaxHeartRateInputs");
     expect(page).toContain('tPage("quickAnswer.title")');
@@ -34,5 +35,6 @@ describe("max heart rate calculator page source", () => {
     expect(css).toContain("size: A4 landscape");
     expect(client).not.toContain("target heart rate calculator");
     expect(page).not.toContain("target heart rate calculator");
+    expect(page).not.toContain("<ProductPreview");
   });
 });

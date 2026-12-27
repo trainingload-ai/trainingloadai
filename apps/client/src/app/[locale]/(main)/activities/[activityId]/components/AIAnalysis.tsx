@@ -21,7 +21,13 @@ import remarkGfm from "remark-gfm";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAiDataConsent } from "@/api/ai-data-consent";
+import {
+  runtimeCapabilityAvailable,
+  useIsAiDataConsentRequired,
+  useRuntimeCapabilities,
+} from "@/api/runtime-capabilities";
 import { featureAllowed, useFeatureAccess } from "@/api/feature-access";
+import { Link } from "@/i18n/navigation";
 import { queryKeys } from "@/lib/query-keys";
 import { aiOperationErrorCode } from "@/lib/ai-operation-errors";
 import { ManagedActivityReviewAccessPrompt } from "@deployment/managed-ui";
@@ -67,6 +73,7 @@ function toPreviewText(markdown: string) {
 
 const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
   const t = useTranslations("AIAnalysis");
+  const tCoachSetup = useTranslations("AiCoachPage.setup");
   const queryClient = useQueryClient();
   const activityId = useActivityId();
   const [open, setOpen] = useState(false);
@@ -77,11 +84,19 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
   } | null>(null);
   const locale = useLocale();
   const lang = locale;
+  const consentRequired = useIsAiDataConsentRequired();
+  const runtimeCapabilities = useRuntimeCapabilities();
   const access = useFeatureAccess();
-  const consent = useAiDataConsent();
-  const accessLoading = access.isLoading || consent.isLoading;
+  const consent = useAiDataConsent({ enabled: consentRequired });
+  const selfHostAiNotConfigured =
+    !consentRequired &&
+    !runtimeCapabilities.isPending &&
+    Boolean(runtimeCapabilities.data) &&
+    !runtimeCapabilityAvailable(runtimeCapabilities.data?.capabilities.ai);
+  const accessLoading =
+    access.isLoading || (consentRequired && consent.isLoading);
   const hasReviewAccess = featureAllowed(access.data, "ai.activityReview");
-  const hasAiDataConsent = consent.data?.granted === true;
+  const hasAiDataConsent = !consentRequired || consent.data?.granted === true;
 
   const reviewQuery = useQuery({
     queryKey: queryKeys.activity.aiReview(activityId, lang),
@@ -217,7 +232,27 @@ const AIAnalysis = ({ readOnly = false }: { readOnly?: boolean }) => {
 
   return (
     <div className="min-h-0 min-w-0">
-      {!accessLoading && !hasAiDataConsent ? (
+      {selfHostAiNotConfigured ? (
+        readOnly ? (
+          <p className="text-mobile-caption text-muted-foreground pc:text-xs">{t("emptyHint")}</p>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">
+                {tCoachSetup("title")}
+              </p>
+              <p className="mt-0.5 text-mobile-caption text-muted-foreground pc:text-xs">
+                {tCoachSetup("description")}
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/settings#self-host-ai">
+                {tCoachSetup("configure")}
+              </Link>
+            </Button>
+          </div>
+        )
+      ) : consentRequired && !accessLoading && !hasAiDataConsent ? (
         readOnly ? (
           <p className="text-mobile-caption text-muted-foreground pc:text-xs">{t("emptyHint")}</p>
         ) : (

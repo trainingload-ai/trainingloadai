@@ -62,6 +62,7 @@ import {
 } from './core/coach-message.util';
 import { type CoachUiStreamYield } from './core/coach-ui-message-stream';
 import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service';
+import { isSelfHostEnvironment } from '@/runtime-capabilities/runtime-capability.resolver';
 import { CoachClientOutputGuard } from './core/coach-client-output-guard';
 import {
   resolveCoachDsmlLeakFallbackCopy,
@@ -191,6 +192,12 @@ export class CoachTurnOrchestrator {
     if (v2 && !command)
       throw new HttpException('Invalid Coach run command', 400);
     await this.aiDataConsent.assertGranted(userId);
+    if (isSelfHostEnvironment(process.env) && !getCoachUpstreamProvider()) {
+      throw new BusinessException({
+        code: BUSINESS_ERROR_CODE.CAPABILITY_DISABLED,
+        message: 'SELF_HOST_CAPABILITY_DISABLED',
+      });
+    }
     const platformFunded =
       command && this.coachRuns.isAthleteStateContinuation
         ? await this.coachRuns.isAthleteStateContinuation(
@@ -293,22 +300,20 @@ export class CoachTurnOrchestrator {
     };
     const scheduleRunCheckpoint = (handle: CoachRunHandle) => {
       if (runCheckpointTimer) return;
-      runCheckpointTimer = setTimeout(() => {
-        runCheckpointTimer = undefined;
-        void enqueueRunWrite(async () => {
-          if (
-            runFinished ||
-            !runDirty ||
-            runOwnershipLost
-          )
-            return;
-          if (Date.now() - runLastFlush < COACH_RUN_CHECKPOINT_MS) {
-            scheduleRunCheckpoint(handle);
-            return;
-          }
-          await flushRunCheckpoint(handle);
-        }).catch(abortForCheckpointError);
-      }, Math.max(0, runLastFlush + COACH_RUN_CHECKPOINT_MS - Date.now()));
+      runCheckpointTimer = setTimeout(
+        () => {
+          runCheckpointTimer = undefined;
+          void enqueueRunWrite(async () => {
+            if (runFinished || !runDirty || runOwnershipLost) return;
+            if (Date.now() - runLastFlush < COACH_RUN_CHECKPOINT_MS) {
+              scheduleRunCheckpoint(handle);
+              return;
+            }
+            await flushRunCheckpoint(handle);
+          }).catch(abortForCheckpointError);
+        },
+        Math.max(0, runLastFlush + COACH_RUN_CHECKPOINT_MS - Date.now()),
+      );
     };
     const sink: CoachTurnSink = !v2
       ? rawSink
@@ -338,7 +343,10 @@ export class CoachTurnOrchestrator {
               if (event.type === 'activity') {
                 const activity = event.activity;
                 const stillRunning = projector.run.status === 'running';
-                if (activity.status === 'running' || activity.status === 'queued') {
+                if (
+                  activity.status === 'running' ||
+                  activity.status === 'queued'
+                ) {
                   if (!stillRunning) abort.abort('ownership_lost');
                   abort.signal.throwIfAborted();
                 }
@@ -382,8 +390,10 @@ export class CoachTurnOrchestrator {
                 (event.type === 'activity' &&
                   isCoachMutationCheckpoint(event.activity)) ||
                 (event.type === 'assistant' &&
-                  event.message.content.some((block) =>
-                    block.type === 'tool_use' && COACH_IMMEDIATE_TOOL_CARDS.has(block.name),
+                  event.message.content.some(
+                    (block) =>
+                      block.type === 'tool_use' &&
+                      COACH_IMMEDIATE_TOOL_CARDS.has(block.name),
                   )) ||
                 event.type === 'result' ||
                 Date.now() - runLastFlush >= COACH_RUN_CHECKPOINT_MS
@@ -431,11 +441,15 @@ export class CoachTurnOrchestrator {
               !(error instanceof CoachRunCancelledError) ||
               status !== 'interrupted' ||
               error.message !== 'user_cancelled'
-            ) throw error;
+            )
+              throw error;
             chunks = runHandle.projector.finish('cancelled', undefined, {
               cancelReason: 'user_cancelled',
             });
-            await this.coachRuns.checkpointStreamTerminal(runHandle, 'cancelled');
+            await this.coachRuns.checkpointStreamTerminal(
+              runHandle,
+              'cancelled',
+            );
           }
         } catch (error) {
           if (error instanceof ConflictException) {
@@ -448,9 +462,11 @@ export class CoachTurnOrchestrator {
             await persistLateActivities(runHandle);
             runClosingChunks.push({
               type: 'error',
-              errorText: coachSsePayloadForAbort(this.i18n, requestLocale).message,
+              errorText: coachSsePayloadForAbort(this.i18n, requestLocale)
+                .message,
             });
-            if (status === 'completed' || status === 'awaiting_input') throw error;
+            if (status === 'completed' || status === 'awaiting_input')
+              throw error;
             return;
           }
           if (!(error instanceof CoachRunCancelledError)) throw error;
@@ -481,7 +497,9 @@ export class CoachTurnOrchestrator {
       this.logger.warn(`[AI][教练][${reqId}] 缺少提问内容 用户ID=${userId}`);
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
-        message: this.i18n.t('common.error.missing_prompt', { lang: requestLocale }) ?? 'Missing prompt',
+        message:
+          this.i18n.t('common.error.missing_prompt', { lang: requestLocale }) ??
+          'Missing prompt',
       });
     }
     const sessionId = String(body?.sid ?? '').trim();
@@ -494,10 +512,7 @@ export class CoachTurnOrchestrator {
         `[AI][教练][${reqId}] 请求体未带 sid，落库将使用会话键 default，易与地址栏 UUID 会话不一致`,
       );
     }
-    const lang = resolveCoachReplyLanguage(
-      prompt,
-      requestLocale,
-    );
+    const lang = resolveCoachReplyLanguage(prompt, requestLocale);
     replyLang = lang;
     let intent = String(body?.intent ?? '').trim();
     const requestedPurpose = parseRequestedModelPurpose(body?.purpose);
@@ -531,7 +546,8 @@ export class CoachTurnOrchestrator {
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
         message:
-          this.i18n.t('common.error.prompt_too_long', { lang }) ?? 'Prompt too long',
+          this.i18n.t('common.error.prompt_too_long', { lang }) ??
+          'Prompt too long',
       });
     }
     if (sessionId && sessionId.length > maxSidChars) {
@@ -540,7 +556,8 @@ export class CoachTurnOrchestrator {
       );
       throw new BusinessException({
         code: BUSINESS_ERROR_CODE.COMMON,
-        message: this.i18n.t('common.error.invalid_sid', { lang }) ?? 'Invalid sid',
+        message:
+          this.i18n.t('common.error.invalid_sid', { lang }) ?? 'Invalid sid',
       });
     }
 
@@ -1140,7 +1157,9 @@ export class CoachTurnOrchestrator {
         caseId: body.caseId ?? null,
         signal: abort.signal,
         onPlanGeneration: runHandle
-          ? async (generation) => { await sink.emit({ type: 'plan_generation', generation }); }
+          ? async (generation) => {
+              await sink.emit({ type: 'plan_generation', generation });
+            }
           : undefined,
         onPlanValidationRejected: runHandle
           ? (event) =>
@@ -1154,7 +1173,8 @@ export class CoachTurnOrchestrator {
                 if (
                   !(error instanceof CoachRunCancelledError) &&
                   !(error instanceof ConflictException)
-                ) throw error;
+                )
+                  throw error;
                 abortForCheckpointError(error);
                 if (
                   isCoachMutationCheckpoint(activity) &&
@@ -1162,7 +1182,10 @@ export class CoachTurnOrchestrator {
                 ) {
                   await enqueueRunWrite(async () => {
                     if (runFinished)
-                      await this.coachRuns.recordLateOutcome(runHandle, activity);
+                      await this.coachRuns.recordLateOutcome(
+                        runHandle,
+                        activity,
+                      );
                     else lateActivities.push(activity);
                   });
                   return;
@@ -1739,8 +1762,10 @@ export class CoachTurnOrchestrator {
       }
       if (isAiOperationErrorCode(operationErrorCode)) {
         const recoveryReason =
-          coachTurnErrorRecoveryReason(operationErrorCode, responseBody?.data) ??
-          'none';
+          coachTurnErrorRecoveryReason(
+            operationErrorCode,
+            responseBody?.data,
+          ) ?? 'none';
         const readableMessage = coachSseMessageForAiOperationError({
           i18n: this.i18n,
           lang,

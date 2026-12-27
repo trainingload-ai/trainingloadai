@@ -1,6 +1,7 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -204,6 +205,10 @@ export default async function CssCalculatorPage({
     locale: lang,
     namespace: "cssCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -309,6 +314,13 @@ export default async function CssCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
           <CssCalculatorClient
@@ -395,72 +407,59 @@ export default async function CssCalculatorPage({
                 </p>
               </div>
             }
-            hero={
-              <div key="css-hero">
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <div className={styles.heroProduct}>
-                  <div className={styles.heroDevices}>
-                    <div className={styles.heroPhone}>
-                      <Image
-                        src={`/ftp-calculator/recording-${phoneLocale}.png`}
-                        sizes="(max-width: 640px) 36vw, 184px"
-                        alt={tPage("heroProduct.phoneAlt")}
-                        width={786}
-                        height={1704}
-                        decoding="async"
-                      />
-                    </div>
-                  </div>
-                  <div className={styles.heroProductCopy}>
-                    <p className={styles.kicker}>Trainingload.ai</p>
-                    <h2>{tPage("heroProduct.title")}</h2>
-                    <p>{tPage("heroProduct.body")}</p>
-                    <ul>
-                      {readProof(tPage.raw("heroProduct.benefits")).map(
-                        (item) => (
-                          <li key={item}>{item}</li>
-                        ),
-                      )}
-                    </ul>
-                    <TrackedLink
-                      href={`${prefix}/ai-coach`}
-                      eventName="related_tool_clicked"
-                      eventProperties={{
-                        href: `${prefix}/ai-coach`,
-                        location: "css_calculator_hero",
-                      }}
-                      className={styles.heroProductLink}
-                    >
-                      {tPage("heroProduct.cta")}{" "}
-                      <span aria-hidden="true">→</span>
-                    </TrackedLink>
-                  </div>
-                </div>
-                <nav aria-label="On this page" className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      ["#method", ui.jump.method],
-                      ["#zones", ui.jump.zones],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
           />
+
+          <nav aria-label="On this page" className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                ["#method", ui.jump.method],
+                ["#zones", ui.jump.zones],
+                ["#faq", ui.jump.faq],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          <div className={styles.heroProduct}>
+            <div className={styles.heroDevices}>
+              <div className={styles.heroPhone}>
+                <Image
+                  src={`/ftp-calculator/recording-${phoneLocale}.png`}
+                  sizes="(max-width: 640px) 36vw, 184px"
+                  alt={tPage("heroProduct.phoneAlt")}
+                  width={786}
+                  height={1704}
+                  decoding="async"
+                />
+              </div>
+            </div>
+            <div className={styles.heroProductCopy}>
+              <p className={styles.kicker}>Trainingload.ai</p>
+              <h2>{tPage("heroProduct.title")}</h2>
+              <p>{tPage("heroProduct.body")}</p>
+              <ul>
+                {readProof(tPage.raw("heroProduct.benefits")).map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <TrackedLink
+                href={`${prefix}/ai-coach`}
+                eventName="related_tool_clicked"
+                eventProperties={{
+                  href: `${prefix}/ai-coach`,
+                  location: "css_calculator_hero",
+                }}
+                className={styles.heroProductLink}
+              >
+                {tPage("heroProduct.cta")} <span aria-hidden="true">→</span>
+              </TrackedLink>
+            </div>
+          </div>
 
           <Section
             id="zones"

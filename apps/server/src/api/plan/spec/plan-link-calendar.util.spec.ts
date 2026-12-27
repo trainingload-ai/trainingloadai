@@ -40,7 +40,31 @@ describe('plan-link-calendar util', () => {
       localDate: '2026-08-12',
       localTime: '06:25',
       localHour: 6,
+      dayPeriod: 'early_morning',
+    });
+    expect(
+      activityLocalTimingInZone('2026-08-12T08:30:00.000Z', 'UTC'),
+    ).toEqual({
+      localDate: '2026-08-12',
+      localTime: '08:30',
+      localHour: 8,
       dayPeriod: 'morning',
+    });
+    expect(
+      activityLocalTimingInZone('2026-08-12T02:24:00.000Z', 'UTC'),
+    ).toEqual({
+      localDate: '2026-08-12',
+      localTime: '02:24',
+      localHour: 2,
+      dayPeriod: 'predawn',
+    });
+    expect(
+      activityLocalTimingInZone('2026-08-12T22:30:00.000Z', 'UTC'),
+    ).toEqual({
+      localDate: '2026-08-12',
+      localTime: '22:30',
+      localHour: 22,
+      dayPeriod: 'late_night',
     });
     expect(activityLocalTimingInZone('bad-date', 'Asia/Shanghai')).toBeNull();
   });

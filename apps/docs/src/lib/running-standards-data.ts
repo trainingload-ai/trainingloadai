@@ -190,6 +190,7 @@ export type RunningStandardsDistanceConfig = {
   id: RunningStandardsDistanceId;
   path: string;
   chartImagePath: string;
+  localizedChartImagePaths?: Partial<Record<string, string>>;
   ogImagePath: string;
   distanceMeters: number;
   distanceMiles: number;
@@ -509,6 +510,9 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     id: "5k",
     path: "/running-times/5k",
     chartImagePath: "/images/charts/average-5k-time-by-age-chart.png",
+    localizedChartImagePaths: {
+      ja: "/images/charts/average-5k-time-by-age-chart-ja.png",
+    },
     ogImagePath: "/og/running-times-5k.png",
     distanceMeters: 5000,
     distanceMiles: 5 / 1.609344,
@@ -607,6 +611,9 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     id: "10k",
     path: "/running-times/10k",
     chartImagePath: "/images/charts/average-10k-time-by-age-chart.png",
+    localizedChartImagePaths: {
+      ja: "/images/charts/average-10k-time-by-age-chart-ja.png",
+    },
     ogImagePath: "/og/running-times-10k.png",
     distanceMeters: 10000,
     distanceMiles: 10000 / 1609.344,
@@ -697,6 +704,9 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     path: "/running-times/half-marathon",
     chartImagePath:
       "/images/charts/average-half-marathon-time-by-age-chart.png",
+    localizedChartImagePaths: {
+      ja: "/images/charts/average-half-marathon-time-by-age-chart-ja.png",
+    },
     ogImagePath: "/og/running-times-half-marathon.png",
     distanceMeters: 21097.5,
     distanceMiles: 21097.5 / 1609.344,
@@ -754,6 +764,9 @@ export const RUNNING_STANDARDS_DISTANCES: Readonly<
     id: "marathon",
     path: "/running-times/marathon",
     chartImagePath: "/images/charts/average-marathon-time-by-age-chart.png",
+    localizedChartImagePaths: {
+      ja: "/images/charts/average-marathon-time-by-age-chart-ja.png",
+    },
     ogImagePath: "/og/running-times-marathon.png",
     distanceMeters: 42195,
     distanceMiles: 42195 / 1609.344,
@@ -829,6 +842,14 @@ export function getDistanceConfig(
   distanceId: RunningStandardsDistanceId,
 ): RunningStandardsDistanceConfig {
   return RUNNING_STANDARDS_DISTANCES[distanceId];
+}
+
+export function getChartImagePathForLocale(
+  distanceId: RunningStandardsDistanceId,
+  lang: string,
+): string {
+  const config = getDistanceConfig(distanceId);
+  return config.localizedChartImagePaths?.[lang] ?? config.chartImagePath;
 }
 
 export function clampAge(age: number): number {

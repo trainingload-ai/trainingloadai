@@ -42,9 +42,8 @@ describe("PostHog client loader", () => {
   });
 
   it("loads the self-contained no-external bundle once with full collection and no replay", async () => {
-    const { capturePostHogEvent, capturePostHogException } = await import(
-      "@/lib/posthog-client"
-    );
+    const { capturePostHogEvent, capturePostHogException } =
+      await import("@/lib/posthog-client");
 
     capturePostHogEvent("$pageview", {
       app: "docs",
@@ -79,6 +78,9 @@ describe("PostHog client loader", () => {
         capture_pageleave: true,
         capture_pageview: false,
         cross_subdomain_cookie: true,
+        opt_out_capturing_persistence_type: "cookie",
+        enable_heatmaps: false,
+        capture_dead_clicks: false,
         disable_session_recording: true,
         person_profiles: "identified_only",
         respect_dnt: false,
@@ -103,7 +105,7 @@ describe("PostHog client loader", () => {
     });
   });
 
-  it("preserves attribution allowlist params while stripping secrets, hashes, and poisoned values", async () => {
+  it("preserves allowlisted channel dimensions while stripping secrets, hashes, and poisoned values", async () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://eu.i.posthog.com");
     const { capturePostHogEvent } = await import("@/lib/posthog-client");
 
@@ -119,14 +121,27 @@ describe("PostHog client loader", () => {
     expect(config.ui_host).toBe("https://eu.posthog.com");
 
     const sanitized = config.before_send({
+      event: "$exception",
       $set: {
         email: "user@example.com",
         note: "Bearer leak",
+        $browser: "Chrome",
+        $os: "Mac OS X",
+      },
+      $set_once: {
+        $initial_referrer: "https://search.example/private?q=secret",
+        $initial_referring_domain: "search.example",
+        $initial_utm_campaign: "spring_2026",
+        plan: "pro",
       },
       properties: {
         token: "phc_docs_test",
-        distinct_id: "anon-1",
+        distinct_id: "bb1f00e1-308d-42f0-a365-83b45bb0434c",
         access_token: "drop-me",
+        $lib: "web",
+        $browser: "Chrome",
+        $os: "Mac OS X",
+        $device_type: "Desktop",
         $current_url:
           "https://www.trainingload.ai/en/tools?utm_source=google&utm_campaign=launch&ref=blog&gclid=g1&token=secret&code=abc&email=a@b.com&callbackURL=https://evil.test#top",
         $initial_referrer:
@@ -139,7 +154,8 @@ describe("PostHog client loader", () => {
             stacktrace: {
               frames: [
                 {
-                  filename: "https://www.trainingload.ai/_next/app.js?token=leak",
+                  filename:
+                    "https://www.trainingload.ai/_next/app.js?token=leak",
                 },
               ],
             },
@@ -158,25 +174,43 @@ describe("PostHog client loader", () => {
     expect(serialized).not.toContain("token=leak");
     expect(serialized).not.toContain("#top");
     expect(sanitized.properties.token).toBe("phc_docs_test");
-    expect(sanitized.properties.access_token).toBe("[REDACTED]");
+    expect(sanitized.properties).toMatchObject({
+      utm_source: "google",
+      utm_campaign: "launch",
+      ref: "blog",
+      has_gclid: true,
+    });
+    expect(sanitized.properties.$host).toBe("www.trainingload.ai");
+    expect(sanitized.properties.$pathname).toBe("/en/tools");
     expect(sanitized.properties.$current_url).toBe(
       "https://www.trainingload.ai/en/tools?utm_source=google&utm_campaign=launch&ref=blog&gclid=g1",
     );
-    expect(sanitized.properties.$initial_referrer).toBe(
-      "https://search.example/result?utm_medium=organic",
-    );
     expect(sanitized.properties.$referrer).toBe("$direct");
+    expect(sanitized.properties.$referring_domain).toBe("$direct");
+    expect(sanitized.properties.$lib).toBe("web");
+    expect(sanitized.properties.$browser).toBe("Chrome");
+    expect(sanitized.properties.$os).toBe("Mac OS X");
+    expect(sanitized.properties.$device_type).toBe("Desktop");
+    expect(sanitized.properties.$initial_referrer).toBeUndefined();
+    expect(sanitized.properties.access_token).toBeUndefined();
     expect(sanitized.$set).toEqual({
-      email: "[REDACTED]",
-      note: "Bearer [REDACTED]",
+      $browser: "Chrome",
+      $os: "Mac OS X",
     });
+    expect(sanitized.$set_once).toEqual({
+      $initial_referring_domain: "search.example",
+      $initial_utm_campaign: "spring_2026",
+    });
+    expect(sanitized.properties.$exception_list[0].value).toContain(
+      "Rejected sk-[REDACTED] by [REDACTED_EMAIL]",
+    );
+    expect(sanitized.properties.$exception_list[0].stacktrace).toBeUndefined();
   });
 
   it("does not load PostHog when the production token is absent", async () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
-    const { capturePostHogEvent, capturePostHogException } = await import(
-      "@/lib/posthog-client"
-    );
+    const { capturePostHogEvent, capturePostHogException } =
+      await import("@/lib/posthog-client");
 
     capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
     capturePostHogException(new Error("boom"));
@@ -190,9 +224,8 @@ describe("PostHog client loader", () => {
   it("does not load PostHog for self-host unless telemetry is explicit", async () => {
     vi.stubEnv("NEXT_PUBLIC_SELF_HOST_MODE", "core-local");
     vi.stubEnv("NEXT_PUBLIC_TELEMETRY_ENABLED", "false");
-    const { capturePostHogEvent, capturePostHogException } = await import(
-      "@/lib/posthog-client"
-    );
+    const { capturePostHogEvent, capturePostHogException } =
+      await import("@/lib/posthog-client");
 
     capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
     capturePostHogException(new Error("boom"));
@@ -201,6 +234,69 @@ describe("PostHog client loader", () => {
     expect(mocks.init).not.toHaveBeenCalled();
     expect(mocks.capture).not.toHaveBeenCalled();
     expect(mocks.captureException).not.toHaveBeenCalled();
+  });
+
+  it("keeps the localhost dev test intercept inert in production and rejects non-local/non-relative configs", async () => {
+    const win = globalThis.window as unknown as {
+      location: { hostname: string; pathname: string };
+      __TL_LOCAL_POSTHOG_TEST__?: {
+        enabled?: boolean;
+        token?: string;
+        apiHost?: string;
+      };
+    };
+    win.location.hostname = "127.0.0.1";
+    win.__TL_LOCAL_POSTHOG_TEST__ = {
+      enabled: true,
+      token: "phc_local_test",
+      apiHost: "/ph",
+    };
+
+    // Must remain strictly disabled in production builds even on localhost.
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
+    let mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(false);
+
+    // Must reject non-local hostnames in development.
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "development");
+    win.location.hostname = "www.trainingload.ai";
+    mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(false);
+
+    // Must reject external apiHost URLs in development.
+    vi.resetModules();
+    win.location.hostname = "127.0.0.1";
+    win.__TL_LOCAL_POSTHOG_TEST__ = {
+      enabled: true,
+      token: "phc_local_test",
+      apiHost: "https://us.i.posthog.com",
+    };
+    mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(false);
+
+    // Allows relative proxy /ph strictly on localhost in development.
+    vi.resetModules();
+    win.__TL_LOCAL_POSTHOG_TEST__ = {
+      enabled: true,
+      token: "phc_local_test",
+      apiHost: "/ph",
+    };
+    mod = await import("@/lib/posthog-client");
+    expect(mod.isPostHogEnabled()).toBe(true);
+    mod.capturePostHogEvent("tool_viewed", {
+      app: "docs",
+      tool_id: "fit_file_viewer",
+    });
+    await vi.waitFor(() => expect(mocks.init).toHaveBeenCalledOnce());
+    expect(mocks.init).toHaveBeenCalledWith(
+      "phc_local_test",
+      expect.objectContaining({
+        api_host: "/ph",
+        opt_out_useragent_filter: true,
+      }),
+    );
   });
 
   it("maps first-party relative proxy and EU/US hosts to matching ui_host", async () => {
@@ -219,7 +315,7 @@ describe("PostHog client loader", () => {
     });
   });
 
-  it("redacts bare 3-segment JWTs, encoded emails/Bearer, preserves null/undefined frame URLs, and runs in linear time", async () => {
+  it("redacts bare 3-segment JWTs, encoded emails/Bearer, drops untrusted frame URLs, and runs in linear time", async () => {
     const { capturePostHogEvent } = await import("@/lib/posthog-client");
     capturePostHogEvent("$pageview", { app: "docs", page_path: "/en/tools" });
     await vi.waitFor(() => expect(mocks.init).toHaveBeenCalledOnce());
@@ -228,6 +324,7 @@ describe("PostHog client loader", () => {
     const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEyMyJ9.secret_sig_tail";
     const start = performance.now();
     const sanitized = config.before_send({
+      event: "$exception",
       properties: {
         token: "phc_docs_test",
         message: `jwt=${jwt} mail=runner%40example.com auth=Bearer%20secret_tok`,
@@ -251,15 +348,9 @@ describe("PostHog client loader", () => {
     });
     expect(performance.now() - start).toBeLessThan(50);
 
-    expect(sanitized.properties.message).toBe(
-      "jwt=[REDACTED_JWT] mail=[REDACTED_EMAIL] auth=Bearer [REDACTED]",
-    );
-    expect(sanitized.properties.$exception_list[0].value).toBe(
-      "bad [REDACTED_JWT]",
-    );
-    expect(sanitized.properties.$exception_list[0].stacktrace.frames[0]).toEqual({
-      filename: undefined,
-      abs_path: null,
-    });
+    expect(sanitized.properties.message).toBeUndefined();
+    expect(sanitized.properties.$exception_list).toEqual([
+      { type: "Error", value: "bad [REDACTED_JWT]" },
+    ]);
   });
 });

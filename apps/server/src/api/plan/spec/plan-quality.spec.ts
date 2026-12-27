@@ -165,7 +165,7 @@ describe('plan quality contract', () => {
     ['RECOVERY', 7_200, 81, true],
     ['RECOVERY', 4_800, 124, false],
     ['TAPER', 4_800, 100, false],
-  ] as const)('checks %s from weekly estimated load at %d seconds and %d load', (phase, duration, load, valid) => {
+  ] as const)('checks %s from weekly estimated load at %d seconds and %d load', (...[phase, duration, load, valid]) => {
     const report = assessPlanQuality(
       2,
       [

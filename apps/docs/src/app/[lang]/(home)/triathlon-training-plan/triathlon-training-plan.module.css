@@ -6,9 +6,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -24,31 +22,6 @@
 .header {
   display: grid;
   gap: 0.65rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.breadcrumb a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 2px;
 }
 
 .heroTitle {
@@ -75,9 +48,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
 
   .workbench {
     grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
@@ -88,7 +58,7 @@
 .panel {
   display: grid;
   gap: 1.2rem;
-  padding: 1.35rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -186,6 +156,28 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.35rem;
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+
+  .page
+    :is(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="hidden"],
+        [type="file"]
+      ),
+      select,
+      textarea
+    ) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
+  }
 }
 
 .unitSuffix {
@@ -312,7 +304,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
-  padding: 0.9rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -350,7 +342,7 @@
 .cautionBanner {
   display: grid;
   gap: 0.3rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
@@ -382,7 +374,7 @@
 .metricCard {
   display: grid;
   gap: 0.25rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -428,7 +420,7 @@
 .breakdownCard {
   display: grid;
   gap: 0.85rem;
-  padding: 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -484,7 +476,7 @@
 .splitTile {
   display: grid;
   gap: 0.2rem;
-  padding: 0.85rem 0.95rem;
+  padding: var(--tl-space-card);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--card);
@@ -518,7 +510,7 @@
 .brickCard {
   display: grid;
   gap: 0.4rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -530,7 +522,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
-  padding: 1.05rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -570,6 +562,7 @@
   color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
+  min-block-size: 2.75rem;
 }
 
 .inlineActionLink:hover {
@@ -750,7 +743,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.95rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -782,7 +775,7 @@
   display: grid;
   gap: 0.55rem;
   align-content: start;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -821,7 +814,7 @@
 .calloutCard {
   display: grid;
   gap: 0.35rem;
-  padding: 1.15rem 1.25rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--card);
@@ -856,7 +849,7 @@
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
-  padding: 0.9rem 1.15rem;
+  padding: var(--tl-space-five);
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary {
@@ -867,6 +860,7 @@
   padding-block: 0.45rem;
   cursor: pointer;
   list-style: none;
+  min-block-size: 2.75rem;
 }
 
 .faqTwoCol [data-slot="tool-faq-item"] summary:focus-visible {
@@ -906,7 +900,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -924,4 +918,21 @@
 .relatedCard:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .readinessBar,
+  .cautionBanner,
+  .breakdownCard,
+  .brickCard,
+  .resultFooter,
+  .tableSummaryBar,
+  .guideCard,
+  .calloutCard,
+  .faqTwoCol [data-slot="tool-faq-item"],
+  .relatedCard {
+    padding: var(--tl-space-card);
+  }
 }

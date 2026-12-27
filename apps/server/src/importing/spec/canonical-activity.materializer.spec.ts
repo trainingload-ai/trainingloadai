@@ -45,7 +45,7 @@ function legacyActivity() {
 function createMaterializerPrisma(overrides?: Record<string, unknown>) {
   const prisma = {
     canonicalActivitySnapshot: {
-      upsert: jest.fn(async () => ({ id: 'snapshot-1' })),
+      upsert: jest.fn(async (_input: { create: object; update: object }) => ({ id: 'snapshot-1' })),
     },
     activitySource: {
       findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(

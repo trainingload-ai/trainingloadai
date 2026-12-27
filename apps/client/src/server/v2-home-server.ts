@@ -105,7 +105,7 @@ export type FetchV2HomeDirectOptions = {
 async function fetchServerResult<T>(
   sourceHeaders: Headers,
   path: string,
-  options?: { timeoutMs?: number },
+  options?: { timeoutMs?: number; method?: "GET" | "POST"; body?: unknown },
 ): Promise<FetchResult<T>> {
   const controller =
     typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -120,13 +120,16 @@ async function fetchServerResult<T>(
       : null;
 
   try {
+    const hasBody = options?.body !== undefined;
     const response = await fetch(`${getServerApiBaseUrl()}${path}`, {
-      method: "GET",
+      method: options?.method ?? "GET",
       headers: buildBffServiceHeaders(sourceHeaders, {
         cookie: sourceHeaders.get("cookie") || "",
         "x-lang": sourceHeaders.get("x-lang") || "en",
         "X-Region": sourceHeaders.get("x-region") || "international",
+        ...(hasBody ? { "Content-Type": "application/json" } : {}),
       }),
+      ...(hasBody ? { body: JSON.stringify(options.body) } : {}),
       cache: "no-store",
       signal: controller?.signal,
     });
@@ -276,27 +279,31 @@ async function executeFetchV2HomeDirect(
     { timeoutMs: criticalTimeoutMs },
   );
 
-  const scheduledPromise = Promise.all([
+  const profileForDatePromise = Promise.all([
     cyclingProfilePromise,
     runProfilePromise,
     swimProfilePromise,
-  ]).then(async ([cyclingRes, runRes, swimRes]) => {
-    const profileForDate =
-      cyclingRes.ok && cyclingRes.data
-        ? cyclingRes.data
-        : runRes.ok && runRes.data
-          ? runRes.data
-          : swimRes.ok && swimRes.data
-            ? swimRes.data
-            : null;
-    const date = todayKey(profileForDate?.timezone);
-    const result = await fetchServerResult<ScheduledWorkoutsResponse>(
-      sourceHeaders,
-      `/plans/scheduled-workouts?start=${date}&end=${date}`,
-      { timeoutMs: criticalTimeoutMs },
-    );
-    return { date, result };
-  });
+  ]).then(([cyclingRes, runRes, swimRes]) =>
+    cyclingRes.ok && cyclingRes.data
+      ? cyclingRes.data
+      : runRes.ok && runRes.data
+        ? runRes.data
+        : swimRes.ok && swimRes.data
+          ? swimRes.data
+          : null,
+  );
+
+  const scheduledPromise = profileForDatePromise.then(
+    async (profileForDate) => {
+      const date = todayKey(profileForDate?.timezone);
+      const result = await fetchServerResult<ScheduledWorkoutsResponse>(
+        sourceHeaders,
+        `/plans/scheduled-workouts?start=${date}&end=${date}`,
+        { timeoutMs: criticalTimeoutMs },
+      );
+      return { date, result };
+    },
+  );
 
   const activePlanPromise = fetchServerResult<ActivePlanResponse>(
     sourceHeaders,
@@ -331,19 +338,34 @@ async function executeFetchV2HomeDirect(
     { timeoutMs: nonCriticalTimeoutMs },
   );
   const isPublicDemo = hasPublicDemoCookie(sourceHeaders);
-  const cachedTodaySuggestionPromise =
-    fetchServerResult<AiTodaySuggestionResponse>(
-      sourceHeaders,
-      isPublicDemo
-        ? `/ai/today-suggestion?locale=${encodeURIComponent(locale)}`
-        : `/ai/today-suggestion?locale=${encodeURIComponent(locale)}&cachedOnly=1`,
-      { timeoutMs: nonCriticalTimeoutMs },
-    );
-  const aiDataConsentPromise = fetchServerResult<AiDataConsentStatus>(
-    sourceHeaders,
-    "/ai/data-consent",
-    { timeoutMs: criticalTimeoutMs },
+  const cachedTodaySuggestionPromise = profileForDatePromise.then(
+    (profileForDate) => {
+      const timezone = profileForDate?.timezone?.trim();
+      return fetchServerResult<AiTodaySuggestionResponse>(
+        sourceHeaders,
+        "/ai/today-suggestion",
+        {
+          method: "POST",
+          body: {
+            locale,
+            ...(timezone ? { timezone } : {}),
+            ...(isPublicDemo ? {} : { cachedOnly: true }),
+            contractVersion: 3,
+          },
+          timeoutMs: nonCriticalTimeoutMs,
+        },
+      );
+    },
   );
+  const isSelfHost = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
+  const aiDataConsentPromise = isSelfHost
+    ? Promise.resolve<FetchResult<AiDataConsentStatus>>({
+        ok: true,
+        data: null,
+      })
+    : fetchServerResult<AiDataConsentStatus>(sourceHeaders, "/ai/data-consent", {
+        timeoutMs: criticalTimeoutMs,
+      });
   const userSettingsPromise = fetchServerResult<UserSettings>(
     sourceHeaders,
     "/users/settings",
@@ -385,32 +407,14 @@ async function executeFetchV2HomeDirect(
   const aiDataConsent = aiDataConsentRes.ok ? aiDataConsentRes.data : null;
   const profileForDate = cyclingProfile ?? runProfile ?? swimProfile ?? null;
   // Never surface cached advice if the user explicitly declined AI consent.
-  let cachedTodaySuggestion =
-    !isPublicDemo && aiDataConsent?.granted === false
+  // SSR strictly uses read-only `peekCached()` (`POST /ai/today-suggestion` with `cachedOnly: true`)
+  // and never fires an 800ms live generation request that would orphan a background LLM run.
+  const cachedTodaySuggestion =
+    !isPublicDemo && !isSelfHost && aiDataConsent?.granted === false
       ? null
       : cachedTodaySuggestionRes.ok
         ? cachedTodaySuggestionRes.data
         : null;
-  // If cachedOnly missed on SSR (e.g. timezone mismatch or cold cache) while the
-  // athlete has granted AI consent, attempt a tightly bounded read so LCP paints
-  // the real today-suggestion on frame 1 without risking slow TTFB.
-  if (
-    !isPublicDemo &&
-    aiDataConsent?.granted === true &&
-    !cachedTodaySuggestion?.summary?.trim()
-  ) {
-    const tzParam = profileForDate?.timezone
-      ? `&timezone=${encodeURIComponent(profileForDate.timezone)}`
-      : "";
-    const liveSuggestionRes = await fetchServerResult<AiTodaySuggestionResponse>(
-      sourceHeaders,
-      `/ai/today-suggestion?locale=${encodeURIComponent(locale)}${tzParam}`,
-      { timeoutMs: Math.min(nonCriticalTimeoutMs, 800) },
-    );
-    if (liveSuggestionRes.ok && liveSuggestionRes.data?.summary?.trim()) {
-      cachedTodaySuggestion = liveSuggestionRes.data;
-    }
-  }
   const userSettings = userSettingsRes.ok ? userSettingsRes.data : null;
   const { date, result: scheduledRes } = scheduledWithDate;
   const scheduled = scheduledRes.ok ? scheduledRes.data : null;

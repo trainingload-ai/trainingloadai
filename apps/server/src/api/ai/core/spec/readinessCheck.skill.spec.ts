@@ -14,10 +14,13 @@ describe('readinessCheckSkill', () => {
     );
     expect(readinessCheckSkill.suggestedTools).not.toContain('plan.recent');
     expect(readinessCheckSkill.prompt).toContain(
-      'Examples describe possible evidence relationships, not special-case branches.',
+      'Use `training.data_coverage` on demand',
     );
     expect(readinessCheckSkill.prompt).toContain(
-      'These tools are progressive disclosure, not a checklist',
+      'Treat tools as progressive disclosure, never a mandatory checklist',
+    );
+    expect(readinessCheckSkill.prompt).toContain(
+      'Never call an unscheduled day without an explicit REST marker a planned rest day',
     );
   });
 });

@@ -205,7 +205,8 @@ describe('ActivityAssociationService', () => {
         const travelMeters =
           sec <= 388
             ? (sec / 388) * 607
-            : 607 + ((sec - 388) / Math.max(1, args.durationSeconds - 388)) * 77;
+            : 607 +
+              ((sec - 388) / Math.max(1, args.durationSeconds - 388)) * 77;
         records.push({
           timestamp: new Date(args.startMs + sec * 1000).toISOString(),
           positionLat: baseLat + travelMeters / metersPerDegLat,
@@ -532,6 +533,96 @@ describe('ActivityAssociationService', () => {
         service.resolve({ userId: 'user-1', payload: longPayload }),
       ).resolves.toMatchObject({ activity: null, reason: 'new' });
       expect(getActivityTimelineTrack).not.toHaveBeenCalled();
+    });
+
+    it('merges APPLE_HEALTH summary (no GPS, timerTime-only, UNKNOWN+WALKING) with STRAVA GPS activity at 0s/0m diff (I-08-B #1)', async () => {
+      const { prisma, service } = setup();
+      const stravaActivity = {
+        id: 701,
+        userId: 'user-1',
+        sportType: 'RUN',
+        sportDefinitionCode: 'WALKING',
+        startTime: new Date('2026-12-17T12:25:24.000Z'),
+        elapsedTime: 3651,
+        timerTime: 3651,
+        distance: 11618.9,
+        startLat: 31.2304,
+        startLng: 121.4737,
+        endLat: 31.2404,
+        endLng: 121.4837,
+      };
+      prisma.activity.findMany.mockResolvedValue([stravaActivity] as never);
+
+      const appleHealthPayload: CanonicalActivityPayload = {
+        source: {
+          kind: 'APPLE_HEALTH',
+          sourceUid: 'apple_health:walk-1',
+          sourceChecksum: '7'.repeat(64),
+        },
+        identity: {
+          sourceUid: 'apple_health:walk-1',
+          dedupeKey: 'dedupe-ah-walk',
+          datasetChecksum: '7'.repeat(64),
+        },
+        summary: {
+          sportType: 'UNKNOWN',
+          subSportType: 'WALKING',
+          startTime: '2026-12-17T12:25:24.000Z',
+          timerTime: 3651,
+          elapsedTime: undefined,
+          distance: 11618.9,
+        },
+        laps: [],
+        records: [],
+        lengths: [],
+      };
+
+      await expect(
+        service.resolve({ userId: 'user-1', payload: appleHealthPayload }),
+      ).resolves.toMatchObject({
+        activity: { id: 701 },
+        reason: 'fuzzy',
+        mappingType: 'FUZZY',
+      });
+    });
+
+    it('triggers truncated GPS prefix match when candidate has null/zero cold-start startLat but valid endLat and timerTime-only duration (I-08-B #3)', async () => {
+      const { prisma } = setup();
+      const shortPayload = buildShortPayload();
+      const longPayload = buildLongPayload();
+      const existingColdStartShort = {
+        id: 702,
+        userId: 'user-1',
+        sportType: 'RUN',
+        startTime: new Date(shortPayload.summary.startTime!),
+        elapsedTime: null,
+        timerTime: 388,
+        distance: 607,
+        startLat: 0,
+        startLng: 0,
+        endLat: shortPayload.summary.endLat,
+        endLng: shortPayload.summary.endLng,
+      };
+      prisma.activity.findMany.mockResolvedValue([
+        existingColdStartShort,
+      ] as never);
+
+      const getActivityTimelineTrack = jest.fn(async () => ({
+        status: 'available' as const,
+        segments: [toTimelineSegment(shortPayload.records)],
+      }));
+      const service = new ActivityAssociationService(
+        prisma as never,
+        { getActivityTimelineTrack } as never,
+      );
+
+      await expect(
+        service.resolve({ userId: 'user-1', payload: longPayload }),
+      ).resolves.toMatchObject({
+        activity: { id: 702 },
+        reason: 'fuzzy',
+        matchingFields: { matchRule: 'truncated_gps_prefix_overlap' },
+      });
     });
   });
 });

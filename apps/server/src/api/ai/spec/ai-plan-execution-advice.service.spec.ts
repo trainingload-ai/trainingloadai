@@ -21,7 +21,7 @@ describe('plan execution advice grounding', () => {
   it('returns the supplied server fallback without cache, usage, or upstream AI when consent is off', async () => {
     const aiService = { generateTrainingAdviceSnippet: jest.fn() };
     const aiUsage = { getUsageSummary: jest.fn(), recordUsageEvent: jest.fn() };
-    const prisma = { $queryRaw: jest.fn(), $executeRaw: jest.fn() };
+    const prisma = { $queryRaw: jest.fn<() => Promise<Record<string, unknown>[]>>(), $executeRaw: jest.fn() };
     const planExecutionContext = {
       buildContext: jest
         .fn<() => Promise<unknown>>()
@@ -243,7 +243,7 @@ describe('plan execution advice grounding', () => {
   it('keeps Public Demo strictly read-only: serves cached advice when hit and deterministic fallback on miss without LLM or DB writes', async () => {
     const aiService = { generateTrainingAdviceSnippet: jest.fn() };
     const prisma = {
-      $queryRaw: jest.fn(),
+      $queryRaw: jest.fn<() => Promise<Record<string, unknown>[]>>(),
       $executeRaw: jest.fn(),
     };
     const featureAccess = {

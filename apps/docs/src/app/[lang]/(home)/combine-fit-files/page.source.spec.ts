@@ -76,8 +76,8 @@ describe("/combine-fit-files SEO, i18n messages, schema, and link contract", () 
       "utf8",
     );
 
-    const h1Matches = pageSource.match(/<h1\b/g) ?? [];
-    expect(h1Matches).toHaveLength(1);
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     expect(pageSource).toContain('namespace: "combineFitFiles"');
     expect(pageSource).not.toContain(combineCopy.metadata.title);
     expect(pageSource).not.toContain(combineCopy.page.faq[0].question);
@@ -95,12 +95,6 @@ describe("/combine-fit-files SEO, i18n messages, schema, and link contract", () 
   });
 
   it("links only to verified existing routes in apps/docs and avoids deferred non-existent pages", () => {
-    const pageSource = readFileSync(
-      new URL("./page.tsx", import.meta.url),
-      "utf8",
-    );
-    const serializedMessages = JSON.stringify(combineCopy);
-
     for (const [href, labelKey] of COMBINE_FIT_RELATED_ROUTES) {
       const slug = href.replace(/^\//, "");
       const routePage = path.join(HOME_APP_DIR, slug, "page.tsx");

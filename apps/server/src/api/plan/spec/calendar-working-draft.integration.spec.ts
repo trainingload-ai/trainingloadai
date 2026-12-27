@@ -954,12 +954,13 @@ describe('durable calendar workspace / PostgreSQL', () => {
         ).revision,
       ).toBe(draft.revision);
       const current = await drafts.current('user', planId);
-      expect(current?.edits).toEqual([]);
-      expect(current?.revision).toBe(draft.revision + 1);
-      expect((await drafts.begin('user', planId)).id).toBe(draft.id);
-      expect((await drafts.current('user', planId))?.revision).toBe(
-        current?.revision,
-      );
+      expect(current).toBeNull();
+      const closed = await prisma.planCalendarDraft.findUniqueOrThrow({
+        where: { id: draft.id },
+      });
+      expect(closed.current).toBeNull();
+      expect((closed.data as { stage?: string }).stage).toBe('DISCARDED');
+      expect((await drafts.begin('user', planId)).id).not.toBe(draft.id);
     } finally {
       clock.mockRestore();
     }
@@ -970,34 +971,35 @@ describe('durable calendar workspace / PostgreSQL', () => {
       where: { planId },
       orderBy: { dayOffset: 'asc' },
     });
-    const draft = await drafts.begin('user', planId);
-    const stop = new AbortController();
-    await expect(
-      drafts.operate(
-        'user',
-        planId,
-        draft.id,
-        draft.revision,
-        'interrupted-delete',
-        {
-          kind: 'DELETE',
-          selection: {
-            workoutIds: courses.slice(0, 2).map((course) => course.id),
-          },
-        },
-        async () => {
-          stop.abort();
-        },
-        stop.signal,
-      ),
-    ).rejects.toThrow();
-    const pending = await drafts.current('user', planId);
-    expect(pending?.stage).toBe('ARRANGING');
-    expect(pending?.edits).toHaveLength(0);
     const clock = jest
       .spyOn(Date, 'now')
-      .mockReturnValue(Date.parse('2099-11-25T01:00:00Z'));
+      .mockReturnValue(Date.parse('2099-11-24T23:00:00Z'));
     try {
+      const draft = await drafts.begin('user', planId);
+      const stop = new AbortController();
+      await expect(
+        drafts.operate(
+          'user',
+          planId,
+          draft.id,
+          draft.revision,
+          'interrupted-delete',
+          {
+            kind: 'DELETE',
+            selection: {
+              workoutIds: courses.slice(0, 2).map((course) => course.id),
+            },
+          },
+          async () => {
+            stop.abort();
+          },
+          stop.signal,
+        ),
+      ).rejects.toThrow();
+      const pending = await drafts.current('user', planId);
+      expect(pending?.stage).toBe('ARRANGING');
+      expect(pending?.edits).toHaveLength(0);
+      clock.mockReturnValue(Date.parse('2099-11-25T01:00:00Z'));
       const current = await drafts.current('user', planId);
       expect(current?.edits).toEqual([
         {
@@ -1063,6 +1065,54 @@ describe('durable calendar workspace / PostgreSQL', () => {
       runId: 'resumed-run',
       attemptId: 'resumed-attempt',
     });
+    await prisma.aiCoachSession.upsert({
+      where: {
+        userId_id: { userId: 'user', id: 'session-resumed-run' },
+      },
+      update: {},
+      create: {
+        id: 'session-resumed-run',
+        userId: 'user',
+        title: 'Resumed Run Test',
+      },
+    });
+    await prisma.aiCoachMessage.upsert({
+      where: { id: 'msg-resumed-run' },
+      update: {},
+      create: {
+        id: 'msg-resumed-run',
+        userId: 'user',
+        sessionId: 'session-resumed-run',
+        role: 'ASSISTANT',
+        content: '',
+        sequence: 1,
+      },
+    });
+    await prisma.coachRun.create({
+      data: {
+        id: 'resumed-run',
+        sessionId: 'session-resumed-run',
+        userId: 'user',
+        originMessageId: 'msg-resumed-run',
+        status: 'running',
+      },
+    });
+    await prisma.coachRunAttempt.create({
+      data: {
+        id: 'resumed-attempt',
+        runId: 'resumed-run',
+        userId: 'user',
+        requestId: 'req-resumed-1',
+        requestHash: 'hash-resumed-1',
+        messageId: 'msg-resumed-run',
+        inputMessageId: 'msg-resumed-run',
+        trigger: 'start',
+        operationId: 'op-resumed-1',
+        ownerId: 'worker-1',
+        status: 'running',
+        heartbeatAt: new Date(),
+      },
+    });
     expect(
       (await drafts.current('user', planId))?.review?.coachAssessmentComplete,
     ).toBe(false);
@@ -1073,6 +1123,21 @@ describe('durable calendar workspace / PostgreSQL', () => {
       where: { id: course.id },
     });
     expect(unchanged.scheduledDate).toEqual(course.scheduledDate);
+
+    // Once the coaching attempt fails or stops running, confirmation must unlock cleanly.
+    await prisma.coachRunAttempt.update({
+      where: { id: 'resumed-attempt' },
+      data: { status: 'failed', endedAt: new Date() },
+    });
+    await prisma.coachRun.update({
+      where: { id: 'resumed-run' },
+      data: { status: 'failed', endedAt: new Date() },
+    });
+    expect(
+      (await drafts.current('user', planId))?.review?.coachAssessmentComplete,
+    ).toBe(true);
+    const confirmed = await drafts.confirm('user', planId, d.id, d.revision);
+    expect(confirmed.stage).toBe('APPLIED');
   });
   it('retains the actual blocking issue instead of drowning it in duration warnings', async () => {
     const planId = await plan();
@@ -1357,9 +1422,11 @@ describe('durable calendar workspace / PostgreSQL', () => {
       },
     ]);
     d = await drafts.undo('user', planId, d.id, d.revision, [row.id]);
+    expect(d.stage).toBe('DISCARDED');
     expect(d.afterWorkouts?.[row.id]).toBeUndefined();
     expect(d.workouts[row.id]).toBeUndefined();
-    d = await drafts.patch('user', planId, d.id, d.revision, [
+    expect(await drafts.current('user', planId)).toBeNull();
+    d = await drafts.patch('user', planId, null, null, [
       {
         kind: 'UPDATE',
         workoutId: row.id,
@@ -1423,7 +1490,7 @@ describe('durable calendar workspace / PostgreSQL', () => {
       const created = await f.service.createPlan('user', {
         title: `Primary ${planningMode} plan`,
         planningMode,
-        ...(planningMode === 'FIXED' ? { periodWeeks: 2 } : {}),
+        periodWeeks: planningMode === 'FIXED' ? 2 : undefined,
         generationMetadata: {
           scheduleConstraints: {
             version: 1,

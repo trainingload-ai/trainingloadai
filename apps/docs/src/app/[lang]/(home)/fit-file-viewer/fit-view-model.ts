@@ -13,6 +13,7 @@ export type FitMessage = Record<string, FitValue>;
 export type FitFieldSource = "profile" | "developer" | "derived" | "unknown";
 
 export type FitFieldDescriptor = {
+  label?: string;
   key: string;
   number: number | null;
   units: string | null;
@@ -76,6 +77,7 @@ export type FitDiagnostics = {
 };
 
 export type FitRoutePoint = {
+  index: number;
   xM: number;
   zM: number;
   lat?: number;
@@ -101,6 +103,10 @@ export type FitRecordTrendPoint = {
   cadenceRpm?: number;
   temperatureC?: number;
   gradePercent?: number;
+  slope?: number;
+  breakBefore?: boolean;
+  slopeBreak?: boolean;
+  gaps?: string[];
 };
 
 export type FitVisualization = {
@@ -109,7 +115,9 @@ export type FitVisualization = {
   verticalExaggeration: number;
 };
 
+export type FitExportFormat = "csv" | "json" | "gpx" | "tcx";
 export type FitViewModel = {
+  formats: { gpx: boolean; tcx: boolean };
   fileName: string;
   fileSize: number;
   header: FitFileHeader;
@@ -130,7 +138,15 @@ export type FitPageResult = {
   rows: FitMessage[];
 };
 
+export type ChartRange = {
+  axis: "elapsed" | "distance" | "index";
+  from: number;
+  to: number;
+};
+export type ChartLoader = (range: ChartRange) => Promise<FitRecordTrendPoint[]>;
+
 export type FitWorkerRequest =
+  | { id: number; type: "chart"; range: ChartRange }
   | {
       id: number;
       type: "parse";
@@ -150,7 +166,7 @@ export type FitWorkerRequest =
   | {
       id: number;
       type: "export";
-      format: "csv" | "json";
+      format: FitExportFormat;
       group?: string;
     };
 
@@ -161,13 +177,13 @@ export type FitWorkerRequestPayload = FitWorkerRequest extends infer Request
   : never;
 
 export type FitWorkerResponse =
+  | { id: number; type: "chart"; points: FitRecordTrendPoint[] }
   | { id: number; type: "parsed"; model: FitViewModel }
   | { id: number; type: "page"; result: FitPageResult }
   | {
       id: number;
       type: "export";
-      content: string;
-      mimeType: string;
+      blob: Blob;
       fileName: string;
     }
   | { id: number; type: "error"; message: string };

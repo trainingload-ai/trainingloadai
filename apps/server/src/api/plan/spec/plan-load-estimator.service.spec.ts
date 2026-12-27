@@ -1139,4 +1139,116 @@ describe('PlanLoadEstimatorService.estimateForViewerWorkouts', () => {
     ]);
     expect(fromStructure.estimatedLoad).toBe(100);
   });
+
+  it('I-16: computes same-source Daniels threshold pace for DYNAMIC_ZONE VO2MAX easy runs instead of dividing by mismatched TP (26.6 vs 89.2)', () => {
+    const service = new PlanLoadEstimatorService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const makeZ1Step = (
+      id: string,
+      orderIndex: number,
+      intensity: WorkoutPlanStepIntensity,
+      durationSec: number,
+    ) => ({
+      id,
+      parentId: null,
+      orderIndex,
+      stepType: 'STEP',
+      intensity,
+      durationType: WorkoutPlanStepDurationType.TIME,
+      durationValue: durationSec,
+      durationUnit: WorkoutPlanValueUnit.SECONDS,
+      targetType: WorkoutPlanStepTargetType.SPEED,
+      targetValueLow: 249.3,
+      targetValueHigh: 312.69,
+      targetUnit: WorkoutPlanValueUnit.SECONDS,
+      targetResolutionMode: 'DYNAMIC_ZONE',
+      targetZoneIndex: 1,
+      targetZoneSystem: 'VO2MAX',
+      targetZoneBasis: {
+        zoneType: 'PACE',
+        sportType: 'RUN',
+        benchmark: 'VO2MAX',
+        benchmarkValue: 65.63,
+        benchmarkUnit: 'ml/kg/min',
+      },
+    });
+
+    const result = service.estimate({
+      sport: SportType.RUN,
+      steps: [
+        makeZ1Step('s1', 0, WorkoutPlanStepIntensity.WARMUP, 300),
+        makeZ1Step('s2', 1, WorkoutPlanStepIntensity.ACTIVE, 1200),
+        makeZ1Step('s3', 2, WorkoutPlanStepIntensity.COOLDOWN, 300),
+      ],
+      thresholds: {
+        ftp: null,
+        cp: null,
+        maxHeartRate: 175,
+        lthr: null,
+        runThresholdPaceSecPerKm: 375.308,
+        swimThresholdPaceSecPer100m: null,
+        vo2max: 65.63,
+      },
+    });
+
+    expect(result.estimatedLoadSource).toBe(PlanLoadSource.PACE);
+    expect(result.estimatedLoad).toBeGreaterThanOrEqual(20);
+    expect(result.estimatedLoad).toBeLessThanOrEqual(30);
+    expect(result.estimatedLoad).toBeCloseTo(26.6, 0);
+  });
+
+  it('I-16: applies zone_benchmark_mismatch guardrail when a DYNAMIC_ZONE Z1 run step exceeds IF 0.90', () => {
+    const service = new PlanLoadEstimatorService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const result = service.estimate({
+      sport: SportType.RUN,
+      steps: [
+        {
+          id: 's1',
+          parentId: null,
+          orderIndex: 0,
+          stepType: 'STEP',
+          intensity: WorkoutPlanStepIntensity.ACTIVE,
+          durationType: WorkoutPlanStepDurationType.TIME,
+          durationValue: 1800,
+          durationUnit: WorkoutPlanValueUnit.SECONDS,
+          targetType: WorkoutPlanStepTargetType.SPEED,
+          targetValueLow: 249.3,
+          targetValueHigh: 312.69,
+          targetUnit: WorkoutPlanValueUnit.SECONDS,
+          targetResolutionMode: 'DYNAMIC_ZONE',
+          targetZoneIndex: 1,
+          targetZoneSystem: 'CUSTOM',
+          targetZoneBasis: null,
+        },
+      ],
+      thresholds: {
+        ftp: null,
+        cp: null,
+        maxHeartRate: null,
+        lthr: null,
+        runThresholdPaceSecPerKm: 375.308,
+        swimThresholdPaceSecPer100m: null,
+      },
+    });
+
+    expect(result.estimatedLoad).toBeGreaterThanOrEqual(20);
+    expect(result.estimatedLoad).toBeLessThanOrEqual(30);
+    expect(result.estimatedLoadInputs.bySteps[0]).toMatchObject({
+      reason: 'zone_benchmark_mismatch',
+      partialEstimate: true,
+    });
+  });
 });

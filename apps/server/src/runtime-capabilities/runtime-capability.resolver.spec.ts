@@ -485,4 +485,27 @@ describe('runtime capability resolver', () => {
     expect(explicitFalse.ready).toBe(true);
     expect(explicitFalse.capabilities['agent-api'].state).toBe('disabled');
   });
+
+  it('publishes aiDataConsentRequired=false for Self-host/Desktop and true for Cloud', () => {
+    const selfHost = resolveRuntimeCapabilities(coreLocal());
+    expect(selfHost.deployment).toBe('self-host');
+    expect(selfHost.aiDataConsentRequired).toBe(false);
+
+    const deploymentModeOnly = resolveRuntimeCapabilities({
+      DEPLOYMENT_MODE: 'self-host',
+      DATABASE_URL: 'postgresql://postgres:secret@postgres/app',
+      BETTER_AUTH_SECRET: 'a'.repeat(32),
+      EXTERNAL_PROVIDER_CREDENTIAL_SECRET: 'b'.repeat(32),
+    });
+    expect(deploymentModeOnly.deployment).toBe('self-host');
+    expect(deploymentModeOnly.aiDataConsentRequired).toBe(false);
+
+    const cloud = resolveRuntimeCapabilities({
+      DEPLOYMENT_MODE: 'cloud',
+      DATABASE_URL: 'postgresql://postgres:secret@postgres/app',
+      BETTER_AUTH_SECRET: 'a'.repeat(32),
+    });
+    expect(cloud.deployment).toBe('managed');
+    expect(cloud.aiDataConsentRequired).toBe(true);
+  });
 });

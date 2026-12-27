@@ -100,6 +100,10 @@ export type TrainingDatasetRow = {
   label: string;
   start?: string;
   end?: string;
+  dayOfWeek?: string;
+  localTime?: string;
+  localTimeOfDay?: string;
+  timezone?: string;
   sportType?: string;
   activityHashId?: string;
   values: Partial<Record<TrainingAnalysisMeasure, number | null>>;

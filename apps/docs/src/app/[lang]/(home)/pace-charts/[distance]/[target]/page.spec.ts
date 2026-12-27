@@ -680,7 +680,7 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     },
   );
 
-  it("renders SSR splits, breadcrumbs, single schema graph, and verified cross-links for half-marathon/2-00", async () => {
+  it("renders SSR splits, a single schema graph with BreadcrumbList, and verified cross-links for half-marathon/2-00", async () => {
     const element = await Page({
       params: Promise.resolve({
         lang: "en",
@@ -707,7 +707,7 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
     expect(html).toContain("What pace is a 2 hour half marathon?");
     expect(html).toContain("What pace is a sub-2 hour half marathon?");
 
-    // Breadcrumb & verified cross-links (including live /pace-charts/marathon/4-00 & sibling 1-45)
+    // Verified cross-links (including live /pace-charts/marathon/4-00 & sibling 1-45)
     expect(html).toContain('href="/pace-charts/half-marathon"');
     expect(html).toContain('href="/pace-charts/half-marathon/1-45"');
     expect(html).toContain("2:00 Half Marathon");
@@ -979,7 +979,10 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
       });
       const html = renderToStaticMarkup(element);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
-      const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+      const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "").replace(
+        /<[^>]+>/g,
+        "",
+      );
       expect(h1).toBe(expectedH1.replace(/&/g, "&amp;"));
       expect(h1).not.toMatch(forbidden);
       expect(html).not.toContain("<select");
@@ -995,8 +998,9 @@ describe("pace-charts/[distance]/[target] route (/pace-charts/half-marathon/2-00
       expect(html).not.toContain("/ja/pace-charts/marathon/3-45");
       expect(html).not.toContain("/ja/pace-band-generator");
 
+      expect(html).not.toContain('aria-label="パンくずリスト"');
+
       // Valid live links
-      expect(html).toContain('href="/ja"');
       expect(html).toContain('href="/ja/pace-charts/marathon"');
       expect(html).toContain('href="/ja/running-pace-calculator"');
       expect(html).toContain('href="/ja/race-time-predictor"');

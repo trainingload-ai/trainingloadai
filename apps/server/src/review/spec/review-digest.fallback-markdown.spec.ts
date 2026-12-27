@@ -55,6 +55,7 @@ function createAiService(args?: {
 }
 
 const totals = {
+  loadSamples: 2,
   totalSessions: 2,
   totalDurationSec: 3600,
   totalDistanceM: 10000,

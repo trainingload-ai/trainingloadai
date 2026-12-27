@@ -8,6 +8,7 @@ import {
   useAiDataConsent,
   useUpdateAiDataConsent,
 } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import {
   AdaptiveDialog,
   AdaptiveDialogContent,
@@ -35,10 +36,13 @@ export function AiDataConsentDialog({
 }) {
   const t = useTranslations("AiDataConsent");
   const locale = useLocale();
-  const consentQuery = useAiDataConsent({ enabled: open });
+  const consentRequired = useIsAiDataConsentRequired();
+  const consentQuery = useAiDataConsent({ enabled: consentRequired && open });
   const updateConsent = useUpdateAiDataConsent();
   const [error, setError] = useState<string | null>(null);
   const consent = consentQuery.data;
+
+  if (!consentRequired) return null;
 
   const decide = async (granted: boolean) => {
     setError(null);

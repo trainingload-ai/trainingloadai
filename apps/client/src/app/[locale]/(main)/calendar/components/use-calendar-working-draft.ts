@@ -61,6 +61,7 @@ export function workingDraftErrorMessageKey(
   | "coachReviewIncomplete"
   | "planChanged"
   | "operationInProgress"
+  | "concurrentConflict"
   | "scheduleInvalid"
   | "failed" {
   switch (kind) {
@@ -76,6 +77,8 @@ export function workingDraftErrorMessageKey(
       return "planChanged";
     case "operation_in_progress":
       return "operationInProgress";
+    case "concurrent_conflict":
+      return "concurrentConflict";
     case "schedule_invalid":
       return "scheduleInvalid";
     default:

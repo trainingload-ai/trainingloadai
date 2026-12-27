@@ -68,7 +68,19 @@
     overflow: hidden;
   }
 
+  .toggle {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+
   .toggle[data-overflow="true"] {
     display: inline-flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .toggle {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
   }
 }

@@ -367,6 +367,12 @@ export const llmGuidePages: LlmToolPage[] = [
       "Review identity, connections, permissions, data exports, account deletion, automatic metric updates, membership source, AI credit balance, and usage history.",
   },
   {
+    title: "15 Copy-Paste MCP Prompts for Endurance Training (Garmin, COROS, Strava & Apple Health)",
+    path: "/api/docs-markdown/en/mcp/prompts",
+    description:
+      "15 copy-paste prompts for Claude, ChatGPT, and Gemini connected to TrainingLoad.ai MCP: CTL/ATL/TSB reviews, marathon pacing, fatigue adjustments, and watch sync.",
+  },
+  {
     title: "Mobile Recording",
     path: "/api/docs-markdown/en/guide/mobile-recording",
     description:
@@ -636,6 +642,30 @@ export const llmFreeToolPages: LlmToolPage[] = [
     description: en.blogRunningFormDrills.post.description,
   },
   {
+    title: "WHOOP vs Garmin (2026): Which Is Better for Endurance Data?",
+    path: "/blog/whoop-vs-garmin",
+    description:
+      "Honest WHOOP vs Garmin comparison for runners, cyclists, and triathletes: GPS accuracy, HRV recovery, 3-year cost, and how to use your data with AI coaches.",
+  },
+  {
+    title: "Best Fitness & Garmin MCP Servers (2026) — Honest Guide",
+    path: "/blog/best-fitness-mcp-servers",
+    description:
+      "Compare the best fitness and Garmin MCP servers in 2026: open-source vs paid SaaS vs local DIY scripts, OAuth 2.1 security, training load math, and watch sync.",
+  },
+  {
+    title: "COROS vs Garmin (2026): Which Watch Wins for Runners?",
+    path: "/blog/coros-vs-garmin",
+    description:
+      "Honest COROS vs Garmin comparison for runners, trail athletes, and triathletes: battery life, GPS accuracy, training load metrics, price, and switching data.",
+  },
+  {
+    title: "Is Garmin Connect+ Worth It? Best Free Alternatives (2026)",
+    path: "/blog/garmin-connect-plus-alternatives",
+    description:
+      "Objective 2026 review of Garmin Connect+ (Active Intelligence) and the best free or open-source alternatives for real training load, AI coaching, and MCP.",
+  },
+  {
     title: "Running Calorie Calculator",
     path: "/running-calorie-calculator",
     description:
@@ -696,6 +726,21 @@ export const llmFreeToolPages: LlmToolPage[] = [
     title: en.trackSplitCalculator.hub.title,
     path: "/track-split-calculator",
     description: en.trackSplitCalculator.metadata.description,
+  },
+  {
+    title: en.carbLoadingCalculator.catalog.title,
+    path: "/carb-loading-calculator",
+    description: en.carbLoadingCalculator.metadata.description,
+  },
+  {
+    title: en.raceWeightCalculator.catalog.title,
+    path: "/race-weight-calculator",
+    description: en.raceWeightCalculator.metadata.description,
+  },
+  {
+    title: en.sweatRateCalculator.catalog.title,
+    path: "/sweat-rate-calculator",
+    description: en.sweatRateCalculator.metadata.description,
   },
   {
     title: "Cycling Power Zone Calculator",

@@ -904,12 +904,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
         [...doc.querySelectorAll("header a")].map((a) =>
           a.getAttribute("href"),
         ),
-      ).toEqual([
-        "/",
-        "/features/mcp",
-        "https://app.trainingload.ai/en/signup",
-        "#setup",
-      ]);
+      ).toEqual(["https://app.trainingload.ai/en/signup", "#setup"]);
       expect(doc.querySelector("header pre, header figure")).toBeNull();
       expect(doc.querySelector("header button")?.textContent).toBe(
         "Copy 30s setup prompt",
@@ -1147,12 +1142,7 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     );
     expect(
       [...doc.querySelectorAll("header a")].map((a) => a.getAttribute("href")),
-    ).toEqual([
-      "/zh",
-      "/zh/features/mcp",
-      "https://app.trainingload.ai/zh/signup",
-      "#setup",
-    ]);
+    ).toEqual(["https://app.trainingload.ai/zh/signup", "#setup"]);
 
     const config = MCP_CLIENT_PAGE_CONFIGS.deepseek;
     const copy = zhMcpClientPages.clients.deepseek;
@@ -1191,7 +1181,11 @@ describe("MCP client & data-source landing pages (/features/mcp/*)", () => {
     const internalHrefs = [...doc.querySelectorAll("a[href^='/']")]
       .map((a) => a.getAttribute("href")!)
       .filter((href) => !href.startsWith("//"));
-    expect(internalHrefs.length).toBeGreaterThanOrEqual(5);
+    expect(internalHrefs).toEqual([
+      "/zh/docs/mcp/connect",
+      ...diagramLinks,
+      "/zh/features/mcp",
+    ]);
     for (const href of internalHrefs) {
       expect(
         routeExistsInDocs(href, "zh"),

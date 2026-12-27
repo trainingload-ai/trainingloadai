@@ -115,6 +115,12 @@ function conditionFamily(
   return 'OTHER';
 }
 
+const HOUR_MS = 3_600_000;
+const HIGH_CONFIDENCE_MAX_AGE_MS = 6 * HOUR_MS;
+const MEDIUM_CONFIDENCE_MAX_AGE_MS = 24 * HOUR_MS;
+const PERSISTED_LOCATION_MAX_AGE_MS = 7 * 24 * HOUR_MS;
+const HIGH_CONFIDENCE_MAX_ACCURACY_METERS = 2_000;
+
 function confidence(args: {
   location: TodayWeatherLocation;
   sampleCount: number;
@@ -123,24 +129,29 @@ function confidence(args: {
 }): 'LOW' | 'MEDIUM' | 'HIGH' {
   const capturedAt = new Date(args.location.capturedAt).getTime();
   const ageMs = Math.max(0, args.now.getTime() - capturedAt);
+  const source = args.location.source ?? 'CLIENT';
+  const accuracyMeters = args.location.accuracyMeters;
+  const hasHighPrecisionAccuracy =
+    typeof accuracyMeters === 'number' &&
+    Number.isFinite(accuracyMeters) &&
+    accuracyMeters >= 0 &&
+    accuracyMeters <= HIGH_CONFIDENCE_MAX_ACCURACY_METERS;
   const coverage =
     args.expectedHourCount > 0
       ? args.sampleCount / args.expectedHourCount
       : args.sampleCount > 0
         ? 1
         : 0;
+
   if (
-    ageMs <= 15 * 60_000 &&
-    args.location.accuracyMeters <= 2_000 &&
+    source === 'CLIENT' &&
+    ageMs <= HIGH_CONFIDENCE_MAX_AGE_MS &&
+    hasHighPrecisionAccuracy &&
     coverage >= 0.8
   ) {
     return 'HIGH';
   }
-  if (
-    ageMs <= 30 * 60_000 &&
-    args.location.accuracyMeters <= 10_000 &&
-    coverage >= 0.5
-  ) {
+  if (ageMs <= MEDIUM_CONFIDENCE_MAX_AGE_MS && coverage >= 0.5) {
     return 'MEDIUM';
   }
   return 'LOW';
@@ -154,6 +165,15 @@ export class WeatherImpactDeriver {
     now?: Date;
     expectedHourCount: number;
   }): TodayWeatherImpact {
+    const now = args.now ?? new Date();
+    const capturedAtMs = new Date(args.location.capturedAt).getTime();
+    if (
+      !Number.isFinite(capturedAtMs) ||
+      now.getTime() - capturedAtMs > PERSISTED_LOCATION_MAX_AGE_MS
+    ) {
+      return { status: 'unavailable' };
+    }
+
     const samples = [args.window.current, ...args.window.hours].filter(
       (sample): sample is RawWeatherSample => Boolean(sample),
     );
@@ -208,7 +228,7 @@ export class WeatherImpactDeriver {
         location: args.location,
         sampleCount: args.window.hours.length,
         expectedHourCount: args.expectedHourCount,
-        now: args.now ?? new Date(),
+        now,
       }),
       algorithmVersion: 'today-weather-impact-v1',
     };

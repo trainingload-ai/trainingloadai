@@ -1,9 +1,12 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import {
+  buildElevationProfileModel,
   buildSyntheticHeightfield,
   chooseOptimalCameraAzimuth,
   computeCameraFraming,
   computeDefaultExaggeration,
+  computePosterLayoutMetrics,
   computeRouteMetricScale,
   cropHeightfield,
   decodeTerrariumRgb,
@@ -11,9 +14,12 @@ import {
   detectClimbs,
   extractContourSegments,
   fetchTerrariumHeightfield,
+  fitRouteToPosterHero,
+  formatDistanceM,
   formatPaceSecPerKm,
   getAvailableMetricModes,
   projectTrackToLocal,
+  resolveElevationProfilePalette,
   sampleHeightfield,
   selectTerrariumTiles,
   trimTrackForPrivacy,
@@ -473,6 +479,227 @@ describe("route-terrain core module", () => {
       expect(cropped.rows).toBe(24);
       expect(cropped.maxX - cropped.minX).toBeLessThan(field.maxX - field.minX);
       expect(cropped.heights.every((v) => Number.isFinite(v))).toBe(true);
+    });
+  });
+
+  describe("shared elevation profile model & poster layout", () => {
+    it("produces uphill warm, downhill cool, and flat slope tones with exact extrema and ticks", () => {
+      const points = buildTrackPoints({
+        count: 120,
+        startLat: 45.92,
+        startLon: 6.86,
+        stepLatDeg: 0.00025,
+        stepLonDeg: 0.00025,
+        elevationAt: (i, total) => {
+          const half = Math.floor(total / 2);
+          return i <= half
+            ? 1200 + (i / half) * 600
+            : 1800 - ((i - half) / (total - 1 - half)) * 500;
+        },
+      });
+      const projected = projectTrackToLocal(points)!;
+      const model = buildElevationProfileModel(projected);
+
+      expect(model).not.toBeNull();
+      expect(model!.hasElevationVariation).toBe(true);
+      expect(model!.highElevationM).toBeCloseTo(1800, 1);
+      expect(model!.lowElevationM).toBeCloseTo(1200, 1);
+      expect(model!.yNorm[model!.highIndex]).toBeCloseTo(0, 6);
+      expect(model!.yNorm[model!.lowIndex]).toBeCloseTo(1, 6);
+      expect(model!.stops.some((s) => s.tone === "uphill")).toBe(true);
+      expect(model!.stops.some((s) => s.tone === "downhill")).toBe(true);
+      expect(model!.ticks).toHaveLength(5);
+      expect(model!.ticks[0].distanceM).toBe(0);
+      expect(model!.ticks[4].distanceM).toBeCloseTo(projected.totalDistanceM, 1);
+    });
+
+    it("returns null without fabricating data when elevation is missing", () => {
+      const noElevPoints: RouteTerrainPoint[] = Array.from({ length: 40 }, (_, i) => ({
+        lat: 37.77 + i * 0.00015,
+        lon: -122.42 + i * 0.00015,
+        distanceM: i * 20,
+      }));
+      const projected = projectTrackToLocal(noElevPoints)!;
+      expect(projected.elevationAvailable).toBe(false);
+      expect(buildElevationProfileModel(projected)).toBeNull();
+    });
+
+    it("renders flat routes as centered neutral profile without variation flags", () => {
+      const flatPoints = buildTrackPoints({
+        count: 60,
+        startLat: 31.23,
+        startLon: 121.47,
+        stepLatDeg: 0.00015,
+        stepLonDeg: 0.00015,
+        elevationAt: () => 18,
+      });
+      const projected = projectTrackToLocal(flatPoints)!;
+      const model = buildElevationProfileModel(projected);
+      expect(model).not.toBeNull();
+      expect(model!.hasElevationVariation).toBe(false);
+      expect(model!.yNorm.every((y) => y === 0.5)).toBe(true);
+      expect(model!.stops.every((s) => s.tone === "flat")).toBe(true);
+    });
+
+    it("excludes trimmed start/end extrema and rebases distance ticks under privacy trim", () => {
+      const points = buildTrackPoints({
+        count: 101,
+        startLat: 45.92,
+        startLon: 6.86,
+        stepLatDeg: 0.00025,
+        stepLonDeg: 0.00025,
+        elevationAt: (i, total) => {
+          // Put distinctive sensitive spikes strictly inside the first and last 200m
+          if (i <= 2) return 2900;
+          if (i >= total - 3) return 400;
+          return 1200 + Math.sin((i / total) * Math.PI) * 300;
+        },
+      });
+      const track: RouteTerrainTrack = {
+        points,
+        summary: {
+          title: "Privacy Test",
+          totalDistanceM: points[points.length - 1].distanceM,
+        },
+      };
+
+      const untrimmedProj = projectTrackToLocal(track.points)!;
+      const untrimmedModel = buildElevationProfileModel(untrimmedProj)!;
+      expect(untrimmedModel.highElevationM).toBe(2900);
+      expect(untrimmedModel.lowElevationM).toBe(400);
+
+      const trimmed = trimTrackForPrivacy(track, 200);
+      const trimmedProj = projectTrackToLocal(trimmed.points)!;
+      const trimmedModel = buildElevationProfileModel(trimmedProj, {
+        rebaseDistanceToZero: true,
+      })!;
+
+      expect(trimmedModel.highElevationM).toBeLessThan(1600);
+      expect(trimmedModel.lowElevationM).toBeGreaterThan(1100);
+      expect(trimmedModel.ticks[0].distanceM).toBe(0);
+      expect(trimmedModel.ticks[4].distanceM).toBeCloseTo(trimmedModel.spanM, 1);
+      expect(trimmedModel.spanM).toBeLessThan(untrimmedModel.spanM - 300);
+    });
+
+    it("handles short routes in meters without NaN or empty gradient stops", () => {
+      const shortPoints = buildTrackPoints({
+        count: 20,
+        startLat: 37.77,
+        startLon: -122.42,
+        stepLatDeg: 0.00008,
+        stepLonDeg: 0.00008,
+        elevationAt: (i) => 20 + i * 1.2,
+      });
+      const projected = projectTrackToLocal(shortPoints)!;
+      const model = buildElevationProfileModel(projected)!;
+      expect(model.stops.length).toBeGreaterThanOrEqual(1);
+      expect(model.stops.every((s) => Number.isFinite(s.offset) && s.offset >= 0 && s.offset <= 1)).toBe(true);
+      expect(formatDistanceM(model.ticks[4].distanceM, "zh")).toContain("m");
+    });
+
+    it("resolves light and dark elevation profile palettes from design tokens", () => {
+      const light = resolveElevationProfilePalette("light");
+      const dark = resolveElevationProfilePalette("dark");
+      expect(light.uphillHex).not.toBe(light.downhillHex);
+      expect(dark.uphillHex).not.toBe(dark.downhillHex);
+      expect(light.cardHex).not.toBe(dark.cardHex);
+    });
+
+    it("allocates non-overlapping map, elevation profile, and footer bands for all 3 aspect ratios", () => {
+      for (const aspectRatio of ["16:9", "4:5", "9:16"] as const) {
+        const withProfile = computePosterLayoutMetrics({
+          aspectRatio,
+          scale: 1,
+          hasElevationProfile: true,
+        });
+        expect(withProfile.profileBox).not.toBeNull();
+        expect(withProfile.heroH).toBeLessThan(withProfile.profileBox!.y);
+        expect(
+          withProfile.profileBox!.y + withProfile.profileBox!.height,
+        ).toBeLessThan(withProfile.footerY - withProfile.footerFontSize);
+        expect(withProfile.profileBox!.height).toBeGreaterThanOrEqual(
+          aspectRatio === "16:9" ? 190 : 310,
+        );
+
+        const withoutProfile = computePosterLayoutMetrics({
+          aspectRatio,
+          scale: 1,
+          hasElevationProfile: false,
+        });
+        expect(withoutProfile.profileBox).toBeNull();
+        expect(withoutProfile.heroH).toBeGreaterThan(withProfile.heroH);
+      }
+    });
+
+    it("fits displaced 3D route vertices strictly inside poster hero safe margins across 16:9, 4:5, and 9:16", () => {
+      const vertices: Array<[number, number, number]> = Array.from(
+        { length: 60 },
+        (_, i) => {
+          const theta = (i / 59) * Math.PI * 2;
+          return [
+            Math.cos(theta) * 1400 + 300,
+            600 + Math.sin(theta * 2) * 350,
+            Math.sin(theta) * 1100 - 200,
+          ];
+        },
+      );
+
+      const cases: Array<{
+        ratio: "16:9" | "4:5" | "9:16";
+        isLandscape: boolean;
+      }> = [
+        { ratio: "16:9", isLandscape: true },
+        { ratio: "4:5", isLandscape: false },
+        { ratio: "9:16", isLandscape: false },
+      ];
+
+      for (const item of cases) {
+        const layout = computePosterLayoutMetrics({
+          aspectRatio: item.ratio,
+          scale: 1,
+          hasElevationProfile: true,
+        });
+        const camera = new THREE.PerspectiveCamera(
+          36,
+          layout.width / layout.heroH,
+          0.5,
+          250_000,
+        );
+        const target = new THREE.Vector3(0, 0, 0);
+        camera.up.set(0, 1, 0);
+        camera.position.set(1200, 1400, 2600);
+
+        fitRouteToPosterHero(
+          camera,
+          target,
+          vertices,
+          layout.width,
+          layout.heroH,
+          item.isLandscape,
+        );
+        camera.lookAt(target);
+        camera.updateMatrixWorld(true);
+        camera.updateProjectionMatrix();
+
+        const projectedNdc = vertices.map(([x, y, z]) =>
+          new THREE.Vector3(x, y, z).project(camera),
+        );
+        const minNdcX = Math.min(...projectedNdc.map((v) => v.x));
+        const maxNdcX = Math.max(...projectedNdc.map((v) => v.x));
+        const minNdcY = Math.min(...projectedNdc.map((v) => v.y));
+        const maxNdcY = Math.max(...projectedNdc.map((v) => v.y));
+
+        const maxAllowedX = item.isLandscape ? 0.84 : 0.82;
+        const maxAllowedTopY = item.isLandscape ? 0.52 : 0.58;
+        const minAllowedBottomY = item.isLandscape ? -0.78 : -0.76;
+
+        expect(minNdcX).toBeGreaterThanOrEqual(-maxAllowedX);
+        expect(maxNdcX).toBeLessThanOrEqual(maxAllowedX);
+        expect(minNdcY).toBeGreaterThanOrEqual(minAllowedBottomY);
+        expect(maxNdcY).toBeLessThanOrEqual(maxAllowedTopY);
+        // Centered horizontally within safe hero band
+        expect(Math.abs((minNdcX + maxNdcX) / 2)).toBeLessThan(0.05);
+      }
     });
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@trainingloadai/server",
-  "version": "1.4.9",
+  "version": "1.4.12",
   "description": "",
   "author": "",
   "private": true,
@@ -155,6 +155,10 @@
       "types": "./src/account-lifecycle/account-deletion-obligations.port.ts",
       "default": "./src/account-lifecycle/account-deletion-obligations.port.ts"
     },
+    "./activity/indoor-virtual-activity.policy": {
+      "types": "./src/activity/indoor-virtual-activity.policy.ts",
+      "default": "./src/activity/indoor-virtual-activity.policy.ts"
+    },
     "./ai-data-consent/ai-data-consent.module": {
       "types": "./src/ai-data-consent/ai-data-consent.module.ts",
       "default": "./src/ai-data-consent/ai-data-consent.module.ts"
@@ -162,6 +166,10 @@
     "./ai-data-consent/ai-data-consent.service": {
       "types": "./src/ai-data-consent/ai-data-consent.service.ts",
       "default": "./src/ai-data-consent/ai-data-consent.service.ts"
+    },
+    "./analyze/activity-ready.events": {
+      "types": "./src/analyze/activity-ready.events.ts",
+      "default": "./src/analyze/activity-ready.events.ts"
     },
     "./analyze/activity-recompute-job.writer": {
       "types": "./src/analyze/activity-recompute-job.writer.ts",
@@ -534,6 +542,10 @@
     "./importing/import-batch.service": {
       "types": "./src/importing/import-batch.service.ts",
       "default": "./src/importing/import-batch.service.ts"
+    },
+    "./importing/importing.events": {
+      "types": "./src/importing/importing.events.ts",
+      "default": "./src/importing/importing.events.ts"
     },
     "./importing/import-completion-presenter.port": {
       "types": "./src/importing/import-completion-presenter.port.ts",

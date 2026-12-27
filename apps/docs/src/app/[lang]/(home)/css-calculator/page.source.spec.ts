@@ -30,7 +30,8 @@ describe("CSS calculator page source", () => {
     expect(css).toContain("#10b981");
     expect(css).toContain("#f59e0b");
     expect(css).toContain("#ef4444");
-    expect(css).toContain("font-style: italic");
+    expect(css).toContain("font-style: normal");
+    expect(css).not.toContain("font-style: italic");
     expect(page).toContain('tPage("title")');
     expect(page).toContain("sections.method.details");
     expect(page).toContain("CSS_ZONES");

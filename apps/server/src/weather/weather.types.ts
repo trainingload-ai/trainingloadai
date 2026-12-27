@@ -17,11 +17,16 @@ export type TodayWeatherImpact =
       algorithmVersion: 'today-weather-impact-v1';
     };
 
+export type TodayWeatherLocationSource = 'CLIENT' | 'ACTIVITY';
+
 export type TodayWeatherLocation = {
   latitude: number;
   longitude: number;
-  accuracyMeters: number;
+  accuracyMeters?: number | null;
   capturedAt: string;
+  source?: TodayWeatherLocationSource;
+  /** True when loaded from persisted `t_user_location_context` (7-day TTL). */
+  persisted?: boolean;
 };
 
 export type WeatherAttribution = {

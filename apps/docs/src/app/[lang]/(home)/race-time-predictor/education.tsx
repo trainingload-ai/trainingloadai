@@ -101,7 +101,7 @@ export async function RaceEducation({ lang }: { lang: string }) {
             </tbody>
           </table>
         </div>
-        <p className={styles.note}>{t("examples.note")}</p>
+        {lang !== "zh" && <p className={styles.note}>{t("examples.note")}</p>}
       </Section>
       <Section id="prediction-accuracy" title={t("accuracy.title")}>
         <p>{t("accuracy.body")}</p>
@@ -110,9 +110,11 @@ export async function RaceEducation({ lang }: { lang: string }) {
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p>
-          {t("accuracy.research")} <a href="#race-source-research">[2]</a>
-        </p>
+        {lang !== "zh" && (
+          <p>
+            {t("accuracy.research")} <a href="#race-source-research">[2]</a>
+          </p>
+        )}
       </Section>
       <Section id="prediction-methods" title={t("comparison.title")}>
         <p className={styles.tableHint}>{t("tableHint")}</p>
@@ -154,7 +156,7 @@ export async function RaceEducation({ lang }: { lang: string }) {
             </tbody>
           </table>
         </div>
-        <p>{t("comparison.note")}</p>
+        {lang !== "zh" && <p>{t("comparison.note")}</p>}
       </Section>
       <Section id="choose-race-result" title={t("input.title")}>
         <ol className={styles.educationList}>
@@ -180,17 +182,19 @@ export async function RaceEducation({ lang }: { lang: string }) {
 export async function RaceSources({ lang }: { lang: string }) {
   const t = await getTranslations({
     locale: lang,
-    namespace: "raceTimePredictor.page.education.sources",
+    namespace: "raceTimePredictor.page",
   });
   return (
-    <Section id="race-prediction-sources" title={t("title")}>
+    <Section id="race-prediction-sources" title={t("education.sources.title")}>
       <ol className={styles.educationList}>
         {RACE_PREDICTION_SOURCES.map((source) => (
           <li key={source.key} id={`race-source-${source.key}`}>
             <a href={source.href} target="_blank" rel="noopener noreferrer">
-              {source.label}
+              {lang === "zh" && source.key === "vdot"
+                ? `${t("sections.answer.source")} · ${source.label}`
+                : source.label}
             </a>
-            <p>{t(source.key)}</p>
+            <p>{t(`education.sources.${source.key}`)}</p>
           </li>
         ))}
       </ol>

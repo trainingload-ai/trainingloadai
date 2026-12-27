@@ -11,7 +11,7 @@ import {
   PreferenceHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useViewerSession } from "@/public-demo/use-viewer-session";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -72,8 +72,6 @@ function EmbeddedCoachEmptyState({
   containerSurface?: CoachContainerSurface;
 }) {
   const t = useTranslations("AiCoachPage");
-  const locale = useLocale();
-  const zh = locale.startsWith("zh");
   const { data: session } = useViewerSession();
   const publicDemo = usePublicDemo();
   const demoText = useGuestAccessText();
@@ -82,91 +80,48 @@ function EmbeddedCoachEmptyState({
 
   const rawName = session?.user?.name?.trim() ?? "";
   const greeting = rawName
-    ? zh
-      ? `你好，${rawName}`
-      : `Hi, ${rawName}`
-    : zh
-      ? "你好，"
-      : "Hi,";
+    ? t("embeddedEmpty.greeting", { name: rawName })
+    : t("embeddedEmpty.greetingAnonymous");
 
   const starters = useMemo(
-    () =>
-      zh
-        ? [
-            {
-              key: "weekly-review",
-              icon: Idea01Icon,
-              title: "上周回顾",
-              description: "总结训练量、疲劳与完成度",
-              prompt: "帮我回顾过去一周的训练负荷、完成情况和整体疲劳状态，并指出需要关注的点。",
-            },
-            {
-              key: "plan-next",
-              icon: CalendarAdd01Icon,
-              title: "安排近期课表",
-              description: "规划本周余下和下周训练",
-              prompt: "结合我当前的体能和负荷状态，帮我规划本周余下几天和下周的训练课表。",
-            },
-            {
-              key: "recovery",
-              icon: HealthIcon,
-              title: "恢复与状态",
-              description: "评估当前体能、疲劳与恢复建议",
-              prompt: "结合我最近的体能（CTL）、疲劳（ATL）、状态（TSB）和健康数据，评估我现在适合加量还是恢复。",
-            },
-            {
-              key: "adjust-today",
-              icon: PreferenceHorizontalIcon,
-              title: "调整今日训练",
-              description: "按今天体感或时间微调强度",
-              prompt: "我今天的时间和体感有些变化，帮我看看今天的训练应该怎么调整比较合适。",
-            },
-            {
-              key: "proactive",
-              icon: Compass01Icon,
-              title: "给我建议",
-              description: "让 Trainingload AI 主动发现重点",
-              prompt: "根据我最近的训练和状态数据，直接给我最值得优先执行的 1–2 条训练或恢复建议。",
-            },
-          ]
-        : [
-            {
-              key: "weekly-review",
-              icon: Idea01Icon,
-              title: "Weekly review",
-              description: "Summarize load, fatigue, and consistency",
-              prompt: "Review my training load, workout completion, and fatigue over the past week, and highlight what matters most.",
-            },
-            {
-              key: "plan-next",
-              icon: CalendarAdd01Icon,
-              title: "Plan upcoming week",
-              description: "Build workouts for this & next week",
-              prompt: "Based on my current fitness and load, help me schedule workouts for the rest of this week and next week.",
-            },
-            {
-              key: "recovery",
-              icon: HealthIcon,
-              title: "Recovery check",
-              description: "Assess CTL, ATL, TSB, and readiness",
-              prompt: "Analyze my current CTL, ATL, TSB, and recovery signals to tell me whether I should push or recover.",
-            },
-            {
-              key: "adjust-today",
-              icon: PreferenceHorizontalIcon,
-              title: "Adjust today",
-              description: "Adapt today's session to time or feel",
-              prompt: "My schedule and energy feel a bit different today—how should I adjust today's training?",
-            },
-            {
-              key: "proactive",
-              icon: Compass01Icon,
-              title: "Surprise me",
-              description: "Let Trainingload AI pick the top focus",
-              prompt: "Look at my recent training and readiness data and give me the top 1–2 actionable recommendations right now.",
-            },
-          ],
-    [zh],
+    () => [
+      {
+        key: "weekly-review",
+        icon: Idea01Icon,
+        title: t("embeddedEmpty.starters.weeklyReview.title"),
+        description: t("embeddedEmpty.starters.weeklyReview.description"),
+        prompt: t("embeddedEmpty.starters.weeklyReview.prompt"),
+      },
+      {
+        key: "plan-next",
+        icon: CalendarAdd01Icon,
+        title: t("embeddedEmpty.starters.planNext.title"),
+        description: t("embeddedEmpty.starters.planNext.description"),
+        prompt: t("embeddedEmpty.starters.planNext.prompt"),
+      },
+      {
+        key: "recovery",
+        icon: HealthIcon,
+        title: t("embeddedEmpty.starters.recovery.title"),
+        description: t("embeddedEmpty.starters.recovery.description"),
+        prompt: t("embeddedEmpty.starters.recovery.prompt"),
+      },
+      {
+        key: "adjust-today",
+        icon: PreferenceHorizontalIcon,
+        title: t("embeddedEmpty.starters.adjustToday.title"),
+        description: t("embeddedEmpty.starters.adjustToday.description"),
+        prompt: t("embeddedEmpty.starters.adjustToday.prompt"),
+      },
+      {
+        key: "proactive",
+        icon: Compass01Icon,
+        title: t("embeddedEmpty.starters.proactive.title"),
+        description: t("embeddedEmpty.starters.proactive.description"),
+        prompt: t("embeddedEmpty.starters.proactive.prompt"),
+      },
+    ],
+    [t],
   );
 
   return (
@@ -176,7 +131,7 @@ function EmbeddedCoachEmptyState({
           {greeting}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {zh ? "来安排你的下一阶段训练？" : t("heroDescription")}
+          {t("embeddedEmpty.subtitle")}
         </p>
       </div>
       <div className="group/starters relative space-y-1 pt-1">

@@ -6,8 +6,20 @@ const calendarEditTools = new Set([
   "PlanCalendarEdit",
 ]);
 
+const memoryTools = new Set([
+  "memory.propose_update",
+  "memory_propose_update",
+  "memory.update",
+  "memory_update",
+  "athlete_memory.propose_update",
+  "athlete_memory_propose_update",
+  "athlete_memory.update",
+  "athlete_memory_update",
+]);
+
 const courseTools = new Set([
   ...calendarEditTools,
+  ...memoryTools,
   "coach_decision_draft",
   "CoachDecisionDraft",
   "coach_decision_apply",
@@ -40,8 +52,6 @@ const courseTools = new Set([
   "fitness.calculate",
   "fitness_calculate",
   "FitnessAssessment",
-  "memory.propose_update",
-  "memory_propose_update",
 ]);
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -50,6 +60,7 @@ const record = (value: unknown): Record<string, unknown> =>
 export function createCoachCourseChangeRefresh(client: QueryClient) {
   const plans = new Set<string>();
   let dirty = false;
+  let memoryDirty = false;
   let pendingRunning = false;
   let hadChangesInTurn = false;
   let needsTurnEndRefresh = false;
@@ -66,11 +77,13 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
       ["calendar-working-drafts"],
       ["coach-pending-entity-proposals"],
       ["coach-course-detail"],
+      ...(memoryDirty ? [["athlete-memory", "document"]] : []),
       ...(allPlans
         ? [["calendar-working-draft"]]
         : [...plans].map((id) => ["calendar-working-draft", id])),
     ];
     dirty = false;
+    memoryDirty = false;
     allPlans = false;
     plans.clear();
     for (const queryKey of keys)
@@ -107,6 +120,12 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
           calendarEditTools.has(String(data.name)));
       const planId = calendar.planId ?? record(data.input).planId;
       if (typeof planId === "string") plans.add(planId);
+      if (
+        memoryTools.has(String(data.toolName)) ||
+        memoryTools.has(String(data.name))
+      ) {
+        memoryDirty = true;
+      }
       pendingRunning =
         part.type === "data-coach-activity" &&
         typeof calendar.planId === "string" &&
@@ -146,6 +165,7 @@ export function createCoachCourseChangeRefresh(client: QueryClient) {
     cancel() {
       clearTimer();
       dirty = false;
+      memoryDirty = false;
       pendingRunning = false;
       hadChangesInTurn = false;
       needsTurnEndRefresh = false;

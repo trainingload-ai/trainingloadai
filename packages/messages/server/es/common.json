@@ -275,6 +275,7 @@
     "calendar_plan_changed": "El calendario publicado cambió después de revisar este borrador. Descártalo o pide al entrenador que lo ajuste de nuevo.",
     "calendar_course_changed": "Una sesión del calendario cambió. Actualiza el calendario antes de editar.",
     "calendar_draft_operation_in_progress": "Todavía hay otra operación de calendario en curso. Espera a que termine e inténtalo de nuevo.",
+    "calendar_concurrent_conflict": "Tu calendario se actualizó en segundo plano. Vuelve a intentar confirmar en un momento.",
     "ai_operation_access_required": "La IA no está disponible. Comprueba la configuración de la instancia o el acceso de tu cuenta.",
     "ai_operation_in_progress": "Ya hay otra acción de IA en curso. Espera a que termine e inténtalo de nuevo.",
     "ai_operation_completion_pending": "La operación de IA anterior aún está finalizando. Inténtalo de nuevo en breve.",

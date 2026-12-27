@@ -73,8 +73,8 @@ describe('retry of a failed completed verification replay', () => {
       importBatchIds: original.importBatchIds,
     });
     expect(result.beforeManifest).toMatchObject(original.beforeManifest);
-    expect(result.beforeManifest.generation).toEqual(expect.any(String));
-    expect(result.beforeManifest.verificationRetryHistory).toEqual([
+    expect(result.beforeManifest).toHaveProperty('generation', expect.any(String));
+    expect(result.beforeManifest).toHaveProperty('verificationRetryHistory', [
       expect.objectContaining({
         recomputeJobId: 'verification-1',
         generation: 'initial',
@@ -131,10 +131,10 @@ describe('retry of a failed completed verification replay', () => {
     h.row.beforeManifest.generation = 'generation-2';
     h.row.beforeManifest.verificationRetryHistory = [{ at: 'earlier' }];
     const result = await h.service.retry(h.row.id);
-    expect(result.beforeManifest.verificationRetryHistory).toEqual([
+    expect(result.beforeManifest).toHaveProperty('verificationRetryHistory', [
       { at: 'earlier' },
       expect.objectContaining({ generation: 'generation-2' }),
     ]);
-    expect(result.beforeManifest.generation).not.toBe('generation-2');
+    expect(result.beforeManifest).not.toHaveProperty('generation', 'generation-2');
   });
 });

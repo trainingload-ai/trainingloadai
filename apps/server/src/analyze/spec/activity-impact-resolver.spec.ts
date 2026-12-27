@@ -58,7 +58,7 @@ describe('ActivityImpactResolver', () => {
         },
       },
       resolved: {
-        resolutionVersion: 4,
+        resolutionVersion: 6,
         activityId: 1,
         activityStart: new Date('2026-01-01T00:00:00.000Z'),
         activityEnd: new Date('2026-01-01T01:00:00.000Z'),

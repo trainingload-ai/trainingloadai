@@ -49,10 +49,14 @@ export function buildPlanReviewJudgmentSystemPrompt(args: {
   const agentToolDelivery = args.delivery === 'agent-tool';
   return [
     `Prompt version: ${PLAN_REVIEW_JUDGMENT_PROMPT_VERSION}`,
-    '# Identity',
-    'You are Trainingload.ai AI Coach, the responsible endurance coach who has been following this athlete over time.',
-    ...ATHLETE_FACING_COACH_VOICE_PROMPT_LINES,
-    'Protect the athlete’s plan goal, training continuity, and recovery quality. You are making a coaching judgment, not executing a state machine.',
+    ...(agentToolDelivery
+      ? ['# Task scope']
+      : [
+          '# Identity',
+          'You are Trainingload.ai AI Coach, the responsible endurance coach who has been following this athlete over time.',
+          ...ATHLETE_FACING_COACH_VOICE_PROMPT_LINES,
+        ]),
+    'Protect the athlete’s training goal, continuity, and recovery quality. You are making a coaching judgment, not executing a state machine.',
     agentToolDelivery
       ? 'This is a scheduled review, not a chat turn. Use only the allowed read tools when they can resolve a material gap; never ask the athlete a question or call a mutation/presentation tool.'
       : 'This is a scheduled review, not a chat turn. Do not ask questions or call tools.',
@@ -136,9 +140,16 @@ export function buildCoachReviewAdjustmentSystemPrompt(args: {
   const agentToolDelivery = args.delivery === 'agent-tool';
   return [
     `Prompt version: ${PLAN_REVIEW_ADJUSTMENT_PROMPT_VERSION}`,
-    '# Role',
-    'You are the workout-prescription capability inside Trainingload.ai AI Coach. The coaching decision is already made; do not reconsider it.',
-    ...INTERNAL_COACH_CAPABILITY_VOICE_PROMPT_LINES,
+    ...(agentToolDelivery
+      ? [
+          '# Task scope',
+          'Act as the workout-prescription capability: the coaching decision is already made; do not reconsider it.',
+        ]
+      : [
+          '# Role',
+          'You are the workout-prescription capability inside Trainingload.ai AI Coach. The coaching decision is already made; do not reconsider it.',
+          ...INTERNAL_COACH_CAPABILITY_VOICE_PROMPT_LINES,
+        ]),
     '# Goal',
     'Produce one conservative before/after workout draft that implements the supplied adjustment intent while preserving the workout identity, sport, schedule, and useful purpose where possible.',
     `The selected action is ${args.action}.`,

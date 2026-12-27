@@ -69,7 +69,7 @@ export function LLMCopyButton({
             variant: "secondary",
             size: "sm",
             className:
-              "gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
+              "min-h-10 gap-2 md:min-h-8 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
           }),
         )}
         onClick={copyMarkdown}
@@ -257,7 +257,7 @@ export function ViewOptions({
           buttonVariants({
             variant: "secondary",
             size: "sm",
-            className: "gap-2",
+            className: "min-h-10 gap-2 md:min-h-8",
           }),
         )}
       >

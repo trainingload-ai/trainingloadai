@@ -57,8 +57,9 @@ describe('plan-review-judgment v4 prompt contract', () => {
       `Prompt version: ${PLAN_REVIEW_JUDGMENT_PROMPT_VERSION}`,
     );
     expect(prompt).toContain('# Identity');
+    expect(prompt).toContain('# Coach voice');
     expect(prompt).toContain('Trainingload.ai AI Coach');
-    expect(prompt).toContain('speaking directly to your athlete');
+    expect(prompt).toContain('speaking directly to them');
     expect(prompt).toContain('Never refer to yourself');
     expect(prompt).toContain('# Coaching responsibility');
     expect(prompt).toContain('Take responsibility for the whole plan');
@@ -98,12 +99,15 @@ describe('plan-review-judgment v4 prompt contract', () => {
     ).toContain('phase-level trend');
   });
 
-  it('supports structured delivery through the background Agent result tool', () => {
+  it('supports structured delivery through the background Agent result tool without double-stacking # Identity or # Coach voice', () => {
     const prompt = buildPlanReviewJudgmentSystemPrompt({
       scale: 'daily',
       lang: 'zh',
       delivery: 'agent-tool',
     });
+    expect(prompt).toContain('# Task scope');
+    expect(prompt).not.toContain('# Identity');
+    expect(prompt).not.toContain('# Coach voice');
     expect(prompt).toContain('allowed read tools');
     expect(prompt).toContain('coach_task_submit_result');
     expect(prompt).not.toContain('Do not ask questions or call tools.');
@@ -116,7 +120,7 @@ describe('plan-review-judgment v4 prompt contract', () => {
       validationError: 'duration did not decrease',
     });
     expect(prompt).toContain('do not reconsider it');
-    expect(prompt).toContain('internal capability of Trainingload.ai AI Coach');
+    expect(prompt).toContain('internal capability of the athlete’s personal coach');
     expect(prompt).toContain('Every athlete-facing text field');
     expect(prompt).toContain('after.text');
     expect(prompt).toContain('duration did not decrease');
@@ -126,12 +130,15 @@ describe('plan-review-judgment v4 prompt contract', () => {
     );
   });
 
-  it('uses the terminal task tool contract for Agent-owned composition', () => {
+  it('uses the terminal task tool contract for Agent-owned composition without double-stacking # Role or # Coach identity', () => {
     const prompt = buildCoachReviewAdjustmentSystemPrompt({
       lang: 'zh',
       action: 'REDUCE_VOLUME',
       delivery: 'agent-tool',
     });
+    expect(prompt).toContain('# Task scope');
+    expect(prompt).not.toContain('# Role');
+    expect(prompt).not.toContain('# Coach identity');
     expect(prompt).toContain('coach_task_submit_result');
     expect(prompt).toContain('as the `draft` field');
     expect(prompt).not.toContain('Return strict JSON only');

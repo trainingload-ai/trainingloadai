@@ -7,6 +7,7 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 import { useCommittedFields } from "@/lib/use-committed-fields";
 import { FieldErrorAnnouncement } from "@/components/FieldErrorAnnouncement";
 
@@ -40,6 +41,7 @@ import {
   type CssSwim,
 } from "@/lib/css";
 import styles from "./css-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
 
 const CssFileInput = dynamic(() =>
   import("./file-input").then((module) => module.CssFileInput),
@@ -116,7 +118,7 @@ export function CssCalculatorClient({
   hero,
   method,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   method: ReactNode;
 }) {
   const t = useTranslations("cssCalculator.page");
@@ -423,59 +425,49 @@ export function CssCalculatorClient({
 
   return (
     <>
-      <div className={styles.hero}>
-        {hero}
-        <section
-          id="calculator"
-          className={styles.board}
-          onBlurCapture={(event) => {
-            if (event.target instanceof HTMLInputElement) {
-              committed.commit(event.target.id, event.target.value);
-              committed.commit("swims", swimKey);
-            }
-          }}
-        >
-          <FieldErrorAnnouncement
-            message={
-              showInputInvalid
-                ? t("manual.invalid")
-                : showUnusable
-                  ? t("manual.unusable")
-                  : ""
-            }
-          />
-          <div className={styles.boardHead}>
-            <h2 className={styles.boardLabel}>{t("manual.title")}</h2>
-            <ToolChoiceGroup
-              value={unit}
-              onValueChange={selectUnit}
-              label={t("manual.unitsLabel")}
-              options={[
-                {
-                  value: "meters",
-                  id: "css-units-meters",
-                  label: t("manual.meters"),
-                },
-                {
-                  value: "yards",
-                  id: "css-units-yards",
-                  label: t("manual.yards"),
-                },
-              ]}
+      <div className={hero ? undefined : workspaceStyles.workspace}>
+        <div className={hero ? styles.hero : undefined}>
+          {hero}
+          <section
+            id="calculator"
+            className={styles.board}
+            onBlurCapture={(event) => {
+              if (event.target instanceof HTMLInputElement) {
+                committed.commit(event.target.id, event.target.value);
+                committed.commit("swims", swimKey);
+              }
+            }}
+          >
+            <FieldErrorAnnouncement
+              message={
+                showInputInvalid
+                  ? t("manual.invalid")
+                  : showUnusable
+                    ? t("manual.unusable")
+                    : ""
+              }
             />
-          </div>
-          <p className={styles.boardLead}>{t("manual.lead")}</p>
-          <ol className={styles.stepList}>
-            {steps.map(([key, title, body], index) => (
-              <li key={key} className={styles.stepItem}>
-                <span className={styles.stepIndex}>{index + 1}</span>
-                <p>
-                  <strong>{title}</strong> {body}
-                </p>
-              </li>
-            ))}
-          </ol>
-          <InputSource
+            <div className={styles.boardHead}>
+              <h2 className={styles.boardLabel}>{t("manual.title")}</h2>
+              <ToolChoiceGroup
+                value={unit}
+                onValueChange={selectUnit}
+                label={t("manual.unitsLabel")}
+                options={[
+                  {
+                    value: "meters",
+                    id: "css-units-meters",
+                    label: t("manual.meters"),
+                  },
+                  {
+                    value: "yards",
+                    id: "css-units-yards",
+                    label: t("manual.yards"),
+                  },
+                ]}
+              />
+            </div>
+            <InputSource
             value={inputSource}
             onValueChange={(next) => {
               setInputSource(next);
@@ -554,91 +546,114 @@ export function CssCalculatorClient({
               </p>
             ) : null}
           </InputSource>
+          <details className={workspaceStyles.guideDisclosure}>
+            <summary className={workspaceStyles.guideSummary}>
+              {t("howTo.title")}
+            </summary>
+            <p className={styles.boardLead}>{t("manual.lead")}</p>
+            <ol className={styles.stepList}>
+              {steps.map(([key, title, body], index) => (
+                <li key={key} className={styles.stepItem}>
+                  <span className={styles.stepIndex}>{index + 1}</span>
+                  <p>
+                    <strong>{title}</strong> {body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </details>
         </section>
-      </div>
+        </div>
 
-      <div className={styles.posterWrap}>
-        <section id="result" aria-live="polite" className={styles.poster}>
+        <div className={styles.posterWrap}>
+        <ToolScorecardShell
+          id="result"
+          title={t("result.summaryTitle")}
+          className={styles.poster}
+          empty={!result}
+          emptyMessage={t("result.empty")}
+        >
           <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 className={styles.posterHeading}>
-                {t("result.summaryTitle")}
-              </h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div className={styles.posterMain}>
-              <div className={styles.posterPower}>
-                <p className={styles.posterEyebrow}>{t("result.paceLabel")}</p>
-                <p
-                  className={styles.posterWatts}
-                  data-pace={result ? "true" : "false"}
-                >
-                  <span className={styles.posterNumber}>
-                    {result ? formatPaceClock(result.pacePer100UnitSec) : "—"}
-                  </span>
-                  {result ? (
-                    <span className={styles.posterUnit}>{paceUnit}</span>
-                  ) : null}
-                </p>
-                <p className={styles.posterProtocol}>{effortLine}</p>
-                {example && result ? (
-                  <p className={styles.posterHint}>{t("result.example")}</p>
-                ) : null}
-              </div>
-              <div className={styles.pride}>
-                <p className={styles.posterEyebrow}>{t("result.speedLabel")}</p>
-                <p className={styles.prideFigure}>
-                  <span className={styles.prideValue}>
-                    {result ? formatSpeedMps(result.speedMps) : "—"}
-                  </span>
-                  {result ? (
-                    <span className={styles.prideUnit}>m/s</span>
-                  ) : null}
-                </p>
-                <p className={styles.bandCaption}>{t("result.speedCaption")}</p>
-              </div>
-            </div>
-            <div className={styles.posterZones}>
-              <div className={styles.zoneHeading}>
-                <h3>{t("result.zonesTitle")}</h3>
-                <span>{paceUnit}</span>
-              </div>
-              <ol className={styles.zoneStrip} data-count="5">
-                {ZONE_IDS.map((id, index) => {
-                  const zone = result?.zones.find((item) => item.id === id);
-                  const pace = zone
-                    ? zone.offsetStart === zone.offsetEnd
-                      ? formatPaceClock(zone.paceStartSec)
-                      : `${formatPaceClock(zone.paceStartSec)}–${formatPaceClock(zone.paceEndSec)}`
-                    : "—";
-                  const factor = unit === "yards" ? METERS_PER_YARD : 1;
-                  const offset = zone
-                    ? formatOffset(
-                        Number((zone.offsetStart * factor).toFixed(1)),
-                        Number((zone.offsetEnd * factor).toFixed(1)),
-                      )
-                    : "—";
-                  return (
-                    <li
-                      key={id}
-                      className={styles.zoneCell}
-                      data-zone={`z${index + 1}`}
-                    >
-                      <span className={styles.zoneSwatch}>
-                        {t(`zones.${id}`)}
+            {result ? (
+              <>
+                <div className={styles.posterMain}>
+                  <div className={styles.posterPower}>
+                    <p className={styles.posterEyebrow}>
+                      {t("result.paceLabel")}
+                    </p>
+                    <p className={styles.posterWatts} data-pace="true">
+                      <span className={styles.posterNumber}>
+                        {formatPaceClock(result.pacePer100UnitSec)}
                       </span>
-                      <span className={styles.zoneFigure}>{pace}</span>
-                      <span className={styles.zonePercent}>
-                        {offset === "0" ? t("result.thresholdOffset") : offset}
+                      <span className={styles.posterUnit}>{paceUnit}</span>
+                    </p>
+                    <p className={styles.posterProtocol}>{effortLine}</p>
+                    {example ? (
+                      <p className={styles.posterHint}>{t("result.example")}</p>
+                    ) : null}
+                  </div>
+                  <div className={styles.pride}>
+                    <p className={styles.posterEyebrow}>
+                      {t("result.speedLabel")}
+                    </p>
+                    <p className={styles.prideFigure}>
+                      <span className={styles.prideValue}>
+                        {formatSpeedMps(result.speedMps)}
                       </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <p className={styles.zoneCaption}>{t("result.zonesCaption")}</p>
-            </div>
+                      <span className={styles.prideUnit}>m/s</span>
+                    </p>
+                    <p className={styles.bandCaption}>
+                      {t("result.speedCaption")}
+                    </p>
+                  </div>
+                </div>
+                <div className={styles.posterZones}>
+                  <div className={styles.zoneHeading}>
+                    <h3>{t("result.zonesTitle")}</h3>
+                    <span>{paceUnit}</span>
+                  </div>
+                  <ol className={styles.zoneStrip} data-count="5">
+                    {ZONE_IDS.map((id, index) => {
+                      const zone = result.zones.find((item) => item.id === id);
+                      const pace = zone
+                        ? zone.offsetStart === zone.offsetEnd
+                          ? formatPaceClock(zone.paceStartSec)
+                          : `${formatPaceClock(zone.paceStartSec)}–${formatPaceClock(zone.paceEndSec)}`
+                        : "—";
+                      const factor = unit === "yards" ? METERS_PER_YARD : 1;
+                      const offset = zone
+                        ? formatOffset(
+                            Number((zone.offsetStart * factor).toFixed(1)),
+                            Number((zone.offsetEnd * factor).toFixed(1)),
+                          )
+                        : "—";
+                      return (
+                        <li
+                          key={id}
+                          className={styles.zoneCell}
+                          data-zone={`z${index + 1}`}
+                        >
+                          <span className={styles.zoneSwatch}>
+                            {t(`zones.${id}`)}
+                          </span>
+                          <span className={styles.zoneFigure}>{pace}</span>
+                          <span className={styles.zonePercent}>
+                            {offset === "0"
+                              ? t("result.thresholdOffset")
+                              : offset}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <p className={styles.zoneCaption}>
+                    {t("result.zonesCaption")}
+                  </p>
+                </div>
+              </>
+            ) : null}
           </div>
-        </section>
+        </ToolScorecardShell>
         <ToolResultActions
           className="css-share-actions"
           leading={
@@ -673,6 +688,7 @@ export function CssCalculatorClient({
             {t("result.shareError")}
           </p>
         ) : null}
+      </div>
       </div>
       <section id="method" className={styles.section}>
         <div className={styles.sectionHeading}>

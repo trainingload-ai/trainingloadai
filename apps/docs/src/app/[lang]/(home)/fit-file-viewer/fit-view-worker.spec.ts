@@ -3,7 +3,10 @@ import {
   Encoder,
   Profile,
   type ActivityMesg,
+  type DeveloperDataIdMesg,
+  type FieldDescriptionMesg,
   type FileIdMesg,
+  type EventMesg,
   type RecordMesg,
   type SessionMesg,
 } from "@garmin/fitsdk";
@@ -11,6 +14,7 @@ import {
   describeFitFieldForTest,
   exportFitDataForTest,
   getFitPageForTest,
+  getChartWindowForTest,
   parseFitFileForTest,
 } from "./fit-view-worker";
 
@@ -212,5 +216,161 @@ describe("FIT viewer worker model", () => {
     expect(describeFitFieldForTest("recordMesgs", "temperature").units).toBe(
       "C",
     );
+  });
+});
+
+it("expands late developer values and units in pages and CSV without changing decoded JSON", () => {
+  const developerDataIdMesg: DeveloperDataIdMesg = {
+    developerDataIndex: 0,
+    applicationId: Array(16).fill(1),
+    applicationVersion: 1,
+  };
+  const fieldDescriptionMesg: FieldDescriptionMesg = {
+    developerDataIndex: 0,
+    fieldDefinitionNumber: 0,
+    fitBaseTypeId: 132,
+    fieldName: 'Temp & "A"',
+    units: "mm",
+  };
+  const second: FieldDescriptionMesg = {
+    ...fieldDescriptionMesg,
+    fieldDefinitionNumber: 1,
+    units: "s",
+  };
+  const encoder = new Encoder({
+    fieldDescriptions: {
+      0: { developerDataIdMesg, fieldDescriptionMesg },
+      1: { developerDataIdMesg, fieldDescriptionMesg: second },
+    },
+  });
+  encoder.onMesg(Profile.MesgNum.FILE_ID, { type: "activity" } as FileIdMesg);
+  encoder.onMesg(Profile.MesgNum.DEVELOPER_DATA_ID, developerDataIdMesg);
+  encoder.onMesg(Profile.MesgNum.FIELD_DESCRIPTION, fieldDescriptionMesg);
+  encoder.onMesg(Profile.MesgNum.FIELD_DESCRIPTION, second);
+  encoder.onMesg(Profile.MesgNum.RECORD, { distance: 0 } as RecordMesg);
+  encoder.onMesg(Profile.MesgNum.RECORD, {
+    distance: 1,
+    speed1s: [1, 2],
+    developerFields: { 0: 0, 1: 81 },
+  } as RecordMesg);
+  const bytes = encoder.close();
+  parseFitFileForTest(
+    "dev.fit",
+    bytes.length,
+    bytes.slice().buffer as ArrayBuffer,
+  );
+  const page = getFitPageForTest("recordMesgs", "", 1, 1);
+  expect(page.fields.at(-2)).toMatchObject({
+    key: "developerFields.0",
+    label: 'Temp & "A"',
+    units: "mm",
+    source: "developer",
+  });
+  expect(page.fields.at(-1)).toMatchObject({
+    key: "developerFields.1",
+    label: 'Temp & "A"',
+    units: "s",
+    source: "developer",
+  });
+  expect(page.rows[0]["developerFields.0"]).toBeUndefined();
+  expect(
+    getFitPageForTest("recordMesgs", "", 2, 1).rows[0]["developerFields.0"],
+  ).toBe(0);
+  expect(exportFitDataForTest("csv", "recordMesgs").content).toContain(
+    '"[1,2]","0"',
+  );
+  expect(
+    JSON.parse(exportFitDataForTest("json").content).messages.recordMesgs[1]
+      .developerFields,
+  ).toEqual({ 0: 0, 1: 81 });
+});
+
+it("writes the full timed activity and GPS track, refusing missing formats", () => {
+  const buffer = buildActivityFit(1201, true);
+  parseFitFileForTest("A&B <run>.fit", buffer.byteLength, buffer);
+  const gpx = exportFitDataForTest("gpx").content;
+  expect(gpx).toContain("A&amp;B &lt;run&gt;");
+  expect(gpx.match(/<trkpt /g)).toHaveLength(1201);
+  expect(gpx).toContain("<gpxtpx:hr>120</gpxtpx:hr>");
+  const tcx = exportFitDataForTest("tcx").content;
+  expect(tcx.match(/<Trackpoint>/g)).toHaveLength(1201);
+  expect(tcx).toContain("<ns3:Watts>321</ns3:Watts>");
+  const encoder = new Encoder();
+  encoder.onMesg(Profile.MesgNum.FILE_ID, { type: "workout" } as FileIdMesg);
+  const bytes = encoder.close();
+  parseFitFileForTest(
+    "workout.fit",
+    bytes.length,
+    bytes.slice().buffer as ArrayBuffer,
+  );
+  expect(() => exportFitDataForTest("gpx")).toThrow();
+  expect(() => exportFitDataForTest("tcx")).toThrow();
+});
+
+it("does not connect or infer speed across a short timer pause", () => {
+  const encoder = new Encoder();
+  encoder.onMesg(Profile.MesgNum.FILE_ID, { type: "activity" } as FileIdMesg);
+  const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, seconds));
+  for (const [seconds, distance] of [
+    [0, 0],
+    [10, 20],
+    [40, 30],
+    [50, 50],
+  ]) {
+    if (seconds === 10 || seconds === 40)
+      encoder.onMesg(Profile.MesgNum.EVENT, {
+        timestamp: at(seconds),
+        event: "timer",
+        eventType: seconds === 10 ? "stopAll" : "start",
+      } as EventMesg);
+    encoder.onMesg(Profile.MesgNum.RECORD, {
+      timestamp: at(seconds),
+      distance,
+    } as RecordMesg);
+  }
+  const bytes = encoder.close();
+  const model = parseFitFileForTest(
+    "paused.fit",
+    bytes.length,
+    bytes.slice().buffer as ArrayBuffer,
+  );
+  expect(model.visualization.trends[2]).toMatchObject({
+    breakBefore: true,
+    speedMps: 2,
+  });
+});
+
+describe("viewer chart zoom", () => {
+  it("uses original device rows within both axes and never modifies exports", () => {
+    const buffer = buildActivityFit(2501);
+    const model = parseFitFileForTest("chart.fit", buffer.byteLength, buffer);
+    const json = exportFitDataForTest("json").content;
+    const zoom = getChartWindowForTest({ axis: "elapsed", from: 501, to: 902 });
+    const reverse = getChartWindowForTest({
+      axis: "distance",
+      from: 9.02,
+      to: 5.01,
+    });
+    expect(zoom).toEqual(reverse);
+    expect(zoom.map((p) => p.index)).toEqual(
+      Array.from({ length: 402 }, (_, i) => i + 501),
+    );
+    expect(
+      zoom.some(
+        (p) => !model.visualization.trends.some((t) => t.index === p.index),
+      ),
+    ).toBe(true);
+    expect(zoom[1]).toMatchObject({
+      distanceM: 5020,
+      elapsedSec: 502,
+      heartRateBpm: 142,
+    });
+    expect(
+      getChartWindowForTest({ axis: "index", from: 505, to: 508 }),
+    ).toEqual(zoom.slice(3, 7));
+    expect(
+      getChartWindowForTest({ axis: "elapsed", from: 0.1, to: 0.3 }),
+    ).toEqual([]);
+    expect(exportFitDataForTest("json").content).toEqual(json);
   });
 });

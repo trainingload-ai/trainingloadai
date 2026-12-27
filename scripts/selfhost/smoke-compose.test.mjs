@@ -1,11 +1,71 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import YAML from "yaml";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { parseEnv } from "node:util";
+import { fileURLToPath } from "node:url";
 import {
   aggregateSmokeCleanupFailure,
   cleanupSmokeResources,
+  composeArguments,
   evaluateComposeState,
+  materializeReleaseDirectory,
   parseComposePs,
+  writeEnvironmentFile,
 } from "./smoke-compose.mjs";
+
+test("core-local smoke environments do not inherit the connected map provider", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "compose-smoke-env-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "fixture");
+  await writeEnvironmentFile(path, {
+    dataRoot: directory,
+    images: { migrate: "migrate", server: "server", client: "client" },
+    packageVersion: "1.0.0",
+    projectName: "fixture",
+    publicOrigin: "http://127.0.0.1:19000",
+    httpPort: 19000,
+    secrets: { auth: "fixture", database: "fixture", integration: "fixture" },
+  });
+  const env = parseEnv(await readFile(path, "utf8"));
+  assert.equal(env.SELF_HOST_MODE, "core-local");
+  assert.equal(env.TELEMETRY_ENABLED, "false");
+  assert.equal(env.MAP_PROVIDER, "none");
+});
+
+test("runtime and restore containers belong to the instance that manages them", () => {
+  for (const directory of ["/tmp/smoke", "/tmp/smoke/clean-restore"]) {
+    const args = composeArguments({
+      environmentFile: join(directory, ".env.selfhost"),
+      projectName: "fixture",
+    });
+    assert.equal(args[args.indexOf("--project-directory") + 1], directory);
+    assert.equal(args[args.indexOf("-f") + 1], join(directory, "compose.yml"));
+  }
+});
+
+test("only source builds use the repository build context", () => {
+  const project = { environmentFile: "/tmp/smoke/.env.selfhost", projectName: "fixture" };
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const args = composeArguments({ ...project, build: true });
+  assert.equal(args[args.indexOf("--project-directory") + 1], root);
+  assert.deepEqual(args.slice(-4), [
+    "-f", join(root, "compose.yml"), "-f", join(root, "compose.build.yml"),
+  ]);
+  assert.ok(!composeArguments(project).includes(join(root, "compose.build.yml")));
+});
+
+test("smoke restarts reuse the same local images after safe uninstall", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "compose-smoke-images-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await materializeReleaseDirectory(directory, { localImages: true });
+  const model = YAML.parse(await readFile(join(directory, "compose.yml"), "utf8"));
+  for (const service of ["postgres", "permissions", "migrate", "server", "client"]) {
+    assert.equal(model.services[service].pull_policy, "never", service);
+  }
+});
 
 test("Compose smoke cleanup attempts every action and preserves every failure", async () => {
   const spawnFailure = new Error("ownership runner failed");

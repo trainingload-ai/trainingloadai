@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   ActivityProcessingStatus,
+  ActivityStatus,
   SportType,
   type ImportSourceKind,
   type Prisma,
@@ -141,15 +142,23 @@ export class ActivityReadService {
    * 这里只报告活动事实和处理进度，不推断用户是否在休息，也不生成训练建议。
    */
   async dataCoverageSince(userId: string, since: Date) {
+    const staleProcessingCutoff = new Date(Date.now() - 2 * 60 * 60_000);
     const readyWhere = readyActivityWhere({
       userId,
+      mergedIntoActivityId: null,
       startTime: { gte: since },
     });
-    const [readyCount, latestReady, sourceRows, processingRows] =
+    const [readyCount, latestReadyWithStart, sourceRows, processingRows] =
       await Promise.all([
         this.prisma.activity.count({ where: readyWhere }),
+        // Explicitly filter `startTime != null` because PostgreSQL `ORDER BY start_time DESC`
+        // places NULL rows first (`NULLS FIRST`), which would otherwise shadow recent workouts.
         this.prisma.activity.findFirst({
-          where: readyActivityWhere({ userId }),
+          where: readyActivityWhere({
+            userId,
+            mergedIntoActivityId: null,
+            startTime: { not: null },
+          }),
           orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
           select: { startTime: true, readyAt: true },
         }),
@@ -168,16 +177,35 @@ export class ActivityReadService {
           where: {
             userId,
             state: 1,
-            NOT: {
-              OR: [
-                { processingStatus: ActivityProcessingStatus.READY },
-                { readyAt: { not: null } },
+            mergedIntoActivityId: null,
+            readyAt: null,
+            status: { not: ActivityStatus.FAILED },
+            processingStatus: {
+              notIn: [
+                ActivityProcessingStatus.READY,
+                ActivityProcessingStatus.FAILED,
+                ActivityProcessingStatus.PARTIAL_FAILED,
               ],
             },
+            OR: [
+              { processingUpdatedAt: { gte: staleProcessingCutoff } },
+              {
+                processingUpdatedAt: null,
+                updatedAt: { gte: staleProcessingCutoff },
+              },
+            ],
           },
           _count: { _all: true },
         }),
       ]);
+
+    const latestReady =
+      latestReadyWithStart ??
+      (await this.prisma.activity.findFirst({
+        where: readyActivityWhere({ userId, mergedIntoActivityId: null }),
+        orderBy: [{ readyAt: 'desc' }, { id: 'desc' }],
+        select: { startTime: true, readyAt: true },
+      }));
 
     return {
       readyCount,

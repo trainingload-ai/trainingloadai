@@ -83,7 +83,7 @@ function createPrisma() {
           }) => Promise<unknown[]>
         >(),
     },
-    $transaction: jest.fn(async (callback: (txArg: typeof tx) => unknown) =>
+    $transaction: jest.fn(async (callback: (txArg: typeof tx) => unknown, _options?: { maxWait: number; timeout: number }) =>
       callback(tx),
     ),
   };

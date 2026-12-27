@@ -667,9 +667,7 @@ describe('Codex Batch 3B — Monthly Health Baseline & Replay (MB01–MB10)', ()
       let capturedSql = '';
       const prisma = {
         $queryRaw: jest.fn(async (query: readonly string[] | { strings?: readonly string[] }) => {
-          const text = Array.isArray(query)
-            ? query.join(' ')
-            : (query.strings ?? []).join(' ');
+          const text = ('join' in query ? query : query.strings ?? []).join(' ');
           if (text.includes('LEGACY_OR_COMPRESSED_AUTO_TIMELINE')) {
             capturedSql = text;
           }

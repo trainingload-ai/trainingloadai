@@ -149,20 +149,20 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
         float lineInk = clamp(max(max(contour * 0.50, ridge * mix(0.36, 0.12, depth)), silhouette * 0.85), 0.0, 1.0);
         outGamma = mix(celColor, inkGamma, lineInk);
       } else {
-        // Dark mode: atmospheric twilight anime cel (moonlit sage-teal peaks -> twilight slate -> deep night indigo)
-        vec3 moonValley = vec3(0.275, 0.412, 0.451);   // #466973
-        vec3 moonPeak = vec3(0.494, 0.643, 0.651);     // #7EA4A6
+        // Dark mode: calm twilight anime cel blended into deep neutral obsidian canvas
+        vec3 moonValley = vec3(0.205, 0.275, 0.310);   // #34464F
+        vec3 moonPeak = vec3(0.320, 0.415, 0.440);     // #526A70
         vec3 litBand = mix(moonValley, moonPeak, smoothstep(0.16, 0.84, vElevNorm));
-        vec3 midBand = vec3(0.165, 0.255, 0.353);      // #2A415A
-        vec3 shadowBand = vec3(0.086, 0.137, 0.204);   // #162334
+        vec3 midBand = vec3(0.140, 0.188, 0.245);      // #24303E
+        vec3 shadowBand = vec3(0.088, 0.112, 0.150);   // #161C26
 
         vec3 celColor = mix(shadowBand, midBand, midMix);
         celColor = mix(celColor, litBand, litMix);
 
-        vec3 deepKeyline = vec3(0.039, 0.067, 0.110);  // #0A111C
-        float lightLine = clamp(max(contour * 0.42, ridge * mix(0.28, 0.09, depth)), 0.0, 1.0);
+        vec3 deepKeyline = vec3(0.045, 0.055, 0.075);  // #0B0E13
+        float lightLine = clamp(max(contour * 0.36, ridge * mix(0.24, 0.08, depth)), 0.0, 1.0);
         outGamma = mix(celColor, inkGamma, lightLine);
-        outGamma = mix(outGamma, deepKeyline, silhouette * 0.82);
+        outGamma = mix(outGamma, deepKeyline, silhouette * 0.78);
       }
     } else {
       // Manga Ink: smooth-normal 3-step Japanese G-pen cel + hatching/halftone + bold ink strokes
@@ -195,30 +195,31 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
         );
         outGamma = mix(paper, inkGamma, inkAmount);
       } else {
-        // Dark mode: Manga Nocturne (deep charcoal ink paper + chalk-silver lit ridges + crisp G-pen hatching)
-        vec3 nightPaper = vec3(0.067, 0.082, 0.106);   // #11151B
-        vec3 chalkLight = vec3(0.820, 0.855, 0.902);   // #D1DAE6
-        vec3 chalkMid = vec3(0.455, 0.510, 0.588);     // #748296
-        vec3 deepInk = vec3(0.039, 0.047, 0.063);      // #0A0C10
+        // Dark mode: Manga Nocturne (calm dark graphite engraving with silver ridge lines, zero bright halo)
+        vec3 nightPaper = vec3(0.078, 0.080, 0.094);   // #141418
+        vec3 litSurface = vec3(0.208, 0.218, 0.242);   // #35383E
+        vec3 midSurface = vec3(0.148, 0.155, 0.172);   // #26272C
+        vec3 shadowSurface = vec3(0.098, 0.102, 0.116); // #191A1E
+        vec3 deepInk = vec3(0.045, 0.047, 0.055);      // #0B0C0E
 
-        vec3 baseShade = nightPaper;
+        vec3 baseShade = shadowSurface;
         if (celLight >= 0.70) {
-          float valleyDots = mangaDots(gl_FragCoord.xy, 6.0 * uPixelRatio, 0.19) * (1.0 - smoothstep(0.15, 0.55, vElevNorm));
-          baseShade = mix(chalkLight, nightPaper, valleyDots * 0.36);
+          float valleyDots = mangaDots(gl_FragCoord.xy, 6.0 * uPixelRatio, 0.17) * (1.0 - smoothstep(0.15, 0.55, vElevNorm));
+          baseShade = mix(litSurface, midSurface, valleyDots * 0.45);
         } else if (celLight >= 0.45) {
-          float h1 = mangaHatch(gl_FragCoord.xy, 5.0 * uPixelRatio, 1.2 * uPixelRatio, 0.7854);
-          float dots = mangaDots(gl_FragCoord.xy, 5.6 * uPixelRatio, 0.21);
-          baseShade = mix(nightPaper, chalkMid, max(h1 * 0.72, dots * 0.28));
+          float h1 = mangaHatch(gl_FragCoord.xy, 5.2 * uPixelRatio, 1.1 * uPixelRatio, 0.7854);
+          float dots = mangaDots(gl_FragCoord.xy, 5.8 * uPixelRatio, 0.19);
+          baseShade = mix(midSurface, litSurface, max(h1 * 0.35, dots * 0.22));
         } else {
-          float h1 = mangaHatch(gl_FragCoord.xy, 4.8 * uPixelRatio, 1.0 * uPixelRatio, 0.7854);
-          float h2 = mangaHatch(gl_FragCoord.xy, 5.2 * uPixelRatio, 0.9 * uPixelRatio, -0.7854);
-          baseShade = mix(nightPaper, vec3(0.24, 0.28, 0.34), max(h1, h2) * 0.36);
+          float h1 = mangaHatch(gl_FragCoord.xy, 5.0 * uPixelRatio, 1.0 * uPixelRatio, 0.7854);
+          float h2 = mangaHatch(gl_FragCoord.xy, 5.4 * uPixelRatio, 0.9 * uPixelRatio, -0.7854);
+          baseShade = mix(nightPaper, midSurface, max(h1, h2) * 0.28);
         }
 
-        // Crisp luminous silver-ink ridges/contours + deep black cel shadow-band borders
-        float lineLight = clamp(max(ridge * mix(0.62, 0.18, depth), contour * 0.55), 0.0, 1.0);
+        // Crisp restrained silver-zinc ridges/contours + deep charcoal shadow-band borders
+        float lineLight = clamp(max(ridge * mix(0.45, 0.14, depth), contour * 0.40), 0.0, 1.0);
         outGamma = mix(baseShade, inkGamma, lineLight);
-        outGamma = mix(outGamma, deepInk, clamp(max(silhouette, max(bandEdge1, bandEdge2)), 0.0, 1.0));
+        outGamma = mix(outGamma, deepInk, clamp(max(silhouette * 0.85, max(bandEdge1 * 0.7, bandEdge2 * 0.75)), 0.0, 1.0));
       }
     }
 
@@ -226,8 +227,8 @@ const TERRAIN_FRAGMENT_SHADER = /* glsl */ `
     float radialDist = length(vNormXZ);
     float boxDist = max(abs(vNormXZ.x), abs(vNormXZ.y));
     float edgeMetric = mix(radialDist, boxDist, 0.32);
-    float edgeFade = smoothstep(0.58, 0.96, edgeMetric);
-    float aerialFade = smoothstep(0.56, 1.0, depth) * 0.42;
+    float edgeFade = smoothstep(0.46, 0.95, edgeMetric);
+    float aerialFade = smoothstep(0.52, 1.0, depth) * 0.46;
     float horizonMix = clamp(max(edgeFade, aerialFade), 0.0, 1.0);
     outGamma = mix(outGamma, horizonGamma, horizonMix);
 

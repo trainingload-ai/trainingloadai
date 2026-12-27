@@ -154,9 +154,17 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 639px), (pointer: coarse) {
+  .group:not([data-presentation="chips"]):not([data-presentation="radio"]) {
+    flex-wrap: wrap;
+  }
+
   .item {
-    min-block-size: 2.5rem;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
   }
 }
 

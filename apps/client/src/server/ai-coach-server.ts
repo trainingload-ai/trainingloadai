@@ -1,6 +1,6 @@
 import type { AiDataConsentStatus } from "@/api/ai-data-consent";
 import type { CoachMessageRow, CoachSessionsPage } from "@/api/ai-coach";
-import type { RuntimeCapabilitySnapshot } from "@/api/runtime-capabilities";
+import type { RuntimeCapabilitySnapshot } from "@/api/runtime-capabilities-shared";
 import { normalizeCoachSid } from "@/app/[locale]/(main)/ai-coach/coach-sid-model";
 import { buildBffServiceHeaders } from "@/lib/bff-upstream-headers";
 import { getServerApiBaseUrl } from "@/lib/server-api-base-url";
@@ -129,6 +129,7 @@ async function executeFetchAiCoachPageServerData(
     sawUnauthorized = true;
   };
 
+  const isSelfHost = Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE?.trim());
   const [runtimeCapabilities, aiDataConsent, sessions, messages] =
     await Promise.all([
       fetchJsonWithTimeout<RuntimeCapabilitySnapshot>(
@@ -136,7 +137,7 @@ async function executeFetchAiCoachPageServerData(
         upstreamHeaders,
         { timeoutMs, rawJson: true },
       ),
-      canFetchAuthenticated
+      canFetchAuthenticated && !isSelfHost
         ? fetchJsonWithTimeout<AiDataConsentStatus>(
             "/ai/data-consent",
             upstreamHeaders,

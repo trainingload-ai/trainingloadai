@@ -11,6 +11,7 @@ import { useMobileNavigation } from "@/components/mobile-app/components/MobileNa
 import { MobileSidePageTrigger } from "@/components/mobile-app/components/MobileSidePageTrigger";
 import { useMobileEdgeSwipe } from "@/components/mobile-app/hooks/use-mobile-edge-swipe";
 import { useAiDataConsent } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import {
   subscribeCoachSessionDeleted,
   useCoachPanel,
@@ -62,10 +63,12 @@ export function AiCoachClient() {
   const appliedHandoffKeyRef = useRef<string | null>(null);
   const effectiveRouteHandoff =
     coachPanel.pendingRouteHandoff ?? activeRouteHandoff;
-  const consent = useAiDataConsent();
-  const hasAiDataConsent = consent.data?.granted === true;
+  const consentRequired = useIsAiDataConsentRequired();
+  const consent = useAiDataConsent({ enabled: consentRequired });
+  const hasAiDataConsent = !consentRequired || consent.data?.granted === true;
+  const consentLoading = consentRequired && consent.isLoading;
   const coach = useCoachPageState(
-    !consent.isLoading && hasAiDataConsent,
+    !consentLoading && hasAiDataConsent,
     effectiveRouteHandoff?.sid,
   );
   const internallyPersistedSidRef = useRef<string | null>(null);
@@ -208,7 +211,7 @@ export function AiCoachClient() {
     effectiveRouteHandoff?.sid && coach.sid !== effectiveRouteHandoff.sid,
   );
   const canAutoSendEntry =
-    !consent.isLoading && hasAiDataConsent && !waitingForHandoffSid;
+    !consentLoading && hasAiDataConsent && !waitingForHandoffSid;
 
   return (
     <div
@@ -225,7 +228,7 @@ export function AiCoachClient() {
           onSelectSession={handleSelectSession}
         />
       ) : null}
-      {!consent.isLoading && !hasAiDataConsent ? (
+      {consentRequired && !consentLoading && !hasAiDataConsent ? (
         <div className="grid min-w-0 flex-1 place-items-center p-4">
           <AiDataConsentPrompt source="COACH" className="w-full max-w-lg" />
         </div>

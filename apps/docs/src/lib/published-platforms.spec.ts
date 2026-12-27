@@ -30,7 +30,6 @@ describe("published platform support", () => {
 
   it("does not illustrate current product features with Apple Watch screens", () => {
     const sources = [
-      "../components/calculators/product-preview.tsx",
       ...[
         "ftp-calculator",
         "critical-power-calculator",

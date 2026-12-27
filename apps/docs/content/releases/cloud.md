@@ -7,6 +7,66 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-26
+
+### en
+
+Version 1.4.12.
+
+- **More Reliable Fitness Baselines, Pace Zones & Load Estimates.** Hardened automatic max heart rate detection against optical sensor spikes, automatically downgraded outdated auto-estimated VO2max values (older than 120 days) so pace zones fall back cleanly to your current threshold pace or critical speed, and aligned dynamic-zone workout load estimates with the matching physiological benchmark.
+- **Smarter AI Coach Planning, Time Awareness & Memory Hygiene.** Unified local date and time-of-day formatting across AI Coach and **Today's Suggestion** so cross-timezone and early-morning/afternoon workouts are always interpreted accurately; kept unconfirmed calendar drafts isolated from daily training suggestions with automatic cleanup of expired drafts; improved multi-edit calendar draft reliability; validated future target race dates across calendar years; and prevented duplicate memory updates on short acknowledgements.
+- **Stronger Privacy Consent Controls & Telemetry Isolation.** Enforced immediate opt-out and consent checks across first-party surfaces while keeping session replay disabled and ensuring Desktop and Self-Host deployments keep external telemetry off by default.
+- **New English-Only Trust Center, Comparison & MCP Guide.** Published three new English-only pages—the **Trust & Security** center (`/trust`), **WHOOP vs Garmin** comparison (`/blog/whoop-vs-garmin`), and **Best Fitness MCP Servers** guide (`/blog/best-fitness-mcp-servers`).
+
+### zh-Hans
+
+1.4.12 版本更新。
+
+- **体能基准、配速区间与负荷估算更稳健。** 加固自动最大心率识别以过滤光电心率异常尖峰；自动降级超过 120 天的旧版自动估算 VO2max，使配速区间平滑回退至当前阈值配速（TP）或临界速度（CS）；并统一动态区间训练负荷的同源基准估算。
+- **AI 教练排课、时间理解与记忆维护全面加固。** 在 AI 教练与**今日建议**全链路统一活动本地日期与时段表达，消除跨时区与早晚时段误判；将未确认日历草稿与今日建议彻底隔离并支持超期未确认草稿自动清理；提升批量日历草稿编辑稳定性；新增跨年目标比赛日期校验；并避免对简短确认回复产生重复记忆写入。
+- **隐私同意控制与遥测隔离升级。** 在第一方端严格执行分析同意校验与撤回即时生效，持续关闭会话录屏，并确保桌面端与自托管版默认不开启外部遥测。
+- **新增英文信任中心、设备对比与 MCP 指南专题页。** 上线三篇**英文**内容页——**Trust & Security** 信任中心（`/trust`）、**WHOOP vs Garmin** 深度对比（`/blog/whoop-vs-garmin`）与 **Best Fitness MCP Servers** 指南（`/blog/best-fitness-mcp-servers`，仅提供英文页面）。
+
+## 2026-12-25
+
+### en
+
+Version 1.4.11.
+
+- **Automatic athlete memory updates and clearer AI Coach confirmation notices.** Athlete profile details that **AI Coach** records during conversations are now saved automatically instead of waiting for manual confirmation in the pending changes bar (you can still review, edit, or undo them anytime on the **Athlete Memory** page), and legacy pending memory confirmation items are cleaned up automatically. Fixed confirmation error notices in the Web pending changes bar so all 10 supported languages display the actual reason when a confirmation fails instead of misreporting it as a calendar draft error.
+- **Chart loading and onboarding unit detection fixes.** Fixed an issue where training charts could fail to load on iOS 16 devices under certain regional settings, and made automatic metric/imperial unit detection during new-user onboarding more reliable.
+- **Redesigned FIT File Viewer, Route Terrain Studio, and endurance tool hubs.** Launched a redesigned **FIT File Viewer** on the website along with interactive route terrain visualization (**Route Terrain Studio**), updated topographic page headers, and refreshed endurance tool hubs.
+- **New English-only race fueling and physiology calculators.** Published three new English-only calculator pages—the **Carb Loading Calculator**, **Race Weight Calculator**, and **Sweat Rate Calculator**—to help athletes plan race-week fueling and hydration.
+
+### zh-Hans
+
+1.4.11 版本更新。
+
+- **运动员记忆自动维护与 AI 教练确认提示更清晰。** AI 教练在对话中记录的运动员档案更新现已改为自动保存，不再需要每次在「待确认变更」栏中手动确认（仍可随时在**运动员记忆**页查看、修改或撤销），同时自动清理旧版残留的记忆待确认项；修复网页端「待确认变更」栏在确认失败时的错误提示，全部 10 种支持语言均可展示准确原因，不再误报为日历草稿失败。
+- **图表加载与新用户引导单位识别优化。** 修复部分地区设置下 iOS 16 设备加载训练图表报错的问题，并提升新用户引导流程中公制/英制单位自动识别的稳定性。
+- **官网 FIT 文件查看器、路线地形工作室与耐力工具中心焕新。** 全新改版官网 **FIT 文件查看器**，上线交互式路线地形可视化（**Route Terrain Studio**）、全新地形页头以及焕新的耐力工具中心。
+- **新增英文赛事补给与运动生理计算器专题页。** 上线三款**英文**赛事补给与运动生理计算器专题页（**Carb Loading Calculator**、**Race Weight Calculator** 与 **Sweat Rate Calculator**，仅提供英文页面），帮助耐力运动者规划赛前碳水补给、比赛体重与出汗率补液方案。
+
+## 2026-12-25
+
+### en
+
+Version 1.4.10.
+
+- **Redesigned Today’s Suggestion experience.** Rebuilt **Today’s Suggestion** so background syncing, refreshes, or transient errors no longer overwrite your last valid advice with placeholder fallbacks, and updated the card footer and view copy consistently across all 10 languages on the Web client and homepage interactive demo. Added support for user location and weather context (rolled out gradually where enabled), and removed the extra AI consent gate for self-hosted deployments.
+- **More reliable free AI workout reviews and calendar confirmations.** Fixed an issue where proxied sessions on the free AI workout review page could fail authorization. Hardened calendar plan draft confirmation during heavy background imports so concurrent updates no longer trigger server errors and surface a clean conflict response instead.
+- **Platform sync, Garmin connection, and activity deduplication fixes.** Added automatic retries and clearer guidance across all 10 languages when first-time **Garmin** authorization encounters a temporary permission error. Improved **Strava** and **Intervals.icu** sport type mapping, strengthened **Apple Health** duplicate activity detection, raised the **Intervals.icu** webhook payload limit to 5 MiB to prevent dropped updates, and fixed **Suunto** webhook payload parsing.
+- **MCP access protection and operational reliability.** Added rate limiting and automatic cleanup of unused registrations for MCP OAuth dynamic client registration, reduced log noise from unauthenticated `/mcp` discovery probes, and optimized local token verification.
+
+### zh-Hans
+
+1.4.10 版本更新。
+
+- **今日建议体验重构。** 重构**今日建议**生成与刷新机制：后台同步、重新生成或短暂异常不再覆盖你最近一条有效建议，同时统一了网页端与首页交互演示中的单行页脚布局及 10 种语言文案。新增用户位置与天气上下文能力（云端按开关逐步灰度），并为自托管部署移除了多余的 AI 同意确认门禁。
+- **免费 AI 运动复盘与日历确认更稳定。** 修复免费 AI 运动复盘页面在代理转发下可能触发授权失败的问题；加固高频数据导入期间的日历计划草稿确认流程，避免并发写入导致服务端报错，改为返回清晰的冲突提示。
+- **多平台同步、Garmin 授权与活动去重修复。** 为首次连接 **Garmin** 时偶发的短暂权限错误增加自动退避重试与 10 种语言清晰提示；修正 **Strava** 与 **Intervals.icu** 的运动类型映射，强化 **Apple Health** 同源活动去重；将 **Intervals.icu** Webhook 接收上限提升至 5 MiB 以避免大体积推送被拒，并修复 **Suunto** Webhook 请求体解析问题。
+- **MCP 接入防护与运行稳定性优化。** 为 MCP OAuth 动态客户端注册增加限流防护与无用客户端定时清理，降低未认证 `/mcp` 探测请求的日志噪音，并优化本地令牌校验链路。
+
 ## 2026-12-23
 
 ### en

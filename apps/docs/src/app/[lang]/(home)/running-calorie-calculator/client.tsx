@@ -318,7 +318,7 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
   ]);
 
   useInstantToolAnalytics(
-    "running_pace_calculator",
+    "running_calorie_calculator",
     "running_calorie_calculator",
     result != null,
   );
@@ -506,7 +506,7 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
     try {
       await navigator.clipboard.writeText(summary);
       setCopyStatus("copied");
-      trackToolEvent("tool_result_copied", "running_pace_calculator", {
+      trackToolEvent("tool_result_copied", "running_calorie_calculator", {
         action: "running_calorie_summary",
       });
       window.setTimeout(() => setCopyStatus("idle"), 2000);
@@ -520,7 +520,7 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setLinkCopied(true);
-      trackToolEvent("tool_result_copied", "running_pace_calculator", {
+      trackToolEvent("tool_result_copied", "running_calorie_calculator", {
         action: "running_calorie_share_link",
       });
       window.setTimeout(() => setLinkCopied(false), 2000);
@@ -530,7 +530,7 @@ export function RunningCalorieClient({ lang = "en" }: { lang?: string }) {
   }
 
   function handlePrint() {
-    trackToolEvent("tool_exported", "running_pace_calculator", {
+    trackToolEvent("tool_exported", "running_calorie_calculator", {
       output_format: "print",
       action: "running_calorie_print",
     });

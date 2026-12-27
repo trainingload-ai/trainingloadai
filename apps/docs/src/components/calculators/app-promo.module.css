@@ -1,9 +1,14 @@
 .promo {
   width: 100%;
-  padding: clamp(2.5rem, 4.5vw, 3.5rem) 1rem;
+  padding: clamp(2.5rem, 4.5vw, 3.5rem) var(--tl-space-four);
   background: var(--surface);
   color: var(--foreground);
   border-block-start: 1px solid var(--divider);
+}
+@media (min-width: 768px) {
+  .promo {
+    padding-inline: var(--tl-space-six);
+  }
 }
 .inner {
   max-width: 1180px;
@@ -145,17 +150,22 @@
 }
 .steps {
   display: grid;
-  gap: 0.75rem;
-  margin: 1.75rem 0 0;
+  gap: var(--tl-space-three);
+  margin: var(--tl-space-six) 0 0;
   padding: 0;
   list-style: none;
 }
 .steps li {
-  padding: 1.1rem 1.2rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-card);
   background: var(--card);
   color: var(--foreground);
   box-shadow: var(--tl-shadow-card);
+}
+@media (min-width: 640px) {
+  .steps li {
+    padding: var(--tl-space-five);
+  }
 }
 .index {
   color: var(--brand-text);

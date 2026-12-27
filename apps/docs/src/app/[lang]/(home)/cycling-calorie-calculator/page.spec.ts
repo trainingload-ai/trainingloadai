@@ -115,8 +115,9 @@ describe("/cycling-calorie-calculator page, SEO, and message contract", () => {
     expect(pageSource).toContain('loading="lazy"');
     expect(pageSource).not.toContain('fetchpriority="low"');
 
-    // Verify single H1 tag in page.tsx and no stray <h2> after CalculatorPromo
-    expect(pageSource.match(/<h1\b/g)?.length ?? 0).toBe(1);
+    // Verify shared TopographicPageHero owns the single H1 and no stray <h2> after CalculatorPromo
+    expect(pageSource).toContain("<TopographicPageHero");
+    expect(pageSource.match(/<h1\b/g)).toBeNull();
     const promoIdx = pageSource.indexOf("<CalculatorPromo");
     expect(promoIdx).toBeGreaterThan(-1);
     expect(pageSource.slice(promoIdx)).not.toContain("<h2");

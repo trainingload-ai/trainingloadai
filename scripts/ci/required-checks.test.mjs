@@ -79,6 +79,7 @@ test("core explicitly reruns suites using real PostgreSQL, including shared fixt
   const urls = [
     "ACTIVITY_REBIND_TEST_POSTGRES_URL",
     "CORE_MIGRATION_TEST_POSTGRES_URL",
+    "COACH_FACT_TEST_DATABASE_URL",
   ];
   for (const key of urls) assert.ok(db.env[key], key);
   const markers = [...urls, ...fixtures.map((file) => basename(file))];

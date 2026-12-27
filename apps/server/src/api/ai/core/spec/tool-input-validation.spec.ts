@@ -75,19 +75,15 @@ describe('model and runtime tool contracts', () => {
   });
 
   it('accepts execution notes written after the blueprint and an adjustment scenario without recommended', () => {
-    const { properties } = planSuitabilityAssessTool.parameters as {
-      properties: {
-        executionNotes?: object;
-        scenarios: { items: { required: string[] } };
-      };
-    };
+    const { properties } = planSuitabilityAssessTool.parameters;
     expect(properties.executionNotes).toBeDefined();
-    expect(properties.scenarios.items.required).not.toContain('recommended');
+    expect(properties.scenarios).toHaveProperty('items.required', expect.any(Array));
+    expect(properties.scenarios).toHaveProperty('items.required', expect.not.arrayContaining(['recommended']));
   });
 
   it('lists executionNotes after weekTargets and phases in the blueprint schema', () => {
     const blueprint = Object.keys(
-      planSuitabilityAssessTool.parameters.properties.blueprint.properties,
+      (planSuitabilityAssessTool.parameters.properties.blueprint as { properties: Record<string, unknown> }).properties,
     );
     expect(blueprint.at(-1)).toBe('executionNotes');
     expect(blueprint.indexOf('weekTargets')).toBeLessThan(

@@ -4,6 +4,17 @@ import { PrismaAthleteMemoryDocumentStore } from './prisma-athlete-memory-docume
 describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () => {
   it('preserves unchanged provenance and inherits rewritten provenance when historical rows have trailing \\r', async () => {
     let persistedUpdate: Record<string, unknown> | undefined;
+    const nowMs = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const updatedAt = new Date(nowMs - 6 * dayMs);
+    const messageCreatedAt = new Date(nowMs - 5 * dayMs);
+    const futureReviewAfterDate = new Date(nowMs + 7 * dayMs);
+    futureReviewAfterDate.setUTCHours(0, 0, 0, 0);
+    const futureReviewAfterIso = futureReviewAfterDate.toISOString();
+    const futureReviewAfterOffset = futureReviewAfterIso.replace(
+      /\.000Z$/,
+      '+00:00',
+    );
 
     const tx = {
       $executeRaw: jest.fn(async () => 1),
@@ -24,7 +35,7 @@ describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () 
           userId: 'athlete-1',
           sessionId: 'session-1',
           role: 'USER',
-          createdAt: new Date('2026-12-20T00:00:00Z'),
+          createdAt: messageCreatedAt,
         })),
       },
       athleteMemoryDocument: {
@@ -36,7 +47,7 @@ describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () 
           timing: [
             {
               text: '- Left calf tight\r',
-              reviewAfter: '2026-12-25T00:00:00.000Z',
+              reviewAfter: futureReviewAfterIso,
             },
           ],
           provenance: [
@@ -48,7 +59,7 @@ describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () 
             },
           ],
           version: 4,
-          updatedAt: new Date('2026-12-19T00:00:00Z'),
+          updatedAt,
           userEditedAt: null,
         })),
         update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -79,7 +90,7 @@ describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () 
       timing: [
         {
           text: '- Left calf tight\r\n',
-          reviewAfter: '2026-12-25T00:00:00+00:00',
+          reviewAfter: futureReviewAfterOffset,
         },
       ],
       lineage: [
@@ -99,7 +110,7 @@ describe('PrismaAthleteMemoryDocumentStore legacy CRLF provenance handling', () 
     expect(persistedUpdate?.timing).toEqual([
       {
         text: '- Left calf tight',
-        reviewAfter: '2026-12-25T00:00:00.000Z',
+        reviewAfter: futureReviewAfterIso,
       },
     ]);
 

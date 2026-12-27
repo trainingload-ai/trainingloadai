@@ -8,6 +8,13 @@ import {
   fetchCoachSessionMessages,
 } from "@/api/ai-coach";
 import { useAiDataConsent } from "@/api/ai-data-consent";
+import {
+  isSelfHostRuntime,
+  runtimeCapabilityAvailable,
+  useIsAiDataConsentRequired,
+  useRuntimeCapabilities,
+} from "@/api/runtime-capabilities";
+import { DesktopCoachCapabilityState } from "@/app/[locale]/(main)/ai-coach/desktop-coach-capability-state";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 import { markCoachMessagesStale } from "@/app/[locale]/(main)/ai-coach/coach-message-cache";
 import { coachRowsToUiMessages } from "@/app/[locale]/(main)/ai-coach/coach-rows-to-ui-messages";
@@ -233,12 +240,22 @@ export default function CoachSidePanelRuntime({
   const panel = useCoachPanel();
   const desktop = usePcViewport();
   const publicDemo = usePublicDemo();
-  const aiConsent = useAiDataConsent({ enabled: visible && !publicDemo.active });
+  const consentRequired = useIsAiDataConsentRequired();
+  const runtime = useRuntimeCapabilities();
+  const isSelfHost = isSelfHostRuntime(runtime.data);
+  const aiCapability = runtime.data?.capabilities.ai;
+  const selfHostAiUnavailable =
+    isSelfHost &&
+    !runtime.isPending &&
+    !runtimeCapabilityAvailable(aiCapability);
+  const aiConsent = useAiDataConsent({
+    enabled: visible && consentRequired && !publicDemo.active,
+  });
   const sessionReady = panel.sessionReady !== false;
   const messagesQuery = useQuery({
     queryKey: aiCoachMessagesQueryKey(sid),
     queryFn: ({ signal }) => fetchCoachSessionMessages(sid, signal),
-    enabled: visible && sessionReady && Boolean(sid),
+    enabled: visible && sessionReady && Boolean(sid) && !selfHostAiUnavailable,
     staleTime: 30_000,
     retry: false,
   });
@@ -413,6 +430,16 @@ export default function CoachSidePanelRuntime({
     return null;
   }
 
+  if (selfHostAiUnavailable) {
+    return (
+      <DesktopCoachCapabilityState
+        capability={aiCapability}
+        loading={false}
+        onRetry={() => void runtime.refetch()}
+      />
+    );
+  }
+
   if (!loadedForSid) {
     return (
       <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
@@ -442,7 +469,9 @@ export default function CoachSidePanelRuntime({
                         enableUrlSeed={false}
                         pendingChangesEnabled={visible}
                         aiConsentGranted={
-                          publicDemo.active ? true : aiConsent.data?.granted
+                          publicDemo.active || !consentRequired
+                            ? true
+                            : aiConsent.data?.granted
                         }
                         persistSid={onPersistSid}
                         entry={entry}

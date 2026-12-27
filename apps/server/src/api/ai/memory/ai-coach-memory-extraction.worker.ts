@@ -15,7 +15,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { UserService } from '@/api/user/user.service';
 import { AthleteMemoryDocumentService } from '@/athlete-memory/application/athlete-memory-document.service';
 import { AthleteMemoryPreferenceService } from '@/athlete-memory/application/athlete-memory-preference.service';
-import { hasExplicitMemoryProposalForSourceMessage } from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
+import {
+  findMemoryAppliedSourceMessageIds,
+  hasExplicitMemoryProposalForSourceMessage,
+} from '@/athlete-memory/infrastructure/persistence/prisma-athlete-memory-document.store';
 import {
   formatLocalDateTime,
   MemoryIsolationError,
@@ -25,6 +28,12 @@ import { AiDataConsentService } from '@/ai-data-consent/ai-data-consent.service'
 import { MemoryJudgeService } from './memory-judge.service';
 import { getStoredCoachLegacyMessage } from '../core/coach-history-messages';
 import { RuntimeCapabilityService } from '@/runtime-capabilities/runtime-capability.service';
+import {
+  safeParseAskUserQuestionData,
+  safeParseCoachQuestionReplyLikeToolResultPayload,
+  type AskUserQuestionItem,
+  type CoachQuestionReplyToolResultPayload,
+} from '@shared/ai-coach-schema';
 
 const json = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value));
@@ -41,7 +50,219 @@ function judgeText(value: string, maxChars: number) {
   return text.length <= maxChars ? text : `${text.slice(0, maxChars)}…`;
 }
 
-function memorySourceText(message: { content: string; message: unknown }) {
+const EPHEMERAL_LANGUAGE_PROBE_RE =
+  /^(?:(?:can|could|do|will|would)\s+you\s+)?(?:please\s+)?(?:speak|talk|reply|answer|respond|chat|write|switch\s+to)?\s*(?:in\s+)?(?:english|chinese|mandarin|cantonese|japanese|korean|german|french|spanish|italian|portuguese|en|zh|中文|英文|英语|英語|普通话|普通話|繁体|繁體|简体|簡體|日语|日語|韩语|韓語)(?:\s*(?:please|pls|ok|okay|吗|嗎|呢|可以吗|可以嗎|行吗|行嗎))?$|^(?:请|請)?(?:用|说|說|讲|講|切换成|切換成|换成|換成)?(?:中文|英文|英语|英語|繁体中文|繁體中文|简体中文|簡體中文)(?:回答|回复|回覆|聊|说话|說話)?(?:吗|嗎|可以吗|可以嗎|行吗|行嗎)?$/i;
+
+/**
+ * Deterministic pre-filter for short ephemeral language-probe turns
+ * (e.g. "speak english ?", "用中文") that must never pollute permanent
+ * athlete.md preferences.
+ */
+export function isEphemeralLanguageProbeMessage(raw: string): boolean {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/[?!？！.,，。;；:："'`()（）[\]【】~～]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned.length > 36) return false;
+  return EPHEMERAL_LANGUAGE_PROBE_RE.test(cleaned);
+}
+
+const SHORT_ACK_RE =
+  /^(?:ok|okay|k|kk|yes|yep|yeah|yup|sure|alright|got\s+it|sounds\s+good|thanks|thank\s+you|thx|ty|great|cool|nice|perfect|understood|noted|continue|go\s+ahead|好的|好|好哒|好滴|好呀|好吧|收到|明白|明白了|知道了|知道|了解|谢谢|谢谢你|感谢|多谢|嗯|嗯嗯|行|行吧|可以|继续|没问题|没毛病|太好了|辛苦了)$/i;
+
+const GOAL_OR_FACT_CUE_RE =
+  /\d|race|marathon|goal|injur|pain|hurt|rest|week|day|run|bike|swim|km|mile|比赛|马拉松|目标|伤|痛|休息|周|天|跑|骑|游/i;
+
+/**
+ * Deterministic pre-filter for short polite acknowledgements (<= 16 chars, no
+ * digits/dates/goal cues) such as "ok", "thanks", "好的", "收到". Prevents
+ * Turn N+1 acknowledgements from triggering redundant Judge rewrites of facts
+ * already saved on Turn N.
+ */
+export function isShortAcknowledgementMessage(raw: string): boolean {
+  const cleaned = String(raw ?? '')
+    .trim()
+    .replace(/[?!？！.,，。;；:："'`()（）[\]【】~～👍👌🙏]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || cleaned.length > 16) return false;
+  if (GOAL_OR_FACT_CUE_RE.test(cleaned)) return false;
+  return SHORT_ACK_RE.test(cleaned);
+}
+
+type MemoryMessageRowLike = {
+  id?: string;
+  role?: string;
+  content: string;
+  message: unknown;
+};
+
+function extractAskUserQuestionBlocks(
+  message: unknown,
+): Array<{ toolUseId: string; questions: AskUserQuestionItem[] }> {
+  const legacy = getStoredCoachLegacyMessage(message) as {
+    content?: Array<{
+      type?: unknown;
+      id?: unknown;
+      name?: unknown;
+      input?: unknown;
+    }>;
+  } | null;
+  if (!Array.isArray(legacy?.content)) return [];
+  const cards: Array<{ toolUseId: string; questions: AskUserQuestionItem[] }> =
+    [];
+  for (const block of legacy.content) {
+    if (
+      block?.type !== 'tool_use' ||
+      block.name !== 'AskUserQuestion' ||
+      typeof block.id !== 'string'
+    ) {
+      continue;
+    }
+    const parsed = safeParseAskUserQuestionData(block.input);
+    if (parsed?.questions?.length) {
+      cards.push({ toolUseId: block.id, questions: parsed.questions });
+    }
+  }
+  return cards;
+}
+
+export function formatAskUserQuestionSummaryForMemory(
+  row: MemoryMessageRowLike,
+): string {
+  const plain = String(row.content ?? '').trim();
+  const cards = extractAskUserQuestionBlocks(row.message);
+  if (!cards.length) return plain;
+  const questionLines = cards.flatMap((card) =>
+    card.questions.map((q) => {
+      const options = q.options.map((opt) => opt.label).join(' / ');
+      return `- ${q.header}: ${q.question}${options ? ` [options: ${options}]` : ''}`;
+    }),
+  );
+  const block = `Clarification card asked:\n${questionLines.join('\n')}`;
+  return plain ? `${plain}\n\n${block}` : block;
+}
+
+function extractCoachQuestionReplies(
+  message: unknown,
+): CoachQuestionReplyToolResultPayload[] {
+  const legacy = getStoredCoachLegacyMessage(message) as {
+    content?: Array<{ type?: unknown; content?: unknown }>;
+  } | null;
+  if (!Array.isArray(legacy?.content)) return [];
+  const replies: CoachQuestionReplyToolResultPayload[] = [];
+  for (const block of legacy.content) {
+    if (block?.type !== 'tool_result') continue;
+    const rawContent =
+      typeof block.content === 'string'
+        ? (() => {
+            try {
+              return JSON.parse(block.content) as unknown;
+            } catch {
+              return null;
+            }
+          })()
+        : block.content;
+    const parsed = safeParseCoachQuestionReplyLikeToolResultPayload(rawContent);
+    if (parsed && parsed.kind === 'coach_question_reply') {
+      replies.push(parsed);
+    }
+  }
+  return replies;
+}
+
+function resolveQuestionsForReply(
+  reply: CoachQuestionReplyToolResultPayload,
+  contextMessages: readonly MemoryMessageRowLike[],
+): AskUserQuestionItem[] {
+  for (const row of contextMessages) {
+    if (row.role && row.role !== 'ASSISTANT') continue;
+    const cards = extractAskUserQuestionBlocks(row.message);
+    if (!cards.length) continue;
+    if (reply.questionToolUseId) {
+      const byToolId = cards.find(
+        (card) => card.toolUseId === reply.questionToolUseId,
+      );
+      if (byToolId) return byToolId.questions;
+    }
+    if (row.id && row.id === reply.repliesToAssistantMessageId) {
+      return cards.flatMap((card) => card.questions);
+    }
+  }
+  return [];
+}
+
+export function formatCoachQuestionReplyForMemory(
+  message: MemoryMessageRowLike,
+  contextMessages: readonly MemoryMessageRowLike[] = [],
+): string | null {
+  const replies = extractCoachQuestionReplies(message.message);
+  if (!replies.length) return null;
+  const sections: string[] = [];
+  for (const reply of replies) {
+    const questions = resolveQuestionsForReply(reply, contextMessages);
+    const questionById = new Map(questions.map((q) => [q.id, q]));
+    const skipped = new Set(reply.skippedQuestionIds ?? []);
+    const orderedIds = [
+      ...questions.map((q) => q.id),
+      ...Object.keys(reply.answers).filter((id) => !questionById.has(id)),
+      ...Object.keys(reply.notes).filter(
+        (id) => !questionById.has(id) && !(id in reply.answers),
+      ),
+    ];
+    const lines: string[] = [];
+    for (const id of orderedIds) {
+      if (skipped.has(id)) continue;
+      const question = questionById.get(id);
+      const rawAnswer = reply.answers[id];
+      const selectedValues = Array.isArray(rawAnswer)
+        ? rawAnswer.filter((value) => String(value ?? '').trim())
+        : typeof rawAnswer === 'string' && rawAnswer.trim()
+          ? [rawAnswer.trim()]
+          : [];
+      const selectedLabels = selectedValues.map(
+        (value) =>
+          question?.options.find(
+            (opt) => opt.value === value || opt.label === value,
+          )?.label ?? value,
+      );
+      const note = reply.notes[id]?.trim() ?? '';
+      if (!selectedLabels.length && !note) continue;
+      const title = question
+        ? `${question.header} (${question.question})`
+        : id;
+      const parts = [`- ${title}`];
+      if (selectedLabels.length) {
+        parts.push(`  Selected option: ${selectedLabels.join(', ')}`);
+      }
+      if (note) {
+        parts.push(
+          `  User note (authoritative if differing from option): ${note}`,
+        );
+      }
+      lines.push(parts.join('\n'));
+    }
+    if (lines.length) {
+      sections.push(`Clarification card response:\n${lines.join('\n')}`);
+    }
+  }
+  if (!sections.length) return null;
+  const plain = String(message.content ?? '').trim();
+  const formatted = sections.join('\n\n');
+  if (!plain) return formatted;
+  return `${formatted}\n\nSubmitted summary text:\n${plain}`;
+}
+
+function memorySourceText(
+  message: MemoryMessageRowLike,
+  contextMessages: readonly MemoryMessageRowLike[] = [],
+) {
+  const questionReply = formatCoachQuestionReplyForMemory(
+    message,
+    contextMessages,
+  );
+  if (questionReply) return questionReply;
   const plain = String(message.content ?? '').trim();
   if (plain) return plain;
   const legacy = getStoredCoachLegacyMessage(message.message) as {
@@ -372,7 +593,6 @@ export class AiCoachMemoryExtractionWorker
       ) {
         return;
       }
-      const sourceText = memorySourceText(message);
       const timezone =
         (await this.userService.getPreferredTimezone(job.userId)) ?? 'UTC';
       const recent = await this.prisma.aiCoachMessage.findMany({
@@ -385,6 +605,63 @@ export class AiCoachMemoryExtractionWorker
         orderBy: { sequence: 'desc' },
         take: 8,
       });
+      const replyRefs = extractCoachQuestionReplies(message.message);
+      const missingReplyIds = [
+        ...new Set(
+          replyRefs
+            .map((r) => r.repliesToAssistantMessageId)
+            .filter(
+              (id) =>
+                Boolean(id) && !recent.some((row) => row.id === id),
+            ),
+        ),
+      ];
+      const extraReferencedQuestions =
+        missingReplyIds.length > 0
+          ? await Promise.all(
+              missingReplyIds.map((id) =>
+                this.prisma.aiCoachMessage.findFirst({
+                  where: {
+                    id,
+                    userId: job.userId,
+                    sessionId: job.sessionId,
+                    role: 'ASSISTANT',
+                  },
+                }),
+              ),
+            )
+          : [];
+      const contextForReply: MemoryMessageRowLike[] = [
+        ...recent,
+        ...extraReferencedQuestions.filter(
+          (row): row is NonNullable<typeof row> => Boolean(row),
+        ),
+      ];
+      const sourceText = memorySourceText(message, contextForReply);
+      if (isEphemeralLanguageProbeMessage(sourceText)) {
+        await this.completeWithoutApply(job.id, job.userId, {
+          operation: 'IGNORE',
+          reason: 'EPHEMERAL_LANGUAGE_PROBE',
+        });
+        return;
+      }
+      if (isShortAcknowledgementMessage(sourceText)) {
+        await this.completeWithoutApply(job.id, job.userId, {
+          operation: 'IGNORE',
+          reason: 'SHORT_ACKNOWLEDGEMENT',
+        });
+        return;
+      }
+      const priorRecentUserIds = recent
+        .filter((row) => row.role === 'USER' && row.id !== message.id)
+        .map((row) => row.id);
+      const appliedPriorUserIds = await findMemoryAppliedSourceMessageIds(
+        this.prisma,
+        job.userId,
+        priorRecentUserIds,
+      );
+      const localDateTime = formatLocalDateTime(message.createdAt, timezone);
+      const asOfLocalDate = localDateTime.slice(0, 10);
       let validationFeedback: string | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         await this.extendLease(job.id, job.userId);
@@ -410,15 +687,23 @@ export class AiCoachMemoryExtractionWorker
             },
             conversationClock: {
               timezone,
-              localDateTime: formatLocalDateTime(message.createdAt, timezone),
+              localDateTime,
             },
             recentConversation: [...recent].reverse().map((row) => ({
               role:
                 row.role === 'USER'
                   ? ('user' as const)
                   : ('assistant' as const),
-              content: judgeText(row.content, 1_500),
+              content: judgeText(
+                row.role === 'ASSISTANT'
+                  ? formatAskUserQuestionSummaryForMemory(row)
+                  : memorySourceText(row, contextForReply),
+                1_500,
+              ),
               createdAt: row.createdAt.toISOString(),
+              ...(row.role === 'USER' && appliedPriorUserIds.has(row.id)
+                ? { alreadyAppliedToMemory: true }
+                : {}),
             })),
           });
           await this.extendLease(job.id, job.userId);
@@ -449,6 +734,7 @@ export class AiCoachMemoryExtractionWorker
             jobId: job.id,
             leaseOwner: this.ownerId,
             sourceMessageId: message.id,
+            asOfLocalDate,
             model: judged.model,
           });
           return;

@@ -1,27 +1,36 @@
 "use client";
 
-import { ToolActionButton } from "@/components/ToolActionButton";
-
-import { ToolResultActions } from "@/components/ToolResultActions";
-import { ScrollableRegion } from "@/components/ScrollableRegion";
-
-import { InputSource } from "@/components/calculators/input-source";
-
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Printer, Share2 } from "lucide-react";
+import { ArrowRight, FileUp, Printer, Share2, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { buildToolAppUrl } from "@shared/product-analytics";
-import { formatRaceDuration, type VdotZoneKey } from "@shared/vdot";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  VDOT_ZONE_KEYS,
+  VDOT_ZONE_PERCENTAGES,
+  formatRaceDuration,
+  type VdotZoneKey,
+} from "@shared/vdot";
+import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
+import { ToolResultActions } from "@/components/ToolResultActions";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { localePrefix } from "@/lib/locale-url";
 import { trackToolEvent } from "@/lib/tool-analytics";
 import {
@@ -32,7 +41,6 @@ import {
   type PaceUnit,
 } from "@/lib/vdot-calculator";
 import { parseFlexibleTime, parseTimeParts } from "@/lib/vdot-time";
-import { formatClock, secondsToTimeParts } from "@/lib/running-pace";
 import { VdotFileInput } from "./file-input";
 import {
   VDOT_PRESET_METERS,
@@ -45,6 +53,10 @@ import styles from "./vdot-calculator.module.css";
 const PRESET_KEYS = Object.keys(VDOT_PRESET_METERS) as Array<
   keyof typeof VDOT_PRESET_METERS
 >;
+
+const ALL_PRESETS: readonly VdotPreset[] = [...PRESET_KEYS, "custom"];
+
+const EQUIVALENT_KEYS = ["5k", "10k", "half", "marathon"] as const;
 
 const RACE_LABEL = {
   "5k": "5k",
@@ -67,22 +79,41 @@ function paceLabel(seconds: number) {
   return `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
+function sanitizeIntPart(raw: string, maxLen: number) {
+  return raw.replace(/\D/g, "").slice(0, maxLen);
+}
+
+function sanitizeSecondsPart(raw: string) {
+  const normalized = raw.replace(",", ".").replace(/[^\d.]/g, "");
+  const [whole, ...rest] = normalized.split(".");
+  if (rest.length === 0) return whole.slice(0, 2);
+  return `${whole.slice(0, 2)}.${rest.join("").slice(0, 3)}`;
+}
+
 function clockParts(total: number) {
-  const parts = secondsToTimeParts(total);
+  const rounded = Math.max(0, Math.round(total * 1000) / 1000);
+  const wholeMinutes = Math.floor(rounded / 60);
+  const hrs = Math.floor(wholeMinutes / 60);
+  const mins = wholeMinutes % 60;
+  const rawSec = Number((rounded - wholeMinutes * 60).toFixed(3));
+  const secStr = Number.isInteger(rawSec)
+    ? String(rawSec).padStart(2, "0")
+    : rawSec < 10
+      ? `0${rawSec}`
+      : String(rawSec);
+  const minStr = String(mins).padStart(2, "0");
   return {
-    hours: parts.hours > 0 ? String(parts.hours) : "",
-    minutes: String(parts.minutes).padStart(2, "0"),
-    seconds: String(parts.seconds).padStart(2, "0"),
-    clock: formatClock(total),
+    hours: hrs > 0 ? String(hrs) : "",
+    minutes: minStr,
+    seconds: secStr,
+    clock: hrs > 0 ? `${hrs}:${minStr}:${secStr}` : `${mins}:${secStr}`,
   };
 }
 
 export function VdotCalculatorClient({
-  hero,
   methods,
   initialInputs,
 }: {
-  hero: ReactNode;
   methods: ReactNode;
   initialInputs: VdotShareInputs;
 }) {
@@ -97,6 +128,7 @@ export function VdotCalculatorClient({
   const [minutes, setMinutes] = useState(initialClock?.minutes ?? "");
   const [seconds, setSeconds] = useState(initialClock?.seconds ?? "");
   const [clockText, setClockText] = useState(initialClock?.clock ?? "");
+  const [timeMode, setTimeMode] = useState<"parts" | "clock">("parts");
   const [timeSource, setTimeSource] = useState<"parts" | "clock" | "exact">(
     initialInputs.timeSec == null ? "parts" : "exact",
   );
@@ -127,8 +159,21 @@ export function VdotCalculatorClient({
     return parseTimeParts(hours, minutes, seconds);
   }, [clockText, exactTime, hours, minutes, seconds, timeSource]);
 
+  const partsInvalid = useMemo(() => {
+    if (timeMode !== "parts" || timeSource !== "parts") return false;
+    const minTrim = minutes.trim();
+    const secTrim = seconds.trim();
+    if (minTrim !== "" && Number(minTrim) >= 60) return true;
+    if (secTrim !== "" && Number(secTrim) >= 60) return true;
+    if (minTrim !== "" && secTrim !== "" && timeSec == null) return true;
+    return false;
+  }, [minutes, seconds, timeMode, timeSec, timeSource]);
+
   const clockInvalid =
-    clockText.trim() !== "" && timeSource === "clock" && timeSec == null;
+    timeMode === "clock" &&
+    clockText.trim() !== "" &&
+    timeSource === "clock" &&
+    timeSec == null;
   const distanceInvalid =
     preset === "custom" && customKm.trim() !== "" && distanceM == null;
 
@@ -148,6 +193,9 @@ export function VdotCalculatorClient({
       equivalents,
     };
   }, [distanceM, timeSec, unit]);
+
+  const computeInvalid =
+    distanceM != null && timeSec != null && result == null;
 
   useEffect(() => {
     const current = new URL(window.location.href);
@@ -194,6 +242,52 @@ export function VdotCalculatorClient({
     setExactTime(total);
     setTimeSource("exact");
     setExample(nextExample);
+  };
+
+  const updateTimePart = (
+    part: "hours" | "minutes" | "seconds",
+    raw: string,
+  ) => {
+    const clean =
+      part === "seconds" ? sanitizeSecondsPart(raw) : sanitizeIntPart(raw, 2);
+    const nextHours = part === "hours" ? clean : hours;
+    const nextMinutes = part === "minutes" ? clean : minutes;
+    const nextSeconds = part === "seconds" ? clean : seconds;
+    setHours(nextHours);
+    setMinutes(nextMinutes);
+    setSeconds(nextSeconds);
+    setTimeSource("parts");
+    setExactTime(null);
+    setExample(false);
+    const parsed = parseTimeParts(nextHours, nextMinutes, nextSeconds);
+    if (parsed != null) {
+      setClockText(clockParts(parsed).clock);
+    } else if (!nextHours && !nextMinutes && !nextSeconds) {
+      setClockText("");
+    }
+  };
+
+  const toggleTimeMode = () => {
+    if (timeMode === "parts") {
+      if (timeSec != null) {
+        setClockText(clockParts(timeSec).clock);
+      } else if (!hours && !minutes && !seconds) {
+        setClockText("");
+      }
+      setTimeMode("clock");
+      return;
+    }
+    if (timeSec != null) {
+      const parts = clockParts(timeSec);
+      setHours(parts.hours);
+      setMinutes(parts.minutes);
+      setSeconds(parts.seconds);
+    } else if (!clockText.trim()) {
+      setHours("");
+      setMinutes("");
+      setSeconds("");
+    }
+    setTimeMode("parts");
   };
 
   const useExample = () => {
@@ -262,402 +356,591 @@ export function VdotCalculatorClient({
         })
       : t(`presets.${preset}`);
 
+  const unitOptions = [
+    { value: "km" as const, label: t("scorecard.unitsMetric") },
+    { value: "mi" as const, label: t("scorecard.unitsImperial") },
+  ];
+
+  const zonePreviewRows = useMemo(
+    () =>
+      VDOT_ZONE_KEYS.map((zone) => ({
+        zone,
+        lowPercent: VDOT_ZONE_PERCENTAGES[zone].low,
+        highPercent: VDOT_ZONE_PERCENTAGES[zone].high,
+      })),
+    [],
+  );
+
+  const paceUnitLabel =
+    unit === "mi" ? t("scorecard.paceMi") : t("scorecard.paceKm");
+
+  const partsModeToggleLabel = `${t("inputs.time.units.hour")}:${t("inputs.time.units.minute")}:${t("inputs.time.units.second")}`;
+
   return (
-    <>
-      <div className={styles.hero}>
-        {hero}
-        <section id="calculator" className={styles.board}>
-          <div className={styles.boardHead}>
-            <h2 className={styles.boardLabel}>{t("panel.inputTitle")}</h2>
-          </div>
-          <div className={styles.formStack}>
-            <InputSource
-              value={entry}
-              label={t("file.legend")}
-              manual={t("file.manual")}
-              file={t("file.upload")}
-              onValueChange={setEntry}
-            >
-              {entry === "file" ? (
-                <VdotFileInput
-                  active={entry === "file"}
-                  onApply={({
-                    distanceM: meters,
-                    timeSec: effort,
-                    filename,
-                  }) => {
-                    const matched = PRESET_KEYS.find(
-                      (key) => Math.abs(VDOT_PRESET_METERS[key] - meters) < 1,
-                    );
-                    if (matched) {
-                      setPreset(matched);
-                      setCustomKm("");
-                    } else {
-                      setPreset("custom");
-                      setCustomKm(
-                        String(Math.round((meters / 1000) * 1000) / 1000),
-                      );
-                    }
-                    setFileName(filename);
-                    applyTime(effort, false);
-                    trackToolEvent("tool_started", "vdot_calculator", {
-                      action: "activity_file",
-                    });
-                  }}
-                />
-              ) : (
-                <>
-                  <div className={styles.field}>
-                    <Label htmlFor="vdot-distance">
-                      {t("inputs.distancePreset.label")}
-                    </Label>
-                    <Select
-                      value={preset}
-                      onValueChange={(value) => {
-                        setPreset(value as VdotPreset);
-                        setExample(false);
-                      }}
-                    >
-                      <SelectTrigger id="vdot-distance" className="h-10 w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PRESET_KEYS.map((key) => (
-                          <SelectItem key={key} value={key}>
-                            {t(`presets.${key}`)}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="custom">
-                          {t("presets.custom")}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {preset === "custom" ? (
-                    <div className={styles.field}>
-                      <Label htmlFor="vdot-custom-distance">
-                        {t("inputs.distanceCustom.label")}
-                      </Label>
-                      <Input
+    <div className={styles.work}>
+      <div className={styles.workspace}>
+        <section
+          id="calculator"
+          aria-labelledby="vdot-calculator-heading"
+          className={styles.board}
+        >
+          <h2 id="vdot-calculator-heading" className="sr-only">
+            {t("panel.inputTitle")}
+          </h2>
+
+          <Tabs
+            value={entry}
+            onValueChange={(next) => {
+              if (next === "manual" || next === "file") setEntry(next);
+            }}
+            className={styles.tabs}
+          >
+            <div className={styles.topBar}>
+              <TabsList
+                aria-label={t("file.legend")}
+                className="h-auto w-full"
+              >
+                <TabsTrigger value="manual" className={styles.tab}>
+                  <Timer aria-hidden="true" />
+                  <span>{t("file.manual")}</span>
+                </TabsTrigger>
+                <TabsTrigger value="file" className={styles.tab}>
+                  <FileUp aria-hidden="true" />
+                  <span>{t("file.upload")}</span>
+                </TabsTrigger>
+              </TabsList>
+              <ToolChoiceGroup
+                value={unit}
+                onValueChange={onUnitChange}
+                label={t("scorecard.switchUnits")}
+                options={unitOptions}
+              />
+            </div>
+
+            <TabsContent value="manual" className="mt-4">
+              <FieldGroup className="gap-4">
+                <Field className="gap-2">
+                  <FieldTitle id="vdot-distance-label">
+                    {t("inputs.distancePreset.label")}
+                  </FieldTitle>
+                  <ToggleGroup
+                    aria-labelledby="vdot-distance-label"
+                    type="single"
+                    variant="outline"
+                    spacing={1}
+                    value={preset}
+                    onValueChange={(value) => {
+                      const next = ALL_PRESETS.find((key) => key === value);
+                      if (!next) return;
+                      setPreset(next);
+                      setExample(false);
+                    }}
+                    className={styles.presetGroup}
+                  >
+                    {ALL_PRESETS.map((key) => (
+                      <ToggleGroupItem
+                        key={key}
+                        value={key}
+                        className={styles.presetItem}
+                      >
+                        {t(`presets.${key}`)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </Field>
+
+                {preset === "custom" ? (
+                  <Field
+                    className="gap-1.5"
+                    data-invalid={distanceInvalid || undefined}
+                  >
+                    <FieldLabel htmlFor="vdot-custom-distance">
+                      {t("inputs.distanceCustom.label")}
+                    </FieldLabel>
+                    <InputGroup className="h-10">
+                      <InputGroupInput
                         id="vdot-custom-distance"
-                        className="h-10"
+                        type="text"
                         inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="10"
                         value={customKm}
-                        aria-invalid={distanceInvalid}
+                        aria-invalid={distanceInvalid || undefined}
+                        aria-describedby={
+                          distanceInvalid
+                            ? "vdot-custom-distance-error"
+                            : undefined
+                        }
+                        className="h-full tabular-nums aria-invalid:ring-0"
                         onChange={(event) => {
                           setCustomKm(event.target.value);
                           setExample(false);
                         }}
                       />
-                      <p className={styles.hint}>
-                        {t("inputs.distanceCustom.unit")}
-                      </p>
-                    </div>
-                  ) : null}
-                  <fieldset className={styles.field}>
-                    <legend className={styles.fieldLabel}>
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>
+                          {t("scorecard.unitsMetric")}
+                        </InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                    {distanceInvalid ? (
+                      <FieldError id="vdot-custom-distance-error">
+                        {t("errors.distance")}
+                      </FieldError>
+                    ) : null}
+                  </Field>
+                ) : null}
+
+                <FieldSet className={styles.clock}>
+                  <div className={styles.timeHeader}>
+                    <FieldLegend variant="label" className="mb-0">
                       {t("inputs.time.label")}
-                    </legend>
-                    <div className={styles.timeGrid}>
+                    </FieldLegend>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className={styles.timeModeToggle}
+                      aria-pressed={timeMode === "clock"}
+                      onClick={toggleTimeMode}
+                    >
+                      {timeMode === "parts"
+                        ? t("inputs.time.clockLabel")
+                        : partsModeToggleLabel}
+                    </Button>
+                  </div>
+
+                  {timeMode === "parts" ? (
+                    <div className="grid grid-cols-3 gap-2">
                       {(
                         [
-                          [
-                            "hours",
-                            hours,
-                            setHours,
-                            t("inputs.time.units.hour"),
-                          ],
-                          [
-                            "minutes",
-                            minutes,
-                            setMinutes,
-                            t("inputs.time.units.minute"),
-                          ],
-                          [
-                            "seconds",
-                            seconds,
-                            setSeconds,
-                            t("inputs.time.units.second"),
-                          ],
+                          ["hours", hours, t("inputs.time.units.hour")],
+                          ["minutes", minutes, t("inputs.time.units.minute")],
+                          ["seconds", seconds, t("inputs.time.units.second")],
                         ] as const
-                      ).map(([key, value, setter, label]) => (
-                        <label key={key} className={styles.part}>
-                          <span>{label}</span>
-                          <Input
-                            className="h-10"
-                            inputMode="decimal"
-                            autoComplete="off"
-                            value={value}
-                            aria-label={label}
-                            onChange={(event) => {
-                              setter(
-                                event.target.value
-                                  .replace(/[^\d.]/g, "")
-                                  .slice(0, 6),
-                              );
-                              setTimeSource("parts");
-                              setExactTime(null);
-                              setExample(false);
-                            }}
-                          />
-                        </label>
-                      ))}
+                      ).map(([key, value, label]) => {
+                        const inputId = `vdot-time-${key}`;
+                        return (
+                          <Field
+                            key={key}
+                            data-invalid={partsInvalid || undefined}
+                            className="min-w-0"
+                          >
+                            <InputGroup className="h-11">
+                              <InputGroupInput
+                                id={inputId}
+                                type="text"
+                                inputMode={
+                                  key === "seconds" ? "decimal" : "numeric"
+                                }
+                                autoComplete="off"
+                                placeholder={key === "hours" ? "0" : "00"}
+                                value={value}
+                                aria-invalid={partsInvalid || undefined}
+                                aria-describedby={
+                                  partsInvalid ? "vdot-time-error" : undefined
+                                }
+                                className="h-full text-center tabular-nums placeholder:text-muted-foreground/55 aria-invalid:ring-0"
+                                onChange={(event) =>
+                                  updateTimePart(key, event.target.value)
+                                }
+                              />
+                              <InputGroupAddon align="inline-end">
+                                <FieldLabel
+                                  htmlFor={inputId}
+                                  className={styles.unitAddon}
+                                >
+                                  {label}
+                                </FieldLabel>
+                              </InputGroupAddon>
+                            </InputGroup>
+                          </Field>
+                        );
+                      })}
                     </div>
-                  </fieldset>
-                  <div className={styles.field}>
-                    <Label htmlFor="vdot-clock">
-                      {t("inputs.time.clockLabel")}
-                    </Label>
-                    <Input
-                      id="vdot-clock"
-                      className="h-10"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      placeholder={t("inputs.time.clockPlaceholder")}
-                      value={clockText}
-                      aria-invalid={clockInvalid}
-                      onChange={(event) => {
-                        setClockText(event.target.value);
-                        setTimeSource("clock");
-                        setExactTime(null);
-                        setExample(false);
-                        const parsed = parseFlexibleTime(event.target.value);
-                        if (parsed == null) return;
-                        const parts = clockParts(parsed);
-                        setHours(parts.hours);
-                        setMinutes(parts.minutes);
-                        setSeconds(parts.seconds);
-                      }}
-                    />
-                    <p className={styles.hint}>{t("inputs.time.help")}</p>
-                  </div>
-                </>
-              )}
-
-              {fileName ? (
-                <p className={styles.hint} role="status">
-                  {t("file.source", { filename: fileName })}
-                </p>
-              ) : null}
-              {clockInvalid ? (
-                <p className={styles.alert} role="alert">
-                  {t("errors.timeFormat")}
-                </p>
-              ) : null}
-              {distanceInvalid ? (
-                <p className={styles.alert} role="alert">
-                  {t("errors.distance")}
-                </p>
-              ) : null}
-              <ToolActionButton
-                intent="quiet"
-                type="button"
-                onClick={useExample}
-              >
-                {t("example.button")}
-              </ToolActionButton>
-            </InputSource>
-          </div>
-        </section>
-      </div>
-
-      <div className={styles.posterWrap}>
-        <section id="result" aria-live="polite" className={styles.poster}>
-          <div className={styles.posterSheet}>
-            <div className={styles.posterBrand}>
-              <h2 className={styles.posterHeading}>{t("scorecard.title")}</h2>
-              <p className={styles.posterMark}>Trainingload.ai</p>
-            </div>
-            <div className={styles.posterMain}>
-              <div>
-                <p className={styles.eyebrow}>{t("result.vdot")}</p>
-                <p
-                  className={styles.posterNumber}
-                  data-wide={result != null && result.vdot >= 100}
-                >
-                  {result ? result.vdot.toFixed(1) : "—"}
-                </p>
-                {result ? (
-                  <p className={styles.methodLine}>
-                    {t("scorecard.method", {
-                      distance: distanceLabel,
-                      time: formatRaceDuration(result.timeSec),
-                    })}
-                  </p>
-                ) : (
-                  <p className={styles.posterHint}>{t("scorecard.empty")}</p>
-                )}
-                {example && result ? (
-                  <p className={styles.exampleNote}>{t("example.note")}</p>
-                ) : null}
-              </div>
-              <div className={styles.pride}>
-                <p className={styles.eyebrow}>{t("scorecard.paceLabel")}</p>
-                <p className={styles.prideFigure}>
-                  <span>
-                    {result?.paceSec == null ? "—" : paceLabel(result.paceSec)}
-                  </span>
-                  <span className={styles.prideUnit}>
-                    {unit === "mi"
-                      ? t("scorecard.paceMi")
-                      : t("scorecard.paceKm")}
-                  </span>
-                </p>
-              </div>
-            </div>
-            {result ? (
-              <div className={styles.posterZones} id="paces">
-                <ol className={styles.zoneStrip}>
-                  {result.bands.map((band) => (
-                    <li
-                      key={band.zone}
-                      className={styles.zoneCell}
-                      data-zone={band.zone}
-                      style={{
-                        ["--zone-color" as string]: `var(--vdot-zone-${band.zone})`,
-                      }}
+                  ) : (
+                    <Field
+                      className="gap-1.5"
+                      data-invalid={clockInvalid || undefined}
                     >
-                      <span className={styles.zoneSwatch}>{band.zone}</span>
-                      <span className={styles.zoneName}>
-                        {t(`trainingPaces.rows.${ZONE_NAME[band.zone]}.label`)}
+                      <FieldLabel htmlFor="vdot-clock" className="sr-only">
+                        {t("inputs.time.clockLabel")}
+                      </FieldLabel>
+                      <InputGroup className="h-11">
+                        <InputGroupInput
+                          id="vdot-clock"
+                          type="text"
+                          inputMode="text"
+                          autoComplete="off"
+                          placeholder={t("inputs.time.clockPlaceholder")}
+                          value={clockText}
+                          aria-invalid={clockInvalid || undefined}
+                          aria-describedby={
+                            clockInvalid
+                              ? "vdot-clock-error vdot-clock-help"
+                              : "vdot-clock-help"
+                          }
+                          className="h-full tabular-nums aria-invalid:ring-0"
+                          onChange={(event) => {
+                            const val = event.target.value;
+                            setClockText(val);
+                            setTimeSource("clock");
+                            setExactTime(null);
+                            setExample(false);
+                            if (!val.trim()) {
+                              setHours("");
+                              setMinutes("");
+                              setSeconds("");
+                              return;
+                            }
+                            const parsed = parseFlexibleTime(val);
+                            if (parsed == null) return;
+                            const parts = clockParts(parsed);
+                            setHours(parts.hours);
+                            setMinutes(parts.minutes);
+                            setSeconds(parts.seconds);
+                          }}
+                        />
+                      </InputGroup>
+                      <FieldDescription
+                        id="vdot-clock-help"
+                        className={styles.clockHelp}
+                      >
+                        {t("inputs.time.help")}
+                      </FieldDescription>
+                    </Field>
+                  )}
+
+                  {partsInvalid ? (
+                    <FieldError id="vdot-time-error">
+                      {t("errors.timeFormat")}
+                    </FieldError>
+                  ) : null}
+                  {clockInvalid ? (
+                    <FieldError id="vdot-clock-error">
+                      {t("errors.timeFormat")}
+                    </FieldError>
+                  ) : null}
+                  {computeInvalid ? (
+                    <FieldError id="vdot-compute-error">
+                      {t("errors.compute")}
+                    </FieldError>
+                  ) : null}
+                </FieldSet>
+              </FieldGroup>
+            </TabsContent>
+
+            <TabsContent value="file" className="mt-4">
+              <VdotFileInput
+                active={entry === "file"}
+                onApply={({
+                  distanceM: meters,
+                  timeSec: effort,
+                  filename,
+                }) => {
+                  const matched = PRESET_KEYS.find(
+                    (key) => Math.abs(VDOT_PRESET_METERS[key] - meters) < 1,
+                  );
+                  if (matched) {
+                    setPreset(matched);
+                    setCustomKm("");
+                  } else {
+                    setPreset("custom");
+                    setCustomKm(
+                      String(Math.round((meters / 1000) * 1000) / 1000),
+                    );
+                  }
+                  setFileName(filename);
+                  applyTime(effort, false);
+                  trackToolEvent("tool_started", "vdot_calculator", {
+                    action: "activity_file",
+                  });
+                }}
+              />
+            </TabsContent>
+          </Tabs>
+
+          {fileName ? (
+            <p className={styles.fileSource} role="status">
+              {t("file.source", { filename: fileName })}
+            </p>
+          ) : null}
+        </section>
+
+        <div className={styles.posterWrap}>
+          <section id="result" aria-live="polite" className={styles.poster}>
+            <div className={styles.posterSheet}>
+              <div className={styles.posterBrand}>
+                <h2 className={styles.posterHeading}>
+                  {t("scorecard.title")}
+                </h2>
+                <div className={styles.posterBrandRight}>
+                  {result ? (
+                    example ? (
+                      <span className={styles.exampleChip}>
+                        {t("example.note")}
                       </span>
-                      <span className={styles.zoneFigure}>
-                        {paceLabel(band.fastSec)}–{paceLabel(band.slowSec)}
+                    ) : (
+                      <span className={styles.sourceChip}>
+                        {distanceLabel} · {formatRaceDuration(result.timeSec)}
                       </span>
-                      <span className={styles.zonePercent}>
-                        {Math.round(band.lowPercent * 100)}–
-                        {Math.round(band.highPercent * 100)}%
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                    )
+                  ) : null}
+                  <p className={styles.posterMark}>Trainingload.ai</p>
+                </div>
               </div>
-            ) : (
-              <div id="paces" hidden />
-            )}
-            <div className={styles.posterTables} id="equivalents">
+
               {result ? (
                 <>
-                  <ScrollableRegion
-                    label={t("raceEquivalents.title")}
-                    className={styles.tableWrap}
-                  >
-                    <table className={styles.table}>
-                      <caption className="sr-only">
+                  <div className={styles.posterMain}>
+                    <div className={styles.vdotPrimary}>
+                      <p className={styles.heroEyebrow}>{t("result.vdot")}</p>
+                      <p
+                        className={styles.posterNumber}
+                        data-wide={result.vdot >= 100 || undefined}
+                      >
+                        {result.vdot.toFixed(1)}
+                      </p>
+                      <p className={styles.methodLine}>
+                        {t("scorecard.method", {
+                          distance: distanceLabel,
+                          time: formatRaceDuration(result.timeSec),
+                        })}
+                      </p>
+                    </div>
+
+                    <div className={styles.prideCard}>
+                      <p className={styles.eyebrow}>
+                        {t("scorecard.paceLabel")}
+                      </p>
+                      <p className={styles.prideFigure}>
+                        <span>
+                          {result.paceSec == null
+                            ? "—"
+                            : paceLabel(result.paceSec)}
+                        </span>
+                        <span className={styles.prideUnit}>
+                          {paceUnitLabel}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={styles.posterZones} id="paces">
+                    <div className={styles.subHeader}>
+                      <h3 className={styles.subHeading}>
+                        {t("trainingPaces.title")}
+                      </h3>
+                      <span className={styles.subMeta}>{paceUnitLabel}</span>
+                    </div>
+                    <ol className={styles.zoneList}>
+                      {result.bands.map((band) => (
+                        <li
+                          key={band.zone}
+                          className={styles.zoneRow}
+                          data-zone={band.zone}
+                        >
+                          <span className={styles.zoneBadge}>{band.zone}</span>
+                          <span className={styles.zoneMeta}>
+                            <span className={styles.zoneName}>
+                              {t(
+                                `trainingPaces.rows.${ZONE_NAME[band.zone]}.label`,
+                              )}
+                            </span>
+                            <span className={styles.zonePercent}>
+                              {Math.round(band.lowPercent * 100)}–
+                              {Math.round(band.highPercent * 100)}%
+                            </span>
+                          </span>
+                          <span className={styles.zoneFigure}>
+                            {paceLabel(band.fastSec)}–{paceLabel(band.slowSec)}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className={styles.posterTables} id="equivalents">
+                    <div className={styles.subHeader}>
+                      <h3 className={styles.subHeading}>
                         {t("raceEquivalents.title")}
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">
-                            {t("raceEquivalents.headers.race")}
-                          </th>
-                          <th scope="col">
-                            {t("raceEquivalents.headers.time")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {result.equivalents.rows.map((row) => (
-                          <tr key={row.key}>
-                            <th scope="row">
-                              {t(`raceEquivalents.rows.${RACE_LABEL[row.key]}`)}
-                            </th>
-                            <td className={styles.mono}>
-                              {row.timeSec == null
-                                ? "—"
-                                : formatRaceDuration(row.timeSec)}
-                            </td>
+                      </h3>
+                      <a
+                        className={styles.textLink}
+                        href={`${prefix}/race-time-predictor`}
+                      >
+                        {t("scorecard.equivalentsLink")}{" "}
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </div>
+                    <div className={styles.equivSurface}>
+                      <table className={styles.equivTable}>
+                        <caption className="sr-only">
+                          {t("raceEquivalents.title")}
+                        </caption>
+                        <thead>
+                          <tr>
+                            {result.equivalents.rows.map((row) => (
+                              <th
+                                key={row.key}
+                                scope="col"
+                                data-source={row.isSource || undefined}
+                              >
+                                {t(
+                                  `raceEquivalents.rows.${RACE_LABEL[row.key]}`,
+                                )}
+                              </th>
+                            ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </ScrollableRegion>
-                  <p className={styles.note}>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            {result.equivalents.rows.map((row) => (
+                              <td
+                                key={row.key}
+                                className={styles.equivCell}
+                                data-label={t(
+                                  `raceEquivalents.rows.${RACE_LABEL[row.key]}`,
+                                )}
+                                data-source={row.isSource || undefined}
+                              >
+                                {row.timeSec == null
+                                  ? "—"
+                                  : formatRaceDuration(row.timeSec)}
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className={styles.emptyBody}>
+                  <div className={styles.emptyLead}>
+                    <p className={styles.emptyPrompt}>{t("scorecard.empty")}</p>
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="lg"
+                      className={styles.exampleCta}
+                      onClick={useExample}
+                    >
+                      {t("example.button")}
+                    </Button>
+                  </div>
+
+                  <div className={styles.emptyZones} id="paces">
+                    <div className={styles.subHeader}>
+                      <h3 className={styles.subHeading}>
+                        {t("trainingPaces.title")}
+                      </h3>
+                      <span className={styles.subMeta}>{paceUnitLabel}</span>
+                    </div>
+                    <ol className={styles.emptyZoneChips}>
+                      {zonePreviewRows.map((band) => (
+                        <li
+                          key={band.zone}
+                          className={styles.emptyZoneChip}
+                          data-zone={band.zone}
+                        >
+                          <span className={styles.emptyZoneDot} aria-hidden="true" />
+                          <span className={styles.emptyZoneCode}>
+                            {band.zone}
+                          </span>
+                          <span className={styles.emptyZoneName}>
+                            {t(
+                              `trainingPaces.rows.${ZONE_NAME[band.zone]}.label`,
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className={styles.emptyEquiv} id="equivalents">
+                    <div className={styles.emptyEquivHead}>
+                      <h3 className={styles.subHeading}>
+                        {t("raceEquivalents.title")}
+                      </h3>
+                      <span className={styles.emptyEquivList}>
+                        {EQUIVALENT_KEYS.map((key) =>
+                          t(`raceEquivalents.rows.${RACE_LABEL[key]}`),
+                        ).join(" · ")}
+                      </span>
+                    </div>
                     <a
                       className={styles.textLink}
                       href={`${prefix}/race-time-predictor`}
                     >
-                      {t("scorecard.equivalentsLink")}
+                      {t("scorecard.equivalentsLink")}{" "}
+                      <span aria-hidden="true">→</span>
                     </a>
-                  </p>
-                </>
-              ) : null}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        </section>
-        <ToolResultActions
-          className="vdot-share-actions"
-          leading={
-            <>
-              <Select value={unit} onValueChange={onUnitChange}>
-                <SelectTrigger aria-label={t("scorecard.switchUnits")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="km">
-                    {t("scorecard.unitsMetric")}
-                  </SelectItem>
-                  <SelectItem value="mi">
-                    {t("scorecard.unitsImperial")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </>
-          }
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onPrint}
-            disabled={!result}
-          >
-            <Printer className="size-3.5" aria-hidden />
-            {t("scorecard.print")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onShare}
-            disabled={!result}
-          >
-            <Share2 className="size-3.5" aria-hidden />
-            {copied ? t("scorecard.copied") : t("scorecard.share")}
-          </Button>
+          </section>
+
           {result ? (
-            <a
-              href={buildToolAppUrl({
-                locale,
-                toolId: "vdot_calculator",
-                ctaPlacement: "result",
-                destination: "app_home",
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ size: "lg" })}
-              onClick={() =>
-                trackToolEvent("tool_app_cta_clicked", "vdot_calculator", {
-                  cta_placement: "result",
-                  destination: "app_home",
-                  lang: locale,
-                })
-              }
+            <ToolResultActions
+              className={`${styles.actionsBar} vdot-share-actions`}
             >
-              {t("scorecard.trackInApp", {
-                vdot: result.vdot.toFixed(1),
-              })}
-              <ArrowRight className="size-3.5" aria-hidden />
-            </a>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={onPrint}
+                disabled={!result}
+              >
+                <Printer data-icon="inline-start" aria-hidden="true" />
+                {t("scorecard.print")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={onShare}
+                disabled={!result}
+              >
+                <Share2 data-icon="inline-start" aria-hidden="true" />
+                {copied ? t("scorecard.copied") : t("scorecard.share")}
+              </Button>
+              <a
+                href={buildToolAppUrl({
+                  locale,
+                  toolId: "vdot_calculator",
+                  ctaPlacement: "result",
+                  destination: "app_home",
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ size: "lg" })}
+                onClick={() =>
+                  trackToolEvent("tool_app_cta_clicked", "vdot_calculator", {
+                    cta_placement: "result",
+                    destination: "app_home",
+                    lang: locale,
+                  })
+                }
+              >
+                {t("scorecard.trackInApp", {
+                  vdot: result.vdot.toFixed(1),
+                })}
+                <ArrowRight data-icon="inline-end" aria-hidden="true" />
+              </a>
+            </ToolResultActions>
           ) : null}
-        </ToolResultActions>
-        {shareError ? (
-          <p className={styles.alert} role="alert">
-            {shareError}
-          </p>
-        ) : null}
+
+          {shareError ? (
+            <p className={styles.alert} role="alert">
+              {shareError}
+            </p>
+          ) : null}
+        </div>
       </div>
+
       {methods}
-    </>
+    </div>
   );
 }

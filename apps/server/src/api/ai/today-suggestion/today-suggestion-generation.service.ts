@@ -144,23 +144,18 @@ export class TodaySuggestionGenerationService {
       });
       if (!row || row.token !== lease.token || row.fence !== lease.fence)
         return;
-      const changingFacts = lease.failure === 'FACTS_CHANGED';
-      const failures = lease.failure && !changingFacts ? row.failures + 1 : 0;
+      const failures = lease.failure ? row.failures + 1 : 0;
       const cooldown =
         failures >= 5
           ? 15 * 60_000
-          : [60_000, 120_000, 300_000][Math.min(2, failures - 1)];
+          : [60_000, 120_000, 300_000][Math.min(2, Math.max(0, failures - 1))];
       await tx.todaySuggestionGeneration.updateMany({
         where: { userId: lease.userId, token: lease.token, fence: lease.fence },
         data: {
           token: null,
           leaseExpiresAt: null,
           failures,
-          retryAfter: changingFacts
-            ? new Date(Date.now() + 15_000)
-            : lease.failure
-              ? new Date(Date.now() + cooldown)
-              : null,
+          retryAfter: lease.failure ? new Date(Date.now() + cooldown) : null,
           lastErrorCode: lease.failure ?? null,
         },
       });

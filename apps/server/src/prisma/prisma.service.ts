@@ -1,13 +1,57 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@prisma/client';
+
+const TRANSIENT_WRITE_CONFLICT_RE =
+  /write conflict or a deadlock|could not serialize access|deadlock detected/i;
+
+export function isTransientPrismaWriteConflictMessage(
+  message: string,
+): boolean {
+  return TRANSIENT_WRITE_CONFLICT_RE.test(message);
+}
+
+export function formatPrismaLogEvent(
+  event: Pick<Prisma.LogEvent, 'message' | 'target'>,
+): string {
+  const singleLine = event.message
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const target = event.target?.trim();
+  return target ? `[${target}] ${singleLine}` : singleLine;
+}
+
+export function buildPrismaClientOptions(
+  nodeEnv = process.env.NODE_ENV,
+): Prisma.PrismaClientOptions {
+  return {
+    log: [
+      { emit: 'event', level: 'warn' },
+      { emit: 'event', level: 'error' },
+    ],
+    errorFormat: nodeEnv === 'production' ? 'minimal' : 'pretty',
+  };
+}
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit {
+export class PrismaService
+  extends PrismaClient<Prisma.PrismaClientOptions, 'warn' | 'error'>
+  implements OnModuleInit
+{
+  private readonly logger = new Logger('Prisma');
+
   constructor() {
-    super({
-      log: ['warn', 'error'],
-      errorFormat: 'pretty',
-      // enableTracing: true,
+    super(buildPrismaClientOptions());
+    this.$on('warn', (event) => {
+      this.logger.warn(formatPrismaLogEvent(event));
+    });
+    this.$on('error', (event) => {
+      const formatted = formatPrismaLogEvent(event);
+      if (isTransientPrismaWriteConflictMessage(event.message)) {
+        this.logger.warn(formatted);
+      } else {
+        this.logger.error(formatted);
+      }
     });
     this.$extends({
       model: {

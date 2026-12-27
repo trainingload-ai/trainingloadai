@@ -1,4 +1,5 @@
 import { SportType } from '@prisma/client';
+import { resolveEffectiveAiSportType } from './core/ai-activity-sport.util';
 
 export type ActivityCoachSportFamily = 'RUN' | 'CYCLING' | 'SWIM' | 'OTHER';
 
@@ -252,12 +253,16 @@ export function resolveActivityCoachSportContext(activity: {
   sportType?: SportType | string | null;
   sportDefinitionCode?: string | null;
 }): ActivityCoachSportContext {
+  const effectiveSportType = resolveEffectiveAiSportType(
+    activity.sportType ? String(activity.sportType) : null,
+    activity.sportDefinitionCode,
+  );
   const family: ActivityCoachSportFamily =
-    activity.sportType === SportType.RUN
+    effectiveSportType === SportType.RUN
       ? 'RUN'
-      : activity.sportType === SportType.CYCLING
+      : effectiveSportType === SportType.CYCLING
         ? 'CYCLING'
-        : activity.sportType === SportType.SWIM
+        : effectiveSportType === SportType.SWIM
           ? 'SWIM'
           : 'OTHER';
   const sportCode = String(

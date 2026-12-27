@@ -82,4 +82,34 @@ describe("AiDataConsentReminder", () => {
     rerender(<AiDataConsentReminder className="mb-3 sm:mb-4" />);
     expect(screen.queryByRole("button", { name: /title/ })).toBeNull();
   });
+
+  it("hides the reminder and skips /ai/data-consent in Self-host and Desktop modes", () => {
+    const prevSelfHost = process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+    const prevDesktop = window.trainingloadDesktop;
+    try {
+      process.env.NEXT_PUBLIC_SELF_HOST_MODE = "core-local";
+      mocks.state = "UNDECIDED";
+      const { unmount } = render(<AiDataConsentReminder />);
+      expect(mocks.consentOptions).toHaveBeenCalledWith({ enabled: false });
+      expect(screen.queryByRole("button", { name: /title/ })).toBeNull();
+      unmount();
+
+      delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+      window.trainingloadDesktop = {
+        schemaVersion: 1,
+        runtimePlatform: "desktop",
+        platform: "darwin",
+      };
+      mocks.consentOptions.mockClear();
+      render(<AiDataConsentReminder />);
+      expect(mocks.consentOptions).toHaveBeenCalledWith({ enabled: false });
+      expect(screen.queryByRole("button", { name: /title/ })).toBeNull();
+    } finally {
+      if (prevSelfHost === undefined)
+        delete process.env.NEXT_PUBLIC_SELF_HOST_MODE;
+      else process.env.NEXT_PUBLIC_SELF_HOST_MODE = prevSelfHost;
+      if (prevDesktop === undefined) delete window.trainingloadDesktop;
+      else window.trainingloadDesktop = prevDesktop;
+    }
+  });
 });

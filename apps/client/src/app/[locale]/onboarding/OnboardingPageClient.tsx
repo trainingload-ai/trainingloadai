@@ -36,12 +36,14 @@ import {
 } from "@/api/settings";
 import { useChangeIsNewUser, useIsNewUser } from "@/api/use-user";
 import {
-  fetchAiDataConsentStatus,
   useAiDataConsent,
   useUpdateAiDataConsent,
   type AiDataConsentStatus,
 } from "@/api/ai-data-consent";
-import { useRuntimeCapabilities } from "@/api/runtime-capabilities";
+import {
+  isSelfHostRuntime,
+  useRuntimeCapabilities,
+} from "@/api/runtime-capabilities";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { queryKeys } from "@/lib/query-keys";
 import { invalidateActivityDerivedCaches } from "@/lib/query-invalidation";
@@ -134,7 +136,6 @@ type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type UnitSystem = "metric" | "imperial";
 type TranslateFn = ReturnType<typeof useTranslations>;
 
-const FIRST_EFFECTIVE_DATE = "1970-01-01";
 const KILOGRAMS_PER_POUND = 0.45359237;
 const CENTIMETERS_PER_INCH = 2.54;
 const DEFAULT_BIRTH_MONTH = "1995-09";
@@ -215,8 +216,11 @@ function getLocalTodayDateString(tz?: string) {
   return now.toISOString().slice(0, 10);
 }
 
-function resolveOnboardingEffectiveDate(hasExistingValue: boolean, tz?: string) {
-  return hasExistingValue ? getLocalTodayDateString(tz) : FIRST_EFFECTIVE_DATE;
+function resolveOnboardingEffectiveDate(
+  _hasExistingValue: boolean,
+  tz?: string,
+) {
+  return getLocalTodayDateString(tz);
 }
 
 function getOnboardingStepProperties(
@@ -297,14 +301,17 @@ function safeNumber(value: string) {
   return Number.isFinite(numeric) ? numeric : undefined;
 }
 
-function resolveOnboardingUnitSystem(
+export function resolveOnboardingUnitSystem(
   savedValue: string | null | undefined,
 ): UnitSystem {
   if (savedValue === "metric" || savedValue === "imperial") {
     return savedValue;
   }
   if (typeof navigator === "undefined") return "metric";
-  const region = navigator.language.split("-")[1]?.toUpperCase();
+  const region = (navigator.language ?? "")
+    .split("@")[0]
+    .split(/[-_]/)[1]
+    ?.toUpperCase();
   return region === "US" ? "imperial" : "metric";
 }
 
@@ -1238,9 +1245,7 @@ export function OnboardingPageClient() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const runtimeCapabilities = useRuntimeCapabilities();
-  const isSelfHost =
-    runtimeCapabilities.data?.deployment === "self-host" ||
-    Boolean(process.env.NEXT_PUBLIC_SELF_HOST_MODE);
+  const isSelfHost = isSelfHostRuntime(runtimeCapabilities.data);
   const totalSteps = isSelfHost ? SELF_HOST_TOTAL_STEPS : CLOUD_TOTAL_STEPS;
   const [step, setStep] = useState<OnboardingStep>(
     readOnboardingStepFromLocation,
@@ -1585,7 +1590,10 @@ export function OnboardingPageClient() {
   }, [maxHR, preferredSports.length, restHR, settingsHydrated, step]);
   const finishOnboarding = async (
     completedVia: "skip" | "upload_later" | "uploaded" | "connected_provider",
-    savedConsent: AiDataConsentStatus,
+    summary: {
+      aiEnabled: boolean;
+      consentVersion?: string;
+    },
   ) => {
     try {
       setIsSaving(true);
@@ -1596,8 +1604,10 @@ export function OnboardingPageClient() {
         ...getOnboardingStepProperties(totalSteps, totalSteps),
         completion_method: completedVia,
         setup_skipped: setupSkipped,
-        ai_enabled: savedConsent.granted,
-        ai_consent_version: savedConsent.version,
+        ai_enabled: summary.aiEnabled,
+        ...(summary.consentVersion
+          ? { ai_consent_version: summary.consentVersion }
+          : {}),
       });
       toast.success(t("done.toast"));
       setCompletionPayload(result);
@@ -1621,16 +1631,20 @@ export function OnboardingPageClient() {
     setAiConsentError(null);
     setIsSaving(true);
     try {
-      const savedConsent = await updateAiConsent.mutateAsync({
-        granted,
-        source: "ONBOARDING",
-        locale,
-      });
+      const savedConsent: AiDataConsentStatus =
+        await updateAiConsent.mutateAsync({
+          granted,
+          source: "ONBOARDING",
+          locale,
+        });
       track("onboarding_step_completed", {
         ...getOnboardingStepProperties(CLOUD_TOTAL_STEPS, totalSteps),
         granted,
       });
-      await finishOnboarding(completionMethod, savedConsent);
+      await finishOnboarding(completionMethod, {
+        aiEnabled: savedConsent.granted,
+        consentVersion: savedConsent.version,
+      });
     } catch (error) {
       setAiConsentError(
         isSelfHost ? selfHostAiT("error") : aiConsentT("error"),
@@ -1655,32 +1669,20 @@ export function OnboardingPageClient() {
       ai_enabled: result.enabled,
       provider: result.provider,
     });
-    await finishOnboarding(completionMethod, result.consent);
+    await finishOnboarding(completionMethod, { aiEnabled: result.enabled });
   };
 
   const skipSelfHostAiSetup = async () => {
     setAiConsentError(null);
-    setIsSaving(true);
-    try {
-      const consent = await fetchAiDataConsentStatus();
-      if (!consent) throw new Error(selfHostAiT("error"));
-      track("onboarding_step_completed", {
-        ...getOnboardingStepProperties(8, totalSteps),
-        skipped: true,
-        ai_enabled: consent.granted,
-        provider: consent.provider,
-      });
-      await finishOnboarding(completionMethod, consent);
-    } catch (error) {
-      setAiConsentError(selfHostAiT("error"));
-      track("onboarding_failed", {
-        ...getOnboardingStepProperties(step, totalSteps),
-        action: "skip_self_host_ai_setup",
-        error_name: error instanceof Error ? error.name : "UnknownError",
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    const aiCapability = runtimeCapabilities.data?.capabilities.ai;
+    const aiEnabled = aiCapability?.state === "enabled";
+    track("onboarding_step_completed", {
+      ...getOnboardingStepProperties(8, totalSteps),
+      skipped: true,
+      ai_enabled: aiEnabled,
+      provider: aiCapability?.provider ?? "none",
+    });
+    await finishOnboarding(completionMethod, { aiEnabled });
   };
 
   const skipToAiConsent = () => {

@@ -3,6 +3,7 @@ import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
 import tzLookup = require('tz-lookup');
 import { round } from 'lodash';
+import { computeReliableAcRatio } from '@shared/fitness-thresholds';
 import {
   SportType,
   type Activity,
@@ -16,6 +17,11 @@ import {
 } from '@prisma/client';
 import type { PmcListRangeOptions } from '@/training-load/pmc.service';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
+import {
+  formatActivityTemporalFacts,
+  resolveEffectiveActivityTimezone,
+} from '@/timezone/activity-temporal.util';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import ComposedProfile, {
   UnifiedActivityAnalysisInput,
   type UnifiedActivityZone,
@@ -24,6 +30,7 @@ import {
   activityCoachAllows,
   resolveActivityCoachSportContext,
 } from './activity-coach-sport-context';
+import { resolveEffectiveAiSportType } from './core/ai-activity-sport.util';
 import {
   labelHeartRateZoneModel,
   labelPaceZoneModel,
@@ -267,27 +274,54 @@ export async function buildUnifiedActivityAnalysisInput(
     const running = activity.sportType === SportType.RUN;
     const cycling = activity.sportType === SportType.CYCLING;
     const normalize = (value: number | null | undefined) => {
-      if (value == null || !Number.isFinite(value) || value <= 0) return undefined;
+      if (value == null || !Number.isFinite(value) || value <= 0)
+        return undefined;
       // The detail chart rounds the raw recording before converting running strides to steps.
       const raw = round(value, 2);
       return round(running && raw < 130 ? raw * 2 : raw);
     };
-    cadence.avg = normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
-    cadence.max = normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
+    cadence.avg =
+      normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
+    cadence.max =
+      normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
     if (cadence.avg !== undefined || cadence.max !== undefined) {
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
   }
-  // 用户时区
-  let userTimezone = activity?.timezone || profile?.timezone || undefined;
-  // 如果活动有经纬度，则尝试查找用户时区
-  const activityTimezone = inferActivityTimezone(activity);
-  userTimezone = userTimezone || activityTimezone || 'UTC';
+  const activityEnvironment = classifyActivityEnvironment({
+    sportType: activity.sportType ? String(activity.sportType) : null,
+    sportDefinitionCode: activity.sportDefinitionCode ?? null,
+    subSport: (activity as { subSport?: number | null }).subSport ?? null,
+    activityName:
+      (activity as { activityName?: string | null }).activityName ?? null,
+    startLat: activity.startLat ?? null,
+    startLng: activity.startLng ?? null,
+    activitySources: activity.activitySources,
+  });
 
-  // 活动开始时间
-  const start_time = activity.startTime
-    ? dayjs(activity.startTime).tz(userTimezone).format('YYYY-MM-DD HH:mm')
-    : undefined;
+  // Never run tzLookup on synthetic/indoor GPS coordinates.
+  const inferredActivityTimezone = activityEnvironment.isIndoorOrVirtual
+    ? undefined
+    : inferActivityTimezone(activity);
+  const effectiveTimezone = resolveEffectiveActivityTimezone({
+    activityTimezone: activity?.timezone ?? inferredActivityTimezone,
+    athleteTimezone: profile?.timezone ?? undefined,
+    preferAthleteTimezone: activityEnvironment.isIndoorOrVirtual,
+  });
+  const userTimezone = effectiveTimezone;
+
+  // Format activity temporal facts via the single authoritative formatter.
+  const temporalFacts = formatActivityTemporalFacts({
+    startTime: activity.startTime,
+    activityTimezone: activity?.timezone ?? inferredActivityTimezone,
+    athleteTimezone: profile?.timezone ?? undefined,
+    preferAthleteTimezone: activityEnvironment.isIndoorOrVirtual,
+  });
+  const start_time =
+    temporalFacts?.localDateTime ??
+    (activity.startTime
+      ? dayjs(activity.startTime).tz(userTimezone).format('YYYY-MM-DD HH:mm')
+      : undefined);
 
   // 主心率区间
   const mainHeartRateZone = primaryActivityZone(
@@ -338,17 +372,28 @@ export async function buildUnifiedActivityAnalysisInput(
   );
 
   return {
-    sportType: activity.sportType,
+    sportType: resolveEffectiveAiSportType(
+      activity.sportType,
+      activity.sportDefinitionCode,
+    ) as SportType,
     sport_context: sportContext,
     start_time,
-    temporal_context: activityLocalDate && loadDate
-      ? {
-          activity_local_date: activityLocalDate,
-          activity_timezone: userTimezone,
-          historical_load_as_of: loadDate,
-          historical_load_window_days: 14,
-        }
-      : undefined,
+    temporal_context:
+      activityLocalDate && loadDate
+        ? {
+            activity_local_date: temporalFacts?.localDate ?? activityLocalDate,
+            ...(temporalFacts
+              ? {
+                  activity_day_of_week: temporalFacts.dayOfWeek,
+                  activity_local_time: temporalFacts.localTime,
+                  activity_time_of_day: temporalFacts.localTimeOfDay,
+                }
+              : {}),
+            activity_timezone: temporalFacts?.timezone ?? userTimezone,
+            historical_load_as_of: loadDate,
+            historical_load_window_days: 14,
+          }
+        : undefined,
     duration_min: durationSec ? round(durationSec / 60, 1) : undefined,
     session_rpe:
       activityCoachAllows(sportContext, 'session_rpe') &&
@@ -506,23 +551,30 @@ export async function buildUnifiedActivityAnalysisInput(
         : undefined,
     },
     historical_load: latestPMC
-      ? {
-          ATL: round(latestPMC.ATL, 1),
-          CTL: round(latestPMC.CTL, 1),
-          TSB: round(latestPMC.TSB, 1),
-          AC_ratio:
-            latestPMC.CTL > 0
-              ? round(latestPMC.ATL / latestPMC.CTL, 2)
-              : undefined,
-          daily_load_last_7d:
-            last7Days.length === 7
-              ? last7Days.map((row) => round(row.dailyValue, 1))
-              : undefined,
-          days_without_recorded_activity_last_14d:
-            pmcRecords.length === 14
-              ? pmcRecords.filter((row) => row.activityCount === 0).length
-              : undefined,
-        }
+      ? (() => {
+          const scoredDays = pmcRecords.filter(
+            (row) => row.dailyValue > 0,
+          ).length;
+          const acwrReadout = computeReliableAcRatio({
+            atl: latestPMC.ATL,
+            ctl: latestPMC.CTL,
+            scoredDays,
+          });
+          return {
+            ATL: round(latestPMC.ATL, 1),
+            CTL: round(latestPMC.CTL, 1),
+            TSB: round(latestPMC.TSB, 1),
+            AC_ratio: acwrReadout.acRatio ?? undefined,
+            daily_load_last_7d:
+              last7Days.length === 7
+                ? last7Days.map((row) => round(row.dailyValue, 1))
+                : undefined,
+            days_without_recorded_activity_last_14d:
+              pmcRecords.length === 14
+                ? pmcRecords.filter((row) => row.activityCount === 0).length
+                : undefined,
+          };
+        })()
       : undefined,
     user_baseline: {
       max_hr: baselineMaxHr,

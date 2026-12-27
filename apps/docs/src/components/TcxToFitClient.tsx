@@ -34,6 +34,7 @@ import {
   ToolFaqSection,
   ToolSection,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { EmailOff } from "@/components/EmailOff";
 import {
@@ -89,112 +90,6 @@ function outputFitFilename(sourceName: string): string {
   return `${base || "activity"}.fit`;
 }
 
-function TopographicTcxBanner({
-  badge,
-  title,
-  subtitle,
-  ecosystemHint,
-  lang,
-  toolsLabel,
-  converterLabel,
-  directionLabel,
-}: {
-  badge: string;
-  title: string;
-  subtitle: string;
-  ecosystemHint: string;
-  lang: string;
-  toolsLabel: string;
-  converterLabel: string;
-  directionLabel: string;
-}) {
-  const atmosphereMask = {
-    maskImage:
-      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
-    WebkitMaskImage:
-      "linear-gradient(to bottom, transparent 0%, black 16%, black 54%, transparent 100%)",
-  } as const;
-
-  return (
-    <header className={cn(layout.bleed, "relative overflow-visible")}>
-      <div
-        aria-hidden="true"
-        style={atmosphereMask}
-        className="pointer-events-none absolute -top-6 right-0 -bottom-24 left-0 overflow-hidden"
-      >
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 58% 68% at 50% 18%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 72%)",
-          }}
-        />
-        <svg
-          viewBox="0 0 1440 420"
-          preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 size-full text-foreground/[0.045]"
-        >
-          <g fill="none" stroke="currentColor" strokeWidth="1.25">
-            <path d="M-80 310 C 30 245, 85 138, 175 90 C 260 44, 330 78, 365 152 C 400 226, 345 322, 250 370" />
-            <path d="M-100 278 C 5 208, 65 104, 165 54 C 265 4, 355 46, 398 134 C 440 222, 380 332, 275 390" />
-            <path d="M-60 338 C 52 280, 108 178, 188 132 C 258 92, 308 122, 332 180 C 355 238, 312 316, 225 356" />
-            <path d="M-30 362 C 75 312, 134 218, 200 178 C 255 146, 286 168, 300 214 C 314 258, 276 314, 200 345" />
-            <path d="M12 378 C 98 340, 158 258, 212 226 C 250 204, 266 220, 270 250 C 274 282, 244 318, 184 342" />
-            <path d="M1070 382 C 1020 288, 1065 166, 1155 104 C 1245 42, 1365 66, 1490 144" />
-            <path d="M1030 398 C 975 290, 1025 152, 1130 78 C 1235 4, 1375 32, 1515 120" />
-            <path d="M1112 368 C 1068 286, 1106 186, 1184 134 C 1262 84, 1365 104, 1475 174" />
-            <path d="M1156 356 C 1118 288, 1148 210, 1212 168 C 1276 126, 1362 142, 1456 202" />
-            <path d="M1204 346 C 1172 294, 1196 234, 1244 202 C 1292 170, 1358 184, 1435 232" />
-          </g>
-        </svg>
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-[1132px] px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-10 sm:pb-7">
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-2.5 flex flex-wrap items-center justify-center gap-1.5 text-caption font-medium text-muted-foreground sm:mb-4"
-        >
-          <Link
-            href={withLocalePath(lang, "/tools")}
-            className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {toolsLabel}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link
-            href={withLocalePath(lang, "/converter")}
-            className="transition-colors hover:text-foreground focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {converterLabel}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="text-foreground">{directionLabel}</span>
-        </nav>
-
-        <div className="inline-flex items-center gap-2 rounded-badge bg-brand-soft px-3 py-1 text-caption font-semibold text-brand-text">
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-brand"
-          />
-          {badge}
-        </div>
-
-        <h1 className="mt-2.5 font-display text-3xl font-bold tracking-tight text-balance text-foreground sm:mt-4 sm:text-5xl">
-          {title}
-        </h1>
-
-        <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-pretty text-muted-foreground sm:mt-3.5 sm:text-base sm:leading-7">
-          {subtitle}
-        </p>
-
-        <p className="mt-1.5 text-caption text-muted-foreground sm:mt-3">
-          {ecosystemHint}
-        </p>
-      </div>
-    </header>
-  );
-}
-
 function KpiTile({
   icon: Icon,
   label,
@@ -224,10 +119,14 @@ export function TcxToFitClient({
   direction,
   relatedDirections,
   lang,
+  expandLabel,
+  collapseLabel,
 }: {
   direction: ConverterDirection;
   relatedDirections: ConverterDirection[];
   lang: string;
+  expandLabel?: string;
+  collapseLabel?: string;
 }) {
   const router = useRouter();
   const t = useTranslations("tcxToFit");
@@ -559,17 +458,19 @@ export function TcxToFitClient({
     : 0;
 
   return (
-    <div className={cn(layout.page, "!pt-0")}>
-      <TopographicTcxBanner
+    <div className={cn(layout.page, "!pt-0 !overflow-y-visible")}>
+      <TopographicPageHero
+        bleed
         badge={ui.badge}
         title={direction.title}
         subtitle={direction.subtitle}
-        ecosystemHint={t("ecosystemHint")}
-        lang={lang}
-        toolsLabel={ui.tools}
-        converterLabel={ui.gpxConverter}
-        directionLabel={direction.label}
-      />
+        expandLabel={expandLabel}
+        collapseLabel={collapseLabel}
+      >
+        <p className="mt-2 text-xs text-muted-foreground sm:mt-3">
+          {t("ecosystemHint")}
+        </p>
+      </TopographicPageHero>
 
       <div className="relative z-10 mx-auto w-full max-w-[1132px] space-y-12 pt-1 sm:space-y-16 sm:pt-3">
         <section id="converter" className="scroll-mt-24">

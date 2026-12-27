@@ -47,10 +47,15 @@ export class AthleteStateUpdates {
     tx?: PrismaTx,
   ): Promise<AthleteStateUpdateSkipReason | null> {
     const consent = await this.consent.getStatus(userId, tx);
-    if (!consent.granted)
-      return consent.state === AiDataConsentState.UNAVAILABLE
-        ? AthleteStateUpdateSkipReason.AI_PROVIDER_UNAVAILABLE
-        : AthleteStateUpdateSkipReason.AI_DATA_CONSENT_REQUIRED;
+    if (
+      consent.provider === null ||
+      consent.state === AiDataConsentState.UNAVAILABLE
+    ) {
+      return AthleteStateUpdateSkipReason.AI_PROVIDER_UNAVAILABLE;
+    }
+    if (!consent.granted) {
+      return AthleteStateUpdateSkipReason.AI_DATA_CONSENT_REQUIRED;
+    }
     if (
       !featureAllowed(
         await this.access.evaluate(userId, ['ai.coach']),

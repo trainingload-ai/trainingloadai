@@ -251,7 +251,11 @@ describe("sitemap", () => {
       "/pace-charts/marathon/3-00",
       "/pace-charts/marathon/3-30",
       "/pace-charts/marathon/4-00",
+      "/running-times/5k",
+      "/running-times/10k",
+      "/running-times/half-marathon",
       "/running-times/marathon",
+      "/fit-to-csv",
       "/steps-to-miles-calculator",
       "/walking-calorie-calculator",
       "/running-calorie-calculator",
@@ -412,6 +416,7 @@ describe("sitemap", () => {
     expect(fiveKEntry).toBeDefined();
     expect(Object.keys(fiveKEntry?.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
     expect(
@@ -424,6 +429,7 @@ describe("sitemap", () => {
     expect(tenKEntry).toBeDefined();
     expect(Object.keys(tenKEntry?.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
     expect(
@@ -546,7 +552,7 @@ describe("sitemap", () => {
     expect(halfMarathonEntry).toBeDefined();
     expect(halfMarathonEntry?.priority).toBe(0.8);
     expect(Object.keys(halfMarathonEntry?.alternates?.languages ?? {})).toEqual(
-      ["en", "x-default"],
+      ["en", "ja", "x-default"],
     );
     expect(
       entries.some((entry) =>
@@ -704,6 +710,9 @@ describe("sitemap", () => {
       "/running-times/5-mile",
       "/running-times/10-mile",
       "/track-split-calculator",
+      "/carb-loading-calculator",
+      "/race-weight-calculator",
+      "/sweat-rate-calculator",
     ]) {
       const fullUrl = `https://www.trainingload.ai${path}`;
       const found = entries.find((entry) => entry.url === fullUrl);
@@ -754,5 +763,78 @@ describe("sitemap", () => {
         entry.url.endsWith("/zh/blog/running-form-drills"),
       ),
     ).toBe(false);
+
+    for (const [batch9Path, expectedPriority] of [
+      ["/blog/whoop-vs-garmin", 0.7],
+      ["/blog/best-fitness-mcp-servers", 0.7],
+      ["/trust", 0.6],
+    ] as const) {
+      const fullUrl = `https://www.trainingload.ai${batch9Path}`;
+      const found = entries.find((entry) => entry.url === fullUrl);
+      expect(found, `missing sitemap entry for ${batch9Path}`).toBeDefined();
+      expect(found?.priority).toBe(expectedPriority);
+      expect(found?.lastModified).toEqual(
+        new Date("2026-12-26T00:00:00.000Z"),
+      );
+      expect(found?.alternates?.languages).toEqual({
+        en: fullUrl,
+        "x-default": fullUrl,
+      });
+      for (const locale of [
+        "zh",
+        "zh-hant",
+        "ja",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        expect(
+          entries.some((entry) => entry.url.endsWith(`/${locale}${batch9Path}`)),
+        ).toBe(false);
+      }
+    }
+    expect(
+      entries.some((entry) =>
+        entry.url.includes("/docs/guide/best-fitness-mcp-servers"),
+      ),
+    ).toBe(false);
+
+    for (const [batch10Path, expectedPriority] of [
+      ["/docs/mcp/prompts", 0.8],
+      ["/blog/coros-vs-garmin", 0.7],
+      ["/blog/garmin-connect-plus-alternatives", 0.7],
+    ] as const) {
+      const fullUrl = `https://www.trainingload.ai${batch10Path}`;
+      const found = entries.find((entry) => entry.url === fullUrl);
+      expect(found, `missing sitemap entry for ${batch10Path}`).toBeDefined();
+      expect(found?.priority).toBe(expectedPriority);
+      expect(found?.lastModified).toEqual(
+        new Date("2026-12-27T00:00:00.000Z"),
+      );
+      expect(found?.alternates?.languages).toEqual({
+        en: fullUrl,
+        "x-default": fullUrl,
+      });
+      for (const locale of [
+        "zh",
+        "zh-hant",
+        "ja",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        expect(
+          entries.some((entry) =>
+            entry.url.endsWith(`/${locale}${batch10Path}`),
+          ),
+        ).toBe(false);
+      }
+    }
   });
 });

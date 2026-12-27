@@ -231,6 +231,9 @@ export class AccountDeletionService {
           await tx.oauthConsent.deleteMany({
             where: { userId: args.userId },
           });
+          await tx.userLocationContext?.deleteMany({
+            where: { userId: args.userId },
+          });
           await tx.t_user_verifications.deleteMany({
             where: {
               OR: [

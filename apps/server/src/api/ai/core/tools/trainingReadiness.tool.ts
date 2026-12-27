@@ -1,4 +1,8 @@
 import type { CoachMetricCardPayload } from '@shared/coach-metric-card';
+import type {
+  AcRatioSuppressionReason,
+  PmcDataMaturity,
+} from '@shared/fitness-thresholds';
 import {
   aiToolError,
   buildAiTool,
@@ -12,6 +16,11 @@ import {
   readinessObservationAgeDays,
 } from '../coach-metric-card-projector';
 import { normalizeReadinessSportType } from '@/training-insights/training-insight-query.service';
+import type { ActivityStreakSummary } from '../calendar-facts.util';
+import {
+  formatActivityTemporalFacts,
+  weekdayFromYmd,
+} from '@/timezone/activity-temporal.util';
 
 type Input = {
   asOf?: string;
@@ -28,7 +37,16 @@ type WindowSummary = {
 type RecentActivity = {
   hashId: string;
   sportType: string;
+  sportDefinitionCode?: string;
   startTime?: string;
+  timezone?: string;
+  activityDate?: string;
+  localDate?: string;
+  dayOfWeek?: string;
+  localTime?: string;
+  localDateTime?: string;
+  localTimeOfDay?: string;
+  relativeDay?: string;
   durationMin?: number;
   distanceKm?: number;
   avgHr?: number;
@@ -38,15 +56,19 @@ type RecentActivity = {
 
 type Output = {
   asOf: string;
+  dayOfWeek?: string;
   sportType?: string;
   loadField: 'dailyValue' | 'runningValue' | 'cyclingValue' | 'swimmingValue';
   latestAvailableDate?: string;
+  dataMaturity?: PmcDataMaturity;
+  acRatioSuppressedReason?: AcRatioSuppressionReason;
   current: {
     ATL?: number;
     CTL?: number;
     TSB?: number;
     AC_ratio?: number;
   };
+  activityStreak?: ActivityStreakSummary;
   windows: {
     last7: WindowSummary;
     last14: WindowSummary;
@@ -108,8 +130,10 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
     }
     return { ok: true };
   },
-  summarizeForModel: ({ input, output }) => {
-    const { metricCard, ...rest } = output;
+  summarizeForModel: ({ ctx, input, output }) => {
+    const { metricCard, recentActivities, ...rest } = output;
+    const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
+    const anchorDate = ctx?.currentTurnCalendar?.date ?? output.asOf ?? null;
     const observationDate = output.latestAvailableDate ?? null;
     const observationAgeDays = readinessObservationAgeDays(
       output.asOf,
@@ -117,6 +141,50 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
     );
     return {
       ...rest,
+      recentActivities: (recentActivities ?? []).map((item) => {
+        const { startTime, ...itemRest } = item;
+        const temporal = formatActivityTemporalFacts({
+          startTime,
+          activityTimezone: item.timezone,
+          athleteTimezone: athleteTz,
+          anchorLocalDate: anchorDate,
+          sportType: item.sportType,
+          sportDefinitionCode: item.sportDefinitionCode,
+        });
+        const localDate =
+          item.localDate ?? item.activityDate ?? temporal?.localDate;
+        return {
+          ...itemRest,
+          ...(localDate ? { localDate } : {}),
+          ...((item.dayOfWeek ??
+          temporal?.dayOfWeek ??
+          (localDate ? weekdayFromYmd(localDate) : undefined))
+            ? {
+                dayOfWeek:
+                  item.dayOfWeek ??
+                  temporal?.dayOfWeek ??
+                  weekdayFromYmd(localDate!),
+              }
+            : {}),
+          ...((item.localTime ?? temporal?.localTime)
+            ? { localTime: item.localTime ?? temporal?.localTime }
+            : {}),
+          ...((item.localDateTime ?? temporal?.localDateTime)
+            ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
+            : {}),
+          ...((item.localTimeOfDay ?? temporal?.localTimeOfDay)
+            ? {
+                localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay,
+              }
+            : {}),
+          ...((item.timezone ?? temporal?.timezone)
+            ? { timezone: item.timezone ?? temporal?.timezone }
+            : {}),
+          ...((item.relativeDay ?? temporal?.relativeDay)
+            ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
+            : {}),
+        };
+      }),
       observationDate,
       observationAgeDays,
       isStaleObservation:

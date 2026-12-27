@@ -51,15 +51,21 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
   it('initializes MAX_HR from a sustained observed peak when no baseline exists', async () => {
     const observedAt = new Date('2026-11-03T03:53:16.000Z');
-    const findFirst = jest.fn(async () => ({
-      activityId: 50,
-      scaleValue: 5,
-      value: 184,
-      activity: { hashId: 'activity-50', startTime: observedAt },
-    }));
+    const findMany = jest.fn(async () => [
+      {
+        activityId: 50,
+        scaleValue: 5,
+        value: 184,
+        activity: {
+          hashId: 'activity-50',
+          startTime: observedAt,
+          avgHeartRate: 158,
+        },
+      },
+    ]);
     const upsertFitnessMetric = jest.fn(async () => undefined);
     const service = new AnalyzeFitnessOrchestratorService(
-      { activityPeakMetric: { findFirst } } as never,
+      { activityPeakMetric: { findMany } } as never,
       {
         checkAutoUpdatePermission: jest.fn(async () => true),
         getEffectiveUserFitnessMetric: jest.fn(async () => null),
@@ -74,7 +80,7 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
       new Date('2026-11-04T23:59:59.000Z'),
     );
 
-    expect(findFirst).toHaveBeenCalledWith(
+    expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ scaleValue: 5 }),
       }),
@@ -101,9 +107,9 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
   it('does not initialize MAX_HR from an uncorroborated one-second spike', async () => {
     const upsertFitnessMetric = jest.fn(async () => undefined);
-    const findFirst = jest.fn(async () => null);
+    const findMany = jest.fn(async () => []);
     const service = new AnalyzeFitnessOrchestratorService(
-      { activityPeakMetric: { findFirst } } as never,
+      { activityPeakMetric: { findMany } } as never,
       {
         checkAutoUpdatePermission: jest.fn(async () => true),
         getEffectiveUserFitnessMetric: jest.fn(async () => null),
@@ -115,8 +121,8 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
 
     await service.observeMaxHrFromActivitiesAndUpdate('user-1');
 
-    expect(findFirst).toHaveBeenCalledTimes(1);
-    expect(findFirst).toHaveBeenCalledWith(
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ scaleValue: 5 }),
       }),
@@ -124,21 +130,35 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
     expect(upsertFitnessMetric).not.toHaveBeenCalled();
   });
 
-  it('keeps one-second observations for raising an existing MAX_HR baseline', async () => {
+  it('requires a sustained 5s peak and rejects optical HR spikes even when raising an existing MAX_HR baseline', async () => {
     const calculationDate = new Date('2026-11-04T23:59:59.000Z');
     const upsertFitnessMetric = jest.fn(async () => undefined);
+    const findMany = jest.fn(async () => [
+      {
+        activityId: 49,
+        scaleValue: 5,
+        value: 220,
+        activity: {
+          hashId: 'activity-49',
+          startTime: new Date('2014-03-01T08:00:00.000Z'),
+          avgHeartRate: 126,
+        },
+      },
+      {
+        activityId: 50,
+        scaleValue: 5,
+        value: 184,
+        activity: {
+          hashId: 'activity-50',
+          startTime: new Date('2026-11-03T03:53:16.000Z'),
+          avgHeartRate: 162,
+        },
+      },
+    ]);
     const service = new AnalyzeFitnessOrchestratorService(
       {
         activityPeakMetric: {
-          findFirst: jest.fn(async () => ({
-            activityId: 50,
-            scaleValue: 1,
-            value: 184,
-            activity: {
-              hashId: 'activity-50',
-              startTime: new Date('2026-11-03T03:53:16.000Z'),
-            },
-          })),
+          findMany,
         },
       } as never,
       {
@@ -155,6 +175,14 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
       calculationDate,
     );
 
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          scaleValue: 5,
+          value: expect.objectContaining({ lte: 210 }),
+        }),
+      }),
+    );
     expect(upsertFitnessMetric).toHaveBeenCalledWith(
       'user-1',
       'MAX_HR',

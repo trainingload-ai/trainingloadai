@@ -23,7 +23,7 @@ describe("heart-rate zones calculator page source", () => {
 
     expect(page).toContain("readHeartRateZonesInputs");
     expect(page).toContain("initialInputs");
-    expect(page).toContain("<ProductPreview");
+    expect(page).not.toContain("<ProductPreview");
     expect(page).toContain("HeartRateZonesFooterCta");
     expect(page).toContain("relatedMore");
     expect(page).toContain('id="methods"');

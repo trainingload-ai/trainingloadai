@@ -18,15 +18,15 @@ import type { ConverterDirection } from "@/lib/converter-directions";
 import { ConverterRelatedTools } from "@/components/ConverterRelatedTools";
 import { withLocalePath } from "@/lib/locale-url";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { ToolProductPreview } from "@/components/calculators/tool-product-preview";
 import layout from "@/components/calculators/tool-page.module.css";
 import {
   ToolCard,
   ToolFaqSection,
-  ToolHero,
   ToolPageMain,
   ToolSection,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
+import { cn } from "@/lib/cn";
 import { ToolFileDropzone } from "@/components/ToolClientControls";
 import { TrainingPlanAfterConvertDialog } from "@/components/TrainingPlanAfterConvertDialog";
 import { TrackFileInspectionStatus } from "@/components/TrackFileInspectionStatus";
@@ -91,11 +91,15 @@ export function ConverterDirectionClient({
   relatedDirections,
   lang,
   timelessGpxCopy,
+  expandLabel,
+  collapseLabel,
 }: {
   direction: ConverterDirection;
   relatedDirections: ConverterDirection[];
   lang: string;
   timelessGpxCopy?: TimelessGpxCopy;
+  expandLabel?: string;
+  collapseLabel?: string;
 }) {
   const convertButtonRef = useRef<HTMLButtonElement>(null);
   const timelessCheckIdRef = useRef(0);
@@ -374,53 +378,32 @@ export function ConverterDirectionClient({
 
   return (
     <ToolPageMain>
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-2 text-sm font-medium text-neutral-600 dark:text-neutral-300"
-      >
-        <Link
-          href={withLocalePath(lang, "/tools")}
-          className="hover:text-emerald-700 dark:hover:text-emerald-200"
-        >
-          {ui.tools}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <Link
-          href={withLocalePath(lang, "/converter")}
-          className="hover:text-emerald-700 dark:hover:text-emerald-200"
-        >
-          {ui.gpxConverter}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span className="text-neutral-950 dark:text-white">
-          {direction.label}
-        </span>
-      </nav>
-
-      <ToolHero
+      <TopographicPageHero
+        bleed
         badge={ui.badge}
         title={direction.title}
         subtitle={direction.subtitle}
-        primary={{ href: "#converter", label: ui.primary }}
-        secondary={{
-          href: "#other-tools",
-          label: ui.secondary,
-        }}
-        visual={
-          <section id="converter" className={layout.form}>
-            <div className="flex flex-col gap-2">
-              <div>
-                <h2 className={layout.formTitle}>{direction.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-                  {ui.converterDescription}
-                </p>
-              </div>
-              <div className={layout.conversionDirection}>
-                <span>{sourceInfo.label}</span>
-                <ArrowRight className="size-4" aria-hidden />
-                <span>{targetInfo.label}</span>
-              </div>
-            </div>
+        expandLabel={expandLabel}
+        collapseLabel={collapseLabel}
+      />
+
+      <section
+        id="converter"
+        className={cn(layout.form, "mx-auto w-full max-w-3xl")}
+      >
+        <div className="flex flex-col gap-2">
+          <div>
+            <h2 className={layout.formTitle}>{direction.title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+              {ui.converterDescription}
+            </p>
+          </div>
+          <div className={layout.conversionDirection}>
+            <span>{sourceInfo.label}</span>
+            <ArrowRight className="size-4" aria-hidden />
+            <span>{targetInfo.label}</span>
+          </div>
+        </div>
 
             <div className="space-y-6">
               <ToolFileDropzone
@@ -598,10 +581,6 @@ export function ConverterDirectionClient({
               </EmailOff>
             </p>
           </section>
-        }
-      >
-        <ToolProductPreview lang={lang} kind="files" />
-      </ToolHero>
 
       <ToolSection id="how-to" title={ui.howToTitle}>
         <div className="grid gap-3 md:grid-cols-3">

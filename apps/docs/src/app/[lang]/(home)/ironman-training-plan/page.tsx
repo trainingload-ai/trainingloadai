@@ -173,17 +173,6 @@ export default async function IronmanTrainingPlanPage({
 
       <div className={styles.shell}>
         <header className={styles.header}>
-          <nav
-            className={styles.breadcrumb}
-            aria-label={tPage("breadcrumbAria")}
-          >
-            <Link href="/">{tJsonLd("breadcrumb.home")}</Link>
-            <span aria-hidden="true">/</span>
-            <Link href="/plan">{tJsonLd("breadcrumb.plans")}</Link>
-            <span aria-hidden="true">/</span>
-            <span>{tJsonLd("breadcrumb.current")}</span>
-          </nav>
-
           <h1 className={styles.heroTitle}>{h1}</h1>
 
           <p className={styles.heroSubtitle}>
@@ -563,7 +552,9 @@ export default async function IronmanTrainingPlanPage({
         lang="en"
         namespace="toolExperience.plans.promo"
         variant="plan"
-        appHref="https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&placement=footer"
+        toolId="ironman_training_plan_scheduler"
+        destination="plan_create"
+        appHref="https://app.trainingload.ai/en/plans/create?source=ironman-training-plan&sport=triathlon&from=docs-tool&tool=ironman_training_plan_scheduler&cta=tool_footer&placement=footer"
       />
     </div>
   );

@@ -412,6 +412,7 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
       sourceUid: 'mobile-recording-fit',
       activity: {
         ...activity,
+        sub_sport: undefined,
         timezone: undefined,
         startPositionLat: undefined,
         startPositionLong: undefined,

@@ -14,6 +14,9 @@ export const generatePaceZonesFromProfile = (
     tp?: number;
     cs?: number;
     paceZoneModel?: PaceZoneModel;
+    paceZoneBenchmarkFallback?: {
+      fallbackBenchmark: 'TP' | 'CS' | null;
+    };
   },
   sportType: SportType = SportType.RUN,
 ): UserZoneSetting | null => {
@@ -48,14 +51,29 @@ export const generatePaceZonesFromProfile = (
       benchmark = ZoneBase.VO2MAX;
     }
   } else if (requestedModel === PaceZoneModel.DANIELS) {
-    // The model defines its benchmark; TP/CS must not replace Daniels' VDOT.
-    const vdot = positiveFinite(userProfile.vo2max);
-    const speedMmin = vdot != null ? vVo2MaxFromVDOT(vdot) : undefined;
-    baseSpeedMps =
-      speedMmin != null && Number.isFinite(speedMmin) && speedMmin > 0
-        ? speedMmin / 60
-        : undefined;
-    benchmark = ZoneBase.VO2MAX;
+    // When stale/contradictory AUTO VO2_MAX was excluded at profile composition
+    // and only CS is available as a running benchmark, resolve CS pace zones.
+    if (
+      sportType === SportType.RUN &&
+      userProfile.paceZoneBenchmarkFallback?.fallbackBenchmark === 'CS'
+    ) {
+      const csMps = positiveFinite(userProfile.cs);
+      if (csMps != null) {
+        effectiveModel = 'CS';
+        benchmark = ZoneBase.CS;
+        baseSpeedMps = csMps;
+      }
+    }
+    if (!benchmark) {
+      // The model defines its benchmark; TP/CS must not replace Daniels' VDOT.
+      const vdot = positiveFinite(userProfile.vo2max);
+      const speedMmin = vdot != null ? vVo2MaxFromVDOT(vdot) : undefined;
+      baseSpeedMps =
+        speedMmin != null && Number.isFinite(speedMmin) && speedMmin > 0
+          ? speedMmin / 60
+          : undefined;
+      benchmark = ZoneBase.VO2MAX;
+    }
   } else if (requestedModel === PaceZoneModel.FRIEL) {
     const tpMps = positiveFinite(userProfile.tp);
     baseSpeedMps = tpMps;

@@ -5,6 +5,7 @@ import { ToolChoiceGroup } from "@/components/ToolChoiceGroup";
 import { ToolActionButton } from "@/components/ToolActionButton";
 
 import { ToolResultActions } from "@/components/ToolResultActions";
+import { ToolScorecardShell } from "@/components/ToolScorecardShell";
 
 import {
   useEffect,
@@ -47,6 +48,8 @@ import {
   type Vo2Units,
 } from "@/lib/vo2-input-units";
 import styles from "./vo2-max-calculator.module.css";
+import workspaceStyles from "@/components/calculators/tool-workspace.module.css";
+import { Button } from "@/components/ui/button";
 
 function UnitInput({
   suffix,
@@ -104,7 +107,7 @@ export function Vo2MaxCalculatorClient({
   hero,
   initialDraft,
 }: {
-  hero: ReactNode;
+  hero?: ReactNode;
   initialDraft: Vo2Draft | null;
 }) {
   const t = useTranslations("vo2MaxCalculator.client");
@@ -330,11 +333,11 @@ export function Vo2MaxCalculatorClient({
     : "";
 
   return (
-    <div className={styles.workspace}>
-      <div className={styles.heroGrid}>
+    <div className={hero ? styles.workspace : workspaceStyles.workspace}>
+      <div className={hero ? styles.heroGrid : undefined}>
         {hero}
         <form
-          className={styles.form}
+          className={`${workspaceStyles.board} ${styles.form}`}
           onSubmit={(event) => {
             event.preventDefault();
             onCalculate();
@@ -773,16 +776,17 @@ export function Vo2MaxCalculatorClient({
       </div>
 
       <div className={styles.scoreWrap}>
-        <section
+        <ToolScorecardShell
           id="vo2-scorecard"
-          aria-live="polite"
-          className={styles.scorecard}
           tabIndex={-1}
+          title={t("scorecard.kicker")}
+          titleAs="span"
+          brand={t("scorecard.brand")}
+          className={styles.scorecard}
+          headerClassName={styles.scoreHead}
+          empty={!computed}
+          emptyMessage={t("scorecard.empty")}
         >
-          <div className={styles.scoreHead}>
-            <p className={styles.scoreKicker}>{t("scorecard.kicker")}</p>
-            <p className={styles.scoreMark}>{t("scorecard.brand")}</p>
-          </div>
           {computed ? (
             <>
               <p className={styles.scoreProtocol}>
@@ -825,7 +829,7 @@ export function Vo2MaxCalculatorClient({
                 </div>
               </div>
               <div className={styles.bands}>
-                <h3>{t("scorecard.bandsTitle")}</h3>
+                <h3 className={styles.bandsTitle}>{t("scorecard.bandsTitle")}</h3>
                 <ul className={styles.bandList}>
                   {LEVELS.map((level) => {
                     const active = computed.fitness.levelKey === level;
@@ -883,22 +887,17 @@ export function Vo2MaxCalculatorClient({
               ) : null}
               <p className={styles.limitation}>{t("scorecard.limitation")}</p>
             </>
-          ) : (
-            <div className={styles.emptyScore}>
-              <p className={styles.scoreNumber}>—</p>
-              <p>{t("scorecard.empty")}</p>
-            </div>
-          )}
-        </section>
+          ) : null}
+        </ToolScorecardShell>
         <ToolResultActions>
-          <button type="button" onClick={onPrint} disabled={!computed}>
+          <Button type="button" variant="outline" size="lg" onClick={onPrint} disabled={!computed}>
             <Printer className="size-3.5" aria-hidden />
             {t("scorecard.print")}
-          </button>
-          <button type="button" onClick={onShare} disabled={!computed}>
+          </Button>
+          <Button type="button" variant="outline" size="lg" onClick={onShare} disabled={!computed}>
             <Share2 className="size-3.5" aria-hidden />
             {copied ? t("scorecard.copied") : t("scorecard.share")}
-          </button>
+          </Button>
         </ToolResultActions>
       </div>
     </div>

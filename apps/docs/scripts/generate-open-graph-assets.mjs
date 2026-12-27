@@ -647,9 +647,45 @@ const assets = {
     ...enMessages.blogRunningFormDrills.og,
     preview: "pace",
   },
+  "blog-whoop-vs-garmin": {
+    ...enMessages.blogWhoopVsGarmin.og,
+    preview: "zones",
+  },
+  "blog-best-fitness-mcp-servers": {
+    ...enMessages.blogBestFitnessMcpServers.og,
+    preview: "viewer",
+  },
+  "docs-mcp-prompts": {
+    ...enMessages.docsMcpPrompts.og,
+    preview: "viewer",
+  },
+  "blog-coros-vs-garmin": {
+    ...enMessages.blogCorosVsGarmin.og,
+    preview: "zones",
+  },
+  "blog-garmin-connect-plus-alternatives": {
+    ...enMessages.blogGarminConnectPlusAlternatives.og,
+    preview: "dashboard",
+  },
+  trust: {
+    ...enMessages.trustPage.og,
+    preview: "viewer",
+  },
   "track-split-calculator": {
     ...enMessages.trackSplitCalculator.og,
     preview: "pace",
+  },
+  "carb-loading-calculator": {
+    ...enMessages.carbLoadingCalculator.og,
+    preview: "zones",
+  },
+  "race-weight-calculator": {
+    ...enMessages.raceWeightCalculator.og,
+    preview: "pace",
+  },
+  "sweat-rate-calculator": {
+    ...enMessages.sweatRateCalculator.og,
+    preview: "zones",
   },
   "altitude-pace-calculator": {
     kicker: "RUNNING TOOL",

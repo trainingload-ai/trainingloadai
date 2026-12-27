@@ -71,9 +71,11 @@ import {
   withdrawPendingEntityProposal,
 } from "@/api/ai-coach";
 import {
+  classifyPendingEntityProposalError,
+  isLegacyMemoryEntityProposal,
   overlayBatchCalendarConflicts,
-  pendingEntityProposalFingerprint,
   type ActivityDeleteProposalPayload,
+  type ClassifiedPendingEntityProposalError,
   type CoachPendingEntityProposal,
   type PendingProposalCategory,
 } from "@shared/coach-pending-proposal";
@@ -170,16 +172,71 @@ type DestructiveReview = {
 
 /**
  * Ordered category registry for the unified confirmation bar.
- * Consumes solely PlanCalendarDraft (schedule) and CoachPendingEntityProposal
- * (dayMarkers, metrics, competitions, memory, activities).
+ * Consumes solely PlanCalendarDraft (schedule) and active Tier-1
+ * CoachPendingEntityProposal categories (dayMarkers, metrics, competitions,
+ * activities). Athlete memory is auto-maintained directly and excluded here.
  */
 export type PendingChangeCategoryId =
   | "schedule"
   | "dayMarkers"
   | "metrics"
   | "competitions"
-  | "memory"
   | "activities";
+
+export type PendingEntityProposalErrorFailure = {
+  id?: string;
+  category?: PendingProposalCategory;
+  code: string;
+  message?: string;
+};
+
+export class PendingEntityProposalError extends Error {
+  readonly code: string;
+  readonly category?: PendingProposalCategory;
+  readonly failed: PendingEntityProposalErrorFailure[];
+  readonly action: "confirm" | "discard" | "withdraw";
+
+  constructor(args: {
+    action: "confirm" | "discard" | "withdraw";
+    code: string;
+    message: string;
+    category?: PendingProposalCategory;
+    failed?: PendingEntityProposalErrorFailure[];
+  }) {
+    super(args.message);
+    this.name = "PendingEntityProposalError";
+    this.action = args.action;
+    this.code = args.code;
+    this.category = args.category;
+    this.failed = args.failed ?? [];
+  }
+}
+
+export function resolvePendingEntityProposalErrorMessage(
+  classified: ClassifiedPendingEntityProposalError,
+  t: {
+    (key: string): string;
+    has?: (key: string) => boolean;
+  },
+): string {
+  switch (classified.kind) {
+    case "version_conflict":
+      return t("proposalVersionConflict");
+    case "already_applied":
+      return t("proposalAlreadyApplied");
+    case "already_rejected":
+      return t("proposalAlreadyRejected");
+    case "already_superseded":
+      return t("proposalAlreadySuperseded");
+    case "target_workout_conflict":
+      return t("proposalTargetWorkoutConflict");
+    case "not_found":
+      return t("proposalNotFound");
+    case "proposal_failed":
+    default:
+      return t("proposalApplyFailed");
+  }
+}
 
 type PendingChangeCategoryGroup = {
   id: PendingChangeCategoryId;
@@ -308,6 +365,7 @@ const POPOVER_MIN_HEIGHT_PX = 160;
 const POPOVER_FLIP_THRESHOLD_PX = 180;
 const COACH_ASSESSMENT_FALLBACK_MAX_RETRIES = 3;
 const COACH_ASSESSMENT_FALLBACK_INTERVAL_MS = 1500;
+const AUTO_REVIEW_MAX_ATTEMPTS = 2;
 
 function findVerticalClipBounds(element: HTMLElement): {
   top: number;
@@ -382,7 +440,7 @@ export function CoachPendingChangesBar({
       : [],
   );
   const {
-    data: pendingProposals = [],
+    data: rawPendingProposals = [],
     isError: proposalsError,
     refetch: retryProposals,
   } = useQuery({
@@ -392,6 +450,13 @@ export function CoachPendingChangesBar({
     retry: false,
     staleTime: 30_000,
   });
+  const pendingProposals = useMemo(
+    () =>
+      rawPendingProposals.filter(
+        (proposal) => !isLegacyMemoryEntityProposal(proposal),
+      ),
+    [rawPendingProposals],
+  );
   const queryClient = useQueryClient();
   const publicDemo = usePublicDemo();
   const demoReadOnly = publicDemo.active;
@@ -416,8 +481,10 @@ export function CoachPendingChangesBar({
     () => (running ? null : detectFailedLatestCoachTurn(threadMessages)),
     [running, threadMessages],
   );
-  const lastReviewedSignatureRef = useRef<string | null>(null);
-  const autoReviewedEditingKeysRef = useRef<Set<string>>(new Set());
+  const autoReviewAttemptsRef = useRef<Map<string, number>>(new Map());
+  const [autoReviewFailedKeys, setAutoReviewFailedKeys] = useState<string[]>(
+    [],
+  );
   const popoverRef = useRef<HTMLDivElement>(null);
   const calendarPending = useIsMutating({
     mutationKey: ["calendar-working-command"],
@@ -518,27 +585,8 @@ export function CoachPendingChangesBar({
     };
   }, [expanded, measurePopoverBounds]);
 
-  const currentBatchSignature = JSON.stringify({
-    drafts: working
-      .map(
-        (d) =>
-          `${d.id}:${d.revision}:${calendarWorkingDraftEditsFingerprint(d.edits)}`,
-      )
-      .sort(),
-    proposals: pendingProposals
-      .map((p) => pendingEntityProposalFingerprint(p))
-      .sort(),
-  });
-
-  useEffect(() => {
-    if (expanded && count > 0) {
-      lastReviewedSignatureRef.current = currentBatchSignature;
-    }
-  }, [expanded, count, currentBatchSignature]);
-
   useEffect(() => {
     if (count === 0) {
-      lastReviewedSignatureRef.current = null;
       if (expanded) setExpanded(false);
     }
   }, [count, expanded]);
@@ -867,7 +915,11 @@ export function CoachPendingChangesBar({
               );
             }
             if (discardedCount < proposalIds.length) {
-              throw new Error(t("changed"));
+              throw new PendingEntityProposalError({
+                action: "discard",
+                code: "ALREADY_REJECTED",
+                message: t("proposalAlreadyRejected"),
+              });
             }
           } else {
             const res = await confirmPendingEntityProposals(proposalIds);
@@ -886,7 +938,28 @@ export function CoachPendingChangesBar({
             }
             const missingIds = proposalIds.filter((id) => !appliedSet.has(id));
             if (res.failed.length > 0 || missingIds.length > 0) {
-              throw new Error(res.failed[0]?.message || t("changed"));
+              const effectiveFailed =
+                res.failed.length > 0
+                  ? res.failed
+                  : (res.results ?? [])
+                      .filter((item) => item.status !== "APPLIED")
+                      .map((item) => ({
+                        id: item.id,
+                        category: item.category,
+                        code: item.code || item.status,
+                        message: item.message,
+                      }));
+              const firstFailed = effectiveFailed[0];
+              const code = firstFailed?.code || "VERSION_CONFLICT";
+              const category = firstFailed?.category;
+              const message = firstFailed?.message || t("proposalApplyFailed");
+              throw new PendingEntityProposalError({
+                action: "confirm",
+                code,
+                category,
+                message,
+                failed: effectiveFailed,
+              });
             }
           }
         }
@@ -904,6 +977,13 @@ export function CoachPendingChangesBar({
         }
       }
     },
+    onSuccess: (_data, { action }) => {
+      if (action === "confirm") {
+        toast.success(t("applied"));
+      } else if (action === "discard") {
+        toast.message(t("stages.DISCARDED"));
+      }
+    },
     onError: (error, { action, selection }) => {
       const meta = error as Error & {
         completedChanges?: number;
@@ -911,6 +991,57 @@ export function CoachPendingChangesBar({
         failedPlanId?: string;
       };
       const completed = meta.completedChanges ?? 0;
+      const isEntityProposalFailure =
+        error instanceof PendingEntityProposalError ||
+        (selection.proposals.length > 0 && !meta.failedDraftId);
+      const classifiedProposal = isEntityProposalFailure
+        ? classifyPendingEntityProposalError(
+            error instanceof PendingEntityProposalError
+              ? {
+                  code: error.code,
+                  category: error.category,
+                  message: error.message,
+                  failed: error.failed,
+                }
+              : error instanceof ApiFetchError
+                ? {
+                    errorCode: error.errorCode,
+                    status: error.status,
+                    message: error.message,
+                    data: error.data,
+                  }
+                : {
+                    message:
+                      error instanceof Error ? error.message : String(error),
+                  },
+            { isEntityProposalContext: true },
+          )
+        : null;
+      if (classifiedProposal) {
+        if (classifiedProposal.shouldExpand) {
+          setConflictReview(null);
+          setDestructiveReview(null);
+          setExpanded(true);
+        }
+        if (classifiedProposal.shouldRefresh) {
+          invalidatePendingQueries();
+        }
+        const proposalMessage = resolvePendingEntityProposalErrorMessage(
+          classifiedProposal,
+          t,
+        );
+        toast.error(
+          completed > 0
+            ? `${t(
+                action === "confirm"
+                  ? "partiallyApplied"
+                  : "partiallyCancelled",
+                { count: completed },
+              )} ${proposalMessage}`
+            : proposalMessage,
+        );
+        return;
+      }
       if (completed > 0) {
         toast.error(
           t(
@@ -950,12 +1081,12 @@ export function CoachPendingChangesBar({
           selection: nextSelection,
           context: freshContext,
         });
+        toast.message(t("conflictRefreshNeeded"));
         return;
       }
       if (classified.kind === "draft_changed") {
         setConflictReview(null);
         setDestructiveReview(null);
-        lastReviewedSignatureRef.current = null;
         setExpanded(true);
       }
       toast.error(resolveWorkingDraftErrorMessage(classified, t));
@@ -974,7 +1105,11 @@ export function CoachPendingChangesBar({
       if (target.kind === "proposal") {
         const res = await withdrawPendingEntityProposal(target.proposalId);
         if (!res.withdrawn) {
-          throw new Error(t("changed"));
+          throw new PendingEntityProposalError({
+            action: "withdraw",
+            code: "ALREADY_REJECTED",
+            message: t("proposalAlreadyRejected"),
+          });
         }
         return;
       }
@@ -1013,7 +1148,45 @@ export function CoachPendingChangesBar({
         }
       });
     },
-    onError: (error) => {
+    onError: (error, target) => {
+      const classifiedProposal =
+        target.kind === "proposal"
+          ? classifyPendingEntityProposalError(
+              error instanceof PendingEntityProposalError
+                ? {
+                    code: error.code,
+                    category: error.category,
+                    message: error.message,
+                    failed: error.failed,
+                  }
+                : error instanceof ApiFetchError
+                  ? {
+                      errorCode: error.errorCode,
+                      status: error.status,
+                      message: error.message,
+                      data: error.data,
+                    }
+                  : {
+                      message:
+                        error instanceof Error ? error.message : String(error),
+                    },
+              { isEntityProposalContext: true },
+            )
+          : null;
+      if (classifiedProposal) {
+        if (classifiedProposal.shouldExpand) {
+          setConflictReview(null);
+          setDestructiveReview(null);
+          setExpanded(true);
+        }
+        if (classifiedProposal.shouldRefresh) {
+          invalidatePendingQueries();
+        }
+        toast.error(
+          resolvePendingEntityProposalErrorMessage(classifiedProposal, t),
+        );
+        return;
+      }
       const classified =
         error instanceof ApiFetchError
           ? classifyCalendarDraftError(error)
@@ -1021,7 +1194,6 @@ export function CoachPendingChangesBar({
       if (classified.kind === "draft_changed") {
         setConflictReview(null);
         setDestructiveReview(null);
-        lastReviewedSignatureRef.current = null;
         setExpanded(true);
       }
       toast.error(resolveWorkingDraftErrorMessage(classified, t));
@@ -1030,9 +1202,6 @@ export function CoachPendingChangesBar({
   });
 
   const pending = command.isPending || withdraw.isPending;
-  const checking = working.some((draft) =>
-    isCheckingCalendarWorkingDraft(draft),
-  );
   const stuckEditingDrafts = working.filter(
     (draft) => draft.stage === "EDITING" && draft.edits.length > 0,
   );
@@ -1040,6 +1209,15 @@ export function CoachPendingChangesBar({
     .map((draft) => `${draft.planId}:${draft.id}:${draft.revision}`)
     .sort()
     .join(",");
+  const failedAutoReviewDrafts = stuckEditingDrafts.filter((draft) =>
+    autoReviewFailedKeys.includes(`${draft.id}:${draft.revision}`),
+  );
+  const autoReviewFailed =
+    stuckEditingDrafts.length > 0 &&
+    failedAutoReviewDrafts.length === stuckEditingDrafts.length;
+  const checking =
+    working.some((draft) => isCheckingCalendarWorkingDraft(draft)) &&
+    !autoReviewFailed;
   const waitingCoachDrafts = working.filter((draft) =>
     isWaitingForCoachAssessment(draft),
   );
@@ -1050,6 +1228,41 @@ export function CoachPendingChangesBar({
     .join(",");
   const blocked = working.some((draft) => draft.stage === "NEEDS_ATTENTION");
   const busy = pending || calendarPending > 0 || checking || waitingForCoach;
+
+  const triggerDraftReview = useCallback(
+    async (draft: CalendarWorkingDraft, isManualRetry = false) => {
+      const key = `${draft.id}:${draft.revision}`;
+      try {
+        const reviewed = await writeCalendarWorkingDraft(draft, "review");
+        autoReviewAttemptsRef.current.delete(key);
+        setAutoReviewFailedKeys((prev) => prev.filter((item) => item !== key));
+        queryClient.setQueryData(
+          calendarWorkingDraftKey(draft.planId),
+          reviewed.edits.length === 0 ||
+            ["APPLIED", "DISCARDED"].includes(reviewed.stage)
+            ? null
+            : reviewed,
+        );
+      } catch (error) {
+        const attempts = autoReviewAttemptsRef.current.get(key) ?? 0;
+        if (isManualRetry || attempts >= AUTO_REVIEW_MAX_ATTEMPTS) {
+          setAutoReviewFailedKeys((prev) =>
+            prev.includes(key) ? prev : [...prev, key],
+          );
+          const classified =
+            error instanceof ApiFetchError
+              ? classifyCalendarDraftError(error)
+              : { kind: "other" as const };
+          toast.error(resolveWorkingDraftErrorMessage(classified, t));
+        }
+      } finally {
+        void queryClient.invalidateQueries({
+          queryKey: ["calendar-working-drafts"],
+        });
+      }
+    },
+    [queryClient, t],
+  );
 
   // Recover any legacy or interrupted draft still lingering in EDITING so the
   // pending bar never stays stuck on "Checking changes..." indefinitely.
@@ -1066,8 +1279,10 @@ export function CoachPendingChangesBar({
     }
     const candidates = stuckEditingDrafts.filter((draft) => {
       const key = `${draft.id}:${draft.revision}`;
-      if (autoReviewedEditingKeysRef.current.has(key)) return false;
-      autoReviewedEditingKeysRef.current.add(key);
+      if (autoReviewFailedKeys.includes(key)) return false;
+      const attempts = autoReviewAttemptsRef.current.get(key) ?? 0;
+      if (attempts >= AUTO_REVIEW_MAX_ATTEMPTS) return false;
+      autoReviewAttemptsRef.current.set(key, attempts + 1);
       return true;
     });
     if (!candidates.length) return;
@@ -1075,23 +1290,10 @@ export function CoachPendingChangesBar({
     let cancelled = false;
     void Promise.allSettled(
       candidates.map(async (draft) => {
-        const reviewed = await writeCalendarWorkingDraft(draft, "review");
         if (cancelled) return;
-        queryClient.setQueryData(
-          calendarWorkingDraftKey(draft.planId),
-          reviewed.edits.length === 0 ||
-            ["APPLIED", "DISCARDED"].includes(reviewed.stage)
-            ? null
-            : reviewed,
-        );
+        await triggerDraftReview(draft);
       }),
-    ).finally(() => {
-      if (!cancelled) {
-        void queryClient.invalidateQueries({
-          queryKey: ["calendar-working-drafts"],
-        });
-      }
-    });
+    );
 
     return () => {
       cancelled = true;
@@ -1103,7 +1305,8 @@ export function CoachPendingChangesBar({
     pending,
     calendarPending,
     stuckEditingKey,
-    queryClient,
+    autoReviewFailedKeys,
+    triggerDraftReview,
   ]);
 
   // Bounded safety valve for reconnect/history-restore edge cases where the
@@ -1227,6 +1430,7 @@ export function CoachPendingChangesBar({
       key: `${draft.id}:${idx}`,
       date: issue.date,
       code: issue.code,
+      message: issue.message,
     })),
   );
 
@@ -1246,7 +1450,7 @@ export function CoachPendingChangesBar({
               {issue.date ? `${issue.date} · ` : ""}
               {t.has(`issues.${issue.code}`)
                 ? t(`issues.${issue.code}`)
-                : t("issueFallback")}
+                : issue.message || t("issueFallback")}
             </p>
           ))}
         </div>
@@ -1330,18 +1534,16 @@ export function CoachPendingChangesBar({
   );
 
   const entityCategoryMeta: Array<{
-    id: PendingProposalCategory;
+    id: Exclude<PendingProposalCategory, "memory">;
     labelKey:
       | "groupDayMarkers"
       | "groupMetrics"
       | "groupCompetitions"
-      | "groupMemory"
       | "groupActivities";
   }> = [
     { id: "dayMarkers", labelKey: "groupDayMarkers" },
     { id: "metrics", labelKey: "groupMetrics" },
     { id: "competitions", labelKey: "groupCompetitions" },
-    { id: "memory", labelKey: "groupMemory" },
     { id: "activities", labelKey: "groupActivities" },
   ];
 
@@ -1417,31 +1619,39 @@ export function CoachPendingChangesBar({
   };
 
   const handleConfirmClick = () => {
-    const changedWhileCollapsed =
-      !expanded &&
-      lastReviewedSignatureRef.current !== null &&
-      lastReviewedSignatureRef.current !== currentBatchSignature;
-
-    if (changedWhileCollapsed) {
-      setExpanded(true);
-      if (t.has("pendingChangedNotice")) {
-        toast.message(t("pendingChangedNotice"));
-      }
-      if (destructiveProposals.length > 0 && !latestFailedTurn) {
-        setDestructiveReview({
-          selection,
-          items: destructiveProposals,
-        });
-      }
-      return;
-    }
-
     if (latestFailedTurn) {
       setStaleConfirmReview(selection);
       return;
     }
 
     proceedWithConfirm(selection);
+  };
+
+  const handleRetryAutoReview = () => {
+    if (demoReadOnly || pending || running) return;
+    for (const draft of failedAutoReviewDrafts) {
+      const key = `${draft.id}:${draft.revision}`;
+      autoReviewAttemptsRef.current.set(key, 1);
+      setAutoReviewFailedKeys((prev) => prev.filter((item) => item !== key));
+      void triggerDraftReview(draft, true);
+    }
+  };
+
+  const handleAskCoachFix = () => {
+    if (!coachActions || pending || running || demoReadOnly) return;
+    const issueSummary = blockingIssues
+      .slice(0, 5)
+      .map((issue) => {
+        const label = t.has(`issues.${issue.code}`)
+          ? t(`issues.${issue.code}`)
+          : issue.message || t("issueFallback");
+        return issue.date ? `${issue.date}: ${label}` : label;
+      })
+      .join("; ");
+    const prompt = issueSummary
+      ? `${t("reassessPrompt")}\n${issueSummary}`
+      : t("reassessPrompt");
+    void coachActions.append(prompt);
   };
 
   const handleRetryLatestTurn = () => {
@@ -1603,6 +1813,32 @@ export function CoachPendingChangesBar({
             >
               {t("discardShort")}
             </Button>
+            {autoReviewFailed ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-pending-action="retry-review"
+                className="h-8 px-3 text-caption"
+                disabled={pending || running || demoReadOnly}
+                onClick={handleRetryAutoReview}
+              >
+                {t("retry")}
+              </Button>
+            ) : null}
+            {blocked && coachActions ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-pending-action="ask-coach-fix"
+                className="h-8 px-3 text-caption"
+                disabled={pending || running || demoReadOnly}
+                onClick={handleAskCoachFix}
+              >
+                {t("reassess")}
+              </Button>
+            ) : null}
             <Button
               variant="default"
               size="sm"
@@ -1610,6 +1846,7 @@ export function CoachPendingChangesBar({
               disabled={
                 busy ||
                 blocked ||
+                autoReviewFailed ||
                 running ||
                 (demoReadOnly &&
                   allConflicts.length === 0 &&
@@ -1763,10 +2000,12 @@ export function CoachPendingChangesBar({
               disabled={busy || running || demoReadOnly}
               onClick={() => {
                 if (demoReadOnly) return;
-                if (conflictReview)
+                const pendingReview = conflictReview;
+                setConflictReview(null);
+                if (pendingReview)
                   command.mutate({
                     action: "confirm",
-                    selection: conflictReview.selection,
+                    selection: pendingReview.selection,
                   });
               }}
             >

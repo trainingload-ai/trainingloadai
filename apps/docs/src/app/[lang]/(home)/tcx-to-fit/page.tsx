@@ -19,7 +19,7 @@ export function generateMetadata(props: { params: Promise<{ lang: string }> }) {
 export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const { lang } = await props.params;
   setRequestLocale(lang);
-  const { direction, relatedDirections, jsonLd } =
+  const { direction, relatedDirections, jsonLd, expandLabel, collapseLabel } =
     await loadConverterDirectionPageData(lang, slug);
   return (
     <>
@@ -31,6 +31,8 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
         direction={direction}
         relatedDirections={relatedDirections}
         lang={lang}
+        expandLabel={expandLabel}
+        collapseLabel={collapseLabel}
       />
     </>
   );

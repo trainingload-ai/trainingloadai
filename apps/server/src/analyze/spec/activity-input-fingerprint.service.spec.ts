@@ -96,7 +96,7 @@ function activityFact(overrides: Record<string, unknown> = {}) {
 }
 
 function serviceFor(rows: Array<Record<string, unknown>>) {
-  const findUniqueOrThrow = jest.fn();
+  const findUniqueOrThrow = jest.fn<() => Promise<Record<string, unknown>>>();
   for (const row of rows) findUniqueOrThrow.mockResolvedValueOnce(row);
   return {
     findUniqueOrThrow,

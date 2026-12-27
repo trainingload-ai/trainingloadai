@@ -180,6 +180,9 @@ function getChangeFreqAndPriority(pathname: string) {
     pathname === "/rowing-calorie-calculator" ||
     pathname === "/hiking-calorie-calculator" ||
     pathname === "/track-split-calculator" ||
+    pathname === "/carb-loading-calculator" ||
+    pathname === "/race-weight-calculator" ||
+    pathname === "/sweat-rate-calculator" ||
     pathname === "/swimming-calorie-calculator" ||
     pathname === "/steps-to-miles-calculator" ||
     pathname === "/treadmill-pace-calculator" ||
@@ -282,6 +285,9 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/rowing-calorie-calculator": "2026-12-19",
   "/hiking-calorie-calculator": "2026-12-20",
   "/track-split-calculator": "2026-12-19",
+  "/carb-loading-calculator": "2026-12-25",
+  "/race-weight-calculator": "2026-12-25",
+  "/sweat-rate-calculator": "2026-12-25",
   "/swimming-calorie-calculator": "2026-12-15",
   "/treadmill-pace-calculator": "2026-12-04",
   "/treadmill-calorie-calculator": "2026-12-09",
@@ -321,6 +327,7 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/docs/guide/garmin-connect-alternative-for-training-load": "2026-12-12",
   "/docs/guide/strava-alternative-for-training-load": "2026-12-10",
   "/docs/guide/chatgpt-and-claude-alternative-for-training-load": "2026-12-12",
+  "/trust": "2026-12-26",
   "/age-grading-calculator": "2026-12-10",
   "/cooper-test-calculator": "2026-12-15",
   "/watts-per-kg-calculator": "2026-12-10",
@@ -330,6 +337,11 @@ const STATIC_LAST_MODIFIED: Partial<Record<string, string>> = {
   "/blog/running-electrolytes": "2026-12-12",
   "/blog/running-form-drills": "2026-12-20",
   "/blog/zone-2-training-guide": "2026-12-15",
+  "/blog/whoop-vs-garmin": "2026-12-26",
+  "/blog/best-fitness-mcp-servers": "2026-12-26",
+  "/docs/mcp/prompts": "2026-12-27",
+  "/blog/coros-vs-garmin": "2026-12-27",
+  "/blog/garmin-connect-plus-alternatives": "2026-12-27",
   "/features/mcp/claude-code": "2026-12-20",
   "/features/mcp/codex": "2026-12-20",
   "/features/mcp/gemini": "2026-12-20",

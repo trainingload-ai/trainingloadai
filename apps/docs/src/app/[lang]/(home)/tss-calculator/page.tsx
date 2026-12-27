@@ -8,7 +8,6 @@ import {
   robotsForPublicPath,
 } from "@/lib/locale-url";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
-import { ToolProductPreview } from "@/components/calculators/tool-product-preview";
 import layout from "@/components/calculators/tool-page.module.css";
 import {
   Table,
@@ -22,12 +21,12 @@ import { readTssInputs } from "./share-inputs";
 import {
   ToolCard,
   ToolFaqSection,
-  ToolHero,
   ToolHowToSection,
   ToolPageMain,
   ToolRelatedLinks,
   ToolSection,
 } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import {
   breadcrumbSchema,
   faqPageSchema,
@@ -145,6 +144,10 @@ export default async function TssCalculatorPage({
     locale: lang,
     namespace: "tssCalculator.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -241,23 +244,18 @@ export default async function TssCalculatorPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
+      <TopographicPageHero
+        bleed
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
+
       <TssCalculatorClient
         key={JSON.stringify(initialInputs)}
         initialInputs={initialInputs}
-        hero={
-          <ToolHero
-            key="tss-hero"
-            badge={ui.badge}
-            title={tPage("title")}
-            subtitle={tPage("subtitle")}
-            secondary={{
-              href: `${prefix}/docs/metrics/training-load/training-stress-score`,
-              label: ui.docs,
-            }}
-          >
-            <ToolProductPreview lang={lang} kind="load" />
-          </ToolHero>
-        }
       />
 
       <ToolSection
@@ -483,6 +481,10 @@ export default async function TssCalculatorPage({
             {
               href: `${prefix}/training-load`,
               label: tCommon("trainingLoadAction"),
+            },
+            {
+              href: `${prefix}/docs/metrics/training-load/training-stress-score`,
+              label: ui.docs,
             },
             {
               href: `${prefix}/tools`,

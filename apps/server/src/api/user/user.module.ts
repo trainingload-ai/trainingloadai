@@ -19,6 +19,7 @@ import { HealthFileQueryModule } from '@/health-data/health-file-query.module';
 import { ExternalProviderIntegrationModule } from '@/integrations/external-provider/external-provider-integration.module';
 import { UserAnalysisConfigModule } from './user-analysis-config.module';
 import { RoutesDataModule } from '../../routes/routes-data.module';
+import { WeatherModule } from '@/weather/weather.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { RoutesDataModule } from '../../routes/routes-data.module';
     RoutesDataModule,
     PrismaModule,
     UserAnalysisConfigModule,
+    WeatherModule,
   ],
   controllers: [UsersController],
   providers: [

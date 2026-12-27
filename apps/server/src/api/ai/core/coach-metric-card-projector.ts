@@ -16,7 +16,12 @@ import type {
   TrainingDatasetV1,
 } from '@shared/training-visualization';
 import type { VdotForecastResult } from '@shared/vdot-forecast';
-import { classifyAcRatioZone } from '@shared/fitness-thresholds';
+import {
+  ACWR_MIN_RELIABLE_CTL,
+  classifyAcRatioZone,
+  type AcRatioSuppressionReason,
+  type PmcDataMaturity,
+} from '@shared/fitness-thresholds';
 import {
   aggregateNumericSeriesByPeriod,
   assertMetricCardBudget,
@@ -2336,6 +2341,8 @@ export function projectTrainingReadinessCard(args: {
     asOf: string;
     latestAvailableDate?: string | null;
     sportType?: string;
+    dataMaturity?: PmcDataMaturity;
+    acRatioSuppressedReason?: AcRatioSuppressionReason;
     current: { ATL?: number; CTL?: number; TSB?: number; AC_ratio?: number };
     windows: {
       last7: { totalLoad: number; activeDays: number };
@@ -2348,7 +2355,15 @@ export function projectTrainingReadinessCard(args: {
 }): CoachMetricCardPayload {
   const zh = isZh(args.lang);
   const { current, windows } = args.output;
-  const acwr = current.AC_ratio;
+  const isColdStartBaseline =
+    args.output.acRatioSuppressedReason === 'COLD_START_LOW_CTL' ||
+    args.output.dataMaturity === 'SPARSE' ||
+    args.output.dataMaturity === 'ZERO' ||
+    (typeof current.CTL === 'number' &&
+      Number.isFinite(current.CTL) &&
+      current.CTL > 0 &&
+      current.CTL < ACWR_MIN_RELIABLE_CTL);
+  const acwr = isColdStartBaseline ? undefined : current.AC_ratio;
   const hasGauge = typeof acwr === 'number' && Number.isFinite(acwr);
   const acZone = hasGauge ? classifyAcRatioZone(acwr) : null;
   const gaugeTone: 'optimal' | 'warning' | 'danger' | 'neutral' = !acZone
@@ -2398,21 +2413,26 @@ export function projectTrainingReadinessCard(args: {
         : zh
           ? '训练就绪度快照'
           : 'Training Readiness Snapshot';
+  const baselineSubtitleNote = isColdStartBaseline
+    ? zh
+      ? ' · 基线建立中'
+      : ' · Building baseline'
+    : '';
   const subtitle = !observationDate
     ? zh
       ? `截至 ${args.output.asOf} · 暂无 PMC 观测记录`
       : `As of ${args.output.asOf} · No PMC observation`
     : ageDays === 0
       ? zh
-        ? `观测日期 ${observationDate}`
-        : `Observed ${observationDate}`
+        ? `观测日期 ${observationDate}${baselineSubtitleNote}`
+        : `Observed ${observationDate}${baselineSubtitleNote}`
       : isStale
         ? zh
-          ? `截至 ${args.output.asOf} · 指标观测于 ${observationDate}（${ageDays} 天前）`
-          : `As of ${args.output.asOf} · Observed ${observationDate} (${ageDays}d ago)`
+          ? `截至 ${args.output.asOf} · 指标观测于 ${observationDate}（${ageDays} 天前）${baselineSubtitleNote}`
+          : `As of ${args.output.asOf} · Observed ${observationDate} (${ageDays}d ago)${baselineSubtitleNote}`
         : zh
-          ? `截至 ${args.output.asOf} · 指标观测于 ${observationDate}`
-          : `As of ${args.output.asOf} · Observed ${observationDate}`;
+          ? `截至 ${args.output.asOf} · 指标观测于 ${observationDate}${baselineSubtitleNote}`
+          : `As of ${args.output.asOf} · Observed ${observationDate}${baselineSubtitleNote}`;
 
   return assertMetricCardBudget({
     kind: 'coach_metric_card',
@@ -2584,6 +2604,9 @@ export function projectProfileZoneRangesCard(args: {
         : isImperial
           ? 1609.344
           : 1000;
+    const metricLapBase = sport === 'SWIM' ? 100 : 1000;
+    const toSecPerMeter = (raw?: number) =>
+      raw != null && raw > 0 ? (raw > 20 ? raw / metricLapBase : raw) : null;
     const unit =
       sport === 'SWIM'
         ? isImperial
@@ -2592,8 +2615,10 @@ export function projectProfileZoneRangesCard(args: {
         : isImperial
           ? '/mi'
           : '/km';
-    const lo = min != null && min > 0 ? formatPace(min * base) : '';
-    const hi = max != null && max > 0 ? formatPace(max * base) : '';
+    const loSecPerM = toSecPerMeter(min);
+    const hiSecPerM = toSecPerMeter(max);
+    const lo = loSecPerM != null ? formatPace(loSecPerM * base) : '';
+    const hi = hiSecPerM != null ? formatPace(hiSecPerM * base) : '';
     if (lo && hi) return `${lo}–${hi}${unit}`;
     if (lo) return `≥ ${lo}${unit}`;
     if (hi) return `≤ ${hi}${unit}`;

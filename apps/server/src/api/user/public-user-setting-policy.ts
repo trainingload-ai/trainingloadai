@@ -1,4 +1,5 @@
 import type { $Enums } from '@prisma/client';
+import { isSelfHostEnvironment } from '@/runtime-capabilities/runtime-capability.resolver';
 
 const PUBLIC_USER_SETTING_CATEGORY_VALUES = [
   'UNIT_SYSTEM',
@@ -21,15 +22,22 @@ const PUBLIC_USER_SETTING_CATEGORIES = new Set<string>(
 );
 
 export function publicUserSettingCategories(): $Enums.SettingCategory[] {
+  if (isSelfHostEnvironment(process.env)) {
+    return PUBLIC_USER_SETTING_CATEGORY_VALUES.filter(
+      (category) => category !== 'AI_DATA_CONSENT',
+    );
+  }
   return [...PUBLIC_USER_SETTING_CATEGORY_VALUES];
 }
 
 export function isPublicUserSettingCategory(
   category: unknown,
 ): category is $Enums.SettingCategory {
-  return PUBLIC_USER_SETTING_CATEGORIES.has(
-    String(category ?? '')
-      .trim()
-      .toUpperCase(),
-  );
+  const normalized = String(category ?? '')
+    .trim()
+    .toUpperCase();
+  if (normalized === 'AI_DATA_CONSENT' && isSelfHostEnvironment(process.env)) {
+    return false;
+  }
+  return PUBLIC_USER_SETTING_CATEGORIES.has(normalized);
 }

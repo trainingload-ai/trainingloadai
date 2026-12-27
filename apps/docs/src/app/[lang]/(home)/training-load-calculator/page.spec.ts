@@ -56,7 +56,7 @@ describe("Training load calculator page", () => {
     expect(promo).toContain('toolId: "training_load_calculator"');
     expect(promo).toContain("<CalculatorPromo");
     expect(promo).toContain('namespace="trainingLoadCalculator.page.promo"');
-    expect(page).toContain("<ProductPreview");
+    expect(page).not.toContain("<ProductPreview");
     expect(promo).not.toMatch(/4\.8|★/);
   });
 });

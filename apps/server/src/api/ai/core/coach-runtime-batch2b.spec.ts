@@ -425,7 +425,6 @@ describe('Coach runtime batch 2B (CR03, CR07, CR08)', () => {
         provider: 'openai',
         rows,
         currentUserMessage: {
-          role: 'user',
           content: [{ type: 'text', text: 'Sounds good, how hard?' }],
         },
         thinking: false,
@@ -463,7 +462,6 @@ describe('Coach runtime batch 2B (CR03, CR07, CR08)', () => {
         provider: 'openai',
         rows,
         currentUserMessage: {
-          role: 'user',
           content: [{ type: 'text', text: 'Next question' }],
         },
         thinking: false,

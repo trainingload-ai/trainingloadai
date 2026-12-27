@@ -1,3 +1,4 @@
+import { buildUnauthenticatedRedirectLocation } from "@/lib/request-path-header";
 import {
   APP_SESSION_STARTED_STORAGE_KEY,
   buildAppSessionStartedProperties,
@@ -150,7 +151,9 @@ describe("app entry analytics", () => {
     expect(readSignUpAttribution(sessionStorage)).toEqual({
       cta_name: "start_free",
       signup_source: "docs_tool",
-      source_context: "tool_page",
+      source_context: "tool_result",
+      source_tool_id: "activity_file_converter_gpx-to-fit",
+      cta_placement: "result",
       source_page: "/en/signup",
       tool_name: "gpx_to_fit",
     });
@@ -198,4 +201,176 @@ describe("app entry analytics", () => {
     expect(claim(blockedStorage)).toBe(true);
     expect(claim(blockedStorage)).toBe(false);
   });
+});
+
+it.each(["app_home", "ai_coach"] as const)(
+  "carries %s tool origin through the actual login redirect",
+  (destination) => {
+    const original = new URL(
+      buildToolAppUrl({
+        locale: "en",
+        toolId: "activity_file_converter_fit-to-csv",
+        ctaPlacement: "result_sidebar",
+        destination,
+      }),
+    );
+    const login = new URL(
+      buildUnauthenticatedRedirectLocation({
+        locale: "en",
+        isSelfHost: false,
+        requestPath: original.pathname + original.search + "&secret=PRIVATE",
+      }),
+      original.origin,
+    );
+    const entry = buildAppSessionStartedProperties({
+      pathname: login.pathname,
+      searchParams: login.searchParams,
+      authenticated: false,
+      origin: original.origin,
+      referrer: "",
+    });
+    expect(entry).toMatchObject({
+      entry_source: "docs_tool",
+      source_tool_id: "activity_file_converter_fit-to-csv",
+      cta_placement: "result_sidebar",
+    });
+    expect(buildSignUpAttribution(entry)).toMatchObject({
+      signup_source: "docs_tool",
+      tool_name: "fit_to_csv",
+      source_context: "tool_result",
+      cta_placement: "result_sidebar",
+    });
+    expect(JSON.stringify(entry)).not.toContain("PRIVATE");
+  },
+);
+
+it.each([
+  ["result", "tool_result"],
+  ["tool_footer", "tool_page"],
+])(
+  "keeps only known campaign fields and separates %s after login",
+  (placement, context) => {
+    const login = new URL(
+      buildUnauthenticatedRedirectLocation({
+        locale: "en",
+        isSelfHost: false,
+        requestPath:
+          "/en/?from=docs-tool&tool=fit_file_viewer&cta=" +
+          placement +
+          "&utm_source=docs_tool&utm_medium=tool_cta&utm_campaign=fit_file_viewer&utm_content=footer_promo&ref=fit_file_viewer&token=PRIVATE&gclid=PRIVATE&utm_term=PRIVATE",
+      }),
+      "https://app.trainingload.ai",
+    );
+    const entry = buildAppSessionStartedProperties({
+      pathname: login.pathname,
+      searchParams: login.searchParams,
+      authenticated: false,
+      origin: login.origin,
+      referrer: "",
+    });
+    const channel = {
+      utm_source: "docs_tool",
+      utm_medium: "tool_cta",
+      utm_campaign: "fit_file_viewer",
+      utm_content: "footer_promo",
+      ref: "fit_file_viewer",
+    };
+    expect(login.href).not.toContain("PRIVATE");
+    expect(Object.fromEntries(login.searchParams)).toMatchObject(channel);
+    expect(entry).toMatchObject({
+      ...channel,
+      entry_source: "docs_tool",
+      cta_placement: placement,
+    });
+    expect(buildSignUpAttribution(entry)).toMatchObject({
+      ...channel,
+      source_context: context,
+      signup_source: "docs_tool",
+    });
+  },
+);
+
+it("drops untrusted campaign values and foreign nested callbacks", () => {
+  const login = buildUnauthenticatedRedirectLocation({
+    locale: "en",
+    isSelfHost: false,
+    requestPath:
+      "/en/?from=docs-tool&tool=fit_file_viewer&cta=tool_footer&utm_source=PRIVATE",
+  });
+  expect(login).not.toContain("PRIVATE");
+  const entry = buildAppSessionStartedProperties({
+    pathname: "/en/login",
+    origin: "https://app.trainingload.ai",
+    authenticated: false,
+    referrer: "",
+    searchParams: new URLSearchParams({
+      callbackURL:
+        "//not-the-app.invalid/?from=docs-tool&tool=fit_file_viewer&cta=result",
+    }),
+  });
+  expect(entry.entry_source).toBe("direct");
+  expect(entry.source_tool_id).toBeUndefined();
+});
+
+it.each(["/", "/en", "/en/calendar"])(
+  "keeps only supported signup channels via %s",
+  (route) => {
+    for (const [from, entry_source] of [
+      ["docs-ai-coach", "docs"],
+      ["docs-running-coach", "docs"],
+      ["", "paid"],
+    ]) {
+      const origin = "https://app.trainingload.ai";
+      const query = new URL(
+        buildUnauthenticatedRedirectLocation({
+          requestPath:
+            route +
+            "?from=" +
+            from +
+            "&utm_medium=cpc&utm_source=google&ref=www&utm_campaign=CANARY",
+          locale: "en",
+          isSelfHost: false,
+        }),
+        origin,
+      ).searchParams;
+      const entry = buildAppSessionStartedProperties({
+        pathname: "/en/login",
+        authenticated: false,
+        referrer: "",
+        origin,
+        searchParams: query,
+      });
+      expect(entry).toMatchObject({
+        entry_source,
+        utm_medium: "cpc",
+        utm_source: "google",
+        ref: "www",
+      });
+      expect(buildSignUpAttribution(entry)).toMatchObject({
+        signup_source: entry_source,
+        utm_source: "google",
+        ref: "www",
+      });
+      expect(JSON.stringify(entry)).not.toContain("CANARY");
+    }
+  },
+);
+it.each([
+  "//other.invalid/",
+  "/\\other.invalid/",
+  "https://other.invalid/",
+  "javascript:alert(1)",
+  "/%2f%2fother.invalid/",
+])("rejects a foreign channel in %s", (callback) => {
+  const result = buildAppSessionStartedProperties({
+    pathname: "/en/login",
+    origin: "https://app.trainingload.ai",
+    referrer: "",
+    authenticated: false,
+    searchParams: new URLSearchParams({
+      callbackURL: callback + "?from=docs-ai-coach&utm_medium=cpc",
+    }),
+  });
+  expect(result.entry_source).toBe("direct");
+  expect(result.utm_medium).toBeUndefined();
 });

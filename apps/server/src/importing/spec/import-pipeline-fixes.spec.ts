@@ -59,7 +59,7 @@ describe('Import pipeline & recovery fixes (IMP01, IMP03, IMP05, IMP06, IMP07, I
       };
       const prisma = {
         $queryRaw: jest
-          .fn()
+          .fn<() => Promise<(typeof draftRow)[]>>()
           .mockResolvedValueOnce([draftRow])
           .mockResolvedValueOnce([{ ...draftRow, status: 'COMMITTING' }]),
         $executeRaw: jest.fn(async () => 1),

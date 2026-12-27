@@ -41,6 +41,25 @@ describe("marketing analytics routing", () => {
     Reflect.deleteProperty(globalThis, "window");
   });
 
+  it("routes a calculator footer click once per sink and preserves GA history", () => {
+    const properties = {
+      tool_id: "sweat_rate_calculator",
+      cta_placement: "tool_footer",
+      destination: "app_home",
+      location: "sweat_rate_footer_cta",
+    };
+    trackMarketingEvent("marketing_cta_clicked", properties);
+    expect(mocks.capture).toHaveBeenCalledExactlyOnceWith(
+      "tool_app_cta_clicked",
+      expect.objectContaining(properties),
+    );
+    expect(gtag).toHaveBeenCalledExactlyOnceWith(
+      "event",
+      "marketing_cta_clicked",
+      expect.objectContaining(properties),
+    );
+  });
+
   it("sends the same safe custom event to every configured sink", () => {
     trackMarketingEvent("tool_started", {
       app: "untrusted-caller",
@@ -64,7 +83,6 @@ describe("marketing analytics routing", () => {
     });
     expect(dataLayer).toEqual([]);
     expect(mocks.capture).toHaveBeenCalledWith("tool_started", expectedPayload);
-
   });
 
   it("keeps PostHog working when another analytics sink throws", () => {
@@ -182,5 +200,33 @@ describe("marketing analytics routing", () => {
 
     expect(gtag).not.toHaveBeenCalled();
     expect(mocks.capture).toHaveBeenCalledOnce();
+  });
+
+  it("routes fit_file_viewer UI, picker cancel, and first-download prompt events to PostHog", () => {
+    trackMarketingEvent("tool_file_picker_canceled", {
+      tool_id: "fit_file_viewer",
+      action: "reselect_file",
+      has_existing_file: true,
+    });
+    trackMarketingEvent("tool_ui_interacted", {
+      tool_id: "fit_file_viewer",
+      interaction_type: "tab_viewed",
+      tab: "3d_route",
+    });
+    trackMarketingEvent("fit_viewer_first_download_prompt_shown", {
+      tool_id: "fit_file_viewer",
+      cta_placement: "post_conversion_prompt",
+    });
+    trackMarketingEvent("fit_viewer_first_download_prompt_dismissed", {
+      tool_id: "fit_file_viewer",
+      reason: "escape",
+    });
+
+    expect(mocks.capture.mock.calls.map((call) => call[0])).toEqual([
+      "tool_file_picker_canceled",
+      "tool_ui_interacted",
+      "fit_viewer_first_download_prompt_shown",
+      "fit_viewer_first_download_prompt_dismissed",
+    ]);
   });
 });

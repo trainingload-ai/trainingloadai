@@ -193,7 +193,7 @@ describe("calendar card density", () => {
       />,
     );
     const titleEl = container.querySelector("[data-calendar-workout-title]");
-    const badge = container.querySelector(
+    const badge = container.querySelector<HTMLElement>(
       '[data-workout-origin="THIRD_PARTY"][data-workout-source-provider="intervals_icu"]',
     );
     expect(badge).toHaveAccessibleName(

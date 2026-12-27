@@ -2,6 +2,9 @@ import { cleanup, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import enMessages from "../../../../../../../packages/messages/client-core/en.json";
+import zhHantMessages from "../../../../../../../packages/messages/client-core/zh-hant.json";
+import jaMessages from "../../../../../../../packages/messages/client-core/ja.json";
 import messages from "../../../../../../../packages/messages/client-core/zh.json";
 import { CoachThread } from "./coach-thread";
 import { CoachHistoryFullPage } from "./coach-history-full-page";
@@ -76,13 +79,19 @@ vi.mock("@/api/ai-coach", () => ({
   fetchCoachActions: (...args: unknown[]) => threadState.fetchCoachActions(...args),
 }));
 
-function renderWithProviders(node: React.ReactNode) {
+function renderWithProviders(
+  node: React.ReactNode,
+  opts?: { locale?: string; localeMessages?: Record<string, unknown> },
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
-      <NextIntlClientProvider locale="zh" messages={messages}>
+      <NextIntlClientProvider
+        locale={opts?.locale ?? "zh"}
+        messages={opts?.localeMessages ?? messages}
+      >
         {node}
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -357,4 +366,63 @@ describe("CoachHistoryFullPage container surface alignment", () => {
     expect(pageScroll?.className).toContain("bg-background");
     expect(pageScroll?.className).not.toContain("tablet:bg-sidebar");
   });
+});
+
+describe("I-15 EmbeddedCoachEmptyState multi-locale localization", () => {
+  it.each([
+    {
+      locale: "zh",
+      localeMessages: messages,
+      expectedGreeting: "你好，QA Runner",
+      expectedSubtitle: "来安排你的下一阶段训练？",
+      expectedStarter: "上周回顾",
+    },
+    {
+      locale: "zh-hant",
+      localeMessages: zhHantMessages,
+      expectedGreeting: "你好，QA Runner",
+      expectedSubtitle: "準備好安排你的下一階段訓練了嗎？",
+      expectedStarter: "上週回顧",
+    },
+    {
+      locale: "en",
+      localeMessages: enMessages,
+      expectedGreeting: "Hi, QA Runner",
+      expectedSubtitle: "Ready to plan your next block of training?",
+      expectedStarter: "Weekly review",
+    },
+    {
+      locale: "ja",
+      localeMessages: jaMessages,
+      expectedGreeting: "こんにちは、QA Runnerさん",
+      expectedSubtitle: "次のトレーニング計画を立てましょうか？",
+      expectedStarter: "先週の振り返り",
+    },
+  ])(
+    "renders localized greeting, subtitle, and starters for $locale without zh/en hardcoding",
+    ({
+      locale,
+      localeMessages,
+      expectedGreeting,
+      expectedSubtitle,
+      expectedStarter,
+    }) => {
+      const view = renderWithProviders(
+        <CoachThread
+          sessionId={`sid-empty-${locale}`}
+          isLoading={false}
+          turnError={null}
+          thinkingEnabled={false}
+          onThinkingEnabledChange={vi.fn()}
+          variant="embedded"
+          containerSurface="sidebar"
+        />,
+        { locale, localeMessages },
+      );
+      expect(view.getByText(expectedGreeting)).toBeTruthy();
+      expect(view.getByText(expectedSubtitle)).toBeTruthy();
+      expect(view.getByText(expectedStarter)).toBeTruthy();
+      view.unmount();
+    },
+  );
 });

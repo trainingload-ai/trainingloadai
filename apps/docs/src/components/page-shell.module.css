@@ -1,0 +1,69 @@
+/* Shared page container primitives for docs (Item 717).
+ * Width tiers:
+ *   - toolShell / toolPageShell: 1180px (calculators, tools, hubs)
+ *   - narrowShell: 1080px (long-form & focused editorial pages)
+ *   - marketingShell / marketingPageShell: 1280px (wide marketing & review workbenches)
+ * Horizontal gutter:
+ *   - mobile: --tl-space-four (16px)
+ *   - desktop (>= 768px): --tl-space-six (24px)
+ */
+
+.toolShell {
+  position: relative;
+  z-index: 10;
+  inline-size: 100%;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+  padding-inline: var(--tl-space-four);
+}
+
+.toolPageShell {
+  composes: toolShell;
+  padding-block: var(--tl-space-four) var(--tl-space-twelve);
+}
+
+.narrowShell {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 1080px;
+  margin-inline: auto;
+  padding-inline: var(--tl-space-four);
+}
+
+.marketingShell {
+  position: relative;
+  z-index: 10;
+  inline-size: 100%;
+  max-inline-size: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--tl-space-four);
+}
+
+.marketingPageShell {
+  composes: marketingShell;
+  padding-block: var(--tl-space-four) var(--tl-space-twelve);
+}
+
+@media (min-width: 768px) {
+  .toolShell,
+  .narrowShell,
+  .marketingShell {
+    padding-inline: var(--tl-space-six);
+  }
+
+  .toolPageShell,
+  .marketingPageShell {
+    padding-block: var(--tl-space-six) var(--tl-space-sixteen);
+  }
+}
+
+@media print {
+  .toolShell,
+  .toolPageShell,
+  .narrowShell,
+  .marketingShell,
+  .marketingPageShell {
+    max-inline-size: none;
+    padding: 0;
+  }
+}

@@ -1,21 +1,25 @@
 .page {
+  composes: fields from "../../../../components/tool-form-controls.module.css";
   background: var(--background);
   color: var(--foreground);
   min-width: 0;
+  overflow-x: clip;
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.75rem, 3.2vw, 2.75rem) 1rem 4.5rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
   display: grid;
   gap: clamp(2.5rem, 4.5vw, 3.75rem);
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
+@media (max-width: 639px), (pointer: coarse) {
+  .page :is(button, [role="tab"], [role="radio"]) {
+    min-block-size: 2.75rem;
+  }
+  .page :is(input, select) {
+    font-size: max(1rem, 1em);
+    min-block-size: 2.75rem;
   }
 }
 
@@ -42,7 +46,6 @@
   text-wrap: pretty;
 }
 
-.breadcrumb,
 .jumpLinks,
 .actions {
   display: flex;
@@ -51,12 +54,8 @@
   gap: 0.6rem 1rem;
 }
 
-.breadcrumb {
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-}
-
 .jumpLinks {
+  composes: jumpNav from "../../../../components/calculators/tool-jump-nav.module.css";
   font-size: 0.85rem;
 }
 
@@ -64,9 +63,15 @@
   text-underline-offset: 0.2em;
 }
 
-.breadcrumb a,
 .jumpLinks a {
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  white-space: nowrap;
+  flex: none;
 }
 
 .shell a:not([data-slot="button"]):hover {
@@ -89,11 +94,17 @@
 /* Calculator container */
 .calculator {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
-  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+  padding: var(--tl-space-five);
   background: var(--secondary);
   border: 0;
   border-radius: var(--tl-radius-surface);
+  min-width: 0;
+}
+
+.calculator > * {
+  min-width: 0;
 }
 
 .calculatorTop {
@@ -108,8 +119,8 @@
 
 .tablist {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow-x: visible;
   gap: 0.25rem;
   max-inline-size: 100%;
   margin-bottom: -1px;
@@ -117,18 +128,23 @@
 
 .tabButton {
   position: relative;
-  flex: none;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.05rem 0.9rem;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.75rem 0.8rem;
   border: 0;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
   transition: color 140ms ease;
 }
 
@@ -271,7 +287,7 @@
 .resultPanel {
   display: grid;
   gap: 1.25rem;
-  padding: clamp(1.15rem, 2.5vw, 1.5rem);
+  padding: var(--tl-space-five);
   background: var(--card);
   border: 0;
   border-radius: var(--tl-radius-surface);
@@ -309,7 +325,7 @@
   display: grid;
   gap: 0.3rem;
   align-content: start;
-  padding: 0.9rem 1rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
 }
@@ -342,7 +358,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding: 0.9rem 1.05rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--secondary);
   border: 0;
@@ -393,6 +409,7 @@
   font-weight: 600;
   text-decoration: none;
   transition: background-color 140ms ease;
+  min-block-size: 2.75rem;
 }
 
 .resultCtaLink:hover {
@@ -411,7 +428,7 @@
 }
 
 .invalidNotice {
-  padding: 1rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--secondary);
@@ -564,7 +581,7 @@
   display: grid;
   align-content: start;
   gap: 0.75rem;
-  padding: 1.35rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
@@ -578,7 +595,7 @@
 }
 
 .formulaBlock {
-  padding: 0.8rem 0.95rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control, 0.5rem);
   background: var(--card);
   border: 0;
@@ -621,7 +638,7 @@
   display: grid;
   justify-items: center;
   gap: 0.9rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
 }
@@ -652,7 +669,7 @@
   display: grid;
   align-content: start;
   gap: 0.55rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--secondary);
 }
@@ -676,7 +693,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border: 0;
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
@@ -710,9 +727,6 @@
 }
 
 @media (max-width: 600px) {
-  .shell {
-    padding-top: 1.25rem;
-  }
 
   .inputGrid,
   .inputGridTwo,
@@ -729,11 +743,14 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 639px), (pointer: coarse) {
   .actions [data-slot="button"],
   .unitToggle,
   .tabButton {
     min-height: 2.75rem;
+  }
+  .unitToggle {
+    min-inline-size: 2.75rem;
   }
 }
 
@@ -813,5 +830,18 @@
   .printSheet * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .calculator,
+  .resultPanel,
+  .invalidNotice,
+  .formulaCard,
+  .chartFigure,
+  .faqItem,
+  .relatedLink {
+    padding: var(--tl-space-card);
   }
 }

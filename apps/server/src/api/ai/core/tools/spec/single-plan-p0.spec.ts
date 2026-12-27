@@ -406,8 +406,8 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
     });
     expect(revised.stage).toBe('READY');
 
-    // Duplicate ADD detection warning: adding another '足底恢复活动' (STRETCHING) with new UUID warns
-    const duplicated = await planCalendarEditTool.execute(ctx, {
+    // Cross-day recurring ADD with the same name must NOT trigger SIMILAR_PENDING_ADD_EXISTS
+    const crossDay = await planCalendarEditTool.execute(ctx, {
       action: 'EDIT',
       planId: 'plan-1',
       draftId: 'draft-1',
@@ -415,8 +415,38 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
       edits: [
         {
           kind: 'ADD',
+          candidateKey: 'd84c14f5-1098-49bf-afeb-15db12c175b6',
+          targetDate: '2026-12-19',
+          workout: {
+            sportType: 'STRETCHING',
+            name: '足底恢复活动',
+            definition: ENDURANCE_15M,
+          },
+        },
+      ],
+    });
+    expect(crossDay.warnings).toBeUndefined();
+    expect(crossDay.stage).toBe('READY');
+    // Remove cross-day test item before testing same-day duplicate warning
+    const afterCrossDayRemoved = await planCalendarEditTool.execute(ctx, {
+      action: 'CANCEL_DRAFT_ITEM',
+      planId: 'plan-1',
+      draftId: 'draft-1',
+      revision: crossDay.revision,
+      draftItemId: 'd84c14f5-1098-49bf-afeb-15db12c175b6',
+    });
+
+    // Duplicate ADD detection warning: adding another '足底恢复活动' (STRETCHING) on the SAME date warns
+    const duplicated = await planCalendarEditTool.execute(ctx, {
+      action: 'EDIT',
+      planId: 'plan-1',
+      draftId: 'draft-1',
+      revision: afterCrossDayRemoved.revision,
+      edits: [
+        {
+          kind: 'ADD',
           candidateKey: SAT_ADD_ID,
-          targetDate: '2026-12-13',
+          targetDate: '2026-12-12',
           workout: {
             sportType: 'STRETCHING',
             name: '足底恢复活动',
@@ -431,9 +461,19 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
         draftItemId: SAT_ADD_ID,
         existingDraftItemId: WED_ADD_ID,
         existingDate: '2026-12-12',
-        targetDate: '2026-12-13',
+        targetDate: '2026-12-12',
       }),
     ]);
+
+    // READY delivery instruction must stay primary even when soft duplicate warning is present
+    const duplicatedSummary = planCalendarEditTool.summarizeForModel!({
+      ctx,
+      input: { action: 'EDIT', planId: 'plan-1' },
+      output: duplicated,
+      maxChars: 10_000,
+    }) as { instruction: string };
+    expect(duplicatedSummary.instruction).toContain('Draft READY');
+    expect(duplicatedSummary.instruction).not.toMatch(/^WARNING:/);
 
     // E02: Cancel only the duplicate item via CANCEL_DRAFT_ITEM, keeping original and clearing warning
     const cancelled = await planCalendarEditTool.execute(ctx, {
@@ -460,7 +500,7 @@ describe('Single Primary Plan P0 End-to-End Scenarios (G1-G3, G6)', () => {
       'Default planning window (defaultPlanningWindow): 2026-12-09 through 2026-12-20, inclusive',
     );
     expect(prompt).toContain('UI-only confirmation rule');
-    expect(prompt).toContain('never create, save, start, pause, or switch to a second plan');
+    expect(prompt).toContain('never create/start/pause/switch to a second plan');
   });
 
   it('E10: batch postpone protects DONE/activity-linked workouts while moving PLANNED ones', () => {

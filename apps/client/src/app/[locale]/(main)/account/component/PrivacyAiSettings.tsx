@@ -12,6 +12,7 @@ import {
   useAiDataConsent,
   useUpdateAiDataConsent,
 } from "@/api/ai-data-consent";
+import { useIsAiDataConsentRequired } from "@/api/runtime-capabilities";
 import { AiDataConsentDialog } from "@/components/ai-consent/AiDataConsentDialog";
 import { Switch } from "@/components/ui/switch";
 import { Link } from "@/i18n/navigation";
@@ -19,9 +20,11 @@ import { Link } from "@/i18n/navigation";
 export function PrivacyAiSettings() {
   const t = useTranslations("AiDataConsent");
   const locale = useLocale();
-  const consentQuery = useAiDataConsent();
+  const consentRequired = useIsAiDataConsentRequired();
+  const consentQuery = useAiDataConsent({ enabled: consentRequired });
   const updateConsent = useUpdateAiDataConsent();
   const [dialogOpen, setDialogOpen] = useState(false);
+  if (!consentRequired) return null;
   const consent = consentQuery.data;
   const enabled = consent?.granted === true;
   const decidedAt = consent?.decidedAt

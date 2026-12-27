@@ -44,6 +44,10 @@ export type LiveCameraSnapshot = {
   up: [number, number, number];
   fov: number;
   aspect: number;
+  /** True only when the user manually orbited, panned, or zoomed the 3D view. */
+  userAdjusted?: boolean;
+  /** Heightfield source active when the snapshot was captured. */
+  heightfieldSource?: TerrainSource;
 };
 
 export type RouteCameraViewMode = "oblique3d" | "topDown2d";

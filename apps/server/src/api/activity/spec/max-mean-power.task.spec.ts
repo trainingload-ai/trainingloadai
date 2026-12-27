@@ -39,7 +39,7 @@ describe('MaxMeanPowerTask', () => {
   const prisma = {
     activityPeakMetric: {
       deleteMany: jest.fn(async () => ({ count: 0 })),
-      createMany: jest.fn(async () => ({ count: 0 })),
+      createMany: jest.fn(async (_input: { data: Array<{ type: string; value: number }> }) => ({ count: 0 })),
     },
   };
   const task = new MaxMeanPowerTask(

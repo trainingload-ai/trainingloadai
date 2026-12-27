@@ -124,6 +124,8 @@ vi.mock("@/api/self-host-bootstrap", () => ({
 }));
 
 vi.mock("@/api/runtime-capabilities", () => ({
+  isSelfHostRuntime: (caps?: { deployment?: string } | null) =>
+    caps?.deployment === "self-host",
   useRuntimeCapabilities: () => ({
     data: { deployment: mocks.deployment, capabilities: {} },
     isLoading: false,

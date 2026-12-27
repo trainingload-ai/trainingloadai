@@ -163,7 +163,7 @@ function metricZoneImpact(metricType: UserFitnessMetricType): string | null {
     case UserFitnessMetricType.AET_PACE:
       return 'pace_zones';
     case UserFitnessMetricType.VO2_MAX:
-      return 'vo2max_reference';
+      return 'pace_zones_daniels_run';
     default:
       return null;
   }
@@ -545,10 +545,14 @@ export const metricProposeMutationTool: AiToolDef<
             input.value2,
             unit2,
           );
+    const isAccountWideVo2Max = metricType === UserFitnessMetricType.VO2_MAX;
     const sportPrefix = sport === SportType.UNKNOWN ? '' : `${sport} `;
     const sportSuffix = sport === SportType.UNKNOWN ? '' : ` (${sport})`;
-    const valueDisplay =
-      action === 'DELETE'
+    const valueDisplay = isAccountWideVo2Max
+      ? action === 'DELETE'
+        ? `Delete account-wide VO2_MAX (Daniels RUN pace zones) on ${effectiveDate}`
+        : `Account-wide VO2_MAX (Daniels RUN pace zones): ${prevText}${nextText} (${effectiveDate})`
+      : action === 'DELETE'
         ? `Delete ${metricType}${sportSuffix} on ${effectiveDate}`
         : `${sportPrefix}${metricType}: ${prevText}${nextText} (${effectiveDate})`;
 
@@ -591,8 +595,9 @@ export const metricProposeMutationTool: AiToolDef<
       status: 'PENDING_UI_CONFIRMATION',
       category: 'metrics',
       proposal,
-      instruction:
-        'Fitness threshold change is staged in the confirmation bar under Fitness metrics. The database has NOT been modified yet. Explain the before/after value and zone impact concisely, and guide the athlete to click "Confirm changes" in the confirmation bar below.',
+      instruction: isAccountWideVo2Max
+        ? 'Account-wide VO2_MAX change is staged in the confirmation bar under Fitness metrics (stored account-wide and recalculates Daniels running pace zones once confirmed). The database has NOT been modified yet. Explain the before/after value and Daniels running pace zone recalculation impact concisely without mentioning "UNKNOWN" or "default profile", and guide the athlete to click confirm in the confirmation bar below.'
+        : 'Fitness threshold change is staged in the confirmation bar under Fitness metrics. The database has NOT been modified yet. Explain the before/after value and zone impact concisely, and guide the athlete to click confirm in the confirmation bar below.',
     };
   },
 });

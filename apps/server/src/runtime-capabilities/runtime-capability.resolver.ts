@@ -75,7 +75,10 @@ function configuredCapability(args: {
 export function isSelfHostEnvironment(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return Boolean(value(env, 'SELF_HOST_MODE'));
+  return (
+    value(env, 'DEPLOYMENT_MODE').toLowerCase() === 'self-host' ||
+    Boolean(value(env, 'SELF_HOST_MODE'))
+  );
 }
 
 function aiCapability(
@@ -327,7 +330,12 @@ function modeFromEnvironment(env: NodeJS.ProcessEnv): {
   mode: SelfHostMode | 'managed' | 'invalid';
 } {
   const raw = value(env, 'SELF_HOST_MODE');
-  if (!raw) return { deployment: 'managed', mode: 'managed' };
+  if (!raw) {
+    if (value(env, 'DEPLOYMENT_MODE').toLowerCase() === 'self-host') {
+      return { deployment: 'self-host', mode: 'core-local' };
+    }
+    return { deployment: 'managed', mode: 'managed' };
+  }
   if ((SELF_HOST_MODES as readonly string[]).includes(raw)) {
     return { deployment: 'self-host', mode: raw as SelfHostMode };
   }
@@ -635,6 +643,7 @@ export function resolveRuntimeCapabilities(
     {
       schemaVersion: 1,
       deployment,
+      aiDataConsentRequired: !selfHost,
       mode,
       ready: startupErrors.length === 0,
       startupErrors: [...new Set(startupErrors)],

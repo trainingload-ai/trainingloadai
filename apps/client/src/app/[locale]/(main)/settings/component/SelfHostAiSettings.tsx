@@ -8,10 +8,6 @@ import { HugeIcon } from "@/components/ui/huge-icon";
 import { toast } from "sonner";
 import { ApiFetchError } from "@/lib/api";
 import {
-  type AiDataConsentStatus,
-  fetchAiDataConsentStatus,
-} from "@/api/ai-data-consent";
-import {
   type SelfHostAiConfiguration,
   type SelfHostAiProvider,
   useSelfHostAiConfiguration,
@@ -132,7 +128,6 @@ function modelSelectionValue(
 export type SelfHostAiConfigurationResult = {
   enabled: boolean;
   provider: SelfHostAiProvider;
-  consent: AiDataConsentStatus;
 };
 
 type SelfHostAiSettingsProps = {
@@ -323,11 +318,9 @@ export function SelfHostAiSettings({
       if (!saved) throw new Error(t("loadFailed"));
 
       const enabled = saved.provider !== "none";
-      const consent = await fetchAiDataConsentStatus();
-      if (!consent) throw new Error(t("loadFailed"));
       setForm((current) => ({ ...current, apiKey: "" }));
       if (onConfigured) {
-        await onConfigured({ enabled, provider: saved.provider, consent });
+        await onConfigured({ enabled, provider: saved.provider });
       } else {
         toast.success(t("saved"));
       }
@@ -390,7 +383,7 @@ export function SelfHostAiSettings({
                 <SelectTrigger
                   id="self-host-ai-provider"
                   aria-label={t("provider")}
-                  className="w-full bg-background shadow-none dark:bg-black/20"
+                  className="w-full"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -415,7 +408,7 @@ export function SelfHostAiSettings({
                   indicatorText={t(apiKeyRequired ? "required" : "optional")}
                 />
                 <FieldContent className="min-w-0 gap-1">
-                  <InputGroup className="h-8 bg-background shadow-none dark:bg-black/20">
+                  <InputGroup className="h-8">
                     <InputGroupAddon aria-hidden="true">
                       <HugeIcon icon={Key01Icon} />
                     </InputGroupAddon>
@@ -466,7 +459,6 @@ export function SelfHostAiSettings({
                     aria-label={t("baseUrl")}
                     inputMode="url"
                     spellCheck={false}
-                    className="bg-background shadow-none dark:bg-black/20"
                     value={form.baseUrl}
                     required={requiresBaseUrl}
                     aria-required={requiresBaseUrl}
@@ -525,7 +517,6 @@ export function SelfHostAiSettings({
                         id="self-host-ai-default-model"
                         aria-label={t("defaultModel")}
                         aria-required="true"
-                        className="bg-background shadow-none dark:bg-black/20"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -554,7 +545,6 @@ export function SelfHostAiSettings({
                           : t("customDefaultModel")
                       }
                       spellCheck={false}
-                      className="bg-background shadow-none dark:bg-black/20"
                       value={form.defaultModel}
                       required
                       aria-required="true"
@@ -574,7 +564,6 @@ export function SelfHostAiSettings({
                       max={4000000}
                       step={1000}
                       aria-label={t("defaultModelContext")}
-                      className="bg-background shadow-none dark:bg-black/20"
                       value={form.defaultModelContextTokens ?? ""}
                       required
                       aria-required="true"
@@ -633,7 +622,6 @@ export function SelfHostAiSettings({
                         id="self-host-ai-reasoning-model"
                         aria-label={t("reasoningModel")}
                         aria-required="true"
-                        className="bg-background shadow-none dark:bg-black/20"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -663,7 +651,6 @@ export function SelfHostAiSettings({
                           : t("customReasoningModel")
                       }
                       spellCheck={false}
-                      className="bg-background shadow-none dark:bg-black/20"
                       value={form.reasoningModel}
                       required
                       aria-required="true"
@@ -683,7 +670,6 @@ export function SelfHostAiSettings({
                       max={4000000}
                       step={1000}
                       aria-label={t("reasoningModelContext")}
-                      className="bg-background shadow-none dark:bg-black/20"
                       value={form.reasoningModelContextTokens ?? ""}
                       required
                       aria-required="true"
@@ -850,7 +836,7 @@ export function SelfHostAiSettings({
           </div>
 
           <AdaptiveDialogContent
-            className="gap-5 bg-background"
+            className="gap-5"
             desktopClassName="sm:max-w-[680px]"
             mobileClassName="max-h-[92dvh] overflow-y-auto"
           >

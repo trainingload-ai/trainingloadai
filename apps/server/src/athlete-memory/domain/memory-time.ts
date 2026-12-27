@@ -7,7 +7,10 @@ export type MemoryValidationErrorCode =
   | 'INVALID_PREVIOUS_LINES_TYPE'
   | 'UNKNOWN_PREVIOUS_LINE'
   | 'UNGROUNDED_NEW_LINE'
-  | 'MISSING_LINEAGE_FOR_CHANGED_LINE';
+  | 'MISSING_LINEAGE_FOR_CHANGED_LINE'
+  | 'INVALID_SECTION_TIMING'
+  | 'INVALID_REPORTED_DATE'
+  | 'PAST_TARGET_GOAL_DATE';
 
 export type MemoryValidationErrorOptions = {
   code?: MemoryValidationErrorCode;

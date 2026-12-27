@@ -222,7 +222,7 @@ describe('metric.propose_mutation (Tier-1 pre-commit proposal)', () => {
     });
     expect(upsertRes.proposal.summary).not.toContain('UNKNOWN');
     expect(upsertRes.proposal.summary).toBe(
-      'VO2_MAX: 21.85 ml/kg/min → 36 ml/kg/min (2026-10-12)',
+      'Account-wide VO2_MAX (Daniels RUN pace zones): 21.85 ml/kg/min → 36 ml/kg/min (2026-10-12)',
     );
     expect(upsertRes.proposal.payload).toMatchObject({
       metricType: 'VO2_MAX',
@@ -236,6 +236,8 @@ describe('metric.propose_mutation (Tier-1 pre-commit proposal)', () => {
       effectiveDate: '2026-10-12',
     });
     expect(deleteRes.proposal.summary).not.toContain('UNKNOWN');
-    expect(deleteRes.proposal.summary).toBe('Delete VO2_MAX on 2026-10-12');
+    expect(deleteRes.proposal.summary).toBe(
+      'Delete account-wide VO2_MAX (Daniels RUN pace zones) on 2026-10-12',
+    );
   });
 });

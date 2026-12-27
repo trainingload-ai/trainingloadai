@@ -142,21 +142,42 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     expect(res.pmcExtremes).toBeNull();
   });
 
-  it("B2: fetches /ai/today-suggestion directly on Public Demo SSR without cachedOnly=1 so frame 1 paints real advice", async () => {
-    const requestedUrls: string[] = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  it("B2: posts /ai/today-suggestion directly on Public Demo SSR without cachedOnly so frame 1 paints real advice", async () => {
+    const suggestionCalls: Array<{
+      url: string;
+      method: string;
+      contentType: string | null;
+      body: unknown;
+    }> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      requestedUrls.push(url);
       if (url.includes("/ai/today-suggestion")) {
+        const headers = new Headers(init?.headers);
+        suggestionCalls.push({
+          url,
+          method: String(init?.method ?? "GET"),
+          contentType: headers.get("content-type"),
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+        });
         return jsonResponse({
-          version: 2,
-          suggestionId: "demo-advice-1",
-          headline: "Demo easy run",
-          summary: "Keep effort aerobic today.",
-          tags: ["Easy"],
-          source: "cache",
-          shouldRefresh: false,
-          generatedAt: "2026-12-14T00:00:00.000Z",
+          version: 3,
+          accessState: "ENABLED",
+          refreshState: "IDLE",
+          suggestion: {
+            generationToken: "demo-advice-1",
+            date: "2026-12-24",
+            triggerReason: "DAY_ROLLOVER",
+            generatedAt: "2026-12-24T00:00:00.000Z",
+            hasUnreadUpdate: false,
+            headline: "Demo easy run",
+            summary: "Keep effort aerobic today.",
+            evidence: [],
+            primaryIntent: {
+              type: "ASK_COACH",
+              label: "Ask Trainingload AI",
+              starterCode: "today-suggestion",
+            },
+          },
         });
       }
       if (url.includes("/plans/scheduled-workouts")) {
@@ -173,34 +194,44 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     });
     const res = await fetchV2HomeDirect(headers, "zh");
 
+    expect(suggestionCalls).toHaveLength(1);
+    expect(suggestionCalls[0].method).toBe("POST");
+    expect(suggestionCalls[0].url).toMatch(/\/ai\/today-suggestion$/);
+    expect(suggestionCalls[0].contentType).toBe("application/json");
+    expect(suggestionCalls[0].body).toEqual({
+      locale: "zh",
+      timezone: "Asia/Shanghai",
+      contractVersion: 3,
+    });
     expect(
-      requestedUrls.some(
-        (url) =>
-          url.includes("/ai/today-suggestion?locale=zh") &&
-          !url.includes("cachedOnly=1"),
-      ),
-    ).toBe(true);
-    expect(res.aiTodaySuggestion?.summary).toBe("Keep effort aerobic today.");
+      res.aiTodaySuggestion && "suggestion" in res.aiTodaySuggestion
+        ? res.aiTodaySuggestion.suggestion?.summary
+        : null,
+    ).toBe("Keep effort aerobic today.");
   });
 
-  it("B2: falls back to bounded live /ai/today-suggestion read with athlete timezone when cachedOnly misses for consented user", async () => {
-    const requestedUrls: string[] = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  it("uses read-only POST /ai/today-suggestion with cachedOnly: true on SSR without firing a live fallback generation request on cache miss", async () => {
+    const suggestionCalls: Array<{
+      url: string;
+      method: string;
+      contentType: string | null;
+      body: unknown;
+    }> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      requestedUrls.push(url);
-      if (url.includes("/ai/today-suggestion") && url.includes("cachedOnly=1")) {
-        return jsonResponse(null);
-      }
       if (url.includes("/ai/today-suggestion")) {
+        const headers = new Headers(init?.headers);
+        suggestionCalls.push({
+          url,
+          method: String(init?.method ?? "GET"),
+          contentType: headers.get("content-type"),
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+        });
         return jsonResponse({
-          version: 2,
-          suggestionId: "live-advice-1",
-          headline: "Recovery focus",
-          summary: "Prioritize sleep and light mobility.",
-          tags: ["Recovery"],
-          source: "fallback",
-          shouldRefresh: false,
-          generatedAt: "2026-12-14T00:00:00.000Z",
+          version: 3,
+          accessState: "ENABLED",
+          refreshState: "IDLE",
+          suggestion: null,
         });
       }
       if (url.includes("/ai/data-consent")) {
@@ -220,15 +251,20 @@ describe("v2-home-server HP01 / HP02 / HP03", () => {
     });
     const res = await fetchV2HomeDirect(headers, "zh");
 
+    expect(suggestionCalls).toHaveLength(1);
+    expect(suggestionCalls[0].method).toBe("POST");
+    expect(suggestionCalls[0].url).toMatch(/\/ai\/today-suggestion$/);
+    expect(suggestionCalls[0].contentType).toBe("application/json");
+    expect(suggestionCalls[0].body).toEqual({
+      locale: "zh",
+      timezone: "Asia/Shanghai",
+      cachedOnly: true,
+      contractVersion: 3,
+    });
     expect(
-      requestedUrls.some(
-        (url) =>
-          url.includes("/ai/today-suggestion?locale=zh&timezone=Asia%2FShanghai") &&
-          !url.includes("cachedOnly=1"),
-      ),
-    ).toBe(true);
-    expect(res.aiTodaySuggestion?.summary).toBe(
-      "Prioritize sleep and light mobility.",
-    );
+      res.aiTodaySuggestion && "suggestion" in res.aiTodaySuggestion
+        ? res.aiTodaySuggestion.suggestion
+        : "unexpected",
+    ).toBeNull();
   });
 });

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { MockLanguageModelV3, convertArrayToReadableStream } from 'ai/test';
-import { streamCoachAnswer } from '../tool-loop-agent.runtime';
+import {
+  deduplicateScheduleSnapshotsInModelMessages,
+  detectRepeatedToolFailureLoop,
+  streamCoachAnswer,
+} from '../tool-loop-agent.runtime';
 import { CoachClientOutputGuard } from '../coach-client-output-guard';
 import {
   buildHistoryMessages,
@@ -538,5 +542,280 @@ describe('AI Coach DSML leak runtime interception, corrective retry, fallback, a
       .filter((m) => m.role === 'assistant')
       .map((m) => m.content);
     expect(assistantTexts).toEqual(['我已查看本周课表。']);
+  });
+
+  it('I-16: DSML corrective retry inherits deliveryOnly=true after READY plan_calendar_edit and uses delivery-only correction prompt', async () => {
+    const toolExecute = jest.fn(async () => ({
+      id: '23fdaf75-71cf-47e9-8fe3-5b51708475d9',
+      planId: 'plan-1',
+      revision: 4,
+      requestedAction: 'EDIT',
+      stage: 'READY',
+      changes: 25,
+      edits: [{ draftItemId: 'item-1', kind: 'ADD', name: 'Easy Run 30 min' }],
+    }));
+    const responses = [
+      makeToolCallStream({
+        toolCallId: 'call-ready-1',
+        toolName: 'plan_calendar_edit',
+        input: { action: 'EDIT' },
+      }),
+      makeTextStream([
+        '< | DSML | | calls>< | DSML | | invoke name="plan_calendar_edit"></ | DSML | | invoke></ | DSML | | calls>',
+      ]),
+      makeTextStream([
+        '已为你暂存 6 周基础跑计划草稿，请在下方确认条中查看并确认应用。',
+      ]),
+    ];
+    let idx = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const ev of streamCoachAnswer({
+      ctx: createCtx(),
+      tools: [createPlanCalendarTool(toolExecute)],
+      messages: [{ role: 'user', content: '删除现有 6 节课并建 6 周基础跑计划' }],
+    })) {
+      events.push(ev);
+    }
+
+    expect(toolExecute).toHaveBeenCalledTimes(1);
+    expect(mockModel.doStreamCalls).toHaveLength(3);
+    const retryCall = mockModel.doStreamCalls[2];
+    expect(retryCall.toolChoice).toEqual({ type: 'none' });
+    const retrySystem = JSON.stringify(
+      retryCall.prompt.filter((m) => m.role === 'system'),
+    );
+    expect(retrySystem).toContain('Tool calls are disabled for this final response');
+    expect(retrySystem).not.toContain('If you still need to run a tool');
+    const result = events.find((ev) => ev.type === 'result');
+    expect(result).toMatchObject({
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+    });
+  });
+
+  it('I-16: falls back to change summary instead of business/empty error when DSML retry emits no visible text after READY draft', async () => {
+    const toolExecute = jest.fn(async () => ({
+      id: '23fdaf75-71cf-47e9-8fe3-5b51708475d9',
+      planId: 'plan-1',
+      revision: 4,
+      requestedAction: 'EDIT',
+      stage: 'READY',
+      changes: 25,
+      edits: [{ draftItemId: 'item-1', kind: 'ADD', name: 'Easy Run 30 min' }],
+    }));
+    const responses = [
+      makeToolCallStream({
+        toolCallId: 'call-ready-2',
+        toolName: 'plan_calendar_edit',
+        input: { action: 'EDIT' },
+      }),
+      makeTextStream(['<｜DSML｜function_calls><｜DSML｜invoke name="plan_calendar_edit">']),
+      makeTextStream(['   ']),
+    ];
+    let idx = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const ev of streamCoachAnswer({
+      ctx: createCtx(),
+      tools: [createPlanCalendarTool(toolExecute)],
+      messages: [{ role: 'user', content: '调整 6 周课表' }],
+    })) {
+      events.push(ev);
+    }
+
+    const result = events.find((ev) => ev.type === 'result') as
+      | { is_error?: boolean; result?: string; error_code?: string }
+      | undefined;
+    expect(result?.is_error).toBe(false);
+    expect(result?.error_code).toBeUndefined();
+    expect(String(result?.result ?? '').trim().length).toBeGreaterThan(0);
+    expect(String(result?.result ?? '')).not.toContain(ZH_FALLBACK_COPY);
+  });
+
+  it('I-16: breaks EDIT(fail) <-> READ(ok) oscillation loop after 2 identical business errors', async () => {
+    expect(
+      detectRepeatedToolFailureLoop([
+        {
+          toolResults: [
+            {
+              toolName: 'plan_calendar_edit',
+              output: {
+                error: 'Reload the current working draft before continuing',
+                code: 'CALENDAR_DRAFT_REVISION_MISMATCH',
+                stage: 'execute',
+              },
+            },
+          ],
+        },
+        {
+          toolResults: [
+            {
+              toolName: 'plan_calendar_edit',
+              output: {
+                id: 'draft-1',
+                revision: 4,
+                stage: 'EDITING',
+                requestedAction: 'READ',
+              },
+            },
+          ],
+        },
+        {
+          toolResults: [
+            {
+              toolName: 'plan_calendar_edit',
+              output: {
+                error: 'Reload the current working draft before continuing',
+                code: 'CALENDAR_DRAFT_REVISION_MISMATCH',
+                stage: 'execute',
+              },
+            },
+          ],
+        },
+      ]),
+    ).toMatchObject({
+      toolName: 'plan_calendar_edit',
+      code: 'CALENDAR_DRAFT_REVISION_MISMATCH',
+      count: 2,
+    });
+
+    let callNum = 0;
+    const toolExecute = jest.fn(async (_ctx, input: { action?: string }) => {
+      callNum += 1;
+      if (input?.action === 'READ') {
+        return {
+          id: 'draft-1',
+          revision: 4,
+          stage: 'EDITING',
+          requestedAction: 'READ',
+          edits: [],
+        };
+      }
+      return {
+        error: 'Reload the current working draft before continuing',
+        code: 'CALENDAR_DRAFT_REVISION_MISMATCH',
+        stage: 'execute',
+      };
+    });
+    const responses = [
+      makeToolCallStream({
+        toolCallId: 'c1',
+        toolName: 'plan_calendar_edit',
+        input: { action: 'EDIT' },
+      }),
+      makeToolCallStream({
+        toolCallId: 'c2',
+        toolName: 'plan_calendar_edit',
+        input: { action: 'READ' },
+      }),
+      makeToolCallStream({
+        toolCallId: 'c3',
+        toolName: 'plan_calendar_edit',
+        input: { action: 'EDIT' },
+      }),
+      makeTextStream(['当前草稿版本发生冲突，我已停止重试。']),
+    ];
+    let idx = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => responses[idx++] ?? responses[responses.length - 1],
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const ev of streamCoachAnswer({
+      ctx: createCtx(),
+      tools: [createPlanCalendarTool(toolExecute)],
+      messages: [{ role: 'user', content: '修改课表' }],
+    })) {
+      events.push(ev);
+    }
+
+    expect(callNum).toBe(3);
+    expect(mockModel.doStreamCalls).toHaveLength(4);
+    expect(mockModel.doStreamCalls[3].toolChoice).toEqual({ type: 'none' });
+    const result = events.find((ev) => ev.type === 'result');
+    expect(result).toMatchObject({
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+      result: '当前草稿版本发生冲突，我已停止重试。',
+    });
+  });
+
+  it('I-16: deduplicates earlier schedule/draft snapshots within the same turn while keeping the latest intact', () => {
+    const single = [
+      {
+        role: 'tool' as const,
+        content: [
+          {
+            type: 'tool-result' as const,
+            toolCallId: 'c1',
+            toolName: 'plan_calendar_edit',
+            output: {
+              type: 'text' as const,
+              value: JSON.stringify({
+                id: 'draft-1',
+                revision: 4,
+                stage: 'READY',
+                edits: [{ draftItemId: 'a1' }],
+              }),
+            },
+          },
+        ],
+      },
+    ];
+    const singleOut = deduplicateScheduleSnapshotsInModelMessages(single);
+    expect(singleOut.compactedCount).toBe(0);
+    expect(singleOut.messages).toBe(single);
+
+    const multi = [
+      ...single,
+      {
+        role: 'tool' as const,
+        content: [
+          {
+            type: 'tool-result' as const,
+            toolCallId: 'c2',
+            toolName: 'plan_calendar_edit',
+            output: {
+              type: 'text' as const,
+              value: JSON.stringify({
+                id: 'draft-1',
+                revision: 5,
+                stage: 'READY',
+                edits: [{ draftItemId: 'a1' }, { draftItemId: 'a2' }],
+              }),
+            },
+          },
+        ],
+      },
+    ];
+    const multiOut = deduplicateScheduleSnapshotsInModelMessages(multi);
+    expect(multiOut.compactedCount).toBe(1);
+    const firstVal = JSON.parse(
+      ((multiOut.messages[0].content as any)[0].output as { value: string })
+        .value,
+    );
+    const secondVal = JSON.parse(
+      ((multiOut.messages[1].content as any)[0].output as { value: string })
+        .value,
+    );
+    expect(firstVal).toMatchObject({
+      superseded: true,
+      tool: 'plan_calendar_edit',
+      draftId: 'draft-1',
+      revision: 4,
+      stage: 'READY',
+    });
+    expect(firstVal.edits).toBeUndefined();
+    expect(secondVal.revision).toBe(5);
+    expect(secondVal.edits).toHaveLength(2);
   });
 });

@@ -24,6 +24,8 @@ import {
   type CanonicalWorkoutFeel,
 } from '../canonical-activity.types';
 import { fitSegmentChecksum } from '../raw-file-checksum';
+import { isValidGpsCoordinate } from '../cross-source-activity-match.policy';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 
 function isoString(value?: string | number | Date | null) {
   if (!value) return undefined;
@@ -36,7 +38,7 @@ type Coordinate = { lat: number; lng: number };
 
 function coordinate(lat: unknown, lng: unknown): Coordinate | null {
   if (typeof lat !== 'number' || typeof lng !== 'number') return null;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (!isValidGpsCoordinate(lat, lng)) return null;
   return { lat, lng };
 }
 
@@ -104,13 +106,21 @@ export function fitSubSportName(value: unknown) {
   const names: Record<number, string> = {
     1: 'treadmill',
     3: 'trail',
+    5: 'spin',
     6: 'indoor_cycling',
     7: 'road',
     8: 'mountain',
+    14: 'indoor_rowing',
+    15: 'elliptical',
+    16: 'stair_climbing',
     17: 'lap_swimming',
     18: 'open_water',
     19: 'flexibility_training',
     20: 'strength_training',
+    27: 'indoor_walking',
+    44: 'indoor_snow',
+    45: 'indoor_running',
+    58: 'virtual_activity',
   };
   return Number.isInteger(code) ? names[code] : undefined;
 }
@@ -132,6 +142,11 @@ export function mapTrackSwapSportType(
   const mappings: Record<string, SportType> = {
     RUNNING: 'RUN',
     RUN: 'RUN',
+    ROAD_RUNNING: 'RUN',
+    TREADMILL_RUNNING: 'RUN',
+    TRACK_RUNNING: 'RUN',
+    VIRTUAL_RUN: 'RUN',
+    VIRTUAL_RUNNING: 'RUN',
     WALKING: 'RUN',
     WALK: 'RUN',
     TRAIL_RUNNING: 'RUN',
@@ -140,12 +155,22 @@ export function mapTrackSwapSportType(
     CYCLING: 'CYCLING',
     BIKING: 'CYCLING',
     BIKE: 'CYCLING',
+    ROAD_CYCLING: 'CYCLING',
+    INDOOR_CYCLING: 'CYCLING',
     INDOOR_BIKE: 'CYCLING',
+    VIRTUAL_RIDE: 'CYCLING',
+    VIRTUAL_CYCLING: 'CYCLING',
+    GRAVEL_CYCLING: 'CYCLING',
+    CYCLOCROSS: 'CYCLING',
+    TRACK_CYCLING: 'CYCLING',
     TRAINER: 'CYCLING',
     MOUNTAIN_BIKING: 'CYCLING',
     MTB: 'CYCLING',
     SWIMMING: 'SWIM',
     SWIM: 'SWIM',
+    POOL_SWIMMING: 'SWIM',
+    LAP_SWIMMING: 'SWIM',
+    OPEN_WATER_SWIMMING: 'SWIM',
     STRETCHING: 'STRETCHING',
     FLEXIBILITY_TRAINING: 'STRETCHING',
     YOGA: 'STRETCHING',
@@ -384,6 +409,20 @@ function extractTrackSwapFitSignals(activity: ActivityType): {
       ? (activity.deviceSummary.heartRateSource as CanonicalHrSourceKind)
       : undefined;
   const deviceName = formatTrackSwapDeviceName(activity.deviceSummary);
+  const manufacturer =
+    typeof activity.deviceSummary?.manufacturer === 'string' &&
+    activity.deviceSummary.manufacturer.trim()
+      ? activity.deviceSummary.manufacturer.trim().slice(0, 80)
+      : undefined;
+  const rawProduct =
+    typeof activity.deviceSummary?.productName === 'string' &&
+    activity.deviceSummary.productName.trim()
+      ? activity.deviceSummary.productName.trim()
+      : activity.deviceSummary?.product !== undefined &&
+          activity.deviceSummary?.product !== null
+        ? String(activity.deviceSummary.product).trim()
+        : '';
+  const product = rawProduct ? rawProduct.slice(0, 80) : undefined;
   const hasPowerMeter =
     typeof activity.deviceSummary?.hasPowerMeter === 'boolean'
       ? activity.deviceSummary.hasPowerMeter
@@ -402,6 +441,8 @@ function extractTrackSwapFitSignals(activity: ActivityType): {
     ...(recoveryHrDropBpm !== undefined ? { recoveryHrDropBpm } : {}),
     ...(hrSourceKind !== undefined ? { hrSourceKind } : {}),
     ...(deviceName !== undefined ? { deviceName } : {}),
+    ...(manufacturer !== undefined ? { manufacturer } : {}),
+    ...(product !== undefined ? { product } : {}),
     ...(hasPowerMeter !== undefined ? { hasPowerMeter } : {}),
   };
 
@@ -557,8 +598,33 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
   const endCoordinate =
     coordinate(activity.endPositionLat, activity.endPositionLong) ??
     recordCoordinate(records, 'last');
+  const environmentClassification = classifyActivityEnvironment({
+    sportType,
+    subSport: subSport ?? null,
+    subSportName:
+      typeof rawSubSport === 'string' || typeof rawSubSport === 'number'
+        ? rawSubSport
+        : null,
+    activityName: activityWithExtensions.activityName ?? null,
+    startLat: startCoordinate?.lat ?? null,
+    startLng: startCoordinate?.lng ?? null,
+    fileName: args.fileName ?? null,
+    metadata: {
+      ...(args.metadata ?? {}),
+      ...(fitContext ? { fitContext } : {}),
+      trackswapSubSport: subSport ?? null,
+      trackswapSubSportRaw: fitSubSportName(rawSubSport) ?? null,
+    },
+  });
   const explicitTimezone = activityWithExtensions.timezone?.trim();
-  const timezone = explicitTimezone || inferTimezone(startCoordinate);
+  // Never infer timezone from synthetic/indoor GPS coordinates, and discard
+  // upstream virtual-world timezones (e.g. Strava Watopia/London VirtualRide).
+  const timezone =
+    environmentClassification.environment === 'VIRTUAL'
+      ? undefined
+      : environmentClassification.isIndoorOrVirtual
+        ? explicitTimezone || undefined
+        : explicitTimezone || inferTimezone(startCoordinate);
   const datasetChecksum = buildCanonicalDatasetChecksum({
     sportType,
     startTime,
@@ -653,6 +719,12 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
         : {}),
       ...(fitContext
         ? { fitContext: fitContext as Record<string, CanonicalJson> }
+        : {}),
+      environment: environmentClassification.environment,
+      ...(environmentClassification.environmentSignals.length > 0
+        ? {
+            environmentSignals: environmentClassification.environmentSignals,
+          }
         : {}),
       trackswapSport: activity.sport ?? null,
       trackswapSubSport: subSport ?? null,

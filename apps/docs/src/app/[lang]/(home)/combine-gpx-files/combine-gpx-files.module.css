@@ -12,9 +12,7 @@
 }
 
 .shell {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 2.4vw, 2rem) 1rem 4rem;
+  composes: toolPageShell from "../../../../components/page-shell.module.css";
 }
 
 .stack {
@@ -32,26 +30,6 @@
   justify-items: center;
   text-align: center;
   gap: 0.5rem;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-size: 0.8rem;
-  color: var(--muted-foreground);
-}
-
-.breadcrumb a {
-  color: var(--muted-foreground);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--foreground);
-  text-decoration: underline;
 }
 
 .titleRow {
@@ -72,9 +50,6 @@
 }
 
 @media (max-width: 640px) {
-  .shell {
-    padding: 0.85rem 0.9rem 3.5rem;
-  }
 
   .stack {
     gap: 1.2rem;
@@ -113,9 +88,6 @@
 }
 
 @media (min-width: 1024px) {
-  .shell {
-    padding-inline: 1.5rem;
-  }
   .workbench {
     grid-template-columns: minmax(0, 1fr) minmax(0, 24.5rem);
     gap: 1.5rem;
@@ -125,7 +97,7 @@
 .panel {
   display: grid;
   gap: 1.1rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--surface);
   min-width: 0;
@@ -147,8 +119,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-block-size: 2.75rem;
   gap: 0.75rem;
-  padding: 1rem 1.25rem;
+  padding: var(--tl-space-three) var(--tl-space-five);
   cursor: pointer;
   list-style: none;
 }
@@ -288,7 +261,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  padding: 0.75rem 0.9rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-compact);
   border: 1px solid color-mix(in srgb, var(--destructive) 40%, var(--border));
   background: color-mix(in srgb, var(--destructive) 10%, var(--card));
@@ -315,7 +288,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.75rem;
-  padding: 0.95rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--card);
@@ -499,7 +472,7 @@
 .routePreviewCard {
   display: grid;
   gap: 0.75rem;
-  padding: 1.1rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   background: var(--card);
 }
@@ -624,7 +597,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  padding: 0.78rem 0.88rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--card);
@@ -666,7 +639,7 @@
 .summaryCard {
   display: grid;
   gap: 0.95rem;
-  padding: 1.25rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-surface);
   border: 0;
   background: var(--card);
@@ -680,7 +653,7 @@
   justify-content: center;
   text-align: center;
   min-height: 6.5rem;
-  padding: 1rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-card);
   background: var(--surface);
 }
@@ -715,7 +688,7 @@
 .metricCell {
   display: grid;
   gap: 0.15rem;
-  padding: 0.65rem 0.75rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--surface);
 }
@@ -784,7 +757,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.85rem;
-  padding: 0.8rem 0.95rem;
+  padding: var(--tl-space-card);
   border-radius: var(--tl-radius-control);
   background: var(--secondary);
   font-size: 0.82rem;
@@ -813,7 +786,7 @@
 .emptyState {
   display: block;
   text-align: center;
-  padding: 1.25rem 1.5rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-card);
   background: var(--card);
   box-shadow: var(--tl-shadow-card);
@@ -875,7 +848,7 @@
   display: grid;
   gap: 0.45rem;
   align-content: start;
-  padding: 1.1rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-card);
   background: var(--surface);
 }
@@ -1011,7 +984,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1rem 1.15rem;
+  padding: var(--tl-space-five);
   border-radius: var(--tl-radius-control);
   border: 0;
   background: var(--secondary);
@@ -1050,5 +1023,19 @@
   .choiceCard,
   .relatedCard {
     transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .panel,
+  .segmentItem,
+  .routePreviewCard,
+  .summaryCard,
+  .summaryEmpty,
+  .emptyState,
+  .infoCard,
+  .relatedCard {
+    padding: var(--tl-space-card);
   }
 }

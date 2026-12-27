@@ -25,7 +25,7 @@ function fixture() {
     sequence: 1,
     createdAt: at,
   };
-  const updateMany = jest.fn(async () => ({ count: 1 }));
+  const updateMany = jest.fn(async (_input: { data: { leaseExpiresAt?: Date } }) => ({ count: 1 }));
   const prisma = {
     aiCoachMessage: {
       findFirst: async () => message,
@@ -131,7 +131,7 @@ describe('Current memory document extraction', () => {
   it('renews the same owned lease after a slow model call before applying output', async () => {
     const f = fixture();
     const order: string[] = [];
-    f.updateMany.mockImplementation(async (input: any) => {
+    f.updateMany.mockImplementation(async (input) => {
       if (input.data.leaseExpiresAt) order.push('lease');
       return { count: 1 };
     });

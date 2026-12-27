@@ -173,6 +173,7 @@ describe('TrackSwap server file boundary', () => {
               laps: [
                 {
                   index: 0,
+              messageIndex: 0,
                   records: [{ index: 0, lapIndex: 0 }],
                   lengths: [],
                 },

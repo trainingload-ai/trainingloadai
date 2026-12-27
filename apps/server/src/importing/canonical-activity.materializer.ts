@@ -7,6 +7,7 @@ import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
 import { ActivityIngestService } from '@/api/activity/activity-ingest.service';
 import { TimezoneInferenceService } from '@/timezone/timezone-inference.service';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import { generateRandomDights } from '@/utils';
 import type { Activity } from '@prisma/client';
 import {
@@ -381,6 +382,34 @@ export class CanonicalActivityMaterializer {
     };
   }
 
+  private classifyPayloadEnvironment(
+    payload: CanonicalActivityPayload,
+    sportDefinitionCode?: string | null,
+  ) {
+    return classifyActivityEnvironment({
+      sportType: payload.summary.sportType
+        ? String(payload.summary.sportType)
+        : null,
+      sportDefinitionCode:
+        sportDefinitionCode ?? payload.summary.subSportType ?? null,
+      subSport: payload.summary.subSport ?? null,
+      activityName: payload.summary.name ?? null,
+      startLat: payload.summary.startLat ?? null,
+      startLng: payload.summary.startLng ?? null,
+      fileName: payload.source.fileName ?? null,
+      metadata: payload.metadata,
+    });
+  }
+
+  private resolvePersistedTimezone(
+    payload: CanonicalActivityPayload,
+    sportDefinitionCode?: string | null,
+  ): string | null {
+    const env = this.classifyPayloadEnvironment(payload, sportDefinitionCode);
+    if (env.environment === 'VIRTUAL') return null;
+    return payload.summary.timezone ?? null;
+  }
+
   private async bindSource(args: {
     activityId: number;
     userId: string;
@@ -391,6 +420,7 @@ export class CanonicalActivityMaterializer {
     provider: ThirdPartyProvider | null;
     isPrimary: boolean;
     quality?: DatasetQuality;
+    sportDefinitionCode?: string | null;
     client?: PrismaTx;
   }) {
     const sourceUpdatedAt = args.payload.summary.endTime
@@ -416,6 +446,21 @@ export class CanonicalActivityMaterializer {
     const sourceCanonicalTitle = normalizeActivityTitle(
       args.payload.summary.name,
     );
+    const environmentClassification = this.classifyPayloadEnvironment(
+      args.payload,
+      args.sportDefinitionCode,
+    );
+    const sourceMetadata = {
+      ...(args.payload.metadata ?? {}),
+      environment: environmentClassification.environment,
+      ...(environmentClassification.environmentSignals.length > 0
+        ? { environmentSignals: environmentClassification.environmentSignals }
+        : {}),
+      materializationVersion: sameVersion ?? 0,
+      checksumAlgorithm: 'sha256',
+      ...(args.quality ? { datasetQuality: args.quality } : {}),
+      ...(sourceCanonicalTitle ? { canonicalTitle: sourceCanonicalTitle } : {}),
+    } as Prisma.InputJsonValue;
     return this.ingest.activitySource(args.client).upsert({
       where: {
         activity_source_identity_unique: {
@@ -438,15 +483,7 @@ export class CanonicalActivityMaterializer {
         sourceChecksum:
           args.payload.source.sourceChecksum ??
           args.payload.identity.datasetChecksum,
-        metadata: {
-          ...(args.payload.metadata ?? {}),
-          materializationVersion: sameVersion ?? 0,
-          checksumAlgorithm: 'sha256',
-          ...(args.quality ? { datasetQuality: args.quality } : {}),
-          ...(sourceCanonicalTitle
-            ? { canonicalTitle: sourceCanonicalTitle }
-            : {}),
-        } as Prisma.InputJsonValue,
+        metadata: sourceMetadata,
         isPrimary: args.isPrimary,
         isActive: true,
         lastImportedAt: new Date(),
@@ -469,15 +506,7 @@ export class CanonicalActivityMaterializer {
         sourceChecksum:
           args.payload.source.sourceChecksum ??
           args.payload.identity.datasetChecksum,
-        metadata: {
-          ...(args.payload.metadata ?? {}),
-          materializationVersion: sameVersion ?? 0,
-          checksumAlgorithm: 'sha256',
-          ...(args.quality ? { datasetQuality: args.quality } : {}),
-          ...(sourceCanonicalTitle
-            ? { canonicalTitle: sourceCanonicalTitle }
-            : {}),
-        } as Prisma.InputJsonValue,
+        metadata: sourceMetadata,
         isPrimary: args.isPrimary,
         isActive: true,
         lastImportedAt: new Date(),
@@ -649,7 +678,7 @@ export class CanonicalActivityMaterializer {
           : null,
       startTime: summary.startTime ? new Date(summary.startTime) : null,
       endTime: summary.endTime ? new Date(summary.endTime) : null,
-      timezone: summary.timezone ?? null,
+      timezone: this.resolvePersistedTimezone(payload, sportDefinitionCode),
       startLat: summary.startLat ?? null,
       startLng: summary.startLng ?? null,
       endLat: summary.endLat ?? null,
@@ -1935,7 +1964,11 @@ export class CanonicalActivityMaterializer {
             endTime: args.payload.summary.endTime
               ? new Date(args.payload.summary.endTime)
               : undefined,
-            timezone: args.payload.summary.timezone ?? undefined,
+            timezone:
+              this.resolvePersistedTimezone(
+                args.payload,
+                sportDefinitionCode,
+              ) ?? undefined,
             startLat: args.payload.summary.startLat ?? undefined,
             startLng: args.payload.summary.startLng ?? undefined,
             endLat: args.payload.summary.endLat ?? undefined,
@@ -2076,8 +2109,13 @@ export class CanonicalActivityMaterializer {
       throw error;
     }
 
+    const resolvedEnvironment = this.classifyPayloadEnvironment(
+      args.payload,
+      sportDefinitionCode,
+    );
     let resolvedActivity = activity;
     if (
+      !resolvedEnvironment.isIndoorOrVirtual &&
       !activity.timezone &&
       activity.startLat != null &&
       activity.startLng != null
@@ -2096,10 +2134,17 @@ export class CanonicalActivityMaterializer {
       }
     }
 
-    await this.timezoneInitializer.initializeFromCoordinateActivity(
-      args.userId,
-      resolvedActivity,
-    );
+    if (!resolvedEnvironment.isIndoorOrVirtual) {
+      await this.timezoneInitializer.initializeFromCoordinateActivity(
+        args.userId,
+        {
+          ...resolvedActivity,
+          sportDefinitionCode,
+          metadata: args.payload.metadata,
+          fileName: args.payload.source.fileName,
+        },
+      );
+    }
 
     if (this.strengthFusion && !args.itemLockToken) {
       await this.strengthFusion.tryFuseForWatchActivity({

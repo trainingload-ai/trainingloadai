@@ -207,7 +207,7 @@ describe("SelfHostAiSettings", () => {
 
     await waitFor(() => expect(onConfigured).toHaveBeenCalledTimes(1));
     expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.fetchConsent).toHaveBeenCalledTimes(1);
+    expect(mocks.fetchConsent).not.toHaveBeenCalled();
   });
 
   it("renders the configuration editor inline on the account surface", () => {

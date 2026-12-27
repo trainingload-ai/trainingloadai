@@ -8,7 +8,6 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
 import { ActivityModule } from './api/activity/activity.module';
-import { LoggerMiddleware } from './middleware/logger.middleware';
 import { RegionMiddleware } from './middleware/region.middleware';
 import { getAuthConfig } from './auth';
 import { UsersModule } from './api/user/user.module';
@@ -203,10 +202,6 @@ const envFilePath = [
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(RegionMiddleware)
-      .forRoutes('*')
-      .apply(LoggerMiddleware)
-      .forRoutes('*');
+    consumer.apply(RegionMiddleware).forRoutes('*');
   }
 }

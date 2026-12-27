@@ -13,7 +13,11 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { formatPmcValue, type PmcProjection } from "@/lib/pmc-ewma";
 import styles from "./training-load-calculator.module.css";
 
-const COLORS = { ctl: "#76efa3", atl: "#f5cf58", tsb: "#ff766a" };
+const COLORS = {
+  ctl: "var(--chart-fitness)",
+  atl: "var(--chart-fatigue)",
+  tsb: "var(--chart-danger)",
+};
 
 export function LoadTrendChart({ projection }: { projection: PmcProjection }) {
   const t = useTranslations("trainingLoadCalculator.page.chart");
@@ -54,7 +58,7 @@ export function LoadTrendChart({ projection }: { projection: PmcProjection }) {
         >
           <CartesianGrid
             vertical={false}
-            stroke="#294037"
+            stroke="var(--divider)"
             strokeDasharray="3 5"
           />
           <XAxis
@@ -69,7 +73,7 @@ export function LoadTrendChart({ projection }: { projection: PmcProjection }) {
             tickMargin={8}
           />
           <YAxis tickLine={false} axisLine={false} width={48} tickCount={5} />
-          <ReferenceLine y={0} stroke="#75867c" strokeDasharray="4 4" />
+          <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
           <ChartTooltip
             content={({ active, payload, label }) => {
               if (!active || !payload?.length) return null;

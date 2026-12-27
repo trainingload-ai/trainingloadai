@@ -275,6 +275,7 @@
     "calendar_plan_changed": "Le calendrier publié a changé après la vérification de ce brouillon. Abandonnez-le ou demandez au coach de le réajuster.",
     "calendar_course_changed": "Une séance du calendrier a changé. Actualisez le calendrier avant de modifier.",
     "calendar_draft_operation_in_progress": "Une autre opération de calendrier est encore en cours. Attendez sa fin et réessayez.",
+    "calendar_concurrent_conflict": "Votre calendrier a été mis à jour en arrière-plan. Veuillez réessayer de confirmer dans un instant.",
     "ai_operation_access_required": "L’IA n’est pas disponible. Vérifiez la configuration de l’instance ou l’accès de votre compte.",
     "ai_operation_in_progress": "Une autre action IA est déjà en cours. Attendez sa fin puis réessayez.",
     "ai_operation_completion_pending": "L’opération IA précédente est encore en cours de finalisation. Réessayez dans un instant.",

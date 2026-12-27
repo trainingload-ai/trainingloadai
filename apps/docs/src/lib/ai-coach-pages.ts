@@ -119,7 +119,6 @@ export type AiCoachPage = {
 export type AiCoachPageLabels = {
   home: string;
   aiCoach: string;
-  breadcrumbAria: string;
   athleteLabel: string;
   coachLabel: string;
   previewPrefix: string;

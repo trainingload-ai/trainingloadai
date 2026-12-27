@@ -275,6 +275,7 @@
     "calendar_plan_changed": "초안 검토 이후 게시된 일정이 변경되었습니다. 초안을 폐기하거나 최신 일정 기준으로 다시 조정하세요.",
     "calendar_course_changed": "일정의 워크아웃이 변경되었습니다. 캘린더를 새로고침한 후 다시 시도하세요.",
     "calendar_draft_operation_in_progress": "다른 캘린더 작업이 아직 진행 중입니다. 완료된 후 다시 시도하세요.",
+    "calendar_concurrent_conflict": "캘린더가 백그라운드에서 업데이트되었습니다. 잠시 후 다시 확정을 시도하세요.",
     "ai_operation_access_required": "AI를 사용할 수 없습니다. 인스턴스 설정 또는 계정 권한을 확인하세요.",
     "ai_operation_in_progress": "다른 AI 작업이 진행 중입니다. 완료된 후 다시 시도해 주세요.",
     "ai_operation_completion_pending": "이전 AI 작업이 아직 마무리 중입니다. 잠시 후 다시 시도해 주세요.",

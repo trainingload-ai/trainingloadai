@@ -7,6 +7,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
 import { track } from "@/lib/analytics";
+import {
+  isAiDataConsentRequired,
+  type RuntimeCapabilitySnapshot,
+} from "@/api/runtime-capabilities-shared";
 import { subscribeToAiDataConsentRequired } from "@/lib/ai-data-consent-events";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -28,6 +32,9 @@ export type AiDataConsentStatus = {
     | "openrouter"
     | "aliyun"
     | "deepseek"
+    | "gemini"
+    | "xai"
+    | "ollama"
     | "custom-openai-compatible"
     | null;
   recipient: string;
@@ -94,6 +101,15 @@ export function useAiDataConsent(options?: {
   useEffect(
     () =>
       subscribeToAiDataConsentRequired(() => {
+        if (
+          !isAiDataConsentRequired(
+            queryClient.getQueryData<RuntimeCapabilitySnapshot>([
+              "runtime-capabilities",
+            ]),
+          )
+        ) {
+          return;
+        }
         queryClient.setQueryData<AiDataConsentStatus>(
           queryKeys.ai.dataConsent(),
           (current) =>

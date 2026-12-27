@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type messages from "../../../../../../../packages/messages/docs/en.json";
 import { CalculatorPromo } from "@/components/calculators/app-promo";
 import { JsonLd } from "@/components/JsonLd";
-import { ToolIntroToggle } from "@/components/ToolIntroToggle";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
 import { TrackedLink } from "@/components/TrackedLink";
 import {
@@ -181,36 +180,22 @@ export default async function CombineGpxFilesPage({
   return (
     <div className={styles.page} lang="en">
       <JsonLd data={structuredData} />
+      <TopographicPageHero
+        badge={t("page.tools")}
+        title={t("page.title")}
+        subtitle={t("page.subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      >
+        <div className="mt-3 flex justify-center">
+          <span className={styles.privacyPill}>
+            <ShieldCheck aria-hidden="true" className="size-3.5" />
+            {t("page.privacyBadge")}
+          </span>
+        </div>
+      </TopographicPageHero>
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <header className={styles.header}>
-            <nav
-              aria-label={t("page.breadcrumbAria")}
-              className={styles.breadcrumb}
-            >
-              <Link href="/">{t("page.home")}</Link>
-              <span aria-hidden="true">/</span>
-              <Link href="/tools">{t("page.tools")}</Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{t("page.title")}</span>
-            </nav>
-
-            <h1 className={styles.heroTitle}>{t("page.title")}</h1>
-
-            <ToolIntroToggle
-              align="center"
-              className={styles.heroSubtitle}
-              expandLabel={tIntro("expand")}
-              collapseLabel={tIntro("collapse")}
-            >
-              {t("page.subtitle")}
-            </ToolIntroToggle>
-
-            <span className={styles.privacyPill}>
-              <ShieldCheck aria-hidden="true" className="size-3.5" />
-              {t("page.privacyBadge")}
-            </span>
-          </header>
 
           <CombineGpxFilesClient />
 

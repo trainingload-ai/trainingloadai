@@ -1,8 +1,8 @@
 import { ScrollableRegion } from "@/components/ScrollableRegion";
 import { i18n } from "@/lib/i18n";
 import { ToolFaqList, ToolFaqItem } from "@/components/ToolPageLayout";
+import { TopographicPageHero } from "@/components/TopographicPageHero";
 import type { Metadata } from "next";
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { optimizeSeoText } from "@/lib/seo-metadata";
@@ -230,6 +230,10 @@ export default async function FtpCalculatorPage({
     locale: lang,
     namespace: "estimateCp.page",
   });
+  const tIntro = await getTranslations({
+    locale: lang,
+    namespace: "toolIntro",
+  });
   const tCommon = await getTranslations({
     locale: lang,
     namespace: "commonLinks",
@@ -257,9 +261,6 @@ export default async function FtpCalculatorPage({
   const curveDetails = readProtocolDetails(
     tPage.raw("sections.protocols.groups.curve.details"),
   ).filter((detail) => detail.id !== "ten_km");
-  const phoneLocale = ["en", "zh", "zh-hant", "ja"].includes(lang)
-    ? lang
-    : "en";
   const bandRows = readBandRows(tPage.raw("sections.levels.rows"));
   const eftpParagraphs = readProof(tPage.raw("sections.eftp.paragraphs"));
   const pageLinks = readPageLinks(tPage.raw("links"));
@@ -354,86 +355,39 @@ export default async function FtpCalculatorPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <TopographicPageHero
+        badge={ui.badge}
+        title={tPage("title")}
+        subtitle={tPage("subtitle")}
+        expandLabel={tIntro("expand")}
+        collapseLabel={tIntro("collapse")}
+      />
       <div className={styles.shell}>
         <div className={styles.stack}>
-          <FtpCalculatorClient
-            hero={
-              <div>
-                <p className={styles.kicker}>{ui.badge}</p>
-                <h1 className={styles.heroTitle}>{tPage("title")}</h1>
-                <p className={styles.heroSubtitle}>{tPage("subtitle")}</p>
-                <ul className={styles.proofList}>
-                  {readProof(tPage.raw("proof")).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <div className={styles.heroProduct}>
-                  <div className={styles.heroDevices}>
-                    <div className={styles.heroPhone}>
-                      <Image
-                        src={`/ftp-calculator/recording-${phoneLocale}.png`}
-                        alt={tPage("heroProduct.phoneAlt")}
-                        width={786}
-                        height={1704}
-                        sizes="172px"
-                        loading="eager"
-                        fetchPriority="high"
-                        decoding="async"
-                      />
-                    </div>
-                  </div>
-                  <div className={styles.heroProductCopy}>
-                    <p className={styles.kicker}>Trainingload.ai</p>
-                    <p className={styles.heroProductTitle}>
-                      {tPage("heroProduct.title")}
-                    </p>
-                    <p>{tPage("heroProduct.body")}</p>
-                    <ul>
-                      {readProof(tPage.raw("heroProduct.benefits")).map(
-                        (item) => (
-                          <li key={item}>{item}</li>
-                        ),
-                      )}
-                    </ul>
-                    <TrackedLink
-                      href={`${prefix}/ai-coach`}
-                      eventName="related_tool_clicked"
-                      eventProperties={{
-                        href: `${prefix}/ai-coach`,
-                        location: "ftp_calculator_hero",
-                      }}
-                      className={styles.heroProductLink}
-                    >
-                      {tPage("heroProduct.cta")}{" "}
-                      <span aria-hidden="true">→</span>
-                    </TrackedLink>
-                  </div>
-                </div>
-                <nav aria-label="On this page" className={styles.jumpList}>
-                  {(
-                    [
-                      ["#calculator", ui.jump.calculator],
-                      ["#result", ui.jump.result],
-                      [
-                        "#what-is-ftp",
-                        definitionFaq?.question ?? ui.jump.protocols,
-                      ],
-                      ["#protocols", ui.jump.protocols],
-                      ["#what-is-eftp", ui.jump.eftp],
-                      ["#levels", ui.jump.levels],
-                      ["#categories", ui.jump.categories],
-                      ["#using-ftp", zonesFaq?.question ?? ui.jump.levels],
-                      ["#faq", ui.jump.faq],
-                    ] as const
-                  ).map(([href, label]) => (
-                    <a key={href} href={href} className={styles.jumpItem}>
-                      {label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            }
-          />
+          <FtpCalculatorClient />
+
+          <nav aria-label="On this page" className={styles.jumpList}>
+            {(
+              [
+                ["#calculator", ui.jump.calculator],
+                ["#result", ui.jump.result],
+                [
+                  "#what-is-ftp",
+                  definitionFaq?.question ?? ui.jump.protocols,
+                ],
+                ["#protocols", ui.jump.protocols],
+                ["#what-is-eftp", ui.jump.eftp],
+                ["#levels", ui.jump.levels],
+                ["#categories", ui.jump.categories],
+                ["#using-ftp", zonesFaq?.question ?? ui.jump.levels],
+                ["#faq", ui.jump.faq],
+              ] as const
+            ).map(([href, label]) => (
+              <a key={href} href={href} className={styles.jumpItem}>
+                {label}
+              </a>
+            ))}
+          </nav>
 
           {definitionFaq ? (
             <Section id="what-is-ftp" title={definitionFaq.question}>

@@ -15,6 +15,7 @@ import {
   ThirdPartyProvider,
 } from '@prisma/client';
 import { createHash } from 'crypto';
+import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock';
 import { CompetitionRepository } from './persistence/competition.repository';
 import type { CompetitionDb } from './persistence/competition-db';
 import { SportCatalogService } from '@/sports/sport-catalog.service';
@@ -146,6 +147,7 @@ export class CompetitionEventService {
 
     try {
       const created = await this.competitions.runTransaction(async (tx) => {
+        await acquireHashtextAdvisoryXactLock(tx, userId);
         const event = await this.competitions.createEvent(
           {
             data: {
@@ -368,6 +370,7 @@ export class CompetitionEventService {
     if (!existing) {
       try {
         const created = await this.competitions.runTransaction(async (tx) => {
+          await acquireHashtextAdvisoryXactLock(tx, args.userId);
           const event = await this.competitions.createEvent(
             {
               data: {
@@ -421,6 +424,7 @@ export class CompetitionEventService {
 
     if (existing.deletedAt != null) {
       const restored = await this.competitions.runTransaction(async (tx) => {
+        await acquireHashtextAdvisoryXactLock(tx, args.userId);
         const updated = await this.competitions.updateEvents(
           {
             where: {
@@ -627,6 +631,7 @@ export class CompetitionEventService {
     tx?: CompetitionDb;
   }) {
     return this.competitions.runTransaction(async (tx) => {
+      await acquireHashtextAdvisoryXactLock(tx, args.userId);
       const updated = await this.competitions.updateEvents(
         {
           where: {

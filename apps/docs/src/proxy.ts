@@ -145,7 +145,6 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         preferredLocale &&
         preferredLocale !== DEFAULT_LOCALE &&
         isLocaleAllowedForPath(preferredLocale, pathname) &&
-        pathname !== "/fit-to-csv" &&
         pathname !== "/combine-fit-files" &&
         pathname !== "/combine-gpx-files" &&
         pathname !== "/fit-file-repair" &&
@@ -154,6 +153,9 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/rowing-calorie-calculator" &&
         pathname !== "/hiking-calorie-calculator" &&
         pathname !== "/track-split-calculator" &&
+        pathname !== "/carb-loading-calculator" &&
+        pathname !== "/race-weight-calculator" &&
+        pathname !== "/sweat-rate-calculator" &&
         pathname !== "/swimming-calorie-calculator" &&
         pathname !== "/altitude-pace-calculator" &&
         pathname !== "/grade-adjusted-pace-calculator" &&
@@ -167,11 +169,8 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
         pathname !== "/running-times/3k" &&
         pathname !== "/running-times/2-mile" &&
         pathname !== "/running-times/3-mile" &&
-        pathname !== "/running-times/5k" &&
         pathname !== "/running-times/5-mile" &&
-        pathname !== "/running-times/10k" &&
         pathname !== "/running-times/10-mile" &&
-        pathname !== "/running-times/half-marathon" &&
         pathname !== "/docs/guide/garmin-connect-alternative-for-training-load" &&
         pathname !== "/docs/guide/strava-alternative-for-training-load" &&
         pathname !== "/docs/guide/chatgpt-and-claude-alternative-for-training-load" &&

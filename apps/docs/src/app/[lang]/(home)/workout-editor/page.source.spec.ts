@@ -20,8 +20,7 @@ describe("workout editor page source", () => {
     expect(page.indexOf('tPage("title")')).toBeLessThan(
       page.indexOf("<WorkoutEditorClient"),
     );
-    expect(page).toContain("<ProductPreview");
-    expect(page).toContain('variant="plan"');
+    expect(page).not.toContain("<ProductPreview");
     expect(page).toContain("readWorkoutShare");
     expect(page).toContain("/docs/planning/manual-workout-editor");
     expect(page).toContain("styles.relatedMore");
