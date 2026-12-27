@@ -125,11 +125,23 @@ describe("PostHog client loader", () => {
       $set: {
         email: "user@example.com",
         note: "Bearer leak",
+        $browser: "Chrome",
+        $os: "Mac OS X",
+      },
+      $set_once: {
+        $initial_referrer: "https://search.example/private?q=secret",
+        $initial_referring_domain: "search.example",
+        $initial_utm_campaign: "spring_2026",
+        plan: "pro",
       },
       properties: {
         token: "phc_docs_test",
         distinct_id: "bb1f00e1-308d-42f0-a365-83b45bb0434c",
         access_token: "drop-me",
+        $lib: "web",
+        $browser: "Chrome",
+        $os: "Mac OS X",
+        $device_type: "Desktop",
         $current_url:
           "https://www.trainingload.ai/en/tools?utm_source=google&utm_campaign=launch&ref=blog&gclid=g1&token=secret&code=abc&email=a@b.com&callbackURL=https://evil.test#top",
         $initial_referrer:
@@ -168,10 +180,31 @@ describe("PostHog client loader", () => {
       ref: "blog",
       has_gclid: true,
     });
-    expect(sanitized.properties.$current_url).toBeUndefined();
+    expect(sanitized.properties.$host).toBe("www.trainingload.ai");
+    expect(sanitized.properties.$pathname).toBe("/en/tools");
+    expect(sanitized.properties.$current_url).toBe(
+      "https://www.trainingload.ai/en/tools?utm_source=google&utm_campaign=launch&ref=blog&gclid=g1",
+    );
+    expect(sanitized.properties.$referrer).toBe("$direct");
+    expect(sanitized.properties.$referring_domain).toBe("$direct");
+    expect(sanitized.properties.$lib).toBe("web");
+    expect(sanitized.properties.$browser).toBe("Chrome");
+    expect(sanitized.properties.$os).toBe("Mac OS X");
+    expect(sanitized.properties.$device_type).toBe("Desktop");
     expect(sanitized.properties.$initial_referrer).toBeUndefined();
     expect(sanitized.properties.access_token).toBeUndefined();
-    expect(sanitized.$set).toBeUndefined();
+    expect(sanitized.$set).toEqual({
+      $browser: "Chrome",
+      $os: "Mac OS X",
+    });
+    expect(sanitized.$set_once).toEqual({
+      $initial_referring_domain: "search.example",
+      $initial_utm_campaign: "spring_2026",
+    });
+    expect(sanitized.properties.$exception_list[0].value).toContain(
+      "Rejected sk-[REDACTED] by [REDACTED_EMAIL]",
+    );
+    expect(sanitized.properties.$exception_list[0].stacktrace).toBeUndefined();
   });
 
   it("does not load PostHog when the production token is absent", async () => {
@@ -317,7 +350,7 @@ describe("PostHog client loader", () => {
 
     expect(sanitized.properties.message).toBeUndefined();
     expect(sanitized.properties.$exception_list).toEqual([
-      { type: "Error", value: "Error" },
+      { type: "Error", value: "bad [REDACTED_JWT]" },
     ]);
   });
 });

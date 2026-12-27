@@ -97,10 +97,17 @@ try {
       const body = JSON.parse(data.toString());
       assert.doesNotMatch(
         JSON.stringify(body),
-        /CANARY|\$snapshot|\$current_url|\$referrer|\$set|\$pathname/,
+        /CANARY|\$snapshot|secret=/,
       );
       for (const item of [body.batch ?? body].flat()) {
         assert.equal(item.properties.token, token);
+        assert.equal(item.properties.$host, "www.trainingload.ai");
+        assert.match(item.properties.$pathname, /^\/en\//);
+        assert.match(
+          item.properties.$current_url,
+          /^https:\/\/www\.trainingload\.ai\/en\//,
+        );
+        assert.equal(item.properties.$lib, "web");
         events.push(item);
       }
       return route.fulfill({ json: { status: 1 } });

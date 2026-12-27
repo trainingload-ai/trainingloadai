@@ -3,6 +3,7 @@ import {
   browserConsent,
   isLocalAnalyticsHostname,
   redactAnalyticsText,
+  safeBrowserPersonProperties,
   safeBrowserProperties,
 } from "@shared/product-analytics";
 import {
@@ -236,11 +237,33 @@ function loadPostHogClient(): Promise<PostHog | null> {
             ].some((key) => Object.hasOwn(raw, key) && !properties[key])
           )
             return null;
+          const set = safeBrowserPersonProperties(
+            {
+              ...(raw.$set && typeof raw.$set === "object" ? raw.$set : {}),
+              ...(event.$set && typeof event.$set === "object"
+                ? event.$set
+                : {}),
+            },
+            "set",
+          );
+          const setOnce = safeBrowserPersonProperties(
+            {
+              ...(raw.$set_once && typeof raw.$set_once === "object"
+                ? raw.$set_once
+                : {}),
+              ...(event.$set_once && typeof event.$set_once === "object"
+                ? event.$set_once
+                : {}),
+            },
+            "set_once",
+          );
           return boundary.stamp(posthog, {
             event: event.event,
             uuid: event.uuid,
             timestamp: event.timestamp,
             properties,
+            ...(set ? { $set: set } : {}),
+            ...(setOnce ? { $set_once: setOnce } : {}),
           });
         },
       });
