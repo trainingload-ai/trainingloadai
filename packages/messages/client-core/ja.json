@@ -2208,6 +2208,7 @@
     "activityFeed": "アクティビティフィード",
     "source": "ソース",
     "sourceUpload": "手動アップロード",
+    "sourceManual": "手動記録",
     "coachReview": "コーチレビュー",
     "bestIntervals": {
       "title": "このアクティビティのベスト記録",
@@ -5686,7 +5687,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記録",
+      "upload": "手動アップロード"
     },
     "common": {
       "unknownTime": "時刻不明",
@@ -6023,7 +6025,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記録",
+      "upload": "手動アップロード"
     },
     "common": {
       "unknownTime": "時刻不明",

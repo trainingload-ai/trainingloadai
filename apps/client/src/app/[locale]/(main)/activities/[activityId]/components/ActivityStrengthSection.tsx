@@ -5,10 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CheckmarkCircle02Icon,
   DashedLineCircleIcon,
-  Dumbbell01Icon,
   Loading03Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { fetchActivityStrength } from "@/api/activity";
@@ -241,7 +241,7 @@ export function ActivityStrengthSection({
       {!embedded ? <CardHeader className="flex-row items-center justify-between p-4 pb-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-subheading">
-            <HugeIcon icon={Dumbbell01Icon} className="h-4 w-4" />
+            <HugeIcon icon={STRENGTH_SPORT_ICON} className="h-4 w-4 text-warning/80" />
             {t("title")}
           </CardTitle>
           <p className="mt-1 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">

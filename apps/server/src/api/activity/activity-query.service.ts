@@ -287,7 +287,12 @@ const ACTIVITY_FOR_AI_INCLUDE = {
       { lastImportedAt: 'desc' as const },
     ],
     take: 2,
-    select: { isPrimary: true, metadata: true },
+    select: {
+      isPrimary: true,
+      sourceKind: true,
+      provider: true,
+      metadata: true,
+    },
   },
 } satisfies Prisma.ActivityInclude;
 
@@ -501,6 +506,14 @@ export class ActivityQueryService {
             activitySources: {
               some: {
                 sourceKind: $Enums.ImportSourceKind.FILE,
+                isActive: true,
+              },
+            },
+          },
+          {
+            thirdPartyProvider: null,
+            activitySources: {
+              none: {
                 isActive: true,
               },
             },

@@ -2209,6 +2209,7 @@
     "activityFeed": "Feed attività",
     "source": "Origine",
     "sourceUpload": "Caricamento manuale",
+    "sourceManual": "Manuale",
     "coachReview": "Analisi dell'allenatore",
     "bestIntervals": {
       "title": "Migliori prestazioni dell’attività",
@@ -5703,7 +5704,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manuale"
+      "manual": "Manuale",
+      "upload": "Caricamento manuale"
     },
     "common": {
       "unknownTime": "Ora sconosciuta",
@@ -6063,7 +6065,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manuale"
+      "manual": "Manuale",
+      "upload": "Caricamento manuale"
     },
     "common": {
       "unknownTime": "Ora sconosciuta",

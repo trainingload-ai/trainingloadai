@@ -14,6 +14,9 @@ vi.mock("next-intl", () => ({
     if (namespace === "ActivityDetail" && key === "sourceUpload") {
       return "手动上传";
     }
+    if (namespace === "ActivityDetail" && key === "sourceManual") {
+      return "手动记录";
+    }
     if (namespace === "ActivityDetail" && key === "untitledActivity") {
       return "未命名活动";
     }
@@ -235,5 +238,43 @@ describe("ActivityHeader sport type chip", () => {
 
     expect(container.querySelector('[data-provider-logo="garmin"]')).not.toBeNull();
     expect(container.querySelector('[data-provider-logo="lyfta"]')).not.toBeNull();
+  });
+
+  it("renders manual log icon and sourceManual label (not upload) for manually logged strength workouts", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          activityName: "夜间力量训练",
+          sportType: "STRENGTH",
+          subSportType: "STRENGTH_TRAINING",
+          thirdPartyProvider: undefined,
+          recordingSource: null,
+          activitySources: [],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("手动记录")).toBeVisible();
+    expect(screen.queryByText("手动上传")).not.toBeInTheDocument();
+    expect(container.querySelector('[data-activity-source-icon="manual"]')).not.toBeNull();
+    expect(container.querySelector('[data-activity-source-icon="upload"]')).toBeNull();
+    expect(container.querySelector('[data-sport-visual="strength"]')).not.toBeNull();
+  });
+
+  it("renders upload icon and sourceUpload label for real file uploads", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          thirdPartyProvider: "upload",
+          activitySources: [{ isPrimary: true, sourceKind: "FILE", provider: "upload" }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("手动上传")).toBeVisible();
+    expect(container.querySelector('[data-activity-source-icon="upload"]')).not.toBeNull();
+    expect(container.querySelector('[data-activity-source-icon="manual"]')).toBeNull();
   });
 });

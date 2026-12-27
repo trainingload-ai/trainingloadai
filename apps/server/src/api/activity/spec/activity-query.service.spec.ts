@@ -466,7 +466,15 @@ describe('ActivityQueryService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           OR: expect.arrayContaining([
-            expect.objectContaining({ activitySources: expect.any(Object) }),
+            expect.objectContaining({
+              activitySources: expect.objectContaining({
+                some: expect.objectContaining({ sourceKind: 'FILE' }),
+              }),
+            }),
+            expect.objectContaining({
+              thirdPartyProvider: null,
+              activitySources: { none: { isActive: true } },
+            }),
           ]),
         }),
       ]),

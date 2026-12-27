@@ -2438,6 +2438,7 @@
     "activityFeed": "活动流",
     "source": "来源",
     "sourceUpload": "手动上传",
+    "sourceManual": "手动记录",
     "coachReview": "教练复盘",
     "bestIntervals": {
       "title": "本次最佳表现",
@@ -6098,7 +6099,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手动"
+      "manual": "手动记录",
+      "upload": "手动上传"
     },
     "mirror": {
       "untitled": "等待来源同步的活动",
@@ -6458,7 +6460,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手动"
+      "manual": "手动记录",
+      "upload": "手动上传"
     },
     "common": {
       "unknownTime": "未知时间",

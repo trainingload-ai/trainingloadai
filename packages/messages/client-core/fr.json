@@ -2209,6 +2209,7 @@
     "activityFeed": "Flux d'activité",
     "source": "Source",
     "sourceUpload": "Import manuel",
+    "sourceManual": "Manuel",
     "coachReview": "Bilan du coach",
     "bestIntervals": {
       "title": "Meilleurs efforts de cette activité",
@@ -5703,7 +5704,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manuel"
+      "manual": "Manuel",
+      "upload": "Import manuel"
     },
     "common": {
       "unknownTime": "Heure inconnue",
@@ -6063,7 +6065,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manuel"
+      "manual": "Manuel",
+      "upload": "Import manuel"
     },
     "common": {
       "unknownTime": "Heure inconnue",

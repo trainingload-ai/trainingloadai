@@ -2301,6 +2301,7 @@
     "activityFeed": "活動流",
     "source": "來源",
     "sourceUpload": "手動上載",
+    "sourceManual": "手動記錄",
     "coachReview": "教練復盤",
     "bestIntervals": {
       "title": "本次最佳表現",
@@ -5780,7 +5781,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記錄",
+      "upload": "手動上載"
     },
     "mirror": {
       "untitled": "等待來源同步的活動",
@@ -6117,7 +6119,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記錄",
+      "upload": "手動上載"
     },
     "common": {
       "unknownTime": "未知時間",

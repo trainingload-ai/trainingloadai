@@ -12,23 +12,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Activity01Icon,
-  Bicycle01Icon,
   CalendarClockIcon,
   Database01Icon,
-  Dumbbell01Icon,
-  HelpCircleIcon,
   Loading03Icon,
-  MountainIcon,
-  Orbit01Icon,
   PencilEdit02Icon,
-  RunningShoesIcon,
-  ShipWheelIcon,
-  StretchHorizontalIcon,
-  SwimmingIcon,
-  WorkoutStretchingIcon,
+  PenLineIcon,
+  Upload01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { ActivitySportIcon } from "@/components/icons/sport-icon";
 import { Activity, SportType, setActivitiesSportType } from "@/api/activities";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -65,7 +57,6 @@ import { getActivityDetailPolicy } from "@/lib/activity-detail-policy";
 import { getLocalizedActivityTitle } from "@/lib/activity-title";
 import { resolveLinkedActivityTitleDisplay } from "@shared/activity-title";
 import { ActivityTitleInlineEditor, useTitleEditTrigger } from "@/components/activities/ActivityTitleInlineEditor";
-import { getActivitySportVisual } from "@shared/activity-visual";
 import { cn } from "@/lib/utils";
 import { usePublicDemo } from "@/public-demo/public-demo-provider";
 
@@ -86,43 +77,29 @@ function ActivitySportTypeIcon({
   sportDefinitionCode?: string | null;
   className?: string;
 }) {
-  const visual = getActivitySportVisual(sportType, sportDefinitionCode);
-  const iconClassName = cn("h-3.5 w-3.5 text-muted-foreground", className);
-
-  switch (visual) {
-    case "cycling":
-      return <HugeIcon icon={Bicycle01Icon} aria-hidden className={iconClassName} />;
-    case "swim":
-      return <HugeIcon icon={SwimmingIcon} aria-hidden className={iconClassName} />;
-    case "hiking":
-      return <HugeIcon icon={MountainIcon} aria-hidden className={iconClassName} />;
-    case "strength":
-      return <HugeIcon icon={Dumbbell01Icon} aria-hidden className={iconClassName} />;
-    case "stretching":
-      return <HugeIcon icon={StretchHorizontalIcon} aria-hidden className={iconClassName} />;
-    case "hiit":
-    case "other":
-      return <HugeIcon icon={Activity01Icon} aria-hidden className={iconClassName} />;
-    case "yoga":
-      return <HugeIcon icon={WorkoutStretchingIcon} aria-hidden className={iconClassName} />;
-    case "rowing":
-      return <HugeIcon icon={ShipWheelIcon} aria-hidden className={iconClassName} />;
-    case "elliptical":
-      return <HugeIcon icon={Orbit01Icon} aria-hidden className={iconClassName} />;
-    case "unknown":
-      return <HugeIcon icon={HelpCircleIcon} aria-hidden className={iconClassName} />;
-    default:
-      return <HugeIcon icon={RunningShoesIcon} aria-hidden className={iconClassName} />;
-  }
+  return (
+    <ActivitySportIcon
+      sportType={sportType}
+      subSportType={sportDefinitionCode}
+      className={cn("h-3.5 w-3.5 text-muted-foreground", className)}
+    />
+  );
 }
 
-function formatThirdPartyProvider(provider: string, uploadLabel: string) {
+function formatThirdPartyProvider(
+  provider: string,
+  uploadLabel: string,
+  manualLabel: string,
+) {
   const normalized = provider
     .trim()
     .toLowerCase()
     .replace(/[\s.-]+/g, "_");
-  if (normalized === "upload" || normalized === "manual") {
+  if (normalized === "upload") {
     return uploadLabel;
+  }
+  if (normalized === "manual") {
+    return manualLabel;
   }
   return getThirdPartyProviderName(normalized) ?? provider;
 }
@@ -251,14 +228,34 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
   const isNativeRecording =
     activity.recordingSource === "mobile_app" ||
     activity.recordingSource === "watch_app";
+  const normalizedProvider = activity.thirdPartyProvider
+    ? activity.thirdPartyProvider
+        .trim()
+        .toLowerCase()
+        .replace(/[\s.-]+/g, "_")
+    : null;
+  const hasFileSource =
+    Array.isArray(activity.activitySources) &&
+    activity.activitySources.some(
+      (item) => String(item?.sourceKind ?? "").toUpperCase() === "FILE",
+    );
+  const isFileUpload =
+    !isNativeRecording && (normalizedProvider === "upload" || hasFileSource);
+  const isManualLog =
+    !isNativeRecording &&
+    !isFileUpload &&
+    (normalizedProvider === "manual" || !normalizedProvider);
   const source = isNativeRecording
     ? activity.deviceName?.trim() || "Trainingload.ai"
-    : activity.thirdPartyProvider
-      ? formatThirdPartyProvider(
-          activity.thirdPartyProvider,
-          tDetail("sourceUpload"),
-        )
-      : "Trainingload.ai";
+    : isFileUpload
+      ? tDetail("sourceUpload")
+      : isManualLog
+        ? tDetail("sourceManual")
+        : formatThirdPartyProvider(
+            activity.thirdPartyProvider!,
+            tDetail("sourceUpload"),
+            tDetail("sourceManual"),
+          );
   const localizedActivityTitle = getLocalizedActivityTitle(
     activity,
     tActivityTitle,
@@ -409,6 +406,20 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
                 <ThirdPartyProviderLogo
                   provider={activity.thirdPartyProvider!}
                   size="sm"
+                />
+              ) : isManualLog ? (
+                <HugeIcon
+                  icon={PenLineIcon}
+                  data-activity-source-icon="manual"
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden
+                />
+              ) : isFileUpload ? (
+                <HugeIcon
+                  icon={Upload01Icon}
+                  data-activity-source-icon="upload"
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden
                 />
               ) : (
                 <HugeIcon icon={Database01Icon} className="h-3.5 w-3.5 shrink-0" aria-hidden />

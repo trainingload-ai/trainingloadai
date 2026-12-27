@@ -472,12 +472,29 @@ export function MobileActivityDetailSheetContent({
   }
   const sportLabel = getSportDisplayName(sportCatalog, activity, tSports);
   const provider = activity.thirdPartyProvider?.trim();
+  const normalizedProvider =
+    provider?.toLowerCase().replace(/[\s.-]+/g, "_") ?? null;
+  const isNativeRecording =
+    activity.recordingSource === "mobile_app" ||
+    activity.recordingSource === "watch_app";
+  const hasFileSource =
+    Array.isArray(activity.activitySources) &&
+    activity.activitySources.some(
+      (item) => String(item?.sourceKind ?? "").toUpperCase() === "FILE",
+    );
   const formattedProvider =
-    !provider || provider === "upload" || provider === "manual"
+    !normalizedProvider ||
+    normalizedProvider === "upload" ||
+    normalizedProvider === "manual"
       ? null
-      : (getThirdPartyProviderName(provider) ?? provider);
+      : (getThirdPartyProviderName(normalizedProvider) ?? provider);
+  const fallbackSource = isNativeRecording
+    ? activity.deviceName || "Trainingload.ai"
+    : normalizedProvider === "upload" || hasFileSource
+      ? activity.deviceName || tDetail("sourceUpload")
+      : activity.deviceName || tDetail("sourceManual");
   const source = !formattedProvider
-    ? activity.deviceName || tDetail("sourceUpload")
+    ? fallbackSource
     : [formattedProvider, activity.deviceName].filter(Boolean).join(" · ");
   const heroMetadata = {
     date: startLabel ?? "—",

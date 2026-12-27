@@ -9,7 +9,6 @@ import {
   BandageIcon,
   Bicycle01Icon,
   Clock01Icon,
-  Dumbbell01Icon,
   Moon02Icon,
   MountainIcon,
   Note01Icon,
@@ -18,6 +17,7 @@ import {
   ThermometerIcon,
   TreePalmIcon,
 } from "@hugeicons/core-free-icons";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import {
   HugeIcon,
   type HugeIconData,
@@ -508,7 +508,7 @@ export function formatStandaloneCalendarActivitySummary(
     /力量|核心|推拉/.test(act.activityName ?? "");
 
   const sportStyle = isStrength
-    ? { label: zh ? "力量" : "Strength", icon: Dumbbell01Icon }
+    ? { label: zh ? "力量" : "Strength", icon: STRENGTH_SPORT_ICON }
     : visual === "walking"
       ? { label: zh ? "步行" : "Walk", icon: RunningShoesIcon }
       : visual === "run"

@@ -5,7 +5,6 @@ import {
   AiSparklesIcon,
   Bicycle01Icon,
   DragDropVerticalIcon,
-  Dumbbell01Icon,
   FlashIcon,
   Link01Icon,
   Message01Icon,
@@ -13,6 +12,7 @@ import {
   SwimmingIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import { primaryWorkoutActivity } from "./calendar-workout-session";
@@ -52,7 +52,7 @@ function getSportVisualMeta(workout: PlanWorkout, zh: boolean) {
   if (isStrength) {
     return {
       label: zh ? "力量" : "Strength",
-      icon: Dumbbell01Icon,
+      icon: STRENGTH_SPORT_ICON,
     };
   }
   switch (workout.sportType) {

@@ -12,13 +12,13 @@ import {
   Bicycle01Icon,
   BubbleChatIcon,
   Delete02Icon,
-  Dumbbell01Icon,
   Loading03Icon,
   PencilEdit02Icon,
   RunningShoesIcon,
   SwimmingIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { useLocale, useTranslations } from "next-intl";
 import type { PlanWorkout } from "@/api/plans";
 import type { Activity } from "@/api/activities";
@@ -371,9 +371,9 @@ export function CalendarWorkoutInspector({
   const sportMeta = isStrength
     ? {
         label: zh ? "力量训练" : "Strength",
-        icon: Dumbbell01Icon,
-        iconClass: "text-violet-500 dark:text-violet-300",
-        pillBg: "bg-violet-500/15 text-violet-700 dark:text-violet-200",
+        icon: STRENGTH_SPORT_ICON,
+        iconClass: "text-warning/80",
+        pillBg: "bg-warning-soft text-warning",
       }
     : workout.sportType === "RUN"
       ? {

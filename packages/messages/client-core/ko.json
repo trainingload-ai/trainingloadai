@@ -2208,6 +2208,7 @@
     "activityFeed": "활동 피드",
     "source": "출처",
     "sourceUpload": "수동 업로드",
+    "sourceManual": "수동 기록",
     "coachReview": "코치 리뷰",
     "bestIntervals": {
       "title": "이 활동의 최고 기록",
@@ -5702,7 +5703,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "수동"
+      "manual": "수동 기록",
+      "upload": "수동 업로드"
     },
     "common": {
       "unknownTime": "알 수 없는 시간",
@@ -6062,7 +6064,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "수동"
+      "manual": "수동 기록",
+      "upload": "수동 업로드"
     },
     "common": {
       "unknownTime": "알 수 없는 시간",

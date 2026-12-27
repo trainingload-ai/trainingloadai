@@ -2209,6 +2209,7 @@
     "activityFeed": "Aktivitätsfeed",
     "source": "Quelle",
     "sourceUpload": "Manueller Upload",
+    "sourceManual": "Manuell",
     "coachReview": "Trainer-Rückblick",
     "bestIntervals": {
       "title": "Bestleistungen dieser Aktivität",
@@ -5703,7 +5704,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Handbuch"
+      "manual": "Manuell",
+      "upload": "Manueller Upload"
     },
     "common": {
       "unknownTime": "Unbekannte Zeit",
@@ -6063,7 +6065,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Handbuch"
+      "manual": "Manuell",
+      "upload": "Manueller Upload"
     },
     "common": {
       "unknownTime": "Unbekannte Zeit",

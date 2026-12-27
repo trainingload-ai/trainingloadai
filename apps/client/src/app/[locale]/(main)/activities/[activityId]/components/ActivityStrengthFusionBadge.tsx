@@ -5,10 +5,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Database01Icon,
-  Dumbbell01Icon,
   FavouriteIcon,
   Loading03Icon,
 } from "@hugeicons/core-free-icons";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { toast } from "sonner";
 import type { Activity } from "@/api/activities";
 import { unmergeActivityStrengthFusion } from "@/api/activity";
@@ -255,7 +255,7 @@ export function ActivityStrengthFusionBadge({
             <div className="rounded-control bg-muted/60 px-3 py-2">
               <div className="flex items-center gap-2 text-mobile-caption text-muted-foreground pc:text-caption">
                 <HugeIcon
-                  icon={Dumbbell01Icon}
+                  icon={STRENGTH_SPORT_ICON}
                   aria-hidden="true"
                   className="size-3.5 shrink-0"
                 />

@@ -278,6 +278,11 @@ export interface Activity {
   kilojoules?: number;
   thirdPartyProvider?: string;
   recordingSource?: "mobile_app" | "watch_app" | null;
+  activitySources?: Array<{
+    isPrimary?: boolean | null;
+    sourceKind?: string | null;
+    provider?: string | null;
+  }> | null;
   description?: string;
   /** 用户录入 Session RPE（1–10），PMC SESSIONRPE 轨道用 */
   sessionRpe?: number | null;

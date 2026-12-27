@@ -2484,6 +2484,7 @@
     "activityFeed": "Activity feed",
     "source": "Source",
     "sourceUpload": "Manual upload",
+    "sourceManual": "Manual",
     "coachReview": "Coach review",
     "bestIntervals": {
       "title": "Best efforts from this activity",
@@ -6117,7 +6118,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manual"
+      "manual": "Manual",
+      "upload": "Manual upload"
     },
     "common": {
       "unknownTime": "Unknown time",
@@ -6477,7 +6479,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manual"
+      "manual": "Manual",
+      "upload": "Manual upload"
     },
     "common": {
       "unknownTime": "Unknown time",
