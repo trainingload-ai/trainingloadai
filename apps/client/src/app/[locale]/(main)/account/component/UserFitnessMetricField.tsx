@@ -204,7 +204,7 @@ export function UserFitnessMetricField({
     if (KNOWN_METRIC_SOURCE_LABEL_KEYS.has(key)) {
       return t(`historyTable.sourceLabels.${key}`);
     }
-    return key || t("historyTable.sourceLabels.unknown");
+    return t("historyTable.sourceLabels.unknown");
   };
 
   const save = async (nextRows?: MetricHistoryRow[]) => {

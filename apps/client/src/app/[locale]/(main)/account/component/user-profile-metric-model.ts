@@ -22,10 +22,59 @@ export type MetricHistoryRow = {
 export const KNOWN_METRIC_SOURCE_LABEL_KEYS = new Set([
   "manual",
   "auto",
+  "monthly_baseline",
   "imported",
   "intervals_icu",
+  "apple_health",
+  "garmin",
+  "coros",
+  "polar",
+  "strava",
+  "wahoo",
+  "suunto",
   "unknown",
 ]);
+
+const MONTHLY_BASELINE_ORIGIN_PREFIX = "monthly-health-baseline:";
+
+const ORIGIN_PROVIDER_LABEL_MAP: Record<string, string> = {
+  apple_health: "apple_health",
+  applehealth: "apple_health",
+  apple_healthkit: "apple_health",
+  healthkit: "apple_health",
+  garmin: "garmin",
+  garmin_connect: "garmin",
+  garmin_fit: "garmin",
+  garmin_health: "garmin",
+  garmin_personal_api: "garmin",
+  coros: "coros",
+  coros_mcp: "coros",
+  intervals_icu: "intervals_icu",
+  intervals: "intervals_icu",
+  polar: "polar",
+  polar_flow: "polar",
+  strava: "strava",
+  wahoo: "wahoo",
+  wahoo_fitness: "wahoo",
+  suunto: "suunto",
+  suunto_app: "suunto",
+  upload: "imported",
+  file: "imported",
+  unknown: "unknown",
+};
+
+export function normalizeMetricOriginProvider(
+  provider: string | null | undefined,
+): string | null {
+  const normalized = String(provider ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[-.\s]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "");
+  if (!normalized) return null;
+  return ORIGIN_PROVIDER_LABEL_MAP[normalized] ?? null;
+}
 
 export function normalizeMetricNumber(value: unknown): number | null {
   const normalized = typeof value === "number" ? value : Number(value);
@@ -220,8 +269,20 @@ export function metricSourceLabelKey(
   sourceInfo: TrainingSettingSourceInfo | null | undefined,
   source?: MetricSource,
 ) {
-  const provider = String(sourceInfo?.originProvider ?? "").trim();
-  if (provider) return provider;
+  const externalId = String(sourceInfo?.originExternalId ?? "").trim();
+  if (externalId.startsWith(MONTHLY_BASELINE_ORIGIN_PREFIX)) {
+    return "monthly_baseline";
+  }
+
+  const rawProvider = String(sourceInfo?.originProvider ?? "").trim();
+  if (rawProvider) {
+    const mappedProvider = normalizeMetricOriginProvider(rawProvider);
+    if (mappedProvider) return mappedProvider;
+    return sourceInfo?.changeSource === "SYSTEM_IMPORTED"
+      ? "imported"
+      : "unknown";
+  }
+
   if (source === "AUTO" || source === "ESTIMATED") return "auto";
 
   switch (sourceInfo?.changeSource) {

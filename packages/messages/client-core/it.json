@@ -1731,11 +1731,19 @@
         "source": "Source"
       },
       "sourceLabels": {
-        "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "manual": "Manuale",
+        "auto": "Stima di sistema",
+        "monthly_baseline": "Calibrazione mensile",
+        "imported": "Importazione esterna",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "Fonte sconosciuta"
       },
       "validation": {
         "completeRowFirst": "Completa prima la riga corrente",

@@ -1730,11 +1730,19 @@
         "source": "Source"
       },
       "sourceLabels": {
-        "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "manual": "수동 입력",
+        "auto": "시스템 추정",
+        "monthly_baseline": "월간 기준선 보정",
+        "imported": "외부 가져오기",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "알 수 없는 출처"
       },
       "validation": {
         "completeRowFirst": "현재 행을 먼저 완료하세요.",

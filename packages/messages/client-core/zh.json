@@ -2236,10 +2236,18 @@
         "source": "来源"
       },
       "sourceLabels": {
-        "manual": "手动",
+        "manual": "手动输入",
         "auto": "系统估算",
-        "imported": "第三方同步",
-        "intervals_icu": "Intervals.icu 同步",
+        "monthly_baseline": "月度基线校准",
+        "imported": "外部导入",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
         "unknown": "未知来源"
       },
       "validation": {

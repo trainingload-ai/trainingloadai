@@ -1732,10 +1732,18 @@
       },
       "sourceLabels": {
         "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "auto": "Estimación del sistema",
+        "monthly_baseline": "Calibración mensual",
+        "imported": "Importación externa",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "Origen desconocido"
       },
       "validation": {
         "completeRowFirst": "Por favor complete primero la fila actual",

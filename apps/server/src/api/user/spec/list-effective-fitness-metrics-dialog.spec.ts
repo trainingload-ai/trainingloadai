@@ -1,0 +1,386 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import {
+  BodyMetricType,
+  ChangeSource,
+  MetricSource,
+  SportType,
+  ThirdPartyProvider,
+  UserFitnessMetricType,
+} from '@prisma/client';
+import { UserService } from '../user.service';
+import { UserQueryService } from '../user-query.service';
+import { UserIdentityRepository } from '../persistence/user-identity.repository';
+
+function createDialogUserService(args: {
+  rows: Array<Record<string, unknown>>;
+  timezone?: string | null;
+}) {
+  const findMany = jest.fn(async () => args.rows);
+  const service = Object.create(UserService.prototype) as UserService;
+  Object.assign(service, {
+    users: {
+      fitnessMetrics: () => ({ findMany }),
+    },
+    getPreferredTimezone: jest.fn(async () => args.timezone ?? 'UTC'),
+  });
+  return { service, findMany };
+}
+
+describe('UserService.listEffectiveFitnessMetricsForDialog ordering and sourceInfo', () => {
+  it('places MANUAL strictly ahead of AUTO when recordedAt is identical, regardless of DB return order', async () => {
+    const sameInstant = new Date('2026-12-15T00:00:00.000Z');
+    const { service, findMany } = createDialogUserService({
+      rows: [
+        {
+          id: 'auto-same-day',
+          value: 52,
+          value2: null,
+          recordedAt: sameInstant,
+          createdAt: new Date('2026-12-15T12:00:00.000Z'),
+          source: MetricSource.AUTO,
+          changeSource: null,
+          originProvider: null,
+          originExternalId: null,
+          originSyncedAt: null,
+        },
+        {
+          id: 'manual-same-day',
+          value: 60,
+          value2: null,
+          recordedAt: sameInstant,
+          createdAt: new Date('2026-12-15T08:00:00.000Z'),
+          source: MetricSource.MANUAL,
+          changeSource: ChangeSource.USER_MANUAL,
+          originProvider: null,
+          originExternalId: null,
+          originSyncedAt: null,
+        },
+      ],
+    });
+
+    const result = await service.listEffectiveFitnessMetricsForDialog(
+      'user-1',
+      UserFitnessMetricType.RESTING_HR,
+    );
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [
+          { recordedAt: 'desc' },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+      }),
+    );
+    expect(result.map((row) => [row.id, row.source, row.value])).toEqual([
+      ['manual-same-day', MetricSource.MANUAL, 60],
+      ['auto-same-day', MetricSource.AUTO, 52],
+    ]);
+  });
+
+  it('orders same-day same-source rows deterministically by createdAt desc then id desc', async () => {
+    const sameInstant = new Date('2026-12-15T00:00:00.000Z');
+    const createdAtSame = new Date('2026-12-15T10:00:00.000Z');
+    const { service } = createDialogUserService({
+      rows: [
+        {
+          id: 'row-a',
+          value: 55,
+          value2: null,
+          recordedAt: sameInstant,
+          createdAt: createdAtSame,
+          source: MetricSource.AUTO,
+          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          originProvider: null,
+          originExternalId: null,
+          originSyncedAt: null,
+        },
+        {
+          id: 'row-b',
+          value: 56,
+          value2: null,
+          recordedAt: sameInstant,
+          createdAt: createdAtSame,
+          source: MetricSource.AUTO,
+          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          originProvider: null,
+          originExternalId: null,
+          originSyncedAt: null,
+        },
+        {
+          id: 'row-c',
+          value: 57,
+          value2: null,
+          recordedAt: sameInstant,
+          createdAt: new Date('2026-12-15T11:00:00.000Z'),
+          source: MetricSource.AUTO,
+          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          originProvider: null,
+          originExternalId: null,
+          originSyncedAt: null,
+        },
+      ],
+    });
+
+    const result = await service.listEffectiveFitnessMetricsForDialog(
+      'user-1',
+      UserFitnessMetricType.RESTING_HR,
+    );
+
+    expect(result.map((row) => row.id)).toEqual(['row-c', 'row-b', 'row-a']);
+  });
+
+  it('keeps same-day MANUAL inside the top 7 dialog rows even when many AUTO rows exist', async () => {
+    const rows: Array<Record<string, unknown>> = [];
+    // Seven AUTO rows on 2026-12-15..2026-12-09 plus one MANUAL on 2026-12-15 placed last
+    for (let day = 15; day >= 6; day -= 1) {
+      const dd = String(day).padStart(2, '0');
+      rows.push({
+        id: `auto-${dd}`,
+        value: 50 + (15 - day),
+        value2: null,
+        recordedAt: new Date(`2026-12-${dd}T00:00:00.000Z`),
+        createdAt: new Date(`2026-12-${dd}T06:00:00.000Z`),
+        source: MetricSource.AUTO,
+        changeSource: null,
+        originProvider: null,
+        originExternalId: null,
+        originSyncedAt: null,
+      });
+    }
+    rows.push({
+      id: 'manual-15',
+      value: 60,
+      value2: null,
+      recordedAt: new Date('2026-12-15T00:00:00.000Z'),
+      createdAt: new Date('2026-12-15T01:00:00.000Z'),
+      source: MetricSource.MANUAL,
+      changeSource: ChangeSource.USER_MANUAL,
+      originProvider: null,
+      originExternalId: null,
+      originSyncedAt: null,
+    });
+
+    const { service } = createDialogUserService({ rows });
+    const result = await service.listEffectiveFitnessMetricsForDialog(
+      'user-1',
+      UserFitnessMetricType.RESTING_HR,
+    );
+
+    expect(result[0]).toMatchObject({
+      id: 'manual-15',
+      source: MetricSource.MANUAL,
+      value: 60,
+      effectiveDate: '2026-12-15',
+    });
+    expect(result.slice(0, 7).some((row) => row.id === 'manual-15')).toBe(true);
+  });
+
+  it('orders same-effectiveDate UTC-midnight MANUAL ahead of intraday AUTO and formats dates stably across timezones', async () => {
+    // In Asia/Shanghai (+08:00), 2026-12-14T17:01:15Z is local 2026-12-15 01:01:15.
+    const { service } = createDialogUserService({
+      timezone: 'Asia/Shanghai',
+      rows: [
+        {
+          id: 'auto-local-dec15',
+          value: 54,
+          value2: null,
+          recordedAt: new Date('2026-12-14T17:01:15.000Z'),
+          createdAt: new Date('2026-12-14T17:01:15.000Z'),
+          source: MetricSource.AUTO,
+          changeSource: ChangeSource.SYSTEM_CALCULATED,
+          originProvider: null,
+          originExternalId: 'monthly-health-baseline:2026-12:RESTING_HR',
+          originSyncedAt: null,
+        },
+        {
+          id: 'manual-dec15-midnight',
+          value: 60,
+          value2: null,
+          recordedAt: new Date('2026-12-15T00:00:00.000Z'),
+          createdAt: new Date('2026-12-15T00:05:00.000Z'),
+          source: MetricSource.MANUAL,
+          changeSource: ChangeSource.USER_MANUAL,
+          originProvider: null,
+          originExternalId: null,
+          originSyncedAt: null,
+        },
+        {
+          id: 'auto-intraday-utc-dec15',
+          value: 55,
+          value2: null,
+          recordedAt: new Date('2026-12-15T10:30:00.000Z'),
+          createdAt: new Date('2026-12-15T10:30:00.000Z'),
+          source: MetricSource.AUTO,
+          changeSource: ChangeSource.SYSTEM_IMPORTED,
+          originProvider: ThirdPartyProvider.garmin,
+          originExternalId: 'garmin:rhr:2026-12-15',
+          originSyncedAt: new Date('2026-12-15T10:31:00.000Z'),
+        },
+      ],
+    });
+
+    const result = await service.listEffectiveFitnessMetricsForDialog(
+      'user-1',
+      UserFitnessMetricType.RESTING_HR,
+    );
+
+    expect(
+      result.map((row) => [row.id, row.effectiveDate, row.source]),
+    ).toEqual([
+      ['manual-dec15-midnight', '2026-12-15', MetricSource.MANUAL],
+      ['auto-intraday-utc-dec15', '2026-12-15', MetricSource.AUTO],
+      ['auto-local-dec15', '2026-12-15', MetricSource.AUTO],
+    ]);
+    expect(result[1].sourceInfo).toEqual({
+      changeSource: ChangeSource.SYSTEM_IMPORTED,
+      originProvider: ThirdPartyProvider.garmin,
+      originExternalId: 'garmin:rhr:2026-12-15',
+      originSyncedAt: new Date('2026-12-15T10:31:00.000Z'),
+    });
+    expect(result[2].sourceInfo).toEqual({
+      changeSource: ChangeSource.SYSTEM_CALCULATED,
+      originProvider: null,
+      originExternalId: 'monthly-health-baseline:2026-12:RESTING_HR',
+      originSyncedAt: null,
+    });
+  });
+});
+
+describe('UserService Apple Health attribution hardening', () => {
+  function createRealUserService(prisma: Record<string, unknown>) {
+    const users = new UserQueryService(
+      new UserIdentityRepository(prisma as never),
+    );
+    const emitAsync = jest.fn(async () => []);
+    const service = new UserService(
+      prisma as never,
+      {} as never,
+      { get: jest.fn() } as never,
+      {} as never,
+      { emitAsync } as never,
+      users,
+      {} as never,
+      {
+        observe: async (
+          _userId: unknown,
+          _tx: unknown,
+          write: () => Promise<unknown>,
+        ) => write(),
+      } as never,
+    );
+    return { service, emitAsync };
+  }
+
+  it('persists explicit attribution metadata in upsertAppleHealthFitnessMetrics with non-null default changeSource', async () => {
+    const upsert = jest.fn(async (_args?: unknown) => ({}));
+    const { service } = createRealUserService({
+      userFitnessMetric: { upsert },
+    });
+    const date = new Date('2026-12-20T00:00:00.000Z');
+    const syncedAt = new Date('2026-12-20T08:30:00.000Z');
+
+    await service.upsertAppleHealthFitnessMetrics({
+      userId: 'user-ah-attr',
+      date,
+      vo2Max: 56.4,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.garmin,
+        originExternalId: 'external:vo2max:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+
+    expect(upsert).toHaveBeenCalledTimes(2);
+    for (const [callArg] of upsert.mock.calls as Array<
+      [{ create: Record<string, unknown>; update: Record<string, unknown> }]
+    >) {
+      expect(callArg.create).toMatchObject({
+        type: UserFitnessMetricType.VO2_MAX,
+        sport: SportType.UNKNOWN,
+        value: 56.4,
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.garmin,
+        originExternalId: 'external:vo2max:2026-12-20',
+        originSyncedAt: syncedAt,
+      });
+      expect(callArg.update).toMatchObject({
+        value: 56.4,
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.garmin,
+        originExternalId: 'external:vo2max:2026-12-20',
+        originSyncedAt: syncedAt,
+      });
+    }
+
+    // Default attribution still populates SYSTEM_IMPORTED rather than null changeSource.
+    upsert.mockClear();
+    await service.upsertAppleHealthFitnessMetrics({
+      userId: 'user-ah-attr',
+      date,
+      vo2Max: 55.1,
+    });
+    expect(upsert).toHaveBeenCalledTimes(2);
+    for (const [callArg] of upsert.mock.calls as Array<
+      [{ create: Record<string, unknown> }]
+    >) {
+      expect(callArg.create.changeSource).toBe(ChangeSource.SYSTEM_IMPORTED);
+    }
+  });
+
+  it('persists attribution in upsertAppleHealthWeight and does not overwrite explicit USER_MANUAL weight', async () => {
+    const findFirst = jest.fn<() => Promise<unknown>>();
+    const create = jest.fn(async (_args?: unknown) => ({}));
+    const update = jest.fn(async (_args?: unknown) => ({}));
+    const { service, emitAsync } = createRealUserService({
+      userBodyMetric: { findFirst, create, update },
+    });
+    const date = new Date('2026-12-20T00:00:00.000Z');
+    const syncedAt = new Date('2026-12-20T09:00:00.000Z');
+
+    // 1. Creates new weight row with explicit attribution
+    findFirst.mockResolvedValueOnce(null);
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-1',
+      date,
+      bodyMassKg: 68.5,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        userId: 'user-w-1',
+        type: BodyMetricType.WEIGHT,
+        value: '68.5',
+        effectiveDate: date,
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'external:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledTimes(1);
+
+    // 2. Preserves an existing USER_MANUAL weight row on the same date
+    findFirst.mockResolvedValueOnce({
+      id: 'manual-weight-1',
+      value: '70',
+      changeSource: ChangeSource.USER_MANUAL,
+      originProvider: null,
+      originExternalId: null,
+      originSyncedAt: null,
+    });
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-1',
+      date,
+      bodyMassKg: 68.5,
+    });
+    expect(update).not.toHaveBeenCalled();
+    expect(emitAsync).toHaveBeenCalledTimes(1);
+  });
+});

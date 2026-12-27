@@ -1729,11 +1729,19 @@
         "source": "Source"
       },
       "sourceLabels": {
-        "manual": "Manual",
-        "auto": "System estimate",
-        "imported": "Third-party sync",
-        "intervals_icu": "Intervals.icu sync",
-        "unknown": "Unknown source"
+        "manual": "手動入力",
+        "auto": "システム推定",
+        "monthly_baseline": "月次ベースライン校正",
+        "imported": "外部インポート",
+        "intervals_icu": "Intervals.icu",
+        "apple_health": "Apple Health",
+        "garmin": "Garmin",
+        "coros": "COROS",
+        "polar": "Polar",
+        "strava": "Strava",
+        "wahoo": "Wahoo",
+        "suunto": "Suunto",
+        "unknown": "不明なソース"
       },
       "validation": {
         "completeRowFirst": "先に現在の行を入力してください",
