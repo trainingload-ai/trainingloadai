@@ -323,6 +323,10 @@
       "0073_user_location_context": {
         "phase": "expand",
         "releaseVersion": "1.4.10"
+      },
+      "0074_strength_superset_and_dual_record_fusion": {
+        "phase": "expand",
+        "releaseVersion": "1.4.12"
       }
     }
   }

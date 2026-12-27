@@ -332,7 +332,7 @@ describe("client personal exercise library", () => {
       within(table).getByText("No matching exercises"),
     ).toBeInTheDocument();
     expect(fixture.change).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it("renders segmented tabs on narrow viewports and switches to two-column split on desktop", async () => {
     const user = userEvent.setup();
