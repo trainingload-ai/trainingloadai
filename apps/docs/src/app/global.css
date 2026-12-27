@@ -285,6 +285,229 @@
   padding-block: var(--tl-space-two);
 }
 
+/* Scoped editorial prompt cards and vertical unit rhythm for /docs/mcp/prompts.
+   Kept unlayered so it overrides Fumadocs' utility classes (w-max, py-3.5, p-1) cleanly. */
+.docs-prose-mcp-prompts h2 {
+  margin-top: 3rem;
+  margin-bottom: 0.75rem;
+}
+
+.docs-prose-mcp-prompts h3 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.docs-prose-mcp-prompts h2 + p + h3 {
+  margin-top: 1.75rem;
+}
+
+.docs-prose-mcp-prompts hr {
+  border-color: var(--divider);
+  margin-block: 2.5rem;
+}
+
+.docs-prose-mcp-prompts figure.shiki {
+  border: 0;
+  border-radius: var(--tl-radius-surface);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.docs-prose-mcp-prompts figure.shiki > div:first-child {
+  top: 0.625rem;
+  right: 0.625rem;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.docs-prose-mcp-prompts figure.shiki > div:first-child > button {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: var(--tl-radius-control);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.docs-prose-mcp-prompts figure.shiki > div:first-child > button:hover {
+  background: var(--surface-pressed);
+  color: var(--foreground);
+}
+
+.docs-prose-mcp-prompts figure.shiki > div:first-child > button[data-checked] {
+  color: var(--brand-text);
+}
+
+.docs-prose-mcp-prompts figure.shiki [data-docs-code-viewport] {
+  padding: 0.875rem 3.25rem 0.875rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.docs-prose-mcp-prompts figure.shiki pre code .line {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Wrap the 15 conversational prompts naturally while keeping the setup URL block single-line. */
+.docs-prose-mcp-prompts h3 + figure.shiki {
+  margin-top: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+.docs-prose-mcp-prompts h3 + figure.shiki [data-docs-code-viewport] {
+  overflow-x: hidden;
+  max-height: none;
+}
+
+.docs-prose-mcp-prompts h3 + figure.shiki pre {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--tl-font-ui);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.docs-prose-mcp-prompts h3 + figure.shiki code {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-family: var(--tl-font-ui);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.docs-prose-mcp-prompts h3 + figure.shiki .line,
+.docs-prose-mcp-prompts h3 + figure.shiki .line > span {
+  display: inline;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: var(--foreground);
+}
+
+.docs-prose-mcp-prompts h3 + figure.shiki + p {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.docs-prose-mcp-prompts h3 + figure.shiki + p strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+/* Balanced column proportions and crisp inline code pills for multi-column blog comparison tables. */
+.blog-prose [data-docs-table="true"] {
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--tl-radius-surface);
+}
+
+.blog-prose [data-docs-table="true"] table {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.blog-prose [data-docs-table="true"] th {
+  vertical-align: bottom;
+  padding: 0.75rem 0.875rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.blog-prose [data-docs-table="true"] td {
+  vertical-align: top;
+  padding: 0.75rem 0.875rem;
+  overflow-wrap: break-word;
+}
+
+.blog-prose [data-docs-table="true"] tbody tr:not(:last-child) td {
+  border-bottom: 1px solid var(--divider);
+}
+
+.blog-prose [data-docs-table="true"] :is(th, td) code {
+  padding: 0.125rem 0.25rem;
+  font-size: 0.8125em;
+  line-height: 1.4;
+  border-radius: var(--tl-radius-xs);
+  background: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(4)):not(:has(thead th:nth-child(5))) {
+  min-width: 44rem;
+  table-layout: fixed;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(4)):not(:has(thead th:nth-child(5)))
+  :is(th, td):nth-child(1) {
+  width: 21%;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(4)):not(:has(thead th:nth-child(5)))
+  :is(th, td):nth-child(n + 2) {
+  width: 26.33%;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(5)):not(:has(thead th:nth-child(6))) {
+  min-width: 56rem;
+  table-layout: fixed;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(5)):not(:has(thead th:nth-child(6)))
+  :is(th, td):nth-child(1) {
+  width: 15.5%;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(5)):not(:has(thead th:nth-child(6)))
+  :is(th, td):nth-child(2) {
+  width: 19.5%;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(5)):not(:has(thead th:nth-child(6)))
+  :is(th, td):nth-child(3) {
+  width: 22%;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(5)):not(:has(thead th:nth-child(6)))
+  :is(th, td):nth-child(4) {
+  width: 23%;
+}
+
+.blog-prose
+  [data-docs-table="true"]
+  table:has(thead th:nth-child(5)):not(:has(thead th:nth-child(6)))
+  :is(th, td):nth-child(5) {
+  width: 20%;
+}
+
 @layer components {
   .docs-system-shell {
     --fd-page-width: 1240px;

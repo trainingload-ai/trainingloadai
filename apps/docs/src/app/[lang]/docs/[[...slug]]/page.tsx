@@ -333,7 +333,11 @@ export default async function Page(props: {
         <LLMCopyButton key={markdownUrl} markdownUrl={markdownUrl} />
         <ViewOptions markdownUrl={`${getSiteUrl()}${markdownUrl}`} />
       </div>
-      <DocsBody className="docs-prose">
+      <DocsBody
+        className={
+          isMcpPrompts ? "docs-prose docs-prose-mcp-prompts" : "docs-prose"
+        }
+      >
         <MDXContent
           components={getMDXComponents({
             // DocsTitle already renders the page's single h1. Every docs MDX
