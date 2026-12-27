@@ -62,9 +62,6 @@ it.each([
   "/running-times/1-mile",
   "/running-times/3k",
   "/running-times/3-mile",
-  "/running-times/5k",
-  "/running-times/10k",
-  "/running-times/half-marathon",
   "/cooper-test-calculator",
   "/swimming-calorie-calculator",
   "/stationary-bike-calorie-calculator",
@@ -83,7 +80,7 @@ it.each([
 
 it.each([
   "/blog/what-is-training-load",
-  "/fit-to-csv",
+  "/combine-fit-files",
   "/docs/metrics/pace/grade-adjusted-pace",
 ])("keeps available translations reachable for %s", (path) => {
   expect(canSwitchLocale(path)).toBe(true);
@@ -96,7 +93,11 @@ it.each([
   "/pace-charts/marathon/3-00",
   "/pace-charts/marathon/3-30",
   "/pace-charts/marathon/4-00",
+  "/running-times/5k",
+  "/running-times/10k",
+  "/running-times/half-marathon",
   "/running-times/marathon",
+  "/fit-to-csv",
   "/steps-to-miles-calculator",
   "/walking-calorie-calculator",
   "/running-calorie-calculator",

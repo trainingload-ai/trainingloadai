@@ -251,7 +251,11 @@ describe("sitemap", () => {
       "/pace-charts/marathon/3-00",
       "/pace-charts/marathon/3-30",
       "/pace-charts/marathon/4-00",
+      "/running-times/5k",
+      "/running-times/10k",
+      "/running-times/half-marathon",
       "/running-times/marathon",
+      "/fit-to-csv",
       "/steps-to-miles-calculator",
       "/walking-calorie-calculator",
       "/running-calorie-calculator",
@@ -412,6 +416,7 @@ describe("sitemap", () => {
     expect(fiveKEntry).toBeDefined();
     expect(Object.keys(fiveKEntry?.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
     expect(
@@ -424,6 +429,7 @@ describe("sitemap", () => {
     expect(tenKEntry).toBeDefined();
     expect(Object.keys(tenKEntry?.alternates?.languages ?? {})).toEqual([
       "en",
+      "ja",
       "x-default",
     ]);
     expect(
@@ -546,7 +552,7 @@ describe("sitemap", () => {
     expect(halfMarathonEntry).toBeDefined();
     expect(halfMarathonEntry?.priority).toBe(0.8);
     expect(Object.keys(halfMarathonEntry?.alternates?.languages ?? {})).toEqual(
-      ["en", "x-default"],
+      ["en", "ja", "x-default"],
     );
     expect(
       entries.some((entry) =>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { JsonLd } from "@/components/JsonLd";
 import { TopographicPageHero } from "@/components/TopographicPageHero";
 import { ToolFaqItem, ToolFaqList } from "@/components/ToolPageLayout";
@@ -11,11 +11,15 @@ import { CalculatorPromo } from "@/components/calculators/app-promo";
 import styles from "@/components/calculators/RunningStandards.module.css";
 import {
   absoluteAlternatesForPath,
+  absoluteLocalizedUrl,
+  isLocaleAllowedForPath,
   robotsForPublicPath,
+  withLocalePath,
 } from "@/lib/locale-url";
 import {
   buildMilestonePaceRows,
   formatDurationClock,
+  getChartImagePathForLocale,
   getDistanceConfig,
   runningStandardsToolId,
 } from "@/lib/running-standards";
@@ -38,7 +42,6 @@ const TOOL_ID = runningStandardsToolId(DISTANCE_ID);
 const SITE_URL = (
   process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.trainingload.ai"
 ).replace(/\/+$/, "");
-const PAGE_URL = `${SITE_URL}${CONFIG.path}`;
 
 type QuickAnswerItem = {
   label: string;
@@ -70,7 +73,7 @@ type RelatedItem = {
 };
 
 export function generateStaticParams() {
-  return [{ lang: "en" }];
+  return [{ lang: "en" }, { lang: "ja" }];
 }
 
 export async function generateMetadata({
@@ -79,8 +82,9 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();
 
+  const pageUrl = absoluteLocalizedUrl(SITE_URL, lang, CONFIG.path);
   const tDistance = await getTranslations({
     locale: lang,
     namespace: `runningStandards.distances.${DISTANCE_ID}`,
@@ -93,6 +97,7 @@ export async function generateMetadata({
     context: "calculator",
     title: rawTitle,
     description: rawDescription,
+    optimizeShortDescription: lang === "en",
   });
   const keywords = tDistance.raw("metadata.keywords") as string[];
   const ogImageUrl = `${SITE_URL}${CONFIG.ogImagePath}`;
@@ -103,7 +108,7 @@ export async function generateMetadata({
     keywords,
     robots: robotsForPublicPath(lang, CONFIG.path),
     alternates: {
-      canonical: PAGE_URL,
+      canonical: pageUrl,
       languages: absoluteAlternatesForPath(SITE_URL, CONFIG.path),
     },
     openGraph: {
@@ -111,7 +116,7 @@ export async function generateMetadata({
       description: seo.description,
       type: "website",
       locale: openGraphLocale(lang),
-      url: PAGE_URL,
+      url: pageUrl,
       images: [
         {
           url: ogImageUrl,
@@ -136,7 +141,33 @@ export default async function RunningTimesHalfMarathonPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  if (lang !== "en") notFound();
+  if (!isLocaleAllowedForPath(lang, CONFIG.path)) notFound();
+  setRequestLocale(lang);
+
+  const pageUrl = absoluteLocalizedUrl(SITE_URL, lang, CONFIG.path);
+  const showImperialPace = lang !== "ja";
+  const paceCalculatorHref = withLocalePath(lang, "/running-pace-calculator");
+  const halfPaceChartHref = isLocaleAllowedForPath(
+    lang,
+    "/pace-charts/half-marathon",
+  )
+    ? withLocalePath(lang, "/pace-charts/half-marathon")
+    : paceCalculatorHref;
+  const sub200Href = isLocaleAllowedForPath(
+    lang,
+    "/pace-charts/half-marathon/2-00",
+  )
+    ? withLocalePath(lang, "/pace-charts/half-marathon/2-00")
+    : paceCalculatorHref;
+  const marathonPaceChartOrHalfChartHref =
+    lang === "ja"
+      ? withLocalePath(lang, "/pace-charts/marathon")
+      : "/pace-charts/half-marathon";
+  const planOrMarathonStandardsHref =
+    lang === "ja"
+      ? withLocalePath(lang, "/running-times/marathon")
+      : "/half-marathon-training-plan";
+  const predictorHref = withLocalePath(lang, "/race-time-predictor");
 
   const tCommon = await getTranslations({
     locale: lang,
@@ -167,35 +198,41 @@ export default async function RunningTimesHalfMarathonPage({
   const relatedItems = tDistance.raw("related.items") as RelatedItem[];
   const featureList = tDistance.raw("schema.featureList") as string[];
 
-  const appId = schemaId(PAGE_URL, "app");
+  const appId = schemaId(pageUrl, "app");
   const jsonLd = schemaGraph([
     webPageSchema({
-      id: schemaId(PAGE_URL, "webpage"),
-      url: PAGE_URL,
+      id: schemaId(pageUrl, "webpage"),
+      url: pageUrl,
       name: tDistance("hero.h1"),
       description: tDistance("metadata.description"),
       lang,
       mainEntityId: appId,
-      primaryImageUrl: `${SITE_URL}${CONFIG.chartImagePath}`,
+      primaryImageUrl: `${SITE_URL}${getChartImagePathForLocale(DISTANCE_ID, lang)}`,
     }),
     webApplicationSchema({
       id: appId,
-      url: PAGE_URL,
+      url: pageUrl,
       name: tDistance("schema.appName"),
       description: tDistance("metadata.description"),
       applicationCategory: "SportsApplication",
       featureList,
     }),
     faqPageSchema({
-      id: schemaId(PAGE_URL, "faq"),
+      id: schemaId(pageUrl, "faq"),
       mainEntity: normalizeSchemaFaqItems(faqItems),
     }),
     breadcrumbSchema({
-      id: schemaId(PAGE_URL, "breadcrumb"),
+      id: schemaId(pageUrl, "breadcrumb"),
       items: [
-        { name: tCommon("breadcrumbHome"), item: `${SITE_URL}/` },
-        { name: tCommon("breadcrumbTools"), item: `${SITE_URL}/tools` },
-        { name: tDistance("breadcrumbCurrent"), item: PAGE_URL },
+        {
+          name: tCommon("breadcrumbHome"),
+          item: absoluteLocalizedUrl(SITE_URL, lang, "/"),
+        },
+        {
+          name: tCommon("breadcrumbTools"),
+          item: absoluteLocalizedUrl(SITE_URL, lang, "/tools"),
+        },
+        { name: tDistance("breadcrumbCurrent"), item: pageUrl },
       ],
     }),
   ]);
@@ -212,7 +249,9 @@ export default async function RunningTimesHalfMarathonPage({
         aria-labelledby="half-distance-overview-caption"
         className={styles.tableWrapper}
       >
-        <table className={styles.comparisonTable}>
+        <table
+          className={`${styles.comparisonTable} ${styles.comparisonTableOverview}`}
+        >
           <caption id="half-distance-overview-caption" className="sr-only">
             {tDistance("distanceSection.h2")}
           </caption>
@@ -221,7 +260,9 @@ export default async function RunningTimesHalfMarathonPage({
               <th scope="col">{tDistance("distanceSection.colContext")}</th>
               <th scope="col">{tDistance("distanceSection.colTypicalTime")}</th>
               <th scope="col">{tDistance("distanceSection.colPaceKm")}</th>
-              <th scope="col">{tDistance("distanceSection.colPaceMi")}</th>
+              {showImperialPace ? (
+                <th scope="col">{tDistance("distanceSection.colPaceMi")}</th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -230,7 +271,9 @@ export default async function RunningTimesHalfMarathonPage({
                 <th scope="row">{row.context}</th>
                 <td className={styles.monoCell}>{row.time}</td>
                 <td className={styles.monoCell}>{row.paceKm}</td>
-                <td className={styles.monoCell}>{row.paceMi}</td>
+                {showImperialPace ? (
+                  <td className={styles.monoCell}>{row.paceMi}</td>
+                ) : null}
               </tr>
             ))}
           </tbody>
@@ -239,12 +282,12 @@ export default async function RunningTimesHalfMarathonPage({
       <p className={styles.inlinePrompt}>
         <span>{tDistance("distanceSection.paceToolPrompt")}</span>
         <TrackedLink
-          href="/pace-charts/half-marathon"
+          href={halfPaceChartHref}
           className={styles.inlineLink}
           eventName="related_tool_clicked"
           eventProperties={{
             tool_id: TOOL_ID,
-            href: "/pace-charts/half-marathon",
+            href: halfPaceChartHref,
             location: "distance_section",
             label: tDistance("distanceSection.paceToolLink"),
           }}
@@ -256,7 +299,7 @@ export default async function RunningTimesHalfMarathonPage({
   );
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={lang}>
       <JsonLd id="running-times-half-marathon-structured-data" data={jsonLd} />
 
       <TopographicPageHero
@@ -303,6 +346,7 @@ export default async function RunningTimesHalfMarathonPage({
 
           <RunningStandards
             distanceId={DISTANCE_ID}
+            lang={lang}
             betweenCalculatorAndTables={distanceSection}
           />
 
@@ -320,7 +364,7 @@ export default async function RunningTimesHalfMarathonPage({
               className={styles.tableWrapper}
             >
               <table
-                className={styles.comparisonTable}
+                className={`${styles.comparisonTable} ${styles.comparisonTableMilestones}`}
                 data-testid="half-marathon-milestones-table"
               >
                 <caption id="half-milestones-table-caption" className="sr-only">
@@ -331,16 +375,18 @@ export default async function RunningTimesHalfMarathonPage({
                     <th scope="col">
                       {tDistance("milestonesSection.colMilestone")}
                     </th>
-                    <th scope="col">
-                      {tDistance("milestonesSection.colPaceMi")}
-                    </th>
+                    {showImperialPace ? (
+                      <th scope="col">
+                        {tDistance("milestonesSection.colPaceMi")}
+                      </th>
+                    ) : null}
                     <th scope="col">
                       {tDistance("milestonesSection.colPaceKm")}
                     </th>
                     <th scope="col">
                       {tDistance("milestonesSection.colVdot")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className={styles.descriptionCell}>
                       {tDistance("milestonesSection.colLevel")}
                     </th>
                     <th scope="col">
@@ -351,8 +397,14 @@ export default async function RunningTimesHalfMarathonPage({
                 <tbody>
                   {milestoneRows.map((row) => {
                     const copy = milestoneRowsCopy[row.id];
-                    const splitsHref =
+                    const rawSplitsHref =
                       row.splitsHref ?? "/pace-charts/half-marathon";
+                    const splitsHref = isLocaleAllowedForPath(
+                      lang,
+                      rawSplitsHref,
+                    )
+                      ? withLocalePath(lang, rawSplitsHref)
+                      : paceCalculatorHref;
                     const linkLabel =
                       row.id === "sub200"
                         ? tDistance("milestonesSection.sub200SplitsLinkLabel")
@@ -362,11 +414,13 @@ export default async function RunningTimesHalfMarathonPage({
                     return (
                       <tr key={row.id} data-milestone-row={row.id}>
                         <th scope="row">{copy.label}</th>
-                        <td className={styles.monoCell}>
-                          {tCommon("pacePerMi", {
-                            pace: formatDurationClock(row.paceSecPerMile),
-                          })}
-                        </td>
+                        {showImperialPace ? (
+                          <td className={styles.monoCell}>
+                            {tCommon("pacePerMi", {
+                              pace: formatDurationClock(row.paceSecPerMile),
+                            })}
+                          </td>
+                        ) : null}
                         <td className={styles.monoCell}>
                           {tCommon("pacePerKm", {
                             pace: formatDurationClock(row.paceSecPerKm),
@@ -377,7 +431,7 @@ export default async function RunningTimesHalfMarathonPage({
                             ? row.vdot.toFixed(1)
                             : tCommon("vdotUnavailable")}
                         </td>
-                        <td>{copy.level}</td>
+                        <td className={styles.descriptionCell}>{copy.level}</td>
                         <td className={styles.monoCell}>
                           <TrackedLink
                             href={splitsHref}
@@ -402,12 +456,12 @@ export default async function RunningTimesHalfMarathonPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("milestonesSection.sub200Prompt")}</span>
               <TrackedLink
-                href="/pace-charts/half-marathon/2-00"
+                href={sub200Href}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/pace-charts/half-marathon/2-00",
+                  href: sub200Href,
                   location: "milestones_section",
                   label: tDistance("milestonesSection.sub200Link"),
                 }}
@@ -418,12 +472,12 @@ export default async function RunningTimesHalfMarathonPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("milestonesSection.paceChartPrompt")}</span>
               <TrackedLink
-                href="/pace-charts/half-marathon"
+                href={marathonPaceChartOrHalfChartHref}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/pace-charts/half-marathon",
+                  href: marathonPaceChartOrHalfChartHref,
                   location: "milestones_section",
                   label: tDistance("milestonesSection.paceChartLink"),
                 }}
@@ -434,12 +488,12 @@ export default async function RunningTimesHalfMarathonPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("milestonesSection.planPrompt")}</span>
               <TrackedLink
-                href="/half-marathon-training-plan"
+                href={planOrMarathonStandardsHref}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/half-marathon-training-plan",
+                  href: planOrMarathonStandardsHref,
                   location: "milestones_section",
                   label: tDistance("milestonesSection.planLink"),
                 }}
@@ -468,12 +522,12 @@ export default async function RunningTimesHalfMarathonPage({
             <p className={styles.inlinePrompt}>
               <span>{tDistance("predictionSection.predictorPrompt")}</span>
               <TrackedLink
-                href="/race-time-predictor"
+                href={predictorHref}
                 className={styles.inlineLink}
                 eventName="related_tool_clicked"
                 eventProperties={{
                   tool_id: TOOL_ID,
-                  href: "/race-time-predictor",
+                  href: predictorHref,
                   location: "prediction_section",
                   label: tDistance("predictionSection.predictorLink"),
                 }}

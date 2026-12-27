@@ -205,8 +205,15 @@ describe("/running-times/marathon page & SEO contract", () => {
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon/3-30"');
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon/3-00"');
     expect(jaHtml).toContain('href="/ja/race-time-predictor"');
+    expect(jaHtml).toContain("average-marathon-time-by-age-chart-ja.png");
+    expect(jaHtml).toContain(
+      'href="/images/charts/average-marathon-time-by-age-chart-ja.png"',
+    );
+    expect(jaHtml).toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).toContain('href="/ja/running-times/10k"');
+    expect(jaHtml).toContain('href="/ja/running-times/half-marathon"');
     expect(jaHtml).not.toContain('href="/ja/pace-charts/marathon/3-45"');
-    expect(jaHtml).not.toContain('href="/ja/running-times/5k"');
+    expect(jaHtml).not.toContain('href="/ja/running-times/1k"');
     expect(jaHtml).not.toMatch(/Trainingload\.ai|\bHub\b|ハブ|\bv4\b|\bBeta\b/);
     const jaLdMatches = [
       ...jaHtml.matchAll(
@@ -367,6 +374,15 @@ describe("/running-times/marathon page & SEO contract", () => {
     const chartHeader = readFileSync(chartPath).subarray(16, 24);
     expect(chartHeader.readUInt32BE(0)).toBe(1200);
     expect(chartHeader.readUInt32BE(4)).toBe(900);
+
+    const jaChartPath = resolve(
+      process.cwd(),
+      "public/images/charts/average-marathon-time-by-age-chart-ja.png",
+    );
+    expect(existsSync(jaChartPath)).toBe(true);
+    const jaChartHeader = readFileSync(jaChartPath).subarray(16, 24);
+    expect(jaChartHeader.readUInt32BE(0)).toBe(1200);
+    expect(jaChartHeader.readUInt32BE(4)).toBe(900);
 
     const ogPath = resolve(
       process.cwd(),

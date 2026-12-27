@@ -246,6 +246,19 @@ describe("TopographicPageHero", () => {
     expect(
       splitCjkTitleClauses("把训练负荷与 24×7 恢复信号，直接变成下一堂课的决策"),
     ).toEqual(["把训练负荷与 24×7 恢复信号，", "直接变成下一堂课的决策"]);
+    expect(
+      splitCjkTitleClauses("ハーフマラソン平均タイム｜男女・年代別レベル目安"),
+    ).toEqual(["ハーフマラソン平均タイム｜", "男女・年代別レベル目安"]);
+    expect(
+      splitCjkTitleClauses("5km（5キロ）ランニング平均タイム｜男女・年代別レベル目安"),
+    ).toEqual(["5km（5キロ）ランニング平均タイム｜", "男女・年代別レベル目安"]);
+    expect(
+      splitCjkTitleClauses("10km（10キロ）ランニング平均タイム｜男女・年代別レベル目安"),
+    ).toEqual(["10km（10キロ）ランニング平均タイム｜", "男女・年代別レベル目安"]);
+    expect(
+      splitCjkTitleClauses("フルマラソン平均タイム（男女・年齢別）"),
+    ).toEqual(["フルマラソン平均タイム", "（男女・年齢別）"]);
+    expect(splitCjkTitleClauses("歩数から距離（km）を自動計算")).toBeNull();
 
     const html = renderToStaticMarkup(
       <TopographicPageHero

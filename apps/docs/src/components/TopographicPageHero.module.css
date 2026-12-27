@@ -103,7 +103,9 @@
 
 .title:lang(ja) {
   max-width: none;
-  text-wrap: wrap;
+  text-wrap: balance;
+  word-break: normal;
+  word-break: auto-phrase;
 }
 
 .titleClause {
@@ -111,6 +113,17 @@
   max-width: 100%;
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+.title:lang(ja) .titleClause {
+  word-break: normal;
+  word-break: auto-phrase;
+}
+
+@media (max-width: 639px) {
+  .title:lang(ja) {
+    font-size: clamp(1.5rem, 6.8vw, 1.875rem);
+  }
 }
 
 .subtitleWrap {

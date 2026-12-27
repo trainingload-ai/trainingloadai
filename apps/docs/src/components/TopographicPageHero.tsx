@@ -17,7 +17,7 @@ const TOPOGRAPHIC_CONTOUR_PATHS = [
 ] as const;
 
 const CJK_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
-const CJK_CLAUSE_SPLIT_RE = /(?<=[：，、；])|(?=（)/u;
+const CJK_CLAUSE_SPLIT_RE = /(?<=[：，、；｜])|(?=（[^）]*）$)/u;
 
 /**
  * Split multi-clause CJK headings at natural punctuation boundaries so
