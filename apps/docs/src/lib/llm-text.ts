@@ -2,6 +2,7 @@ import { remark } from "remark";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkMath from "remark-math";
+import { resolveDocsDiagram } from "@/lib/docs-diagram";
 import { resolveDocsScreenshot } from "@/lib/docs-screenshot";
 import { splitLocalePrefix } from "@/lib/public-html-url";
 
@@ -139,11 +140,10 @@ function rewriteDocumentation(
       if (child.type !== "mdxJsxFlowElement") return [child];
       if (child.name === "DocsTaskGrid") return child.children ?? [];
       const replacement =
-        child.name === "DocsScreenshot"
-          ? screenshotNodes(child, locale)
-          : child.name === "DocsTaskCard"
-            ? taskCardNodes(child, locale)
-            : [child];
+        child.name === "DocsScreenshot" ? screenshotNodes(child, locale)
+          : child.name === "DocsDiagram"
+            ? diagramNodes(child, locale)
+            : child.name === "DocsTaskCard" ? taskCardNodes(child, locale) : [child];
       if (replacement[0] !== child) {
         for (const item of replacement)
           rewriteDocumentation(item, locale, canonical);
@@ -184,4 +184,40 @@ export async function renderLLMText(page: LLMTextPage, siteUrl = "") {
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+function diagramNodes(node: MarkdownNode, locale: string): MarkdownNode[] {
+  const attributes = stringAttributes(node);
+  const diagram = resolveDocsDiagram({
+    id: attributes.id ?? "",
+    locale,
+  });
+  const title = attributes.title ?? attributes.imageAlt ?? "Diagram";
+  const nodes: MarkdownNode[] = [
+    {
+      type: "paragraph",
+      children: [
+        { type: "strong", children: [{ type: "text", value: title }] },
+      ],
+    },
+  ];
+  if (attributes.description) {
+    nodes.push({
+      type: "paragraph",
+      children: [{ type: "text", value: attributes.description }],
+    });
+  }
+  if (diagram) {
+    nodes.push({
+      type: "paragraph",
+      children: [
+        {
+          type: "image",
+          url: diagram.lightSrc,
+          alt: attributes.imageAlt ?? title,
+        },
+      ],
+    });
+  }
+  return nodes;
 }

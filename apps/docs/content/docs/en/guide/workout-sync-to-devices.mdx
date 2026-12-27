@@ -55,54 +55,103 @@ With this switch on, Trainingload.ai automatically keeps the upcoming 7 days upd
 
 For **Apple Watch**, open the Trainingload.ai iPhone app while online and check the watch sync status on your scheduled workout or recording screen. The app schedules upcoming sessions directly onto your paired Apple Watch.
 
-## 3. How the 7-day automatic sync stays up to date
+## 3. How the 7-day rolling sync window works
 
-Once enabled, Trainingload.ai keeps **today through the next 7 days** of published workouts in sync:
+Once enabled, Trainingload.ai keeps **today through the next 6 days (a rolling 7-day window)** of published workouts in sync with Garmin Connect and other supported platforms. Workouts scheduled for **Day +7 and beyond**—such as next week, next month, or next year—stay safely in your Trainingload.ai Calendar and automatically roll into Garmin 7 days before each session.
 
-- **Updates within seconds**: Whenever you add, edit, reschedule, or delete a published workout inside the next 7 days—or confirm an AI Coach draft or apply an official template—the change is sent out automatically within moments. If you delete a workout or move it past the 7-day window, the old copy is removed from your platform calendar so outdated sessions do not linger on your watch.
+<DocsDiagram
+  id="workout-sync-7day-rolling-window"
+  title="7-Day Rolling Sync Window"
+  description="Workouts from today through Day +6 sync automatically to Garmin Connect and your watch; sessions from Day +7 onward stay in Trainingload.ai and enter automatically via the daily 2:00 AM top-up."
+/>
+
+- **Updates within seconds**: Whenever you add, edit, reschedule, or delete a published workout inside the 7-day window—or confirm an AI Coach draft or apply an official template—the change is sent out automatically within moments. If you delete a workout or move it past Day +6, the old copy is removed from your platform calendar so outdated sessions do not linger on your watch.
 - **Daily overnight top-up**: Once a day around 2:00 AM in your account time zone, Trainingload.ai automatically sends any new sessions entering the 7-day window. Workouts that were already synced and have not changed are not sent twice.
 - **Multiple sessions on the same day**: Scheduling two sessions on one day (such as a morning run and an evening strength session) sends both as separate workouts in order without overwriting either one.
 - **Calendar workouts drive sync**: Adding a calendar day marker (such as Rest or Note) never silently removes a scheduled workout—only moving or deleting the workout itself changes what is on your watch.
 
-## 4. Which side wins when you edit a workout
+## 4. Read the 8 calendar sync statuses
 
-For watch platforms (Garmin, Wahoo, COROS, Suunto), Trainingload.ai acts as your primary calendar:
+Every planned workout card in Trainingload.ai displays a platform sync badge with 3 visual tiers—**full-color icon**, **muted gray icon**, and **red alert frame**—covering all 8 real sync states. Hover on Web or tap on Mobile to inspect the last sync time, exact reason, or trigger a manual re-sync.
 
-- **Unchanged in Trainingload.ai**: If you have not edited a workout in Trainingload.ai since it synced, automatic sync will not overwrite minor tweaks you made inside the vendor app.
-- **Edited in Trainingload.ai**: Changing the title, steps, targets, or date in Trainingload.ai automatically updates the copy and date on your watch platform.
-- **Deleted in the vendor app**: If you manually delete a synced workout in Garmin Connect or another vendor app, automatic sync respects that choice and will not re-create it on its own. To send it again later, make a small edit in Trainingload.ai or use manual push from the workout details.
+<DocsDiagram
+  id="calendar-sync-status-legend"
+  title="Calendar Sync Status Legend (All 8 States)"
+  description="Visual reference for all 8 calendar sync states. Synced (Adapted) / DEGRADED means the workout was successfully delivered to your watch with extra details placed in step notes—not a sync failure."
+/>
+
+| Status | Visual cue | What it means | What to do |
+| --- | --- | --- | --- |
+| **`SYNCED` (Synced)** | Full-color icon + green dot | Every step, duration/distance, and pace, power, heart-rate, or strength target transferred natively. | Ready to train—no action needed. |
+| **`DEGRADED` (Synced · Adapted)** | Full-color icon + amber dot | **Successfully delivered to your watch (not a failure).** Core steps and main targets arrived intact, while details your watch does not support natively were adapted into step notes. | Train normally and check step notes for extra cues. |
+| **`PENDING` (Syncing)** | Muted badge + spinner | Sync request is queued or currently sending to your platform. | Wait a few seconds; status refreshes automatically. |
+| **`OUT_OF_WINDOW` (Outside 7-day window)** | Muted grayscale icon | Scheduled more than 7 days ahead (Day +7 or later). | No action needed—auto-syncs once it enters the 7-day window. |
+| **`PAST_DATE` (Past date)** | Muted grayscale icon | Scheduled in the past; historical planned workouts are not pushed back to watches. | No action needed. |
+| **`UNSUPPORTED` (Unsupported)** | Soft red frame + red dot | Platform or account region does not support this sport, format, or cloud push (for example, Garmin China `connect.garmin.cn`, swim/strength on Wahoo, or text-only workouts on Garmin). | Switch to a supported structure/sport or export a FIT file manually. |
+| **`FAILED` (Sync failed)** | Soft red frame + red dot | Delivery failed due to an expired permission, missing swim pool length, invalid zone configuration, or platform rate limit. | Hover/tap the badge to read the exact reason, fix the issue, and click to retry. |
+| **`CONFLICT` (Sync conflict)** | Soft red frame + red dot | The remote copy diverged or was modified/deleted unexpectedly in the vendor app. | Click the badge to re-sync cleanly from Trainingload.ai. |
+
+### Why a Garmin workout shows `DEGRADED` (Synced · Adapted)
+
+Watches vary in which targets and strength movements they understand natively. When a workout is marked **Synced (Adapted)** (`DEGRADED`), it is **already on your watch** with its core structure preserved:
+
+- **Open or effort-only steps**: Steps without a numeric pace/power/HR target (such as strides or RPE-guided efforts) map to Garmin's native `OPEN` target with your effort cue saved in the step notes.
+- **55+ standard strength exercises** map natively; unmapped custom exercises use a generic full-body strength movement with the full exercise name written in the step notes.
+- **Rep ranges** (such as `8-12`) use the minimum rep count as the watch target and include the full range (for example, `8-12 reps`) in the step notes.
+- **Stretching or recovery sessions** sync as Garmin generic workouts with step durations and instructions preserved.
+
+## 5. Find synced workouts in Garmin Connect and on your watch
+
+Once a session shows **Synced** or **Synced (Adapted)** on your Trainingload.ai Calendar, follow these 3 steps to view and start it on Garmin:
+
+<DocsDiagram
+  id="garmin-where-to-find-workouts"
+  title="Find Synced Workouts on Garmin in 3 Steps"
+  description="Locate synced workouts in Garmin Connect App or Web, sync your watch via Bluetooth, and launch today's session from Training Calendar on your wrist."
+/>
+
+1. **View in Garmin Connect App or Web**:
+   - **Mobile app**: Open **More → Training & Planning → Workouts**, or open **Calendar** and tap the scheduled date. (The Garmin Connect Home feed focuses on today—use **Calendar** to view the rest of the 7-day window.)
+   - **Web (`connect.garmin.com`)**: Open **Calendar** or **Training & Planning → Workouts** from the left navigation bar.
+2. **Sync your watch over Bluetooth**: Turn on Bluetooth, open the Garmin Connect App, and tap the **Sync** icon in the top right (or pull down to refresh) so queued workouts transfer to your watch—or wait for automatic background sync.
+3. **Start the workout on your Garmin watch**: Select the matching sport profile (such as **Run** or **Bike**), open **Training → Training Calendar**, select today's workout, and press **Do Workout** (many Garmin watches also prompt you automatically when you open the sport on the scheduled day).
+
+## 6. Sync lifecycle and editing ownership
+
+For watch platforms (Garmin, Wahoo, COROS, Suunto), **Trainingload.ai is your source of truth**. Always edit planned workouts in Trainingload.ai so your watch stays aligned and completed activities sync back cleanly into your Calendar and PMC.
+
+<DocsDiagram
+  id="workout-sync-lifecycle-flow"
+  title="Sync Lifecycle and Source-of-Truth Flow"
+  description="Changes made in Trainingload.ai flow automatically to Garmin Connect and your watch, while completed activities sync back. Avoid editing synced workouts directly in Garmin Connect."
+/>
+
+- **Always edit in Trainingload.ai (recommended)**: Changing the title, steps, targets, or date in Trainingload.ai automatically updates the copy and date on Garmin. Deleting a workout or moving it past Day +6 withdraws the old copy cleanly.
+- **Avoid editing synced workouts directly in Garmin Connect**: Manual edits inside Garmin Connect can drift from your plan, trigger a `CONFLICT` badge, or be overwritten the next time you edit the workout in Trainingload.ai. (If you leave a synced workout untouched in Trainingload.ai, automatic sync will not overwrite minor tweaks on its own.)
+- **Deleted manually in Garmin Connect**: If you manually delete a synced workout in Garmin Connect or another vendor app, automatic sync respects that choice and will not re-create it silently. To send it again later, make a small edit in Trainingload.ai or trigger a manual push from the workout details.
 
 For **Intervals.icu**, you can choose one-way export or two-way planned-workout sync; see [Training App Integrations](/docs/guide/integrations) for how to avoid two-way conflicts.
 
-## 5. What happens when a device does not support every detail
+## 7. Garmin International vs. China region
 
-Watches vary in which targets and strength movements they understand, so each workout falls into one of three outcomes:
-
-- **Full sync**: Every step, target, and sport parameter transfers natively.
-- **Synced with step notes**: The core workout—steps, durations or distances, and main pace, power, or heart-rate targets—arrives on your watch intact, while extra details your watch does not support natively are saved in the step notes. On Garmin:
-  - **55+ standard strength exercises** map natively; unmapped custom exercises use a generic full-body strength movement with the full exercise name written in the step notes.
-  - **Rep ranges** (such as `8-12`) use the minimum rep count as the watch target and include the full range (for example, `8-12 reps`) in the step notes.
-  - **RPE / effort cues** appear in the step notes, and **stretching or recovery sessions** sync as generic workouts with step durations and instructions preserved.
-- **Not supported (skipped)**: If a platform cannot represent a sport or format at all (such as swimming or strength on Wahoo, or text-only workouts on Garmin), Trainingload.ai skips that session cleanly and notes why, without interrupting other workouts in the same week.
-
-## 6. Garmin International vs. China region
-
-- **Garmin Connect International (`connect.garmin.com`)**: Supports automatic creation, updates, rescheduling, and removal of planned workouts once you grant workout-import permission during OAuth.
+- **Garmin Connect International (`connect.garmin.com`)**: Supports automatic 7-day creation, updates, rescheduling, and removal of planned workouts once you grant workout-import permission during OAuth.
 - **Garmin Connect China (`connect.garmin.cn`)**: Garmin does not open its cloud Training API for China-region accounts, so automatic cloud workout push is unavailable there. Instead, export a FIT file from the workout details or the [Workout Editor](/workout-editor) and import it manually.
 
 ## Verify the setup
 
 - Reopen your connected platform under **Account → Third Party Connections** and confirm **Export planned workouts** stays on.
-- Add or edit a published workout for tomorrow on **Calendar**, wait a few seconds for it to appear in your vendor app calendar, then sync your watch with the vendor app.
+- Add or edit a published workout for tomorrow on **Calendar**, wait a few seconds for it to appear in Garmin Connect Calendar (or your vendor app), then sync your watch with the app.
 - Delete a synced workout or move it more than 7 days ahead and confirm it disappears from the vendor calendar.
 - Check that pace, pool length, and strength weight units on your watch match your metric or imperial profile setting.
 
 ## Troubleshooting
 
-- **A workout in the next 7 days is not on my watch:** Confirm the workout is **published** on Calendar (unconfirmed AI Coach drafts are not sent), check that **Export planned workouts** is turned on, and sync your watch with its companion app (Garmin Connect, COROS, Suunto, Wahoo, or the iPhone Watch app).
+- **Why don't I see next week's, next month's, or next year's workouts in Garmin Connect?** This is expected behavior of the **7-day rolling sync window**. Only workouts from today through Day +6 are pushed to Garmin Connect; later sessions show the muted **`OUT_OF_WINDOW`** badge in Trainingload.ai and will automatically enter Garmin at ~2:00 AM (account time zone) 7 days before each workout date.
+- **A workout in the next 7 days is not on my watch:** Confirm the workout is **published** on Calendar (unconfirmed AI Coach drafts are not sent), check that **Export planned workouts** is turned on, inspect its calendar sync badge for any reason, and sync your watch via Bluetooth with its companion app (Garmin Connect, COROS, Suunto, Wahoo, or the iPhone Watch app).
+- **A workout shows `DEGRADED` / Synced (Adapted):** Your workout **is already on your watch**—this is not an error. Core steps and primary targets are intact, and extra cues such as effort-only steps, RPE guidance, rep ranges, or custom exercise names are preserved in the step notes.
 - **Garmin says workout sync is unavailable for my account:** Check that you use Garmin Connect International (`connect.garmin.com`) rather than the China region (`connect.garmin.cn`), and reconnect if you left workout-import permission unchecked during OAuth.
-- **A workout synced with step notes:** Your workout is on your watch with its core steps and main targets intact. Open the step notes on your watch or vendor app to see cues such as RPE guidance, rep ranges, or custom exercise names.
-- **A workout was skipped as unsupported:** Check the platform table above (for example, Wahoo supports Running and Cycling only), switch to a supported sport, or export a FIT file manually.
+- **A workout shows `UNSUPPORTED` or was skipped:** Check the platform table above (for example, Wahoo supports Running and Cycling only, and Garmin skips text-only workouts), switch to a supported sport/structure, or export a FIT file manually.
+- **A workout shows `FAILED` or `CONFLICT`:** Hover/tap the red sync icon to see the exact reason (such as missing pool length, invalid zone settings, expired token, or remote edit conflict), resolve it if needed, and click the icon to re-sync.
 - **I deleted a workout in Garmin Connect and want it back:** Make a quick edit to that workout in Trainingload.ai or trigger a manual push from the workout details.
 - **Apple Watch does not show today's workout:** Open the Trainingload.ai iPhone app while online so it can refresh and schedule upcoming sessions onto your paired Apple Watch.
 
