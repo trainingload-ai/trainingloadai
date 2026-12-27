@@ -1,6 +1,8 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { BodyMetricType, type ThirdPartyProvider } from '@prisma/client';
+import { type ThirdPartyProvider } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
+import { UserQueryService } from '@/api/user/user-query.service';
+import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
 import {
   type ThirdPartyCapabilities,
   type ThirdPartyCapabilityMode,
@@ -346,6 +348,10 @@ export class ExternalProviderStatusQueryService {
     private readonly statusExtension?: ExternalProviderStatusExtension,
     @Optional()
     private readonly prisma?: PrismaService,
+    @Optional()
+    private readonly userQuery?: UserQueryService,
+    @Optional()
+    private readonly planWorkouts?: PlanWorkoutRepository,
   ) {}
 
   private pickPrimaryConnection<
@@ -377,15 +383,11 @@ export class ExternalProviderStatusQueryService {
     now: Date,
   ): Promise<string> {
     let timezone: string | null = null;
-    if (typeof this.prisma?.userBodyMetric?.findFirst === 'function') {
-      const row = await this.prisma.userBodyMetric
-        .findFirst({
-          where: { userId, type: BodyMetricType.TIMEZONE },
-          orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
-          select: { value: true },
-        })
+    if (typeof this.userQuery?.getLatestTimezone === 'function') {
+      const rawTimezone = await this.userQuery
+        .getLatestTimezone(userId)
         .catch(() => null);
-      timezone = normalizeIanaTimezone(row?.value);
+      timezone = normalizeIanaTimezone(rawTimezone);
     }
     return calendarDateInTimezone(now, timezone ?? 'UTC');
   }
@@ -399,22 +401,19 @@ export class ExternalProviderStatusQueryService {
       { count: number; nextDate: string | null }
     >();
     if (!windowEndExclusiveByDays.size) return result;
-    if (typeof this.prisma?.planWorkout?.findMany !== 'function') {
+    if (
+      typeof this.planWorkouts?.findActivePlannedScheduledDatesFrom !==
+      'function'
+    ) {
       return result;
     }
 
     const minWindowEnd = [...windowEndExclusiveByDays.values()].sort()[0]!;
-    const rows = await this.prisma.planWorkout
-      .findMany({
-        where: {
-          userId,
-          status: 'PLANNED',
-          scheduledDate: { gte: new Date(`${minWindowEnd}T00:00:00.000Z`) },
-          OR: [{ planId: null }, { plan: { status: 'ACTIVE' } }],
-        },
-        select: { scheduledDate: true },
-        orderBy: [{ scheduledDate: 'asc' }],
-      })
+    const rows = await this.planWorkouts
+      .findActivePlannedScheduledDatesFrom(
+        userId,
+        new Date(`${minWindowEnd}T00:00:00.000Z`),
+      )
       .catch(() => []);
 
     const ymds = rows

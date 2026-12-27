@@ -19,6 +19,9 @@ import { resolveEffectiveAiSportType } from '@/api/ai/core/ai-activity-sport.uti
 import { activityLocalTimingInZone } from '@/api/plan/plan-link-calendar.util';
 import { ExternalProviderConnectionService } from '@/integrations/external-provider/external-provider-connection.service';
 import { ExternalProviderStatusQueryService } from '@/integrations/external-provider/external-provider-status-query.service';
+import { UserIdentityRepository } from '@/api/user/persistence/user-identity.repository';
+import { UserQueryService } from '@/api/user/user-query.service';
+import { PlanWorkoutRepository } from '@/api/plan/persistence/plan-workout.repository';
 import { EXTERNAL_PROVIDER_CAPABILITY_RESOLVER } from '@/integrations/external-provider/external-provider-capability-resolver.port';
 import { integrationStatusTool } from '@/api/ai/core/tools/integrationStatus.tool';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -485,6 +488,9 @@ describe('I-18 + I-19 + I-20 end-to-end production-persona regressions', () => {
       const module = await Test.createTestingModule({
         providers: [
           ExternalProviderStatusQueryService,
+          UserIdentityRepository,
+          UserQueryService,
+          PlanWorkoutRepository,
           { provide: ExternalProviderConnectionService, useValue: connections },
           {
             provide: EXTERNAL_PROVIDER_CAPABILITY_RESOLVER,

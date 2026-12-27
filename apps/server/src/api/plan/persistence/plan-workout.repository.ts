@@ -38,6 +38,27 @@ export class PlanWorkoutRepository {
     return this.db(tx).planWorkout.findMany(args);
   }
 
+  findActivePlannedScheduledDatesFrom(
+    userId: string,
+    minScheduledDate: Date,
+    tx?: PlanDb,
+  ): Promise<Array<{ scheduledDate: Date | null }>> {
+    const delegate = this.db(tx).planWorkout;
+    if (typeof delegate?.findMany !== 'function') {
+      return Promise.resolve([]);
+    }
+    return delegate.findMany({
+      where: {
+        userId,
+        status: 'PLANNED',
+        scheduledDate: { gte: minScheduledDate },
+        OR: [{ planId: null }, { plan: { status: 'ACTIVE' } }],
+      },
+      select: { scheduledDate: true },
+      orderBy: [{ scheduledDate: 'asc' }],
+    });
+  }
+
   count(args: Prisma.PlanWorkoutCountArgs, tx?: PlanDb) {
     return this.db(tx).planWorkout.count(args);
   }
@@ -147,7 +168,12 @@ export class PlanWorkoutRepository {
   }
 }
 
-export function listRollingWorkoutDays(tx: PlanDb, planId: string, start: Date, end: Date) {
+export function listRollingWorkoutDays(
+  tx: PlanDb,
+  planId: string,
+  start: Date,
+  end: Date,
+) {
   return tx.planWorkout.findMany({
     where: {
       planId,
