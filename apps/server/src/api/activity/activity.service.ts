@@ -136,6 +136,7 @@ import { ActivityMapThumbJobService } from './activity-map-thumb-job.service';
 import { PlanLinkMatcherService } from '@/api/plan/plan-link-matcher.service';
 import { PlanActivityLinkService } from '@/api/plan/application/plan-activity-link.service';
 import { TimezoneInferenceService } from '@/timezone/timezone-inference.service';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import { ActivityWeatherService } from '@/weather/activity-weather.service';
 import { UserAnalysisConfigService } from '@/api/user/user-analysis-config.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
@@ -222,7 +223,7 @@ export class ActivityService {
     private readonly importJobs: ImportingJobService,
   ) {}
 
-  /** Activity.timezone 为空且有起点坐标时，用 geo-tz 补写 IANA；已有来源时区不覆盖。 */
+  /** Infer IANA timezone via geo-tz only for outdoor activities with missing timezone and GPS coordinates. */
   private async applyGeoInferredTimezoneIfNeeded(
     activityId: number,
   ): Promise<void> {
@@ -233,10 +234,30 @@ export class ActivityService {
         timezone: true,
         startLat: true,
         startLng: true,
+        sportType: true,
+        sportDefinitionCode: true,
+        subSport: true,
+        activityName: true,
+        activitySources: {
+          select: {
+            metadata: true,
+            fileName: true,
+          },
+        },
       },
     });
     if (!row?.id || row.timezone) return;
     if (row.startLat == null || row.startLng == null) return;
+    const env = classifyActivityEnvironment({
+      sportType: row.sportType ? String(row.sportType) : null,
+      sportDefinitionCode: row.sportDefinitionCode ?? null,
+      subSport: row.subSport ?? null,
+      activityName: row.activityName ?? null,
+      startLat: Number(row.startLat),
+      startLng: Number(row.startLng),
+      activitySources: row.activitySources,
+    });
+    if (env.isIndoorOrVirtual) return;
     const tz = this.timezoneInference.findIanaTimezone(
       Number(row.startLat),
       Number(row.startLng),

@@ -17,7 +17,11 @@ import {
 } from '@prisma/client';
 import type { PmcListRangeOptions } from '@/training-load/pmc.service';
 import { localDateKeyToUtcDate } from '@/training-load/activity-local-date';
-import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
+import {
+  formatActivityTemporalFacts,
+  resolveEffectiveActivityTimezone,
+} from '@/timezone/activity-temporal.util';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import ComposedProfile, {
   UnifiedActivityAnalysisInput,
   type UnifiedActivityZone,
@@ -284,17 +288,34 @@ export async function buildUnifiedActivityAnalysisInput(
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
   }
-  // 用户时区
-  let userTimezone = activity?.timezone || profile?.timezone || undefined;
-  // 如果活动有经纬度，则尝试查找用户时区
-  const activityTimezone = inferActivityTimezone(activity);
-  userTimezone = userTimezone || activityTimezone || 'UTC';
+  const activityEnvironment = classifyActivityEnvironment({
+    sportType: activity.sportType ? String(activity.sportType) : null,
+    sportDefinitionCode: activity.sportDefinitionCode ?? null,
+    subSport: (activity as { subSport?: number | null }).subSport ?? null,
+    activityName:
+      (activity as { activityName?: string | null }).activityName ?? null,
+    startLat: activity.startLat ?? null,
+    startLng: activity.startLng ?? null,
+    activitySources: activity.activitySources,
+  });
 
-  // 活动开始时间（统一使用活动时间事实格式化器）
+  // Never run tzLookup on synthetic/indoor GPS coordinates.
+  const inferredActivityTimezone = activityEnvironment.isIndoorOrVirtual
+    ? undefined
+    : inferActivityTimezone(activity);
+  const effectiveTimezone = resolveEffectiveActivityTimezone({
+    activityTimezone: activity?.timezone ?? inferredActivityTimezone,
+    athleteTimezone: profile?.timezone ?? undefined,
+    preferAthleteTimezone: activityEnvironment.isIndoorOrVirtual,
+  });
+  const userTimezone = effectiveTimezone;
+
+  // Format activity temporal facts via the single authoritative formatter.
   const temporalFacts = formatActivityTemporalFacts({
     startTime: activity.startTime,
-    activityTimezone: activity?.timezone ?? activityTimezone,
-    athleteTimezone: profile?.timezone ?? userTimezone,
+    activityTimezone: activity?.timezone ?? inferredActivityTimezone,
+    athleteTimezone: profile?.timezone ?? undefined,
+    preferAthleteTimezone: activityEnvironment.isIndoorOrVirtual,
   });
   const start_time =
     temporalFacts?.localDateTime ??

@@ -89,8 +89,12 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
           activityTimezone: item.timezone,
           athleteTimezone: athleteTz,
           anchorLocalDate: anchorDate,
+          sportType: item.sportType,
+          sportDefinitionCode: item.sportDefinitionCode,
+          activityName: item.activityName ?? item.displayTitle,
         });
-        const localDate = item.localDate ?? item.activityDate ?? temporal?.localDate ?? null;
+        const localDate =
+          item.localDate ?? item.activityDate ?? temporal?.localDate ?? null;
         const dayOfWeek =
           item.dayOfWeek ??
           temporal?.dayOfWeek ??
@@ -101,22 +105,27 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
           displayTitle: item.displayTitle,
           titleSource: item.titleSource ?? null,
           sportType: item.sportType,
+          ...(item.sportDefinitionCode
+            ? { sportDefinitionCode: item.sportDefinitionCode }
+            : {}),
           activityDate: localDate,
           ...(localDate ? { localDate } : {}),
           ...(dayOfWeek ? { dayOfWeek } : {}),
-          ...(item.localTime ?? temporal?.localTime
+          ...((item.localTime ?? temporal?.localTime)
             ? { localTime: item.localTime ?? temporal?.localTime }
             : {}),
-          ...(item.localDateTime ?? temporal?.localDateTime
+          ...((item.localDateTime ?? temporal?.localDateTime)
             ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
             : {}),
-          ...(item.localTimeOfDay ?? temporal?.localTimeOfDay
-            ? { localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay }
+          ...((item.localTimeOfDay ?? temporal?.localTimeOfDay)
+            ? {
+                localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay,
+              }
             : {}),
-          ...(item.timezone ?? temporal?.timezone
+          ...((item.timezone ?? temporal?.timezone)
             ? { timezone: item.timezone ?? temporal?.timezone }
             : {}),
-          ...(item.relativeDay ?? temporal?.relativeDay
+          ...((item.relativeDay ?? temporal?.relativeDay)
             ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
             : {}),
           linkedWorkout: item.linkedWorkout,

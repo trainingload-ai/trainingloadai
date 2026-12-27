@@ -77,25 +77,49 @@ export async function queryTrainingExploration(
     const axes = {
       view: 'LINE' as const,
       x: { kind: 'NUMBER' as const, unit: 's' as const },
-      y: { kind: 'NUMBER' as const, unit: 'W' as const, measure: 'POWER' as const },
+      y: {
+        kind: 'NUMBER' as const,
+        unit: 'W' as const,
+        measure: 'POWER' as const,
+      },
     };
     const activityId = query.activityHashIds?.[0];
     if (activityId) {
-      const result = await ctx.activityService.getActivityPowerDurationCurveByHashId(activityId, userId);
-      const points = (result?.points ?? [])
-        .map(({ duration, power }) => ({ x: duration, y: power }));
+      const result =
+        await ctx.activityService.getActivityPowerDurationCurveByHashId(
+          activityId,
+          userId,
+        );
+      const points = (result?.points ?? []).map(({ duration, power }) => ({
+        x: duration,
+        y: power,
+      }));
       matchedCount = points.length;
-      panels = [{ ...axes, id: 'power-duration', series: [{ id: activityId, activityHashId: activityId, points }] }];
+      panels = [
+        {
+          ...axes,
+          id: 'power-duration',
+          series: [{ id: activityId, activityHashId: activityId, points }],
+        },
+      ];
     } else {
       if (!ctx.power) throw new Error('Power duration service is unavailable');
-      const ranges = [{ from: query.from!, to: query.to! }, ...(query.compareFrom
-        ? [{ from: query.compareFrom, to: query.compareTo! }] : [])];
+      const ranges = [
+        { from: query.from!, to: query.to! },
+        ...(query.compareFrom
+          ? [{ from: query.compareFrom, to: query.compareTo! }]
+          : []),
+      ];
       const boundaries = ranges.map(({ from, to }) => ({
         start: dayjs.tz(from, tz).startOf('day').toISOString(),
         end: dayjs.tz(to, tz).endOf('day').toISOString(),
       }));
       for (const sport of query.sportTypes!) {
-        const sets = await ctx.power.getPowerDurationCurvePoints(boundaries, userId, sport as SportType);
+        const sets = await ctx.power.getPowerDurationCurvePoints(
+          boundaries,
+          userId,
+          sport as SportType,
+        );
         const series = sets.map((set, index) => ({
           id: `${sport}:${index}`,
           label: `${ranges[index].from} – ${ranges[index].to}`,
@@ -104,7 +128,8 @@ export async function queryTrainingExploration(
             if (best) matchedCount++;
             else missingCount++;
             return {
-              x: point.durationSec, y: best?.value ?? null,
+              x: point.durationSec,
+              y: best?.value ?? null,
               label: best?.activityName ?? undefined,
               activityHashId: best?.hashId,
             };
@@ -320,6 +345,11 @@ export async function queryTrainingExploration(
           startTime: r.startTime,
           activityTimezone: r.timezone,
           athleteTimezone: tz,
+          sportType: r.sportType ?? null,
+          sportDefinitionCode:
+            (r as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          activityName: r.activityName ?? null,
         });
         const dateLabel = temporal
           ? `${temporal.localDate} (${temporal.dayOfWeek} ${temporal.localTime} ${temporal.localTimeOfDay})`
@@ -373,8 +403,7 @@ export async function queryTrainingExploration(
     title:
       String(input.title ?? '')
         .trim()
-        .slice(0, 80) ||
-      publicRuntimeText(ctx.lang, 'trainingAnalysis'),
+        .slice(0, 80) || publicRuntimeText(ctx.lang, 'trainingAnalysis'),
     subtitle:
       String(input.subtitle ?? '')
         .trim()

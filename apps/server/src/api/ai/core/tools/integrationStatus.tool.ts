@@ -19,6 +19,11 @@ type Output = {
     import: 'third_party_to_trainingload';
     export: 'trainingload_to_third_party';
   };
+  planSyncSemantics: {
+    rollingWindowModel: string;
+    degradedMeaning: string;
+    outOfWindowMeaning: string;
+  };
   statuses: ExternalProviderStatusSnapshot[];
 };
 
@@ -68,6 +73,14 @@ export const integrationStatusTool: AiToolDef<Input, Output> = buildAiTool({
       directionSemantics: {
         import: 'third_party_to_trainingload',
         export: 'trainingload_to_third_party',
+      },
+      planSyncSemantics: {
+        rollingWindowModel:
+          'Automatic planned workout export uses a rolling sync window (default 7 days: windowStartDate through windowEndDate). Workouts scheduled beyond windowEndDate are queued automatically as each day rolls into the window.',
+        degradedMeaning:
+          'DEGRADED means the workout WAS synced successfully to the provider/watch, with non-native details (such as open effort cues or custom exercise notes) preserved in step notes — it is NOT a sync failure.',
+        outOfWindowMeaning:
+          'outOfWindowPlannedCount counts future PLANNED workouts scheduled after windowEndDate; they are not missing or unsupported and will sync automatically ~7 days before their scheduled date.',
       },
       statuses,
     };

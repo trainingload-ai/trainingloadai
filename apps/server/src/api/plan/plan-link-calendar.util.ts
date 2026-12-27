@@ -6,6 +6,10 @@ import {
   calendarDateInTimezone,
   normalizeIanaTimezone,
 } from '@/timezone/athlete-timezone';
+import {
+  classifyActivityTimeOfDay,
+  type ActivityTimeOfDay,
+} from '@/timezone/activity-temporal.util';
 import dayjs = require('dayjs');
 import utc = require('dayjs/plugin/utc');
 import timezone = require('dayjs/plugin/timezone');
@@ -44,10 +48,10 @@ export type LocalActivityTiming = {
   localDate: string;
   localTime: string;
   localHour: number;
-  dayPeriod: 'night' | 'morning' | 'afternoon' | 'evening';
+  dayPeriod: ActivityTimeOfDay;
 };
 
-/** 将活动的 UTC 瞬间投影为明确的本地时钟事实，避免下游再次猜测 ISO 时间。 */
+/** Project an activity UTC instant into explicit local wall-clock facts. */
 export function activityLocalTimingInZone(
   input: Date | string,
   timeZone: string,
@@ -63,16 +67,7 @@ export function activityLocalTimingInZone(
       localDate: local.format('YYYY-MM-DD'),
       localTime: local.format('HH:mm'),
       localHour,
-      dayPeriod:
-        localHour < 5
-          ? 'night'
-          : localHour < 12
-            ? 'morning'
-            : localHour < 18
-              ? 'afternoon'
-              : localHour < 22
-                ? 'evening'
-                : 'night',
+      dayPeriod: classifyActivityTimeOfDay(localHour),
     };
   } catch {
     return null;

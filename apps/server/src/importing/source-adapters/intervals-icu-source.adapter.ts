@@ -7,6 +7,7 @@ import type {
 } from './source-adapter.interface';
 import { mapTrackSwapActivityToCanonicalPayload } from './trackswap-canonical.mapper';
 import { decodeTrackFile } from '../trackswap-file';
+import { extractProviderEnvironmentMetadata } from '@/activity/indoor-virtual-activity.policy';
 
 type TrackSwapActivityWithTitle = ActivityType & {
   activityName?: string;
@@ -43,11 +44,37 @@ export class IntervalsIcuSourceAdapter implements ImportSourceAdapter {
       input.metadata?.listActivityName,
     );
 
+    const rawPayload =
+      'rawPayload' in input &&
+      input.rawPayload &&
+      typeof input.rawPayload === 'object' &&
+      !Array.isArray(input.rawPayload)
+        ? (input.rawPayload as Record<string, unknown>)
+        : undefined;
+    const listActivity =
+      rawPayload?.listActivity &&
+      typeof rawPayload.listActivity === 'object' &&
+      !Array.isArray(rawPayload.listActivity)
+        ? rawPayload.listActivity
+        : rawPayload?.original &&
+            typeof rawPayload.original === 'object' &&
+            !Array.isArray(rawPayload.original)
+          ? rawPayload.original
+          : rawPayload;
+    const extractedEnvironmentMeta = {
+      ...extractProviderEnvironmentMetadata(listActivity),
+      ...extractProviderEnvironmentMetadata(input.metadata),
+    };
+    const mergedMetadata = {
+      ...extractedEnvironmentMeta,
+      ...(input.metadata ?? {}),
+    };
+
     return {
       sourceUid: input.sourceUid,
       sourceKind: this.kind,
       metadata: {
-        ...(input.metadata ?? {}),
+        ...mergedMetadata,
         parsedActivityCount: activities.length,
         detectedFormat: decoded.detectedFormat,
         extensionMismatch: decoded.extensionMismatch,
@@ -73,7 +100,7 @@ export class IntervalsIcuSourceAdapter implements ImportSourceAdapter {
           fileKey: input.fileKey,
           rawStorageKey: input.rawStorageKey,
           sourceChecksum: input.sourceChecksum,
-          metadata: input.metadata,
+          metadata: mergedMetadata,
           activityIndex: index,
           activityCount: activities.length,
         });

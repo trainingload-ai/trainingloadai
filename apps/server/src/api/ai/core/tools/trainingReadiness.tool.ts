@@ -37,6 +37,7 @@ type WindowSummary = {
 type RecentActivity = {
   hashId: string;
   sportType: string;
+  sportDefinitionCode?: string;
   startTime?: string;
   timezone?: string;
   activityDate?: string;
@@ -147,15 +148,17 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
           activityTimezone: item.timezone,
           athleteTimezone: athleteTz,
           anchorLocalDate: anchorDate,
+          sportType: item.sportType,
+          sportDefinitionCode: item.sportDefinitionCode,
         });
         const localDate =
           item.localDate ?? item.activityDate ?? temporal?.localDate;
         return {
           ...itemRest,
           ...(localDate ? { localDate } : {}),
-          ...(item.dayOfWeek ??
+          ...((item.dayOfWeek ??
           temporal?.dayOfWeek ??
-          (localDate ? weekdayFromYmd(localDate) : undefined)
+          (localDate ? weekdayFromYmd(localDate) : undefined))
             ? {
                 dayOfWeek:
                   item.dayOfWeek ??
@@ -163,19 +166,21 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
                   weekdayFromYmd(localDate!),
               }
             : {}),
-          ...(item.localTime ?? temporal?.localTime
+          ...((item.localTime ?? temporal?.localTime)
             ? { localTime: item.localTime ?? temporal?.localTime }
             : {}),
-          ...(item.localDateTime ?? temporal?.localDateTime
+          ...((item.localDateTime ?? temporal?.localDateTime)
             ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
             : {}),
-          ...(item.localTimeOfDay ?? temporal?.localTimeOfDay
-            ? { localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay }
+          ...((item.localTimeOfDay ?? temporal?.localTimeOfDay)
+            ? {
+                localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay,
+              }
             : {}),
-          ...(item.timezone ?? temporal?.timezone
+          ...((item.timezone ?? temporal?.timezone)
             ? { timezone: item.timezone ?? temporal?.timezone }
             : {}),
-          ...(item.relativeDay ?? temporal?.relativeDay
+          ...((item.relativeDay ?? temporal?.relativeDay)
             ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
             : {}),
         };

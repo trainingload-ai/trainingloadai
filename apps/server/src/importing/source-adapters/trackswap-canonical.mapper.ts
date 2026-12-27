@@ -25,6 +25,7 @@ import {
 } from '../canonical-activity.types';
 import { fitSegmentChecksum } from '../raw-file-checksum';
 import { isValidGpsCoordinate } from '../cross-source-activity-match.policy';
+import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 
 function isoString(value?: string | number | Date | null) {
   if (!value) return undefined;
@@ -408,6 +409,20 @@ function extractTrackSwapFitSignals(activity: ActivityType): {
       ? (activity.deviceSummary.heartRateSource as CanonicalHrSourceKind)
       : undefined;
   const deviceName = formatTrackSwapDeviceName(activity.deviceSummary);
+  const manufacturer =
+    typeof activity.deviceSummary?.manufacturer === 'string' &&
+    activity.deviceSummary.manufacturer.trim()
+      ? activity.deviceSummary.manufacturer.trim().slice(0, 80)
+      : undefined;
+  const rawProduct =
+    typeof activity.deviceSummary?.productName === 'string' &&
+    activity.deviceSummary.productName.trim()
+      ? activity.deviceSummary.productName.trim()
+      : activity.deviceSummary?.product !== undefined &&
+          activity.deviceSummary?.product !== null
+        ? String(activity.deviceSummary.product).trim()
+        : '';
+  const product = rawProduct ? rawProduct.slice(0, 80) : undefined;
   const hasPowerMeter =
     typeof activity.deviceSummary?.hasPowerMeter === 'boolean'
       ? activity.deviceSummary.hasPowerMeter
@@ -426,6 +441,8 @@ function extractTrackSwapFitSignals(activity: ActivityType): {
     ...(recoveryHrDropBpm !== undefined ? { recoveryHrDropBpm } : {}),
     ...(hrSourceKind !== undefined ? { hrSourceKind } : {}),
     ...(deviceName !== undefined ? { deviceName } : {}),
+    ...(manufacturer !== undefined ? { manufacturer } : {}),
+    ...(product !== undefined ? { product } : {}),
     ...(hasPowerMeter !== undefined ? { hasPowerMeter } : {}),
   };
 
@@ -581,8 +598,33 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
   const endCoordinate =
     coordinate(activity.endPositionLat, activity.endPositionLong) ??
     recordCoordinate(records, 'last');
+  const environmentClassification = classifyActivityEnvironment({
+    sportType,
+    subSport: subSport ?? null,
+    subSportName:
+      typeof rawSubSport === 'string' || typeof rawSubSport === 'number'
+        ? rawSubSport
+        : null,
+    activityName: activityWithExtensions.activityName ?? null,
+    startLat: startCoordinate?.lat ?? null,
+    startLng: startCoordinate?.lng ?? null,
+    fileName: args.fileName ?? null,
+    metadata: {
+      ...(args.metadata ?? {}),
+      ...(fitContext ? { fitContext } : {}),
+      trackswapSubSport: subSport ?? null,
+      trackswapSubSportRaw: fitSubSportName(rawSubSport) ?? null,
+    },
+  });
   const explicitTimezone = activityWithExtensions.timezone?.trim();
-  const timezone = explicitTimezone || inferTimezone(startCoordinate);
+  // Never infer timezone from synthetic/indoor GPS coordinates, and discard
+  // upstream virtual-world timezones (e.g. Strava Watopia/London VirtualRide).
+  const timezone =
+    environmentClassification.environment === 'VIRTUAL'
+      ? undefined
+      : environmentClassification.isIndoorOrVirtual
+        ? explicitTimezone || undefined
+        : explicitTimezone || inferTimezone(startCoordinate);
   const datasetChecksum = buildCanonicalDatasetChecksum({
     sportType,
     startTime,
@@ -677,6 +719,12 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
         : {}),
       ...(fitContext
         ? { fitContext: fitContext as Record<string, CanonicalJson> }
+        : {}),
+      environment: environmentClassification.environment,
+      ...(environmentClassification.environmentSignals.length > 0
+        ? {
+            environmentSignals: environmentClassification.environmentSignals,
+          }
         : {}),
       trackswapSport: activity.sport ?? null,
       trackswapSubSport: subSport ?? null,

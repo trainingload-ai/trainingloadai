@@ -17,7 +17,10 @@ type Output = {
   summary?: ActivityStreakSummary;
   items: Array<{
     hashId: string;
+    activityName?: string;
+    displayTitle?: string;
     sportType: string;
+    sportDefinitionCode?: string;
     mapThumbnailUrl?: string;
     startTime?: string;
     timezone?: string;
@@ -73,15 +76,18 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
           activityTimezone: item.timezone,
           athleteTimezone: athleteTz,
           anchorLocalDate: anchorDate,
+          sportType: item.sportType,
+          sportDefinitionCode: item.sportDefinitionCode,
+          activityName: item.activityName ?? item.displayTitle,
         });
         const localDate =
           item.localDate ?? item.activityDate ?? temporal?.localDate;
         return {
           ...rest,
           ...(localDate ? { localDate } : {}),
-          ...(item.dayOfWeek ??
+          ...((item.dayOfWeek ??
           temporal?.dayOfWeek ??
-          (localDate ? weekdayFromYmd(localDate) : undefined)
+          (localDate ? weekdayFromYmd(localDate) : undefined))
             ? {
                 dayOfWeek:
                   item.dayOfWeek ??
@@ -89,19 +95,21 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
                   weekdayFromYmd(localDate!),
               }
             : {}),
-          ...(item.localTime ?? temporal?.localTime
+          ...((item.localTime ?? temporal?.localTime)
             ? { localTime: item.localTime ?? temporal?.localTime }
             : {}),
-          ...(item.localDateTime ?? temporal?.localDateTime
+          ...((item.localDateTime ?? temporal?.localDateTime)
             ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
             : {}),
-          ...(item.localTimeOfDay ?? temporal?.localTimeOfDay
-            ? { localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay }
+          ...((item.localTimeOfDay ?? temporal?.localTimeOfDay)
+            ? {
+                localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay,
+              }
             : {}),
-          ...(item.timezone ?? temporal?.timezone
+          ...((item.timezone ?? temporal?.timezone)
             ? { timezone: item.timezone ?? temporal?.timezone }
             : {}),
-          ...(item.relativeDay ?? temporal?.relativeDay
+          ...((item.relativeDay ?? temporal?.relativeDay)
             ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
             : {}),
         };
@@ -109,7 +117,10 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
     };
   },
   execute: async (ctx, { limit, sportType }) => {
-    const base = await ctx.coachTools.recentActivities(ctx, { limit, sportType });
+    const base = await ctx.coachTools.recentActivities(ctx, {
+      limit,
+      sportType,
+    });
     return { kind: 'activity_recent' as const, ...base };
   },
 });

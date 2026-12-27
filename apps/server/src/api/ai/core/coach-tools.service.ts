@@ -37,7 +37,10 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from './calendar-facts.util';
-import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
+import {
+  formatActivityTemporalFacts,
+  resolveEffectiveActivityTimezone,
+} from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
 import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
@@ -739,7 +742,8 @@ export class CoachToolsService {
         ? (formatActivityTemporalFacts({
             startTime: observed[0].startTime,
             athleteTimezone,
-          })?.localDate ?? dayjs.utc(observed[0].startTime).format('YYYY-MM-DD'))
+          })?.localDate ??
+          dayjs.utc(observed[0].startTime).format('YYYY-MM-DD'))
         : undefined,
     };
   }
@@ -833,6 +837,14 @@ export class CoachToolsService {
         : undefined;
     const avgPower =
       typeof a.avgPower === 'number' ? round(a.avgPower) : undefined;
+    const effectiveTimezone = resolveEffectiveActivityTimezone({
+      activityTimezone: a.timezone,
+      athleteTimezone: extras?.calendarTimezone,
+      sportType: a.sportType ? String(a.sportType) : null,
+      sportDefinitionCode: a.sportDefinitionCode ?? null,
+      subSport: (a as { subSport?: number | null }).subSport ?? null,
+      activityName: a.activityName ?? null,
+    });
     const displayTitle =
       resolveLocalizedActivityTitleOrNull(
         {
@@ -841,7 +853,7 @@ export class CoachToolsService {
           sportType: a.sportType ? String(a.sportType) : null,
           sportDefinitionCode: a.sportDefinitionCode ?? null,
           startTime: a.startTime,
-          timezone: a.timezone ?? extras?.calendarTimezone ?? null,
+          timezone: effectiveTimezone,
         },
         extras?.locale,
       ) ?? undefined;
@@ -852,7 +864,7 @@ export class CoachToolsService {
       extras?.calendarTimezone && a.startTime
         ? resolveActivityCalendarDayStr(
             a.startTime,
-            a.timezone,
+            effectiveTimezone,
             null,
             extras.calendarTimezone,
           )
@@ -862,9 +874,14 @@ export class CoachToolsService {
           startTime: a.startTime,
           activityTimezone: a.timezone,
           athleteTimezone: extras?.calendarTimezone,
+          sportType: a.sportType ? String(a.sportType) : null,
+          sportDefinitionCode: a.sportDefinitionCode ?? null,
+          subSport: (a as { subSport?: number | null }).subSport ?? null,
+          activityName: a.activityName ?? null,
         })
       : null;
-    const effectiveLocalDate = resolvedActivityDate ?? temporal?.localDate ?? null;
+    const effectiveLocalDate =
+      resolvedActivityDate ?? temporal?.localDate ?? null;
     const calendar: {
       activityDate?: string;
       localDate?: string;
@@ -873,7 +890,11 @@ export class CoachToolsService {
       localDateTime?: string;
       localTimeOfDay?: string;
       timezone?: string;
-      linkedWorkout?: { id: string; planId: string | null; name: string | null } | null;
+      linkedWorkout?: {
+        id: string;
+        planId: string | null;
+        name: string | null;
+      } | null;
     } = effectiveLocalDate
       ? {
           activityDate: effectiveLocalDate,
@@ -2196,17 +2217,12 @@ export class CoachToolsService {
       profile.vo2max > 0
     ) {
       const vVo2Mps = vVo2MaxFromVDOT(profile.vo2max) / 60;
-      const danielsTPaceSecPerKm =
-        vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.9) : null;
+      const danielsTPaceSecPerKm = vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.9) : null;
       const danielsZ1SlowSecPerKm =
         vVo2Mps > 0 ? 1000 / (vVo2Mps * 0.59) : null;
       const hasTp = typeof profile.tp === 'number' && profile.tp > 0;
       const hasCs = typeof profile.cs === 'number' && profile.cs > 0;
-      const anchorSpeedMps = hasTp
-        ? profile.tp!
-        : hasCs
-          ? profile.cs!
-          : null;
+      const anchorSpeedMps = hasTp ? profile.tp! : hasCs ? profile.cs! : null;
       const anchorLabel = hasTp ? 'TP' : hasCs ? 'CS' : null;
       const anchorPaceSecPerKm = anchorSpeedMps ? 1000 / anchorSpeedMps : null;
       const tpDeviation =
@@ -2228,14 +2244,17 @@ export class CoachToolsService {
             danielsZ1SlowSecPerKm
           : null;
 
-      let vo2RecordedAt: Date | null = zoneRanges.pace.basis?.effectiveRecordedAt
+      let vo2RecordedAt: Date | null = zoneRanges.pace.basis
+        ?.effectiveRecordedAt
         ? new Date(zoneRanges.pace.basis.effectiveRecordedAt)
         : null;
       if (vo2RecordedAt && Number.isNaN(vo2RecordedAt.getTime())) {
         vo2RecordedAt = null;
       }
       let anchorRecordedAt: Date | null = null;
-      if (typeof ctx.userService?.getEffectiveUserFitnessMetric === 'function') {
+      if (
+        typeof ctx.userService?.getEffectiveUserFitnessMetric === 'function'
+      ) {
         const [vo2Metric, anchorMetric] = await Promise.all([
           !vo2RecordedAt
             ? ctx.userService
@@ -3255,8 +3274,18 @@ export class CoachToolsService {
             null,
         ),
         startTime: a.startTime,
-        timezone:
-          (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+        timezone: resolveEffectiveActivityTimezone({
+          activityTimezone:
+            (a as { timezone?: string | null }).timezone ?? null,
+          athleteTimezone,
+          sportType: String(a.sportType),
+          sportDefinitionCode:
+            (a as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          subSport: (a as { subSport?: number | null }).subSport ?? null,
+          activityName:
+            (a as { activityName?: string | null }).activityName ?? null,
+        }),
       })),
       asOfStr,
       athleteTimezone,
@@ -3314,11 +3343,22 @@ export class CoachToolsService {
         deltaPct: suppressLowBaseDeltaPct ? undefined : rawWeekDeltaPct,
       },
       recentActivities: recentActivities.slice(0, 7).map((a) => {
+        const effectiveTz = resolveEffectiveActivityTimezone({
+          activityTimezone:
+            (a as { timezone?: string | null }).timezone ?? null,
+          athleteTimezone,
+          sportType: String(a.sportType),
+          sportDefinitionCode:
+            (a as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          subSport: (a as { subSport?: number | null }).subSport ?? null,
+          activityName:
+            (a as { activityName?: string | null }).activityName ?? null,
+        });
         const localDate = resolveActivityLocalYmd(
           {
             startTime: a.startTime,
-            timezone:
-              (a as { timezone?: string | null }).timezone ?? athleteTimezone,
+            timezone: effectiveTz,
           },
           athleteTimezone,
         );
@@ -3624,6 +3664,14 @@ export class CoachToolsService {
               startTime: longestActivity.startTime,
               activityTimezone: longestActivity.timezone,
               athleteTimezone,
+              sportType: longestActivity.sportType
+                ? String(longestActivity.sportType)
+                : null,
+              sportDefinitionCode: longestActivity.sportDefinitionCode ?? null,
+              subSport:
+                (longestActivity as { subSport?: number | null }).subSport ??
+                null,
+              activityName: longestActivity.activityName ?? null,
             });
             return {
               durationMin: round(activityDurationMin(longestActivity), 1),
@@ -3963,6 +4011,10 @@ export class CoachToolsService {
           activityTimezone: a.timezone,
           athleteTimezone,
           anchorLocalDate: anchorDate,
+          sportType: a.sportType ? String(a.sportType) : null,
+          sportDefinitionCode: a.sportDefinitionCode ?? null,
+          subSport: (a as { subSport?: number | null }).subSport ?? null,
+          activityName: a.activityName ?? null,
         });
         const displayTitle =
           resolveLocalizedActivityTitleOrNull(
@@ -3972,7 +4024,7 @@ export class CoachToolsService {
               sportType: a.sportType ? String(a.sportType) : null,
               sportDefinitionCode: a.sportDefinitionCode ?? null,
               startTime: a.startTime,
-              timezone: a.timezone ?? athleteTimezone,
+              timezone: temporal?.timezone ?? athleteTimezone,
             },
             ctx.lang,
           ) ?? undefined;
@@ -4699,6 +4751,8 @@ export class CoachToolsService {
           startTime: row.startTime,
           activityTimezone: row.timezone,
           athleteTimezone,
+          sportDefinitionCode: 'STRENGTH_TRAINING',
+          preferAthleteTimezone: true,
         })?.localDate ?? dayjs.utc(row.startTime).format('YYYY-MM-DD');
       if (localDayKey < prevFromStr || localDayKey > toStr) continue;
       const inCurrent = localDayKey >= fromStr && localDayKey <= toStr;

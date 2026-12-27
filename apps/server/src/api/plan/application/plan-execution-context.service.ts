@@ -1,4 +1,8 @@
 import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import {
+  resolveEffectiveActivityTimezone,
+  type ActivityTimeOfDay,
+} from '@/timezone/activity-temporal.util';
 import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Optional } from '@nestjs/common';
 import { PlanLinkMatcherService } from './plan-link-matcher.service';
@@ -88,7 +92,7 @@ export type PlanExecutionActivity = {
   localDate: string | null;
   localStartTime: string | null;
   localHour: number | null;
-  dayPeriod: 'night' | 'morning' | 'afternoon' | 'evening' | null;
+  dayPeriod: ActivityTimeOfDay | null;
   durationMinutes: number | null;
   distanceKm: number | null;
   load: number | null;
@@ -1425,7 +1429,22 @@ export class PlanExecutionContextService {
       (link) =>
         link.role === PlanWorkoutActivityLinkRole.PRIMARY && !link.unlinkedAt,
     );
-    const activityTimezone = normalizeIanaTimezone(row.timezone) ?? timezone;
+    const activityTimezone = resolveEffectiveActivityTimezone({
+      activityTimezone: row.timezone,
+      athleteTimezone: timezone,
+      sportType: row.sportType ? String(row.sportType) : null,
+      sportDefinitionCode: row.sportDefinitionCode ?? null,
+      subSport: (row as { subSport?: number | null }).subSport ?? null,
+      activityName: row.activityName ?? null,
+      startLat:
+        (row as { startLat?: number | null }).startLat != null
+          ? Number((row as { startLat?: number | null }).startLat)
+          : null,
+      startLng:
+        (row as { startLng?: number | null }).startLng != null
+          ? Number((row as { startLng?: number | null }).startLng)
+          : null,
+    });
     const localTiming = row.startTime
       ? activityLocalTimingInZone(row.startTime, activityTimezone || 'UTC')
       : null;

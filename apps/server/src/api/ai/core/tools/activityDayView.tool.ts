@@ -4,7 +4,10 @@ import {
   requireSignedInUser,
   type AiToolDef,
 } from '../tool.types';
-import { COACH_ACTIVITY_SECTIONS, type CoachActivitySection } from '@shared/ai-coach-schema';
+import {
+  COACH_ACTIVITY_SECTIONS,
+  type CoachActivitySection,
+} from '@shared/ai-coach-schema';
 import {
   formatActivityTemporalFacts,
   weekdayFromYmd,
@@ -24,7 +27,10 @@ export type ActivityDayViewToolOutput = {
   section?: CoachActivitySection;
   items: Array<{
     hashId: string;
+    activityName?: string;
+    displayTitle?: string;
     sportType: string;
+    sportDefinitionCode?: string;
     mapThumbnailUrl?: string;
     startTime?: string;
     timezone?: string;
@@ -35,7 +41,11 @@ export type ActivityDayViewToolOutput = {
     localDateTime?: string;
     localTimeOfDay?: string;
     relativeDay?: string;
-    linkedWorkout?: { id: string; planId: string | null; name: string | null } | null;
+    linkedWorkout?: {
+      id: string;
+      planId: string | null;
+      name: string | null;
+    } | null;
     durationMin?: number;
     distanceKm?: number;
     avgHr?: number;
@@ -94,26 +104,38 @@ export const activityDayViewTool: AiToolDef<Input, ActivityDayViewToolOutput> =
             activityTimezone: item.timezone,
             athleteTimezone: athleteTz,
             anchorLocalDate: anchorDate,
+            sportType: item.sportType,
+            sportDefinitionCode: item.sportDefinitionCode,
+            activityName: item.activityName ?? item.displayTitle,
           });
           const localDate =
-            item.localDate ?? item.activityDate ?? temporal?.localDate ?? output.date;
+            item.localDate ??
+            item.activityDate ??
+            temporal?.localDate ??
+            output.date;
           return {
             ...rest,
             localDate,
-            dayOfWeek: item.dayOfWeek ?? temporal?.dayOfWeek ?? weekdayFromYmd(localDate),
-            ...(item.localTime ?? temporal?.localTime
+            dayOfWeek:
+              item.dayOfWeek ??
+              temporal?.dayOfWeek ??
+              weekdayFromYmd(localDate),
+            ...((item.localTime ?? temporal?.localTime)
               ? { localTime: item.localTime ?? temporal?.localTime }
               : {}),
-            ...(item.localDateTime ?? temporal?.localDateTime
+            ...((item.localDateTime ?? temporal?.localDateTime)
               ? { localDateTime: item.localDateTime ?? temporal?.localDateTime }
               : {}),
-            ...(item.localTimeOfDay ?? temporal?.localTimeOfDay
-              ? { localTimeOfDay: item.localTimeOfDay ?? temporal?.localTimeOfDay }
+            ...((item.localTimeOfDay ?? temporal?.localTimeOfDay)
+              ? {
+                  localTimeOfDay:
+                    item.localTimeOfDay ?? temporal?.localTimeOfDay,
+                }
               : {}),
-            ...(item.timezone ?? temporal?.timezone
+            ...((item.timezone ?? temporal?.timezone)
               ? { timezone: item.timezone ?? temporal?.timezone }
               : {}),
-            ...(item.relativeDay ?? temporal?.relativeDay
+            ...((item.relativeDay ?? temporal?.relativeDay)
               ? { relativeDay: item.relativeDay ?? temporal?.relativeDay }
               : {}),
           };

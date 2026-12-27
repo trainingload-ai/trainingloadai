@@ -29,6 +29,7 @@ import {
 } from '@shared/calendar-week';
 import {
   formatActivityTemporalFacts,
+  resolveEffectiveActivityTimezone,
   weekdayFromYmd,
 } from '@/timezone/activity-temporal.util';
 import { MAX_SERVER_QUERY_DAYS } from './metric-card-policy';
@@ -374,15 +375,23 @@ export function buildActivityTrainingDataset(args: {
           startTime: activity.startTime,
           activityTimezone: activity.timezone,
           athleteTimezone: args.timezone,
+          sportType: activity.sportType ?? null,
+          sportDefinitionCode:
+            (activity as { sportDefinitionCode?: string | null })
+              .sportDefinitionCode ?? null,
+          activityName: activity.activityName ?? null,
         });
         const localDate =
-          temporal?.localDate ?? dayjs(activity.startTime).tz(args.timezone).format('YYYY-MM-DD');
+          temporal?.localDate ??
+          dayjs(activity.startTime).tz(args.timezone).format('YYYY-MM-DD');
         return {
           key: activity.hashId,
           label:
             activity.activityName?.trim() ||
             temporal?.localDateTime ||
-            dayjs(activity.startTime).tz(args.timezone).format('YYYY-MM-DD HH:mm'),
+            dayjs(activity.startTime)
+              .tz(args.timezone)
+              .format('YYYY-MM-DD HH:mm'),
           start: localDate,
           end: localDate,
           dayOfWeek: temporal?.dayOfWeek ?? weekdayFromYmd(localDate),
@@ -397,7 +406,15 @@ export function buildActivityTrainingDataset(args: {
         const key = activity.sportType ?? 'UNKNOWN';
         return { key, label: key, sportType: key };
       }
-      const effectiveTz = activity.timezone?.trim() || args.timezone;
+      const effectiveTz = resolveEffectiveActivityTimezone({
+        activityTimezone: activity.timezone,
+        athleteTimezone: args.timezone,
+        sportType: activity.sportType ?? null,
+        sportDefinitionCode:
+          (activity as { sportDefinitionCode?: string | null })
+            .sportDefinitionCode ?? null,
+        activityName: activity.activityName ?? null,
+      });
       return bucketForDate(
         activity.startTime,
         args.query.groupBy,
