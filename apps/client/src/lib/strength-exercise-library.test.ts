@@ -15,7 +15,9 @@ import {
   normalizeStrengthEquipment,
 } from "@shared/strength-exercise-taxonomy";
 import {
+  ANATOMY_CONTOUR_PATHS,
   ANATOMY_MUSCLE_PATHS,
+  ANATOMY_SILHOUETTE_PATHS,
   resolveAnatomyBadgeSide,
 } from "@shared/strength-muscle-anatomy-paths";
 import {
@@ -258,6 +260,10 @@ describe("strength exercise library v2", () => {
   });
 
   it("provides SVG anatomy paths for all 20 muscle groups", () => {
+    expect(ANATOMY_SILHOUETTE_PATHS.front.length).toBeGreaterThan(0);
+    expect(ANATOMY_SILHOUETTE_PATHS.back.length).toBeGreaterThan(0);
+    expect(ANATOMY_CONTOUR_PATHS.front.length).toBeGreaterThan(0);
+    expect(ANATOMY_CONTOUR_PATHS.back.length).toBeGreaterThan(0);
     for (const muscle of STRENGTH_MUSCLE_GROUPS) {
       const paths = ANATOMY_MUSCLE_PATHS[muscle];
       expect(paths.front.length + paths.back.length).toBeGreaterThan(0);

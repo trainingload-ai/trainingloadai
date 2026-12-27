@@ -319,7 +319,8 @@ export function StrengthExerciseEditor({
   );
   const body = (
     <form
-      aria-labelledby={titleId}
+      aria-labelledby={mobile ? titleId : undefined}
+      aria-label={mobile ? undefined : title}
       aria-busy={preset?.pending}
       className={
         mobile
@@ -391,7 +392,7 @@ export function StrengthExerciseEditor({
                 <HugeIcon icon={ArrowLeft01Icon} />
               </Button>
             ) : null}
-            <Title id={titleId} ref={heading} tabIndex={-1}>
+            <Title ref={heading} tabIndex={-1}>
               {title}
             </Title>
           </DialogHeader>
@@ -533,9 +534,9 @@ export function StrengthExerciseEditor({
       }}
     >
       <DialogContent
-        aria-labelledby={titleId}
         aria-describedby={undefined}
         showCloseButton={!preset?.pending}
+        showFallbackTitle={false}
         onOpenAutoFocus={
           preset
             ? (event) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckmarkCircle02Icon,
@@ -16,6 +17,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { queryKeys } from "@/lib/query-keys";
 import { ActivityStrengthFusionBadge } from "./ActivityStrengthFusionBadge";
 import { StrengthExerciseThumbnail } from "@/components/strength-library/strength-exercise-thumbnail";
+import {
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "@/components/strength-library/strength-exercise-preview-dialog";
 import { useLocalizedStrengthExerciseName } from "@/hooks/use-strength-exercise-locale-dict";
 import type {
   ActivityStrengthExerciseV1,
@@ -175,6 +180,9 @@ export function ActivityStrengthSection({
   const embedded = presentation === "embedded";
   const t = useTranslations("ActivityDetail.strength");
   const localizeExerciseName = useLocalizedStrengthExerciseName();
+  const [previewExercise, setPreviewExercise] =
+    useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const hashId = activity.hashId ?? "";
   const sportCode =
     activity.subSportType ?? activity.sportDefinitionCode ?? activity.sportType;
@@ -295,16 +303,27 @@ export function ActivityStrengthSection({
                 className={embedded ? "rounded-control bg-surface px-3 py-1" : "rounded-control bg-surface px-4 py-2"}
               >
                 <div className="flex items-center justify-between gap-2 px-2 py-2">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      previewTriggerRef.current = event.currentTarget;
+                      setPreviewExercise({
+                        exerciseCode: exercise.exerciseCode,
+                        name: exerciseName,
+                        equipmentCode: exercise.equipmentCode,
+                      });
+                    }}
+                    className="group/preview flex min-w-0 cursor-pointer items-center gap-2 rounded-control text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     <StrengthExerciseThumbnail
                       exercise={exercise}
                       onSurface
                       className="size-8"
                     />
-                    <span className="truncate text-body font-semibold">
+                    <span className="truncate text-body font-semibold text-foreground underline-offset-2 group-hover/preview:underline">
                       {exerciseName}
                     </span>
-                  </div>
+                  </button>
                   <span className="shrink-0 text-mobile-caption tabular-nums pc:text-caption text-muted-foreground">
                     {exercise.sets.filter((set) => set.completedAt).length}/
                     {exercise.sets.length}
@@ -341,6 +360,17 @@ export function ActivityStrengthSection({
           </p>
         ) : null}
       </CardContent>
+      <StrengthExercisePreviewDialog
+        exercise={previewExercise}
+        onOpenChange={(open) => {
+          if (!open) setPreviewExercise(null);
+        }}
+        onRestoreFocus={() => {
+          if (previewTriggerRef.current?.isConnected) {
+            previewTriggerRef.current.focus({ preventScroll: true });
+          }
+        }}
+      />
     </Card>
   );
 }

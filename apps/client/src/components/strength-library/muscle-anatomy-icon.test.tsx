@@ -194,4 +194,90 @@ describe("MuscleAnatomyIcon progressive illustration and fallback", () => {
     expect(screen.getByText("Back")).toBeInTheDocument();
     expect(screen.getByText("Quadriceps")).toBeInTheDocument();
   });
+
+  it("renders unified Front + Back editorial anatomy contours and synchronizes hover between chips and SVG regions", () => {
+    const { container } = render(
+      <MuscleAnatomyIcon
+        mode="detail"
+        primaryMuscle="chest"
+        secondaryMuscles={["triceps", "shoulders"]}
+        imageUrl={null}
+        frontLabel="Front"
+        backLabel="Back"
+        primaryBadgeLabel="Chest"
+        secondaryBadgeLabels={["Triceps", "Shoulders"]}
+      />,
+    );
+
+    const stage = container.querySelector('[data-slot="exercise-muscles-stage"]');
+    expect(stage).not.toBeNull();
+    expect(stage).toHaveClass("bg-surface");
+    // Internal editorial anatomical contour layers render on both front and back figures.
+    expect(
+      container.querySelectorAll('[data-slot="anatomy-contours"]'),
+    ).toHaveLength(2);
+
+    const chestChip = container.querySelector(
+      '[data-slot="muscle-legend-chip"][data-muscle-group="chest"]',
+    )!;
+    const tricepsChip = container.querySelector(
+      '[data-slot="muscle-legend-chip"][data-muscle-group="triceps"]',
+    )!;
+    const chestRegion = container.querySelector(
+      'g[data-muscle-group="chest"]',
+    )!;
+    const tricepsRegion = container.querySelector(
+      'g[data-muscle-group="triceps"]',
+    )!;
+
+    // Hovering a chip emphasizes the matching SVG muscle region and dims non-hovered muscles.
+    fireEvent.mouseEnter(tricepsChip);
+    expect(tricepsChip).toHaveAttribute("data-hovered", "true");
+    expect(tricepsRegion).toHaveAttribute("data-hovered", "true");
+    expect(chestRegion).toHaveClass("opacity-40");
+
+    fireEvent.mouseLeave(tricepsChip);
+    expect(tricepsChip).not.toHaveAttribute("data-hovered");
+    expect(chestRegion).toHaveClass("opacity-100");
+
+    // Hovering an SVG region highlights the matching chip below.
+    fireEvent.mouseEnter(chestRegion);
+    expect(chestRegion).toHaveAttribute("data-hovered", "true");
+    expect(chestChip).toHaveAttribute("data-hovered", "true");
+  });
+
+  it("renders pure demonstration stage in stage mode with illustration or anatomical fallback", () => {
+    const { container, rerender } = render(
+      <MuscleAnatomyIcon
+        mode="stage"
+        primaryMuscle="chest"
+        secondaryMuscles={["triceps"]}
+        imageUrl="/images/exercises/detail/barbell-bench-press.webp"
+        imageAlt="Barbell Bench Press"
+      />,
+    );
+
+    const stage = container.querySelector(
+      '[data-slot="exercise-illustration-stage"]',
+    );
+    expect(stage).toHaveAttribute("data-visual-kind", "illustration");
+    expect(screen.getByAltText("Barbell Bench Press")).toHaveAttribute(
+      "src",
+      "/images/exercises/detail/barbell-bench-press.webp",
+    );
+
+    rerender(
+      <MuscleAnatomyIcon
+        mode="stage"
+        primaryMuscle="chest"
+        secondaryMuscles={["triceps"]}
+        imageUrl={null}
+        imageAlt="Barbell Bench Press"
+      />,
+    );
+    expect(
+      container.querySelector('[data-slot="exercise-illustration-stage"]'),
+    ).toHaveAttribute("data-visual-kind", "anatomy-svg");
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
 });

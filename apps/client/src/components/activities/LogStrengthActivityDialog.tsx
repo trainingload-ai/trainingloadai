@@ -4,6 +4,7 @@ import * as React from "react";
 import { StrengthSetTypeBadge } from "./strength-set-type-badge";
 import {
   Add01Icon,
+  ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Cancel01Icon,
@@ -66,7 +67,12 @@ import {
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile, usePcViewport } from "@/hooks/use-mobile";
 import { StrengthExerciseThumbnail } from "../strength-library/strength-exercise-thumbnail";
+import {
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "../strength-library/strength-exercise-preview-dialog";
 import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
+import { DesktopTimeSelectPopover } from "./desktop-time-select-popover";
 import { useStore } from "@/lib/store";
 import { clockIntlOptions } from "@/lib/time-format";
 import {
@@ -350,6 +356,9 @@ export function LogStrengthActivityDialog({
     buildInitialExercises(plannedWorkout, t("load.open"), defaultWeightUnit),
   );
   const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [previewExercise, setPreviewExercise] =
+    React.useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = React.useRef<HTMLButtonElement | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const valueTriggerRef = React.useRef<HTMLElement | null>(null);
@@ -470,6 +479,7 @@ export function LogStrengthActivityDialog({
     setExercises(initial);
     // Resolve the course before opening a free-form exercise chooser.
     setPickerOpen(false);
+    setPreviewExercise(null);
     setErrorMessage(null);
   }, [open, plannedWorkout, t, defaultWeightUnit]);
 
@@ -854,7 +864,7 @@ export function LogStrengthActivityDialog({
   const pageTitle = (
     <Title
       ref={pageHeadingRef}
-      id={titleId}
+      {...(isMobile || embedded ? { id: titleId } : {})}
       tabIndex={-1}
       className={cn(
         "focus:outline-none",
@@ -1131,13 +1141,13 @@ export function LogStrengthActivityDialog({
                         <button
                           type="button"
                           aria-label={t("fields.date")}
-                          className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span className="truncate tabular-nums">
                             {dateLabel}
                           </span>
                           <HugeIcon
-                            icon={ArrowRight01Icon}
+                            icon={ArrowDown01Icon}
                             className="size-3 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                           />
@@ -1160,7 +1170,11 @@ export function LogStrengthActivityDialog({
                         </button>
                       )}
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-auto p-0">
+                    <PopoverContent
+                      align="start"
+                      className="w-auto p-0"
+                      onEscapeKeyDown={(event) => event.stopPropagation()}
+                    >
                       <Calendar
                         mode="single"
                         locale={dateLocale}
@@ -1178,30 +1192,34 @@ export function LogStrengthActivityDialog({
                   </Popover>
                 </div>
               )}
-              {desktop ? (
-                <div className="space-y-2">
-                  <span className="block text-xs text-muted-foreground">
-                    {t("fields.startTime")}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t("fields.startTime")}
-                    onClick={() =>
-                      openValuePicker({
-                        kind: "time",
-                        value: (clockHour || 0) * 60 + (clockMinute || 0),
-                      })
-                    }
-                    className="flex h-9 w-full items-center justify-between gap-2 rounded-control bg-card px-3 text-sm tabular-nums text-foreground transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="truncate">{timeLabel}</span>
-                    <HugeIcon
-                      icon={ArrowRight01Icon}
-                      className="size-3 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
+              {!isMobile ? (
+                desktop ? (
+                  <div className="space-y-2">
+                    <span className="block text-xs text-muted-foreground">
+                      {t("fields.startTime")}
+                    </span>
+                    <DesktopTimeSelectPopover
+                      hour={clockHour || 0}
+                      minute={clockMinute || 0}
+                      timeFormat={timeFormat}
+                      locale={locale}
+                      label={t("fields.startTime")}
+                      displayValue={timeLabel}
+                      onChange={setTimeStr}
                     />
-                  </button>
-                </div>
+                  </div>
+                ) : (
+                  <DesktopTimeSelectPopover
+                    hour={clockHour || 0}
+                    minute={clockMinute || 0}
+                    timeFormat={timeFormat}
+                    locale={locale}
+                    label={t("fields.startTime")}
+                    displayValue={timeLabel}
+                    compactRow
+                    onChange={setTimeStr}
+                  />
+                )
               ) : (
                 <LogMetadataRow
                   label={t("fields.startTime")}
@@ -1338,14 +1356,28 @@ export function LogStrengthActivityDialog({
                 >
                   {/* Exercise header */}
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <StrengthExerciseThumbnail
-                        exercise={exercise}
-                        className="size-9"
-                      />
-                      <span className="truncate text-sm font-semibold text-foreground">
-                        {exercise.name}
-                      </span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <button
+                        type="button"
+                        data-slot="strength-log-exercise-preview-trigger"
+                        onClick={(event) => {
+                          previewTriggerRef.current = event.currentTarget;
+                          setPreviewExercise({
+                            exerciseCode: exercise.exerciseCode,
+                            name: exercise.name,
+                            equipmentCode: exercise.equipmentCode,
+                          });
+                        }}
+                        className="group/preview flex min-w-0 cursor-pointer items-center gap-3 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <StrengthExerciseThumbnail
+                          exercise={exercise}
+                          className="size-9"
+                        />
+                        <span className="truncate text-sm font-semibold text-foreground underline-offset-2 group-hover/preview:underline">
+                          {exercise.name}
+                        </span>
+                      </button>
                       {exercise.loadMode === "BODYWEIGHT" ? (
                         <span className="shrink-0 text-xs text-muted-foreground">
                           {t("load.bodyweight")}
@@ -1825,6 +1857,17 @@ export function LogStrengthActivityDialog({
             valueTriggerRef.current.focus({ preventScroll: true });
         }}
       />
+      <StrengthExercisePreviewDialog
+        exercise={open ? previewExercise : null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPreviewExercise(null);
+        }}
+        onRestoreFocus={() => {
+          if (previewTriggerRef.current?.isConnected) {
+            previewTriggerRef.current.focus({ preventScroll: true });
+          }
+        }}
+      />
     </>
   );
   if (embedded)
@@ -1858,9 +1901,9 @@ export function LogStrengthActivityDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        aria-labelledby={titleId}
         aria-describedby={undefined}
         showCloseButton={false}
+        showFallbackTitle={false}
         desktopLayout="workspace"
         className={cn(
           "flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 pc:max-h-[90dvh] pc:rounded-lg pc:p-0 pc:backdrop-blur-none",

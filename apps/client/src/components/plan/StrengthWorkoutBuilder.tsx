@@ -37,6 +37,10 @@ import { StrengthPlanNumberField } from "./strength-plan-fields";
 import { SortableWorkoutList } from "./sortable-workout-list";
 import { StrengthExerciseEditor } from "./strength-exercise-editor";
 import { StrengthExerciseThumbnail } from "../strength-library/strength-exercise-thumbnail";
+import {
+  StrengthExercisePreviewDialog,
+  type StrengthExercisePreviewTarget,
+} from "../strength-library/strength-exercise-preview-dialog";
 import { StrengthWorkoutExercisePicker } from "../strength-library/strength-workout-exercise-picker";
 import { StrengthExerciseSyncHint } from "@deployment/managed-ui";
 
@@ -70,6 +74,9 @@ export function StrengthWorkoutBuilder({
     exerciseIndex: number;
     exercise: StrengthExerciseIrV1;
   } | null>(null);
+  const [previewExercise, setPreviewExercise] =
+    useState<StrengthExercisePreviewTarget | null>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const optionsTrigger = useRef<HTMLButtonElement | null>(null);
   const exerciseMenuTriggers = useRef<(HTMLButtonElement | null)[]>([]);
@@ -191,15 +198,30 @@ export function StrengthWorkoutBuilder({
             <div className={`${sectionHeaderInsetClassName} px-1 pc:px-0`}>
               {dragHandle}
               <div className="flex min-w-0 flex-1 items-center gap-2">
-                <StrengthExerciseThumbnail
-                  exercise={exercise}
-                  onSurface
-                  className="size-8"
-                />
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                  <h3 className="min-w-0 text-sm font-semibold">{name}</h3>
-                  <StrengthExerciseSyncHint exercise={exercise} variant="row" />
-                </div>
+                <h3 className="min-w-0 text-sm font-semibold">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      previewTriggerRef.current = event.currentTarget;
+                      setPreviewExercise({
+                        exerciseCode: exercise.exerciseCode,
+                        name,
+                        equipmentCode: exercise.equipmentCode,
+                      });
+                    }}
+                    className="group/preview flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <StrengthExerciseThumbnail
+                      exercise={exercise}
+                      onSurface
+                      className="size-8"
+                    />
+                    <span className="min-w-0 truncate text-foreground underline-offset-2 group-hover/preview:underline">
+                      {name}
+                    </span>
+                  </button>
+                </h3>
+                <StrengthExerciseSyncHint exercise={exercise} variant="row" />
               </div>
               {equipmentKey || !showLoad ? (
                 <span className="text-xs text-muted-foreground">
@@ -501,6 +523,17 @@ export function StrengthWorkoutBuilder({
           }
         />
       ) : null}
+      <StrengthExercisePreviewDialog
+        exercise={previewExercise}
+        onOpenChange={(open) => {
+          if (!open) setPreviewExercise(null);
+        }}
+        onRestoreFocus={() => {
+          if (previewTriggerRef.current?.isConnected) {
+            previewTriggerRef.current.focus({ preventScroll: true });
+          }
+        }}
+      />
     </div>
   );
 }
