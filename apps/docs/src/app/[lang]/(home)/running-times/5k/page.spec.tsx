@@ -187,6 +187,10 @@ describe("/running-times/5k page & SEO contract", () => {
     expect(jaHtml).toContain('href="/ja/race-time-predictor"');
     expect(jaHtml).toContain('href="/ja/vdot-calculator"');
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon"');
+    expect(jaHtml).toContain("average-5k-time-by-age-chart-ja.png");
+    expect(jaHtml).toContain(
+      'href="/images/charts/average-5k-time-by-age-chart-ja.png"',
+    );
     expect(jaHtml).not.toContain("/pace-charts/5k");
     expect(jaHtml).not.toContain("/ja/running-times/1k");
     expect(jaHtml).not.toMatch(
@@ -317,6 +321,15 @@ describe("/running-times/5k page & SEO contract", () => {
     const pngHeader = readFileSync(chartPath).subarray(16, 24);
     expect(pngHeader.readUInt32BE(0)).toBe(1200);
     expect(pngHeader.readUInt32BE(4)).toBe(900);
+
+    const jaChartPath = resolve(
+      process.cwd(),
+      "public/images/charts/average-5k-time-by-age-chart-ja.png",
+    );
+    expect(existsSync(jaChartPath)).toBe(true);
+    const jaPngHeader = readFileSync(jaChartPath).subarray(16, 24);
+    expect(jaPngHeader.readUInt32BE(0)).toBe(1200);
+    expect(jaPngHeader.readUInt32BE(4)).toBe(900);
 
     expect(
       existsSync(resolve(process.cwd(), "public/og/running-times-5k.png")),

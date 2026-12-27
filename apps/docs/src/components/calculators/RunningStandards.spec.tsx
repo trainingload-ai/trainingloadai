@@ -514,7 +514,35 @@ describe("<RunningStandards />", () => {
       expect(
         doc.querySelector('[data-testid="cta-predictor"]')?.getAttribute("href"),
       ).toMatch(/^\/ja\/race-time-predictor\?/);
+      const expectedChart = `/images/charts/average-${distanceId}-time-by-age-chart-ja.png`;
+      expect(
+        decodeURIComponent(doc.querySelector("img")?.getAttribute("src") ?? ""),
+      ).toContain(expectedChart);
+      expect(
+        doc.querySelector("a[download]")?.getAttribute("href"),
+      ).toBe(expectedChart);
     }
+
+    const marathonJaHtml = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="ja"
+        messages={{ runningStandards: ja.runningStandards }}
+      >
+        <RunningStandards distanceId="marathon" lang="ja" />
+      </NextIntlClientProvider>,
+    );
+    const marathonJaDoc = new DOMParser().parseFromString(
+      marathonJaHtml,
+      "text/html",
+    );
+    expect(
+      decodeURIComponent(
+        marathonJaDoc.querySelector("img")?.getAttribute("src") ?? "",
+      ),
+    ).toContain("/images/charts/average-marathon-time-by-age-chart-ja.png");
+    expect(
+      marathonJaDoc.querySelector("a[download]")?.getAttribute("href"),
+    ).toBe("/images/charts/average-marathon-time-by-age-chart-ja.png");
   });
 
   it("shows five age-specific cutoffs and fills the spectrum from building base to elite", async () => {

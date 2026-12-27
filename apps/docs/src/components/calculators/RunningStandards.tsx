@@ -26,6 +26,7 @@ import {
   buildStandardsTableRows,
   evaluateRunningStandard,
   formatDurationClock,
+  getChartImagePathForLocale,
   getDistanceConfig,
   getTableAgesForDistance,
   isTimeInRange,
@@ -151,6 +152,7 @@ export function RunningStandards({
   const tCommon = useTranslations("runningStandards.common");
   const tDistance = useTranslations(`runningStandards.distances.${distanceId}`);
   const config = getDistanceConfig(distanceId);
+  const chartImagePath = getChartImagePathForLocale(distanceId, lang);
   const preferredPaceUnit = lang === "ja" ? "km" : config.defaultPaceUnit;
   const minAge = config.minAge ?? RUNNING_STANDARDS_MIN_AGE;
   const tableAges = getTableAgesForDistance(distanceId);
@@ -904,7 +906,7 @@ export function RunningStandards({
             {tDistance("standardsSection.chartHeading")}
           </h3>
           <Image
-            src={config.chartImagePath}
+            src={chartImagePath}
             alt={tDistance("standardsSection.chartAlt")}
             width={1200}
             height={900}
@@ -916,7 +918,7 @@ export function RunningStandards({
               {tDistance("standardsSection.chartCaption")}
             </figcaption>
             <a
-              href={config.chartImagePath}
+              href={chartImagePath}
               download
               className={buttonVariants({ variant: "outline", size: "sm" })}
               data-slot="button"

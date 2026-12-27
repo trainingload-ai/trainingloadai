@@ -206,6 +206,10 @@ describe("/running-times/half-marathon page & SEO contract", () => {
     expect(jaHtml).toContain('href="/ja/race-time-predictor"');
     expect(jaHtml).toContain('href="/ja/vdot-calculator"');
     expect(jaHtml).toContain('href="/ja/pace-charts/marathon"');
+    expect(jaHtml).toContain("average-half-marathon-time-by-age-chart-ja.png");
+    expect(jaHtml).toContain(
+      'href="/images/charts/average-half-marathon-time-by-age-chart-ja.png"',
+    );
     expect(jaHtml).not.toContain("/pace-charts/half-marathon");
     expect(jaHtml).not.toContain("/ja/running-times/1k");
     expect(jaHtml).not.toMatch(
@@ -363,6 +367,15 @@ describe("/running-times/half-marathon page & SEO contract", () => {
     const chartHeader = readFileSync(chartPath).subarray(16, 24);
     expect(chartHeader.readUInt32BE(0)).toBe(1200);
     expect(chartHeader.readUInt32BE(4)).toBe(900);
+
+    const jaChartPath = resolve(
+      process.cwd(),
+      "public/images/charts/average-half-marathon-time-by-age-chart-ja.png",
+    );
+    expect(existsSync(jaChartPath)).toBe(true);
+    const jaChartHeader = readFileSync(jaChartPath).subarray(16, 24);
+    expect(jaChartHeader.readUInt32BE(0)).toBe(1200);
+    expect(jaChartHeader.readUInt32BE(4)).toBe(900);
 
     const ogPath = resolve(
       process.cwd(),

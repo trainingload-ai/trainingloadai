@@ -20,6 +20,7 @@ import {
   BOSTON_QUALIFYING_2026_STANDARDS,
   buildMilestonePaceRows,
   formatDurationClock,
+  getChartImagePathForLocale,
   getDistanceConfig,
   runningStandardsToolId,
 } from "@/lib/running-standards";
@@ -180,7 +181,7 @@ export default async function RunningTimesMarathonPage({
       description: tDistance("metadata.description"),
       lang,
       mainEntityId: appId,
-      primaryImageUrl: `${SITE_URL}${CONFIG.chartImagePath}`,
+      primaryImageUrl: `${SITE_URL}${getChartImagePathForLocale(DISTANCE_ID, lang)}`,
     }),
     webApplicationSchema({
       id: appId,
