@@ -7,6 +7,7 @@ import { cropContaminatedActivityTail } from '@/algorithm/activity-evidence-trim
 import { suppressIsolatedPowerSpikes } from '@/algorithm/fitness-cp';
 import {
   computeMaxMeanObservedWindows,
+  primaryTimelineStartMs,
   STANDARD_PEAK_DURATIONS,
 } from '@/algorithm/time-series-metrics';
 import { permitsMeasuredPowerFitness } from '@/training-load/measured-power-evidence';
@@ -58,9 +59,8 @@ export class MaxMeanPowerTask implements MetricsTask {
       })),
       STANDARD_PEAK_DURATIONS,
     );
-    const timelineStartMs = Math.min(
-      ...evidenceRecords.map((record) => record.tMs),
-    );
+    const timelineStartMs = primaryTimelineStartMs(evidenceRecords);
+    if (timelineStartMs == null) return ctx;
     const windows = Object.fromEntries(
       Object.entries(rawWindows).map(([key, window]) => {
         if (!window) return [key, undefined] as const;

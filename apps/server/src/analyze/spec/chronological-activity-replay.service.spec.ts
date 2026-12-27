@@ -7,6 +7,8 @@ import {
 import {
   ChronologicalActivityReplayService,
   FitnessEvidenceRevisionDriftError,
+  MAX_CAUSAL_ACTIVITY_SPAN_MS,
+  MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER,
   selectCausallyClosedActivityPage,
 } from '../chronological-activity-replay.service';
 import type { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
@@ -104,6 +106,195 @@ describe('selectCausallyClosedActivityPage', () => {
       new Date('2026-12-19T13:00:00.000Z'),
     );
     expect(exhaustedPage.nextCheckpoint).toBeNull();
+  });
+
+  it('clamps single-activity causal span to 7 days so a 10-year poison pill cannot drag years of activities into one page', () => {
+    const poisonStart = new Date('2016-09-12T22:06:32.000Z');
+    const poisonEnd = new Date('2026-12-27T11:04:13.000Z');
+    const withinSevenDays = new Date(
+      poisonStart.getTime() + 3 * 24 * 60 * 60 * 1000,
+    );
+    const beyondSevenDays = new Date(
+      poisonStart.getTime() + 30 * 24 * 60 * 60 * 1000,
+    );
+    const rows = [
+      {
+        id: 8352,
+        startTime: poisonStart,
+        endTime: poisonEnd,
+        timerTime: 7231,
+        elapsedTime: 2_529_042,
+      },
+      activity(
+        8353,
+        withinSevenDays.toISOString(),
+        new Date(withinSevenDays.getTime() + 3600_000).toISOString(),
+      ),
+      activity(
+        8354,
+        beyondSevenDays.toISOString(),
+        new Date(beyondSevenDays.getTime() + 3600_000).toISOString(),
+      ),
+    ];
+
+    const page = selectCausallyClosedActivityPage(rows, 1, poisonEnd);
+    expect(page.activities.map((row) => row.id)).toEqual([8352, 8353]);
+    expect(page.replayTo).toEqual(
+      new Date(poisonStart.getTime() + MAX_CAUSAL_ACTIVITY_SPAN_MS),
+    );
+    expect(page.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: beyondSevenDays.toISOString(),
+      lastActivityId: 8353,
+    });
+  });
+
+  it('caps causal page expansion at 5x maxActivities and emits a checkpoint', () => {
+    const baseMs = Date.parse('2026-01-01T00:00:00.000Z');
+    const rows = Array.from({ length: 12 }, (_, idx) =>
+      activity(
+        idx + 1,
+        new Date(baseMs + idx * 10 * 60_000).toISOString(),
+        new Date(baseMs + (idx + 2) * 60 * 60_000).toISOString(),
+      ),
+    );
+
+    const limit = 2;
+    const page = selectCausallyClosedActivityPage(
+      rows,
+      limit,
+      new Date('2026-01-05T00:00:00.000Z'),
+    );
+    expect(page.activities).toHaveLength(
+      limit * MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER,
+    );
+    expect(page.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: rows[10].startTime.toISOString(),
+      lastActivityId: 10,
+    });
+  });
+
+  it('bounds loadCausallyClosedActivityPage with 7-day span cap, 5x page cap, and WARN logs', async () => {
+    const poisonStart = new Date('2016-09-12T22:06:32.000Z');
+    const poisonEnd = new Date('2026-12-27T11:04:13.000Z');
+    const baseRows = Array.from({ length: 12 }, (_, idx) => ({
+      id: 9000 + idx,
+      startTime: new Date(poisonStart.getTime() + idx * 60 * 60 * 1000),
+      endTime:
+        idx === 0
+          ? poisonEnd
+          : new Date(poisonStart.getTime() + (idx + 2) * 60 * 60 * 1000),
+      timerTime: 3600,
+      elapsedTime: idx === 0 ? 2_529_042 : 3600,
+    }));
+    // Add an activity 30 days later that must NOT be pulled in by the clamped 7-day span.
+    const farLater = {
+      id: 9999,
+      startTime: new Date(poisonStart.getTime() + 30 * 24 * 60 * 60 * 1000),
+      endTime: new Date(poisonStart.getTime() + (30 * 24 + 1) * 60 * 60 * 1000),
+      timerTime: 3600,
+      elapsedTime: 3600,
+    };
+    const allRows = [...baseRows, farLater];
+    const findMany = jest.fn(async (args: Record<string, unknown>) => {
+      const rawWhere = args.where as {
+        AND?: Array<{
+          startTime?: { gte?: Date; lte?: Date };
+          OR?: Array<{
+            startTime?: { gt?: Date } | Date;
+            id?: { gt?: number };
+          }>;
+        }>;
+        startTime?: { gte?: Date; lte?: Date };
+        OR?: Array<{ startTime?: { gt?: Date } | Date; id?: { gt?: number } }>;
+      };
+      const where = rawWhere.AND?.[0] ?? rawWhere;
+      const take = (args.take as number) ?? allRows.length;
+      return allRows
+        .filter((row) => {
+          if (where.startTime?.gte && row.startTime < where.startTime.gte)
+            return false;
+          if (where.startTime?.lte && row.startTime > where.startTime.lte)
+            return false;
+          if (where.OR) {
+            const gtTime = where.OR[0]?.startTime as { gt?: Date } | undefined;
+            const eqTime = where.OR[1]?.startTime as Date | undefined;
+            const gtId = where.OR[1]?.id?.gt;
+            const afterTime = gtTime?.gt && row.startTime > gtTime.gt;
+            const sameTimeAfterId =
+              eqTime &&
+              gtId != null &&
+              row.startTime.getTime() === eqTime.getTime() &&
+              row.id > gtId;
+            if (!afterTime && !sameTimeAfterId) return false;
+          }
+          return true;
+        })
+        .slice(0, take);
+    });
+    const service = new ChronologicalActivityReplayService(
+      { activity: { findMany } } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const warn = jest.fn();
+    Object.assign(service, {
+      logger: { warn, log: jest.fn(), debug: jest.fn() },
+    });
+
+    const page = await (
+      service as unknown as {
+        loadCausallyClosedActivityPage(
+          request: Record<string, unknown>,
+          replayTo: Date,
+        ): Promise<{
+          activities: Array<{ id: number }>;
+          replayTo: Date;
+          nextCheckpoint: {
+            nextEffectiveFrom: string;
+            lastActivityId: number;
+          } | null;
+        }>;
+      }
+    ).loadCausallyClosedActivityPage(
+      {
+        userId: 'user-1',
+        sourceJobType: 'USER_POST_PROCESS',
+        sourceJobId: 'job-1',
+        effectiveFrom: poisonStart,
+        maxActivities: 2,
+      },
+      poisonEnd,
+    );
+
+    expect(page.activities).toHaveLength(10);
+    expect(page.activities.map((a) => a.id)).not.toContain(9999);
+    expect(page.replayTo).toEqual(
+      new Date(poisonStart.getTime() + MAX_CAUSAL_ACTIVITY_SPAN_MS),
+    );
+    expect(page.nextCheckpoint).toEqual({
+      schemaVersion: 1,
+      nextEffectiveFrom: baseRows[10].startTime.toISOString(),
+      lastActivityId: baseRows[9].id,
+    });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Clamped causal activity span activityId=9000'),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'Causal page expansion capped reason=maxPageActivities',
+      ),
+    );
   });
 });
 
@@ -339,7 +530,8 @@ function replayHarness(args?: {
     users,
     metrics,
     observations,
-    contexts, resolved,
+    contexts,
+    resolved,
     leases,
     impacts,
     loadReadout,
@@ -1476,7 +1668,8 @@ describe('ChronologicalActivityReplayService', () => {
     const [eventName, payload] = emitSpy.mock.calls[0];
     expect(eventName).toBe(ACTIVITY_READY_EVENT);
     expect(payload).toBeInstanceOf(ActivityReadyEvent);
-    if (!(payload instanceof ActivityReadyEvent)) throw new Error('Expected a ready event');
+    if (!(payload instanceof ActivityReadyEvent))
+      throw new Error('Expected a ready event');
     expect(payload.activityIds).toEqual(expect.arrayContaining([501, 502]));
     expect(payload.latestActivityStartTime).toEqual(
       new Date('2026-01-01T10:00:00.000Z'),

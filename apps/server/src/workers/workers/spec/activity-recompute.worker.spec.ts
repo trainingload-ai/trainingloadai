@@ -23,25 +23,45 @@ function job(overrides: Record<string, unknown> = {}) {
 }
 
 describe('ActivityRecomputeWorkerService claim fencing', () => {
-  it('uses the UTC claim instant for audit timestamps as well as the lease', async () => {
+  it('uses the UTC claim instant for reap and claim queries and increments attempts on expired RUNNING takeover', async () => {
     const $queryRaw = jest.fn(async (..._args: unknown[]) => []);
     const worker = new ActivityRecomputeWorkerService(
       { $queryRaw } as never,
       {} as never,
       {} as never,
     );
-    await (worker as unknown as { claimBatch(size: number): Promise<unknown> }).claimBatch(1);
-    const [parts, ...parameters] = $queryRaw.mock.calls[0];
+    await (
+      worker as unknown as { claimBatch(size: number): Promise<unknown> }
+    ).claimBatch(1);
+    expect($queryRaw).toHaveBeenCalledTimes(2);
+
+    const [reapParts, ...reapParameters] = $queryRaw.mock.calls[0];
+    const reapSql = (reapParts as TemplateStringsArray).join('?');
+    expect(reapSql).toContain("SET status='DEAD'");
+    expect(reapSql).toContain('attempts=j.attempts + 1');
+    expect(reapSql).toContain('attempts + 1 >= COALESCE(max_attempts, ?)');
+    expect(reapSql).not.toContain('NOW()');
+    const reapClaimTime = reapParameters[0] as Date;
+    expect(reapClaimTime).toBeInstanceOf(Date);
+
+    const [parts, ...parameters] = $queryRaw.mock.calls[1];
     const sql = (parts as TemplateStringsArray).join('?');
+    expect(sql).toContain(
+      "attempts=CASE WHEN j.status = 'RUNNING' THEN j.attempts + 1 ELSE j.attempts END",
+    );
+    expect(sql).toContain('attempts < COALESCE(max_attempts, ?)');
+    expect(sql).toContain('attempts + 1 < COALESCE(max_attempts, ?)');
     expect(sql).toContain(
       "started_at=COALESCE(j.started_at, ?::timestamptz AT TIME ZONE 'UTC')",
     );
     expect(sql).toContain('updated_at=?');
     expect(sql).not.toContain('NOW()');
     const claimTime = parameters[0] as Date;
-    expect(claimTime).toBeInstanceOf(Date);
-    const dates = parameters.filter((value): value is Date => value instanceof Date);
-    expect(dates.filter(value => value === claimTime)).toHaveLength(5);
+    expect(claimTime).toBe(reapClaimTime);
+    const dates = parameters.filter(
+      (value): value is Date => value instanceof Date,
+    );
+    expect(dates.filter((value) => value === claimTime)).toHaveLength(5);
   });
 
   it('passes the persisted cursor and owner token into Replay', async () => {
@@ -242,9 +262,9 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
       }),
     );
     expect(
-      (
-        executor.executeMetricChangeRecompute.mock.calls[0] as unknown[]
-      )[0] as { effectiveTo: Date },
+      (executor.executeMetricChangeRecompute.mock.calls[0] as unknown[])[0] as {
+        effectiveTo: Date;
+      },
     ).toMatchObject({ effectiveTo: futureTo });
 
     const fixedInputTo = new Date('2026-01-15T12:00:00.000Z');
@@ -259,9 +279,9 @@ describe('ActivityRecomputeWorkerService claim fencing', () => {
       }),
     );
     expect(
-      (
-        executor.executeMetricChangeRecompute.mock.calls[1] as unknown[]
-      )[0] as { effectiveTo: Date },
+      (executor.executeMetricChangeRecompute.mock.calls[1] as unknown[])[0] as {
+        effectiveTo: Date;
+      },
     ).toMatchObject({ effectiveTo: fixedInputTo });
   });
 });

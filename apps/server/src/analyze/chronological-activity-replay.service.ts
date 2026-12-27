@@ -167,6 +167,17 @@ type ReplayPageActivity = Pick<
   'id' | 'startTime' | 'endTime' | 'timerTime' | 'elapsedTime'
 >;
 
+/**
+ * Maximum single-activity span allowed during causal overlap page expansion
+ * (7 days). Prevents malformed multi-month or multi-year activity timestamps
+ * from pulling an athlete's entire history into one replay page.
+ */
+export const MAX_CAUSAL_ACTIVITY_SPAN_MS = 7 * 24 * 60 * 60 * 1000;
+/** Hard cap on activities included in a single causally expanded page. */
+export const MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER = 5;
+/** Hard cap on extra database fetches while expanding a causal overlap chain. */
+export const MAX_CAUSAL_PAGE_EXPANSION_ITERATIONS = 50;
+
 function activityEnd(activity: ReplayPageActivity) {
   const start = activity.startTime;
   if (!start || !Number.isFinite(start.getTime())) return null;
@@ -191,15 +202,37 @@ function activityEnd(activity: ReplayPageActivity) {
   return new Date(start.getTime() + seconds * 1000);
 }
 
+function boundedCausalActivityEnd(activity: ReplayPageActivity): {
+  end: Date | null;
+  clamped: boolean;
+} {
+  const end = activityEnd(activity);
+  const start = activity.startTime;
+  if (
+    !end ||
+    !start ||
+    !Number.isFinite(start.getTime()) ||
+    end.getTime() - start.getTime() <= MAX_CAUSAL_ACTIVITY_SPAN_MS
+  ) {
+    return { end, clamped: false };
+  }
+  return {
+    end: new Date(start.getTime() + MAX_CAUSAL_ACTIVITY_SPAN_MS),
+    clamped: true,
+  };
+}
+
 export function selectCausallyClosedActivityPage<T extends ReplayPageActivity>(
   activities: T[],
   requestedLimit: number | undefined,
   requestedReplayTo: Date,
 ) {
   const limit = Math.max(1, Math.floor(requestedLimit ?? activities.length));
+  const maxPageActivities = limit * MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER;
   if (activities.length <= limit) {
     const causalCutoff = activities.reduce((latest, activity) => {
-      const end = activityEnd(activity) ?? activity.startTime ?? latest;
+      const end =
+        boundedCausalActivityEnd(activity).end ?? activity.startTime ?? latest;
       return end > latest ? end : latest;
     }, requestedReplayTo);
     return {
@@ -213,15 +246,17 @@ export function selectCausallyClosedActivityPage<T extends ReplayPageActivity>(
   let causalCutoff = activities
     .slice(0, endIndex)
     .reduce((latest, activity) => {
-      const end = activityEnd(activity) ?? activity.startTime ?? latest;
+      const end =
+        boundedCausalActivityEnd(activity).end ?? activity.startTime ?? latest;
       return end > latest ? end : latest;
     }, activities[0].startTime ?? requestedReplayTo);
   while (
     endIndex < activities.length &&
+    endIndex < maxPageActivities &&
     activities[endIndex].startTime &&
     activities[endIndex].startTime! <= causalCutoff
   ) {
-    const end = activityEnd(activities[endIndex]);
+    const end = boundedCausalActivityEnd(activities[endIndex]).end;
     if (end && end > causalCutoff) causalCutoff = end;
     endIndex += 1;
   }
@@ -1186,19 +1221,49 @@ export class ChronologicalActivityReplayService {
     }
 
     const selectedIds = new Set(selected.map((activity) => activity.id));
+    const maxPageActivities = limit * MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER;
+    const clampedActivityIds = new Set<number>();
+    const resolveCausalEnd = (activity: ReplayPageActivity): Date | null => {
+      const { end, clamped } = boundedCausalActivityEnd(activity);
+      if (clamped && !clampedActivityIds.has(activity.id)) {
+        clampedActivityIds.add(activity.id);
+        this.logger.warn(
+          `[activity-replay] Clamped causal activity span activityId=${activity.id} maxSpanMs=${MAX_CAUSAL_ACTIVITY_SPAN_MS}`,
+        );
+      }
+      return end;
+    };
+
     let causalCutoff = selected.reduce((latest, activity) => {
-      const end = activityEnd(activity) ?? activity.startTime ?? latest;
+      const end = resolveCausalEnd(activity) ?? activity.startTime ?? latest;
       return end > latest ? end : latest;
     }, selected[0].startTime ?? request.effectiveFrom);
+    let expansionIterations = 0;
+    let capReason: 'maxPageActivities' | 'maxExpansionIterations' | null = null;
     let next = buffer.shift();
     while (next?.startTime && next.startTime <= causalCutoff) {
+      if (selected.length >= maxPageActivities) {
+        capReason = 'maxPageActivities';
+        break;
+      }
       if (!selectedIds.has(next.id)) {
         selected.push(next);
         selectedIds.add(next.id);
       }
-      const end = activityEnd(next);
+      const end = resolveCausalEnd(next);
       if (end && end > causalCutoff) causalCutoff = end;
       if (buffer.length === 0) {
+        if (expansionIterations >= MAX_CAUSAL_PAGE_EXPANSION_ITERATIONS) {
+          capReason = 'maxExpansionIterations';
+          const peek = await fetchAfter(
+            { startTime: next.startTime, id: next.id },
+            1,
+            requestedReplayTo,
+          );
+          next = peek[0];
+          break;
+        }
+        expansionIterations += 1;
         buffer = [
           ...(await fetchAfter(
             { startTime: next.startTime, id: next.id },
@@ -1210,6 +1275,12 @@ export class ChronologicalActivityReplayService {
       next = buffer.shift();
     }
 
+    if (capReason) {
+      this.logger.warn(
+        `[activity-replay] Causal page expansion capped reason=${capReason} selectedCount=${selected.length} maxPageActivities=${maxPageActivities} expansionIterations=${expansionIterations} lastActivityId=${selected.at(-1)!.id}`,
+      );
+    }
+
     if (!next?.startTime) {
       // When any activity on the final page straddles requestedReplayTo, close
       // the overlap chain up to the fixed point of causalCutoff so overlapping
@@ -1217,7 +1288,33 @@ export class ChronologicalActivityReplayService {
       // ESTIMATED projections wiped by the expanded replacement window.
       if (causalCutoff > requestedReplayTo) {
         let last = selected.at(-1)!;
+        let tailNext: Activity | undefined;
+        let tailCapReason:
+          | 'maxPageActivities'
+          | 'maxExpansionIterations'
+          | null = null;
         while (last.startTime) {
+          if (selected.length >= maxPageActivities) {
+            tailCapReason = 'maxPageActivities';
+            const peek = await fetchAfter(
+              { startTime: last.startTime, id: last.id },
+              1,
+              causalCutoff,
+            );
+            tailNext = peek.find((row) => !selectedIds.has(row.id));
+            break;
+          }
+          if (expansionIterations >= MAX_CAUSAL_PAGE_EXPANSION_ITERATIONS) {
+            tailCapReason = 'maxExpansionIterations';
+            const peek = await fetchAfter(
+              { startTime: last.startTime, id: last.id },
+              1,
+              causalCutoff,
+            );
+            tailNext = peek.find((row) => !selectedIds.has(row.id));
+            break;
+          }
+          expansionIterations += 1;
           const cutoffSnapshot = causalCutoff;
           const tail = await fetchAfter(
             { startTime: last.startTime, id: last.id },
@@ -1234,20 +1331,44 @@ export class ChronologicalActivityReplayService {
                 candidate.id > last.id);
             if (!isAfterCursor) continue;
             if (candidate.startTime > causalCutoff) break;
+            if (selected.length >= maxPageActivities) {
+              tailCapReason = 'maxPageActivities';
+              tailNext = candidate;
+              break;
+            }
             selected.push(candidate);
             selectedIds.add(candidate.id);
             last = candidate;
             appended += 1;
-            const end = activityEnd(candidate);
+            const end = resolveCausalEnd(candidate);
             if (end && end > causalCutoff) {
               causalCutoff = end;
             }
+          }
+          if (tailCapReason) {
+            break;
           }
           if (appended === 0) {
             break;
           }
           if (tail.length <= limit && causalCutoff <= cutoffSnapshot) {
             break;
+          }
+        }
+        if (tailCapReason) {
+          this.logger.warn(
+            `[activity-replay] Causal tail expansion capped reason=${tailCapReason} selectedCount=${selected.length} maxPageActivities=${maxPageActivities} expansionIterations=${expansionIterations} lastActivityId=${selected.at(-1)!.id}`,
+          );
+          if (tailNext?.startTime) {
+            return {
+              activities: selected,
+              replayTo: causalCutoff,
+              nextCheckpoint: {
+                schemaVersion: 1 as const,
+                nextEffectiveFrom: tailNext.startTime.toISOString(),
+                lastActivityId: selected.at(-1)!.id,
+              },
+            };
           }
         }
       }

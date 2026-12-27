@@ -1,7 +1,12 @@
+import { MAX_RESAMPLE_DURATION_SECONDS } from '@/algorithm/time-series-metrics';
+
 export interface PowerDurationPoint {
   duration: number;
   power: number;
 }
+
+/** Hard ceiling for dense second-by-second MMP interpolation arrays (7 days). */
+export const MAX_MMP_INTERPOLATION_SECONDS = MAX_RESAMPLE_DURATION_SECONDS;
 
 /**
  * Interpolates power duration points into a second-by-second MMP array.
@@ -21,13 +26,17 @@ export function interpolateMmpData(points: PowerDurationPoint[]): number[] {
       (point) =>
         Number.isInteger(point.duration) &&
         point.duration > 0 &&
+        point.duration <= MAX_MMP_INTERPOLATION_SECONDS &&
         Number.isFinite(point.power) &&
         point.power > 0,
     )
     .sort((a, b) => a.duration - b.duration);
   if (normalized.length === 0) return [];
 
-  const maxDuration = normalized[normalized.length - 1].duration;
+  const maxDuration = Math.min(
+    MAX_MMP_INTERPOLATION_SECONDS,
+    normalized[normalized.length - 1].duration,
+  );
   const mmpData: number[] = new Array(maxDuration + 1).fill(0);
 
   // Linear Interpolation

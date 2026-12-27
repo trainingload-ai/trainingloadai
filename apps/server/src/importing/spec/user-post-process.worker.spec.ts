@@ -288,7 +288,8 @@ describe('UserPostProcessWorkerService', () => {
         lock_token: 'claimed-token',
       },
     ]);
-    const prisma = { $queryRawUnsafe };
+    const $queryRaw = jest.fn(async () => []);
+    const prisma = { $queryRawUnsafe, $queryRaw };
     const service = new UserPostProcessWorkerService(
       prisma as never,
       { get: jest.fn(() => 60_000) } as never,
@@ -314,9 +315,14 @@ describe('UserPostProcessWorkerService', () => {
         lockToken: 'claimed-token',
       },
     ]);
-    const [sql, now, limit, token, leaseExpiresAt] =
+    const [sql, now, limit, token, leaseExpiresAt, , , maxAttempts] =
       $queryRawUnsafe.mock.calls[0];
     expect(sql).toContain("status='RUNNING'");
+    expect(sql).toContain(
+      "attempts=CASE WHEN j.status = 'RUNNING' THEN j.attempts + 1 ELSE j.attempts END",
+    );
+    expect(sql).toContain('attempts < $7');
+    expect(sql).toContain('attempts + 1 < $7');
     expect(sql).toContain('lease_expires_at IS NULL');
     expect(sql).toContain('started_at=COALESCE(j.started_at, ($1::timestamptz');
     expect(sql).toContain('updated_at=($1::timestamptz');
@@ -327,11 +333,13 @@ describe('UserPostProcessWorkerService', () => {
     expect(limit).toBe(3);
     expect(typeof token).toBe('string');
     expect(leaseExpiresAt).toBeInstanceOf(Date);
+    expect(maxAttempts).toBe(60_000);
   });
 
   it('does not claim a user who already has a live RUNNING post-process job', async () => {
     const $queryRawUnsafe = jest.fn(async (..._args: unknown[]) => []);
-    const prisma = { $queryRawUnsafe };
+    const $queryRaw = jest.fn(async () => []);
+    const prisma = { $queryRawUnsafe, $queryRaw };
     const service = new UserPostProcessWorkerService(
       prisma as never,
       { get: jest.fn(() => 60_000) } as never,
@@ -375,7 +383,8 @@ describe('UserPostProcessWorkerService', () => {
         lock_token: 'token-b',
       },
     ]);
-    const prisma = { $queryRawUnsafe };
+    const $queryRaw = jest.fn(async () => []);
+    const prisma = { $queryRawUnsafe, $queryRaw };
     const service = new UserPostProcessWorkerService(
       prisma as never,
       { get: jest.fn(() => 60_000) } as never,

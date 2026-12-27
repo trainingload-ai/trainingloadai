@@ -10,6 +10,7 @@ import type {
 } from './context';
 import { SensorDataService } from '@/sensor/sensor-data.service';
 import { detectSampleSec } from '@/algorithm/utils';
+import { MAX_BOOTSTRAP_RECORD_ROWS } from './tasks/records-bootstrap.task';
 
 @Injectable()
 export class ActivityMetricsPreloaderService {
@@ -74,6 +75,7 @@ export class ActivityMetricsPreloaderService {
       activity.id,
       fields,
       activity.timezone,
+      MAX_BOOTSTRAP_RECORD_ROWS,
     );
     const records: CanonicalActivityRecord[] =
       rows?.map((r) => ({

@@ -32,6 +32,11 @@ type RecomputeMetricType =
   | 'ACTIVITY_INPUT'
   | 'DATA_REPAIR';
 
+const ACTIVITY_RECOMPUTE_LEASE_EXPIRED_ERROR =
+  'Activity recompute lease expired after reaching maximum attempts';
+const ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE =
+  'ACTIVITY_RECOMPUTE_LEASE_EXPIRED';
+
 const SUFFIX_RECOMPUTE_REASONS = new Set([
   'FITNESS_METRIC_CHANGED',
   'FITNESS_CONTEXT_CHANGED',
@@ -136,8 +141,92 @@ export class ActivityRecomputeWorkerService
     this.timer = null;
   }
 
-  private async claimBatch(batchSize: number) {
-    const now = new Date();
+  private defaultMaxAttempts() {
+    const configured =
+      this.configService?.get?.<number>(
+        'activityRecomputeWorker.maxAttempts',
+      ) ?? 3;
+    return Math.max(1, Math.floor(configured) || 3);
+  }
+
+  /**
+   * Atomically transitions expired RUNNING recompute jobs whose crashed lease
+   * exhausts max_attempts into DEAD so poison-pill jobs cannot loop forever.
+   */
+  private async reapExhaustedExpiredLeases(
+    now: Date,
+    defaultMaxAttempts: number,
+  ) {
+    const deadRows = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        user_id: string;
+        metric_type: string;
+        attempts: number;
+        max_attempts: number;
+      }>
+    >`
+      WITH expired AS (
+        SELECT id
+        FROM t_activity_recompute_job
+        WHERE status = 'RUNNING'
+          AND (lease_expires_at IS NULL OR lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+          AND attempts + 1 >= COALESCE(max_attempts, ${defaultMaxAttempts})
+          AND NOT EXISTS (
+            SELECT 1
+            FROM t_activity_analysis_lease lease
+            WHERE lease.source_job_type = 'ACTIVITY_RECOMPUTE'
+              AND lease.source_job_id = t_activity_recompute_job.id
+              AND lease.lease_expires_at > (${now}::timestamptz AT TIME ZONE 'UTC')
+          )
+        ORDER BY lease_expires_at ASC NULLS FIRST, id ASC
+        LIMIT 50
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE t_activity_recompute_job j
+      SET status='DEAD',
+          attempts=j.attempts + 1,
+          last_error=${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_ERROR},
+          last_error_code=${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE},
+          failure_stats=jsonb_build_object(
+            'schemaVersion', 1,
+            'stage', 'LEASE_EXPIRY_RECOVERY',
+            'errorCode', ${ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE}::text,
+            'attempts', j.attempts + 1,
+            'maxAttempts', COALESCE(j.max_attempts, ${defaultMaxAttempts}::int),
+            'metricType', j.metric_type
+          ),
+          completed_at=(${now}::timestamptz AT TIME ZONE 'UTC'),
+          lock_token=NULL,
+          lease_expires_at=NULL,
+          updated_at=(${now}::timestamptz AT TIME ZONE 'UTC')
+      FROM expired
+      WHERE j.id = expired.id
+      RETURNING
+        j.id,
+        j.user_id,
+        j.metric_type,
+        j.attempts::int AS attempts,
+        COALESCE(j.max_attempts, ${defaultMaxAttempts}::int)::int AS max_attempts;
+    `;
+    for (const row of deadRows) {
+      const alert = {
+        event: 'ACTIVITY_RECOMPUTE_JOB_DEAD',
+        severity: 'ERROR',
+        jobId: row.id,
+        userId: row.user_id,
+        errorCode: ACTIVITY_RECOMPUTE_LEASE_EXPIRED_CODE,
+        attempts: Number(row.attempts),
+        maxAttempts: Number(row.max_attempts),
+        metricType: row.metric_type,
+      };
+      this.logger.error(`[activity-recompute][alert] ${JSON.stringify(alert)}`);
+    }
+  }
+
+  private async claimBatch(batchSize: number, now = new Date()) {
+    const defaultMaxAttempts = this.defaultMaxAttempts();
+    await this.reapExhaustedExpiredLeases(now, defaultMaxAttempts);
     const lockToken = randomUUID();
     const leaseExpiresAt = new Date(now.getTime() + 5 * 60_000);
     // 多实例 worker 可以并发部署；SKIP LOCKED 保证同一条 job 只会被一个实例领取。
@@ -162,10 +251,15 @@ export class ActivityRecomputeWorkerService
         SELECT id
         FROM t_activity_recompute_job
         WHERE (
-          (status IN ('SCHEDULED','FAILED') AND available_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+          (
+            status IN ('SCHEDULED','FAILED')
+            AND available_at <= (${now}::timestamptz AT TIME ZONE 'UTC')
+            AND attempts < COALESCE(max_attempts, ${defaultMaxAttempts})
+          )
           OR (
             status = 'RUNNING'
             AND (lease_expires_at IS NULL OR lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+            AND attempts + 1 < COALESCE(max_attempts, ${defaultMaxAttempts})
             AND NOT EXISTS (
               SELECT 1
               FROM t_activity_analysis_lease lease
@@ -181,6 +275,7 @@ export class ActivityRecomputeWorkerService
       )
       UPDATE t_activity_recompute_job j
       SET status='RUNNING',
+          attempts=CASE WHEN j.status = 'RUNNING' THEN j.attempts + 1 ELSE j.attempts END,
           started_at=COALESCE(j.started_at, ${now}::timestamptz AT TIME ZONE 'UTC'),
           completed_at=NULL,
           lock_token=${lockToken},

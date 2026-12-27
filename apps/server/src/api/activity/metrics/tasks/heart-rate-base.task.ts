@@ -113,10 +113,17 @@ export class HeartRateBaseTask implements MetricsTask {
       resampleObservedValues(observedHeartRateSamples(rows)).values,
     );
     if (!(avg > 0)) return ctx;
+    let maxHr = hrRecords[0];
+    let minHr = hrRecords[0];
+    for (let i = 1; i < hrRecords.length; i++) {
+      const value = hrRecords[i];
+      if (value > maxHr) maxHr = value;
+      if (value < minHr) minHr = value;
+    }
     const base = {
       avg,
-      max: Math.max(...hrRecords),
-      min: Math.min(...hrRecords),
+      max: maxHr,
+      min: minHr,
       // 以配速为基准的配速/功率脱钩率
       paHr: computeAerobicDecoupling(sensorData, 'speed'),
       // 以功率为基准的心率脱钩率

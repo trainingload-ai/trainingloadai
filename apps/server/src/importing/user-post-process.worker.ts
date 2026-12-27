@@ -167,13 +167,20 @@ function replayWindowCovered(args: {
 
 // Prisma binds Dates as timestamptz; queue columns store UTC without a timezone.
 const POST_PROCESS_NOW_SQL = "($1::timestamptz AT TIME ZONE 'UTC')";
+const POST_PROCESS_LEASE_EXPIRED_ERROR =
+  'Post-process lease expired after reaching maximum attempts';
 
 function postProcessClaimableSql(alias: string) {
   return `(
-    (${alias}.status IN ('PENDING','FAILED') AND ${alias}.available_at <= ${POST_PROCESS_NOW_SQL})
+    (
+      ${alias}.status IN ('PENDING','FAILED')
+      AND ${alias}.available_at <= ${POST_PROCESS_NOW_SQL}
+      AND ${alias}.attempts < $7
+    )
     OR (
       ${alias}.status = 'RUNNING'
       AND (${alias}.lease_expires_at IS NULL OR ${alias}.lease_expires_at <= ${POST_PROCESS_NOW_SQL})
+      AND ${alias}.attempts + 1 < $7
     )
   )`;
 }
@@ -348,10 +355,119 @@ export class UserPostProcessWorkerService
     }
   }
 
+  private maxAttempts() {
+    const configured =
+      this.configService?.get?.<number>('userPostProcessWorker.maxAttempts') ??
+      6;
+    return Math.max(1, Math.floor(configured) || 6);
+  }
+
+  /**
+   * Transitions expired RUNNING jobs whose crashed lease exhausts maxAttempts
+   * to DEAD and finalizes their batches/activities with the same transaction
+   * semantics as recordClaimedJobFailure.
+   */
+  private async reapExhaustedExpiredLeases(now: Date, maxAttempts: number) {
+    const expired = await this.prisma.$queryRaw<
+      Array<{ id: string; userId: string; batchJobId: string }>
+    >`
+      SELECT j.id, j.user_id AS "userId", j.batch_job_id AS "batchJobId"
+      FROM t_user_post_process_job j
+      WHERE j.status = 'RUNNING'
+        AND (j.lease_expires_at IS NULL OR j.lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+        AND j.attempts + 1 >= ${maxAttempts}
+      ORDER BY j.lease_expires_at ASC NULLS FIRST, j.id ASC
+      LIMIT 50
+    `;
+    for (const candidate of expired) {
+      if (this.stopping) return;
+      try {
+        const lang = await this.notificationLocale(candidate.userId);
+        const finalized = await this.prisma.$transaction(async (tx) => {
+          await lockFitnessUser(tx, candidate.userId);
+          await this.importJobs.lockBatch(candidate.batchJobId, tx);
+          const [deadRow] = await tx.$queryRaw<Array<{ attempts: number }>>`
+            UPDATE t_user_post_process_job
+            SET status = 'DEAD',
+                attempts = attempts + 1,
+                last_error = ${POST_PROCESS_LEASE_EXPIRED_ERROR},
+                lock_token = NULL,
+                lease_expires_at = NULL,
+                completed_at = (${now}::timestamptz AT TIME ZONE 'UTC'),
+                updated_at = (${now}::timestamptz AT TIME ZONE 'UTC')
+            WHERE id = ${candidate.id}
+              AND user_id = ${candidate.userId}
+              AND status = 'RUNNING'
+              AND (lease_expires_at IS NULL OR lease_expires_at <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+              AND attempts + 1 >= ${maxAttempts}
+            RETURNING attempts
+          `;
+          if (!deadRow) return null;
+          const deadReconcile = await this.finalizeDeadBatch(
+            { batchJobId: candidate.batchJobId, userId: candidate.userId },
+            lang,
+            now,
+            tx,
+          );
+          return { attempts: deadRow.attempts, deadReconcile };
+        });
+        if (!finalized) continue;
+        if (
+          finalized.deadReconcile.workoutIds.length > 0 ||
+          finalized.deadReconcile.days.length > 0
+        ) {
+          await this.events
+            ?.emitAsync(
+              PLAN_WORKOUTS_CHANGED_EVENT,
+              new PlanWorkoutsChangedEvent(
+                candidate.userId,
+                'post_process_failed',
+                finalized.deadReconcile.workoutIds,
+                null,
+                undefined,
+                finalized.deadReconcile.days,
+              ),
+            )
+            .catch(() => undefined);
+        }
+        reportServerErrorSafely(
+          this.errorReporter,
+          importReportError(POST_PROCESS_LEASE_EXPIRED_ERROR),
+          {
+            source: 'worker_dead',
+            workerName: 'user-post-process',
+            userId: candidate.userId,
+            jobId: candidate.id,
+            attempts: finalized.attempts,
+            maxAttempts,
+          },
+        );
+        this.logImportPipelineEvent({
+          batchJobId: candidate.batchJobId,
+          postProcessJobId: candidate.id,
+          userId: candidate.userId,
+          stage: 'FAILED',
+          message: 'Post-process lease expired after reaching maximum attempts',
+          data: {
+            attempts: finalized.attempts,
+            maxAttempts,
+          },
+          level: 'ERROR',
+        });
+      } catch (error) {
+        this.logger.error(
+          `Failed to reap expired post-process job job=${candidate.id} batch=${candidate.batchJobId} errorId=${importErrorId(error)}`,
+        );
+      }
+    }
+  }
+
   private async claimBatch(batchSize: number, now = new Date()) {
     // 同一用户同时只领一条。已有未过期 RUNNING 时整户跳过；多条可领时只锁最早的一条。
     // 两个副本会抢这同一行，SKIP LOCKED 不会把该用户的另一条也标成 RUNNING。
-    // 其它用户的最早一条仍可在同一批里并行领取。过期 RUNNING 仍可被原任务重新认领。
+    // 其它用户的最早一条仍可在同一批里并行领取。过期 RUNNING 接管时原子递增 attempts。
+    const maxAttempts = this.maxAttempts();
+    await this.reapExhaustedExpiredLeases(now, maxAttempts);
     const lockToken = randomUUID();
     const leaseExpiresAt = new Date(now.getTime() + this.leaseMs());
     const quietCutoff = new Date(now.getTime() - this.quietMs());
@@ -407,6 +523,7 @@ export class UserPostProcessWorkerService
       )
       UPDATE t_user_post_process_job j
       SET status='RUNNING',
+          attempts=CASE WHEN j.status = 'RUNNING' THEN j.attempts + 1 ELSE j.attempts END,
           started_at=COALESCE(j.started_at, ${POST_PROCESS_NOW_SQL}),
           lock_token=$3,
           lease_expires_at=($4::timestamptz AT TIME ZONE 'UTC'),
@@ -421,6 +538,7 @@ export class UserPostProcessWorkerService
       leaseExpiresAt,
       quietCutoff,
       maxWaitCutoff,
+      maxAttempts,
     );
 
     return rows.map((row) => ({

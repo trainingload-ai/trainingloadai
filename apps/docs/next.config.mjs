@@ -80,6 +80,9 @@ const config = {
     "/\\[lang\\]/releases": ["./content/releases/cloud.md"],
   },
   poweredByHeader: false,
+  // Cap Next.js in-process incremental cache to avoid unbounded RSS growth on
+  // memory-constrained hosts.
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   // Source maps used only to improve build-time prerender stack traces are
   // too expensive for the memory-constrained production image builder.
   enablePrerenderSourceMaps: false,
@@ -103,7 +106,9 @@ const config = {
     root: repoRoot,
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Avoid runtime AVIF encoding (sharp/libaom native arena inflation); WebP
+    // provides broad browser support with a much smaller memory footprint.
+    formats: ["image/webp"],
     minimumCacheTTL: 2592000,
     localPatterns: [
       { pathname: "/**", search: "" },
