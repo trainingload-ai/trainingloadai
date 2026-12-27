@@ -86,7 +86,14 @@ export async function generateMetadata(props: {
 
   const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
   const isBestFitnessMcp = slugPath === "best-fitness-mcp-servers";
-  const isBatch9Editorial = isWhoopVsGarmin || isBestFitnessMcp;
+  const isCorosVsGarmin = slugPath === "coros-vs-garmin";
+  const isGarminConnectPlusAlternatives =
+    slugPath === "garmin-connect-plus-alternatives";
+  const isEditorialArticle =
+    isWhoopVsGarmin ||
+    isBestFitnessMcp ||
+    isCorosVsGarmin ||
+    isGarminConnectPlusAlternatives;
   const rawTitle = page.data.seoTitle || page.data.title;
   const brandSuffix =
     contentLanguage === "zh" ||
@@ -122,7 +129,7 @@ export async function generateMetadata(props: {
           alt: page.data.title,
         },
       ],
-      siteName: isBatch9Editorial ? "TrainingLoad.ai" : "Trainingload.ai",
+      siteName: isEditorialArticle ? "TrainingLoad.ai" : "Trainingload.ai",
       locale: openGraphLocale(contentLanguage),
     },
     twitter: {
@@ -135,7 +142,7 @@ export async function generateMetadata(props: {
       slugPath === "zone-2-training-guide" ||
       slugPath === "hrv-numbers-by-age" ||
       slugPath === "running-form-drills" ||
-      isBatch9Editorial
+      isEditorialArticle
         ? page.data.tags
         : [
             ...(page.data.tags ?? []),
@@ -144,7 +151,7 @@ export async function generateMetadata(props: {
             "Trainingload.ai",
           ],
     authors: page.data.author ? [{ name: page.data.author }] : undefined,
-    ...(isBatch9Editorial
+    ...(isEditorialArticle
       ? { creator: "TrainingLoad.ai", publisher: "TrainingLoad.ai" }
       : {}),
     robots: isFallback ? { index: false, follow: true } : undefined,
@@ -177,11 +184,21 @@ export default async function BlogPostPage(props: {
   const isHrv = slugPath === "hrv-numbers-by-age";
   const isWhoopVsGarmin = slugPath === "whoop-vs-garmin";
   const isBestFitnessMcp = slugPath === "best-fitness-mcp-servers";
-  const batch9EditorialMeta = isWhoopVsGarmin
-    ? en.blogWhoopVsGarmin
+  const isCorosVsGarmin = slugPath === "coros-vs-garmin";
+  const isGarminConnectPlusAlternatives =
+    slugPath === "garmin-connect-plus-alternatives";
+  const editorialArticleMeta = isWhoopVsGarmin
+    ? { ...en.blogWhoopVsGarmin, publishedDate: "2026-12-26" }
     : isBestFitnessMcp
-      ? en.blogBestFitnessMcpServers
-      : null;
+      ? { ...en.blogBestFitnessMcpServers, publishedDate: "2026-12-26" }
+      : isCorosVsGarmin
+        ? { ...en.blogCorosVsGarmin, publishedDate: "2026-12-27" }
+        : isGarminConnectPlusAlternatives
+          ? {
+              ...en.blogGarminConnectPlusAlternatives,
+              publishedDate: "2026-12-27",
+            }
+          : null;
   const guide = slugPath === "zone-2-training-guide" ? zone2Guide : null;
   const isRunningFormDrills = slugPath === "running-form-drills";
   const formDrills = isRunningFormDrills ? runningFormDrillsGuide : null;
@@ -365,7 +382,7 @@ export default async function BlogPostPage(props: {
           mainEntity: normalizeSchemaFaqItems(en.hrvNumbersByAge.faq),
         }),
       ])
-    : batch9EditorialMeta
+    : editorialArticleMeta
       ? schemaGraph([
           {
             "@type": "Article",
@@ -378,15 +395,15 @@ export default async function BlogPostPage(props: {
             description: page.data.description,
             url,
             inLanguage: schemaLanguage(contentLanguage),
-            datePublished: "2026-12-26",
-            dateModified: "2026-12-26",
+            datePublished: editorialArticleMeta.publishedDate,
+            dateModified: editorialArticleMeta.publishedDate,
             author: {
               "@type": page.data.authorType || "Organization",
-              name: page.data.author || batch9EditorialMeta.author,
+              name: page.data.author || editorialArticleMeta.author,
             },
             publisher: {
               "@type": "Organization",
-              name: batch9EditorialMeta.publisher,
+              name: editorialArticleMeta.publisher,
               logo: {
                 "@type": "ImageObject",
                 url: `${siteUrl}/LOGO_LIGHT.svg`,
@@ -404,17 +421,17 @@ export default async function BlogPostPage(props: {
           breadcrumbSchema({
             id: schemaId(url, "breadcrumb"),
             items: [
-              { name: batch9EditorialMeta.home, item: `${siteUrl}/` },
-              { name: batch9EditorialMeta.blog, item: `${siteUrl}/blog` },
+              { name: editorialArticleMeta.home, item: `${siteUrl}/` },
+              { name: editorialArticleMeta.blog, item: `${siteUrl}/blog` },
               {
-                name: batch9EditorialMeta.breadcrumbTitle,
+                name: editorialArticleMeta.breadcrumbTitle,
                 item: url,
               },
             ],
           }),
           faqPageSchema({
             id: schemaId(url, "faq"),
-            mainEntity: normalizeSchemaFaqItems(batch9EditorialMeta.faq),
+            mainEntity: normalizeSchemaFaqItems(editorialArticleMeta.faq),
           }),
         ])
       : isRunningElectrolytes || guide || formDrills
@@ -605,7 +622,7 @@ export default async function BlogPostPage(props: {
 
         <header className={isCompactToolBlog ? "mb-4" : "mb-10"}>
           {!isCompactToolBlog &&
-            !batch9EditorialMeta &&
+            !editorialArticleMeta &&
             page.data.tags &&
             page.data.tags.length > 0 && (
               <p className="mb-4 text-xs font-medium tracking-normal text-muted-foreground">
