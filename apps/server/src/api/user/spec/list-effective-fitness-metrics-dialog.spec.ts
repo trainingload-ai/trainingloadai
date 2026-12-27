@@ -510,4 +510,146 @@ describe('UserService Apple Health attribution hardening', () => {
     expect(create).toHaveBeenCalledTimes(2);
     expect(emitAsync).toHaveBeenCalledTimes(3);
   });
+
+  it('creates an independent row instead of overwriting another provider SYSTEM_IMPORTED weight on the same day', async () => {
+    const findMany = jest.fn<() => Promise<unknown>>();
+    const create = jest.fn(async (_args?: unknown) => ({}));
+    const update = jest.fn(async (_args?: unknown) => ({}));
+    const { service, emitAsync } = createRealUserService({
+      userBodyMetric: { findMany, create, update },
+    });
+    const date = new Date('2026-12-20T00:00:00.000Z');
+    const syncedAt = new Date('2026-12-20T09:30:00.000Z');
+
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'garmin-weight-1',
+        value: '69.2',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.garmin,
+        originExternalId: 'garmin:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    ]);
+
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-2',
+      date,
+      bodyMassKg: 68.8,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'coros:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+
+    expect(update).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        userId: 'user-w-2',
+        type: BodyMetricType.WEIGHT,
+        value: '68.8',
+        effectiveDate: date,
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'coros:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not blank an existing provider attribution when upsertAppleHealthWeight is called without attribution', async () => {
+    const findMany = jest.fn<() => Promise<unknown>>();
+    const create = jest.fn(async (_args?: unknown) => ({}));
+    const update = jest.fn(async (_args?: unknown) => ({}));
+    const { service, emitAsync } = createRealUserService({
+      userBodyMetric: { findMany, create, update },
+    });
+    const date = new Date('2026-12-20T00:00:00.000Z');
+    const syncedAt = new Date('2026-12-20T09:30:00.000Z');
+
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'garmin-weight-2',
+        value: '69.2',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.garmin,
+        originExternalId: 'garmin:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    ]);
+
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-3',
+      date,
+      bodyMassKg: 68.4,
+    });
+
+    expect(update).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        userId: 'user-w-3',
+        type: BodyMetricType.WEIGHT,
+        value: '68.4',
+        effectiveDate: date,
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: null,
+        originExternalId: null,
+        originSyncedAt: null,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('backfills attribution in-place on a legacy unattributed SYSTEM_IMPORTED weight row without creating duplicates', async () => {
+    const findMany = jest.fn<() => Promise<unknown>>();
+    const create = jest.fn(async (_args?: unknown) => ({}));
+    const update = jest.fn(async (_args?: unknown) => ({}));
+    const { service, emitAsync } = createRealUserService({
+      userBodyMetric: { findMany, create, update },
+    });
+    const date = new Date('2026-12-20T00:00:00.000Z');
+    const syncedAt = new Date('2026-12-20T10:00:00.000Z');
+
+    findMany.mockResolvedValueOnce([
+      {
+        id: 'legacy-imported-unattributed',
+        value: '68.4',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: null,
+        originExternalId: null,
+        originSyncedAt: null,
+      },
+    ]);
+
+    await service.upsertAppleHealthWeight({
+      userId: 'user-w-4',
+      date,
+      bodyMassKg: 68.4,
+      attribution: {
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'coros:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'legacy-imported-unattributed' },
+      data: {
+        value: '68.4',
+        changeSource: ChangeSource.SYSTEM_IMPORTED,
+        originProvider: ThirdPartyProvider.coros,
+        originExternalId: 'coros:weight:2026-12-20',
+        originSyncedAt: syncedAt,
+      },
+    });
+    expect(emitAsync).toHaveBeenCalledTimes(1);
+  });
 });

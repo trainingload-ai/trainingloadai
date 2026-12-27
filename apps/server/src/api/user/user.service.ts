@@ -4962,20 +4962,30 @@ export class UserService {
       return;
     }
 
-    // Never overwrite a SYSTEM_CALCULATED monthly baseline row; target only
-    // matching imported rows deterministically by (originExternalId -> originProvider -> SYSTEM_IMPORTED).
+    // Never overwrite a SYSTEM_CALCULATED monthly baseline row or hijack another
+    // provider's attributed SYSTEM_IMPORTED row; only match same-provider rows or
+    // legacy unattributed SYSTEM_IMPORTED rows.
     const updatableRows = sameDayRows.filter(
       (row) => row.changeSource !== ChangeSource.SYSTEM_CALCULATED,
     );
     const existing =
       (originExternalId
-        ? updatableRows.find((row) => row.originExternalId === originExternalId)
+        ? updatableRows.find(
+            (row) =>
+              row.originExternalId === originExternalId &&
+              (!originProvider ||
+                row.originProvider === null ||
+                row.originProvider === originProvider),
+          )
         : undefined) ??
       (originProvider
         ? updatableRows.find((row) => row.originProvider === originProvider)
         : undefined) ??
       updatableRows.find(
-        (row) => row.changeSource === ChangeSource.SYSTEM_IMPORTED,
+        (row) =>
+          row.changeSource === ChangeSource.SYSTEM_IMPORTED &&
+          row.originProvider === null &&
+          row.originExternalId === null,
       );
 
     if (existing) {
