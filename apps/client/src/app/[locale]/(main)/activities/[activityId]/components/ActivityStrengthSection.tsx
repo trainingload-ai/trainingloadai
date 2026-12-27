@@ -32,7 +32,12 @@ import type {
   StrengthSetGroupIrV1,
 } from "../../../../../../../../../packages/shared/strength-workout-ir";
 
-type Props = { activity: Activity; showPlanned?: boolean; presentation?: "page" | "embedded" };
+type Props = {
+  activity: Activity;
+  showPlanned?: boolean;
+  presentation?: "page" | "embedded";
+  readOnly?: boolean;
+};
 
 type StrengthTranslator = (
   key: string,
@@ -176,6 +181,7 @@ export function ActivityStrengthSection({
   activity,
   showPlanned = true,
   presentation = "page",
+  readOnly = false,
 }: Props) {
   const embedded = presentation === "embedded";
   const t = useTranslations("ActivityDetail.strength");
@@ -267,6 +273,7 @@ export function ActivityStrengthSection({
             <ActivityStrengthFusionBadge
               activity={activity}
               strengthSummary={response.summary}
+              readOnly={readOnly}
             />
           ) : null}
           <Badge variant="secondary">{t("readOnly")}</Badge>

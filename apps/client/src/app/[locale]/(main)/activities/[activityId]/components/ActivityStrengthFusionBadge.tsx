@@ -7,6 +7,8 @@ import {
   Database01Icon,
   FavouriteIcon,
   Loading03Icon,
+  PenLineIcon,
+  Upload01Icon,
 } from "@hugeicons/core-free-icons";
 import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { toast } from "sonner";
@@ -50,12 +52,23 @@ type Props = {
   className?: string;
 };
 
-function formatProviderDisplay(provider: string, uploadLabel: string): string {
-  const normalized = provider
+function normalizeProviderKey(provider: string): string {
+  return provider
     .trim()
     .toLowerCase()
     .replace(/[\s.-]+/g, "_");
-  if (normalized === "upload" || normalized === "manual" || normalized === "file") {
+}
+
+function formatProviderDisplay(
+  provider: string,
+  uploadLabel: string,
+  manualLabel: string,
+): string {
+  const normalized = normalizeProviderKey(provider);
+  if (normalized === "manual") {
+    return manualLabel;
+  }
+  if (normalized === "upload" || normalized === "file") {
     return uploadLabel;
   }
   return getThirdPartyProviderName(normalized) ?? provider;
@@ -74,8 +87,29 @@ function formatDurationMinutes(seconds: number | null | undefined): string | nul
 }
 
 function ProviderBadgeIcon({ provider }: { provider: string }) {
+  const normalized = normalizeProviderKey(provider);
   if (isThirdPartyProviderLogo(provider)) {
     return <ThirdPartyProviderLogo provider={provider} size="xs" />;
+  }
+  if (normalized === "manual") {
+    return (
+      <HugeIcon
+        icon={PenLineIcon}
+        data-fusion-source-icon="manual"
+        aria-hidden="true"
+        className="size-3.5 shrink-0 text-muted-foreground"
+      />
+    );
+  }
+  if (normalized === "upload" || normalized === "file") {
+    return (
+      <HugeIcon
+        icon={Upload01Icon}
+        data-fusion-source-icon="upload"
+        aria-hidden="true"
+        className="size-3.5 shrink-0 text-muted-foreground"
+      />
+    );
   }
   return (
     <HugeIcon
@@ -134,13 +168,16 @@ export function ActivityStrengthFusionBadge({
   if (!fusion || !activity.hashId) return null;
 
   const uploadLabel = tDetail("sourceUpload");
+  const manualLabel = tDetail("sourceManual");
   const physiologyName = formatProviderDisplay(
     fusion.physiologyProvider,
     uploadLabel,
+    manualLabel,
   );
   const strengthName = formatProviderDisplay(
     fusion.strengthProvider,
     uploadLabel,
+    manualLabel,
   );
   const displayTz = resolveActivityDisplayTimezone(
     { timezone: activity.timezone },

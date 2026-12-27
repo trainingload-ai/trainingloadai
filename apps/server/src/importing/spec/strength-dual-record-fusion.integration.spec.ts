@@ -51,6 +51,7 @@ describe('StrengthDualRecordFusionService / PostgreSQL integration', () => {
       planStartFixture(prisma).query,
       { tryAutoLinkForActivity: autoLinkSpy } as never,
       fusion,
+      { emitAsync: async () => [] } as never,
     );
     activityQuery = new ActivityQueryService(
       prisma as never,
@@ -869,5 +870,273 @@ describe('StrengthDualRecordFusionService / PostgreSQL integration', () => {
       ],
     });
     expect(reimport).toEqual({ fused: false, reason: 'BLACKLISTED' });
+  });
+
+  it('does not duplicate 0-set exercises on resync and moves 0-set exercises off Watch survivor on unmerge (P1-1)', async () => {
+    const userId = 'athlete-zero-set';
+    await ensureUser(userId);
+    const watchStart = new Date('2026-12-25T08:00:00.000Z');
+    const watchEnd = new Date('2026-12-25T09:00:00.000Z');
+    const gymStart = new Date('2026-12-25T08:02:00.000Z');
+    const gymEnd = new Date('2026-12-25T08:55:00.000Z');
+
+    const watch = await createWatchActivity({
+      userId,
+      hashId: 'watch-zero-set',
+      sourceUid: 'garmin:u:zs',
+      startTime: watchStart,
+      endTime: watchEnd,
+    });
+
+    const payload = {
+      userId,
+      strengthSource: {
+        sourceKind: 'HEVY',
+        provider: 'hevy',
+        sourceUid: 'hevy:u:zs',
+        externalId: 'hevy-zs-1',
+      },
+      summary: {
+        title: 'Mobility & Notes',
+        startTime: gymStart,
+        endTime: gymEnd,
+        durationSeconds: 3180,
+      },
+      exercises: [
+        {
+          name: 'Empty Exercise Row',
+          supersetKey: 'a'.repeat(80),
+          sets: [],
+        },
+        {
+          name: 'Barbell Squat',
+          sets: [
+            {
+              setIndex: 0,
+              setType: 'WORK' as const,
+              completedReps: 5,
+              load: { kind: 'ABSOLUTE' as const, value: 100, unit: 'KG' as const },
+              completedAt: gymStart,
+              source: 'HEVY',
+            },
+          ],
+        },
+      ],
+    };
+
+    const first = await fusion.tryFuseIncomingStrengthIntoWatch(payload);
+    expect(first.fused).toBe(true);
+
+    // Resync same workout (alreadyFused: true) — 0-set exercise must NOT duplicate
+    const second = await fusion.tryFuseIncomingStrengthIntoWatch(payload);
+    expect(second).toMatchObject({ fused: true, alreadyFused: true });
+
+    const fusedExercises = await prisma.activityStrengthExercise.findMany({
+      where: { activityId: watch.id },
+      orderBy: { orderIndex: 'asc' },
+      include: { sets: true },
+    });
+    expect(fusedExercises).toHaveLength(2);
+    expect(fusedExercises[0].name).toBe('Empty Exercise Row');
+    expect(fusedExercises[0].supersetKey).toBe('a'.repeat(64));
+    expect(fusedExercises[0].sets).toHaveLength(0);
+
+    // Unmerge must move BOTH the 0-set exercise and the regular exercise off the Watch survivor
+    const unmerged = await strengthService.unmergeStrengthFusion(
+      watch.hashId,
+      userId,
+    );
+    const watchExercisesAfter = await prisma.activityStrengthExercise.findMany({
+      where: { activityId: watch.id },
+    });
+    expect(watchExercisesAfter).toHaveLength(0);
+
+    const restoredExercisesAfter = await prisma.activityStrengthExercise.findMany({
+      where: { activityId: unmerged.restoredActivityId },
+      orderBy: { orderIndex: 'asc' },
+    });
+    expect(restoredExercisesAfter.map((e) => e.name)).toEqual([
+      'Empty Exercise Row',
+      'Barbell Squat',
+    ]);
+  });
+
+  it('ignores soft-deleted or merged survivors in existingActive, avoids P2002 on re-fusion, and rejects unmerge of merged survivor (P1-2)', async () => {
+    const userId = 'athlete-stale-survivor';
+    await ensureUser(userId);
+    const watchStart = new Date('2026-12-26T09:00:00.000Z');
+    const watchEnd = new Date('2026-12-26T10:00:00.000Z');
+    const gymStart = new Date('2026-12-26T09:03:00.000Z');
+    const gymEnd = new Date('2026-12-26T09:57:00.000Z');
+
+    const watch1 = await createWatchActivity({
+      userId,
+      hashId: 'watch-stale-1',
+      sourceUid: 'garmin:u:stale1',
+      startTime: watchStart,
+      endTime: watchEnd,
+    });
+
+    const hevyPayload = {
+      userId,
+      strengthSource: {
+        sourceKind: 'HEVY',
+        provider: 'hevy',
+        sourceUid: 'hevy:u:stale',
+        externalId: 'hevy-stale-1',
+      },
+      summary: {
+        title: 'Upper Body',
+        startTime: gymStart,
+        endTime: gymEnd,
+        durationSeconds: 3240,
+      },
+      exercises: [
+        {
+          name: 'Overhead Press',
+          sets: [
+            {
+              setIndex: 0,
+              setType: 'WORK' as const,
+              completedReps: 6,
+              load: { kind: 'ABSOLUTE' as const, value: 50, unit: 'KG' as const },
+              completedAt: gymStart,
+              source: 'HEVY',
+            },
+          ],
+        },
+      ],
+    };
+
+    const fused1 = await fusion.tryFuseIncomingStrengthIntoWatch(hevyPayload);
+    expect(fused1.fused).toBe(true);
+
+    // Soft-merge watch1 and free its external ID / sourceUid so watch2 re-imports the same physiology sourceUid (identical pairKey)
+    await prisma.activity.update({
+      where: { id: watch1.id },
+      data: { thirdPartyActivityId: 'garmin:u:stale1-old' },
+    });
+    await prisma.activitySource.updateMany({
+      where: { activityId: watch1.id, sourceUid: 'garmin:u:stale1' },
+      data: { sourceUid: 'garmin:u:stale1-old' },
+    });
+    const watch2 = await createWatchActivity({
+      userId,
+      hashId: 'watch-live-2',
+      sourceUid: 'garmin:u:stale1',
+      startTime: watchStart,
+      endTime: watchEnd,
+    });
+    await prisma.activity.update({
+      where: { id: watch1.id },
+      data: { mergedIntoActivityId: watch2.id },
+    });
+
+    // Unmerge on merged survivor watch1 must be rejected as not found
+    await expect(
+      fusion.unmerge({ userId, activityHashId: watch1.hashId }),
+    ).rejects.toThrow();
+
+    // Incoming resync must ignore merged watch1, avoid P2002 on identical pairKey, and fuse onto live watch2
+    const fused2 = await fusion.tryFuseIncomingStrengthIntoWatch(hevyPayload);
+    expect(fused2.fused).toBe(true);
+    if (!fused2.fused) return;
+    expect(fused2.survivorActivityId).toBe(watch2.id);
+    expect(fused2.alreadyFused).toBeUndefined();
+
+    // Subsequent resync hits live watch2 with alreadyFused: true
+    const fused3 = await fusion.tryFuseIncomingStrengthIntoWatch(hevyPayload);
+    expect(fused3).toMatchObject({
+      fused: true,
+      alreadyFused: true,
+      survivorActivityId: watch2.id,
+    });
+  });
+
+  it('restores watch title when fusion upgraded it from a gym USER_CUSTOM title, but preserves subsequent user renames (P2-3)', async () => {
+    const userId = 'athlete-fusion-title-restore';
+    const watchStart = new Date('2026-12-27T07:00:00.000Z');
+    const watchEnd = new Date('2026-12-27T08:00:00.000Z');
+    const gymStart = new Date('2026-12-27T07:02:00.000Z');
+    const gymEnd = new Date('2026-12-27T07:58:00.000Z');
+
+    // Case A: Gym had USER_CUSTOM title -> fused survivor gets USER_CUSTOM title -> unmerge restores watch original title
+    await ensureUser(userId);
+    await createGymActivity({
+      userId,
+      hashId: 'gym-user-custom-a',
+      sourceUid: 'hevy:u:uca',
+      startTime: gymStart,
+      endTime: gymEnd,
+      activityName: 'My Hevy Custom Push',
+      titleSource: ActivityTitleSource.USER_CUSTOM,
+    });
+    const watchA = await createWatchActivity({
+      userId,
+      hashId: 'watch-uca',
+      sourceUid: 'garmin:u:uca',
+      startTime: watchStart,
+      endTime: watchEnd,
+      activityName: 'Strength Training',
+      titleSource: ActivityTitleSource.PROVIDER_DEFAULT,
+    });
+
+    const fusedA = await fusion.tryFuseForWatchActivity({
+      userId,
+      activityId: watchA.id,
+    });
+    expect(fusedA.fused).toBe(true);
+    const watchAfterFusionA = await prisma.activity.findUnique({
+      where: { id: watchA.id },
+    });
+    expect(watchAfterFusionA?.activityName).toBe('My Hevy Custom Push');
+    expect(watchAfterFusionA?.titleSource).toBe(ActivityTitleSource.USER_CUSTOM);
+
+    await fusion.unmerge({ userId, activityHashId: watchA.hashId });
+    const watchAfterUnmergeA = await prisma.activity.findUnique({
+      where: { id: watchA.id },
+    });
+    expect(watchAfterUnmergeA?.activityName).toBe('Strength Training');
+    expect(watchAfterUnmergeA?.titleSource).toBe(
+      ActivityTitleSource.PROVIDER_DEFAULT,
+    );
+
+    // Case B: User manually renames fused survivor after fusion -> unmerge MUST preserve user's new title
+    await ensureUser(userId);
+    await createGymActivity({
+      userId,
+      hashId: 'gym-user-custom-b',
+      sourceUid: 'hevy:u:ucb',
+      startTime: gymStart,
+      endTime: gymEnd,
+      activityName: 'My Hevy Custom Push',
+      titleSource: ActivityTitleSource.USER_CUSTOM,
+    });
+    const watchB = await createWatchActivity({
+      userId,
+      hashId: 'watch-ucb',
+      sourceUid: 'garmin:u:ucb',
+      startTime: watchStart,
+      endTime: watchEnd,
+      activityName: 'Strength Training',
+      titleSource: ActivityTitleSource.PROVIDER_DEFAULT,
+    });
+
+    await fusion.tryFuseForWatchActivity({ userId, activityId: watchB.id });
+    await prisma.activity.update({
+      where: { id: watchB.id },
+      data: {
+        activityName: 'Post-Fusion User Rename',
+        titleSource: ActivityTitleSource.USER_CUSTOM,
+      },
+    });
+    await fusion.unmerge({ userId, activityHashId: watchB.hashId });
+    const watchAfterUnmergeB = await prisma.activity.findUnique({
+      where: { id: watchB.id },
+    });
+    expect(watchAfterUnmergeB?.activityName).toBe('Post-Fusion User Rename');
+    expect(watchAfterUnmergeB?.titleSource).toBe(
+      ActivityTitleSource.USER_CUSTOM,
+    );
   });
 });

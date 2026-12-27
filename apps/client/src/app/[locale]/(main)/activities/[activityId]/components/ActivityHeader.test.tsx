@@ -277,4 +277,42 @@ describe("ActivityHeader sport type chip", () => {
     expect(container.querySelector('[data-activity-source-icon="upload"]')).not.toBeNull();
     expect(container.querySelector('[data-activity-source-icon="manual"]')).toBeNull();
   });
+
+  it("prioritizes primary third-party provider over secondary FILE sources (P2-5)", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          thirdPartyProvider: "garmin",
+          activitySources: [
+            { isPrimary: true, sourceKind: "GARMIN_PERSONAL_API", provider: "garmin" },
+            { isPrimary: false, sourceKind: "FILE", provider: "upload" },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Garmin")).toBeVisible();
+    expect(screen.queryByText("手动上传")).not.toBeInTheDocument();
+    expect(container.querySelector('[data-provider-logo="garmin"]')).not.toBeNull();
+    expect(container.querySelector('[data-activity-source-icon="upload"]')).toBeNull();
+  });
+
+  it("falls back to known thirdPartyProvider even when only a secondary FILE activitySource exists (P2-5)", () => {
+    const { container } = render(
+      <ActivityHeader
+        activity={{
+          ...runActivity,
+          thirdPartyProvider: "garmin",
+          activitySources: [
+            { isPrimary: false, sourceKind: "FILE", provider: "upload" },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Garmin")).toBeVisible();
+    expect(screen.queryByText("手动上传")).not.toBeInTheDocument();
+    expect(container.querySelector('[data-provider-logo="garmin"]')).not.toBeNull();
+  });
 });

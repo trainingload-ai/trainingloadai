@@ -202,9 +202,20 @@ type StoredFusionEvidence = StrengthDualRecordMatchEvidence & {
   previousWatchTitle: string | null;
   previousWatchTitleSource: string | null;
   previousWatchOriginalTitle: string | null;
+  appliedFusionTitle?: string | null;
   titleUpgradedByFusion: boolean;
   strengthSummary: StoredStrengthSummarySnapshot;
 };
+
+const MAX_SUPERSET_KEY_LENGTH = 64;
+
+function normalizeSupersetKey(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, MAX_SUPERSET_KEY_LENGTH);
+}
 
 function asObject(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -223,6 +234,7 @@ export async function restoreWatchSurvivorAfterStrengthDetach(
   args: {
     userId: string;
     survivorActivityId: number;
+    survivorActivityName?: string | null;
     survivorTitleSource?: ActivityTitleSource | null;
     physiologySourceUid?: string | null;
     matchEvidence?: unknown;
@@ -277,9 +289,18 @@ export async function restoreWatchSurvivorAfterStrengthDetach(
   }
 
   let titleRestored = false;
+  const appliedFusionTitle =
+    typeof evidence?.appliedFusionTitle === 'string' &&
+    evidence.appliedFusionTitle.trim().length > 0
+      ? evidence.appliedFusionTitle
+      : null;
+  const titleStillMatchesFusion =
+    args.survivorTitleSource !== ActivityTitleSource.USER_CUSTOM ||
+    (appliedFusionTitle != null &&
+      args.survivorActivityName === appliedFusionTitle);
   if (
     evidence?.titleUpgradedByFusion === true &&
-    args.survivorTitleSource !== ActivityTitleSource.USER_CUSTOM &&
+    titleStillMatchesFusion &&
     typeof evidence.previousWatchTitle === 'string' &&
     evidence.previousWatchTitle.trim().length > 0
   ) {
@@ -525,12 +546,25 @@ export class StrengthDualRecordFusionService {
           userId: args.userId,
           strengthSourceUid: args.strengthSource.sourceUid,
           status: ActivityStrengthFusionStatus.ACTIVE,
+          activity: { state: 1, mergedIntoActivityId: null },
         },
+        orderBy: { fusedAt: 'desc' },
         include: {
-          activity: { select: { id: true, hashId: true, state: true } },
+          activity: {
+            select: {
+              id: true,
+              hashId: true,
+              state: true,
+              mergedIntoActivityId: true,
+            },
+          },
         },
       });
-      if (existingActive && existingActive.activity.state === 1) {
+      if (
+        existingActive &&
+        existingActive.activity.state === 1 &&
+        existingActive.activity.mergedIntoActivityId == null
+      ) {
         await this.refreshFusedStrengthRowsOnSurvivor(tx, {
           userId: args.userId,
           survivorActivityId: existingActive.activity.id,
@@ -819,6 +853,8 @@ export class StrengthDualRecordFusionService {
         previousWatchTitle: chosen.watch.activityName ?? null,
         previousWatchTitleSource: chosen.watch.titleSource ?? null,
         previousWatchOriginalTitle: chosen.watch.originalTitle ?? null,
+        appliedFusionTitle:
+          shouldUpgradeTitle && mergedTitle ? mergedTitle.activityName : null,
         titleUpgradedByFusion: shouldUpgradeTitle,
         strengthSummary: {
           title: args.summary.title ?? null,
@@ -837,6 +873,17 @@ export class StrengthDualRecordFusionService {
           externalId: args.strengthSource.externalId ?? null,
         },
       };
+
+      await tx.activityStrengthFusion.deleteMany({
+        where: {
+          userId: args.userId,
+          pairKey: chosen.pairKey,
+          status: ActivityStrengthFusionStatus.ACTIVE,
+          activity: {
+            OR: [{ state: { not: 1 } }, { mergedIntoActivityId: { not: null } }],
+          },
+        },
+      });
 
       const fusion = await tx.activityStrengthFusion.create({
         data: {
@@ -1231,6 +1278,7 @@ export class StrengthDualRecordFusionService {
           hashId: args.activityHashId,
           userId: args.userId,
           state: 1,
+          mergedIntoActivityId: null,
         },
         select: {
           id: true,
@@ -1403,8 +1451,12 @@ export class StrengthDualRecordFusionService {
         orderBy: { orderIndex: 'asc' },
         include: { sets: { select: { source: true } } },
       });
-      const gymExercises = survivorExercises.filter((exercise) =>
-        exercise.sets.some((set) => String(set.source).toUpperCase() !== 'FIT'),
+      const gymExercises = survivorExercises.filter(
+        (exercise) =>
+          exercise.sets.length === 0 ||
+          exercise.sets.some(
+            (set) => String(set.source).toUpperCase() !== 'FIT',
+          ),
       );
       if (gymExercises.length > 0) {
         const existingGymMax = await tx.activityStrengthExercise.findFirst({
@@ -1429,6 +1481,7 @@ export class StrengthDualRecordFusionService {
       await restoreWatchSurvivorAfterStrengthDetach(tx, {
         userId: args.userId,
         survivorActivityId: survivor.id,
+        survivorActivityName: survivor.activityName,
         survivorTitleSource: survivor.titleSource,
         physiologySourceUid: fusion.physiologySourceUid,
         matchEvidence: fusion.matchEvidence,
@@ -1652,6 +1705,7 @@ export class StrengthDualRecordFusionService {
       previousWatchTitle: watchActivity.activityName ?? null,
       previousWatchTitleSource: watchActivity.titleSource ?? null,
       previousWatchOriginalTitle: watchActivity.originalTitle ?? null,
+      appliedFusionTitle: nextTitlePatch ? nextTitlePatch.activityName : null,
       titleUpgradedByFusion: Boolean(nextTitlePatch),
       strengthSummary: {
         title: gymActivity.activityName ?? null,
@@ -1669,6 +1723,17 @@ export class StrengthDualRecordFusionService {
         externalId: gymSource.externalId ?? null,
       },
     };
+
+    await tx.activityStrengthFusion.deleteMany({
+      where: {
+        userId: args.userId,
+        pairKey: args.pairKey,
+        status: ActivityStrengthFusionStatus.ACTIVE,
+        activity: {
+          OR: [{ state: { not: 1 } }, { mergedIntoActivityId: { not: null } }],
+        },
+      },
+    });
 
     const fusion = await tx.activityStrengthFusion.create({
       data: {
@@ -1727,11 +1792,14 @@ export class StrengthDualRecordFusionService {
       exercises: IncomingStrengthExerciseInput[];
     },
   ) {
-    // Replace only non-FIT strength exercises while preserving watch physiology/FIT assets.
+    // Replace only non-FIT (and 0-set) strength exercises while preserving watch physiology/FIT assets.
     await tx.activityStrengthExercise.deleteMany({
       where: {
         activityId: args.survivorActivityId,
-        sets: { some: { source: { not: 'FIT' } } },
+        OR: [
+          { sets: { none: {} } },
+          { sets: { some: { source: { not: 'FIT' } } } },
+        ],
       },
     });
     await this.writeStrengthExercisesOntoActivity(
@@ -1775,7 +1843,7 @@ export class StrengthDualRecordFusionService {
           exerciseCode: exercise.exerciseCode?.trim() || null,
           name: exercise.name.trim(),
           equipmentCode: exercise.equipmentCode?.trim() || null,
-          supersetKey: exercise.supersetKey?.trim() || null,
+          supersetKey: normalizeSupersetKey(exercise.supersetKey),
           notes: exercise.notes?.trim() || null,
         },
       });

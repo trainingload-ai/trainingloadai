@@ -58,7 +58,7 @@ describe("WorkoutRenderer", () => {
       id: "sg-1",
       setType: "WORK" as const,
       setCount: 3,
-      prescription: { kind: "REPS" as const, repsMin: 8, repsMax: 10 },
+      prescription: { kind: "REPS" as const, repsMin: 8, repsMax: 10, amrap: false },
       load: { kind: "ABSOLUTE" as const, value: 80, unit: "KG" as const },
       effort: { kind: "RPE" as const, value: 8 },
     };

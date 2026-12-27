@@ -1,4 +1,8 @@
+import 'reflect-metadata';
 import { describe, expect, it, jest } from '@jest/globals';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ActivityStrengthExerciseDto } from '../dto/strength-activity.dto';
 import { WorkoutPersistenceService } from '@/api/plan/workout-persistence.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
 import { PlanRepository } from '@/api/plan/persistence/plan.repository';
@@ -24,6 +28,8 @@ function createService(prisma: object) {
     new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
     createPlanQuery(prisma),
     { tryAutoLinkForActivity: async () => undefined } as never,
+    { tryFuseForStrengthActivity: async () => ({ fused: false, reason: 'NO_MATCH' }) } as never,
+    { emitAsync: async () => [] } as never,
   );
 }
 
@@ -741,6 +747,8 @@ describe('StrengthActivityService', () => {
       new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
       createPlanQuery(prisma),
       planLinkMatcher as never,
+      { tryFuseForStrengthActivity: async () => ({ fused: false, reason: 'NO_MATCH' }) } as never,
+      { emitAsync: async () => [] } as never,
     );
 
     const result = await service.log('user-1', {
@@ -930,6 +938,8 @@ describe('StrengthActivityService', () => {
         new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
         createPlanQuery(prisma),
         planLinkMatcher as never,
+        { tryFuseForStrengthActivity: async () => ({ fused: false, reason: 'NO_MATCH' }) } as never,
+        { emitAsync: async () => [] } as never,
       );
 
       const result = await service.log('user-1', {
@@ -1016,6 +1026,8 @@ describe('StrengthActivityService', () => {
       new WorkoutPersistenceService(new PlanWorkoutRepository({} as never)),
       createPlanQuery(prisma),
       { tryAutoLinkForActivity: jest.fn(async () => undefined) } as never,
+      { tryFuseForStrengthActivity: async () => ({ fused: false, reason: 'NO_MATCH' }) } as never,
+      { emitAsync: async () => [] } as never,
     );
 
     // 1. User-entered title (with whitespace) -> trimmed USER_CUSTOM
@@ -1057,5 +1069,31 @@ describe('StrengthActivityService', () => {
         originalTitle: null,
       }),
     });
+  });
+
+  it('rejects supersetKey longer than 64 characters in both DTO and service validation (P2-1)', async () => {
+    const longKey = 's'.repeat(65);
+    const dto = plainToInstance(ActivityStrengthExerciseDto, {
+      name: 'Back Squat',
+      supersetKey: longKey,
+      sets: [],
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'supersetKey')).toBe(true);
+
+    const service = createService({});
+    await expect(
+      service.log('user-1', {
+        startedAt: '2026-12-03T10:00:00.000Z',
+        durationSeconds: 1800,
+        exercises: [
+          {
+            name: 'Back Squat',
+            supersetKey: longKey,
+            sets: [],
+          },
+        ],
+      }),
+    ).rejects.toThrow(/supersetKey/);
   });
 });

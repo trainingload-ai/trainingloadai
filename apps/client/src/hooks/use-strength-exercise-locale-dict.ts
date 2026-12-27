@@ -21,20 +21,24 @@ export function useStrengthExerciseLocaleDict(
   const normalized = normalizeStrengthExerciseLocale(
     localeOverride ?? activeLocale,
   );
-  const [dict, setDict] = useState<StrengthExerciseLocaleDict | undefined>(() =>
-    getCachedStrengthExerciseLocaleDict(normalized),
-  );
+  const cached = getCachedStrengthExerciseLocaleDict(normalized);
+  const [loadedState, setLoadedState] = useState<{
+    locale: string;
+    dict: StrengthExerciseLocaleDict;
+  } | null>(() => (cached ? { locale: normalized, dict: cached } : null));
 
   useEffect(() => {
-    const cached = getCachedStrengthExerciseLocaleDict(normalized);
-    if (cached) {
-      setDict(cached);
+    const hit = getCachedStrengthExerciseLocaleDict(normalized);
+    if (hit) {
+      setLoadedState({ locale: normalized, dict: hit });
       return;
     }
     let cancelled = false;
     void loadStrengthExerciseLocaleDict(normalized)
       .then((loaded) => {
-        if (!cancelled) setDict(loaded);
+        if (!cancelled) {
+          setLoadedState({ locale: normalized, dict: loaded });
+        }
       })
       .catch(() => {
         // Fallback to built-in EN/ZH names if shard fetch fails.
@@ -44,7 +48,8 @@ export function useStrengthExerciseLocaleDict(
     };
   }, [normalized]);
 
-  return dict;
+  if (cached) return cached;
+  return loadedState?.locale === normalized ? loadedState.dict : undefined;
 }
 
 export function useLocalizedStrengthExerciseName(localeOverride?: string) {

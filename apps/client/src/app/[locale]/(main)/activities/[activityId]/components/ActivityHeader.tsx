@@ -228,23 +228,49 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
   const isNativeRecording =
     activity.recordingSource === "mobile_app" ||
     activity.recordingSource === "watch_app";
-  const normalizedProvider = activity.thirdPartyProvider
-    ? activity.thirdPartyProvider
-        .trim()
-        .toLowerCase()
-        .replace(/[\s.-]+/g, "_")
+  const activitySources = Array.isArray(activity.activitySources)
+    ? activity.activitySources
+    : [];
+  const primarySource =
+    activitySources.find((item) => Boolean(item?.isPrimary)) ??
+    activitySources[0];
+  const normalizeSourceProvider = (value: string | null | undefined) =>
+    value
+      ? value
+          .trim()
+          .toLowerCase()
+          .replace(/[\s.-]+/g, "_")
+      : null;
+  const normalizedProvider = normalizeSourceProvider(
+    activity.thirdPartyProvider,
+  );
+  const primarySourceProvider = primarySource
+    ? String(primarySource.sourceKind ?? "").toUpperCase() === "FILE"
+      ? "upload"
+      : normalizeSourceProvider(primarySource.provider)
     : null;
-  const hasFileSource =
-    Array.isArray(activity.activitySources) &&
-    activity.activitySources.some(
-      (item) => String(item?.sourceKind ?? "").toUpperCase() === "FILE",
+  const isKnownThirdPartyProvider = (value: string | null) =>
+    Boolean(
+      value &&
+        value !== "upload" &&
+        value !== "manual" &&
+        value !== "file" &&
+        value !== "unknown",
     );
+  const effectiveProvider = isKnownThirdPartyProvider(primarySourceProvider)
+    ? primarySourceProvider
+    : isKnownThirdPartyProvider(normalizedProvider)
+      ? normalizedProvider
+      : (primarySourceProvider ?? normalizedProvider);
   const isFileUpload =
-    !isNativeRecording && (normalizedProvider === "upload" || hasFileSource);
+    !isNativeRecording &&
+    (effectiveProvider === "upload" || effectiveProvider === "file");
   const isManualLog =
     !isNativeRecording &&
     !isFileUpload &&
-    (normalizedProvider === "manual" || !normalizedProvider);
+    (effectiveProvider === "manual" ||
+      effectiveProvider === "unknown" ||
+      !effectiveProvider);
   const source = isNativeRecording
     ? activity.deviceName?.trim() || "Trainingload.ai"
     : isFileUpload
@@ -252,7 +278,7 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
       : isManualLog
         ? tDetail("sourceManual")
         : formatThirdPartyProvider(
-            activity.thirdPartyProvider!,
+            effectiveProvider!,
             tDetail("sourceUpload"),
             tDetail("sourceManual"),
           );
@@ -402,9 +428,12 @@ export function ActivityHeader({ activity, readOnly = false }: ActivityHeaderPro
             />
           ) : (
             <span className="inline-flex min-w-0 items-center gap-2">
-              {isThirdPartyProviderLogo(activity.thirdPartyProvider) ? (
+              {!isNativeRecording &&
+              !isFileUpload &&
+              !isManualLog &&
+              isThirdPartyProviderLogo(effectiveProvider) ? (
                 <ThirdPartyProviderLogo
-                  provider={activity.thirdPartyProvider!}
+                  provider={effectiveProvider!}
                   size="sm"
                 />
               ) : isManualLog ? (

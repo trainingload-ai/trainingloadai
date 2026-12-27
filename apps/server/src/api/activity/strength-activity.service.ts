@@ -113,8 +113,8 @@ export class StrengthActivityService {
     private readonly workoutPersistence: WorkoutPersistenceService,
     private readonly planQuery: PlanQueryService,
     private readonly planLinkMatcher: PlanLinkMatcherService,
-    private readonly strengthFusion?: StrengthDualRecordFusionService,
-    private readonly events?: EventEmitter2,
+    private readonly strengthFusion: StrengthDualRecordFusionService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /**
@@ -1280,6 +1280,14 @@ export class StrengthActivityService {
       if (!exercise.name?.trim()) {
         throw new UnprocessableEntityException(
           `exercises[${exerciseIndex}].name cannot be empty`,
+        );
+      }
+      if (
+        exercise.supersetKey != null &&
+        exercise.supersetKey.trim().length > 64
+      ) {
+        throw new UnprocessableEntityException(
+          `exercises[${exerciseIndex}].supersetKey cannot exceed 64 characters`,
         );
       }
       const indexes = new Set<number>();

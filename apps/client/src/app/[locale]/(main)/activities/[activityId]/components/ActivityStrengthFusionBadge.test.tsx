@@ -145,4 +145,34 @@ describe("ActivityStrengthFusionBadge", () => {
       screen.queryByRole("button", { name: "Split into two activities" }),
     ).not.toBeInTheDocument();
   });
+
+  it("maps manual to sourceManual + PenLineIcon and upload/file to sourceUpload + Upload01Icon (P2-7)", () => {
+    const manualAndUploadActivity: Activity = {
+      ...fusedActivity,
+      strengthFusion: {
+        fusionId: "fusion-manual-upload",
+        physiologyProvider: "upload",
+        strengthProvider: "manual",
+        canUnmerge: false,
+      },
+    };
+    const { container } = renderBadge("zh", {
+      activity: manualAndUploadActivity,
+    });
+
+    expect(
+      container.querySelector('[data-fusion-source-icon="upload"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-fusion-source-icon="manual"]'),
+    ).not.toBeNull();
+
+    const trigger = screen.getByRole("button", {
+      name: /手动上传.*手动记录/,
+    });
+    fireEvent.click(trigger);
+
+    expect(screen.getByText("手动上传")).toBeVisible();
+    expect(screen.getByText("手动记录")).toBeVisible();
+  });
 });

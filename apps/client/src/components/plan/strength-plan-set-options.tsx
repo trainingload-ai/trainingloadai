@@ -138,7 +138,9 @@ function CompactWeightField({
             const trimmed = text.trim();
             const next = trimmed ? clamp(Number(trimmed)) : 0;
             if (Number.isFinite(next)) {
-              onWeightChange(next);
+              if (next !== value) {
+                onWeightChange(next);
+              }
               setText(String(next));
             } else {
               setText(String(value));
@@ -179,7 +181,14 @@ export function StrengthPlanSetOptions({
   const t = useTranslations("WorkoutEditor.strength");
   const log = useTranslations("LogStrengthActivityDialog");
   const prescription = value.prescription;
-  const displayedWeight = resolveDisplayedStrengthWeight(value.load, unit);
+  const [fallbackUnit, setFallbackUnit] = useState<"KG" | "LB">(unit);
+  useEffect(() => {
+    setFallbackUnit(unit);
+  }, [unit]);
+  const displayedWeight = resolveDisplayedStrengthWeight(
+    value.load,
+    fallbackUnit,
+  );
   const changeLoad = (load: StrengthLoadV1) => onChange({ ...value, load });
 
   return (
@@ -297,14 +306,41 @@ export function StrengthPlanSetOptions({
           unit={displayedWeight.unit}
           mobile={mobile}
           surface={surface}
-          onWeightChange={(nextValue) =>
+          onWeightChange={(nextValue) => {
+            if (value.load.kind === "BODYWEIGHT_OFFSET") {
+              changeLoad({
+                kind: "BODYWEIGHT_OFFSET",
+                direction: value.load.direction,
+                value: nextValue,
+                unit: value.load.unit,
+              });
+              return;
+            }
+            if (value.load.kind === "ABSOLUTE") {
+              changeLoad({
+                kind: "ABSOLUTE",
+                value: nextValue,
+                unit: value.load.unit,
+              });
+              return;
+            }
+            if (nextValue === displayedWeight.value) {
+              return;
+            }
             changeLoad({
               kind: "ABSOLUTE",
               value: nextValue,
               unit: displayedWeight.unit,
-            })
-          }
+            });
+          }}
           onUnitToggle={(nextUnit) => {
+            if (
+              value.load.kind !== "ABSOLUTE" &&
+              value.load.kind !== "BODYWEIGHT_OFFSET"
+            ) {
+              setFallbackUnit(nextUnit);
+              return;
+            }
             const converted =
               nextUnit === displayedWeight.unit || displayedWeight.value === 0
                 ? displayedWeight.value
@@ -314,6 +350,15 @@ export function StrengthPlanSetOptions({
                       : displayedWeight.value / KG_TO_LB
                     ).toFixed(2),
                   );
+            if (value.load.kind === "BODYWEIGHT_OFFSET") {
+              changeLoad({
+                kind: "BODYWEIGHT_OFFSET",
+                direction: value.load.direction,
+                value: converted,
+                unit: nextUnit,
+              });
+              return;
+            }
             changeLoad({
               kind: "ABSOLUTE",
               value: converted,

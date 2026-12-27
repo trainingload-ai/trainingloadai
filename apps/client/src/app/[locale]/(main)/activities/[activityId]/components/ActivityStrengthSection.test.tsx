@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import type { Activity } from "@/api/activities";
@@ -13,7 +13,16 @@ vi.mock("@deployment/managed-messages", () => ({
   loadDeploymentMessages: async (_locale: string, core: object) => core,
 }));
 
+vi.mock("@/hooks/useUserProfile", () => ({
+  useUserProfile: () => ({ data: { timezone: "Asia/Shanghai" } }),
+}));
+vi.mock("@/lib/store", () => ({
+  useStore: () => ({ timeFormat: "24h" }),
+}));
+
 vi.mock("@tanstack/react-query", () => ({
+  useMutation: () => ({ mutate: vi.fn(), isPending: false }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   useQuery: vi.fn(() => ({
     isLoading: false,
     data: {
@@ -83,6 +92,7 @@ function localizedSection(
   currentActivity: Activity = activity,
   showPlanned = true,
   presentation: "page" | "embedded" = "page",
+  readOnly = false,
 ) {
   return (
     <NextIntlClientProvider
@@ -94,6 +104,7 @@ function localizedSection(
         activity={currentActivity}
         showPlanned={showPlanned}
         presentation={presentation}
+        readOnly={readOnly}
       />
     </NextIntlClientProvider>
   );
@@ -323,5 +334,26 @@ describe("ActivityStrengthSection", () => {
     } as ReturnType<typeof useQuery>);
     render(localizedSection("zh", activity, false));
     expect(screen.queryByText("Planned only")).not.toBeInTheDocument();
+  });
+
+  it("forwards readOnly to ActivityStrengthFusionBadge so read-only previews never expose unmerge (P2-4)", () => {
+    const fusedActivity: Activity = {
+      ...activity,
+      strengthFusion: {
+        fusionId: "fusion-ro-1",
+        physiologyProvider: "garmin",
+        strengthProvider: "hevy",
+        canUnmerge: true,
+      },
+    };
+    render(localizedSection("zh", fusedActivity, true, "page", true));
+
+    const badgeButton = screen.getByRole("button", { name: /Garmin.*Hevy/ });
+    fireEvent.click(badgeButton);
+
+    expect(screen.getByText("数据来源说明")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "拆分为两条独立活动" }),
+    ).not.toBeInTheDocument();
   });
 });
