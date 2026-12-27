@@ -81,6 +81,9 @@ export const ENGLISH_ONLY_ROUTES = [
   "/trust",
   "/blog/whoop-vs-garmin",
   "/blog/best-fitness-mcp-servers",
+  "/docs/mcp/prompts",
+  "/blog/coros-vs-garmin",
+  "/blog/garmin-connect-plus-alternatives",
 ] as const;
 
 /** Bilingual EN + JA routes; all other 8 locales return HTTP 404. */

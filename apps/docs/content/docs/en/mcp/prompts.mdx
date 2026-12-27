@@ -1,0 +1,227 @@
+---
+title: "15 Copy-Paste MCP Prompts for Endurance Training (Garmin, COROS, Strava & Apple Health)"
+description: "15 copy-paste prompts for Claude, ChatGPT, and Gemini connected to TrainingLoad.ai MCP: CTL/ATL/TSB reviews, marathon pacing, fatigue adjustments, and watch sync."
+seoTitle: "Fitness & Garmin MCP Prompts — 15 Copy-Paste AI Recipes"
+seoDescription: "15 copy-paste prompts for Claude, ChatGPT, and Gemini connected to TrainingLoad.ai MCP: CTL/ATL/TSB reviews, marathon pacing, fatigue adjustments, and watch sync."
+keywords:
+  [
+    "garmin ai coach prompts",
+    "fitness mcp prompts",
+    "claude running coach prompts",
+    "what to ask ai about garmin data",
+    "endurance training mcp prompts",
+  ]
+faq:
+  - question: "Do these prompts work with Claude, ChatGPT, Gemini, and Cursor?"
+    answer: "Yes. Every prompt on this page works with Claude Desktop, Claude Web, Claude Code, ChatGPT, Gemini, Codex, and Cursor once connected to the TrainingLoad.ai remote MCP server at https://api.trainingload.ai/mcp using server key trainingloadai and OAuth 2.1."
+  - question: "Will running a plan-adjustment prompt automatically overwrite my Garmin or COROS calendar?"
+    answer: "No. TrainingLoad.ai MCP starts with read-only default scopes (training:read, activities:read, plans:read), and even when you ask an assistant to rebuild a week or draft a structured interval workout, it creates a draft for your review first. Nothing is saved to your live calendar or pushed to Garmin, COROS, Wahoo, Suunto, or Intervals.icu until you explicitly confirm."
+  - question: "Why do some recovery prompts ask for health:read permission?"
+    answer: "Sensitive wellness and biometric telemetry—including sleep, resting heart rate, HRV, and Apple Health records synced through the TrainingLoad.ai iOS app—is isolated behind the health:read scope, which stays off by default. Recovery prompts that analyze sleep or HRV will prompt for explicit opt-in consent before accessing those records."
+  - question: "How do I get the most accurate answers from my training data via MCP?"
+    answer: "Ask the assistant to state the exact date window, timezone, and load basis (power TSS, pace rTSS, HR hrTSS, or swim sTSS) it read, and tell it not to fill in missing sensor values. Because TrainingLoad.ai pre-computes CTL, ATL, TSB, zones, and splits server-side, specific date ranges and explicit race goals keep answers grounded in your actual training log."
+  - question: "Is TrainingLoad.ai MCP free to use with these prompts?"
+    answer: "Yes. Connecting Claude, ChatGPT, Gemini, Codex, or Cursor to the hosted TrainingLoad.ai remote OAuth 2.1 MCP server (https://api.trainingload.ai/mcp) is free, with no monthly connector subscription. You can also run the open-source AGPL-3.0 Personal Desktop app locally or self-host with Docker if you prefer keeping your training database on your own machine."
+---
+
+# 15 Copy-Paste MCP Prompts for Endurance Training (Garmin, COROS, Strava & Apple Health)
+
+Stop taking screenshots of watch charts or pasting giant CSV exports into chat windows. Once your AI assistant is connected to **TrainingLoad.ai MCP**, you can copy any prompt below into **Claude, ChatGPT, Gemini, Codex, or Cursor** to query your real Garmin, COROS, Wahoo, Suunto, Strava, Intervals.icu, or Apple Health training history in seconds.
+
+Looking for the protocol-level specification of built-in MCP server resources and argument schemas instead? See the [MCP resources and prompts reference](/docs/mcp/resources-and-prompts).
+
+## 1-Minute Setup Before You Paste
+
+Connect your AI client once using the hosted remote Streamable HTTP endpoint (`trainingloadai`):
+
+```text
+https://api.trainingload.ai/mcp
+```
+
+- **Auth & security**: Standard **OAuth 2.1 with PKCE** — never paste Garmin, COROS, or Strava passwords into chat.
+- **Read-only by default**: Initial grants include `training:read`, `activities:read`, and `plans:read`. Sensitive biometrics (`health:read`) stay off by default until you explicitly opt in, and any calendar or workout edit stays a draft until you confirm.
+- **Need client-specific steps?** Follow the [MCP Overview](/features/mcp), the [Connect via MCP guide](/docs/mcp/connect), or verify our AGPL-3.0 privacy boundaries on the [Trust & Security page](/trust).
+
+---
+
+## 1. Weekly Training Load & PMC Audits
+
+Use these prompts every Sunday evening or Monday morning to audit acute fatigue, aerobic discipline, and four-week build consistency before increasing volume.
+
+### Prompt 1: 7-Day CTL / ATL / TSB Load Check
+
+```text
+Review my training load as of today using TrainingLoad.ai. Compare the last 7 days against the previous 7 days across total duration, distance, and training load, and report my current CTL (Fitness), ATL (Fatigue), and TSB (Form). Flag any acute load spike or back-to-back high-stress days, list the load basis used (power, pace, or HR), and suggest whether I should hold, build, or absorb load next week. Separate observed data from inference.
+```
+
+**Data & permission scope:** Read-only (`training:read`, `activities:read`) — reads weekly load summaries and PMC curves without modifying your calendar.
+
+### Prompt 2: Easy-Run Aerobic Drift & Zone 2 Discipline Audit
+
+```text
+Inspect all easy and aerobic runs I completed in the last 21 days from TrainingLoad.ai. Check my time-in-zone distribution, average heart rate relative to my current zones, and pace-to-heart-rate drift on runs longer than 45 minutes. Identify which "easy" runs crept into Zone 3 or grey-zone intensity and give me concrete pace and heart-rate guardrails for next week's aerobic days.
+```
+
+**Data & permission scope:** Read-only (`activities:read`, `training:read`) — inspects stored activity aggregates, splits, and threshold zones without raw sensor dumps.
+
+### Prompt 3: 4-Week Consistency & Polarized Intensity Distribution Review
+
+```text
+Analyze my last 28 days of completed training in TrainingLoad.ai broken down by sport (running, cycling, swimming, strength). Calculate my weekly session consistency, completed-versus-planned adherence, and overall low-intensity vs. moderate vs. high-intensity time split. Highlight the single biggest execution gap supported by my data and one practical fix for the next 2 weeks.
+```
+
+**Data & permission scope:** Read-only (`training:read`, `activities:read`, `plans:read`) — compares 4-week recorded totals against scheduled workouts.
+
+---
+
+## 2. Race Prep, Pacing & Fueling
+
+Ground marathon, half marathon, and hot-weather race plans in your actual long runs and threshold sessions instead of wishful calculator numbers.
+
+### Prompt 4: Marathon / Half Marathon Target Pace Realism Check
+
+```text
+Check my next scheduled race on my TrainingLoad.ai calendar (or assume a target marathon / half marathon in 6 weeks) and evaluate whether my goal pace is realistic. Review my last 8 weeks of long runs, tempo or threshold workouts, current CTL/TSB trajectory, and recent personal bests. Give me a realistic A-goal and B-goal finish range, explain the evidence supporting each, and list what key sessions are still missing.
+```
+
+**Data & permission scope:** Read-only (`activities:read`, `training:read`, `plans:read`) — evaluates recent key workouts, fitness trends, and upcoming events.
+
+### Prompt 5: Race-Week Taper & Carb Loading Plan
+
+```text
+Look at my upcoming race date, current CTL/ATL/TSB, and the next 10 days on my TrainingLoad.ai training calendar. Check whether my scheduled taper volume drops enough to bring TSB into a fresh race-day window without losing sharpness. Then outline a day-by-day final-week schedule covering easy shakeouts, stride timing, and a 48-hour carbohydrate loading and hydration checklist tailored to my race duration.
+```
+
+**Data & permission scope:** Read-only (`plans:read`, `training:read`) — reviews your taper schedule and projected load without changing saved sessions. Pair the fueling numbers with the [Carb Loading Calculator](/carb-loading-calculator) and [Sweat Rate Calculator](/sweat-rate-calculator).
+
+### Prompt 6: Hot-Weather or Altitude Race Pacing Adjustment
+
+```text
+My upcoming race is forecast to be [26°C / 79°F with 70% humidity OR at 1,600 m / 5,280 ft elevation]. Pull my recent threshold runs, long-run pacing, and heart-rate response from TrainingLoad.ai, then estimate how much I should adjust my opening half pace and target heart-rate cap so I do not blow up after halfway. Keep the pacing split plan concrete for the first 10 km, middle miles, and final 10 km.
+```
+
+**Data & permission scope:** Read-only (`activities:read`, `training:read`) — cross-checks your recent cool-weather pace and HR anchors. Verify exact environmental slowdown bands with the [Heat-Adjusted Pace Calculator](/heat-adjusted-pace-calculator) or [Altitude Pace Calculator](/altitude-pace-calculator).
+
+---
+
+## 3. Fatigue, Travel, Illness & Life Adjustments
+
+When real life disrupts a training block, use bounded recovery and schedule-rebuild prompts that protect your consistency without panic-cramming missed miles.
+
+### Prompt 7: Heavy Legs / Elevated RHR / Poor Sleep Recovery Check
+
+```text
+My legs feel unusually heavy today. Review my last 14 days of training load (ATL, CTL, TSB) alongside any available sleep duration, resting heart rate, and overnight HRV changes from TrainingLoad.ai. Clearly mark any missing health fields and do not give medical diagnoses. Tell me whether my recent load and recovery signals point toward keeping today's planned workout, swapping it for an easy aerobic session, or taking a full rest day.
+```
+
+**Data & permission scope:** Read-only + opt-in `health:read` (`training:read`, `health:read`) — `health:read` is off by default and requires explicit consent (Apple Health data syncs via the TrainingLoad.ai iOS app).
+
+### Prompt 8: Missed 3 Days Due to Travel or Minor Illness — Rebuild This Week Safely
+
+```text
+I missed the last 3 days of training due to [travel / a mild cold] and feel ready to resume tomorrow. Inspect my TrainingLoad.ai calendar for this week and next week plus my recent 14-day load. Draft a safer rebuilt schedule for the remaining 4 days that does NOT try to cram missed mileage back in, preserves my key long session or downgrades it appropriately, and keeps next week's progression intact. Present the changes as a draft for my review before saving anything.
+```
+
+**Data & permission scope:** Draft-and-confirm (`plans:read`, `training:read`) — the assistant generates a proposed adjustment draft first; your live calendar changes only after you explicitly confirm.
+
+### Prompt 9: Back-to-Back Hard Sessions Spacing Audit
+
+```text
+Check the next 14 days on my TrainingLoad.ai training calendar alongside my last 7 days of completed high-intensity workouts. Flag any stacked quality days (threshold, VO2max intervals, long runs, or heavy lower-body strength) that have fewer than 48 hours of recovery spacing, and recommend a cleaner weekly rhythm that keeps my hard days hard and my easy days genuinely easy.
+```
+
+**Data & permission scope:** Read-only (`plans:read`, `activities:read`, `training:read`) — audits workout spacing across recorded and planned sessions.
+
+---
+
+## 4. Structured Workout Drafting & Watch Push
+
+Draft precise pace, heart-rate, or power intervals grounded in your current zones—then review and approve before pushing structured workouts to supported watches.
+
+### Prompt 10: Draft a Lactate Threshold Interval Session & Push After Approval
+
+```text
+Read my current running threshold pace, LTHR zones, and recent 14-day fatigue from TrainingLoad.ai. Draft a structured lactate threshold workout for Thursday (warm-up, main cruise-interval block with exact pace/HR targets and jog recoveries, and cool-down) sized appropriately for my current CTL. Show me the full workout structure as a draft first so I can review and explicitly approve it before saving to my calendar and pushing to my watch.
+```
+
+**Data & permission scope:** Draft-and-confirm (`training:read`, `plans:read`) — reviews a draft first; after explicit confirmation on your calendar, structured workouts push to **Garmin, COROS, Wahoo, Suunto, and Intervals.icu** (Strava syncs completed activities only).
+
+### Prompt 11: Convert a Long Run Into a Marathon-Pace Progression Block
+
+```text
+Look at my scheduled Sunday long run and my last 3 completed long runs in TrainingLoad.ai. Draft a marathon-specific progression version of this Sunday's session—keeping the opening portion strictly in aerobic Zone 2 and finishing with a controlled block at target marathon pace—along with fueling cues every 30 minutes. Show the structured steps as a draft for my confirmation before modifying the calendar.
+```
+
+**Data & permission scope:** Draft-and-confirm (`plans:read`, `training:read`, `activities:read`) — builds a reviewable draft without overwriting your live schedule until confirmed.
+
+### Prompt 12: Cycling FTP / Sweet-Spot Week Builder
+
+```text
+Pull my current cycling FTP, power zones, and last 4 weeks of cycling load from TrainingLoad.ai. Draft a 4-ride sweet-spot and endurance build week (two structured indoor or outdoor quality rides at 88%–94% FTP, one Zone 2 endurance ride, and one easy spin) that fits a 7-hour weekly cap without pushing my TSB below -20. Present the draft week with exact watt targets and duration per step for my approval first.
+```
+
+**Data & permission scope:** Draft-and-confirm (`training:read`, `activities:read`, `plans:read`) — drafts a watt-targeted week for explicit approval. Cross-check your power benchmarks with the [FTP Calculator](/ftp-calculator) and [Watts per Kg Calculator](/watts-per-kg-calculator).
+
+---
+
+## 5. Post-Workout & Post-Race Dissection
+
+Turn finished races and key workouts into clear takeaways for your next block without squinting at tiny mobile charts.
+
+### Prompt 13: Marathon / Half Marathon Split Execution & Positive-Split Diagnosis
+
+```text
+Find my most recent race activity in TrainingLoad.ai and dissect the lap and kilometer/mile splits. Compare first-half vs. second-half pace, heart-rate drift, and cadence stability. Pinpoint the exact distance where pacing or aerobic efficiency began to fade, separate pacing-strategy errors from fitness or fueling limiters based strictly on the recorded splits, and summarize 3 actionable lessons for my next race.
+```
+
+**Data & permission scope:** Read-only (`activities:read`, `training:read`) — inspects stored lap/split aggregates and heart-rate/pace curves.
+
+### Prompt 14: Compare Two Key Long Runs Across Training Blocks
+
+```text
+Find my two longest or most recent marathon-prep long runs from [Block A date range] and [Block B date range] in TrainingLoad.ai. Compare total duration, average pace, heart-rate-to-pace efficiency, time in each zone, and finishing-kilometer fade side by side. Tell me objectively whether my aerobic durability improved between the two sessions and what data points prove it.
+```
+
+**Data & permission scope:** Read-only (`activities:read`, `training:read`) — compares two completed sessions using stored aggregates.
+
+### Prompt 15: Year-to-Date Endurance Recap & Next 12-Week Goal Brief
+
+```text
+Generate a year-to-date endurance recap from my TrainingLoad.ai history: total hours and distance by sport, peak CTL achieved, longest consistency streaks, top personal bests, and periods where load dipped due to rest or missed weeks. Based on that real baseline—not generic assumptions—draft a realistic 12-week training focus brief for my next goal event.
+```
+
+**Data & permission scope:** Read-only (`training:read`, `activities:read`, `plans:read`) — synthesizes longitudinal history into a grounded planning brief.
+
+---
+
+## Keep Exploring MCP Setup & Security
+
+- [TrainingLoad.ai MCP Overview](/features/mcp) — Full architecture and 23 bounded endurance tools.
+- [Garmin MCP Setup](/features/mcp/garmin) — Sync Garmin workouts and PMC trends into your AI client.
+- [Claude MCP Guide](/features/mcp/claude) — Step-by-step setup for Claude Desktop, Claude Web, and Claude Code.
+- [ChatGPT MCP Guide](/features/mcp/chatgpt) — Connect ChatGPT via OAuth 2.1 with read-only defaults.
+- [MCP Resources & Prompts Reference](/docs/mcp/resources-and-prompts) — Built-in server resource URIs and prompt argument schemas.
+- [Best Fitness & Garmin MCP Servers (2026)](/blog/best-fitness-mcp-servers) — Honest comparison of open-source vs. paid SaaS vs. local scripts.
+- [Trust & Security Center](/trust) — Review AGPL-3.0 auditability, OAuth 2.1 PKCE scopes, and zero AI model training guarantees.
+
+## Frequently Asked Questions
+
+### Do these prompts work with Claude, ChatGPT, Gemini, and Cursor?
+
+Yes. Every prompt on this page works with Claude Desktop, Claude Web, Claude Code, ChatGPT, Gemini, Codex, and Cursor once connected to the TrainingLoad.ai remote MCP server at https://api.trainingload.ai/mcp using server key trainingloadai and OAuth 2.1.
+
+### Will running a plan-adjustment prompt automatically overwrite my Garmin or COROS calendar?
+
+No. TrainingLoad.ai MCP starts with read-only default scopes (training:read, activities:read, plans:read), and even when you ask an assistant to rebuild a week or draft a structured interval workout, it creates a draft for your review first. Nothing is saved to your live calendar or pushed to Garmin, COROS, Wahoo, Suunto, or Intervals.icu until you explicitly confirm.
+
+### Why do some recovery prompts ask for health:read permission?
+
+Sensitive wellness and biometric telemetry—including sleep, resting heart rate, HRV, and Apple Health records synced through the TrainingLoad.ai iOS app—is isolated behind the health:read scope, which stays off by default. Recovery prompts that analyze sleep or HRV will prompt for explicit opt-in consent before accessing those records.
+
+### How do I get the most accurate answers from my training data via MCP?
+
+Ask the assistant to state the exact date window, timezone, and load basis (power TSS, pace rTSS, HR hrTSS, or swim sTSS) it read, and tell it not to fill in missing sensor values. Because TrainingLoad.ai pre-computes CTL, ATL, TSB, zones, and splits server-side, specific date ranges and explicit race goals keep answers grounded in your actual training log.
+
+### Is TrainingLoad.ai MCP free to use with these prompts?
+
+Yes. Connecting Claude, ChatGPT, Gemini, Codex, or Cursor to the hosted TrainingLoad.ai remote OAuth 2.1 MCP server (https://api.trainingload.ai/mcp) is free, with no monthly connector subscription. You can also run the open-source AGPL-3.0 Personal Desktop app locally or self-host with Docker if you prefer keeping your training database on your own machine.

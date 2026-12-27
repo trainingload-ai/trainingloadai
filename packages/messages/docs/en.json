@@ -33383,5 +33383,122 @@
         "note": "AGPL-3.0 open-source · No watch passwords in chat · Export or delete anytime"
       }
     }
+  },
+  "docsMcpPrompts": {
+    "home": "Home",
+    "docs": "Docs",
+    "mcp": "MCP",
+    "breadcrumbTitle": "Coach Prompts",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "MCP PROMPT RECIPES",
+      "title": [
+        "15 Copy-Paste Fitness",
+        "& Garmin MCP Prompts"
+      ],
+      "description": "Ready-to-run Claude, ChatGPT & Gemini prompts for CTL/ATL/TSB, pacing & watch sync",
+      "screenTitle": "https://api.trainingload.ai/mcp · OAuth 2.1 PKCE",
+      "metric": "15",
+      "unit": "PROMPTS",
+      "detail": "Read-only defaults · Confirm before calendar write · Garmin & COROS",
+      "tabs": [
+        "PMC AUDITS",
+        "RACE PREP",
+        "WATCH PUSH"
+      ]
+    }
+  },
+  "blogCorosVsGarmin": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "COROS vs Garmin",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "ENDURANCE WATCH GUIDE",
+      "title": [
+        "COROS vs Garmin",
+        "2026 Runner Comparison"
+      ],
+      "description": "Battery life, dual-frequency GPS, EvoLab vs Garmin Connect load & switching data",
+      "screenTitle": "PACE 3 · PACE Pro · APEX 2 Pro vs Forerunner 265/965 · Fenix 8",
+      "metric": "38H+",
+      "unit": "GPS BATTERY",
+      "detail": "Keep CTL/ATL/TSB continuous when switching Garmin and COROS watches",
+      "tabs": [
+        "BATTERY",
+        "GPS & HR",
+        "TRAINING LOAD"
+      ]
+    },
+    "faq": [
+      {
+        "question": "Is COROS or Garmin more accurate for GPS and marathon pacing?",
+        "answer": "In 2026, dual-frequency GNSS accuracy on COROS (PACE 3, PACE Pro, APEX 2 Pro) and multiband SatIQ on Garmin (Forerunner 265, 965, Fenix 8) are practically tied for road marathons and trail running. Garmin's SatIQ adds automatic band switching to save battery without manual toggling, while COROS matches its track precision at a lower entry price."
+      },
+      {
+        "question": "Which is better value: COROS PACE 3 / PACE Pro or Garmin Forerunner 265?",
+        "answer": "For pure running value per dollar, the COROS PACE 3 ($229) and PACE Pro ($349 with AMOLED and offline maps) undercut the Garmin Forerunner 265 ($449) while offering longer dual-frequency GPS battery life. The Forerunner 265 justifies its higher price only if you specifically want offline Spotify/music streaming, Garmin Pay, and Garmin's broader daily wellness features."
+      },
+      {
+        "question": "Can I move my historical workouts from Garmin to COROS without losing training load trends?",
+        "answer": "Yes. You can bulk-import historical Garmin .FIT exports into COROS, or—better yet—connect both your Garmin and COROS accounts into TrainingLoad.ai alongside your historical .FIT archive. That keeps your 42-day CTL (Fitness), 7-day ATL (Fatigue), and TSB (Form) curve completely continuous across the watch transition."
+      },
+      {
+        "question": "Which is better for triathlon and cycling: COROS or Garmin?",
+        "answer": "Garmin holds the advantage for triathletes and serious cyclists because its Edge bike computers, Varia radar, Rally power meters, and ANT+ sensor ecosystem integrate seamlessly with Forerunner and Fenix watches. COROS handles triathlon recording and Bluetooth power meters well, making it a strong budget choice for athletes whose primary focus is running."
+      },
+      {
+        "question": "Can I connect both Garmin and COROS data to Claude or ChatGPT via MCP?",
+        "answer": "Yes. Once your Garmin and COROS accounts sync into TrainingLoad.ai, you can connect Claude, ChatGPT, Gemini, Codex, or Cursor to the free remote OAuth 2.1 MCP server at https://api.trainingload.ai/mcp (server key trainingloadai). Your AI assistant reads unified CTL, ATL, TSB, pace or power zones, and splits across both brands with read-only defaults and explicit confirmation before any calendar or watch push."
+      }
+    ]
+  },
+  "blogGarminConnectPlusAlternatives": {
+    "home": "Home",
+    "blog": "Blog",
+    "breadcrumbTitle": "Garmin Connect+ Alternatives",
+    "author": "TrainingLoad.ai Editorial Team",
+    "publisher": "TrainingLoad.ai",
+    "og": {
+      "kicker": "SUBSCRIPTION REVIEW",
+      "title": [
+        "Is Garmin Connect+",
+        "Worth It? (2026)"
+      ],
+      "description": "Honest Active Intelligence review & best free open-source alternatives with MCP",
+      "screenTitle": "Garmin Connect+ ($6.99/mo) vs Free PMC & AI Coaching",
+      "metric": "$0/mo",
+      "unit": "FREE MCP",
+      "detail": "TrainingLoad.ai · Intervals.icu · Runalyze · TrainingPeaks compared",
+      "tabs": [
+        "CONNECT+",
+        "FREE PMC",
+        "CLAUDE MCP"
+      ]
+    },
+    "faq": [
+      {
+        "question": "Do I need Garmin Connect+ to use my Garmin watch?",
+        "answer": "No. Every core Garmin watch feature—including Bluetooth sync, GPS tracking, HRV Status, Body Battery, sleep scores, Training Readiness, structured workout syncing, and original .FIT exports—remains completely free in standard Garmin Connect."
+      },
+      {
+        "question": "Is Garmin Connect+ Active Intelligence worth paying for if I train for marathons?",
+        "answer": "For most marathoners, no. At $6.99/month ($69.99/year), Active Intelligence provides short one-way summary cards rather than interactive multi-turn coaching, forward 4-week PMC taper projections, or cross-platform load tracking. Free alternatives give marathon runners deeper analytics and actionable schedule adjustments without an extra monthly fee."
+      },
+      {
+        "question": "What is the best free alternative to Garmin Connect+ for AI training analysis?",
+        "answer": "TrainingLoad.ai is the strongest free and open-source (AGPL-3.0) alternative to Garmin Connect+ for endurance athletes. It combines transparent CTL/ATL/TSB load charts, a built-in AI Coach with confirm-before-write workout adjustments, and a free hosted OAuth 2.1 MCP server so you can analyze your Garmin data directly inside Claude, ChatGPT, or Gemini."
+      },
+      {
+        "question": "Can I connect my Garmin workouts to Claude or ChatGPT without paying for a monthly MCP subscription?",
+        "answer": "Yes. After syncing your Garmin account into TrainingLoad.ai, connect Claude, ChatGPT, Gemini, Codex, or Cursor to https://api.trainingload.ai/mcp (server key trainingloadai) using OAuth 2.1 at $0/month. Default scopes are read-only, sensitive health:read metrics stay off until you explicitly opt in, and no watch passwords are ever shared with your AI client."
+      },
+      {
+        "question": "Will my Garmin watch workouts sync automatically with TrainingLoad.ai?",
+        "answer": "Yes. On TrainingLoad.ai Cloud you can authorize official Garmin OAuth so newly completed workouts sync automatically and confirmed structured workouts push back to your Garmin calendar and watch. You can also import older Garmin export archives—or self-host with Docker using your own Garmin Personal API credentials—while keeping Garmin Connect installed as your watch companion."
+      }
+    ]
   }
 }

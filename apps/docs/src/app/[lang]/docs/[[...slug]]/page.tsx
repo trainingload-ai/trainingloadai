@@ -1,3 +1,4 @@
+import en from "@trainingloadai/messages/docs/en.json";
 import { GradePaceLink } from "@/components/GradePaceLink";
 import { HrvGuideLink } from "@/components/HrvGuideLink";
 import { getDocsPageTree, source } from "@/lib/source";
@@ -234,6 +235,35 @@ export default async function Page(props: {
     id: docsNodeId(url, "faq"),
     mainEntity: normalizeSchemaFaqItems(page.data.faq),
   });
+  const isMcpPrompts = lang === "en" && docsPath === "/docs/mcp/prompts";
+  const breadcrumbItems = isMcpPrompts
+    ? [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: en.docsMcpPrompts.home,
+          item: `${getSiteUrl()}/`,
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: en.docsMcpPrompts.docs,
+          item: `${getSiteUrl()}/docs`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: en.docsMcpPrompts.mcp,
+          item: `${getSiteUrl()}/docs/mcp`,
+        },
+        {
+          "@type": "ListItem",
+          position: 4,
+          name: en.docsMcpPrompts.breadcrumbTitle,
+          item: url,
+        },
+      ]
+    : getBreadcrumbItems(lang, slug, page.data.title);
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -243,7 +273,7 @@ export default async function Page(props: {
         name: page.data.title,
         description:
           page.data.description ??
-          `${page.data.title} documentation for Trainingload.ai.`,
+          `${page.data.title} documentation for ${isMcpPrompts ? en.docsMcpPrompts.publisher : "Trainingload.ai"}.`,
         lang,
         mainEntityId: docsNodeId(url, "article"),
       }),
@@ -258,20 +288,20 @@ export default async function Page(props: {
         ...(mainEntity ? { mainEntity: { "@id": mainEntity["@id"] } } : {}),
         author: {
           "@type": "Organization",
-          name: "Trainingload.ai Team",
+          name: isMcpPrompts ? en.docsMcpPrompts.author : "Trainingload.ai Team",
         },
         publisher: {
           "@type": "Organization",
-          name: "Trainingload.ai",
+          name: isMcpPrompts ? en.docsMcpPrompts.publisher : "Trainingload.ai",
           logo: {
             "@type": "ImageObject",
-            url: `${getSiteUrl()}${HOME_OPEN_GRAPH_IMAGE_PATH}`,
+            url: `${getSiteUrl()}${isMcpPrompts ? "/LOGO_LIGHT.svg" : HOME_OPEN_GRAPH_IMAGE_PATH}`,
           },
         },
       },
       {
         "@type": "BreadcrumbList",
-        itemListElement: getBreadcrumbItems(lang, slug, page.data.title),
+        itemListElement: breadcrumbItems,
       },
       mainEntity,
       faqNode,
@@ -411,10 +441,21 @@ export async function generateMetadata(props: {
       `${page.data.title} documentation for Trainingload.ai.`,
   });
 
+  const isMcpPrompts = lang === "en" && docsPath === "/docs/mcp/prompts";
+  const ogImageUrl = isMcpPrompts
+    ? `${siteUrl}/og/docs-mcp-prompts.png`
+    : `${siteUrl}${HOME_OPEN_GRAPH_IMAGE_PATH}`;
+
   return {
     title: seo.title,
     description: seo.description,
     keywords,
+    ...(isMcpPrompts
+      ? {
+          creator: en.docsMcpPrompts.publisher,
+          publisher: en.docsMcpPrompts.publisher,
+        }
+      : {}),
     alternates: {
       canonical,
       languages: docsAlternatesForPath(siteUrl, docsPath, slug),
@@ -433,13 +474,13 @@ export async function generateMetadata(props: {
       description: seo.description,
       type: "article",
       url: canonical,
-      siteName: "Trainingload.ai",
+      siteName: isMcpPrompts ? en.docsMcpPrompts.publisher : "Trainingload.ai",
       locale: openGraphLocale(lang),
       images: [
         {
-          url: `${siteUrl}${HOME_OPEN_GRAPH_IMAGE_PATH}`,
-          width: 2400,
-          height: 1260,
+          url: ogImageUrl,
+          width: isMcpPrompts ? 1200 : 2400,
+          height: isMcpPrompts ? 630 : 1260,
           alt: page.data.title,
         },
       ],
@@ -448,7 +489,7 @@ export async function generateMetadata(props: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
-      images: [`${siteUrl}${HOME_OPEN_GRAPH_IMAGE_PATH}`],
+      images: [ogImageUrl],
     },
   };
 }

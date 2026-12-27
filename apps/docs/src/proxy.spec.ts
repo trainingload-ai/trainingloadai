@@ -324,6 +324,9 @@ describe("locale proxy", () => {
     "/trust",
     "/blog/whoop-vs-garmin",
     "/blog/best-fitness-mcp-servers",
+    "/docs/mcp/prompts",
+    "/blog/coros-vs-garmin",
+    "/blog/garmin-connect-plus-alternatives",
   ])(
     "serves %s in English with HTTP 200 despite a non-English NEXT_LOCALE cookie",
     (routePath) => {

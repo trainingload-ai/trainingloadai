@@ -27,6 +27,18 @@ vi.mock("@/.source", async () => {
         },
       },
       {
+        info: {
+          path: "en/mcp/prompts.mdx",
+          fullPath: "content/docs/en/mcp/prompts.mdx",
+        },
+        data: {
+          title: "15 Copy-Paste MCP Prompts for Endurance Training (Garmin, COROS, Strava & Apple Health)",
+          description: "English-only MCP prompts",
+          body: () => null,
+          toc: [],
+        },
+      },
+      {
         info: { path: "zh/index.mdx", fullPath: "content/docs/zh/index.mdx" },
         data: {
           title: "文档",
@@ -95,7 +107,11 @@ describe("docs page tree helpers", () => {
 
     const enSerialized = JSON.stringify(getDocsPageTree("en"));
     const zhSerialized = JSON.stringify(getDocsPageTree("zh"));
+    const jaSerialized = JSON.stringify(getDocsPageTree("ja"));
     expect(enSerialized).toContain("strava-alternative-for-training-load");
     expect(zhSerialized).not.toContain("strava-alternative-for-training-load");
+    expect(enSerialized).toContain("/docs/mcp/prompts");
+    expect(zhSerialized).not.toContain("/docs/mcp/prompts");
+    expect(jaSerialized).not.toContain("/docs/mcp/prompts");
   });
 });

@@ -795,5 +795,40 @@ describe("sitemap", () => {
         entry.url.includes("/docs/guide/best-fitness-mcp-servers"),
       ),
     ).toBe(false);
+
+    for (const [batch10Path, expectedPriority] of [
+      ["/docs/mcp/prompts", 0.8],
+      ["/blog/coros-vs-garmin", 0.7],
+      ["/blog/garmin-connect-plus-alternatives", 0.7],
+    ] as const) {
+      const fullUrl = `https://www.trainingload.ai${batch10Path}`;
+      const found = entries.find((entry) => entry.url === fullUrl);
+      expect(found, `missing sitemap entry for ${batch10Path}`).toBeDefined();
+      expect(found?.priority).toBe(expectedPriority);
+      expect(found?.lastModified).toEqual(
+        new Date("2026-12-27T00:00:00.000Z"),
+      );
+      expect(found?.alternates?.languages).toEqual({
+        en: fullUrl,
+        "x-default": fullUrl,
+      });
+      for (const locale of [
+        "zh",
+        "zh-hant",
+        "ja",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "ko",
+        "pt-BR",
+      ]) {
+        expect(
+          entries.some((entry) =>
+            entry.url.endsWith(`/${locale}${batch10Path}`),
+          ),
+        ).toBe(false);
+      }
+    }
   });
 });

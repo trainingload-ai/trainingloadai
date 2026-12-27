@@ -655,6 +655,18 @@ const assets = {
     ...enMessages.blogBestFitnessMcpServers.og,
     preview: "viewer",
   },
+  "docs-mcp-prompts": {
+    ...enMessages.docsMcpPrompts.og,
+    preview: "viewer",
+  },
+  "blog-coros-vs-garmin": {
+    ...enMessages.blogCorosVsGarmin.og,
+    preview: "zones",
+  },
+  "blog-garmin-connect-plus-alternatives": {
+    ...enMessages.blogGarminConnectPlusAlternatives.og,
+    preview: "dashboard",
+  },
   trust: {
     ...enMessages.trustPage.og,
     preview: "viewer",

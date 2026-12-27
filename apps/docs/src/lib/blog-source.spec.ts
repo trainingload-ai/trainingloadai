@@ -46,6 +46,20 @@ const { pages, source } = vi.hoisted(() => {
         title: "Best Fitness & Garmin MCP Servers in 2026: Architecture, Privacy & Pricing Compared",
       },
     },
+    {
+      path: "en/coros-vs-garmin",
+      slugs: ["coros-vs-garmin"],
+      data: {
+        title: "COROS vs Garmin in 2026: Battery, GPS, Training Load & Ecosystem Compared",
+      },
+    },
+    {
+      path: "en/garmin-connect-plus-alternatives",
+      slugs: ["garmin-connect-plus-alternatives"],
+      data: {
+        title: "Is Garmin Connect+ Worth It in 2026? Honest Review & Best Free Alternatives",
+      },
+    },
   ];
 
   return {
@@ -128,7 +142,7 @@ describe("blog localization and SEO", () => {
     expect(fallback?.contentLanguage).toBe("en");
     expect(fallback?.isFallback).toBe(true);
     expect(fallback?.page.data.title).toContain("CTL");
-    expect(pages).toHaveLength(7);
+    expect(pages).toHaveLength(9);
   });
 
   it("resolves the HRV listing and article from one English message namespace", () => {
@@ -226,7 +240,12 @@ describe("blog localization and SEO", () => {
     });
   });
 
-  it.each(["whoop-vs-garmin", "best-fitness-mcp-servers"])(
+  it.each([
+    "whoop-vs-garmin",
+    "best-fitness-mcp-servers",
+    "coros-vs-garmin",
+    "garmin-connect-plus-alternatives",
+  ])(
     "isolates English-only /blog/%s from non-EN routes, static params, alternates, and blog index lists",
     (slugName) => {
       const slug = [slugName];
