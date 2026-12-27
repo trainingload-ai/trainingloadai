@@ -55,39 +55,86 @@ Com essa opção ligada, o Trainingload.ai mantém os próximos 7 dias atualizad
 
 No **Apple Watch**, abra o app Trainingload.ai no iPhone conectado à internet e confira o status de sincronização no treino agendado ou na tela de gravação. O app agenda as próximas sessões diretamente no Apple Watch pareado.
 
-## 3. Como o envio automático de 7 dias se mantém atualizado
+## 3. Como funciona a janela móvel de sincronização de 7 dias
 
-Quando ativado, o Trainingload.ai mantém sincronizados os treinos publicados **de hoje até os próximos 7 dias**:
+Quando ativada, a sincronização mantém **hoje até o dia +6 (janela móvel de 7 dias)** de treinos publicados em sincronia com o Garmin Connect e outras plataformas suportadas. Treinos agendados a partir do **dia +7**—como próxima semana, próximo mês ou próximo ano—permanecem salvos no Calendário do Trainingload.ai e entram automaticamente no Garmin 7 dias antes de cada sessão.
 
-- **Atualizações em segundos**: sempre que você adiciona, edita, reagenda ou exclui um treino publicado dentro dos próximos 7 dias—ou confirma um rascunho do Treinador IA ou aplica um modelo oficial—a mudança é enviada automaticamente em instantes. Se você excluir um treino ou movê-lo além da janela de 7 dias, a cópia antiga é removida do calendário da plataforma para não deixar sessões desatualizadas no relógio.
+<DocsDiagram
+  id="workout-sync-7day-rolling-window"
+  title="Janela móvel de sincronização de 7 dias"
+  description="Treinos de hoje até o dia +6 são enviados automaticamente ao Garmin Connect e ao relógio; sessões a partir do dia +7 ficam no Trainingload.ai e entram automaticamente às 2h de cada dia."
+/>
+
+- **Atualizações em segundos**: sempre que você adiciona, edita, reagenda ou exclui um treino publicado dentro da janela de 7 dias—ou confirma um rascunho do Treinador IA ou aplica um modelo oficial—a mudança é enviada automaticamente em instantes. Se você excluir um treino ou movê-lo além do dia +6, a cópia antiga é removida do calendário da plataforma para não deixar sessões desatualizadas no relógio.
 - **Reforço diário de madrugada**: uma vez por dia, por volta das 2h no fuso horário da sua conta, o Trainingload.ai envia automaticamente qualquer nova sessão que entrou na janela de 7 dias. Treinos já sincronizados e sem alterações não são enviados novamente.
 - **Várias sessões no mesmo dia**: agendar dois treinos em um único dia (como corrida de manhã e força à noite) envia ambos como treinos separados em ordem, sem sobrescrever nenhum deles.
 - **Os treinos do Calendário guiam o envio**: adicionar um marcador de dia (como Descanso ou Nota) nunca apaga silenciosamente um treino agendado—apenas mover ou excluir o próprio treino muda o que está no relógio.
 
-## 4. Qual lado prevalece quando você edita um treino
+## 4. Entenda os 8 status de sincronização do calendário
 
-Para plataformas de relógio (Garmin, Wahoo, COROS, Suunto), o Trainingload.ai atua como seu calendário principal:
+Cada cartão de treino planejado exibe um ícone da plataforma em 3 níveis visuais—**ícone colorido**, **ícone cinza atenuado** e **borda vermelha de alerta**—cobrindo todos os 8 status reais. Passe o mouse na web ou toque no celular para ver o último horário de sincronização, o motivo exato ou disparar um reenvio manual.
 
-- **Sem edição no Trainingload.ai**: se você não editou um treino no Trainingload.ai desde a sincronização, o envio automático não sobrescreve pequenos ajustes feitos dentro do app do fabricante.
-- **Editado no Trainingload.ai**: mudar título, etapas, alvos ou data no Trainingload.ai atualiza automaticamente a cópia e a data na plataforma do relógio.
-- **Excluído no app do fabricante**: se você apagar manualmente um treino sincronizado no Garmin Connect ou outro app externo, o envio automático respeita sua escolha e não o recria sozinho. Para reenviar depois, faça uma pequena edição no Trainingload.ai ou use o envio manual nos detalhes do treino.
+<DocsDiagram
+  id="calendar-sync-status-legend"
+  title="Legenda dos 8 status de sincronização do calendário"
+  description="Referência visual dos 8 status reais. Sincronizado (adaptado) / DEGRADED significa que o treino foi entregue ao relógio com detalhes extras nas notas da etapa—não é uma falha."
+/>
+
+| Status | Sinal visual | O que significa | O que fazer |
+| --- | --- | --- | --- |
+| **`SYNCED` (Sincronizado)** | Ícone colorido + ponto verde | Todas as etapas, durações/distâncias e alvos de ritmo, potência, FC ou força foram transferidos nativamente. | Pronto para treinar—nenhuma ação necessária. |
+| **`DEGRADED` (Sincronizado · adaptado)** | Ícone colorido + ponto âmbar | **Entregue com sucesso ao relógio (não é erro).** Estrutura e alvos principais chegaram intactos; detalhes não nativos foram gravados nas notas da etapa. | Treine normalmente e consulte as notas da etapa para referências extras. |
+| **`PENDING` (Sincronizando)** | Selo cinza + indicador girando | Solicitação na fila ou em envio. | Aguarde alguns segundos; o status atualiza sozinho. |
+| **`OUT_OF_WINDOW` (Fora da janela de 7 dias)** | Ícone cinza atenuado | Agendado a mais de 7 dias à frente (dia +7 ou posterior). | Sem ação necessária—sincroniza automaticamente ao entrar na janela. |
+| **`PAST_DATE` (Data passada)** | Ícone cinza atenuado | Datas passadas não são enviadas de volta ao relógio. | Sem ação necessária. |
+| **`UNSUPPORTED` (Não suportado)** | Borda vermelha suave + ponto vermelho | Modalidade, formato apenas texto ou região da conta (ex.: Garmin China `connect.garmin.cn`, natação/força no Wahoo) não suporta envio via nuvem. | Use modalidade/estrutura compatível ou exporte arquivo FIT manualmente. |
+| **`FAILED` (Falha na sincronização)** | Borda vermelha suave + ponto vermelho | Falha no envio (permissão expirada, falta de comprimento de piscina, zona inválida ou limite de requisições). | Passe o mouse/toque no ícone para ver o motivo, corrija e clique para tentar novamente. |
+| **`CONFLICT` (Conflito de sincronização)** | Borda vermelha suave + ponto vermelho | A cópia remota divergiu ou mudou inesperadamente no app do fabricante. | Clique no ícone para resincronizar de forma limpa a partir do Trainingload.ai. |
+
+### Por que um treino da Garmin aparece como `DEGRADED` (Sincronizado · adaptado)
+
+Os relógios variam nos alvos e exercícios de força suportados nativamente. Quando um treino mostra **Sincronizado (adaptado)** (`DEGRADED`), ele **já está no seu relógio** com a estrutura principal preservada:
+
+- **Etapas abertas ou apenas por percepção**: etapas sem alvo numérico de ritmo/potência/FC (como acelerações ou orientações de RPE) usam o alvo nativo `OPEN` da Garmin com a orientação salva nas notas da etapa.
+- **Mais de 55 exercícios padrão de força** mapeiam nativamente; exercícios personalizados sem mapeamento usam um movimento genérico com o nome completo do exercício nas notas da etapa.
+- **Faixas de repetições** (como `8-12`) usam o mínimo como meta no relógio e preservam a faixa completa (por exemplo, `8-12 reps`) nas notas da etapa.
+- **Sessões de alongamento ou recuperação** sincronizam como treinos genéricos da Garmin preservando durações e instruções.
+
+## 5. Onde encontrar treinos sincronizados no Garmin Connect e no relógio
+
+Assim que um treino exibir **Sincronizado** ou **Sincronizado (adaptado)** no Calendário do Trainingload.ai, siga estes 3 passos:
+
+<DocsDiagram
+  id="garmin-where-to-find-workouts"
+  title="Encontre seus treinos sincronizados na Garmin em 3 passos"
+  description="Confira os treinos no Garmin Connect (app ou web), sincronize o relógio por Bluetooth e inicie pelo Calendário de Treinos no pulso."
+/>
+
+1. **Ver no Garmin Connect App ou Web**:
+   - **App móvel**: abra **Mais → Treino e planejamento → Treinos**, ou abra **Calendário** e toque na data agendada. (A tela Início destaca hoje—use **Calendário** para ver toda a janela de 7 dias.)
+   - **Web (`connect.garmin.com`)**: abra **Calendário** ou **Treino e planejamento → Treinos** no menu esquerdo.
+2. **Sincronizar o relógio via Bluetooth**: ative o Bluetooth, abra o app Garmin Connect e toque no ícone **Sincronizar** no canto superior direito (ou puxe para baixo para atualizar) para enviar os treinos ao relógio, ou aguarde a sincronização automática em segundo plano.
+3. **Iniciar no relógio Garmin**: abra o perfil esportivo correspondente (como **Corrida** ou **Ciclismo**), acesse **Treino → Calendário de treinos**, escolha o treino do dia e pressione **Fazer treino** (muitos modelos também sugerem o treino automaticamente no dia).
+
+## 6. Ciclo de sincronização e regras de edição
+
+Para plataformas de relógio (Garmin, Wahoo, COROS, Suunto), o **Trainingload.ai é o seu calendário principal**. Edite sempre no Trainingload.ai para manter o relógio alinhado e receber suas atividades concluídas de volta no Calendário e no PMC.
+
+<DocsDiagram
+  id="workout-sync-lifecycle-flow"
+  title="Ciclo de sincronização e regras de edição"
+  description="Alterações feitas no Trainingload.ai vão automaticamente para o Garmin Connect e o relógio, enquanto atividades concluídas retornam automaticamente. Evite editar treinos sincronizados diretamente no Garmin Connect."
+/>
+
+- **Edite sempre no Trainingload.ai (recomendado)**: mudar título, etapas, alvos ou data no Trainingload.ai atualiza automaticamente a cópia na Garmin; excluir ou mover além do dia +6 remove de forma limpa a cópia antiga.
+- **Evite editar diretamente no Garmin Connect**: alterações manuais no Garmin Connect podem gerar divergências, disparar status `CONFLICT` ou ser sobrescritas na próxima edição no Trainingload.ai. (Se você não editar o treino no Trainingload.ai, o envio automático não sobrescreve pequenos ajustes feitos no app do fabricante.)
+- **Excluído manualmente no Garmin Connect**: se você apagar manualmente um treino sincronizado no Garmin Connect ou outro app externo, o envio automático respeita sua escolha e não o recria sozinho. Para reenviar depois, faça uma pequena edição no Trainingload.ai ou use o envio manual nos detalhes do treino.
 
 Para o **Intervals.icu**, você pode escolher exportação unidirecional ou sincronização bidirecional de treinos planejados; veja [Integrações com apps de treino](/pt-BR/docs/guide/integrations) para evitar conflitos bidirecionais.
 
-## 5. O que acontece quando um dispositivo não suporta todos os detalhes
+## 7. Garmin Internacional vs. região China
 
-Os relógios variam nos alvos e exercícios de força que entendem, então cada treino cai em um de três resultados:
-
-- **Sincronização completa**: todas as etapas, alvos e parâmetros da modalidade são transferidos nativamente.
-- **Sincronizado com notas de etapa**: o núcleo do treino—etapas, durações ou distâncias e alvos principais de ritmo, potência ou FC—chega intacto ao relógio, enquanto detalhes extras não suportados nativamente ficam salvos nas notas da etapa. Na Garmin:
-  - **Mais de 55 exercícios padrão de força** mapeiam nativamente; exercícios personalizados sem mapeamento usam um movimento genérico com o nome completo do exercício nas notas da etapa.
-  - **Faixas de repetições** (como `8-12`) usam o mínimo como meta no relógio e preservam a faixa completa (por exemplo, `8-12 reps`) nas notas da etapa.
-  - **Referências de RPE / esforço** aparecem nas notas da etapa, e **sessões de alongamento ou recuperação** sincronizam como treinos genéricos preservando durações e instruções.
-- **Não suportado (ignorado)**: se uma plataforma não consegue representar uma modalidade ou formato (como natação ou força no Wahoo, ou treinos apenas em texto na Garmin), o Trainingload.ai pula essa sessão de forma limpa indicando o motivo, sem atrapalhar os demais treinos da semana.
-
-## 6. Garmin Internacional vs. região China
-
-- **Garmin Connect International (`connect.garmin.com`)**: suporta criação, atualização, reagendamento e remoção automáticos de treinos planejados após conceder a permissão de importação de treinos no OAuth.
+- **Garmin Connect International (`connect.garmin.com`)**: suporta criação, atualização, reagendamento e remoção automáticos na janela de 7 dias após conceder a permissão de importação de treinos no OAuth.
 - **Garmin Connect China (`connect.garmin.cn`)**: a Garmin não libera a Training API em nuvem para contas da região China, portanto o envio automático em nuvem não está disponível lá. Em vez disso, exporte um arquivo FIT nos detalhes do treino ou no [Editor de treinos](/pt-BR/workout-editor) e importe manualmente.
 
 ## Verifique a configuração
@@ -99,10 +146,12 @@ Os relógios variam nos alvos e exercícios de força que entendem, então cada 
 
 ## Solução de problemas
 
-- **Um treino dos próximos 7 dias não está no meu relógio:** confirme que o treino está **publicado** no Calendário (rascunhos não confirmados do Treinador IA não são enviados), verifique se **Exportar treinos planejados** está ligado e sincronize o relógio com seu app oficial (Garmin Connect, COROS, Suunto, Wahoo ou app Watch no iPhone).
+- **Por que não vejo no Garmin Connect os treinos da próxima semana, do próximo mês ou do próximo ano?** Esse é o comportamento esperado da **janela móvel de 7 dias**. Apenas treinos de hoje até o dia +6 são enviados ao Garmin Connect; sessões posteriores exibem o selo cinza **`OUT_OF_WINDOW`** no Trainingload.ai e entram automaticamente por volta das 2h (fuso da sua conta) 7 dias antes de cada data.
+- **Um treino dos próximos 7 dias não está no meu relógio:** confirme que o treino está **publicado** no Calendário (rascunhos não confirmados do Treinador IA não são enviados), verifique se **Exportar treinos planejados** está ligado, confira o ícone de sincronização no calendário e sincronize o relógio via Bluetooth com seu app oficial (Garmin Connect, COROS, Suunto, Wahoo ou app Watch no iPhone).
+- **Um treino mostra `DEGRADED` / Sincronizado (adaptado):** isso **não é erro**—o treino já está no seu relógio com etapas e alvos principais intactos. Abra as notas da etapa no relógio ou app do fabricante para ver etapas abertas/RPE, faixas de repetições ou nomes personalizados de exercícios.
 - **A Garmin diz que a sincronização de treinos não está disponível na minha conta:** verifique se usa o Garmin Connect International (`connect.garmin.com`), não a região China (`connect.garmin.cn`), e reconecte se deixou desmarcada a permissão de importação de treinos durante o OAuth.
-- **Um treino sincronizou com notas de etapa:** o treino está no seu relógio com etapas e alvos principais intactos. Abra as notas de etapa no relógio ou app do fabricante para ver referências de RPE, faixas de repetições ou nomes personalizados de exercícios.
-- **Um treino foi ignorado por não ser suportado:** consulte a tabela de plataformas acima (por exemplo, o Wahoo suporta apenas Corrida e Ciclismo), mude para uma modalidade compatível ou exporte manualmente um arquivo FIT.
+- **Um treino mostra `UNSUPPORTED` ou foi ignorado:** consulte a tabela de plataformas acima (por exemplo, o Wahoo suporta apenas Corrida e Ciclismo, e a Garmin ignora treinos apenas texto), mude para uma modalidade/estrutura compatível ou exporte manualmente um arquivo FIT.
+- **Um treino mostra `FAILED` ou `CONFLICT`:** passe o mouse ou toque no ícone vermelho para ver o motivo exato (comprimento de piscina ausente, zonas inválidas, permissão expirada ou conflito remoto), resolva e clique para resincronizar.
 - **Apaguei um treino no Garmin Connect e quero enviá-lo de novo:** faça uma rápida edição nesse treino no Trainingload.ai ou dispare um envio manual pelos detalhes do treino.
 - **O Apple Watch não mostra o treino de hoje:** abra o app Trainingload.ai no iPhone conectado à internet para que ele atualize e agende as próximas sessões no Apple Watch pareado.
 
