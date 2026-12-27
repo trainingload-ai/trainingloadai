@@ -282,3 +282,69 @@ export async function retractInferredLinksForFailedActivities(
 
   return [...affectedWorkoutIds];
 }
+
+/**
+ * Inside a transaction, migrates active plan links from an absorbed strength
+ * activity onto the surviving watch activity if the survivor is not yet linked.
+ */
+export async function migrateActivePlanLinksForActivityFusion(
+  tx: PlanDb,
+  args: {
+    survivorActivityId: number;
+    absorbedActivityId: number;
+  },
+): Promise<string[]> {
+  const [survivorActiveLinks, absorbedActiveLinks] = await Promise.all([
+    tx.planWorkoutActivityLink.findMany({
+      where: {
+        activityId: args.survivorActivityId,
+        unlinkedAt: null,
+      },
+      select: { id: true },
+      take: 1,
+    }),
+    tx.planWorkoutActivityLink.findMany({
+      where: {
+        activityId: args.absorbedActivityId,
+        unlinkedAt: null,
+      },
+      select: { id: true },
+    }),
+  ]);
+  const migratedPlanLinkIds: string[] = [];
+  if (survivorActiveLinks.length === 0 && absorbedActiveLinks.length > 0) {
+    for (const link of absorbedActiveLinks) {
+      await tx.planWorkoutActivityLink.update({
+        where: { id: link.id },
+        data: { activityId: args.survivorActivityId },
+      });
+      migratedPlanLinkIds.push(link.id);
+    }
+  }
+  return migratedPlanLinkIds;
+}
+
+/**
+ * Inside a transaction, restores plan links that were previously migrated from
+ * an absorbed gym activity back onto the restored activity during unmerge.
+ */
+export async function restoreMigratedPlanLinksForActivityUnmerge(
+  tx: PlanDb,
+  args: {
+    migratedPlanLinkIds: string[];
+    survivorActivityId: number;
+    restoredActivityId: number;
+  },
+): Promise<void> {
+  if (args.migratedPlanLinkIds.length === 0) return;
+  await tx.planWorkoutActivityLink.updateMany({
+    where: {
+      id: { in: args.migratedPlanLinkIds },
+      activityId: args.survivorActivityId,
+      unlinkedAt: null,
+    },
+    data: {
+      activityId: args.restoredActivityId,
+    },
+  });
+}

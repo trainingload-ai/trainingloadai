@@ -21,6 +21,10 @@ import {
 } from '@shared/activity-title';
 import type { StrengthLoadV1 } from '@shared/strength-workout-ir';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
+import {
+  migrateActivePlanLinksForActivityFusion,
+  restoreMigratedPlanLinksForActivityUnmerge,
+} from '@/api/plan/persistence/plan-activity-link.repository';
 import { strengthLoadToColumns } from '@/api/workout/strength/strength-load-columns';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -1436,18 +1440,11 @@ export class StrengthDualRecordFusionService {
             (id): id is string => typeof id === 'string' && id.length > 0,
           )
         : [];
-      if (migratedPlanLinkIds.length > 0) {
-        await tx.planWorkoutActivityLink.updateMany({
-          where: {
-            id: { in: migratedPlanLinkIds },
-            activityId: survivor.id,
-            unlinkedAt: null,
-          },
-          data: {
-            activityId: restoredActivity.id,
-          },
-        });
-      }
+      await restoreMigratedPlanLinksForActivityUnmerge(tx, {
+        migratedPlanLinkIds,
+        survivorActivityId: survivor.id,
+        restoredActivityId: restoredActivity.id,
+      });
 
       await tx.activityAiReview.deleteMany({
         where: {
@@ -1559,33 +1556,13 @@ export class StrengthDualRecordFusionService {
     }
 
     // Migrate PlanWorkoutActivityLink if Watch Survivor is not yet linked.
-    const [watchActiveLinks, gymActiveLinks] = await Promise.all([
-      tx.planWorkoutActivityLink.findMany({
-        where: {
-          activityId: watchActivity.id,
-          unlinkedAt: null,
-        },
-        select: { id: true },
-        take: 1,
-      }),
-      tx.planWorkoutActivityLink.findMany({
-        where: {
-          activityId: gymActivity.id,
-          unlinkedAt: null,
-        },
-        select: { id: true },
-      }),
-    ]);
-    const migratedPlanLinkIds: string[] = [];
-    if (watchActiveLinks.length === 0 && gymActiveLinks.length > 0) {
-      for (const link of gymActiveLinks) {
-        await tx.planWorkoutActivityLink.update({
-          where: { id: link.id },
-          data: { activityId: watchActivity.id },
-        });
-        migratedPlanLinkIds.push(link.id);
-      }
-    }
+    const migratedPlanLinkIds = await migrateActivePlanLinksForActivityFusion(
+      tx,
+      {
+        survivorActivityId: watchActivity.id,
+        absorbedActivityId: gymActivity.id,
+      },
+    );
 
     // Merge title while strictly protecting USER_CUSTOM titles.
     let nextTitlePatch: {

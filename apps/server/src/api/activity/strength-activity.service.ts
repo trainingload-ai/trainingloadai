@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import {
   Injectable,
   Logger,
-  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
@@ -114,7 +113,6 @@ export class StrengthActivityService {
     private readonly workoutPersistence: WorkoutPersistenceService,
     private readonly planQuery: PlanQueryService,
     private readonly planLinkMatcher: PlanLinkMatcherService,
-    @Optional()
     private readonly strengthFusion?: StrengthDualRecordFusionService,
     private readonly events?: EventEmitter2,
   ) {}
