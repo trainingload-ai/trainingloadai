@@ -224,7 +224,9 @@ export default async function RunningTimesTenKPage({
         aria-labelledby="distance-overview-caption"
         className={styles.tableWrapper}
       >
-        <table className={styles.comparisonTable}>
+        <table
+          className={`${styles.comparisonTable} ${styles.comparisonTableOverview}`}
+        >
           <caption id="distance-overview-caption" className="sr-only">
             {tDistance("distanceSection.h2")}
           </caption>
@@ -336,7 +338,9 @@ export default async function RunningTimesTenKPage({
               aria-labelledby="benchmarks-table-caption"
               className={styles.tableWrapper}
             >
-              <table className={styles.comparisonTable}>
+              <table
+                className={`${styles.comparisonTable} ${styles.comparisonTableMilestones}`}
+              >
                 <caption id="benchmarks-table-caption" className="sr-only">
                   {tDistance("benchmarksSection.h2")}
                 </caption>
@@ -356,7 +360,7 @@ export default async function RunningTimesTenKPage({
                     <th scope="col">
                       {tDistance("benchmarksSection.colVdot")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className={styles.descriptionCell}>
                       {tDistance("benchmarksSection.colContext")}
                     </th>
                   </tr>
@@ -370,7 +374,7 @@ export default async function RunningTimesTenKPage({
                         <td className={styles.monoCell}>{row.paceMi}</td>
                       ) : null}
                       <td className={styles.monoCell}>{row.vdot}</td>
-                      <td>{row.context}</td>
+                      <td className={styles.descriptionCell}>{row.context}</td>
                     </tr>
                   ))}
                 </tbody>

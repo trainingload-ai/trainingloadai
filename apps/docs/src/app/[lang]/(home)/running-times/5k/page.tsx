@@ -309,7 +309,7 @@ export default async function RunningTimesFiveKPage({
               className={styles.tableWrapper}
             >
               <table
-                className={styles.comparisonTable}
+                className={`${styles.comparisonTable} ${styles.comparisonTableMilestones}`}
                 data-testid="fivek-milestones-table"
               >
                 <caption id="milestones-table-caption" className="sr-only">
@@ -331,7 +331,7 @@ export default async function RunningTimesFiveKPage({
                     <th scope="col">
                       {tDistance("milestonesSection.colVdot")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className={styles.descriptionCell}>
                       {tDistance("milestonesSection.colLevel")}
                     </th>
                     <th scope="col">
@@ -368,7 +368,7 @@ export default async function RunningTimesFiveKPage({
                             ? row.vdot.toFixed(1)
                             : tCommon("vdotUnavailable")}
                         </td>
-                        <td>{copy.level}</td>
+                        <td className={styles.descriptionCell}>{copy.level}</td>
                         <td className={styles.monoCell}>
                           <TrackedLink
                             href={splitsHref}

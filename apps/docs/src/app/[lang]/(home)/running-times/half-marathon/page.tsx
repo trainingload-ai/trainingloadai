@@ -248,7 +248,9 @@ export default async function RunningTimesHalfMarathonPage({
         aria-labelledby="half-distance-overview-caption"
         className={styles.tableWrapper}
       >
-        <table className={styles.comparisonTable}>
+        <table
+          className={`${styles.comparisonTable} ${styles.comparisonTableOverview}`}
+        >
           <caption id="half-distance-overview-caption" className="sr-only">
             {tDistance("distanceSection.h2")}
           </caption>
@@ -361,7 +363,7 @@ export default async function RunningTimesHalfMarathonPage({
               className={styles.tableWrapper}
             >
               <table
-                className={styles.comparisonTable}
+                className={`${styles.comparisonTable} ${styles.comparisonTableMilestones}`}
                 data-testid="half-marathon-milestones-table"
               >
                 <caption id="half-milestones-table-caption" className="sr-only">
@@ -383,7 +385,7 @@ export default async function RunningTimesHalfMarathonPage({
                     <th scope="col">
                       {tDistance("milestonesSection.colVdot")}
                     </th>
-                    <th scope="col">
+                    <th scope="col" className={styles.descriptionCell}>
                       {tDistance("milestonesSection.colLevel")}
                     </th>
                     <th scope="col">
@@ -428,7 +430,7 @@ export default async function RunningTimesHalfMarathonPage({
                             ? row.vdot.toFixed(1)
                             : tCommon("vdotUnavailable")}
                         </td>
-                        <td>{copy.level}</td>
+                        <td className={styles.descriptionCell}>{copy.level}</td>
                         <td className={styles.monoCell}>
                           <TrackedLink
                             href={splitsHref}
