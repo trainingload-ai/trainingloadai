@@ -30,6 +30,18 @@ export function observedSampleSeconds(
 }
 
 export const DEFAULT_MAX_OBSERVATION_GAP_SECONDS = 10;
+/**
+ * Adjacent timestamps separated by more than 24 hours are treated as distinct
+ * time segments so isolated epoch-0 or cold-start GPS outliers cannot stretch
+ * an activity timeline across months or years.
+ */
+export const MAX_RESAMPLE_SEGMENT_GAP_SECONDS = 86_400;
+/**
+ * Hard ceiling on 1 Hz dense timeline expansion (7 days = 604,800 seconds,
+ * ~4.8 MB). Supports multi-day ultra-endurance events while guaranteeing the
+ * resampler never approaches V8's 32M DICTIONARY_ELEMENTS heap cliff.
+ */
+export const MAX_RESAMPLE_DURATION_SECONDS = 7 * 86_400;
 export const STANDARD_PEAK_DURATIONS: Record<string, number> = {
   '1s': 1,
   '5s': 5,
@@ -63,42 +75,162 @@ export type BestObservedWindow = {
   coverageRatio: number;
 };
 
+function isFiniteSampleValue(sample: TimedValueSample): boolean {
+  return sample.value != null && Number.isFinite(sample.value);
+}
+
 /**
- * Resample observations to wall-clock seconds without bridging pauses or long
- * recording gaps. The left sample describes the interval until the next
- * sample; zero is a valid observation and null remains unknown.
+ * Splits sorted samples at multi-day timestamp discontinuities, selects the
+ * dominant contiguous segment, and bounds its span to MAX_RESAMPLE_DURATION_SECONDS.
  */
-export function resampleObservedValues(
-  samples: TimedValueSample[],
-  maxGapSeconds = DEFAULT_MAX_OBSERVATION_GAP_SECONDS,
-): ObservedTimeline {
-  const ordered = [...samples]
+function selectPrimaryObservedSegment(
+  ordered: readonly TimedValueSample[],
+): TimedValueSample[] {
+  if (ordered.length < 2) return [];
+
+  const maxGapMs = MAX_RESAMPLE_SEGMENT_GAP_SECONDS * 1000;
+  let bestStart = 0;
+  let bestEnd = 0;
+  let bestValidCount = -1;
+  let bestLength = 0;
+
+  let segmentStart = 0;
+  const considerSegment = (start: number, end: number) => {
+    const length = end - start;
+    if (length < 2) return;
+    let validCount = 0;
+    for (let i = start; i < end; i++) {
+      if (isFiniteSampleValue(ordered[i])) validCount++;
+    }
+    if (
+      validCount > bestValidCount ||
+      (validCount === bestValidCount && length > bestLength) ||
+      (validCount === bestValidCount && length === bestLength && end > bestEnd)
+    ) {
+      bestStart = start;
+      bestEnd = end;
+      bestValidCount = validCount;
+      bestLength = length;
+    }
+  };
+
+  for (let i = 1; i < ordered.length; i++) {
+    if (ordered[i].tMs - ordered[i - 1].tMs > maxGapMs) {
+      considerSegment(segmentStart, i);
+      segmentStart = i;
+    }
+  }
+  considerSegment(segmentStart, ordered.length);
+
+  if (bestLength < 2) return [];
+
+  const maxSpanMs = MAX_RESAMPLE_DURATION_SECONDS * 1000;
+  if (ordered[bestEnd - 1].tMs - ordered[bestStart].tMs <= maxSpanMs) {
+    return ordered.slice(bestStart, bestEnd);
+  }
+
+  // Segment is continuous (no gap > 24h) yet spans longer than the hard 7-day
+  // ceiling: pick the densest <= 7-day window via O(n) two-pointer scan.
+  let windowLeft = bestStart;
+  let windowValidCount = 0;
+  let cappedStart = bestStart;
+  let cappedEnd = bestStart;
+  let cappedValidCount = -1;
+  let cappedLength = 0;
+
+  for (let windowRight = bestStart; windowRight < bestEnd; windowRight++) {
+    if (isFiniteSampleValue(ordered[windowRight])) windowValidCount++;
+    while (
+      windowLeft < windowRight &&
+      ordered[windowRight].tMs - ordered[windowLeft].tMs > maxSpanMs
+    ) {
+      if (isFiniteSampleValue(ordered[windowLeft])) windowValidCount--;
+      windowLeft++;
+    }
+    const windowLength = windowRight - windowLeft + 1;
+    if (
+      windowLength >= 2 &&
+      (windowValidCount > cappedValidCount ||
+        (windowValidCount === cappedValidCount && windowLength > cappedLength))
+    ) {
+      cappedStart = windowLeft;
+      cappedEnd = windowRight + 1;
+      cappedValidCount = windowValidCount;
+      cappedLength = windowLength;
+    }
+  }
+
+  return cappedLength >= 2 ? ordered.slice(cappedStart, cappedEnd) : [];
+}
+
+function orderUniqueFiniteSamples(
+  samples: readonly TimedValueSample[],
+): TimedValueSample[] {
+  return [...samples]
     .filter((sample) => Number.isFinite(sample.tMs))
     .sort((a, b) => a.tMs - b.tMs)
     .filter(
       (sample, index, rows) => index === 0 || sample.tMs > rows[index - 1].tMs,
     );
-  if (ordered.length < 2) {
-    return { values: [], durationSec: 0, coveredSeconds: 0 };
+}
+
+/**
+ * Returns the start timestamp (ms) of the primary contiguous recording segment
+ * without spread-argument stack risk on large series.
+ */
+export function primaryTimelineStartMs(
+  records: ReadonlyArray<{ tMs: number }>,
+): number | null {
+  const ordered = orderUniqueFiniteSamples(
+    records.map((record) => ({ tMs: record.tMs, value: 1 })),
+  );
+  if (ordered.length === 0) return null;
+  if (ordered.length === 1) return ordered[0].tMs;
+  const segment = selectPrimaryObservedSegment(ordered);
+  return segment.length > 0 ? segment[0].tMs : ordered[0].tMs;
+}
+
+function resampleObservedValuesWithOrigin(
+  samples: TimedValueSample[],
+  maxGapSeconds = DEFAULT_MAX_OBSERVATION_GAP_SECONDS,
+): { startMs: number | null; timeline: ObservedTimeline } {
+  const ordered = orderUniqueFiniteSamples(samples);
+  const primary = selectPrimaryObservedSegment(ordered);
+  if (primary.length < 2) {
+    return {
+      startMs: null,
+      timeline: { values: [], durationSec: 0, coveredSeconds: 0 },
+    };
   }
 
-  const startMs = ordered[0].tMs;
-  const durationSec = Math.max(
-    0,
-    Math.floor((ordered[ordered.length - 1].tMs - startMs) / 1000),
+  const startMs = primary[0].tMs;
+  const rawDurationSec = Math.floor(
+    (primary[primary.length - 1].tMs - startMs) / 1000,
   );
+  const durationSec = Math.min(
+    MAX_RESAMPLE_DURATION_SECONDS,
+    Math.max(0, rawDurationSec),
+  );
+  if (durationSec <= 0) {
+    return {
+      startMs,
+      timeline: { values: [], durationSec: 0, coveredSeconds: 0 },
+    };
+  }
+
   const values: Array<number | null> = new Array(durationSec).fill(null);
   let sampleIndex = 0;
+  let coveredSeconds = 0;
   for (let second = 0; second < durationSec; second++) {
     const atMs = startMs + second * 1000;
     while (
-      sampleIndex + 1 < ordered.length &&
-      ordered[sampleIndex + 1].tMs <= atMs
+      sampleIndex + 1 < primary.length &&
+      primary[sampleIndex + 1].tMs <= atMs
     ) {
       sampleIndex++;
     }
-    const current = ordered[sampleIndex];
-    const next = ordered[sampleIndex + 1];
+    const current = primary[sampleIndex];
+    const next = primary[sampleIndex + 1];
     if (!next) continue;
     const gapSeconds = (next.tMs - current.tMs) / 1000;
     if (
@@ -110,16 +242,33 @@ export function resampleObservedValues(
       continue;
     }
     values[second] = current.value;
+    coveredSeconds++;
   }
 
   return {
-    values,
-    durationSec,
-    coveredSeconds: values.reduce(
-      (count, value) => count + (value == null ? 0 : 1),
-      0,
-    ),
+    startMs,
+    timeline: {
+      values,
+      durationSec,
+      coveredSeconds,
+    },
   };
+}
+
+/**
+ * Resample observations to wall-clock seconds without bridging pauses or long
+ * recording gaps. The left sample describes the interval until the next
+ * sample; zero is a valid observation and null remains unknown.
+ *
+ * Outliers separated by multi-day timestamp jumps are excluded by selecting
+ * the primary contiguous segment, and allocation is hard-capped to
+ * MAX_RESAMPLE_DURATION_SECONDS.
+ */
+export function resampleObservedValues(
+  samples: TimedValueSample[],
+  maxGapSeconds = DEFAULT_MAX_OBSERVATION_GAP_SECONDS,
+): ObservedTimeline {
+  return resampleObservedValuesWithOrigin(samples, maxGapSeconds).timeline;
 }
 
 export function averageKnownValues(values: Array<number | null>): number {
@@ -178,12 +327,10 @@ export function computeMaxMeanObservedWindows(
   durations: Record<string, number>,
   maxGapSeconds = DEFAULT_MAX_OBSERVATION_GAP_SECONDS,
 ): Record<string, BestObservedWindow | undefined> {
-  const validTimes = samples
-    .map((sample) => sample.tMs)
-    .filter(Number.isFinite)
-    .sort((a, b) => a - b);
-  const startMs = validTimes[0];
-  const timeline = resampleObservedValues(samples, maxGapSeconds);
+  const { startMs, timeline } = resampleObservedValuesWithOrigin(
+    samples,
+    maxGapSeconds,
+  );
   const result: Record<string, BestObservedWindow | undefined> = {};
   if (startMs == null) return result;
 

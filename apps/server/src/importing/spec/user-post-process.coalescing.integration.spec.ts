@@ -1286,11 +1286,10 @@ describe('durable user post-process coalescing', () => {
     expect(await db.notification.count()).toBe(0);
 
     const second = scheduler(failedReplay);
-    const [reclaimed] = await second.worker.claimBatch(1, at(now, 16 * 60_000));
-    expect(reclaimed.lockToken).not.toBe(original.lockToken);
+    // The expired final-attempt lease (attempts=5, maxAttempts=6) is reaped
+    // atomically to DEAD and finalized without being re-claimed.
+    expect(await second.worker.claimBatch(1, at(now, 16 * 60_000))).toEqual([]);
     await first.worker.processJob(original);
-    expect(await db.notification.count()).toBe(0);
-    await second.worker.processJob(reclaimed);
     await scheduler().worker.drain();
     await jobs.refreshBatchProgress(row.batch.id);
 

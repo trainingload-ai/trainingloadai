@@ -7,6 +7,7 @@ import {
   computeMaxMeanObservedWindows,
   STANDARD_PEAK_DURATIONS,
   observedHeartRateSamples,
+  primaryTimelineStartMs,
 } from '@/algorithm/time-series-metrics';
 import { toPeakIntervalObservation } from '../shared/peak-window.util';
 
@@ -28,7 +29,8 @@ export class MaxMeanHeartRateTask implements MetricsTask {
       observedHeartRateSamples(records),
       STANDARD_PEAK_DURATIONS,
     );
-    const timelineStartMs = Math.min(...records.map((record) => record.tMs));
+    const timelineStartMs = primaryTimelineStartMs(records);
+    if (timelineStartMs == null) return ctx;
     const windows = Object.fromEntries(
       Object.entries(rawWindows).map(([key, window]) => [
         key,

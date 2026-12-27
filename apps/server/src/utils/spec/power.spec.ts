@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { interpolateMmpData } from '../power';
+import { interpolateMmpData, MAX_MMP_INTERPOLATION_SECONDS } from '../power';
 
 describe('interpolateMmpData', () => {
   it('uses the duration in seconds as the array index', () => {
@@ -24,5 +24,17 @@ describe('interpolateMmpData', () => {
 
     expect(curve[30]).toBe(600);
     expect(curve[60]).toBe(300);
+  });
+
+  it('ignores pathological durations above MAX_MMP_INTERPOLATION_SECONDS to prevent OOM', () => {
+    const curve = interpolateMmpData([
+      { duration: 30, power: 400 },
+      { duration: 60, power: 350 },
+      { duration: MAX_MMP_INTERPOLATION_SECONDS + 1, power: 100 },
+      { duration: 324_600_000, power: 50 },
+    ]);
+
+    expect(curve).toHaveLength(61);
+    expect(curve[60]).toBe(350);
   });
 });

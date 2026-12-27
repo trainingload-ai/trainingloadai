@@ -6,6 +6,15 @@ import { detectSampleSec } from '@/algorithm/utils';
 import { PrismaService } from '@/prisma/prisma.service';
 
 /**
+ * Hard ceiling on rows loaded per activity during metrics bootstrap.
+ * Aligned with SensorDataService.readRecordSeries's 120,001 row validator and
+ * ActivitySeriesQueryService's 120,000 chart cap: covers 33.3 hours at 1 Hz
+ * while preventing malformed multi-million-row Parquet files from exhausting
+ * the Node.js heap.
+ */
+export const MAX_BOOTSTRAP_RECORD_ROWS = 120_000;
+
+/**
  * 统一拉取并归一化活动 records（canonical 形式）。
  * 目标：避免每个 task 各自打 parquet IO；后续 task 只做 map/filter 纯计算。
  */
@@ -58,7 +67,14 @@ export class RecordsBootstrapTask implements MetricsTask {
         activity.id,
         [...fields],
         activity.timezone,
+        MAX_BOOTSTRAP_RECORD_ROWS,
       );
+
+      if (rows && rows.length >= MAX_BOOTSTRAP_RECORD_ROWS) {
+        this.logger.warn(
+          `[recordsBootstrap] Reached bootstrap row cap activityId=${activity.id} maxRows=${MAX_BOOTSTRAP_RECORD_ROWS}`,
+        );
+      }
 
       const canonical: CanonicalActivityRecord[] =
         rows?.map((r) => ({
