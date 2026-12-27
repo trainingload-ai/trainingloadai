@@ -106,13 +106,13 @@ describe("MobileActivityRpeSection star rating control", () => {
     const { rerender } = renderRpeSection({ sessionRpe: null }, queryClient);
     expect(screen.getByText("未填写")).toBeVisible();
 
-    const fourStar = screen.getByRole("radio", { name: "主观强度 (RPE) 8/10" });
+    const fourStar = screen.getByRole("radio", { name: "体感 8/10" });
     fireEvent.click(fourStar);
 
     await waitFor(() => {
       expect(mocks.updateActivitySessionRpe).toHaveBeenCalledWith("act-rpe-1", 8);
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("已保存主观强度");
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("已保存体感");
     expect(mocks.invalidateActivityDerivedCaches).toHaveBeenCalledWith(queryClient);
     expect(
       queryClient.getQueryData<Activity>(queryKeys.activity.detail("act-rpe-1")),
@@ -159,7 +159,7 @@ describe("MobileActivityRpeSection star rating control", () => {
         null,
       );
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("已清除主观强度");
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("已清除体感");
   });
 });
 

@@ -1025,9 +1025,13 @@ export async function updateIndependentWorkout(
   return data?.workout;
 }
 
-export async function getIndependentWorkoutDetail(workoutId: string) {
+export async function getIndependentWorkoutDetail(
+  workoutId: string,
+  options?: { suppressErrorToast?: boolean },
+) {
   const data = (await apiFetch(`/plans/workouts/independent/${workoutId}`, {
     method: "GET",
+    ...options,
   })) as WorkoutResult | undefined;
   return data?.workout;
 }

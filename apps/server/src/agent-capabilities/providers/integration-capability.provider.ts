@@ -247,17 +247,21 @@ export class IntegrationCapabilityProvider implements AgentCapabilityProvider {
       exportEnabled,
       syncMode: row.enabled ? syncMode : 'unsupported',
       supportedSports:
-        providerId === 'wahoo'
-          ? ['RUN', 'CYCLING']
-          : providerId === 'suunto'
-            ? ['RUN', 'CYCLING', 'SWIM']
-            : ['RUN', 'CYCLING', 'SWIM', 'STRENGTH'],
+        providerId === 'hevy' || providerId === 'lyfta' || providerId === 'wger'
+          ? ['STRENGTH']
+          : providerId === 'wahoo'
+            ? ['RUN', 'CYCLING']
+            : providerId === 'suunto'
+              ? ['RUN', 'CYCLING', 'SWIM']
+              : ['RUN', 'CYCLING', 'SWIM', 'STRENGTH'],
       supportedStructureKinds:
-        providerId === 'intervals_icu'
-          ? ['ENDURANCE', 'STRENGTH', 'FREEFORM']
-          : providerId === 'garmin' || providerId === 'coros'
-            ? ['ENDURANCE', 'STRENGTH']
-            : ['ENDURANCE'],
+        providerId === 'hevy' || providerId === 'lyfta' || providerId === 'wger'
+          ? ['STRENGTH']
+          : providerId === 'intervals_icu'
+            ? ['ENDURANCE', 'STRENGTH', 'FREEFORM']
+            : providerId === 'garmin' || providerId === 'coros'
+              ? ['ENDURANCE', 'STRENGTH']
+              : ['ENDURANCE'],
       maxSteps:
         providerId === 'garmin' ? 100 : providerId === 'suunto' ? 1000 : null,
       maxBatchSize: 30,

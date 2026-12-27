@@ -12,21 +12,25 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enMessages from "../../../../../packages/messages/client-core/en.json";
+import { useStore } from "@/lib/store";
 import { LogStrengthActivityDialog } from "./LogStrengthActivityDialog";
 
 const {
   logStrengthActivityMock,
   getScheduledWorkoutsMock,
   getPlanWorkoutDetailMock,
+  viewportState,
 } = vi.hoisted(() => ({
   logStrengthActivityMock: vi.fn(),
   getScheduledWorkoutsMock: vi.fn(),
   getPlanWorkoutDetailMock: vi.fn(),
+  viewportState: { isMobile: false, isPc: true },
 }));
 
 vi.mock("@/hooks/use-mobile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-mobile")>()),
-  usePcViewport: () => true,
+  useIsMobile: () => viewportState.isMobile,
+  usePcViewport: () => viewportState.isPc,
 }));
 
 vi.mock("@/api/activity", async (importOriginal) => {
@@ -193,8 +197,11 @@ const course = (id: string, name = id) => ({
 
 describe("LogStrengthActivityDialog", () => {
   beforeEach(() => {
+    viewportState.isMobile = false;
+    viewportState.isPc = true;
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-06T12:00:00.000Z"));
+    useStore.setState({ systemUnit: "metric" });
     logStrengthActivityMock.mockReset();
     getScheduledWorkoutsMock.mockReset();
     getPlanWorkoutDetailMock.mockReset();
@@ -528,9 +535,11 @@ describe("LogStrengthActivityDialog", () => {
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Barbell Back Squat" }),
-    ).toHaveTextContent("Personal preset · 3 sets");
+    const squatButton = screen.getByRole("button", {
+      name: "Barbell Back Squat",
+    });
+    expect(squatButton).toHaveTextContent("Personal preset");
+    expect(squatButton).toHaveTextContent("3 sets");
     fireEvent.click(
       await screen.findByRole("button", { name: "Barbell Back Squat" }),
     );
@@ -953,7 +962,7 @@ describe("LogStrengthActivityDialog", () => {
     );
 
     const rpeInput = within(sidebar as HTMLElement).getByLabelText(
-      "Session RPE",
+      "Effort",
     );
     expect(rpeInput).toHaveAttribute("data-slot", "input-group-control");
     expect(rpeInput.parentElement).toHaveClass(
@@ -973,5 +982,280 @@ describe("LogStrengthActivityDialog", () => {
       name: "Add exercise",
     });
     expect(addExerciseButton).toHaveClass("pc:rounded-control", "pc:h-8");
+  });
+
+  it("renders a compact inline course error in the sidebar without LoadErrorState and supports retry/skip", async () => {
+    getScheduledWorkoutsMock.mockRejectedValueOnce(new Error("500"));
+    getScheduledWorkoutsMock.mockResolvedValueOnce({ inPlan: [], independent: [] });
+
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog open onOpenChange={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Log Strength" });
+    const sidebar = dialog.querySelector(
+      '[data-slot="strength-log-sidebar"]',
+    ) as HTMLElement;
+    const courseSection = sidebar.querySelector(
+      '[data-slot="strength-log-course-section"]',
+    ) as HTMLElement;
+
+    const alert = await within(courseSection).findByRole("alert");
+    expect(alert).toHaveTextContent(enMessages.ErrorBoundary.loadFailed);
+    // Must not render the tall full LoadErrorState description block in the narrow sidebar.
+    expect(
+      within(courseSection).queryByText(
+        enMessages.ErrorBoundary.loadFailedDescription,
+      ),
+    ).not.toBeInTheDocument();
+    // Sidebar date/time/duration controls remain visible alongside the compact error card.
+    expect(within(sidebar).getByLabelText("Date")).toBeInTheDocument();
+    expect(within(sidebar).getByLabelText("Time")).toBeInTheDocument();
+    expect(within(sidebar).getByLabelText("Duration")).toBeInTheDocument();
+
+    fireEvent.click(
+      within(courseSection).getByRole("button", {
+        name: enMessages.ErrorBoundary.retry,
+      }),
+    );
+    await waitFor(() =>
+      expect(within(courseSection).queryByRole("alert")).not.toBeInTheDocument(),
+    );
+    expect(
+      within(courseSection).getByText(enMessages.LogStrengthActivityDialog.noCourses),
+    ).toBeInTheDocument();
+  });
+
+  it("renders exercise thumbnail icons before names and initializes OPEN weight units from systemUnit", async () => {
+    useStore.setState({ systemUnit: "imperial" });
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog open onOpenChange={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Barbell Back Squat" }),
+    );
+
+    const squatGroup = screen.getByRole("group", { name: "Barbell Back Squat" });
+    const badge = squatGroup.querySelector('[data-slot="muscle-anatomy-badge"]');
+    expect(badge).not.toBeNull();
+    expect(within(squatGroup).getByText("Weight (lb)")).toBeInTheDocument();
+
+    const weightInput = within(squatGroup).getAllByLabelText("Weight")[0];
+    fireEvent.change(weightInput, { target: { value: "225" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(logStrengthActivityMock).toHaveBeenCalledTimes(1));
+
+    const payload = logStrengthActivityMock.mock.calls[0][0];
+    expect(payload.exercises[0].sets[0].load).toEqual({
+      kind: "ABSOLUTE",
+      value: 225,
+      unit: "LB",
+    });
+  });
+
+  it("opens the two-column exercise preview dialog from the exercise header without losing unsaved form state", async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog open onOpenChange={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Barbell Back Squat" }),
+    );
+
+    const squatGroup = screen.getByRole("group", { name: "Barbell Back Squat" });
+    const weightInput = within(squatGroup).getAllByLabelText("Weight")[0];
+    fireEvent.change(weightInput, { target: { value: "135" } });
+
+    const previewTrigger = squatGroup.querySelector(
+      '[data-slot="strength-log-exercise-preview-trigger"]',
+    ) as HTMLButtonElement;
+    expect(previewTrigger).not.toBeNull();
+    // Ensure zero invalid nested buttons inside the trigger.
+    expect(previewTrigger.querySelector("button")).toBeNull();
+
+    fireEvent.click(previewTrigger);
+
+    const previewDialog = await screen.findByRole("dialog", {
+      name: "Barbell Back Squat",
+    });
+    expect(
+      previewDialog.querySelector('[data-slot="exercise-preview-demo-column"]'),
+    ).not.toBeNull();
+    expect(
+      previewDialog.querySelector(
+        '[data-slot="exercise-preview-muscles-column"]',
+      ),
+    ).not.toBeNull();
+    expect(within(previewDialog).getByText("Front")).toBeInTheDocument();
+    expect(within(previewDialog).getByText("Back")).toBeInTheDocument();
+
+    // Closing the preview dialog via Escape preserves unsaved sets & weights.
+    fireEvent.keyDown(previewDialog, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Barbell Back Squat" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Log Strength" }),
+    ).toBeInTheDocument();
+    expect(within(squatGroup).getAllByLabelText("Weight")[0]).toHaveValue(135);
+  });
+
+  it("uses an anchored Select/Popover dropdown for Time on desktop instead of the mobile wheel modal", async () => {
+    useStore.setState({ timeFormat: "24h" });
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <LogStrengthActivityDialog
+          open
+          onOpenChange={vi.fn()}
+          plannedWorkout={{
+            planId: "plan-1",
+            workoutId: "workout-time-desktop",
+            name: "Upper Push",
+            scheduledDate: "2026-12-06",
+            structure: {
+              kind: "STRENGTH",
+              version: 1,
+              durationSeconds: 2700,
+              exercises: [
+                {
+                  exerciseCode: "barbell_back_squat",
+                  name: "Barbell Back Squat",
+                  setGroups: [
+                    {
+                      id: "grp-1",
+                      setType: "WORK",
+                      setCount: 1,
+                      prescription: {
+                        kind: "REPS",
+                        repsMin: 5,
+                        repsMax: 5,
+                        amrap: false,
+                      },
+                      load: { kind: "ABSOLUTE", value: 100, unit: "KG" },
+                    },
+                  ],
+                },
+              ],
+            },
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    const timeTrigger = screen.getByRole("button", { name: "Time" });
+    expect(timeTrigger).toHaveAttribute(
+      "data-slot",
+      "strength-log-time-select-trigger",
+    );
+    fireEvent.click(timeTrigger);
+
+    const popover = document.querySelector(
+      '[data-slot="strength-log-time-select-popover"]',
+    ) as HTMLElement;
+    expect(popover).not.toBeNull();
+    // Desktop must NOT render the mobile wheel modal Done button.
+    expect(
+      within(popover).queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
+
+    const [hourList, minuteList] = within(popover).getAllByRole("listbox");
+    fireEvent.click(within(hourList).getByRole("option", { name: "07" }));
+    fireEvent.click(within(minuteList).getByRole("option", { name: "30" }));
+    expect(timeTrigger).toHaveTextContent("07:30");
+
+    // Pressing Escape dismisses only the time popover and keeps the log dialog open.
+    fireEvent.keyDown(popover, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="strength-log-time-select-popover"]'),
+      ).toBeNull(),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Log Strength" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the mobile scroll-wheel sheet for Time on mobile viewports (< md)", async () => {
+    viewportState.isMobile = true;
+    viewportState.isPc = false;
+    useStore.setState({ timeFormat: "24h" });
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const scrollToSpy = vi
+      .spyOn(HTMLElement.prototype, "scrollTo")
+      .mockImplementation(() => {});
+    try {
+      render(
+        <NextIntlClientProvider locale="en" messages={enMessages}>
+          <LogStrengthActivityDialog
+            open
+            onOpenChange={vi.fn()}
+            plannedWorkout={{
+              planId: "plan-1",
+              workoutId: "workout-time-mobile",
+              name: "Upper Push",
+              scheduledDate: "2026-12-06",
+              structure: {
+                kind: "STRENGTH",
+                version: 1,
+                durationSeconds: 2700,
+                exercises: [
+                  {
+                    exerciseCode: "barbell_back_squat",
+                    name: "Barbell Back Squat",
+                    setGroups: [
+                      {
+                        id: "grp-1",
+                        setType: "WORK",
+                        setCount: 1,
+                        prescription: {
+                          kind: "REPS",
+                          repsMin: 5,
+                          repsMax: 5,
+                          amrap: false,
+                        },
+                        load: { kind: "ABSOLUTE", value: 100, unit: "KG" },
+                      },
+                    ],
+                  },
+                ],
+              },
+            }}
+          />
+        </NextIntlClientProvider>,
+      );
+
+      const timeTrigger = screen.getByRole("button", { name: "Time" });
+      expect(timeTrigger).not.toHaveAttribute(
+        "data-slot",
+        "strength-log-time-select-trigger",
+      );
+      fireEvent.click(timeTrigger);
+
+      expect(
+        document.querySelector('[data-slot="strength-log-time-select-popover"]'),
+      ).toBeNull();
+      expect(
+        await screen.findByRole("button", { name: "Done" }),
+      ).toBeInTheDocument();
+    } finally {
+      scrollToSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });

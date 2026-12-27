@@ -1,14 +1,166 @@
 "use client";
 
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import type {
   StrengthSetGroupIrV1,
   StrengthLoadV1,
 } from "@shared/strength-workout-ir";
 import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { cn } from "@/lib/utils";
+import {
   StrengthPlanChoices,
   StrengthPlanNumberField,
 } from "./strength-plan-fields";
+
+const KG_TO_LB = 2.2046226218;
+
+export function resolveDisplayedStrengthWeight(
+  load: StrengthLoadV1,
+  fallbackUnit: "KG" | "LB",
+): { value: number; unit: "KG" | "LB" } {
+  if (load.kind === "ABSOLUTE" || load.kind === "BODYWEIGHT_OFFSET") {
+    return { value: load.value, unit: load.unit };
+  }
+  return { value: 0, unit: fallbackUnit };
+}
+
+function CompactWeightField({
+  label,
+  unitToggleLabel,
+  value,
+  unit,
+  mobile,
+  surface,
+  onWeightChange,
+  onUnitToggle,
+}: {
+  label: string;
+  unitToggleLabel: string;
+  value: number;
+  unit: "KG" | "LB";
+  mobile: boolean;
+  surface: "card" | "surface";
+  onWeightChange: (nextValue: number) => void;
+  onUnitToggle: (nextUnit: "KG" | "LB") => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState(String(value));
+
+  useEffect(() => {
+    setText(String(value));
+  }, [value]);
+
+  const nextUnit: "KG" | "LB" = unit === "KG" ? "LB" : "KG";
+  const clamp = (n: number) => Math.min(5000, Math.max(0, n));
+
+  if (mobile) {
+    return (
+      <div className="flex flex-col gap-2">
+        <StrengthPlanNumberField
+          surface={surface}
+          label={label}
+          value={value}
+          min={0}
+          max={5000}
+          step={0.01}
+          kind="weight"
+          mobile
+          unit={unit.toLowerCase()}
+          onChange={(n) => onWeightChange(n ?? 0)}
+        />
+        <StrengthPlanChoices
+          label={unitToggleLabel}
+          value={unit}
+          options={[
+            { value: "KG", label: "kg" },
+            { value: "LB", label: "lb" },
+          ]}
+          onChange={onUnitToggle}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-w-0 space-y-2">
+      <label
+        htmlFor={id}
+        className="block whitespace-nowrap text-body font-medium text-muted-foreground"
+      >
+        {label}
+      </label>
+      <InputGroup
+        className={cn(
+          "pc:h-9",
+          surface === "surface"
+            ? "pc:bg-card pc:hover:bg-card/90"
+            : "pc:bg-input-surface",
+        )}
+      >
+        <InputGroupInput
+          id={id}
+          name={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={text}
+          placeholder="0"
+          className="h-full min-w-0 text-center text-sm tabular-nums"
+          onChange={(event) => {
+            const next = event.target.value.replace(",", ".");
+            setText(next);
+            if (!next) {
+              onWeightChange(0);
+            } else if (
+              /^\d+(\.\d+)?$/.test(next) &&
+              Number(next) >= 0 &&
+              Number(next) <= 5000
+            ) {
+              onWeightChange(Number(next));
+            }
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              !event.nativeEvent.isComposing &&
+              event.keyCode !== 229
+            ) {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+          onBlur={() => {
+            const trimmed = text.trim();
+            const next = trimmed ? clamp(Number(trimmed)) : 0;
+            if (Number.isFinite(next)) {
+              if (next !== value) {
+                onWeightChange(next);
+              }
+              setText(String(next));
+            } else {
+              setText(String(value));
+            }
+          }}
+        />
+        <InputGroupAddon align="inline-end" className="mr-0! pr-3">
+          <button
+            type="button"
+            aria-label={`${unitToggleLabel}: ${unit.toLowerCase()}`}
+            onClick={() => onUnitToggle(nextUnit)}
+            className="cursor-pointer bg-transparent p-0 text-sm font-normal text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+          >
+            {unit.toLowerCase()}
+          </button>
+        </InputGroupAddon>
+      </InputGroup>
+    </div>
+  );
+}
 
 export function StrengthPlanSetOptions({
   value,
@@ -16,21 +168,39 @@ export function StrengthPlanSetOptions({
   mobile,
   unit,
   surface = "card",
+  hideRest = false,
 }: {
   value: StrengthSetGroupIrV1;
   onChange: (group: StrengthSetGroupIrV1) => void;
   mobile: boolean;
   unit: "KG" | "LB";
   surface?: "card" | "surface";
+  /** Desktop set cards render rest seconds inline in the card header. */
+  hideRest?: boolean;
 }) {
   const t = useTranslations("WorkoutEditor.strength");
   const log = useTranslations("LogStrengthActivityDialog");
-  const load = value.load;
   const prescription = value.prescription;
+  const [fallbackUnit, setFallbackUnit] = useState<"KG" | "LB">(unit);
+  useEffect(() => {
+    setFallbackUnit(unit);
+  }, [unit]);
+  const displayedWeight = resolveDisplayedStrengthWeight(
+    value.load,
+    fallbackUnit,
+  );
   const changeLoad = (load: StrengthLoadV1) => onChange({ ...value, load });
+
   return (
     <div className="@container/strength-set grid min-w-0 gap-3">
-      <div className="grid min-w-0 grid-cols-1 items-start gap-3 @min-[20rem]/strength-set:grid-cols-2 @min-[36rem]/strength-set:grid-cols-4">
+      <div
+        className={cn(
+          "grid min-w-0 grid-cols-1 items-start gap-3 @min-[20rem]/strength-set:grid-cols-2",
+          prescription.kind === "REPS"
+            ? "@min-[34rem]/strength-set:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1.25fr)]"
+            : "@min-[34rem]/strength-set:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.25fr)]",
+        )}
+      >
         <StrengthPlanChoices
           mobile={mobile}
           select
@@ -129,165 +299,75 @@ export function StrengthPlanSetOptions({
             }}
           />
         )}
-      </div>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-3 @min-[20rem]/strength-set:grid-cols-2 @min-[36rem]/strength-set:grid-cols-4">
-        <StrengthPlanChoices
+        <CompactWeightField
+          label={log("table.weight")}
+          unitToggleLabel={t("setGroup.loadUnit")}
+          value={displayedWeight.value}
+          unit={displayedWeight.unit}
           mobile={mobile}
-          select
           surface={surface}
-          label={t("setGroup.load")}
-          value={load.kind}
-          options={(
-            [
-              "OPEN",
-              "ABSOLUTE",
-              "BODYWEIGHT",
-              "BODYWEIGHT_OFFSET",
-              "PERCENT_1RM",
-            ] as const
-          ).map((kind) => ({
-            value: kind,
-            label:
-              kind === "PERCENT_1RM"
-                ? "%1RM"
-                : t(
-                    `setGroup.loads.${{ OPEN: "open", ABSOLUTE: "absolute", BODYWEIGHT: "bodyweight", BODYWEIGHT_OFFSET: "bodyweightOffset" }[kind]}`,
-                  ),
-          }))}
-          onChange={(kind) =>
-            changeLoad(
-              kind === "OPEN" || kind === "BODYWEIGHT"
-                ? { kind }
-                : kind === "PERCENT_1RM"
-                  ? { kind, value: 70 }
-                  : kind === "BODYWEIGHT_OFFSET"
-                    ? { kind, value: 5, unit, direction: "ADDED" }
-                    : { kind, value: 20, unit },
-            )
-          }
-        />
-        {load.kind === "ABSOLUTE" || load.kind === "BODYWEIGHT_OFFSET" ? (
-          <>
-            <StrengthPlanNumberField
-              stacked
-              surface={surface}
-              label={log("table.weight")}
-              value={load.value}
-              min={0}
-              max={5000}
-              step={0.01}
-              kind="weight"
-              mobile={mobile}
-              unit={load.unit.toLowerCase()}
-              onChange={(n) => {
-                if (n != null) changeLoad({ ...load, value: n });
-              }}
-            />
-            <StrengthPlanChoices
-              mobile={mobile}
-              select
-              surface={surface}
-              label={t("setGroup.loadUnit")}
-              value={load.unit}
-              options={[
-                { value: "KG", label: "kg" },
-                { value: "LB", label: "lb" },
-              ]}
-              onChange={(next) =>
-                changeLoad({
-                  ...load,
-                  unit: next,
-                  value:
-                    next === load.unit
-                      ? load.value
-                      : Number(
-                          (next === "LB"
-                            ? load.value * 2.2046226218
-                            : load.value / 2.2046226218
-                          ).toFixed(2),
-                        ),
-                })
-              }
-            />
-            {load.kind === "BODYWEIGHT_OFFSET" ? (
-              <StrengthPlanChoices
-                mobile={mobile}
-                select
-                surface={surface}
-                label={t("setGroup.loads.bodyweightOffset")}
-                value={load.direction}
-                options={[
-                  {
-                    value: "ADDED",
-                    label: `${t("setGroup.loads.bodyweight")} +`,
-                  },
-                  {
-                    value: "ASSISTED",
-                    label: `${t("setGroup.loads.bodyweight")} −`,
-                  },
-                ]}
-                onChange={(direction) => changeLoad({ ...load, direction })}
-              />
-            ) : null}
-          </>
-        ) : load.kind === "PERCENT_1RM" ? (
-          <StrengthPlanNumberField
-            stacked
-            surface={surface}
-            label="%1RM"
-            value={load.value}
-            min={1}
-            max={100}
-            mobile={mobile}
-            unit="%"
-            options={Array.from({ length: 100 }, (_, i) => i + 1)}
-            onChange={(n) => {
-              if (n != null) changeLoad({ ...load, value: n });
-            }}
-          />
-        ) : null}
-        <StrengthPlanChoices
-          mobile={mobile}
-          select
-          surface={surface}
-          label={t("setGroup.effort")}
-          value={value.effort?.kind ?? "NONE"}
-          options={[
-            { value: "NONE", label: t("setGroup.efforts.none") },
-            { value: "RPE", label: "RPE" },
-            { value: "RIR", label: "RIR" },
-          ]}
-          onChange={(kind) =>
-            onChange({
-              ...value,
-              effort:
-                kind === "NONE"
-                  ? undefined
-                  : { kind, value: kind === "RPE" ? 7 : 2 },
-            })
-          }
-        />
-        {value.effort ? (
-          <StrengthPlanNumberField
-            stacked
-            surface={surface}
-            label={value.effort.kind}
-            value={value.effort.value}
-            min={value.effort.kind === "RPE" ? 1 : 0}
-            max={10}
-            step={0.5}
-            mobile={mobile}
-            options={
-              value.effort.kind === "RPE"
-                ? Array.from({ length: 19 }, (_, i) => 1 + i / 2)
-                : Array.from({ length: 11 }, (_, i) => i)
+          onWeightChange={(nextValue) => {
+            if (value.load.kind === "BODYWEIGHT_OFFSET") {
+              changeLoad({
+                kind: "BODYWEIGHT_OFFSET",
+                direction: value.load.direction,
+                value: nextValue,
+                unit: value.load.unit,
+              });
+              return;
             }
-            onChange={(n) => {
-              if (n != null && value.effort)
-                onChange({ ...value, effort: { ...value.effort, value: n } });
-            }}
-          />
-        ) : null}
+            if (value.load.kind === "ABSOLUTE") {
+              changeLoad({
+                kind: "ABSOLUTE",
+                value: nextValue,
+                unit: value.load.unit,
+              });
+              return;
+            }
+            if (nextValue === displayedWeight.value) {
+              return;
+            }
+            changeLoad({
+              kind: "ABSOLUTE",
+              value: nextValue,
+              unit: displayedWeight.unit,
+            });
+          }}
+          onUnitToggle={(nextUnit) => {
+            if (
+              value.load.kind !== "ABSOLUTE" &&
+              value.load.kind !== "BODYWEIGHT_OFFSET"
+            ) {
+              setFallbackUnit(nextUnit);
+              return;
+            }
+            const converted =
+              nextUnit === displayedWeight.unit || displayedWeight.value === 0
+                ? displayedWeight.value
+                : Number(
+                    (nextUnit === "LB"
+                      ? displayedWeight.value * KG_TO_LB
+                      : displayedWeight.value / KG_TO_LB
+                    ).toFixed(2),
+                  );
+            if (value.load.kind === "BODYWEIGHT_OFFSET") {
+              changeLoad({
+                kind: "BODYWEIGHT_OFFSET",
+                direction: value.load.direction,
+                value: converted,
+                unit: nextUnit,
+              });
+              return;
+            }
+            changeLoad({
+              kind: "ABSOLUTE",
+              value: converted,
+              unit: nextUnit,
+            });
+          }}
+        />
+      </div>
+      {!hideRest ? (
         <StrengthPlanNumberField
           stacked
           surface={surface}
@@ -306,7 +386,7 @@ export function StrengthPlanSetOptions({
             })
           }
         />
-      </div>
+      ) : null}
     </div>
   );
 }

@@ -1,12 +1,15 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ActivityCardFooter } from "./activity-card-footer";
 import type { V2ActivityListItem } from "@/api/v2-activities";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) =>
-    key === "provider.manual" ? "Manual upload" : key,
+  useTranslations: () => (key: string) => {
+    if (key === "provider.manual") return "手动记录";
+    if (key === "provider.upload") return "手动上传";
+    return key;
+  },
 }));
 
 beforeAll(() => {
@@ -17,6 +20,10 @@ beforeAll(() => {
       disconnect() {}
     };
   }
+});
+
+afterEach(() => {
+  cleanup();
 });
 
 describe("ActivityCardFooter", () => {
@@ -102,9 +109,9 @@ describe("ActivityCardFooter", () => {
     expect(tooltip).toHaveTextContent("Intervals.icu");
   });
 
-  it("renders manual upload icon with aria-label and hover/focus tooltip", async () => {
+  it("renders a Manual log badge (not Upload) for manually logged strength workouts", async () => {
     const activity = {
-      hashId: "act-2",
+      hashId: "act-manual-strength",
       status: "READY",
       primaryProvider: "manual",
       thirdPartyMappings: [],
@@ -120,15 +127,52 @@ describe("ActivityCardFooter", () => {
       | "linkedPlanWorkout"
     >;
 
-    render(<ActivityCardFooter activity={activity} />);
-    expect(screen.queryByText("Manual upload")).toBeNull();
+    const { container } = render(<ActivityCardFooter activity={activity} />);
+    expect(screen.queryByText("手动记录")).toBeNull();
+    expect(container.querySelector('[data-activity-source-badge="upload"]')).toBeNull();
 
-    const manualIcon = screen.getByRole("img", { name: "Manual upload" });
-    expect(manualIcon).toHaveAttribute("title", "Manual upload");
+    const manualBadge = container.querySelector('[data-activity-source-badge="manual"]');
+    expect(manualBadge).not.toBeNull();
+
+    const manualIcon = screen.getByRole("img", { name: "手动记录" });
+    expect(manualIcon).toHaveAttribute("title", "手动记录");
     expect(manualIcon).toHaveAttribute("tabindex", "0");
 
     fireEvent.focus(manualIcon);
     const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip).toHaveTextContent("Manual upload");
+    expect(tooltip).toHaveTextContent("手动记录");
+  });
+
+  it("renders the Upload badge for real FIT/TCX/GPX file uploads", async () => {
+    const activity = {
+      hashId: "act-file-upload",
+      status: "READY",
+      primaryProvider: "upload",
+      thirdPartyMappings: [],
+      planLinkUiVisible: false,
+      linkedPlanWorkout: null,
+    } satisfies Pick<
+      V2ActivityListItem,
+      | "hashId"
+      | "status"
+      | "primaryProvider"
+      | "thirdPartyMappings"
+      | "planLinkUiVisible"
+      | "linkedPlanWorkout"
+    >;
+
+    const { container } = render(<ActivityCardFooter activity={activity} />);
+    expect(container.querySelector('[data-activity-source-badge="manual"]')).toBeNull();
+
+    const uploadBadge = container.querySelector('[data-activity-source-badge="upload"]');
+    expect(uploadBadge).not.toBeNull();
+
+    const uploadIcon = screen.getByRole("img", { name: "手动上传" });
+    expect(uploadIcon).toHaveAttribute("title", "手动上传");
+    expect(uploadIcon).toHaveAttribute("tabindex", "0");
+
+    fireEvent.focus(uploadIcon);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent("手动上传");
   });
 });

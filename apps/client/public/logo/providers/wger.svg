@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" fill="none">
+  <defs>
+    <linearGradient id="wger-bg" x1="16" y1="16" x2="164" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E6091" />
+      <stop offset="100%" stop-color="#184E77" />
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" fill="url(#wger-bg)" />
+  <!-- Geometric W + barbell strength mark -->
+  <path
+    d="M34 56L54 126L76 74L90 106L104 74L126 126L146 56"
+    stroke="#FFFFFF"
+    stroke-width="15"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <rect x="48" y="38" width="84" height="8" rx="4" fill="#93C5FD" />
+</svg>

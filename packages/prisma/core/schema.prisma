@@ -1301,6 +1301,7 @@ model T_user {
   /// 非空表示账户已进入不可逆异步删除流程；此时必须拒绝创建新会话和业务写入。
   accountDeletionRequestedAt       DateTime?                         @map("account_deletion_requested_at")
   todaySuggestionContextReferences TodaySuggestionContextReference[]
+  activityStrengthFusions          ActivityStrengthFusion[]
 
   @@unique([email])
   @@index([lastLoginAt])
@@ -3543,6 +3544,7 @@ model Activity {
   mergedIntoActivityId Int?       @map("merged_into_activity_id")
   mergedIntoActivity   Activity?  @relation("ActivityHistoricalMerge", fields: [mergedIntoActivityId], references: [id], onDelete: SetNull)
   mergedActivities     Activity[] @relation("ActivityHistoricalMerge")
+  strengthFusions      ActivityStrengthFusion[] @relation("ActivityStrengthFusionSurvivor")
 
   @@unique([userId, thirdPartyProvider, thirdPartyActivityId], name: "user_provider_activity_unique", map: "t_activity_user_provider_activity_key")
   @@index([startTime])
@@ -5750,6 +5752,7 @@ model PlanWorkoutExercise {
   exerciseCode  String?               @map("exercise_code")
   name          String
   equipmentCode String?               @map("equipment_code")
+  supersetKey   String?               @map("superset_key") @db.VarChar(64)
   notes         String?
   setGroups     PlanWorkoutSetGroup[]
 
@@ -5801,6 +5804,7 @@ model ActivityStrengthExercise {
   exerciseCode  String?               @map("exercise_code")
   name          String
   equipmentCode String?               @map("equipment_code")
+  supersetKey   String?               @map("superset_key") @db.VarChar(64)
   notes         String?
   sets          ActivityStrengthSet[]
 
@@ -5808,6 +5812,46 @@ model ActivityStrengthExercise {
   @@index([activityId])
   @@index([exerciseCode])
   @@map("t_activity_strength_exercise")
+}
+
+enum ActivityStrengthFusionStatus {
+  ACTIVE
+  UNMERGED
+
+  @@map("enum_activity_strength_fusion_status")
+}
+
+model ActivityStrengthFusion {
+  id                  String                       @id @default(cuid())
+  userId              String                       @map("user_id")
+  user                T_user                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Survivor primary activity (watch / physiology side).
+  activityId          Int                          @map("activity_id")
+  activity            Activity                     @relation("ActivityStrengthFusionSurvivor", fields: [activityId], references: [id], onDelete: Cascade)
+
+  /// Absorbed gym app activity ID when the gym app arrived first, enabling lossless unmerge.
+  absorbedActivityId  Int?                         @map("absorbed_activity_id")
+
+  /// Stable sourceUids across re-imports for physiology and strength sides.
+  physiologySourceUid String                       @map("physiology_source_uid") @db.VarChar(255)
+  strengthSourceUid   String                       @map("strength_source_uid") @db.VarChar(255)
+  /// Normalized stable key: sha256(`${physiologySourceUid}|${strengthSourceUid}`).
+  pairKey             String                       @map("pair_key") @db.VarChar(64)
+
+  status              ActivityStrengthFusionStatus @default(ACTIVE)
+  matchScore          Float                        @map("match_score")
+  matchEvidence       Json                         @map("match_evidence")
+  fusedAt             DateTime                     @default(now()) @map("fused_at")
+  unmergedAt          DateTime?                    @map("unmerged_at")
+  createdAt           DateTime                     @default(now()) @map("created_at")
+  updatedAt           DateTime                     @updatedAt @map("updated_at")
+
+  @@unique([userId, pairKey])
+  @@index([activityId, status])
+  @@index([userId, strengthSourceUid, status])
+  @@index([userId, physiologySourceUid, status])
+  @@map("t_activity_strength_fusion")
 }
 
 model ActivityStrengthSet {

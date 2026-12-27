@@ -338,6 +338,7 @@ function OpenStrengthLogValueSheet({
     >
       <DialogContent
         showCloseButton={false}
+        showFallbackTitle={false}
         desktopLayout="workspace"
         onCloseAutoFocus={(event) => {
           event.preventDefault();

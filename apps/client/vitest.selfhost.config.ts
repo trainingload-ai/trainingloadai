@@ -59,6 +59,10 @@ export default defineConfig({
         __dirname,
         "src/deployment/map-engine.ts",
       ),
+      "@deployment/exercise-illustrations": path.resolve(
+        __dirname,
+        "src/deployment/exercise-illustrations.ts",
+      ),
       "next/navigation": path.resolve(
         __dirname,
         "node_modules/next/navigation.js",

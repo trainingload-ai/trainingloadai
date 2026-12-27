@@ -2495,6 +2495,7 @@
     "activityFeed": "活动流",
     "source": "来源",
     "sourceUpload": "手动上传",
+    "sourceManual": "手动记录",
     "coachReview": "教练复盘",
     "bestIntervals": {
       "title": "本次最佳表现",
@@ -2560,19 +2561,19 @@
     "sportTypeRecalculateConfirmCancel": "取消",
     "sportTypeRecalculateConfirmContinue": "继续",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "主观强度说明",
-      "label": "主观强度 (RPE)",
+      "chipLabel": "体感",
+      "helpAriaLabel": "体感说明",
+      "label": "体感",
       "notSet": "未填写",
       "notSetShort": "—",
-      "hint": "会话主观用力程度（1～10）。当你的负荷来源优先级包含「主观 RPE」时会参与 PMC。",
+      "hint": "本次训练的体感强度（1～10）。当你的负荷来源优先级包含体感时会参与 PMC。",
       "placeholder": "如 7",
       "save": "保存",
       "clear": "清除",
-      "saved": "已保存主观强度",
-      "cleared": "已清除主观强度",
+      "saved": "已保存体感",
+      "cleared": "已清除体感",
       "invalid": "请输入 1～10 之间的数字",
-      "failed": "保存主观强度失败"
+      "failed": "保存体感失败"
     },
     "strength": {
       "title": "力量训练记录",
@@ -2589,8 +2590,8 @@
       "completed": "已完成",
       "notCompleted": "未完成",
       "plan": "计划: {count} 工作组",
-      "sessionRpe": "训练 RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "体感 {value}",
+      "rpe": "体感 {value}",
       "emptyPlanned": "已关联力量处方，暂无实际训练记录。",
       "empty": "当前活动没有已关联的力量处方或实际组。",
       "unrecognizedExercise": "未识别动作",
@@ -2599,6 +2600,23 @@
         "open": "开放重量",
         "bodyweight": "自重",
         "assisted": "辅助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "已融合记录",
+        "badgeAriaLabel": "双源融合力量记录：{physiology} 与 {strength}，查看数据来源",
+        "popoverTitle": "数据来源说明",
+        "popoverDescription": "心率曲线与训练负荷来自手表记录，动作、组数与负重明细来自力量训练 App。",
+        "physiologySourceLabel": "心率与负荷来源",
+        "strengthSourceLabel": "动作与组数来源",
+        "exerciseSetSummary": "{exercises} 个动作 · {sets} 组",
+        "unmergeAction": "拆分为两条独立活动",
+        "confirmTitle": "拆分为两条独立活动？",
+        "confirmDescription": "{physiology} 与 {strength} 将恢复为两条独立活动，系统会重新计算训练负荷，且这两条记录之后不会再次自动合并。",
+        "confirmCancel": "取消",
+        "confirmProceed": "确认拆分",
+        "confirmPending": "拆分中…",
+        "unmergeSuccess": "已拆分为两条独立活动",
+        "unmergeFailed": "拆分活动失败"
       }
     }
   },
@@ -4961,7 +4979,7 @@
       "restDay": "休息日",
       "chooseWorkoutType": "选择训练类型",
       "enduranceTypeHint": "跑步、骑行、游泳或拉伸训练。",
-      "strengthTypeHint": "按动作、组数、重量和 RPE 编排力量训练。",
+      "strengthTypeHint": "按动作、组数、重量和体感编排力量训练。",
       "emptyDayHint": "当天还没有安排训练。",
       "sessionLabel": "第 {index} 节",
       "trainingDays": "训练日",
@@ -5132,7 +5150,7 @@
       "session": {
         "title": "训练设置",
         "durationMinutes": "训练时长（分钟）",
-        "plannedSessionRpe": "计划训练 RPE"
+        "plannedSessionRpe": "计划体感"
       },
       "exercise": {
         "title": "动作 {number}",
@@ -5176,7 +5194,7 @@
         },
         "efforts": {
           "none": "不指定",
-          "rpe": "RPE",
+          "rpe": "体感",
           "rir": "RIR"
         }
       },
@@ -5189,7 +5207,8 @@
         "openLoad": "不指定负重",
         "bodyweight": "自重",
         "unnamedExercise": "未命名动作",
-        "moreExercises": "另外 {count} 个动作"
+        "moreExercises": "另外 {count} 个动作",
+        "rpe": "体感 {value}"
       },
       "buttons": {
         "addSetGroup": "添加组方案",
@@ -6156,7 +6175,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手动"
+      "manual": "手动记录",
+      "upload": "手动上传"
     },
     "mirror": {
       "untitled": "等待来源同步的活动",
@@ -6234,7 +6254,7 @@
     },
     "logStrength": {
       "cardTitle": "补录力量训练",
-      "description": "手动记录已完成的力量训练动作、组次、负重与整体 RPE。",
+      "description": "手动记录已完成的力量训练动作、组次、负重与体感。",
       "action": "补录力量活动"
     }
   },
@@ -6516,7 +6536,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手动"
+      "manual": "手动记录",
+      "upload": "手动上传"
     },
     "common": {
       "unknownTime": "未知时间",
@@ -6981,15 +7002,48 @@
         "back": "背部",
         "shoulders": "肩部",
         "arms": "手臂",
-        "legs": "腿臀",
+        "legs": "腿部",
         "core": "核心",
-        "unclassified": "未分类"
+        "unclassified": "未分类",
+        "other": "全身与其他",
+        "glutes": "臀部",
+        "full_body_cardio": "全身与有氧"
       },
       "equipment": {
         "cable": "绳索/龙门架",
         "suspension_trainer": "悬吊训练带",
         "medicine_ball": "药球",
-        "box": "跳箱"
+        "box": "跳箱",
+        "smith_machine": "史密斯机",
+        "plate": "杠铃片",
+        "suspension": "悬吊训练带",
+        "other": "其他器材",
+        "bodyweight_filter": "徒手",
+        "cable_filter": "绳索",
+        "bands_and_other": "弹力带与其他"
+      },
+      "allInSection": "全部{section}",
+      "muscles": {
+        "chest": "胸部",
+        "lats": "背阔肌",
+        "upper_back": "上背部",
+        "traps": "斜方肌",
+        "lower_back": "下背部",
+        "shoulders": "肩部",
+        "biceps": "二头肌",
+        "triceps": "三头肌",
+        "forearms": "前臂",
+        "quadriceps": "股四头肌",
+        "hamstrings": "腘绳肌",
+        "glutes": "臀肌",
+        "abductors": "外展肌",
+        "adductors": "内收肌",
+        "calves": "小腿",
+        "abdominals": "腹肌/核心",
+        "full_body": "全身/爆发",
+        "cardio": "有氧/体能",
+        "neck": "颈部",
+        "other": "其他/灵活性"
       }
     },
     "table": {
@@ -6998,7 +7052,17 @@
       "actions": "操作",
       "reps": "{value} 次",
       "seconds": "{value} 秒"
-    }
+    },
+    "popularSection": "热门动作",
+    "allExercisesSection": "全部动作",
+    "personalSection": "个人预设",
+    "anatomyFront": "正面",
+    "anatomyBack": "背面",
+    "viewIllustration": "动作示范",
+    "viewMuscles": "肌群分布",
+    "emptyGuide": "点击右侧任意动作，设置训练组后即可保存到这里。",
+    "emptyGuideMobile": "切换到「全部动作」，选择任意动作设置训练组即可保存到这里。",
+    "presetSavedBadge": "已预设"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -8469,8 +8533,8 @@
       "date": "日期",
       "startTime": "时间",
       "durationMinutes": "时长",
-      "sessionRpe": "本次训练 RPE（可选）",
-      "sessionRpeShort": "本次训练 RPE"
+      "sessionRpe": "体感（可选）",
+      "sessionRpeShort": "体感"
     },
     "pickerPlaceholder": "搜索或输入自定义动作...",
     "addCustomExercise": "添加「{name}」",
@@ -8520,7 +8584,7 @@
       "invalidDuration": "请输入有效时长（1-1440 分钟）。",
       "exerciseRequired": "请至少添加一个动作。",
       "invalidDate": "请输入有效的日期和开始时间。",
-      "invalidRpe": "整体 RPE 需在 1 到 10 之间。",
+      "invalidRpe": "体感需在 1 到 10 之间。",
       "submitFailed": "保存失败，请重试。"
     },
     "linkedBanner": "关联课次：{name}",

@@ -4,6 +4,7 @@ import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
 import { useTranslations } from "next-intl";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
+import { getStrengthExerciseIllustrationUrl } from "@deployment/exercise-illustrations";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,18 +14,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { strengthLibraryEntries } from "@/lib/strength-exercise-library";
+import type { StrengthLibraryEntry } from "@/lib/strength-exercise-library";
+import { MuscleAnatomyIcon } from "./muscle-anatomy-icon";
 import { useStrengthLibraryLabels } from "./strength-library-labels";
 
 export function StrengthLibraryTable({
   entries,
   saving,
+  embedded = false,
   onEdit,
   onRemove,
 }: {
-  entries: ReturnType<typeof strengthLibraryEntries>;
+  entries: readonly StrengthLibraryEntry[];
   saving: boolean;
-  onEdit: (exercise: StrengthExerciseIrV1, trigger: HTMLButtonElement) => void;
+  embedded?: boolean;
+  onEdit: (exercise: StrengthExerciseIrV1, trigger: HTMLElement) => void;
   onRemove: (
     exercise: StrengthExerciseIrV1,
     trigger: HTMLButtonElement,
@@ -32,50 +36,31 @@ export function StrengthLibraryTable({
 }) {
   const t = useTranslations("StrengthLibrary");
   const filter = useTranslations("StrengthLibrary.filters");
-  const { bodyPartLabel, equipmentLabel } = useStrengthLibraryLabels();
+  const { bodyPartLabel, muscleLabel, equipmentLabel } =
+    useStrengthLibraryLabels();
   const summary = (exercise: StrengthExerciseIrV1) => {
     if (!exercise.setGroups.length) return t("nameOnly");
     const sets = exercise.setGroups.reduce(
       (total, group) => total + group.setCount,
       0,
     );
-    const targets = new Map<string, number>();
-    for (const { prescription, setCount } of exercise.setGroups) {
-      let target: string;
-      if (prescription.kind === "TIME") {
-        target = t("table.seconds", { value: prescription.durationSeconds });
-      } else {
-        const amount =
-          prescription.repsMin === prescription.repsMax
-            ? `${prescription.repsMin}`
-            : `${prescription.repsMin}–${prescription.repsMax}`;
-        if (prescription.amrap && prescription.repsMin === 0) target = "AMRAP";
-        else
-          target = t("table.reps", {
-            value: `${amount}${prescription.amrap ? "+" : ""}`,
-          });
-      }
-      targets.set(target, (targets.get(target) ?? 0) + setCount);
-    }
-    const details = [...targets]
-      .slice(0, 3)
-      .map(([target, count]) =>
-        targets.size === 1 ? target : `${count} × ${target}`,
-      )
-      .join(" / ");
-    return `${t("sets", { count: sets })} · ${details}${targets.size > 3 ? " / …" : ""}`;
+    return t("sets", { count: sets });
   };
   return (
-    <div className="rounded-card bg-card shadow-card">
+    <div
+      className={
+        embedded ? "overflow-hidden rounded-surface" : "rounded-card bg-card shadow-card"
+      }
+    >
       <Table aria-label={t("title")} className="table-fixed text-xs">
         <colgroup>
-          <col className="w-[32%]" />
-          <col className="w-[12%]" />
+          <col className="w-[42%]" />
           <col className="w-[16%]" />
-          <col className="w-[32%]" />
+          <col className="w-[18%]" />
+          <col className="w-[16%]" />
           <col className="w-[8%]" />
         </colgroup>
-        <TableHeader className="bg-muted/50">
+        <TableHeader className="border-b border-divider bg-transparent">
           <TableRow>
             <TableHead scope="col" className="px-3">
               {t("table.exercise")}
@@ -88,26 +73,52 @@ export function StrengthLibraryTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="divide-y divide-divider">
           {entries.map((entry) => (
-            <TableRow key={entry.id}>
+            <TableRow
+              key={entry.id}
+              tabIndex={0}
+              className="group cursor-pointer hover:bg-muted/70 focus-visible:bg-muted/70 focus-visible:outline-none"
+              onClick={(event) => onEdit(entry.exercise, event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onEdit(entry.exercise, event.currentTarget);
+                }
+              }}
+            >
               <TableHead
                 scope="row"
                 className="h-auto whitespace-normal px-3 py-2"
               >
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto min-h-8 max-w-full justify-start whitespace-normal p-0 text-start font-medium"
-                  onClick={(event) =>
-                    onEdit(entry.exercise, event.currentTarget)
-                  }
-                >
-                  {entry.label}
-                </Button>
+                <div className="flex items-center gap-3">
+                  <MuscleAnatomyIcon
+                    mode="badge"
+                    primaryMuscle={entry.primaryMuscle}
+                    secondaryMuscles={entry.secondaryMuscles}
+                    imageUrl={getStrengthExerciseIllustrationUrl(
+                      entry.builtin?.id,
+                      "thumb",
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto min-h-8 max-w-full justify-start whitespace-normal p-0 text-start font-medium group-hover:underline"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEdit(entry.exercise, event.currentTarget);
+                    }}
+                  >
+                    {entry.label}
+                  </Button>
+                </div>
               </TableHead>
               <TableCell className="whitespace-normal text-muted-foreground">
-                {bodyPartLabel(entry.bodyPart)}
+                {entry.primaryMuscle
+                  ? muscleLabel(entry.primaryMuscle)
+                  : bodyPartLabel(entry.bodyPart)}
               </TableCell>
               <TableCell className="whitespace-normal text-muted-foreground">
                 {equipmentLabel(entry.equipment)}
@@ -122,12 +133,13 @@ export function StrengthLibraryTable({
                   size="icon-sm"
                   aria-label={t("deleteNamed", { name: entry.label })}
                   disabled={saving}
-                  onClick={(event) =>
+                  onClick={(event) => {
+                    event.stopPropagation();
                     onRemove(
                       { ...entry.exercise, name: entry.label },
                       event.currentTarget,
-                    )
-                  }
+                    );
+                  }}
                 >
                   <HugeIcon icon={Delete02Icon} aria-hidden="true" />
                 </Button>

@@ -70,6 +70,26 @@ export const fetchActivityStrength = async (
   );
 };
 
+export type UnmergeActivityStrengthFusionResponse = {
+  fusionId: string;
+  status: "UNMERGED";
+  survivorActivityId: number;
+  survivorActivityHashId: string;
+  restoredActivityId: number;
+  restoredActivityHashId: string;
+};
+
+export const unmergeActivityStrengthFusion = async (
+  hashId: string,
+): Promise<UnmergeActivityStrengthFusionResponse | undefined> => {
+  return await apiFetch<UnmergeActivityStrengthFusionResponse>(
+    `/activities/${encodeURIComponent(hashId)}/strength-fusion/unmerge`,
+    {
+      method: "POST",
+    },
+  );
+};
+
 export const replaceActivityStrength = async (
   hashId: string,
   exercises: ActivityStrengthExerciseV1[],

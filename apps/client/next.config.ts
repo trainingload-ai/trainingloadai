@@ -63,6 +63,12 @@ const deploymentRegistrationAttributionPath = isSelfHostBuild
 const deploymentMapEnginePath = isSelfHostBuild
   ? resolve(__dirname, "src/deployment/map-engine.ts")
   : resolve(workspaceRoot, "packages/managed-client/src/map-engine.ts");
+const deploymentExerciseIllustrationsPath = isSelfHostBuild
+  ? resolve(__dirname, "src/deployment/exercise-illustrations.ts")
+  : resolve(
+      workspaceRoot,
+      "packages/managed-client/src/exercise-illustrations.ts",
+    );
 
 function parseHostnameFromUrl(raw?: string): string | null {
   const value = String(raw ?? "").trim();
@@ -176,6 +182,7 @@ const nextConfig: NextConfig = {
       "@deployment/registration-attribution":
         deploymentRegistrationAttributionPath,
       "@deployment/map-engine": deploymentMapEnginePath,
+      "@deployment/exercise-illustrations": deploymentExerciseIllustrationsPath,
       "@managed-client": managedClientPath,
       "@managed-shared": managedSharedPath,
     };

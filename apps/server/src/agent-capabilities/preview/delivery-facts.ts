@@ -69,6 +69,12 @@ function defaultProviderContext(
   };
 }
 
+const FEATURE_GATED_OPTIONAL_PROVIDERS = new Set<PlanSyncProviderId>([
+  'hevy',
+  'lyfta',
+  'wger',
+]);
+
 // Only the owner can discover a connection. A provider name never resolves
 // to a default account. Even an expired lease cannot prove a request stopped.
 export async function deliveryFacts(
@@ -92,7 +98,7 @@ export async function deliveryFacts(
       (Object.values(ThirdPartyProvider) as string[]).includes(provider),
   );
 
-  const connections: DeliveryFactsConnectionRow[] =
+  const allConnections: DeliveryFactsConnectionRow[] =
     await externalProviderConnectionDelegate(tx).findMany({
       where: { userId, provider: { in: supportedDbProviders } },
       orderBy: { id: 'asc' },
@@ -114,7 +120,7 @@ export async function deliveryFacts(
         },
       },
     });
-  const [mappings, units, providerCtx] = await Promise.all([
+  const [allMappings, units, providerCtx] = await Promise.all([
     planWorkoutExternalMappingDelegate(tx).findMany({
       where: {
         userId,
@@ -142,6 +148,37 @@ export async function deliveryFacts(
       ? options.extraCompilers.loadDeliveryFactsContext(tx, userId, config)
       : Promise.resolve(defaultProviderContext(options?.killSwitch)),
   ]);
+
+  const disabledOptionalConnectionIds = new Set<string>();
+  const disabledOptionalProviders = new Set<PlanSyncProviderId>();
+  const connections: DeliveryFactsConnectionRow[] = [];
+  for (const row of allConnections) {
+    const provider = row.provider as PlanSyncProviderId;
+    if (FEATURE_GATED_OPTIONAL_PROVIDERS.has(provider)) {
+      const region = providerCtx.resolveRegion(provider, row);
+      const automatic = providerCtx.isAutomaticExportEnabled(provider, row);
+      const state =
+        row.planSyncState?.userId === userId ? row.planSyncState : null;
+      const unavailable = providerCtx.assessUnavailable({
+        provider,
+        region,
+        automatic,
+        connection: row,
+        blockedReason: state?.blockedReason,
+        config,
+        includeIntervalsWeekWarning: !options?.allowIntervalsSingleWorkout,
+      });
+      if (unavailable.includes('PROVIDER_DISABLED')) {
+        disabledOptionalConnectionIds.add(row.id);
+        disabledOptionalProviders.add(provider);
+        continue;
+      }
+    }
+    connections.push(row);
+  }
+  const mappings = allMappings.filter(
+    (m) => !disabledOptionalProviders.has(m.provider as PlanSyncProviderId),
+  );
   const unitSystem: 'IMPERIAL' | 'METRIC' =
     units?.value?.toUpperCase() === 'IMPERIAL' ? 'IMPERIAL' : 'METRIC';
   // Never expose account identifiers, captured provider text or lease keys.
@@ -219,7 +256,16 @@ export async function deliveryFacts(
           !m.remoteDeletedAt &&
           m.syncState !== 'REMOTE_DELETED',
       );
-      if (requested.some((id) => !targets.some((t) => t.connection.id === id))) {
+      if (requested.some((id) => disabledOptionalConnectionIds.has(id))) {
+        reasons.add('INTEGRATION_DISABLED');
+      }
+      if (
+        requested.some(
+          (id) =>
+            !disabledOptionalConnectionIds.has(id) &&
+            !targets.some((t) => t.connection.id === id),
+        )
+      ) {
         reasons.add('TARGET_NOT_FOUND');
       }
       if (new Set(requested).size !== requested.length) {

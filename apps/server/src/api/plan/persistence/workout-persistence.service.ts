@@ -35,6 +35,7 @@ type PersistedStrengthExercise = {
   exerciseCode?: string | null;
   name?: string | null;
   equipmentCode?: string | null;
+  supersetKey?: string | null;
   notes?: string | null;
   setGroups?: PersistedStrengthSetGroup[] | null;
 };
@@ -59,6 +60,7 @@ export class WorkoutPersistenceService {
             exerciseCode: exercise.exerciseCode ?? null,
             name: exercise.name,
             equipmentCode: exercise.equipmentCode ?? null,
+            supersetKey: exercise.supersetKey?.trim() || null,
             notes: exercise.notes ?? null,
           },
         },
@@ -124,6 +126,9 @@ export class WorkoutPersistenceService {
           name: String(exercise.name ?? ''),
           ...(exercise.equipmentCode
             ? { equipmentCode: String(exercise.equipmentCode) }
+            : {}),
+          ...(exercise.supersetKey
+            ? { supersetKey: String(exercise.supersetKey) }
             : {}),
           ...(exercise.notes ? { notes: String(exercise.notes) } : {}),
           setGroups: (Array.isArray(exercise.setGroups)

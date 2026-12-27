@@ -6,6 +6,9 @@ export const PLAN_SYNC_PROVIDERS = [
   'wahoo',
   'coros',
   'intervals_icu',
+  'hevy',
+  'lyfta',
+  'wger',
 ] as const;
 
 export type PlanSyncProviderId = (typeof PLAN_SYNC_PROVIDERS)[number];

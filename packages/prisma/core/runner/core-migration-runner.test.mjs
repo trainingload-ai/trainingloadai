@@ -234,6 +234,10 @@ test("PGlite applies the Core baseline exactly once and serializes concurrent st
         id: "0073_user_location_context",
         source: "baseline",
       },
+      {
+        id: "0074_strength_superset_and_dual_record_fusion",
+        source: "baseline",
+      },
     ]);
     const relation = await query(
       databaseUrl,

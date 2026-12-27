@@ -179,6 +179,9 @@ export function providerDisplayName(provider: PlanSyncProviderId) {
     wahoo: 'Wahoo',
     coros: 'COROS',
     intervals_icu: 'Intervals.icu',
+    hevy: 'Hevy',
+    lyfta: 'Lyfta',
+    wger: 'Wger',
   }[provider];
 }
 

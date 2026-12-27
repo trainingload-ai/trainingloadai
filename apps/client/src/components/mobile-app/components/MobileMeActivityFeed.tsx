@@ -2,12 +2,12 @@
 
 import {
   Bicycle01Icon,
-  Dumbbell01Icon,
   Route02Icon,
   RunningShoesIcon,
   SwimmingIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import { STRENGTH_SPORT_ICON } from "@/components/icons/sport-icon";
 import { useLocale, useTranslations } from "next-intl";
 import {
   useEffect,
@@ -67,9 +67,10 @@ function activityIcon(activity: V2ActivityListItem) {
       ? RunningShoesIcon
       : activity.sportType === "SWIM"
         ? SwimmingIcon
-        : activity.sportType === "FITNESS" ||
+        : activity.sportType === "STRENGTH" ||
+            activity.sportType === "FITNESS" ||
             MOBILE_ME_FITNESS_DEFINITIONS.has(definition)
-          ? Dumbbell01Icon
+          ? STRENGTH_SPORT_ICON
           : Route02Icon;
 }
 

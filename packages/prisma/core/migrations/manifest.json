@@ -365,7 +365,12 @@
       "id": "0073_user_location_context",
       "file": "0073_user_location_context/migration.sql",
       "sha256": "c0fff93372fba6554c512eb454c2a9cf948cf8f9b37609751a9835292c82e291"
+    },
+    {
+      "id": "0074_strength_superset_and_dual_record_fusion",
+      "file": "0074_strength_superset_and_dual_record_fusion/migration.sql",
+      "sha256": "0b93963f8b178996285af0de3a3510a599d65c02856f6870cc79ee1a83e2447f"
     }
   ],
-  "schemaChecksum": "eed0526c611c96f751a5ea9ab69254100cf10952aeaf31904542351d20420ad4"
+  "schemaChecksum": "b454d008ecbed025d462a3c93791e1166cff0ffe2f33ea5ba0d234b58c3cba8d"
 }

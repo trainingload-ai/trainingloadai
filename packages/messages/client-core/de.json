@@ -2266,6 +2266,7 @@
     "activityFeed": "Aktivitätsfeed",
     "source": "Quelle",
     "sourceUpload": "Manueller Upload",
+    "sourceManual": "Manuell",
     "coachReview": "Trainer-Rückblick",
     "bestIntervals": {
       "title": "Bestleistungen dieser Aktivität",
@@ -2331,19 +2332,19 @@
     "sportTypeRecalculateConfirmCancel": "Abbrechen",
     "sportTypeRecalculateConfirmContinue": "Weitermachen",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "Über Sitzungs-RPE",
-      "label": "Sitzungs-RPE",
+      "chipLabel": "Gefühl",
+      "helpAriaLabel": "Über Gefühl",
+      "label": "Gefühl",
       "notSet": "Nicht festgelegt",
       "notSetShort": "—",
-      "hint": "Subjektiver Aufwand (1–10). Wird verwendet, wenn Ihre Trainingsbelastungspriorität Sitzungs-RPE umfasst.",
+      "hint": "Subjektives Gefühl (1–10). Wird verwendet, wenn Ihre Trainingsbelastungspriorität Gefühl umfasst.",
       "placeholder": "z.B. 7",
       "save": "Speichern",
       "clear": "Klar",
-      "saved": "Sitzungs-RPE gespeichert",
-      "cleared": "Sitzungs-RPE gelöscht",
+      "saved": "Gefühl gespeichert",
+      "cleared": "Gefühl gelöscht",
       "invalid": "Geben Sie eine Zahl zwischen 1 und 10 ein",
-      "failed": "Sitzungs-RPE konnte nicht aktualisiert werden"
+      "failed": "Gefühl konnte nicht aktualisiert werden"
     },
     "strength": {
       "title": "Krafttrainingsprotokoll",
@@ -2360,8 +2361,8 @@
       "completed": "Abgeschlossen",
       "notCompleted": "Nicht abgeschlossen",
       "plan": "Plan: {count} Arbeitssätze",
-      "sessionRpe": "Session-RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Gefühl {value}",
+      "rpe": "Gefühl {value}",
       "emptyPlanned": "Ein Krafttrainingsplan ist verknüpft; es wurden keine ausgeführten Sätze erfasst.",
       "empty": "Kein verknüpfter Krafttrainingsplan und keine ausgeführten Sätze.",
       "unrecognizedExercise": "Übung nicht erkannt",
@@ -2370,6 +2371,23 @@
         "open": "Gewicht frei wählbar",
         "bodyweight": "Körpergewicht",
         "assisted": "Unterstützung {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Zusammengeführt",
+        "badgeAriaLabel": "Zusammengeführte Krafteinheit: {physiology} und {strength}. Quellen anzeigen",
+        "popoverTitle": "Datenquellen im Überblick",
+        "popoverDescription": "Herzfrequenz und Trainingsbelastung stammen von deiner Uhr, während Übungen und Sätze aus deiner Kraft-App kommen.",
+        "physiologySourceLabel": "Herzfrequenz & Belastung",
+        "strengthSourceLabel": "Übungen & Sätze",
+        "exerciseSetSummary": "{exercises} Übungen · {sets} Sätze",
+        "unmergeAction": "In zwei Aktivitäten trennen",
+        "confirmTitle": "In zwei unabhängige Aktivitäten trennen?",
+        "confirmDescription": "{physiology} und {strength} werden wieder als zwei separate Aktivitäten geführt. Die Trainingsbelastung wird neu berechnet und beide Einträge werden nicht erneut automatisch zusammengeführt.",
+        "confirmCancel": "Abbrechen",
+        "confirmProceed": "Aktivitäten trennen",
+        "confirmPending": "Wird getrennt…",
+        "unmergeSuccess": "In zwei unabhängige Aktivitäten getrennt",
+        "unmergeFailed": "Aktivitäten konnten nicht getrennt werden"
       }
     }
   },
@@ -4574,7 +4592,7 @@
       "restDay": "Ruhetag",
       "chooseWorkoutType": "Trainingsart auswählen",
       "enduranceTypeHint": "Laufen, Radfahren, Schwimmen oder Stretching.",
-      "strengthTypeHint": "Organisieren Sie Ihr Krafttraining nach Bewegung, Sätzen, Gewicht und RPE.",
+      "strengthTypeHint": "Organisieren Sie Ihr Krafttraining nach Übungen, Sätzen, Gewicht und Gefühl.",
       "emptyDayHint": "Für diesen Tag ist kein Training geplant.",
       "sessionLabel": "Abschnitt {index}",
       "trainingDays": "Trainingstag",
@@ -4745,7 +4763,7 @@
       "session": {
         "title": "Trainingseinstellungen",
         "durationMinutes": "Dauer (Min.)",
-        "plannedSessionRpe": "Geplante Trainings-RPE"
+        "plannedSessionRpe": "Geplantes Gefühl"
       },
       "exercise": {
         "title": "Übung {number}",
@@ -4789,7 +4807,7 @@
         },
         "efforts": {
           "none": "Kein Ziel",
-          "rpe": "RPE",
+          "rpe": "Gefühl",
           "rir": "RIR"
         }
       },
@@ -4802,7 +4820,8 @@
         "openLoad": "frei",
         "bodyweight": "KG",
         "unnamedExercise": "Unbenannte Übung",
-        "moreExercises": "+{count} weitere Übungen"
+        "moreExercises": "+{count} weitere Übungen",
+        "rpe": "Gefühl {value}"
       },
       "buttons": {
         "addSetGroup": "Satzgruppe hinzufügen",
@@ -5761,7 +5780,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Handbuch"
+      "manual": "Manuell",
+      "upload": "Manueller Upload"
     },
     "common": {
       "unknownTime": "Unbekannte Zeit",
@@ -5839,7 +5859,7 @@
     },
     "logStrength": {
       "cardTitle": "Krafttraining erfassen",
-      "description": "Abgeschlossenes Krafttraining manuell mit Sätzen, Gewicht und RPE eintragen.",
+      "description": "Abgeschlossenes Krafttraining manuell mit Sätzen, Gewicht und Gefühl eintragen.",
       "action": "Krafttraining eintragen"
     }
   },
@@ -6121,7 +6141,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Handbuch"
+      "manual": "Manuell",
+      "upload": "Manueller Upload"
     },
     "common": {
       "unknownTime": "Unbekannte Zeit",
@@ -6542,15 +6563,48 @@
         "back": "Rücken",
         "shoulders": "Schultern",
         "arms": "Arme",
-        "legs": "Beine & Gesäß",
+        "legs": "Beine",
         "core": "Rumpf",
-        "unclassified": "Nicht zugeordnet"
+        "unclassified": "Nicht zugeordnet",
+        "other": "Ganzkörper & Sonstiges",
+        "glutes": "Gesäß",
+        "full_body_cardio": "Ganzkörper & Cardio"
       },
       "equipment": {
         "cable": "Kabelzug",
         "suspension_trainer": "Schlingentrainer",
         "medicine_ball": "Medizinball",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Multipresse",
+        "plate": "Hantelscheibe",
+        "suspension": "Schlingentrainer",
+        "other": "Sonstiges",
+        "bodyweight_filter": "Körpergewicht",
+        "cable_filter": "Kabelzug",
+        "bands_and_other": "Bänder & Sonstiges"
+      },
+      "allInSection": "Alle ({section})",
+      "muscles": {
+        "chest": "Brust",
+        "lats": "Latissimus",
+        "upper_back": "Oberer Rücken",
+        "traps": "Trapezmuskel",
+        "lower_back": "Unterer Rücken",
+        "shoulders": "Schultern",
+        "biceps": "Bizeps",
+        "triceps": "Trizeps",
+        "forearms": "Unterarme",
+        "quadriceps": "Quadrizeps",
+        "hamstrings": "Beinbeuger",
+        "glutes": "Gesäß",
+        "abductors": "Abduktoren",
+        "adductors": "Adduktoren",
+        "calves": "Waden",
+        "abdominals": "Bauch & Rumpf",
+        "full_body": "Ganzkörper",
+        "cardio": "Ausdauer",
+        "neck": "Nacken",
+        "other": "Sonstiges / Mobilität"
       }
     },
     "table": {
@@ -6559,7 +6613,17 @@
       "actions": "Aktionen",
       "reps": "{value} Wdh.",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Beliebte Übungen",
+    "allExercisesSection": "Alle Übungen",
+    "personalSection": "Eigene Vorlagen",
+    "anatomyFront": "Vorne",
+    "anatomyBack": "Hinten",
+    "viewIllustration": "Übung",
+    "viewMuscles": "Muskeln",
+    "emptyGuide": "Wähle rechts eine Übung aus, konfiguriere die Sätze und speichere sie hier.",
+    "emptyGuideMobile": "Wechsle zu Alle Übungen und wähle eine Übung aus, um Sätze festzulegen und sie hier zu speichern.",
+    "presetSavedBadge": "Gespeichert"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -7852,8 +7916,8 @@
       "date": "Date",
       "startTime": "Zeit",
       "durationMinutes": "Dauer",
-      "sessionRpe": "Session-RPE (optional)",
-      "sessionRpeShort": "Einheits-RPE"
+      "sessionRpe": "Gefühl (optional)",
+      "sessionRpeShort": "Gefühl"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7903,7 +7967,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "Das Gefühl muss zwischen 1 und 10 liegen.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

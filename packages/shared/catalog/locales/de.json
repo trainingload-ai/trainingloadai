@@ -1,0 +1,1118 @@
+{
+  "barbell-back-squat": {
+    "name": "Langhantel-Kniebeuge"
+  },
+  "barbell-front-squat": {
+    "name": "Frontkniebeuge mit Langhantel"
+  },
+  "goblet-squat": {
+    "name": "Goblet-Kniebeuge"
+  },
+  "bodyweight-squat": {
+    "name": "Kniebeuge mit Eigengewicht"
+  },
+  "hack-squat": {
+    "name": "Hackenschmidt-Kniebeuge"
+  },
+  "leg-press": {
+    "name": "Beinpresse"
+  },
+  "leg-extension": {
+    "name": "Beinstrecker an der Maschine"
+  },
+  "dumbbell-sumo-squat": {
+    "name": "Kurzhantel Sumo-Kniebeuge"
+  },
+  "box-squat": {
+    "name": "Box-Kniebeuge"
+  },
+  "smith-machine-squat": {
+    "name": "Multipresse Kniebeuge"
+  },
+  "sissy-squat": {
+    "name": "Sissy-Kniebeuge"
+  },
+  "wall-sit": {
+    "name": "Wandsitzen"
+  },
+  "spanish-squat": {
+    "name": "Spanische Kniebeuge"
+  },
+  "pendulum-squat": {
+    "name": "Pendel-Kniebeuge"
+  },
+  "belt-squat": {
+    "name": "Gürtel-Kniebeuge"
+  },
+  "kettlebell-front-rack-squat": {
+    "name": "Doppel-Kettlebell Frontkniebeuge"
+  },
+  "heel-elevated-goblet-squat": {
+    "name": "Mit erhöhter Ferse Goblet-Kniebeuge"
+  },
+  "barbell-pause-squat": {
+    "name": "Langhantel Pause-Kniebeuge"
+  },
+  "conventional-deadlift": {
+    "name": "Klassisches Kreuzheben"
+  },
+  "romanian-deadlift": {
+    "name": "Rumänisches Kreuzheben (Langhantel)"
+  },
+  "dumbbell-romanian-deadlift": {
+    "name": "Rumänisches Kreuzheben (Kurzhantel)"
+  },
+  "sumo-deadlift": {
+    "name": "Sumo-Kreuzheben"
+  },
+  "trap-bar-deadlift": {
+    "name": "Trap-Bar-Kreuzheben"
+  },
+  "barbell-hip-thrust": {
+    "name": "Langhantel-Hip-Thrust"
+  },
+  "glute-bridge": {
+    "name": "Beckenheben (Glute Bridge)"
+  },
+  "single-leg-glute-bridge": {
+    "name": "Einbeinig Beckenheben"
+  },
+  "nordic-hamstring-curl": {
+    "name": "Nordic Hamstring Curl"
+  },
+  "lying-leg-curl": {
+    "name": "Beinbeuger liegend"
+  },
+  "seated-leg-curl": {
+    "name": "Beinbeuger sitzend"
+  },
+  "kettlebell-swing": {
+    "name": "Kettlebell-Swing"
+  },
+  "back-extension": {
+    "name": "45°-Rückenstrecker"
+  },
+  "good-morning": {
+    "name": "Langhantel-Good-Mornings"
+  },
+  "cable-pull-through": {
+    "name": "Kabelzug Kabel-Durchzug"
+  },
+  "swiss-ball-hamstring-curl": {
+    "name": "Gymnastikball Beinbeuger"
+  },
+  "cable-glute-kickback": {
+    "name": "Kabelzug Gesäß-Kickback"
+  },
+  "hip-abduction-machine": {
+    "name": "Sitzend Hüftabduktion Maschine"
+  },
+  "bulgarian-split-squat": {
+    "name": "Bulgarische Kniebeuge"
+  },
+  "dumbbell-walking-lunge": {
+    "name": "Kurzhantel Gehender Ausfallschritt"
+  },
+  "reverse-lunge": {
+    "name": "Kurzhantel Ausfallschritt rückwärts"
+  },
+  "forward-lunge": {
+    "name": "Eigengewicht Ausfallschritt vorwärts"
+  },
+  "dumbbell-step-up": {
+    "name": "Kurzhantel Aufsteiger"
+  },
+  "single-leg-romanian-deadlift": {
+    "name": "Einbeinig Rumänisches Kreuzheben"
+  },
+  "cossack-squat": {
+    "name": "Kosaken-Kniebeuge"
+  },
+  "lateral-lunge": {
+    "name": "Kurzhantel Seitlicher Ausfallschritt"
+  },
+  "split-squat": {
+    "name": "Kurzhantel Ausfallschritt-Kniebeuge"
+  },
+  "pistol-squat": {
+    "name": "Einbeinige Kniebeuge (Pistol)"
+  },
+  "curtsy-lunge": {
+    "name": "Kurzhantel Gekreuzter Ausfallschritt"
+  },
+  "single-leg-box-squat": {
+    "name": "Einbeinig Box-Kniebeuge"
+  },
+  "single-leg-leg-press": {
+    "name": "Einbeinig Drücken"
+  },
+  "poliquin-step-up": {
+    "name": "Poliquin-Step-Up"
+  },
+  "standing-calf-raise": {
+    "name": "Stehend Wadenheben"
+  },
+  "seated-calf-raise": {
+    "name": "Sitzend Wadenheben"
+  },
+  "single-leg-calf-raise": {
+    "name": "Einbeinig Stehend Wadenheben"
+  },
+  "bent-knee-single-leg-calf-raise": {
+    "name": "Mit gebeugtem Knie Einbeinig Wadenheben"
+  },
+  "tibialis-raise": {
+    "name": "Wand Schienbeinheben"
+  },
+  "eccentric-heel-drop": {
+    "name": "Exzentrisch Fersenabsenken"
+  },
+  "leg-press-calf-raise": {
+    "name": "Wadenheben an der Beinpresse"
+  },
+  "banded-ankle-dorsiflexion": {
+    "name": "Mit Band Sprunggelenk-Mobilisation"
+  },
+  "banded-ankle-eversion": {
+    "name": "Mit Band Sprunggelenk-Eversion"
+  },
+  "short-foot-exercise": {
+    "name": "Kurzer Fuß (Fußgewölbe-Übung)"
+  },
+  "barbell-bench-press": {
+    "name": "Langhantel-Bankdrücken"
+  },
+  "dumbbell-bench-press": {
+    "name": "Kurzhantel-Bankdrücken"
+  },
+  "incline-dumbbell-press": {
+    "name": "Schrägbankdrücken mit Kurzhanteln"
+  },
+  "incline-barbell-bench-press": {
+    "name": "Schräg Langhantel Bank Drücken"
+  },
+  "push-up": {
+    "name": "Liegestütz"
+  },
+  "incline-push-up": {
+    "name": "Schräg Liegestütz"
+  },
+  "diamond-push-up": {
+    "name": "Diamant Liegestütz"
+  },
+  "chest-dip": {
+    "name": "Dips am Holm (Brustfokus)"
+  },
+  "cable-chest-fly": {
+    "name": "Kabelzug-Fly (Crossover)"
+  },
+  "pec-deck-fly": {
+    "name": "Butterfly an der Maschine"
+  },
+  "dumbbell-chest-fly": {
+    "name": "Flach Kurzhantel Fliegende"
+  },
+  "machine-chest-press": {
+    "name": "Sitzend Maschine Brustpresse"
+  },
+  "dumbbell-floor-press": {
+    "name": "Kurzhantel Boden Drücken"
+  },
+  "low-to-high-cable-fly": {
+    "name": "Von unten nach oben Kabelzug Fliegende"
+  },
+  "barbell-overhead-press": {
+    "name": "Langhantel-Schulterdrücken stehend"
+  },
+  "seated-dumbbell-shoulder-press": {
+    "name": "Sitzendes Kurzhantel-Schulterdrücken"
+  },
+  "arnold-press": {
+    "name": "Arnold-Press"
+  },
+  "dumbbell-lateral-raise": {
+    "name": "Kurzhantel-Seitheben"
+  },
+  "cable-lateral-raise": {
+    "name": "Einarmig Kabelzug Seitheben"
+  },
+  "face-pull": {
+    "name": "Face Pull am Kabelzug"
+  },
+  "rear-delt-dumbbell-fly": {
+    "name": "Vorgebeugt Kurzhantel Reverse Flys"
+  },
+  "reverse-pec-deck": {
+    "name": "Reverse Butterfly Maschine"
+  },
+  "landmine-press": {
+    "name": "Einarmiges Landmine-Press"
+  },
+  "dumbbell-front-raise": {
+    "name": "Kurzhantel Frontheben"
+  },
+  "upright-row": {
+    "name": "Kabel oder Kurzhantel Aufrechtes Rudern"
+  },
+  "dumbbell-shrug": {
+    "name": "Kurzhantel Schulterheben"
+  },
+  "band-pull-apart": {
+    "name": "Widerstandsband Band-Auseinanderziehen"
+  },
+  "cable-external-rotation": {
+    "name": "Kabelzug Schulter-Außenrotation"
+  },
+  "barbell-bent-over-row": {
+    "name": "Langhantelrudern vorgebeugt"
+  },
+  "single-arm-dumbbell-row": {
+    "name": "Einarmig Kurzhantel Rudern"
+  },
+  "seated-cable-row": {
+    "name": "Sitzendes Kabelrudern (V-Griff)"
+  },
+  "chest-supported-dumbbell-row": {
+    "name": "Brustgestützt Kurzhantel Rudern"
+  },
+  "t-bar-row": {
+    "name": "T-Bar-Rudern mit Brustauflage"
+  },
+  "pendlay-row": {
+    "name": "Pendlay-Rudern"
+  },
+  "inverted-row": {
+    "name": "Körpergewichtsrudern (Inverted Row)"
+  },
+  "meadows-row": {
+    "name": "Einarmiges Meadows-Rudern"
+  },
+  "machine-seated-row": {
+    "name": "Maschine Sitzend Rudern"
+  },
+  "seal-row": {
+    "name": "Bankziehen (Seal Row)"
+  },
+  "wide-grip-seated-cable-row": {
+    "name": "Weiter Griff Sitzend Kabelzug Rudern"
+  },
+  "renegade-row": {
+    "name": "Kurzhantel-Renegade-Row"
+  },
+  "trx-face-pull": {
+    "name": "Schlingentrainer-Hochzug"
+  },
+  "prone-y-t-w-raise": {
+    "name": "Y-T-W-Heben in Bauchlage"
+  },
+  "pull-up": {
+    "name": "Klimmzug (Obergriff)"
+  },
+  "chin-up": {
+    "name": "Klimmzug (Untergriff)"
+  },
+  "neutral-grip-pull-up": {
+    "name": "Neutralgriff Klimmzug"
+  },
+  "assisted-pull-up": {
+    "name": "Unterstützt Klimmzug"
+  },
+  "lat-pulldown": {
+    "name": "Breiter Latzug am Kabelzug"
+  },
+  "close-grip-lat-pulldown": {
+    "name": "Enger Neutralgriff Latzug"
+  },
+  "single-arm-lat-pulldown": {
+    "name": "Einarmig Kabelzug Latzug"
+  },
+  "straight-arm-pulldown": {
+    "name": "Gestreckte Arme Kabelzug Zug von oben"
+  },
+  "dumbbell-pullover": {
+    "name": "Kurzhantel Überzüge"
+  },
+  "scapular-pull-up": {
+    "name": "Schulterblatt Klimmzug"
+  },
+  "barbell-bicep-curl": {
+    "name": "Langhantel Bizepscurl"
+  },
+  "dumbbell-bicep-curl": {
+    "name": "Kurzhantel-Bizepscurl"
+  },
+  "hammer-curl": {
+    "name": "Kurzhantel-Hammercurl"
+  },
+  "incline-dumbbell-curl": {
+    "name": "Schräg Kurzhantel Curl"
+  },
+  "preacher-curl": {
+    "name": "SZ-Scottcurl"
+  },
+  "cable-bicep-curl": {
+    "name": "Kabelzug Gerade Stange Curl"
+  },
+  "triceps-rope-pushdown": {
+    "name": "Trizepsdrücken am Seil"
+  },
+  "overhead-cable-triceps-extension": {
+    "name": "Überkopf Kabelzug Trizepsstrecken"
+  },
+  "skull-crusher": {
+    "name": "SZ-Stangen-Stirndrücken"
+  },
+  "close-grip-bench-press": {
+    "name": "Enger Griff Bank Drücken"
+  },
+  "bench-dip": {
+    "name": "Bank Trizeps-Dips"
+  },
+  "wrist-curl": {
+    "name": "Kurzhantel Handgelenkcurl"
+  },
+  "front-plank": {
+    "name": "Unterarmstütz (Plank)"
+  },
+  "side-plank": {
+    "name": "Seitstütz (Side Plank)"
+  },
+  "copenhagen-plank": {
+    "name": "Kopenhagen-Plank"
+  },
+  "dead-bug": {
+    "name": "Dead Bug (Käferübung)"
+  },
+  "bird-dog": {
+    "name": "Bird Dog (Vierfüßler-Streckung)"
+  },
+  "pallof-press": {
+    "name": "Pallof-Press"
+  },
+  "hanging-leg-raise": {
+    "name": "Hängendes Beinheben"
+  },
+  "ab-wheel-rollout": {
+    "name": "Bauchroller (Ab Wheel)"
+  },
+  "cable-woodchopper": {
+    "name": "Kabelzug Holzhacker"
+  },
+  "cable-crunch": {
+    "name": "Kniend Kabelzug Crunch"
+  },
+  "bicycle-crunch": {
+    "name": "Fahrrad-Crunch"
+  },
+  "russian-twist": {
+    "name": "Russische Drehung mit Gewicht"
+  },
+  "hollow-body-hold": {
+    "name": "Hollow-Body-Hold (Schiffchen)"
+  },
+  "mountain-climber": {
+    "name": "Bergsteiger (Mountain Climber)"
+  },
+  "farmers-walk": {
+    "name": "Farmer's Walk (Koffertragen)"
+  },
+  "suitcase-carry": {
+    "name": "Einarmiges Koffertragen"
+  },
+  "box-jump": {
+    "name": "Kastensprung (Box Jump)"
+  },
+  "pogo-hop": {
+    "name": "Beidbeinige Pogo-Sprünge"
+  },
+  "single-leg-hop": {
+    "name": "Einbeiniger Sprung mit stabiler Landung"
+  },
+  "jump-squat": {
+    "name": "Eigengewicht Sprung-Kniebeuge"
+  },
+  "medicine-ball-slam": {
+    "name": "Überkopf Medizinball Slam"
+  },
+  "sled-push": {
+    "name": "Schlittenschieben"
+  },
+  "banded-monster-walk": {
+    "name": "Mini-Band-Monster-Walk"
+  },
+  "clamshell": {
+    "name": "Muschel-Übung mit Band"
+  },
+  "worlds-greatest-stretch": {
+    "name": "World's Greatest Stretch"
+  },
+  "hip-90-90-switch": {
+    "name": "90/90-Hüftmobilisation"
+  },
+  "decline-barbell-bench-press": {
+    "name": "Negativ Langhantel Bank Drücken"
+  },
+  "decline-dumbbell-bench-press": {
+    "name": "Negativ Kurzhantel Bank Drücken"
+  },
+  "smith-machine-bench-press": {
+    "name": "Multipresse Bank Drücken"
+  },
+  "smith-machine-incline-bench-press": {
+    "name": "Multipresse Schrägbank Drücken"
+  },
+  "high-to-low-cable-fly": {
+    "name": "Von oben nach unten Kabelzug Crossover"
+  },
+  "seated-cable-chest-fly": {
+    "name": "Sitzend Kabelzug Fliegende"
+  },
+  "incline-dumbbell-fly": {
+    "name": "Schräg Kurzhantel Fliegende"
+  },
+  "plate-loaded-chest-press": {
+    "name": "Scheibengeladen Schräg Brustpresse"
+  },
+  "decline-push-up": {
+    "name": "Negativ Liegestütz"
+  },
+  "wide-grip-push-up": {
+    "name": "Weiter Griff Liegestütz"
+  },
+  "dumbbell-squeeze-press": {
+    "name": "Kurzhantel-Squeeze-Press"
+  },
+  "plate-svend-press": {
+    "name": "Stehendes Scheibendrücken (Svend)"
+  },
+  "standing-cable-chest-press": {
+    "name": "Stehend Kabelzug Brustpresse"
+  },
+  "trx-chest-press": {
+    "name": "Schlingentrainer Brustpresse"
+  },
+  "weighted-chest-dip": {
+    "name": "Zusatzgewicht Brust-Dips"
+  },
+  "weighted-pull-up": {
+    "name": "Zusatzgewicht Klimmzug"
+  },
+  "weighted-chin-up": {
+    "name": "Zusatzgewicht Klimmzug Untergriff"
+  },
+  "underhand-lat-pulldown": {
+    "name": "Untergriff Latzug"
+  },
+  "v-bar-lat-pulldown": {
+    "name": "V-Griff Latzug"
+  },
+  "plate-loaded-lat-pulldown": {
+    "name": "Scheibengeladen Hoher Zug / Latzug"
+  },
+  "single-arm-cable-row-kneeling": {
+    "name": "Kniend Einarmig Kabelzug Rudern"
+  },
+  "rope-straight-arm-pulldown": {
+    "name": "Seil Gestreckte Arme Zug von oben"
+  },
+  "machine-pullover": {
+    "name": "Maschine Überzüge"
+  },
+  "band-assisted-pull-up": {
+    "name": "Bandunterstützt Klimmzug"
+  },
+  "behind-the-neck-lat-pulldown": {
+    "name": "Mittlerer Griff Latzug"
+  },
+  "barbell-pullover": {
+    "name": "Langhantel Überzüge"
+  },
+  "seated-cable-row-straight-bar": {
+    "name": "Sitzend Kabelzug Rudern (Gerade Stange)"
+  },
+  "smith-machine-bent-over-row": {
+    "name": "Multipresse Vorgebeugt Rudern"
+  },
+  "landmine-t-bar-row": {
+    "name": "Landmine-T-Bar-Rudern"
+  },
+  "bent-over-dumbbell-row": {
+    "name": "Vorgebeugt Beidarmig Kurzhantel Rudern"
+  },
+  "single-arm-machine-row": {
+    "name": "Einarmig Maschine Rudern"
+  },
+  "reverse-grip-barbell-row": {
+    "name": "Untergriff Langhantel Rudern"
+  },
+  "high-cable-row": {
+    "name": "Sitzend High Kabelzug Rudern"
+  },
+  "plate-loaded-low-row": {
+    "name": "Scheibengeladen Tiefes Rudern"
+  },
+  "banded-seated-row": {
+    "name": "Widerstandsband Sitzend Rudern"
+  },
+  "trx-low-row": {
+    "name": "Schlingentrainer Tiefes Rudern"
+  },
+  "kettlebell-gorilla-row": {
+    "name": "Kettlebell Gorilla Rudern"
+  },
+  "chest-supported-barbell-row": {
+    "name": "Schrägbank Langhantel Rudern"
+  },
+  "barbell-shrug": {
+    "name": "Langhantel Schulterheben"
+  },
+  "smith-machine-shrug": {
+    "name": "Multipresse Schulterheben"
+  },
+  "trap-bar-shrug": {
+    "name": "Trap-Bar Schulterheben"
+  },
+  "cable-shrug": {
+    "name": "Kabelzug Schulterheben"
+  },
+  "machine-shrug": {
+    "name": "Maschine Schulterheben"
+  },
+  "incline-dumbbell-shrug": {
+    "name": "Brustgestützt Schräg Kurzhantel Schulterheben"
+  },
+  "kelso-shrug": {
+    "name": "Kelso-Shrug (Schulterblattzug)"
+  },
+  "superman-hold": {
+    "name": "Superman-Rückenstrecker"
+  },
+  "weighted-back-extension": {
+    "name": "Zusatzgewicht 45° Rückenstrecker"
+  },
+  "reverse-hyperextension": {
+    "name": "Umgekehrter Rückenstrecker"
+  },
+  "machine-back-extension": {
+    "name": "Sitzend Maschine Rückenstrecker"
+  },
+  "stability-ball-back-extension": {
+    "name": "Gymnastikball Rückenstrecker"
+  },
+  "seated-good-morning": {
+    "name": "Sitzend Langhantel Good Morning"
+  },
+  "smith-machine-good-morning": {
+    "name": "Multipresse Good Morning"
+  },
+  "rack-pull": {
+    "name": "Langhantel Rack Pull"
+  },
+  "prone-back-extension-hold": {
+    "name": "Isometrisch Rückenstrecker Halten"
+  },
+  "dumbbell-shoulder-press": {
+    "name": "Kurzhantel-Schulterdrücken"
+  },
+  "smith-machine-shoulder-press": {
+    "name": "Multipresse Sitzend Schulterdrücken"
+  },
+  "seated-barbell-overhead-press": {
+    "name": "Sitzend Langhantel Überkopf Drücken"
+  },
+  "machine-shoulder-press": {
+    "name": "Sitzend Maschine Schulterdrücken"
+  },
+  "barbell-push-press": {
+    "name": "Langhantel Schwungdrücken"
+  },
+  "cable-rear-delt-fly": {
+    "name": "Kabelzug Reverse Flys"
+  },
+  "seated-dumbbell-lateral-raise": {
+    "name": "Sitzend Kurzhantel Seitheben"
+  },
+  "machine-lateral-raise": {
+    "name": "Maschine Seitheben"
+  },
+  "plate-front-raise": {
+    "name": "Hantelscheibe Frontheben"
+  },
+  "cable-front-raise": {
+    "name": "Kabelzug Frontheben"
+  },
+  "single-arm-kettlebell-press": {
+    "name": "Einarmig Kettlebell Überkopf Drücken"
+  },
+  "band-shoulder-external-rotation": {
+    "name": "Band Schulter-Außenrotation"
+  },
+  "cable-internal-rotation": {
+    "name": "Kabelzug Schulter-Innenrotation"
+  },
+  "wall-angel": {
+    "name": "Wandengel (Wall Angel)"
+  },
+  "pike-push-up": {
+    "name": "Klappmesser-Stütz Liegestütz"
+  },
+  "barbell-upright-row": {
+    "name": "Langhantel Aufrechtes Rudern"
+  },
+  "incline-y-raise": {
+    "name": "Schräg Kurzhantel Y-Heben"
+  },
+  "ez-bar-bicep-curl": {
+    "name": "SZ-Stange Bizepscurl"
+  },
+  "dumbbell-preacher-curl": {
+    "name": "Kurzhantel Scottcurl"
+  },
+  "machine-preacher-curl": {
+    "name": "Maschine Scottcurl"
+  },
+  "cable-rope-hammer-curl": {
+    "name": "Kabelzug Seil Hammercurl"
+  },
+  "concentration-curl": {
+    "name": "Kurzhantel Konzentrationscurl"
+  },
+  "spider-curl": {
+    "name": "Kurzhantel Spider-Curl"
+  },
+  "bayesian-cable-curl": {
+    "name": "Bayesian Einarmig Kabelzug Curl"
+  },
+  "seated-dumbbell-curl": {
+    "name": "Sitzend Kurzhantel Bizepscurl"
+  },
+  "reverse-barbell-curl": {
+    "name": "Untergriff Langhantel Curl"
+  },
+  "reverse-cable-curl": {
+    "name": "Untergriff Kabelzug Curl"
+  },
+  "high-cable-bicep-curl": {
+    "name": "Überkopf High Kabelzug Curl"
+  },
+  "plate-bicep-curl": {
+    "name": "Hantelscheibe Bizepscurl"
+  },
+  "cross-body-hammer-curl": {
+    "name": "Diagonal Hammercurl"
+  },
+  "barbell-drag-curl": {
+    "name": "Langhantel Drag-Curl"
+  },
+  "band-bicep-curl": {
+    "name": "Widerstandsband Bizepscurl"
+  },
+  "trx-bicep-curl": {
+    "name": "Schlingentrainer Bizepscurl"
+  },
+  "triceps-pushdown": {
+    "name": "Trizepsdrücken am Kabelzug"
+  },
+  "single-arm-cable-triceps-pushdown": {
+    "name": "Einarmig Kabelzug Trizepsdrücken"
+  },
+  "reverse-grip-triceps-pushdown": {
+    "name": "Untergriff Kabelzug Trizepsdrücken"
+  },
+  "triceps-dip": {
+    "name": "Barren Trizeps-Dips"
+  },
+  "weighted-triceps-dip": {
+    "name": "Zusatzgewicht Trizeps-Dips"
+  },
+  "assisted-dip-machine": {
+    "name": "Maschinenunterstützt Dips"
+  },
+  "machine-seated-dip": {
+    "name": "Sitzend Dips Maschine"
+  },
+  "dumbbell-overhead-triceps-extension": {
+    "name": "Beidarmig Kurzhantel Überkopf Trizepsstrecken"
+  },
+  "single-arm-dumbbell-overhead-extension": {
+    "name": "Einarmig Kurzhantel Überkopf Trizepsstrecken"
+  },
+  "dumbbell-skull-crusher": {
+    "name": "Kurzhantel Liegend Trizepsstrecken"
+  },
+  "dumbbell-triceps-kickback": {
+    "name": "Kurzhantel Trizeps-Kickback"
+  },
+  "cable-triceps-kickback": {
+    "name": "Einarmig Kabelzug Trizeps-Kickback"
+  },
+  "machine-triceps-extension": {
+    "name": "Maschine Trizepsstrecken"
+  },
+  "jm-press": {
+    "name": "Langhantel-JM-Press"
+  },
+  "band-triceps-pushdown": {
+    "name": "Widerstandsband Trizepsdrücken"
+  },
+  "trx-triceps-extension": {
+    "name": "Schlingentrainer Trizepsstrecken"
+  },
+  "barbell-wrist-curl": {
+    "name": "Langhantel Handgelenkcurl"
+  },
+  "reverse-wrist-curl": {
+    "name": "Reverse Kurzhantel Handgelenkcurl"
+  },
+  "behind-the-back-barbell-wrist-curl": {
+    "name": "Hinter dem Rücken Langhantel Handgelenkcurl"
+  },
+  "wrist-roller": {
+    "name": "Handgelenkroller"
+  },
+  "dead-hang": {
+    "name": "Aushängen an der Stange"
+  },
+  "plate-pinch-hold": {
+    "name": "Hantelscheibe Scheiben-Klemmen"
+  },
+  "towel-dead-hang": {
+    "name": "Handtuch-Hängen"
+  },
+  "zottman-curl": {
+    "name": "Kurzhantel-Zottman-Curl"
+  },
+  "zercher-squat": {
+    "name": "Zercher-Kniebeuge"
+  },
+  "kettlebell-goblet-squat": {
+    "name": "Kettlebell Goblet-Kniebeuge"
+  },
+  "smith-machine-bulgarian-split-squat": {
+    "name": "Multipresse Bulgarische Kniebeuge"
+  },
+  "smith-machine-lunge": {
+    "name": "Multipresse Ausfallschritt"
+  },
+  "barbell-walking-lunge": {
+    "name": "Langhantel Gehender Ausfallschritt"
+  },
+  "barbell-reverse-lunge": {
+    "name": "Langhantel Ausfallschritt rückwärts"
+  },
+  "single-leg-extension": {
+    "name": "Einbeinig Strecken"
+  },
+  "v-squat-machine": {
+    "name": "V-Kniebeuge Maschine"
+  },
+  "backward-sled-drag": {
+    "name": "Rückwärts-Schlittenziehen"
+  },
+  "petersen-step-up": {
+    "name": "Petersen-Step-Up (Schrägbrett)"
+  },
+  "barbell-stiff-leg-deadlift": {
+    "name": "Langhantel Gestrecktes Kreuzheben"
+  },
+  "dumbbell-stiff-leg-deadlift": {
+    "name": "Kurzhantel Gestrecktes Kreuzheben"
+  },
+  "smith-machine-romanian-deadlift": {
+    "name": "Multipresse Rumänisches Kreuzheben"
+  },
+  "single-leg-lying-leg-curl": {
+    "name": "Einbeinig Liegend Beinbeuger"
+  },
+  "standing-leg-curl-machine": {
+    "name": "Stehend Einbeinig Curl Maschine"
+  },
+  "slider-hamstring-curl": {
+    "name": "Gleitpad Beinbeuger"
+  },
+  "trx-hamstring-curl": {
+    "name": "Schlingentrainer Beinbeuger"
+  },
+  "kettlebell-romanian-deadlift": {
+    "name": "Kettlebell Rumänisches Kreuzheben"
+  },
+  "single-leg-kettlebell-deadlift": {
+    "name": "Einarmig einbeinig Kettlebell Kreuzheben"
+  },
+  "smith-machine-hip-thrust": {
+    "name": "Multipresse Hip Thrust"
+  },
+  "machine-hip-thrust": {
+    "name": "Hip Thrust Maschine"
+  },
+  "single-leg-hip-thrust": {
+    "name": "Einbeinig Kurzhantel Hip Thrust"
+  },
+  "frog-pump": {
+    "name": "Frosch-Beckenheben (Frog Pump)"
+  },
+  "glute-focused-back-extension": {
+    "name": "Gesäßbetont 45° Rückenstrecker"
+  },
+  "smith-machine-reverse-lunge": {
+    "name": "Multipresse Ausfallschritt rückwärts"
+  },
+  "barbell-step-up": {
+    "name": "Langhantel Aufsteiger"
+  },
+  "dumbbell-sumo-deadlift": {
+    "name": "Kurzhantel Sumo-Kreuzheben"
+  },
+  "banded-hip-thrust": {
+    "name": "Widerstandsband Hip Thrust"
+  },
+  "glute-kickback-machine": {
+    "name": "Gesäß-Kickback Maschine"
+  },
+  "dumbbell-hip-thrust": {
+    "name": "Kurzhantel Hip Thrust"
+  },
+  "cable-hip-abduction": {
+    "name": "Stehend Kabelzug Hüftabduktion"
+  },
+  "side-lying-hip-abduction": {
+    "name": "Seitlich liegend Beinheben"
+  },
+  "banded-side-lying-abduction": {
+    "name": "Mit Band Seitlich liegend Beinheben"
+  },
+  "fire-hydrant": {
+    "name": "Feuerhydrant (Hüftabduktion)"
+  },
+  "banded-standing-hip-abduction": {
+    "name": "Stehend Band Hüftabduktion"
+  },
+  "lateral-band-walk": {
+    "name": "Seitlicher Mini-Band-Gang"
+  },
+  "hip-adduction-machine": {
+    "name": "Sitzend Hüftadduktion Maschine"
+  },
+  "cable-hip-adduction": {
+    "name": "Stehend Kabelzug Hüftadduktion"
+  },
+  "isometric-ball-squeeze": {
+    "name": "In Rückenlage Isometrisch Adduktoren-Balldrücken"
+  },
+  "side-lying-adductor-lift": {
+    "name": "Seitlich liegend Oberschenkel-Innenseitenheben"
+  },
+  "smith-machine-sumo-squat": {
+    "name": "Multipresse Sumo-Kniebeuge"
+  },
+  "smith-machine-calf-raise": {
+    "name": "Multipresse Stehend Wadenheben"
+  },
+  "dumbbell-standing-calf-raise": {
+    "name": "Kurzhantel Stehend Wadenheben"
+  },
+  "barbell-seated-calf-raise": {
+    "name": "Langhantel Sitzend Wadenheben"
+  },
+  "donkey-calf-raise": {
+    "name": "Esel-Wadenheben"
+  },
+  "single-leg-seated-calf-raise": {
+    "name": "Einbeinig Sitzend Wadenheben"
+  },
+  "tib-bar-raise": {
+    "name": "Beladen Tib-Bar Heben"
+  },
+  "bodyweight-crunch": {
+    "name": "Boden Crunch"
+  },
+  "machine-ab-crunch": {
+    "name": "Sitzend Maschine Bauch-Crunch"
+  },
+  "stability-ball-crunch": {
+    "name": "Gymnastikball Crunch"
+  },
+  "reverse-crunch": {
+    "name": "Umgekehrter Crunch"
+  },
+  "decline-bench-crunch": {
+    "name": "Negativbank Crunch"
+  },
+  "hanging-knee-raise": {
+    "name": "Hanging Knieheben"
+  },
+  "captains-chair-leg-raise": {
+    "name": "Beinheben am Dipständer"
+  },
+  "dragon-flag": {
+    "name": "Dragon Flag"
+  },
+  "v-up": {
+    "name": "Klappmesser (V-Up)"
+  },
+  "heel-touch-crunch": {
+    "name": "Abwechselndes Fersentippen"
+  },
+  "dumbbell-side-bend": {
+    "name": "Kurzhantel Seitbeuge"
+  },
+  "trx-pike": {
+    "name": "Schlingentrainer Klappmesser-Stütz"
+  },
+  "plank-shoulder-tap": {
+    "name": "Hoher Plank mit Schultertippen"
+  },
+  "l-sit-hold": {
+    "name": "L-Sit-Halten"
+  },
+  "barbell-power-clean": {
+    "name": "Umsetzen (Power Clean)"
+  },
+  "barbell-hang-clean": {
+    "name": "Hängendes Umsetzen (Hang Clean)"
+  },
+  "barbell-snatch": {
+    "name": "Reißen (Power Snatch)"
+  },
+  "barbell-clean-and-jerk": {
+    "name": "Stoßen (Clean & Jerk)"
+  },
+  "barbell-thruster": {
+    "name": "Langhantel-Thruster"
+  },
+  "dumbbell-thruster": {
+    "name": "Kurzhantel-Thruster"
+  },
+  "kettlebell-turkish-get-up": {
+    "name": "Türkisches Aufstehen (Kettlebell)"
+  },
+  "kettlebell-snatch": {
+    "name": "Einarmig Kettlebell Reißen"
+  },
+  "kettlebell-clean-and-press": {
+    "name": "Kettlebell Umsetzen und Drücken"
+  },
+  "burpee": {
+    "name": "Burpee"
+  },
+  "burpee-box-jump": {
+    "name": "Burpee Kastensprung drüber"
+  },
+  "medicine-ball-rotational-throw": {
+    "name": "Medizinball Rotational Wand Throw"
+  },
+  "wall-ball-shot": {
+    "name": "Wall Ball (Medizinballwurf)"
+  },
+  "battle-rope-alternating-waves": {
+    "name": "Battle-Rope-Wellen abwechselnd"
+  },
+  "battle-rope-power-slams": {
+    "name": "Battle-Rope-Slams beidarmig"
+  },
+  "bear-crawl": {
+    "name": "Bärengang (Bear Crawl)"
+  },
+  "sled-pull": {
+    "name": "Schlittenziehen"
+  },
+  "dumbbell-clean-and-press": {
+    "name": "Kurzhantel Umsetzen und Drücken"
+  },
+  "rowing-machine": {
+    "name": "Rudergerät (Ergometer)"
+  },
+  "ski-erg": {
+    "name": "SkiErg-Gerät"
+  },
+  "air-bike": {
+    "name": "Air Bike (Assault Bike)"
+  },
+  "jump-rope": {
+    "name": "Seilspringen"
+  },
+  "double-unders": {
+    "name": "Doppelsprünge (Double-Unders)"
+  },
+  "jumping-jacks": {
+    "name": "Hampelmann"
+  },
+  "high-knees": {
+    "name": "Kniehebelauf auf der Stelle"
+  },
+  "treadmill-incline-walk": {
+    "name": "Laufband-Steigungsgehen"
+  },
+  "stair-climber": {
+    "name": "Treppensteiger (Stair Climber)"
+  },
+  "shuttle-run": {
+    "name": "Pendellauf-Sprints"
+  },
+  "elliptical-trainer": {
+    "name": "Crosstrainer (Ellipsentrainer)"
+  },
+  "stationary-bike-warmup": {
+    "name": "Standfahrrad (Ergometer)"
+  },
+  "lying-neck-flexion": {
+    "name": "In Rückenlage Nackenbeugung"
+  },
+  "lying-neck-extension": {
+    "name": "In Bauchlage Nackenstreckung"
+  },
+  "side-lying-neck-flexion": {
+    "name": "Seitlich liegend Seitliche Nackenbeugung"
+  },
+  "band-four-way-neck": {
+    "name": "Widerstandsband 4-Wege Nackenkräftigung"
+  },
+  "isometric-neck-press": {
+    "name": "4-Wege Isometrisch Nacken-Halten"
+  },
+  "plate-neck-extension": {
+    "name": "Zusatzgewicht Hantelscheibe Nackenstreckung"
+  },
+  "thoracic-open-book": {
+    "name": "Thorakale Öffnung in Seitenlage"
+  },
+  "cat-cow-stretch": {
+    "name": "Katze-Kuh-Mobilisation"
+  },
+  "supine-windshield-wiper": {
+    "name": "Scheibenwischer in Rückenlage"
+  },
+  "band-shoulder-dislocation": {
+    "name": "Band Schulterkreisen"
+  },
+  "kneeling-hip-flexor-stretch": {
+    "name": "Halbkniend Hüftbeuger-Dehnung"
+  },
+  "pigeon-pose-stretch": {
+    "name": "Tauben-Dehnung für das Gesäß"
+  },
+  "dynamic-hamstring-scoop": {
+    "name": "Dynamische Beinbeuger-Dehnung"
+  },
+  "wall-calf-stretch": {
+    "name": "Stehend Wand Waden- & Schollenmuskel-Dehnung"
+  },
+  "foam-roll-thoracic": {
+    "name": "Faszienrolle Brustwirbel-Streckung"
+  },
+  "foam-roll-it-band-quad": {
+    "name": "Faszienrolle Oberschenkel-Faszienrolle"
+  },
+  "single-leg-balance-hold": {
+    "name": "Einbeinig Einbein-Gleichgewicht"
+  },
+  "a-skip-drill": {
+    "name": "Lauf-ABC: A-Skip"
+  },
+  "b-skip-drill": {
+    "name": "Lauf-ABC: B-Skip"
+  },
+  "banded-hip-flexor-march": {
+    "name": "Stehend Mit Band Hüftbeuger-Marsch"
+  }
+}

@@ -24,6 +24,7 @@ type MapDouble = {
 const state = vi.hoisted(() => ({
   maps: [] as MapDouble[],
   ready: false,
+  canInitialize: true,
   resizeCallbacks: [] as Array<() => void>,
   config: {
     provider: "mapbox",
@@ -166,6 +167,7 @@ vi.mock("@deployment/map-engine", () => {
   return {
     Map: MockMap,
     ScaleControl: class {},
+    canInitializeMapEngine: vi.fn(() => state.canInitialize),
     configureMapEngine: vi.fn(),
     getMapAttributionOptions: () => ({}),
   };
@@ -189,6 +191,7 @@ describe("useMapInitialization lifecycle & teardown safety (Item 259)", () => {
     vi.useFakeTimers();
     state.maps = [];
     state.ready = false;
+    state.canInitialize = true;
     state.resizeCallbacks = [];
     state.config = {
       provider: "mapbox",
@@ -299,5 +302,30 @@ describe("useMapInitialization lifecycle & teardown safety (Item 259)", () => {
       for (const cb of state.resizeCallbacks) cb();
     });
     expect(map.resize).not.toHaveBeenCalled();
+  });
+
+  it("skips instantiating the map engine when credentials are unavailable", () => {
+    state.canInitialize = false;
+    state.config = {
+      provider: "none",
+      styleUrl: null,
+      tileUrl: null,
+      attribution: null,
+      maxZoom: 18,
+      publicToken: null,
+      tilePolicy: { browserOnly: false, bulkDownloadAllowed: false },
+    };
+
+    const { unmount } = renderHook(() =>
+      useMapInitialization({
+        theme: "light",
+        containerId: "mini-map-container",
+        activitiesLayer: sampleLayer,
+        mode: "mini",
+      }),
+    );
+
+    expect(state.maps).toHaveLength(0);
+    unmount();
   });
 });

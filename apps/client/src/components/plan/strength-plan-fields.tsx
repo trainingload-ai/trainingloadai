@@ -127,7 +127,7 @@ export function StrengthPlanNumberField({
         disabled={disabled}
         value={text}
         placeholder={emptyLabel}
-        className="h-full min-w-0 text-center tabular-nums pc:text-xs"
+        className="h-full min-w-0 text-center text-sm tabular-nums"
         onChange={(event) => {
           const next = event.target.value.replace(",", ".");
           setText(next);

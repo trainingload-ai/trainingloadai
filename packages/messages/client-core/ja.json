@@ -2265,6 +2265,7 @@
     "activityFeed": "アクティビティフィード",
     "source": "ソース",
     "sourceUpload": "手動アップロード",
+    "sourceManual": "手動記録",
     "coachReview": "コーチレビュー",
     "bestIntervals": {
       "title": "このアクティビティのベスト記録",
@@ -2330,19 +2331,19 @@
     "sportTypeRecalculateConfirmCancel": "キャンセル",
     "sportTypeRecalculateConfirmContinue": "続行",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "セッション RPE の説明",
-      "label": "セッション RPE",
+      "chipLabel": "体感",
+      "helpAriaLabel": "体感の説明",
+      "label": "体感",
       "notSet": "未設定",
       "notSetShort": "—",
-      "hint": "主観的な強度（1〜10）。負荷ソースにセッション RPE が含まれる場合に PMC に反映されます。",
+      "hint": "トレーニングの体感強度（1〜10）。負荷ソース優先順位に体感を含む場合に PMC に反映されます。",
       "placeholder": "例: 7",
       "save": "保存",
       "clear": "クリア",
-      "saved": "セッション RPE を保存しました",
-      "cleared": "セッション RPE を削除しました",
+      "saved": "体感を保存しました",
+      "cleared": "体感を削除しました",
       "invalid": "1〜10 の数値を入力してください",
-      "failed": "セッション RPE を更新できませんでした"
+      "failed": "体感を更新できませんでした"
     },
     "strength": {
       "title": "筋力トレーニング記録",
@@ -2359,8 +2360,8 @@
       "completed": "完了",
       "notCompleted": "未完了",
       "plan": "計画: ワークセット {count} セット",
-      "sessionRpe": "セッションRPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "体感 {value}",
+      "rpe": "体感 {value}",
       "emptyPlanned": "筋力トレーニング処方が関連付けられています。実施セットの記録はありません。",
       "empty": "関連付けられた筋力トレーニング処方や実施セットはありません。",
       "unrecognizedExercise": "未認識のエクササイズ",
@@ -2369,6 +2370,23 @@
         "open": "重量指定なし",
         "bodyweight": "自重",
         "assisted": "補助 {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "統合済み記録",
+        "badgeAriaLabel": "統合された筋トレ記録：{physiology} と {strength}。データソースを表示",
+        "popoverTitle": "データソースの内訳",
+        "popoverDescription": "心拍数とトレーニング負荷はウォッチ記録、種目・セット・重量の詳細は筋トレアプリから統合されています。",
+        "physiologySourceLabel": "心拍数・負荷ソース",
+        "strengthSourceLabel": "種目・セットソース",
+        "exerciseSetSummary": "{exercises} 種目 · {sets} セット",
+        "unmergeAction": "2つの独立したアクティビティに分割",
+        "confirmTitle": "2つの独立したアクティビティに分割しますか？",
+        "confirmDescription": "{physiology} と {strength} が別々のアクティビティに戻ります。トレーニング負荷は再計算され、これら2件は今後自動統合されません。",
+        "confirmCancel": "キャンセル",
+        "confirmProceed": "分割する",
+        "confirmPending": "分割中…",
+        "unmergeSuccess": "2つの独立したアクティビティに分割しました",
+        "unmergeFailed": "アクティビティの分割に失敗しました"
       }
     }
   },
@@ -4573,7 +4591,7 @@
       "restDay": "休息日",
       "chooseWorkoutType": "トレーニングの種類を選択してください",
       "enduranceTypeHint": "ランニング、サイクリング、水泳、ストレッチなど。",
-      "strengthTypeHint": "動き、セット、重量、RPE ごとに筋力トレーニングを整理します。",
+      "strengthTypeHint": "種目、セット、重量、体感ごとに筋力トレーニングを整理します。",
       "emptyDayHint": "その日はトレーニングの予定はありません。",
       "sessionLabel": "セクション {index}",
       "trainingDays": "訓練日",
@@ -4744,7 +4762,7 @@
       "session": {
         "title": "セッション設定",
         "durationMinutes": "時間（分）",
-        "plannedSessionRpe": "予定セッションRPE"
+        "plannedSessionRpe": "予定体感"
       },
       "exercise": {
         "title": "種目 {number}",
@@ -4788,7 +4806,7 @@
         },
         "efforts": {
           "none": "指定なし",
-          "rpe": "RPE",
+          "rpe": "体感",
           "rir": "RIR"
         }
       },
@@ -4801,7 +4819,8 @@
         "openLoad": "負荷指定なし",
         "bodyweight": "自重",
         "unnamedExercise": "名称未設定の種目",
-        "moreExercises": "他 {count} 種目"
+        "moreExercises": "他 {count} 種目",
+        "rpe": "体感 {value}"
       },
       "buttons": {
         "addSetGroup": "セットグループを追加",
@@ -5744,7 +5763,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記録",
+      "upload": "手動アップロード"
     },
     "common": {
       "unknownTime": "時刻不明",
@@ -5827,7 +5847,7 @@
     },
     "logStrength": {
       "cardTitle": "筋トレを記録",
-      "description": "完了した筋力トレーニングの種目・セット・重量・RPEを手動で記録します。",
+      "description": "完了した筋力トレーニングの種目・セット・重量・体感を手動で記録します。",
       "action": "筋トレを記録"
     }
   },
@@ -6081,7 +6101,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "手動"
+      "manual": "手動記録",
+      "upload": "手動アップロード"
     },
     "common": {
       "unknownTime": "時刻不明",
@@ -6502,15 +6523,48 @@
         "back": "背中",
         "shoulders": "肩",
         "arms": "腕",
-        "legs": "脚・臀部",
+        "legs": "脚",
         "core": "体幹",
-        "unclassified": "未分類"
+        "unclassified": "未分類",
+        "other": "全身・その他",
+        "glutes": "臀部",
+        "full_body_cardio": "全身・有酸素"
       },
       "equipment": {
         "cable": "ケーブル",
         "suspension_trainer": "サスペンショントレーナー",
         "medicine_ball": "メディシンボール",
-        "box": "ボックス"
+        "box": "ボックス",
+        "smith_machine": "スミスマシン",
+        "plate": "プレート",
+        "suspension": "サスペンション",
+        "other": "その他",
+        "bodyweight_filter": "自重",
+        "cable_filter": "ケーブル",
+        "bands_and_other": "バンド・その他"
+      },
+      "allInSection": "{section}すべて",
+      "muscles": {
+        "chest": "胸",
+        "lats": "広背筋",
+        "upper_back": "上背部",
+        "traps": "僧帽筋",
+        "lower_back": "腰・下背部",
+        "shoulders": "肩",
+        "biceps": "上腕二頭筋",
+        "triceps": "上腕三頭筋",
+        "forearms": "前腕",
+        "quadriceps": "大腿四頭筋",
+        "hamstrings": "ハムストリング",
+        "glutes": "臀部",
+        "abductors": "外転筋",
+        "adductors": "内転筋",
+        "calves": "ふくらはぎ",
+        "abdominals": "腹筋・体幹",
+        "full_body": "全身",
+        "cardio": "有酸素",
+        "neck": "首",
+        "other": "その他・モビリティ"
       }
     },
     "table": {
@@ -6519,7 +6573,17 @@
       "actions": "操作",
       "reps": "{value} 回",
       "seconds": "{value} 秒"
-    }
+    },
+    "popularSection": "人気の種目",
+    "allExercisesSection": "すべての種目",
+    "personalSection": "マイプリセット",
+    "anatomyFront": "前面",
+    "anatomyBack": "背面",
+    "viewIllustration": "フォーム",
+    "viewMuscles": "対象筋",
+    "emptyGuide": "右側の種目を選んでセットを設定すると、ここに保存されます。",
+    "emptyGuideMobile": "「すべての種目」タブから種目を選んでセットを設定すると、ここに保存されます。",
+    "presetSavedBadge": "設定済み"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -7851,8 +7915,8 @@
       "date": "Date",
       "startTime": "時間",
       "durationMinutes": "時間",
-      "sessionRpe": "セッションRPE（任意）",
-      "sessionRpeShort": "セッション RPE"
+      "sessionRpe": "体感（任意）",
+      "sessionRpeShort": "体感"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -7902,7 +7966,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "体感は 1〜10 の範囲で入力してください。",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

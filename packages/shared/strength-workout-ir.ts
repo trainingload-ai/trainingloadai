@@ -44,6 +44,7 @@ export type StrengthExerciseIrV1 = {
   exerciseCode?: string;
   name: string;
   equipmentCode?: string;
+  supersetKey?: string;
   notes?: string;
   setGroups: StrengthSetGroupIrV1[];
 };

@@ -2541,6 +2541,7 @@
     "activityFeed": "Activity feed",
     "source": "Source",
     "sourceUpload": "Manual upload",
+    "sourceManual": "Manual",
     "coachReview": "Coach review",
     "bestIntervals": {
       "title": "Best efforts from this activity",
@@ -2606,19 +2607,19 @@
     "sportTypeRecalculateConfirmCancel": "Cancel",
     "sportTypeRecalculateConfirmContinue": "Continue",
     "sessionRpe": {
-      "chipLabel": "RPE",
-      "helpAriaLabel": "About session RPE",
-      "label": "Session RPE",
+      "chipLabel": "Effort",
+      "helpAriaLabel": "About effort",
+      "label": "Effort",
       "notSet": "Not set",
       "notSetShort": "—",
-      "hint": "Subjective effort (1–10). Used when your training load priority includes Session RPE.",
+      "hint": "Perceived effort (1–10). Used when your training load priority includes effort.",
       "placeholder": "e.g. 7",
       "save": "Save",
       "clear": "Clear",
-      "saved": "Session RPE saved",
-      "cleared": "Session RPE cleared",
+      "saved": "Effort saved",
+      "cleared": "Effort cleared",
       "invalid": "Enter a number between 1 and 10",
-      "failed": "Could not update Session RPE"
+      "failed": "Could not update effort"
     },
     "strength": {
       "title": "Strength training record",
@@ -2635,8 +2636,8 @@
       "completed": "Completed",
       "notCompleted": "Not completed",
       "plan": "Plan: {count} work sets",
-      "sessionRpe": "Session RPE {value}",
-      "rpe": "RPE {value}",
+      "sessionRpe": "Effort {value}",
+      "rpe": "Effort {value}",
       "emptyPlanned": "A strength prescription is linked; no actual sets were recorded.",
       "empty": "No linked strength prescription or actual sets.",
       "unrecognizedExercise": "Unrecognized exercise",
@@ -2645,6 +2646,23 @@
         "open": "Open load",
         "bodyweight": "Bodyweight",
         "assisted": "Assisted {value}{unit}"
+      },
+      "fusion": {
+        "badgeLabel": "Merged record",
+        "badgeAriaLabel": "Merged strength record: {physiology} and {strength}. View sources",
+        "popoverTitle": "Data source breakdown",
+        "popoverDescription": "Heart rate and training load come from your watch, while exercises and sets come from your strength app.",
+        "physiologySourceLabel": "Heart rate & training load",
+        "strengthSourceLabel": "Exercises & sets",
+        "exerciseSetSummary": "{exercises} exercises · {sets} sets",
+        "unmergeAction": "Split into two activities",
+        "confirmTitle": "Split into two independent activities?",
+        "confirmDescription": "{physiology} and {strength} will become two separate activities. Training load will be recalculated, and these two records will not auto-merge again.",
+        "confirmCancel": "Cancel",
+        "confirmProceed": "Split activities",
+        "confirmPending": "Splitting…",
+        "unmergeSuccess": "Split into two independent activities",
+        "unmergeFailed": "Failed to split activities"
       }
     }
   },
@@ -4980,7 +4998,7 @@
       "restDay": "Rest day",
       "chooseWorkoutType": "Choose Workout Type",
       "enduranceTypeHint": "Running, cycling, swimming, or mobility work.",
-      "strengthTypeHint": "Plan exercises, sets, load, and RPE targets.",
+      "strengthTypeHint": "Plan exercises, sets, load, and effort.",
       "emptyDayHint": "No sessions are scheduled for this day yet.",
       "sessionLabel": "Session {index}",
       "trainingDays": "Training Days",
@@ -5151,7 +5169,7 @@
       "session": {
         "title": "Session Settings",
         "durationMinutes": "Duration (min)",
-        "plannedSessionRpe": "Planned Session RPE"
+        "plannedSessionRpe": "Planned Effort"
       },
       "exercise": {
         "title": "Exercise {number}",
@@ -5195,7 +5213,7 @@
         },
         "efforts": {
           "none": "No Target",
-          "rpe": "RPE",
+          "rpe": "Effort",
           "rir": "RIR"
         }
       },
@@ -5208,7 +5226,8 @@
         "openLoad": "open",
         "bodyweight": "BW",
         "unnamedExercise": "Unnamed exercise",
-        "moreExercises": "+{count} more exercises"
+        "moreExercises": "+{count} more exercises",
+        "rpe": "Effort {value}"
       },
       "buttons": {
         "addSetGroup": "Add Set Group",
@@ -6175,7 +6194,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manual"
+      "manual": "Manual",
+      "upload": "Manual upload"
     },
     "common": {
       "unknownTime": "Unknown time",
@@ -6253,7 +6273,7 @@
     },
     "logStrength": {
       "cardTitle": "Log Strength",
-      "description": "Record a completed strength session manually with sets, loads, and RPE.",
+      "description": "Record a completed strength session manually with sets, loads, and effort.",
       "action": "Log Strength Activity"
     }
   },
@@ -6535,7 +6555,8 @@
     },
     "provider": {
       "intervalsIcu": "Intervals.icu",
-      "manual": "Manual"
+      "manual": "Manual",
+      "upload": "Manual upload"
     },
     "common": {
       "unknownTime": "Unknown time",
@@ -7000,15 +7021,48 @@
         "back": "Back",
         "shoulders": "Shoulders",
         "arms": "Arms",
-        "legs": "Legs & glutes",
+        "legs": "Legs",
         "core": "Core",
-        "unclassified": "Unclassified"
+        "unclassified": "Unclassified",
+        "other": "Full body & other",
+        "glutes": "Glutes",
+        "full_body_cardio": "Full body & cardio"
       },
       "equipment": {
         "cable": "Cable",
         "suspension_trainer": "Suspension trainer",
         "medicine_ball": "Medicine ball",
-        "box": "Box"
+        "box": "Box",
+        "smith_machine": "Smith machine",
+        "plate": "Weight plate",
+        "suspension": "Suspension (TRX)",
+        "other": "Other",
+        "bodyweight_filter": "Bodyweight",
+        "cable_filter": "Cable",
+        "bands_and_other": "Bands & other"
+      },
+      "allInSection": "All {section}",
+      "muscles": {
+        "chest": "Chest",
+        "lats": "Lats",
+        "upper_back": "Upper back",
+        "traps": "Traps",
+        "lower_back": "Lower back",
+        "shoulders": "Shoulders",
+        "biceps": "Biceps",
+        "triceps": "Triceps",
+        "forearms": "Forearms",
+        "quadriceps": "Quadriceps",
+        "hamstrings": "Hamstrings",
+        "glutes": "Glutes",
+        "abductors": "Abductors",
+        "adductors": "Adductors",
+        "calves": "Calves",
+        "abdominals": "Abdominals",
+        "full_body": "Full body",
+        "cardio": "Cardio",
+        "neck": "Neck",
+        "other": "Other / Mobility"
       }
     },
     "table": {
@@ -7017,7 +7071,17 @@
       "actions": "Actions",
       "reps": "{value} reps",
       "seconds": "{value} s"
-    }
+    },
+    "popularSection": "Popular exercises",
+    "allExercisesSection": "All exercises",
+    "personalSection": "Personal presets",
+    "anatomyFront": "Front",
+    "anatomyBack": "Back",
+    "viewIllustration": "Demo",
+    "viewMuscles": "Muscles",
+    "emptyGuide": "Select any exercise on the right to configure sets and save it here.",
+    "emptyGuideMobile": "Switch to All exercises and select any movement to configure sets and save it here.",
+    "presetSavedBadge": "Saved"
   },
   "StrengthCatalog": {
     "equipment": {
@@ -8470,8 +8534,8 @@
       "date": "Date",
       "startTime": "Time",
       "durationMinutes": "Duration",
-      "sessionRpe": "Session RPE (optional)",
-      "sessionRpeShort": "Session RPE"
+      "sessionRpe": "Effort (optional)",
+      "sessionRpeShort": "Effort"
     },
     "pickerPlaceholder": "Search or type an exercise...",
     "addCustomExercise": "Add \"{name}\"",
@@ -8521,7 +8585,7 @@
       "invalidDuration": "Enter a valid duration in minutes (1-1440).",
       "exerciseRequired": "Add at least one exercise.",
       "invalidDate": "Enter a valid date and start time.",
-      "invalidRpe": "Session RPE must be between 1 and 10.",
+      "invalidRpe": "Effort must be between 1 and 10.",
       "submitFailed": "Could not save strength activity. Please try again."
     },
     "linkedBanner": "Linked workout: {name}",

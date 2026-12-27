@@ -6,7 +6,7 @@ import {
   emptyStrengthExerciseLibrary,
   parseStrengthExercisePreset,
 } from "@shared/strength-exercise-library";
-import { findBuiltInStrengthExercise } from "@shared/strength-exercise-catalog";
+import { localizeStrengthExerciseName } from "@shared/strength-exercise-localization";
 import type { StrengthExerciseIrV1 } from "@shared/strength-workout-ir";
 import { StrengthExercisePickerSheet } from "@/components/activities/strength-exercise-picker-sheet";
 import { StrengthExerciseEditor } from "@/components/plan/strength-exercise-editor";
@@ -14,6 +14,7 @@ import { LoadErrorState } from "@/components/ui/load-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePcViewport } from "@/hooks/use-mobile";
 import { useStrengthExerciseLibrary } from "@/hooks/use-strength-exercise-library";
+import { useStrengthExerciseLocaleDict } from "@/hooks/use-strength-exercise-locale-dict";
 import {
   EMPTY_STRENGTH_LIBRARY_FILTERS,
   strengthLibraryEntries,
@@ -22,6 +23,7 @@ import {
 import { createStrengthPlanExercise } from "@/lib/strength-plan-editor-model";
 import { useStore } from "@/lib/store";
 import { StrengthLibraryPicker } from "./strength-library-picker";
+import { useStrengthLibraryLabels } from "./strength-library-labels";
 
 type Props = {
   open: boolean;
@@ -58,6 +60,8 @@ function ExercisePickerWorkspace({
   const t = useTranslations("StrengthLibrary");
   const shared = useTranslations();
   const locale = useLocale();
+  const localeDict = useStrengthExerciseLocaleDict(locale);
+  const { equipmentLabel, muscleLabel } = useStrengthLibraryLabels();
   const desktop = usePcViewport() === true;
   const unit =
     useStore((state) => state.systemUnit) === "imperial" ? "LB" : "KG";
@@ -76,23 +80,18 @@ function ExercisePickerWorkspace({
     }
   };
   const label = useCallback(
-    (exercise: StrengthExerciseIrV1) => {
-      const builtin = findBuiltInStrengthExercise(exercise);
-      return builtin
-        ? locale.startsWith("zh")
-          ? builtin.nameZh
-          : builtin.nameEn
-        : exercise.name;
-    },
-    [locale],
+    (exercise: StrengthExerciseIrV1) =>
+      localizeStrengthExerciseName(exercise, locale, localeDict),
+    [locale, localeDict],
   );
   const entries = useMemo(
     () =>
       strengthLibraryEntries(
         library.data ?? emptyStrengthExerciseLibrary(),
         label,
+        { locale, localeDict, equipmentLabel, muscleLabel },
       ),
-    [library.data, label],
+    [library.data, label, locale, localeDict, equipmentLabel, muscleLabel],
   );
   const select = (exercise: StrengthExerciseIrV1) => {
     // A prescription becomes a new draft, never a shared library object or plan link.

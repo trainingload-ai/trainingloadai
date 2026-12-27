@@ -41,8 +41,8 @@ export const DEV_ALL_PROVIDERS_ACTIVITY: V2ActivityListItem = {
   avgCadence: 178,
   status: "READY",
   note: "仅 development 环境显示，不来自 API，也不会写入数据库。",
-  providers: ["manual", ...ALL_THIRD_PARTY_PROVIDERS],
-  primaryProvider: "manual",
+  providers: ["upload", ...ALL_THIRD_PARTY_PROVIDERS],
+  primaryProvider: "upload",
   thirdPartyMappings: ALL_THIRD_PARTY_PROVIDERS.map((provider, index) => ({
     id: -(index + 1),
     provider,

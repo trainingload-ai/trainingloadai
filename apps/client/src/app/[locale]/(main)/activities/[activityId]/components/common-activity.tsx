@@ -248,7 +248,14 @@ export function ActivityDetailContent({
       <div className="space-y-4">
         {isSwimming ? <SwimOverview /> : null}
         <ActivityWeatherCard weather={activity?.weather} />
-        {activity ? <ActivityStrengthSection activity={activity} showPlanned={showPlanned} presentation={presentation} /> : null}
+        {activity ? (
+          <ActivityStrengthSection
+            activity={activity}
+            showPlanned={showPlanned}
+            presentation={presentation}
+            readOnly={readOnly}
+          />
+        ) : null}
         {hasOverviewCharts && visibleDataCharts.length > 0 ? (
           <div className="grid w-full grid-cols-1 gap-3 pc:gap-4">
             {visibleDataCharts.map((chart) => (

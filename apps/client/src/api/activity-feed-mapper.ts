@@ -73,6 +73,7 @@ function normalizeSportType(
   if (value === "RUN") return "RUN";
   if (value === "CYCLING") return "CYCLING";
   if (value === "SWIM") return "SWIM";
+  if (value === "STRENGTH") return "STRENGTH";
   if (value === "FITNESS") return "FITNESS";
   return "UNKNOWN";
 }
@@ -135,7 +136,7 @@ export function mapV2ActivityListItem(row: any): V2ActivityListItem {
     activitySources[0];
   const sourceProvider = (source: any): V2ActivitySourceProvider =>
     String(source?.sourceKind ?? "").toUpperCase() === "FILE"
-      ? "manual"
+      ? "upload"
       : normalizeProvider(source?.provider);
   const primaryProvider = primarySource
     ? sourceProvider(primarySource)

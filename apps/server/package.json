@@ -603,6 +603,14 @@
       "types": "./src/importing/source-adapters/trackswap-canonical.mapper.ts",
       "default": "./src/importing/source-adapters/trackswap-canonical.mapper.ts"
     },
+    "./importing/strength-dual-record-fusion.policy": {
+      "types": "./src/importing/strength-dual-record-fusion.policy.ts",
+      "default": "./src/importing/strength-dual-record-fusion.policy.ts"
+    },
+    "./importing/strength-dual-record-fusion.service": {
+      "types": "./src/importing/strength-dual-record-fusion.service.ts",
+      "default": "./src/importing/strength-dual-record-fusion.service.ts"
+    },
     "./importing/trackswap-file": {
       "types": "./src/importing/trackswap-file.ts",
       "default": "./src/importing/trackswap-file.ts"

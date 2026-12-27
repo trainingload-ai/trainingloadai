@@ -23,10 +23,19 @@ import { BusinessException } from '@/filters/business-exception/business.excepti
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
 import { WorkoutPersistenceService } from '@/api/plan/workout-persistence.service';
 import { PlanQueryService } from '@/api/plan/application/plan-query.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  PLAN_WORKOUTS_CHANGED_EVENT,
+  PlanWorkoutsChangedEvent,
+} from '@/api/plan/events/plan.events';
 import { PlanLinkMatcherService } from '@/api/plan/plan-link-matcher.service';
 import { summarizeStrengthWorkout } from '@/api/workout/strength/strength-dsl';
 import { generateRandomDights } from '@/utils';
 import { createActivityInputReplayJob } from '@/analyze/activity-recompute-job.writer';
+import {
+  StrengthDualRecordFusionService,
+  type StrengthFusionUnmergeResult,
+} from '@/importing/strength-dual-record-fusion.service';
 import type { StrengthLoadV1 } from '../../../../../packages/shared/strength-workout-ir';
 import {
   strengthLoadFromColumns,
@@ -104,6 +113,8 @@ export class StrengthActivityService {
     private readonly workoutPersistence: WorkoutPersistenceService,
     private readonly planQuery: PlanQueryService,
     private readonly planLinkMatcher: PlanLinkMatcherService,
+    private readonly strengthFusion: StrengthDualRecordFusionService,
+    private readonly events: EventEmitter2,
   ) {}
 
   /**
@@ -298,6 +309,7 @@ export class StrengthActivityService {
             exerciseCode: exercise.exerciseCode?.trim() || null,
             name: exercise.name.trim(),
             equipmentCode: exercise.equipmentCode?.trim() || null,
+            supersetKey: exercise.supersetKey?.trim() || null,
             notes: exercise.notes?.trim() || null,
           },
         });
@@ -376,7 +388,22 @@ export class StrengthActivityService {
       };
     });
 
-    if (!result.workoutId) {
+    if (result.workoutId) {
+      await this.events
+        ?.emitAsync(
+          PLAN_WORKOUTS_CHANGED_EVENT,
+          new PlanWorkoutsChangedEvent(userId, 'manual_strength_log', [
+            result.workoutId,
+          ]),
+        )
+        .catch((error) => {
+          this.logger.warn(
+            `Failed to emit plan.workoutsChanged after manual strength log workoutId=${result.workoutId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+    } else {
       await this.planLinkMatcher
         .tryAutoLinkForActivity(result.activityId)
         .catch((error) => {
@@ -525,6 +552,7 @@ export class StrengthActivityService {
               exerciseCode: exercise.exerciseCode ?? null,
               name: exercise.name,
               equipmentCode: exercise.equipmentCode ?? null,
+              supersetKey: exercise.supersetKey?.trim() || null,
               notes: exercise.notes ?? null,
             },
           });
@@ -664,6 +692,23 @@ export class StrengthActivityService {
       });
     });
 
+    if (link?.planWorkoutId) {
+      await this.events
+        ?.emitAsync(
+          PLAN_WORKOUTS_CHANGED_EVENT,
+          new PlanWorkoutsChangedEvent(userId, 'manual_strength_log', [
+            link.planWorkoutId,
+          ]),
+        )
+        .catch((error) => {
+          this.logger.warn(
+            `Failed to emit plan.workoutsChanged after strength session finish workoutId=${link.planWorkoutId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+    }
+
     return {
       activityId: activity.id,
       activityHashId: activity.hashId,
@@ -734,7 +779,58 @@ export class StrengthActivityService {
     input: ReplaceActivityStrengthDto,
     tx?: Prisma.TransactionClient,
   ): Promise<ActivityStrengthResponse> {
-    return this.replaceInternal(activityHashId, userId, input, true, tx);
+    const replaced = await this.replaceInternal(
+      activityHashId,
+      userId,
+      input,
+      true,
+      tx,
+    );
+    if (this.strengthFusion) {
+      const fusion = await this.strengthFusion.tryFuseForStrengthActivity({
+        userId,
+        activityId: replaced.activityId,
+        tx,
+      });
+      if (fusion.fused) {
+        return this.readStrength(fusion.survivorActivityHashId, userId, tx);
+      }
+    }
+    return replaced;
+  }
+
+  /**
+   * Unmerge an active dual-record strength fusion and re-evaluate plan links
+   * for both the watch survivor and the restored standalone Gym App activity.
+   */
+  async unmergeStrengthFusion(
+    activityHashId: string,
+    userId: string,
+  ): Promise<StrengthFusionUnmergeResult> {
+    if (!this.strengthFusion) {
+      throw new UnprocessableEntityException(
+        'Strength dual-record fusion service is unavailable',
+      );
+    }
+    const result = await this.strengthFusion.unmerge({
+      userId,
+      activityHashId,
+    });
+    for (const targetActivityId of [
+      result.survivorActivityId,
+      result.restoredActivityId,
+    ]) {
+      await this.planLinkMatcher
+        .tryAutoLinkForActivity(targetActivityId)
+        .catch((error) => {
+          this.logger.warn(
+            `Auto-link after strength fusion unmerge failed activityId=${targetActivityId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
+    }
+    return result;
   }
 
   /** Restore planned set associations after an imported activity is auto-matched. */
@@ -815,6 +911,7 @@ export class StrengthActivityService {
         exerciseCode: exercise.exerciseCode?.trim() || null,
         name: exercise.name.trim(),
         equipmentCode: exercise.equipmentCode?.trim() || null,
+        supersetKey: exercise.supersetKey?.trim() || null,
         notes: exercise.notes?.trim() || null,
       },
       sets: exercise.sets.map((set) => ({
@@ -935,6 +1032,7 @@ export class StrengthActivityService {
           exerciseCode: input.exerciseCode?.trim() || null,
           name: input.name.trim(),
           equipmentCode: input.equipmentCode?.trim() || null,
+          supersetKey: input.supersetKey?.trim() || null,
           notes: input.notes?.trim() || null,
         },
       });
@@ -1081,6 +1179,9 @@ export class StrengthActivityService {
       ...(exercise.equipmentCode
         ? { equipmentCode: String(exercise.equipmentCode) }
         : {}),
+      ...(exercise.supersetKey
+        ? { supersetKey: String(exercise.supersetKey) }
+        : {}),
       ...(exercise.notes ? { notes: String(exercise.notes) } : {}),
       sets: (exercise.sets ?? []).map((set) => ({
         id: set.id,
@@ -1179,6 +1280,14 @@ export class StrengthActivityService {
       if (!exercise.name?.trim()) {
         throw new UnprocessableEntityException(
           `exercises[${exerciseIndex}].name cannot be empty`,
+        );
+      }
+      if (
+        exercise.supersetKey != null &&
+        exercise.supersetKey.trim().length > 64
+      ) {
+        throw new UnprocessableEntityException(
+          `exercises[${exerciseIndex}].supersetKey cannot exceed 64 characters`,
         );
       }
       const indexes = new Set<number>();

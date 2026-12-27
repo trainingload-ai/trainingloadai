@@ -187,6 +187,11 @@ describe("ActivitiesPageClient", () => {
     const miniMapSlot = screen.getByTestId("mock-deferred-minimap");
     expect(miniMapSlot.closest("a")).toBeNull();
     expect(container.querySelector('a[href="/map"]')).not.toBeNull();
+
+    // Right-rail manual strength log card renders the upgraded strength sport icon with semantic tinting.
+    const strengthRailIcon = container.querySelector('svg[data-sport-visual="strength"]');
+    expect(strengthRailIcon).not.toBeNull();
+    expect(strengthRailIcon?.getAttribute("class") ?? "").toContain("text-warning/80");
   });
 
   it("loads the next timeline page only when the user scrolls near the bottom", async () => {

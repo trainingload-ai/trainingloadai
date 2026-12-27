@@ -5,21 +5,12 @@ import { calendarProposalStyle } from "./calendar-proposal-appearance";
 import type { CalendarProposalMark } from "./calendar-move-model";
 
 import React from "react";
-import {
-  Activity01Icon,
-  ArrowRight01Icon,
-  Bicycle01Icon,
-  Dumbbell01Icon,
-  HelpCircleIcon,
-  MountainIcon,
-  Orbit01Icon,
-  RunningShoesIcon,
-  ShipWheelIcon,
-  StretchHorizontalIcon,
-  SwimmingIcon,
-  WorkoutStretchingIcon,
-} from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeIcon } from "@/components/ui/huge-icon";
+import {
+  ActivitySportIcon,
+  getActivitySportTintClassName,
+} from "@/components/icons/sport-icon";
 import { useTranslations } from "next-intl";
 import type { Activity } from "@/api/activities";
 import type { CompetitionEvent } from "@/api/competition-events";
@@ -27,10 +18,7 @@ import type { PlanWorkout } from "@/api/plans";
 import { MapThumbnail } from "@/components/activities/map-thumbnail";
 import { MobilePlanWorkoutRow } from "@/components/plan/mobile-plan-workout-row";
 import { cn } from "@/lib/utils";
-import {
-  getActivitySportVisual,
-  type ActivitySportVisual,
-} from "@shared/activity-visual";
+import { getActivitySportVisual } from "@shared/activity-visual";
 import {
   getLocalizedActivityTitle,
 } from "@/lib/activity-title";
@@ -116,31 +104,6 @@ function activityDetail(activity: Activity, t: Translate) {
     .join(" - ");
 }
 
-function SportIcon({ visual }: { visual: ActivitySportVisual }) {
-  const className = "size-5";
-  return (
-    <span aria-hidden="true">
-      {visual === "cycling" ? <HugeIcon icon={Bicycle01Icon} className={className} /> : null}
-      {visual === "swim" ? <HugeIcon icon={SwimmingIcon} className={className} /> : null}
-      {visual === "walking" || visual === "run" ? (
-        <HugeIcon icon={RunningShoesIcon} className={className} />
-      ) : null}
-      {visual === "hiking" ? <HugeIcon icon={MountainIcon} className={className} /> : null}
-      {visual === "strength" ? <HugeIcon icon={Dumbbell01Icon} className={className} /> : null}
-      {visual === "stretching" ? (
-        <HugeIcon icon={StretchHorizontalIcon} className={className} />
-      ) : null}
-      {visual === "hiit" || visual === "other" ? (
-        <HugeIcon icon={Activity01Icon} className={className} />
-      ) : null}
-      {visual === "yoga" ? <HugeIcon icon={WorkoutStretchingIcon} className={className} /> : null}
-      {visual === "rowing" ? <HugeIcon icon={ShipWheelIcon} className={className} /> : null}
-      {visual === "elliptical" ? <HugeIcon icon={Orbit01Icon} className={className} /> : null}
-      {visual === "unknown" ? <HugeIcon icon={HelpCircleIcon} className={className} /> : null}
-    </span>
-  );
-}
-
 function ActivityThumbnail({ activity }: { activity: Activity }) {
   const definition = activity.subSportType ?? activity.sportDefinitionCode;
   const visual = getActivitySportVisual(activity.sportType, definition);
@@ -162,13 +125,13 @@ function ActivityThumbnail({ activity }: { activity: Activity }) {
         <span
           className={cn(
             "relative flex h-full w-full items-center justify-center overflow-hidden bg-surface",
-            "text-palette-indigo-700 dark:text-palette-indigo-200",
+            getActivitySportTintClassName(activity.sportType, definition),
           )}
         >
           <span className="absolute -right-5 -top-5 size-16 rounded-full bg-muted/60" />
           <span className="absolute -bottom-7 -left-7 size-16 rounded-full bg-muted/40" />
           <span className="relative flex size-10 items-center justify-center rounded-full bg-card shadow-card">
-            <SportIcon visual={visual} />
+            <ActivitySportIcon visual={visual} className="size-5" />
           </span>
         </span>
       }

@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  PLAN_SYNC_PROVIDERS,
+  planSyncProviderSchema,
+} from '../plan-sync/plan-sync.contract';
 
 const typedWorkoutId = z
   .string()
@@ -10,7 +14,7 @@ const connectionTargetId = z
   .regex(/^[A-Za-z0-9_-]{1,128}$/)
   .refine(
     (value) =>
-      !['garmin', 'suunto', 'wahoo', 'coros', 'intervals_icu'].includes(
+      !(PLAN_SYNC_PROVIDERS as readonly string[]).includes(
         value.toLowerCase(),
       ),
     {
@@ -20,13 +24,7 @@ const connectionTargetId = z
   )
   .describe('Exact third-party connection ID (never a bare provider name).');
 
-export const deliveryProviderSchema = z.enum([
-  'garmin',
-  'suunto',
-  'wahoo',
-  'coros',
-  'intervals_icu',
-]);
+export const deliveryProviderSchema = planSyncProviderSchema;
 
 export const deliveryTargetStatusSchema = z.enum([
   'pending',
@@ -43,7 +41,10 @@ export const deliveryProposePayload = z
   .strictObject({
     workoutIds: z.array(typedWorkoutId).min(1).max(12),
     revisions: z.array(z.number().int().positive().max(2147483647)).min(1).max(12),
-    targets: z.array(connectionTargetId).min(1).max(5),
+    targets: z
+      .array(connectionTargetId)
+      .min(1)
+      .max(PLAN_SYNC_PROVIDERS.length),
     action: deliveryActionSchema,
   })
   .refine((data) => data.workoutIds.length === data.revisions.length, {
@@ -63,7 +64,10 @@ export const deliveryProposeInput = z
   .strictObject({
     workoutIds: z.array(typedWorkoutId).min(1).max(12),
     revisions: z.array(z.number().int().positive().max(2147483647)).min(1).max(12),
-    targets: z.array(connectionTargetId).min(1).max(5),
+    targets: z
+      .array(connectionTargetId)
+      .min(1)
+      .max(PLAN_SYNC_PROVIDERS.length),
     action: deliveryActionSchema,
     requestKey: z
       .string()
