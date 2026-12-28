@@ -575,41 +575,54 @@ export function normalizeIndoorOrVirtualSportDefinitionCode(input: {
   candidate?: ActivityEnvironmentCandidate;
   rawSport?: string | null;
 }): string | null {
-  const rawCode = normalizeUpperCode(input.sportDefinitionCode);
+  const originalCode =
+    typeof input.sportDefinitionCode === 'string' &&
+    input.sportDefinitionCode.trim()
+      ? input.sportDefinitionCode.trim()
+      : null;
+  const normalizedCode = normalizeUpperCode(originalCode);
   const classification =
     input.classification ??
     (input.candidate ? classifyActivityEnvironment(input.candidate) : null);
   if (!classification?.isIndoorOrVirtual) {
-    return rawCode;
+    return originalCode;
   }
 
   const normalizedSportType = normalizeUpperCode(input.sportType);
   const isCycling =
     normalizedSportType === 'CYCLING' ||
-    (rawCode !== null &&
-      NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES.has(rawCode));
+    (normalizedCode !== null &&
+      NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES.has(normalizedCode));
   if (isCycling) {
-    if (!rawCode || NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES.has(rawCode)) {
+    if (
+      !normalizedCode ||
+      NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES.has(normalizedCode)
+    ) {
       return INDOOR_VIRTUAL_CYCLING_SPORT_DEFINITION_CODE;
     }
-    return rawCode;
+    return originalCode;
   }
 
   const isRunning =
     normalizedSportType === 'RUN' ||
-    (rawCode !== null &&
-      NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES.has(rawCode));
+    (normalizedCode !== null &&
+      NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES.has(normalizedCode));
   if (isRunning) {
-    if (isWalkingOrHikingActivity(rawCode, input.rawSport, input.candidate)) {
-      return rawCode;
+    if (
+      isWalkingOrHikingActivity(normalizedCode, input.rawSport, input.candidate)
+    ) {
+      return originalCode;
     }
-    if (!rawCode || NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES.has(rawCode)) {
+    if (
+      !normalizedCode ||
+      NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES.has(normalizedCode)
+    ) {
       return INDOOR_VIRTUAL_RUNNING_SPORT_DEFINITION_CODE;
     }
-    return rawCode;
+    return originalCode;
   }
 
-  return rawCode;
+  return originalCode;
 }
 
 /**

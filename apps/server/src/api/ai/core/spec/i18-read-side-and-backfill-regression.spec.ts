@@ -954,5 +954,88 @@ describe('I-18 read-side unification & historical virtual timezone backfill (T-1
         classification: { environment: 'INDOOR', isIndoorOrVirtual: true },
       }),
     ).toBe('INDOOR_WALKING');
+
+    // Custom / fixture sportDefinitionCode with hyphens & lowercase UUID must stay verbatim
+    const customFixtureCode =
+      'FACT_TEST_RUN_a1b2c3d4-e5f6-4789-abcd-ef0123456789';
+    expect(
+      normalizeIndoorOrVirtualSportDefinitionCode({
+        sportType: 'RUN',
+        sportDefinitionCode: customFixtureCode,
+        classification: { environment: 'OUTDOOR', isIndoorOrVirtual: false },
+      }),
+    ).toBe(customFixtureCode);
+
+    // Minimal DB missing INDOOR_CYCLING in t_sport_definition falls back safely without FK violation
+    const minimalCatalogMaterializer = new CanonicalActivityMaterializer(
+      {} as never,
+      {} as never,
+      {
+        fromProvider: jest.fn(async () => null),
+        resolve: jest.fn(async () => ({ code: 'ROAD_CYCLING' })),
+        get: jest.fn(async () => null),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const minimalDbCode =
+      await minimalCatalogMaterializer.resolveSportDefinitionCode(
+        {
+          source: { kind: 'STRAVA', fileName: null },
+          summary: {
+            sportType: 'CYCLING',
+            name: 'Wout 💪',
+            startLat: -11.65,
+            startLng: 166.95,
+          },
+          metadata: {
+            providerSportType: 'VirtualRide',
+            deviceName: 'Zwift',
+          },
+        } as never,
+        'strava' as never,
+      );
+    expect(minimalDbCode).toBe('ROAD_CYCLING');
+
+    // Full-seed DB with active INDOOR_CYCLING normalizes cleanly
+    const seededCatalogMaterializer = new CanonicalActivityMaterializer(
+      {} as never,
+      {} as never,
+      {
+        fromProvider: jest.fn(async () => null),
+        resolve: jest.fn(async () => ({ code: 'ROAD_CYCLING' })),
+        get: jest.fn(async (code: string) =>
+          code === 'INDOOR_CYCLING' ? { code, active: true } : null,
+        ),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const seededDbCode =
+      await seededCatalogMaterializer.resolveSportDefinitionCode(
+        {
+          source: { kind: 'STRAVA', fileName: null },
+          summary: {
+            sportType: 'CYCLING',
+            name: 'Wout 💪',
+            startLat: -11.65,
+            startLng: 166.95,
+          },
+          metadata: {
+            providerSportType: 'VirtualRide',
+            deviceName: 'Zwift',
+          },
+        } as never,
+        'strava' as never,
+      );
+    expect(seededDbCode).toBe('INDOOR_CYCLING');
   });
 });

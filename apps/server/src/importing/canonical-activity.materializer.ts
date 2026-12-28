@@ -553,7 +553,21 @@ export class CanonicalActivityMaterializer {
             ? metadata.providerSportType
             : null,
     });
-    return normalized ?? resolvedCode;
+    if (normalized && normalized !== resolvedCode) {
+      if (typeof this.sportCatalog?.get === 'function') {
+        const definition = await this.sportCatalog.get(normalized);
+        if (definition?.active && definition.code === normalized) {
+          return definition.code;
+        }
+        // In minimal test databases where t_sport_definition only seeds fixture
+        // rows, keep resolvedCode instead of violating the FK constraint.
+        if (definition === null) {
+          return resolvedCode;
+        }
+      }
+      return normalized;
+    }
+    return resolvedCode;
   }
 
   private async resolveRawSportDefinitionCode(
