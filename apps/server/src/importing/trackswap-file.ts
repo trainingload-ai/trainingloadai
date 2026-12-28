@@ -1,8 +1,10 @@
+import { Logger } from '@nestjs/common';
 import TrackSwap, {
   detectFITKinds,
   TrackSwapError,
   type FITPrimaryKind,
   type FileType,
+  type TimestampSanitizationReport,
   type TrackDocument,
   type TrackInput,
 } from 'trackswap';
@@ -32,6 +34,25 @@ export type TrackFileValidationCode =
   | 'ACTIVITY_NOT_FOUND'
   | 'ACTIVITY_RECORD_COUNT_MISMATCH';
 
+const logger = new Logger('TrackSwapFile');
+
+export interface TimestampSanitizationLogSummary {
+  format: TrackFileFormat;
+  inputRecordCount: number;
+  outputRecordCount: number;
+  removedRecordCount: number;
+  invalidTimestampRemovedCount: number;
+  outlierSegmentRemovedCount: number;
+  duplicateBackwardRemovedCount: number;
+  clampedTimestampCount: number;
+  repairedSessionCount: number;
+  repairedLapCount: number;
+  repairedStartTime: boolean;
+  repairedElapsedTime: boolean;
+  repairedLaps: boolean;
+  repairedMetadataCreatedAt: boolean;
+}
+
 export class TrackFileValidationError extends Error {
   constructor(
     readonly code: TrackFileValidationCode,
@@ -42,11 +63,65 @@ export class TrackFileValidationError extends Error {
       filename?: string;
       decodedRecordCount?: number;
       canonicalRecordCount?: number;
+      removedRecordCount?: number;
     } = {},
   ) {
     super(message);
     this.name = 'TrackFileValidationError';
   }
+}
+
+/**
+ * Build a PII-free structured summary for timestamp sanitization diagnostics.
+ * Only non-sensitive counts and repair flags are included; filenames, user IDs,
+ * device serial numbers, coordinates, and raw timestamps are intentionally omitted.
+ */
+export function buildTimestampSanitizationLogSummary(
+  format: TrackFileFormat,
+  report: TimestampSanitizationReport,
+): TimestampSanitizationLogSummary {
+  const repairs = Array.isArray(report.repairs) ? report.repairs : [];
+  const repairedStartTime = repairs.some(
+    (repair) =>
+      (repair.kind === 'session_summary_repaired' ||
+        repair.kind === 'lap_summary_repaired') &&
+      repair.details?.repairedStartTime !== undefined,
+  );
+  const repairedElapsedTime = repairs.some(
+    (repair) =>
+      (repair.kind === 'session_summary_repaired' ||
+        repair.kind === 'lap_summary_repaired') &&
+      repair.details?.repairedElapsedTime !== undefined,
+  );
+  const repairedMetadataCreatedAt = repairs.some(
+    (repair) => repair.kind === 'metadata_created_at_repaired',
+  );
+
+  return {
+    format,
+    inputRecordCount: report.inputRecordCount,
+    outputRecordCount: report.outputRecordCount,
+    removedRecordCount: report.removedRecordCount,
+    invalidTimestampRemovedCount: report.invalidTimestampRemovedCount,
+    outlierSegmentRemovedCount: report.outlierSegmentRemovedCount,
+    duplicateBackwardRemovedCount: report.duplicateBackwardRemovedCount,
+    clampedTimestampCount: report.clampedTimestampCount,
+    repairedSessionCount: report.repairedSessionCount,
+    repairedLapCount: report.repairedLapCount,
+    repairedStartTime,
+    repairedElapsedTime,
+    repairedLaps: report.repairedLapCount > 0,
+    repairedMetadataCreatedAt,
+  };
+}
+
+function logTimestampSanitization(
+  format: TrackFileFormat,
+  report?: TimestampSanitizationReport,
+): void {
+  if (!report?.modified) return;
+  const summary = buildTimestampSanitizationLogSummary(format, report);
+  logger.warn(`Sanitized corrupt track timestamps ${JSON.stringify(summary)}`);
 }
 
 export function assertFITActivityRecordParity(args: {
@@ -61,16 +136,44 @@ export function assertFITActivityRecordParity(args: {
   if (typeof decodedRecordCount !== 'number') return;
 
   const canonicalRecordCount = trackFileRecords(args.activity).length;
-  if (decodedRecordCount === canonicalRecordCount) return;
+  const rawRemovedRecordCount =
+    args.document.diagnostics.timestampSanitization?.removedRecordCount;
+  const removedRecordCount =
+    rawRemovedRecordCount === undefined ? 0 : rawRemovedRecordCount;
+
+  if (
+    typeof removedRecordCount !== 'number' ||
+    !Number.isSafeInteger(removedRecordCount) ||
+    removedRecordCount < 0
+  ) {
+    throw new TrackFileValidationError(
+      'ACTIVITY_RECORD_COUNT_MISMATCH',
+      `Invalid FIT timestamp sanitization removedRecordCount: ${String(rawRemovedRecordCount)}`,
+      {
+        detectedFormat: args.detectedFormat,
+        filename: args.filename,
+        decodedRecordCount,
+        canonicalRecordCount,
+      },
+    );
+  }
+
+  if (decodedRecordCount === canonicalRecordCount + removedRecordCount) return;
+
+  const message =
+    removedRecordCount > 0
+      ? `FIT record count mismatch: decoded ${decodedRecordCount}, canonicalized ${canonicalRecordCount}, sanitizedRemoved ${removedRecordCount}`
+      : `FIT record count mismatch: decoded ${decodedRecordCount}, canonicalized ${canonicalRecordCount}`;
 
   throw new TrackFileValidationError(
     'ACTIVITY_RECORD_COUNT_MISMATCH',
-    `FIT record count mismatch: decoded ${decodedRecordCount}, canonicalized ${canonicalRecordCount}`,
+    message,
     {
       detectedFormat: args.detectedFormat,
       filename: args.filename,
       decodedRecordCount,
       canonicalRecordCount,
+      removedRecordCount,
     },
   );
 }
@@ -195,6 +298,10 @@ export async function decodeTrackFile(
     activity,
     filename: options.filename,
   });
+  logTimestampSanitization(
+    decoded.detectedFormat,
+    decoded.document.diagnostics.timestampSanitization,
+  );
   if (options.filename && activity.metadata) {
     activity.metadata.fileName = options.filename;
   }
@@ -232,7 +339,13 @@ export async function transcodeTrackFile(
       expectedFormat: options.expectedFormat,
       filename: options.filename,
     });
-    const document = await trackSwap.decode(input, { format: sourceFormat });
+    // Keep GPX/TCX source timestamps verbatim during format conversion so
+    // timeless/partial GPX synthesis and out-of-range FIT validation see the
+    // original input instead of having points dropped or rewritten beforehand.
+    const document = await trackSwap.decode(input, {
+      format: sourceFormat,
+      sanitizeTimestamps: sourceFormat === 'fit',
+    });
     const source = document.facets.activity;
     if (!source) {
       throw new TrackFileValidationError(

@@ -1,7 +1,10 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
+import { Logger } from '@nestjs/common';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { TrackDocument } from 'trackswap';
+import { FileSourceAdapter } from '../source-adapters/file-source.adapter';
 import { trackFileRecords } from '../track-file-conversion';
 import { mapTrackFileRequestError } from '../track-file-request-error';
 import {
@@ -173,7 +176,7 @@ describe('TrackSwap server file boundary', () => {
               laps: [
                 {
                   index: 0,
-              messageIndex: 0,
+                  messageIndex: 0,
                   records: [{ index: 0, lapIndex: 0 }],
                   lengths: [],
                 },
@@ -761,5 +764,647 @@ describe('TrackSwap server file boundary', () => {
       activities: 1,
       ascent: 15,
     });
+  });
+});
+
+interface SyntheticFitRecordSpec {
+  timestamp: string;
+  distance: number;
+  speed: number;
+  heartRate?: number;
+  power?: number;
+  positionLatDeg?: number;
+  positionLongDeg?: number;
+}
+
+interface SyntheticFitActivitySpec {
+  serialNumber?: number;
+  timeCreated: string;
+  sport?: string;
+  subSport?: string;
+  records: SyntheticFitRecordSpec[];
+  lap: {
+    startTime: string;
+    timestamp: string;
+    totalElapsedTime: number;
+    totalTimerTime: number;
+    totalDistance: number;
+  };
+  session: {
+    startTime: string;
+    timestamp: string;
+    totalElapsedTime: number;
+    totalTimerTime: number;
+    totalDistance: number;
+  };
+}
+
+function encodeSyntheticActivityFit(spec: SyntheticFitActivitySpec): Buffer {
+  const script = `
+    import { Encoder, Profile } from '@garmin/fitsdk';
+    const spec = JSON.parse(process.argv[1]);
+    const degToSemicircles = (deg) => Math.round((deg * 2147483648) / 180);
+    const encoder = new Encoder();
+    encoder.onMesg(Profile.MesgNum.FILE_ID, {
+      type: 'activity',
+      manufacturer: 'development',
+      product: 1,
+      serialNumber: spec.serialNumber ?? 12345678,
+      timeCreated: new Date(spec.timeCreated),
+    });
+    for (const rec of spec.records) {
+      encoder.onMesg(Profile.MesgNum.RECORD, {
+        timestamp: new Date(rec.timestamp),
+        distance: rec.distance,
+        speed: rec.speed,
+        enhancedSpeed: rec.speed,
+        ...(rec.heartRate !== undefined ? { heartRate: rec.heartRate } : {}),
+        ...(rec.power !== undefined ? { power: rec.power } : {}),
+        ...(rec.positionLatDeg !== undefined
+          ? { positionLat: degToSemicircles(rec.positionLatDeg) }
+          : {}),
+        ...(rec.positionLongDeg !== undefined
+          ? { positionLong: degToSemicircles(rec.positionLongDeg) }
+          : {}),
+      });
+    }
+    encoder.onMesg(Profile.MesgNum.LAP, {
+      messageIndex: 0,
+      startTime: new Date(spec.lap.startTime),
+      timestamp: new Date(spec.lap.timestamp),
+      totalElapsedTime: spec.lap.totalElapsedTime,
+      totalTimerTime: spec.lap.totalTimerTime,
+      totalDistance: spec.lap.totalDistance,
+      sport: spec.sport ?? 'cycling',
+      subSport: spec.subSport ?? 'road',
+      event: 'lap',
+      eventType: 'stop',
+    });
+    encoder.onMesg(Profile.MesgNum.SESSION, {
+      messageIndex: 0,
+      startTime: new Date(spec.session.startTime),
+      timestamp: new Date(spec.session.timestamp),
+      totalElapsedTime: spec.session.totalElapsedTime,
+      totalTimerTime: spec.session.totalTimerTime,
+      totalDistance: spec.session.totalDistance,
+      sport: spec.sport ?? 'cycling',
+      subSport: spec.subSport ?? 'road',
+      firstLapIndex: 0,
+      numLaps: 1,
+      event: 'session',
+      eventType: 'stop',
+    });
+    encoder.onMesg(Profile.MesgNum.ACTIVITY, {
+      timestamp: new Date(spec.session.timestamp),
+      totalTimerTime: spec.session.totalTimerTime,
+      numSessions: 1,
+      type: 'manual',
+      event: 'activity',
+      eventType: 'stop',
+    });
+    process.stdout.write(Buffer.from(encoder.close()));
+  `;
+  return execFileSync(
+    process.execPath,
+    ['--input-type=module', '-e', script, JSON.stringify(spec)],
+    { cwd: serverDirectory },
+  );
+}
+
+function buildMockParityDocument(args: {
+  decodedRecordCount: number;
+  removedRecordCount?: number;
+}): TrackDocument {
+  return {
+    schemaVersion: '2',
+    format: 'fit',
+    kinds: ['activity'],
+    source: { byteLength: 100 },
+    metadata: {},
+    facets: {},
+    diagnostics: {
+      durationMs: 1,
+      warnings: [],
+      fit: {
+        parserVersion: 'test',
+        messageCounts: { recordMesgs: args.decodedRecordCount },
+        recognizedMessageCounts: {},
+        unknownMessageCounts: {},
+        invalidValueCounts: {},
+        warningCounts: {},
+        warnings: [],
+      },
+      ...(args.removedRecordCount !== undefined
+        ? {
+            timestampSanitization: {
+              enabled: true,
+              modified: args.removedRecordCount > 0,
+              inputRecordCount: args.decodedRecordCount,
+              outputRecordCount: Math.max(
+                0,
+                args.decodedRecordCount - args.removedRecordCount,
+              ),
+              removedRecordCount: args.removedRecordCount,
+              invalidTimestampRemovedCount: 0,
+              outlierSegmentRemovedCount: args.removedRecordCount,
+              duplicateBackwardRemovedCount: 0,
+              clampedTimestampCount: 0,
+              repairedSessionCount: args.removedRecordCount > 0 ? 1 : 0,
+              repairedLapCount: args.removedRecordCount > 0 ? 1 : 0,
+              referenceNow: new Date('2026-12-28T00:00:00.000Z'),
+              repairs: [],
+            },
+          }
+        : {}),
+    },
+  };
+}
+
+function buildMockParityActivity(recordCount: number) {
+  return {
+    metadata: { originType: 'FIT' as const, fileType: 'fit' },
+    activities: [
+      {
+        index: 0,
+        laps: [
+          {
+            index: 0,
+            messageIndex: 0,
+            records: Array.from({ length: recordCount }, (_, index) => ({
+              index,
+              lapIndex: 0,
+            })),
+            lengths: [],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe('FIT timestamp sanitization end-to-end (trackswap@0.4.0)', () => {
+  it('sanitizes an iGPSPORT 8352-style cold-start RTC jump FIT end-to-end with parity, canonical mapping, and PII-free logging', async () => {
+    // 4 stationary cold-start glitch points in 2016 followed by a ~2h ride on 2026-12-27.
+    const glitchStartMs = Date.parse('2016-09-12T22:06:32.000Z');
+    const rideStartMs = Date.parse('2026-12-27T08:15:06.000Z');
+    const rideDurationSec = 7_231; // 08:15:06Z -> 10:15:37Z (~2h)
+    const rideEndMs = rideStartMs + rideDurationSec * 1000;
+    const totalDistanceMeters = 60_000;
+
+    const glitchRecords: SyntheticFitRecordSpec[] = [0, 1, 2, 3].map((sec) => ({
+      timestamp: new Date(glitchStartMs + sec * 1000).toISOString(),
+      distance: 0,
+      speed: 0,
+      positionLatDeg: 0,
+      positionLongDeg: 0,
+    }));
+
+    const rideOffsetsSec: number[] = [];
+    for (let sec = 0; sec < rideDurationSec; sec += 60) {
+      rideOffsetsSec.push(sec);
+    }
+    rideOffsetsSec.push(rideDurationSec);
+
+    const rideRecords: SyntheticFitRecordSpec[] = rideOffsetsSec.map(
+      (sec, idx) => ({
+        timestamp: new Date(rideStartMs + sec * 1000).toISOString(),
+        distance: Math.round((totalDistanceMeters * sec) / rideDurationSec),
+        speed: idx === 0 ? 0 : 8.3,
+        heartRate: 145,
+        power: 210,
+        positionLatDeg: 0,
+        positionLongDeg: 0,
+      }),
+    );
+
+    const syntheticSerial = 987654321;
+    const syntheticPiiFilename = 'rider.pii@example.com-secret-ride.fit';
+    const fitBuffer = encodeSyntheticActivityFit({
+      serialNumber: syntheticSerial,
+      timeCreated: new Date(glitchStartMs).toISOString(),
+      sport: 'cycling',
+      subSport: 'road',
+      records: [...glitchRecords, ...rideRecords],
+      lap: {
+        startTime: new Date(glitchStartMs).toISOString(),
+        timestamp: new Date(rideEndMs).toISOString(),
+        totalElapsedTime: 2_529_042.8,
+        totalTimerTime: rideDurationSec,
+        totalDistance: totalDistanceMeters,
+      },
+      session: {
+        startTime: new Date(glitchStartMs).toISOString(),
+        timestamp: new Date(rideEndMs).toISOString(),
+        totalElapsedTime: 2_529_042.8,
+        totalTimerTime: rideDurationSec,
+        totalDistance: totalDistanceMeters,
+      },
+    });
+
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      const decoded = await decodeTrackFile(fitBuffer, {
+        filename: syntheticPiiFilename,
+      });
+
+      const sanitization = decoded.document.diagnostics.timestampSanitization;
+      expect(sanitization).toBeDefined();
+      expect(sanitization?.modified).toBe(true);
+      expect(sanitization?.removedRecordCount).toBe(4);
+      expect(sanitization?.outlierSegmentRemovedCount).toBe(4);
+      expect(sanitization?.repairedSessionCount).toBe(1);
+      expect(sanitization?.repairedLapCount).toBe(1);
+
+      // Parity equation holds strictly: decodedRecordCount === canonicalRecordCount + removedRecordCount.
+      const decodedRecordCount =
+        decoded.document.diagnostics.fit?.messageCounts.recordMesgs;
+      const canonicalRecordCount = trackFileRecords(decoded.activity).length;
+      expect(decodedRecordCount).toBe(
+        glitchRecords.length + rideRecords.length,
+      );
+      expect(canonicalRecordCount).toBe(rideRecords.length);
+      expect(decodedRecordCount).toBe(
+        canonicalRecordCount + sanitization!.removedRecordCount,
+      );
+
+      // Distance anomalies stay strictly read-only (repairDistanceAnomalies must remain disabled).
+      expect(decoded.document.diagnostics.distanceAnomalies?.repaired).toBe(
+        false,
+      );
+
+      // Structured PII-free diagnostic log emitted exactly once.
+      const sanitizationLogs = warnSpy.mock.calls
+        .map((call) => String(call[0]))
+        .filter((msg) => msg.includes('Sanitized corrupt track timestamps'));
+      expect(sanitizationLogs).toHaveLength(1);
+      const logLine = sanitizationLogs[0]!;
+      expect(logLine).not.toContain('rider.pii@example.com');
+      expect(logLine).not.toContain(syntheticPiiFilename);
+      expect(logLine).not.toContain(String(syntheticSerial));
+      expect(logLine).not.toContain('positionLat');
+      expect(logLine).not.toContain('positionLong');
+      expect(logLine).not.toContain('2016-09-12');
+      expect(logLine).not.toContain('2026-12-27');
+
+      const parsedSummary = JSON.parse(
+        logLine.slice(logLine.indexOf('{')),
+      ) as Record<string, unknown>;
+      expect(parsedSummary).toEqual({
+        format: 'fit',
+        inputRecordCount: glitchRecords.length + rideRecords.length,
+        outputRecordCount: rideRecords.length,
+        removedRecordCount: 4,
+        invalidTimestampRemovedCount: 0,
+        outlierSegmentRemovedCount: 4,
+        duplicateBackwardRemovedCount: 0,
+        clampedTimestampCount: 0,
+        repairedSessionCount: 1,
+        repairedLapCount: 1,
+        repairedStartTime: true,
+        repairedElapsedTime: true,
+        repairedLaps: true,
+        repairedMetadataCreatedAt: true,
+      });
+
+      // Full import mapping pipeline (FileSourceAdapter -> CanonicalActivityPayload).
+      const adapter = new FileSourceAdapter();
+      const multerFile = {
+        originalname: syntheticPiiFilename,
+        buffer: fitBuffer,
+      } as Express.Multer.File;
+      const normalized = await adapter.normalize({
+        kind: 'FILE',
+        sourceUid: 'upload-8352-regression',
+        file: multerFile,
+      });
+      expect(normalized.payloads).toHaveLength(1);
+      const payload = normalized.payloads[0]!;
+
+      expect(payload.summary.startTime).toBe('2026-12-27T08:15:06.000Z');
+      expect(payload.summary.timestamp).toBe('2026-12-27T10:15:37.000Z');
+      expect(payload.records.at(-1)?.timestamp).toBe(
+        '2026-12-27T10:15:37.000Z',
+      );
+      expect(payload.summary.elapsedTime).toBeCloseTo(rideDurationSec, 0);
+      expect(payload.summary.elapsedTime!).toBeLessThan(8_000);
+      expect(payload.summary.timerTime).toBeCloseTo(rideDurationSec, 0);
+      expect(payload.summary.distance).toBeCloseTo(totalDistanceMeters, 0);
+
+      expect(payload.laps).toHaveLength(1);
+      expect(payload.laps[0]?.startTime).toBe('2026-12-27T08:15:06.000Z');
+      expect(payload.laps[0]?.elapsedTime).toBeCloseTo(rideDurationSec, 0);
+
+      expect(payload.records).toHaveLength(rideRecords.length);
+      expect(
+        payload.records.every(
+          (record) =>
+            record.timestamp !== undefined &&
+            Date.parse(record.timestamp) >= rideStartMs,
+        ),
+      ).toBe(true);
+
+      // Re-importing the same file produces an identical dedupeKey and datasetChecksum.
+      const normalizedAgain = await adapter.normalize({
+        kind: 'FILE',
+        sourceUid: 'upload-8352-regression',
+        file: multerFile,
+      });
+      expect(normalizedAgain.payloads[0]?.identity.dedupeKey).toBe(
+        payload.identity.dedupeKey,
+      );
+      expect(normalizedAgain.payloads[0]?.identity.datasetChecksum).toBe(
+        payload.identity.datasetChecksum,
+      );
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it('keeps strict parity enforcement: accepts exact removedRecordCount accounting and rejects non-sanitization drops or invalid counts', () => {
+    // Exact conservation with sanitization passes.
+    expect(() =>
+      assertFITActivityRecordParity({
+        detectedFormat: 'fit',
+        document: buildMockParityDocument({
+          decodedRecordCount: 10,
+          removedRecordCount: 4,
+        }),
+        activity: buildMockParityActivity(6),
+        filename: 'sanitized.fit',
+      }),
+    ).not.toThrow();
+
+    // Even when removedRecordCount > 0, an unexplained extra drop still throws.
+    expect(() =>
+      assertFITActivityRecordParity({
+        detectedFormat: 'fit',
+        document: buildMockParityDocument({
+          decodedRecordCount: 10,
+          removedRecordCount: 4,
+        }),
+        activity: buildMockParityActivity(5),
+        filename: 'silent-drop.fit',
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        code: 'ACTIVITY_RECORD_COUNT_MISMATCH',
+        details: expect.objectContaining({
+          decodedRecordCount: 10,
+          canonicalRecordCount: 5,
+          removedRecordCount: 4,
+        }),
+      }),
+    );
+
+    // Invalid (negative / fractional / NaN) removedRecordCount is strictly rejected.
+    for (const invalidCount of [-1, 1.5, Number.NaN]) {
+      expect(() =>
+        assertFITActivityRecordParity({
+          detectedFormat: 'fit',
+          document: buildMockParityDocument({
+            decodedRecordCount: 10,
+            removedRecordCount: invalidCount,
+          }),
+          activity: buildMockParityActivity(10),
+          filename: 'invalid-count.fit',
+        }),
+      ).toThrow(
+        expect.objectContaining({
+          code: 'ACTIVITY_RECORD_COUNT_MISMATCH',
+        }),
+      );
+    }
+  });
+
+  it('does not alter a normal activity with a 30-minute mid-ride pause', async () => {
+    const startMs = Date.parse('2026-12-27T08:00:00.000Z');
+    const firstLegSec = 20 * 60; // 08:00 -> 08:20
+    const pauseSec = 30 * 60; // 30-minute cafe stop
+    const secondLegStartSec = firstLegSec + pauseSec; // 08:50
+    const totalElapsedSec = secondLegStartSec + 20 * 60; // 09:10 (4200s)
+    const totalTimerSec = 40 * 60; // 2400s
+    const totalDistance = 20_000;
+
+    const records: SyntheticFitRecordSpec[] = [];
+    for (let sec = 0; sec <= firstLegSec; sec += 60) {
+      records.push({
+        timestamp: new Date(startMs + sec * 1000).toISOString(),
+        distance: Math.round((10_000 * sec) / firstLegSec),
+        speed: sec === 0 ? 0 : 8.33,
+        heartRate: 140,
+      });
+    }
+    for (let sec = 0; sec <= 20 * 60; sec += 60) {
+      records.push({
+        timestamp: new Date(
+          startMs + (secondLegStartSec + sec) * 1000,
+        ).toISOString(),
+        distance: 10_000 + Math.round((10_000 * sec) / (20 * 60)),
+        speed: sec === 0 ? 0 : 8.33,
+        heartRate: 142,
+      });
+    }
+
+    const fitBuffer = encodeSyntheticActivityFit({
+      timeCreated: new Date(startMs).toISOString(),
+      sport: 'cycling',
+      subSport: 'road',
+      records,
+      lap: {
+        startTime: new Date(startMs).toISOString(),
+        timestamp: new Date(startMs + totalElapsedSec * 1000).toISOString(),
+        totalElapsedTime: totalElapsedSec,
+        totalTimerTime: totalTimerSec,
+        totalDistance,
+      },
+      session: {
+        startTime: new Date(startMs).toISOString(),
+        timestamp: new Date(startMs + totalElapsedSec * 1000).toISOString(),
+        totalElapsedTime: totalElapsedSec,
+        totalTimerTime: totalTimerSec,
+        totalDistance,
+      },
+    });
+
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      const decoded = await decodeTrackFile(fitBuffer, {
+        filename: 'long-pause.fit',
+      });
+      expect(decoded.document.diagnostics.timestampSanitization?.modified).toBe(
+        false,
+      );
+      expect(
+        decoded.document.diagnostics.timestampSanitization?.removedRecordCount,
+      ).toBe(0);
+      expect(trackFileRecords(decoded.activity)).toHaveLength(records.length);
+      expect(decoded.activity.activities?.[0]?.startTime?.toISOString()).toBe(
+        '2026-12-27T08:00:00.000Z',
+      );
+      expect(decoded.activity.activities?.[0]?.totalElapsedTime).toBeCloseTo(
+        totalElapsedSec,
+        1,
+      );
+      expect(decoded.activity.activities?.[0]?.totalTimerTime).toBeCloseTo(
+        totalTimerSec,
+        1,
+      );
+      expect(
+        warnSpy.mock.calls.filter((call) =>
+          String(call[0]).includes('Sanitized corrupt track timestamps'),
+        ),
+      ).toHaveLength(0);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it('does not alter a continuous ultra-endurance FIT exceeding 24 hours', async () => {
+    const startMs = Date.parse('2026-12-25T06:00:00.000Z');
+    const totalHours = 28;
+    const totalElapsedSec = totalHours * 3600; // 100,800s (>24h)
+    const stepSec = 600; // every 10 minutes (<24h adjacent gap)
+    const totalDistance = 168_000;
+
+    const records: SyntheticFitRecordSpec[] = [];
+    for (let sec = 0; sec <= totalElapsedSec; sec += stepSec) {
+      records.push({
+        timestamp: new Date(startMs + sec * 1000).toISOString(),
+        distance: Math.round((totalDistance * sec) / totalElapsedSec),
+        speed: sec === 0 ? 0 : 1.67,
+        heartRate: 132,
+      });
+    }
+
+    const fitBuffer = encodeSyntheticActivityFit({
+      timeCreated: new Date(startMs).toISOString(),
+      sport: 'running',
+      subSport: 'trail',
+      records,
+      lap: {
+        startTime: new Date(startMs).toISOString(),
+        timestamp: new Date(startMs + totalElapsedSec * 1000).toISOString(),
+        totalElapsedTime: totalElapsedSec,
+        totalTimerTime: totalElapsedSec,
+        totalDistance,
+      },
+      session: {
+        startTime: new Date(startMs).toISOString(),
+        timestamp: new Date(startMs + totalElapsedSec * 1000).toISOString(),
+        totalElapsedTime: totalElapsedSec,
+        totalTimerTime: totalElapsedSec,
+        totalDistance,
+      },
+    });
+
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      const decoded = await decodeTrackFile(fitBuffer, {
+        filename: 'ultra-28h.fit',
+      });
+      expect(decoded.document.diagnostics.timestampSanitization?.modified).toBe(
+        false,
+      );
+      expect(
+        decoded.document.diagnostics.timestampSanitization?.removedRecordCount,
+      ).toBe(0);
+      expect(trackFileRecords(decoded.activity)).toHaveLength(records.length);
+      expect(decoded.activity.activities?.[0]?.startTime?.toISOString()).toBe(
+        '2026-12-25T06:00:00.000Z',
+      );
+      expect(decoded.activity.activities?.[0]?.timestamp?.toISOString()).toBe(
+        '2026-12-26T10:00:00.000Z',
+      );
+      expect(
+        trackFileRecords(decoded.activity).at(-1)?.timestamp?.toISOString(),
+      ).toBe('2026-12-26T10:00:00.000Z');
+      expect(decoded.activity.activities?.[0]?.totalElapsedTime).toBeCloseTo(
+        totalElapsedSec,
+        1,
+      );
+      expect(
+        warnSpy.mock.calls.filter((call) =>
+          String(call[0]).includes('Sanitized corrupt track timestamps'),
+        ),
+      ).toHaveLength(0);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it('preserves a clean FIT file identically without triggering sanitization logs', async () => {
+    const startMs = Date.parse('2026-12-27T07:00:00.000Z');
+    const totalElapsedSec = 1800; // 30 minutes
+    const totalDistance = 15_000;
+
+    const records: SyntheticFitRecordSpec[] = [];
+    for (let sec = 0; sec <= totalElapsedSec; sec += 60) {
+      records.push({
+        timestamp: new Date(startMs + sec * 1000).toISOString(),
+        distance: Math.round((totalDistance * sec) / totalElapsedSec),
+        speed: sec === 0 ? 0 : 8.33,
+        heartRate: 148,
+      });
+    }
+
+    const fitBuffer = encodeSyntheticActivityFit({
+      timeCreated: new Date(startMs).toISOString(),
+      sport: 'cycling',
+      subSport: 'road',
+      records,
+      lap: {
+        startTime: new Date(startMs).toISOString(),
+        timestamp: new Date(startMs + totalElapsedSec * 1000).toISOString(),
+        totalElapsedTime: totalElapsedSec,
+        totalTimerTime: totalElapsedSec,
+        totalDistance,
+      },
+      session: {
+        startTime: new Date(startMs).toISOString(),
+        timestamp: new Date(startMs + totalElapsedSec * 1000).toISOString(),
+        totalElapsedTime: totalElapsedSec,
+        totalTimerTime: totalElapsedSec,
+        totalDistance,
+      },
+    });
+
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      const decoded = await decodeTrackFile(fitBuffer, {
+        filename: 'clean-ride.fit',
+      });
+      expect(decoded.document.diagnostics.timestampSanitization?.modified).toBe(
+        false,
+      );
+      expect(
+        decoded.document.diagnostics.timestampSanitization?.removedRecordCount,
+      ).toBe(0);
+      expect(decoded.document.diagnostics.fit?.messageCounts.recordMesgs).toBe(
+        records.length,
+      );
+      expect(trackFileRecords(decoded.activity)).toHaveLength(records.length);
+      expect(decoded.document.diagnostics.distanceAnomalies?.repaired).toBe(
+        false,
+      );
+      expect(
+        warnSpy.mock.calls.filter((call) =>
+          String(call[0]).includes('Sanitized corrupt track timestamps'),
+        ),
+      ).toHaveLength(0);
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });
