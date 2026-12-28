@@ -379,8 +379,11 @@ export async function transcodeTrackFile(
 
     let outputDocument: TrackDocument;
     try {
+      // Read back encoded output verbatim without re-sanitizing timestamps so
+      // round-trip parity validates the actual emitted points and timestamps.
       outputDocument = await trackSwap.decode(content, {
         format: targetFormat,
+        sanitizeTimestamps: false,
       });
     } catch {
       throw new TrackFileConversionError(

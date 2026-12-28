@@ -1407,4 +1407,79 @@ describe('FIT timestamp sanitization end-to-end (trackswap@0.4.0)', () => {
       warnSpy.mockRestore();
     }
   });
+
+  it('reads transcoded output verbatim for partial-timestamp GPX and pre-2000 GPX-to-TCX round-trips without OUTPUT_INVALID', async () => {
+    const partialTimestampGpx = Buffer.from(
+      [
+        '<gpx version="1.1" creator="synthetic-test"><trk><trkseg>',
+        '<trkpt lat="31.2000" lon="121.4000"><time>2026-08-28T08:00:00.000Z</time></trkpt>',
+        '<trkpt lat="31.2010" lon="121.4000" />',
+        '<trkpt lat="31.2020" lon="121.4000"><time>2026-08-28T08:00:20.000Z</time></trkpt>',
+        '</trkseg></trk></gpx>',
+      ].join(''),
+    );
+
+    const gpxResult = await transcodeTrackFile(partialTimestampGpx, 'gpx');
+    expect(gpxResult.report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 3,
+      outputRecords: 3,
+      warnings: [],
+    });
+
+    // A GPX with a single pre-2000 leading point + 10 modern points converts to
+    // TCX; verbatim readback must not re-sanitize and drop the pre-2000 point.
+    const mixedEpochPoints = [
+      '<trkpt lat="31.2000" lon="121.4000"><time>1995-08-28T08:00:00.000Z</time></trkpt>',
+      ...Array.from(
+        { length: 10 },
+        (_, index) =>
+          `<trkpt lat="${(31.201 + index * 0.0001).toFixed(4)}" lon="121.4000"><time>${new Date(Date.UTC(2026, 7, 28, 8, 0, index * 10)).toISOString()}</time></trkpt>`,
+      ),
+    ];
+    const mixedEpochGpx = Buffer.from(
+      `<gpx version="1.1" creator="synthetic-test"><trk><type>running</type><trkseg>${mixedEpochPoints.join('')}</trkseg></trk></gpx>`,
+    );
+
+    const tcxResult = await transcodeTrackFile(mixedEpochGpx, 'tcx');
+    expect(tcxResult.report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 11,
+      outputRecords: 11,
+    });
+  });
+
+  it('reads transcoded output verbatim for GPX inputs with an occasional backward timestamp step', async () => {
+    const backwardGpx = Buffer.from(
+      [
+        '<gpx version="1.1" creator="synthetic-test"><trk><type>running</type><trkseg>',
+        '<trkpt lat="31.2000" lon="121.4000"><time>2026-08-28T08:00:00.000Z</time></trkpt>',
+        '<trkpt lat="31.2001" lon="121.4000"><time>2026-08-28T08:00:10.000Z</time></trkpt>',
+        '<trkpt lat="31.2002" lon="121.4000"><time>2026-08-28T08:00:05.000Z</time></trkpt>',
+        '<trkpt lat="31.2003" lon="121.4000"><time>2026-08-28T08:00:20.000Z</time></trkpt>',
+        '</trkseg></trk></gpx>',
+      ].join(''),
+    );
+
+    // GPX -> GPX preserves the backward step verbatim instead of clamping it on readback.
+    const gpxResult = await transcodeTrackFile(backwardGpx, 'gpx');
+    expect(gpxResult.report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 4,
+      outputRecords: 4,
+    });
+
+    // GPX -> FIT synthesizes a monotonic timeline and passes verbatim readback verification.
+    const gpxToFitResult = await transcodeTrackFile(backwardGpx, 'fit', {
+      syntheticStartTime: new Date('2026-08-28T08:00:00.000Z'),
+    });
+    expect(gpxToFitResult.report).toMatchObject({
+      sourceFormat: 'gpx',
+      inputRecords: 4,
+      outputRecords: 4,
+    });
+    expect(gpxToFitResult.report.warnings).not.toContainEqual(
+      expect.objectContaining({ code: 'OUTPUT_WARNINGS' }),
+    );
+  });
 });

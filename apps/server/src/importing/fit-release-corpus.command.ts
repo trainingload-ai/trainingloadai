@@ -401,7 +401,7 @@ async function verifyDecoderParity(corpusRoot: string, files: string[]) {
         relativePath: relative(corpusRoot, path),
         filename: basename(path),
         buffer,
-        recordCount: records.length,
+        recordCount: canonicalRecords.length,
         setCount: sets.length,
       });
     }
