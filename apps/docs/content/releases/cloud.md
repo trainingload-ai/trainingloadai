@@ -11,6 +11,22 @@ Write short paragraphs or flat bullet lists about user-visible changes.
 
 ### en
 
+Version 1.4.14.
+
+- **Automatic Timestamp Sanitization & Duration Repair for Activity Imports.** Upgraded the activity file parser (`trackswap 0.4.0`) to automatically clean up cold-start and unsynced-clock timestamps and repair session and lap durations across **FIT**, **GPX**, and **TCX** imports. Recordings from bike computers and watches that acquire a GPS lock mid-activity now land on the right date with accurate durations, while preserving valid pauses and ultra-endurance rides.
+- **Read-Only Distance-Anomaly Diagnostics.** Added non-destructive, read-only distance-anomaly diagnostics during activity file parsing while preserving every device's original recorded distances.
+
+### zh-Hans
+
+1.4.14 版本更新。
+
+- **活动导入自动清理异常时间戳并修复会话与分段时长。** 升级活动文件解析引擎（`trackswap 0.4.0`），在导入 **FIT**、**GPX** 与 **TCX** 文件时自动清理冷启动及未同步时钟产生的异常时间戳，并同步修复会话与分段时长。码表或运动手表在活动中途才完成 GPS 定位时，导入后的训练也能落在正确日期并显示准确时长，同时完整保留正常暂停与超长耐力骑行记录。
+- **新增只读距离异常诊断能力。** 在活动文件解析阶段引入非破坏性的只读距离异常诊断能力，同时完整保留运动设备记录的原始距离数据。
+
+## 2026-12-28
+
+### en
+
 Version 1.4.13.
 
 - **New 372-Exercise Strength Library & Animated Demos.** Launched a 372-exercise standard strength library across 10 languages with muscle-group and equipment filters, coaching cues, and personal presets. All 372 exercises include crisp static illustrations, with smooth transparent looping animations for the top 128 core movements (with a minimal play/pause toggle and respect for reduced-motion preferences).
