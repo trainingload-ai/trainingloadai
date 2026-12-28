@@ -11,6 +11,26 @@ Write short paragraphs or flat bullet lists about user-visible changes.
 
 ### en
 
+Version 1.4.15.
+
+- **Automatic GPS & Distance-Jump Repair for Activity Imports.** Enabled automatic speed-calibrated repair of physically impossible GPS and track-mode distance jumps as well as negative distance steps across **FIT**, **GPX**, and **TCX** imports (powered by `trackswap 0.4.0`), smoothing inflated lap and session distances while preserving legitimate tunnel catch-ups and clean recordings (building on automatic cold-start timestamp sanitization).
+- **Power & Pace Zone Reliability Fix.** Fixed activity power zone resolution so accounts with FTP or critical power (CP) thresholds reliably display and preserve all power zones when viewing activities, with read-path guards for both power and pace zones.
+- **Virtual Activity Timezone & Dual-Recording Deduplication.** Unified read-side timezone handling for virtual activities across calendars, timelines, and analytics so indoor sessions stay on the right local day, normalized indoor and virtual sport classifications, and improved cross-source indoor cycling and dual-recording deduplication.
+- **AI Coach Accuracy & Reliability Improvements.** Unified fitness metric formatting, projected training zone previews, and weekly aggregation windows across **AI Coach**, alongside read-tool loop protection and cleaner response synthesis.
+
+### zh-Hans
+
+1.4.15 版本更新。
+
+- **活动导入自动修复 GPS 跳变与距离异常。** 在自动清理冷启动异常时间戳的基础上，默认启用基于速度校准的距离异常自动修复（由 `trackswap 0.4.0` 驱动），自动修正 **FIT**、**GPX** 与 **TCX** 导入中物理上不可能的 GPS/操场模式距离跳变与负距离回退，平滑虚高的分段与总距离，同时完整保留正常隧道补点与干净记录。
+- **功率与配速区间可靠性修复。** 修复活动功率区间解析逻辑，确保配置了 FTP 或临界功率（CP）阈值的账号在查看活动时稳定展示并保留全部功率区间，同时为功率与配速区间补充读取路径保护。
+- **虚拟活动时区统一与双设备录制去重升级。** 在日历、时间线与训练分析全链路统一虚拟活动的读取侧时区处理，避免室内虚拟训练跨日偏移；规范室内与虚拟运动分类，并升级跨源室内骑行及同源双设备录制去重能力。
+- **AI 教练准确度与稳定性提升。** 统一 **AI 教练**中的体能指标格式、预测训练区间预览与周汇总统计窗口，同时增强只读工具调用防循环保护并优化回复综合整理质量。
+
+## 2026-12-28
+
+### en
+
 Version 1.4.14.
 
 - **Automatic Timestamp Sanitization & Duration Repair for Activity Imports.** Upgraded the activity file parser (`trackswap 0.4.0`) to automatically clean up cold-start and unsynced-clock timestamps and repair session and lap durations across **FIT**, **GPX**, and **TCX** imports. Recordings from bike computers and watches that acquire a GPS lock mid-activity now land on the right date with accurate durations, while preserving valid pauses and ultra-endurance rides.
