@@ -7,6 +7,28 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-28
+
+### en
+
+Version 1.4.13.
+
+- **New 372-Exercise Strength Library & Animated Demos.** Launched a 372-exercise standard strength library across 10 languages with muscle-group and equipment filters, coaching cues, and personal presets. All 372 exercises include crisp static illustrations, with smooth transparent looping animations for the top 128 core movements (with a minimal play/pause toggle and respect for reduced-motion preferences).
+- **Upgraded 20-Muscle Anatomy Diagrams & Split Exercise Preview.** Redesigned front-and-back anatomical line-art diagrams with interactive muscle-tag highlighting. Clicking any exercise in strength logging, calendar workouts, or activity details now opens a clean split preview dialog showing the movement demo alongside its target muscle map.
+- **Smoother Strength Logging & Activity Feed Polish.** Streamlined manual strength workout logging (exercises, sets, loads, and effort) with a lightweight desktop time selector, distinct manual-entry vs. file-upload source badges in the activity feed, and an updated kettlebell icon for strength sessions.
+- **Clearer Metric Attribution, Virtual Activity Timezones & Garmin Sync Guide.** Fixed virtual indoor activity timezone offsets and predawn day attribution, standardized 10-locale fitness metric source labels and history ordering, cleaned up duplicate daily Apple Health resting heart rate projections, and published a 10-locale Garmin 7-day rolling sync visual guide.
+- **New Guides & Reliability Hardening.** Added an English MCP prompt library and Garmin/COROS guides plus 4 Japanese running-pace and FIT-to-CSV guides, alongside memory and reliability hardening for large activity processing and updated email delivery configuration.
+
+### zh-Hans
+
+1.4.13 版本更新。
+
+- **全新 372 个标准力量训练动作库与动图演示。** 上线覆盖 10 种语言的 372 个标准力量动作库，支持按训练部位与器材快速筛选、查看动作要点并管理个人常用预设；全库 372 个动作均配备高清静态插画，其中首期精选 Top 128 个高频核心动作支持顺滑透明循环动图演示（角落提供极简播放/暂停切换，并自动尊重系统减少动态效果偏好）。
+- **全新 20 肌群正/背面解剖线稿图与双栏动作预览。** 全面升级肌群分布视觉样式，支持肌群标签与人体解剖图联动高亮；在补录力量训练、日历课表及力量活动详情中点击任意动作，即可打开「左示范、右肌群」双栏弹窗快速核对动作细节。
+- **力量训练记录与活动流体验升级。** 优化手动补录力量训练流程（支持快速录入动作、组次、负重与体感），桌面端升级为更轻便的时间下拉选择；活动流清晰区分手动记录与文件上传来源标识，并全面升级力量训练壶铃图标。
+- **体能指标溯源、虚拟活动时间与 Garmin 同步说明更清晰。** 修复虚拟室内骑行/跑步活动的时区偏移与凌晨训练归属偏差；统一 10 种语言的体能指标来源标识与历史记录排序，清理 Apple Health 每日静息心率重复记录；同步优化 Garmin 7 天滚动同步状态提示，并上线 10 语种 Garmin 同步指南。
+- **新增多语言使用指南与系统稳定性加固。** 上线英文版 MCP 提示词库与 Garmin / COROS 指南页面，以及 4 篇日语配速换算与 FIT 转 CSV 指南；同时加固大活动数据解析与后台任务稳定性，并完善邮件通知发信配置。
+
 ## 2026-12-26
 
 ### en
