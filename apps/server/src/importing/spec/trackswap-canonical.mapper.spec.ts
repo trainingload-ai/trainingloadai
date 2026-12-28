@@ -646,4 +646,136 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
     });
     expect(byNumeric.summary.sportType).toBe('STRETCHING');
   });
+
+  it('normalizes Strava VirtualRide / Zwift Watopia to INDOOR_CYCLING with null timezone and VIRTUAL environment', () => {
+    const payload = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'STRAVA' as never,
+      provider: 'strava' as never,
+      sourceUid: 'strava:wout-watopia',
+      activity: {
+        sport: 'VirtualRide',
+        activityName: 'Wout 💪',
+        startTime: '2026-12-27T14:03:20.000Z',
+        endTime: '2026-12-27T16:03:20.000Z',
+        timezone: 'Pacific/Guadalcanal',
+        totalDistance: 65900,
+        totalElapsedTime: 7200,
+        totalTimerTime: 7200,
+        startPositionLat: -11.65,
+        startPositionLong: 166.95,
+        laps: [],
+      } as never,
+      metadata: {
+        providerSportType: 'VirtualRide',
+        deviceName: 'Zwift',
+        trainer: false,
+      },
+    });
+
+    expect(payload.summary.sportType).toBe('CYCLING');
+    expect(payload.summary.subSportType).toBe('INDOOR_CYCLING');
+    expect(payload.summary.timezone).toBeUndefined();
+    expect(payload.metadata).toMatchObject({
+      environment: 'VIRTUAL',
+    });
+  });
+
+  it('normalizes virtual and indoor runs to TREADMILL_RUNNING while protecting WALKING and HIKING', () => {
+    const virtualRun = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'STRAVA' as never,
+      provider: 'strava' as never,
+      sourceUid: 'strava:zwift-run',
+      activity: {
+        sport: 'VirtualRun',
+        activityName: 'Zwift Tempo Run',
+        startTime: '2026-12-27T10:00:00.000Z',
+        endTime: '2026-12-27T10:45:00.000Z',
+        timezone: 'Pacific/Guadalcanal',
+        totalDistance: 8000,
+        totalElapsedTime: 2700,
+        startPositionLat: -11.65,
+        startPositionLong: 166.95,
+        laps: [],
+      } as never,
+      metadata: {
+        providerSportType: 'VirtualRun',
+        deviceName: 'Zwift',
+      },
+    });
+    expect(virtualRun.summary.sportType).toBe('RUN');
+    expect(virtualRun.summary.subSportType).toBe('TREADMILL_RUNNING');
+    expect(virtualRun.summary.timezone).toBeUndefined();
+    expect(virtualRun.metadata).toMatchObject({ environment: 'VIRTUAL' });
+
+    const indoorWalk = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE' as never,
+      sourceUid: 'file:indoor-walk',
+      activity: {
+        sport: 'walking',
+        sub_sport: 27, // indoor_walking
+        startTime: '2026-12-27T11:00:00.000Z',
+        endTime: '2026-12-27T11:30:00.000Z',
+        totalElapsedTime: 1800,
+        laps: [],
+      } as never,
+    });
+    expect(indoorWalk.summary.sportType).toBe('RUN');
+    expect(indoorWalk.summary.subSportType).toBeUndefined();
+
+    const indoorHike = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE' as never,
+      sourceUid: 'file:indoor-hike',
+      activity: {
+        sport: 'hiking',
+        startTime: '2026-12-27T12:00:00.000Z',
+        endTime: '2026-12-27T13:00:00.000Z',
+        totalElapsedTime: 3600,
+        laps: [],
+      } as never,
+      metadata: { trainer: true },
+    });
+    expect(indoorHike.summary.sportType).toBe('RUN');
+    expect(indoorHike.summary.subSportType).toBeUndefined();
+  });
+
+  it('keeps genuine outdoor cycling and running untouched with geo-inferred timezone', () => {
+    const outdoorRide = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE' as never,
+      sourceUid: 'file:outdoor-road-ride',
+      activity: {
+        sport: 'cycling',
+        sub_sport: 7, // road
+        startTime: '2026-12-27T08:00:00.000Z',
+        endTime: '2026-12-27T10:00:00.000Z',
+        totalDistance: 50000,
+        totalElapsedTime: 7200,
+        startPositionLat: 35.6762,
+        startPositionLong: 139.6503,
+        laps: [],
+      } as never,
+    });
+    expect(outdoorRide.summary.sportType).toBe('CYCLING');
+    expect(outdoorRide.summary.subSportType).toBeUndefined();
+    expect(outdoorRide.summary.timezone).toBe('Asia/Tokyo');
+    expect(outdoorRide.metadata).toMatchObject({ environment: 'OUTDOOR' });
+
+    const outdoorRun = mapTrackSwapActivityToCanonicalPayload({
+      kind: 'FILE' as never,
+      sourceUid: 'file:outdoor-tokyo-run',
+      activity: {
+        sport: 'running',
+        startTime: '2026-12-27T16:30:00.000Z',
+        endTime: '2026-12-27T17:15:00.000Z',
+        totalDistance: 10000,
+        totalElapsedTime: 2700,
+        startPositionLat: 35.6762,
+        startPositionLong: 139.6503,
+        laps: [],
+      } as never,
+    });
+    expect(outdoorRun.summary.sportType).toBe('RUN');
+    expect(outdoorRun.summary.subSportType).toBeUndefined();
+    expect(outdoorRun.summary.timezone).toBe('Asia/Tokyo');
+    expect(outdoorRun.metadata).toMatchObject({ environment: 'OUTDOOR' });
+  });
 });

@@ -7,7 +7,10 @@ import { acquireHashtextAdvisoryXactLock } from '@/prisma/hashtext-advisory-lock
 import { SensorFileQueryService } from '@/sensor/sensor-file-query.service';
 import { ActivityIngestService } from '@/api/activity/activity-ingest.service';
 import { TimezoneInferenceService } from '@/timezone/timezone-inference.service';
-import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
+import {
+  classifyActivityEnvironment,
+  normalizeIndoorOrVirtualSportDefinitionCode,
+} from '@/activity/indoor-virtual-activity.policy';
 import { generateRandomDights } from '@/utils';
 import type { Activity } from '@prisma/client';
 import {
@@ -396,7 +399,7 @@ export class CanonicalActivityMaterializer {
       activityName: payload.summary.name ?? null,
       startLat: payload.summary.startLat ?? null,
       startLng: payload.summary.startLng ?? null,
-      fileName: payload.source.fileName ?? null,
+      fileName: payload.source?.fileName ?? null,
       metadata: payload.metadata,
     });
   }
@@ -514,8 +517,46 @@ export class CanonicalActivityMaterializer {
       },
     });
   }
-  // 确定运动定义代码
+  // Resolve canonical sportDefinitionCode and normalize indoor/virtual road defaults.
   async resolveSportDefinitionCode(
+    payload: CanonicalActivityPayload,
+    provider: ThirdPartyProvider | null,
+  ) {
+    const resolvedCode = await this.resolveRawSportDefinitionCode(
+      payload,
+      provider,
+    );
+    const metadata = (payload.metadata ?? {}) as Record<string, unknown>;
+    const env = this.classifyPayloadEnvironment(payload, resolvedCode);
+    const normalized = normalizeIndoorOrVirtualSportDefinitionCode({
+      sportType: payload.summary.sportType
+        ? String(payload.summary.sportType)
+        : null,
+      sportDefinitionCode: resolvedCode,
+      classification: env,
+      candidate: {
+        sportType: payload.summary.sportType
+          ? String(payload.summary.sportType)
+          : null,
+        sportDefinitionCode: resolvedCode,
+        subSport: payload.summary.subSport ?? null,
+        activityName: payload.summary.name ?? null,
+        startLat: payload.summary.startLat ?? null,
+        startLng: payload.summary.startLng ?? null,
+        fileName: payload.source?.fileName ?? null,
+        metadata: payload.metadata,
+      },
+      rawSport:
+        typeof metadata.trackswapSport === 'string'
+          ? metadata.trackswapSport
+          : typeof metadata.providerSportType === 'string'
+            ? metadata.providerSportType
+            : null,
+    });
+    return normalized ?? resolvedCode;
+  }
+
+  private async resolveRawSportDefinitionCode(
     payload: CanonicalActivityPayload,
     provider: ThirdPartyProvider | null,
   ) {
@@ -665,7 +706,7 @@ export class CanonicalActivityMaterializer {
     const summary = payload.summary;
     return {
       fileKey: payload.source.fileKey ?? null,
-      fileName: payload.source.fileName ?? null,
+      fileName: payload.source?.fileName ?? null,
       fileType:
         payload.source.fileName?.split('.').pop()?.toLowerCase() ?? null,
       sportType: summary.sportType,

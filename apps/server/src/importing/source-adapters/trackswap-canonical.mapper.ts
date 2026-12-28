@@ -25,7 +25,10 @@ import {
 } from '../canonical-activity.types';
 import { fitSegmentChecksum } from '../raw-file-checksum';
 import { isValidGpsCoordinate } from '../cross-source-activity-match.policy';
-import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
+import {
+  classifyActivityEnvironment,
+  normalizeIndoorOrVirtualSportDefinitionCode,
+} from '@/activity/indoor-virtual-activity.policy';
 
 function isoString(value?: string | number | Date | null) {
   if (!value) return undefined;
@@ -562,6 +565,7 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
     timezone?: string;
     activityName?: string;
     description?: string;
+    subSportType?: string;
     enhancedAscent?: number;
     enhancedDescent?: number;
   };
@@ -602,8 +606,10 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
   const endCoordinate =
     coordinate(activity.endPositionLat, activity.endPositionLong) ??
     recordCoordinate(records, 'last');
-  const environmentClassification = classifyActivityEnvironment({
+  const rawSubSportNormalized = fitSubSportName(rawSubSport) ?? null;
+  const environmentCandidate = {
     sportType,
+    sportDefinitionCode: activityWithExtensions.subSportType ?? null,
     subSport: subSport ?? null,
     subSportName:
       typeof rawSubSport === 'string' || typeof rawSubSport === 'number'
@@ -616,10 +622,32 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
     metadata: {
       ...(args.metadata ?? {}),
       ...(fitContext ? { fitContext } : {}),
+      trackswapSport: activity.sport ?? null,
       trackswapSubSport: subSport ?? null,
-      trackswapSubSportRaw: fitSubSportName(rawSubSport) ?? null,
+      trackswapSubSportRaw: rawSubSportNormalized,
     },
-  });
+  };
+  const environmentClassification =
+    classifyActivityEnvironment(environmentCandidate);
+  const explicitSubSportType =
+    typeof activityWithExtensions.subSportType === 'string' &&
+    activityWithExtensions.subSportType.trim()
+      ? activityWithExtensions.subSportType.trim()
+      : undefined;
+  const hasSpecializedOutdoorSubSport =
+    rawSubSportNormalized === 'trail' ||
+    rawSubSportNormalized === 'mountain' ||
+    rawSubSportNormalized === 'gravel' ||
+    rawSubSportNormalized === 'e_bike';
+  const normalizedSubSportType = hasSpecializedOutdoorSubSport
+    ? explicitSubSportType
+    : (normalizeIndoorOrVirtualSportDefinitionCode({
+        sportType,
+        sportDefinitionCode: explicitSubSportType ?? null,
+        classification: environmentClassification,
+        candidate: environmentCandidate,
+        rawSport: activity.sport ?? null,
+      }) ?? explicitSubSportType);
   const explicitTimezone = activityWithExtensions.timezone?.trim();
   // Never infer timezone from synthetic/indoor GPS coordinates, and discard
   // upstream virtual-world timezones (e.g. Strava Watopia/London VirtualRide).
@@ -677,6 +705,9 @@ export function mapTrackSwapActivityToCanonicalPayload(args: {
       name: activityWithExtensions.activityName ?? undefined,
       description: activityWithExtensions.description ?? undefined,
       sportType,
+      ...(normalizedSubSportType
+        ? { subSportType: normalizedSubSportType }
+        : {}),
       subSport: subSport ?? null,
       timestamp: isoString(activity.timestamp),
       startTime,

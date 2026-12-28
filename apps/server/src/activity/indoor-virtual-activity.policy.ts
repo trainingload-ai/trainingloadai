@@ -456,6 +456,162 @@ function inspectSourceMetadataSignals(
   return { indoorSignals, virtualSignals };
 }
 
+export const INDOOR_VIRTUAL_CYCLING_SPORT_DEFINITION_CODE =
+  'INDOOR_CYCLING' as const;
+
+/**
+ * Authoritative seeded SportDefinition code for indoor/virtual running
+ * (`t_sport_definition.code` in `0008_core_domain_invariants`).
+ */
+export const INDOOR_VIRTUAL_RUNNING_SPORT_DEFINITION_CODE =
+  'TREADMILL_RUNNING' as const;
+
+const NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES = new Set<string>([
+  'ROAD_CYCLING',
+  'CYCLING',
+  'RIDE',
+  'BIKING',
+  'BIKE',
+  'VIRTUAL_RIDE',
+  'VIRTUAL_CYCLING',
+]);
+
+const NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES = new Set<string>([
+  'ROAD_RUNNING',
+  'RUNNING',
+  'RUN',
+  'VIRTUAL_RUN',
+  'VIRTUAL_RUNNING',
+]);
+
+const WALKING_OR_HIKING_TOKENS = new Set<string>([
+  'WALK',
+  'WALKING',
+  'INDOOR_WALKING',
+  'VIRTUAL_WALK',
+  'HIKE',
+  'HIKING',
+]);
+
+function normalizeUpperCode(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed
+    .replace(/([a-z\d])([A-Z])/g, '$1_$2')
+    .replace(/[\s-]+/g, '_')
+    .toUpperCase();
+}
+
+function isWalkingOrHikingToken(value: unknown): boolean {
+  const normalized = normalizeUpperCode(value);
+  return normalized !== null && WALKING_OR_HIKING_TOKENS.has(normalized);
+}
+
+function isWalkingOrHikingActivity(
+  currentCode: string | null,
+  rawSport?: string | null,
+  candidate?: ActivityEnvironmentCandidate,
+): boolean {
+  if (isWalkingOrHikingToken(currentCode)) return true;
+  if (isWalkingOrHikingToken(rawSport)) return true;
+  if (!candidate) return false;
+  if (candidate.subSport === 27) return true; // FIT indoor_walking
+  if (isWalkingOrHikingToken(candidate.subSportName)) return true;
+  if (isWalkingOrHikingToken(candidate.sportDefinitionCode)) return true;
+
+  for (const source of collectSources(candidate)) {
+    const metadata = asRecord(source.metadata);
+    if (!metadata) continue;
+    if (
+      metadata.trackswapSubSport === 27 ||
+      metadata.subSport === 27 ||
+      metadata.sub_sport === 27
+    ) {
+      return true;
+    }
+    const rawPayload = asRecord(metadata.rawPayload);
+    const listActivity = asRecord(rawPayload?.listActivity);
+    const original = asRecord(rawPayload?.original);
+    const tokens = [
+      metadata.providerSportType,
+      metadata.trackswapSport,
+      metadata.trackswapSubSportRaw,
+      metadata.subSport,
+      metadata.sub_sport,
+      metadata.sportType,
+      metadata.sport_type,
+      metadata.activityType,
+      metadata.type,
+      rawPayload?.sport_type,
+      rawPayload?.sportType,
+      rawPayload?.type,
+      listActivity?.sport_type,
+      listActivity?.type,
+      original?.sport_type,
+      original?.type,
+    ];
+    if (tokens.some(isWalkingOrHikingToken)) return true;
+  }
+  return false;
+}
+
+/**
+ * Normalize misclassified generic/road `sportDefinitionCode` values for
+ * `VIRTUAL` and `INDOOR` activities to authoritative `t_sport_definition` codes:
+ * - `CYCLING` (`ROAD_CYCLING` / empty / generic) -> `INDOOR_CYCLING`
+ * - `RUN` (`ROAD_RUNNING` / empty / generic) -> `TREADMILL_RUNNING`
+ *
+ * Preserves existing indoor codes, specialized outdoor subtypes (e.g. trail/MTB/
+ * gravel), and walking/hiking activities (`WALKING`, `INDOOR_WALKING`, `HIKING`).
+ */
+export function normalizeIndoorOrVirtualSportDefinitionCode(input: {
+  sportType?: string | null;
+  sportDefinitionCode?: string | null;
+  classification?: Pick<
+    ActivityEnvironmentClassification,
+    'environment' | 'isIndoorOrVirtual'
+  >;
+  candidate?: ActivityEnvironmentCandidate;
+  rawSport?: string | null;
+}): string | null {
+  const rawCode = normalizeUpperCode(input.sportDefinitionCode);
+  const classification =
+    input.classification ??
+    (input.candidate ? classifyActivityEnvironment(input.candidate) : null);
+  if (!classification?.isIndoorOrVirtual) {
+    return rawCode;
+  }
+
+  const normalizedSportType = normalizeUpperCode(input.sportType);
+  const isCycling =
+    normalizedSportType === 'CYCLING' ||
+    (rawCode !== null &&
+      NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES.has(rawCode));
+  if (isCycling) {
+    if (!rawCode || NORMALIZABLE_CYCLING_SPORT_DEFINITION_CODES.has(rawCode)) {
+      return INDOOR_VIRTUAL_CYCLING_SPORT_DEFINITION_CODE;
+    }
+    return rawCode;
+  }
+
+  const isRunning =
+    normalizedSportType === 'RUN' ||
+    (rawCode !== null &&
+      NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES.has(rawCode));
+  if (isRunning) {
+    if (isWalkingOrHikingActivity(rawCode, input.rawSport, input.candidate)) {
+      return rawCode;
+    }
+    if (!rawCode || NORMALIZABLE_RUNNING_SPORT_DEFINITION_CODES.has(rawCode)) {
+      return INDOOR_VIRTUAL_RUNNING_SPORT_DEFINITION_CODE;
+    }
+    return rawCode;
+  }
+
+  return rawCode;
+}
+
 /**
  * Shared zero-I/O classifier for activity environment (`OUTDOOR` | `INDOOR` | `VIRTUAL`).
  * Used consistently by:
