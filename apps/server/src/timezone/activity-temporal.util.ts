@@ -1,8 +1,173 @@
+import type { Prisma } from '@prisma/client';
 import { normalizeIanaTimezone } from './athlete-timezone';
 import {
   classifyActivityEnvironment,
   type ActivityEnvironmentCandidate,
+  type ActivityEnvironmentClassification,
+  type ActivityEnvironmentSourceCandidate,
 } from '@/activity/indoor-virtual-activity.policy';
+
+/**
+ * Minimal Prisma `Activity` select fragment carrying all zero-I/O signals
+ * required to classify indoor/virtual environments and resolve authoritative
+ * local dates across both new and historical DB rows.
+ */
+export const ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT = {
+  sportType: true,
+  sportDefinitionCode: true,
+  subSport: true,
+  activityName: true,
+  startTime: true,
+  timezone: true,
+  startLat: true,
+  startLng: true,
+  activitySources: {
+    where: { isActive: true },
+    orderBy: [{ isPrimary: 'desc' as const }, { createdAt: 'asc' as const }],
+    take: 2,
+    select: { metadata: true },
+  },
+} satisfies Prisma.ActivitySelect;
+
+export type ActivityTemporalRow = {
+  sportType?: string | null;
+  sportDefinitionCode?: string | null;
+  subSport?: number | null;
+  subSportName?: string | number | null;
+  activityName?: string | null;
+  title?: string | null;
+  startTime?: Date | string | null;
+  timezone?: string | null;
+  startLat?: number | { toNumber(): number } | null;
+  startLng?: number | { toNumber(): number } | null;
+  fileName?: string | null;
+  metadata?: unknown;
+  activitySources?: readonly ActivityEnvironmentSourceCandidate[] | null;
+  environment?: string | null;
+  preferAthleteTimezone?: boolean;
+};
+
+function toFiniteCoordinate(
+  value: number | { toNumber(): number } | null | undefined,
+): number | null {
+  if (value == null) return null;
+  const num =
+    typeof value === 'number'
+      ? value
+      : typeof value.toNumber === 'function'
+        ? value.toNumber()
+        : Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function toActivityEnvironmentCandidateFromRow(
+  row: ActivityTemporalRow,
+): ActivityEnvironmentCandidate {
+  const activityName =
+    typeof row.activityName === 'string' && row.activityName.trim()
+      ? row.activityName
+      : typeof row.title === 'string' && row.title.trim()
+        ? row.title
+        : null;
+  return {
+    sportType: row.sportType ? String(row.sportType) : null,
+    sportDefinitionCode: row.sportDefinitionCode ?? null,
+    subSport:
+      typeof row.subSport === 'number' && Number.isInteger(row.subSport)
+        ? row.subSport
+        : null,
+    subSportName: row.subSportName ?? null,
+    activityName,
+    startLat: toFiniteCoordinate(row.startLat),
+    startLng: toFiniteCoordinate(row.startLng),
+    fileName: row.fileName ?? null,
+    metadata: row.metadata,
+    activitySources: row.activitySources ?? undefined,
+  };
+}
+
+export function classifyActivityEnvironmentFromRow(
+  row: ActivityTemporalRow,
+): ActivityEnvironmentClassification {
+  const preclassified =
+    typeof row.environment === 'string'
+      ? row.environment.trim().toUpperCase()
+      : '';
+  if (preclassified === 'VIRTUAL') {
+    return {
+      environment: 'VIRTUAL',
+      isIndoorOrVirtual: true,
+      environmentSignals: ['preclassified:virtual'],
+    };
+  }
+  if (preclassified === 'INDOOR') {
+    return {
+      environment: 'INDOOR',
+      isIndoorOrVirtual: true,
+      environmentSignals: ['preclassified:indoor'],
+    };
+  }
+  return classifyActivityEnvironment(
+    toActivityEnvironmentCandidateFromRow(row),
+  );
+}
+
+export function resolveActivityEffectiveTimezoneFromRow(
+  row: ActivityTemporalRow,
+  athleteTimezone?: string | null,
+): string {
+  const env = classifyActivityEnvironmentFromRow(row);
+  return resolveEffectiveActivityTimezone({
+    activityTimezone: row.timezone ?? null,
+    athleteTimezone: athleteTimezone ?? null,
+    preferAthleteTimezone:
+      row.preferAthleteTimezone === true || env.isIndoorOrVirtual,
+  });
+}
+
+export function formatActivityTemporalFactsFromRow(
+  row: ActivityTemporalRow,
+  options?: {
+    athleteTimezone?: string | null;
+    anchorLocalDate?: string | null;
+  },
+): ActivityTemporalFacts | null {
+  const env = classifyActivityEnvironmentFromRow(row);
+  return formatActivityTemporalFacts({
+    startTime: row.startTime,
+    activityTimezone: row.timezone ?? null,
+    athleteTimezone: options?.athleteTimezone ?? null,
+    anchorLocalDate: options?.anchorLocalDate ?? null,
+    preferAthleteTimezone:
+      row.preferAthleteTimezone === true || env.isIndoorOrVirtual,
+  });
+}
+
+export function resolveActivityLocalDateFromRow(
+  row: ActivityTemporalRow,
+  athleteTimezone?: string | null,
+): string | null {
+  return (
+    formatActivityTemporalFactsFromRow(row, {
+      athleteTimezone: athleteTimezone ?? null,
+    })?.localDate ?? null
+  );
+}
+
+/**
+ * Returns true when an indoor/virtual activity row still carries a legacy fake
+ * timezone in DB that differs from the athlete's real timezone, meaning any
+ * persisted `pmcLocalDate` computed before v1.4.13 may be stale.
+ */
+export function hasStaleVirtualActivityTimezone(
+  row: ActivityTemporalRow,
+  athleteTimezone?: string | null,
+): boolean {
+  const storedTz = normalizeIanaTimezone(row.timezone);
+  const realTz = normalizeIanaTimezone(athleteTimezone);
+  if (!storedTz || !realTz || storedTz === realTz) return false;
+  return classifyActivityEnvironmentFromRow(row).isIndoorOrVirtual;
+}
 
 export type ActivityTimeOfDay =
   | 'predawn' // 00:00-04:59

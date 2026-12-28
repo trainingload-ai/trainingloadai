@@ -89,7 +89,7 @@ describe('cross-source activity match policy', () => {
     ).toMatchObject({
       confidence: 0.95,
       evidence: {
-        matcherVersion: 'cross-source-v2',
+        matcherVersion: 'cross-source-v3',
         startDiffSeconds: 2,
         score: 95,
       },
@@ -128,7 +128,7 @@ describe('cross-source activity match policy', () => {
     ).toMatchObject({
       confidence: 0.8,
       evidence: {
-        matcherVersion: 'cross-source-v2',
+        matcherVersion: 'cross-source-v3',
         startDiffSeconds: 7,
         score: 80,
       },

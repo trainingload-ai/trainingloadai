@@ -21,7 +21,11 @@ import {
   dayOfWeekLabel,
   resolveActivityLocalYmd,
 } from '@/api/ai/core/calendar-facts.util';
-import { formatActivityTemporalFacts } from '@/timezone/activity-temporal.util';
+import {
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
 
 export const READINESS_SPORT_ALIASES: Record<
   string,
@@ -183,8 +187,10 @@ export class TrainingInsightQueryService {
       recent.map((activity) => ({
         sportType: String(activity.sportType),
         startTime: activity.startTime,
-        timezone:
-          (activity as { timezone?: string | null }).timezone ?? timezone,
+        timezone: resolveActivityEffectiveTimezoneFromRow(
+          activity as ActivityTemporalRow,
+          timezone,
+        ),
       })),
       asOf,
       timezone,
@@ -241,28 +247,19 @@ export class TrainingInsightQueryService {
             : undefined,
       },
       recentActivities: recent.slice(0, 7).map((activity) => {
-        const activityTimezone =
-          (activity as { timezone?: string | null }).timezone ?? null;
-        const sportDefinitionCode =
-          (activity as { sportDefinitionCode?: string | null })
-            .sportDefinitionCode ?? null;
-        const activityName =
-          (activity as { activityName?: string | null }).activityName ?? null;
-        const temporal = formatActivityTemporalFacts({
-          startTime: activity.startTime,
-          activityTimezone,
+        const temporalRow = activity as ActivityTemporalRow;
+        const temporal = formatActivityTemporalFactsFromRow(temporalRow, {
           athleteTimezone: timezone,
           anchorLocalDate: asOf,
-          sportType: activity.sportType ? String(activity.sportType) : null,
-          sportDefinitionCode,
-          activityName,
         });
         const localDate =
           temporal?.localDate ??
           resolveActivityLocalYmd(
             {
               startTime: activity.startTime,
-              timezone: temporal?.timezone ?? activityTimezone ?? timezone,
+              timezone:
+                temporal?.timezone ??
+                resolveActivityEffectiveTimezoneFromRow(temporalRow, timezone),
             },
             timezone,
           );

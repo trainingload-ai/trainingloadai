@@ -1,4 +1,9 @@
 import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
+import {
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  classifyActivityEnvironmentFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+} from '@/timezone/activity-temporal.util';
 import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
@@ -39,11 +44,15 @@ const ACTIVITY_SELECT = {
   hashId: true,
   sportType: true,
   sportDefinitionCode: true,
+  subSport: true,
   startTime: true,
   timezone: true,
+  startLat: true,
+  startLng: true,
   timerTime: true,
   elapsedTime: true,
   distance: true,
+  activitySources: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
   strengthExercises: {
     select: { exerciseCode: true, name: true },
     orderBy: { orderIndex: 'asc' },
@@ -56,7 +65,11 @@ const ACTIVITY_SELECT = {
       source: true,
       autoMarkedWorkoutDone: true,
       planWorkout: {
-        select: { planId: true, status: true, plan: { select: { status: true } } },
+        select: {
+          planId: true,
+          status: true,
+          plan: { select: { status: true } },
+        },
       },
     },
   },
@@ -175,47 +188,49 @@ export class PlanLinkMatcherService {
     if (!activity?.startTime) return;
     // Match the association lock order before the state's foreign-key write.
     const persisted = await withSerializableRetry(() =>
-      this.prisma.$transaction(
-        async (tx) => {
-          await acquireHashtextAdvisoryXactLock(tx, activity.userId);
-          await lockFitnessUser(tx, activity.userId);
-          if (!(await this.links.lockLinkTargets(activityId, null, tx)))
-            return false;
-          await this.links.putMatchState(
-            {
-              where: { activityId },
-              create: {
-                activityId,
-                userId: activity.userId,
-                outcome: 'NO_MATCH',
-                reason: 'PENDING',
-                candidateWorkoutIds: [],
-              },
-              update: {},
+      this.prisma.$transaction(async (tx) => {
+        await acquireHashtextAdvisoryXactLock(tx, activity.userId);
+        await lockFitnessUser(tx, activity.userId);
+        if (!(await this.links.lockLinkTargets(activityId, null, tx)))
+          return false;
+        await this.links.putMatchState(
+          {
+            where: { activityId },
+            create: {
+              activityId,
+              userId: activity.userId,
+              outcome: 'NO_MATCH',
+              reason: 'PENDING',
+              candidateWorkoutIds: [],
             },
-            tx,
-          );
-          return true;
-        },
-        PLAN_LINK_MATCHER_TX_OPTIONS,
-      ),
+            update: {},
+          },
+          tx,
+        );
+        return true;
+      }, PLAN_LINK_MATCHER_TX_OPTIONS),
     );
     if (!persisted) return;
     const timezone = await this.timezone(activity.userId);
     const day = resolveActivityCalendarDayStr(
       activity.startTime,
-      activity.timezone,
+      resolveActivityEffectiveTimezoneFromRow(activity, timezone),
       null,
       timezone,
     );
     if (day) await this.requestDay(activity.userId, day);
   }
 
-  private requestDay(userId: string, day: string, fromGarmin = false): Promise<void> {
+  private requestDay(
+    userId: string,
+    day: string,
+    fromGarmin = false,
+  ): Promise<void> {
     const key = userId + ':' + day;
     const existing = this.pending.get(key);
     if (existing) {
-      existing.fromGarmin = fromGarmin && (!existing.dirty || existing.fromGarmin);
+      existing.fromGarmin =
+        fromGarmin && (!existing.dirty || existing.fromGarmin);
       existing.dirty = true;
       return existing.work;
     }
@@ -248,304 +263,302 @@ export class PlanLinkMatcherService {
     const from = new Date(date.getTime() - 86_400_000);
     const to = new Date(date.getTime() + 2 * 86_400_000);
     const result = await withSerializableRetry(() =>
-      this.prisma.$transaction(
-        async (tx) => {
-          // Share the user lock with plan writers and read the committed state
-          // after waiting for it. The day and row locks protect matching writes.
-          await acquireHashtextAdvisoryXactLock(tx, userId);
-          await lockFitnessUser(tx, userId);
-          await this.links.lockMatchDay(userId, day, tx);
-          if (fromGarmin) await setPlanWorkoutChangeSource(tx, 'garmin_schedule_import');
-          const activityWhere: Prisma.ActivityWhereInput = {
-            userId,
-            state: 1,
-            mergedIntoActivityId: null,
-            startTime: { gte: from, lt: to },
-            ...this.matchableActivityStatusWhere(),
-          };
-          let rows = await this.activityRead.activity(tx).findMany({
-            where: activityWhere,
-            select: ACTIVITY_SELECT,
+      this.prisma.$transaction(async (tx) => {
+        // Share the user lock with plan writers and read the committed state
+        // after waiting for it. The day and row locks protect matching writes.
+        await acquireHashtextAdvisoryXactLock(tx, userId);
+        await lockFitnessUser(tx, userId);
+        await this.links.lockMatchDay(userId, day, tx);
+        if (fromGarmin)
+          await setPlanWorkoutChangeSource(tx, 'garmin_schedule_import');
+        const activityWhere: Prisma.ActivityWhereInput = {
+          userId,
+          state: 1,
+          mergedIntoActivityId: null,
+          startTime: { gte: from, lt: to },
+          ...this.matchableActivityStatusWhere(),
+        };
+        let rows = await this.activityRead.activity(tx).findMany({
+          where: activityWhere,
+          select: ACTIVITY_SELECT,
+          orderBy: { id: 'asc' },
+        });
+        rows = rows.filter(
+          (row) =>
+            row.startTime &&
+            resolveActivityCalendarDayStr(
+              row.startTime,
+              resolveActivityEffectiveTimezoneFromRow(row, timezone),
+              null,
+              timezone,
+            ) === day,
+        );
+        for (const row of rows)
+          await this.links.lockLinkTargets(row.id, null, tx);
+        rows = await this.activityRead.activity(tx).findMany({
+          where: { ...activityWhere, id: { in: rows.map((row) => row.id) } },
+          select: ACTIVITY_SELECT,
+          orderBy: { id: 'asc' },
+        });
+        const activePlans = await this.plans.findMany(
+          { where: { userId, status: 'ACTIVE' }, select: { id: true } },
+          tx,
+        );
+        const workoutWhere: Prisma.PlanWorkoutWhereInput = {
+          userId,
+          scheduledDate: date,
+          OR: [
+            { planId: null },
+            { planId: { in: activePlans.map((plan) => plan.id) } },
+          ],
+        };
+        let workouts = await this.workouts.findMany(
+          {
+            where: workoutWhere,
+            include: WORKOUT_INCLUDE,
             orderBy: { id: 'asc' },
-          });
-          rows = rows.filter(
-            (row) =>
-              row.startTime &&
-              resolveActivityCalendarDayStr(
-                row.startTime,
-                row.timezone,
-                null,
-                timezone,
-              ) === day,
-          );
-          for (const row of rows)
-            await this.links.lockLinkTargets(row.id, null, tx);
-          rows = await this.activityRead.activity(tx).findMany({
-            where: { ...activityWhere, id: { in: rows.map((row) => row.id) } },
-            select: ACTIVITY_SELECT,
+          },
+          tx,
+        );
+        const lockIds = [
+          ...new Set([
+            ...workouts.map((workout) => workout.id),
+            ...rows.flatMap((row) =>
+              row.planWorkoutLinks.map((link) => link.planWorkoutId),
+            ),
+          ]),
+        ].sort();
+        for (const workoutId of lockIds)
+          await this.workouts.lockForUpdate(workoutId, tx);
+        workouts = await this.workouts.findMany(
+          {
+            where: { ...workoutWhere, id: { in: lockIds } },
+            include: WORKOUT_INCLUDE,
             orderBy: { id: 'asc' },
-          });
-          const activePlans = await this.plans.findMany(
-            { where: { userId, status: 'ACTIVE' }, select: { id: true } },
-            tx,
-          );
-          const workoutWhere: Prisma.PlanWorkoutWhereInput = {
-            userId,
-            scheduledDate: date,
-            OR: [
-              { planId: null },
-              { planId: { in: activePlans.map((plan) => plan.id) } },
-            ],
-          };
-          let workouts = await this.workouts.findMany(
-            {
-              where: workoutWhere,
-              include: WORKOUT_INCLUDE,
-              orderBy: { id: 'asc' },
-            },
-            tx,
-          );
-          const lockIds = [
-            ...new Set([
-              ...workouts.map((workout) => workout.id),
-              ...rows.flatMap((row) =>
-                row.planWorkoutLinks.map((link) => link.planWorkoutId),
-              ),
-            ]),
-          ].sort();
-          for (const workoutId of lockIds)
-            await this.workouts.lockForUpdate(workoutId, tx);
-          workouts = await this.workouts.findMany(
-            {
-              where: { ...workoutWhere, id: { in: lockIds } },
-              include: WORKOUT_INCLUDE,
-              orderBy: { id: 'asc' },
-            },
-            tx,
-          );
-          // Status changes own the workout lock, so their completion flags must be read after it.
-          rows = await this.activityRead.activity(tx).findMany({
-            where: {
-              ...activityWhere,
-              id: { in: rows.map((row) => row.id) },
-            },
-            select: ACTIVITY_SELECT,
-            orderBy: { id: 'asc' },
-          });
-          const activities = rows.filter(
-            (row) =>
-              !row.workoutMatchState?.suppressedAt &&
-              !row.planWorkoutLinks.some(
-                (link) =>
-                  link.source !== 'AUTO_MATCH' ||
-                  !link.autoMarkedWorkoutDone ||
-                  (link.planWorkout.plan &&
-                    link.planWorkout.plan.status !== 'ACTIVE'),
-              ),
-          );
-          const inferredLinks = activities.flatMap(
-            (activity) => activity.planWorkoutLinks,
-          );
-          const inferredIds = new Set(inferredLinks.map((link) => link.id));
-          const inferredWorkouts = new Set(
-            inferredLinks.map((link) => link.planWorkoutId),
-          );
-          workouts = workouts.filter(
-            (workout) =>
-              (!workout.plan || workout.plan.status === 'ACTIVE') &&
-              !workout.links.some((link) => !inferredIds.has(link.id)) &&
-              (workout.status === 'PLANNED' ||
-                workout.status === 'IN_PROGRESS' ||
-                (workout.status === 'DONE' &&
-                  inferredWorkouts.has(workout.id))),
-          );
-          const completedLinks = new Map(
-            workouts
-              .filter((workout) => workout.status === 'DONE' && workout.links.length === 1)
-              .map((workout) => [workout.links[0].id, workout.id]),
-          );
-          const decision = matchWorkoutDay(
-            activities.map((activity) => ({
-              id: activity.id,
-              linkedWorkoutId: activity.planWorkoutLinks.length === 1
+          },
+          tx,
+        );
+        // Status changes own the workout lock, so their completion flags must be read after it.
+        rows = await this.activityRead.activity(tx).findMany({
+          where: {
+            ...activityWhere,
+            id: { in: rows.map((row) => row.id) },
+          },
+          select: ACTIVITY_SELECT,
+          orderBy: { id: 'asc' },
+        });
+        const activities = rows.filter(
+          (row) =>
+            !row.workoutMatchState?.suppressedAt &&
+            !row.planWorkoutLinks.some(
+              (link) =>
+                link.source !== 'AUTO_MATCH' ||
+                !link.autoMarkedWorkoutDone ||
+                (link.planWorkout.plan &&
+                  link.planWorkout.plan.status !== 'ACTIVE'),
+            ),
+        );
+        const inferredLinks = activities.flatMap(
+          (activity) => activity.planWorkoutLinks,
+        );
+        const inferredIds = new Set(inferredLinks.map((link) => link.id));
+        const inferredWorkouts = new Set(
+          inferredLinks.map((link) => link.planWorkoutId),
+        );
+        workouts = workouts.filter(
+          (workout) =>
+            (!workout.plan || workout.plan.status === 'ACTIVE') &&
+            !workout.links.some((link) => !inferredIds.has(link.id)) &&
+            (workout.status === 'PLANNED' ||
+              workout.status === 'IN_PROGRESS' ||
+              (workout.status === 'DONE' && inferredWorkouts.has(workout.id))),
+        );
+        const completedLinks = new Map(
+          workouts
+            .filter(
+              (workout) =>
+                workout.status === 'DONE' && workout.links.length === 1,
+            )
+            .map((workout) => [workout.links[0].id, workout.id]),
+        );
+        const decision = matchWorkoutDay(
+          activities.map((activity) => ({
+            id: activity.id,
+            linkedWorkoutId:
+              activity.planWorkoutLinks.length === 1
                 ? completedLinks.get(activity.planWorkoutLinks[0].id)
                 : undefined,
-              sportType: activity.sportType,
-              sportDefinitionCode: activity.sportDefinitionCode,
-              title: activity.activityName,
-              durationSeconds:
-                activity.timerTime && activity.timerTime > 0
-                  ? activity.timerTime
-                  : activity.elapsedTime && activity.elapsedTime > 0
-                    ? activity.elapsedTime
-                    : null,
-              distanceMeters: activity.distance,
-              strengthExercises: activity.strengthExercises ?? [],
-            })),
-            workouts.map((workout) => ({
-              id: workout.id,
-              sportType: workout.sportType,
-              sportDefinitionCode: workout.sportDefinitionCode,
-              title: workout.name,
-              strengthExercises: workout.strengthExercises ?? [],
-              ...expected(workout),
-            })),
-          );
-          const matched = new Map(
-            decision.matches.map((match) => [
-              match.activityId,
-              match.workoutId,
-            ]),
-          );
-          let changed = false;
-          for (const activity of activities) {
-            for (const link of activity.planWorkoutLinks) {
-              if (matched.get(activity.id) === link.planWorkoutId) continue;
-              await this.links.updateMany(
+            sportType: activity.sportType,
+            sportDefinitionCode: activity.sportDefinitionCode,
+            title: activity.activityName,
+            durationSeconds:
+              activity.timerTime && activity.timerTime > 0
+                ? activity.timerTime
+                : activity.elapsedTime && activity.elapsedTime > 0
+                  ? activity.elapsedTime
+                  : null,
+            distanceMeters: activity.distance,
+            strengthExercises: activity.strengthExercises ?? [],
+          })),
+          workouts.map((workout) => ({
+            id: workout.id,
+            sportType: workout.sportType,
+            sportDefinitionCode: workout.sportDefinitionCode,
+            title: workout.name,
+            strengthExercises: workout.strengthExercises ?? [],
+            ...expected(workout),
+          })),
+        );
+        const matched = new Map(
+          decision.matches.map((match) => [match.activityId, match.workoutId]),
+        );
+        let changed = false;
+        for (const activity of activities) {
+          for (const link of activity.planWorkoutLinks) {
+            if (matched.get(activity.id) === link.planWorkoutId) continue;
+            await this.links.updateMany(
+              {
+                where: { id: link.id, unlinkedAt: null },
+                data: { unlinkedAt: new Date() },
+              },
+              tx,
+            );
+            if (link.autoMarkedWorkoutDone) {
+              const remaining = await this.links.findFirst(
                 {
-                  where: { id: link.id, unlinkedAt: null },
-                  data: { unlinkedAt: new Date() },
+                  where: {
+                    planWorkoutId: link.planWorkoutId,
+                    unlinkedAt: null,
+                    role: 'PRIMARY',
+                  },
                 },
                 tx,
               );
-              if (link.autoMarkedWorkoutDone) {
-                const remaining = await this.links.findFirst(
+              if (!remaining)
+                await this.workouts.updateMany(
                   {
-                    where: {
-                      planWorkoutId: link.planWorkoutId,
-                      unlinkedAt: null,
-                      role: 'PRIMARY',
+                    where: { id: link.planWorkoutId, status: 'DONE' },
+                    data: {
+                      status: 'PLANNED',
+                      completedAt: null,
+                      revision: { increment: 1 },
                     },
                   },
                   tx,
                 );
-                if (!remaining)
-                  await this.workouts.updateMany(
-                    {
-                      where: { id: link.planWorkoutId, status: 'DONE' },
-                      data: {
-                        status: 'PLANNED',
-                        completedAt: null,
-                        revision: { increment: 1 },
-                      },
-                    },
-                    tx,
-                  );
-              }
-              const detachedPlanId = (
-                link.planWorkout as { planId?: string | null } | undefined
-              )?.planId;
-              if (detachedPlanId && this.coachContext) {
-                await this.coachContext.appendEvent({
-                  tx,
-                  userId,
-                  planId: detachedPlanId,
-                  type: 'WORKOUT_LINKED',
-                  source: 'system',
-                  payload: {
-                    action: 'auto_match_unlink',
-                    workoutId: link.planWorkoutId,
-                    activityId: activity.id,
-                  },
-                });
-              }
-              changed = true;
             }
-          }
-          for (const activity of activities) {
-            const workoutId = matched.get(activity.id);
-            const existing = activity.planWorkoutLinks.find(
-              (link) => link.planWorkoutId === workoutId,
-            );
-            if (workoutId && !existing) {
-              const workout = workouts.find(
-                (workout) => workout.id === workoutId,
-              )!;
-              const done = await this.workouts.markDoneIfApplicable(
-                workoutId,
-                activity.startTime,
+            const detachedPlanId = (
+              link.planWorkout as { planId?: string | null } | undefined
+            )?.planId;
+            if (detachedPlanId && this.coachContext) {
+              await this.coachContext.appendEvent({
                 tx,
-              );
-              if (!done) throw new Error('WORKOUT_MATCH_STATE_CHANGED');
-              await this.links.create(
-                {
-                  data: {
-                    planId: workout.planId,
-                    planWorkoutId: workoutId,
-                    activityId: activity.id,
-                    source: 'AUTO_MATCH',
-                    role: 'PRIMARY',
-                    autoMarkedWorkoutDone: true,
-                  },
-                },
-                tx,
-              );
-              if (workout.planId && this.coachContext) {
-                await this.coachContext.appendEvent({
-                  tx,
-                  userId,
-                  planId: workout.planId,
-                  type: 'WORKOUT_LINKED',
-                  source: 'system',
-                  payload: {
-                    action: 'auto_match_link',
-                    workoutId,
-                    activityId: activity.id,
-                    autoMarkedWorkoutDone: true,
-                  },
-                });
-                await this.coachContext.appendEvent({
-                  tx,
-                  userId,
-                  planId: workout.planId,
-                  type: 'WORKOUT_COMPLETED',
-                  source: 'system',
-                  payload: {
-                    action: 'auto_mark_done_on_link',
-                    workoutId,
-                    activityId: activity.id,
-                  },
-                });
-              }
-              changed = true;
-            }
-            const review = decision.reviews.find(
-              (review) => review.activityId === activity.id,
-            );
-            const candidateIds = workoutId
-              ? [workoutId]
-              : (review?.candidateWorkoutIds ?? []);
-            const outcome = workoutId
-              ? 'AUTO_LINKED'
-              : review
-                ? 'NEEDS_REVIEW'
-                : 'NO_MATCH';
-            const reason = workoutId
-              ? 'MATCHED'
-              : (review?.reason ?? 'NO_ELIGIBLE_WORKOUT');
-            await this.links.putMatchState(
-              {
-                where: { activityId: activity.id },
-                create: {
+                userId,
+                planId: detachedPlanId,
+                type: 'WORKOUT_LINKED',
+                source: 'system',
+                payload: {
+                  action: 'auto_match_unlink',
+                  workoutId: link.planWorkoutId,
                   activityId: activity.id,
-                  userId,
-                  outcome,
-                  reason,
-                  candidateWorkoutIds: candidateIds,
                 },
-                update: { outcome, reason, candidateWorkoutIds: candidateIds },
+              });
+            }
+            changed = true;
+          }
+        }
+        for (const activity of activities) {
+          const workoutId = matched.get(activity.id);
+          const existing = activity.planWorkoutLinks.find(
+            (link) => link.planWorkoutId === workoutId,
+          );
+          if (workoutId && !existing) {
+            const workout = workouts.find(
+              (workout) => workout.id === workoutId,
+            )!;
+            const done = await this.workouts.markDoneIfApplicable(
+              workoutId,
+              activity.startTime,
+              tx,
+            );
+            if (!done) throw new Error('WORKOUT_MATCH_STATE_CHANGED');
+            await this.links.create(
+              {
+                data: {
+                  planId: workout.planId,
+                  planWorkoutId: workoutId,
+                  activityId: activity.id,
+                  source: 'AUTO_MATCH',
+                  role: 'PRIMARY',
+                  autoMarkedWorkoutDone: true,
+                },
               },
               tx,
             );
+            if (workout.planId && this.coachContext) {
+              await this.coachContext.appendEvent({
+                tx,
+                userId,
+                planId: workout.planId,
+                type: 'WORKOUT_LINKED',
+                source: 'system',
+                payload: {
+                  action: 'auto_match_link',
+                  workoutId,
+                  activityId: activity.id,
+                  autoMarkedWorkoutDone: true,
+                },
+              });
+              await this.coachContext.appendEvent({
+                tx,
+                userId,
+                planId: workout.planId,
+                type: 'WORKOUT_COMPLETED',
+                source: 'system',
+                payload: {
+                  action: 'auto_mark_done_on_link',
+                  workoutId,
+                  activityId: activity.id,
+                },
+              });
+            }
+            changed = true;
           }
-          return {
-            changed,
-            matched: decision.matches.length,
-            reviews: decision.reviews.length,
-          };
-        },
-        PLAN_LINK_MATCHER_TX_OPTIONS,
-      ),
+          const review = decision.reviews.find(
+            (review) => review.activityId === activity.id,
+          );
+          const candidateIds = workoutId
+            ? [workoutId]
+            : (review?.candidateWorkoutIds ?? []);
+          const outcome = workoutId
+            ? 'AUTO_LINKED'
+            : review
+              ? 'NEEDS_REVIEW'
+              : 'NO_MATCH';
+          const reason = workoutId
+            ? 'MATCHED'
+            : (review?.reason ?? 'NO_ELIGIBLE_WORKOUT');
+          await this.links.putMatchState(
+            {
+              where: { activityId: activity.id },
+              create: {
+                activityId: activity.id,
+                userId,
+                outcome,
+                reason,
+                candidateWorkoutIds: candidateIds,
+              },
+              update: { outcome, reason, candidateWorkoutIds: candidateIds },
+            },
+            tx,
+          );
+        }
+        return {
+          changed,
+          matched: decision.matches.length,
+          reviews: decision.reviews.length,
+        };
+      }, PLAN_LINK_MATCHER_TX_OPTIONS),
     );
     if (result.changed) {
       this.logger.log(
@@ -570,18 +583,15 @@ export class PlanLinkMatcherService {
   async onWorkoutsChanged(event: PlanWorkoutsChangedEvent) {
     if (event.reason === 'automatic_matching') return;
     const explicitDays = (event.affectedDays ?? []).filter(
-      (day): day is string => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day),
+      (day): day is string =>
+        typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day),
     );
     const hasScopedWorkouts = event.workoutIds.length > 0;
     const hasExplicitDays = explicitDays.length > 0;
 
     // Never fall back to a full-user scan on single link/unlink/failure notifications
     // without an explicit scope.
-    if (
-      !hasScopedWorkouts &&
-      !hasExplicitDays &&
-      !event.planId
-    ) {
+    if (!hasScopedWorkouts && !hasExplicitDays && !event.planId) {
       return;
     }
 
@@ -595,7 +605,9 @@ export class PlanLinkMatcherService {
                 : { planId: event.planId! }),
             },
             select: { scheduledDate: true },
-            ...(!hasScopedWorkouts ? { orderBy: { scheduledDate: 'desc' }, take: 1000 } : {}),
+            ...(!hasScopedWorkouts
+              ? { orderBy: { scheduledDate: 'desc' }, take: 1000 }
+              : {}),
           })
         : Promise.resolve([]),
       hasScopedWorkouts
@@ -605,7 +617,9 @@ export class PlanLinkMatcherService {
               suppressedAt: null,
               candidateWorkoutIds: { hasSome: event.workoutIds },
             },
-            include: { activity: { select: { startTime: true, timezone: true } } },
+            include: {
+              activity: { select: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT },
+            },
           })
         : Promise.resolve([]),
     ]);
@@ -621,7 +635,7 @@ export class PlanLinkMatcherService {
         if (!state.activity.startTime) continue;
         const day = resolveActivityCalendarDayStr(
           state.activity.startTime,
-          state.activity.timezone,
+          resolveActivityEffectiveTimezoneFromRow(state.activity, timezone),
           null,
           timezone,
         );
@@ -751,9 +765,7 @@ export class PlanLinkMatcherService {
         activity: {
           select: {
             hashId: true,
-            activityName: true,
-            startTime: true,
-            timezone: true,
+            ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
           },
         },
       },
@@ -796,7 +808,9 @@ export class PlanLinkMatcherService {
     });
     if (!workouts.length) return [];
     const timezone = pending.some(
-      (state) => !normalizeIanaTimezone(state.activity.timezone),
+      (state) =>
+        !normalizeIanaTimezone(state.activity.timezone) ||
+        classifyActivityEnvironmentFromRow(state.activity).isIndoorOrVirtual,
     )
       ? await this.timezone(userId)
       : null;
@@ -810,7 +824,7 @@ export class PlanLinkMatcherService {
         if (!state.activity.startTime) return [];
         const date = resolveActivityCalendarDayStr(
           state.activity.startTime,
-          state.activity.timezone,
+          resolveActivityEffectiveTimezoneFromRow(state.activity, timezone),
           null,
           timezone,
         );

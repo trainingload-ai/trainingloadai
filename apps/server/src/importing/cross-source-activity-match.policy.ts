@@ -13,7 +13,34 @@ export const CROSS_SOURCE_ACTIVITY_MATCH_POLICY = {
   distanceTransitionRelativeTolerance: 0.05,
   minimumConfidence: 0.8,
   runnerUpConfidenceMargin: 0.05,
-  matcherVersion: 'cross-source-v2',
+  matcherVersion: 'cross-source-v3',
+} as const;
+
+export const SAME_SOURCE_DUAL_DEVICE_SOURCE_KINDS = new Set<string>([
+  'STRAVA',
+  'INTERVALS_ICU',
+  'FILE',
+]);
+
+export const SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY = {
+  maxStartDiffSeconds: 60,
+  unknownDeviceMaxStartDiffSeconds: 15,
+  sameDeviceMaxStartDiffSeconds: 5,
+  minTimeIntervalIoU: 0.85,
+  unknownDeviceMinTimeIntervalIoU: 0.92,
+  sameDeviceMinTimeIntervalIoU: 0.97,
+  durationAbsoluteToleranceSeconds: 45,
+  durationRelativeTolerance: 0.03,
+  sameDeviceMaxDurationDiffSeconds: 15,
+  distanceAbsoluteToleranceMeters: 150,
+  distanceRelativeTolerance: 0.03,
+  sameDeviceMaxDistanceDiffMeters: 50,
+  maxEndpointDistanceMeters: 300,
+  indoorMaxHrDiffBpm: 6,
+  indoorMaxPowerDiffWatts: 10,
+  indoorMaxPowerDiffRatio: 0.05,
+  minimumConfidence: 0.85,
+  matcherVersion: 'same-source-dual-device-v1',
 } as const;
 
 export const TRUNCATED_GPS_PREFIX_MATCH_POLICY = {
@@ -130,10 +157,14 @@ export function getImportSourceKindPriority(
 
 export type CrossSourceActivityMatchRule =
   | 'standard_cross_source'
-  | 'truncated_gps_prefix_overlap';
+  | 'indoor_zero_distance_cross_source'
+  | 'truncated_gps_prefix_overlap'
+  | 'same_source_dual_device';
 
 export type CrossSourceActivityMatchEvidence = {
-  matcherVersion: typeof CROSS_SOURCE_ACTIVITY_MATCH_POLICY.matcherVersion;
+  matcherVersion:
+    | typeof CROSS_SOURCE_ACTIVITY_MATCH_POLICY.matcherVersion
+    | typeof SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.matcherVersion;
   matchRule?: CrossSourceActivityMatchRule;
   startDiffSeconds: number;
   durationDiffSeconds: number | null;
@@ -142,10 +173,16 @@ export type CrossSourceActivityMatchEvidence = {
   distanceDiffRatio: number | null;
   endpointsNear: boolean;
   score: number;
+  timeIntervalIoU?: number | null;
+  hrDiffBpm?: number | null;
+  powerDiffWatts?: number | null;
+  leftDevice?: string | null;
+  rightDevice?: string | null;
   hardThresholds: {
     startSeconds: number;
-    duration: 'max(60s,3%)';
-    distance: 'max(150m,3%)';
+    duration: string;
+    distance: string;
+    minTimeIntervalIoU?: number;
   };
   gpsPrefixOverlap?: TruncatedGpsPrefixOverlapEvidence;
 };
@@ -170,11 +207,112 @@ function ratioDifference(left?: number | null, right?: number | null) {
   return Math.abs(left - right) / Math.max(Math.abs(left), Math.abs(right));
 }
 
+function positiveFinite(value?: number | null): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
 /**
- * 跨来源活动身份的唯一评分策略。
+ * Compute time-interval Intersection-over-Union (overlap / union) for two
+ * recordings. Back-to-back sessions such as warmup + main set have IoU ~= 0.
+ */
+export function computeTimeIntervalIoU(
+  leftStartMs: number,
+  leftDurationSeconds: number | null | undefined,
+  rightStartMs: number,
+  rightDurationSeconds: number | null | undefined,
+): number | null {
+  const leftDur = positiveFinite(leftDurationSeconds);
+  const rightDur = positiveFinite(rightDurationSeconds);
+  if (
+    !Number.isFinite(leftStartMs) ||
+    !Number.isFinite(rightStartMs) ||
+    leftDur == null ||
+    rightDur == null
+  ) {
+    return null;
+  }
+  const leftEndMs = leftStartMs + leftDur * 1000;
+  const rightEndMs = rightStartMs + rightDur * 1000;
+  const overlapMs = Math.max(
+    0,
+    Math.min(leftEndMs, rightEndMs) - Math.max(leftStartMs, rightStartMs),
+  );
+  const unionMs =
+    Math.max(leftEndMs, rightEndMs) - Math.min(leftStartMs, rightStartMs);
+  if (unionMs <= 0) return 0;
+  return overlapMs / unionMs;
+}
+
+function asMetadataRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function normalizeDeviceToken(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!normalized || normalized === 'unknown' || normalized === 'null') {
+    return null;
+  }
+  return normalized;
+}
+
+/**
+ * Extract a normalized device fingerprint from source metadata (Strava,
+ * Intervals.icu, FIT context, or raw provider payload).
+ */
+export function extractDeviceFingerprint(input: {
+  metadata?: unknown;
+  activitySources?: ReadonlyArray<{ metadata?: unknown }> | null;
+}): string | null {
+  const metadataList: unknown[] = [];
+  if (input.metadata !== undefined) metadataList.push(input.metadata);
+  if (input.activitySources?.length) {
+    for (const source of input.activitySources) {
+      if (source?.metadata !== undefined) metadataList.push(source.metadata);
+    }
+  }
+  for (const rawMeta of metadataList) {
+    const meta = asMetadataRecord(rawMeta);
+    if (!meta) continue;
+    const fitContext = asMetadataRecord(meta.fitContext);
+    const rawPayload = asMetadataRecord(meta.rawPayload);
+    const original = asMetadataRecord(rawPayload?.original);
+    const listActivity = asMetadataRecord(original?.listActivity);
+
+    const directCandidates: unknown[] = [
+      meta.deviceName,
+      meta.device_name,
+      fitContext?.deviceName,
+      rawPayload?.device_name,
+      rawPayload?.deviceName,
+      listActivity?.device_name,
+      original?.device_name,
+    ];
+    for (const candidate of directCandidates) {
+      const normalized = normalizeDeviceToken(candidate);
+      if (normalized) return normalized;
+    }
+
+    const manufacturer = normalizeDeviceToken(
+      fitContext?.manufacturer ?? meta.manufacturer,
+    );
+    const product = normalizeDeviceToken(fitContext?.product ?? meta.product);
+    if (manufacturer && product) return `${manufacturer}:${product}`;
+    if (product) return product;
+    if (manufacturer) return manufacturer;
+  }
+  return null;
+}
+
+/**
+ * Single authoritative scoring policy for cross-source activity identity.
  *
- * 调用方负责先验证用户、运动大类和来源边界；本策略只评估时间、时长、
- * 距离与端点证据，供正式导入关联和影子活动解析共同使用。
+ * Callers verify user, sport family, and source boundaries; this policy scores
+ * start time, duration, distance, GPS endpoints, and indoor telemetry evidence.
  */
 export function evaluateCrossSourceActivityMatch(args: {
   startDiffSeconds: number;
@@ -187,6 +325,12 @@ export function evaluateCrossSourceActivityMatch(args: {
   hasCoordinateEvidence?: boolean;
   endpointsNear?: boolean;
   subSportMatches?: boolean;
+  leftAvgHeartRate?: number | null;
+  rightAvgHeartRate?: number | null;
+  leftAvgPower?: number | null;
+  rightAvgPower?: number | null;
+  leftIsIndoorOrVirtual?: boolean;
+  rightIsIndoorOrVirtual?: boolean;
 }): CrossSourceActivityMatch | null {
   if (
     !Number.isFinite(args.startDiffSeconds) ||
@@ -336,6 +480,56 @@ export function evaluateCrossSourceActivityMatch(args: {
   if (args.endpointsNear) score += 15;
   if (args.subSportMatches) score += 5;
 
+  // Indoor / zero-distance equivalence & physiological telemetry corroboration:
+  // When both recordings lack positive outdoor distance (null or 0) and GPS
+  // endpoints, exact start + duration can otherwise cap at 75 (< 80) whenever
+  // providers map sub-sports differently (e.g. INDOOR_CYCLING vs ROAD_CYCLING).
+  const leftPositiveDistance = positiveFinite(args.leftDistance);
+  const rightPositiveDistance = positiveFinite(args.rightDistance);
+  const bothZeroOrMissingDistance =
+    leftPositiveDistance == null && rightPositiveDistance == null;
+  const leftHr = positiveFinite(args.leftAvgHeartRate);
+  const rightHr = positiveFinite(args.rightAvgHeartRate);
+  const hrDiffBpm =
+    leftHr != null && rightHr != null ? Math.abs(leftHr - rightHr) : null;
+  const hrMatches =
+    hrDiffBpm != null &&
+    hrDiffBpm <= Math.max(3, Math.max(leftHr!, rightHr!) * 0.02);
+  const leftPower = positiveFinite(args.leftAvgPower);
+  const rightPower = positiveFinite(args.rightAvgPower);
+  const powerDiffWatts =
+    leftPower != null && rightPower != null
+      ? Math.abs(leftPower - rightPower)
+      : null;
+  const powerMatches =
+    powerDiffWatts != null &&
+    powerDiffWatts <= Math.max(5, Math.max(leftPower!, rightPower!) * 0.03);
+  let matchRule: CrossSourceActivityMatchRule = 'standard_cross_source';
+
+  if (
+    bothZeroOrMissingDistance &&
+    !args.endpointsNear &&
+    args.startDiffSeconds <=
+      CROSS_SOURCE_ACTIVITY_MATCH_POLICY.nearExactStartDiffSeconds &&
+    durationRatio != null &&
+    durationRatio <= 0.03
+  ) {
+    let indoorBoost = 0;
+    if (
+      (args.leftIsIndoorOrVirtual === true ||
+        args.rightIsIndoorOrVirtual === true) &&
+      durationRatio <= 0.02
+    ) {
+      indoorBoost += 10;
+    }
+    if (hrMatches) indoorBoost += 10;
+    if (powerMatches) indoorBoost += 10;
+    if (indoorBoost > 0) {
+      score += indoorBoost;
+      matchRule = 'indoor_zero_distance_cross_source';
+    }
+  }
+
   const confidence = Math.min(1, score / 100);
   if (confidence < CROSS_SOURCE_ACTIVITY_MATCH_POLICY.minimumConfidence) {
     return null;
@@ -344,6 +538,7 @@ export function evaluateCrossSourceActivityMatch(args: {
     confidence,
     evidence: {
       matcherVersion: CROSS_SOURCE_ACTIVITY_MATCH_POLICY.matcherVersion,
+      ...(matchRule !== 'standard_cross_source' ? { matchRule } : {}),
       startDiffSeconds: args.startDiffSeconds,
       durationDiffSeconds: durationDiff,
       durationDiffRatio: durationRatio,
@@ -351,10 +546,298 @@ export function evaluateCrossSourceActivityMatch(args: {
       distanceDiffRatio: distanceRatio,
       endpointsNear: args.endpointsNear === true,
       score,
+      ...(hrDiffBpm != null
+        ? { hrDiffBpm: Math.round(hrDiffBpm * 10) / 10 }
+        : {}),
+      ...(powerDiffWatts != null
+        ? { powerDiffWatts: Math.round(powerDiffWatts * 10) / 10 }
+        : {}),
       hardThresholds: {
         startSeconds: CROSS_SOURCE_ACTIVITY_MATCH_POLICY.maxStartDiffSeconds,
         duration: 'max(60s,3%)',
         distance: 'max(150m,3%)',
+      },
+    },
+  };
+}
+
+/**
+ * Evaluate whether two activities imported through the same aggregator/upload
+ * source (e.g. Strava + Strava from two watches worn simultaneously) represent
+ * the same workout.
+ *
+ * Enforces five strict guardrails so sequential warmup + main sessions or
+ * separate same-day workouts are never merged:
+ * 1. Start delta <= 60s (tighter when device metadata is missing or identical)
+ * 2. Time-interval IoU >= 0.85 (warmup + main has IoU ~= 0 -> hard reject)
+ * 3. Duration compatibility <= max(45s, 3%) (elapsed/timer cross-check)
+ * 4. Outdoor distance <= max(150m, 3%) + GPS endpoint proximity, or indoor
+ *    physiological telemetry agreement (HR or Power)
+ * 5. Device-fingerprint awareness (distinct devices get full window; identical
+ *    device requires near-exact duplicate tolerances <=5s / <=15s / <=50m)
+ */
+export function evaluateSameSourceDualDeviceMatch(args: {
+  leftStartMs: number;
+  rightStartMs: number;
+  leftElapsedTime?: number | null;
+  rightElapsedTime?: number | null;
+  leftTimerTime?: number | null;
+  rightTimerTime?: number | null;
+  leftDistance?: number | null;
+  rightDistance?: number | null;
+  leftStartLat?: number | null;
+  leftStartLng?: number | null;
+  leftEndLat?: number | null;
+  leftEndLng?: number | null;
+  rightStartLat?: number | null;
+  rightStartLng?: number | null;
+  rightEndLat?: number | null;
+  rightEndLng?: number | null;
+  leftAvgHeartRate?: number | null;
+  rightAvgHeartRate?: number | null;
+  leftAvgPower?: number | null;
+  rightAvgPower?: number | null;
+  leftDevice?: string | null;
+  rightDevice?: string | null;
+  leftIsIndoorOrVirtual?: boolean;
+  rightIsIndoorOrVirtual?: boolean;
+}): CrossSourceActivityMatch | null {
+  if (
+    !Number.isFinite(args.leftStartMs) ||
+    !Number.isFinite(args.rightStartMs)
+  ) {
+    return null;
+  }
+  const startDiffSeconds =
+    Math.abs(args.leftStartMs - args.rightStartMs) / 1000;
+  if (
+    startDiffSeconds > SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxStartDiffSeconds
+  ) {
+    return null;
+  }
+
+  const leftDuration =
+    positiveFinite(args.leftElapsedTime) ?? positiveFinite(args.leftTimerTime);
+  const rightDuration =
+    positiveFinite(args.rightElapsedTime) ??
+    positiveFinite(args.rightTimerTime);
+  const timeIntervalIoU = computeTimeIntervalIoU(
+    args.leftStartMs,
+    leftDuration,
+    args.rightStartMs,
+    rightDuration,
+  );
+  if (
+    timeIntervalIoU == null ||
+    timeIntervalIoU < SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.minTimeIntervalIoU
+  ) {
+    return null;
+  }
+
+  const durationPairs: Array<[number | null, number | null]> = [
+    [
+      positiveFinite(args.leftElapsedTime),
+      positiveFinite(args.rightElapsedTime),
+    ],
+    [positiveFinite(args.leftTimerTime), positiveFinite(args.rightTimerTime)],
+    [positiveFinite(args.leftElapsedTime), positiveFinite(args.rightTimerTime)],
+    [positiveFinite(args.leftTimerTime), positiveFinite(args.rightElapsedTime)],
+  ];
+  let bestDuration: { diff: number; ratio: number } | null = null;
+  for (const [l, r] of durationPairs) {
+    if (l == null || r == null) continue;
+    const diff = Math.abs(l - r);
+    const maxDur = Math.max(l, r);
+    const tol = Math.max(
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.durationAbsoluteToleranceSeconds,
+      maxDur * SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.durationRelativeTolerance,
+    );
+    if (diff <= tol) {
+      const ratio = maxDur > 0 ? diff / maxDur : 0;
+      if (!bestDuration || diff < bestDuration.diff) {
+        bestDuration = { diff, ratio };
+      }
+    }
+  }
+  if (!bestDuration) return null;
+
+  const leftDist = positiveFinite(args.leftDistance);
+  const rightDist = positiveFinite(args.rightDistance);
+  const bothPositiveDistance = leftDist != null && rightDist != null;
+  const distanceDiff = bothPositiveDistance
+    ? Math.abs(leftDist - rightDist)
+    : null;
+  const distanceRatio = bothPositiveDistance
+    ? distanceDiff! / Math.max(leftDist, rightDist)
+    : null;
+  if (bothPositiveDistance) {
+    const distTol = Math.max(
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.distanceAbsoluteToleranceMeters,
+      Math.max(leftDist, rightDist) *
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.distanceRelativeTolerance,
+    );
+    if (distanceDiff! > distTol) return null;
+  } else if (
+    (leftDist != null &&
+      leftDist >
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.distanceAbsoluteToleranceMeters) ||
+    (rightDist != null &&
+      rightDist >
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.distanceAbsoluteToleranceMeters)
+  ) {
+    return null;
+  }
+
+  const hasBothStartGps =
+    isValidGpsCoordinate(args.leftStartLat, args.leftStartLng) &&
+    isValidGpsCoordinate(args.rightStartLat, args.rightStartLng);
+  const hasBothEndGps =
+    isValidGpsCoordinate(args.leftEndLat, args.leftEndLng) &&
+    isValidGpsCoordinate(args.rightEndLat, args.rightEndLng);
+  let endpointsNear = false;
+  if (hasBothStartGps) {
+    const startDistM = haversineDistanceMeters(
+      args.leftStartLat!,
+      args.leftStartLng!,
+      args.rightStartLat!,
+      args.rightStartLng!,
+    );
+    if (
+      startDistM >
+      SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxEndpointDistanceMeters
+    ) {
+      return null;
+    }
+    if (hasBothEndGps) {
+      const endDistM = haversineDistanceMeters(
+        args.leftEndLat!,
+        args.leftEndLng!,
+        args.rightEndLat!,
+        args.rightEndLng!,
+      );
+      if (
+        endDistM >
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxEndpointDistanceMeters
+      ) {
+        return null;
+      }
+      endpointsNear = true;
+    } else {
+      endpointsNear = true;
+    }
+  }
+
+  const leftHr = positiveFinite(args.leftAvgHeartRate);
+  const rightHr = positiveFinite(args.rightAvgHeartRate);
+  const hrDiffBpm =
+    leftHr != null && rightHr != null ? Math.abs(leftHr - rightHr) : null;
+  const hrMatches =
+    hrDiffBpm != null &&
+    hrDiffBpm <= SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.indoorMaxHrDiffBpm;
+
+  const leftPower = positiveFinite(args.leftAvgPower);
+  const rightPower = positiveFinite(args.rightAvgPower);
+  const powerDiffWatts =
+    leftPower != null && rightPower != null
+      ? Math.abs(leftPower - rightPower)
+      : null;
+  const powerMatches =
+    powerDiffWatts != null &&
+    powerDiffWatts <=
+      Math.max(
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.indoorMaxPowerDiffWatts,
+        Math.max(leftPower!, rightPower!) *
+          SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.indoorMaxPowerDiffRatio,
+      );
+
+  // Indoor / zero-distance same-source activities require physiological corroboration.
+  if (!bothPositiveDistance && !endpointsNear) {
+    const isIndoor =
+      args.leftIsIndoorOrVirtual === true ||
+      args.rightIsIndoorOrVirtual === true;
+    if (!isIndoor || (!hrMatches && !powerMatches)) {
+      return null;
+    }
+  }
+
+  const leftDevice = normalizeDeviceToken(args.leftDevice);
+  const rightDevice = normalizeDeviceToken(args.rightDevice);
+  const distinctDevices = Boolean(
+    leftDevice && rightDevice && leftDevice !== rightDevice,
+  );
+  const identicalDevice = Boolean(
+    leftDevice && rightDevice && leftDevice === rightDevice,
+  );
+
+  if (identicalDevice) {
+    if (
+      startDiffSeconds >
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.sameDeviceMaxStartDiffSeconds ||
+      timeIntervalIoU <
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.sameDeviceMinTimeIntervalIoU ||
+      bestDuration.diff >
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.sameDeviceMaxDurationDiffSeconds ||
+      (distanceDiff != null &&
+        distanceDiff >
+          SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.sameDeviceMaxDistanceDiffMeters)
+    ) {
+      return null;
+    }
+  } else if (!distinctDevices) {
+    if (
+      startDiffSeconds >
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.unknownDeviceMaxStartDiffSeconds ||
+      timeIntervalIoU <
+        SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.unknownDeviceMinTimeIntervalIoU
+    ) {
+      return null;
+    }
+  }
+
+  let score = startDiffSeconds <= 5 ? 40 : startDiffSeconds <= 15 ? 35 : 30;
+  score += timeIntervalIoU >= 0.95 ? 25 : 20;
+  score += bestDuration.ratio <= 0.01 ? 15 : 10;
+  if (distanceRatio != null) {
+    score += distanceRatio <= 0.01 ? 15 : 10;
+  } else if (hrMatches || powerMatches) {
+    score += hrMatches && powerMatches ? 15 : 10;
+  }
+  if (endpointsNear) score += 10;
+  if (distinctDevices) score += 10;
+
+  const confidence = Math.min(1, score / 100);
+  if (confidence < SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.minimumConfidence) {
+    return null;
+  }
+  return {
+    confidence,
+    evidence: {
+      matcherVersion: SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.matcherVersion,
+      matchRule: 'same_source_dual_device',
+      startDiffSeconds: Math.round(startDiffSeconds * 100) / 100,
+      durationDiffSeconds: Math.round(bestDuration.diff * 100) / 100,
+      durationDiffRatio: Math.round(bestDuration.ratio * 1e5) / 1e5,
+      distanceDiffMeters:
+        distanceDiff != null ? Math.round(distanceDiff * 100) / 100 : null,
+      distanceDiffRatio:
+        distanceRatio != null ? Math.round(distanceRatio * 1e5) / 1e5 : null,
+      endpointsNear,
+      timeIntervalIoU: Math.round(timeIntervalIoU * 1e4) / 1e4,
+      ...(hrDiffBpm != null
+        ? { hrDiffBpm: Math.round(hrDiffBpm * 10) / 10 }
+        : {}),
+      ...(powerDiffWatts != null
+        ? { powerDiffWatts: Math.round(powerDiffWatts * 10) / 10 }
+        : {}),
+      leftDevice,
+      rightDevice,
+      score,
+      hardThresholds: {
+        startSeconds: SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.maxStartDiffSeconds,
+        duration: 'max(45s,3%)',
+        distance: 'max(150m,3%)',
+        minTimeIntervalIoU:
+          SAME_SOURCE_DUAL_DEVICE_MATCH_POLICY.minTimeIntervalIoU,
       },
     },
   };

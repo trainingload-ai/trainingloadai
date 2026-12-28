@@ -18,8 +18,9 @@ import {
 import { normalizeReadinessSportType } from '@/training-insights/training-insight-query.service';
 import type { ActivityStreakSummary } from '../calendar-facts.util';
 import {
-  formatActivityTemporalFacts,
+  formatActivityTemporalFactsFromRow,
   weekdayFromYmd,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 
 type Input = {
@@ -143,14 +144,16 @@ export const trainingReadinessTool: AiToolDef<Input, Output> = buildAiTool({
       ...rest,
       recentActivities: (recentActivities ?? []).map((item) => {
         const { startTime, ...itemRest } = item;
-        const temporal = formatActivityTemporalFacts({
-          startTime,
-          activityTimezone: item.timezone,
-          athleteTimezone: athleteTz,
-          anchorLocalDate: anchorDate,
-          sportType: item.sportType,
-          sportDefinitionCode: item.sportDefinitionCode,
-        });
+        const temporal = formatActivityTemporalFactsFromRow(
+          {
+            ...(item as ActivityTemporalRow),
+            startTime,
+          },
+          {
+            athleteTimezone: athleteTz,
+            anchorLocalDate: anchorDate,
+          },
+        );
         const localDate =
           item.localDate ?? item.activityDate ?? temporal?.localDate;
         return {

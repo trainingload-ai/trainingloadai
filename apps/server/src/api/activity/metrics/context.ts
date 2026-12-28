@@ -138,6 +138,8 @@ export type MetricsContext = {
     timezone?: string | null;
     /** 从原始导入源得出的实测功率可信度；不能由处理后的 power 字段反推。 */
     measuredPowerEvidence?: MeasuredPowerEvidence;
+    /** Active activity source metadata used for indoor/virtual environment classification. */
+    activitySources?: ReadonlyArray<{ metadata?: unknown }>;
     /** RecordsBootstrapTask 统一拉取的 canonical records（归一化结构） */
     canonicalRecords?: CanonicalActivityRecord[];
   };

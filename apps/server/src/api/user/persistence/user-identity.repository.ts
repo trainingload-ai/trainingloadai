@@ -7,6 +7,20 @@ export function userSettingDelegate(client: PrismaClientSlice<'userSetting'>) {
   return client.userSetting;
 }
 
+export async function findLatestUserTimezone(
+  client: PrismaClientSlice<'userBodyMetric'>,
+  userId: string,
+): Promise<string | null> {
+  const delegate = client.userBodyMetric;
+  if (typeof delegate?.findFirst !== 'function') return null;
+  const row = await delegate.findFirst({
+    where: { userId, type: BodyMetricType.TIMEZONE },
+    orderBy: [{ effectiveDate: 'desc' }, { createdAt: 'desc' }],
+    select: { value: true },
+  });
+  return row?.value ?? null;
+}
+
 @Injectable()
 export class UserIdentityRepository {
   constructor(private readonly prisma: PrismaService) {}

@@ -108,9 +108,11 @@ it('uses the saved zone for activity aggregation when no preferred timezone exis
       where: expect.objectContaining({
         AND: expect.arrayContaining([
           expect.objectContaining({
+            // Queries +-1d around the Asia/Shanghai calendar bounds so
+            // effective-timezone resolution runs before local-day filtering.
             startTime: {
-              gte: new Date('2026-11-17T16:00:00Z'),
-              lte: new Date('2026-11-18T15:59:59.999Z'),
+              gte: new Date('2026-11-16T16:00:00Z'),
+              lte: new Date('2026-11-19T15:59:59.999Z'),
             },
           }),
         ]),

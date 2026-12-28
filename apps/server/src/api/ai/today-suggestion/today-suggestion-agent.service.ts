@@ -19,11 +19,12 @@ import {
   resolveActivityLocalYmd,
 } from '../core/calendar-facts.util';
 import {
+  classifyActivityEnvironmentFromRow,
   classifyTimeOfDayFromLocalTime,
-  formatActivityTemporalFacts,
-  resolveEffectiveActivityTimezone,
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
-import { classifyActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import { resolveEffectiveAiSportType } from '../core/ai-activity-sport.util';
 import type {
   TodaySuggestionAgentRun,
@@ -159,35 +160,29 @@ function compactActivity(
     rawSportType || rawSportDefinitionCode
       ? resolveEffectiveAiSportType(rawSportType, rawSportDefinitionCode)
       : undefined;
-  const envClassification = classifyActivityEnvironment({
+  const temporalRow: ActivityTemporalRow = {
     sportType: rawSportType,
     sportDefinitionCode: rawSportDefinitionCode,
     subSport: rawSubSport,
     activityName: rawTitle,
-    startLat: rawStartLat,
-    startLng: rawStartLng,
-  });
-  const effectiveTimezone = resolveEffectiveActivityTimezone({
-    activityTimezone: typeof raw.timezone === 'string' ? raw.timezone : null,
-    athleteTimezone: timezone,
-    sportType: rawSportType,
-    sportDefinitionCode: rawSportDefinitionCode,
-    subSport: rawSubSport,
-    activityName: rawTitle,
-    startLat: rawStartLat,
-    startLng: rawStartLng,
-  });
-  const temporal = formatActivityTemporalFacts({
     startTime: typeof raw.startTime === 'string' ? raw.startTime : null,
-    activityTimezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+    timezone: typeof raw.timezone === 'string' ? raw.timezone : null,
+    startLat: rawStartLat,
+    startLng: rawStartLng,
+    environment: typeof raw.environment === 'string' ? raw.environment : null,
+    metadata: raw.metadata,
+    activitySources: Array.isArray(raw.activitySources)
+      ? (raw.activitySources as ActivityTemporalRow['activitySources'])
+      : undefined,
+  };
+  const envClassification = classifyActivityEnvironmentFromRow(temporalRow);
+  const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+    temporalRow,
+    timezone,
+  );
+  const temporal = formatActivityTemporalFactsFromRow(temporalRow, {
     athleteTimezone: timezone,
     anchorLocalDate,
-    sportType: rawSportType,
-    sportDefinitionCode: rawSportDefinitionCode,
-    subSport: rawSubSport,
-    activityName: rawTitle,
-    startLat: rawStartLat,
-    startLng: rawStartLng,
   });
   const localDate =
     temporal?.localDate ??
@@ -339,26 +334,41 @@ function computeSeedRecentTrainingStreak(
         typeof rec.activityDate === 'string' ? rec.activityDate : null,
       localDate: typeof rec.localDate === 'string' ? rec.localDate : null,
       startTime: typeof rec.startTime === 'string' ? rec.startTime : null,
-      timezone: resolveEffectiveActivityTimezone({
-        activityTimezone:
-          typeof rec.timezone === 'string' ? rec.timezone : null,
-        athleteTimezone: timezone,
-        sportType: typeof rec.sportType === 'string' ? rec.sportType : null,
-        sportDefinitionCode:
-          typeof rec.sportDefinitionCode === 'string'
-            ? rec.sportDefinitionCode
-            : null,
-        subSport:
-          typeof rec.subSport === 'number' && Number.isInteger(rec.subSport)
-            ? rec.subSport
-            : null,
-        activityName:
-          typeof rec.title === 'string'
-            ? rec.title
-            : typeof rec.activityName === 'string'
-              ? rec.activityName
+      timezone: resolveActivityEffectiveTimezoneFromRow(
+        {
+          timezone: typeof rec.timezone === 'string' ? rec.timezone : null,
+          sportType: typeof rec.sportType === 'string' ? rec.sportType : null,
+          sportDefinitionCode:
+            typeof rec.sportDefinitionCode === 'string'
+              ? rec.sportDefinitionCode
               : null,
-      }),
+          subSport:
+            typeof rec.subSport === 'number' && Number.isInteger(rec.subSport)
+              ? rec.subSport
+              : null,
+          activityName:
+            typeof rec.title === 'string'
+              ? rec.title
+              : typeof rec.activityName === 'string'
+                ? rec.activityName
+                : null,
+          startLat:
+            typeof rec.startLat === 'number' && Number.isFinite(rec.startLat)
+              ? rec.startLat
+              : null,
+          startLng:
+            typeof rec.startLng === 'number' && Number.isFinite(rec.startLng)
+              ? rec.startLng
+              : null,
+          environment:
+            typeof rec.environment === 'string' ? rec.environment : null,
+          metadata: rec.metadata,
+          activitySources: Array.isArray(rec.activitySources)
+            ? (rec.activitySources as ActivityTemporalRow['activitySources'])
+            : undefined,
+        },
+        timezone,
+      ),
     });
   }
   if (!items.length) return undefined;
