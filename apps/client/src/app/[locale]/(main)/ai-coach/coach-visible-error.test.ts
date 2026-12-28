@@ -29,6 +29,7 @@ const TRANSCRIPT_COPY: Record<string, string> = {
 
 const TURN_COPY = {
   modelUnavailable: "The model is temporarily unavailable.",
+  stepBudgetExhausted: "The request reached the lookup step limit.",
   questionStale: "This question has expired.",
   aborted: "The request was interrupted.",
   business: "The request could not be completed.",

@@ -7197,6 +7197,7 @@
   "CoachTurnErrors": {
     "questionStale": "Esta pergunta expirou. Responda à pergunta mais recente ou envie uma nova mensagem.",
     "modelUnavailable": "O modelo não consegue responder no momento. Troque de modelo e tente novamente.",
+    "stepBudgetExhausted": "Esta solicitação atingiu o limite de etapas de busca de informações antes que uma resposta final pudesse ser elaborada. Tente especificar melhor sua pergunta e tente novamente.",
     "aborted": "Esta resposta foi interrompida. Você pode enviá-la novamente.",
     "business": "Não foi possível concluir esta solicitação. Verifique-a e tente novamente.",
     "internal": "Ocorreu um erro em nosso sistema. Tente novamente mais tarde.",

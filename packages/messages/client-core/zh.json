@@ -7814,6 +7814,7 @@
   "CoachTurnErrors": {
     "questionStale": "这个问题已过期。请回答最新的问题，或发送一条新消息。",
     "modelUnavailable": "模型暂时无法响应，请尝试切换模型后重试。",
+    "stepBudgetExhausted": "信息检索步骤已达上限，未能整理出最终回答。请缩小问题范围后重试。",
     "aborted": "本次生成已中断，你可以重新发送。",
     "business": "当前请求无法完成，请检查要求后重试。",
     "internal": "系统内部错误，请稍后重试。",

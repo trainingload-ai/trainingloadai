@@ -73,12 +73,14 @@ import {
 } from './tool.types';
 import {
   createAiSdkCoachTools,
+  createTurnReadToolDedupCache,
   isAuditedPlanTool,
   previewToolInputForLog,
   recordPlanToolValidationRejection,
   stringifyAiSdkToolResultForModel,
 } from './ai-sdk-tool-adapter';
 import {
+  coachSsePayloadForStepBudgetExhausted,
   coachSsePayloadForUiSurfaceFallback,
   coachSsePayloadForUnsafeOutput,
 } from './coach-message.util';
@@ -1071,7 +1073,7 @@ export function isDisplayableFitnessAssessmentResult(output: unknown): boolean {
 }
 
 type ToolLoopStep = {
-  toolResults?: Array<{ toolName?: string; output?: unknown }>;
+  toolResults?: Array<{ toolName?: string; input?: unknown; output?: unknown }>;
 };
 
 export function stopAfterUiSurfaceTool({
@@ -1274,7 +1276,150 @@ function stopAfterRepeatedTodaySuggestionRejection({
 const REPEATED_TOOL_FAILURE_BREAKER_THRESHOLD = 2;
 
 const COACH_TOOL_LOOP_BREAKER_INSTRUCTION =
-  '\n\nSTOP RETRYING TOOLS: A tool call repeated the same business error across steps (including across READ/EDIT oscillation). Tool calls are now disabled for this final reply—summarize any completed or staged draft changes accurately or concisely explain the blocker in plain language.';
+  '\n\nSTOP REPEATING FAILED TOOLS: A tool call repeated the same business error across steps (including across READ/EDIT oscillation). Tool calls are now disabled for this final reply—summarize any completed or staged draft changes accurately or concisely explain the blocker in plain language.';
+
+const COACH_READ_LOOP_BREAKER_INSTRUCTION =
+  '\n\nSTOP REPEATING LOOKUPS: You have already retrieved enough read/search results in this turn and further lookups are no longer adding new evidence. Tool calls are now disabled for this final reply—answer the athlete clearly and directly from the facts already collected, and state any remaining data gaps honestly.';
+
+const COACH_STEP_BUDGET_SUMMARY_INSTRUCTION =
+  '\n\nSTEP BUDGET REACHED: You have reached the tool-call limit for this turn. Tool calls are now disabled for this final step—write a clear, direct coaching response using only the facts already retrieved, and explicitly note any remaining data gaps or next steps.';
+
+const READ_LOOP_DOCS_TOOLS = new Set([
+  'docs_get',
+  'docs.get',
+  'docs_search',
+  'docs.search',
+]);
+
+const READ_LOOP_SINGLE_TOOL_LIMITS: Record<string, number> = {
+  docs_get: 4,
+  'docs.get': 4,
+  docs_search: 4,
+  'docs.search': 4,
+  bests_summary: 4,
+  'bests.summary': 4,
+  activity_search: 5,
+  'activity.search': 5,
+};
+
+const READ_LOOP_DOCS_COMBINED_LIMIT = 6;
+const READ_LOOP_CONSECUTIVE_NO_PROGRESS_STEPS = 3;
+
+function normalizeReadLoopToolName(toolName: string): string {
+  switch (toolName) {
+    case 'docs.get':
+      return 'docs_get';
+    case 'docs.search':
+      return 'docs_search';
+    case 'bests.summary':
+      return 'bests_summary';
+    case 'activity.search':
+      return 'activity_search';
+    default:
+      return toolName;
+  }
+}
+
+/**
+ * Detects unproductive read/search loops where the model repeatedly calls
+ * successful read tools (`docs.get`, `docs.search`, `activity.search`,
+ * `bests.summary`) or repeats already-loaded lookups across consecutive steps.
+ */
+export function detectNoProgressReadLoop(steps: ToolLoopStep[]): {
+  reason:
+    | 'repeated_read_tool_budget'
+    | 'docs_read_budget_exceeded'
+    | 'no_new_read_progress';
+  toolName: string;
+  count: number;
+} | null {
+  const countsByTool = new Map<string, number>();
+  let docsCombinedCount = 0;
+  let lastDocsTool = 'docs_get';
+  const seenSignatures = new Set<string>();
+  let consecutiveNoProgressSteps = 0;
+  let lastNoProgressTool = '';
+
+  for (const step of steps) {
+    const results = step.toolResults ?? [];
+    if (results.length === 0) {
+      consecutiveNoProgressSteps = 0;
+      continue;
+    }
+    let stepHadAnyReadResult = false;
+    let stepHadNewProgress = false;
+
+    for (const result of results) {
+      const rawName = String(result.toolName ?? '');
+      if (!rawName || UI_SURFACE_PAYLOAD_TOOLS.has(rawName)) {
+        stepHadNewProgress = true;
+        continue;
+      }
+      const normalizedName = normalizeReadLoopToolName(rawName);
+      const output = asRecord(result.output);
+      const isAlreadyLoaded = output?.alreadyLoaded === true;
+      const isTrackedRead =
+        normalizedName in READ_LOOP_SINGLE_TOOL_LIMITS ||
+        READ_LOOP_DOCS_TOOLS.has(rawName) ||
+        isAlreadyLoaded;
+
+      if (normalizedName in READ_LOOP_SINGLE_TOOL_LIMITS) {
+        const nextCount = (countsByTool.get(normalizedName) ?? 0) + 1;
+        countsByTool.set(normalizedName, nextCount);
+        if (nextCount >= READ_LOOP_SINGLE_TOOL_LIMITS[normalizedName]) {
+          return {
+            reason: 'repeated_read_tool_budget',
+            toolName: rawName,
+            count: nextCount,
+          };
+        }
+      }
+
+      if (READ_LOOP_DOCS_TOOLS.has(rawName)) {
+        docsCombinedCount += 1;
+        lastDocsTool = rawName;
+        if (docsCombinedCount >= READ_LOOP_DOCS_COMBINED_LIMIT) {
+          return {
+            reason: 'docs_read_budget_exceeded',
+            toolName: lastDocsTool,
+            count: docsCombinedCount,
+          };
+        }
+      }
+
+      if (!isTrackedRead) {
+        stepHadNewProgress = true;
+        continue;
+      }
+
+      stepHadAnyReadResult = true;
+      lastNoProgressTool = rawName;
+      const signature = `${normalizedName}::${JSON.stringify(result.input ?? null)}`;
+      if (isAlreadyLoaded || seenSignatures.has(signature)) {
+        continue;
+      }
+      seenSignatures.add(signature);
+      stepHadNewProgress = true;
+    }
+
+    if (stepHadAnyReadResult && !stepHadNewProgress) {
+      consecutiveNoProgressSteps += 1;
+      if (
+        consecutiveNoProgressSteps >= READ_LOOP_CONSECUTIVE_NO_PROGRESS_STEPS
+      ) {
+        return {
+          reason: 'no_new_read_progress',
+          toolName: lastNoProgressTool,
+          count: consecutiveNoProgressSteps,
+        };
+      }
+    } else {
+      consecutiveNoProgressSteps = 0;
+    }
+  }
+
+  return null;
+}
 
 /**
  * Detect repeated identical business/execution errors on a non-UI tool across
@@ -1696,6 +1841,9 @@ export async function* streamCoachAnswer(args: {
       ? null
       : await readCurrentCourseChanges(ctx);
   const pendingChangesPrompt = currentCourseChangesPrompt(pendingChanges);
+  const runtimeIdentityPolicy = serverOwnedTask
+    ? ''
+    : '\n\nRuntime identity policy: You are Trainingload.ai\'s AI Coach powered by the AI model configured for this instance/account. Never claim to be Claude, Anthropic, Gemini, Google, ChatGPT, or OpenAI.';
   const systemPromptFor = (
     activeSkill: ActiveCoachSkill | null,
     publicReasoningSummary: boolean,
@@ -1708,7 +1856,9 @@ export async function* streamCoachAnswer(args: {
       }),
       args.ambientMemory,
       args.coachFacts,
-    ) + pendingChangesPrompt;
+    ) +
+      pendingChangesPrompt +
+      runtimeIdentityPolicy;
   const provider = getCoachUpstreamProvider();
   const overriddenModel = String(args.model ?? '').trim();
   const models = overriddenModel
@@ -1861,10 +2011,14 @@ export async function* streamCoachAnswer(args: {
         }
       },
     };
+    const readToolCache = ctx.backgroundTask
+      ? undefined
+      : createTurnReadToolDedupCache();
     const allAiSdkTools = createAiSdkCoachTools({
       tools: allTools,
       canExecute: () => !deliveryOnly,
       ctx: sdkContext,
+      readToolCache,
     });
     let activeModelStep = '';
     let timedOut: { kind: CoachModelTimeoutKind; step: number } | null = null;
@@ -1894,6 +2048,8 @@ export async function* streamCoachAnswer(args: {
       let completedToolSteps = 0;
       let dsmlCorrectionAttempt = 0;
       let forcedDeliveryOnly = false;
+      let stepBudgetTriggered = false;
+      let readLoopTriggered = false;
 
       while (true) {
         let retryForDsmlLeak = false;
@@ -1903,6 +2059,14 @@ export async function* streamCoachAnswer(args: {
           dsmlCorrectionAttempt > 0
             ? Math.max(2, maxSteps - completedToolSteps)
             : maxSteps;
+        const resolveEffectiveMaxSteps = () => {
+          const extraSteps =
+            args.maxSteps == null &&
+            process.env.AI_COACH_MAX_AGENT_STEPS == null
+              ? (planPhaseProgress(ctx)?.completedWindows ?? 0)
+              : 0;
+          return agentMaxSteps + extraSteps;
+        };
         const agent = new ToolLoopAgent({
         id: 'trainingload-ai-coach',
         model: createCoachLanguageModel({ thinking }, model),
@@ -1923,12 +2087,10 @@ export async function* streamCoachAnswer(args: {
         temperature: 0.35,
         stopWhen: [
           ({ steps }) => {
-            const extraSteps =
-              args.maxSteps == null &&
-              process.env.AI_COACH_MAX_AGENT_STEPS == null
-                ? (planPhaseProgress(ctx)?.completedWindows ?? 0)
-                : 0;
-            return coachStepBudgetReached(steps, agentMaxSteps + extraSteps);
+            const effectiveMax = resolveEffectiveMaxSteps();
+            const reached = coachStepBudgetReached(steps, effectiveMax);
+            if (reached) stepBudgetTriggered = true;
+            return reached;
           },
           ({ steps }) =>
             steps.length > 1 &&
@@ -1936,6 +2098,8 @@ export async function* streamCoachAnswer(args: {
               needsCoachDeliverySummary(steps.slice(0, -1)) ||
               (!ctx.backgroundTask &&
                 Boolean(detectRepeatedToolFailureLoop(steps.slice(0, -1)))) ||
+              (!ctx.backgroundTask &&
+                Boolean(detectNoProgressReadLoop(steps.slice(0, -1)))) ||
               (steps.length > agentMaxSteps &&
                 needsCalendarProgressReply(steps.slice(0, -1)))),
           stopAfterUiSurfaceTool,
@@ -1958,9 +2122,40 @@ export async function* streamCoachAnswer(args: {
               `[AI][coach][tool_loop_breaker] stopping repeated tool failures tool=${repeatedToolFailure.toolName} code=${repeatedToolFailure.code ?? 'none'} count=${repeatedToolFailure.count} step=${stepNumber + 1} sessionId=${ctx.sid ?? 'none'}`,
             );
           }
+          const readLoopBreaker = !ctx.backgroundTask
+            ? detectNoProgressReadLoop(steps)
+            : null;
+          if (readLoopBreaker) {
+            readLoopTriggered = true;
+            logger.warn(
+              `[AI][coach][read_loop_breaker] stopping unproductive read loop reason=${readLoopBreaker.reason} tool=${readLoopBreaker.toolName} count=${readLoopBreaker.count} step=${stepNumber + 1} sessionId=${ctx.sid ?? 'none'}`,
+            );
+          }
+          const effectiveMaxSteps = resolveEffectiveMaxSteps();
+          const hasPendingUiRepair =
+            Boolean(runtimeState.uiSurfacePayloadError) &&
+            runtimeState.uiSurfaceValidationFailureCount <
+              (runtimeState.uiSurfaceMaxValidationAttempts ??
+                UI_SURFACE_MAX_VALIDATION_ATTEMPTS);
+          const budgetFinalSummary =
+            !ctx.backgroundTask &&
+            effectiveMaxSteps >= 2 &&
+            steps.length >= effectiveMaxSteps - 1 &&
+            !visibleTextBuf.trim() &&
+            !pausedForUi &&
+            !hasPendingUiRepair &&
+            !needsCalendarProgressReply(steps);
+          if (budgetFinalSummary) {
+            stepBudgetTriggered = true;
+            logger.warn(
+              `[AI][coach][step_budget_summary] reserving final step for tool-free summary step=${stepNumber + 1}/${effectiveMaxSteps} sessionId=${ctx.sid ?? 'none'}`,
+            );
+          }
           deliveryOnly =
             forcedDeliveryOnly ||
             Boolean(repeatedToolFailure) ||
+            Boolean(readLoopBreaker) ||
+            budgetFinalSummary ||
             needsCoachDeliverySummary(steps) ||
             (steps.length >= agentMaxSteps && needsCalendarProgressReply(steps));
           const activeSkillName = runtimeState.currentActiveSkill?.name;
@@ -2050,7 +2245,11 @@ export async function* streamCoachAnswer(args: {
           const baseSystem = deliveryOnly
             ? systemPrompt +
               COACH_DELIVERY_SUMMARY_INSTRUCTION +
-              (repeatedToolFailure ? COACH_TOOL_LOOP_BREAKER_INSTRUCTION : '')
+              (repeatedToolFailure ? COACH_TOOL_LOOP_BREAKER_INSTRUCTION : '') +
+              (readLoopBreaker ? COACH_READ_LOOP_BREAKER_INSTRUCTION : '') +
+              (budgetFinalSummary && !repeatedToolFailure && !readLoopBreaker
+                ? COACH_STEP_BUDGET_SUMMARY_INSTRUCTION
+                : '')
             : requirePlanReassessment
               ? systemPrompt +
                 '\nReview the refreshed evidence returned by the previous assessment and reassess the goal before scheduling or replying. Do not reuse the rejected strategy unchanged without judging those facts.'
@@ -3024,6 +3223,43 @@ export async function* streamCoachAnswer(args: {
             !visibleTextBuf.trim()
           )
             yield deliverVisualCardFallback();
+          if (
+            !pausedForUi &&
+            !visibleTextBuf.trim() &&
+            !deliveredNonQuestionCard &&
+            !ctx.backgroundTask &&
+            (stepBudgetTriggered ||
+              readLoopTriggered ||
+              currentStep >= resolveEffectiveMaxSteps())
+          ) {
+            const exhausted = coachSsePayloadForStepBudgetExhausted({
+              i18n: ctx.i18n,
+              lang: ctx.lang,
+            });
+            logger.warn(
+              `[AI][coach][step_budget_exhausted] turn ended without visible text after step budget model=${model} step=${currentStep} readLoop=${readLoopTriggered} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'SUCCESS',
+              };
+            }
+            yield {
+              type: 'result',
+              subtype: 'error_during_execution',
+              is_error: true,
+              error_code: exhausted.error_code,
+              result: exhausted.result,
+              usage: lastUsage,
+              model,
+              provider: provider ?? undefined,
+            };
+            return;
+          }
           for (const usage of attemptUsageEvents) {
             yield {
               type: 'model_usage',
@@ -3207,6 +3443,43 @@ export async function* streamCoachAnswer(args: {
         !visibleTextBuf.trim()
       )
         yield deliverVisualCardFallback();
+      if (
+        !pausedForUi &&
+        !visibleTextBuf.trim() &&
+        !deliveredNonQuestionCard &&
+        !ctx.backgroundTask &&
+        (stepBudgetTriggered ||
+          readLoopTriggered ||
+          currentStep >= resolveEffectiveMaxSteps())
+      ) {
+        const exhausted = coachSsePayloadForStepBudgetExhausted({
+          i18n: ctx.i18n,
+          lang: ctx.lang,
+        });
+        logger.warn(
+          `[AI][coach][step_budget_exhausted] stream ended without visible text after step budget model=${model} step=${currentStep} readLoop=${readLoopTriggered} sessionId=${ctx.sid ?? 'none'}`,
+        );
+        for (const usage of attemptUsageEvents) {
+          yield {
+            type: 'model_usage',
+            usage,
+            model,
+            provider: provider ?? undefined,
+            status: 'SUCCESS',
+          };
+        }
+        yield {
+          type: 'result',
+          subtype: 'error_during_execution',
+          is_error: true,
+          error_code: exhausted.error_code,
+          result: exhausted.result,
+          usage: lastUsage,
+          model,
+          provider: provider ?? undefined,
+        };
+        return;
+      }
       for (const usage of attemptUsageEvents) {
         yield {
           type: 'model_usage',

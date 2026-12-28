@@ -7197,6 +7197,7 @@
   "CoachTurnErrors": {
     "questionStale": "Esta pregunta ha caducado. Responde a la pregunta más reciente o envía un nuevo mensaje.",
     "modelUnavailable": "El modelo no puede responder en este momento. Cambia de modelo e inténtalo de nuevo.",
+    "stepBudgetExhausted": "Esta solicitud alcanzó el límite de pasos de búsqueda de información antes de poder redactar una respuesta final. Prueba a concretar más tu pregunta e inténtalo de nuevo.",
     "aborted": "Esta respuesta se interrumpió. Puedes enviarla de nuevo.",
     "business": "No se pudo completar esta solicitud. Revísala e inténtalo de nuevo.",
     "internal": "Se produjo un error en nuestro sistema. Inténtalo de nuevo más tarde.",

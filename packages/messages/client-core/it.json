@@ -7197,6 +7197,7 @@
   "CoachTurnErrors": {
     "questionStale": "Questa domanda è scaduta. Rispondi all’ultima domanda o invia un nuovo messaggio.",
     "modelUnavailable": "Il modello al momento non riesce a rispondere. Cambia modello e riprova.",
+    "stepBudgetExhausted": "Questa richiesta ha raggiunto il limite di passaggi di ricerca prima di poter formulare una risposta finale. Prova a restringere la domanda e riprova.",
     "aborted": "Questa risposta è stata interrotta. Puoi inviarla di nuovo.",
     "business": "Non è stato possibile completare la richiesta. Controllala e riprova.",
     "internal": "Si è verificato un errore nel sistema. Riprova più tardi.",

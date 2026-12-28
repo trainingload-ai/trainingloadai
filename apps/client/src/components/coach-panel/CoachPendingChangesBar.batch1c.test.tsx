@@ -421,8 +421,8 @@ describe("Batch 1C Web confirmation bar, focus, diff display, and manual deletio
 
   it("UL01 + UL03 + UL04 + EV01 + UL06: formats AET_PACE/CP/CS units, preserves cross-day dates & distinct undo labels, shows competition diffs, and keeps logical forward Tab order", async () => {
     expect(formatMetricNumber(300, null, "sec/km", "AET_PACE")).toBe("5:00/km");
-    expect(formatMetricNumber(250, 20000, "W", "CP", "J")).toBe("250 W / 20000 J");
-    expect(formatMetricNumber(4, 200, "m/s", "CS", "m")).toBe("4 m/s / 200 m");
+    expect(formatMetricNumber(250, 20000, "W", "CP", "J")).toBe("250 W (W' 20 kJ)");
+    expect(formatMetricNumber(4, 200, "m/s", "CS", "m")).toBe("4:10/km (D' 200 m)");
 
     const ftp10 = makeFtpProposal("prop-ftp-10", "2026-12-10");
     const ftp11 = makeFtpProposal("prop-ftp-11", "2026-12-11");

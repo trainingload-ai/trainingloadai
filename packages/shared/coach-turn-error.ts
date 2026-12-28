@@ -19,6 +19,8 @@ export const COACH_TURN_ERROR_PART_NAME = "coach-turn-error" as const;
  * the model tier and retrying.
  */
 export const COACH_MODEL_UNAVAILABLE_ERROR_CODE = "model_unavailable" as const;
+export const COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE =
+  "step_budget_exhausted" as const;
 export const CALENDAR_MOVE_EXPIRED_ERROR_CODE = "calendar_move_expired" as const;
 export const COACH_QUESTION_STALE_ERROR_CODE = "question_stale" as const;
 export const COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE =
@@ -28,6 +30,7 @@ export const COACH_FACTS_CHANGED_ERROR_CODE = "facts_changed" as const;
 /** Stable runtime-neutral terminal codes emitted by the coach runtime. */
 export const COACH_TURN_ERROR_CODES = [
   COACH_MODEL_UNAVAILABLE_ERROR_CODE,
+  COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE,
   CALENDAR_MOVE_EXPIRED_ERROR_CODE,
   COACH_QUESTION_STALE_ERROR_CODE,
   COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE,
@@ -47,6 +50,7 @@ const COACH_TURN_ERROR_CODE_SET = new Set<string>(COACH_TURN_ERROR_CODES);
 /** Stable presentation categories shared by web and mobile. */
 export type CoachTurnErrorReason =
   | "modelUnavailable"
+  | "stepBudgetExhausted"
   | "questionStale"
   | "aborted"
   | "business"
@@ -58,6 +62,7 @@ export type CoachTurnErrorReason =
 
 const COACH_TURN_ERROR_REASONS: Record<string, CoachTurnErrorReason> = {
   model_unavailable: "modelUnavailable",
+  [COACH_STEP_BUDGET_EXHAUSTED_ERROR_CODE]: "stepBudgetExhausted",
   [COACH_QUESTION_STALE_ERROR_CODE]: "questionStale",
   [COACH_FACT_GUIDANCE_SESSION_CHANGED_ERROR_CODE]: "business",
   [COACH_FACTS_CHANGED_ERROR_CODE]: "business",

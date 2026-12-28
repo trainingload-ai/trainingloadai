@@ -1,9 +1,12 @@
 import { aiToolError, buildAiTool, type AiToolDef } from '../tool.types';
+import { extractFocusedDocExcerpt } from '../docs-index';
 
 type Input = {
   ref: string;
   locale?: 'zh' | 'en';
   maxChars?: number;
+  section?: string;
+  query?: string;
 };
 
 type Output = {
@@ -15,16 +18,18 @@ type Output = {
   slug: string;
   content: string;
   truncated: boolean;
+  returnedChars?: number;
+  totalChars?: number;
   sourcePath: string;
 };
 
 export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'docs.get',
   description:
-    'Get the content of an official Trainingload.ai docs page by docs id, slug, or URL.',
+    'Get the content of an official Trainingload.ai docs page by docs id, slug, or URL. Supports optional section/query focus for long documents.',
   cost: 'low',
   searchHint: 'read official docs page',
-  maxResultChars: 3_500,
+  maxResultChars: 8_000,
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -40,7 +45,17 @@ export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
       },
       maxChars: {
         type: 'number',
-        description: 'Optional content cap, default 4000',
+        description: 'Optional content cap, default 5000 (max 7400)',
+      },
+      section: {
+        type: 'string',
+        description:
+          'Optional section heading or topic keyword to center the returned excerpt around',
+      },
+      query: {
+        type: 'string',
+        description:
+          'Optional keyword query to locate the most relevant passage in a long document',
       },
     },
   },
@@ -48,18 +63,37 @@ export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
     String(input?.ref ?? '').trim()
       ? { ok: true }
       : aiToolError('Missing docs ref', 'INVALID_INPUT'),
-  summarizeForModel: ({ output, maxChars }) => ({
-    id: output.id,
-    locale: output.locale,
-    title: output.title,
-    description: output.description,
-    url: output.url,
-    slug: output.slug,
-    truncated: output.truncated,
-    contentExcerpt: output.content.slice(
-      0,
-      Math.max(400, Math.min(1200, maxChars - 1200)),
-    ),
-  }),
+  summarizeForModel: ({ input, output, maxChars }) => {
+    const requestedCap =
+      typeof input.maxChars === 'number' && Number.isFinite(input.maxChars)
+        ? Math.floor(input.maxChars)
+        : 5_000;
+    const cap = Math.max(1_200, Math.min(requestedCap, maxChars - 600));
+    const focus = input.section?.trim() || input.query?.trim() || undefined;
+    const contentExcerpt = extractFocusedDocExcerpt(output.content, cap, focus);
+    const totalChars =
+      typeof output.totalChars === 'number' &&
+      Number.isFinite(output.totalChars)
+        ? Math.max(output.totalChars, output.content.length)
+        : output.content.length;
+    const returnedChars = contentExcerpt.length;
+    const truncated =
+      Boolean(output.truncated) ||
+      output.content.length > cap ||
+      returnedChars < totalChars;
+
+    return {
+      id: output.id,
+      locale: output.locale,
+      title: output.title,
+      description: output.description,
+      url: output.url,
+      slug: output.slug,
+      truncated,
+      returnedChars,
+      totalChars,
+      contentExcerpt,
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.docsGet(ctx, input),
 });

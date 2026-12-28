@@ -164,6 +164,8 @@ export type FitnessMetricProposalPayload = {
   targetDateEffectiveValue2?: number | null;
   unit?: string | null;
   unit2?: string | null;
+  unitSystem?: "METRIC" | "IMPERIAL" | null;
+  swimPoolLengthUnit?: "METER" | "YARD" | null;
   zoneImpact?: string | null;
   assessment?: FitnessAssessmentProposalRef;
 };

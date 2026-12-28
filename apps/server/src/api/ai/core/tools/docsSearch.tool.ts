@@ -28,7 +28,7 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
     'Search official Trainingload.ai docs and metric guides. Use this for metric definitions, methodology, product rules, and FAQ-style explanations.',
   cost: 'low',
   searchHint: 'search official documentation',
-  maxResultChars: 3_000,
+  maxResultChars: 4_500,
   parameters: {
     type: 'object',
     additionalProperties: false,
@@ -42,7 +42,7 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
         type: 'string',
         description: 'zh or en. Defaults from current chat language.',
       },
-      topK: { type: 'number', description: 'Max results, default 5, max 8' },
+      topK: { type: 'number', description: 'Max results, default 5, max 6' },
       section: {
         type: 'string',
         description:
@@ -54,19 +54,29 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
     String(input?.query ?? '').trim()
       ? { ok: true }
       : aiToolError('Missing docs query', 'INVALID_INPUT'),
-  summarizeForModel: ({ output }) => ({
-    query: output.query,
-    locale: output.locale,
-    itemCount: output.items.length,
-    items: output.items.slice(0, 4).map((item) => ({
+  summarizeForModel: ({ input, output }) => {
+    const cap = Math.max(
+      1,
+      Math.min(6, Math.floor(Number(input.topK ?? 5) || 5)),
+    );
+    const items = output.items.slice(0, cap).map((item) => ({
       id: item.id,
       title: item.title,
       description: item.description,
       url: item.url,
       slug: item.slug,
       score: item.score,
-      snippet: item.snippet.slice(0, 180),
-    })),
-  }),
+      snippet: item.snippet.slice(0, 260),
+    }));
+    return {
+      query: output.query,
+      locale: output.locale,
+      totalMatched: output.items.length,
+      returnedCount: items.length,
+      itemCount: output.items.length,
+      hasMore: output.items.length > items.length,
+      items,
+    };
+  },
   execute: async (ctx, input) => ctx.coachTools.docsSearch(ctx, input),
 });

@@ -173,6 +173,7 @@
     "coach_edit_not_user_message": "Only user messages can be edited",
     "coach_skip_append_mismatch": "Cannot regenerate: save your edit first, or refresh and try again.",
     "ai_coach_model_unavailable": "Il modello al momento non riesce a rispondere. Cambia modello e riprova.",
+    "ai_coach_step_budget_exhausted": "Questa richiesta ha raggiunto il limite di passaggi di ricerca prima di poter formulare una risposta finale. Prova a restringere la domanda e riprova.",
     "ai_coach_request_aborted": "La richiesta è stata interrotta. Riprova.",
     "ai_coach_invalid_ask_user_question_payload": "Impossibile generare domande strutturate: dati delle opzioni non validi. Riprova; se continua a fallire, chiedi in testo libero.",
     "ai_coach_invalid_plan_workout_adjustment_payload": "Impossibile creare la bozza di modifica dell'allenamento: dati incompleti. Riprova o descrivi la modifica passo passo in testo.",
