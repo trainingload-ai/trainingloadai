@@ -77,6 +77,7 @@ const config = {
     "/api/docs-markdown/\\[lang\\]/\\[\\[\\.\\.\\.slug\\]\\]": [
       "./content/docs/**/*",
     ],
+    "/api/search": ["./.generated/search-index/*.json"],
     "/\\[lang\\]/releases": ["./content/releases/cloud.md"],
   },
   poweredByHeader: false,
@@ -98,6 +99,10 @@ const config = {
         : undefined,
     // Release the compiler processes before collecting page data.
     webpackBuildWorker: true,
+    // Do not eagerly require every SSG page/route module at 0-request startup;
+    // prerendered docs/blog HTML is served directly from disk while runtime API
+    // routes (/api/search, /api/docs-markdown) stay decoupled from the MDX bundle.
+    preloadEntriesOnStart: false,
   },
   devIndicators: {
     position: "bottom-right",

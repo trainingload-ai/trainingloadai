@@ -89,34 +89,187 @@ function flattenHighlights(value: unknown) {
   );
 }
 
-async function fetchJson(url: string) {
-  const res = await fetch(url, {
-    headers: {
-      accept: 'application/json',
-      'user-agent': 'trainingload-ai-coach/1.0',
+export const DEFAULT_DOCS_FETCH_TIMEOUT_MS = 5_000;
+export const MIN_DOCS_FETCH_TIMEOUT_MS = 1_000;
+export const MAX_DOCS_FETCH_TIMEOUT_MS = 30_000;
+
+export const DOCS_SERVICE_UNAVAILABLE_CODE =
+  'DOCS_SERVICE_UNAVAILABLE' as const;
+
+export const DOCS_SERVICE_UNAVAILABLE_ERROR_MESSAGE =
+  'Official documentation service is temporarily unavailable. Do not retry docs_search or docs_get in this turn; answer directly using verified domain knowledge and already-loaded athlete data, noting that official docs lookup is temporarily unavailable.';
+
+export type DocsServiceUnavailableResult = {
+  available: false;
+  retryable: false;
+  code: typeof DOCS_SERVICE_UNAVAILABLE_CODE;
+  error: string;
+};
+
+export function buildDocsServiceUnavailableResult(): DocsServiceUnavailableResult {
+  return {
+    available: false,
+    retryable: false,
+    code: DOCS_SERVICE_UNAVAILABLE_CODE,
+    error: DOCS_SERVICE_UNAVAILABLE_ERROR_MESSAGE,
+  };
+}
+
+export function isDocsServiceUnavailableResult(
+  value: unknown,
+): value is DocsServiceUnavailableResult {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    (value as Record<string, unknown>).code === DOCS_SERVICE_UNAVAILABLE_CODE &&
+    (value as Record<string, unknown>).available === false
+  );
+}
+
+export class DocsServiceUnavailableError extends Error {
+  readonly code = DOCS_SERVICE_UNAVAILABLE_CODE;
+  readonly reason: 'http_5xx' | 'timeout' | 'network';
+  readonly status?: number;
+  readonly cause?: unknown;
+
+  constructor(
+    message: string,
+    options: {
+      reason: 'http_5xx' | 'timeout' | 'network';
+      status?: number;
+      cause?: unknown;
     },
-  });
-  if (!res.ok) {
-    throw new Error(
-      `Docs search request failed: ${res.status} ${res.statusText}`,
+  ) {
+    super(message);
+    this.name = 'DocsServiceUnavailableError';
+    this.reason = options.reason;
+    this.status = options.status;
+    if (options.cause !== undefined) {
+      this.cause = options.cause;
+    }
+  }
+}
+
+export function resolveDocsFetchTimeoutMs(): number {
+  const raw = process.env.AI_DOCS_FETCH_TIMEOUT_MS?.trim();
+  if (!raw) return DEFAULT_DOCS_FETCH_TIMEOUT_MS;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_DOCS_FETCH_TIMEOUT_MS;
+  }
+  return Math.min(
+    MAX_DOCS_FETCH_TIMEOUT_MS,
+    Math.max(MIN_DOCS_FETCH_TIMEOUT_MS, Math.floor(parsed)),
+  );
+}
+
+const NETWORK_ERROR_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EPIPE',
+  'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'UND_ERR_SOCKET',
+  'UND_ERR_ABORTED',
+]);
+
+function extractErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const rec = error as { code?: unknown; cause?: unknown };
+  if (typeof rec.code === 'string' && rec.code) return rec.code;
+  if (rec.cause && typeof rec.cause === 'object') {
+    const causeCode = (rec.cause as { code?: unknown }).code;
+    if (typeof causeCode === 'string' && causeCode) return causeCode;
+  }
+  return undefined;
+}
+
+function classifyAndRethrowFetchError(
+  error: unknown,
+  kind: 'search' | 'page',
+  timeoutMs: number,
+): never {
+  if (error instanceof DocsServiceUnavailableError) {
+    throw error;
+  }
+  const errName =
+    error && typeof error === 'object' && 'name' in error
+      ? String((error as { name?: unknown }).name ?? '')
+      : '';
+  if (errName === 'TimeoutError' || errName === 'AbortError') {
+    throw new DocsServiceUnavailableError(
+      `Docs ${kind} request timed out after ${timeoutMs}ms`,
+      { reason: 'timeout', cause: error },
     );
   }
-  return (await res.json()) as unknown;
+  const code = extractErrorCode(error);
+  if (error instanceof TypeError || (code && NETWORK_ERROR_CODES.has(code))) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new DocsServiceUnavailableError(
+      `Docs ${kind} request failed: ${message}`,
+      { reason: 'network', cause: error },
+    );
+  }
+  throw error;
+}
+
+async function fetchJson(url: string) {
+  const timeoutMs = resolveDocsFetchTimeoutMs();
+  try {
+    const res = await fetch(url, {
+      headers: {
+        accept: 'application/json',
+        'user-agent': 'trainingload-ai-coach/1.0',
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      const message = `Docs search request failed: ${res.status} ${res.statusText}`;
+      if (res.status >= 500) {
+        throw new DocsServiceUnavailableError(message, {
+          reason: 'http_5xx',
+          status: res.status,
+        });
+      }
+      throw new Error(message);
+    }
+    return (await res.json()) as unknown;
+  } catch (error) {
+    classifyAndRethrowFetchError(error, 'search', timeoutMs);
+  }
 }
 
 async function fetchText(url: string) {
-  const res = await fetch(url, {
-    headers: {
-      accept: 'text/html,application/xhtml+xml',
-      'user-agent': 'trainingload-ai-coach/1.0',
-    },
-  });
-  if (!res.ok) {
-    throw new Error(
-      `Docs page request failed: ${res.status} ${res.statusText}`,
-    );
+  const timeoutMs = resolveDocsFetchTimeoutMs();
+  try {
+    const res = await fetch(url, {
+      headers: {
+        accept: 'text/html,application/xhtml+xml',
+        'user-agent': 'trainingload-ai-coach/1.0',
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      const message = `Docs page request failed: ${res.status} ${res.statusText}`;
+      if (res.status >= 500) {
+        throw new DocsServiceUnavailableError(message, {
+          reason: 'http_5xx',
+          status: res.status,
+        });
+      }
+      throw new Error(message);
+    }
+    return await res.text();
+  } catch (error) {
+    classifyAndRethrowFetchError(error, 'page', timeoutMs);
   }
-  return await res.text();
 }
 
 function extractMeta(html: string, key: 'title' | 'description') {

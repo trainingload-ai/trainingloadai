@@ -933,20 +933,6 @@
       ]
     },
     {
-      "host": "docs.orama.com",
-      "url": "https://docs.orama.com/docs/orama-js/supported-languages",
-      "references": [
-        {
-          "file": "apps/docs/src/app/api/search/route.ts",
-          "line": 83
-        }
-      ],
-      "capability": "web-asset-or-tooling",
-      "owners": [
-        "apps"
-      ]
-    },
-    {
       "host": "doi.org",
       "url": "https://doi.org/10.1007/BF00421101",
       "references": [
@@ -1279,7 +1265,7 @@
       "references": [
         {
           "file": "apps/docs/src/lib/source.ts",
-          "line": 9
+          "line": 10
         }
       ],
       "capability": "web-asset-or-tooling",
@@ -4281,7 +4267,7 @@
         },
         {
           "file": "apps/docs/src/app/[lang]/blog/page.tsx",
-          "line": 52
+          "line": 56
         },
         {
           "file": "apps/docs/src/app/[lang]/docs/[[...slug]]/page.tsx",
@@ -4293,7 +4279,7 @@
         },
         {
           "file": "apps/docs/src/app/api/docs-markdown/[lang]/[[...slug]]/route.ts",
-          "line": 8
+          "line": 5
         },
         {
           "file": "apps/docs/src/app/llms-full.txt/route.ts",
@@ -4337,7 +4323,7 @@
         },
         {
           "file": "apps/docs/src/lib/llm-text.ts",
-          "line": 174
+          "line": 184
         },
         {
           "file": "apps/docs/src/lib/product-release-metadata.ts",

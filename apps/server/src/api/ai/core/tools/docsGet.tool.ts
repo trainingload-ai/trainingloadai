@@ -1,5 +1,9 @@
 import { aiToolError, buildAiTool, type AiToolDef } from '../tool.types';
-import { extractFocusedDocExcerpt } from '../docs-index';
+import {
+  extractFocusedDocExcerpt,
+  isDocsServiceUnavailableResult,
+  type DocsServiceUnavailableResult,
+} from '../docs-index';
 
 type Input = {
   ref: string;
@@ -9,19 +13,21 @@ type Input = {
   query?: string;
 };
 
-type Output = {
-  id: string;
-  locale: 'zh' | 'en';
-  title: string;
-  description?: string;
-  url: string;
-  slug: string;
-  content: string;
-  truncated: boolean;
-  returnedChars?: number;
-  totalChars?: number;
-  sourcePath: string;
-};
+type Output =
+  | {
+      id: string;
+      locale: 'zh' | 'en';
+      title: string;
+      description?: string;
+      url: string;
+      slug: string;
+      content: string;
+      truncated: boolean;
+      returnedChars?: number;
+      totalChars?: number;
+      sourcePath: string;
+    }
+  | DocsServiceUnavailableResult;
 
 export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'docs.get',
@@ -64,6 +70,7 @@ export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
       ? { ok: true }
       : aiToolError('Missing docs ref', 'INVALID_INPUT'),
   summarizeForModel: ({ input, output, maxChars }) => {
+    if (isDocsServiceUnavailableResult(output)) return output;
     const requestedCap =
       typeof input.maxChars === 'number' && Number.isFinite(input.maxChars)
         ? Math.floor(input.maxChars)

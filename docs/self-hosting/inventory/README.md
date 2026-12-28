@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 286 |
-| External URL literals | 245 |
+| Environment variables | 287 |
+| External URL literals | 244 |
 | Filesystem write sites | 231 |
-| Runtime variables missing from configuration docs | 220 |
+| Runtime variables missing from configuration docs | 221 |
 
 ## Undocumented runtime variables
 
@@ -74,6 +74,7 @@
 - `AI_DEFAULT_MODEL_CONTEXT_TOKENS` — apps
 - `AI_DEFAULT_MODEL_PURPOSE` — apps
 - `AI_DOCS_BASE_URL` — apps
+- `AI_DOCS_FETCH_TIMEOUT_MS` — apps
 - `AI_LOG_TOOL_OUTPUTS` — apps
 - `AI_MODEL_CATALOG_JSON` — apps
 - `AI_PLAN_EXECUTION_ADVICE_TIMEOUT_MS` — apps
