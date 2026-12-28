@@ -914,7 +914,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1358
+          "line": 1503
         }
       ]
     },
@@ -956,11 +956,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1721
+          "line": 1871
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1928
+          "line": 2065
         }
       ]
     },
@@ -1187,7 +1187,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 473
+          "line": 475
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 499
+          "line": 501
         }
       ]
     },
@@ -1622,7 +1622,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 486
+          "line": 488
         }
       ]
     },
@@ -1639,7 +1639,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 511
+          "line": 513
         }
       ]
     },
@@ -2432,7 +2432,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 479
+          "line": 481
         }
       ]
     },
@@ -2449,7 +2449,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 504
+          "line": 506
         }
       ]
     },
@@ -5297,7 +5297,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 491
+          "line": 493
         }
       ]
     },
@@ -5314,7 +5314,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 517
+          "line": 519
         }
       ]
     },

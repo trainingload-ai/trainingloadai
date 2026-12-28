@@ -173,6 +173,7 @@
     "coach_edit_not_user_message": "Only user messages can be edited",
     "coach_skip_append_mismatch": "Cannot regenerate: save your edit first, or refresh and try again.",
     "ai_coach_model_unavailable": "Das Modell kann gerade nicht antworten. Wechsle das Modell und versuche es erneut.",
+    "ai_coach_step_budget_exhausted": "Diese Anfrage hat das Limit für Informationsabfragen erreicht, bevor eine abschließende Antwort erstellt werden konnte. Bitte grenze deine Frage ein und versuche es erneut.",
     "ai_coach_request_aborted": "Die Anfrage wurde unterbrochen. Bitte versuche es erneut.",
     "ai_coach_invalid_ask_user_question_payload": "Strukturierte Fragen konnten nicht erstellt werden: ungültige Optionsdaten. Bitte erneut versuchen; falls es weiterhin fehlschlägt, stelle die Frage in normalem Text.",
     "ai_coach_invalid_plan_workout_adjustment_payload": "Der Entwurf zur Trainingsanpassung konnte nicht erstellt werden: unvollständige Daten. Bitte erneut versuchen oder die Änderung schrittweise in Text beschreiben.",

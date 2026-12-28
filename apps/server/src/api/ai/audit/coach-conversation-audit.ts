@@ -437,6 +437,7 @@ function auditTurnError(value: unknown): TurnErrorAudit {
   if (operationSummary) return { code, summary: operationSummary };
   const coachSummary = {
     modelUnavailable: '模型暂时无法响应',
+    stepBudgetExhausted: '信息检索步骤已达上限',
     aborted: '生成请求已中断',
     business: '业务规则拒绝了当前请求',
     internal: '服务内部错误',

@@ -234,10 +234,47 @@ export async function searchCoachDocs(args: {
     }));
 }
 
+export function extractFocusedDocExcerpt(
+  content: string,
+  maxChars: number,
+  focus?: string,
+): string {
+  if (content.length <= maxChars) return content;
+  const rawFocus = String(focus ?? '').trim();
+  if (!rawFocus) return content.slice(0, maxChars);
+
+  const lowerContent = content.toLowerCase();
+  const lowerFocus = rawFocus.toLowerCase();
+  let matchIndex = lowerContent.indexOf(lowerFocus);
+  if (matchIndex < 0) {
+    const tokens = lowerFocus
+      .split(/\s+/)
+      .map((token) => token.trim())
+      .filter((token) => token.length >= 2);
+    for (const token of tokens) {
+      const idx = lowerContent.indexOf(token);
+      if (idx >= 0) {
+        matchIndex = idx;
+        break;
+      }
+    }
+  }
+  if (matchIndex < 0) return content.slice(0, maxChars);
+
+  const lead = Math.min(400, Math.floor(maxChars * 0.25));
+  let start = Math.max(0, matchIndex - lead);
+  if (start > 0 && start + maxChars > content.length) {
+    start = Math.max(0, content.length - maxChars);
+  }
+  return content.slice(start, start + maxChars);
+}
+
 export async function getCoachDocByRef(args: {
   ref: string;
   locale?: 'zh' | 'en';
   maxChars?: number;
+  section?: string;
+  query?: string;
 }) {
   const rawRef = String(args.ref ?? '').trim();
   if (!rawRef) throw new Error('Missing docs ref');
@@ -261,11 +298,14 @@ export async function getCoachDocByRef(args: {
     toSlug(absoluteUrl).split('/').at(-1) ||
     rawRef;
   const description = extractMeta(html, 'description');
-  const content = extractMainContent(html);
+  const fullContent = extractMainContent(html);
+  const totalChars = fullContent.length;
   const maxChars = Math.max(
     500,
-    Math.min(12000, Math.floor(args.maxChars ?? 4000)),
+    Math.min(12000, Math.floor(args.maxChars ?? 5000)),
   );
+  const focus = args.section?.trim() || args.query?.trim() || undefined;
+  const content = extractFocusedDocExcerpt(fullContent, maxChars, focus);
 
   return {
     id: toDocId(absoluteUrl),
@@ -274,8 +314,10 @@ export async function getCoachDocByRef(args: {
     description,
     url: absoluteUrl,
     slug: toSlug(absoluteUrl),
-    content: content.slice(0, maxChars),
-    truncated: content.length > maxChars,
+    content,
+    truncated: content.length < totalChars,
+    returnedChars: content.length,
+    totalChars,
     sourcePath: absoluteUrl,
   };
 }

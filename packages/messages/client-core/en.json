@@ -7815,6 +7815,7 @@
   "CoachTurnErrors": {
     "questionStale": "This question has expired. Continue with the latest question or send a new message.",
     "modelUnavailable": "The model is temporarily unable to respond. Try switching models and retry.",
+    "stepBudgetExhausted": "This request reached the information lookup step limit before a final answer could be formed. Try narrowing your question and retry.",
     "aborted": "This response was interrupted. You can send it again.",
     "business": "This request could not be completed. Check the request and try again.",
     "internal": "Something went wrong on our end. Please try again later.",

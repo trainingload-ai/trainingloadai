@@ -156,7 +156,14 @@ async function summarizeToolResultForModel(args: {
   output: unknown;
 }): Promise<unknown> {
   const { tool, ctx, input, output } = args;
-  if (output && typeof output === 'object' && 'error' in output) return output;
+  if (
+    output &&
+    typeof output === 'object' &&
+    ('error' in output ||
+      (output as { alreadyLoaded?: unknown }).alreadyLoaded === true)
+  ) {
+    return output;
+  }
   if (!tool?.summarizeForModel) return output;
 
   try {
@@ -618,12 +625,148 @@ async function executeCoachTool(args: {
   }
 }
 
+const IDEMPOTENT_DEDUP_READ_TOOLS = new Set([
+  'docs.get',
+  'docs.search',
+  'activity.search',
+  'bests.summary',
+]);
+
+function stableCanonicalJson(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'string') return JSON.stringify(value.trim());
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableCanonicalJson(item)).join(',')}]`;
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableCanonicalJson(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(String(value));
+}
+
+function normalizeDocsRefKey(rawRef: unknown): string {
+  return String(rawRef ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/[^/]+/i, '')
+    .replace(/^\/+(?:(?:zh|en)\/)?docs\/+/i, '')
+    .replace(/^(?:zh|en):/i, '')
+    .replace(/\/+$/, '');
+}
+
+export type TurnReadToolDedupCache = {
+  check: (
+    canonicalToolName: string,
+    input: Record<string, unknown>,
+  ) => Record<string, unknown> | null;
+  record: (
+    canonicalToolName: string,
+    input: Record<string, unknown>,
+    output: unknown,
+    maxResultChars: number,
+  ) => void;
+};
+
+export function createTurnReadToolDedupCache(): TurnReadToolDedupCache {
+  const fullDocsLoaded = new Map<
+    string,
+    { id?: string; title?: string; slug?: string; url?: string }
+  >();
+  const exactReadLoaded = new Set<string>();
+
+  const docsKeyFor = (input: Record<string, unknown>): string => {
+    const ref = normalizeDocsRefKey(input.ref);
+    const locale = String(input.locale ?? '').trim().toLowerCase();
+    const focus = String(input.section ?? input.query ?? '')
+      .trim()
+      .toLowerCase();
+    return `${ref}::${locale}::${focus}`;
+  };
+
+  return {
+    check: (canonicalToolName, input) => {
+      if (!IDEMPOTENT_DEDUP_READ_TOOLS.has(canonicalToolName)) return null;
+      if (canonicalToolName === 'docs.get') {
+        const key = docsKeyFor(input);
+        const loaded = fullDocsLoaded.get(key);
+        if (loaded) {
+          return {
+            alreadyLoaded: true,
+            ...(loaded.id ? { id: loaded.id } : {}),
+            ...(loaded.title ? { title: loaded.title } : {}),
+            ...(loaded.slug ? { slug: loaded.slug } : {}),
+            ...(loaded.url ? { url: loaded.url } : {}),
+            truncated: false,
+            note: 'Full document was already returned earlier in this turn; answer directly from it without re-fetching.',
+          };
+        }
+        return null;
+      }
+      const exactKey = `${canonicalToolName}::${stableCanonicalJson(input)}`;
+      if (exactReadLoaded.has(exactKey)) {
+        return {
+          alreadyLoaded: true,
+          toolName: canonicalToolName,
+          note: 'Identical lookup was already returned earlier in this turn; reuse the prior result and answer directly.',
+        };
+      }
+      return null;
+    },
+    record: (canonicalToolName, input, output, maxResultChars) => {
+      if (!IDEMPOTENT_DEDUP_READ_TOOLS.has(canonicalToolName)) return;
+      if (!output || typeof output !== 'object') return;
+      const rec = output as Record<string, unknown>;
+      if (typeof rec.error === 'string' || rec.alreadyLoaded === true) return;
+
+      if (canonicalToolName === 'docs.get') {
+        const content = typeof rec.content === 'string' ? rec.content : '';
+        const requestedCap =
+          typeof input.maxChars === 'number' && Number.isFinite(input.maxChars)
+            ? Math.floor(input.maxChars)
+            : 5_000;
+        const effectiveCap = Math.max(
+          1_200,
+          Math.min(requestedCap, maxResultChars - 600),
+        );
+        const totalChars =
+          typeof rec.totalChars === 'number' && Number.isFinite(rec.totalChars)
+            ? Math.max(rec.totalChars, content.length)
+            : content.length;
+        const wasTruncated =
+          Boolean(rec.truncated) ||
+          content.length > effectiveCap ||
+          content.length < totalChars;
+        if (!wasTruncated) {
+          fullDocsLoaded.set(docsKeyFor(input), {
+            id: typeof rec.id === 'string' ? rec.id : undefined,
+            title: typeof rec.title === 'string' ? rec.title : undefined,
+            slug: typeof rec.slug === 'string' ? rec.slug : undefined,
+            url: typeof rec.url === 'string' ? rec.url : undefined,
+          });
+        }
+        return;
+      }
+
+      exactReadLoaded.add(
+        `${canonicalToolName}::${stableCanonicalJson(input)}`,
+      );
+    },
+  };
+}
+
 export function createAiSdkCoachTools(args: {
   tools: AiToolDef[];
   ctx: AiToolContext;
   canExecute?: (providerToolName: string) => boolean;
+  readToolCache?: TurnReadToolDedupCache;
 }): ToolSet {
-  const { tools, ctx } = args;
+  const { tools, ctx, readToolCache } = args;
   let unsafeQueue: Promise<unknown> = Promise.resolve();
   const out: ToolSet = {};
 
@@ -710,6 +853,15 @@ export function createAiSdkCoachTools(args: {
           if (!guardedMutation) ctx.signal.throwIfAborted();
           let queuedActivity = !guardedMutation;
           let replayed = false;
+          const cachedRead = readToolCache?.check(toolDef.name, inputRecord);
+          if (cachedRead) {
+            await ctx.onActivity?.({
+              ...event,
+              status: 'completed',
+              planning: coachPlanToolProgress(ctx, toolDef.name, true),
+            });
+            return cachedRead;
+          }
           const result = await executeCoachTool({
             tool: toolDef,
             ctx,
@@ -733,6 +885,14 @@ export function createAiSdkCoachTools(args: {
               (toolDef.name === 'skill.activate' &&
                 'activated' in result &&
                 result.activated === false));
+          if (!failed) {
+            readToolCache?.record(
+              toolDef.name,
+              inputRecord,
+              result,
+              Math.max(500, Math.floor(toolDef.maxResultChars ?? 12_000)),
+            );
+          }
           if (
             !failed &&
             toolDef.name !== 'coach_task_submit_result' &&

@@ -56,7 +56,7 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
     'Search and rank logged activities using their recorded local dates, or the athlete timezone when an activity has none. Use activityDate for the calendar day and linkedWorkout for an existing course match; startTime is a UTC instant. Use this to find a workout before calling activity.byHashId.',
   cost: 'low',
   searchHint: 'find workout by date',
-  maxResultChars: 2_500,
+  maxResultChars: 5_000,
   isEnabled: async (ctx) => hasSignedInUser(ctx),
   parameters: {
     type: 'object',
@@ -69,7 +69,7 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
       sportType: { type: 'string', description: 'Optional sport type filter' },
       from: { type: 'string', description: 'Optional start date YYYY-MM-DD' },
       to: { type: 'string', description: 'Optional end date YYYY-MM-DD' },
-      limit: { type: 'number', description: 'Max results, default 8, max 20' },
+      limit: { type: 'number', description: 'Max results, default 8, max 12' },
       sortBy: {
         type: 'string',
         description: 'Sort by startTime, distance, duration, or load',
@@ -78,12 +78,20 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
     },
   },
   checkPermissions: async (ctx) => requireSignedInUser(ctx),
-  summarizeForModel: ({ ctx, output }) => {
+  summarizeForModel: ({ ctx, input, output }) => {
     const athleteTz = ctx?.currentTurnCalendar?.timezone ?? 'UTC';
     const anchorDate = ctx?.currentTurnCalendar?.date ?? null;
+    const cap = Math.max(
+      1,
+      Math.min(12, Math.floor(Number(input.limit ?? 8) || 8)),
+    );
+    const sliced = output.items.slice(0, cap);
     return {
       itemCount: output.items.length,
-      items: output.items.slice(0, 6).map((item) => {
+      totalMatched: output.items.length,
+      returnedCount: sliced.length,
+      hasMore: output.items.length > sliced.length,
+      items: sliced.map((item) => {
         const temporal = formatActivityTemporalFacts({
           startTime: item.startTime,
           activityTimezone: item.timezone,

@@ -16,6 +16,7 @@ import {
   trainingMeasureUnit,
   type TrainingAnalysisMeasure,
   type TrainingAnalysisQuery,
+  type TrainingCoverageWindow,
   type TrainingDatasetRow,
   type TrainingDatasetV1,
   type TrainingVisualizationIntent,
@@ -358,6 +359,116 @@ function summarizeActivities(
   return { values, coverage, coverageDetails };
 }
 
+function buildActivityCoverageWindow(args: {
+  query: TrainingAnalysisQuery;
+  localDates: readonly string[];
+  calendarWeekStart: CalendarWeekStart;
+  aggregateValues: Partial<Record<TrainingAnalysisMeasure, number | null>>;
+}): TrainingCoverageWindow {
+  const calendarSpanDays = Math.max(
+    1,
+    dayjs.utc(args.query.to).diff(dayjs.utc(args.query.from), 'day') + 1,
+  );
+  const calendarSpanWeeks = rounded(calendarSpanDays / 7, 2);
+
+  let dataCoverageStartDate: string | null = null;
+  let dataCoverageEndDate: string | null = null;
+  const activeWeeks = new Set<string>();
+  for (const localDate of args.localDates) {
+    if (!dataCoverageStartDate || localDate < dataCoverageStartDate) {
+      dataCoverageStartDate = localDate;
+    }
+    if (!dataCoverageEndDate || localDate > dataCoverageEndDate) {
+      dataCoverageEndDate = localDate;
+    }
+    activeWeeks.add(calendarWeekRange(localDate, args.calendarWeekStart).from);
+  }
+
+  const coveredSpanDays =
+    dataCoverageStartDate && dataCoverageEndDate
+      ? Math.max(
+          1,
+          dayjs
+            .utc(dataCoverageEndDate)
+            .diff(dayjs.utc(dataCoverageStartDate), 'day') + 1,
+        )
+      : 0;
+  const coveredSpanWeeks =
+    coveredSpanDays > 0 ? rounded(coveredSpanDays / 7, 2) : 0;
+  const activeWeeksCount = activeWeeks.size;
+  const partialCoverage =
+    calendarSpanDays >= 28 &&
+    coveredSpanDays > 0 &&
+    coveredSpanDays < calendarSpanDays * 0.75;
+
+  const coverageWindow: TrainingCoverageWindow = {
+    calendarSpanDays,
+    calendarSpanWeeks,
+    dataCoverageStartDate,
+    dataCoverageEndDate,
+    coveredSpanDays,
+    coveredSpanWeeks,
+    activeWeeksCount,
+    partialCoverage,
+  };
+
+  if (calendarSpanDays >= 14) {
+    if (args.query.measures.includes('DURATION_MIN')) {
+      const totalMin = args.aggregateValues.DURATION_MIN;
+      if (totalMin != null && Number.isFinite(totalMin)) {
+        const totalHours = totalMin / 60;
+        coverageWindow.avgDurationMinPerCalendarWeek =
+          calendarSpanWeeks > 0
+            ? rounded(totalMin / calendarSpanWeeks, 1)
+            : null;
+        coverageWindow.avgHoursPerCalendarWeek =
+          calendarSpanWeeks > 0
+            ? rounded(totalHours / calendarSpanWeeks, 2)
+            : null;
+        coverageWindow.avgDurationMinPerCoveredWeek =
+          coveredSpanWeeks > 0 ? rounded(totalMin / coveredSpanWeeks, 1) : null;
+        coverageWindow.avgHoursPerCoveredWeek =
+          coveredSpanWeeks > 0
+            ? rounded(totalHours / coveredSpanWeeks, 2)
+            : null;
+        coverageWindow.avgDurationMinPerActiveWeek =
+          activeWeeksCount > 0 ? rounded(totalMin / activeWeeksCount, 1) : null;
+        coverageWindow.avgHoursPerActiveWeek =
+          activeWeeksCount > 0
+            ? rounded(totalHours / activeWeeksCount, 2)
+            : null;
+      } else {
+        coverageWindow.avgDurationMinPerCalendarWeek = null;
+        coverageWindow.avgHoursPerCalendarWeek = null;
+        coverageWindow.avgDurationMinPerCoveredWeek = null;
+        coverageWindow.avgHoursPerCoveredWeek = null;
+        coverageWindow.avgDurationMinPerActiveWeek = null;
+        coverageWindow.avgHoursPerActiveWeek = null;
+      }
+    }
+
+    if (args.query.measures.includes('DISTANCE_KM')) {
+      const totalKm = args.aggregateValues.DISTANCE_KM;
+      if (totalKm != null && Number.isFinite(totalKm)) {
+        coverageWindow.avgDistanceKmPerCalendarWeek =
+          calendarSpanWeeks > 0
+            ? rounded(totalKm / calendarSpanWeeks, 2)
+            : null;
+        coverageWindow.avgDistanceKmPerCoveredWeek =
+          coveredSpanWeeks > 0 ? rounded(totalKm / coveredSpanWeeks, 2) : null;
+        coverageWindow.avgDistanceKmPerActiveWeek =
+          activeWeeksCount > 0 ? rounded(totalKm / activeWeeksCount, 2) : null;
+      } else {
+        coverageWindow.avgDistanceKmPerCalendarWeek = null;
+        coverageWindow.avgDistanceKmPerCoveredWeek = null;
+        coverageWindow.avgDistanceKmPerActiveWeek = null;
+      }
+    }
+  }
+
+  return coverageWindow;
+}
+
 export function buildActivityTrainingDataset(args: {
   query: TrainingAnalysisQuery;
   timezone: string;
@@ -366,9 +477,24 @@ export function buildActivityTrainingDataset(args: {
   truncated: boolean;
 }): TrainingDatasetV1 {
   assertTrainingAnalysisQuery(args.query);
+  const weekStart: CalendarWeekStart = args.calendarWeekStart ?? 'monday';
   const buckets = new Map<string, ActivityAccumulator>();
+  const activityLocalDates: string[] = [];
   for (const activity of args.activities) {
     if (!activity.startTime) continue;
+    const effectiveTz = resolveEffectiveActivityTimezone({
+      activityTimezone: activity.timezone,
+      athleteTimezone: args.timezone,
+      sportType: activity.sportType ?? null,
+      sportDefinitionCode:
+        (activity as { sportDefinitionCode?: string | null })
+          .sportDefinitionCode ?? null,
+      activityName: activity.activityName ?? null,
+    });
+    const activityLocalDate = dayjs(activity.startTime)
+      .tz(effectiveTz)
+      .format('YYYY-MM-DD');
+    activityLocalDates.push(activityLocalDate);
     const bucket = (() => {
       if (args.query.groupBy === 'ACTIVITY') {
         const temporal = formatActivityTemporalFacts({
@@ -381,9 +507,7 @@ export function buildActivityTrainingDataset(args: {
               .sportDefinitionCode ?? null,
           activityName: activity.activityName ?? null,
         });
-        const localDate =
-          temporal?.localDate ??
-          dayjs(activity.startTime).tz(args.timezone).format('YYYY-MM-DD');
+        const localDate = temporal?.localDate ?? activityLocalDate;
         return {
           key: activity.hashId,
           label:
@@ -406,20 +530,11 @@ export function buildActivityTrainingDataset(args: {
         const key = activity.sportType ?? 'UNKNOWN';
         return { key, label: key, sportType: key };
       }
-      const effectiveTz = resolveEffectiveActivityTimezone({
-        activityTimezone: activity.timezone,
-        athleteTimezone: args.timezone,
-        sportType: activity.sportType ?? null,
-        sportDefinitionCode:
-          (activity as { sportDefinitionCode?: string | null })
-            .sportDefinitionCode ?? null,
-        activityName: activity.activityName ?? null,
-      });
       return bucketForDate(
         activity.startTime,
         args.query.groupBy,
         effectiveTz,
-        args.calendarWeekStart,
+        weekStart,
       );
     })();
     const existing = buckets.get(bucket.key) ?? { ...bucket, rows: [] };
@@ -445,10 +560,17 @@ export function buildActivityTrainingDataset(args: {
       values: summarizeActivities(bucket.rows, args.query.measures).values,
     }));
   const aggregate = summarizeActivities(args.activities, args.query.measures);
+  const coverageWindow = buildActivityCoverageWindow({
+    query: args.query,
+    localDates: activityLocalDates,
+    calendarWeekStart: weekStart,
+    aggregateValues: aggregate.values,
+  });
   const fingerprint = stableFingerprint({
     query: args.query,
     rows,
     summary: aggregate.values,
+    coverageWindow,
     coverageDetails: aggregate.coverageDetails,
     truncated: args.truncated,
   });
@@ -462,6 +584,7 @@ export function buildActivityTrainingDataset(args: {
       ...aggregate.values,
       matchedActivityCount: args.activities.length,
     },
+    coverageWindow,
     coverage: aggregate.coverage,
     coverageDetails: aggregate.coverageDetails,
     complete: !args.truncated,

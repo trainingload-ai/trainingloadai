@@ -7197,6 +7197,7 @@
   "CoachTurnErrors": {
     "questionStale": "Diese Frage ist abgelaufen. Beantworte die aktuelle Frage oder sende eine neue Nachricht.",
     "modelUnavailable": "Das Modell kann gerade nicht antworten. Wechsle das Modell und versuche es erneut.",
+    "stepBudgetExhausted": "Diese Anfrage hat das Limit für Informationsabfragen erreicht, bevor eine abschließende Antwort erstellt werden konnte. Bitte grenze deine Frage ein und versuche es erneut.",
     "aborted": "Diese Antwort wurde unterbrochen. Du kannst sie erneut senden.",
     "business": "Diese Anfrage konnte nicht abgeschlossen werden. Prüfe sie und versuche es erneut.",
     "internal": "Auf unserer Seite ist ein Fehler aufgetreten. Bitte versuche es später erneut.",

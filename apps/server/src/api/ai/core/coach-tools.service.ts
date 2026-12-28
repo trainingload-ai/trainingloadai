@@ -3111,7 +3111,13 @@ export class CoachToolsService {
    */
   async docsGet(
     ctx: AiToolContext,
-    input: { ref: string; locale?: 'zh' | 'en'; maxChars?: number },
+    input: {
+      ref: string;
+      locale?: 'zh' | 'en';
+      maxChars?: number;
+      section?: string;
+      query?: string;
+    },
   ) {
     const ref = String(input?.ref ?? '').trim();
     if (!ref) {
@@ -3128,6 +3134,8 @@ export class CoachToolsService {
       ref,
       locale,
       maxChars: input?.maxChars,
+      section: input?.section,
+      query: input?.query,
     });
   }
 

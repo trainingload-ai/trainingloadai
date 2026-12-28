@@ -5,4 +5,5 @@ export const TRAINING_EVIDENCE_PROMPT_CONTRACT_LINES = [
   `- Compare like with like. Check only the conditions that could change the conclusion, e.g. sport, window, route, thresholds. Unobserved conditions remain unknown.`,
   `- Do not infer causality or physiological change from one ambiguous signal. Qualify interpretations and scale advice to evidence.`,
   `- With incomplete evidence, state known facts, uncertainty and the smallest useful next step.`,
+  `- For weekly averages from \`training.aggregate\`, quote precomputed \`coverageWindow\` fields with explicit denominators (calendar vs covered vs active weeks); on \`partialCoverage\`, lead with covered span/dates; never mix denominators.`,
 ] as const;

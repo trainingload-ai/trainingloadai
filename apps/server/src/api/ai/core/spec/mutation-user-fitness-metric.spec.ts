@@ -222,7 +222,7 @@ describe('metric.propose_mutation (Tier-1 pre-commit proposal)', () => {
     });
     expect(upsertRes.proposal.summary).not.toContain('UNKNOWN');
     expect(upsertRes.proposal.summary).toBe(
-      'Account-wide VO2_MAX (Daniels RUN pace zones): 21.85 ml/kg/min → 36 ml/kg/min (2026-10-12)',
+      'Account-wide VO2_MAX (Daniels RUN pace zones): 21.9 ml/kg/min → 36.0 ml/kg/min (2026-10-12)',
     );
     expect(upsertRes.proposal.payload).toMatchObject({
       metricType: 'VO2_MAX',
