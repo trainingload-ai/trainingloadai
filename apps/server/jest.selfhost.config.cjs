@@ -29,6 +29,7 @@ module.exports = {
     '<rootDir>/importing/spec/trackswap-canonical.mapper.spec.ts',
     '<rootDir>/importing/spec/import-item.worker.track-file-error.spec.ts',
     '<rootDir>/analyze/power/power-engine.service.spec.ts',
+    '<rootDir>/power/spec/power.service.zones.spec.ts',
     '<rootDir>/api/pace/pace.service.zones.spec.ts',
     '<rootDir>/api/workout/spec/workout.service.fit-sport.spec.ts',
     '<rootDir>/integrations/external-provider/spec/external-provider-connection-table-boundary.spec.ts',
