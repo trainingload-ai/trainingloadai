@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   isAnalyticsIdentity,
   isLocalAnalyticsHostname,
@@ -388,5 +390,55 @@ describe("safeBrowserProperties and safeBrowserPersonProperties", () => {
     expect(isAnalyticsIdentity("bad/id")).toBe(false);
     expect(isAnalyticsIdentity("")).toBe(false);
     expect(isAnalyticsIdentity(123)).toBe(false);
+  });
+
+  it("preserves standard and *-js browser $lib values while dropping unsafe values", () => {
+    expect(safeBrowserProperties({ $lib: "web" }, "client").$lib).toBe("web");
+    expect(
+      safeBrowserProperties({ $lib: "posthog-js" }, "client").$lib,
+    ).toBe("posthog-js");
+    expect(
+      safeBrowserProperties({ $lib: "bad/lib" }, "client").$lib,
+    ).toBeUndefined();
+    expect(
+      safeBrowserProperties({ $lib: "user@example.com" }, "client").$lib,
+    ).toBeUndefined();
+    expect(
+      safeBrowserProperties({ $lib: "123-js" }, "client").$lib,
+    ).toBeUndefined();
+    expect(
+      safeBrowserProperties({ $lib: "x-js" }, "client").$lib,
+    ).toBeUndefined();
+  });
+
+  it("keeps shared analytics privacy sources free of forbidden self-host deliverable markers", () => {
+    const repoRoot = resolve(__dirname, "../../../..");
+    const finalizeScript = readFileSync(
+      resolve(repoRoot, "apps/client/scripts/finalize-selfhost-build.mjs"),
+      "utf8",
+    );
+    const markerBlock = /const\s+forbiddenMarkers\s*=\s*(\[[\s\S]*?\]);/.exec(
+      finalizeScript,
+    );
+    expect(markerBlock).not.toBeNull();
+    const forbiddenMarkers = [...markerBlock![1].matchAll(/"([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(forbiddenMarkers.length).toBeGreaterThanOrEqual(10);
+    expect(forbiddenMarkers).toContain("PostHog");
+    expect(forbiddenMarkers).toContain("posthog");
+
+    for (const relPath of [
+      "packages/shared/analytics-privacy.ts",
+      "packages/shared/product-analytics.ts",
+    ]) {
+      const source = readFileSync(resolve(repoRoot, relPath), "utf8");
+      const found = forbiddenMarkers.filter((marker) =>
+        source.includes(marker),
+      );
+      expect(found, `${relPath} must not contain forbidden self-host markers`).toEqual(
+        [],
+      );
+    }
   });
 });

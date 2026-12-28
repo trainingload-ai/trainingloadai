@@ -780,7 +780,7 @@ function safeBrowserPathname(
 }
 
 export const analyticsUuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const legacyPostHogId = /^[0-9a-f]{10,16}(?:-[0-9a-f]{6,16}){2,5}$/i;
+const legacyAnalyticsId = /^[0-9a-f]{10,16}(?:-[0-9a-f]{6,16}){2,5}$/i;
 export function isAnalyticsIdentity(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -788,7 +788,7 @@ export function isAnalyticsIdentity(value: unknown): value is string {
       /^(?:[a-zA-Z0-9]{32}|c[a-z0-9]{20,32}|usr_[a-zA-Z0-9_-]{2,64}|user-\d+)$/.test(
         value,
       ) ||
-      legacyPostHogId.test(value))
+      legacyAnalyticsId.test(value))
   );
 }
 
@@ -843,7 +843,7 @@ export function analyticsCampaign(get: (name: string) => unknown) {
 }
 
 /**
- * Validates a single attribution query value at the PostHog browser boundary.
+ * Validates a single attribution query value at the product analytics browser boundary.
  * Rejects overlong or sensitive values before any truncation could hide them.
  */
 function sanitizeAttributionValue(raw: unknown): string | undefined {
@@ -1014,7 +1014,7 @@ const DEVICE_TYPES = [
   "Wearable",
   "Bot",
 ];
-const BROWSER_LIBS = ["web", "posthog-js"];
+const BROWSER_LIB_PATTERN = /^(?:web|[a-z]{2,16}-js)$/;
 const EXCEPTION_LEVELS = ["fatal", "error", "warning", "info", "debug"];
 const EXCEPTION_TYPE_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$.-]{0,63}$/;
 const MECHANISM_TYPE_PATTERN = /^[a-z0-9._-]{1,48}$/i;
@@ -1045,9 +1045,13 @@ function safePixelDimension(raw: unknown): number | undefined {
 
 function safeTechFields(input: Fields): Fields {
   const out: Fields = enumProperties(input, {
-    $lib: BROWSER_LIBS,
     $device_type: DEVICE_TYPES,
   });
+  if (
+    typeof input.$lib === "string" &&
+    BROWSER_LIB_PATTERN.test(input.$lib.trim())
+  )
+    out.$lib = input.$lib.trim();
   if (
     typeof input.$lib_version === "string" &&
     LIB_VERSION_PATTERN.test(input.$lib_version.trim())
