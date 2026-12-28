@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "1.4.12",
+  "releaseVersion": "1.4.13",
   "releaseKind": "self-host-v1-patch",
   "upgrade": {
     "supportedSourceVersions": [
@@ -20,7 +20,8 @@
       "1.4.8",
       "1.4.9",
       "1.4.10",
-      "1.4.11"
+      "1.4.11",
+      "1.4.12"
     ],
     "applicationRollbackTo": [],
     "backupRequired": true
@@ -326,7 +327,7 @@
       },
       "0074_strength_superset_and_dual_record_fusion": {
         "phase": "expand",
-        "releaseVersion": "1.4.12"
+        "releaseVersion": "1.4.13"
       }
     }
   }
