@@ -1412,7 +1412,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 449
+          "line": 453
         },
         {
           "file": "apps/server/src/self-host/self-host-ai-configuration.service.ts",
@@ -1823,7 +1823,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 453
+          "line": 457
         }
       ]
     },
@@ -2528,7 +2528,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 446
+          "line": 450
         },
         {
           "file": "apps/server/src/integrations/personal/personal-worker.service.ts",
@@ -3186,7 +3186,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 455
+          "line": 459
         }
       ]
     },
@@ -3718,7 +3718,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 452
+          "line": 456
         },
         {
           "file": "apps/server/src/oauth/oauth-bearer.service.ts",
@@ -3815,7 +3815,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 451
+          "line": 455
         },
         {
           "file": "apps/server/src/integrations/personal/personal-connection.service.ts",
@@ -6058,7 +6058,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 447
+          "line": 451
         },
         {
           "file": "apps/server/src/integrations/personal/personal-worker.service.ts",
@@ -6413,7 +6413,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 450
+          "line": 454
         }
       ]
     },
@@ -6665,7 +6665,7 @@
         },
         {
           "file": "apps/server/src/importing/fit-release-corpus.command.ts",
-          "line": 454
+          "line": 458
         }
       ]
     },
