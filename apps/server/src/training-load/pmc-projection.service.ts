@@ -26,6 +26,10 @@ import {
   resolveActivityAnalysisTimezone,
 } from './activity-local-date';
 import {
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  hasStaleVirtualActivityTimezone,
+} from '@/timezone/activity-temporal.util';
+import {
   advancePmc,
   dayDistance,
   projectPmc,
@@ -116,10 +120,9 @@ export class PmcProjectionService {
         }),
         select: {
           id: true,
-          startTime: true,
+          ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
           elapsedTime: true,
           timerTime: true,
-          timezone: true,
           fitnessMetricsSnapshot: {
             select: { ...FROZEN_LOAD_SELECT, pmcLocalDate: true },
           },
@@ -148,13 +151,15 @@ export class PmcProjectionService {
     let firstRecorded = oldestPmc?.date.toISOString().slice(0, 10) ?? null;
     const activityDays = new Map<number, string>();
     for (const row of completed) {
+      const staleVirtualTz = hasStaleVirtualActivityTimezone(row, timezoneName);
       const date =
-        row.fitnessMetricsSnapshot?.pmcLocalDate ??
+        (staleVirtualTz ? null : row.fitnessMetricsSnapshot?.pmcLocalDate) ??
         activityLocalDate(
           row.startTime,
           resolveActivityAnalysisTimezone({
             activityTimezone: row.timezone,
             bodyMetrics: [{ type: 'TIMEZONE', value: timezoneName }],
+            activity: row,
           }),
         );
       if (date < loadStart || date > today) continue;
@@ -167,8 +172,7 @@ export class PmcProjectionService {
       // LoadReadoutService and contribute 0 in PMCService.calculateDailyLoad.
       // Only a missing readout entry or an invalid/negative number marks the day unknown.
       const loadMissingOrInvalid =
-        !hasReadout ||
-        (load != null && (!Number.isFinite(load) || load < 0));
+        !hasReadout || (load != null && (!Number.isFinite(load) || load < 0));
       const previous = daily.get(date);
       daily.set(
         date,
@@ -289,14 +293,18 @@ export class PmcProjectionService {
       if (update) {
         seenUpdatedIds.add(workout.id);
         const date =
-          update.targetDate ?? workout.scheduledDate!.toISOString().slice(0, 10);
+          update.targetDate ??
+          workout.scheduledDate!.toISOString().slice(0, 10);
         if (date < today || date > targetDate) continue;
         if (update.sportType && !matchesScope(update.sportType)) continue;
         const linkedToday = [
           ...new Set(workout.links.map((link) => link.activityId)),
         ]
           .filter((id) => activityDays.get(id) === date)
-          .reduce((total, id) => total + (readouts.get(id)?.actualLoad ?? 0), 0);
+          .reduce(
+            (total, id) => total + (readouts.get(id)?.actualLoad ?? 0),
+            0,
+          );
         const stored =
           update.estimatedLoad !== undefined
             ? update.estimatedLoad

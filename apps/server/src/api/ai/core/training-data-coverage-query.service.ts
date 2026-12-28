@@ -4,6 +4,11 @@ import { ActivityReadService } from '@/api/activity/activity-read.service';
 import { ImportingJobService } from '@/importing/importing-job.service';
 import { ExternalProviderStatusQueryService } from '@/integrations/external-provider/external-provider-status-query.service';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import {
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  classifyActivityEnvironmentFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+} from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 
 const ACTIVE_IMPORT_BATCH_STATUSES: ImportBatchJobStatus[] = [
@@ -118,7 +123,12 @@ export class TrainingDataCoverageQueryService {
   ) {}
 
   /** Bounded training facts, independent of plans or wearable recovery data. */
-  async recentActivityFacts(userId: string, since: Date, limit = 12) {
+  async recentActivityFacts(
+    userId: string,
+    since: Date,
+    limit = 12,
+    athleteTimezone?: string | null,
+  ) {
     const rows = await this.activities.findMany({
       where: readyActivityWhere({
         userId,
@@ -127,12 +137,8 @@ export class TrainingDataCoverageQueryService {
       orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
       take: Math.max(1, Math.min(1_001, Math.trunc(limit))),
       select: {
+        ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
         hashId: true,
-        activityName: true,
-        sportType: true,
-        sportDefinitionCode: true,
-        startTime: true,
-        timezone: true,
         timerTime: true,
         elapsedTime: true,
         calories: true,
@@ -142,11 +148,6 @@ export class TrainingDataCoverageQueryService {
         sessionRpe: true,
         updatedAt: true,
         readyAt: true,
-        activitySources: {
-          where: { isActive: true, isPrimary: true },
-          select: { metadata: true },
-          take: 1,
-        },
         fitnessMetricsSnapshot: {
           select: { actualLoad: true, actualLoadSource: true },
         },
@@ -160,6 +161,12 @@ export class TrainingDataCoverageQueryService {
         | null
         | undefined;
       const summaryOnly = metadata?.dataAvailability?.kind === 'SUMMARY_ONLY';
+      const env = classifyActivityEnvironmentFromRow(row);
+      const effectiveTimezone = athleteTimezone
+        ? resolveActivityEffectiveTimezoneFromRow(row, athleteTimezone)
+        : env.isIndoorOrVirtual
+          ? null
+          : (row.timezone ?? null);
       return {
         hashId: row.hashId,
         title: row.activityName,
@@ -168,6 +175,7 @@ export class TrainingDataCoverageQueryService {
           row.sportDefinitionCode,
         ),
         sportDefinitionCode: row.sportDefinitionCode,
+        environment: env.environment,
         durationMinutes:
           row.timerTime == null && row.elapsedTime == null
             ? null
@@ -179,7 +187,7 @@ export class TrainingDataCoverageQueryService {
         avgPower: row.avgPower,
         sessionRpe: row.sessionRpe,
         startTime: row.startTime?.toISOString() ?? null,
-        timezone: row.timezone ?? null,
+        timezone: effectiveTimezone,
         updatedAt: row.updatedAt.toISOString(),
         readyAt: row.readyAt?.toISOString() ?? null,
         ...(summaryOnly

@@ -26,6 +26,8 @@
     "activity-data:migrate": "TS_NODE_PROJECT=tsconfig.selfhost.json node -r tsconfig-paths/register dist-selfhost/apps/server/src/importing/activity-data-migration.command.js",
     "prebackfill:activity-titles": "pnpm build:selfhost",
     "backfill:activity-titles": "TS_NODE_PROJECT=tsconfig.selfhost.json node -r tsconfig-paths/register dist-selfhost/apps/server/src/importing/backfill-activity-titles.command.js",
+    "prebackfill:virtual-activity-timezones": "pnpm build:selfhost",
+    "backfill:virtual-activity-timezones": "TS_NODE_PROJECT=tsconfig.selfhost.json node -r tsconfig-paths/register dist-selfhost/apps/server/src/importing/backfill-virtual-activity-timezones.command.js",
     "vdot:fit": "TS_NODE_PROJECT=tsconfig.selfhost.json ts-node -r tsconfig-paths/register src/training-load/vdot-forecast-fit.command.ts",
     "vdot:export": "TS_NODE_PROJECT=tsconfig.selfhost.json ts-node -r tsconfig-paths/register src/training-load/vdot-forecast-export.command.ts",
     "test:oauth-authorization": "node --experimental-strip-types --test src/auth/spec/oauth-authorization-revision.runtime.test.mjs"
@@ -834,6 +836,10 @@
     "./third-party-scheduler/third-party-scheduler.service": {
       "types": "./src/third-party-scheduler/third-party-scheduler.service.ts",
       "default": "./src/third-party-scheduler/third-party-scheduler.service.ts"
+    },
+    "./timezone/activity-temporal.util": {
+      "types": "./src/timezone/activity-temporal.util.ts",
+      "default": "./src/timezone/activity-temporal.util.ts"
     },
     "./timezone/user-timezone-initializer.service": {
       "types": "./src/timezone/user-timezone-initializer.service.ts",

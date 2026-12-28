@@ -38,8 +38,13 @@ import {
   resolveActivityLocalYmd,
 } from './calendar-facts.util';
 import {
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  classifyActivityEnvironmentFromRow,
   formatActivityTemporalFacts,
-  resolveEffectiveActivityTimezone,
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
+  resolveActivityLocalDateFromRow,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
@@ -793,6 +798,11 @@ export class CoachToolsService {
       hashId: string;
       sportType?: string | null;
       sportDefinitionCode?: string | null;
+      subSport?: number | null;
+      startLat?: number | { toNumber(): number } | null;
+      startLng?: number | { toNumber(): number } | null;
+      activitySources?: ActivityTemporalRow['activitySources'];
+      environment?: string | null;
       activityName?: string | null;
       titleSource?: string | null;
       description?: string | null;
@@ -837,14 +847,11 @@ export class CoachToolsService {
         : undefined;
     const avgPower =
       typeof a.avgPower === 'number' ? round(a.avgPower) : undefined;
-    const effectiveTimezone = resolveEffectiveActivityTimezone({
-      activityTimezone: a.timezone,
-      athleteTimezone: extras?.calendarTimezone,
-      sportType: a.sportType ? String(a.sportType) : null,
-      sportDefinitionCode: a.sportDefinitionCode ?? null,
-      subSport: (a as { subSport?: number | null }).subSport ?? null,
-      activityName: a.activityName ?? null,
-    });
+    const envClassification = classifyActivityEnvironmentFromRow(a);
+    const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+      a,
+      extras?.calendarTimezone,
+    );
     const displayTitle =
       resolveLocalizedActivityTitleOrNull(
         {
@@ -870,14 +877,8 @@ export class CoachToolsService {
           )
         : null;
     const temporal = a.startTime
-      ? formatActivityTemporalFacts({
-          startTime: a.startTime,
-          activityTimezone: a.timezone,
+      ? formatActivityTemporalFactsFromRow(a, {
           athleteTimezone: extras?.calendarTimezone,
-          sportType: a.sportType ? String(a.sportType) : null,
-          sportDefinitionCode: a.sportDefinitionCode ?? null,
-          subSport: (a as { subSport?: number | null }).subSport ?? null,
-          activityName: a.activityName ?? null,
         })
       : null;
     const effectiveLocalDate =
@@ -928,6 +929,9 @@ export class CoachToolsService {
         description: a.description ?? undefined,
         sportType: effectiveSportType,
         sportDefinitionCode: a.sportDefinitionCode ?? undefined,
+        ...(envClassification.isIndoorOrVirtual
+          ? { environment: envClassification.environment }
+          : {}),
         startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
         ...calendar,
         durationMin,
@@ -963,7 +967,10 @@ export class CoachToolsService {
       titleSource,
       sportType: effectiveSportType ?? String(a.sportType),
       sportDefinitionCode: a.sportDefinitionCode ?? undefined,
-      timezone: a.timezone ?? undefined,
+      ...(envClassification.isIndoorOrVirtual
+        ? { environment: envClassification.environment }
+        : {}),
+      timezone: temporal?.timezone ?? effectiveTimezone ?? undefined,
       mapThumbnailUrl: extras?.mapThumbnailUrl,
       startTime: a.startTime ? dayjs(a.startTime).toISOString() : undefined,
       ...calendar,
@@ -3282,18 +3289,10 @@ export class CoachToolsService {
             null,
         ),
         startTime: a.startTime,
-        timezone: resolveEffectiveActivityTimezone({
-          activityTimezone:
-            (a as { timezone?: string | null }).timezone ?? null,
+        timezone: resolveActivityEffectiveTimezoneFromRow(
+          a as ActivityTemporalRow,
           athleteTimezone,
-          sportType: String(a.sportType),
-          sportDefinitionCode:
-            (a as { sportDefinitionCode?: string | null })
-              .sportDefinitionCode ?? null,
-          subSport: (a as { subSport?: number | null }).subSport ?? null,
-          activityName:
-            (a as { activityName?: string | null }).activityName ?? null,
-        }),
+        ),
       })),
       asOfStr,
       athleteTimezone,
@@ -3351,18 +3350,10 @@ export class CoachToolsService {
         deltaPct: suppressLowBaseDeltaPct ? undefined : rawWeekDeltaPct,
       },
       recentActivities: recentActivities.slice(0, 7).map((a) => {
-        const effectiveTz = resolveEffectiveActivityTimezone({
-          activityTimezone:
-            (a as { timezone?: string | null }).timezone ?? null,
+        const effectiveTz = resolveActivityEffectiveTimezoneFromRow(
+          a as ActivityTemporalRow,
           athleteTimezone,
-          sportType: String(a.sportType),
-          sportDefinitionCode:
-            (a as { sportDefinitionCode?: string | null })
-              .sportDefinitionCode ?? null,
-          subSport: (a as { subSport?: number | null }).subSport ?? null,
-          activityName:
-            (a as { activityName?: string | null }).activityName ?? null,
-        });
+        );
         const localDate = resolveActivityLocalYmd(
           {
             startTime: a.startTime,
@@ -3494,7 +3485,12 @@ export class CoachToolsService {
           ...(sportType ? { sportType } : {}),
         }),
         orderBy: { startTime: 'desc' },
-        include: { trimp: true, coggan: true },
+        include: {
+          trimp: true,
+          coggan: true,
+          activitySources:
+            ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
+        },
       }),
     ]);
 
@@ -3518,9 +3514,9 @@ export class CoachToolsService {
         return time >= startMs && time <= endMs;
       });
       const weekActivities = activities.filter((row) => {
-        const date = dayjs(row?.startTime)
-          .tz(athleteTimezone)
-          .format('YYYY-MM-DD');
+        const date =
+          resolveActivityLocalDateFromRow(row, athleteTimezone) ??
+          dayjs(row?.startTime).tz(athleteTimezone).format('YYYY-MM-DD');
         return (
           date >= range.start.format('YYYY-MM-DD') &&
           date <= range.end.format('YYYY-MM-DD')
@@ -3668,19 +3664,10 @@ export class CoachToolsService {
           : null,
       longestSession: longestActivity
         ? (() => {
-            const longestTemporal = formatActivityTemporalFacts({
-              startTime: longestActivity.startTime,
-              activityTimezone: longestActivity.timezone,
-              athleteTimezone,
-              sportType: longestActivity.sportType
-                ? String(longestActivity.sportType)
-                : null,
-              sportDefinitionCode: longestActivity.sportDefinitionCode ?? null,
-              subSport:
-                (longestActivity as { subSport?: number | null }).subSport ??
-                null,
-              activityName: longestActivity.activityName ?? null,
-            });
+            const longestTemporal = formatActivityTemporalFactsFromRow(
+              longestActivity,
+              { athleteTimezone },
+            );
             return {
               durationMin: round(activityDurationMin(longestActivity), 1),
               distanceKm: round(activityDistanceKm(longestActivity), 2),
@@ -3707,7 +3694,7 @@ export class CoachToolsService {
                     sportDefinitionCode:
                       longestActivity.sportDefinitionCode ?? null,
                     startTime: longestActivity.startTime,
-                    timezone: longestActivity.timezone ?? athleteTimezone,
+                    timezone: longestTemporal?.timezone ?? athleteTimezone,
                   },
                   ctx.lang,
                 ) ?? undefined,
@@ -3783,81 +3770,97 @@ export class CoachToolsService {
       ctx.currentTurnStartedAt ?? new Date(),
     );
 
-    const [pmcRows, activities, previousPmcRows, previousActivities, plan] =
-      await Promise.all([
-        ctx.pmc.listRange(userId, weekStart.toDate(), weekEnd.toDate(), {
-          orderBy: 'asc',
-        }),
-        this.activities(ctx).findMany({
-          where: readyActivityWhere({
-            userId,
-            startTime: period.current,
-            ...(sportType ? { sportType } : {}),
-          }),
-          orderBy: { startTime: 'desc' },
-          select: {
-            hashId: true,
-            activityName: true,
-            titleSource: true,
-            sportType: true,
-            sportDefinitionCode: true,
-            startTime: true,
-            timezone: true,
-            timerTime: true,
-            elapsedTime: true,
-            distance: true,
-            avgHeartRate: true,
-            avgPower: true,
-            planWorkoutLinks: {
-              where: { unlinkedAt: null, role: 'PRIMARY' },
-              orderBy: { linkedAt: 'desc' },
-              take: 1,
-              select: {
-                planWorkout: { select: { id: true, planId: true, name: true } },
-              },
-            },
-            trimp: { select: { trimp100: true } },
-            coggan: { select: { bikeStress: true } },
-            fitnessMetricsSnapshot: {
-              select: { actualLoad: true, actualLoadSource: true },
-            },
-          },
-        }),
-        ctx.pmc.listRange(
+    const weekFromStr = weekStart.format('YYYY-MM-DD');
+    const weekToStr = weekEnd.format('YYYY-MM-DD');
+    const prevFromStr = previousWeekStart.format('YYYY-MM-DD');
+    const prevToStr = previousWeekEnd.format('YYYY-MM-DD');
+
+    const [
+      pmcRows,
+      rawActivities,
+      previousPmcRows,
+      rawPreviousActivities,
+      plan,
+    ] = await Promise.all([
+      ctx.pmc.listRange(userId, weekStart.toDate(), weekEnd.toDate(), {
+        orderBy: 'asc',
+      }),
+      this.activities(ctx).findMany({
+        where: readyActivityWhere({
           userId,
-          previousWeekStart.toDate(),
-          previousWeekEnd.toDate(),
-          { orderBy: 'asc' },
-        ),
-        this.activities(ctx).findMany({
-          where: readyActivityWhere({
-            userId,
-            startTime: period.previous,
-            ...(sportType ? { sportType } : {}),
-          }),
-          orderBy: { startTime: 'desc' },
-          select: {
-            hashId: true,
-            activityName: true,
-            titleSource: true,
-            sportType: true,
-            sportDefinitionCode: true,
-            startTime: true,
-            timezone: true,
-            timerTime: true,
-            elapsedTime: true,
-            distance: true,
-            avgHeartRate: true,
-            avgPower: true,
-            trimp: { select: { trimp100: true } },
-            coggan: { select: { bikeStress: true } },
-            fitnessMetricsSnapshot: {
-              select: { actualLoad: true, actualLoadSource: true },
+          startTime: period.current,
+          ...(sportType ? { sportType } : {}),
+        }),
+        orderBy: { startTime: 'desc' },
+        select: {
+          ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+          hashId: true,
+          titleSource: true,
+          timerTime: true,
+          elapsedTime: true,
+          distance: true,
+          avgHeartRate: true,
+          avgPower: true,
+          planWorkoutLinks: {
+            where: { unlinkedAt: null, role: 'PRIMARY' },
+            orderBy: { linkedAt: 'desc' },
+            take: 1,
+            select: {
+              planWorkout: { select: { id: true, planId: true, name: true } },
             },
           },
+          trimp: { select: { trimp100: true } },
+          coggan: { select: { bikeStress: true } },
+          fitnessMetricsSnapshot: {
+            select: { actualLoad: true, actualLoadSource: true },
+          },
+        },
+      }),
+      ctx.pmc.listRange(
+        userId,
+        previousWeekStart.toDate(),
+        previousWeekEnd.toDate(),
+        { orderBy: 'asc' },
+      ),
+      this.activities(ctx).findMany({
+        where: readyActivityWhere({
+          userId,
+          startTime: period.previous,
+          ...(sportType ? { sportType } : {}),
         }),
-        ctx.planQuery.reviewPlan(userId, period, sportType),
-      ]);
+        orderBy: { startTime: 'desc' },
+        select: {
+          ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+          hashId: true,
+          titleSource: true,
+          timerTime: true,
+          elapsedTime: true,
+          distance: true,
+          avgHeartRate: true,
+          avgPower: true,
+          trimp: { select: { trimp100: true } },
+          coggan: { select: { bikeStress: true } },
+          fitnessMetricsSnapshot: {
+            select: { actualLoad: true, actualLoadSource: true },
+          },
+        },
+      }),
+      ctx.planQuery.reviewPlan(userId, period, sportType),
+    ]);
+    const activities = rawActivities.filter((row) => {
+      if (!row.startTime) return false;
+      const localDate = resolveActivityLocalDateFromRow(row, athleteTimezone);
+      return Boolean(
+        localDate && localDate >= weekFromStr && localDate <= weekToStr,
+      );
+    });
+    const previousActivities = rawPreviousActivities.filter((row) => {
+      if (!row.startTime) return false;
+      const localDate = resolveActivityLocalDateFromRow(row, athleteTimezone);
+      return Boolean(
+        localDate && localDate >= prevFromStr && localDate <= prevToStr,
+      );
+    });
 
     const summarizePmcRows = (rows: PMCData[], days = 7) => {
       const totalLoad = rows.reduce(
@@ -4014,15 +4017,9 @@ export class CoachToolsService {
       },
       activities: activities.slice(0, 12).map((a) => {
         const actualLoad = readActivityActualLoad(a);
-        const temporal = formatActivityTemporalFacts({
-          startTime: a.startTime,
-          activityTimezone: a.timezone,
+        const temporal = formatActivityTemporalFactsFromRow(a, {
           athleteTimezone,
           anchorLocalDate: anchorDate,
-          sportType: a.sportType ? String(a.sportType) : null,
-          sportDefinitionCode: a.sportDefinitionCode ?? null,
-          subSport: (a as { subSport?: number | null }).subSport ?? null,
-          activityName: a.activityName ?? null,
         });
         const displayTitle =
           resolveLocalizedActivityTitleOrNull(
@@ -4441,11 +4438,17 @@ export class CoachToolsService {
     }
 
     const explicitLimit = query.limit;
-    const take = explicitLimit ?? MAX_TRAINING_ANALYSIS_ACTIVITIES + 1;
-    const activities = await this.activities(ctx).findMany({
+    const take =
+      explicitLimit != null
+        ? Math.min(250, explicitLimit + 20)
+        : MAX_TRAINING_ANALYSIS_ACTIVITIES + 1;
+    const rawActivities = await this.activities(ctx).findMany({
       where: readyActivityWhere({
         userId,
-        startTime: { gte: from.toDate(), lte: to.toDate() },
+        startTime: {
+          gte: from.subtract(1, 'day').toDate(),
+          lte: to.add(1, 'day').toDate(),
+        },
         ...(query.sportTypes?.length
           ? { sportType: { in: query.sportTypes as SportType[] } }
           : {}),
@@ -4453,17 +4456,20 @@ export class CoachToolsService {
       orderBy: { startTime: 'desc' },
       take,
       select: {
+        ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
         hashId: true,
-        activityName: true,
-        sportType: true,
-        startTime: true,
-        timezone: true,
         timerTime: true,
         elapsedTime: true,
         distance: true,
         avgHeartRate: true,
         avgPower: true,
       },
+    });
+    const activities = rawActivities.filter((row) => {
+      const localDate = resolveActivityLocalDateFromRow(row, userTimezone);
+      return Boolean(
+        localDate && localDate >= query.from && localDate <= query.to,
+      );
     });
     const resourceTruncated =
       explicitLimit == null &&

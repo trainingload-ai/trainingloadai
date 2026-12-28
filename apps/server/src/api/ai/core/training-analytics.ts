@@ -29,9 +29,10 @@ import {
   type CalendarWeekStart,
 } from '@shared/calendar-week';
 import {
-  formatActivityTemporalFacts,
-  resolveEffectiveActivityTimezone,
+  formatActivityTemporalFactsFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
   weekdayFromYmd,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 import { MAX_SERVER_QUERY_DAYS } from './metric-card-policy';
 
@@ -52,8 +53,13 @@ export type TrainingAggregateActivity = {
   hashId: string;
   activityName: string | null;
   sportType: SportType | null;
+  sportDefinitionCode?: string | null;
+  subSport?: number | null;
   startTime: Date | null;
   timezone?: string | null;
+  startLat?: number | { toNumber(): number } | null;
+  startLng?: number | { toNumber(): number } | null;
+  activitySources?: ActivityTemporalRow['activitySources'];
   timerTime: number | null;
   elapsedTime: number | null;
   distance: number | null;
@@ -482,30 +488,18 @@ export function buildActivityTrainingDataset(args: {
   const activityLocalDates: string[] = [];
   for (const activity of args.activities) {
     if (!activity.startTime) continue;
-    const effectiveTz = resolveEffectiveActivityTimezone({
-      activityTimezone: activity.timezone,
-      athleteTimezone: args.timezone,
-      sportType: activity.sportType ?? null,
-      sportDefinitionCode:
-        (activity as { sportDefinitionCode?: string | null })
-          .sportDefinitionCode ?? null,
-      activityName: activity.activityName ?? null,
-    });
+    const effectiveTz = resolveActivityEffectiveTimezoneFromRow(
+      activity,
+      args.timezone,
+    );
     const activityLocalDate = dayjs(activity.startTime)
       .tz(effectiveTz)
       .format('YYYY-MM-DD');
     activityLocalDates.push(activityLocalDate);
     const bucket = (() => {
       if (args.query.groupBy === 'ACTIVITY') {
-        const temporal = formatActivityTemporalFacts({
-          startTime: activity.startTime,
-          activityTimezone: activity.timezone,
+        const temporal = formatActivityTemporalFactsFromRow(activity, {
           athleteTimezone: args.timezone,
-          sportType: activity.sportType ?? null,
-          sportDefinitionCode:
-            (activity as { sportDefinitionCode?: string | null })
-              .sportDefinitionCode ?? null,
-          activityName: activity.activityName ?? null,
         });
         const localDate = temporal?.localDate ?? activityLocalDate;
         return {

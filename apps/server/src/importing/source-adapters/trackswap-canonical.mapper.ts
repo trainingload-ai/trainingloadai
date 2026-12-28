@@ -512,7 +512,11 @@ export function buildCanonicalDedupeKey(input: {
       [
         input.sportType,
         input.startTime ?? '',
-        input.distance == null ? '' : Math.round(input.distance),
+        input.distance == null ||
+        !Number.isFinite(input.distance) ||
+        input.distance <= 0
+          ? ''
+          : Math.round(input.distance),
         input.elapsedTime == null ? '' : Math.round(input.elapsedTime),
       ].join('|'),
     )

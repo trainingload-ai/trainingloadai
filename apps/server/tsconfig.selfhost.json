@@ -27,6 +27,7 @@
     "src/importing/fit-release-corpus.command.ts",
     "src/importing/activity-data-migration.command.ts",
     "src/importing/backfill-activity-titles.command.ts",
+    "src/importing/backfill-virtual-activity-timezones.command.ts",
     "src/training-load/vdot-forecast-fit.command.ts",
     "src/training-load/vdot-forecast-export.command.ts",
     "src/self-host/self-host-owner-bootstrap.command.ts",

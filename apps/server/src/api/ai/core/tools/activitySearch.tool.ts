@@ -5,8 +5,9 @@ import {
   type AiToolDef,
 } from '../tool.types';
 import {
-  formatActivityTemporalFacts,
+  formatActivityTemporalFactsFromRow,
   weekdayFromYmd,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 
 type Input = {
@@ -92,15 +93,16 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
       returnedCount: sliced.length,
       hasMore: output.items.length > sliced.length,
       items: sliced.map((item) => {
-        const temporal = formatActivityTemporalFacts({
-          startTime: item.startTime,
-          activityTimezone: item.timezone,
-          athleteTimezone: athleteTz,
-          anchorLocalDate: anchorDate,
-          sportType: item.sportType,
-          sportDefinitionCode: item.sportDefinitionCode,
-          activityName: item.activityName ?? item.displayTitle,
-        });
+        const temporal = formatActivityTemporalFactsFromRow(
+          {
+            ...(item as ActivityTemporalRow),
+            activityName: item.activityName ?? item.displayTitle,
+          },
+          {
+            athleteTimezone: athleteTz,
+            anchorLocalDate: anchorDate,
+          },
+        );
         const localDate =
           item.localDate ?? item.activityDate ?? temporal?.localDate ?? null;
         const dayOfWeek =

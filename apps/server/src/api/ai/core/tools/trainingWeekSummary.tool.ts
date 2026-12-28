@@ -8,8 +8,9 @@ import {
 } from '../tool.types';
 import { projectTrainingWeekSummaryCard } from '../coach-metric-card-projector';
 import {
-  formatActivityTemporalFacts,
+  formatActivityTemporalFactsFromRow,
   weekdayFromYmd,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 
 type Input = {
@@ -140,15 +141,17 @@ export const trainingWeekSummaryTool: AiToolDef<Input, Output> = buildAiTool({
       comparison: output.comparison,
       activities: output.activities.slice(0, 8).map((item) => {
         const { startTime, ...itemRest } = item;
-        const temporal = formatActivityTemporalFacts({
-          startTime,
-          activityTimezone: item.timezone,
-          athleteTimezone: athleteTz,
-          anchorLocalDate: anchorDate,
-          sportType: item.sportType,
-          sportDefinitionCode: item.sportDefinitionCode,
-          activityName: item.activityName ?? item.displayTitle,
-        });
+        const temporal = formatActivityTemporalFactsFromRow(
+          {
+            ...(item as ActivityTemporalRow),
+            startTime,
+            activityName: item.activityName ?? item.displayTitle,
+          },
+          {
+            athleteTimezone: athleteTz,
+            anchorLocalDate: anchorDate,
+          },
+        );
         const localDate =
           item.localDate ?? item.activityDate ?? temporal?.localDate;
         return {

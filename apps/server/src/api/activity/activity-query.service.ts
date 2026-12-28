@@ -13,6 +13,11 @@ import {
   resolveActivityCalendarDayStr,
   scheduledDateFromCalendar,
 } from '@/api/plan/plan-link-calendar.util';
+import {
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  resolveActivityEffectiveTimezoneFromRow,
+  type ActivityTemporalRow,
+} from '@/timezone/activity-temporal.util';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -92,6 +97,8 @@ const ACTIVITY_LIST_SELECT = {
   sportType: true,
   sportDefinitionCode: true,
   subSport: true,
+  startLat: true,
+  startLng: true,
   endTime: true,
   elapsedTime: true,
   distance: true,
@@ -305,11 +312,9 @@ const ACTIVITY_METRIC_BASE_SELECT = {
 
 const ACTIVITY_AI_SUMMARY_SELECT = {
   ...ACTIVITY_METRIC_BASE_SELECT,
+  ...ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
   hashId: true,
-  activityName: true,
   titleSource: true,
-  sportDefinitionCode: true,
-  timezone: true,
   timerTime: true,
   elapsedTime: true,
   distance: true,
@@ -733,9 +738,13 @@ export class ActivityQueryService {
         continue;
       }
       if (!activity.startTime) continue;
+      const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+        activity,
+        args.userTzFallback,
+      );
       const day = resolveActivityCalendarDayStr(
         activity.startTime,
-        activity.timezone,
+        effectiveTimezone,
         null,
         args.userTzFallback,
       );
@@ -793,7 +802,10 @@ export class ActivityQueryService {
         subSport: activity.subSport ?? null,
         startTime: activity.startTime,
         endTime: activity.endTime,
-        timezone: activity.timezone ?? args.userTzFallback,
+        timezone: resolveActivityEffectiveTimezoneFromRow(
+          activity,
+          args.userTzFallback,
+        ),
         duration: activity.elapsedTime,
         elapsedTime: activity.elapsedTime,
         distance: activity.distance,
@@ -970,9 +982,13 @@ export class ActivityQueryService {
       const localDayMatchedActivities = filterByActivityLocalDay
         ? rawActivities.filter((row) => {
             if (!row.startTime) return false;
+            const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+              row,
+              effectiveFallbackTz,
+            );
             const day = resolveActivityCalendarDayStr(
               row.startTime,
-              row.timezone,
+              effectiveTimezone,
               null,
               effectiveFallbackTz,
             );
@@ -1804,13 +1820,20 @@ export class ActivityQueryService {
 }
 
 function matchesAiActivityCalendar(
-  row: { startTime: Date | null; timezone: string | null },
+  row: ActivityTemporalRow & {
+    startTime: Date | null;
+    timezone: string | null;
+  },
   calendar: { from?: string; to?: string; timezone: string },
 ) {
   if (!row.startTime) return false;
+  const effectiveTimezone = resolveActivityEffectiveTimezoneFromRow(
+    row,
+    calendar.timezone,
+  );
   const date = resolveActivityCalendarDayStr(
     row.startTime,
-    row.timezone,
+    effectiveTimezone,
     null,
     calendar.timezone,
   );

@@ -302,13 +302,16 @@ export class ActivityDatasetSelectorService {
     currentSourceKind?: string | null;
   }) {
     if (args.sameChecksum) return false;
-    const incomingPriority = getImportSourceKindPriority(args.incomingSourceKind);
+    const incomingPriority = getImportSourceKindPriority(
+      args.incomingSourceKind,
+    );
     const currentPriority = getImportSourceKindPriority(args.currentSourceKind);
     // Apple Health acts as a secondary fallback source: it never demotes
     // hardware FIT or direct Watch uploads, and yields when they arrive later.
     if (incomingPriority != null && currentPriority != null) {
       if (
-        String(args.incomingSourceKind ?? '').toUpperCase() === 'APPLE_HEALTH' &&
+        String(args.incomingSourceKind ?? '').toUpperCase() ===
+          'APPLE_HEALTH' &&
         incomingPriority < currentPriority
       ) {
         return false;
@@ -321,7 +324,17 @@ export class ActivityDatasetSelectorService {
       }
     }
     if (!args.current) return args.incoming.score >= 10;
-    // 留出滞回区间，避免同质量来源在反复同步时来回切换。
+    // Promote a higher-fidelity dual-recorded source when it adds full power
+    // telemetry over a non-power primary without regressing overall quality.
+    if (
+      args.incoming.powerCoverage >= 0.8 &&
+      args.current.powerCoverage < 0.1 &&
+      args.incoming.heartRateCoverage >= 0.8 &&
+      args.incoming.score >= args.current.score
+    ) {
+      return true;
+    }
+    // Leave hysteresis margin to avoid oscillation between comparable sources.
     return args.incoming.score >= args.current.score + 10;
   }
 }

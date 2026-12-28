@@ -1,8 +1,11 @@
 import { normalizeIanaTimezone } from '@/timezone/athlete-timezone';
 import {
-  resolveEffectiveActivityTimezone,
+  ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  classifyActivityEnvironmentFromRow,
+  resolveActivityEffectiveTimezoneFromRow,
   type ActivityTimeOfDay,
 } from '@/timezone/activity-temporal.util';
+import type { ActivityEnvironment } from '@/activity/indoor-virtual-activity.policy';
 import { effectiveTimezoneQuery } from '@/api/user/effective-timezone-query';
 import { Optional } from '@nestjs/common';
 import { PlanLinkMatcherService } from './plan-link-matcher.service';
@@ -87,6 +90,7 @@ export type PlanExecutionActivity = {
   title: string | null;
   sportType: string | null;
   sportDefinitionCode?: string | null;
+  environment?: ActivityEnvironment;
   startTime: string | null;
   timezone: string | null;
   localDate: string | null;
@@ -378,6 +382,7 @@ const EXECUTION_ACTIVITY_INCLUDE = {
   govss: { select: { govss: true } },
   swimScore: { select: { swimScore: true } },
   trimp: { select: { trimp100: true } },
+  activitySources: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
   planWorkoutLinks: {
     where: { unlinkedAt: null },
     include: {
@@ -717,8 +722,10 @@ export class PlanExecutionContextService {
       ]);
 
     const dayActivities = windowActivities.filter((row) => {
-      const activityTimezone =
-        normalizeIanaTimezone(row.timezone) ?? args.timezone;
+      const activityTimezone = resolveActivityEffectiveTimezoneFromRow(
+        row,
+        args.timezone,
+      );
       return (
         this.localDateYmd(row.startTime, activityTimezone) === args.anchorDate
       );
@@ -1285,7 +1292,7 @@ export class PlanExecutionContextService {
         anchorDate ??
         this.localDateYmd(
           anchorActivity.startTime,
-          anchorActivity.timezone || timezone,
+          resolveActivityEffectiveTimezoneFromRow(anchorActivity, timezone),
         );
     }
 
@@ -1358,7 +1365,10 @@ export class PlanExecutionContextService {
       include: EXECUTION_ACTIVITY_INCLUDE,
     });
     return rows.filter((row) => {
-      const activityTimezone = normalizeIanaTimezone(row.timezone) ?? timezone;
+      const activityTimezone = resolveActivityEffectiveTimezoneFromRow(
+        row,
+        timezone,
+      );
       const ymd = this.localDateYmd(row.startTime, activityTimezone);
       return Boolean(ymd && ymd >= fromLocalDate && ymd <= toLocalDate);
     });
@@ -1429,22 +1439,11 @@ export class PlanExecutionContextService {
       (link) =>
         link.role === PlanWorkoutActivityLinkRole.PRIMARY && !link.unlinkedAt,
     );
-    const activityTimezone = resolveEffectiveActivityTimezone({
-      activityTimezone: row.timezone,
-      athleteTimezone: timezone,
-      sportType: row.sportType ? String(row.sportType) : null,
-      sportDefinitionCode: row.sportDefinitionCode ?? null,
-      subSport: (row as { subSport?: number | null }).subSport ?? null,
-      activityName: row.activityName ?? null,
-      startLat:
-        (row as { startLat?: number | null }).startLat != null
-          ? Number((row as { startLat?: number | null }).startLat)
-          : null,
-      startLng:
-        (row as { startLng?: number | null }).startLng != null
-          ? Number((row as { startLng?: number | null }).startLng)
-          : null,
-    });
+    const environmentClassification = classifyActivityEnvironmentFromRow(row);
+    const activityTimezone = resolveActivityEffectiveTimezoneFromRow(
+      row,
+      timezone,
+    );
     const localTiming = row.startTime
       ? activityLocalTimingInZone(row.startTime, activityTimezone || 'UTC')
       : null;
@@ -1462,6 +1461,7 @@ export class PlanExecutionContextService {
           ? resolveEffectiveAiSportType(row.sportType, row.sportDefinitionCode)
           : null,
       sportDefinitionCode: row.sportDefinitionCode ?? null,
+      environment: environmentClassification.environment,
       startTime: row.startTime?.toISOString() ?? null,
       timezone: activityTimezone,
       localDate: localTiming?.localDate ?? null,

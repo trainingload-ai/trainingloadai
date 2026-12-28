@@ -6,8 +6,9 @@ import {
 } from '../tool.types';
 import type { ActivityStreakSummary } from '../calendar-facts.util';
 import {
-  formatActivityTemporalFacts,
+  formatActivityTemporalFactsFromRow,
   weekdayFromYmd,
+  type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 
 type Input = { limit?: number; sportType?: string; presentCard?: boolean };
@@ -71,15 +72,17 @@ export const recentActivitiesTool: AiToolDef<Input, Output> = buildAiTool({
       ...(output.summary ? { summary: output.summary } : {}),
       items: output.items.map((item) => {
         const { startTime, ...rest } = item;
-        const temporal = formatActivityTemporalFacts({
-          startTime,
-          activityTimezone: item.timezone,
-          athleteTimezone: athleteTz,
-          anchorLocalDate: anchorDate,
-          sportType: item.sportType,
-          sportDefinitionCode: item.sportDefinitionCode,
-          activityName: item.activityName ?? item.displayTitle,
-        });
+        const temporal = formatActivityTemporalFactsFromRow(
+          {
+            ...(item as ActivityTemporalRow),
+            startTime,
+            activityName: item.activityName ?? item.displayTitle,
+          },
+          {
+            athleteTimezone: athleteTz,
+            anchorLocalDate: anchorDate,
+          },
+        );
         const localDate =
           item.localDate ?? item.activityDate ?? temporal?.localDate;
         return {

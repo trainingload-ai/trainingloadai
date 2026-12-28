@@ -169,6 +169,7 @@ export class ActivityMetricsPipelineService {
         startTime: activity.startTime,
         timezone: activity.timezone,
         measuredPowerEvidence: resolveMeasuredPowerEvidence(activitySources),
+        activitySources,
         ...(canonicalRecords ? { canonicalRecords } : {}),
       },
       cache: resolved

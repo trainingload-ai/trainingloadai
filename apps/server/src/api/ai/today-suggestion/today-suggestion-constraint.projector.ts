@@ -679,6 +679,8 @@ export class TodaySuggestionConstraintProjector {
       this.trainingDataCoverage.recentActivityFacts(
         args.userId,
         new Date(Date.parse(`${date}T00:00:00Z`) - 35 * 86_400_000),
+        12,
+        timezone,
       ),
       this.prisma?.calendarDayMarker?.findMany
         ? this.prisma.calendarDayMarker.findMany({
