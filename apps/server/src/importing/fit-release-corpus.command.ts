@@ -273,9 +273,13 @@ async function verifyDecoderParity(corpusRoot: string, files: string[]) {
         });
         continue;
       }
+      // Verify raw FIT decoder parity against @garmin/fitsdk before optional
+      // distance anomaly repair; verifyFullPipeline exercises decodeTrackFile
+      // with repairDistanceAnomalies enabled.
       const document = await trackSwap.decode(buffer, {
         format: 'fit',
         includeNative: true,
+        repairDistanceAnomalies: false,
       });
       const messages = official.messages as GarminMessages;
       const native = (document.native ?? {}) as Record<string, unknown>;

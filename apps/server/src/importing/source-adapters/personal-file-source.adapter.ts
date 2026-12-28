@@ -44,6 +44,7 @@ export class PersonalFileSourceAdapter implements ImportSourceAdapter {
                   activity,
                   input.rawPayload,
                   activities.length === 1,
+                  decoded.document?.diagnostics?.distanceAnomalies,
                 )
               : {
                   ...activity,

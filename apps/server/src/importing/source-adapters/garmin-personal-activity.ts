@@ -1,8 +1,30 @@
-import type { ActivityType } from 'trackswap';
+import type { ActivityType, DistanceAnomalyDiagnostics } from 'trackswap';
 import {
   PersonalProviderError,
   record,
 } from '@/integrations/personal/personal-errors';
+
+function isUneditedInflatedDistance(
+  summaryDistance: number,
+  distanceAnomalies?: DistanceAnomalyDiagnostics,
+): boolean {
+  if (
+    !distanceAnomalies?.repaired ||
+    distanceAnomalies.repairedTotalDistanceMeters === undefined ||
+    distanceAnomalies.originalTotalDistanceMeters ===
+      distanceAnomalies.repairedTotalDistanceMeters
+  ) {
+    return false;
+  }
+  const tolerance = Math.max(
+    1,
+    distanceAnomalies.originalTotalDistanceMeters * 0.001,
+  );
+  return (
+    Math.abs(summaryDistance - distanceAnomalies.originalTotalDistanceMeters) <=
+    tolerance
+  );
+}
 
 /** Personal API SummaryDTO uses meters/seconds and unqualified UTC strings.
  * Apply explicit vendor edits before canonical checksums are calculated. FIT
@@ -13,6 +35,7 @@ export function garminPersonalActivity(
   activity: ActivityType,
   detail: unknown,
   singleSession: boolean,
+  distanceAnomalies?: DistanceAnomalyDiagnostics,
 ): ActivityType {
   const raw = record(detail),
     summary = record(raw.summaryDTO);
@@ -42,6 +65,12 @@ export function garminPersonalActivity(
     if (value == null) continue;
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
       throw new PersonalProviderError('PROVIDER_SCHEMA_CHANGED');
+    if (
+      source === 'distance' &&
+      isUneditedInflatedDistance(value, distanceAnomalies)
+    ) {
+      continue;
+    }
     result[target] = value;
   }
   if (summary.startTimeGMT != null) {

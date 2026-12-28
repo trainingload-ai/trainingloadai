@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import TrackSwap, {
   detectFITKinds,
   TrackSwapError,
+  type DistanceAnomalyDiagnostics,
   type FITPrimaryKind,
   type FileType,
   type TimestampSanitizationReport,
@@ -51,6 +52,19 @@ export interface TimestampSanitizationLogSummary {
   repairedElapsedTime: boolean;
   repairedLaps: boolean;
   repairedMetadataCreatedAt: boolean;
+}
+
+export interface DistanceAnomalyLogSummary {
+  format: TrackFileFormat;
+  sportCategory: DistanceAnomalyDiagnostics['sportCategory'];
+  jumpCount: number;
+  tunnelCatchupCount: number;
+  backwardStepCount: number;
+  originalTotalDistanceMeters: number;
+  repairedTotalDistanceMeters: number;
+  estimatedInflationMeters: number;
+  speedCalibrationFactor: number;
+  repairedLapCount: number;
 }
 
 export class TrackFileValidationError extends Error {
@@ -122,6 +136,48 @@ function logTimestampSanitization(
   if (!report?.modified) return;
   const summary = buildTimestampSanitizationLogSummary(format, report);
   logger.warn(`Sanitized corrupt track timestamps ${JSON.stringify(summary)}`);
+}
+
+/**
+ * Build a PII-free structured summary for distance anomaly repair diagnostics.
+ * Only non-sensitive aggregate counts and distance deltas are included;
+ * filenames, user IDs, device serial numbers, coordinates, and timestamps are
+ * intentionally omitted.
+ */
+export function buildDistanceAnomalyLogSummary(
+  format: TrackFileFormat,
+  diagnostics: DistanceAnomalyDiagnostics,
+): DistanceAnomalyLogSummary {
+  const lapImpacts = Array.isArray(diagnostics.lapImpacts)
+    ? diagnostics.lapImpacts
+    : [];
+  const repairedLapCount = lapImpacts.filter(
+    (impact) => impact.repairedDistanceMeters !== undefined,
+  ).length;
+
+  return {
+    format,
+    sportCategory: diagnostics.sportCategory,
+    jumpCount: diagnostics.jumpCount,
+    tunnelCatchupCount: diagnostics.tunnelCatchupCount,
+    backwardStepCount: diagnostics.backwardStepCount,
+    originalTotalDistanceMeters: diagnostics.originalTotalDistanceMeters,
+    repairedTotalDistanceMeters:
+      diagnostics.repairedTotalDistanceMeters ??
+      diagnostics.estimatedCleanTotalDistanceMeters,
+    estimatedInflationMeters: diagnostics.estimatedInflationMeters,
+    speedCalibrationFactor: diagnostics.speedCalibrationFactor,
+    repairedLapCount,
+  };
+}
+
+function logDistanceAnomalies(
+  format: TrackFileFormat,
+  diagnostics?: DistanceAnomalyDiagnostics,
+): void {
+  if (!diagnostics?.repaired) return;
+  const summary = buildDistanceAnomalyLogSummary(format, diagnostics);
+  logger.warn(`Repaired track distance anomalies ${JSON.stringify(summary)}`);
 }
 
 export function assertFITActivityRecordParity(args: {
@@ -264,6 +320,7 @@ export async function decodeTrackDocument(
     const document = await trackSwap.decode(input, {
       format: detectedFormat,
       includeNative: options.includeNative,
+      repairDistanceAnomalies: true,
     });
     const extensionFormat = trackFormatFromFilename(options.filename);
     return {
@@ -302,6 +359,10 @@ export async function decodeTrackFile(
     decoded.detectedFormat,
     decoded.document.diagnostics.timestampSanitization,
   );
+  logDistanceAnomalies(
+    decoded.detectedFormat,
+    decoded.document.diagnostics.distanceAnomalies,
+  );
   if (options.filename && activity.metadata) {
     activity.metadata.fileName = options.filename;
   }
@@ -339,12 +400,14 @@ export async function transcodeTrackFile(
       expectedFormat: options.expectedFormat,
       filename: options.filename,
     });
-    // Keep GPX/TCX source timestamps verbatim during format conversion so
-    // timeless/partial GPX synthesis and out-of-range FIT validation see the
-    // original input instead of having points dropped or rewritten beforehand.
+    // Keep GPX/TCX source timestamps and distances verbatim during format
+    // conversion so timeless/partial GPX synthesis, out-of-range FIT
+    // validation, and GPX coordinate-derived distance checks see the original
+    // input instead of having points dropped or rewritten beforehand.
     const document = await trackSwap.decode(input, {
       format: sourceFormat,
       sanitizeTimestamps: sourceFormat === 'fit',
+      repairDistanceAnomalies: sourceFormat === 'fit',
     });
     const source = document.facets.activity;
     if (!source) {
@@ -379,11 +442,13 @@ export async function transcodeTrackFile(
 
     let outputDocument: TrackDocument;
     try {
-      // Read back encoded output verbatim without re-sanitizing timestamps so
-      // round-trip parity validates the actual emitted points and timestamps.
+      // Read back encoded output verbatim without re-sanitizing timestamps or
+      // re-repairing distances so round-trip parity validates the actual
+      // emitted points, timestamps, and distances.
       outputDocument = await trackSwap.decode(content, {
         format: targetFormat,
         sanitizeTimestamps: false,
+        repairDistanceAnomalies: false,
       });
     } catch {
       throw new TrackFileConversionError(
@@ -442,7 +507,10 @@ export async function inspectTrackFile(
 ): Promise<TrackFileInspection> {
   return withTrackSwap(async (trackSwap) => {
     const format = asBuiltInFormat(trackSwap.detect(input));
-    const document = await trackSwap.decode(input, { format });
+    const document = await trackSwap.decode(input, {
+      format,
+      repairDistanceAnomalies: true,
+    });
     const extensionFormat = trackFormatFromFilename(filename);
     const activity = document.facets.activity;
     const activities = activity?.activities ?? [];
