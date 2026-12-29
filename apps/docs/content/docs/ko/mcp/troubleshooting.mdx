@@ -5,6 +5,8 @@ description: Trainingload.ai MCP 서버 탐색, OAuth, 권한 범위, 누락된 
 
 # MCP 문제 해결
 
+웹(Cloud, Desktop, Self-host 공통)에서 MCP 설정을 변경하려면 **계정 → 외부 AI 연결**(`/settings/mcp`)을 여세요. 이미 승인된 클라이언트를 확인하거나 철회하려면 **계정 → 승인된 앱**(`/account`)을 여세요.
+
 ## 클라이언트가 서버를 찾지 못함
 
 URL이 `/mcp`까지 포함해 정확히 `https://api.trainingload.ai/mcp`인지 확인하세요. 클라이언트는 원격 Streamable HTTP를 지원해야 합니다. 사내망이나 제한된 네트워크라면 `api.trainingload.ai`와 Trainingload.ai 인증 페이지 양쪽 모두 HTTPS 접근이 허용되는지 확인하세요.
@@ -40,4 +42,4 @@ URL이 `/mcp`까지 포함해 정확히 `https://api.trainingload.ai/mcp`인지 
 
 ## 데이터가 안전하지 않아 보이거나 다른 계정 것처럼 보임
 
-즉시 사용을 중단하고 Trainingload.ai 계정에서 해당 연결 권한을 철회하세요. 클라이언트 이름, 대략적인 시각, 요청 ID를 기록해 지원팀에 문의하며, 토큰이나 전체 요청·응답 페이로드는 절대 공유하지 마세요.
+즉시 사용을 중단하고 **계정 → 승인된 앱**(`/account`)에서 해당 연결 권한을 철회하고 **계정 → 외부 AI 연결**(`/settings/mcp`)에서 설정을 점검하세요. 클라이언트 이름, 대략적인 시각, 요청 ID를 기록해 지원팀에 문의하며, 토큰이나 전체 요청·응답 페이로드는 절대 공유하지 마세요.

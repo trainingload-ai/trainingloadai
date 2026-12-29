@@ -1,7 +1,10 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
   DEFAULT_DOCS_FETCH_TIMEOUT_MS,
   DocsServiceUnavailableError,
+  extractMarkdownHeadings,
   getCoachDocByRef,
   MAX_DOCS_FETCH_TIMEOUT_MS,
   MIN_DOCS_FETCH_TIMEOUT_MS,
@@ -97,25 +100,41 @@ describe('docs-index', () => {
     );
   });
 
-  it('loads a doc by ref, strips unsafe markup, decodes body entities, and truncates content', async () => {
+  it('loads a doc by ref from /api/docs-markdown first and falls back to HTML stripping when markdown returns 404', async () => {
     const longBody = `Intro &amp; guide ${'x'.repeat(700)}`;
-    const fetchMock = mockFetchOnce(`
-      <html>
-        <head>
-          <title>Plan Docs</title>
-          <meta name="description" content="How to build a plan">
-          <style>.hidden{display:none}</style>
-          <script>window.bad = true</script>
-        </head>
-        <body>
-          <main>
-            <h1>Plan</h1>
-            <svg><text>icon</text></svg>
-            <p>${longBody}</p>
-          </main>
-        </body>
-      </html>
-    `);
+    const fetchMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        statusText: 'Not Found',
+        text: async () => 'Not Found',
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: { get: () => 'text/html; charset=utf-8' },
+        text: async () => `
+          <html>
+            <head>
+              <title>Plan Docs</title>
+              <meta name="description" content="How to build a plan">
+              <style>.hidden{display:none}</style>
+              <script>window.bad = true</script>
+            </head>
+            <body>
+              <main>
+                <h1>Plan</h1>
+                <h2>Steps</h2>
+                <svg><text>icon</text></svg>
+                <p>${longBody}</p>
+              </main>
+            </body>
+          </html>
+        `,
+      });
+    global.fetch = fetchMock as never;
 
     const result = await getCoachDocByRef({
       ref: 'zh:plan/build',
@@ -129,6 +148,7 @@ describe('docs-index', () => {
       description: 'How to build a plan',
       url: 'http://127.0.0.1:3000/zh/docs/plan/build',
       slug: 'plan/build',
+      headings: ['Steps'],
       truncated: true,
       sourcePath: 'http://127.0.0.1:3000/zh/docs/plan/build',
     });
@@ -136,7 +156,19 @@ describe('docs-index', () => {
     expect(result.content).toContain('Intro & guide');
     expect(result.content).not.toContain('window.bad');
     expect(result.content).not.toContain('icon');
-    expect(fetchMock).toHaveBeenCalledWith(
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://127.0.0.1:3000/api/docs-markdown/zh/plan/build',
+      {
+        headers: {
+          accept: 'text/markdown, text/plain;q=0.9',
+          'user-agent': 'trainingload-ai-coach/1.0',
+        },
+        signal: expect.any(AbortSignal),
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
       'http://127.0.0.1:3000/zh/docs/plan/build',
       {
         headers: {
@@ -146,6 +178,90 @@ describe('docs-index', () => {
         signal: expect.any(AbortSignal),
       },
     );
+  });
+
+  it('CI-24-3: prefers /api/docs-markdown/{locale}/{slug}, parses headings TOC, attaches heading to search hits, and downranks mcp/tools for general MCP queries', async () => {
+    const connectMdxPath = path.resolve(
+      __dirname,
+      '../../../../../../docs/content/docs/en/mcp/connect.mdx',
+    );
+    const connectMdx = fs.readFileSync(connectMdxPath, 'utf8');
+    expect(connectMdx).toContain('/settings/mcp');
+    expect(connectMdx).toContain('Account → Connect External AI');
+    expect(connectMdx).toContain('Account → Authorized Applications');
+
+    const markdownBody = [
+      '# Connect an AI client',
+      '> Choose the connection guide for MCP clients.',
+      'Canonical URL: https://www.trainingload.ai/docs/mcp/connect',
+      '',
+      '## Where to change MCP settings',
+      'Open **Account → Connect External AI** (`/settings/mcp`) and **Account → Authorized Applications** (`/account`).',
+      '',
+      '## Revoke or reconnect',
+      'Revoke access anytime from `/account`.',
+    ].join('\n');
+
+    const fetchMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: { get: () => 'text/markdown; charset=utf-8' },
+      text: async () => markdownBody,
+    });
+    global.fetch = fetchMock as never;
+
+    const doc = await getCoachDocByRef({ ref: 'en:mcp/connect' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:3000/api/docs-markdown/en/mcp/connect',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          accept: 'text/markdown, text/plain;q=0.9',
+        }),
+      }),
+    );
+    expect(doc.title).toBe('Connect an AI client');
+    expect(doc.headings).toEqual([
+      'Where to change MCP settings',
+      'Revoke or reconnect',
+    ]);
+    expect(doc.content).toContain('/settings/mcp');
+    expect(extractMarkdownHeadings(markdownBody)).toEqual([
+      'Where to change MCP settings',
+      'Revoke or reconnect',
+    ]);
+
+    // Search downranks 231KB mcp/tools for "change mcp settings" so mcp/connect lands in Top-2.
+    mockFetchOnce([
+      { type: 'page', url: '/docs/mcp/tools', content: 'MCP Tools Reference' },
+      { type: 'heading', url: '/docs/mcp/tools', content: 'MCP settings parameter' },
+      { type: 'heading', url: '/docs/mcp/tools', content: 'Extra schema' },
+      {
+        type: 'page',
+        url: '/docs/mcp/connect',
+        content: 'Connect an AI client',
+      },
+      {
+        type: 'heading',
+        url: '/docs/mcp/connect',
+        content: 'Where to change MCP settings',
+      },
+      {
+        type: 'page',
+        url: '/docs/mcp/security',
+        content: 'MCP security and privacy',
+      },
+    ]);
+
+    const ranked = await searchCoachDocs({
+      query: 'change mcp settings',
+      locale: 'en',
+      topK: 5,
+    });
+    expect(ranked.slice(0, 2).map((item) => item.slug)).toContain('mcp/connect');
+    expect(ranked[0].slug).toBe('mcp/connect');
+    expect(ranked[0].heading).toBe('Where to change MCP settings');
   });
 
   it('throws useful errors for missing refs and failed fetches', async () => {
@@ -177,12 +293,12 @@ describe('docs-index', () => {
       expect(result.url).toBe('https://docs.example.test/docs/guide/plan');
       expect(fetchSearch.mock.calls[0][0]).toBe('http://docs:3000/api/search?query=plan&locale=en');
 
-      const fetchPage = mockFetchOnce('<article>Plan guide</article>');
+      const fetchPage = mockFetchOnce('# Plan\n\nPlan guide');
       await expect(getCoachDocByRef({ ref: result.url })).resolves.toMatchObject({
         url: result.url,
-        content: 'Plan guide',
+        content: '# Plan\n\nPlan guide',
       });
-      expect(fetchPage.mock.calls[0][0]).toBe('http://docs:3000/docs/guide/plan');
+      expect(fetchPage.mock.calls[0][0]).toBe('http://docs:3000/api/docs-markdown/en/guide/plan');
     } finally {
       process.env = env;
       jest.resetModules();
@@ -229,8 +345,22 @@ describe('docs-index', () => {
       reason: 'timeout',
     });
 
-    // HTTP 404 must NOT be classified as service unavailability.
-    mockFetchOnce('Not Found', false, 404);
+    // HTTP 404 must NOT be classified as service unavailability (even after HTML fallback 404).
+    const fetch404 = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        statusText: 'Not Found',
+        text: async () => 'Not Found',
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        statusText: 'Not Found',
+        text: async () => 'Not Found',
+      });
+    global.fetch = fetch404 as never;
     try {
       await getCoachDocByRef({ ref: 'en:guide/does-not-exist' });
       throw new Error('Expected 404 rejection');

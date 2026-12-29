@@ -21,6 +21,7 @@ type Output =
       description?: string;
       url: string;
       slug: string;
+      headings?: string[];
       content: string;
       truncated: boolean;
       returnedChars?: number;
@@ -32,7 +33,7 @@ type Output =
 export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'docs.get',
   description:
-    'Get the content of an official Trainingload.ai docs page by docs id, slug, or URL. Supports optional section/query focus for long documents.',
+    'Get the Markdown content and section headings TOC of an official Trainingload.ai docs page by docs id, slug, or URL. Prefer 1 docs.search + 1–2 targeted docs.get calls (use section from headings if truncated), then answer directly without looping.',
   cost: 'low',
   searchHint: 'read official docs page',
   maxResultChars: 8_000,
@@ -96,6 +97,9 @@ export const docsGetTool: AiToolDef<Input, Output> = buildAiTool({
       description: output.description,
       url: output.url,
       slug: output.slug,
+      ...(Array.isArray(output.headings) && output.headings.length > 0
+        ? { headings: output.headings }
+        : {}),
       truncated,
       returnedChars,
       totalChars,

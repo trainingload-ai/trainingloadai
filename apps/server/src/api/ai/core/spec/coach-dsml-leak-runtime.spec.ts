@@ -273,6 +273,10 @@ describe('AI Coach DSML leak runtime interception, corrective retry, fallback, a
       subtype: 'error_during_execution',
       is_error: true,
       error_code: 'business',
+      data: {
+        errorCategory: 'model_format_blocked',
+        reason: 'dsml_leak',
+      },
       result: ZH_FALLBACK_COPY,
     });
   });
@@ -303,6 +307,10 @@ describe('AI Coach DSML leak runtime interception, corrective retry, fallback, a
       subtype: 'error_during_execution',
       is_error: true,
       error_code: 'business',
+      data: {
+        errorCategory: 'model_format_blocked',
+        reason: 'dsml_leak',
+      },
       result: ZH_FALLBACK_COPY,
     });
   });

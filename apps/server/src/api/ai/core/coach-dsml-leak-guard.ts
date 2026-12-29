@@ -30,6 +30,8 @@ export {
 
 export const MAX_COACH_DSML_CORRECTION_RETRIES = 1;
 
+export const COACH_DSML_LEAK_ERROR_CATEGORY = 'model_format_blocked' as const;
+
 export const COACH_DSML_LEAK_FALLBACK_I18N_KEY =
   'common.coachRuntime.dsmlLeakFallback' as const;
 
@@ -41,6 +43,22 @@ export const COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION =
 
 export const COACH_DSML_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION =
   '\n\nCRITICAL FORMAT CORRECTION: Your previous draft emitted raw internal XML/DSML tool-call markup as plain text, which was blocked and discarded. Never output raw tool-call tags, angle-bracket pipe markers, or pseudo-XML invoke/parameter blocks in visible text. Tool calls are disabled for this final response—reply directly to the athlete in clean natural language summarizing the completed or staged changes.';
+
+/**
+ * Extract a substantive natural-language answer that appeared before a leaked
+ * DSML fragment so a corrective retry that already wrote a valid answer before
+ * appending a stray tool tag can be delivered safely instead of failing empty.
+ */
+export function extractUsableTextBeforeDsmlLeak(text: string): string | null {
+  const cleaned = stripCoachDsmlLeak(String(text ?? '')).trim();
+  if (!cleaned) return null;
+  if (containsCoachDsmlLeak(cleaned)) return null;
+  // Reject short tool-announcement preambles ending with a colon (e.g. "Let me check:").
+  if (/[:：]\s*$/.test(cleaned) && cleaned.length < 120) return null;
+  const cjkCount = (cleaned.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  if (cleaned.length < 24 && cjkCount < 12) return null;
+  return cleaned;
+}
 
 const DEFAULT_LOGGER = new Logger('CoachDsmlLeakGuard');
 

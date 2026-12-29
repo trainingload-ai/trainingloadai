@@ -13,7 +13,7 @@ Beim Verbinden öffnet der Client die Trainingload.ai-Autorisierungsseite. Prüf
 
 Jede Anfrage prüft die aktuelle Kontofreigabe erneut. Ein Client liest nur die Daten, die du freigegeben hast. Fehlende Berechtigungen, abgelaufener Zugriff oder ein vorübergehender Dienstfehler liefern eine entsprechende Fehlermeldung.
 
-Gesundheitsdaten verlangen den separaten Scope `health:read`, der standardmäßig nicht enthalten ist. Du kannst jedem Client den Zugriff jederzeit in deinen Kontoeinstellungen entziehen.
+Gesundheitsdaten verlangen den separaten Scope `health:read`, der standardmäßig nicht enthalten ist. Du kannst MCP-Einstellungen unter **Konto → Externe KI verbinden** (`/settings/mcp`) verwalten und jedem Client den Zugriff jederzeit unter **Konto → Autorisierte Anwendungen** (`/account`) entziehen.
 
 ## Was der Client lesen darf
 
@@ -37,4 +37,4 @@ Für die Fehlerdiagnose speichert der Dienst Metadaten wie Tool-Name, Ergebnisst
 
 ## Wenn du unerwünschten Zugriff vermutest
 
-Entziehe dem Client zuerst in deinem Trainingload.ai-Konto den Zugriff und melde den Vorfall anschließend über den Support-Kanal auf unserer Website. Gib die ungefähre Uhrzeit, den Client-Namen und – falls angezeigt – die Anfrage-ID an. Sende keine Zugriffstoken und keine vollständigen Gesundheitsdaten mit.
+Entziehe dem Client zuerst unter **Konto → Autorisierte Anwendungen** (`/account`) den Zugriff (und prüfe deine MCP-Konfiguration unter **Konto → Externe KI verbinden**, `/settings/mcp`) und melde den Vorfall anschließend über den Support-Kanal auf unserer Website. Gib die ungefähre Uhrzeit, den Client-Namen und – falls angezeigt – die Anfrage-ID an. Sende keine Zugriffstoken und keine vollständigen Gesundheitsdaten mit.

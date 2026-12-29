@@ -1,4 +1,5 @@
 import { resolveSupportedLocale } from '@/utils/locale.util';
+import { resolveEffectiveAiSportType } from '@/api/ai/core/ai-activity-sport.util';
 import type { ReviewReportAnalysis } from '@/api/ai/core/prompt-contracts/review-digest.contract';
 import type { ReviewDigestType } from './review-types';
 import {
@@ -17,6 +18,7 @@ export type ReviewReportActivity = {
   hashId: string;
   title: string | null;
   sportType: string | null;
+  sportDefinitionCode?: string | null;
   date: string;
   durationSec: number | null;
   distanceM: number | null;
@@ -88,7 +90,10 @@ export function buildReviewReportTraining(args: {
   );
   const bySport = new Map<string, ReviewReportActivity[]>();
   for (const activity of args.activities) {
-    const sport = activity.sportType ?? 'UNKNOWN';
+    const sport = resolveEffectiveAiSportType(
+      activity.sportType,
+      activity.sportDefinitionCode ?? null,
+    );
     const group = bySport.get(sport) ?? [];
     group.push(activity);
     bySport.set(sport, group);
@@ -106,7 +111,11 @@ export function buildReviewReportTraining(args: {
         return activity.date >= from && activity.date <= through;
       });
       const runs = activities.filter(
-        (activity) => activity.sportType === 'RUN',
+        (activity) =>
+          resolveEffectiveAiSportType(
+            activity.sportType,
+            activity.sportDefinitionCode ?? null,
+          ) === 'RUN',
       );
       byWeek.push({
         from,
@@ -225,7 +234,10 @@ export function renderReviewReport(args: {
       : `${start} – ${formatter.format(reviewDateFromKey(through))}`;
   };
   const activityLabel = (activity: ReviewReportActivity) => {
-    const sport = activity.sportType ?? 'UNKNOWN';
+    const sport = resolveEffectiveAiSportType(
+      activity.sportType,
+      activity.sportDefinitionCode ?? null,
+    );
     const title = markdownText(
       activity.title?.trim().slice(0, 100) || args.sportLabel(sport),
     );

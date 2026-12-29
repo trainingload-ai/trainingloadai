@@ -15,6 +15,8 @@ type Input = {
   sportType?: string;
   from?: string;
   to?: string;
+  weekdays?: Array<string | number>;
+  minDurationMin?: number;
   limit?: number;
   sortBy?: 'startTime' | 'distance' | 'duration' | 'load';
   order?: 'asc' | 'desc';
@@ -45,8 +47,15 @@ type Output = {
     } | null;
     durationMin?: number;
     distanceKm?: number;
+    ascentM?: number;
     avgHr?: number;
     avgPower?: number;
+    pwHr?: number;
+    paHr?: number;
+    np?: number;
+    if?: number;
+    ef?: number;
+    snapshotFtp?: number;
     load?: number;
   }>;
 };
@@ -54,10 +63,10 @@ type Output = {
 export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'activity.search',
   description:
-    'Search and rank logged activities using their recorded local dates, or the athlete timezone when an activity has none. Use activityDate for the calendar day and linkedWorkout for an existing course match; startTime is a UTC instant. Use this to find a workout before calling activity.byHashId.',
+    'Search and rank logged activities using their recorded local dates (or athlete timezone). Supports weekdays and minDurationMin filters and returns compact per-session metrics (avgHr, avgPower, pwHr/paHr aerobic decoupling %, np, if, ef W/bpm, snapshotFtp) for up to 20 workouts so multi-session drift or intensity trends finish in 1 call without looping activity.byHashId or extra chart calls unless explicitly asked.',
   cost: 'low',
   searchHint: 'find workout by date',
-  maxResultChars: 5_000,
+  maxResultChars: 8_000,
   isEnabled: async (ctx) => hasSignedInUser(ctx),
   parameters: {
     type: 'object',
@@ -70,7 +79,19 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
       sportType: { type: 'string', description: 'Optional sport type filter' },
       from: { type: 'string', description: 'Optional start date YYYY-MM-DD' },
       to: { type: 'string', description: 'Optional end date YYYY-MM-DD' },
-      limit: { type: 'number', description: 'Max results, default 8, max 12' },
+      weekdays: {
+        type: 'array',
+        description:
+          'Optional local day-of-week filter, e.g. ["Saturday", "Sunday"] or numeric weekdays (0/7=Sun..6=Sat)',
+        items: {
+          oneOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+      },
+      minDurationMin: {
+        type: 'number',
+        description: 'Optional minimum activity duration in minutes',
+      },
+      limit: { type: 'number', description: 'Max results, default 8, max 20' },
       sortBy: {
         type: 'string',
         description: 'Sort by startTime, distance, duration, or load',
@@ -84,7 +105,7 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
     const anchorDate = ctx?.currentTurnCalendar?.date ?? null;
     const cap = Math.max(
       1,
-      Math.min(12, Math.floor(Number(input.limit ?? 8) || 8)),
+      Math.min(20, Math.floor(Number(input.limit ?? 8) || 8)),
     );
     const sliced = output.items.slice(0, cap);
     return {
@@ -141,6 +162,17 @@ export const activitySearchTool: AiToolDef<Input, Output> = buildAiTool({
           linkedWorkout: item.linkedWorkout,
           durationMin: item.durationMin,
           distanceKm: item.distanceKm,
+          ...(item.ascentM != null ? { ascentM: item.ascentM } : {}),
+          ...(item.avgHr != null ? { avgHr: item.avgHr } : {}),
+          ...(item.avgPower != null ? { avgPower: item.avgPower } : {}),
+          ...(item.pwHr != null ? { pwHr: item.pwHr } : {}),
+          ...(item.paHr != null ? { paHr: item.paHr } : {}),
+          ...(item.np != null ? { np: item.np } : {}),
+          ...(item.if != null ? { if: item.if } : {}),
+          ...(item.ef != null ? { ef: item.ef } : {}),
+          ...(item.snapshotFtp != null
+            ? { snapshotFtp: item.snapshotFtp }
+            : {}),
           load: item.load,
         };
       }),

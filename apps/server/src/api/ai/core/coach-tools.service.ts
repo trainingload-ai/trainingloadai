@@ -46,7 +46,12 @@ import {
   resolveActivityLocalDateFromRow,
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
-import { resolveEffectiveAiSportType } from './ai-activity-sport.util';
+import {
+  buildAiSportTypePrismaFilter,
+  buildAiSportTypesPrismaFilter,
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from './ai-activity-sport.util';
 import { formatPaceSeconds } from '@shared/vdot';
 import { vVo2MaxFromVDOT } from '@/algorithm/vo2max';
 import {
@@ -203,6 +208,7 @@ type ActivityDurationRow = {
   hashId: string;
   sportType?: string | null;
   sportDefinitionCode?: string | null;
+  activitySources?: ActivityTemporalRow['activitySources'];
   activityName?: string | null;
   titleSource?: string | null;
   timezone?: string | null;
@@ -819,11 +825,20 @@ export class CoachToolsService {
       timerTime?: number | null;
       elapsedTime?: number | null;
       distance?: number | null;
+      ascent?: number | null;
       avgHeartRate?: number | null;
       avgPower?: number | null;
+      pwHr?: number | null;
+      paHr?: number | null;
       aiLoad?: number | null;
       aiLoadSource?: string | null;
-      coggan?: { bikeStress?: number | null } | null;
+      coggan?: {
+        bikeStress?: number | null;
+        isopower?: number | null;
+        intensityFactor?: number | null;
+        efficiencyFactor?: number | null;
+      } | null;
+      fitnessMetricsSnapshot?: { ftpValue?: number | null } | null;
       trimp?: { trimp100?: number | null } | null;
       vo2max?: unknown;
       aiVo2max?: number | null;
@@ -923,9 +938,42 @@ export class CoachToolsService {
         ? resolveEffectiveAiSportType(
             a.sportType ? String(a.sportType) : null,
             a.sportDefinitionCode ?? null,
+            extractProviderSportTypeFromSources(a.activitySources),
           )
         : undefined;
     if (extras?.variant === 'search') {
+      const ascentM =
+        typeof a.ascent === 'number' && Number.isFinite(a.ascent)
+          ? round(a.ascent, 0)
+          : undefined;
+      const pwHr =
+        typeof a.pwHr === 'number' && Number.isFinite(a.pwHr)
+          ? round(a.pwHr, 1)
+          : undefined;
+      const paHr =
+        typeof a.paHr === 'number' && Number.isFinite(a.paHr)
+          ? round(a.paHr, 1)
+          : undefined;
+      const np =
+        typeof a.coggan?.isopower === 'number' &&
+        Number.isFinite(a.coggan.isopower)
+          ? round(a.coggan.isopower, 0)
+          : undefined;
+      const intensityFactor =
+        typeof a.coggan?.intensityFactor === 'number' &&
+        Number.isFinite(a.coggan.intensityFactor)
+          ? round(a.coggan.intensityFactor, 2)
+          : undefined;
+      const ef =
+        typeof a.coggan?.efficiencyFactor === 'number' &&
+        Number.isFinite(a.coggan.efficiencyFactor)
+          ? round(a.coggan.efficiencyFactor, 2)
+          : undefined;
+      const snapshotFtp =
+        typeof a.fitnessMetricsSnapshot?.ftpValue === 'number' &&
+        Number.isFinite(a.fitnessMetricsSnapshot.ftpValue)
+          ? round(a.fitnessMetricsSnapshot.ftpValue, 0)
+          : undefined;
       return {
         hashId: a.hashId,
         activityName: a.activityName ?? undefined,
@@ -941,14 +989,21 @@ export class CoachToolsService {
         ...calendar,
         durationMin,
         distanceKm,
+        ...(ascentM != null ? { ascentM } : {}),
         avgHr,
         avgPower,
+        ...(pwHr != null ? { pwHr } : {}),
+        ...(paHr != null ? { paHr } : {}),
+        ...(np != null ? { np } : {}),
+        ...(intensityFactor != null ? { if: intensityFactor } : {}),
+        ...(ef != null ? { ef } : {}),
+        ...(snapshotFtp != null ? { snapshotFtp } : {}),
         load: typeof a.aiLoad === 'number' ? round(a.aiLoad, 1) : null,
         loadSource: a.aiLoadSource ?? null,
         heartRateAvailable:
           typeof a.avgHeartRate === 'number' && a.avgHeartRate > 0,
         averagePaceSecPerKm:
-          a.sportType === 'RUN' &&
+          effectiveSportType === 'RUN' &&
           typeof a.distance === 'number' &&
           a.distance > 0 &&
           (a.timerTime ?? a.elapsedTime ?? 0) > 0
@@ -2843,6 +2898,8 @@ export class CoachToolsService {
       sportType?: string;
       from?: string;
       to?: string;
+      weekdays?: ReadonlyArray<string | number>;
+      minDurationMin?: number;
       limit?: number;
       sortBy?: 'startTime' | 'distance' | 'duration' | 'load';
       order?: 'asc' | 'desc';
@@ -2881,6 +2938,9 @@ export class CoachToolsService {
       search: input?.text,
       calendar:
         from || to ? { from, to, timezone: athleteTimezone } : undefined,
+      timezone: athleteTimezone,
+      weekdays: input?.weekdays,
+      minDurationMin: input?.minDurationMin,
       sortBy: input?.sortBy,
       order: input?.order,
     });
@@ -3485,6 +3545,7 @@ export class CoachToolsService {
       };
     });
 
+    const baselineSportFilter = buildAiSportTypePrismaFilter(sportType);
     const [pmcRows, activities] = await Promise.all([
       ctx.pmc.listRange(userId, rangeStart.toDate(), rangeEnd.toDate(), {
         orderBy: 'asc',
@@ -3501,7 +3562,7 @@ export class CoachToolsService {
               .endOf('day')
               .toDate(),
           },
-          ...(sportType ? { sportType } : {}),
+          ...(baselineSportFilter ? { AND: [baselineSportFilter] } : {}),
         }),
         orderBy: { startTime: 'desc' },
         include: {
@@ -3688,6 +3749,18 @@ export class CoachToolsService {
               { athleteTimezone },
             );
             return {
+              sportType: resolveEffectiveAiSportType(
+                longestActivity.sportType
+                  ? String(longestActivity.sportType)
+                  : null,
+                longestActivity.sportDefinitionCode ?? null,
+                extractProviderSportTypeFromSources(
+                  longestActivity.activitySources,
+                ),
+              ),
+              ...(longestActivity.sportDefinitionCode
+                ? { sportDefinitionCode: longestActivity.sportDefinitionCode }
+                : {}),
               durationMin: round(activityDurationMin(longestActivity), 1),
               distanceKm: round(activityDistanceKm(longestActivity), 2),
               date: longestTemporal?.localDate,
@@ -3794,6 +3867,7 @@ export class CoachToolsService {
     const prevFromStr = previousWeekStart.format('YYYY-MM-DD');
     const prevToStr = previousWeekEnd.format('YYYY-MM-DD');
 
+    const weekSportFilter = buildAiSportTypePrismaFilter(sportType);
     const [
       pmcRows,
       rawActivities,
@@ -3808,7 +3882,7 @@ export class CoachToolsService {
         where: readyActivityWhere({
           userId,
           startTime: period.current,
-          ...(sportType ? { sportType } : {}),
+          ...(weekSportFilter ? { AND: [weekSportFilter] } : {}),
         }),
         orderBy: { startTime: 'desc' },
         select: {
@@ -3845,7 +3919,7 @@ export class CoachToolsService {
         where: readyActivityWhere({
           userId,
           startTime: period.previous,
-          ...(sportType ? { sportType } : {}),
+          ...(weekSportFilter ? { AND: [weekSportFilter] } : {}),
         }),
         orderBy: { startTime: 'desc' },
         select: {
@@ -4074,6 +4148,7 @@ export class CoachToolsService {
           sportType: resolveEffectiveAiSportType(
             String(a.sportType),
             a.sportDefinitionCode ?? null,
+            extractProviderSportTypeFromSources(a.activitySources),
           ),
           ...(a.sportDefinitionCode
             ? { sportDefinitionCode: a.sportDefinitionCode }
@@ -4461,6 +4536,9 @@ export class CoachToolsService {
       explicitLimit != null
         ? Math.min(250, explicitLimit + 20)
         : MAX_TRAINING_ANALYSIS_ACTIVITIES + 1;
+    const aggregateSportFilter = buildAiSportTypesPrismaFilter(
+      query.sportTypes,
+    );
     const rawActivities = await this.activities(ctx).findMany({
       where: readyActivityWhere({
         userId,
@@ -4468,9 +4546,7 @@ export class CoachToolsService {
           gte: from.subtract(1, 'day').toDate(),
           lte: to.add(1, 'day').toDate(),
         },
-        ...(query.sportTypes?.length
-          ? { sportType: { in: query.sportTypes as SportType[] } }
-          : {}),
+        ...(aggregateSportFilter ? { AND: [aggregateSportFilter] } : {}),
       }),
       orderBy: { startTime: 'desc' },
       take,

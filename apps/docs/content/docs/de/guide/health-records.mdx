@@ -21,12 +21,16 @@ Trainingload.ai legt tägliche Schlaf-, Herzfrequenzvariabilitäts- (HRV) und Ru
 
 - Prüfe deine Konto-Zeitzone unter [Profil, Schwellenwerte und Zonen](/de/docs/guide/profile-thresholds-zones), da tägliche Gesundheitswerte deinem lokalen Kalendertag folgen.
 - Verbinde mindestens eine Gesundheitsquelle wie Apple Health (über die iPhone-App), Garmin, COROS, Polar, Suunto oder Intervals.icu.
-- Erteile mobil unter **Profil → Menü → Datenautorisierung** Gesundheitsberechtigungen oder aktiviere im Web den Gesundheits-/Wellness-Sync im Anbieterdialog.
+- Verwalte Apple-Health-Berechtigungen (und starte eine 30-Tage-Nachsynchronisierung) auf dem iPhone unter **Me → Menu → Connections → Apple Health**, oder aktiviere im Web den Gesundheits-/Wellness-Sync unter **Konto → Drittanbieter-Verbindungen**.
 
-## 1. Gesundheitsdaten im Web und mobil öffnen
+## 1. Gesundheitsdaten anzeigen vs. Apple-Health-Berechtigungen verwalten
 
 - **Web**: Prüfe tägliche Erholungskarten direkt im **Überblick** und innerhalb von **KI-Coach**-Gesprächen.
-- **Mobil**: Öffne **Profil → Gesundheitsdaten**, um Tageszusammenfassungen, Ernährungs- und Körperbeobachtungen sowie die jeweilige Quellplattform jedes Messwerts einzusehen.
+- **Gesundheitsdaten mobil ansehen** (nur Ansicht):
+  - **iPhone**: Öffne **Me → Menu → Health Records** (**Profil → Menü → Gesundheitsdaten**), um Tageszusammenfassungen, Schlafphasen, Ernährungs- und Körperbeobachtungen sowie die Quellplattform jedes Messwerts einzusehen.
+  - **iPad**: Öffne **Account → Health Records** (**Konto → Gesundheitsdaten**).
+- **Apple-Health-Berechtigungen & 30-Tage-Nachsynchronisierung verwalten (iPhone)**:
+  - Öffne **Me → Menu → Connections → Apple Health** (getrennt von der reinen Ansicht „Gesundheitsdaten“), um Lesezugriffe (inkl. Schlafanalyse) zu prüfen und eine 30-Tage-Nachsynchronisierung auszulösen.
 
 Die Erholungsübersicht im **Überblick** vergleicht 1-, 3- oder 7-Tage-Trends mit dem jeweils vorangegangenen Zeitraum. Zusammen mit **KI-Coach**-Karten oder den mobilen **Gesundheitsdaten** prüfst du 1-, 7- und 30-Tage-Verläufe inklusive Ernährung und Flüssigkeitszufuhr, Hauttemperaturabweichungen, Blutdruck, nächtlicher Atemvariationen und Quellenkennzeichnung.
 
@@ -36,6 +40,10 @@ Die Erholungsübersicht im **Überblick** vergleicht 1-, 3- oder 7-Tage-Trends m
   description="Prüfe tägliche Erholungstrends, Schlafphasen und quellenzugeordnete Gesundheitsbeobachtungen über 1-, 7- und 30-Tage-Fenster."
   route="Überblick"
 />
+
+## Apple-Health-Schlafsynchronisierung und Berechtigungen
+
+Wenn Apple-Health-Schlaf- oder Erholungsdaten auf dem iPhone nicht synchronisieren: **Health Records** (iPhone: **Me → Menu → Health Records**, iPad: **Account → Health Records**) dient nur zur Ansicht. Zum Prüfen von Berechtigungen (inkl. Schlaf) und für eine **30-Tage-Nachsynchronisierung** öffne auf dem iPhone **Me → Menu → Connections → Apple Health**.
 
 ## 2. Unterstützte tägliche Gesundheitskennzahlen und Beobachtungen
 
@@ -94,6 +102,7 @@ Fragst du den KI-Coach nach Erholung, Schlafdefizit oder Tagesform, blendet er G
 
 ## Fehlerbehebung
 
+- **Apple-Health-Schlaf oder Gesundheitsdaten synchronisieren nicht:** Synchronisierungs- und Berechtigungsoptionen befinden sich nicht in **Health Records** (nur Ansicht: iPhone **Me → Menu → Health Records**, iPad **Account → Health Records**). Öffne auf dem iPhone **Me → Menu → Connections → Apple Health**, prüfe die Berechtigungen (einschließlich Schlaf) und starte eine **30-Tage-Nachsynchronisierung**.
 - **Gesundheitsdaten bleiben nach dem Verbinden leer:** Prüfe, ob der Gesundheits-/Wellness-Sync-Schalter unter **Konto → Drittanbieter-Verbindungen** (mobil **Profil → Menü → Datenautorisierung**) eingeschaltet ist. Trennt eine Plattform Aktivitäts- und Gesundheitssync (wie COROS), starte einmalig einen manuellen Gesundheitssync.
 - **Schlaf zeigt nur Gesamtdauer ohne Phasen:** Die Quellplattform hat nur die Tagessumme statt Phasenintervalle übermittelt. Prüfe in der Hersteller-App, ob deine Uhr Schlafphasen aufgezeichnet hat.
 - **Ruhepuls oder Gewicht wurden diesen Monat nicht automatisch kalibriert:** Prüfe, ob genügend gültige Tageswerte synchronisiert wurden, ob keine Abkühlphase nach manueller Eingabe läuft und ob Tage durch Krankheitsmarkierungen oder Ausreißerfilter übersprungen wurden.

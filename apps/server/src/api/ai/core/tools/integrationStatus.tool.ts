@@ -30,7 +30,7 @@ type Output = {
 export const integrationStatusTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'integration.status',
   description:
-    "Fetch the authoritative signed-in user's third-party integration state: product support, effective capabilities after environment/OAuth permissions, the user's own sync settings, connection state, operation readiness, and public sync error state. Call this before answering whether activities or planned workouts can sync, import, export, or reach a device.",
+    "Fetch the authoritative signed-in user's server-side third-party integration state (Garmin, COROS, Intervals.icu, etc.). Note: this tool does NOT cover on-device iOS Apple Health sync, mobile/web navigation paths, or MCP setup — for Apple Health sleep/permissions/30-day resync or app settings paths, call docs.search instead.",
   cost: 'low',
   searchHint:
     'third party integration connection sync import export planned workouts device',

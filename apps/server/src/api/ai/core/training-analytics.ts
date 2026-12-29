@@ -35,6 +35,10 @@ import {
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
 import { MAX_SERVER_QUERY_DAYS } from './metric-card-policy';
+import {
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from './ai-activity-sport.util';
 
 dayjs.extend(utc);
 dayjs.extend(timezonePlugin);
@@ -496,6 +500,11 @@ export function buildActivityTrainingDataset(args: {
       .tz(effectiveTz)
       .format('YYYY-MM-DD');
     activityLocalDates.push(activityLocalDate);
+    const effectiveSportType = resolveEffectiveAiSportType(
+      activity.sportType,
+      activity.sportDefinitionCode ?? null,
+      extractProviderSportTypeFromSources(activity.activitySources),
+    );
     const bucket = (() => {
       if (args.query.groupBy === 'ACTIVITY') {
         const temporal = formatActivityTemporalFactsFromRow(activity, {
@@ -516,13 +525,16 @@ export function buildActivityTrainingDataset(args: {
           localTime: temporal?.localTime,
           localTimeOfDay: temporal?.localTimeOfDay,
           timezone: temporal?.timezone ?? args.timezone,
-          sportType: activity.sportType ?? 'UNKNOWN',
+          sportType: effectiveSportType,
           activityHashId: activity.hashId,
         };
       }
       if (args.query.groupBy === 'SPORT') {
-        const key = activity.sportType ?? 'UNKNOWN';
-        return { key, label: key, sportType: key };
+        return {
+          key: effectiveSportType,
+          label: effectiveSportType,
+          sportType: effectiveSportType,
+        };
       }
       return bucketForDate(
         activity.startTime,

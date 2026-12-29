@@ -88,8 +88,10 @@ import {
 import {
   COACH_DSML_CORRECTION_SYSTEM_INSTRUCTION,
   COACH_DSML_DELIVERY_ONLY_CORRECTION_SYSTEM_INSTRUCTION,
+  COACH_DSML_LEAK_ERROR_CATEGORY,
   MAX_COACH_DSML_CORRECTION_RETRIES,
   createCoachDsmlLeakStreamGuard,
+  extractUsableTextBeforeDsmlLeak,
   logCoachDsmlLeakWarning,
   resolveCoachDsmlLeakFallbackCopy,
 } from './coach-dsml-leak-guard';
@@ -462,6 +464,10 @@ function dsmlLeakFallbackResult(args: {
     subtype: 'error_during_execution',
     is_error: true,
     error_code: 'business',
+    data: {
+      errorCategory: COACH_DSML_LEAK_ERROR_CATEGORY,
+      reason: 'dsml_leak',
+    },
     result: resolveCoachDsmlLeakFallbackCopy({
       i18n: args.ctx.i18n,
       lang: args.ctx.lang,
@@ -1249,6 +1255,190 @@ export function deduplicateScheduleSnapshotsInModelMessages(
   });
 
   return { messages: nextMessages, compactedCount };
+}
+
+const DELIVERY_ONLY_EVIDENCE_ITEM_MAX_CHARS = 4_000;
+const DELIVERY_ONLY_EVIDENCE_TOTAL_MAX_CHARS = 24_000;
+
+function extractModelToolOutputText(output: unknown): string {
+  if (typeof output === 'string') return output;
+  if (output && typeof output === 'object') {
+    const rec = output as Record<string, unknown>;
+    if (rec.type === 'text' && typeof rec.value === 'string') {
+      return rec.value;
+    }
+    if (rec.type === 'json' && 'value' in rec) {
+      try {
+        return JSON.stringify(rec.value);
+      } catch {
+        return String(rec.value);
+      }
+    }
+  }
+  try {
+    return JSON.stringify(output);
+  } catch {
+    return String(output ?? '');
+  }
+}
+
+/**
+ * Collapse multi-turn `assistant(tool-call)` + `tool(tool-result)` message chains
+ * into a concise plain-text evidence summary when entering tool-free `deliveryOnly`
+ * mode (`activeTools: []`, `toolChoice: 'none'`).
+ *
+ * Leaving raw tool-call/tool-result turns in context while removing all tool
+ * definitions causes DeepSeek models to emit raw tool-call markup as plain text
+ * out of conversational inertia. Folding them into plain text with alternating
+ * assistant/user roles removes that trigger while preserving all collected facts.
+ */
+export function foldToolHistoryForDeliveryOnlyModelMessages(
+  messages: ModelMessage[] | undefined,
+  options?: { reason?: string },
+): { messages: ModelMessage[]; foldedToolSteps: number } {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return { messages: messages ?? [], foldedToolSteps: 0 };
+  }
+
+  type ToolEvidenceEntry = {
+    toolCallId?: string;
+    toolName: string;
+    argsText?: string;
+    resultText?: string;
+  };
+
+  const baseMessages: ModelMessage[] = [];
+  const evidenceEntries: ToolEvidenceEntry[] = [];
+  const entryByCallId = new Map<string, ToolEvidenceEntry>();
+  let toolMessageRounds = 0;
+
+  for (const message of messages) {
+    if (message.role === 'tool') {
+      toolMessageRounds += 1;
+      if (Array.isArray(message.content)) {
+        for (const part of message.content) {
+          if (!part || typeof part !== 'object') continue;
+          const rec = part as Record<string, unknown>;
+          if (rec.type !== 'tool-result') continue;
+          const callId =
+            typeof rec.toolCallId === 'string' ? rec.toolCallId : undefined;
+          const toolName = String(rec.toolName ?? 'tool');
+          const resultText = extractModelToolOutputText(rec.output).slice(
+            0,
+            DELIVERY_ONLY_EVIDENCE_ITEM_MAX_CHARS,
+          );
+          const existing = callId ? entryByCallId.get(callId) : undefined;
+          if (existing) {
+            existing.resultText = resultText;
+          } else {
+            const created: ToolEvidenceEntry = {
+              toolCallId: callId,
+              toolName,
+              resultText,
+            };
+            evidenceEntries.push(created);
+            if (callId) entryByCallId.set(callId, created);
+          }
+        }
+      }
+      continue;
+    }
+
+    if (message.role === 'assistant' && Array.isArray(message.content)) {
+      const hasToolCall = message.content.some(
+        (part) =>
+          part &&
+          typeof part === 'object' &&
+          (part as Record<string, unknown>).type === 'tool-call',
+      );
+      if (hasToolCall) {
+        for (const part of message.content) {
+          if (!part || typeof part !== 'object') continue;
+          const rec = part as Record<string, unknown>;
+          if (rec.type !== 'tool-call') continue;
+          const callId =
+            typeof rec.toolCallId === 'string' ? rec.toolCallId : undefined;
+          const toolName = String(rec.toolName ?? 'tool');
+          let argsText = '';
+          if (rec.input !== undefined) {
+            try {
+              argsText = JSON.stringify(rec.input).slice(0, 240);
+            } catch {
+              argsText = '';
+            }
+          }
+          const entry: ToolEvidenceEntry = {
+            toolCallId: callId,
+            toolName,
+            argsText: argsText || undefined,
+          };
+          evidenceEntries.push(entry);
+          if (callId) entryByCallId.set(callId, entry);
+        }
+        continue;
+      }
+    }
+
+    baseMessages.push(message);
+  }
+
+  if (evidenceEntries.length === 0 && toolMessageRounds === 0) {
+    return { messages, foldedToolSteps: 0 };
+  }
+
+  const lines: string[] = [];
+  let totalChars = 0;
+  for (let i = 0; i < evidenceEntries.length; i += 1) {
+    const item = evidenceEntries[i];
+    const header = item.argsText
+      ? `${i + 1}. tool=${item.toolName} args=${item.argsText}`
+      : `${i + 1}. tool=${item.toolName}`;
+    const body = item.resultText
+      ? `result: ${item.resultText}`
+      : 'result: (empty)';
+    const block = `${header}\n${body}`;
+    if (
+      totalChars > 0 &&
+      totalChars + block.length > DELIVERY_ONLY_EVIDENCE_TOTAL_MAX_CHARS
+    ) {
+      const remaining = Math.max(
+        0,
+        DELIVERY_ONLY_EVIDENCE_TOTAL_MAX_CHARS - totalChars,
+      );
+      if (remaining > 120) {
+        lines.push(`${block.slice(0, remaining)}...[truncated]`);
+      }
+      break;
+    }
+    lines.push(block);
+    totalChars += block.length + 2;
+  }
+
+  const roundCount = Math.max(toolMessageRounds, evidenceEntries.length);
+  const reasonTag = options?.reason ? ` (${options.reason})` : '';
+  const evidenceText = [
+    `[Gathered evidence from ${roundCount} completed read/tool lookup(s)${reasonTag}. Tool calling is now closed for this turn. Reply directly to the athlete in clear natural language using only the facts below; do not output any tool-call tags, invoke blocks, or pseudo-XML.]`,
+    ...lines,
+  ].join('\n\n');
+
+  const foldedMessages: ModelMessage[] = [...baseMessages];
+  const lastRole = foldedMessages.at(-1)?.role;
+  // Preserve strict user/assistant alternation (required by reasoning endpoints).
+  if (lastRole === 'user') {
+    foldedMessages.push({
+      role: 'assistant',
+      content: `I have finished collecting the available tool evidence for this turn (${evidenceEntries.length} lookup(s)).`,
+    });
+  }
+  foldedMessages.push({
+    role: 'user',
+    content: evidenceText,
+  });
+
+  return {
+    messages: foldedMessages,
+    foldedToolSteps: Math.max(1, toolMessageRounds || evidenceEntries.length),
+  };
 }
 
 function stopAfterRepeatedTodaySuggestionRejection({
@@ -2287,6 +2477,31 @@ export async function* streamCoachAnswer(args: {
               : baseSystem;
           const dedupedStepMessages =
             deduplicateScheduleSnapshotsInModelMessages(stepMessages);
+          const shouldFoldDeliveryToolHistory =
+            deliveryOnly &&
+            (Boolean(readLoopBreaker) ||
+              budgetFinalSummary ||
+              Boolean(repeatedToolFailure) ||
+              forcedDeliveryOnly ||
+              dsmlCorrectionAttempt > 0);
+          const deliveryFoldReason = readLoopBreaker
+            ? readLoopBreaker.reason
+            : budgetFinalSummary
+              ? 'step_budget'
+              : repeatedToolFailure
+                ? 'repeated_tool_failure'
+                : dsmlCorrectionAttempt > 0
+                  ? 'format_correction'
+                  : undefined;
+          const foldedDeliveryMessages = shouldFoldDeliveryToolHistory
+            ? foldToolHistoryForDeliveryOnlyModelMessages(
+                dedupedStepMessages.messages,
+                { reason: deliveryFoldReason },
+              )
+            : { messages: dedupedStepMessages.messages, foldedToolSteps: 0 };
+          const hasRewrittenMessages =
+            dedupedStepMessages.compactedCount > 0 ||
+            foldedDeliveryMessages.foldedToolSteps > 0;
           const contextWindow = buildContextWindowSnapshot({
             model,
             messages: [
@@ -2299,13 +2514,15 @@ export async function* streamCoachAnswer(args: {
           runtimeState.pendingStepContext = {
             ...contextWindow,
             step: stepNumber + 1,
-            compressed: dedupedStepMessages.compactedCount > 0,
-            compactedMessages: dedupedStepMessages.compactedCount,
+            compressed: hasRewrittenMessages,
+            compactedMessages:
+              dedupedStepMessages.compactedCount +
+              foldedDeliveryMessages.foldedToolSteps,
           };
           return {
             system,
-            ...(dedupedStepMessages.compactedCount > 0
-              ? { messages: dedupedStepMessages.messages }
+            ...(hasRewrittenMessages
+              ? { messages: foldedDeliveryMessages.messages }
               : {}),
             activeTools: deliveryOnly
               ? []
@@ -2856,57 +3073,69 @@ export async function* streamCoachAnswer(args: {
           const flushedStepTail = stepDsmlGuard.flush();
           if (flushedStepTail) stepTextBuf += flushedStepTail;
           if (stepDsmlGuard.leaked && stepCalls.length === 0) {
-            stepTextBuf = '';
-            stepDsmlGuard = createCoachDsmlLeakStreamGuard();
-            if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
-              dsmlCorrectionAttempt += 1;
-              if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
-              retryForDsmlLeak = true;
+            const salvagedBeforeDsml =
+              dsmlCorrectionAttempt >= MAX_COACH_DSML_CORRECTION_RETRIES
+                ? extractUsableTextBeforeDsmlLeak(stepTextBuf)
+                : null;
+            if (salvagedBeforeDsml) {
+              stepTextBuf = salvagedBeforeDsml;
+              stepDsmlGuard = createCoachDsmlLeakStreamGuard();
               logger.warn(
-                `[AI][coach][dsml_leak] scheduling corrective retry model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
+                `[AI][coach][dsml_leak] salvaged clean prefix after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} chars=${salvagedBeforeDsml.length}`,
               );
-              void fullStreamIterator.return?.().catch(() => undefined);
-              break;
-            }
-            if (summaryRequired && !pausedForUi && changeSummaryFallback) {
-              logger.warn(
-                `[AI][coach][dsml_leak] delivering change summary fallback after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
-              );
-              yield deliverChangeSummaryFallback();
+            } else {
+              stepTextBuf = '';
+              stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+              if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
+                dsmlCorrectionAttempt += 1;
+                if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
+                retryForDsmlLeak = true;
+                logger.warn(
+                  `[AI][coach][dsml_leak] scheduling corrective retry model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
+                );
+                void fullStreamIterator.return?.().catch(() => undefined);
+                break;
+              }
+              if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+                logger.warn(
+                  `[AI][coach][dsml_leak] delivering change summary fallback after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+                );
+                yield deliverChangeSummaryFallback();
+                for (const usage of attemptUsageEvents) {
+                  yield {
+                    type: 'model_usage',
+                    usage,
+                    model,
+                    provider: provider ?? undefined,
+                    status: 'SUCCESS',
+                  };
+                }
+                yield {
+                  type: 'result',
+                  subtype: 'success',
+                  is_error: false,
+                  result: visibleTextBuf || '',
+                  usage: lastUsage,
+                  model,
+                  provider: provider ?? undefined,
+                };
+                return;
+              }
               for (const usage of attemptUsageEvents) {
                 yield {
                   type: 'model_usage',
                   usage,
                   model,
                   provider: provider ?? undefined,
-                  status: 'SUCCESS',
+                  status: 'FAILED',
                 };
               }
-              yield {
-                type: 'result',
-                subtype: 'success',
-                is_error: false,
-                result: visibleTextBuf || '',
-                usage: lastUsage,
-                model,
-                provider: provider ?? undefined,
-              };
+              logger.warn(
+                `[AI][coach][dsml_leak] returning fallback after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+              );
+              yield dsmlLeakFallbackResult({ ctx });
               return;
             }
-            for (const usage of attemptUsageEvents) {
-              yield {
-                type: 'model_usage',
-                usage,
-                model,
-                provider: provider ?? undefined,
-                status: 'FAILED',
-              };
-            }
-            logger.warn(
-              `[AI][coach][dsml_leak] returning fallback after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
-            );
-            yield dsmlLeakFallbackResult({ ctx });
-            return;
           }
           const visibleStep = resolveVisibleStep();
           if (visibleStep.violation) {
@@ -3085,56 +3314,68 @@ export async function* streamCoachAnswer(args: {
           const flushedFinishTail = stepDsmlGuard.flush();
           if (flushedFinishTail) stepTextBuf += flushedFinishTail;
           if (stepDsmlGuard.leaked && stepCalls.length === 0) {
-            stepTextBuf = '';
-            stepDsmlGuard = createCoachDsmlLeakStreamGuard();
-            if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
-              dsmlCorrectionAttempt += 1;
-              if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
-              retryForDsmlLeak = true;
+            const salvagedBeforeDsml =
+              dsmlCorrectionAttempt >= MAX_COACH_DSML_CORRECTION_RETRIES
+                ? extractUsableTextBeforeDsmlLeak(stepTextBuf)
+                : null;
+            if (salvagedBeforeDsml) {
+              stepTextBuf = salvagedBeforeDsml;
+              stepDsmlGuard = createCoachDsmlLeakStreamGuard();
               logger.warn(
-                `[AI][coach][dsml_leak] scheduling corrective retry on finish model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
+                `[AI][coach][dsml_leak] salvaged clean prefix on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} chars=${salvagedBeforeDsml.length}`,
               );
-              break;
-            }
-            if (summaryRequired && !pausedForUi && changeSummaryFallback) {
-              logger.warn(
-                `[AI][coach][dsml_leak] delivering change summary fallback on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
-              );
-              yield deliverChangeSummaryFallback();
+            } else {
+              stepTextBuf = '';
+              stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+              if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
+                dsmlCorrectionAttempt += 1;
+                if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
+                retryForDsmlLeak = true;
+                logger.warn(
+                  `[AI][coach][dsml_leak] scheduling corrective retry on finish model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
+                );
+                break;
+              }
+              if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+                logger.warn(
+                  `[AI][coach][dsml_leak] delivering change summary fallback on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+                );
+                yield deliverChangeSummaryFallback();
+                for (const usage of attemptUsageEvents) {
+                  yield {
+                    type: 'model_usage',
+                    usage,
+                    model,
+                    provider: provider ?? undefined,
+                    status: 'SUCCESS',
+                  };
+                }
+                yield {
+                  type: 'result',
+                  subtype: 'success',
+                  is_error: false,
+                  result: visibleTextBuf || '',
+                  usage: lastUsage,
+                  model,
+                  provider: provider ?? undefined,
+                };
+                return;
+              }
               for (const usage of attemptUsageEvents) {
                 yield {
                   type: 'model_usage',
                   usage,
                   model,
                   provider: provider ?? undefined,
-                  status: 'SUCCESS',
+                  status: 'FAILED',
                 };
               }
-              yield {
-                type: 'result',
-                subtype: 'success',
-                is_error: false,
-                result: visibleTextBuf || '',
-                usage: lastUsage,
-                model,
-                provider: provider ?? undefined,
-              };
+              logger.warn(
+                `[AI][coach][dsml_leak] returning fallback on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+              );
+              yield dsmlLeakFallbackResult({ ctx });
               return;
             }
-            for (const usage of attemptUsageEvents) {
-              yield {
-                type: 'model_usage',
-                usage,
-                model,
-                provider: provider ?? undefined,
-                status: 'FAILED',
-              };
-            }
-            logger.warn(
-              `[AI][coach][dsml_leak] returning fallback on finish after retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
-            );
-            yield dsmlLeakFallbackResult({ ctx });
-            return;
           }
           // AI SDK normally emits finish-step first. Keep this fallback for
           // providers that terminate directly after their final text delta.
@@ -3335,55 +3576,67 @@ export async function* streamCoachAnswer(args: {
       const flushedPostTail = stepDsmlGuard.flush();
       if (flushedPostTail) stepTextBuf += flushedPostTail;
       if (stepDsmlGuard.leaked && stepCalls.length === 0) {
-        stepTextBuf = '';
-        stepDsmlGuard = createCoachDsmlLeakStreamGuard();
-        if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
-          dsmlCorrectionAttempt += 1;
-          if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
+        const salvagedBeforeDsml =
+          dsmlCorrectionAttempt >= MAX_COACH_DSML_CORRECTION_RETRIES
+            ? extractUsableTextBeforeDsmlLeak(stepTextBuf)
+            : null;
+        if (salvagedBeforeDsml) {
+          stepTextBuf = salvagedBeforeDsml;
+          stepDsmlGuard = createCoachDsmlLeakStreamGuard();
           logger.warn(
-            `[AI][coach][dsml_leak] scheduling corrective retry after stream end model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
+            `[AI][coach][dsml_leak] salvaged clean prefix after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} chars=${salvagedBeforeDsml.length}`,
           );
-          continue;
-        }
-        if (summaryRequired && !pausedForUi && changeSummaryFallback) {
-          logger.warn(
-            `[AI][coach][dsml_leak] delivering change summary fallback after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
-          );
-          yield deliverChangeSummaryFallback();
+        } else {
+          stepTextBuf = '';
+          stepDsmlGuard = createCoachDsmlLeakStreamGuard();
+          if (dsmlCorrectionAttempt < MAX_COACH_DSML_CORRECTION_RETRIES) {
+            dsmlCorrectionAttempt += 1;
+            if (deliveryOnly || summaryRequired) forcedDeliveryOnly = true;
+            logger.warn(
+              `[AI][coach][dsml_leak] scheduling corrective retry after stream end model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'} attempt=${dsmlCorrectionAttempt}/${MAX_COACH_DSML_CORRECTION_RETRIES} priorToolSteps=${completedToolSteps} forcedDeliveryOnly=${forcedDeliveryOnly}`,
+            );
+            continue;
+          }
+          if (summaryRequired && !pausedForUi && changeSummaryFallback) {
+            logger.warn(
+              `[AI][coach][dsml_leak] delivering change summary fallback after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+            );
+            yield deliverChangeSummaryFallback();
+            for (const usage of attemptUsageEvents) {
+              yield {
+                type: 'model_usage',
+                usage,
+                model,
+                provider: provider ?? undefined,
+                status: 'SUCCESS',
+              };
+            }
+            yield {
+              type: 'result',
+              subtype: 'success',
+              is_error: false,
+              result: visibleTextBuf || '',
+              usage: lastUsage,
+              model,
+              provider: provider ?? undefined,
+            };
+            return;
+          }
           for (const usage of attemptUsageEvents) {
             yield {
               type: 'model_usage',
               usage,
               model,
               provider: provider ?? undefined,
-              status: 'SUCCESS',
+              status: 'FAILED',
             };
           }
-          yield {
-            type: 'result',
-            subtype: 'success',
-            is_error: false,
-            result: visibleTextBuf || '',
-            usage: lastUsage,
-            model,
-            provider: provider ?? undefined,
-          };
+          logger.warn(
+            `[AI][coach][dsml_leak] returning fallback after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
+          );
+          yield dsmlLeakFallbackResult({ ctx });
           return;
         }
-        for (const usage of attemptUsageEvents) {
-          yield {
-            type: 'model_usage',
-            usage,
-            model,
-            provider: provider ?? undefined,
-            status: 'FAILED',
-          };
-        }
-        logger.warn(
-          `[AI][coach][dsml_leak] returning fallback after stream end retry exhausted model=${model} step=${currentStep} sessionId=${ctx.sid ?? 'none'}`,
-        );
-        yield dsmlLeakFallbackResult({ ctx });
-        return;
       }
 
       const visibleStep = resolveVisibleStep();

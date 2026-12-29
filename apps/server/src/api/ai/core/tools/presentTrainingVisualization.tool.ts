@@ -62,7 +62,7 @@ export const presentTrainingVisualizationTool: AiToolDef<Input, Output> =
   buildAiTool({
     name: 'present_training_visualization',
     description:
-      'Query real data and place a chart/table card at this point in the reply. Supports activity statistics, PMC, and METRICS history including VO2_MAX, FTP, CP, heart-rate/pace thresholds, height and weight. Also supports activity signals (single or aligned), historical zone distributions, plan versus linked actual execution, and paired scatter plots. Choose the source and measures that answer the request. The server owns rows, units, coverage, automatic granularity bucketing, and visual range limits (>365d returns summary facts in prose without forcing a card); never pass chart points or calculated values.',
+      'Query real data and place a chart/table card when the athlete asks to visualize or chart data. Supports activity statistics, PMC, and METRICS history including VO2_MAX, FTP, CP, heart-rate/pace thresholds, height and weight, activity signals, zone distributions, plan versus actual execution, and scatter plots. Note: does not plot pw_hr/pa_hr cardiac drift—answer drift trends directly in prose/table from activity.search without calling this tool unless a chart was explicitly requested. Never pass chart points or calculated values.',
     searchHint:
       'show chart graph visualize trend comparison training analytics fitness metric history VO2max VDOT height weight FTP CP LTHR',
     cost: 'low',
