@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { getCoachDocByRef, searchCoachDocs } from '../docs-index';
+import {
+  DEFAULT_DOCS_FETCH_TIMEOUT_MS,
+  DocsServiceUnavailableError,
+  getCoachDocByRef,
+  MAX_DOCS_FETCH_TIMEOUT_MS,
+  MIN_DOCS_FETCH_TIMEOUT_MS,
+  resolveDocsFetchTimeoutMs,
+  searchCoachDocs,
+} from '../docs-index';
 
 describe('docs-index', () => {
   const originalFetch = global.fetch;
@@ -84,6 +92,7 @@ describe('docs-index', () => {
           accept: 'application/json',
           'user-agent': 'trainingload-ai-coach/1.0',
         },
+        signal: expect.any(AbortSignal),
       },
     );
   });
@@ -134,6 +143,7 @@ describe('docs-index', () => {
           accept: 'text/html,application/xhtml+xml',
           'user-agent': 'trainingload-ai-coach/1.0',
         },
+        signal: expect.any(AbortSignal),
       },
     );
   });
@@ -176,6 +186,107 @@ describe('docs-index', () => {
     } finally {
       process.env = env;
       jest.resetModules();
+    }
+  });
+
+  it('throws DocsServiceUnavailableError on HTTP 502/503, network TypeError, and timeouts while preserving 404 semantics', async () => {
+    mockFetchOnce({ error: 'bad gateway' }, false, 502);
+    await expect(
+      searchCoachDocs({ query: 'ctl', locale: 'en', topK: 3 }),
+    ).rejects.toBeInstanceOf(DocsServiceUnavailableError);
+
+    mockFetchOnce('service unavailable', false, 503);
+    await expect(
+      getCoachDocByRef({ ref: 'en:metrics/pmc/chronic-training-load' }),
+    ).rejects.toMatchObject({
+      name: 'DocsServiceUnavailableError',
+      code: 'DOCS_SERVICE_UNAVAILABLE',
+      reason: 'http_5xx',
+      status: 503,
+    });
+
+    global.fetch = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockRejectedValueOnce(new TypeError('fetch failed')) as never;
+    await expect(
+      searchCoachDocs({ query: 'ctl', locale: 'en', topK: 3 }),
+    ).rejects.toMatchObject({
+      name: 'DocsServiceUnavailableError',
+      reason: 'network',
+    });
+
+    const timeoutErr = new DOMException(
+      'The operation timed out',
+      'TimeoutError',
+    );
+    global.fetch = jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockRejectedValueOnce(timeoutErr) as never;
+    await expect(
+      getCoachDocByRef({ ref: 'en:guide/ai-coach' }),
+    ).rejects.toMatchObject({
+      name: 'DocsServiceUnavailableError',
+      reason: 'timeout',
+    });
+
+    // HTTP 404 must NOT be classified as service unavailability.
+    mockFetchOnce('Not Found', false, 404);
+    try {
+      await getCoachDocByRef({ ref: 'en:guide/does-not-exist' });
+      throw new Error('Expected 404 rejection');
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(DocsServiceUnavailableError);
+      expect((error as Error).message).toContain('404');
+    }
+  });
+
+  it('respects AI_DOCS_FETCH_TIMEOUT_MS with safe positive bounds and aborts hung fetches', async () => {
+    const prev = process.env.AI_DOCS_FETCH_TIMEOUT_MS;
+    try {
+      delete process.env.AI_DOCS_FETCH_TIMEOUT_MS;
+      expect(resolveDocsFetchTimeoutMs()).toBe(DEFAULT_DOCS_FETCH_TIMEOUT_MS);
+
+      process.env.AI_DOCS_FETCH_TIMEOUT_MS = '8500';
+      expect(resolveDocsFetchTimeoutMs()).toBe(8500);
+
+      process.env.AI_DOCS_FETCH_TIMEOUT_MS = '100';
+      expect(resolveDocsFetchTimeoutMs()).toBe(MIN_DOCS_FETCH_TIMEOUT_MS);
+
+      process.env.AI_DOCS_FETCH_TIMEOUT_MS = '999999';
+      expect(resolveDocsFetchTimeoutMs()).toBe(MAX_DOCS_FETCH_TIMEOUT_MS);
+
+      process.env.AI_DOCS_FETCH_TIMEOUT_MS = 'not-a-number';
+      expect(resolveDocsFetchTimeoutMs()).toBe(DEFAULT_DOCS_FETCH_TIMEOUT_MS);
+
+      // Verify real AbortSignal.timeout fires on a hung fetch at minimum bound (1s).
+      process.env.AI_DOCS_FETCH_TIMEOUT_MS = '1000';
+      global.fetch = jest.fn(
+        (_url: unknown, init?: { signal?: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(
+                init.signal?.reason ??
+                  new DOMException('Timed out', 'TimeoutError'),
+              );
+            });
+          }),
+      ) as never;
+
+      const startedAt = Date.now();
+      await expect(
+        searchCoachDocs({ query: 'hung', locale: 'en', topK: 1 }),
+      ).rejects.toMatchObject({
+        name: 'DocsServiceUnavailableError',
+        reason: 'timeout',
+      });
+      expect(Date.now() - startedAt).toBeLessThan(2500);
+    } finally {
+      if (prev === undefined) {
+        delete process.env.AI_DOCS_FETCH_TIMEOUT_MS;
+      } else {
+        process.env.AI_DOCS_FETCH_TIMEOUT_MS = prev;
+      }
     }
   });
 });

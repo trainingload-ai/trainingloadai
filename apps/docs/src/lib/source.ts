@@ -3,7 +3,8 @@ import { loader } from "fumadocs-core/source";
 import type * as PageTree from "fumadocs-core/page-tree";
 import { createMDXSource } from "fumadocs-mdx/runtime/next";
 import { i18n } from "@/lib/i18n";
-import { renderLLMText } from "@/lib/llm-text";
+import { renderLLMTextFromMarkdown } from "@/lib/llm-text";
+import { parseMdxFrontmatter } from "@/lib/mdx-frontmatter.mjs";
 import { isEnglishOnlyIndexedPath, localePrefix } from "@/lib/locale-url";
 
 // See https://fumadocs.vercel.app/docs/headless/source-api for more info
@@ -94,5 +95,15 @@ export function getDocsPageTree(lang: string): PageTree.Root {
 }
 
 export async function getLLMText(page: SourcePage, siteUrl = "") {
-  return renderLLMText(page, siteUrl);
+  const raw = await page.data.getText("raw");
+  const { body } = parseMdxFrontmatter(raw);
+  return renderLLMTextFromMarkdown(
+    {
+      url: page.url,
+      title: page.data.title,
+      description: page.data.description,
+      markdown: body,
+    },
+    siteUrl,
+  );
 }

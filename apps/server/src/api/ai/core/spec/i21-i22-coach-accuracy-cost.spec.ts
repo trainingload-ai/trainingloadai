@@ -28,8 +28,13 @@ import { activitySearchTool } from '../tools/activitySearch.tool';
 import { buildCoachSystemPrompt } from '../coach.prompt';
 import {
   detectNoProgressReadLoop,
+  detectRepeatedToolFailureLoop,
   streamCoachAnswer,
 } from '../tool-loop-agent.runtime';
+import {
+  buildDocsServiceUnavailableResult,
+  DocsServiceUnavailableError,
+} from '../docs-index';
 import { CoachClientOutputGuard } from '../coach-client-output-guard';
 import type { AiToolContext, AiToolDef } from '../tool.types';
 import type { CoachQueryYield } from '../coach-query-yield';
@@ -882,6 +887,125 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
     ).toMatchObject({
       reason: 'no_new_read_progress',
       count: 3,
+    });
+
+    // DOCS_SERVICE_UNAVAILABLE short-circuits must NOT trip read_loop_breaker or tool_loop_breaker.
+    const unavailableOutput = buildDocsServiceUnavailableResult();
+    const unavailableSteps = Array.from({ length: 6 }, (_, i) => ({
+      toolResults: [
+        {
+          toolName: i % 2 === 0 ? 'docs_search' : 'docs_get',
+          input: i % 2 === 0 ? { query: `q-${i}` } : { ref: `ref-${i}` },
+          output: unavailableOutput,
+        },
+      ],
+    }));
+    expect(detectNoProgressReadLoop(unavailableSteps)).toBeNull();
+    expect(detectRepeatedToolFailureLoop(unavailableSteps)).toBeNull();
+  });
+
+  it('degrades gracefully without hitting read_loop_breaker when docs service is unavailable across a turn', async () => {
+    const docsSearchExecute = jest.fn(async () => {
+      throw new DocsServiceUnavailableError('Docs search request failed: 502 Bad Gateway', {
+        reason: 'http_5xx',
+        status: 502,
+      });
+    });
+    const docsGetExecute = jest.fn(async () => ({
+      id: '/docs/metrics/ctl',
+      content: 'unreachable',
+    }));
+
+    const stubDocsSearch: AiToolDef = {
+      ...docsSearchTool,
+      execute: docsSearchExecute as never,
+    };
+    const stubDocsGet: AiToolDef = {
+      ...docsGetTool,
+      execute: docsGetExecute as never,
+    };
+
+    let callIndex = 0;
+    mockModel = new MockLanguageModelV3({
+      doStream: async () => {
+        const idx = callIndex++;
+        if (idx === 0) {
+          return {
+            stream: convertArrayToReadableStream<StreamChunk>([
+              { type: 'stream-start', warnings: [] },
+              {
+                type: 'tool-call',
+                toolCallId: 'docs-s1',
+                toolName: 'docs_search',
+                input: JSON.stringify({ query: 'CTL' }),
+              },
+              {
+                type: 'finish',
+                finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+                usage: USAGE,
+              },
+            ]),
+          };
+        }
+        if (idx === 1) {
+          return {
+            stream: convertArrayToReadableStream<StreamChunk>([
+              { type: 'stream-start', warnings: [] },
+              {
+                type: 'tool-call',
+                toolCallId: 'docs-g1',
+                toolName: 'docs_get',
+                input: JSON.stringify({ ref: 'metrics/pmc/chronic-training-load' }),
+              },
+              {
+                type: 'finish',
+                finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+                usage: USAGE,
+              },
+            ]),
+          };
+        }
+        return {
+          stream: convertArrayToReadableStream<StreamChunk>([
+            { type: 'stream-start', warnings: [] },
+            { type: 'text-start', id: 'final' },
+            {
+              type: 'text-delta',
+              id: 'final',
+              delta:
+                'CTL is your 42-day exponentially weighted training load (official docs lookup is temporarily unavailable).',
+            },
+            { type: 'text-end', id: 'final' },
+            {
+              type: 'finish',
+              finishReason: { unified: 'stop', raw: 'stop' },
+              usage: USAGE,
+            },
+          ]),
+        };
+      },
+    });
+
+    const events: CoachQueryYield[] = [];
+    for await (const event of streamCoachAnswer({
+      ctx: makeBaseCtx(),
+      tools: [stubDocsSearch, stubDocsGet],
+      maxSteps: 8,
+      messages: [{ role: 'user', content: 'What is CTL?' }],
+    })) {
+      events.push(event);
+    }
+
+    // Only the first docs_search hit upstream; subsequent docs_get short-circuited in 0ms.
+    expect(docsSearchExecute).toHaveBeenCalledTimes(1);
+    expect(docsGetExecute).not.toHaveBeenCalled();
+    // Third step still had tools available (did NOT falsely trigger read_loop_breaker / tool_loop_breaker).
+    expect(mockModel.doStreamCalls).toHaveLength(3);
+    expect((mockModel.doStreamCalls[2].tools ?? []).length).toBeGreaterThan(0);
+    expect(events.at(-1)).toMatchObject({
+      type: 'result',
+      is_error: false,
+      result: expect.stringContaining('42-day exponentially weighted training load'),
     });
   });
 });

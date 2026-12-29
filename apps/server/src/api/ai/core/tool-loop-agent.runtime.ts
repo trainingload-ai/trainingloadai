@@ -79,6 +79,7 @@ import {
   recordPlanToolValidationRejection,
   stringifyAiSdkToolResultForModel,
 } from './ai-sdk-tool-adapter';
+import { isDocsServiceUnavailableResult } from './docs-index';
 import {
   coachSsePayloadForStepBudgetExhausted,
   coachSsePayloadForUiSurfaceFallback,
@@ -1357,6 +1358,16 @@ export function detectNoProgressReadLoop(steps: ToolLoopStep[]): {
       }
       const normalizedName = normalizeReadLoopToolName(rawName);
       const output = asRecord(result.output);
+      const effectiveOutput =
+        output?.truncated === true && asRecord(output.summary)
+          ? (output.summary as Record<string, unknown>)
+          : output;
+      if (
+        READ_LOOP_DOCS_TOOLS.has(rawName) &&
+        isDocsServiceUnavailableResult(effectiveOutput)
+      ) {
+        continue;
+      }
       const isAlreadyLoaded = output?.alreadyLoaded === true;
       const isTrackedRead =
         normalizedName in READ_LOOP_SINGLE_TOOL_LIMITS ||
@@ -1447,6 +1458,9 @@ export function detectRepeatedToolFailureLoop(steps: ToolLoopStep[]): {
         raw.truncated === true && asRecord(raw.summary)
           ? (raw.summary as Record<string, unknown>)
           : raw;
+      if (isDocsServiceUnavailableResult(effective)) {
+        continue;
+      }
       const errorText =
         typeof effective.error === 'string' ? effective.error.trim() : '';
 

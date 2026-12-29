@@ -136,6 +136,7 @@ function rewriteDocumentation(
 ) {
   if (node.children) {
     node.children = node.children.flatMap((child) => {
+      if (child.type === "mdxjsEsm") return [];
       rewriteDocumentation(child, locale, canonical);
       if (child.type !== "mdxJsxFlowElement") return [child];
       if (child.name === "DocsTaskGrid") return child.children ?? [];
@@ -156,11 +157,20 @@ function rewriteDocumentation(
   }
 }
 
-export async function renderLLMText(page: LLMTextPage, siteUrl = "") {
-  const processed = (await page.data.getText("processed")).trim();
-  const body = processed.replace(/^#\s+[^\r\n]+(?:\r?\n)+/, "");
-  const absoluteUrl = `${siteUrl.replace(/\/+$/, "")}${page.url}`;
-  const { locale } = splitLocalePrefix(page.url);
+export type LLMTextMarkdownInput = {
+  url: string;
+  title: string;
+  description?: string;
+  markdown: string;
+};
+
+export async function renderLLMTextFromMarkdown(
+  input: LLMTextMarkdownInput,
+  siteUrl = "",
+) {
+  const body = input.markdown.trim();
+  const absoluteUrl = `${siteUrl.replace(/\/+$/, "")}${input.url}`;
+  const { locale } = splitLocalePrefix(input.url);
   // A parser preserves code examples, tables and math while replacing actual
   // documentation components. The browser and text export share capture data.
   const markdown = await remark()
@@ -173,17 +183,36 @@ export async function renderLLMText(page: LLMTextPage, siteUrl = "") {
         locale,
         new URL(absoluteUrl, "https://www.trainingload.ai").href,
       );
+      if (
+        tree.children?.[0]?.type === "heading" &&
+        tree.children[0].depth === 1
+      ) {
+        tree.children.shift();
+      }
     })
     .process(body);
 
   return [
-    `# ${page.data.title}`,
-    page.data.description ? `> ${page.data.description}` : "",
+    `# ${input.title}`,
+    input.description ? `> ${input.description}` : "",
     `Canonical URL: ${absoluteUrl}`,
     String(markdown).trim(),
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+export async function renderLLMText(page: LLMTextPage, siteUrl = "") {
+  const processed = (await page.data.getText("processed")).trim();
+  return renderLLMTextFromMarkdown(
+    {
+      url: page.url,
+      title: page.data.title,
+      description: page.data.description,
+      markdown: processed,
+    },
+    siteUrl,
+  );
 }
 
 function diagramNodes(node: MarkdownNode, locale: string): MarkdownNode[] {

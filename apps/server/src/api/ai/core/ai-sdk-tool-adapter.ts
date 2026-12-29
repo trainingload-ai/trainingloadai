@@ -26,6 +26,11 @@ import type { CoachActivityEvent } from '@shared/ai-coach-run-contract';
 import { getCoachSkillByName } from './skill.registry';
 import { toolSchemaValidator } from './tool-input-validation';
 import { planPhaseProgress } from './tools/plan-draft-phase-progress';
+import {
+  buildDocsServiceUnavailableResult,
+  DocsServiceUnavailableError,
+  isDocsServiceUnavailableResult,
+} from './docs-index';
 
 // Resolve only catalog identities. Model-provided reasons/prompts stay private.
 function skillIdentity(toolName: string, input: Record<string, unknown>) {
@@ -620,6 +625,9 @@ async function executeCoachTool(args: {
         stage: 'execute',
       };
     }
+    if (err instanceof DocsServiceUnavailableError) {
+      return buildDocsServiceUnavailableResult();
+    }
     if (guardFailed) throw err;
     return { error: msg, stage: 'execute' };
   }
@@ -679,6 +687,10 @@ export function createTurnReadToolDedupCache(): TurnReadToolDedupCache {
     { id?: string; title?: string; slug?: string; url?: string }
   >();
   const exactReadLoaded = new Set<string>();
+  let docsServiceUnavailable = false;
+
+  const isDocsTool = (canonicalToolName: string) =>
+    canonicalToolName === 'docs.search' || canonicalToolName === 'docs.get';
 
   const docsKeyFor = (input: Record<string, unknown>): string => {
     const ref = normalizeDocsRefKey(input.ref);
@@ -692,6 +704,9 @@ export function createTurnReadToolDedupCache(): TurnReadToolDedupCache {
   return {
     check: (canonicalToolName, input) => {
       if (!IDEMPOTENT_DEDUP_READ_TOOLS.has(canonicalToolName)) return null;
+      if (docsServiceUnavailable && isDocsTool(canonicalToolName)) {
+        return buildDocsServiceUnavailableResult();
+      }
       if (canonicalToolName === 'docs.get') {
         const key = docsKeyFor(input);
         const loaded = fullDocsLoaded.get(key);
@@ -721,6 +736,13 @@ export function createTurnReadToolDedupCache(): TurnReadToolDedupCache {
     record: (canonicalToolName, input, output, maxResultChars) => {
       if (!IDEMPOTENT_DEDUP_READ_TOOLS.has(canonicalToolName)) return;
       if (!output || typeof output !== 'object') return;
+      if (
+        isDocsTool(canonicalToolName) &&
+        isDocsServiceUnavailableResult(output)
+      ) {
+        docsServiceUnavailable = true;
+        return;
+      }
       const rec = output as Record<string, unknown>;
       if (typeof rec.error === 'string' || rec.alreadyLoaded === true) return;
 
@@ -885,7 +907,7 @@ export function createAiSdkCoachTools(args: {
               (toolDef.name === 'skill.activate' &&
                 'activated' in result &&
                 result.activated === false));
-          if (!failed) {
+          if (!failed || isDocsServiceUnavailableResult(result)) {
             readToolCache?.record(
               toolDef.name,
               inputRecord,

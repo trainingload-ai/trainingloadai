@@ -80,7 +80,12 @@ import {
 } from './coach-zone-basis';
 import type { UpdateCompetitionEventDto } from '@/api/competition/dto/update-competition-event.dto';
 import { PaceService } from '@/api/pace/pace.service';
-import { getCoachDocByRef, searchCoachDocs } from './docs-index';
+import {
+  buildDocsServiceUnavailableResult,
+  DocsServiceUnavailableError,
+  getCoachDocByRef,
+  searchCoachDocs,
+} from './docs-index';
 import { resolveEffectiveActivityVo2Max } from '@/analyze/vo2max/vo2max-source';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import {
@@ -3100,16 +3105,23 @@ export class CoachToolsService {
     const locale: 'zh' | 'en' =
       input?.locale === 'en' || ctx.lang === 'en' ? 'en' : 'zh';
     const topK = Math.max(1, Math.min(8, Math.floor(input?.topK ?? 5)));
-    return {
-      query,
-      locale,
-      items: await searchCoachDocs({
+    try {
+      return {
         query,
         locale,
-        topK,
-        section: input?.section,
-      }),
-    };
+        items: await searchCoachDocs({
+          query,
+          locale,
+          topK,
+          section: input?.section,
+        }),
+      };
+    } catch (error) {
+      if (error instanceof DocsServiceUnavailableError) {
+        return buildDocsServiceUnavailableResult();
+      }
+      throw error;
+    }
   }
 
   /**
@@ -3137,13 +3149,20 @@ export class CoachToolsService {
 
     const locale: 'zh' | 'en' =
       input?.locale === 'en' || ctx.lang === 'en' ? 'en' : 'zh';
-    return await getCoachDocByRef({
-      ref,
-      locale,
-      maxChars: input?.maxChars,
-      section: input?.section,
-      query: input?.query,
-    });
+    try {
+      return await getCoachDocByRef({
+        ref,
+        locale,
+        maxChars: input?.maxChars,
+        section: input?.section,
+        query: input?.query,
+      });
+    } catch (error) {
+      if (error instanceof DocsServiceUnavailableError) {
+        return buildDocsServiceUnavailableResult();
+      }
+      throw error;
+    }
   }
 
   /**

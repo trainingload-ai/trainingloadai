@@ -1,4 +1,8 @@
 import { aiToolError, buildAiTool, type AiToolDef } from '../tool.types';
+import {
+  isDocsServiceUnavailableResult,
+  type DocsServiceUnavailableResult,
+} from '../docs-index';
 
 type Input = {
   query: string;
@@ -7,20 +11,22 @@ type Input = {
   section?: string;
 };
 
-type Output = {
-  query: string;
-  locale: 'zh' | 'en';
-  items: Array<{
-    id: string;
-    title: string;
-    description?: string;
-    url: string;
-    slug: string;
-    score: number;
-    snippet: string;
-    sourcePath: string;
-  }>;
-};
+type Output =
+  | {
+      query: string;
+      locale: 'zh' | 'en';
+      items: Array<{
+        id: string;
+        title: string;
+        description?: string;
+        url: string;
+        slug: string;
+        score: number;
+        snippet: string;
+        sourcePath: string;
+      }>;
+    }
+  | DocsServiceUnavailableResult;
 
 export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'docs.search',
@@ -55,6 +61,7 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
       ? { ok: true }
       : aiToolError('Missing docs query', 'INVALID_INPUT'),
   summarizeForModel: ({ input, output }) => {
+    if (isDocsServiceUnavailableResult(output)) return output;
     const cap = Math.max(
       1,
       Math.min(6, Math.floor(Number(input.topK ?? 5) || 5)),
