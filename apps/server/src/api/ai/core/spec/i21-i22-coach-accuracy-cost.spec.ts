@@ -496,7 +496,7 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
           url: `https://trainingload.ai/docs/page-${idx}`,
           slug: `page-${idx}`,
           score: 100 - idx,
-          snippet: 'X'.repeat(300),
+          snippet: 'X'.repeat(500),
           sourcePath: `/docs/page-${idx}`,
         })),
       },
@@ -511,7 +511,7 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
     expect(searchSummary.totalMatched).toBe(8);
     expect(searchSummary.hasMore).toBe(true);
     expect(searchSummary.items).toHaveLength(6);
-    expect(searchSummary.items[0].snippet.length).toBe(260);
+    expect(searchSummary.items[0].snippet.length).toBe(420);
 
     const bestsSummary = (await bestsSummaryTool.summarizeForModel!({
       ctx: makeBaseCtx(),
@@ -906,10 +906,13 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
 
   it('degrades gracefully without hitting read_loop_breaker when docs service is unavailable across a turn', async () => {
     const docsSearchExecute = jest.fn(async () => {
-      throw new DocsServiceUnavailableError('Docs search request failed: 502 Bad Gateway', {
-        reason: 'http_5xx',
-        status: 502,
-      });
+      throw new DocsServiceUnavailableError(
+        'Docs search request failed: 502 Bad Gateway',
+        {
+          reason: 'http_5xx',
+          status: 502,
+        },
+      );
     });
     const docsGetExecute = jest.fn(async () => ({
       id: '/docs/metrics/ctl',
@@ -955,7 +958,9 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
                 type: 'tool-call',
                 toolCallId: 'docs-g1',
                 toolName: 'docs_get',
-                input: JSON.stringify({ ref: 'metrics/pmc/chronic-training-load' }),
+                input: JSON.stringify({
+                  ref: 'metrics/pmc/chronic-training-load',
+                }),
               },
               {
                 type: 'finish',
@@ -1005,7 +1010,9 @@ describe('I-22A: Docs/search/bests tool contracts, read loop guard, forced final
     expect(events.at(-1)).toMatchObject({
       type: 'result',
       is_error: false,
-      result: expect.stringContaining('42-day exponentially weighted training load'),
+      result: expect.stringContaining(
+        '42-day exponentially weighted training load',
+      ),
     });
   });
 });
