@@ -11,6 +11,26 @@ Write short paragraphs or flat bullet lists about user-visible changes.
 
 ### en
 
+Version 1.4.17.
+
+- **Apple Health Daily & Sleep Metrics Projection.** Enabled **Apple Health** sleep and daily wellness metrics in the unified health timeline alongside **Garmin**, **Intervals.icu**, and manual entries.
+- **Consistent Manual Fitness Metric Protection.** Unified all 9 fitness metrics so manually set thresholds remain protected while automatic recommendations stay non-destructive, alongside improved historical FTP drift summaries and preserved `pw_hr` power metrics.
+- **Unified Activity Sub-Sport Classification.** Standardized walking, hiking, trail running, and indoor sport labels across **FIT**, **Strava**, **Apple Health**, Insights, and **AI Coach** summaries.
+- **Faster, More Reliable AI Coach Knowledge Lookups.** Switched **AI Coach** documentation lookups to direct Markdown reads with section outlines, refreshed 10-locale **MCP** and **Apple Health** guides, and hardened multi-step tool response synthesis.
+
+### zh-Hans
+
+1.4.17 版本更新。
+
+- **Apple Health 每日健康与睡眠指标接入。** 正式启用 **Apple Health** 睡眠与每日健康指标在统一健康时间线中的投影展示，与 **Garmin**、**Intervals.icu** 及手动记录顺畅协同。
+- **全量手动体能指标保护与历史分析增强。** 统一全部 9 项体能指标保护策略，确保手动设定的阈值始终受到保护且自动推荐保持非破坏性，同时增强历史 FTP 漂移汇总并完整保留 `pw_hr` 功率指标。
+- **活动子运动类型分类全面统一。** 统一步行、徒步、越野跑及室内运动标签在 **FIT**、**Strava**、**Apple Health**、数据洞察与 **AI 教练**摘要中的识别与展示。
+- **AI 教练知识检索提速与可靠性加固。** 将 **AI 教练**文档检索切换为带章节大纲的 Markdown 直读模式，同步更新 10 种语言的 **MCP** 与 **Apple Health** 使用指南，并加固多步工具调用的回复综合整理。
+
+## 2026-12-29
+
+### en
+
 Version 1.4.16.
 
 - **Much Faster Documentation Search & Lower Memory Footprint.** Switched documentation search to pre-generated per-locale indexes with on-demand lazy loading and direct file reads for Markdown pages, dramatically speeding up first-search response times while cutting runtime memory usage by over 80%.
