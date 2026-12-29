@@ -55,7 +55,74 @@ export type FitnessTimelineObservation = Omit<
   'origin'
 > & {
   origin?: 'AUTO';
+  /** Latest supporting activity timestamp (typically endTime) that produced this candidate. */
+  latestEvidenceAt?: Date | null;
 };
+
+export type ManualProtectionPrevious = {
+  origin: string;
+  value?: number;
+  effectiveAt?: Date;
+  authoredAt?: Date | null;
+};
+
+export type ManualProtectionCandidate = {
+  metric: FitnessTimelineMetric;
+  value: number;
+  effectiveAt: Date;
+  latestEvidenceAt?: Date | null;
+};
+
+export function resolveActivityEvidenceAt(
+  activity?: {
+    startTime?: Date | null;
+    endTime?: Date | null;
+    timerTime?: number | null;
+    elapsedTime?: number | null;
+  } | null,
+): Date | null {
+  if (!activity) return null;
+  if (
+    activity.endTime instanceof Date &&
+    Number.isFinite(activity.endTime.getTime())
+  ) {
+    return activity.endTime;
+  }
+  if (
+    activity.startTime instanceof Date &&
+    Number.isFinite(activity.startTime.getTime())
+  ) {
+    const durationSec =
+      typeof activity.elapsedTime === 'number' &&
+      Number.isFinite(activity.elapsedTime) &&
+      activity.elapsedTime > 0
+        ? activity.elapsedTime
+        : typeof activity.timerTime === 'number' &&
+            Number.isFinite(activity.timerTime) &&
+            activity.timerTime > 0
+          ? activity.timerTime
+          : 0;
+    return new Date(activity.startTime.getTime() + durationSec * 1000);
+  }
+  return null;
+}
+
+/**
+ * Unified MANUAL sovereignty guard for all automatic activity-estimated metrics.
+ *
+ * Product policy:
+ * - If the athlete has a MANUAL value, automatic estimation only recommends
+ *   (ESTIMATED track) and NEVER promotes/overwrites with AUTO, regardless of
+ *   direction, magnitude, breakthrough ratio, or elapsed time.
+ * - If no MANUAL value exists (or after the athlete deletes all MANUAL rows),
+ *   automatic estimation both recommends (ESTIMATED) and applies (AUTO).
+ */
+export function isManualFitnessProtectedFromAuto(args: {
+  previous: ManualProtectionPrevious | null | undefined;
+  candidate?: ManualProtectionCandidate;
+}): boolean {
+  return args.previous?.origin === 'MANUAL';
+}
 
 export type FitnessTimelineChangePoint = FitnessTimelineValue & {
   projectionVersion: number;
@@ -183,10 +250,10 @@ export class FitnessTimelineProjector {
     const key = metricKey(value.metric, value.sport);
     const current = this.current.get(key);
     if (
-      current &&
-      current.effectiveAt.getTime() === value.effectiveAt.getTime() &&
-      current.origin === 'MANUAL' &&
-      value.origin !== 'MANUAL'
+      current?.origin === 'MANUAL' &&
+      value.origin !== 'MANUAL' &&
+      (current.effectiveAt.getTime() === value.effectiveAt.getTime() ||
+        (value.origin === 'AUTO' && value.metric !== 'RESTING_HR'))
     ) {
       return;
     }
@@ -211,19 +278,6 @@ export class FitnessTimelineProjector {
       a.localeCompare(b),
     )) {
       const previous = this.current.get(key);
-      // MANUAL wins an exact-timestamp tie. Also protect legacy MANUAL initial
-      // baselines (recordedAt <= 1970-01-02) from being overwritten by
-      // historical AUTO activities recorded before the user authored them.
-      const legacyBaselineCutoffMs = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
-      if (
-        previous?.origin === 'MANUAL' &&
-        (previous.effectiveAt.getTime() === args.effectiveAt.getTime() ||
-          (previous.effectiveAt.getTime() <= legacyBaselineCutoffMs &&
-            previous.authoredAt instanceof Date &&
-            previous.authoredAt.getTime() > legacyBaselineCutoffMs &&
-            args.effectiveAt.getTime() < previous.authoredAt.getTime()))
-      )
-        continue;
       const sorted = [...group].sort((left, right) => {
         const activity =
           (left.sourceActivityIds?.[0] ?? 0) -
@@ -244,8 +298,25 @@ export class FitnessTimelineProjector {
           previous?.origin === 'AUTO' &&
           args.effectiveAt.getTime() - previous.effectiveAt.getTime() >
             rollingWindowMs;
-        if (previous && !previousExpiredAuto && previous.value >= selected.value)
+        if (
+          previous &&
+          !previousExpiredAuto &&
+          previous.value >= selected.value
+        )
           continue;
+      }
+      if (
+        isManualFitnessProtectedFromAuto({
+          previous,
+          candidate: {
+            metric: selected.metric,
+            value: selected.value,
+            effectiveAt: args.effectiveAt,
+            latestEvidenceAt: selected.latestEvidenceAt,
+          },
+        })
+      ) {
+        continue;
       }
       if (sameValue(previous, selected)) continue;
 

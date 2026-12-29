@@ -6,7 +6,7 @@ import {
 import {
   GARMIN_CONNECT_NAMESPACE,
   GARMIN_RETAINED_HEALTH_SUMMARY_TYPES,
-  HEALTH_FACT_PROVIDERS,
+  resolveHealthFactProviders,
 } from './health-data-provider-policy.port';
 
 const GARMIN_EXCLUDED_METRICS = Object.values(HealthMetricType).filter(
@@ -28,42 +28,57 @@ const garminUnqualifiedIdentities = GARMIN_RETAINED_HEALTH_SUMMARY_TYPES.map(
   }),
 );
 
-/** Eligibility is applied before aggregation, association and any bounded reads. */
-export const healthDailyFactSource = {
-  AND: [
-    { provider: { in: [...HEALTH_FACT_PROVIDERS] } },
-    {
-      NOT: {
-        AND: [
-          { provider: HealthDataProvider.GARMIN },
-          {
-            OR: [
-              { metricType: { in: GARMIN_EXCLUDED_METRICS } },
-              ...garminUnqualifiedIdentities,
-            ],
-          },
-        ],
+/**
+ * Dynamic Prisma filter for eligible daily-metric source facts.
+ * Evaluated per query so deployment extensions registered after module load
+ * take effect immediately.
+ */
+export function healthDailyFactSourceWhere(): Prisma.ExternalHealthSampleWhereInput {
+  return {
+    AND: [
+      { provider: { in: resolveHealthFactProviders() } },
+      {
+        NOT: {
+          AND: [
+            { provider: HealthDataProvider.GARMIN },
+            {
+              OR: [
+                { metricType: { in: GARMIN_EXCLUDED_METRICS } },
+                ...garminUnqualifiedIdentities,
+              ],
+            },
+          ],
+        },
       },
-    },
-  ],
-} satisfies Prisma.ExternalHealthSampleWhereInput;
+    ],
+  };
+}
 
-export const healthSessionFactSource = {
-  AND: [
-    { provider: { in: [...HEALTH_FACT_PROVIDERS] } },
-    {
-      NOT: {
-        AND: [
-          { provider: HealthDataProvider.GARMIN },
-          { OR: garminUnqualifiedIdentities },
-        ],
+/**
+ * Dynamic Prisma filter for eligible canonical-session source facts.
+ * Evaluated per query so deployment extensions registered after module load
+ * take effect immediately.
+ */
+export function healthSessionFactSourceWhere(): Prisma.ExternalHealthSessionWhereInput {
+  return {
+    AND: [
+      { provider: { in: resolveHealthFactProviders() } },
+      {
+        NOT: {
+          AND: [
+            { provider: HealthDataProvider.GARMIN },
+            { OR: garminUnqualifiedIdentities },
+          ],
+        },
       },
-    },
-  ],
-} satisfies Prisma.ExternalHealthSessionWhereInput;
+    ],
+  };
+}
 
 export function canEvaluateHealthProvider(provider: string) {
-  return HEALTH_FACT_PROVIDERS.some((eligible) => eligible === provider);
+  return resolveHealthFactProviders().some(
+    (eligible) => String(eligible) === provider,
+  );
 }
 
 export function isHealthSessionFactSource(source: {

@@ -245,6 +245,77 @@ describe('UserService.listEffectiveFitnessMetricsForDialog ordering and sourceIn
       originSyncedAt: null,
     });
   });
+
+  it('aligns same-day exact-timestamp MANUAL and AUTO dialog ordering with selectEffectiveFitnessMetric (CI-23-2)', async () => {
+    // Same-day exact-timestamp MANUAL (10:15:30.500Z) beats earlier AUTO (10:15:30.000Z),
+    // while a genuine later post-MANUAL breakthrough AUTO (14:00:00.000Z) sorts at row 0.
+    const manualRow = {
+      id: 'manual-exact',
+      value: 282,
+      value2: null,
+      recordedAt: new Date('2026-12-27T10:15:30.500Z'),
+      createdAt: new Date('2026-12-27T10:15:30.500Z'),
+      source: MetricSource.MANUAL,
+      changeSource: ChangeSource.USER_MANUAL,
+      originProvider: null,
+      originExternalId: null,
+      originSyncedAt: null,
+    };
+    const earlierAutoRow = {
+      id: 'auto-earlier',
+      value: 269,
+      value2: null,
+      recordedAt: new Date('2026-12-27T10:15:30.000Z'),
+      createdAt: new Date('2026-12-27T10:15:30.000Z'),
+      source: MetricSource.AUTO,
+      changeSource: ChangeSource.SYSTEM_CALCULATED,
+      originProvider: null,
+      originExternalId: null,
+      originSyncedAt: null,
+    };
+    const { service: manualWinsService } = createDialogUserService({
+      timezone: 'Asia/Shanghai',
+      rows: [earlierAutoRow, manualRow],
+    });
+    const manualFirst =
+      await manualWinsService.listEffectiveFitnessMetricsForDialog(
+        'user-1',
+        UserFitnessMetricType.FTP,
+        SportType.CYCLING,
+      );
+    expect(manualFirst.map((r) => [r.id, r.effectiveDate, r.source])).toEqual([
+      ['manual-exact', '2026-12-27', MetricSource.MANUAL],
+      ['auto-earlier', '2026-12-27', MetricSource.AUTO],
+    ]);
+
+    const breakthroughAutoRow = {
+      id: 'auto-breakthrough',
+      value: 305,
+      value2: null,
+      recordedAt: new Date('2026-12-27T14:00:00.000Z'),
+      createdAt: new Date('2026-12-27T14:00:00.000Z'),
+      source: MetricSource.AUTO,
+      changeSource: ChangeSource.SYSTEM_CALCULATED,
+      originProvider: null,
+      originExternalId: null,
+      originSyncedAt: null,
+    };
+    const { service: breakthroughService } = createDialogUserService({
+      timezone: 'Asia/Shanghai',
+      rows: [earlierAutoRow, manualRow, breakthroughAutoRow],
+    });
+    const autoFirst =
+      await breakthroughService.listEffectiveFitnessMetricsForDialog(
+        'user-1',
+        UserFitnessMetricType.FTP,
+        SportType.CYCLING,
+      );
+    expect(autoFirst.map((r) => [r.id, r.effectiveDate, r.source])).toEqual([
+      ['auto-breakthrough', '2026-12-27', MetricSource.AUTO],
+      ['manual-exact', '2026-12-27', MetricSource.MANUAL],
+      ['auto-earlier', '2026-12-27', MetricSource.AUTO],
+    ]);
+  });
 });
 
 describe('UserService Apple Health attribution hardening', () => {

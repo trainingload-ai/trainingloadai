@@ -547,10 +547,11 @@ export class CanonicalActivityMaterializer {
         metadata: payload.metadata,
       },
       rawSport:
-        typeof metadata.trackswapSport === 'string'
-          ? metadata.trackswapSport
-          : typeof metadata.providerSportType === 'string'
-            ? metadata.providerSportType
+        typeof metadata.providerSportType === 'string' &&
+        metadata.providerSportType.trim()
+          ? metadata.providerSportType
+          : typeof metadata.trackswapSport === 'string'
+            ? metadata.trackswapSport
             : null,
     });
     if (normalized && normalized !== resolvedCode) {
@@ -585,12 +586,42 @@ export class CanonicalActivityMaterializer {
     const trackswapSport = metadata.trackswapSport;
     const trackswapSubSport =
       metadata.trackswapSubSportRaw ?? metadata.trackswapSubSport;
+    const externalSubCode =
+      trackswapSubSport != null && String(trackswapSubSport).trim()
+        ? String(trackswapSubSport)
+        : undefined;
+
+    // Prefer explicit third-party provider sport codes before generic upload/trackswap
+    // fallbacks so coarse mapped sports (e.g. Strava Walk mapped to trackswapSport='RUN')
+    // do not short-circuit provider-specific sport mappings.
+    if (provider && String(provider) !== 'upload') {
+      const providerSports = [
+        metadata.providerSportType,
+        metadata.activityType,
+        metadata.type,
+      ].filter(
+        (value, index, values) =>
+          value != null &&
+          String(value).trim() &&
+          values.findIndex(
+            (candidate) => String(candidate) === String(value),
+          ) === index,
+      );
+      for (const rawSport of providerSports) {
+        const direct = await this.sportCatalog.fromProvider({
+          provider,
+          externalCode: String(rawSport),
+          ...(externalSubCode !== undefined ? { externalSubCode } : {}),
+        });
+        if (direct) return direct.sport.code;
+      }
+    }
+
     if (trackswapSport != null && String(trackswapSport).trim()) {
       const composite = await this.sportCatalog.fromProvider({
         provider: 'upload',
         externalCode: String(trackswapSport),
-        externalSubCode:
-          trackswapSubSport != null ? String(trackswapSubSport) : undefined,
+        externalSubCode,
       });
       if (composite) return composite.sport.code;
     }

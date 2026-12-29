@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '@/prisma/prisma.service';
 import { HealthDataIngestService } from '../health-data-ingest.service';
+import { HealthSessionAssociationService } from '../health-session-association.service';
 import { HealthDataRepository } from '../persistence/health-data.repository';
 import { RepairHealthDailyLinksModule } from '../repair-health-daily-links.module';
 
@@ -19,6 +20,7 @@ describe('RepairHealthDailyLinksModule', () => {
 
       expect(moduleRef.get(HealthDataRepository)).toBeDefined();
       expect(moduleRef.get(HealthDataIngestService)).toBeDefined();
+      expect(moduleRef.get(HealthSessionAssociationService)).toBeDefined();
       await moduleRef.close();
     } finally {
       if (previousStorageStrategy === undefined) {

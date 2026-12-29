@@ -485,6 +485,10 @@
       "types": "./src/health-data/health-data.module.ts",
       "default": "./src/health-data/health-data.module.ts"
     },
+    "./health-data/health-fact-eligibility": {
+      "types": "./src/health-data/health-fact-eligibility.ts",
+      "default": "./src/health-data/health-fact-eligibility.ts"
+    },
     "./health-data/health-file-query.service": {
       "types": "./src/health-data/health-file-query.service.ts",
       "default": "./src/health-data/health-file-query.service.ts"

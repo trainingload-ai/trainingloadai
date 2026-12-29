@@ -197,4 +197,53 @@ describe('selectEffectiveFitnessMetric', () => {
     expect(selected?.source).toBe('AUTO');
     expect(selected?.value).toBe(182);
   });
+
+  it('keeps an exact-timestamp same-day MANUAL entry ahead of an earlier same-day AUTO entry and aligns with post-manual AUTO breakthroughs (CI-23-2)', () => {
+    const manualWins = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'AUTO',
+          recordedAt: new Date('2026-12-27T10:15:30.000Z'),
+          value: 269,
+        },
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'MANUAL',
+          recordedAt: new Date('2026-12-27T10:15:30.500Z'),
+          value: 282,
+        },
+      ],
+      'FTP',
+      'CYCLING',
+    );
+    expect(manualWins?.source).toBe('MANUAL');
+    expect(manualWins?.value).toBe(282);
+
+    const legacySameDayMidnightManualWins = selectEffectiveFitnessMetric(
+      [
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'AUTO',
+          recordedAt: new Date('2026-12-27T08:00:00.000Z'),
+          value: 269,
+        },
+        {
+          type: 'FTP',
+          sport: 'CYCLING',
+          source: 'MANUAL',
+          recordedAt: new Date('2026-12-27T00:00:00.000Z'),
+          createdAt: new Date('2026-12-27T10:15:30.000Z'),
+          value: 282,
+        },
+      ],
+      'FTP',
+      'CYCLING',
+    );
+    expect(legacySameDayMidnightManualWins?.source).toBe('MANUAL');
+    expect(legacySameDayMidnightManualWins?.value).toBe(282);
+  });
 });

@@ -11,6 +11,11 @@ export type LegacySleepRoleSource = {
 
 export interface HealthDataProviderPolicyExtension {
   priority(provider: string): number | undefined;
+  /**
+   * Additional deployment-specific providers eligible for canonical Health
+   * daily metric and session projection beyond the core defaults.
+   */
+  eligibleFactProviders?(): readonly HealthDataProvider[] | undefined;
   legacySleepRoleContractVerified?(
     source: LegacySleepRoleSource,
   ): boolean | undefined;
@@ -69,12 +74,33 @@ export function healthDataProviderPriority(provider?: string | null): number {
   return 0;
 }
 
-/** Third-party ingestion is independent of eligibility for canonical Health. */
+/** Core providers eligible for canonical Health by default. */
 export const HEALTH_FACT_PROVIDERS = [
   HealthDataProvider.GARMIN,
   HealthDataProvider.INTERVALS_ICU,
   HealthDataProvider.MANUAL,
 ] as const;
+
+/**
+ * Resolve all providers currently eligible for canonical Health projection,
+ * merging core defaults with any registered deployment policy extensions in
+ * deterministic, deduplicated order.
+ */
+export function resolveHealthFactProviders(): HealthDataProvider[] {
+  const providers: HealthDataProvider[] = [...HEALTH_FACT_PROVIDERS];
+  const seen = new Set<string>(providers);
+  for (const extension of extensions) {
+    const extra = extension.eligibleFactProviders?.();
+    if (!extra) continue;
+    for (const provider of extra) {
+      const normalized = String(provider ?? '').trim();
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      providers.push(provider);
+    }
+  }
+  return providers;
+}
 
 export const GarminHealthMessageType = {
   BLOOD_PRESSURES: 'bloodPressures',

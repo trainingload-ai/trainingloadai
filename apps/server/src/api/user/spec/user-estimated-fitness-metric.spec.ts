@@ -280,9 +280,9 @@ describe('UserService estimated fitness metric tracks', () => {
       MetricSource.AUTO,
     ]);
     expect(created.every((row) => row.originPayload)).toBe(true);
-    expect(created.find((row) => row.source === MetricSource.AUTO)?.recordedAt).toEqual(
-      new Date('2026-08-04T12:00:00.000Z'),
-    );
+    expect(
+      created.find((row) => row.source === MetricSource.AUTO)?.recordedAt,
+    ).toEqual(new Date('2026-08-04T12:00:00.000Z'));
   });
 
   it('does not publish an automatic power metric without peak evidence', async () => {
@@ -675,6 +675,60 @@ describe('UserService estimated fitness metric tracks', () => {
       prisma,
       expect.any(Function),
     );
+  });
+
+  it('preserves exact UTC timestamp instead of UTC midnight when saving today manual fitness metrics (CI-23-2)', async () => {
+    const { service, prisma } = createService();
+    const deleteMany = jest.fn(async () => ({ count: 0 }));
+    const upsert = jest.fn(
+      async (args: { create: { recordedAt: Date; value: number } }) => ({
+        id: 'm-today',
+        recordedAt: args.create.recordedAt,
+      }),
+    );
+    Object.assign(prisma.userFitnessMetric, { deleteMany, upsert });
+    const todayYmd = new Date().toISOString().slice(0, 10);
+
+    await service.replaceManualFitnessMetricsForDialog({
+      userId: 'u_4cce03ab81aa',
+      type: UserFitnessMetricType.FTP,
+      sportType: SportType.CYCLING,
+      metrics: [{ effectiveDate: todayYmd, value: '282' }],
+      preserveOtherDates: true,
+      tx: prisma as never,
+    });
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+    const savedRecordedAt = (
+      upsert.mock.calls[0][0] as { create: { recordedAt: Date } }
+    ).create.recordedAt;
+    expect(savedRecordedAt).toBeInstanceOf(Date);
+    expect(savedRecordedAt.toISOString().endsWith('T00:00:00.000Z')).toBe(
+      false,
+    );
+  });
+
+  it('deletes same-day non-midnight manual metrics by effectiveDate', async () => {
+    const { service, prisma } = createService();
+    const exactToday = new Date('2026-12-27T10:15:30.500Z');
+    const findMany = jest.fn(async () => [{ recordedAt: exactToday }]);
+    const deleteMany = jest.fn(async () => ({ count: 1 }));
+    Object.assign(prisma.userFitnessMetric, { findMany, deleteMany });
+
+    const res = await service.deleteManualFitnessMetricByDate({
+      userId: 'u_4cce03ab81aa',
+      type: UserFitnessMetricType.FTP,
+      sportType: SportType.CYCLING,
+      effectiveDate: '2026-12-27',
+      tx: prisma as never,
+    });
+
+    expect(res.deleted).toBe(1);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        recordedAt: exactToday,
+      }),
+    });
   });
 
   it('does not leak current profile thresholds when resolving historical power zones with an explicit snapshot', async () => {

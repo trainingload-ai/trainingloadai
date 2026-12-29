@@ -133,6 +133,7 @@ type AutoFitnessMetricCandidate = {
   type: UserFitnessMetricType;
   value: number;
   value2?: number;
+  source?: MetricSource;
 };
 
 export type TimelineFitnessProjection = {
@@ -1353,7 +1354,11 @@ export class UserService {
         }
         for (const candidate of candidates) {
           const validation = validateFitnessMetricCandidate(
-            { ...candidate, sport, source: MetricSource.AUTO },
+            {
+              ...candidate,
+              sport,
+              source: candidate.source ?? MetricSource.AUTO,
+            },
             validationContext,
             { requireReferenceMetrics: true },
           );
@@ -1373,7 +1378,7 @@ export class UserService {
                 userId,
                 ...candidate,
                 sport,
-                source: MetricSource.AUTO,
+                source: candidate.source ?? MetricSource.AUTO,
                 recordedAt,
                 origin,
                 autoUpdateEnabled:
@@ -2700,42 +2705,58 @@ export class UserService {
       return Number.isFinite(ms) ? ms : 0;
     };
 
+    const isUtcMidnight = (value: Date): boolean =>
+      value.getUTCHours() === 0 &&
+      value.getUTCMinutes() === 0 &&
+      value.getUTCSeconds() === 0 &&
+      value.getUTCMilliseconds() === 0;
+
     return metrics
-      .map((m) => ({
-        row: {
-          id: m.id,
-          value: m.value,
-          value2: m.value2,
-          recordedAt: m.recordedAt,
-          // AUTO entries store exact UTC instants; display them in the athlete's local day (MB05).
-          effectiveDate:
-            m.source === MetricSource.AUTO
-              ? formatLocalYmd(m.recordedAt, preferredTimezone)
-              : dayjs.utc(m.recordedAt).format('YYYY-MM-DD'),
-          time: m.recordedAt,
-          source: m.source,
-          editable:
-            m.source === MetricSource.MANUAL &&
-            (m.changeSource === null ||
-              m.changeSource === ChangeSource.USER_MANUAL),
-          sourceInfo: this.toSourceInfo(m),
-        },
-        createdAtMs: timestampMs(m.createdAt),
-      }))
+      .map((m) => {
+        const legacyMidnightManual =
+          m.source === MetricSource.MANUAL && isUtcMidnight(m.recordedAt);
+        return {
+          row: {
+            id: m.id,
+            value: m.value,
+            value2: m.value2,
+            recordedAt: m.recordedAt,
+            // Exact-timestamp entries (AUTO and same-day MANUAL) render in the athlete's
+            // local day; legacy UTC-midnight date-only MANUAL rows keep their UTC date.
+            effectiveDate: legacyMidnightManual
+              ? dayjs.utc(m.recordedAt).format('YYYY-MM-DD')
+              : formatLocalYmd(m.recordedAt, preferredTimezone),
+            time: m.recordedAt,
+            source: m.source,
+            editable:
+              m.source === MetricSource.MANUAL &&
+              (m.changeSource === null ||
+                m.changeSource === ChangeSource.USER_MANUAL),
+            sourceInfo: this.toSourceInfo(m),
+          },
+          legacyMidnightManual,
+          createdAtMs: timestampMs(m.createdAt),
+        };
+      })
       .sort((left, right) => {
-        // Order by displayed effective date desc so same-day MANUAL always precedes
-        // same-day AUTO (matching selectEffectiveFitnessMetric precedence without
-        // relying on PostgreSQL enum_metric_source ordering).
         const dateDiff = right.row.effectiveDate.localeCompare(
           left.row.effectiveDate,
         );
         if (dateDiff !== 0) return dateDiff;
-        const sourceDiff =
-          sourcePriority(left.row.source) - sourcePriority(right.row.source);
-        if (sourceDiff !== 0) return sourceDiff;
+        // For exact-timestamp rows on the same local day, align ordering strictly
+        // with selectEffectiveFitnessMetric (newer instant first; MANUAL wins exact ties).
+        // Preserve legacy UTC-midnight MANUAL precedence on the same displayed date.
+        if (left.legacyMidnightManual || right.legacyMidnightManual) {
+          const sourceDiff =
+            sourcePriority(left.row.source) - sourcePriority(right.row.source);
+          if (sourceDiff !== 0) return sourceDiff;
+        }
         const recordedDiff =
           timestampMs(right.row.recordedAt) - timestampMs(left.row.recordedAt);
         if (recordedDiff !== 0) return recordedDiff;
+        const sourceDiff =
+          sourcePriority(left.row.source) - sourcePriority(right.row.source);
+        if (sourceDiff !== 0) return sourceDiff;
         const createdDiff = right.createdAtMs - left.createdAtMs;
         if (createdDiff !== 0) return createdDiff;
         return String(right.row.id).localeCompare(String(left.row.id));
@@ -3157,7 +3178,12 @@ export class UserService {
         source: MetricSource.MANUAL,
         sport,
       },
-      select: { recordedAt: true, value: true, value2: true },
+      select: {
+        recordedAt: true,
+        value: true,
+        value2: true,
+        changeSource: true,
+      },
     });
     const nowInstant = new Date();
     const preferredTimezone = await this.getPreferredTimezone(
@@ -3183,10 +3209,19 @@ export class UserService {
       }
       return dayjs.utc(date).format('YYYY-MM-DD');
     };
+    const isUtcMidnight = (date: Date): boolean =>
+      date.getUTCHours() === 0 &&
+      date.getUTCMinutes() === 0 &&
+      date.getUTCSeconds() === 0 &&
+      date.getUTCMilliseconds() === 0;
+    const manualEffectiveDateFor = (date: Date): string =>
+      isUtcMidnight(date)
+        ? dayjs.utc(date).format('YYYY-MM-DD')
+        : localYmdFor(date);
     const athleteTodayYmd = localYmdFor(nowInstant);
 
-    // Inspect same-day AUTO entries so a same-day manual override in UTC/west zones
-    // always takes effect at or after the same-day AUTO timestamp (MB05).
+    // Inspect same-day AUTO entries so a same-day manual override always preserves
+    // exact UTC millisecond precision at or after both now and any same-day AUTO entry.
     const recentAutoRows =
       typeof this.users.fitnessMetrics(options.tx).findMany === 'function'
         ? await this.users.fitnessMetrics(options.tx).findMany({
@@ -3207,6 +3242,13 @@ export class UserService {
     const latestSameDayAuto = recentAutoRows.find(
       (row) => localYmdFor(row.recordedAt) === athleteTodayYmd,
     );
+    const editableExisting = existing.filter(
+      (row) =>
+        row.changeSource === undefined ||
+        row.changeSource === null ||
+        row.changeSource === ChangeSource.USER_MANUAL,
+    );
+    const supersededSameDayRecordedAts: Date[] = [];
 
     const rowsByTime = new Map<
       number,
@@ -3218,13 +3260,6 @@ export class UserService {
         .slice(0, 10);
       let recordedAt = new Date(`${datePart}T00:00:00.000Z`);
       if (!Number.isFinite(recordedAt.getTime())) continue;
-      if (
-        datePart === athleteTodayYmd &&
-        latestSameDayAuto &&
-        latestSameDayAuto.recordedAt.getTime() > recordedAt.getTime()
-      ) {
-        recordedAt = new Date(latestSameDayAuto.recordedAt.getTime());
-      }
       const value = Number(r.value);
       if (!Number.isFinite(value)) continue;
       const value2 =
@@ -3238,6 +3273,33 @@ export class UserService {
               return round(n, 3);
             })();
       const roundedValue = round(value, 3);
+      if (datePart === athleteTodayYmd) {
+        const latestAutoMs = latestSameDayAuto?.recordedAt.getTime() ?? 0;
+        const sameDayExisting = editableExisting.filter(
+          (row) => manualEffectiveDateFor(row.recordedAt) === athleteTodayYmd,
+        );
+        const unchangedExactRow = sameDayExisting.find(
+          (row) =>
+            !isUtcMidnight(row.recordedAt) &&
+            row.recordedAt.getTime() >= latestAutoMs &&
+            Math.abs(Number(row.value) - roundedValue) < 1e-6 &&
+            (value2 === undefined
+              ? true
+              : row.value2 == null && value2 == null
+                ? true
+                : row.value2 != null &&
+                  value2 != null &&
+                  Math.abs(Number(row.value2) - value2) < 1e-6),
+        );
+        recordedAt = unchangedExactRow
+          ? new Date(unchangedExactRow.recordedAt.getTime())
+          : new Date(Math.max(nowInstant.getTime(), latestAutoMs));
+        for (const row of sameDayExisting) {
+          if (row.recordedAt.getTime() !== recordedAt.getTime()) {
+            supersededSameDayRecordedAts.push(row.recordedAt);
+          }
+        }
+      }
       const validation = validateFitnessMetricCandidate(
         {
           type: options.type,
@@ -3306,6 +3368,13 @@ export class UserService {
           where: {
             ...editableManualScope,
             recordedAt: { notIn: recordedAts },
+          },
+        });
+      } else if (supersededSameDayRecordedAts.length > 0) {
+        await this.users.fitnessMetrics(tx).deleteMany({
+          where: {
+            ...editableManualScope,
+            recordedAt: { in: supersededSameDayRecordedAts },
           },
         });
       }
@@ -3469,18 +3538,73 @@ export class UserService {
     if (!Number.isFinite(recordedAt.getTime())) {
       return { deleted: 0, afterCommit: async () => undefined };
     }
+    const preferredTimezone = await this.getPreferredTimezone(
+      options.userId,
+      options.tx,
+    ).catch(() => null);
+    const localYmdFor = (date: Date): string => {
+      if (preferredTimezone) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: preferredTimezone,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(date);
+          const y = parts.find((p) => p.type === 'year')?.value;
+          const m = parts.find((p) => p.type === 'month')?.value;
+          const d = parts.find((p) => p.type === 'day')?.value;
+          if (y && m && d) return `${y}-${m}-${d}`;
+        } catch {
+          // Fall back to UTC below.
+        }
+      }
+      return dayjs.utc(date).format('YYYY-MM-DD');
+    };
+    const isUtcMidnight = (date: Date): boolean =>
+      date.getUTCHours() === 0 &&
+      date.getUTCMinutes() === 0 &&
+      date.getUTCSeconds() === 0 &&
+      date.getUTCMilliseconds() === 0;
+    const manualEffectiveDateFor = (date: Date): string =>
+      isUtcMidnight(date)
+        ? dayjs.utc(date).format('YYYY-MM-DD')
+        : localYmdFor(date);
+
+    const editableManualScope = {
+      userId: options.userId,
+      type: options.type,
+      source: MetricSource.MANUAL,
+      sport,
+      OR: [{ changeSource: null }, { changeSource: ChangeSource.USER_MANUAL }],
+    };
+    const candidateRows =
+      typeof this.users.fitnessMetrics(options.tx).findMany === 'function'
+        ? await this.users.fitnessMetrics(options.tx).findMany({
+            where: {
+              ...editableManualScope,
+              recordedAt: {
+                gte: new Date(recordedAt.getTime() - 24 * 3600 * 1000),
+                lte: new Date(recordedAt.getTime() + 48 * 3600 * 1000),
+              },
+            },
+            select: { recordedAt: true },
+          })
+        : [];
+    const matchedRecordedAts = candidateRows
+      .filter((row) => manualEffectiveDateFor(row.recordedAt) === datePart)
+      .map((row) => row.recordedAt);
+    const targetRecordedAts =
+      matchedRecordedAts.length > 0 ? matchedRecordedAts : [recordedAt];
+
     const write = async (tx: Prisma.TransactionClient) => {
       const res = await this.users.fitnessMetrics(tx).deleteMany({
         where: {
-          userId: options.userId,
-          type: options.type,
-          source: MetricSource.MANUAL,
-          sport,
-          recordedAt,
-          OR: [
-            { changeSource: null },
-            { changeSource: ChangeSource.USER_MANUAL },
-          ],
+          ...editableManualScope,
+          recordedAt:
+            targetRecordedAts.length === 1
+              ? targetRecordedAts[0]
+              : { in: targetRecordedAts },
         },
       });
       return res.count;
@@ -3500,7 +3624,7 @@ export class UserService {
           options.userId,
           options.type,
           sport === SportType.UNKNOWN ? undefined : sport,
-          [recordedAt.getTime()],
+          targetRecordedAts.map((at) => at.getTime()),
           MetricSource.MANUAL,
         ),
       );

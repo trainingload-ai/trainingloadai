@@ -778,4 +778,38 @@ describe('mapTrackSwapActivityToCanonicalPayload', () => {
     expect(outdoorRun.summary.timezone).toBe('Asia/Tokyo');
     expect(outdoorRun.metadata).toMatchObject({ environment: 'OUTDOOR' });
   });
+
+  it('maps extended FIT Profile numeric sub_sport codes to canonical sub-sport names (CI-19A-2)', () => {
+    const cases: Array<[number, string]> = [
+      [2, 'street'],
+      [4, 'track'],
+      [9, 'downhill'],
+      [10, 'recumbent'],
+      [11, 'cyclocross'],
+      [12, 'hand_cycling'],
+      [13, 'track_cycling'],
+      [26, 'gravel_cycling'],
+      [37, 'backcountry'],
+      [42, 'cross_country_skiing'],
+      [43, 'skate_skiing'],
+    ];
+
+    for (const [subSportCode, expectedName] of cases) {
+      const payload = mapTrackSwapActivityToCanonicalPayload({
+        kind: 'FILE' as never,
+        sourceUid: `file:fit-sub-${subSportCode}`,
+        activity: {
+          sport: 'cycling',
+          sub_sport: subSportCode,
+          startTime: '2026-12-27T08:00:00.000Z',
+          endTime: '2026-12-27T09:00:00.000Z',
+          totalElapsedTime: 3600,
+          laps: [],
+        } as never,
+      });
+      expect(payload.metadata).toMatchObject({
+        trackswapSubSportRaw: expectedName,
+      });
+    }
+  });
 });
