@@ -36,6 +36,7 @@ import {
   isReviewConsentRequiredError,
 } from './review-model-call-guard';
 import { AiService } from '@/api/ai/ai.service';
+import { resolveEffectiveAiSportType } from '@/api/ai/core/ai-activity-sport.util';
 import {
   buildReviewReportTraining,
   renderReviewReport,
@@ -336,8 +337,12 @@ export class ReviewDigestService {
     let loadSamples = 0;
 
     for (const a of activities) {
-      const sport = this.normalizeSportType(
+      const effectiveSport = resolveEffectiveAiSportType(
         a.sportType,
+        a.sportDefinitionCode,
+      );
+      const sport = this.normalizeSportType(
+        effectiveSport,
       ) as keyof typeof bySport;
       bySport[sport].sessions += 1;
       totalSessions += 1;
@@ -368,11 +373,9 @@ export class ReviewDigestService {
     const highlights = activities
       .map((a) => ({
         activityId: a.id,
-        sportType: this.normalizeSportType(a.sportType) as
-          | 'RUN'
-          | 'CYCLING'
-          | 'SWIM'
-          | 'UNKNOWN',
+        sportType: this.normalizeSportType(
+          resolveEffectiveAiSportType(a.sportType, a.sportDefinitionCode),
+        ) as 'RUN' | 'CYCLING' | 'SWIM' | 'UNKNOWN',
         startTime: a.startTime,
         durationSec: this.resolveDurationSec(a),
         distanceM: a.distance,
@@ -709,7 +712,11 @@ export class ReviewDigestService {
         id: activity.id,
         hashId: activity.hashId,
         title: activity.displayTitle ?? activity.activityName,
-        sportType: activity.sportType,
+        sportType: resolveEffectiveAiSportType(
+          activity.sportType,
+          activity.sportDefinitionCode,
+        ),
+        sportDefinitionCode: activity.sportDefinitionCode ?? null,
         date: healthLocalDateKey(
           activity.startTime ?? args.periodStart,
           timezone,

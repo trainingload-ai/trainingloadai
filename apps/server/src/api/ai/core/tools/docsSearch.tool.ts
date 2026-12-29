@@ -19,6 +19,7 @@ type Output =
         id: string;
         title: string;
         description?: string;
+        heading?: string;
         url: string;
         slug: string;
         score: number;
@@ -31,7 +32,7 @@ type Output =
 export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
   name: 'docs.search',
   description:
-    'Search official Trainingload.ai docs and metric guides. Use this for metric definitions, methodology, product rules, and FAQ-style explanations.',
+    'Search official Trainingload.ai docs for product/UI navigation (MCP settings, Apple Health permissions & 30-day resync, Health Records), metric definitions, methodology, and troubleshooting. Call docs.search ONCE with a concise query; if the top snippet already answers the UI path or rule, answer directly without extra searches or redundant docs.get calls (at most 1–2 targeted docs.get calls when detail is missing).',
   cost: 'low',
   searchHint: 'search official documentation',
   maxResultChars: 4_500,
@@ -70,10 +71,11 @@ export const docsSearchTool: AiToolDef<Input, Output> = buildAiTool({
       id: item.id,
       title: item.title,
       description: item.description,
+      ...(item.heading ? { heading: item.heading } : {}),
       url: item.url,
       slug: item.slug,
       score: item.score,
-      snippet: item.snippet.slice(0, 260),
+      snippet: item.snippet.slice(0, 420),
     }));
     return {
       query: output.query,

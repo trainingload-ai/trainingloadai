@@ -13,7 +13,7 @@ Lors de la connexion, le client ouvre la page d’autorisation Trainingload.ai. 
 
 Chaque requête vérifie l’autorisation active de votre compte. Un client ne lit que les données que vous avez autorisées. Autorisation manquante, accès expiré ou souci temporaire de service renvoient l’erreur correspondante.
 
-Les données de santé exigent la portée distincte `health:read`, absente par défaut. Vous pouvez révoquer l’accès de n’importe quel client depuis les paramètres de votre compte à tout moment.
+Les données de santé exigent la portée distincte `health:read`, absente par défaut. Vous pouvez gérer les paramètres MCP dans **Compte → Connecter une IA externe** (`/settings/mcp`) et consulter ou révoquer tout client dans **Compte → Applications autorisées** (`/account`) à tout moment.
 
 ## Ce que le client peut lire
 
@@ -37,4 +37,4 @@ Le service conserve des métadonnées de diagnostic telles que nom d’outil, st
 
 ## Si vous soupçonnez un accès indésirable
 
-Révoquez d’abord l’accès du client depuis votre compte Trainingload.ai, puis signalez le problème via le canal support de notre site. Précisez l’heure approximative, le nom du client et l’identifiant de requête s’il est affiché. N’envoyez jamais de jetons d’accès ni de dossiers de santé complets.
+Révoquez d’abord l’accès du client dans **Compte → Applications autorisées** (`/account`) (et vérifiez votre configuration MCP dans **Compte → Connecter une IA externe**, `/settings/mcp`), puis signalez le problème via le canal support de notre site. Précisez l’heure approximative, le nom du client et l’identifiant de requête s’il est affiché. N’envoyez jamais de jetons d’accès ni de dossiers de santé complets.

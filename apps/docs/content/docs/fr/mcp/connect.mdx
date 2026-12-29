@@ -13,6 +13,11 @@ https://api.trainingload.ai/mcp
 
 Trainingload.ai utilise la découverte OAuth 2.1, PKCE S256, la rotation des jetons de rafraîchissement et des jetons d’accès liés à la ressource. Ne mettez jamais de clé API ni de jeton d’accès dans un fichier de configuration.
 
+## Où modifier les paramètres MCP
+
+- **Web (Cloud, Desktop et Docker Self-host)** : Ouvrez **Compte → Connecter une IA externe** (**Account → Connect External AI**, `/settings/mcp`) pour modifier les paramètres MCP, copier les guides de connexion ou gérer les jetons personnels sur une instance locale.
+- **Consulter ou révoquer les clients autorisés** : Ouvrez **Compte → Applications autorisées** (**Account → Authorized Applications**, `/account`) sur le web (ou **Account → Connected Applications** sur iPad). Sur iPhone, utilisez `/settings/mcp` ou `/account` dans un navigateur web.
+
 ## Choisir votre client
 
 | Client | Chemin le plus court | Guide complet |
@@ -45,13 +50,13 @@ La découverte automatique OAuth 2.1 annonce les 11 scopes MCP pris en charge to
 
 ## Révoquer ou reconnecter
 
-Ouvrez la page d’autorisations de votre compte Trainingload.ai pour passer en revue les portées accordées, vérifier l’usage récent ou révoquer un client. Si le client garde un statut figé après révocation, déconnectez ou effacez la session OAuth de ce serveur MCP dans le client puis reconnectez-vous.
+Ouvrez **Compte → Connecter une IA externe** (`/settings/mcp`) pour les paramètres MCP et **Compte → Applications autorisées** (`/account`) pour passer en revue les portées accordées, vérifier l’usage récent ou révoquer un client. Si le client garde un statut figé après révocation, déconnectez ou effacez la session OAuth de ce serveur MCP dans le client puis reconnectez-vous.
 
 Consultez [Dépannage MCP](/fr/docs/mcp/troubleshooting) si la connexion ou l’autorisation échoue.
 ## Desktop local & Docker Self-host (Bearer Token)
 
 TrainingLoad.ai Desktop (par défaut `http://127.0.0.1:43211/mcp`) et Docker Self-host (par défaut `http://localhost:43210/mcp`) exposent le même endpoint MCP Streamable HTTP en local par jeton personnel (`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`) avec les mêmes permissions que TrainingLoad.ai Cloud.
 
-1. Ouvrez **Paramètres → Connecter une IA externe** (`/settings/mcp`) dans votre instance locale et créez un jeton personnel (`tl_mcp_...`).
+1. Ouvrez **Compte → Connecter une IA externe** (`/settings/mcp`) dans votre instance locale et créez un jeton personnel (`tl_mcp_...`).
 2. Stockez le jeton dans votre variable locale `TRAININGLOADAI_MCP_TOKEN` ou dans la configuration locale du client (ne collez jamais de jeton en clair dans le chat).
 3. Copiez l'instruction de configuration automatique (`/mcp/setup.md`) ou utilisez les extraits manuels pour Claude Code, Codex CLI, Cursor, Gemini CLI, WorkBuddy, DeepSeek (`dsh`) ou Cherry Studio.

@@ -21,12 +21,16 @@ Trainingload.ai place vos tendances quotidiennes de sommeil, de variabilité de 
 
 - Vérifiez le fuseau horaire de votre compte dans [Profil, seuils et zones](/fr/docs/guide/profile-thresholds-zones), car les synthèses quotidiennes suivent votre jour civil local.
 - Connectez au moins une source santé comme Apple Santé (via l’app iPhone), Garmin, COROS, Polar, Suunto ou Intervals.icu.
-- Accordez les autorisations santé dans **Profil → Menu → Autorisation de données** sur mobile, ou activez la synchronisation santé/bien-être dans la fenêtre du fournisseur sur le web.
+- Gérez les autorisations Apple Health (ou lancez une resynchronisation sur 30 jours) sur iPhone dans **Me → Menu → Connections → Apple Health**, ou activez la synchronisation santé/bien-être dans **Compte → Connexions tierces** sur le web.
 
-## 1. Ouvrir les Données de santé sur web et mobile
+## 1. Consulter les Données de santé vs gérer les autorisations Apple Health
 
 - **Web** : consultez les cartes de récupération quotidienne directement dans **Aperçu** et au sein de vos conversations avec l’**AI Coach**.
-- **Mobile** : ouvrez **Profil → Données de santé** pour consulter les synthèses quotidiennes, les observations nutritionnelles et corporelles ainsi que la plateforme source de chaque mesure.
+- **Consulter les données de santé sur mobile** (lecture seule) :
+  - **iPhone** : ouvrez **Me → Menu → Health Records** (**Profil → Menu → Données de santé**) pour consulter les synthèses quotidiennes, phases de sommeil, observations et plateformes sources.
+  - **iPad** : ouvrez **Account → Health Records** (**Compte → Données de santé**).
+- **Gérer les autorisations Apple Health et la resynchronisation 30 jours (iPhone)** :
+  - Ouvrez **Me → Menu → Connections → Apple Health** (distinct de l’écran Données de santé) pour vérifier les autorisations de lecture (dont le sommeil) et lancer une resynchronisation sur 30 jours.
 
 Le résumé de récupération dans **Aperçu** compare les tendances sur 1, 3 ou 7 jours à la période équivalente précédente. Complétez-le avec les cartes de l’**AI Coach** ou **Données de santé** sur mobile pour parcourir les relevés sur 1, 7 et 30 jours, incluant nutrition et hydratation, écart de température cutanée, tension artérielle, variations respiratoires nocturnes et mention de la source.
 
@@ -36,6 +40,10 @@ Le résumé de récupération dans **Aperçu** compare les tendances sur 1, 3 ou
   description="Consultez tendances quotidiennes de récupération, phases de sommeil et observations de santé attribuées par source sur 1, 7 et 30 jours."
   route="Aperçu"
 />
+
+## Synchronisation du sommeil et autorisations Apple Health
+
+Si le sommeil ou les données Apple Health ne se synchronisent pas sur iPhone, notez que **Health Records** (**Me → Menu → Health Records** sur iPhone, **Account → Health Records** sur iPad) sert uniquement à consulter vos données. Pour vérifier les autorisations (sommeil inclus) et lancer une **resynchronisation sur 30 jours**, ouvrez **Me → Menu → Connections → Apple Health** sur iPhone.
 
 ## 2. Métriques quotidiennes et observations prises en charge
 
@@ -94,6 +102,7 @@ Interrogez l’AI Coach sur votre récupération récente, votre dette de sommei
 
 ## Dépannage
 
+- **Le sommeil ou les données Apple Health ne se synchronisent pas :** les contrôles d’autorisation et de resynchronisation ne se trouvent pas dans **Health Records** (consultation seule : iPhone **Me → Menu → Health Records**, iPad **Account → Health Records**). Ouvrez **Me → Menu → Connections → Apple Health** sur iPhone pour vérifier les autorisations (sommeil inclus) et lancer une **resynchronisation sur 30 jours**.
 - **Données de santé reste vide après connexion d’une plateforme :** vérifiez que la synchronisation santé/bien-être est activée dans **Compte → Connexions tierces** (ou **Profil → Menu → Autorisation de données** sur mobile). Si la plateforme sépare activités et santé (comme COROS), lancez une synchronisation santé manuelle.
 - **Le sommeil n’affiche que la durée totale sans phases :** la plateforme source n’a partagé qu’un total quotidien sans intervalles de phases. Vérifiez que votre montre a bien enregistré les phases dans l’application du fabricant.
 - **La FC au repos ou le poids ne se sont pas autocalibrés ce mois-ci :** vérifiez qu’un nombre suffisant de relevés valides a été synchronisé, que vous n’êtes pas dans la période de réserve après saisie manuelle et si des jours ont été écartés par un marqueur Malade ou le filtrage d’aberrations.

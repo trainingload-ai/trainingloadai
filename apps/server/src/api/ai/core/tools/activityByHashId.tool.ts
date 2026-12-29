@@ -20,7 +20,7 @@ export const activityByHashIdTool: AiToolDef<
 > = buildAiTool({
   name: 'activity.byHashId',
   description:
-    'Fetch an already-processed activity summary (metrics, zones, load) by activityHashId for the signed-in user.',
+    'Fetch an already-processed single activity summary by hashId (includes metrics, power.pw_hr / paHr aerobic decoupling %, zones, load, activity-time user_baseline, and current_account_baseline with recalculated IF when FTP/TP/LTHR drifted >=5%). No extra metric.current or profile.zone_ranges call is needed to judge intensity against the athlete’s current baseline.',
   cost: 'low',
   searchHint: 'specific workout details',
   isEnabled: async (ctx) => hasSignedInUser(ctx),
@@ -85,6 +85,7 @@ export const activityByHashIdTool: AiToolDef<
         limits: [
           'Whole-activity aggregates do not establish segment technique or a causal explanation.',
           'Use pace.average_sec_per_km for average pace; zone boundaries are not average pace. Missing heart rate means unmeasured, never low heart rate or Z1. Explain load using activity_fatigue.source; PACE is pace-based (GOVSS for running), not TRIMP. Never attribute load differences to heart rate without measured heart rate.',
+          'power.pw_hr (and hr.pwHr) is power-to-HR aerobic decoupling in percent (%), while power.coggan.ef is efficiency factor (W/bpm). When user_baseline.current_account_baseline is present, use it directly without redundant metric.current or profile.zone_ranges calls.',
           'Fitness change requires comparable repeated evidence, not just a faster outdoor session.',
         ],
       },
@@ -114,12 +115,13 @@ export const activityByHashIdTool: AiToolDef<
         max: output.hr?.max,
         zone_type: output.hr?.zone_type,
         primary_zone: output.hr?.primary_zone,
-        pwHr: output.hr?.pwHr,
+        pwHr: output.power?.pw_hr ?? output.hr?.pwHr,
         paHr: output.hr?.paHr,
       },
       power: {
         avg: output.power?.avg,
         max: output.power?.max,
+        pw_hr: output.power?.pw_hr ?? output.hr?.pwHr,
         zone_type: output.power?.zone_type,
         primary_zone: output.power?.primary_zone,
         coggan: output.power?.coggan,

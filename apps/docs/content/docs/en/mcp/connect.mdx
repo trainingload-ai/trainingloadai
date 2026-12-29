@@ -13,6 +13,11 @@ https://api.trainingload.ai/mcp
 
 Trainingload.ai uses OAuth 2.1 discovery, PKCE S256, refresh-token rotation, and resource-bound access tokens. Never put an API key or access token in a configuration file.
 
+## Where to change MCP settings
+
+- **Web (Cloud, Desktop, and Docker Self-host)**: Open **Account → Connect External AI** (`/settings/mcp`) to change MCP settings, copy client setup instructions, or create and manage personal access tokens on local instances.
+- **Review or revoke authorized clients**: Open **Account → Authorized Applications** (`/account`) on the web (or **Account → Connected Applications** on iPad) to inspect granted scopes, check recent usage, or revoke any MCP client. On iPhone, open `/settings/mcp` or `/account` in a web browser to manage MCP settings and authorizations.
+
 ## Choose your client
 
 | Client | Shortest path | Full guide |
@@ -45,13 +50,13 @@ OAuth 2.1 automatic discovery advertises all 11 supported MCP scopes while keepi
 
 ## Revoke or reconnect
 
-Open your Trainingload.ai account authorization page to review granted scopes, check recent use, or revoke a client. If the client still displays stale status after revocation, disconnect or clear that MCP server's OAuth session inside the client and connect again.
+Open **Account → Connect External AI** (`/settings/mcp`) to manage MCP settings, and open **Account → Authorized Applications** (`/account`) to review granted scopes, check recent use, or revoke a client. If the client still displays stale status after revocation, disconnect or clear that MCP server's OAuth session inside the client and connect again.
 
 See [MCP troubleshooting](/docs/mcp/troubleshooting) if connection or authorization fails.
 ## Local Desktop & Docker Self-host (Bearer Token)
 
 TrainingLoad.ai Desktop (default `http://127.0.0.1:43211/mcp`) and Docker Self-host (default `http://localhost:43210/mcp`) expose the same Streamable HTTP MCP endpoint locally using Personal Access Token authentication (`Authorization: Bearer ${TRAININGLOADAI_MCP_TOKEN}`) with the same permission presets as TrainingLoad.ai Cloud.
 
-1. Open **Settings → Connect External AI** (`/settings/mcp`) in your local instance and create a personal token (`tl_mcp_...`).
+1. Open **Account → Connect External AI** (`/settings/mcp`) in your local instance and create a personal token (`tl_mcp_...`).
 2. Store the token privately in your local `TRAININGLOADAI_MCP_TOKEN` environment variable or client secret config (never paste raw tokens into chat).
 3. Copy the one-click setup instruction (pointing to `/mcp/setup.md`) or use the manual snippets for Claude Code, Codex CLI, Cursor, Gemini CLI, WorkBuddy, DeepSeek (`dsh`), or Cherry Studio.

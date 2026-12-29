@@ -5,6 +5,10 @@ import type { ActivityCoachSportContext } from '../activity-coach-sport-context'
 export default interface ComposedProfile {
   weight?: number | null;
   fitnessLevel?: unknown;
+  ftp?: number | null;
+  tp?: number | null;
+  cp?: number | null;
+  cs?: number | null;
   cyclingFtp?: number | null;
   runFtp?: number | null;
   maxHeartRate?: number | null;
@@ -286,13 +290,21 @@ export interface UnifiedActivityAnalysisInput {
     days_without_recorded_activity_last_14d?: number;
   };
   user_baseline: {
+    baseline_scope?: 'activity_time_snapshot';
     max_hr?: number;
     rest_hr?: number;
     lthr?: number;
     hrr?: number;
     ftp?: number;
+    tp?: number;
     cp?: number;
     w_prime?: number;
+    current_account_baseline?: {
+      ftp?: number;
+      tp?: number;
+      lthr?: number;
+    };
+    baseline_mismatch_note?: string;
   };
 }
 

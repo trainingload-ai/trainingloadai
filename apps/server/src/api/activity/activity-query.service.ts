@@ -15,9 +15,15 @@ import {
 } from '@/api/plan/plan-link-calendar.util';
 import {
   ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT,
+  formatActivityTemporalFactsFromRow,
   resolveActivityEffectiveTimezoneFromRow,
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
+import {
+  buildAiSportTypePrismaFilter,
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from '@/api/ai/core/ai-activity-sport.util';
 import { UserQueryService } from '@/api/user/user-query.service';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
@@ -318,16 +324,27 @@ const ACTIVITY_AI_SUMMARY_SELECT = {
   timerTime: true,
   elapsedTime: true,
   distance: true,
+  ascent: true,
   avgHeartRate: true,
   avgPower: true,
+  pwHr: true,
+  paHr: true,
   trimp: { select: { trimp100: true } },
-  coggan: { select: { bikeStress: true } },
+  coggan: {
+    select: {
+      bikeStress: true,
+      isopower: true,
+      intensityFactor: true,
+      efficiencyFactor: true,
+    },
+  },
   vo2max: ACTIVITY_LIST_SELECT.vo2max,
   fitnessMetricsSnapshot: {
     select: {
       ...FROZEN_LOAD_SELECT,
       resolvedVo2maxValue: true,
       resolvedVo2maxSource: true,
+      ftpValue: true,
     },
   },
 } satisfies Prisma.ActivitySelect;
@@ -1576,11 +1593,11 @@ export class ActivityQueryService {
     const { userId, limit, sportType, to } = args;
     this.assertUserId(userId);
     const take = Math.max(1, Math.min(20, Math.floor(limit || 10)));
-    const value = String(sportType ?? '').trim();
+    const sportFilter = buildAiSportTypePrismaFilter(sportType);
     const rows = await this.prisma.activity.findMany({
       where: readyActivityWhere({
         userId,
-        ...(isSportType(value) ? { sportType: value } : {}),
+        ...(sportFilter ? { AND: [sportFilter] } : {}),
         ...(to ? { startTime: { lte: to } } : {}),
       }),
       orderBy: { startTime: 'desc' },
@@ -1604,6 +1621,11 @@ export class ActivityQueryService {
     ]);
     return vo2Rows.map((row) => ({
       ...row,
+      sportType: resolveEffectiveAiSportType(
+        row.sportType ? String(row.sportType) : null,
+        row.sportDefinitionCode ?? null,
+        extractProviderSportTypeFromSources(row.activitySources),
+      ),
       aiLoad: loads.get(row.id)?.actualLoad ?? null,
       aiLoadSource: loads.get(row.id)?.actualLoadSource ?? null,
     }));
@@ -1618,6 +1640,9 @@ export class ActivityQueryService {
     from?: Date;
     to?: Date;
     calendar?: { from?: string; to?: string; timezone: string };
+    timezone?: string;
+    weekdays?: ReadonlyArray<string | number>;
+    minDurationMin?: number;
     sortBy?: 'startTime' | 'distance' | 'duration' | 'load';
     order?: 'asc' | 'desc';
   }) {
@@ -1630,17 +1655,50 @@ export class ActivityQueryService {
       from,
       to,
       calendar,
+      timezone,
+      weekdays,
+      minDurationMin,
       sortBy,
       order,
     } = args;
     this.assertUserId(userId);
     const take = Math.max(1, Math.min(21, Math.floor(limit || 8)));
     const skip = Math.max(0, Math.min(10_000, Math.floor(offset || 0)));
-    const value = String(sportType ?? '').trim();
     const direction: 'asc' | 'desc' = order === 'asc' ? 'asc' : 'desc';
-    const where: Prisma.ActivityWhereInput = isSportType(value)
-      ? readyActivityWhere({ userId, sportType: value })
-      : readyActivityWhere({ userId });
+    const andFilters: Prisma.ActivityWhereInput[] = [];
+    const sportFilter = buildAiSportTypePrismaFilter(sportType);
+    if (sportFilter) {
+      andFilters.push(sportFilter);
+    }
+    const minDurationSec =
+      typeof minDurationMin === 'number' &&
+      Number.isFinite(minDurationMin) &&
+      minDurationMin > 0
+        ? minDurationMin * 60
+        : null;
+    if (minDurationSec != null) {
+      andFilters.push({
+        OR: [
+          { timerTime: { gte: minDurationSec } },
+          {
+            AND: [{ timerTime: null }, { elapsedTime: { gte: minDurationSec } }],
+          },
+        ],
+      });
+    }
+    const query = String(search ?? '').trim();
+    if (query) {
+      andFilters.push({
+        OR: [
+          { activityName: { contains: query, mode: 'insensitive' } },
+          { description: { contains: query, mode: 'insensitive' } },
+        ],
+      });
+    }
+    const where: Prisma.ActivityWhereInput = readyActivityWhere({
+      userId,
+      ...(andFilters.length > 0 ? { AND: andFilters } : {}),
+    });
     if (calendar) {
       const dayMs = 86_400_000;
       // Query the UTC superset first, then apply each activity's calendar day.
@@ -1663,13 +1721,26 @@ export class ActivityQueryService {
     } else if (from || to) {
       where.startTime = { gte: from, lte: to };
     }
-    const query = String(search ?? '').trim();
-    if (query) {
-      where.OR = [
-        { activityName: { contains: query, mode: 'insensitive' } },
-        { description: { contains: query, mode: 'insensitive' } },
-      ];
-    }
+    const weekdaySet = normalizeWeekdayFilterSet(weekdays);
+    const effectiveTimezone = calendar?.timezone ?? timezone ?? 'UTC';
+    const needsPostFilter = Boolean(calendar || weekdaySet.size > 0);
+    const matchesRowPostFilters = (
+      row: ActivityTemporalRow & {
+        startTime: Date | null;
+        timezone: string | null;
+      },
+    ) => {
+      if (calendar && !matchesAiActivityCalendar(row, calendar)) return false;
+      if (weekdaySet.size > 0) {
+        const temporal = formatActivityTemporalFactsFromRow(row, {
+          athleteTimezone: effectiveTimezone,
+        });
+        if (!temporal?.dayOfWeek || !weekdaySet.has(temporal.dayOfWeek)) {
+          return false;
+        }
+      }
+      return true;
+    };
     const orderBy =
       sortBy === 'distance'
         ? ({ distance: direction } as const)
@@ -1677,12 +1748,12 @@ export class ActivityQueryService {
           ? ({ timerTime: direction } as const)
           : ({ startTime: direction } as const);
     const loadSort = sortBy === 'load';
-    const queryBatch = (offset: number, limit: number) =>
+    const queryBatch = (batchOffset: number, batchLimit: number) =>
       this.prisma.activity.findMany({
         where,
         orderBy: [orderBy, { id: direction }],
-        ...(offset ? { skip: offset } : {}),
-        take: limit,
+        ...(batchOffset ? { skip: batchOffset } : {}),
+        take: batchLimit,
         select: {
           ...ACTIVITY_AI_SUMMARY_SELECT,
           description: true,
@@ -1690,14 +1761,16 @@ export class ActivityQueryService {
         },
       });
     let rows: Awaited<ReturnType<typeof queryBatch>>;
-    if (calendar && !loadSort) {
+    if (needsPostFilter && !loadSort) {
       rows = [];
       const batchSize = 100;
-      for (let offset = 0; rows.length < skip + take; offset += batchSize) {
-        const batch = await queryBatch(offset, batchSize);
-        rows.push(
-          ...batch.filter((row) => matchesAiActivityCalendar(row, calendar)),
-        );
+      for (
+        let batchOffset = 0;
+        rows.length < skip + take;
+        batchOffset += batchSize
+      ) {
+        const batch = await queryBatch(batchOffset, batchSize);
+        rows.push(...batch.filter(matchesRowPostFilters));
         if (batch.length < batchSize) break;
       }
       rows = rows.slice(skip, skip + take);
@@ -1709,8 +1782,8 @@ export class ActivityQueryService {
       if (loadSort && rows.length > MAX_AI_LOAD_SORT_CANDIDATES) {
         throw new ActivityLoadSortLimitError();
       }
-      if (calendar) {
-        rows = rows.filter((row) => matchesAiActivityCalendar(row, calendar));
+      if (needsPostFilter) {
+        rows = rows.filter(matchesRowPostFilters);
       }
     }
     if (!loadSort) return this.enrichAiActivityRows(userId, rows);
@@ -1763,12 +1836,12 @@ export class ActivityQueryService {
     limit: number;
   }) {
     this.assertUserId(args.userId);
-    const sportType = String(args.sportType ?? '').trim();
+    const sportFilter = buildAiSportTypePrismaFilter(args.sportType);
     const rows = await this.prisma.activity.findMany({
       where: readyActivityWhere({
         userId: args.userId,
         startTime: { gte: args.from, lte: args.to },
-        ...(isSportType(sportType) ? { sportType } : {}),
+        ...(sportFilter ? { AND: [sportFilter] } : {}),
       }),
       orderBy: [{ startTime: 'desc' }, { id: 'desc' }],
       take: Math.max(1, Math.min(1_001, Math.floor(args.limit + 1))),
@@ -1776,6 +1849,8 @@ export class ActivityQueryService {
         id: true,
         startTime: true,
         sportType: true,
+        sportDefinitionCode: true,
+        activitySources: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
         timerTime: true,
         elapsedTime: true,
         distance: true,
@@ -1817,6 +1892,48 @@ export class ActivityQueryService {
       }),
     });
   }
+}
+
+function normalizeWeekdayFilterSet(
+  weekdays?: ReadonlyArray<string | number>,
+): Set<string> {
+  const result = new Set<string>();
+  if (!Array.isArray(weekdays) || weekdays.length === 0) return result;
+  const aliases: Record<string, string> = {
+    '0': 'Sunday',
+    '7': 'Sunday',
+    sun: 'Sunday',
+    sunday: 'Sunday',
+    '1': 'Monday',
+    mon: 'Monday',
+    monday: 'Monday',
+    '2': 'Tuesday',
+    tue: 'Tuesday',
+    tues: 'Tuesday',
+    tuesday: 'Tuesday',
+    '3': 'Wednesday',
+    wed: 'Wednesday',
+    wednesday: 'Wednesday',
+    '4': 'Thursday',
+    thu: 'Thursday',
+    thur: 'Thursday',
+    thurs: 'Thursday',
+    thursday: 'Thursday',
+    '5': 'Friday',
+    fri: 'Friday',
+    friday: 'Friday',
+    '6': 'Saturday',
+    sat: 'Saturday',
+    saturday: 'Saturday',
+  };
+  for (const item of weekdays) {
+    const key = String(item ?? '')
+      .trim()
+      .toLowerCase();
+    const canonical = aliases[key];
+    if (canonical) result.add(canonical);
+  }
+  return result;
 }
 
 function matchesAiActivityCalendar(

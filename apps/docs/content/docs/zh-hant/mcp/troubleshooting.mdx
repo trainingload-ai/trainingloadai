@@ -5,6 +5,8 @@ description: 排查 Trainingload.ai MCP 的服務探索、OAuth 授權、權限�
 
 # MCP 故障排查
 
+如需在網頁端（Cloud、Desktop 或 Self-host 通用）修改 MCP 設定，請打開 **帳戶 → 連線外部 AI**（`/settings/mcp`）；如需查看或撤銷已授權用戶端，請打開 **帳戶 → 已授權應用程式**（`/account`）。
+
 ## 用戶端無法探索服務
 
 確認設定位址完整為 `https://api.trainingload.ai/mcp`，不要漏掉結尾的 `/mcp`。用戶端必須支援遠端 Streamable HTTP 傳輸；若在公司或受限網路中使用，請確認網路允許透過 HTTPS 存取 `api.trainingload.ai` 與 Trainingload.ai 授權頁面。
@@ -40,4 +42,4 @@ description: 排查 Trainingload.ai MCP 的服務探索、OAuth 授權、權限�
 
 ## 資料看起來異常或疑似不屬於目前帳號
 
-立即停止使用，並前往 Trainingload.ai 帳號授權頁面撤銷該用戶端連線。記下用戶端名稱、大致發生時間與介面顯示的請求編號（Request ID）後聯繫支援團隊；切勿傳送存取權杖或完整的請求／回應內容。
+立即停止使用，並前往 **帳戶 → 已授權應用程式**（`/account`）撤銷該用戶端連線，並可在 **帳戶 → 連線外部 AI**（`/settings/mcp`）核對 MCP 設定。記下用戶端名稱、大致發生時間與介面顯示的請求編號（Request ID）後聯繫支援團隊；切勿傳送存取權杖或完整的請求／回應內容。

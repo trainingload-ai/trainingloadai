@@ -13,7 +13,7 @@ Durante la conexión, el cliente abre la página de autorización de Trainingloa
 
 Cada solicitud verifica la autorización actual de tu cuenta. Un cliente solo puede leer los datos que hayas autorizado. Permisos ausentes, acceso caducado o un fallo temporal del servicio devuelven el error correspondiente.
 
-Los datos de salud requieren el permiso independiente `health:read`, no incluido por defecto. Puedes revocar el acceso de cualquier cliente desde los ajustes de tu cuenta en cualquier momento.
+Los datos de salud requieren el permiso independiente `health:read`, no incluido por defecto. Puedes gestionar la configuración de MCP en **Cuenta → Conectar IA externa** (`/settings/mcp`) y revisar o revocar cualquier cliente en **Cuenta → Aplicaciones autorizadas** (`/account`) en cualquier momento.
 
 ## Qué puede leer el cliente
 
@@ -37,4 +37,4 @@ El servicio guarda metadatos de diagnóstico como nombre de herramienta, estado 
 
 ## Si sospechas un acceso no deseado
 
-Revoca primero el acceso del cliente desde tu cuenta de Trainingload.ai y después informa a través del canal de soporte en nuestra web. Incluye la hora aproximada, el nombre del cliente y el ID de solicitud si aparece. No envíes tokens de acceso ni historiales completos de salud.
+Revoca primero el acceso del cliente en **Cuenta → Aplicaciones autorizadas** (`/account`) (y revisa la configuración de MCP en **Cuenta → Conectar IA externa**, `/settings/mcp`) y después informa a través del canal de soporte en nuestra web. Incluye la hora aproximada, el nombre del cliente y el ID de solicitud si aparece. No envíes tokens de acceso ni historiales completos de salud.

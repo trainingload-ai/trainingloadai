@@ -13,7 +13,7 @@ During connection, the client opens the Trainingload.ai authorization page. Chec
 
 Each request checks the current account authorization. A client can read only the data you have authorized. Missing permissions, expired access, or a temporary service problem returns a corresponding error.
 
-Health data requires the separate `health:read` permission, which is not included by default. You can revoke any client's access from your account settings at any time.
+Health data requires the separate `health:read` permission, which is not included by default. You can manage MCP settings under **Account → Connect External AI** (`/settings/mcp`) and view or revoke any client's access under **Account → Authorized Applications** (`/account`) at any time.
 
 ## What the client can read
 
@@ -37,4 +37,4 @@ The service keeps troubleshooting metadata such as tool name, result status, err
 
 ## If you suspect unwanted access
 
-Revoke the client's access from your Trainingload.ai account first, then report the concern through our website support channel. Include the approximate time, client name, and request ID if shown. Do not send access tokens or complete health records.
+Revoke the client's access under **Account → Authorized Applications** (`/account`) first (and review your MCP configuration under **Account → Connect External AI**, `/settings/mcp`), then report the concern through our website support channel. Include the approximate time, client name, and request ID if shown. Do not send access tokens or complete health records.

@@ -5,6 +5,8 @@ description: Diagnostica problemi di rilevamento del server Trainingload.ai MCP,
 
 # Risoluzione problemi MCP
 
+Per modificare le impostazioni MCP sul web (Cloud, Desktop o Self-host), apri **Account → Collega IA esterna** (`/settings/mcp`). Per visualizzare o revocare i client autorizzati, apri **Account → Applicazioni autorizzate** (`/account`).
+
 ## Il client non riesce a rilevare il server
 
 Conferma che l’URL sia esattamente `https://api.trainingload.ai/mcp`, incluso `/mcp`. Il client deve supportare Streamable HTTP remoto. Su reti aziendali o con restrizioni, verifica l’accesso HTTPS sia verso `api.trainingload.ai` sia verso le pagine di autorizzazione di Trainingload.ai.
@@ -40,4 +42,4 @@ Aggiorna o azzera la cache degli strumenti MCP di quel client. In ChatGPT, un’
 
 ## I dati sembrano non sicuri o appartenere a un altro account
 
-Smetti subito di usare la connessione e revocala dal tuo account Trainingload.ai. Annota nome del client, orario approssimativo e ID richiesta, quindi contatta l’assistenza. Non condividere mai il token né il contenuto completo di richiesta o risposta.
+Smetti subito di usare la connessione e revocala immediatamente in **Account → Applicazioni autorizzate** (`/account`) e controlla le impostazioni in **Account → Collega IA esterna** (`/settings/mcp`). Annota nome del client, orario approssimativo e ID richiesta, quindi contatta l’assistenza. Non condividere mai il token né il contenuto completo di richiesta o risposta.

@@ -26,6 +26,10 @@ import {
   resolveActivityEffectiveTimezoneFromRow,
   type ActivityTemporalRow,
 } from '@/timezone/activity-temporal.util';
+import {
+  extractProviderSportTypeFromSources,
+  resolveEffectiveAiSportType,
+} from '@/api/ai/core/ai-activity-sport.util';
 
 export const READINESS_SPORT_ALIASES: Record<
   string,
@@ -185,7 +189,11 @@ export class TrainingInsightQueryService {
 
     const activityStreak = computeActivityStreakSummary(
       recent.map((activity) => ({
-        sportType: String(activity.sportType),
+        sportType: resolveEffectiveAiSportType(
+          activity.sportType ? String(activity.sportType) : null,
+          activity.sportDefinitionCode ?? null,
+          extractProviderSportTypeFromSources(activity.activitySources),
+        ),
         startTime: activity.startTime,
         timezone: resolveActivityEffectiveTimezoneFromRow(
           activity as ActivityTemporalRow,
@@ -263,9 +271,17 @@ export class TrainingInsightQueryService {
             },
             timezone,
           );
+        const effectiveSportType = resolveEffectiveAiSportType(
+          activity.sportType ? String(activity.sportType) : null,
+          activity.sportDefinitionCode ?? null,
+          extractProviderSportTypeFromSources(activity.activitySources),
+        );
         return {
           hashId: activity.hashId,
-          sportType: String(activity.sportType),
+          sportType: effectiveSportType,
+          ...(activity.sportDefinitionCode
+            ? { sportDefinitionCode: activity.sportDefinitionCode }
+            : {}),
           startTime: activity.startTime?.toISOString(),
           ...(localDate
             ? {
@@ -634,7 +650,18 @@ export class TrainingInsightQueryService {
     };
     const buckets = new Map<string, typeof selected>();
     for (const row of selected) {
-      const key = row.sportType ? String(row.sportType) : 'UNKNOWN';
+      const key = resolveEffectiveAiSportType(
+        row.sportType ? String(row.sportType) : null,
+        (row as { sportDefinitionCode?: string | null }).sportDefinitionCode ??
+          null,
+        extractProviderSportTypeFromSources(
+          (
+            row as {
+              activitySources?: ReadonlyArray<{ metadata?: unknown }> | null;
+            }
+          ).activitySources,
+        ),
+      );
       buckets.set(key, [...(buckets.get(key) ?? []), row]);
     }
     return {

@@ -70,7 +70,7 @@ function toDocId(url: string) {
 }
 
 function toSlug(url: string) {
-  const stripped = toDocId(url);
+  const stripped = toDocId(url).split(/[?#]/)[0] ?? '';
   return stripped.replace(/^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?docs(?:\/|$)/i, '');
 }
 
@@ -246,27 +246,39 @@ async function fetchJson(url: string) {
   }
 }
 
-async function fetchText(url: string) {
+async function fetchPageWithStatus(
+  url: string,
+  accept: string,
+): Promise<{ ok: boolean; status: number; statusText: string; contentType: string | null; text: string }> {
   const timeoutMs = resolveDocsFetchTimeoutMs();
   try {
     const res = await fetch(url, {
       headers: {
-        accept: 'text/html,application/xhtml+xml',
+        accept,
         'user-agent': 'trainingload-ai-coach/1.0',
       },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) {
-      const message = `Docs page request failed: ${res.status} ${res.statusText}`;
-      if (res.status >= 500) {
-        throw new DocsServiceUnavailableError(message, {
+    const text = await res.text();
+    if (!res.ok && res.status >= 500) {
+      throw new DocsServiceUnavailableError(
+        `Docs page request failed: ${res.status} ${res.statusText}`,
+        {
           reason: 'http_5xx',
           status: res.status,
-        });
-      }
-      throw new Error(message);
+        },
+      );
     }
-    return await res.text();
+    return {
+      ok: res.ok,
+      status: res.status,
+      statusText: res.statusText,
+      contentType:
+        typeof res.headers?.get === 'function'
+          ? res.headers.get('content-type')
+          : null,
+      text,
+    };
   } catch (error) {
     classifyAndRethrowFetchError(error, 'page', timeoutMs);
   }
@@ -287,6 +299,144 @@ function extractMainContent(html: string) {
     html.match(/<main[\s\S]*?>([\s\S]*?)<\/main>/i)?.[1] ??
     html;
   return stripHtml(article);
+}
+
+const EXPLICIT_TOOL_SCHEMA_QUERY_RE =
+  /(?:mcp\/tools|\b(?:tools?|schema|schemas|parameters?|arguments?|json|review_training|get_health_summary|get_activity|list_activities|propose_[a-z_]+)\b|工具列表|工具定义|工具清单|参数说明)/i;
+
+function isExplicitToolReferenceQuery(query: string): boolean {
+  return EXPLICIT_TOOL_SCHEMA_QUERY_RE.test(String(query ?? ''));
+}
+
+function cleanHeadingText(raw: string): string {
+  return normalizeText(
+    raw
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/[*_~]/g, ''),
+  );
+}
+
+export function extractMarkdownHeadings(markdown: string): string[] {
+  const lines = String(markdown ?? '').split(/\r?\n/);
+  const h2Plus: string[] = [];
+  const h1: string[] = [];
+  const seenH2 = new Set<string>();
+  const seenH1 = new Set<string>();
+  let inCodeFence = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^(?:```|~~~)/.test(trimmed)) {
+      inCodeFence = !inCodeFence;
+      continue;
+    }
+    if (inCodeFence) continue;
+    const match = /^(#{1,4})\s+(.+?)\s*#*$/.exec(trimmed);
+    if (!match) continue;
+    const depth = match[1].length;
+    const heading = cleanHeadingText(match[2]);
+    if (!heading) continue;
+    if (depth >= 2) {
+      const key = heading.toLowerCase();
+      if (!seenH2.has(key)) {
+        seenH2.add(key);
+        h2Plus.push(heading);
+      }
+    } else {
+      const key = heading.toLowerCase();
+      if (!seenH1.has(key)) {
+        seenH1.add(key);
+        h1.push(heading);
+      }
+    }
+  }
+  return h2Plus.length > 0 ? h2Plus : h1;
+}
+
+function extractHtmlHeadings(html: string): string[] {
+  const article =
+    html.match(/<article[\s\S]*?>([\s\S]*?)<\/article>/i)?.[1] ??
+    html.match(/<main[\s\S]*?>([\s\S]*?)<\/main>/i)?.[1] ??
+    html;
+  const h2Plus: string[] = [];
+  const h1: string[] = [];
+  const seenH2 = new Set<string>();
+  const seenH1 = new Set<string>();
+  const re = /<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(article)) !== null) {
+    const depth = Number(match[1]);
+    const text = stripHtml(match[2]);
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (depth >= 2) {
+      if (!seenH2.has(key)) {
+        seenH2.add(key);
+        h2Plus.push(text);
+      }
+    } else if (!seenH1.has(key)) {
+      seenH1.add(key);
+      h1.push(text);
+    }
+  }
+  return h2Plus.length > 0 ? h2Plus : h1;
+}
+
+function looksLikeHtmlDocument(
+  body: string,
+  contentType?: string | null,
+): boolean {
+  const ct = String(contentType ?? '').toLowerCase();
+  if (ct.includes('text/markdown')) return false;
+  if (ct.includes('text/html') || ct.includes('application/xhtml')) return true;
+  return /^\s*<(?:!doctype|html|article|main|head|body)\b/i.test(body);
+}
+
+function parseMarkdownDocument(
+  raw: string,
+  fallbackTitle: string,
+): {
+  title: string;
+  description?: string;
+  headings: string[];
+  content: string;
+} {
+  const lines = String(raw ?? '').split(/\r?\n/);
+  let title = '';
+  let description: string | undefined;
+  const bodyLines: string[] = [];
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!title && /^#\s+(.+)$/.test(trimmed)) {
+      title = cleanHeadingText(trimmed.replace(/^#\s+/, ''));
+      bodyLines.push(line);
+      continue;
+    }
+    if (title && description === undefined && /^>\s+(.+)$/.test(trimmed)) {
+      description = normalizeText(trimmed.replace(/^>\s+/, ''));
+      bodyLines.push(line);
+      continue;
+    }
+    if (/^Canonical URL:\s+https?:\/\//i.test(trimmed)) {
+      continue;
+    }
+    bodyLines.push(line);
+  }
+
+  const content = bodyLines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const headings = extractMarkdownHeadings(content);
+  return {
+    title: title || fallbackTitle,
+    description,
+    headings,
+    content,
+  };
 }
 
 export async function searchCoachDocs(args: {
@@ -311,6 +461,7 @@ export async function searchCoachDocs(args: {
       id: string;
       title: string;
       description?: string;
+      heading?: string;
       url: string;
       slug: string;
       score: number;
@@ -319,6 +470,15 @@ export async function searchCoachDocs(args: {
       type: string;
     }
   >();
+  const downrankToolsRef = !isExplicitToolReferenceQuery(args.query);
+  const queryTokens = [
+    ...new Set(
+      normalizeText(String(args.query ?? ''))
+        .toLowerCase()
+        .split(/[^a-z0-9\u4e00-\u9fff]+/i)
+        .filter((token) => token.length >= 2),
+    ),
+  ];
 
   for (const rawItem of items) {
     const item =
@@ -344,6 +504,7 @@ export async function searchCoachDocs(args: {
     const existing = grouped.get(key);
     const content = normalizeText(String(item.content ?? ''));
     const highlight = flattenHighlights(item.contentWithHighlights);
+    const headingText = item.type === 'heading' ? content || undefined : undefined;
     const scoreBoost =
       item.type === 'page' ? 50 : item.type === 'heading' ? 20 : 5;
 
@@ -353,6 +514,7 @@ export async function searchCoachDocs(args: {
         title:
           item?.type === 'page' ? content : slug.split('/').at(-1) || content,
         description: item?.type === 'page' ? highlight || content : undefined,
+        ...(headingText ? { heading: headingText } : {}),
         url: absoluteUrl,
         slug,
         score: scoreBoost,
@@ -367,18 +529,49 @@ export async function searchCoachDocs(args: {
     if (item?.type === 'page') {
       existing.title = content || existing.title;
       existing.description = highlight || content || existing.description;
-    } else if (!existing.snippet) {
-      existing.snippet = highlight || content;
+    } else {
+      if (headingText && !existing.heading) {
+        existing.heading = headingText;
+      }
+      // Prefer body text snippets over heading-only placeholders so search hits
+      // carry actionable instructions/UI paths immediately.
+      if (
+        item?.type === 'text' &&
+        (highlight || content) &&
+        (!existing.snippet || existing.type === 'heading')
+      ) {
+        existing.snippet = highlight || content;
+        existing.type = 'text';
+      } else if (!existing.snippet) {
+        existing.snippet = highlight || content;
+      }
     }
   }
 
   return [...grouped.values()]
+    .map((item) => {
+      let adjustedScore = item.score;
+      if (queryTokens.length >= 2 && item.heading) {
+        const lowerHeading = item.heading.toLowerCase();
+        const matchedHeadingTokens = queryTokens.filter((token) =>
+          lowerHeading.includes(token),
+        ).length;
+        if (matchedHeadingTokens >= 2) {
+          adjustedScore += matchedHeadingTokens * 20;
+        }
+      }
+      if (downrankToolsRef && item.slug.toLowerCase() === 'mcp/tools') {
+        adjustedScore = Math.max(1, Math.round(adjustedScore * 0.2));
+      }
+      return { ...item, score: adjustedScore };
+    })
     .sort((a, b) => b.score - a.score)
     .slice(0, args.topK)
     .map((item) => ({
       id: item.id,
       title: item.title,
       description: item.description,
+      ...(item.heading ? { heading: item.heading } : {}),
       url: item.url,
       slug: item.slug,
       score: item.score,
@@ -398,6 +591,14 @@ export function extractFocusedDocExcerpt(
 
   const lowerContent = content.toLowerCase();
   const lowerFocus = rawFocus.toLowerCase();
+  const headingMatchRegex = /^#{1,4}\s+.*$/gm;
+  let headingMatch: RegExpExecArray | null;
+  while ((headingMatch = headingMatchRegex.exec(content)) !== null) {
+    if (headingMatch[0].toLowerCase().includes(lowerFocus)) {
+      const start = Math.max(0, headingMatch.index);
+      return content.slice(start, start + maxChars);
+    }
+  }
   let matchIndex = lowerContent.indexOf(lowerFocus);
   if (matchIndex < 0) {
     const tokens = lowerFocus
@@ -435,23 +636,65 @@ export async function getCoachDocByRef(args: {
   const explicitLocale = rawRef.match(/^(zh|en):/);
   const path = explicitLocale
     ? rawRef.slice(3).replace(/^\/+/, '')
-    : !rawRef.startsWith('/') && !/^https?:\/\//i.test(rawRef) && rawRef.includes('/docs/')
+    : !rawRef.startsWith('/') &&
+        !/^https?:\/\//i.test(rawRef) &&
+        rawRef.includes('/docs/')
       ? `/${rawRef}`
       : rawRef;
   const absoluteUrl = toAbsoluteUrl(
     path,
-    explicitLocale?.[1] === 'zh' ? 'zh' : explicitLocale ? 'en' : args.locale ?? 'en',
+    explicitLocale?.[1] === 'zh'
+      ? 'zh'
+      : explicitLocale
+        ? 'en'
+        : (args.locale ?? 'en'),
   );
   const ref = new URL(absoluteUrl);
   const locale: 'zh' | 'en' = ref.pathname.startsWith('/zh/') ? 'zh' : 'en';
-  const fetchUrl = new URL(ref.pathname + ref.search, DOCS_BASE_URL).toString();
-  const html = await fetchText(fetchUrl);
-  const title =
-    extractMeta(html, 'title') ||
-    toSlug(absoluteUrl).split('/').at(-1) ||
-    rawRef;
-  const description = extractMeta(html, 'description');
-  const fullContent = extractMainContent(html);
+  const slug = toSlug(ref.pathname);
+  const fallbackTitle = slug.split('/').at(-1) || rawRef;
+
+  // Prefer the zero-SSR disk-backed pure Markdown endpoint (`/api/docs-markdown/{locale}/{slug}`),
+  // falling back to the HTML SSR page only if the Markdown route is unavailable (4xx).
+  const markdownPath = slug
+    ? `/api/docs-markdown/${locale}/${slug}`
+    : `/api/docs-markdown/${locale}`;
+  const markdownUrl = new URL(markdownPath, DOCS_BASE_URL).toString();
+  let response = await fetchPageWithStatus(
+    markdownUrl,
+    'text/markdown, text/plain;q=0.9',
+  );
+  if (!response.ok) {
+    const htmlUrl = new URL(ref.pathname + ref.search, DOCS_BASE_URL).toString();
+    response = await fetchPageWithStatus(
+      htmlUrl,
+      'text/html,application/xhtml+xml',
+    );
+    if (!response.ok) {
+      throw new Error(
+        `Docs page request failed: ${response.status} ${response.statusText}`,
+      );
+    }
+  }
+
+  let title: string;
+  let description: string | undefined;
+  let headings: string[];
+  let fullContent: string;
+
+  if (looksLikeHtmlDocument(response.text, response.contentType)) {
+    title = extractMeta(response.text, 'title') || fallbackTitle;
+    description = extractMeta(response.text, 'description');
+    headings = extractHtmlHeadings(response.text);
+    fullContent = extractMainContent(response.text);
+  } else {
+    const parsed = parseMarkdownDocument(response.text, fallbackTitle);
+    title = parsed.title;
+    description = parsed.description;
+    headings = parsed.headings;
+    fullContent = parsed.content;
+  }
+
   const totalChars = fullContent.length;
   const maxChars = Math.max(
     500,
@@ -466,7 +709,8 @@ export async function getCoachDocByRef(args: {
     title,
     description,
     url: absoluteUrl,
-    slug: toSlug(absoluteUrl),
+    slug,
+    headings,
     content,
     truncated: content.length < totalChars,
     returnedChars: content.length,

@@ -21,12 +21,16 @@ Trainingload.ai coloca tus tendencias diarias de sueño, variabilidad de la frec
 
 - Confirma tu zona horaria en [Perfil, umbrales y zonas](/es/docs/guide/profile-thresholds-zones), ya que los resúmenes diarios de salud siguen tu día local.
 - Conecta al menos una fuente de salud como Apple Health (mediante la app de iPhone), Garmin, COROS, Polar, Suunto o Intervals.icu.
-- Concede permisos de salud en **Perfil → Menú → Autorización de datos** en móvil, o activa la sincronización de salud/bienestar en el cuadro del proveedor en la web.
+- Gestiona los permisos de Apple Health (y ejecuta una resincronización de 30 días) en iPhone en **Me → Menu → Connections → Apple Health**, o activa la sincronización de salud/bienestar en **Cuenta → Conexiones de terceros** en la web.
 
-## 1. Abrir Registros de salud en web y móvil
+## 1. Ver Registros de salud frente a gestionar permisos de Apple Health
 
 - **Web**: consulta las tarjetas de recuperación diaria directamente en **Vista general** y dentro de las conversaciones con el **AI Coach**.
-- **Móvil**: abre **Perfil → Registros de salud** para revisar resúmenes diarios, observaciones de nutrición y cuerpo, y la plataforma de origen de cada lectura.
+- **Ver registros de salud en móvil** (solo lectura):
+  - **iPhone**: abre **Me → Menu → Health Records** (**Perfil → Menú → Registros de salud**) para revisar resúmenes diarios, fases de sueño, nutrición, cuerpo y la plataforma de origen.
+  - **iPad**: abre **Account → Health Records** (**Cuenta → Registros de salud**).
+- **Gestionar permisos de Apple Health y resincronización de 30 días (iPhone)**:
+  - Abre **Me → Menu → Connections → Apple Health** (distinto de la vista de Registros de salud) para comprobar los permisos de lectura (incluido Sueño) y ejecutar una resincronización de 30 días.
 
 El resumen de recuperación en **Vista general** permite comparar tendencias de 1, 3 o 7 días frente al periodo anterior equivalente. Combínalo con las tarjetas del **AI Coach** o **Registros de salud** en móvil para revisar registros de 1, 7 y 30 días, incluidos nutrición e hidratación, desviación de temperatura cutánea, presión arterial, variaciones respiratorias nocturnas y etiquetas de origen.
 
@@ -36,6 +40,10 @@ El resumen de recuperación en **Vista general** permite comparar tendencias de 
   description="Revisa tendencias diarias de recuperación, fases de sueño y observaciones de salud con atribución de plataforma en ventanas de 1, 7 y 30 días."
   route="Vista general"
 />
+
+## Sincronización de sueño y permisos de Apple Health
+
+Si el sueño o los datos de Apple Health no se sincronizan en iPhone, recuerda que **Health Records** (**Me → Menu → Health Records** en iPhone, **Account → Health Records** en iPad) es solo de consulta. Para revisar permisos (incluido Sueño) y ejecutar una **resincronización de 30 días**, abre **Me → Menu → Connections → Apple Health** en iPhone.
 
 ## 2. Métricas diarias de salud y observaciones admitidas
 
@@ -94,6 +102,7 @@ Pregunta al AI Coach por tu recuperación reciente, deuda de sueño o preparaci�
 
 ## Solución de problemas
 
+- **El sueño o los datos de Apple Health no se sincronizan:** los controles de permisos y resincronización no están dentro de **Health Records** (solo consulta: iPhone **Me → Menu → Health Records**, iPad **Account → Health Records**). Abre **Me → Menu → Connections → Apple Health** en iPhone para confirmar los permisos de sueño y ejecutar una **resincronización de 30 días**.
 - **Registros de salud aparece vacío tras conectar una plataforma:** confirma que el interruptor de sincronización de salud/bienestar esté activado en **Cuenta → Conexiones de terceros** (o **Perfil → Menú → Autorización de datos** en móvil). Si la plataforma separa sincronización de actividades y de salud (como COROS), ejecuta una sincronización manual de salud.
 - **El sueño muestra duración total sin fases:** la plataforma de origen solo compartió un total diario y no los intervalos por fase. Comprueba si tu reloj registró fases de sueño en la app del fabricante.
 - **El pulso en reposo o el peso no se autocalibraron este mes:** verifica que se sincronizaran suficientes lecturas válidas, que no estés en el periodo de enfriamiento tras una edición manual y si hubo días omitidos por marcadores de enfermedad o filtrado de atípicos.

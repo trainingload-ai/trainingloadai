@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '@/prisma/prisma.service';
 import { prismaModel, type PrismaClientSlice } from '@/prisma/prisma-db';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
+import { resolveEffectiveAiSportType } from '@/api/ai/core/ai-activity-sport.util';
 
 /**
  * 活动只读端口。
@@ -120,8 +121,9 @@ export class ActivityReadService {
     sports: SportType[],
   ): Promise<Array<{ sportType: SportType; count: number }>> {
     if (sports.length === 0) return [];
+    const allowed = new Set<string>(sports);
     const rows = await this.prisma.activity.groupBy({
-      by: ['sportType'],
+      by: ['sportType', 'sportDefinitionCode'],
       where: readyActivityWhere({
         userId,
         startTime: { gte: since },
@@ -129,11 +131,21 @@ export class ActivityReadService {
       }),
       _count: { _all: true },
     });
-    return rows.flatMap((row) =>
-      row.sportType
-        ? [{ sportType: row.sportType, count: row._count._all }]
-        : [],
-    );
+    const countsBySport = new Map<SportType, number>();
+    for (const row of rows) {
+      if (!row.sportType) continue;
+      const effective = resolveEffectiveAiSportType(
+        String(row.sportType),
+        row.sportDefinitionCode ?? null,
+      );
+      if (!allowed.has(effective)) continue;
+      const sport = effective as SportType;
+      countsBySport.set(sport, (countsBySport.get(sport) ?? 0) + row._count._all);
+    }
+    return [...countsBySport.entries()].map(([sportType, count]) => ({
+      sportType,
+      count,
+    }));
   }
 
   /**
