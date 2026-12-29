@@ -7,6 +7,22 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-29
+
+### en
+
+Version 1.4.16.
+
+- **Much Faster Documentation Search & Lower Memory Footprint.** Switched documentation search to pre-generated per-locale indexes with on-demand lazy loading and direct file reads for Markdown pages, dramatically speeding up first-search response times while cutting runtime memory usage by over 80%.
+- **More Resilient AI Coach Knowledge Lookups.** Added tighter request timeouts and per-turn fallback handling when retrieving documentation inside **AI Coach**, keeping coaching conversations responsive even during upstream hiccups.
+
+### zh-Hans
+
+1.4.16 版本更新。
+
+- **文档搜索大幅提速与更低内存占用。** 文档搜索升级为按语言预生成索引、按需懒加载与 Markdown 页面直读机制，显著加快首次搜索响应速度，同时将运行时内存占用降低 80% 以上。
+- **AI 教练知识检索更稳健。** 为 **AI 教练**内置的文档检索补充更紧凑的请求超时控制与单轮回退保护，在遇到上游波动时也能保持教练对话流畅响应。
+
 ## 2026-12-28
 
 ### en
