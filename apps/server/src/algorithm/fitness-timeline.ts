@@ -59,14 +59,10 @@ export type FitnessTimelineObservation = Omit<
   latestEvidenceAt?: Date | null;
 };
 
-const LEGACY_MANUAL_BASELINE_CUTOFF_MS = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
-
-export const MANUAL_AUTO_BREAKTHROUGH_RATIO = 1.01;
-
 export type ManualProtectionPrevious = {
   origin: string;
-  value: number;
-  effectiveAt: Date;
+  value?: number;
+  effectiveAt?: Date;
   authoredAt?: Date | null;
 };
 
@@ -111,80 +107,21 @@ export function resolveActivityEvidenceAt(
   return null;
 }
 
-export function resolveManualCausalBoundaryMs(
-  previous: Pick<ManualProtectionPrevious, 'effectiveAt' | 'authoredAt'>,
-): number {
-  const effectiveMs = previous.effectiveAt.getTime();
-  const authoredMs =
-    previous.authoredAt instanceof Date &&
-    Number.isFinite(previous.authoredAt.getTime())
-      ? previous.authoredAt.getTime()
-      : null;
-  if (authoredMs !== null && authoredMs > effectiveMs) {
-    return authoredMs;
-  }
-  return effectiveMs;
-}
-
 /**
- * Determines whether an AUTO candidate must be blocked from overwriting an
- * active MANUAL fitness value. Blocked candidates may still be written to the
- * ESTIMATED track.
+ * Unified MANUAL sovereignty guard for all automatic activity-estimated metrics.
+ *
+ * Product policy:
+ * - If the athlete has a MANUAL value, automatic estimation only recommends
+ *   (ESTIMATED track) and NEVER promotes/overwrites with AUTO, regardless of
+ *   direction, magnitude, breakthrough ratio, or elapsed time.
+ * - If no MANUAL value exists (or after the athlete deletes all MANUAL rows),
+ *   automatic estimation both recommends (ESTIMATED) and applies (AUTO).
  */
 export function isManualFitnessProtectedFromAuto(args: {
   previous: ManualProtectionPrevious | null | undefined;
-  candidate: ManualProtectionCandidate;
+  candidate?: ManualProtectionCandidate;
 }): boolean {
-  const { previous, candidate } = args;
-  if (!previous || previous.origin !== 'MANUAL') return false;
-  if (!Number.isFinite(previous.value) || previous.value <= 0) return false;
-  if (!Number.isFinite(candidate.value) || candidate.value <= 0) return true;
-
-  const effectiveMs = candidate.effectiveAt.getTime();
-  const manualEffectiveMs = previous.effectiveAt.getTime();
-
-  // MANUAL always wins an exact-timestamp tie.
-  if (effectiveMs === manualEffectiveMs) return true;
-
-  // Enforce causal evidence freshness against max(effectiveAt, authoredAt).
-  // Rolling-window recalculations backed only by pre-MANUAL activities must
-  // never promote to AUTO over a MANUAL value.
-  const manualBoundaryMs = resolveManualCausalBoundaryMs(previous);
-  if (
-    manualEffectiveMs <= LEGACY_MANUAL_BASELINE_CUTOFF_MS &&
-    manualBoundaryMs > LEGACY_MANUAL_BASELINE_CUTOFF_MS &&
-    effectiveMs < manualBoundaryMs
-  ) {
-    return true;
-  }
-  if (effectiveMs <= manualBoundaryMs) return true;
-  if (
-    candidate.latestEvidenceAt instanceof Date &&
-    Number.isFinite(candidate.latestEvidenceAt.getTime()) &&
-    candidate.latestEvidenceAt.getTime() <= manualBoundaryMs
-  ) {
-    return true;
-  }
-
-  // Never silently regress a MANUAL value; require a clear positive
-  // physiological breakthrough beyond anti-jitter threshold to promote AUTO.
-  switch (candidate.metric) {
-    case 'MAX_HR':
-    case 'LTHR':
-      return candidate.value <= previous.value;
-    case 'RESTING_HR':
-      return candidate.value >= previous.value / MANUAL_AUTO_BREAKTHROUGH_RATIO;
-    case 'TP':
-    case 'CS':
-    case 'FTP':
-    case 'CP':
-    case 'W_PRIME':
-    case 'P_MAX':
-    case 'VO2_MAX':
-    default:
-      // TP and CS are stored in m/s (higher value = faster pace).
-      return candidate.value <= previous.value * MANUAL_AUTO_BREAKTHROUGH_RATIO;
-  }
+  return args.previous?.origin === 'MANUAL';
 }
 
 export type FitnessTimelineChangePoint = FitnessTimelineValue & {
@@ -313,10 +250,10 @@ export class FitnessTimelineProjector {
     const key = metricKey(value.metric, value.sport);
     const current = this.current.get(key);
     if (
-      current &&
-      current.effectiveAt.getTime() === value.effectiveAt.getTime() &&
-      current.origin === 'MANUAL' &&
-      value.origin !== 'MANUAL'
+      current?.origin === 'MANUAL' &&
+      value.origin !== 'MANUAL' &&
+      (current.effectiveAt.getTime() === value.effectiveAt.getTime() ||
+        (value.origin === 'AUTO' && value.metric !== 'RESTING_HR'))
     ) {
       return;
     }

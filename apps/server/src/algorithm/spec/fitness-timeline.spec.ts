@@ -135,7 +135,7 @@ describe('FitnessTimelineProjector', () => {
     expect(projector.changePoints()).toEqual([]);
   });
 
-  it('lets MANUAL win an exact-time tie and allows later AUTO evolution', () => {
+  it('protects MANUAL from exact-time ties and later AUTO observations regardless of higher value', () => {
     const manualAt = at('2026-01-01T10:00:00.000Z');
     const projector = new FitnessTimelineProjector([
       { ...observation(190, manualAt), origin: 'MANUAL' },
@@ -154,17 +154,17 @@ describe('FitnessTimelineProjector', () => {
     });
 
     expect(tied).toEqual([]);
-    expect(later).toHaveLength(1);
+    expect(later).toEqual([]);
     expect(
       projector.resolve({
         metric: 'MAX_HR',
         sport: 'UNKNOWN',
         at: at('2026-01-03T10:00:00.000Z'),
       }),
-    ).toEqual(expect.objectContaining({ origin: 'AUTO', value: 195 }));
+    ).toEqual(expect.objectContaining({ origin: 'MANUAL', value: 190 }));
   });
 
-  it('protects a 1970-01-01 MANUAL baseline from historical pre-authored AUTO observations while allowing post-authored evolution', () => {
+  it('protects a 1970-01-01 MANUAL baseline from both historical and post-authored AUTO observations', () => {
     const baselineAt = at('1970-01-01T00:00:00.000Z');
     const authoredAt = at('2026-12-23T20:11:11.000Z');
     const projector = new FitnessTimelineProjector([
@@ -194,14 +194,14 @@ describe('FitnessTimelineProjector', () => {
       observations: [observation(182, at('2026-12-28T08:00:00.000Z'))],
       autoUpdateEnabled: true,
     });
-    expect(future).toHaveLength(1);
+    expect(future).toEqual([]);
     expect(
       projector.resolve({
         metric: 'MAX_HR',
         sport: 'UNKNOWN',
         at: at('2026-12-29T00:00:00.000Z'),
       }),
-    ).toEqual(expect.objectContaining({ origin: 'AUTO', value: 182 }));
+    ).toEqual(expect.objectContaining({ origin: 'MANUAL', value: 175 }));
   });
 
   it('expires AUTO MAX_HR monotonicity after the 24-month rolling window so newer lower peaks can replace old highs', () => {
@@ -378,165 +378,204 @@ describe('FitnessTimelineProjector', () => {
     }
   });
 
-  it('protects MANUAL TP from stale rolling-window evidence and slower runs while promoting genuine post-MANUAL breakthroughs (CI-23-1)', () => {
-    // Reproduces u_4d8525db78c4:
-    // - 12-16 5K peak yields TP = 4:52/km (292 s/km = 3.425 m/s)
-    // - 12-27 user manually sets TP = 4:40/km (280 s/km = 3.571 m/s)
-    // - 12-27 & 12-28 easy-run replays must NOT overwrite MANUAL with AUTO
-    // - 12-29 genuine breakthrough 4:30/km (270 s/km = 3.704 m/s) promotes to AUTO
+  it('never promotes AUTO over MANUAL across all automatic metrics even on breakthroughs, and resumes AUTO when all MANUAL rows are removed (CI-23-1 & CI-23-2)', () => {
     const manualAt = at('2026-12-27T14:00:00.000Z');
-    const projector = new FitnessTimelineProjector([
+    const allMetrics: Array<{
+      metric: FitnessTimelineObservation['metric'];
+      sport: FitnessTimelineObservation['sport'];
+      manualValue: number;
+      lowerValue: number;
+      higherBreakthrough: number;
+    }> = [
       {
         metric: 'TP',
         sport: 'RUN',
-        value: 1000 / 280,
-        value2: 280,
-        effectiveAt: manualAt,
-        authoredAt: manualAt,
-        origin: 'MANUAL',
-        evidenceFingerprint: fitnessTimelineFingerprint({
-          manual: true,
-          pace: 280,
-        }),
+        manualValue: 1000 / 280, // 4:40/km
+        lowerValue: 1000 / 292, // 4:52/km
+        higherBreakthrough: 1000 / 270, // 4:30/km
       },
-    ]);
-
-    const dec27EasyReplay = projector.applyObservationGroup({
-      effectiveAt: at('2026-12-27T20:00:00.000Z'),
-      observations: [
-        {
-          metric: 'TP',
-          sport: 'RUN',
-          value: 1000 / 292,
-          value2: 292,
-          effectiveAt: at('2026-12-27T20:00:00.000Z'),
-          latestEvidenceAt: at('2026-12-16T08:00:00.000Z'),
-          evidenceFingerprint: fitnessTimelineFingerprint({
-            activity: 'dec16-5k',
-          }),
-          sourceActivityIds: [1216],
-        },
-      ],
-      autoUpdateEnabled: true,
-    });
-    expect(dec27EasyReplay).toEqual([]);
-
-    const dec28SlowerRun = projector.applyObservationGroup({
-      effectiveAt: at('2026-12-28T09:00:00.000Z'),
-      observations: [
-        {
-          metric: 'TP',
-          sport: 'RUN',
-          value: 1000 / 290,
-          value2: 290,
-          effectiveAt: at('2026-12-28T09:00:00.000Z'),
-          latestEvidenceAt: at('2026-12-28T09:00:00.000Z'),
-          evidenceFingerprint: fitnessTimelineFingerprint({
-            activity: 'dec28-easy',
-          }),
-          sourceActivityIds: [1228],
-        },
-      ],
-      autoUpdateEnabled: true,
-    });
-    expect(dec28SlowerRun).toEqual([]);
-    expect(
-      projector.resolve({
-        metric: 'TP',
+      {
+        metric: 'CS',
         sport: 'RUN',
-        at: at('2026-12-28T12:00:00.000Z'),
-      }),
-    ).toEqual(expect.objectContaining({ origin: 'MANUAL', value2: 280 }));
-
-    const dec29Breakthrough = projector.applyObservationGroup({
-      effectiveAt: at('2026-12-29T09:00:00.000Z'),
-      observations: [
-        {
-          metric: 'TP',
-          sport: 'RUN',
-          value: 1000 / 270,
-          value2: 270,
-          effectiveAt: at('2026-12-29T09:00:00.000Z'),
-          latestEvidenceAt: at('2026-12-29T09:00:00.000Z'),
-          evidenceFingerprint: fitnessTimelineFingerprint({
-            activity: 'dec29-pb',
-          }),
-          sourceActivityIds: [1229],
-        },
-      ],
-      autoUpdateEnabled: true,
-    });
-    expect(dec29Breakthrough).toHaveLength(1);
-    expect(dec29Breakthrough[0]).toEqual(
-      expect.objectContaining({ origin: 'AUTO', value2: 270 }),
-    );
-  });
-
-  it('protects MANUAL FTP against lower or noisy AUTO candidates across same-day and next-day replays (CI-23-2)', () => {
-    // Reproduces u_4cce03ab81aa: MANUAL FTP 282W vs 269W AUTO 200ms later
-    const manualAt = at('2026-12-27T10:15:30.000Z');
-    const projector = new FitnessTimelineProjector([
+        manualValue: 3.6,
+        lowerValue: 3.4,
+        higherBreakthrough: 4.1,
+      },
       {
         metric: 'FTP',
         sport: 'CYCLING',
-        value: 282,
-        effectiveAt: manualAt,
-        authoredAt: manualAt,
-        origin: 'MANUAL',
-        evidenceFingerprint: fitnessTimelineFingerprint({ manualFtp: 282 }),
+        manualValue: 282,
+        lowerValue: 269,
+        higherBreakthrough: 320,
       },
-    ]);
+      {
+        metric: 'CP',
+        sport: 'CYCLING',
+        manualValue: 295,
+        lowerValue: 280,
+        higherBreakthrough: 335,
+      },
+      {
+        metric: 'W_PRIME',
+        sport: 'CYCLING',
+        manualValue: 20_000,
+        lowerValue: 17_500,
+        higherBreakthrough: 24_000,
+      },
+      {
+        metric: 'P_MAX',
+        sport: 'CYCLING',
+        manualValue: 950,
+        lowerValue: 880,
+        higherBreakthrough: 1120,
+      },
+      {
+        metric: 'LTHR',
+        sport: 'RUN',
+        manualValue: 172,
+        lowerValue: 168,
+        higherBreakthrough: 179,
+      },
+      {
+        metric: 'MAX_HR',
+        sport: 'UNKNOWN',
+        manualValue: 190,
+        lowerValue: 185,
+        higherBreakthrough: 198,
+      },
+      {
+        metric: 'VO2_MAX',
+        sport: 'UNKNOWN',
+        manualValue: 54,
+        lowerValue: 51,
+        higherBreakthrough: 60,
+      },
+    ];
 
-    const lower200msLater = projector.applyObservationGroup({
-      effectiveAt: at('2026-12-27T10:15:30.200Z'),
-      observations: [
+    for (const entry of allMetrics) {
+      // With MANUAL present: neither lower nor higher/faster breakthroughs promote AUTO,
+      // even if a legacy pre-fix AUTO seed existed after MANUAL.
+      const manualProjector = new FitnessTimelineProjector([
         {
-          metric: 'FTP',
-          sport: 'CYCLING',
-          value: 269,
-          effectiveAt: at('2026-12-27T10:15:30.200Z'),
-          latestEvidenceAt: at('2026-12-26T08:00:00.000Z'),
-          evidenceFingerprint: fitnessTimelineFingerprint({ autoFtp: 269 }),
-          sourceActivityIds: [401],
-        },
-      ],
-      autoUpdateEnabled: true,
-    });
-    expect(lower200msLater).toEqual([]);
-
-    // Small noise (+0.5% = 283.4W <= 282 * 1.01) stays blocked
-    expect(
-      isManualFitnessProtectedFromAuto({
-        previous: {
-          origin: 'MANUAL',
-          value: 282,
+          metric: entry.metric,
+          sport: entry.sport,
+          value: entry.manualValue,
           effectiveAt: manualAt,
           authoredAt: manualAt,
+          origin: 'MANUAL',
+          evidenceFingerprint: fitnessTimelineFingerprint({
+            kind: 'manual',
+            metric: entry.metric,
+          }),
         },
-        candidate: {
-          metric: 'FTP',
-          value: 283.4,
-          effectiveAt: at('2026-12-28T10:00:00.000Z'),
-          latestEvidenceAt: at('2026-12-28T10:00:00.000Z'),
+        {
+          metric: entry.metric,
+          sport: entry.sport,
+          value: entry.lowerValue,
+          effectiveAt: at('2026-12-27T18:00:00.000Z'),
+          origin: 'AUTO',
+          evidenceFingerprint: fitnessTimelineFingerprint({
+            kind: 'legacy-auto',
+            metric: entry.metric,
+          }),
         },
+      ]);
+
+      const lowerBlocked = manualProjector.applyObservationGroup({
+        effectiveAt: at('2026-12-28T09:00:00.000Z'),
+        observations: [
+          {
+            metric: entry.metric,
+            sport: entry.sport,
+            value: entry.lowerValue,
+            effectiveAt: at('2026-12-28T09:00:00.000Z'),
+            latestEvidenceAt: at('2026-12-16T08:00:00.000Z'),
+            evidenceFingerprint: fitnessTimelineFingerprint({
+              kind: 'lower',
+              metric: entry.metric,
+            }),
+            sourceActivityIds: [1216],
+          },
+        ],
+        autoUpdateEnabled: true,
+      });
+      const breakthroughBlocked = manualProjector.applyObservationGroup({
+        effectiveAt: at('2026-12-29T09:00:00.000Z'),
+        observations: [
+          {
+            metric: entry.metric,
+            sport: entry.sport,
+            value: entry.higherBreakthrough,
+            effectiveAt: at('2026-12-29T09:00:00.000Z'),
+            latestEvidenceAt: at('2026-12-29T09:00:00.000Z'),
+            evidenceFingerprint: fitnessTimelineFingerprint({
+              kind: 'breakthrough',
+              metric: entry.metric,
+            }),
+            sourceActivityIds: [1229],
+          },
+        ],
+        autoUpdateEnabled: true,
+      });
+
+      expect(lowerBlocked).toEqual([]);
+      expect(breakthroughBlocked).toEqual([]);
+      expect(
+        manualProjector.resolve({
+          metric: entry.metric,
+          sport: entry.sport,
+          at: at('2026-12-30T00:00:00.000Z'),
+        }),
+      ).toEqual(
+        expect.objectContaining({
+          origin: 'MANUAL',
+          value: entry.manualValue,
+        }),
+      );
+
+      // Without MANUAL (or after deleting all MANUAL rows): replay resumes AUTO normally
+      // (and estimateProjector records ESTIMATED identically).
+      const autoProjector = new FitnessTimelineProjector([]);
+      const promoted = autoProjector.applyObservationGroup({
+        effectiveAt: at('2026-12-29T09:00:00.000Z'),
+        observations: [
+          {
+            metric: entry.metric,
+            sport: entry.sport,
+            value: entry.higherBreakthrough,
+            effectiveAt: at('2026-12-29T09:00:00.000Z'),
+            latestEvidenceAt: at('2026-12-29T09:00:00.000Z'),
+            evidenceFingerprint: fitnessTimelineFingerprint({
+              kind: 'breakthrough',
+              metric: entry.metric,
+            }),
+            sourceActivityIds: [1229],
+          },
+        ],
+        autoUpdateEnabled: true,
+      });
+      expect(promoted).toHaveLength(1);
+      expect(promoted[0]).toEqual(
+        expect.objectContaining({
+          origin: 'AUTO',
+          value: entry.higherBreakthrough,
+        }),
+      );
+    }
+
+    expect(
+      isManualFitnessProtectedFromAuto({
+        previous: { origin: 'MANUAL' },
       }),
     ).toBe(true);
-
-    // Genuine breakthrough (+4.6% = 295W > 282 * 1.01) with post-manual evidence promotes
     expect(
       isManualFitnessProtectedFromAuto({
-        previous: {
-          origin: 'MANUAL',
-          value: 282,
-          effectiveAt: manualAt,
-          authoredAt: manualAt,
-        },
-        candidate: {
-          metric: 'FTP',
-          value: 295,
-          effectiveAt: at('2026-12-28T10:00:00.000Z'),
-          latestEvidenceAt: at('2026-12-28T10:00:00.000Z'),
-        },
+        previous: { origin: 'AUTO' },
+      }),
+    ).toBe(false);
+    expect(
+      isManualFitnessProtectedFromAuto({
+        previous: null,
       }),
     ).toBe(false);
   });

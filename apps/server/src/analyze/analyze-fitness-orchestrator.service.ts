@@ -107,6 +107,48 @@ export class AnalyzeFitnessOrchestratorService {
     private readonly users: UserQueryService,
   ) {}
 
+  private async hasManualFitnessMetric(args: {
+    userId: string;
+    type: UserFitnessMetricType;
+    sport: PrismaSportType;
+    effectiveAt: Date;
+    effectiveMetric?: {
+      source?: MetricSource | string | null;
+    } | null;
+  }): Promise<boolean> {
+    if (args.effectiveMetric?.source === MetricSource.MANUAL) {
+      return true;
+    }
+    if (
+      args.effectiveMetric === undefined &&
+      typeof this.userService?.getEffectiveUserFitnessMetric === 'function'
+    ) {
+      const current = await this.userService.getEffectiveUserFitnessMetric(
+        args.userId,
+        args.type,
+        args.effectiveAt,
+        args.sport,
+      );
+      if (current?.source === MetricSource.MANUAL) {
+        return true;
+      }
+    }
+    if (typeof this.userService?.getUserFitnessMetric === 'function') {
+      const manualRow = await this.userService.getUserFitnessMetric(
+        args.userId,
+        args.type,
+        args.effectiveAt,
+        args.sport,
+        MetricSource.MANUAL,
+        true,
+      );
+      if (manualRow?.source === MetricSource.MANUAL) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private async resolveRefreshWriteSource(args: {
     userId: string;
     type: UserFitnessMetricType;
@@ -115,29 +157,14 @@ export class AnalyzeFitnessOrchestratorService {
     effectiveAt: Date;
     latestEvidenceAt?: Date | null;
   }): Promise<typeof MetricSource.AUTO | typeof MetricSource.ESTIMATED> {
-    if (typeof this.userService?.getEffectiveUserFitnessMetric !== 'function') {
-      return MetricSource.AUTO;
-    }
-    const current = await this.userService.getEffectiveUserFitnessMetric(
-      args.userId,
-      args.type,
-      args.effectiveAt,
-      args.sport,
-    );
-    if (
-      !current ||
-      current.source !== MetricSource.MANUAL ||
-      !(current.recordedAt instanceof Date)
-    ) {
-      return MetricSource.AUTO;
-    }
+    const hasManual = await this.hasManualFitnessMetric({
+      userId: args.userId,
+      type: args.type,
+      sport: args.sport,
+      effectiveAt: args.effectiveAt,
+    });
     const protectedByManual = isManualFitnessProtectedFromAuto({
-      previous: {
-        origin: current.source,
-        value: Number(current.value),
-        effectiveAt: current.recordedAt,
-        authoredAt: current.createdAt ?? null,
-      },
+      previous: hasManual ? { origin: MetricSource.MANUAL } : null,
       candidate: {
         metric: args.type as FitnessTimelineMetric,
         value: args.value,
@@ -147,7 +174,7 @@ export class AnalyzeFitnessOrchestratorService {
     });
     if (protectedByManual) {
       this.logger.log(
-        `[ManualGuard] Preserving MANUAL ${args.type} (${args.sport}) for user=${args.userId}; downgrading candidate=${args.value} to ESTIMATED`,
+        `[ManualGuard] MANUAL ${args.type} (${args.sport}) exists for user=${args.userId}; writing recommendation to ESTIMATED only (candidate=${args.value})`,
       );
       return MetricSource.ESTIMATED;
     }
@@ -926,29 +953,28 @@ export class AnalyzeFitnessOrchestratorService {
     const recordedAt = previous
       ? calculationDate
       : (peak.activity.startTime ?? calculationDate);
-    const manualProtected =
-      current?.source === MetricSource.MANUAL &&
-      current.recordedAt instanceof Date &&
-      isManualFitnessProtectedFromAuto({
-        previous: {
-          origin: current.source,
-          value: Number(current.value),
-          effectiveAt: current.recordedAt,
-          authoredAt: current.createdAt ?? null,
-        },
-        candidate: {
-          metric: 'MAX_HR',
-          value: observed,
-          effectiveAt: recordedAt,
-          latestEvidenceAt: resolveActivityEvidenceAt(peak.activity),
-        },
-      });
+    const hasManualMaxHr = await this.hasManualFitnessMetric({
+      userId,
+      type: UserFitnessMetricType.MAX_HR,
+      sport: PrismaSportType.UNKNOWN,
+      effectiveAt: calculationDate,
+      effectiveMetric: current,
+    });
+    const manualProtected = isManualFitnessProtectedFromAuto({
+      previous: hasManualMaxHr ? { origin: MetricSource.MANUAL } : null,
+      candidate: {
+        metric: 'MAX_HR',
+        value: observed,
+        effectiveAt: recordedAt,
+        latestEvidenceAt: resolveActivityEvidenceAt(peak.activity),
+      },
+    });
     const writeSource = manualProtected
       ? MetricSource.ESTIMATED
       : MetricSource.AUTO;
     if (manualProtected) {
       this.logger.log(
-        `[ManualGuard] Preserving MANUAL MAX_HR for user=${userId}; downgrading candidate=${observed} to ESTIMATED`,
+        `[ManualGuard] MANUAL MAX_HR exists for user=${userId}; writing recommendation to ESTIMATED only (candidate=${observed})`,
       );
     }
     await this.userService.upsertFitnessMetric(
