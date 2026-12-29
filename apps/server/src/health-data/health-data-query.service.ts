@@ -3,10 +3,10 @@ import {
   type HealthIntradayMetricKey,
 } from '@shared/health-overview';
 import { consolidateHealthCandidates } from './health-data-ingest.service';
-import { HEALTH_FACT_PROVIDERS } from './health-data-provider-policy.port';
+import { resolveHealthFactProviders } from './health-data-provider-policy.port';
 import {
-  healthDailyFactSource,
-  healthSessionFactSource,
+  healthDailyFactSourceWhere,
+  healthSessionFactSourceWhere,
 } from './health-fact-eligibility';
 import {
   healthProjectionFingerprint,
@@ -156,7 +156,7 @@ export class HealthDataQueryService {
                   value: { not: null },
                   sources: {
                     some: {
-                      ...healthDailyFactSource,
+                      ...healthDailyFactSourceWhere(),
                       deletedAt: null,
                       projectToDaily: true,
                     },
@@ -192,7 +192,7 @@ export class HealthDataQueryService {
               },
               sources: {
                 where: {
-                  ...healthDailyFactSource,
+                  ...healthDailyFactSourceWhere(),
                   deletedAt: null,
                   projectToDaily: true,
                 },
@@ -228,7 +228,7 @@ export class HealthDataQueryService {
                   sessionType: { in: ['SLEEP', 'NAP'] },
                   calendarDate: { gte: start, lte: end },
                   selectedSource: {
-                    ...healthSessionFactSource,
+                    ...healthSessionFactSourceWhere(),
                     deletedAt: null,
                   },
                 },
@@ -265,7 +265,7 @@ export class HealthDataQueryService {
               dailyMetricId: null,
               deletedAt: null,
               projectToDaily: true,
-              ...healthDailyFactSource,
+              ...healthDailyFactSourceWhere(),
               value: { not: null },
             },
             distinct: ['localDate', 'metricType'],
@@ -524,11 +524,11 @@ export class HealthDataQueryService {
         date: { in: dates },
         metricType: { in: [...metricTypes] },
         value: { not: null },
-        OR: HEALTH_FACT_PROVIDERS.map((provider) => ({
+        OR: resolveHealthFactProviders().map((provider) => ({
           selectedProvider: provider,
           sources: {
             some: {
-              ...healthDailyFactSource,
+              ...healthDailyFactSourceWhere(),
               provider,
               deletedAt: null,
               projectToDaily: true,
@@ -566,7 +566,7 @@ export class HealthDataQueryService {
         userId: args.userId,
         localDate: args.date,
         metricType: args.metricType,
-        ...healthDailyFactSource,
+        ...healthDailyFactSourceWhere(),
         provider: args.provider,
         deletedAt: null,
         projectToDaily: true,
@@ -918,7 +918,11 @@ export class HealthDataQueryService {
         row.semanticVersion > 0 && latestRevision
           ? latestRevision.value
           : row.value;
-      if (typeof numeric !== 'number' || !Number.isFinite(numeric) || numeric <= 0) {
+      if (
+        typeof numeric !== 'number' ||
+        !Number.isFinite(numeric) ||
+        numeric <= 0
+      ) {
         continue;
       }
       const day = dateKey(row.date);

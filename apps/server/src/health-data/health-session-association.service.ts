@@ -1,7 +1,7 @@
 import { SLEEP_METADATA } from '@shared/health-sleep';
 import { healthSessionLockKey } from './health-session-lock';
 import {
-  healthSessionFactSource,
+  healthSessionFactSourceWhere,
   isHealthSessionFactSource,
 } from './health-fact-eligibility';
 /**
@@ -9,7 +9,7 @@ import {
  * Provider 事实是不可变且幂等的来源记录；规范 session 是根据时间重叠、provider
  * 优先级和质量选优后重建的投影。
  */
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   ExternalHealthSessionType,
   Prisma,
@@ -534,6 +534,63 @@ export class HealthSessionAssociationService {
     });
   }
 
+  /**
+   * Idempotently re-associate a stored provider session with a canonical
+   * session and rebuild the canonical projection when provider eligibility
+   * changes (for example during historical backfill).
+   */
+  async reassociateExternalSession(sessionId: string, db?: PrismaTx) {
+    if (!db) {
+      return this.health.runTransaction(
+        (tx) => this.reassociateExternalSession(sessionId, tx),
+        { timeout: 30_000 },
+      );
+    }
+    const existing = await this.health.providerSessions(db).findUnique({
+      where: { id: sessionId },
+    });
+    if (!existing) {
+      return {
+        sessionId,
+        canonicalSessionId: null,
+        changed: false,
+      };
+    }
+    await acquireHashtextAdvisoryXactLock(
+      db,
+      healthSessionLockKey(existing.userId, existing.sessionType),
+    );
+    const source = await this.health.providerSessions(db).findUnique({
+      where: { id: sessionId },
+    });
+    if (!source) {
+      return {
+        sessionId,
+        canonicalSessionId: null,
+        changed: false,
+      };
+    }
+    const previousCanonicalId = source.canonicalSessionId ?? null;
+    const canonicalSessionId = await this.associateWith(
+      db,
+      source.userId,
+      source,
+    );
+    if (previousCanonicalId && previousCanonicalId !== canonicalSessionId) {
+      await this.rebuildCanonicalWith(db, previousCanonicalId);
+    }
+    if (canonicalSessionId) {
+      await this.rebuildCanonicalWith(db, String(canonicalSessionId));
+    }
+    return {
+      sessionId: source.id,
+      canonicalSessionId: canonicalSessionId
+        ? String(canonicalSessionId)
+        : null,
+      changed: previousCanonicalId !== (canonicalSessionId ?? null),
+    };
+  }
+
   /** 将一条有效来源事实关联到最佳的已有或新建规范 session。 */
   private async associateWith(
     tx: PrismaTx,
@@ -559,7 +616,7 @@ export class HealthSessionAssociationService {
         ? 6 * 60 * 60 * 1000
         : 30 * 60 * 1000;
     const associatedSource = {
-      ...healthSessionFactSource,
+      ...healthSessionFactSourceWhere(),
       deletedAt: null,
       startTime: { lte: new Date(source.endTime.valueOf() + marginMs) },
       endTime: { gte: new Date(source.startTime.valueOf() - marginMs) },
@@ -643,7 +700,7 @@ export class HealthSessionAssociationService {
       where: {
         canonicalSessionId,
         deletedAt: null,
-        ...healthSessionFactSource,
+        ...healthSessionFactSourceWhere(),
         OR: [
           { snapshotId: null },
           {
@@ -660,7 +717,7 @@ export class HealthSessionAssociationService {
         where: {
           canonicalSessionId,
           deletedAt: null,
-          ...healthSessionFactSource,
+          ...healthSessionFactSourceWhere(),
         },
         select: { id: true },
       });

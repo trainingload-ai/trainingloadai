@@ -12,6 +12,16 @@ export type EffectiveFitnessMetricCandidate = {
 };
 
 const LEGACY_MANUAL_BASELINE_CUTOFF_MS = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
+const LEGACY_SAME_DAY_MIDNIGHT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function isUtcMidnight(date: Date): boolean {
+  return (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  );
+}
 
 function isInitialManualBaseline(
   candidate: EffectiveFitnessMetricCandidate,
@@ -25,9 +35,23 @@ function isInitialManualBaseline(
   );
 }
 
-function asUserFitnessMetricType(
-  value: string,
-): UserFitnessMetricType | null {
+function isLegacySameDayMidnightManual(
+  candidate: EffectiveFitnessMetricCandidate,
+): boolean {
+  if (
+    candidate.source !== 'MANUAL' ||
+    !(candidate.createdAt instanceof Date) ||
+    !Number.isFinite(candidate.createdAt.getTime()) ||
+    !isUtcMidnight(candidate.recordedAt)
+  ) {
+    return false;
+  }
+  const deltaMs =
+    candidate.createdAt.getTime() - candidate.recordedAt.getTime();
+  return deltaMs > 0 && deltaMs < LEGACY_SAME_DAY_MIDNIGHT_WINDOW_MS;
+}
+
+function asUserFitnessMetricType(value: string): UserFitnessMetricType | null {
   return (Object.values(UserFitnessMetricType) as string[]).includes(value)
     ? (value as UserFitnessMetricType)
     : null;
@@ -100,7 +124,8 @@ export function selectEffectiveFitnessMetric<
       : pool;
 
   const effectiveTimestamp = (candidate: T): number =>
-    isInitialManualBaseline(candidate)
+    isInitialManualBaseline(candidate) ||
+    isLegacySameDayMidnightManual(candidate)
       ? candidate.createdAt!.getTime()
       : candidate.recordedAt.getTime();
 

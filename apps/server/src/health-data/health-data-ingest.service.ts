@@ -1,5 +1,5 @@
 import {
-  healthDailyFactSource,
+  healthDailyFactSourceWhere,
   isHealthDailyFactSource,
 } from './health-fact-eligibility';
 import {
@@ -491,7 +491,7 @@ export class HealthDataIngestService {
     const previous = await this.health.dailyMetrics(db).findUnique({ where });
     const candidates = await this.health.samples(db).findMany({
       where: {
-        ...healthDailyFactSource,
+        ...healthDailyFactSourceWhere(),
         userId: identity.userId,
         localDate: identity.date,
         metricType: identity.metricType,
@@ -706,7 +706,7 @@ export class HealthDataIngestService {
           OR: [
             { projectToDaily: false },
             { deletedAt: { not: null } },
-            { NOT: healthDailyFactSource },
+            { NOT: healthDailyFactSourceWhere() },
           ],
         },
         data: { dailyMetricId: null },
@@ -716,7 +716,7 @@ export class HealthDataIngestService {
           userId: args.userId,
           localDate: args.localDate,
           metricType: asHealthMetricType(args.metricType),
-          ...healthDailyFactSource,
+          ...healthDailyFactSourceWhere(),
           deletedAt: null,
           projectToDaily: true,
         },

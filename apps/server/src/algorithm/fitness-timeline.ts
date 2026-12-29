@@ -55,7 +55,137 @@ export type FitnessTimelineObservation = Omit<
   'origin'
 > & {
   origin?: 'AUTO';
+  /** Latest supporting activity timestamp (typically endTime) that produced this candidate. */
+  latestEvidenceAt?: Date | null;
 };
+
+const LEGACY_MANUAL_BASELINE_CUTOFF_MS = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
+
+export const MANUAL_AUTO_BREAKTHROUGH_RATIO = 1.01;
+
+export type ManualProtectionPrevious = {
+  origin: string;
+  value: number;
+  effectiveAt: Date;
+  authoredAt?: Date | null;
+};
+
+export type ManualProtectionCandidate = {
+  metric: FitnessTimelineMetric;
+  value: number;
+  effectiveAt: Date;
+  latestEvidenceAt?: Date | null;
+};
+
+export function resolveActivityEvidenceAt(
+  activity?: {
+    startTime?: Date | null;
+    endTime?: Date | null;
+    timerTime?: number | null;
+    elapsedTime?: number | null;
+  } | null,
+): Date | null {
+  if (!activity) return null;
+  if (
+    activity.endTime instanceof Date &&
+    Number.isFinite(activity.endTime.getTime())
+  ) {
+    return activity.endTime;
+  }
+  if (
+    activity.startTime instanceof Date &&
+    Number.isFinite(activity.startTime.getTime())
+  ) {
+    const durationSec =
+      typeof activity.elapsedTime === 'number' &&
+      Number.isFinite(activity.elapsedTime) &&
+      activity.elapsedTime > 0
+        ? activity.elapsedTime
+        : typeof activity.timerTime === 'number' &&
+            Number.isFinite(activity.timerTime) &&
+            activity.timerTime > 0
+          ? activity.timerTime
+          : 0;
+    return new Date(activity.startTime.getTime() + durationSec * 1000);
+  }
+  return null;
+}
+
+export function resolveManualCausalBoundaryMs(
+  previous: Pick<ManualProtectionPrevious, 'effectiveAt' | 'authoredAt'>,
+): number {
+  const effectiveMs = previous.effectiveAt.getTime();
+  const authoredMs =
+    previous.authoredAt instanceof Date &&
+    Number.isFinite(previous.authoredAt.getTime())
+      ? previous.authoredAt.getTime()
+      : null;
+  if (authoredMs !== null && authoredMs > effectiveMs) {
+    return authoredMs;
+  }
+  return effectiveMs;
+}
+
+/**
+ * Determines whether an AUTO candidate must be blocked from overwriting an
+ * active MANUAL fitness value. Blocked candidates may still be written to the
+ * ESTIMATED track.
+ */
+export function isManualFitnessProtectedFromAuto(args: {
+  previous: ManualProtectionPrevious | null | undefined;
+  candidate: ManualProtectionCandidate;
+}): boolean {
+  const { previous, candidate } = args;
+  if (!previous || previous.origin !== 'MANUAL') return false;
+  if (!Number.isFinite(previous.value) || previous.value <= 0) return false;
+  if (!Number.isFinite(candidate.value) || candidate.value <= 0) return true;
+
+  const effectiveMs = candidate.effectiveAt.getTime();
+  const manualEffectiveMs = previous.effectiveAt.getTime();
+
+  // MANUAL always wins an exact-timestamp tie.
+  if (effectiveMs === manualEffectiveMs) return true;
+
+  // Enforce causal evidence freshness against max(effectiveAt, authoredAt).
+  // Rolling-window recalculations backed only by pre-MANUAL activities must
+  // never promote to AUTO over a MANUAL value.
+  const manualBoundaryMs = resolveManualCausalBoundaryMs(previous);
+  if (
+    manualEffectiveMs <= LEGACY_MANUAL_BASELINE_CUTOFF_MS &&
+    manualBoundaryMs > LEGACY_MANUAL_BASELINE_CUTOFF_MS &&
+    effectiveMs < manualBoundaryMs
+  ) {
+    return true;
+  }
+  if (effectiveMs <= manualBoundaryMs) return true;
+  if (
+    candidate.latestEvidenceAt instanceof Date &&
+    Number.isFinite(candidate.latestEvidenceAt.getTime()) &&
+    candidate.latestEvidenceAt.getTime() <= manualBoundaryMs
+  ) {
+    return true;
+  }
+
+  // Never silently regress a MANUAL value; require a clear positive
+  // physiological breakthrough beyond anti-jitter threshold to promote AUTO.
+  switch (candidate.metric) {
+    case 'MAX_HR':
+    case 'LTHR':
+      return candidate.value <= previous.value;
+    case 'RESTING_HR':
+      return candidate.value >= previous.value / MANUAL_AUTO_BREAKTHROUGH_RATIO;
+    case 'TP':
+    case 'CS':
+    case 'FTP':
+    case 'CP':
+    case 'W_PRIME':
+    case 'P_MAX':
+    case 'VO2_MAX':
+    default:
+      // TP and CS are stored in m/s (higher value = faster pace).
+      return candidate.value <= previous.value * MANUAL_AUTO_BREAKTHROUGH_RATIO;
+  }
+}
 
 export type FitnessTimelineChangePoint = FitnessTimelineValue & {
   projectionVersion: number;
@@ -211,19 +341,6 @@ export class FitnessTimelineProjector {
       a.localeCompare(b),
     )) {
       const previous = this.current.get(key);
-      // MANUAL wins an exact-timestamp tie. Also protect legacy MANUAL initial
-      // baselines (recordedAt <= 1970-01-02) from being overwritten by
-      // historical AUTO activities recorded before the user authored them.
-      const legacyBaselineCutoffMs = Date.UTC(1970, 0, 2, 23, 59, 59, 999);
-      if (
-        previous?.origin === 'MANUAL' &&
-        (previous.effectiveAt.getTime() === args.effectiveAt.getTime() ||
-          (previous.effectiveAt.getTime() <= legacyBaselineCutoffMs &&
-            previous.authoredAt instanceof Date &&
-            previous.authoredAt.getTime() > legacyBaselineCutoffMs &&
-            args.effectiveAt.getTime() < previous.authoredAt.getTime()))
-      )
-        continue;
       const sorted = [...group].sort((left, right) => {
         const activity =
           (left.sourceActivityIds?.[0] ?? 0) -
@@ -244,8 +361,25 @@ export class FitnessTimelineProjector {
           previous?.origin === 'AUTO' &&
           args.effectiveAt.getTime() - previous.effectiveAt.getTime() >
             rollingWindowMs;
-        if (previous && !previousExpiredAuto && previous.value >= selected.value)
+        if (
+          previous &&
+          !previousExpiredAuto &&
+          previous.value >= selected.value
+        )
           continue;
+      }
+      if (
+        isManualFitnessProtectedFromAuto({
+          previous,
+          candidate: {
+            metric: selected.metric,
+            value: selected.value,
+            effectiveAt: args.effectiveAt,
+            latestEvidenceAt: selected.latestEvidenceAt,
+          },
+        })
+      ) {
+        continue;
       }
       if (sameValue(previous, selected)) continue;
 

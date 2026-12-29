@@ -783,4 +783,120 @@ describe('AnalyzeFitnessOrchestratorService refresh failures', () => {
     expect(dPrimeVal).toBeGreaterThanOrEqual(10);
     expect(dPrimeVal).toBeLessThanOrEqual(2000);
   });
+
+  it('downgrades TP refresh to ESTIMATED when MANUAL TP is backed by newer intent than stale 5K peak, and promotes genuine post-MANUAL breakthrough (CI-23-1)', async () => {
+    const manualRecordedAt = new Date('2026-12-27T14:00:00.000Z');
+    const staleFindFirst = jest.fn(async () => ({
+      activityId: 1216,
+      value: 1000 / 272, // 4:32/km 5K -> +20s = 4:52/km TP (slower than MANUAL 4:40/km)
+      activity: {
+        startTime: new Date('2026-12-16T07:00:00.000Z'),
+        endTime: new Date('2026-12-16T08:00:00.000Z'),
+      },
+    }));
+    const upsertFitnessMetric = jest.fn(async () => undefined);
+    const getEffectiveUserFitnessMetric = jest.fn(async () => ({
+      source: MetricSource.MANUAL,
+      value: 1000 / 280, // 4:40/km
+      recordedAt: manualRecordedAt,
+      createdAt: manualRecordedAt,
+    }));
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findFirst: staleFindFirst } } as never,
+      {
+        upsertFitnessMetric,
+        getEffectiveUserFitnessMetric,
+      } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserTP(
+      'u_4d8525db78c4',
+      new Date('2026-12-28T23:59:59.000Z'),
+    );
+    expect(upsertFitnessMetric).toHaveBeenCalledWith(
+      'u_4d8525db78c4',
+      'TP',
+      expect.any(Number),
+      SportType.RUN,
+      expect.closeTo(292, 1),
+      MetricSource.ESTIMATED,
+      new Date('2026-12-28T23:59:59.000Z'),
+    );
+
+    // Breakthrough 5K on 12-29 yielding 4:30/km TP promotes to AUTO
+    staleFindFirst.mockResolvedValueOnce({
+      activityId: 1229,
+      value: 1000 / 250, // 4:10/km 5K -> +20s = 4:30/km TP
+      activity: {
+        startTime: new Date('2026-12-29T08:00:00.000Z'),
+        endTime: new Date('2026-12-29T09:00:00.000Z'),
+      },
+    });
+    await service.recalculateUserTP(
+      'u_4d8525db78c4',
+      new Date('2026-12-29T23:59:59.000Z'),
+    );
+    expect(upsertFitnessMetric).toHaveBeenLastCalledWith(
+      'u_4d8525db78c4',
+      'TP',
+      expect.any(Number),
+      SportType.RUN,
+      expect.closeTo(270, 1),
+      MetricSource.AUTO,
+      new Date('2026-12-29T23:59:59.000Z'),
+    );
+  });
+
+  it('downgrades FTP candidate to ESTIMATED when MANUAL FTP is higher or newer than power-curve evidence (CI-23-2)', async () => {
+    const manualRecordedAt = new Date('2026-12-27T10:15:30.000Z');
+    const durations = [30, 60, 180, 600, 1200, 3600];
+    const powers = [600, 500, 380, 310, 285, 250];
+    const findMany = jest.fn(async () =>
+      durations.map((scaleValue, index) => ({
+        activityId: 2000 + index,
+        scaleValue,
+        value: powers[index],
+        activity: {
+          startTime: new Date('2026-12-26T08:00:00.000Z'),
+          endTime: new Date('2026-12-26T09:30:00.000Z'),
+          activitySources: [
+            { metadata: { datasetQuality: { powerCoverage: 1 } } },
+          ],
+        },
+      })),
+    );
+    const upsertAutoFitnessMetrics = jest.fn(async () => []);
+    const getEffectiveUserFitnessMetric = jest.fn(
+      async (_userId: string, type: string) =>
+        type === 'FTP'
+          ? {
+              source: MetricSource.MANUAL,
+              value: 282,
+              recordedAt: manualRecordedAt,
+              createdAt: manualRecordedAt,
+            }
+          : null,
+    );
+    const service = new AnalyzeFitnessOrchestratorService(
+      { activityPeakMetric: { findMany } } as never,
+      { upsertAutoFitnessMetrics, getEffectiveUserFitnessMetric } as never,
+      {} as never,
+      {} as never,
+    );
+
+    await service.recalculateUserCPAndFTP(
+      'u_4cce03ab81aa',
+      SportType.CYCLING,
+      new Date('2026-12-27T10:15:30.200Z'),
+    );
+
+    expect(upsertAutoFitnessMetrics).toHaveBeenCalledTimes(1);
+    const publishedCandidates = (
+      upsertAutoFitnessMetrics.mock.calls[0] as unknown[]
+    )[2] as Array<{ type: string; value: number; source?: MetricSource }>;
+    const ftpCandidate = publishedCandidates.find((c) => c.type === 'FTP');
+    expect(ftpCandidate?.source).toBe(MetricSource.ESTIMATED);
+  });
 });

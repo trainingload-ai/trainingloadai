@@ -2,23 +2,25 @@ import { AthleteStateUpdates } from '@/athlete-state/updates/athlete-state-updat
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '@/prisma/prisma.module';
 import { HealthDataIngestService } from './health-data-ingest.service';
+import { HealthSessionAssociationService } from './health-session-association.service';
 import { HealthDataRepository } from './persistence/health-data.repository';
 
 /**
- * 历史每日指标关联修复所需的最小领域装配。
+ * Minimal domain wiring for historical health projection repair and backfill.
  *
- * 该维护任务只修复 PostgreSQL 中的来源事实与每日投影，不读取对象存储。
- * 不得导入完整 HealthDataModule，否则会无谓启动 StorageModule，并让数据库
- * 维护命令错误依赖当前部署版本的对象存储适配器。
+ * This maintenance command only touches PostgreSQL source facts and canonical
+ * projections and never reads object storage. Do not import HealthDataModule,
+ * which would boot StorageModule and couple DB maintenance to storage adapters.
  */
 @Module({
   imports: [PrismaModule],
   providers: [
     HealthDataRepository,
     HealthDataIngestService,
+    HealthSessionAssociationService,
     {
       provide: AthleteStateUpdates,
-      // A historical link repair only rebuilds facts; it must not enqueue AI.
+      // Historical link repair and backfill rebuild facts without enqueuing AI.
       useValue: {
         requestUpdate: async () => ({
           status: 'SKIPPED',
@@ -27,6 +29,10 @@ import { HealthDataRepository } from './persistence/health-data.repository';
       },
     },
   ],
-  exports: [HealthDataRepository, HealthDataIngestService],
+  exports: [
+    HealthDataRepository,
+    HealthDataIngestService,
+    HealthSessionAssociationService,
+  ],
 })
 export class RepairHealthDailyLinksModule {}
