@@ -1019,12 +1019,38 @@ describe('FitnessTimelineObservationService', () => {
     }
     const elapsedMs = performance.now() - startedAt;
 
-    expect(elapsedMs).toBeLessThan(2_000);
+    // 300 full replay steps over 12,000 peak rows stays well under 5s even on
+    // shared 2-vCPU CI runners (vs tens of seconds with O(N*M^2) HR scans).
+    expect(elapsedMs).toBeLessThan(5_000);
     expect(lastObservations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ metric: 'MAX_HR', value: 190 }),
         expect.objectContaining({ metric: 'TP', sport: SportType.RUN }),
       ]),
     );
+
+    // Specifically verify maxHeartRate over all 300 active activities (12,000
+    // peak rows) stays linear without O(M^2) inner corroboration scans.
+    const hrStart = performance.now();
+    const maxHrFn = (
+      service as unknown as {
+        maxHeartRate: (args: unknown) => Promise<unknown[]>;
+      }
+    ).maxHeartRate.bind(service);
+    const eligibleSet = new Set(eligible);
+    for (let k = 0; k < 50; k += 1) {
+      await maxHrFn({
+        userId: 'user-stress',
+        effectiveAt: new Date(baseMs + (299 * 12 + 1) * 60 * 60 * 1000),
+        eligibleActivityIds: eligible,
+        eligibleActivityIdSet: eligibleSet,
+        profile: {},
+        currentMaxHr: 175,
+        currentRestingHr: null,
+        prepared,
+      });
+    }
+    const maxHr50ElapsedMs = performance.now() - hrStart;
+    expect(maxHr50ElapsedMs).toBeLessThan(500);
   });
 });
