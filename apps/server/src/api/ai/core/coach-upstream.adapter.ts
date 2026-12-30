@@ -9,7 +9,15 @@ import {
   type SelfHostAiProvider,
 } from '@shared/self-host-ai-catalog';
 import { isSelfHostModeEnabled } from '@/utils/config-number.util';
+import { createCoachUpstreamFetch } from './coach-upstream-transport';
 export { isLocalCoachModel } from './local-model-timeout.util';
+export {
+  closeCachedCoachUpstreamDispatchers,
+  createCoachUpstreamFetch,
+  resolveCoachUpstreamDispatcher,
+  resolveCoachUpstreamEffectiveTimeoutMs,
+  resolveCoachUpstreamTransportConfig,
+} from './coach-upstream-transport';
 
 function getSiteUrl() {
   const raw =
@@ -180,10 +188,18 @@ export function getCoachModel(options?: CoachClientOptions): string {
 export function createCoachClient(_options?: CoachClientOptions): OpenAI {
   // 所有上游都通过 OpenAI SDK 的 compatible client 接入，上层无需关心 baseURL/header 差异。
   const provider = getCoachUpstreamProvider();
+  const baseUrlForTransport = getCoachUpstreamBaseUrl(provider);
+  const customFetch = createCoachUpstreamFetch({
+    provider,
+    baseUrl: baseUrlForTransport,
+  });
+  const fetchOption = customFetch ? { fetch: customFetch } : {};
+
   if (provider === 'openai') {
     return new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
       baseURL: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+      ...fetchOption,
     });
   }
   if (provider === 'openrouter') {
@@ -199,6 +215,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
         'HTTP-Referer': siteUrl,
         'X-Title': title,
       },
+      ...fetchOption,
     });
   }
 
@@ -208,6 +225,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
       baseURL:
         process.env.DASHSCOPE_BASE_URL ??
         'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      ...fetchOption,
     });
   }
 
@@ -215,6 +233,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: process.env.DEEPSEEK_API_KEY,
       baseURL: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
+      ...fetchOption,
     });
   }
 
@@ -222,6 +241,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: process.env.AI_API_KEY || 'not-required',
       baseURL: process.env.AI_BASE_URL,
+      ...fetchOption,
     });
   }
 
@@ -229,6 +249,7 @@ export function createCoachClient(_options?: CoachClientOptions): OpenAI {
     return new OpenAI({
       apiKey: providerApiKey(provider) || 'not-required',
       baseURL: providerBaseUrl(provider),
+      ...fetchOption,
     });
   }
 
@@ -360,6 +381,13 @@ export function createCoachLanguageModel(
     throw new Error('AI Coach upstream provider/model is not configured');
   }
 
+  const baseUrlForTransport = getCoachUpstreamBaseUrl(provider);
+  const customFetch = createCoachUpstreamFetch({
+    provider,
+    baseUrl: baseUrlForTransport,
+  });
+  const fetchOption = customFetch ? { fetch: customFetch } : {};
+
   if (provider === 'openrouter') {
     const siteUrl = getSiteUrl();
     const title = process.env.OPENROUTER_APP_TITLE ?? 'Trainingload.ai';
@@ -373,6 +401,7 @@ export function createCoachLanguageModel(
         'X-Title': title,
       },
       includeUsage: true,
+      ...fetchOption,
     });
     return openrouter(model);
   }
@@ -381,6 +410,7 @@ export function createCoachLanguageModel(
     const openai = createOpenAI({
       apiKey: process.env.OPENAI_API_KEY,
       baseURL: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+      ...fetchOption,
     });
     return openai.responses(model);
   }
@@ -393,6 +423,7 @@ export function createCoachLanguageModel(
         process.env.DASHSCOPE_BASE_URL ??
         'https://dashscope.aliyuncs.com/compatible-mode/v1',
       includeUsage: true,
+      ...fetchOption,
     });
     return aliyun(model);
   }
@@ -403,6 +434,7 @@ export function createCoachLanguageModel(
       apiKey: process.env.AI_API_KEY || 'not-required',
       baseURL: process.env.AI_BASE_URL,
       includeUsage: true,
+      ...fetchOption,
     });
     return custom(model);
   }
@@ -414,6 +446,7 @@ export function createCoachLanguageModel(
       // The setup screen historically stored Google's OpenAI-compatible
       // suffix. The native SDK targets the parent Gemini endpoint instead.
       baseURL: configuredBaseUrl?.replace(/\/openai\/?$/, ''),
+      ...fetchOption,
     });
     return google(model);
   }
@@ -422,6 +455,7 @@ export function createCoachLanguageModel(
     const xai = createXai({
       apiKey: providerApiKey(provider),
       baseURL: providerBaseUrl(provider),
+      ...fetchOption,
     });
     return xai.responses(model);
   }
@@ -432,6 +466,7 @@ export function createCoachLanguageModel(
       apiKey: providerApiKey(provider) || 'not-required',
       baseURL: providerBaseUrl(provider),
       includeUsage: true,
+      ...fetchOption,
     });
     return compatible(model);
   }
@@ -441,6 +476,7 @@ export function createCoachLanguageModel(
     apiKey: process.env.DEEPSEEK_API_KEY,
     baseURL: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
     includeUsage: true,
+    ...fetchOption,
   });
   return deepseek(model);
 }

@@ -129,9 +129,9 @@ Desktop isolates the bundled server from ancestor `.env` files on disk and resol
 2. `userData/.env`
 3. Backend built-in defaults
 
-Only these 18 whitelisted variables are accepted from either `process.env` or `userData/.env`, each validated against exact backend bounds:
+Only these whitelisted variables are accepted from either `process.env` or `userData/.env`, each validated against exact backend bounds:
 
-- Timeout and lease overrides (plain positive integer milliseconds):
+- Timeout and lease overrides (plain positive integer milliseconds, passed to the server child after bootstrap):
   - `AI_COACH_STREAM_IDLE_TIMEOUT_MS` (`1000`–`3600000`)
   - `AI_COACH_STEP_TIMEOUT_MS` (`1000`–`3600000`)
   - `AI_COACH_TOTAL_TIMEOUT_MS` (`1000`–`3600000`)
@@ -146,13 +146,18 @@ Only these 18 whitelisted variables are accepted from either `process.env` or `u
   - `DEEPSEEK_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
   - `AI_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
   - `MEMORY_EXTRACTION_LEASE_MS` (`30000`–`300000`)
-- Runtime tuning overrides:
+- Runtime tuning overrides (passed to the server child after bootstrap):
   - `AI_COACH_MAX_AGENT_STEPS` (integer `1`–`32`)
   - `AI_COACH_REASONING_EFFORT` (`minimal` | `low` | `medium` | `high`)
   - `LOG_FORMAT` (`pretty` | `json`)
+- Process-startup overrides (injected into the `server` child at `fork` time before Node.js, OpenSSL, or `Intl` initialize):
   - `TZ` (valid IANA timezone, e.g. `Asia/Shanghai`, `America/New_York`, `UTC`, `Etc/GMT-8`)
+  - `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (and lowercase aliases `http_proxy`, `https_proxy`, `all_proxy`, `no_proxy`, normalized to canonical uppercase with `process.env > userData/.env` and uppercase > lowercase precedence; proxy URLs must use `http://`, `https://`, `socks5://`, or `socks5h://` with a valid host and no whitespace/control characters). Whenever any valid proxy is active, Desktop automatically sets `NODE_USE_ENV_PROXY=1` on the `server` child and merges `127.0.0.1,localhost,::1,[::1]` into `NO_PROXY` so local Ollama and loopback traffic never route through an external proxy. Note that Node.js / undici's `EnvHttpProxyAgent` natively dispatches `http://` and `https://` proxies; `socks5://` / `socks5h://` values are handled safely without crashing or bypassing remote proxy intent.
+  - `NODE_EXTRA_CA_CERTS` (absolute path to an existing, readable regular PEM certificate file; symlinks, directories, relative paths, and missing files are rejected with a sanitized warning without blocking startup)
 
-The retired `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` key is no longer forwarded; if present, Desktop logs a sanitized deprecation warning pointing to `REVIEW_MODEL_CALL_TIMEOUT_MS` without blocking startup or printing any value. Invalid or out-of-range values are ignored and fall back to the next layer. Non-whitelisted keys, symlinks, non-regular files, and `.env` files larger than 64 KiB are rejected safely without blocking startup, and values are never printed to logs. Whitelisted overrides are passed only to the local server child process—never to the client process—and cannot overwrite Desktop-managed runtime or security keys. Note that Node.js's built-in `fetch` (undici) enforces a default `300000` ms (5-minute) HTTP `headersTimeout`, so prefill pauses longer than 5 minutes before the local inference server sends response headers may still hit that transport ceiling.
+The retired `COACH_REVIEW_UPSTREAM_TIMEOUT_MS` key is no longer forwarded; if present, Desktop logs a sanitized deprecation warning pointing to `REVIEW_MODEL_CALL_TIMEOUT_MS` without blocking startup or printing any value. Invalid or out-of-range values are ignored and fall back to the next layer. Non-whitelisted keys, symlinks, non-regular files, and `.env` files larger than 64 KiB are rejected safely without blocking startup, and values (including proxy URLs/credentials and certificate contents) are never printed to logs. Whitelisted overrides—including proxy settings, `NODE_EXTRA_CA_CERTS`, `NODE_USE_ENV_PROXY`, and `TZ`—are passed only to the local `server` child process and cannot overwrite Desktop-managed runtime or security keys. The `client` child process receives `NO_PROXY=127.0.0.1,localhost,::1` and `no_proxy=127.0.0.1,localhost,::1` with no proxy or CA variables so local BFF-to-server traffic always stays direct.
+
+Long-running local LLM requests automatically bypass Node.js's default 300-second undici `headersTimeout`/`bodyTimeout`: whenever the effective LLM timeout exceeds `240000` ms (including local Ollama/LAN defaults), outbound LLM clients use a bounded, proxy-aware undici dispatcher with expanded headers/body timeouts, and the local BFF proxy uses a direct loopback undici `Agent` with unlimited headers/body timeouts while keeping cancellation governed by `AbortSignal` and backend deadlines.
 
 ## Existing development-profile credentials
 

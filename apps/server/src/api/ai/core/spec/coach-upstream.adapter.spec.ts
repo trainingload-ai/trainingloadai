@@ -1,13 +1,15 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import {
   buildCoachStreamProviderOptions,
   buildThinkingRequestExtras,
+  closeCachedCoachUpstreamDispatchers,
   createCoachClient,
   createCoachLanguageModel,
   getCoachModel,
   getCoachUpstreamProvider,
   resolveCoachMaxOutputTokens,
 } from '../coach-upstream.adapter';
+import { coachUpstreamTransport } from '../coach-upstream-transport';
 
 describe('AI Coach upstream request options', () => {
   const originalEnv = process.env;
@@ -163,5 +165,85 @@ describe('AI Coach self-host provider selection', () => {
 
     expect(getCoachModel()).toBe('deepseek-flash');
     expect(getCoachModel({ thinking: true })).toBe('deepseek-v4-pro');
+  });
+
+  it('wires custom undici long-timeout fetch into OpenAI and AI SDK providers only when timeout exceeds 240s', async () => {
+    try {
+      // Short/default cloud timeout -> no custom fetch attached
+      process.env = {
+        ...original,
+        DEPLOYMENT_MODE: 'cloud',
+        AI_PROVIDER: 'openai',
+        OPENAI_API_KEY: 'sk-test',
+        OPENAI_DEFAULT_MODEL: 'gpt-5-mini',
+      };
+      delete process.env.AI_COACH_STEP_TIMEOUT_MS;
+      delete process.env.AI_COACH_TOTAL_TIMEOUT_MS;
+      delete process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS;
+      delete process.env.REVIEW_MODEL_CALL_TIMEOUT_MS;
+
+      const defaultClient = createCoachClient() as unknown as {
+        _options?: { fetch?: unknown };
+      };
+      expect(defaultClient._options?.fetch).toBeUndefined();
+
+      const defaultModel = createCoachLanguageModel() as unknown as {
+        config?: { fetch?: unknown };
+      };
+      expect(defaultModel.config?.fetch).toBeUndefined();
+
+      // Long timeout (> 240s) -> custom undici fetch wired into OpenAI, Google, xAI, and OpenAI-compatible providers
+      const fetchSpy = jest
+        .spyOn(coachUpstreamTransport, 'fetch')
+        .mockResolvedValue(new Response('{}', { status: 200 }) as never);
+
+      for (const providerCase of [
+        {
+          AI_PROVIDER: 'openai',
+          OPENAI_API_KEY: 'sk-test',
+          OPENAI_DEFAULT_MODEL: 'gpt-5-mini',
+        },
+        {
+          AI_PROVIDER: 'gemini',
+          GEMINI_API_KEY: 'gm-test',
+          GEMINI_DEFAULT_MODEL: 'gemini-2.5-flash',
+        },
+        {
+          AI_PROVIDER: 'xai',
+          XAI_API_KEY: 'xai-test',
+          XAI_DEFAULT_MODEL: 'grok-4',
+        },
+        {
+          AI_PROVIDER: 'deepseek',
+          DEEPSEEK_API_KEY: 'ds-test',
+          DEEPSEEK_DEFAULT_MODEL: 'deepseek-chat',
+        },
+      ]) {
+        process.env = {
+          ...original,
+          SELF_HOST_MODE: 'core-local',
+          AI_COACH_STEP_TIMEOUT_MS: '420000',
+          ...providerCase,
+        };
+
+        const longClient = createCoachClient() as unknown as {
+          _options?: { fetch?: typeof globalThis.fetch };
+        };
+        expect(typeof longClient._options?.fetch).toBe('function');
+
+        const longModel = createCoachLanguageModel() as unknown as {
+          config?: { fetch?: typeof globalThis.fetch };
+        };
+        expect(typeof longModel.config?.fetch).toBe('function');
+        await longModel.config!.fetch!('https://example.test/v1', {
+          method: 'POST',
+        });
+      }
+
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
+    } finally {
+      jest.restoreAllMocks();
+      await closeCachedCoachUpstreamDispatchers();
+    }
   });
 });

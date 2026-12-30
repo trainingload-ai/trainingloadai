@@ -117,6 +117,7 @@ const nextConfig: NextConfig = {
   // Docker 运行时只需要文件追踪生成的最小 standalone 目录。
   // monorepo 依赖位于 client 上级，因此追踪根目录必须指向 workspace 根。
   output: "standalone",
+  serverExternalPackages: ["undici"],
   outputFileTracingRoot: workspaceRoot,
   outputFileTracingIncludes: {
     // Dynamic locale imports are bundled today; keep the source dictionaries

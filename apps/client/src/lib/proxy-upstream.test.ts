@@ -1,13 +1,17 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { Agent } from "undici";
 
 const runtimeMocks = vi.hoisted(() => ({
   isPublicDemoRequestHeaders: vi.fn((_headers?: Pick<Headers, "get">) => false),
+  serverApiBaseUrl: "http://server:3001",
 }));
 
 vi.mock("./server-api-base-url", () => ({
-  getServerApiBaseUrl: () => "http://server:3001",
+  getServerApiBaseUrl: () => runtimeMocks.serverApiBaseUrl,
 }));
 vi.mock("@/public-demo/public-demo-runtime", () => ({
   configuredPublicDemoHost: () => "demo.trainingload.ai",
@@ -16,12 +20,19 @@ vi.mock("@/public-demo/public-demo-runtime", () => ({
     runtimeMocks.isPublicDemoRequestHeaders(headers),
 }));
 
-import { proxyUpstream } from "./proxy-upstream";
+import {
+  getLoopbackProxyAgent,
+  isLoopbackUpstreamUrl,
+  proxyUpstream,
+  proxyUpstreamTransport,
+} from "./proxy-upstream";
 import { resetServerPublicDemoSessionState } from "@/server/public-demo-session-server";
 
 afterEach(() => {
   runtimeMocks.isPublicDemoRequestHeaders.mockReturnValue(false);
+  runtimeMocks.serverApiBaseUrl = "http://server:3001";
   resetServerPublicDemoSessionState();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -575,5 +586,106 @@ describe("same-origin upstream proxy", () => {
     expect(
       fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname),
     ).toEqual(["/plans/active", "/demo/session", "/plans/active"]);
+  });
+
+  it("identifies loopback upstream hosts and injects a reused direct undici Agent with unlimited headers/body timeout", async () => {
+    expect(isLoopbackUpstreamUrl(new URL("http://127.0.0.1:3001/ai"))).toBe(true);
+    expect(isLoopbackUpstreamUrl(new URL("http://localhost:3001/ai"))).toBe(true);
+    expect(isLoopbackUpstreamUrl(new URL("http://[::1]:3001/ai"))).toBe(true);
+    expect(isLoopbackUpstreamUrl(new URL("http://server:3001/ai"))).toBe(false);
+    expect(isLoopbackUpstreamUrl(new URL("https://api.example.com/ai"))).toBe(false);
+
+    const globalFetchSpy = vi.fn();
+    vi.stubGlobal("fetch", globalFetchSpy);
+    const loopbackFetchSpy = vi
+      .spyOn(proxyUpstreamTransport, "loopbackFetch")
+      .mockImplementation(
+        async () =>
+          new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }) as never,
+      );
+
+    const dispatchers: unknown[] = [];
+    for (const baseUrl of [
+      "http://127.0.0.1:3001",
+      "http://localhost:3001",
+      "http://[::1]:3001",
+    ]) {
+      runtimeMocks.serverApiBaseUrl = baseUrl;
+      const res = await proxyUpstream(
+        new NextRequest("http://127.0.0.1:3002/api/proxy/ai/today-suggestion", {
+          method: "POST",
+          body: JSON.stringify({ locale: "en" }),
+          headers: { "content-type": "application/json" },
+        }),
+        ["ai", "today-suggestion"],
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      const lastCall = loopbackFetchSpy.mock.calls.at(-1);
+      const init = lastCall?.[1] as { dispatcher?: unknown } | undefined;
+      dispatchers.push(init?.dispatcher);
+    }
+
+    expect(globalFetchSpy).not.toHaveBeenCalled();
+    expect(loopbackFetchSpy).toHaveBeenCalledTimes(3);
+    const singletonAgent = getLoopbackProxyAgent();
+    expect(singletonAgent).toBeInstanceOf(Agent);
+    for (const dispatcher of dispatchers) {
+      expect(dispatcher).toBe(singletonAgent);
+    }
+
+    // Verify non-loopback upstream keeps default global fetch without loopback dispatcher
+    runtimeMocks.serverApiBaseUrl = "http://server:3001";
+    globalFetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ remote: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const remoteRes = await proxyUpstream(
+      new NextRequest("http://127.0.0.1:3002/api/proxy/plans/active", {
+        method: "GET",
+      }),
+      ["plans", "active"],
+    );
+    expect(remoteRes.status).toBe(200);
+    expect(globalFetchSpy).toHaveBeenCalledTimes(1);
+    expect(
+      (globalFetchSpy.mock.calls[0][1] as { dispatcher?: unknown } | undefined)
+        ?.dispatcher,
+    ).toBeUndefined();
+    expect(loopbackFetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("proxies real loopback HTTP traffic through the direct undici Agent without external proxy interference", async () => {
+    const server = createServer((req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ path: req.url, direct: true }));
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+
+    try {
+      runtimeMocks.serverApiBaseUrl = `http://127.0.0.1:${port}`;
+      const res = await proxyUpstream(
+        new NextRequest(
+          `http://127.0.0.1:3002/api/proxy/ai/plan-execution-advice?surface=home`,
+          { method: "GET" },
+        ),
+        ["ai", "plan-execution-advice"],
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        path: "/ai/plan-execution-advice?surface=home",
+        direct: true,
+      });
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

@@ -24,6 +24,8 @@ module.exports = {
     '<rootDir>/observability/spec/**/*.spec.ts',
     '<rootDir>/api/intervals-icu/spec/intervals-icu-capability.spec.ts',
     '<rootDir>/api/ai/ai-operations.controller.spec.ts',
+    '<rootDir>/api/ai/core/spec/coach-upstream.adapter.spec.ts',
+    '<rootDir>/api/ai/core/spec/coach-upstream-transport.spec.ts',
     '<rootDir>/api/ai/core/spec/local-model-timeout.util.spec.ts',
     '<rootDir>/api/ai/spec/local-llm-timeouts.spec.ts',
     '<rootDir>/api/user/spec/account-deletion-crypto.spec.ts',

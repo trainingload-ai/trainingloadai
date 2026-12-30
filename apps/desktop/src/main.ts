@@ -60,6 +60,7 @@ import {
 } from "./runtime/desktop-preferences.js";
 import { resolveDesktopRuntimeEntries } from "./runtime/runtime-entry.js";
 import {
+  DESKTOP_CLIENT_FORK_ENV,
   formatDesktopServerEnvWarning,
   resolveDesktopServerEnv,
 } from "./runtime/server-env.js";
@@ -772,6 +773,7 @@ async function startDesktop() {
     name: "server",
     bootstrap,
     entry: entries.server,
+    forkEnv: desktopServerEnv.forkEnv,
     env: {
       ...desktopServerEnv.env,
       ...common,
@@ -809,6 +811,7 @@ async function startDesktop() {
     name: "client",
     bootstrap,
     entry: entries.client,
+    forkEnv: DESKTOP_CLIENT_FORK_ENV,
     env: {
       ...common,
       NODE_ENV: "production",

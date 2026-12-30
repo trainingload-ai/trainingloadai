@@ -11,13 +11,14 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
-  DESKTOP_SERVER_ALLOWED_ENV_KEYS,
+  DESKTOP_CLIENT_FORK_ENV,
+  DESKTOP_SERVER_IPC_ALLOWED_ENV_KEYS,
   DESKTOP_USER_ENV_MAX_BYTES,
   formatDesktopServerEnvWarning,
   resolveDesktopServerEnv,
 } from "./server-env.js";
 
-test("forwards all 18 whitelisted server env keys from parentEnv with trimming and canonical formatting", () => {
+test("forwards all whitelisted IPC server env keys and routes TZ into forkEnv with trimming and canonical formatting", () => {
   const dir = mkdtempSync(join(tmpdir(), "tl-desktop-env-parent-"));
   try {
     const result = resolveDesktopServerEnv({
@@ -74,11 +75,13 @@ test("forwards all 18 whitelisted server env keys from parentEnv with trimming a
       AI_COACH_MAX_AGENT_STEPS: "24",
       AI_COACH_REASONING_EFFORT: "high",
       LOG_FORMAT: "json",
+    });
+    assert.deepEqual(result.forkEnv, {
       TZ: "Asia/Shanghai",
     });
     assert.deepEqual(
       Object.keys(result.env).sort(),
-      [...DESKTOP_SERVER_ALLOWED_ENV_KEYS].sort(),
+      [...DESKTOP_SERVER_IPC_ALLOWED_ENV_KEYS].sort(),
     );
     assert.deepEqual(result.warnings, []);
   } finally {
@@ -94,6 +97,7 @@ test("silently skips missing userData/.env with zero warnings", () => {
       parentEnv: {},
     });
     assert.deepEqual(result.env, {});
+    assert.deepEqual(result.forkEnv, {});
     assert.deepEqual(result.warnings, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -152,6 +156,8 @@ test("parses userData/.env with UTF-8 BOM, CRLF, comments, export prefix, quotes
       AI_COACH_MAX_AGENT_STEPS: "16",
       AI_COACH_REASONING_EFFORT: "medium",
       LOG_FORMAT: "pretty",
+    });
+    assert.deepEqual(result.forkEnv, {
       TZ: "Etc/GMT-8",
     });
     assert.deepEqual(result.warnings, []);
@@ -163,13 +169,19 @@ test("parses userData/.env with UTF-8 BOM, CRLF, comments, export prefix, quotes
 test("enforces per-key bounds, enums, and strict IANA TZ validation", () => {
   const dir = mkdtempSync(join(tmpdir(), "tl-desktop-env-per-key-"));
   try {
-    const validTimezones = ["UTC", "Asia/Shanghai", "America/New_York", "Etc/GMT-8"];
+    const validTimezones = [
+      "UTC",
+      "Asia/Shanghai",
+      "America/New_York",
+      "Etc/GMT-8",
+    ];
     for (const tz of validTimezones) {
       const ok = resolveDesktopServerEnv({
         userDataDir: dir,
         parentEnv: { TZ: tz },
       });
-      assert.deepEqual(ok.env, { TZ: tz });
+      assert.deepEqual(ok.env, {});
+      assert.deepEqual(ok.forkEnv, { TZ: tz });
       assert.deepEqual(ok.warnings, []);
     }
 
@@ -217,6 +229,11 @@ test("enforces per-key bounds, enums, and strict IANA TZ validation", () => {
         parentEnv: { [key]: value },
       });
       assert.deepEqual(result.env, {}, `expected rejection for ${key}=${value}`);
+      assert.deepEqual(
+        result.forkEnv,
+        {},
+        `expected forkEnv rejection for ${key}=${value}`,
+      );
       assert.equal(result.warnings.length, 1);
       assert.deepEqual(result.warnings[0], {
         source: "process.env",
@@ -229,6 +246,229 @@ test("enforces per-key bounds, enums, and strict IANA TZ validation", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("normalizes proxy variables into forkEnv with mandatory loopback NO_PROXY, NODE_USE_ENV_PROXY=1, and zero credential leaks", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tl-desktop-env-proxy-"));
+  try {
+    // 1. Canonicalizes lowercase aliases and resolves uppercase > lowercase within a layer,
+    //    while parentEnv > userData/.env across layers.
+    writeFileSync(
+      join(dir, ".env"),
+      [
+        "http_proxy=http://dotenv-http:8080",
+        "HTTPS_PROXY=https://dotenv-https:8443",
+        "all_proxy=socks5h://dotenv-socks:1080",
+        "no_proxy=dotenv.internal,LOCALHOST",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const merged = resolveDesktopServerEnv({
+      userDataDir: dir,
+      parentEnv: {
+        HTTP_PROXY: "http://alice:supersecret@proxy.local:8080",
+        http_proxy: "http://conflicting-lowercase:9999",
+        no_proxy: "corp.internal, 127.0.0.1",
+      },
+    });
+
+    assert.deepEqual(merged.env, {});
+    assert.deepEqual(merged.forkEnv, {
+      HTTP_PROXY: "http://alice:supersecret@proxy.local:8080",
+      HTTPS_PROXY: "https://dotenv-https:8443",
+      ALL_PROXY: "socks5h://dotenv-socks:1080",
+      NO_PROXY: "127.0.0.1,localhost,::1,[::1],corp.internal",
+      NODE_USE_ENV_PROXY: "1",
+    });
+    // Conflicting lowercase proxy keys must never be emitted into server forkEnv.
+    assert.equal("http_proxy" in merged.forkEnv, false);
+    assert.equal("https_proxy" in merged.forkEnv, false);
+    assert.equal("all_proxy" in merged.forkEnv, false);
+    assert.equal("no_proxy" in merged.forkEnv, false);
+    assert.deepEqual(merged.warnings, []);
+
+    // 2. Proxy without explicit NO_PROXY still forces loopback NO_PROXY + NODE_USE_ENV_PROXY=1
+    const autoNoProxy = resolveDesktopServerEnv({
+      userDataDir: join(dir, "empty-subdir"),
+      parentEnv: {
+        https_proxy: "socks5://proxy.internal:1080",
+      },
+    });
+    assert.deepEqual(autoNoProxy.forkEnv, {
+      HTTPS_PROXY: "socks5://proxy.internal:1080",
+      NO_PROXY: "127.0.0.1,localhost,::1,[::1]",
+      NODE_USE_ENV_PROXY: "1",
+    });
+    assert.deepEqual(autoNoProxy.warnings, []);
+
+    // 3. Explicit NO_PROXY without any proxy still merges mandatory loopback but does NOT set NODE_USE_ENV_PROXY
+    const onlyNoProxy = resolveDesktopServerEnv({
+      userDataDir: join(dir, "empty-subdir"),
+      parentEnv: {
+        no_proxy: "intranet.local",
+      },
+    });
+    assert.deepEqual(onlyNoProxy.forkEnv, {
+      NO_PROXY: "127.0.0.1,localhost,::1,[::1],intranet.local",
+    });
+    assert.equal("NODE_USE_ENV_PROXY" in onlyNoProxy.forkEnv, false);
+    assert.deepEqual(onlyNoProxy.warnings, []);
+
+    // 4. Rejects malformed/unsupported proxy URLs with sanitized warnings that NEVER leak credentials
+    const badProxyDir = mkdtempSync(join(tmpdir(), "tl-desktop-env-badproxy-"));
+    try {
+      writeFileSync(
+        join(badProxyDir, ".env"),
+        [
+          "HTTP_PROXY=ftp://alice:supersecret@proxy.local:8080",
+          "HTTPS_PROXY=http://alice:supersecret@bad host:8080",
+          "ALL_PROXY=http://alice:supersecret@proxy.local:8080\rEVIL=1",
+        ].join("\n"),
+        "utf8",
+      );
+
+      const badResult = resolveDesktopServerEnv({
+        userDataDir: badProxyDir,
+        parentEnv: {
+          HTTP_PROXY: "http://alice:supersecret@proxy.local:8080\nINJECT=1",
+          HTTPS_PROXY: "javascript://alice:supersecret@proxy.local:8080",
+          all_proxy: "http://:8080",
+          NO_PROXY: "corp.local\nBAD=1",
+        },
+      });
+
+      assert.deepEqual(badResult.env, {});
+      assert.deepEqual(badResult.forkEnv, {});
+      assert.ok(badResult.warnings.length >= 4);
+
+      const serialized = JSON.stringify({
+        warnings: badResult.warnings,
+        formatted: badResult.warnings.map(formatDesktopServerEnvWarning),
+      });
+      assert.equal(serialized.includes("alice"), false);
+      assert.equal(serialized.includes("supersecret"), false);
+      assert.equal(serialized.includes("proxy.local"), false);
+      assert.equal(serialized.includes("INJECT"), false);
+      assert.equal(serialized.includes("BAD=1"), false);
+    } finally {
+      rmSync(badProxyDir, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("validates NODE_EXTRA_CA_CERTS as an existing regular non-symlink file with process.env > userData/.env priority and sanitized warnings", () => {
+  const baseDir = mkdtempSync(join(tmpdir(), "tl-desktop-env-ca-"));
+  try {
+    const validCaFromDotEnv = join(baseDir, "dotenv-root-ca.pem");
+    const validCaFromParent = join(baseDir, "parent-root-ca.pem");
+    const symlinkCa = join(baseDir, "symlink-ca.pem");
+    const dirCa = join(baseDir, "ca-directory");
+    const missingCa = join(baseDir, "does-not-exist-secret-ca.pem");
+
+    writeFileSync(
+      validCaFromDotEnv,
+      "-----BEGIN CERTIFICATE-----\nDOTENV\n-----END CERTIFICATE-----\n",
+      "utf8",
+    );
+    writeFileSync(
+      validCaFromParent,
+      "-----BEGIN CERTIFICATE-----\nPARENT\n-----END CERTIFICATE-----\n",
+      "utf8",
+    );
+    symlinkSync(validCaFromDotEnv, symlinkCa);
+    mkdirSync(dirCa);
+
+    // 1. Valid regular file from userData/.env
+    writeFileSync(
+      join(baseDir, ".env"),
+      `NODE_EXTRA_CA_CERTS="${validCaFromDotEnv}"\n`,
+      "utf8",
+    );
+    const fromDotEnv = resolveDesktopServerEnv({
+      userDataDir: baseDir,
+      parentEnv: {},
+    });
+    assert.deepEqual(fromDotEnv.env, {});
+    assert.deepEqual(fromDotEnv.forkEnv, {
+      NODE_EXTRA_CA_CERTS: validCaFromDotEnv,
+    });
+    assert.deepEqual(fromDotEnv.warnings, []);
+
+    // 2. Valid parentEnv overrides userData/.env
+    const fromParent = resolveDesktopServerEnv({
+      userDataDir: baseDir,
+      parentEnv: { NODE_EXTRA_CA_CERTS: ` ${validCaFromParent} ` },
+    });
+    assert.deepEqual(fromParent.forkEnv, {
+      NODE_EXTRA_CA_CERTS: validCaFromParent,
+    });
+    assert.deepEqual(fromParent.warnings, []);
+
+    // 3. Invalid parentEnv (symlink/dir/missing/relative/control) warns sanitized and falls back to valid userData/.env
+    for (const [badPath, expectedReason] of [
+      [symlinkCa, "symlink"],
+      [dirCa, "not_regular_file"],
+      [missingCa, "invalid_value"],
+      ["relative/ca.pem", "invalid_value"],
+      [`${validCaFromParent}\0evil`, "invalid_value"],
+    ] as const) {
+      const fallback = resolveDesktopServerEnv({
+        userDataDir: baseDir,
+        parentEnv: { NODE_EXTRA_CA_CERTS: badPath },
+      });
+      assert.deepEqual(fallback.forkEnv, {
+        NODE_EXTRA_CA_CERTS: validCaFromDotEnv,
+      });
+      assert.deepEqual(fallback.warnings, [
+        {
+          source: "process.env",
+          reason: expectedReason,
+          key: "NODE_EXTRA_CA_CERTS",
+        },
+      ]);
+      const formatted = formatDesktopServerEnvWarning(fallback.warnings[0]);
+      assert.equal(formatted.includes(badPath), false);
+      assert.equal(formatted.includes("secret-ca"), false);
+      assert.equal(formatted.includes("BEGIN CERTIFICATE"), false);
+    }
+
+    // 4. Rejects invalid CA in userData/.env without throwing or blocking startup
+    const badDotEnvDir = mkdtempSync(join(tmpdir(), "tl-desktop-env-ca-bad-"));
+    try {
+      writeFileSync(
+        join(badDotEnvDir, ".env"),
+        `NODE_EXTRA_CA_CERTS="${symlinkCa}"\n`,
+        "utf8",
+      );
+      const res = resolveDesktopServerEnv({
+        userDataDir: badDotEnvDir,
+        parentEnv: {},
+      });
+      assert.deepEqual(res.forkEnv, {});
+      assert.deepEqual(res.warnings, [
+        {
+          source: "userData/.env",
+          reason: "symlink",
+          key: "NODE_EXTRA_CA_CERTS",
+          file: ".env",
+        },
+      ]);
+    } finally {
+      rmSync(badDotEnvDir, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(baseDir, { recursive: true, force: true });
+  }
+});
+
+test("exposes locked loopback-only DESKTOP_CLIENT_FORK_ENV with zero proxy/CA keys", () => {
+  assert.deepEqual(DESKTOP_CLIENT_FORK_ENV, {
+    NO_PROXY: "127.0.0.1,localhost,::1",
+    no_proxy: "127.0.0.1,localhost,::1",
+  });
 });
 
 test("emits sanitized deprecated_key warning for COACH_REVIEW_UPSTREAM_TIMEOUT_MS without injecting or leaking values", () => {
@@ -309,6 +549,8 @@ test("enforces priority: valid parentEnv overrides userData/.env, while invalid 
       AI_COACH_STREAM_IDLE_TIMEOUT_MS: "300000",
       AI_COACH_STEP_TIMEOUT_MS: "480000",
       AI_COACH_TOTAL_TIMEOUT_MS: "900000",
+    });
+    assert.deepEqual(result.forkEnv, {
       TZ: "America/New_York",
     });
     assert.equal(result.warnings.length, 3);

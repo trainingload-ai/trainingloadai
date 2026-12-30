@@ -666,15 +666,15 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 61
+          "line": 69
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 223
+          "line": 242
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 403
+          "line": 434
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
@@ -708,23 +708,23 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 68
+          "line": 76
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 150
+          "line": 158
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 167
+          "line": 175
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 224
+          "line": 243
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 404
+          "line": 435
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -959,7 +959,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 268
+          "line": 289
         }
       ]
     },
@@ -1038,7 +1038,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 110
+          "line": 118
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -1093,7 +1093,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 244
+          "line": 265
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
@@ -1114,7 +1114,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 267
+          "line": 288
         }
       ]
     },
@@ -1441,7 +1441,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 105
+          "line": 113
         },
         {
           "file": "apps/server/src/api/ai/core/context-window.ts",
@@ -1596,7 +1596,7 @@
       "references": [
         {
           "file": "apps/client/next.config.ts",
-          "line": 225
+          "line": 226
         },
         {
           "file": "apps/server/src/config/config.ts",
@@ -2101,15 +2101,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 119
+          "line": 127
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 207
+          "line": 224
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 391
+          "line": 421
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -2139,19 +2139,19 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 142
+          "line": 150
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 164
+          "line": 172
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 209
+          "line": 226
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 393
+          "line": 423
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -2380,15 +2380,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 120
+          "line": 128
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 216
+          "line": 234
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 441
+          "line": 476
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -2422,19 +2422,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 147
+          "line": 155
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 165
+          "line": 173
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 217
+          "line": 235
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 442
+          "line": 477
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -3856,7 +3856,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 17
+          "line": 25
         },
         {
           "file": "apps/server/src/api/ai/core/docs-index.ts",
@@ -4535,7 +4535,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 16
+          "line": 24
         },
         {
           "file": "apps/server/src/api/intervals-icu/intervals-icu.service.ts",
@@ -4796,7 +4796,7 @@
         },
         {
           "file": "apps/client/src/lib/proxy-upstream.ts",
-          "line": 272
+          "line": 327
         },
         {
           "file": "apps/client/src/lib/self-host-env.ts",
@@ -4862,6 +4862,23 @@
       ]
     },
     {
+      "name": "NO_PROXY",
+      "capability": "core-runtime",
+      "mode": "core-or-feature",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream-transport.ts",
+          "line": 187
+        }
+      ]
+    },
+    {
       "name": "NODE_ENV",
       "capability": "core-runtime",
       "mode": "core-local",
@@ -4882,7 +4899,7 @@
         },
         {
           "file": "apps/client/next.config.ts",
-          "line": 139
+          "line": 140
         },
         {
           "file": "apps/client/src/app/[locale]/(main)/activities/ActivitiesPageClient.tsx",
@@ -5116,15 +5133,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 117
+          "line": 125
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 185
+          "line": 200
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 382
+          "line": 411
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -5150,19 +5167,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 138
+          "line": 146
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 162
+          "line": 170
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 186
+          "line": 201
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 383
+          "line": 412
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -5226,15 +5243,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 118
+          "line": 126
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 190
+          "line": 206
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 368
+          "line": 396
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
@@ -5259,11 +5276,11 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 194
+          "line": 210
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 365
+          "line": 393
         }
       ]
     },
@@ -5281,19 +5298,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 134
+          "line": 142
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 159
+          "line": 167
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 192
+          "line": 208
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 370
+          "line": 398
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",

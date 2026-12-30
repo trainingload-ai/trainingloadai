@@ -2,11 +2,28 @@ import { fork, type ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { dirname } from "node:path";
 
+const ALLOWED_FORK_ENV_KEYS = new Set<string>([
+  "TZ",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "ALL_PROXY",
+  "NO_PROXY",
+  "no_proxy",
+  "NODE_USE_ENV_PROXY",
+  "NODE_EXTRA_CA_CERTS",
+]);
+
 export interface SupervisedChildOptions {
   name: string;
   bootstrap: string;
   entry: string;
   env: Record<string, string>;
+  /**
+   * Startup-time environment variables injected at child_process.fork() so
+   * Node.js/OpenSSL/Intl read them before child-bootstrap runs. Filtered
+   * strictly through ALLOWED_FORK_ENV_KEYS.
+   */
+  forkEnv?: Record<string, string>;
   maximumRestarts?: number;
 }
 
@@ -25,6 +42,13 @@ export class ChildSupervisor extends EventEmitter {
   }
 
   private spawn(): void {
+    const safeForkEnv: Record<string, string> = {};
+    for (const [key, value] of Object.entries(this.options.forkEnv ?? {})) {
+      if (ALLOWED_FORK_ENV_KEYS.has(key) && typeof value === "string") {
+        safeForkEnv[key] = value;
+      }
+    }
+
     const child = fork(this.options.bootstrap, [], {
       cwd: dirname(this.options.entry),
       env: {
@@ -37,6 +61,7 @@ export class ChildSupervisor extends EventEmitter {
         TMPDIR: process.env.TMPDIR,
         TEMP: process.env.TEMP,
         LANG: process.env.LANG,
+        ...safeForkEnv,
         NODE_ENV: "production",
       },
       stdio: ["ignore", "inherit", "inherit", "ipc"],
