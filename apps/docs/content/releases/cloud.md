@@ -7,6 +7,26 @@ Under each date, use level-three headings for language tags (such as en and zh-H
 Write short paragraphs or flat bullet lists about user-visible changes.
 -->
 
+## 2026-12-30
+
+### en
+
+Version 1.4.18.
+
+- **Smarter Local LLM Timeouts & Desktop Environment Configuration.** Raised default local model timeouts to 180 seconds across **AI Coach** and background insights for **Ollama** and local/LAN OpenAI-compatible servers, lifted the 300-second transport ceiling for long local inference, and added signed-outside `userData/.env` plus proxy, custom CA, and timezone forwarding on macOS Desktop without modifying the notarized app bundle.
+- **Unified Training Load Terminology & AI Coach Guardrails.** Standardized training load labels and `actualLoadSource` reporting across all 10 locales and documentation, while strengthening **AI Coach** relative-day anchors, missed-workout handling, and load guardrails.
+- **Graceful Map Fallback Without WebGL2 & Safer Activity Imports.** Added automatic graceful fallback when a browser lacks WebGL2 so activity pages stay responsive, rejected invalid future-dated activity files before materialization, and hardened the **Combine FIT Files** tool against Safari page translation.
+- **Gemini CLI Extensions Manifest.** Added root `gemini-extension.json` manifest support for the **Gemini CLI Extensions Gallery** alongside MCP configuration.
+
+### zh-Hans
+
+1.4.18 版本更新。
+
+- **本地大模型超时优化与桌面端签名外配置支持。** 为 **Ollama** 及本地/局域网 OpenAI 兼容服务将 **AI 教练**与后台洞察的默认超时提升至 180 秒、突破 300 秒传输层上限，并在 macOS 桌面端开放签名包外部的 `userData/.env` 与代理、私有根证书、时区透传配置，全程不破坏应用公证签名。
+- **训练负荷术语统一与 AI 教练护栏增强。** 在全部 10 种语言界面与文档中统一训练负荷术语和实际负荷来源展示，同时增强 **AI 教练**相对日期锚点、缺练处理与负荷安全护栏。
+- **无 WebGL2 地图优雅降级与活动导入前置保护。** 浏览器不支持 WebGL2 时自动优雅降级以保持活动页流畅可用，导入阶段前置拦截异常未来日期文件，并加固 **合并 FIT 文件**工具在 Safari 网页翻译下的稳定性。
+- **支持 Gemini CLI 扩展清单。** 新增仓库根目录 `gemini-extension.json` 清单，便于通过 **Gemini CLI 扩展商店**接入 MCP 能力。
+
 ## 2026-12-29
 
 ### en
