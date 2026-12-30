@@ -60,6 +60,10 @@ import {
 } from "./runtime/desktop-preferences.js";
 import { resolveDesktopRuntimeEntries } from "./runtime/runtime-entry.js";
 import {
+  formatDesktopServerEnvWarning,
+  resolveDesktopServerEnv,
+} from "./runtime/server-env.js";
+import {
   isAllowedExternalUrl,
   isExternalWebUrl,
   isLocalNavigation,
@@ -757,11 +761,19 @@ async function startDesktop() {
     NEXT_PUBLIC_BASE_URL: clientUrl,
     BETTER_AUTH_URL: clientUrl,
   };
+  const desktopServerEnv = resolveDesktopServerEnv({
+    userDataDir: app.getPath("userData"),
+    parentEnv: process.env,
+  });
+  for (const warning of desktopServerEnv.warnings) {
+    console.warn(formatDesktopServerEnvWarning(warning));
+  }
   const server = new ChildSupervisor({
     name: "server",
     bootstrap,
     entry: entries.server,
     env: {
+      ...desktopServerEnv.env,
       ...common,
       NODE_ENV: "production",
       HOST: "127.0.0.1",

@@ -49,9 +49,12 @@ import {
   createCoachLanguageModel,
   getCoachBaseUrlForLog,
   getCoachModel,
+  getCoachUpstreamBaseUrl,
   getCoachUpstreamProvider,
   type CoachClientOptions,
 } from './coach-upstream.adapter';
+import { isSelfHostRuntimeEnabled } from '@/runtime-capabilities/runtime-capability.resolver';
+import { isLoopbackHost } from '@/self-host/self-host-local-access-policy';
 import {
   resolveAthleteClock,
   type CoachPromptClock,
@@ -475,58 +478,110 @@ function dsmlLeakFallbackResult(args: {
   };
 }
 
+const MAX_SAFE_TIMER_TIMEOUT_MS = 2_147_483_647;
+const DEFAULT_LOCAL_STREAM_IDLE_TIMEOUT_MS = 180_000;
+
+function parsePositiveTimeoutMs(raw: string | undefined): number | null {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  if (
+    !Number.isFinite(parsed) ||
+    parsed <= 0 ||
+    parsed > MAX_SAFE_TIMER_TIMEOUT_MS
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+function isLocalModelBaseUrl(baseUrl?: string | null): boolean {
+  const raw = String(baseUrl ?? '').trim();
+  if (!raw) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return false;
+  }
+  const hostname = parsed.hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '');
+  if (!hostname) return false;
+  return isLoopbackHost(hostname) || hostname === 'host.docker.internal';
+}
+
 export function resolveStepTimeoutMs(
   provider: ReturnType<typeof getCoachUpstreamProvider>,
   _activeSkillName?: string | null,
 ): number {
-  const common = Number(process.env.AI_COACH_STEP_TIMEOUT_MS || 0);
-  if (Number.isFinite(common) && common > 0) return common;
+  const common = parsePositiveTimeoutMs(process.env.AI_COACH_STEP_TIMEOUT_MS);
+  if (common !== null) return common;
 
   if (provider === 'deepseek') {
-    const defaultDeepSeekTimeoutMs = 300_000;
-    const deepseek = Number(
-      process.env.DEEPSEEK_STEP_TIMEOUT_MS || defaultDeepSeekTimeoutMs,
+    return (
+      parsePositiveTimeoutMs(process.env.DEEPSEEK_STEP_TIMEOUT_MS) ?? 300_000
     );
-    if (Number.isFinite(deepseek) && deepseek > 0) return deepseek;
-    return defaultDeepSeekTimeoutMs;
   }
 
   if (provider === 'aliyun') {
-    const aliyun = Number(process.env.ALIYUN_STEP_TIMEOUT_MS || 300_000);
-    if (Number.isFinite(aliyun) && aliyun > 0) return aliyun;
-    return 300_000;
+    return (
+      parsePositiveTimeoutMs(process.env.ALIYUN_STEP_TIMEOUT_MS) ?? 300_000
+    );
   }
 
-  const openrouter = Number(process.env.OPENROUTER_STEP_TIMEOUT_MS || 300_000);
-  if (Number.isFinite(openrouter) && openrouter > 0) return openrouter;
-  return 300_000;
+  return (
+    parsePositiveTimeoutMs(process.env.OPENROUTER_STEP_TIMEOUT_MS) ?? 300_000
+  );
 }
 
 export function resolveStreamIdleTimeoutMs(
   provider: ReturnType<typeof getCoachUpstreamProvider>,
+  baseUrl?: string | null,
 ): number {
-  const common = Number(process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS || 0);
-  if (Number.isFinite(common) && common > 0) return common;
+  const common = parsePositiveTimeoutMs(
+    process.env.AI_COACH_STREAM_IDLE_TIMEOUT_MS,
+  );
+  if (common !== null) return common;
+
+  const effectiveBaseUrl =
+    baseUrl === undefined ? getCoachUpstreamBaseUrl(provider) : baseUrl;
+  const isLocalModel =
+    provider === 'ollama' ||
+    (provider === 'custom-openai-compatible' &&
+      isSelfHostRuntimeEnabled(process.env) &&
+      isLocalModelBaseUrl(effectiveBaseUrl));
+
+  if (isLocalModel) {
+    return (
+      parsePositiveTimeoutMs(process.env.OLLAMA_STREAM_IDLE_TIMEOUT_MS) ??
+      DEFAULT_LOCAL_STREAM_IDLE_TIMEOUT_MS
+    );
+  }
 
   if (provider === 'deepseek') {
-    const deepseek = Number(
-      process.env.DEEPSEEK_STREAM_IDLE_TIMEOUT_MS || 60_000,
+    return (
+      parsePositiveTimeoutMs(process.env.DEEPSEEK_STREAM_IDLE_TIMEOUT_MS) ??
+      60_000
     );
-    if (Number.isFinite(deepseek) && deepseek > 0) return deepseek;
-    return 60_000;
   }
 
   if (provider === 'aliyun') {
-    const aliyun = Number(process.env.ALIYUN_STREAM_IDLE_TIMEOUT_MS || 30_000);
-    if (Number.isFinite(aliyun) && aliyun > 0) return aliyun;
-    return 30_000;
+    return (
+      parsePositiveTimeoutMs(process.env.ALIYUN_STREAM_IDLE_TIMEOUT_MS) ??
+      30_000
+    );
   }
 
-  const openrouter = Number(
-    process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS || 20_000,
+  return (
+    parsePositiveTimeoutMs(process.env.OPENROUTER_STREAM_IDLE_TIMEOUT_MS) ??
+    20_000
   );
-  if (Number.isFinite(openrouter) && openrouter > 0) return openrouter;
-  return 20_000;
 }
 
 function isRateLimitError(err: unknown): boolean {
@@ -2069,7 +2124,10 @@ export async function* streamCoachAnswer(args: {
     ? [overriddenModel]
     : getModelCandidates({ thinking });
   const stepTimeoutMs = resolveStepTimeoutMs(provider, args.activeSkill?.name);
-  const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(provider);
+  const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(
+    provider,
+    getCoachUpstreamBaseUrl(provider),
+  );
   const configuredMaxSteps = Math.max(
     1,
     Number(process.env.AI_COACH_MAX_AGENT_STEPS ?? 16),

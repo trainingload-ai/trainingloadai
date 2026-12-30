@@ -112,6 +112,35 @@ Apple submissions are recorded before waiting for a result, so failed or timed-o
 - The startup window uses the Client's desktop theme tokens and loading spinner. The existing next-themes preference is cached locally for startup, with a system-theme default and reduced-motion support. It does not add a second theme setting.
 - Startup failures display a stable error code and retain existing data. Browser isolation, sandboxing, loopback-only services, and the private internal API credential stay enabled.
 
+## Local AI and timeout overrides
+
+Local Ollama models (`AI_PROVIDER=ollama`) and Self-host loopback or `host.docker.internal` `custom-openai-compatible` endpoints default to a `180000` ms (3-minute) AI Coach stream idle timeout so prompt prefill on consumer hardware works out of the box without relaxing remote cloud provider defaults.
+
+To override AI timeout settings without modifying files inside the signed application bundle, create a plain `.env` file in the Desktop `userData` directory (next to `desktop-preferences.json`):
+
+- macOS: `~/Library/Application Support/Trainingload.ai/.env`
+- Windows: `%APPDATA%\Trainingload.ai\.env`
+- Linux: `~/.config/Trainingload.ai/.env`
+- Source development or `--user-data-dir`: `<userData>/.env`
+
+Desktop resolves timeout overrides in three layers (highest priority first):
+
+1. Parent process environment (`process.env`)
+2. `userData/.env`
+3. Backend built-in defaults
+
+Only these seven timeout variables are accepted from either `process.env` or `userData/.env`:
+
+- `AI_COACH_STREAM_IDLE_TIMEOUT_MS`
+- `AI_COACH_STEP_TIMEOUT_MS`
+- `AI_COACH_TOTAL_TIMEOUT_MS`
+- `AI_COACH_COMPRESS_TIMEOUT_MS`
+- `OLLAMA_STREAM_IDLE_TIMEOUT_MS`
+- `COACH_REVIEW_UPSTREAM_TIMEOUT_MS`
+- `REVIEW_MODEL_CALL_TIMEOUT_MS`
+
+Each value must be a plain positive integer in milliseconds between `1000` and `3600000` (1 second to 1 hour). Invalid or out-of-range values are ignored and fall back to the next layer. Non-whitelisted keys, symlinks, non-regular files, and `.env` files larger than 64 KiB are rejected safely without blocking startup, and values are never printed to logs. Whitelisted overrides are passed only to the local server child process—never to the client process—and cannot overwrite Desktop-managed runtime or security keys. Note that Node.js's built-in `fetch` (undici) enforces a default `300000` ms (5-minute) HTTP `headersTimeout`, so prefill pauses longer than 5 minutes before the local inference server sends response headers may still hit that transport ceiling.
+
 ## Existing development-profile credentials
 
 Instance secrets are encrypted in the data root's `credential-vault.json` and validated against the database before reuse. Existing owner identity and signing records are retained. Never reset the database or disable encryption to bypass `DESKTOP_INSTANCE_SECRET_MISMATCH`.

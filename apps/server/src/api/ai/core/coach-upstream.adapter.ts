@@ -123,6 +123,33 @@ export function isCoachUpstreamConfigured(): boolean {
   return getCoachUpstreamProvider() !== null;
 }
 
+export function getCoachUpstreamBaseUrl(
+  provider: CoachUpstreamProvider | null,
+): string | undefined {
+  if (!provider) return undefined;
+  if (provider === 'openrouter') {
+    return (
+      process.env.OPENROUTER_BASE_URL?.trim() || 'https://openrouter.ai/api/v1'
+    );
+  }
+  if (provider === 'openai') {
+    return process.env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1';
+  }
+  if (provider === 'aliyun') {
+    return (
+      process.env.DASHSCOPE_BASE_URL?.trim() ||
+      'https://dashscope.aliyuncs.com/compatible-mode/v1'
+    );
+  }
+  if (provider === 'deepseek') {
+    return process.env.DEEPSEEK_BASE_URL?.trim() || 'https://api.deepseek.com';
+  }
+  if (provider === 'custom-openai-compatible') {
+    return process.env.AI_BASE_URL?.trim() || undefined;
+  }
+  return providerBaseUrl(provider)?.trim() || undefined;
+}
+
 export function getCoachBaseUrlForLog(
   provider: CoachUpstreamProvider | null,
 ): string {

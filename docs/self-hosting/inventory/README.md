@@ -7,10 +7,10 @@
 
 | Inventory | Entries |
 | --- | ---: |
-| Environment variables | 287 |
+| Environment variables | 288 |
 | External URL literals | 244 |
 | Filesystem write sites | 231 |
-| Runtime variables missing from configuration docs | 221 |
+| Runtime variables missing from configuration docs | 222 |
 
 ## Undocumented runtime variables
 
@@ -179,6 +179,7 @@
 - `OAUTH_MOBILE_CLIENT_ID` — apps
 - `OAUTH_MOBILE_REDIRECT_URI` — apps
 - `OAUTH_MOBILE_REDIRECT_URIS` — apps
+- `OLLAMA_STREAM_IDLE_TIMEOUT_MS` — apps
 - `OPENROUTER_APP_TITLE` — apps
 - `OPENROUTER_FALLBACK_MODELS` — apps
 - `OPENROUTER_RETRY_BASE_MS` — apps

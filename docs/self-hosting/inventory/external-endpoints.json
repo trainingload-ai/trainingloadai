@@ -208,11 +208,15 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 188
+          "line": 145
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 375
+          "line": 215
+        },
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
+          "line": 402
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
@@ -249,15 +253,19 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 133
+          "line": 136
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 157
+          "line": 160
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 316
+          "line": 184
+        },
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
+          "line": 343
         }
       ],
       "capability": "ai",
@@ -804,11 +812,15 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 181
+          "line": 141
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 327
+          "line": 208
+        },
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
+          "line": 354
         }
       ],
       "capability": "ai",
@@ -2064,15 +2076,19 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 130
+          "line": 132
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 163
+          "line": 157
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 303
+          "line": 190
+        },
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
+          "line": 330
         }
       ],
       "capability": "ai",
