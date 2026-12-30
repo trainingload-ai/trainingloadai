@@ -292,6 +292,16 @@ const ACTIVITY_FOR_AI_INCLUDE = {
   coggan: true,
   bikeScore: true,
   fitnessMetricsSnapshot: true,
+  metricDistributions: {
+    where: { metric: 'CADENCE' },
+    select: {
+      metric: true,
+      unit: true,
+      average: true,
+      activeAverage: true,
+      max: true,
+    },
+  },
   planWorkoutLinks: ACTIVITY_LIST_SELECT.planWorkoutLinks,
   activitySources: {
     where: { isActive: true },
@@ -1681,7 +1691,10 @@ export class ActivityQueryService {
         OR: [
           { timerTime: { gte: minDurationSec } },
           {
-            AND: [{ timerTime: null }, { elapsedTime: { gte: minDurationSec } }],
+            AND: [
+              { timerTime: null },
+              { elapsedTime: { gte: minDurationSec } },
+            ],
           },
         ],
       });
@@ -1850,7 +1863,8 @@ export class ActivityQueryService {
         startTime: true,
         sportType: true,
         sportDefinitionCode: true,
-        activitySources: ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
+        activitySources:
+          ACTIVITY_TEMPORAL_CLASSIFICATION_SELECT.activitySources,
         timerTime: true,
         elapsedTime: true,
         distance: true,

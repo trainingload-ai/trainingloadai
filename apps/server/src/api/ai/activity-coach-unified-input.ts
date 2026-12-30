@@ -277,7 +277,11 @@ export async function buildUnifiedActivityAnalysisInput(
       options?: PmcListRangeOptions,
     ) => Promise<PmcCoachRangeRow[]>;
   },
-  readCadenceStats?: () => Promise<{ avgValue?: number; maxValue?: number }>,
+  readCadenceStats?: () => Promise<{
+    avgValue?: number;
+    maxValue?: number;
+    source?: 'distribution' | 'activity';
+  }>,
 ): Promise<UnifiedActivityAnalysisInput> {
   // 活动时长
   const durationSec: number | undefined =
@@ -294,6 +298,11 @@ export async function buildUnifiedActivityAnalysisInput(
     const walkingOrHiking = isWalkingOrHikingSportCode(
       activity.sportDefinitionCode,
     );
+    const isOutOfRangeCadence = (value: number | null | undefined) =>
+      value != null &&
+      (!Number.isFinite(value) ||
+        value < 0 ||
+        value > MAX_PLAUSIBLE_CADENCE_VALUE);
     const sanitizeCanonicalCadence = (value: number | null | undefined) => {
       if (
         value == null ||
@@ -327,19 +336,41 @@ export async function buildUnifiedActivityAnalysisInput(
       );
     };
     // Persisted t_activity_metric_distribution(metric='CADENCE') is already in
-    // canonical sport units (spm/rpm); never double-multiply it.
-    const distAvg =
-      sanitizeCanonicalCadence(cadenceDistribution?.activeAverage) ??
-      sanitizeCanonicalCadence(cadenceDistribution?.average);
-    const distMax = sanitizeCanonicalCadence(cadenceDistribution?.max);
-    const dbAvg = distAvg ?? normalizeLegacyCadence(activity.avgCadence);
-    const dbMax = distMax ?? normalizeLegacyCadence(activity.maxCadence);
-    const fallbackStats =
-      dbAvg === undefined && dbMax === undefined
-        ? await readCadenceStats?.()
-        : undefined;
-    cadence.avg = dbAvg ?? normalizeLegacyCadence(fallbackStats?.avgValue);
-    cadence.max = dbMax ?? normalizeLegacyCadence(fallbackStats?.maxValue);
+    // canonical sport units (spm/rpm); never double-multiply it. Ignore corrupt
+    // legacy rows with out-of-range (> 250) values.
+    const distributionCorrupt =
+      cadenceDistribution != null &&
+      (isOutOfRangeCadence(cadenceDistribution.activeAverage) ||
+        isOutOfRangeCadence(cadenceDistribution.average) ||
+        isOutOfRangeCadence(cadenceDistribution.max));
+    const distAvg = distributionCorrupt
+      ? undefined
+      : (sanitizeCanonicalCadence(cadenceDistribution?.activeAverage) ??
+        sanitizeCanonicalCadence(cadenceDistribution?.average));
+    const distMax = distributionCorrupt
+      ? undefined
+      : sanitizeCanonicalCadence(cadenceDistribution?.max);
+    const hasDistributionStats = distAvg !== undefined || distMax !== undefined;
+
+    if (hasDistributionStats) {
+      cadence.avg = distAvg;
+      cadence.max = distMax;
+    } else {
+      const readerStats = await readCadenceStats?.();
+      const normalizeReaderValue =
+        readerStats?.source === 'distribution'
+          ? sanitizeCanonicalCadence
+          : normalizeLegacyCadence;
+      const readerAvg = normalizeReaderValue(readerStats?.avgValue);
+      const readerMax = normalizeReaderValue(readerStats?.maxValue);
+      if (readerAvg !== undefined || readerMax !== undefined) {
+        cadence.avg = readerAvg;
+        cadence.max = readerMax;
+      } else {
+        cadence.avg = normalizeLegacyCadence(activity.avgCadence);
+        cadence.max = normalizeLegacyCadence(activity.maxCadence);
+      }
+    }
     if (cadence.avg !== undefined || cadence.max !== undefined) {
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }

@@ -187,12 +187,81 @@ describe('buildUnifiedActivityAnalysisInput', () => {
         undefined,
         readCadenceStats,
       );
-      if (Object.keys(expected).length > 0) {
+      const hasCanonicalDistribution =
+        metricDistributions != null &&
+        metricDistributions.some(
+          (item) =>
+            (item.activeAverage != null && item.activeAverage > 0) ||
+            (item.average != null && item.average > 0) ||
+            (item.max != null && item.max > 0),
+        );
+      if (hasCanonicalDistribution) {
         expect(readCadenceStats).not.toHaveBeenCalled();
       }
       expect(input.cadence).toEqual(expected);
     },
   );
+
+  it('prefers readCadenceStats over partial t_activity columns when metricDistributions is absent and respects source tag to prevent double-multiplication', async () => {
+    // When t_activity.avgCadence is set but maxCadence is null and metricDistributions
+    // was not preloaded, readCadenceStats must still be consulted so cadence.max is preserved.
+    const readDist = jest.fn(async () => ({
+      avgValue: 170,
+      maxValue: 186,
+      source: 'distribution' as const,
+    }));
+    const withMax = await buildUnifiedActivityAnalysisInput(
+      {
+        sportType: SportType.RUN,
+        avgCadence: 160,
+        maxCadence: null,
+      } as never,
+      undefined,
+      undefined,
+      undefined,
+      readDist,
+    );
+    expect(readDist).toHaveBeenCalledTimes(1);
+    expect(withMax.cadence).toEqual({ avg: 170, max: 186, unit: 'spm' });
+
+    // Distribution values in [65, 125) (e.g. slow jog / brisk walk) must NEVER be doubled
+    const readSlowDist = jest.fn(async () => ({
+      avgValue: 112,
+      maxValue: 124,
+      source: 'distribution' as const,
+    }));
+    const slowJog = await buildUnifiedActivityAnalysisInput(
+      {
+        sportType: SportType.RUN,
+        avgCadence: 112,
+        maxCadence: null,
+      } as never,
+      undefined,
+      undefined,
+      undefined,
+      readSlowDist,
+    );
+    expect(slowJog.cadence).toEqual({ avg: 112, max: 124, unit: 'spm' });
+
+    // Legacy t_activity fallback values (source='activity') in [65, 125) ARE normalized to spm
+    const readLegacyAct = jest.fn(async () => ({
+      avgValue: 84,
+      maxValue: 92,
+      source: 'activity' as const,
+    }));
+    const legacyRun = await buildUnifiedActivityAnalysisInput(
+      {
+        sportType: SportType.RUN,
+        avgCadence: 84,
+        maxCadence: null,
+      } as never,
+      undefined,
+      undefined,
+      undefined,
+      readLegacyAct,
+    );
+    expect(legacyRun.cadence).toEqual({ avg: 168, max: 184, unit: 'spm' });
+  });
 
   it('reports distance/time pace and actual pace load without inventing heart-rate evidence', async () => {
     const input = await buildUnifiedActivityAnalysisInput({

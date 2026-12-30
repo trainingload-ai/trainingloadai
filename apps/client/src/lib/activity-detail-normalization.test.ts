@@ -10,4 +10,34 @@ describe("native-compatible activity detail normalization", () => {
     expect(normalizeActivityDetail({sportType:"CYCLING",avgCadence:89}).averageCadence).toBe(89);
     expect(normalizeActivityDetail({sportType:"RUN",averageCadence:168,avgCadence:84}).averageCadence).toBe(168);
   });
+  it("never doubles walking/hiking cadence or running values outside [65, 125)", () => {
+    for (const code of ["WALKING", "HIKING", "INDOOR_WALKING", "TREADMILL_WALKING"]) {
+      const walked = normalizeActivityDetail({
+        sportType: "RUN",
+        sportDefinitionCode: code,
+        avgCadence: 112,
+        maxCadence: 124,
+      });
+      expect(walked.averageCadence).toBe(112);
+      expect(walked.maxCadence).toBe(124);
+    }
+    for (const boundary of [64, 125, 126, 127, 128, 129]) {
+      const activity = normalizeActivityDetail({
+        sportType: "RUN",
+        sportDefinitionCode: "ROAD_RUNNING",
+        avgCadence: boundary,
+        maxCadence: boundary,
+      });
+      expect(activity.averageCadence).toBe(boundary);
+      expect(activity.maxCadence).toBe(boundary);
+    }
+    const singleFoot = normalizeActivityDetail({
+      sportType: "RUN",
+      sportDefinitionCode: "ROAD_RUNNING",
+      avgCadence: 65,
+      maxCadence: 124,
+    });
+    expect(singleFoot.averageCadence).toBe(130);
+    expect(singleFoot.maxCadence).toBe(248);
+  });
 });

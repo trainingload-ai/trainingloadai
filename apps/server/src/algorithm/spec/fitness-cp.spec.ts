@@ -287,6 +287,50 @@ describe('measured power spike filter', () => {
     expect(remaining.some((power) => power >= 2000)).toBe(false);
   });
 
+  it('converges in a single call and is strictly idempotent when >3000W blanking or isolated-spike interpolation exposes a discharge burst', () => {
+    // Scenario A: blanking 3255 W exposes a 5-step decay across the null gap.
+    const scenarioA = [
+      { seconds: 5, power: 2272 },
+      { seconds: 6, power: 3255 },
+      { seconds: 7, power: 554 },
+      { seconds: 10, power: 1305 },
+      { seconds: 12, power: 1463 },
+      { seconds: 14, power: 1458 },
+      { seconds: 17, power: 1206 },
+      { seconds: 18, power: 1038 },
+      { seconds: 20, power: 937 },
+      { seconds: 22, power: 574 },
+      { seconds: 23, power: 1256 },
+      { seconds: 26, power: 959 },
+      { seconds: 28, power: 194 },
+    ];
+    const passA1 = suppressIsolatedPowerSpikes(scenarioA);
+    const passA2 = suppressIsolatedPowerSpikes(passA1);
+    expect(passA2).toEqual(passA1);
+    expect(passA1.at(-1)?.power).toBe(194);
+    expect(passA1.slice(0, -1).every((sample) => sample.power === null)).toBe(
+      true,
+    );
+
+    // Scenario B: interpolating 2800 W -> 650 W completes a 5th decay step.
+    const scenarioB = [
+      { seconds: 0, power: 2500 },
+      { seconds: 1, power: 2200 },
+      { seconds: 2, power: 1900 },
+      { seconds: 3, power: 1600 },
+      { seconds: 4, power: 1100 },
+      { seconds: 6, power: 2800 },
+      { seconds: 7, power: 200 },
+    ];
+    const passB1 = suppressIsolatedPowerSpikes(scenarioB);
+    const passB2 = suppressIsolatedPowerSpikes(passB1);
+    expect(passB2).toEqual(passB1);
+    expect(passB1.at(-1)?.power).toBe(200);
+    expect(passB1.slice(0, -1).every((sample) => sample.power === null)).toBe(
+      true,
+    );
+  });
+
   it('refuses the mean-maximal curve left behind by those startup discharges', () => {
     const spiked = calculateCp([
       point(1, 2931),

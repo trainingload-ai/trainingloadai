@@ -54,12 +54,15 @@ import { lockFitnessUser } from '@/prisma/fitness-write-lock';
 import { cropContaminatedActivityTail } from '@/algorithm/activity-evidence-trim';
 import { sanitizeActivityRecordSpeeds } from '@/algorithm/instantaneous-speed';
 import {
+  inferRunCadenceEncoding,
   isPlausibleHeartRateBpm,
-  normalizeRecordedCadenceSample,
-  normalizeSummaryCadence,
+  MAX_PLAUSIBLE_CADENCE_VALUE,
+  normalizeRecordedCadenceSampleWithEncoding,
+  normalizeSummaryCadenceWithEncoding,
   sanitizeActivityRecordDistances,
   sanitizeActivityRecordPowers,
   sanitizeHeartRateSeries,
+  type RunCadenceEncoding,
 } from '@/algorithm/sensor-signal-sanitization';
 import { resolveCanonicalAverageSpeed } from '@/utils/activity-average-speed';
 import { providerFromSourceKind } from './external-provider-identity';
@@ -78,39 +81,100 @@ type ResolvedCanonicalMaterialization = {
   tailCropped: boolean;
 };
 
+const CANONICAL_ACTIVE_GAP_MAX_SEC = 10;
+
 function parseIsoMs(value?: string | null): number | null {
   if (!value) return null;
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? ms : null;
 }
 
+function computeActiveDurationSec(
+  records: readonly CanonicalActivityPayload['records'][number][],
+): number {
+  let totalSec = 0;
+  let prevMs: number | null = null;
+  for (const record of records) {
+    const tMs = parseIsoMs(record.timestamp);
+    if (tMs == null) continue;
+    if (prevMs != null) {
+      const dtSec = (tMs - prevMs) / 1000;
+      if (dtSec > 0 && dtSec <= CANONICAL_ACTIVE_GAP_MAX_SEC) {
+        totalSec += dtSec;
+      }
+    }
+    prevMs = tMs;
+  }
+  return totalSec;
+}
+
 function resolveSanitizedCanonicalPayload(
   payload: CanonicalActivityPayload,
+  sportDefinitionCodeOverride?: string | null,
 ): ResolvedCanonicalMaterialization {
   const rawRecords = payload.records ?? [];
+  const rawLaps = payload.laps ?? [];
   const sportType = payload.summary.sportType;
-  const sportDefinitionCode = payload.summary.subSportType ?? null;
-  const baseAvgCadence =
-    normalizeSummaryCadence(
-      payload.summary.avgCadence,
-      sportType,
-      sportDefinitionCode,
-    ) ?? undefined;
-  const baseMaxCadence =
-    normalizeSummaryCadence(
-      payload.summary.maxCadence,
-      sportType,
-      sportDefinitionCode,
-    ) ?? undefined;
+  const sportDefinitionCode =
+    sportDefinitionCodeOverride ?? payload.summary.subSportType ?? null;
+
+  const normalizeLapCadence = (
+    lap: CanonicalLap,
+    encoding: RunCadenceEncoding,
+  ): CanonicalLap => {
+    const nextAvg =
+      normalizeSummaryCadenceWithEncoding(
+        lap.avgCadence,
+        sportType,
+        sportDefinitionCode,
+        encoding,
+      ) ?? undefined;
+    const nextMax =
+      normalizeSummaryCadenceWithEncoding(
+        lap.maxCadence,
+        sportType,
+        sportDefinitionCode,
+        encoding,
+      ) ?? undefined;
+    if (nextAvg === lap.avgCadence && nextMax === lap.maxCadence) {
+      return lap;
+    }
+    return {
+      ...lap,
+      avgCadence: nextAvg,
+      maxCadence: nextMax,
+    };
+  };
 
   if (rawRecords.length === 0) {
+    const summaryEncoding = inferRunCadenceEncoding(
+      [
+        payload.summary.avgCadence,
+        payload.summary.maxCadence,
+        ...rawLaps.flatMap((lap) => [lap.avgCadence, lap.maxCadence]),
+      ],
+      sportType,
+      sportDefinitionCode,
+    );
     return {
       summary: {
         ...payload.summary,
-        avgCadence: baseAvgCadence,
-        maxCadence: baseMaxCadence,
+        avgCadence:
+          normalizeSummaryCadenceWithEncoding(
+            payload.summary.avgCadence,
+            sportType,
+            sportDefinitionCode,
+            summaryEncoding,
+          ) ?? undefined,
+        maxCadence:
+          normalizeSummaryCadenceWithEncoding(
+            payload.summary.maxCadence,
+            sportType,
+            sportDefinitionCode,
+            summaryEncoding,
+          ) ?? undefined,
       },
-      laps: payload.laps,
+      laps: rawLaps.map((lap) => normalizeLapCadence(lap, summaryEncoding)),
       lapMaxSpeeds: new Map(),
       tailCropped: false,
     };
@@ -132,6 +196,39 @@ function resolveSanitizedCanonicalPayload(
   );
   const hrSanitized = sanitizeHeartRateSeries(distanceSanitized);
   const sanitizedRecords = sanitizeActivityRecordPowers(hrSanitized);
+
+  const hasRecordCadence = sanitizedRecords.some(
+    (record) =>
+      typeof record.cadence === 'number' &&
+      Number.isFinite(record.cadence) &&
+      record.cadence > 0 &&
+      record.cadence <= MAX_PLAUSIBLE_CADENCE_VALUE,
+  );
+  const runCadenceEncoding = inferRunCadenceEncoding(
+    hasRecordCadence
+      ? sanitizedRecords.map((record) => record.cadence)
+      : [
+          payload.summary.avgCadence,
+          payload.summary.maxCadence,
+          ...rawLaps.flatMap((lap) => [lap.avgCadence, lap.maxCadence]),
+        ],
+    sportType,
+    sportDefinitionCode,
+  );
+  const baseAvgCadence =
+    normalizeSummaryCadenceWithEncoding(
+      payload.summary.avgCadence,
+      sportType,
+      sportDefinitionCode,
+      runCadenceEncoding,
+    ) ?? undefined;
+  const baseMaxCadence =
+    normalizeSummaryCadenceWithEncoding(
+      payload.summary.maxCadence,
+      sportType,
+      sportDefinitionCode,
+      runCadenceEncoding,
+    ) ?? undefined;
 
   const correctedSpeedLapIndexes = new Set<number>();
   let hasSpeedCorrection = false;
@@ -237,10 +334,11 @@ function resolveSanitizedCanonicalPayload(
       recordHrSum += record.heartRate;
       recordHrCount += 1;
     }
-    const normCadence = normalizeRecordedCadenceSample(
+    const normCadence = normalizeRecordedCadenceSampleWithEncoding(
       record.cadence,
       sportType,
       sportDefinitionCode,
+      runCadenceEncoding,
     );
     if (normCadence != null && normCadence > 0) {
       recordMaxCadence = Math.max(recordMaxCadence ?? normCadence, normCadence);
@@ -258,12 +356,9 @@ function resolveSanitizedCanonicalPayload(
   if (trim != null && sanitizedRecords.length > 0) {
     const firstRec = sanitizedRecords[0];
     const lastRec = sanitizedRecords[sanitizedRecords.length - 1];
-    const origLastRec = rawRecords[rawRecords.length - 1];
     const startMs =
       parseIsoMs(payload.summary.startTime) ?? parseIsoMs(firstRec.timestamp);
     const croppedEndMs = parseIsoMs(lastRec.timestamp);
-    const origEndMs =
-      parseIsoMs(origLastRec?.timestamp) ?? parseIsoMs(payload.summary.endTime);
 
     if (croppedEndMs != null) {
       nextSummary.endTime = new Date(croppedEndMs).toISOString();
@@ -271,10 +366,26 @@ function resolveSanitizedCanonicalPayload(
     if (startMs != null && croppedEndMs != null && croppedEndMs >= startMs) {
       nextSummary.elapsedTime = Math.round((croppedEndMs - startMs) / 1000);
     }
-    const excludedTailSec =
-      origEndMs != null && croppedEndMs != null && origEndMs > croppedEndMs
-        ? (origEndMs - croppedEndMs) / 1000
+    // Subtract only active (non-pause) duration of the cropped tail so
+    // auto-pause gaps before the contaminated tail never shrink timerTime.
+    const croppedTailRecords = rawRecords.slice(trim.startIndex);
+    let tailFirstMs: number | null = null;
+    for (const rec of croppedTailRecords) {
+      const t = parseIsoMs(rec.timestamp);
+      if (t != null) {
+        tailFirstMs = t;
+        break;
+      }
+    }
+    const boundaryGapSec =
+      croppedEndMs != null &&
+      tailFirstMs != null &&
+      tailFirstMs > croppedEndMs &&
+      (tailFirstMs - croppedEndMs) / 1000 <= CANONICAL_ACTIVE_GAP_MAX_SEC
+        ? (tailFirstMs - croppedEndMs) / 1000
         : 0;
+    const excludedActiveTailSec =
+      boundaryGapSec + computeActiveDurationSec(croppedTailRecords);
     if (
       typeof payload.summary.timerTime === 'number' &&
       Number.isFinite(payload.summary.timerTime)
@@ -283,11 +394,15 @@ function resolveSanitizedCanonicalPayload(
       nextSummary.timerTime = Math.max(
         0,
         Math.round(
-          Math.min(upper, payload.summary.timerTime - excludedTailSec),
+          Math.min(upper, payload.summary.timerTime - excludedActiveTailSec),
         ),
       );
     } else if (nextSummary.elapsedTime != null) {
-      nextSummary.timerTime = nextSummary.elapsedTime;
+      const retainedActiveSec = computeActiveDurationSec(sanitizedRecords);
+      nextSummary.timerTime =
+        retainedActiveSec > 0
+          ? Math.round(Math.min(nextSummary.elapsedTime, retainedActiveSec))
+          : nextSummary.elapsedTime;
     }
     if (lastCleanDist != null) {
       const baseOffset =
@@ -327,10 +442,20 @@ function resolveSanitizedCanonicalPayload(
       nextSummary.maxCadence = Math.round(recordMaxCadence! * 100) / 100;
     }
 
+    const hasRecordLapIndexes = sanitizedRecords.some(
+      (r) => typeof r.lapIndex === 'number',
+    );
     const retainedLaps: CanonicalLap[] = [];
-    for (const lap of payload.laps) {
+    for (const lap of rawLaps) {
       const lapStartMs = parseIsoMs(lap.startTime);
-      const lapEndMs = parseIsoMs(lap.endTime);
+      const lapEndMs =
+        parseIsoMs(lap.endTime) ??
+        (lapStartMs != null &&
+        typeof lap.elapsedTime === 'number' &&
+        Number.isFinite(lap.elapsedTime) &&
+        lap.elapsedTime > 0
+          ? lapStartMs + lap.elapsedTime * 1000
+          : null);
       if (
         croppedEndMs != null &&
         lapStartMs != null &&
@@ -343,13 +468,9 @@ function resolveSanitizedCanonicalPayload(
           lapStartMs != null && croppedEndMs >= lapStartMs
             ? Math.round((croppedEndMs - lapStartMs) / 1000)
             : lap.elapsedTime;
-        const byLapIndex =
-          typeof lap.index === 'number'
-            ? sanitizedRecords.filter((r) => r.lapIndex === lap.index)
-            : [];
         const clippedLapRecords =
-          byLapIndex.length > 0
-            ? byLapIndex
+          hasRecordLapIndexes && typeof lap.index === 'number'
+            ? sanitizedRecords.filter((r) => r.lapIndex === lap.index)
             : sanitizedRecords.filter((r) => {
                 const t = parseIsoMs(r.timestamp);
                 return (
@@ -358,6 +479,9 @@ function resolveSanitizedCanonicalPayload(
                   t <= croppedEndMs
                 );
               });
+        if (clippedLapRecords.length === 0) {
+          continue;
+        }
         const lapFirstDist = clippedLapRecords.find(
           (r) => typeof r.distance === 'number' && Number.isFinite(r.distance),
         )?.distance;
@@ -374,8 +498,10 @@ function resolveSanitizedCanonicalPayload(
             ? Math.round((lapLastDist - lapFirstDist) * 100) / 100
             : lap.distance;
         const clippedTimer =
-          typeof lap.timerTime === 'number' && clippedElapsed != null
-            ? Math.min(lap.timerTime, clippedElapsed)
+          typeof lap.timerTime === 'number' &&
+          Number.isFinite(lap.timerTime) &&
+          clippedElapsed != null
+            ? Math.max(0, Math.min(lap.timerTime, clippedElapsed))
             : clippedElapsed;
         let lapMaxSpeed: number | null = null;
         let lapHrSum = 0;
@@ -409,10 +535,11 @@ function resolveSanitizedCanonicalPayload(
             lapPowerCount += 1;
             lapMaxPower = Math.max(lapMaxPower ?? rec.power, rec.power);
           }
-          const lapCadence = normalizeRecordedCadenceSample(
+          const lapCadence = normalizeRecordedCadenceSampleWithEncoding(
             rec.cadence,
             sportType,
             sportDefinitionCode,
+            runCadenceEncoding,
           );
           if (lapCadence != null && lapCadence > 0) {
             lapCadenceSum += lapCadence;
@@ -420,7 +547,7 @@ function resolveSanitizedCanonicalPayload(
             lapMaxCadence = Math.max(lapMaxCadence ?? lapCadence, lapCadence);
           }
         }
-        if (typeof lap.index === 'number' && lapMaxSpeed != null) {
+        if (typeof lap.index === 'number') {
           lapMaxSpeeds.set(lap.index, lapMaxSpeed);
         }
         retainedLaps.push({
@@ -434,33 +561,33 @@ function resolveSanitizedCanonicalPayload(
               distance: clippedDistance,
               timerTime: clippedTimer,
               elapsedTime: clippedElapsed,
-            }) ?? lap.avgSpeed,
-          ...(lapMaxSpeed != null ? { maxSpeed: lapMaxSpeed } : {}),
-          ...(lapHrCount > 0
-            ? {
-                avgHeartRate: Math.round(lapHrSum / lapHrCount),
-                maxHeartRate: Math.round(lapMaxHr!),
-              }
-            : {}),
-          ...(lapPowerCount > 0
-            ? {
-                avgPower: Math.round((lapPowerSum / lapPowerCount) * 100) / 100,
-                maxPower: Math.round(lapMaxPower! * 100) / 100,
-              }
-            : {}),
-          ...(lapCadenceCount > 0
-            ? {
-                avgCadence:
-                  Math.round((lapCadenceSum / lapCadenceCount) * 100) / 100,
-                maxCadence: Math.round(lapMaxCadence! * 100) / 100,
-              }
-            : {}),
+            }) ?? undefined,
+          maxSpeed: lapMaxSpeed ?? undefined,
+          avgHeartRate:
+            lapHrCount > 0 ? Math.round(lapHrSum / lapHrCount) : undefined,
+          maxHeartRate: lapHrCount > 0 ? Math.round(lapMaxHr!) : undefined,
+          avgPower:
+            lapPowerCount > 0
+              ? Math.round((lapPowerSum / lapPowerCount) * 100) / 100
+              : undefined,
+          maxPower:
+            lapPowerCount > 0
+              ? Math.round(lapMaxPower! * 100) / 100
+              : undefined,
+          avgCadence:
+            lapCadenceCount > 0
+              ? Math.round((lapCadenceSum / lapCadenceCount) * 100) / 100
+              : undefined,
+          maxCadence:
+            lapCadenceCount > 0
+              ? Math.round(lapMaxCadence! * 100) / 100
+              : undefined,
         });
       } else {
-        retainedLaps.push(lap);
+        retainedLaps.push(normalizeLapCadence(lap, runCadenceEncoding));
       }
     }
-    if (payload.laps.length > 0) {
+    if (rawLaps.length > 0) {
       nextSummary.numLaps = retainedLaps.length;
     }
 
@@ -498,6 +625,7 @@ function resolveSanitizedCanonicalPayload(
   }
   if (hasHrCorrection) {
     if (recordHrCount > 0 && recordMaxHr != null) {
+      nextSummary.avgHeartRate = Math.round(recordHrSum / recordHrCount);
       nextSummary.maxHeartRate = Math.round(recordMaxHr);
     } else {
       nextSummary.maxHeartRate = undefined;
@@ -506,6 +634,8 @@ function resolveSanitizedCanonicalPayload(
   }
   if (hasPowerCorrection) {
     if (recordPowerCount > 0 && recordMaxPower != null) {
+      nextSummary.avgPower =
+        Math.round((recordPowerSum / recordPowerCount) * 100) / 100;
       nextSummary.maxPower = Math.round(recordMaxPower * 100) / 100;
     } else {
       nextSummary.maxPower = undefined;
@@ -515,7 +645,7 @@ function resolveSanitizedCanonicalPayload(
 
   return {
     summary: nextSummary,
-    laps: payload.laps,
+    laps: rawLaps.map((lap) => normalizeLapCadence(lap, runCadenceEncoding)),
     lapMaxSpeeds,
     tailCropped: false,
   };
@@ -1350,7 +1480,10 @@ export class CanonicalActivityMaterializer {
     itemJobId?: string;
     itemLockToken?: string;
   }): Promise<Activity> {
-    const resolvedCanonical = resolveSanitizedCanonicalPayload(args.payload);
+    const resolvedCanonical = resolveSanitizedCanonicalPayload(
+      args.payload,
+      args.token.sportDefinitionCode,
+    );
     return this.publishImport(args, async (tx) => {
       // Acquire fitness user lock before activity write lock to match
       // ChronologicalActivityReplayService (fitness_revision trigger also takes
@@ -1910,7 +2043,10 @@ export class CanonicalActivityMaterializer {
     // 确定数据集质量
     const quality = this.datasetSelector.evaluate(args.payload);
     // 统一裁剪污染尾段并清洗摘要/分圈
-    const resolvedCanonical = resolveSanitizedCanonicalPayload(args.payload);
+    const resolvedCanonical = resolveSanitizedCanonicalPayload(
+      args.payload,
+      sportDefinitionCode,
+    );
     const resolvedSummary = resolvedCanonical.summary;
     // 确定校验和
     const incomingChecksum =

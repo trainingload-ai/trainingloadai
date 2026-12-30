@@ -95,4 +95,28 @@ describe('computeActivityStatistics', () => {
     expect(cadence?.activeAverage).toBe(164);
     expect(result.terrain?.flatAvgCadence).toBe(164);
   });
+
+  it('单脚编码越野跑/跑走交替统一对上坡步行 55..64 与跑步 85..90 翻倍，消除 64->65 跃变', () => {
+    const result = computeActivityStatistics(
+      [
+        { tMs: 0, cadence: 55, grade: 6 },
+        { tMs: 5_000, cadence: 64, grade: 6 },
+        { tMs: 10_000, cadence: 65, grade: 0 },
+        { tMs: 15_000, cadence: 85, grade: 0 },
+        { tMs: 20_000, cadence: 90, grade: 0 },
+        { tMs: 25_000, cadence: 90, grade: 0 },
+      ],
+      $Enums.SportType.RUN,
+      'TRAIL_RUNNING',
+    );
+    const cadence = result.distributions.find(
+      (item) => item.metric === 'CADENCE',
+    );
+
+    expect(cadence?.unit).toBe('spm');
+    expect(cadence?.min).toBe(110);
+    expect(cadence?.max).toBe(180);
+    expect(result.terrain?.uphillAvgCadence).toBe(119);
+    expect(result.terrain?.flatAvgCadence).toBeCloseTo((130 + 170 + 180) / 3);
+  });
 });

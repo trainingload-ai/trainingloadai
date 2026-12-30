@@ -449,17 +449,31 @@ export function sanitizeActivityRecordPowers<T extends ActivityPowerRecord>(
 export function sanitizeActivityRecordDistances<
   T extends ActivityDistanceRecord,
 >(records: readonly T[], sportType?: string | null): T[] {
+  if (records.length === 0) return [];
+
+  const corrected = new Set<number>();
+  const rawDistances: Array<number | null> = records.map((record, index) => {
+    const raw = record.distance;
+    if (raw == null) return null;
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
+      corrected.add(index);
+      return null;
+    }
+    return raw;
+  });
+
   const sport = supportedDistanceSport(sportType);
-  if (!sport || records.length < 2) return [...records];
+  if (!sport || records.length < 2) {
+    if (corrected.size === 0) return [...records];
+    return records.map((record, index) =>
+      corrected.has(index) ? ({ ...record, distance: undefined } as T) : record,
+    );
+  }
 
   const maxSpeedMps = instantaneousSpeedPolicy(sport).maxSpeedMetersPerSecond;
   const timestamps = records.map((record) => extractTimestampMs(record));
-  const rawDistances = records.map((record) =>
-    finiteNonNegative(record.distance),
-  );
 
   const nextDistances: Array<number | null> = [...rawDistances];
-  const corrected = new Set<number>();
 
   let prevIdx = -1;
   let prevRawDist = 0;
@@ -530,8 +544,13 @@ export function sanitizeActivityRecordDistances<
     }
 
     if (rawDist < prevRawDist && drift > 0) {
-      // Only absorb teleport-scale rollbacks into accumulated drift (e.g. a
-      // transient GPS bounce-back), leaving small GPS dips intact.
+      // Absorb transient GPS bounce-backs into accumulated drift:
+      // 1. Huge rollbacks (> maxSpeed * dt) cancel the matching portion of drift.
+      // 2. Medium bounce-backs within an active window (<= 10s) where rawDist
+      //    returns inside the plausible forward envelope of prevCleanDist
+      //    release the transient drift so subsequent progression is never frozen.
+      // Permanent teleports (e.g. +800m followed by a small -5m jitter) remain
+      // far outside prevCleanDist + maxSpeed * dt and keep their drift intact.
       const rollback = prevRawDist - rawDist;
       const rollbackDtSec =
         prevTimeMs != null && tMs != null
@@ -539,6 +558,12 @@ export function sanitizeActivityRecordDistances<
           : 1;
       if (rollback > maxSpeedMps * rollbackDtSec + DISTANCE_EPSILON_METERS) {
         drift = Math.max(0, drift - rollback);
+      } else if (
+        rollbackDtSec <= DISTANCE_TELEPORT_PAUSE_GAP_SECONDS &&
+        rawDist <=
+          prevCleanDist + maxSpeedMps * rollbackDtSec + DISTANCE_EPSILON_METERS
+      ) {
+        drift = 0;
       }
     }
 
@@ -609,6 +634,87 @@ export function sanitizeActivityRecordDistances<
   });
 }
 
+export type RunCadenceEncoding = 'SINGLE_FOOT' | 'TOTAL_SPM';
+
+/**
+ * Infers whether an entire running activity's cadence series is encoded in
+ * single-foot strides/min or already total steps/min.
+ *
+ * Uses the activity's 90th percentile of positive valid samples in (0, 250]:
+ * - Non-RUN or WALKING/HIKING sports are always TOTAL_SPM (never doubled).
+ * - If p90 is in [65, 125), the activity is single-foot encoded, so even slow
+ *   uphill hiking segments (e.g. 50..64 strides/min) inside a trail run are
+ *   doubled consistently without a 2x jump at 64 -> 65.
+ * - If p90 >= 125, the activity is already total spm, so walking segments
+ *   (e.g. 100..124 spm) are never falsely doubled.
+ * - Strictly idempotent: doubling all values <= 125 when p90 in [65, 125)
+ *   pushes p90 to >= 130 (>= 125), so a second pass always infers TOTAL_SPM.
+ */
+export function inferRunCadenceEncoding(
+  values: readonly unknown[],
+  sportType?: string | null,
+  sportDefinitionCode?: string | null,
+): RunCadenceEncoding {
+  if (sportType !== 'RUN' || isWalkingOrHikingSportCode(sportDefinitionCode)) {
+    return 'TOTAL_SPM';
+  }
+  const positiveValues: number[] = [];
+  for (const value of values) {
+    if (
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      value > 0 &&
+      value <= MAX_PLAUSIBLE_CADENCE_VALUE
+    ) {
+      positiveValues.push(value);
+    }
+  }
+  if (positiveValues.length === 0) return 'TOTAL_SPM';
+  positiveValues.sort((left, right) => left - right);
+  const p90Index = Math.min(
+    positiveValues.length - 1,
+    Math.ceil((positiveValues.length - 1) * 0.9),
+  );
+  const p90 = positiveValues[p90Index];
+  return p90 >= SINGLE_FOOT_RUN_CADENCE_MIN &&
+    p90 < SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE
+    ? 'SINGLE_FOOT'
+    : 'TOTAL_SPM';
+}
+
+/**
+ * Normalizes a single recorded cadence sample using an optional activity-level
+ * run encoding (when known) or single-sample heuristic fallback.
+ */
+export function normalizeRecordedCadenceSampleWithEncoding(
+  value: unknown,
+  sportType?: string | null,
+  sportDefinitionCode?: string | null,
+  encoding?: RunCadenceEncoding,
+): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return null;
+  }
+  if (value > MAX_PLAUSIBLE_CADENCE_VALUE) return null;
+  if (value === 0) return 0;
+  if (sportType !== 'RUN' || isWalkingOrHikingSportCode(sportDefinitionCode)) {
+    return value;
+  }
+  if (encoding === 'TOTAL_SPM') {
+    return value;
+  }
+  if (encoding === 'SINGLE_FOOT') {
+    return value * 2 <= MAX_PLAUSIBLE_CADENCE_VALUE ? value * 2 : value;
+  }
+  if (
+    value >= SINGLE_FOOT_RUN_CADENCE_MIN &&
+    value < SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE
+  ) {
+    return value * 2;
+  }
+  return value;
+}
+
 /**
  * Normalizes a single recorded cadence sample into canonical sport units:
  * - Rejects non-finite, negative, or out-of-range (> 250, e.g. FIT sentinel 255).
@@ -617,8 +723,8 @@ export function sanitizeActivityRecordDistances<
  *   total steps/min (x2), producing [130, 250) so:
  *   1. Output never exceeds MAX_PLAUSIBLE_CADENCE_VALUE (250) and never overflows
  *      on 126..129.
- *   2. Output is >= 130 so the client detail normalizer (< 130 ? * 2 : v) never
- *      double-multiplies normalized running cadence.
+ *   2. Output is >= 130 so the client detail normalizer never double-multiplies
+ *      normalized running cadence.
  *   3. Strictly idempotent over all values in [0, 300]:
  *      normalize(normalize(v)) === normalize(v).
  * - CYCLING / other sports: preserves revolutions/strokes per minute in [0, 250].
@@ -628,20 +734,31 @@ export function normalizeRecordedCadenceSample(
   sportType?: string | null,
   sportDefinitionCode?: string | null,
 ): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    return null;
-  }
-  if (value > MAX_PLAUSIBLE_CADENCE_VALUE) return null;
-  if (value === 0) return 0;
-  if (
-    sportType === 'RUN' &&
-    !isWalkingOrHikingSportCode(sportDefinitionCode) &&
-    value >= SINGLE_FOOT_RUN_CADENCE_MIN &&
-    value < SINGLE_FOOT_RUN_CADENCE_MAX_EXCLUSIVE
-  ) {
-    return value * 2;
-  }
-  return value;
+  return normalizeRecordedCadenceSampleWithEncoding(
+    value,
+    sportType,
+    sportDefinitionCode,
+  );
+}
+
+/**
+ * Normalizes summary/lap-level avg/max cadence (positive values only) with
+ * optional activity-level run encoding.
+ */
+export function normalizeSummaryCadenceWithEncoding(
+  value: unknown,
+  sportType?: string | null,
+  sportDefinitionCode?: string | null,
+  encoding?: RunCadenceEncoding,
+): number | null {
+  const normalized = normalizeRecordedCadenceSampleWithEncoding(
+    value,
+    sportType,
+    sportDefinitionCode,
+    encoding,
+  );
+  if (normalized == null || normalized <= 0) return null;
+  return Math.round(normalized * 100) / 100;
 }
 
 /**
@@ -652,13 +769,11 @@ export function normalizeSummaryCadence(
   sportType?: string | null,
   sportDefinitionCode?: string | null,
 ): number | null {
-  const normalized = normalizeRecordedCadenceSample(
+  return normalizeSummaryCadenceWithEncoding(
     value,
     sportType,
     sportDefinitionCode,
   );
-  if (normalized == null || normalized <= 0) return null;
-  return Math.round(normalized * 100) / 100;
 }
 
 /**

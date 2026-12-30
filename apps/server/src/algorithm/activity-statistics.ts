@@ -1,5 +1,8 @@
 import { $Enums } from '@prisma/client';
-import { normalizeRecordedCadenceSample } from './sensor-signal-sanitization';
+import {
+  inferRunCadenceEncoding,
+  normalizeRecordedCadenceSampleWithEncoding,
+} from './sensor-signal-sanitization';
 
 export const ACTIVITY_STATISTICS_ALGORITHM_VERSION = 1;
 export const ACTIVITY_STATISTICS_MAX_GAP_SECONDS = 10;
@@ -202,6 +205,11 @@ export function computeActivityStatistics(
     (ordered[ordered.length - 1].tMs - ordered[0].tMs) / 1000;
   if (!(activitySeconds > 0)) return { distributions: [], terrain: null };
 
+  const runCadenceEncoding = inferRunCadenceEncoding(
+    ordered.map((record) => record.cadence),
+    sportType,
+    sportDefinitionCode,
+  );
   const cadenceActiveMinimum =
     sportType === $Enums.SportType.CYCLING
       ? 30
@@ -253,10 +261,11 @@ export function computeActivityStatistics(
       source: 'RECORDED',
       unit: sportType === $Enums.SportType.RUN ? 'spm' : 'rpm',
       value: (record) =>
-        normalizeRecordedCadenceSample(
+        normalizeRecordedCadenceSampleWithEncoding(
           record.cadence,
           sportType,
           sportDefinitionCode,
+          runCadenceEncoding,
         ),
       activeMinimum: cadenceActiveMinimum,
       parameters: {
@@ -328,10 +337,11 @@ export function computeActivityStatistics(
       bucket.speedSum += speed * seconds;
       bucket.speedSeconds += seconds;
     }
-    const cadence = normalizeRecordedCadenceSample(
+    const cadence = normalizeRecordedCadenceSampleWithEncoding(
       current.cadence,
       sportType,
       sportDefinitionCode,
+      runCadenceEncoding,
     );
     if (cadence != null) {
       bucket.cadenceSum += cadence * seconds;

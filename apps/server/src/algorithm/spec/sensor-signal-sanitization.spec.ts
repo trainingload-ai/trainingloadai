@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  inferRunCadenceEncoding,
   normalizeRecordedCadenceSample,
+  normalizeRecordedCadenceSampleWithEncoding,
   normalizeSummaryCadence,
   sanitizeActivityRecordDistances,
   sanitizeActivityRecordPowers,
@@ -217,6 +219,42 @@ describe('sanitizeActivityRecordPowers', () => {
     expect(pass1.map((r) => r.power)).toEqual([200, 200, undefined, 200]);
     expect(pass2).toEqual(pass1);
   });
+
+  it('converges in one call on multi-stage discharge + ceiling/isolated spike sequences', () => {
+    const scenarioA = [
+      [5, 2272],
+      [6, 3255],
+      [7, 554],
+      [10, 1305],
+      [12, 1463],
+      [14, 1458],
+      [17, 1206],
+      [18, 1038],
+      [20, 937],
+      [22, 574],
+      [23, 1256],
+      [26, 959],
+      [28, 194],
+    ].map(([sec, power]) => ({ ...atSecond(sec), power }));
+    const passA1 = sanitizeActivityRecordPowers(scenarioA);
+    expect(sanitizeActivityRecordPowers(passA1)).toEqual(passA1);
+    expect(passA1.at(-1)?.power).toBe(194);
+    expect(passA1.slice(0, -1).every((r) => r.power === undefined)).toBe(true);
+
+    const scenarioB = [
+      [0, 2500],
+      [1, 2200],
+      [2, 1900],
+      [3, 1600],
+      [4, 1100],
+      [6, 2800],
+      [7, 200],
+    ].map(([sec, power]) => ({ ...atSecond(sec), power }));
+    const passB1 = sanitizeActivityRecordPowers(scenarioB);
+    expect(sanitizeActivityRecordPowers(passB1)).toEqual(passB1);
+    expect(passB1.at(-1)?.power).toBe(200);
+    expect(passB1.slice(0, -1).every((r) => r.power === undefined)).toBe(true);
+  });
 });
 
 describe('sanitizeActivityRecordDistances', () => {
@@ -355,6 +393,90 @@ describe('sanitizeActivityRecordDistances', () => {
       cleanedNormal,
     );
   });
+
+  it('blanks negative and non-finite distance readings to undefined across all sports', () => {
+    const dirtyRun = [
+      { ...atSecond(0), distance: 100 },
+      { ...atSecond(1), distance: -5 },
+      { ...atSecond(2), distance: Number.NaN },
+      { ...atSecond(3), distance: Number.POSITIVE_INFINITY },
+      { ...atSecond(4), distance: 112 },
+    ];
+    const cleanedRun = sanitizeActivityRecordDistances(dirtyRun, 'RUN');
+    expect(cleanedRun.map((r) => r.distance)).toEqual([
+      100,
+      undefined,
+      undefined,
+      undefined,
+      112,
+    ]);
+    expect(sanitizeActivityRecordDistances(cleanedRun, 'RUN')).toEqual(
+      cleanedRun,
+    );
+
+    const dirtySwim = [
+      { ...atSecond(0), distance: -10 },
+      { ...atSecond(1), distance: 50 },
+    ];
+    const cleanedSwim = sanitizeActivityRecordDistances(dirtySwim, 'SWIM');
+    expect(cleanedSwim.map((r) => r.distance)).toEqual([undefined, 50]);
+    expect(sanitizeActivityRecordDistances(cleanedSwim, 'SWIM')).toEqual(
+      cleanedSwim,
+    );
+  });
+
+  it('unlocks drift on medium transient GPS bounce-backs and multi-second recovery without freezing progression', () => {
+    // Medium 1s jump (+18m at 3 m/s) followed by bounce-back to 109m (rollback = 12m <= 12 m/s)
+    const mediumBounce = [100, 103, 121, 109, 112, 115, 118, 121, 124].map(
+      (distance, sec) => ({ ...atSecond(sec), distance }),
+    );
+    const cleanedMedium = sanitizeActivityRecordDistances(mediumBounce, 'RUN');
+    expect(cleanedMedium.map((r) => r.distance)).toEqual([
+      100, 103, 106, 109, 112, 115, 118, 121, 124,
+    ]);
+    expect(sanitizeActivityRecordDistances(cleanedMedium, 'RUN')).toEqual(
+      cleanedMedium,
+    );
+
+    // Multi-second gap recovery back into the pre-spike forward envelope
+    const multiSecRecovery = [
+      { ...atSecond(0), distance: 100 },
+      { ...atSecond(1), distance: 103 },
+      { ...atSecond(2), distance: 121 },
+      { ...atSecond(5), distance: 115 },
+      { ...atSecond(6), distance: 118 },
+    ];
+    const cleanedMulti = sanitizeActivityRecordDistances(
+      multiSecRecovery,
+      'RUN',
+    );
+    expect(cleanedMulti.map((r) => r.distance)).toEqual([
+      100, 103, 106, 115, 118,
+    ]);
+    expect(sanitizeActivityRecordDistances(cleanedMulti, 'RUN')).toEqual(
+      cleanedMulti,
+    );
+
+    // Permanent +800m teleport + small -5m jitter must NOT prematurely unlock drift
+    const permanentTeleport = [
+      { ...atSecond(0), distance: 100, speed: 3 },
+      { ...atSecond(1), distance: 103, speed: 3 },
+      { ...atSecond(2), distance: 903, speed: 3 },
+      { ...atSecond(3), distance: 898, speed: 3 },
+      { ...atSecond(4), distance: 906, speed: 3 },
+      { ...atSecond(5), distance: 909, speed: 3 },
+    ];
+    const cleanedPermanent = sanitizeActivityRecordDistances(
+      permanentTeleport,
+      'RUN',
+    );
+    expect(cleanedPermanent.map((r) => r.distance)).toEqual([
+      100, 103, 106, 106, 109, 112,
+    ]);
+    expect(sanitizeActivityRecordDistances(cleanedPermanent, 'RUN')).toEqual(
+      cleanedPermanent,
+    );
+  });
 });
 
 describe('cadence normalization and unified sanitizer', () => {
@@ -410,6 +532,53 @@ describe('cadence normalization and unified sanitizer', () => {
     expect(normalizeSummaryCadence(178, 'RUN')).toBe(178);
     expect(normalizeSummaryCadence(0, 'RUN')).toBeNull();
     expect(normalizeSummaryCadence(255, 'CYCLING')).toBeNull();
+  });
+
+  it('infers activity-level RUN cadence encoding to eliminate 64->65 2x jumps in run-walk/trail runs while staying strictly idempotent', () => {
+    // Single-foot trail run: uphill power-hiking 55..64 strides/min + running 85..90 strides/min
+    const trailSingleFoot = [55, 60, 64, 65, 85, 88, 90];
+    const enc1 = inferRunCadenceEncoding(
+      trailSingleFoot,
+      'RUN',
+      'TRAIL_RUNNING',
+    );
+    expect(enc1).toBe('SINGLE_FOOT');
+    const pass1 = trailSingleFoot.map((v) =>
+      normalizeRecordedCadenceSampleWithEncoding(
+        v,
+        'RUN',
+        'TRAIL_RUNNING',
+        enc1,
+      ),
+    );
+    expect(pass1).toEqual([110, 120, 128, 130, 170, 176, 180]);
+
+    // Second pass on already-normalized series must infer TOTAL_SPM and make zero changes
+    const enc2 = inferRunCadenceEncoding(pass1, 'RUN', 'TRAIL_RUNNING');
+    expect(enc2).toBe('TOTAL_SPM');
+    const pass2 = pass1.map((v) =>
+      normalizeRecordedCadenceSampleWithEncoding(
+        v,
+        'RUN',
+        'TRAIL_RUNNING',
+        enc2,
+      ),
+    );
+    expect(pass2).toEqual(pass1);
+
+    // Already total-spm run with slow walking segments must never double the walking samples
+    const totalSpmRunWalk = [110, 118, 124, 168, 174, 180];
+    expect(inferRunCadenceEncoding(totalSpmRunWalk, 'RUN')).toBe('TOTAL_SPM');
+    expect(
+      totalSpmRunWalk.map((v) =>
+        normalizeRecordedCadenceSampleWithEncoding(v, 'RUN', null, 'TOTAL_SPM'),
+      ),
+    ).toEqual(totalSpmRunWalk);
+
+    // WALKING / HIKING always infers TOTAL_SPM even at 105..118 spm
+    expect(inferRunCadenceEncoding([105, 112, 118], 'RUN', 'WALKING')).toBe(
+      'TOTAL_SPM',
+    );
   });
 
   it('sanitizeCanonicalActivityRecords is strictly idempotent across HR, power, and distance', () => {

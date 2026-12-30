@@ -11,6 +11,15 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { prismaModel, type PrismaClientSlice } from '@/prisma/prisma-db';
 import { readyActivityWhere } from '@/utils/activity-ready-where';
 import { resolveEffectiveAiSportType } from '@/api/ai/core/ai-activity-sport.util';
+import { MAX_PLAUSIBLE_CADENCE_VALUE } from '@/algorithm/sensor-signal-sanitization';
+
+export type CadenceStatsSource = 'distribution' | 'activity';
+
+export type CadenceStatsResult = {
+  avgValue?: number;
+  maxValue?: number;
+  source?: CadenceStatsSource;
+};
 
 /**
  * 活动只读端口。
@@ -252,11 +261,11 @@ export class ActivityReadService {
    * Read persisted cadence statistics directly from Postgres
    * (`t_activity_metric_distribution` with fallback to `t_activity`),
    * avoiding Parquet downloads and DuckDB queries.
+   *
+   * Rejects out-of-range (> 250) values and never mixes distribution and
+   * legacy activity units in the same response.
    */
-  async findCadenceStats(activityId: number): Promise<{
-    avgValue?: number;
-    maxValue?: number;
-  }> {
+  async findCadenceStats(activityId: number): Promise<CadenceStatsResult> {
     const [distribution, activity] = await Promise.all([
       typeof this.prisma.activityMetricDistribution?.findFirst === 'function'
         ? this.prisma.activityMetricDistribution.findFirst({
@@ -271,26 +280,51 @@ export class ActivityReadService {
           })
         : Promise.resolve(null),
     ]);
-    const avgValue =
-      (distribution?.activeAverage != null && distribution.activeAverage > 0
-        ? distribution.activeAverage
-        : undefined) ??
-      (distribution?.average != null && distribution.average > 0
-        ? distribution.average
-        : undefined) ??
-      (activity?.avgCadence != null && activity.avgCadence > 0
-        ? activity.avgCadence
-        : undefined);
-    const maxValue =
-      (distribution?.max != null && distribution.max > 0
-        ? distribution.max
-        : undefined) ??
-      (activity?.maxCadence != null && activity.maxCadence > 0
-        ? activity.maxCadence
-        : undefined);
-    return {
-      ...(avgValue != null && Number.isFinite(avgValue) ? { avgValue } : {}),
-      ...(maxValue != null && Number.isFinite(maxValue) ? { maxValue } : {}),
-    };
+
+    const plausible = (value: number | null | undefined): number | undefined =>
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      value > 0 &&
+      value <= MAX_PLAUSIBLE_CADENCE_VALUE
+        ? value
+        : undefined;
+    const isOutOfRange = (value: number | null | undefined): boolean =>
+      value != null &&
+      (!Number.isFinite(value) ||
+        value < 0 ||
+        value > MAX_PLAUSIBLE_CADENCE_VALUE);
+
+    const distributionCorrupt =
+      distribution != null &&
+      (isOutOfRange(distribution.activeAverage) ||
+        isOutOfRange(distribution.average) ||
+        isOutOfRange(distribution.max));
+    const distAvg = distributionCorrupt
+      ? undefined
+      : (plausible(distribution?.activeAverage) ??
+        plausible(distribution?.average));
+    const distMax = distributionCorrupt
+      ? undefined
+      : plausible(distribution?.max);
+
+    if (distAvg !== undefined || distMax !== undefined) {
+      return {
+        ...(distAvg !== undefined ? { avgValue: distAvg } : {}),
+        ...(distMax !== undefined ? { maxValue: distMax } : {}),
+        source: 'distribution',
+      };
+    }
+
+    const actAvg = plausible(activity?.avgCadence);
+    const actMax = plausible(activity?.maxCadence);
+    if (actAvg !== undefined || actMax !== undefined) {
+      return {
+        ...(actAvg !== undefined ? { avgValue: actAvg } : {}),
+        ...(actMax !== undefined ? { maxValue: actMax } : {}),
+        source: 'activity',
+      };
+    }
+
+    return {};
   }
 }
