@@ -82,7 +82,7 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
       },
     },
     checkPermissions: async (ctx) => requireSignedInUser(ctx),
-    summarizeForModel: ({ output }) => ({
+    summarizeForModel: ({ ctx, output }) => ({
       date: output.date,
       planTitle: output.plan?.title,
       planId: output.plan?.id ?? null,
@@ -90,7 +90,12 @@ export const planDayViewTool: AiToolDef<Input, PlanDayViewToolOutput> =
       weekIndex: output.weekIndex,
       dayIndex: output.dayIndex,
       outsidePlanRange: output.outsidePlanRange,
-      workouts: output.workouts.map(summarizeProjectedWorkoutForModel),
+      workouts: output.workouts.map((workout) =>
+        summarizeProjectedWorkoutForModel(
+          workout,
+          ctx?.currentTurnCalendar?.date,
+        ),
+      ),
       dayMarkers: output.dayMarkers,
       competitions: output.competitions,
       calendarContext: output.calendarContext,

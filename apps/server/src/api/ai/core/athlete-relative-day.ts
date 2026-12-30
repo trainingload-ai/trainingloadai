@@ -79,6 +79,7 @@ export function coachCalendarWeekPromptLines(clock: CoachPromptClock): string[] 
     calendar.currentWeek.from,
     calendar.nextWeek.to,
     14,
+    clock.athleteLocalToday,
   );
   return [
     `- Athlete calendar week starts on ${calendar.calendarWeekStart}.`,

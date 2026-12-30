@@ -674,7 +674,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 364
+          "line": 402
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
@@ -724,7 +724,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 365
+          "line": 403
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
@@ -854,7 +854,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 1763
+          "line": 1764
         }
       ]
     },
@@ -896,11 +896,11 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2133
+          "line": 2134
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 2328
+          "line": 2329
         }
       ]
     },
@@ -918,6 +918,23 @@
         {
           "file": "apps/server/src/api/ai/ai.service.ts",
           "line": 980
+        }
+      ]
+    },
+    {
+      "name": "AI_COACH_MAX_OUTPUT_TOKENS",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
+          "line": 267
         }
       ]
     },
@@ -1047,11 +1064,28 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 238
+          "line": 243
         },
         {
           "file": "apps/server/src/api/ai/core/legacy/coach.orchestrator.legacy.ts",
           "line": 614
+        }
+      ]
+    },
+    {
+      "name": "AI_COACH_REASONING_MAX_OUTPUT_TOKENS",
+      "capability": "ai",
+      "mode": "optional",
+      "sensitive": false,
+      "documented": false,
+      "exampleDefault": null,
+      "owners": [
+        "apps"
+      ],
+      "references": [
+        {
+          "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
+          "line": 266
         }
       ]
     },
@@ -1123,7 +1157,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 524
+          "line": 525
         }
       ]
     },
@@ -1140,7 +1174,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 549
+          "line": 550
         }
       ]
     },
@@ -1579,7 +1613,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 535
+          "line": 536
         }
       ]
     },
@@ -1596,7 +1630,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 577
+          "line": 578
         }
       ]
     },
@@ -1961,7 +1995,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 415
+          "line": 453
         }
       ]
     },
@@ -2017,7 +2051,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 352
+          "line": 390
         },
         {
           "file": "compose.yml",
@@ -2055,7 +2089,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 354
+          "line": 392
         },
         {
           "file": "compose.yml",
@@ -2288,7 +2322,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 402
+          "line": 440
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
@@ -2330,7 +2364,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 403
+          "line": 441
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
@@ -2393,7 +2427,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 529
+          "line": 530
         }
       ]
     },
@@ -2410,7 +2444,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 570
+          "line": 571
         }
       ]
     },
@@ -4970,7 +5004,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 563
+          "line": 564
         }
       ]
     },
@@ -5004,7 +5038,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 343
+          "line": 381
         },
         {
           "file": "compose.yml",
@@ -5038,7 +5072,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 344
+          "line": 382
         },
         {
           "file": "compose.yml",
@@ -5106,7 +5140,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 329
+          "line": 367
         },
         {
           "file": "compose.yml",
@@ -5131,7 +5165,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 326
+          "line": 364
         }
       ]
     },
@@ -5161,7 +5195,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 331
+          "line": 369
         },
         {
           "file": "compose.yml",
@@ -5271,7 +5305,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 540
+          "line": 541
         }
       ]
     },
@@ -5288,7 +5322,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/tool-loop-agent.runtime.ts",
-          "line": 583
+          "line": 584
         }
       ]
     },
@@ -6637,7 +6671,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/core/coach-tools.service.ts",
-          "line": 1350
+          "line": 1354
         }
       ]
     },

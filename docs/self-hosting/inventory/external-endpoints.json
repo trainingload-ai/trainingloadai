@@ -216,7 +216,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 403
+          "line": 441
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
@@ -265,7 +265,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 344
+          "line": 382
         }
       ],
       "capability": "ai",
@@ -820,7 +820,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 355
+          "line": 393
         }
       ],
       "capability": "ai",
@@ -2088,7 +2088,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/coach-upstream.adapter.ts",
-          "line": 331
+          "line": 369
         }
       ],
       "capability": "ai",

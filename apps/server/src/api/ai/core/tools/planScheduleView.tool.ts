@@ -12,10 +12,14 @@ import {
   summarizeProjectedWorkoutForModel,
   type ProjectedScheduleRules,
   type ProjectedScheduleWorkout,
+  type UpcomingScheduledTestSummary,
 } from './plan-schedule-view.shared';
 import { buildProjectedScheduleSummary } from '../calendar-facts.util';
 
-type ScheduleViewPreset = 'current_week_and_next' | 'current_month';
+type ScheduleViewPreset =
+  | 'current_week_and_next'
+  | 'current_month'
+  | 'next_30_days';
 
 type Input = {
   /** Start date YYYY-MM-DD (inclusive). Defaults to currentWeek.from (start of athlete's current calendar week). */
@@ -49,6 +53,7 @@ export type PlanScheduleViewToolOutput = {
   };
   scheduleRules?: ProjectedScheduleRules;
   workouts: ProjectedScheduleWorkout[];
+  upcomingScheduledTests?: UpcomingScheduledTestSummary[];
   dayMarkers: CalendarDateContext['markers'];
   competitions: CalendarDateContext['competitions'];
   calendarContext?: CalendarDateContext;
@@ -59,7 +64,7 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
     name: 'plan.schedule_view',
     aliases: ['plan_schedule_view', 'plan_schedule'],
     description:
-      'Unified projected schedule view across a date range (default: currentWeek.from through nextWeek.to — full current calendar week including earlier completed/missed days + next full calendar week; supports preset: "current_week_and_next" | "current_month"). Merges PUBLISHED workouts (with workoutId, revision, mutable, estimatedLoad, status, linkedActivityCount) and current shared draft items (PENDING_ADD with draftItemId and estimatedLoad, PENDING_UPDATE, PENDING_DELETE) plus dayMarkers and competitions in that window. Always call this before editing, moving, or generating workouts.',
+      'Unified projected schedule view across a date range (default: currentWeek.from through nextWeek.to — full current calendar week including earlier completed/missed days + next full calendar week; supports preset: "current_week_and_next" | "current_month" | "next_30_days"). Merges PUBLISHED workouts (with workoutId, revision, mutable, estimatedLoad, status, linkedActivityCount) and current shared draft items (PENDING_ADD with draftItemId and estimatedLoad, PENDING_UPDATE, PENDING_DELETE) plus dayMarkers and competitions in that window. Always call this before editing, moving, or generating workouts.',
     cost: 'low',
     searchHint:
       'plan schedule range view workouts pending draft day markers competitions planning window current month current week',
@@ -83,9 +88,9 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
         },
         preset: {
           type: 'string',
-          enum: ['current_week_and_next', 'current_month'],
+          enum: ['current_week_and_next', 'current_month', 'next_30_days'],
           description:
-            'Optional shortcut range: "current_week_and_next" (default: start of this week through end of next week) or "current_month" (full current calendar month).',
+            'Optional shortcut range: "current_week_and_next" (default: start of this week through end of next week), "current_month" (full current calendar month), or "next_30_days" (today through today + 30 days).',
         },
         planId: {
           type: 'string',
@@ -116,7 +121,15 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
         42,
         ctx?.currentTurnCalendar?.date,
       ),
-      workouts: output.workouts.map(summarizeProjectedWorkoutForModel),
+      workouts: output.workouts.map((workout) =>
+        summarizeProjectedWorkoutForModel(
+          workout,
+          ctx?.currentTurnCalendar?.date,
+        ),
+      ),
+      ...(output.upcomingScheduledTests?.length
+        ? { upcomingScheduledTests: output.upcomingScheduledTests }
+        : {}),
       dayMarkers: output.dayMarkers,
       competitions: output.competitions,
       calendarContext: output.calendarContext,
@@ -130,7 +143,12 @@ export const planScheduleViewTool: AiToolDef<Input, PlanScheduleViewToolOutput> 
       const presetWindow =
         input.preset === 'current_month'
           ? { from: calendar.currentMonth.from, to: calendar.currentMonth.to }
-          : { from: calendar.currentWeek.from, to: calendar.nextWeek.to };
+          : input.preset === 'next_30_days'
+            ? {
+                from: todayYmd,
+                to: dayjs(todayYmd).add(30, 'day').format('YYYY-MM-DD'),
+              }
+            : { from: calendar.currentWeek.from, to: calendar.nextWeek.to };
       const from =
         input.from && dayjs(input.from).isValid()
           ? dayjs(input.from).format('YYYY-MM-DD')

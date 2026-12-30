@@ -6,4 +6,5 @@ export const TRAINING_EVIDENCE_PROMPT_CONTRACT_LINES = [
   `- Do not infer causality or physiological change from one ambiguous signal. Qualify interpretations and scale advice to evidence.`,
   `- With incomplete evidence, state known facts, uncertainty and the smallest useful next step.`,
   `- For weekly averages from \`training.aggregate\`, quote precomputed \`coverageWindow\` fields with explicit denominators (calendar vs covered vs active weeks); on \`partialCoverage\`, lead with covered span/dates; never mix denominators.`,
+  `- Trainingload.ai unified Load (100=1h@threshold) follows user \`loadSources\` priority (default HR TRIMP100 > Power TSS > Pace GOVSS/SwimScore > sRPE); distinguish internal (HR/sRPE) vs external (Power/Pace) load, verify \`profile.current\`/\`metric.current\`, and call \`plan.schedule_view\` with \`preset: "next_30_days"\` before suggesting any test.`,
 ] as const;

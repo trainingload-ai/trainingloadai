@@ -6,15 +6,74 @@ import {
   createCoachLanguageModel,
   getCoachModel,
   getCoachUpstreamProvider,
+  resolveCoachMaxOutputTokens,
 } from '../coach-upstream.adapter';
 
 describe('AI Coach upstream request options', () => {
+  const originalEnv = process.env;
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
   it('uses the top-level DeepSeek thinking extension for direct requests', () => {
     expect(
       buildThinkingRequestExtras({ thinking: false, provider: 'deepseek' }),
     ).toEqual({
       thinking: { type: 'disabled' },
     });
+  });
+
+  it('defaults DeepSeek thinking mode to low reasoning_effort and respects env overrides (I-26 C)', () => {
+    process.env = { ...originalEnv };
+    delete process.env.AI_COACH_REASONING_EFFORT;
+    expect(
+      buildThinkingRequestExtras({ thinking: true, provider: 'deepseek' }),
+    ).toEqual({
+      thinking: { type: 'enabled' },
+      reasoning_effort: 'low',
+    });
+    expect(
+      buildCoachStreamProviderOptions({ thinking: true, provider: 'deepseek' }),
+    ).toEqual({
+      deepseek: {
+        thinking: { type: 'enabled' },
+        reasoningEffort: 'low',
+      },
+    });
+
+    process.env = { ...originalEnv, AI_COACH_REASONING_EFFORT: 'medium' };
+    expect(
+      buildThinkingRequestExtras({ thinking: true, provider: 'deepseek' }),
+    ).toEqual({
+      thinking: { type: 'enabled' },
+      reasoning_effort: 'medium',
+    });
+
+    process.env = { ...originalEnv, AI_COACH_REASONING_EFFORT: 'minimal' };
+    expect(
+      buildThinkingRequestExtras({ thinking: true, provider: 'deepseek' }),
+    ).toEqual({
+      thinking: { type: 'enabled' },
+      reasoning_effort: 'minimal',
+    });
+  });
+
+  it('caps coach maxOutputTokens to 4096 default and 6144 reasoning with env overrides (I-26 C)', () => {
+    process.env = { ...originalEnv };
+    delete process.env.AI_COACH_MAX_OUTPUT_TOKENS;
+    delete process.env.AI_COACH_REASONING_MAX_OUTPUT_TOKENS;
+    expect(resolveCoachMaxOutputTokens()).toBe(4096);
+    expect(resolveCoachMaxOutputTokens({ thinking: false })).toBe(4096);
+    expect(resolveCoachMaxOutputTokens({ thinking: true })).toBe(6144);
+
+    process.env = {
+      ...originalEnv,
+      AI_COACH_MAX_OUTPUT_TOKENS: '3000',
+      AI_COACH_REASONING_MAX_OUTPUT_TOKENS: '8192',
+    };
+    expect(resolveCoachMaxOutputTokens({ thinking: false })).toBe(3000);
+    expect(resolveCoachMaxOutputTokens({ thinking: true })).toBe(8192);
   });
 
   it('flattens DeepSeek thinking options for AI SDK request bodies', () => {
