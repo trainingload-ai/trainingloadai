@@ -1,5 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearUserBrowserState } from "./clear-user-browser-state";
+import { LAST_COACH_SID_STORAGE_KEY as SID_STORE_KEY } from "@/app/[locale]/(main)/ai-coach/coach-sid-store";
+import { COACH_SESSION_INTENT_STORAGE_KEY } from "@/app/[locale]/(main)/ai-coach/coach-runtime-storage";
+import { RECENT_IMPORT_BATCH_STORAGE_KEY } from "@/app/[locale]/(main)/activities/components/ActivityList/ImportBatchProgressDialog";
+import {
+  COACH_SIDE_PANEL_OPEN_STORAGE_KEY,
+  COACH_SIDE_PANEL_SESSION_KEY_PREFIX,
+} from "@/components/coach-panel/CoachPanelProvider";
+import { AI_OPERATION_STORAGE_PREFIX } from "./ai-operation-recovery";
+import {
+  LAST_COACH_SID_STORAGE_KEY,
+  LAST_PRODUCT_ROUTE_STORAGE_KEY,
+} from "./app-space-memory";
+import { CALENDAR_WEEK_START_STORAGE_KEY } from "./calendar-week-start";
+import {
+  clearUserBrowserState,
+  registerUserBrowserCleanupKeys,
+  USER_LOCAL_STORAGE_KEYS,
+  USER_SESSION_STORAGE_KEYS,
+  USER_SESSION_STORAGE_PREFIXES,
+} from "./clear-user-browser-state";
+import { TEMPLATE_IMPORT_ATTEMPT_STORAGE_PREFIX } from "./plan-write-attempt";
 import { useStore } from "./store";
 
 describe("clearUserBrowserState", () => {
@@ -15,17 +35,51 @@ describe("clearUserBrowserState", () => {
     vi.unstubAllGlobals();
   });
 
-  it("removes user-scoped exact keys and prefix keys while preserving non-user preferences", () => {
-    window.localStorage.setItem("ai-coach-v2-last-sid", "sid-account-a");
-    window.localStorage.setItem("trainingload-coach-side-panel-open-v1", "1");
-    window.localStorage.setItem("tl:last-product-route", "/activities");
-    window.localStorage.setItem("trainingload.checkout.pending", "order-1");
-    window.localStorage.setItem("trainingload.checkout.return", "order-2");
-    window.localStorage.setItem("theme", "dark");
+  it("stays strictly bound to every real source-module storage key and prefix constant", () => {
+    expect(SID_STORE_KEY).toBe(LAST_COACH_SID_STORAGE_KEY);
+    expect([...USER_LOCAL_STORAGE_KEYS]).toEqual([
+      LAST_COACH_SID_STORAGE_KEY,
+      LAST_PRODUCT_ROUTE_STORAGE_KEY,
+      COACH_SIDE_PANEL_OPEN_STORAGE_KEY,
+      RECENT_IMPORT_BATCH_STORAGE_KEY,
+    ]);
+    expect([...USER_SESSION_STORAGE_KEYS]).toEqual([
+      COACH_SESSION_INTENT_STORAGE_KEY,
+    ]);
+    expect([...USER_SESSION_STORAGE_PREFIXES]).toEqual([
+      AI_OPERATION_STORAGE_PREFIX,
+      TEMPLATE_IMPORT_ATTEMPT_STORAGE_PREFIX,
+      COACH_SIDE_PANEL_SESSION_KEY_PREFIX,
+    ]);
+  });
 
-    window.sessionStorage.setItem("ai-coach-v2-session-intent", "plan");
-    window.sessionStorage.setItem("tl:ai-op:123", "pending");
-    window.sessionStorage.setItem("tl:plan-write-attempt:456", "attempt");
+  it("removes all user-scoped keys and prefixes while preserving non-account preferences", () => {
+    window.localStorage.setItem(LAST_COACH_SID_STORAGE_KEY, "sid-account-a");
+    window.localStorage.setItem(LAST_PRODUCT_ROUTE_STORAGE_KEY, "/activities");
+    window.localStorage.setItem(COACH_SIDE_PANEL_OPEN_STORAGE_KEY, "1");
+    window.localStorage.setItem(RECENT_IMPORT_BATCH_STORAGE_KEY, '["batch-1"]');
+    // Non-account preferences must remain untouched
+    window.localStorage.setItem(CALENDAR_WEEK_START_STORAGE_KEY, "sunday");
+    window.localStorage.setItem("theme", "dark");
+    window.localStorage.setItem("locale", "zh");
+
+    window.sessionStorage.setItem(
+      COACH_SESSION_INTENT_STORAGE_KEY,
+      JSON.stringify({ sid: "sid-account-a" }),
+    );
+    window.sessionStorage.setItem(AI_OPERATION_STORAGE_PREFIX, "root-entry");
+    window.sessionStorage.setItem(
+      `${AI_OPERATION_STORAGE_PREFIX}:COACH_SESSION:sid-1`,
+      "pending-op",
+    );
+    window.sessionStorage.setItem(
+      `${TEMPLATE_IMPORT_ATTEMPT_STORAGE_PREFIX}marathon-12w`,
+      "attempt-1",
+    );
+    window.sessionStorage.setItem(
+      `${COACH_SIDE_PANEL_SESSION_KEY_PREFIX}user-a`,
+      "panel-sid-a",
+    );
     window.sessionStorage.setItem("unrelated-session-key", "keep");
 
     useStore.getState().setActivitiesPage(4);
@@ -36,26 +90,44 @@ describe("clearUserBrowserState", () => {
 
     clearUserBrowserState();
 
-    expect(window.localStorage.getItem("ai-coach-v2-last-sid")).toBeNull();
+    expect(window.localStorage.getItem(LAST_COACH_SID_STORAGE_KEY)).toBeNull();
     expect(
-      window.localStorage.getItem("trainingload-coach-side-panel-open-v1"),
-    ).toBeNull();
-    expect(window.localStorage.getItem("tl:last-product-route")).toBeNull();
-    expect(
-      window.localStorage.getItem("trainingload.checkout.pending"),
+      window.localStorage.getItem(LAST_PRODUCT_ROUTE_STORAGE_KEY),
     ).toBeNull();
     expect(
-      window.localStorage.getItem("trainingload.checkout.return"),
+      window.localStorage.getItem(COACH_SIDE_PANEL_OPEN_STORAGE_KEY),
     ).toBeNull();
-    // Unrelated preference stays intact
+    expect(
+      window.localStorage.getItem(RECENT_IMPORT_BATCH_STORAGE_KEY),
+    ).toBeNull();
+
+    // Non-account preferences stay intact
+    expect(window.localStorage.getItem(CALENDAR_WEEK_START_STORAGE_KEY)).toBe(
+      "sunday",
+    );
     expect(window.localStorage.getItem("theme")).toBe("dark");
+    expect(window.localStorage.getItem("locale")).toBe("zh");
 
     expect(
-      window.sessionStorage.getItem("ai-coach-v2-session-intent"),
+      window.sessionStorage.getItem(COACH_SESSION_INTENT_STORAGE_KEY),
     ).toBeNull();
-    expect(window.sessionStorage.getItem("tl:ai-op:123")).toBeNull();
     expect(
-      window.sessionStorage.getItem("tl:plan-write-attempt:456"),
+      window.sessionStorage.getItem(AI_OPERATION_STORAGE_PREFIX),
+    ).toBeNull();
+    expect(
+      window.sessionStorage.getItem(
+        `${AI_OPERATION_STORAGE_PREFIX}:COACH_SESSION:sid-1`,
+      ),
+    ).toBeNull();
+    expect(
+      window.sessionStorage.getItem(
+        `${TEMPLATE_IMPORT_ATTEMPT_STORAGE_PREFIX}marathon-12w`,
+      ),
+    ).toBeNull();
+    expect(
+      window.sessionStorage.getItem(
+        `${COACH_SIDE_PANEL_SESSION_KEY_PREFIX}user-a`,
+      ),
     ).toBeNull();
     expect(window.sessionStorage.getItem("unrelated-session-key")).toBe("keep");
 
@@ -67,6 +139,41 @@ describe("clearUserBrowserState", () => {
     expect(state.swimPoolLength).toBeNull();
     expect(state.swimPoolLengthUnit).toBeNull();
     expect(state.theme).toBe("dark");
+  });
+
+  it("clears deployment-registered keys/prefixes and respects unregistration", () => {
+    const unregister = registerUserBrowserCleanupKeys({
+      localStorageKeys: ["deployment:exact-key"],
+      localStoragePrefixes: ["deployment:prefix:"],
+      sessionStorageKeys: ["deployment:session-key"],
+      sessionStoragePrefixes: ["deployment:session-prefix:"],
+    });
+
+    try {
+      window.localStorage.setItem("deployment:exact-key", "1");
+      window.localStorage.setItem("deployment:prefix:item", "2");
+      window.sessionStorage.setItem("deployment:session-key", "3");
+      window.sessionStorage.setItem("deployment:session-prefix:item", "4");
+
+      clearUserBrowserState();
+
+      expect(window.localStorage.getItem("deployment:exact-key")).toBeNull();
+      expect(window.localStorage.getItem("deployment:prefix:item")).toBeNull();
+      expect(
+        window.sessionStorage.getItem("deployment:session-key"),
+      ).toBeNull();
+      expect(
+        window.sessionStorage.getItem("deployment:session-prefix:item"),
+      ).toBeNull();
+    } finally {
+      unregister();
+    }
+
+    window.localStorage.setItem("deployment:exact-key", "after-unregister");
+    clearUserBrowserState();
+    expect(window.localStorage.getItem("deployment:exact-key")).toBe(
+      "after-unregister",
+    );
   });
 
   it("is SSR-safe when window is undefined and tolerates throwing storage APIs", () => {

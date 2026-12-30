@@ -1,5 +1,5 @@
-const LAST_PRODUCT_ROUTE_STORAGE_KEY = "app-shell:last-product-route:v1";
-const LAST_COACH_SID_STORAGE_KEY = "ai_coach_sid";
+export const LAST_PRODUCT_ROUTE_STORAGE_KEY = "app-shell:last-product-route:v1";
+export const LAST_COACH_SID_STORAGE_KEY = "ai_coach_sid";
 
 function isSafeInternalProductRoute(route: string) {
   return (

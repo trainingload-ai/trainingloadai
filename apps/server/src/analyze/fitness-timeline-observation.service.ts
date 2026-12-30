@@ -81,6 +81,8 @@ type PreparedVo2Row = Prisma.ActivityGetPayload<{
   resolvedTimelineValue: number | null;
 };
 
+export const MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE = 5_000;
+
 export type PreparedFitnessTimelineEvidence = {
   peakRows: PreparedPeakRow[];
   lthrRows: Prisma.ActivityLthrObservationGetPayload<object>[];
@@ -95,7 +97,6 @@ export type PreparedFitnessTimelineEvidence = {
   corroboratingHrPeakByActivity: Map<number, number>;
   cpFitCache: Map<string, ReturnType<typeof calculateCp>>;
   activatedActivityIds: Set<number>;
-  activePeakRows: PreparedPeakRow[];
   activePowerPeakRows: PreparedPeakRow[];
   activePacePeakRows: PreparedPeakRow[];
   activeHrPeakRows: PreparedPeakRow[];
@@ -161,7 +162,6 @@ function activatePreparedEvidence(
     if (prepared.activatedActivityIds.has(activityId)) continue;
     prepared.activatedActivityIds.add(activityId);
     for (const row of prepared.peakRowsByActivity.get(activityId) ?? []) {
-      prepared.activePeakRows.push(row);
       if (row.type === PeakType.power) {
         prepared.activePowerPeakRows.push(row);
       } else if (row.type === PeakType.pace) {
@@ -273,6 +273,7 @@ export class FitnessTimelineObservationService {
 
   private async loadMeasuredPowerAllowedByActivity(
     activityIds: readonly number[],
+    batchSize = MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE,
   ): Promise<Map<number, boolean>> {
     const allowedByActivity = new Map<number, boolean>();
     const uniqueIds = [...new Set(activityIds)].filter(
@@ -280,23 +281,27 @@ export class FitnessTimelineObservationService {
     );
     if (uniqueIds.length === 0) return allowedByActivity;
 
-    const sources = await this.prisma.activitySource.findMany({
-      where: {
-        activityId: { in: uniqueIds },
-        isActive: true,
-        isPrimary: true,
-      },
-      select: {
-        activityId: true,
-        metadata: true,
-      },
-    });
+    const safeBatchSize = Math.max(1, Math.floor(batchSize));
     const sourcesByActivity = new Map<number, Array<{ metadata?: unknown }>>();
-    for (const source of sources) {
-      const bucket = sourcesByActivity.get(source.activityId);
-      const entry = { metadata: source.metadata };
-      if (bucket) bucket.push(entry);
-      else sourcesByActivity.set(source.activityId, [entry]);
+    for (let offset = 0; offset < uniqueIds.length; offset += safeBatchSize) {
+      const chunk = uniqueIds.slice(offset, offset + safeBatchSize);
+      const sources = await this.prisma.activitySource.findMany({
+        where: {
+          activityId: { in: chunk },
+          isActive: true,
+          isPrimary: true,
+        },
+        select: {
+          activityId: true,
+          metadata: true,
+        },
+      });
+      for (const source of sources) {
+        const bucket = sourcesByActivity.get(source.activityId);
+        const entry = { metadata: source.metadata };
+        if (bucket) bucket.push(entry);
+        else sourcesByActivity.set(source.activityId, [entry]);
+      }
     }
     // Evaluate once per activity so source metadata JSON is immediately eligible for GC.
     for (const activityId of uniqueIds) {
@@ -330,7 +335,6 @@ export class FitnessTimelineObservationService {
         corroboratingHrPeakByActivity: new Map(),
         cpFitCache: new Map(),
         activatedActivityIds: new Set(),
-        activePeakRows: [],
         activePowerPeakRows: [],
         activePacePeakRows: [],
         activeHrPeakRows: [],
@@ -367,7 +371,6 @@ export class FitnessTimelineObservationService {
         computeCorroboratingHrPeakByActivity(peakRows),
       cpFitCache: new Map(),
       activatedActivityIds: new Set(),
-      activePeakRows: [],
       activePowerPeakRows: [],
       activePacePeakRows: [],
       activeHrPeakRows: [],

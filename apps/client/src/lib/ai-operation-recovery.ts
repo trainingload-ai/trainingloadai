@@ -8,7 +8,8 @@ export type PendingAiOperation = {
   createdAt: string;
 };
 
-const STORAGE_PREFIX = "trainingload:ai-operation:v1";
+export const AI_OPERATION_STORAGE_PREFIX = "trainingload:ai-operation:v1";
+const STORAGE_PREFIX = AI_OPERATION_STORAGE_PREFIX;
 
 /** Stable non-cryptographic fingerprint; request content is never written to storage. */
 export function aiOperationRequestFingerprint(value: unknown) {

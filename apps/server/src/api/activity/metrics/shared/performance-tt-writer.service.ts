@@ -4,10 +4,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import type { ScaleType, SportType } from '@prisma/client';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
-import type {
-  MetricsActivityInput,
-  PeakIntervalObservation,
-} from '../context';
+import type { MetricsActivityInput, PeakIntervalObservation } from '../context';
 import type { PrismaTx } from '@/prisma/prisma-db';
 
 @Injectable()

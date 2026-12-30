@@ -1576,7 +1576,9 @@ describe('ChronologicalActivityReplayService', () => {
     });
     harness.prisma.activity.findMany.mockImplementation(
       async (query: { select?: Record<string, unknown>; take?: number }) =>
-        query.take == null ? [prior] : [corruptedEndBeforeStart, negativeDurations],
+        query.take == null
+          ? [prior]
+          : [corruptedEndBeforeStart, negativeDurations],
     );
     harness.observations.calculate.mockImplementation(async (input) => {
       const effectiveAt = input.effectiveAt!;

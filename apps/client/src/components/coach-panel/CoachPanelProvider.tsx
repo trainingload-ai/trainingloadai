@@ -21,8 +21,11 @@ import type { CoachUiMessage } from "@/lib/ai-coach-ui-parts";
 import { TODAY_SUGGESTION_CONTEXT_TOOL_USE_ID } from "@/lib/today-suggestion-coach-context";
 import { isMobileCoachViewport } from "./coach-viewport";
 
-const STORAGE_KEY = "trainingload-coach-side-panel-open-v1";
+export const COACH_SIDE_PANEL_OPEN_STORAGE_KEY =
+  "trainingload-coach-side-panel-open-v1";
+const STORAGE_KEY = COACH_SIDE_PANEL_OPEN_STORAGE_KEY;
 const SESSION_KEY = "trainingload-coach-side-panel-session-v1";
+export const COACH_SIDE_PANEL_SESSION_KEY_PREFIX = `${SESSION_KEY}:`;
 let sessionOwner: string | null | undefined;
 let entrySequence = 0;
 

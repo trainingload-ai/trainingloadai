@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { normalizeCoachSid } from "./coach-sid-model";
 import { readSidFromBrowser } from "./ai-coach-utils";
 
-const LAST_COACH_SID_STORAGE_KEY = "ai_coach_sid";
+export const LAST_COACH_SID_STORAGE_KEY = "ai_coach_sid";
 
 type CoachSidPendingFlags = {
   urlClearPending: boolean;

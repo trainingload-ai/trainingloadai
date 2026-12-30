@@ -25,7 +25,9 @@ type StoredTemplateAttempt = {
   createdAt: number;
 };
 
-const STORAGE_PREFIX = "tl:web:template-import-attempt:v1:";
+export const TEMPLATE_IMPORT_ATTEMPT_STORAGE_PREFIX =
+  "tl:web:template-import-attempt:v1:";
+const STORAGE_PREFIX = TEMPLATE_IMPORT_ATTEMPT_STORAGE_PREFIX;
 const memoryAttempts = new Map<string, StoredTemplateAttempt>();
 
 export function generateIdempotencyKey(): string {

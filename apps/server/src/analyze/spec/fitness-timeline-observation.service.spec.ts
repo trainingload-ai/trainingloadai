@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { Logger } from '@nestjs/common';
 import { PeakType, ScaleType, SportType } from '@prisma/client';
 import { calculateCp } from '@/algorithm/fitness-cp';
-import { FitnessTimelineObservationService } from '../fitness-timeline-observation.service';
+import {
+  FitnessTimelineObservationService,
+  MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE,
+} from '../fitness-timeline-observation.service';
 
 jest.mock('@/algorithm/fitness-cp', () => {
   const actual = jest.requireActual<typeof import('@/algorithm/fitness-cp')>(
@@ -47,8 +50,9 @@ function fixture(lthrRows: object[] = []) {
   };
   const activitySource = {
     findMany: jest.fn(
-      async (): Promise<Array<{ activityId: number; metadata?: unknown }>> =>
-        [],
+      async (): Promise<
+        Array<{ activityId: number; metadata?: unknown }>
+      > => [],
     ),
   };
   const prisma = {
@@ -693,6 +697,61 @@ describe('FitnessTimelineObservationService', () => {
     });
     expect(prepared.measuredPowerAllowedByActivity.get(7)).toBe(true);
     expect(prepared.measuredPowerAllowedByActivity.get(8)).toBe(false);
+    expect(prepared).not.toHaveProperty('activePeakRows');
+  });
+
+  it('chunks ActivitySource IN queries by MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE and merges results across batches', async () => {
+    const { service, activitySource } = fixture();
+    const totalIds = MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE + 5;
+    const ids = Array.from({ length: totalIds }, (_, idx) => idx + 1);
+    const firstId = 1;
+    const boundaryId = MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE;
+    const overflowId = totalIds;
+
+    activitySource.findMany.mockImplementation(async (args?: unknown) => {
+      const chunkIds =
+        (args as { where?: { activityId?: { in?: number[] } } })?.where
+          ?.activityId?.in ?? [];
+      const rows: Array<{ activityId: number; metadata?: unknown }> = [];
+      if (chunkIds.includes(firstId)) {
+        rows.push({
+          activityId: firstId,
+          metadata: { datasetQuality: { powerCoverage: 0.9 } },
+        });
+      }
+      if (chunkIds.includes(boundaryId)) {
+        rows.push({
+          activityId: boundaryId,
+          metadata: { datasetQuality: { powerCoverage: 0.2 } },
+        });
+      }
+      if (chunkIds.includes(overflowId)) {
+        rows.push({
+          activityId: overflowId,
+          metadata: { datasetQuality: { powerCoverage: 0.8 } },
+        });
+      }
+      return rows;
+    });
+
+    const prepared = await service.prepare('user-chunk', ids);
+
+    expect(activitySource.findMany).toHaveBeenCalledTimes(2);
+    const firstCallIds = (
+      activitySource.findMany.mock.calls[0]?.[0] as {
+        where: { activityId: { in: number[] } };
+      }
+    ).where.activityId.in;
+    const secondCallIds = (
+      activitySource.findMany.mock.calls[1]?.[0] as {
+        where: { activityId: { in: number[] } };
+      }
+    ).where.activityId.in;
+    expect(firstCallIds).toHaveLength(MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE);
+    expect(secondCallIds).toHaveLength(5);
+    expect(prepared.measuredPowerAllowedByActivity.get(firstId)).toBe(true);
+    expect(prepared.measuredPowerAllowedByActivity.get(boundaryId)).toBe(false);
+    expect(prepared.measuredPowerAllowedByActivity.get(overflowId)).toBe(true);
   });
 
   it('preserves exact equivalence across power (multi-source), pace (CS + 5k TP), and HR corroboration gates', async () => {
@@ -950,7 +1009,9 @@ describe('FitnessTimelineObservationService', () => {
       };
       sourceRows.push({
         activityId: id,
-        metadata: { datasetQuality: { powerCoverage: i % 2 === 0 ? 0.95 : 0.2 } },
+        metadata: {
+          datasetQuality: { powerCoverage: i % 2 === 0 ? 0.95 : 0.2 },
+        },
       });
       for (const sec of powerDurations) {
         peakRows.push({

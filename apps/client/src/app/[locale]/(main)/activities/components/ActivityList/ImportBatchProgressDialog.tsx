@@ -48,7 +48,7 @@ import {
   resolveImportItemDisplayStatus,
 } from "./import-batch-progress-model";
 
-const RECENT_IMPORT_BATCH_STORAGE_KEY = "recent-import-batch-ids";
+export const RECENT_IMPORT_BATCH_STORAGE_KEY = "recent-import-batch-ids";
 const RECENT_IMPORT_BATCHES_UPDATED_EVENT = "recent-import-batches-updated";
 const MAX_RECENT_IMPORT_BATCHES = 5;
 

@@ -249,7 +249,15 @@ describe('fitness capability completeness and common preview recipes', () => {
     );
 
     // 2. AnalyzeFitnessOrchestratorService.recalculateUserCS
-    const upsertFitnessMetric = jest.fn(async (_userId: string, _metricType: string, _value: number, _sport: SportType, _secondary: number) => undefined);
+    const upsertFitnessMetric = jest.fn(
+      async (
+        _userId: string,
+        _metricType: string,
+        _value: number,
+        _sport: SportType,
+        _secondary: number,
+      ) => undefined,
+    );
     const orchestrator = new AnalyzeFitnessOrchestratorService(
       {
         activityPeakMetric: {
@@ -291,8 +299,8 @@ describe('fitness capability completeness and common preview recipes', () => {
 
     expect(timelineCs).toBeDefined();
     expect(upsertFitnessMetric).toHaveBeenCalledTimes(1);
-    const [, , orchestratorCs, , orchestratorDPrime] = upsertFitnessMetric.mock
-      .calls[0];
+    const [, , orchestratorCs, , orchestratorDPrime] =
+      upsertFitnessMetric.mock.calls[0];
 
     expect(timelineCs!.value).toBeCloseTo(orchestratorCs, 10);
     expect(timelineCs!.value2).toBeCloseTo(orchestratorDPrime, 10);

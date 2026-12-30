@@ -1,19 +1,28 @@
 export const USER_LOCAL_STORAGE_KEYS = [
-  "ai-coach-v2-last-sid",
+  "ai_coach_sid",
+  "app-shell:last-product-route:v1",
   "trainingload-coach-side-panel-open-v1",
-  "tl:last-product-route",
+  "recent-import-batch-ids",
 ] as const;
 
-export const USER_LOCAL_STORAGE_PREFIXES = ["trainingload.checkout."] as const;
+export const USER_LOCAL_STORAGE_PREFIXES = [] as const;
 
 export const USER_SESSION_STORAGE_KEYS = [
   "ai-coach-v2-session-intent",
 ] as const;
 
 export const USER_SESSION_STORAGE_PREFIXES = [
-  "tl:ai-op:",
-  "tl:plan-write-attempt:",
+  "trainingload:ai-operation:v1",
+  "tl:web:template-import-attempt:v1:",
+  "trainingload-coach-side-panel-session-v1:",
 ] as const;
+
+export type UserBrowserCleanupRegistration = {
+  localStorageKeys?: readonly string[];
+  localStoragePrefixes?: readonly string[];
+  sessionStorageKeys?: readonly string[];
+  sessionStoragePrefixes?: readonly string[];
+};
 
 export type ClearUserBrowserStateOptions = {
   extraLocalStorageKeys?: readonly string[];
@@ -23,6 +32,7 @@ export type ClearUserBrowserStateOptions = {
 };
 
 const userStateResetters = new Set<() => void>();
+const registeredCleanupEntries = new Set<UserBrowserCleanupRegistration>();
 
 /**
  * Registers an in-memory user-state resetter (such as the shared Zustand store)
@@ -32,6 +42,20 @@ export function registerUserStateResetter(resetter: () => void): () => void {
   userStateResetters.add(resetter);
   return () => {
     userStateResetters.delete(resetter);
+  };
+}
+
+/**
+ * Registers deployment-specific user storage keys/prefixes (e.g. Managed billing
+ * or checkout keys) so every core sign-out, expiry, and account-switch entry
+ * clears them without leaking private key names into the open-source core.
+ */
+export function registerUserBrowserCleanupKeys(
+  registration: UserBrowserCleanupRegistration,
+): () => void {
+  registeredCleanupEntries.add(registration);
+  return () => {
+    registeredCleanupEntries.delete(registration);
   };
 }
 
@@ -86,24 +110,42 @@ export function clearUserBrowserState(
   options?: ClearUserBrowserStateOptions,
 ): void {
   if (typeof window !== "undefined") {
-    const localKeys = options?.extraLocalStorageKeys?.length
-      ? [...USER_LOCAL_STORAGE_KEYS, ...options.extraLocalStorageKeys]
-      : USER_LOCAL_STORAGE_KEYS;
-    const localPrefixes = options?.extraLocalStoragePrefixes?.length
-      ? [...USER_LOCAL_STORAGE_PREFIXES, ...options.extraLocalStoragePrefixes]
-      : USER_LOCAL_STORAGE_PREFIXES;
-    const sessionKeys = options?.extraSessionStorageKeys?.length
-      ? [...USER_SESSION_STORAGE_KEYS, ...options.extraSessionStorageKeys]
-      : USER_SESSION_STORAGE_KEYS;
-    const sessionPrefixes = options?.extraSessionStoragePrefixes?.length
-      ? [...USER_SESSION_STORAGE_PREFIXES, ...options.extraSessionStoragePrefixes]
-      : USER_SESSION_STORAGE_PREFIXES;
+    const localKeys = new Set<string>(USER_LOCAL_STORAGE_KEYS);
+    const localPrefixes = new Set<string>(USER_LOCAL_STORAGE_PREFIXES);
+    const sessionKeys = new Set<string>(USER_SESSION_STORAGE_KEYS);
+    const sessionPrefixes = new Set<string>(USER_SESSION_STORAGE_PREFIXES);
 
-    clearStorageEntries(() => window.localStorage, localKeys, localPrefixes);
+    for (const entry of registeredCleanupEntries) {
+      for (const key of entry.localStorageKeys ?? []) localKeys.add(key);
+      for (const prefix of entry.localStoragePrefixes ?? []) {
+        localPrefixes.add(prefix);
+      }
+      for (const key of entry.sessionStorageKeys ?? []) sessionKeys.add(key);
+      for (const prefix of entry.sessionStoragePrefixes ?? []) {
+        sessionPrefixes.add(prefix);
+      }
+    }
+
+    for (const key of options?.extraLocalStorageKeys ?? []) localKeys.add(key);
+    for (const prefix of options?.extraLocalStoragePrefixes ?? []) {
+      localPrefixes.add(prefix);
+    }
+    for (const key of options?.extraSessionStorageKeys ?? []) {
+      sessionKeys.add(key);
+    }
+    for (const prefix of options?.extraSessionStoragePrefixes ?? []) {
+      sessionPrefixes.add(prefix);
+    }
+
+    clearStorageEntries(
+      () => window.localStorage,
+      [...localKeys],
+      [...localPrefixes],
+    );
     clearStorageEntries(
       () => window.sessionStorage,
-      sessionKeys,
-      sessionPrefixes,
+      [...sessionKeys],
+      [...sessionPrefixes],
     );
   }
 

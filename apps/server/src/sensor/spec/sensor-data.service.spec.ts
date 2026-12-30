@@ -149,11 +149,59 @@ describe('SensorDataService canonical Parquet staging', () => {
         destroySync: preparedDestroy,
       })),
     };
-    await expect(
-      executeQuery.call(service, 'SELECT ?', [1]),
-    ).rejects.toThrow('prepared primary failure');
+    await expect(executeQuery.call(service, 'SELECT ?', [1])).rejects.toThrow(
+      'prepared primary failure',
+    );
     expect(closeSyncThrows).toHaveBeenCalledTimes(1);
     expect(preparedDestroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the temporary DESCRIBE DuckDB result in appendParquetRows on both success and failure', async () => {
+    const { service } = createService();
+    const internal = service as unknown as {
+      appendParquetRows(
+        conn: unknown,
+        tableName: string,
+        rows: Array<Record<string, unknown>>,
+      ): Promise<void>;
+    };
+
+    const describeCloseSuccess = jest.fn();
+    const appenderClose = jest.fn();
+    const connSuccess = {
+      run: jest.fn(async () => ({
+        getRows: jest.fn(async () => [['heartRate']]),
+        closeSync: describeCloseSuccess,
+      })),
+      createAppender: jest.fn(async () => ({
+        columnType: jest.fn(() => ({ typeId: 4 })),
+        appendDataChunk: jest.fn(),
+        closeSync: appenderClose,
+      })),
+    };
+
+    await internal.appendParquetRows(connSuccess, 'tmp_records', []);
+    expect(describeCloseSuccess).toHaveBeenCalledTimes(1);
+    expect(appenderClose).toHaveBeenCalledTimes(1);
+
+    const describeCloseError = jest.fn(() => {
+      throw new Error('secondary close failure');
+    });
+    const connError = {
+      run: jest.fn(async () => ({
+        getRows: jest.fn(async () => {
+          throw new Error('describe read failed');
+        }),
+        closeSync: describeCloseError,
+      })),
+      createAppender: jest.fn(),
+    };
+
+    await expect(
+      internal.appendParquetRows(connError, 'tmp_records', []),
+    ).rejects.toThrow('describe read failed');
+    expect(describeCloseError).toHaveBeenCalledTimes(1);
+    expect(connError.createAppender).not.toHaveBeenCalled();
   });
 
   it('records LOCAL metadata when no storage strategy is configured', async () => {

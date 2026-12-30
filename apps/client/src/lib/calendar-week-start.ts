@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { calendarWeekFirstIsoDay, type CalendarWeekStart, isCalendarWeekStart } from "@shared/calendar-week";
 
-const storageKey = "trainingload:calendar-week-start";
+export const CALENDAR_WEEK_START_STORAGE_KEY = "trainingload:calendar-week-start";
+const storageKey = CALENDAR_WEEK_START_STORAGE_KEY;
 
 export type { CalendarWeekStart } from "@shared/calendar-week";
 const defaultPreference: CalendarWeekStart = "monday";
