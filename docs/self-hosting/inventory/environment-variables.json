@@ -1634,7 +1634,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 149
+          "line": 154
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
@@ -1661,6 +1661,10 @@
         "apps"
       ],
       "references": [
+        {
+          "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
+          "line": 40
+        },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
           "line": 45
@@ -2392,11 +2396,11 @@
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 156
+          "line": 161
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 252
+          "line": 257
         },
         {
           "file": "compose.yml",
@@ -2438,7 +2442,7 @@
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 240
+          "line": 245
         },
         {
           "file": "compose.yml",
@@ -2531,7 +2535,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 239
+          "line": 244
         }
       ]
     },
@@ -2548,7 +2552,7 @@
       "references": [
         {
           "file": "apps/server/src/api/ai/infrastructure/deepseek-web-evidence.adapter.ts",
-          "line": 35
+          "line": 34
         },
         {
           "file": "apps/server/src/api/ai/infrastructure/provider-web-evidence.adapter.ts",
@@ -2577,7 +2581,7 @@
         },
         {
           "file": "apps/server/src/api/ai/core/local-model-timeout.util.ts",
-          "line": 174
+          "line": 237
         },
         {
           "file": "apps/server/src/api/ai/today-suggestion/today-suggestion-constraint.projector.ts",

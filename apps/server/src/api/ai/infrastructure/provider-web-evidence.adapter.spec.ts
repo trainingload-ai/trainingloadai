@@ -111,11 +111,27 @@ describe('ProviderWebEvidenceAdapter capabilities', () => {
       }),
     ).toBe(120_000);
     expect(
+      resolveDeepSeekWebToolTimeoutMs({
+        DEEPSEEK_WEB_TOOL_TIMEOUT_MS: '60000',
+        AI_WEB_TOOL_TIMEOUT_MS: '45000',
+      }),
+    ).toBe(60_000);
+    expect(
+      resolveDeepSeekWebToolTimeoutMs({ AI_WEB_TOOL_TIMEOUT_MS: '45000' }),
+    ).toBe(45_000);
+    expect(
+      resolveDeepSeekWebToolTimeoutMs({
+        DEEPSEEK_WEB_TOOL_TIMEOUT_MS: '999',
+        AI_WEB_TOOL_TIMEOUT_MS: '30000',
+      }),
+    ).toBe(30_000);
+    expect(
       resolveDeepSeekWebToolTimeoutMs({ DEEPSEEK_WEB_TOOL_TIMEOUT_MS: '999' }),
     ).toBe(15_000);
     expect(
       resolveDeepSeekWebToolTimeoutMs({
         DEEPSEEK_WEB_TOOL_TIMEOUT_MS: '120001',
+        AI_WEB_TOOL_TIMEOUT_MS: '120001',
       }),
     ).toBe(15_000);
   });

@@ -62,7 +62,7 @@ export const DESKTOP_SERVER_TUNING_ENV_RULES = {
   AI_COACH_MAX_AGENT_STEPS: { kind: "int", min: 1, max: 32 },
   AI_COACH_REASONING_EFFORT: {
     kind: "enum",
-    values: ["low", "medium", "high"] as const,
+    values: ["minimal", "low", "medium", "high"] as const,
   },
   LOG_FORMAT: {
     kind: "enum",

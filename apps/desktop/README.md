@@ -147,7 +147,7 @@ Only these 17 whitelisted variables are accepted from either `process.env` or `u
   - `AI_WEB_TOOL_TIMEOUT_MS` (`1000`–`120000`)
 - Runtime tuning overrides:
   - `AI_COACH_MAX_AGENT_STEPS` (integer `1`–`32`)
-  - `AI_COACH_REASONING_EFFORT` (`low` | `medium` | `high`)
+  - `AI_COACH_REASONING_EFFORT` (`minimal` | `low` | `medium` | `high`)
   - `LOG_FORMAT` (`pretty` | `json`)
   - `TZ` (valid IANA timezone, e.g. `Asia/Shanghai`, `America/New_York`, `UTC`, `Etc/GMT-8`)
 

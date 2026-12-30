@@ -31,8 +31,13 @@ function finiteNumber(value: unknown, fallback: number): number {
 export function resolveDeepSeekWebToolTimeoutMs(
   env: NodeJS.ProcessEnv = process.env,
 ): number {
+  const explicit = parsePositiveIntEnv(env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS, 0, {
+    min: MIN_WEB_TOOL_TIMEOUT_MS,
+    max: MAX_WEB_TOOL_TIMEOUT_MS,
+  });
+  if (explicit > 0) return explicit;
   return parsePositiveIntEnv(
-    env.DEEPSEEK_WEB_TOOL_TIMEOUT_MS,
+    env.AI_WEB_TOOL_TIMEOUT_MS,
     DEFAULT_WEB_TOOL_TIMEOUT_MS,
     {
       min: MIN_WEB_TOOL_TIMEOUT_MS,

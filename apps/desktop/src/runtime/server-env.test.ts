@@ -169,6 +169,22 @@ test("enforces per-key bounds, enums, and strict IANA TZ validation", () => {
       assert.deepEqual(ok.warnings, []);
     }
 
+    const validReasoningEfforts = [
+      ["minimal", "minimal"],
+      [" MINIMAL ", "minimal"],
+      ["low", "low"],
+      ["medium", "medium"],
+      ["high", "high"],
+    ] as const;
+    for (const [raw, expected] of validReasoningEfforts) {
+      const ok = resolveDesktopServerEnv({
+        userDataDir: dir,
+        parentEnv: { AI_COACH_REASONING_EFFORT: raw },
+      });
+      assert.deepEqual(ok.env, { AI_COACH_REASONING_EFFORT: expected });
+      assert.deepEqual(ok.warnings, []);
+    }
+
     const rejectedCases: Array<[string, string]> = [
       ["REVIEW_MODEL_CALL_TIMEOUT_MS", "5000"],
       ["REVIEW_MODEL_CALL_TIMEOUT_MS", "9999"],

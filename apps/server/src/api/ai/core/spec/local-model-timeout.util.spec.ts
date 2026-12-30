@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   isLocalCoachModel,
+  isLocalOrLanHostname,
   isLocalOrLanModelBaseUrl,
 } from '../local-model-timeout.util';
 
@@ -27,6 +28,16 @@ describe('isLocalOrLanModelBaseUrl', () => {
     'http://[FDFF::1]:11434/v1',
     'http://[fe80::1]:11434/v1',
     'http://[febf::abcd]:11434/v1',
+    'http://[::ffff:127.0.0.1]:11434/v1',
+    'http://[::ffff:192.168.1.50]:11434/v1',
+    'http://[::ffff:10.0.0.1]:11434/v1',
+    'http://[::ffff:172.16.0.1]:11434/v1',
+    'http://[::ffff:172.31.255.254]:11434/v1',
+    'http://[::ffff:c0a8:132]:11434/v1',
+    'http://[::ffff:a00:1]:11434/v1',
+    'http://[::ffff:ac10:1]:11434/v1',
+    'http://[::ffff:ac1f:fffe]:11434/v1',
+    'http://[0:0:0:0:0:ffff:c0a8:132]:11434/v1',
     'http://mac-studio.local:11434/v1',
     'http://MAC-STUDIO.LOCAL.:1234/v1',
     'http://gpu-01.lan.local:8000/v1',
@@ -55,6 +66,17 @@ describe('isLocalOrLanModelBaseUrl', () => {
     'http://[fe00::1]:11434/v1',
     'http://[fec0::1]:11434/v1',
     'http://[2001:db8::1]:11434/v1',
+    'http://[::ffff:8.8.8.8]:11434/v1',
+    'http://[::ffff:808:808]:11434/v1',
+    'http://[::ffff:11.0.0.1]:11434/v1',
+    'http://[::ffff:172.15.255.255]:11434/v1',
+    'http://[::ffff:ac0f:ffff]:11434/v1',
+    'http://[::ffff:172.32.0.1]:11434/v1',
+    'http://[::ffff:ac20:1]:11434/v1',
+    'http://[::ffff:192.167.1.1]:11434/v1',
+    'http://[::ffff:0.0.0.0]:11434/v1',
+    'http://[1::ffff:c0a8:132]:11434/v1',
+    'http://[::fffe:c0a8:132]:11434/v1',
     'http://.local:11434/v1',
     'http://local:11434/v1',
     'http://-bad.local:11434/v1',
@@ -65,6 +87,21 @@ describe('isLocalOrLanModelBaseUrl', () => {
     'http://mac-studio.local.example.com:11434/v1',
   ])('rejects remote or invalid endpoint %s', (url) => {
     expect(isLocalOrLanModelBaseUrl(url)).toBe(false);
+  });
+  it('recognizes raw dotted and hex IPv4-mapped IPv6 LAN hostnames while rejecting public mapped addresses', () => {
+    expect(isLocalOrLanHostname('::ffff:192.168.1.50')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:10.0.0.1')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:172.16.0.1')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:172.31.255.254')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:127.0.0.1')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:c0a8:132')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:a00:1')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:ac10:1')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:ac1f:fffe')).toBe(true);
+    expect(isLocalOrLanHostname('::ffff:8.8.8.8')).toBe(false);
+    expect(isLocalOrLanHostname('::ffff:808:808')).toBe(false);
+    expect(isLocalOrLanHostname('::ffff:172.15.255.255')).toBe(false);
+    expect(isLocalOrLanHostname('::ffff:172.32.0.1')).toBe(false);
   });
 });
 
