@@ -54,9 +54,12 @@ import {
   IMPORT_COMPLETION_PRESENTER,
   type ImportCompletionPresenter,
 } from './import-completion-presenter.port';
+import {
+  IMPORT_ACTIVITY_START_IN_FUTURE,
+  MAX_FUTURE_ACTIVITY_START_MS,
+} from './import-item-job.types';
 
 const IMPORT_BATCH_RECOVERY_INTERVAL_MS = 5 * 60_000;
-const MAX_FUTURE_ACTIVITY_START_MS = 24 * 60 * 60_000;
 
 // Require the full set under the batch lock. An unknown skip reason, an
 // already published activity or a different source still deserves a summary.
@@ -1477,11 +1480,29 @@ export class UserPostProcessWorkerService
               _max: { startTime: true },
             })
           : null;
-      await this.importJobs.rejectFutureActivities({
+      const futureRejection = await this.importJobs.rejectFutureActivities({
         ...job,
         jobId: job.id,
         cutoff,
       });
+      if ((futureRejection?.rejectedItemCount ?? 0) > 0) {
+        this.logImportPipelineEvent({
+          batchJobId: job.batchJobId,
+          postProcessJobId: job.id,
+          userId: job.userId,
+          stage: 'POST_PROCESSING',
+          level: 'WARN',
+          message:
+            'Rejected future-start activities during post-process fallback',
+          data: {
+            errorCode: IMPORT_ACTIVITY_START_IN_FUTURE,
+            sourceKind,
+            rejectedItemCount: futureRejection.rejectedItemCount,
+            failedActivityCount: futureRejection.failedActivityCount,
+            softDeletedActivityCount: futureRejection.softDeletedActivityCount,
+          },
+        });
+      }
       const batchAnalysisActivityIds =
         await this.getBatchAnalysisActivityIds(job);
       const batchActivityRange = await loadActivityRange(

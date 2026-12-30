@@ -68,7 +68,10 @@ import {
   asImportItemSourceRef,
   asImportJsonRecordOrUndefined,
   asImportSourceObjectMeta,
+  IMPORT_ACTIVITY_START_IN_FUTURE,
+  IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE,
   importJsonValue,
+  MAX_FUTURE_ACTIVITY_START_MS,
   pickImportField,
   readImportString,
   type ImportItemJobStatusExtra,
@@ -109,6 +112,18 @@ function asImportSourceKind(value: string): ImportSourceKind {
     throw new Error(`Unknown import source kind: ${value}`);
   }
   return value as ImportSourceKind;
+}
+
+function parseActivityStartTimeMs(value: unknown): number | null {
+  if (value instanceof Date) {
+    const ms = value.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof value === 'string' && value.trim()) {
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
 }
 
 export const HEALTH_LOCK_BUSY_MAX_WAIT_MS = 20 * 60_000;
@@ -1079,6 +1094,101 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Reject an item whose normalized startTime is more than 24h in the future
+   * before materialization, Parquet persistence, map thumbnails, or weather
+   * scheduling run.
+   */
+  private async rejectFutureStartItem(args: {
+    jobId: string;
+    batchJobId: string;
+    userId: string;
+    sourceObjectId: string;
+    sourceKind: ImportSourceKind;
+    thirdPartyActivityId?: number;
+    futureAheadHours: number;
+    garminStartTimeDivergenceGt24h: boolean;
+  }) {
+    const lockToken = this.activeLeaseTokens.get(args.jobId);
+    const data: Prisma.ImportItemJobUncheckedUpdateInput = {
+      status: $Enums.ImportItemJobStatus.DEAD,
+      outcome: 'REJECTED',
+      analysisRequired: false,
+      lastErrorCode: IMPORT_ACTIVITY_START_IN_FUTURE,
+      lastError: IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE,
+      completedAt: new Date(),
+      lockToken: null,
+      leaseExpiresAt: null,
+    };
+
+    let requeued = false;
+    if (lockToken && this.revisionedItems.has(args.jobId)) {
+      const result = await this.importJobs.finishRevisionedItem({
+        id: args.jobId,
+        lockToken,
+        data,
+      });
+      requeued = result.requeued;
+      if (!requeued) {
+        if (args.thirdPartyActivityId) {
+          await this.thirdPartyActivityService.markImportFailed(
+            args.thirdPartyActivityId,
+            IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE,
+          );
+        }
+        if (this.extension) {
+          await this.extension.afterTerminalFailure({
+            userId: args.userId,
+            sourceObjectId: args.sourceObjectId,
+            sourceKind: args.sourceKind,
+          });
+        }
+      }
+    } else {
+      const publish = async (tx: Prisma.TransactionClient) => {
+        await this.updateClaimedItem(args.jobId, data, tx);
+        if (args.thirdPartyActivityId) {
+          await this.thirdPartyActivityService.markImportFailed(
+            args.thirdPartyActivityId,
+            IMPORT_ACTIVITY_START_IN_FUTURE_MESSAGE,
+            tx,
+          );
+        }
+        await this.importBatchService.refreshBatchProgress(
+          args.batchJobId,
+          tx,
+          lockToken ? 'DEAD' : undefined,
+        );
+      };
+      await this.prisma.$transaction(publish, { timeout: 15_000 });
+      if (this.extension) {
+        await this.extension.afterTerminalFailure({
+          userId: args.userId,
+          sourceObjectId: args.sourceObjectId,
+          sourceKind: args.sourceKind,
+        });
+      }
+    }
+
+    if (!requeued) {
+      this.logImportPipelineEvent({
+        batchJobId: args.batchJobId,
+        itemJobId: args.jobId,
+        userId: args.userId,
+        stage: $Enums.ImportPipelineStage.FAILED,
+        level: 'WARN',
+        message:
+          'Rejected activity with future start time before materialization',
+        data: {
+          errorCode: IMPORT_ACTIVITY_START_IN_FUTURE,
+          sourceKind: args.sourceKind,
+          futureAheadHours: args.futureAheadHours,
+          garminStartTimeDivergenceGt24h: args.garminStartTimeDivergenceGt24h,
+        },
+      });
+    }
+  }
+
+  /**
    * 核心导入处理逻辑：
    * @param args 处理导入项任务的参数
    * 逻辑：
@@ -1095,8 +1205,38 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     thirdPartyActivityId?: number;
     repair?: ActivityDatasetRepair;
     directInput?: ImportItemJobWithSource;
-  }) {
+    sourceMetadata?: ImportJsonRecord;
+  }): Promise<boolean> {
     const payload = args.payload;
+    const startTimeMs = parseActivityStartTimeMs(payload.summary?.startTime);
+    const nowMs = Date.now();
+    if (
+      startTimeMs !== null &&
+      startTimeMs > nowMs + MAX_FUTURE_ACTIVITY_START_MS
+    ) {
+      const garminStartTimeInSeconds = pickImportField(
+        asImportJsonRecordOrUndefined(payload.metadata),
+        args.sourceMetadata,
+        asImportJsonRecordOrUndefined(args.directInput?.sourceObject?.metadata),
+      ).number('garminStartTimeInSeconds');
+      const garminStartTimeDivergenceGt24h =
+        garminStartTimeInSeconds !== undefined &&
+        Math.abs(startTimeMs - garminStartTimeInSeconds * 1000) >
+          MAX_FUTURE_ACTIVITY_START_MS;
+      const futureAheadHours = Math.round((startTimeMs - nowMs) / 3_600_000);
+      await this.rejectFutureStartItem({
+        jobId: args.jobId,
+        batchJobId: args.batchJobId,
+        userId: args.userId,
+        sourceObjectId: args.sourceObjectId,
+        sourceKind: payload.source.kind,
+        thirdPartyActivityId: args.thirdPartyActivityId,
+        futureAheadHours,
+        garminStartTimeDivergenceGt24h,
+      });
+      return false;
+    }
+
     const thirdPartyActivity = await this.thirdPartyProjector.project({
       itemJobId: args.jobId,
       itemLockToken: this.activeLeaseTokens.get(args.jobId),
@@ -1223,7 +1363,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
             finish,
           );
         else await this.prisma.$transaction(finish, { timeout: 15_000 });
-        return;
+        return true;
       }
 
       await this.markStatus(
@@ -1294,6 +1434,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       if (materialized.pendingCommit)
         await this.withCurrentDataset(args, materialized.pendingCommit, finish);
       else await this.prisma.$transaction(finish, { timeout: 15_000 });
+      return true;
     } catch (error) {
       if (thirdPartyActivityId && !args.thirdPartyActivityId) {
         const lockToken = this.activeLeaseTokens.get(args.jobId);
@@ -1432,15 +1573,20 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     // 标准化 input 构建
     const resolved = await this.buildNormalizeInput(job.id);
     const thirdPartyActivityId = resolved.thirdPartyActivityId;
+    const sourceMetadata = asImportJsonRecordOrUndefined(
+      resolved.job.sourceObject?.metadata,
+    );
+    let completedNormally = true;
     // 已有 canonical payload（fan-out 子任务）：直接物化
     if (resolved.directPayload) {
-      await this.processCanonicalPayload({
+      completedNormally = await this.processCanonicalPayload({
         jobId: job.id,
         batchJobId: job.batchJobId,
         userId: job.userId,
         sourceObjectId: job.sourceObjectId,
         payload: resolved.directPayload,
         directInput: resolved.job,
+        sourceMetadata,
         thirdPartyActivityId,
         repair: asImportItemSourceRef(resolved.job.sourceRef).repair,
       });
@@ -1485,12 +1631,13 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
         });
       } else {
         // 如果只有一条，则物化
-        await this.processCanonicalPayload({
+        completedNormally = await this.processCanonicalPayload({
           jobId: job.id,
           batchJobId: job.batchJobId,
           userId: job.userId,
           sourceObjectId: job.sourceObjectId,
           payload: normalized.payloads[0]!,
+          sourceMetadata,
           thirdPartyActivityId,
         });
       }
@@ -1498,13 +1645,15 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
       throw new Error('No normalization input or direct payload resolved');
     }
 
-    this.logImportPipelineEvent({
-      batchJobId: job.batchJobId,
-      itemJobId: job.id,
-      userId: job.userId,
-      stage: $Enums.ImportPipelineStage.COMPLETED,
-      message: `导入项处理完成，耗时=${Date.now() - args.startedAt}ms`,
-    });
+    if (completedNormally) {
+      this.logImportPipelineEvent({
+        batchJobId: job.batchJobId,
+        itemJobId: job.id,
+        userId: job.userId,
+        stage: $Enums.ImportPipelineStage.COMPLETED,
+        message: `导入项处理完成，耗时=${Date.now() - args.startedAt}ms`,
+      });
+    }
     return thirdPartyActivityId;
   }
 

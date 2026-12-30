@@ -92,7 +92,9 @@ function formatGapMs(ms: number): string {
   return formatDuration(Math.abs(ms) / 1000);
 }
 
-function downloadBinaryFit(bytes: Uint8Array, fileName: string) {
+const BLOB_URL_REVOKE_DELAY_MS = 1000;
+
+export function downloadBinaryFit(bytes: Uint8Array, fileName: string) {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   const blob = new Blob([copy], { type: "application/vnd.ant.fit" });
@@ -103,7 +105,10 @@ function downloadBinaryFit(bytes: Uint8Array, fileName: string) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Delay revocation so iOS Safari finishes initiating the blob download.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, BLOB_URL_REVOKE_DELAY_MS);
 }
 
 export function CombineFitFilesClient() {
@@ -427,7 +432,7 @@ export function CombineFitFilesClient() {
             ) : (
               <Sparkles aria-hidden="true" className="size-3.5" />
             )}
-            {t("trySample")}
+            <span>{t("trySample")}</span>
           </ToolActionButton>
         </div>
 
@@ -501,8 +506,8 @@ export function CombineFitFilesClient() {
           <>
             <div className={styles.toolbarRow}>
               <span className={styles.panelMeta}>
-                {t("queuedCount", { count: segments.length })}
-                {segments.length < 2 ? t("addMoreHint") : ""}
+                <span>{t("queuedCount", { count: segments.length })}</span>
+                {segments.length < 2 ? <span>{t("addMoreHint")}</span> : null}
               </span>
               <div className={styles.toolbarGroup}>
                 {segments.length >= 2 ? (
@@ -512,7 +517,7 @@ export function CombineFitFilesClient() {
                     onClick={handleSortChronologically}
                   >
                     <ArrowUpDown aria-hidden="true" className="size-3.5" />
-                    {t("sortChronologically")}
+                    <span>{t("sortChronologically")}</span>
                   </ToolActionButton>
                 ) : null}
                 <ToolActionButton
@@ -521,7 +526,7 @@ export function CombineFitFilesClient() {
                   onClick={handleClearAll}
                 >
                   <RotateCcw aria-hidden="true" className="size-3.5" />
-                  {t("clearAll")}
+                  <span>{t("clearAll")}</span>
                 </ToolActionButton>
               </div>
             </div>
@@ -559,7 +564,7 @@ export function CombineFitFilesClient() {
                       <div className={styles.segmentMain}>
                         <div className={styles.segmentHeader}>
                           <span className={styles.orderBadge}>
-                            #{index + 1}
+                            {`#${index + 1}`}
                           </span>
                           <span className={styles.fileName}>
                             {segment.fileName}
@@ -647,13 +652,15 @@ export function CombineFitFilesClient() {
                               className="size-3.5 shrink-0 text-destructive"
                             />
                             <span>
-                              {t("overlapPrefix")}
+                              <span>{t("overlapPrefix")}</span>
                               <strong>{formatGapMs(gapAfter.overlapMs)}</strong>
-                              {options.keepOriginalTimestamps
-                                ? options.overlapHandling === "trim"
-                                  ? t("overlapWillTrim")
-                                  : t("overlapWillShift")
-                                : t("overlapSequentialShift")}
+                              <span>
+                                {options.keepOriginalTimestamps
+                                  ? options.overlapHandling === "trim"
+                                    ? t("overlapWillTrim")
+                                    : t("overlapWillShift")
+                                  : t("overlapSequentialShift")}
+                              </span>
                             </span>
                           </>
                         ) : gapAfter.status === "contiguous" ? (
@@ -664,8 +671,8 @@ export function CombineFitFilesClient() {
                           </span>
                         ) : (
                           <span>
-                            {t("gapPrefix")}
-                            <strong>+{formatGapMs(gapAfter.gapMs)}</strong>
+                            <span>{t("gapPrefix")}</span>
+                            <strong>{`+${formatGapMs(gapAfter.gapMs)}`}</strong>
                           </span>
                         )}
                       </div>
@@ -677,16 +684,16 @@ export function CombineFitFilesClient() {
           </>
         ) : (
           <div className={styles.emptyState}>
-            {t("emptyStateBefore")}
+            <span>{t("emptyStateBefore")}</span>
             <code>{t("emptyStateCode")}</code>
-            {t("emptyStateMiddle")}
+            <span>{t("emptyStateMiddle")}</span>
             <strong>{t("emptyStateStrong")}</strong>
-            {t("emptyStateAfter")}
+            <span>{t("emptyStateAfter")}</span>
           </div>
         )}
 
         <div aria-live="polite" aria-atomic="true" className={styles.srOnly}>
-          {liveStatus}
+          <span>{liveStatus}</span>
         </div>
       </section>
 
@@ -903,10 +910,12 @@ export function CombineFitFilesClient() {
                 <span className={styles.panelTitle}>{t("previewTitle")}</span>
                 <span className={styles.crcBadge}>
                   <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                  {mergeOutcome.result.summary.headerCrcValid &&
-                  mergeOutcome.result.summary.fileCrcValid
-                    ? t("crcOk")
-                    : t("crcPending")}
+                  <span>
+                    {mergeOutcome.result.summary.headerCrcValid &&
+                    mergeOutcome.result.summary.fileCrcValid
+                      ? t("crcOk")
+                      : t("crcPending")}
+                  </span>
                 </span>
               </div>
 
@@ -924,13 +933,11 @@ export function CombineFitFilesClient() {
                 <div className={styles.metricCell}>
                   <span className={styles.metricLabel}>{t("metricTime")}</span>
                   <span className={styles.metricValue}>
-                    {formatDuration(
+                    {`${formatDuration(
                       mergeOutcome.result.summary.totalTimerSeconds,
-                    )}{" "}
-                    /{" "}
-                    {formatDuration(
+                    )} / ${formatDuration(
                       mergeOutcome.result.summary.totalElapsedSeconds,
-                    )}
+                    )}`}
                   </span>
                 </div>
                 <div className={styles.metricCell}>
@@ -968,34 +975,43 @@ export function CombineFitFilesClient() {
               </div>
 
               <div className={styles.noticeStrip}>
-                <strong>{mergeOutcome.result.summary.fileName}</strong> ·{" "}
-                {(mergeOutcome.result.summary.byteLength / 1024).toFixed(1)} KB
-                ·{" "}
-                {t("recordsCount", {
-                  count:
-                    mergeOutcome.result.summary.recordCount.toLocaleString(
-                      "en-US",
-                    ),
-                })}{" "}
-                ·{" "}
-                {t("lapsCount", {
-                  count: mergeOutcome.result.summary.lapCount,
-                })}
-                {mergeOutcome.result.summary.trimmedOverlapRecords > 0
-                  ? t("trimmedSummary", {
+                <strong>{mergeOutcome.result.summary.fileName}</strong>
+                <span>
+                  {` · ${(mergeOutcome.result.summary.byteLength / 1024).toFixed(1)} KB · `}
+                </span>
+                <span>
+                  {t("recordsCount", {
+                    count:
+                      mergeOutcome.result.summary.recordCount.toLocaleString(
+                        "en-US",
+                      ),
+                  })}
+                </span>
+                <span>{" · "}</span>
+                <span>
+                  {t("lapsCount", {
+                    count: mergeOutcome.result.summary.lapCount,
+                  })}
+                </span>
+                {mergeOutcome.result.summary.trimmedOverlapRecords > 0 ? (
+                  <span>
+                    {t("trimmedSummary", {
                       count: mergeOutcome.result.summary.trimmedOverlapRecords,
-                    })
-                  : ""}
-                {mergeOutcome.result.summary.shiftedSegments > 0
-                  ? t("shiftedSummary", {
+                    })}
+                  </span>
+                ) : null}
+                {mergeOutcome.result.summary.shiftedSegments > 0 ? (
+                  <span>
+                    {t("shiftedSummary", {
                       count: mergeOutcome.result.summary.shiftedSegments,
-                    })
-                  : ""}
+                    })}
+                  </span>
+                ) : null}
               </div>
 
               <ToolActionButton intent="primary" type="submit" fullWidth>
                 <Download aria-hidden="true" className="size-4" />
-                {t("downloadButton")}
+                <span>{t("downloadButton")}</span>
               </ToolActionButton>
             </div>
           ) : (
@@ -1006,7 +1022,7 @@ export function CombineFitFilesClient() {
               disabled
             >
               <Download aria-hidden="true" className="size-4" />
-              {t("addMoreButton")}
+              <span>{t("addMoreButton")}</span>
             </ToolActionButton>
           )}
         </form>

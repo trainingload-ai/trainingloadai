@@ -3663,17 +3663,13 @@ export class ActivityService {
       const startTimeMin = new Date(startTime.getTime() - timeBuffer);
       const startTimeMax = new Date(startTime.getTime() + timeBuffer);
 
-      const where: Prisma.ActivityWhereInput = {
+      const where: Prisma.ActivityWhereInput = readyActivityWhere({
         startTime: {
           gte: startTimeMin,
           lte: startTimeMax,
         },
-        state: 1,
-      };
-
-      if (userId) {
-        where.userId = userId;
-      }
+        ...(userId ? { userId } : {}),
+      });
 
       const potentialDuplicates = await this.prisma.activity.findMany({
         where,

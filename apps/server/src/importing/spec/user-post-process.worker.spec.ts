@@ -16,7 +16,11 @@ import { ImportingJobService } from '../importing-job.service';
 
 function createImportingJobs(prisma: unknown) {
   const jobs = new ImportingJobService(importingJobRepository(prisma as never));
-  jest.spyOn(jobs, 'rejectFutureActivities').mockResolvedValue(undefined);
+  jest.spyOn(jobs, 'rejectFutureActivities').mockResolvedValue({
+    rejectedItemCount: 0,
+    failedActivityCount: 0,
+    softDeletedActivityCount: 0,
+  });
   return jobs;
 }
 

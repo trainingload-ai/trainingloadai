@@ -37,6 +37,91 @@ describe('Activity sensor import', () => {
     );
   });
 
+  it('ignores FAILED non-ready orphan activities in checkDuplicateActivities while matching READY activities', async () => {
+    const startTime = new Date('2026-12-29T15:18:06.000Z');
+    const rows = [
+      {
+        hashId: 'failed-orphan',
+        activityName: 'Corrupt Walk',
+        startTime,
+        distance: 2000,
+        elapsedTime: 1800,
+        sportType: 'WALKING',
+        state: 1,
+        processingStatus: 'FAILED',
+        readyAt: null,
+      },
+      {
+        hashId: 'ready-match',
+        activityName: 'Morning Walk',
+        startTime,
+        distance: 2000,
+        elapsedTime: 1800,
+        sportType: 'WALKING',
+        state: 1,
+        processingStatus: 'READY',
+        readyAt: new Date('2026-12-29T15:20:00.000Z'),
+      },
+    ];
+    const findMany = jest.fn(
+      async (query: { where?: Record<string, unknown> }) => {
+        // Simulate Prisma evaluating readyActivityWhere's AND/OR predicates
+        const andClauses =
+          (query.where?.AND as Array<Record<string, unknown>>) ?? [];
+        const requiresReady = andClauses.some((clause) =>
+          Array.isArray(clause.OR),
+        );
+        return rows.filter((row) =>
+          requiresReady
+            ? row.state === 1 &&
+              (row.processingStatus === 'READY' || row.readyAt !== null)
+            : row.state === 1,
+        );
+      },
+    );
+    const service = Object.create(ActivityService.prototype) as ActivityService;
+    Object.assign(service, {
+      logger: { error: jest.fn() },
+      prisma: { activity: { findMany } },
+      parseActivityFileWithFile: async () => ({
+        activities: [
+          { startTime, totalDistance: 2000, totalElapsedTime: 1800 },
+        ],
+      }),
+    });
+
+    const result = await service.checkDuplicateActivities(
+      [{ originalname: 'walk.fit' } as Express.Multer.File],
+      'user-1',
+    );
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            expect.objectContaining({ userId: 'user-1' }),
+            { state: 1 },
+            {
+              OR: [{ processingStatus: 'READY' }, { readyAt: { not: null } }],
+            },
+          ],
+        },
+      }),
+    );
+    expect(result).toEqual([
+      {
+        fileName: 'walk.fit',
+        isRepeat: true,
+        duplicateActivities: [
+          expect.objectContaining({
+            hashId: 'ready-match',
+            activityName: 'Morning Walk',
+          }),
+        ],
+      },
+    ]);
+  });
+
   it('keeps coasting zero power and cadence distinct from missing readings before Parquet storage', async () => {
     const stageSensorData = jest.fn(
       async (_activity: Activity, _records: SensorRecord[]) => ({
@@ -45,14 +130,11 @@ describe('Activity sensor import', () => {
       }),
     );
     const service = Object.create(ActivityService.prototype) as ActivityService;
-    Object.assign(
-      service,
-      {
-        logger: new Logger('ActivitySensorImportTest'),
-        userService: { getComposedUserProfile: jest.fn(async () => ({})) },
-        sensorDataService: { stageSensorData },
-      },
-    );
+    Object.assign(service, {
+      logger: new Logger('ActivitySensorImportTest'),
+      userService: { getComposedUserProfile: jest.fn(async () => ({})) },
+      sensorDataService: { stageSensorData },
+    });
     const start = new Date('2026-11-03T00:00:00Z');
     const payload = {
       source: { kind: 'FILE', sourceUid: 'test.fit' },
