@@ -15,6 +15,7 @@ import {
 import { getLoginHrefWithCallback } from "@/lib/auth-callback";
 import { isSelfHostModeEnabled } from "@/lib/self-host-env";
 import { setActivityFeedCacheUser } from "@/api/v2-activities";
+import { clearUserBrowserState } from "@/lib/clear-user-browser-state";
 
 export function RequireSignedIn({
   children,
@@ -42,11 +43,13 @@ export function RequireSignedIn({
     if (session.isPending) return;
     if (!session.data?.user) {
       setActivityFeedCacheUser(null);
+      clearUserBrowserState();
       const target = isSelfHostModeEnabled(
         process.env.NEXT_PUBLIC_SELF_HOST_MODE,
       )
         ? "/setup"
         : getLoginHrefWithCallback();
+      router.refresh?.();
       router.replace(target);
     }
   }, [publicDemo.active, session.isPending, session.data?.user, router]);

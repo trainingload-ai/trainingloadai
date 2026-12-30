@@ -49,21 +49,23 @@ import {
 } from '@/observability/server-error-reporter.port';
 
 export const HTTP_SERVER_REQUEST_TIMEOUT_MS = 0;
-export const HTTP_SERVER_HEADERS_TIMEOUT_MS = 60_000;
+export const HTTP_SERVER_KEEP_ALIVE_TIMEOUT_MS = 65_000;
+export const HTTP_SERVER_HEADERS_TIMEOUT_MS = 70_000;
 
 export function configureHttpServerTimeouts(httpServer: unknown): void {
   if (!httpServer || typeof httpServer !== 'object') return;
   const server = httpServer as {
     requestTimeout?: number;
+    keepAliveTimeout?: number;
     headersTimeout?: number;
   };
   // Disable Node's 300s default requestTimeout so long-running SSE coach turns
   // (bounded by AI_COACH_TOTAL_TIMEOUT_MS, default 360s) are not torn down
-  // prematurely by the HTTP server while keeping headersTimeout bounded.
+  // prematurely by the HTTP server. Align keepAliveTimeout above reverse-proxy
+  // idle pools and keep headersTimeout strictly greater than keepAliveTimeout.
   server.requestTimeout = HTTP_SERVER_REQUEST_TIMEOUT_MS;
-  if (typeof server.headersTimeout === 'number') {
-    server.headersTimeout = HTTP_SERVER_HEADERS_TIMEOUT_MS;
-  }
+  server.keepAliveTimeout = HTTP_SERVER_KEEP_ALIVE_TIMEOUT_MS;
+  server.headersTimeout = HTTP_SERVER_HEADERS_TIMEOUT_MS;
 }
 
 export function applicationLogLevels(

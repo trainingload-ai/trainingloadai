@@ -220,6 +220,7 @@ describe('fitness capability completeness and common preview recipes', () => {
           findFirst: jest.fn(async () => null),
         },
         activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activitySource: { findMany: jest.fn(async () => []) },
         activity: { findMany: jest.fn(async () => []) },
       } as never,
       {

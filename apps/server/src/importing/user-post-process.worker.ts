@@ -1613,7 +1613,7 @@ export class UserPostProcessWorkerService
           effectiveTo: replayTo,
           includeActivityEnds: true,
           includeActivityIds: replayActivityIds,
-          maxActivities: 100,
+          maxActivities: 50,
           sourceLockToken: job.lockToken,
           suppressAthleteStateReassessment:
             postProcessPolicy.suppressAthleteStateReassessment,

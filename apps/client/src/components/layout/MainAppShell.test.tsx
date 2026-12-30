@@ -1,10 +1,18 @@
 import { act, render, screen } from "@testing-library/react";
 import { useInsertionEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MainAppShell } from "./MainAppShell";
+import { MainAppShell, QuerySessionCacheGuard } from "./MainAppShell";
+
+const shellMocks = vi.hoisted(() => ({
+  queryClientClear: vi.fn(),
+  clearActivityFeedCaches: vi.fn(),
+  setActivityFeedCacheUser: vi.fn(),
+  clearUserBrowserState: vi.fn(),
+  viewerSession: { data: null as { user: { id: string } } | null, isPending: false },
+}));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ clear: vi.fn() }),
+  useQueryClient: () => ({ clear: shellMocks.queryClientClear }),
 }));
 
 vi.mock("next-intl", () => ({
@@ -117,12 +125,19 @@ vi.mock("@/public-demo/public-demo-provider", () => ({
 }));
 
 vi.mock("@/public-demo/use-viewer-session", () => ({
-  useViewerSession: () => ({ data: null, isPending: false }),
+  useViewerSession: () => shellMocks.viewerSession,
 }));
 
 vi.mock("@/api/v2-activities", () => ({
-  clearActivityFeedCaches: vi.fn(),
-  setActivityFeedCacheUser: vi.fn(),
+  clearActivityFeedCaches: (...args: unknown[]) =>
+    shellMocks.clearActivityFeedCaches(...args),
+  setActivityFeedCacheUser: (...args: unknown[]) =>
+    shellMocks.setActivityFeedCacheUser(...args),
+}));
+
+vi.mock("@/lib/clear-user-browser-state", () => ({
+  clearUserBrowserState: (...args: unknown[]) =>
+    shellMocks.clearUserBrowserState(...args),
 }));
 
 vi.mock("@/components/coach-panel/CoachPanelProvider", () => ({
@@ -312,5 +327,49 @@ describe("MainAppShell workspace navigation subscription", () => {
 
     expect(backButton).toBeEnabled();
     expect(forwardButton).toBeEnabled();
+  });
+});
+
+describe("QuerySessionCacheGuard", () => {
+  beforeEach(() => {
+    shellMocks.queryClientClear.mockReset();
+    shellMocks.clearActivityFeedCaches.mockReset();
+    shellMocks.setActivityFeedCacheUser.mockReset();
+    shellMocks.clearUserBrowserState.mockReset();
+    shellMocks.viewerSession = { data: null, isPending: false };
+  });
+
+  it("does not clear browser state on initial mount, but clears when switching accounts or signing out", () => {
+    shellMocks.viewerSession = {
+      data: { user: { id: "user-A" } },
+      isPending: false,
+    };
+    const { rerender } = render(<QuerySessionCacheGuard />);
+
+    expect(shellMocks.setActivityFeedCacheUser).toHaveBeenCalledWith("user-A");
+    expect(shellMocks.clearUserBrowserState).not.toHaveBeenCalled();
+    expect(shellMocks.queryClientClear).not.toHaveBeenCalled();
+
+    // Switching to another account triggers full cleanup
+    shellMocks.viewerSession = {
+      data: { user: { id: "user-B" } },
+      isPending: false,
+    };
+    rerender(<QuerySessionCacheGuard />);
+
+    expect(shellMocks.queryClientClear).toHaveBeenCalledTimes(1);
+    expect(shellMocks.clearActivityFeedCaches).toHaveBeenCalledTimes(1);
+    expect(shellMocks.clearUserBrowserState).toHaveBeenCalledTimes(1);
+    expect(shellMocks.setActivityFeedCacheUser).toHaveBeenLastCalledWith(
+      "user-B",
+    );
+
+    // Signing out (user-B -> null) also triggers cleanup
+    shellMocks.viewerSession = { data: null, isPending: false };
+    rerender(<QuerySessionCacheGuard />);
+
+    expect(shellMocks.queryClientClear).toHaveBeenCalledTimes(2);
+    expect(shellMocks.clearActivityFeedCaches).toHaveBeenCalledTimes(2);
+    expect(shellMocks.clearUserBrowserState).toHaveBeenCalledTimes(2);
   });
 });

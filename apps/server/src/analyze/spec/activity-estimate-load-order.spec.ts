@@ -126,14 +126,19 @@ describe('current activity estimate before load calculation', () => {
                 sportType: SportType.RUN,
                 sportDefinitionCode: 'RUNNING',
                 startTime: start,
-                activitySources: [
-                  { metadata: { datasetQuality: { powerCoverage: 1 } } },
-                ],
               },
             })),
           ),
         },
         activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activitySource: {
+          findMany: jest.fn(async () => [
+            {
+              activityId: 42,
+              metadata: { datasetQuality: { powerCoverage: 1 } },
+            },
+          ]),
+        },
         activity: { findMany: jest.fn(async () => []) },
       } as never,
       { listVersions: jest.fn(async () => []) } as never,
@@ -220,12 +225,12 @@ describe('current activity estimate before load calculation', () => {
               activity: {
                 sportType: SportType.CYCLING,
                 startTime: start,
-                activitySources: [],
               },
             })),
           ),
         },
         activityLthrObservation: { findMany: jest.fn(async () => []) },
+        activitySource: { findMany: jest.fn(async () => []) },
         activity: { findMany: jest.fn(async () => []) },
       } as never,
       { listVersions: jest.fn(async () => []) } as never,

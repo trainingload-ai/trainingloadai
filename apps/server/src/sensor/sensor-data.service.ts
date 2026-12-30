@@ -2368,6 +2368,23 @@ export class SensorDataService implements OnModuleDestroy {
         throw new Error('DuckDB connection not initialized');
       }
 
+      const releaseResult = (result: unknown) => {
+        if (!result || typeof result !== 'object') return;
+        const disposable = result as {
+          closeSync?: () => void;
+          destroySync?: () => void;
+        };
+        try {
+          if (typeof disposable.closeSync === 'function') {
+            disposable.closeSync();
+          } else if (typeof disposable.destroySync === 'function') {
+            disposable.destroySync();
+          }
+        } catch {
+          // Never mask query errors or fail on double-close during result cleanup.
+        }
+      };
+
       // 如果有参数，使用 prepared statement
       if (params && params.length > 0) {
         const prepared = await this.connection.prepare(sql);
@@ -2393,7 +2410,11 @@ export class SensorDataService implements OnModuleDestroy {
           }
 
           const result = await prepared.run();
-          return await result.getRows();
+          try {
+            return await result.getRows();
+          } finally {
+            releaseResult(result);
+          }
         } finally {
           // 释放 prepared 资源，避免句柄泄漏
           try {
@@ -2403,7 +2424,11 @@ export class SensorDataService implements OnModuleDestroy {
       } else {
         // 没有参数，直接执行
         const result = await this.connection.run(sql);
-        return await result.getRows();
+        try {
+          return await result.getRows();
+        } finally {
+          releaseResult(result);
+        }
       }
     } catch (error) {
       this.logger.error(

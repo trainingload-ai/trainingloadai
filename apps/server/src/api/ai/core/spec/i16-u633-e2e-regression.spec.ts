@@ -138,6 +138,7 @@ describe('P0 I-16 E2E Regression (u_633debbed630 full production scenario)', () 
               ),
             },
             activityLthrObservation: { findMany: jest.fn(async () => []) },
+            activitySource: { findMany: jest.fn(async () => []) },
             activity: { findMany: jest.fn(async () => []) },
           } as never,
           {

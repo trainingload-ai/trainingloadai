@@ -95,6 +95,67 @@ describe('SensorDataService canonical Parquet staging', () => {
     expect(run).toHaveBeenCalledWith('SELECT 1');
   });
 
+  it('closes DuckDB query results in finally on success and error without masking primary errors', async () => {
+    const { service } = createService();
+    const internal = service as unknown as Record<string, unknown>;
+    const executeQuery = internal.executeQuery as (
+      sql: string,
+      params?: unknown[],
+    ) => Promise<unknown[][]>;
+
+    // 1. Direct query success calls closeSync
+    const closeSyncSuccess = jest.fn();
+    internal.ensureDuckDBInitialized = jest.fn(async () => undefined);
+    internal.connection = {
+      run: jest.fn(async () => ({
+        getRows: jest.fn(async () => [[42]]),
+        closeSync: closeSyncSuccess,
+      })),
+    };
+    await expect(executeQuery.call(service, 'SELECT 42')).resolves.toEqual([
+      [42],
+    ]);
+    expect(closeSyncSuccess).toHaveBeenCalledTimes(1);
+
+    // 2. Direct query error calls destroySync fallback and propagates original error
+    const destroySyncError = jest.fn();
+    internal.connection = {
+      run: jest.fn(async () => ({
+        getRows: jest.fn(async () => {
+          throw new Error('duckdb read failed');
+        }),
+        destroySync: destroySyncError,
+      })),
+    };
+    await expect(executeQuery.call(service, 'SELECT fail')).rejects.toThrow(
+      'duckdb read failed',
+    );
+    expect(destroySyncError).toHaveBeenCalledTimes(1);
+
+    // 3. Prepared query calls closeSync even when getRows throws, and closeSync error does not swallow primary error
+    const closeSyncThrows = jest.fn(() => {
+      throw new Error('close failure');
+    });
+    const preparedDestroy = jest.fn();
+    internal.connection = {
+      prepare: jest.fn(async () => ({
+        bindInteger: jest.fn(),
+        run: jest.fn(async () => ({
+          getRows: jest.fn(async () => {
+            throw new Error('prepared primary failure');
+          }),
+          closeSync: closeSyncThrows,
+        })),
+        destroySync: preparedDestroy,
+      })),
+    };
+    await expect(
+      executeQuery.call(service, 'SELECT ?', [1]),
+    ).rejects.toThrow('prepared primary failure');
+    expect(closeSyncThrows).toHaveBeenCalledTimes(1);
+    expect(preparedDestroy).toHaveBeenCalledTimes(1);
+  });
+
   it('records LOCAL metadata when no storage strategy is configured', async () => {
     const { service } = createServiceWithoutStorageOverride();
 

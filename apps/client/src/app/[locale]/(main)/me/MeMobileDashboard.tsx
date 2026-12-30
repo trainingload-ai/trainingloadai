@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { authClient } from "@/lib/auth";
+import { clearUserBrowserState } from "@/lib/clear-user-browser-state";
 import {
   MobileMeActivityProvider,
   MobileMeDashboard,
@@ -53,6 +54,7 @@ export function MeMobileDashboard() {
   const signOut = async () => {
     if (publicDemo.active || signingOut) return;
     setSigningOut(true);
+    clearUserBrowserState();
     await queryClient.cancelQueries();
     queryClient.clear();
     try {

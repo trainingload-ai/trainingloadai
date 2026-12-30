@@ -1,10 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import type { Activity, PeakType, ScaleType, SportType } from '@prisma/client';
+import type { PeakType, ScaleType, SportType } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
-import type { PeakIntervalObservation, PeakMetricKey } from '../context';
+import type {
+  MetricsActivityInput,
+  PeakIntervalObservation,
+  PeakMetricKey,
+} from '../context';
 import type { PrismaTx } from '@/prisma/prisma-db';
 
 @Injectable()
@@ -18,7 +22,10 @@ export class ActivityPeakMetricWriterService {
    * @param args
    */
   async replacePeakMetrics(args: {
-    activity: Activity;
+    activity: Pick<
+      MetricsActivityInput,
+      'id' | 'sportType' | 'startTime' | 'timestamp'
+    >;
     intervals: Record<string, number | undefined>;
     type: PeakType;
     scaleType: ScaleType;

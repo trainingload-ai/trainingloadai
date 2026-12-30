@@ -43,6 +43,7 @@ import {
   clearActivityFeedCaches,
   setActivityFeedCacheUser,
 } from "@/api/v2-activities";
+import { clearUserBrowserState } from "@/lib/clear-user-browser-state";
 import { CoachPanelProvider } from "@/components/coach-panel/CoachPanelProvider";
 import { CoachCourseChangeSync } from "@/components/coach-panel/CoachCourseChangeSync";
 import {
@@ -50,7 +51,7 @@ import {
   CoachSidePanelToggleButton,
 } from "@/components/coach-panel/CoachSidePanel";
 
-function QuerySessionCacheGuard() {
+export function QuerySessionCacheGuard() {
   const queryClient = useQueryClient();
   const { data: viewer, isPending } = useViewerSession();
   const prevUserIdRef = useRef<string | null | undefined>(undefined);
@@ -66,6 +67,7 @@ function QuerySessionCacheGuard() {
     ) {
       queryClient.clear();
       clearActivityFeedCaches();
+      clearUserBrowserState();
     }
     prevUserIdRef.current = currentUserId;
   }, [isPending, queryClient, viewer?.user?.id]);

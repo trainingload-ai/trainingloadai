@@ -24,10 +24,12 @@ async function flushMicrotasks() {
 describe("createAuthFailureCoordinator", () => {
   it("runs sign-out and redirect once for concurrent 401 failures", async () => {
     const signOut = deferred();
+    const clearBrowserState = vi.fn();
     const markSessionExpired = vi.fn();
     const replace = vi.fn();
     const coordinator = createAuthFailureCoordinator({
       canHandle: () => true,
+      clearBrowserState,
       markSessionExpired,
       signOut: () => signOut.promise,
       getLoginPath: () => "/zh/login?callbackURL=%2Fzh%2Fcalendar",
@@ -43,6 +45,7 @@ describe("createAuthFailureCoordinator", () => {
     expect(second).toBe(third);
     expect(coordinator.getPending()).toBe(first);
     await flushMicrotasks();
+    expect(clearBrowserState).toHaveBeenCalledTimes(1);
     expect(markSessionExpired).toHaveBeenCalledTimes(1);
 
     signOut.resolve();
@@ -54,10 +57,13 @@ describe("createAuthFailureCoordinator", () => {
     );
   });
 
-  it("still redirects when best-effort sign-out fails", async () => {
+  it("still redirects when browser state cleanup or best-effort sign-out fails", async () => {
     const replace = vi.fn();
     const coordinator = createAuthFailureCoordinator({
       canHandle: () => true,
+      clearBrowserState: () => {
+        throw new Error("storage disabled");
+      },
       markSessionExpired: () => {
         throw new Error("storage disabled");
       },

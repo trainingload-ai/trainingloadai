@@ -753,16 +753,21 @@ export function CalendarScheduleItemDialog({
               </Button>
               {isViewing ? (
                 <Button
+                  key="edit-schedule-item"
                   type="button"
                   size="touch-sm"
                   disabled={busy}
-                  onClick={() => setMode("edit")}
+                  onClick={(clickEvent) => {
+                    clickEvent.preventDefault();
+                    setMode("edit");
+                  }}
                 >
                   <HugeIcon icon={PencilEdit02Icon} aria-hidden="true" />
                   {competitionT("actions.edit")}
                 </Button>
               ) : (
                 <Button
+                  key="save-schedule-item"
                   type="submit"
                   form={formId}
                   size="touch-sm"

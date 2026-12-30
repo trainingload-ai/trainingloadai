@@ -16,6 +16,7 @@ import {
   type SwimPoolLengthUnit,
 } from "@shared/swim-pool";
 import { readStoredCalendarWeekStart, saveCalendarWeekStart } from "@/lib/calendar-week-start";
+import { registerUserStateResetter } from "@/lib/clear-user-browser-state";
 
 let calendarPreferenceRevision = 0;
 
@@ -145,6 +146,7 @@ type Store = {
     captureRevision?: number;
   }) => Promise<void>;
   updateSetting: (category: string, value: string) => Promise<void>;
+  resetUserState: () => void;
 };
 
 // Helper function to calculate previousTime
@@ -675,7 +677,47 @@ export const useStore = create<Store>((set) => ({
       if (calendarWrite) calendarPreferenceRevision++;
     }
   },
+  resetUserState: () => {
+    set({
+      dashboardFilters: { ...defaultDashboardFilters },
+      mapFilters: { ...defaultMapFilters },
+      activitiesFilters: { ...defaultActivitiesFilters },
+      pmcFilters: { ...defaultPMCFilters },
+      powerFilters: {
+        ...defaultPowerFilters,
+        time: [...defaultPowerFilters.time],
+      },
+      heartRateFilters: {
+        ...defaultHeartRateFilters,
+        time: [...defaultHeartRateFilters.time],
+      },
+      paceFilters: {
+        ...defaultPaceFilters,
+        time: [...defaultPaceFilters.time],
+      },
+      bestDistanceFilters: {
+        ...defaultBestDistanceFilters,
+        time: [...defaultBestDistanceFilters.time],
+        selectedDistances: [...defaultBestDistanceFilters.selectedDistances],
+      },
+      selectedStat: { id: "count", metric: "count" },
+      activitySelectedStat: { id: "speed", metric: "speed" },
+      pmcSelectedStat: { id: "fitness", metric: "fitness" },
+      activitiesPage: 1,
+      mapType: "openstreetmap",
+      systemUnit: "metric",
+      powerUnit: "watts",
+      chartXaxis: "distance",
+      timeFormat: "24h",
+      swimPoolLength: null,
+      swimPoolLengthUnit: null,
+    });
+  },
 }));
+
+registerUserStateResetter(() => {
+  useStore.getState().resetUserState();
+});
 
 export const goPageBack = () => {
   const { activitiesPage, setActivitiesPage } = useStore.getState();

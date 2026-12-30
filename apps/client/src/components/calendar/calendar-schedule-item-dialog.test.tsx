@@ -24,6 +24,14 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   marker: vi.fn(),
   replaceRange: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}));
+vi.mock("sonner", () => ({
+  toast: {
+    success: mocks.toastSuccess,
+    error: mocks.toastError,
+  },
 }));
 vi.mock("@/api/calendar-markers", () => ({
   useBatchUpsertCalendarDayMarkers: () => ({
@@ -298,5 +306,60 @@ describe("one dialog for races and schedule markers", () => {
       expect(button.className).toContain("pc:text-xs");
       expect(button.className).toContain("pc:rounded-control");
     }
+  });
+
+  it("switches a competition dialog from view to edit without auto-submitting or firing saved toast", async () => {
+    const event = {
+      id: "race-edit-click",
+      title: "10 公里测试跑",
+      startDate: "2027-03-21",
+      endDate: null,
+      sportType: "RUN",
+      importance: "MEDIUM",
+      version: 1,
+      status: "PLANNED",
+      goalType: "FINISH",
+    } as CompetitionEvent;
+    const { user, onClose } = mount({
+      type: "COMPETITION",
+      mode: "view",
+      competition: event,
+    });
+
+    const editButton = screen.getByRole("button", {
+      name: zh.CompetitionEvents.actions.edit,
+    });
+    let clickDefaultPrevented = false;
+    document.addEventListener(
+      "click",
+      (domEvent) => {
+        clickDefaultPrevented = domEvent.defaultPrevented;
+      },
+      { once: true },
+    );
+    await user.click(editButton);
+
+    // Must mount a distinct DOM button (preventing React in-place button->submit
+    // mutation) and prevent default click submission without auto-saving.
+    const saveButton = screen.getByRole("button", {
+      name: zh.CalendarSchedule.actions.save,
+    });
+    expect(saveButton).toBeVisible();
+    expect(saveButton).not.toBe(editButton);
+    expect(clickDefaultPrevented).toBe(true);
+    expect(screen.getByLabelText("赛事名称")).toHaveValue("10 公里测试跑");
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Explicitly clicking Save afterwards submits exactly once
+    await user.click(saveButton);
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mocks.toastSuccess).toHaveBeenCalledWith(
+        zh.CompetitionEvents.feedback.saved,
+      ),
+    );
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 });

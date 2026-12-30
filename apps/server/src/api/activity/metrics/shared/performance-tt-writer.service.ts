@@ -1,10 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
-import type { Activity, ScaleType, SportType } from '@prisma/client';
+import type { ScaleType, SportType } from '@prisma/client';
 import { BusinessException } from '@/filters/business-exception/business.exception';
 import { BUSINESS_ERROR_CODE } from '@/filters/business-exception/business-exception.error.codes';
-import type { PeakIntervalObservation } from '../context';
+import type {
+  MetricsActivityInput,
+  PeakIntervalObservation,
+} from '../context';
 import type { PrismaTx } from '@/prisma/prisma-db';
 
 @Injectable()
@@ -14,7 +17,10 @@ export class ActivityPerformanceTTWriterService {
   constructor(private readonly prisma: PrismaService) {}
 
   async replaceTT(args: {
-    activity: Activity;
+    activity: Pick<
+      MetricsActivityInput,
+      'id' | 'sportType' | 'startTime' | 'timestamp'
+    >;
     entries: Record<string, number | undefined>;
     targetScaleType: ScaleType;
     windows?: Record<string, PeakIntervalObservation | undefined>;

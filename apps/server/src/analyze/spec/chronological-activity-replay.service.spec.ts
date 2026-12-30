@@ -6,9 +6,11 @@ import {
 } from '../activity-ready.events';
 import {
   ChronologicalActivityReplayService,
+  DEFAULT_REPLAY_MAX_ACTIVITIES,
   FitnessEvidenceRevisionDriftError,
   MAX_CAUSAL_ACTIVITY_SPAN_MS,
   MAX_CAUSAL_PAGE_EXPANSION_MULTIPLIER,
+  REPLAY_ACTIVITY_PAGE_SELECT,
   selectCausallyClosedActivityPage,
 } from '../chronological-activity-replay.service';
 import type { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
@@ -363,8 +365,8 @@ function replayHarness(args?: {
     },
   };
   const activityFindMany = jest.fn(
-    async (query: { select?: Record<string, unknown> }) =>
-      query.select ? [] : activities,
+    async (query: { select?: Record<string, unknown>; take?: number }) =>
+      query.take == null ? [] : activities,
   );
   const prisma = {
     fitnessEvidenceRevision: {
@@ -1354,7 +1356,7 @@ describe('ChronologicalActivityReplayService', () => {
       };
       take?: number;
     }) => {
-      if (query.select) return [];
+      if (query.take == null) return [];
       const base = query.where?.AND?.[0];
       const minStart = base?.startTime?.gte;
       const maxStart = base?.startTime?.lte;
@@ -1573,8 +1575,8 @@ describe('ChronologicalActivityReplayService', () => {
       ],
     });
     harness.prisma.activity.findMany.mockImplementation(
-      async (query: { select?: Record<string, unknown> }) =>
-        query.select ? [prior] : [corruptedEndBeforeStart, negativeDurations],
+      async (query: { select?: Record<string, unknown>; take?: number }) =>
+        query.take == null ? [prior] : [corruptedEndBeforeStart, negativeDurations],
     );
     harness.observations.calculate.mockImplementation(async (input) => {
       const effectiveAt = input.effectiveAt!;
@@ -2835,5 +2837,26 @@ describe('short replay transaction conflicts', () => {
     service.prisma = { $transaction: transaction };
     await expect(service.withReplayTransaction(jest.fn())).rejects.toBe(error);
     expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes explicit REPLAY_ACTIVITY_PAGE_SELECT and bounded default take when loading a replay page', async () => {
+    const harness = replayHarness();
+    await harness.service.replay({
+      userId: 'user-1',
+      sourceJobType: 'ACTIVITY_RECOMPUTE',
+      sourceJobId: 'job-select-check',
+      effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+      effectiveTo: new Date('2026-01-02T00:00:00.000Z'),
+    });
+
+    const pageQueryCall = harness.prisma.activity.findMany.mock.calls.find(
+      (call) => (call[0] as { take?: number })?.take != null,
+    );
+    expect(pageQueryCall).toBeDefined();
+    expect(pageQueryCall?.[0]).toMatchObject({
+      select: REPLAY_ACTIVITY_PAGE_SELECT,
+      take: DEFAULT_REPLAY_MAX_ACTIVITIES + 1,
+    });
+    expect(DEFAULT_REPLAY_MAX_ACTIVITIES).toBe(50);
   });
 });

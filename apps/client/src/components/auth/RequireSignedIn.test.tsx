@@ -6,7 +6,9 @@ import { ServerSessionProvider } from "./ServerSessionProvider";
 const mocks = vi.hoisted(() => ({
   useSession: vi.fn(),
   replace: vi.fn(),
+  refresh: vi.fn(),
   usePublicDemo: vi.fn(),
+  clearUserBrowserState: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -16,7 +18,11 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ replace: mocks.replace }),
+  useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
+}));
+
+vi.mock("@/lib/clear-user-browser-state", () => ({
+  clearUserBrowserState: () => mocks.clearUserBrowserState(),
 }));
 
 vi.mock("@/public-demo/public-demo-provider", () => ({
@@ -30,6 +36,8 @@ vi.mock("@deployment/managed-ui", () => ({
 describe("RequireSignedIn", () => {
   beforeEach(() => {
     mocks.replace.mockReset();
+    mocks.refresh.mockReset();
+    mocks.clearUserBrowserState.mockReset();
     mocks.usePublicDemo.mockReturnValue({
       active: false,
       loading: false,
@@ -100,6 +108,8 @@ describe("RequireSignedIn", () => {
     expect(screen.queryByText("SSR Home Content")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toBeInTheDocument();
     await waitFor(() => {
+      expect(mocks.clearUserBrowserState).toHaveBeenCalledTimes(1);
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
       expect(mocks.replace).toHaveBeenCalledWith(
         expect.stringMatching(/^\/login\?callbackURL=/),
       );

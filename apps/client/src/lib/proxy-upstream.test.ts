@@ -688,4 +688,145 @@ describe("same-origin upstream proxy", () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it("retries idempotent GET and HEAD once on stale keep-alive socket errors and succeeds on second attempt", async () => {
+    runtimeMocks.serverApiBaseUrl = "http://backend:3001";
+    const staleSocketError = Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error("other side closed"), {
+        code: "UND_ERR_SOCKET",
+      }),
+    });
+    const connResetError = Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error("socket hang up"), {
+        code: "ECONNRESET",
+      }),
+    });
+
+    const getFetch = vi
+      .fn()
+      .mockRejectedValueOnce(staleSocketError)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    vi.stubGlobal("fetch", getFetch);
+
+    const getRes = await proxyUpstream(
+      new NextRequest(
+        "http://localhost:3002/api/proxy/ai/coach/sessions/sid-1/messages",
+        { method: "GET" },
+      ),
+      ["ai", "coach", "sessions", "sid-1", "messages"],
+    );
+    expect(getRes.status).toBe(200);
+    expect(await getRes.json()).toEqual({ ok: true });
+    expect(getFetch).toHaveBeenCalledTimes(2);
+
+    const headFetch = vi
+      .fn()
+      .mockRejectedValueOnce(connResetError)
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", headFetch);
+
+    const headRes = await proxyUpstream(
+      new NextRequest("http://localhost:3002/api/proxy/health", {
+        method: "HEAD",
+      }),
+      ["health"],
+    );
+    expect(headRes.status).toBe(200);
+    expect(headFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["POST", "PUT", "PATCH", "DELETE"] as const)(
+    "never retries non-idempotent %s requests on ECONNRESET/UND_ERR_SOCKET",
+    async (method) => {
+      runtimeMocks.serverApiBaseUrl = "http://backend:3001";
+      const consoleErrorSpy = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      const staleErr = Object.assign(new TypeError("fetch failed"), {
+        cause: Object.assign(new Error("socket reset"), { code: "ECONNRESET" }),
+      });
+      const fetcher = vi.fn().mockRejectedValue(staleErr);
+      vi.stubGlobal("fetch", fetcher);
+
+      const res = await proxyUpstream(
+        new NextRequest("http://localhost:3002/api/proxy/plans/active", {
+          method,
+          body: method === "DELETE" ? undefined : JSON.stringify({ a: 1 }),
+          headers:
+            method === "DELETE"
+              ? undefined
+              : { "content-type": "application/json" },
+        }),
+        ["plans", "active"],
+      );
+
+      expect(res.status).toBe(502);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(await res.json()).toEqual({
+        error_code: "UPSTREAM_UNAVAILABLE",
+        message: "API server is unavailable",
+      });
+      consoleErrorSpy.mockRestore();
+    },
+  );
+
+  it("does not retry GET on ECONNREFUSED and emits sanitized diagnostic logs without secrets", async () => {
+    runtimeMocks.serverApiBaseUrl = "http://backend:3001";
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const refusedErr = Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error("connect ECONNREFUSED"), {
+        code: "ECONNREFUSED",
+      }),
+    });
+    const fetcher = vi.fn().mockRejectedValue(refusedErr);
+    vi.stubGlobal("fetch", fetcher);
+
+    const res = await proxyUpstream(
+      new NextRequest(
+        "http://localhost:3002/api/proxy/ai/coach/sessions/sid-1/messages?token=secret-query-token",
+        {
+          method: "GET",
+          headers: {
+            "x-request-id": "req-502-diag-1",
+            cookie: "better-auth.session_token=super-secret-cookie",
+            authorization: "Bearer super-secret-bearer",
+          },
+        },
+      ),
+      ["ai", "coach", "sessions", "sid-1", "messages"],
+    );
+
+    expect(res.status).toBe(502);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const rawBody = await res.text();
+    expect(Buffer.byteLength(rawBody)).toBe(75);
+    expect(JSON.parse(rawBody)).toEqual({
+      error_code: "UPSTREAM_UNAVAILABLE",
+      message: "API server is unavailable",
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+    const loggedText = String(consoleErrorSpy.mock.calls[0]?.[0] ?? "");
+    const logged = JSON.parse(loggedText) as Record<string, unknown>;
+    expect(logged).toMatchObject({
+      event: "proxy_upstream_unavailable",
+      requestId: "req-502-diag-1",
+      method: "GET",
+      pathname: "/ai/coach/sessions/sid-1/messages",
+      causeCode: "ECONNREFUSED",
+      retried: false,
+    });
+    expect(typeof logged.durationMs).toBe("number");
+    expect(loggedText).not.toContain("super-secret-cookie");
+    expect(loggedText).not.toContain("super-secret-bearer");
+    expect(loggedText).not.toContain("secret-query-token");
+    consoleErrorSpy.mockRestore();
+  });
 });

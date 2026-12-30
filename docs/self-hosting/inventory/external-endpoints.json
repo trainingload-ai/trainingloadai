@@ -422,7 +422,7 @@
       "references": [
         {
           "file": "apps/client/src/components/layout/MainAppShell.tsx",
-          "line": 304
+          "line": 306
         },
         {
           "file": "apps/docs/src/components/OfficialPlanTemplateDetailPage.tsx",
