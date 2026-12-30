@@ -61,9 +61,13 @@ export function selectLthrEstimate(
     .map((row, origIndex) => {
       const obsMs = row.observedAt.getTime();
       const ageDays = Math.max(0, (atMs - obsMs) / DAY_MS);
+      const safeQuality =
+        typeof row.qualityWeight === 'number' &&
+        Number.isFinite(row.qualityWeight)
+          ? row.qualityWeight
+          : 1;
       const weight =
-        Math.max(0.1, Math.min(1, row.qualityWeight ?? 1)) *
-        Math.pow(0.5, ageDays / 28);
+        Math.max(0.1, Math.min(1, safeQuality)) * Math.pow(0.5, ageDays / 28);
       return {
         row,
         origIndex,
@@ -119,6 +123,28 @@ export function selectLthrEstimate(
         hi = mid;
       } else {
         lo = mid + 1;
+      }
+    }
+    // Calibrate exact 50/50 floating-point ties against local summation over
+    // [left, right] so prefix-sum subtraction rounding never flips a tie.
+    const nearTieTolerance = Math.max(1e-12, totalWeight * 1e-12);
+    const prevCumApprox = prefixWeight[lo] - baseWeight;
+    const currCumApprox = prefixWeight[lo + 1] - baseWeight;
+    if (
+      Math.abs(prevCumApprox - totalWeight / 2) <= nearTieTolerance ||
+      Math.abs(currCumApprox - totalWeight / 2) <= nearTieTolerance
+    ) {
+      let exactTotal = 0;
+      for (let i = left; i <= right; i++) exactTotal += sorted[i].weight;
+      const exactHalf = exactTotal / 2;
+      let exactCum = 0;
+      lo = right;
+      for (let i = left; i <= right; i++) {
+        exactCum += sorted[i].weight;
+        if (exactCum >= exactHalf) {
+          lo = i;
+          break;
+        }
       }
     }
     const value = Math.round(sorted[lo].bpm);

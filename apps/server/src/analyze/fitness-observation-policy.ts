@@ -19,13 +19,15 @@ import {
 import { resolveEffectiveActivityVo2Max } from './vo2max/vo2max-source';
 
 export const MEASURED_POWER_SOURCE_QUERY_BATCH_SIZE = 5_000;
+export const CORROBORATING_HR_PEAK_QUERY_BATCH_SIZE = 5_000;
+export const MEASURED_POWER_COVERAGE_SQL_MAX_LENGTH = 64;
 /**
  * Bounded decimal/scientific numeric regex used in PostgreSQL `$queryRaw`
- * before casting `datasetQuality.powerCoverage` text to `double precision` so
- * overflow strings like `"1e999"` never trigger SQLSTATE `22003`.
+ * before casting `datasetQuality.powerCoverage` text to `numeric` so malformed
+ * or huge-exponent strings never raise SQLSTATE `22003` / `22P02`.
  */
 export const MEASURED_POWER_COVERAGE_SQL_REGEX =
-  '^[+-]?([0-9]{1,18}(\\.[0-9]{1,18})?|\\.[0-9]{1,18})([eE][+-]?[0-9]{1,2})?$';
+  '^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]{1,3})?$';
 
 export const MAX_HR_MIN_BPM = 80;
 export const MAX_HR_REQUIRED_SECONDS = 5;
@@ -115,16 +117,17 @@ export async function loadMeasuredPowerAllowedByActivity(
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality') = 'object'
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality' -> 'powerCoverage') = 'number'
               THEN (
-                (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::numeric >= ${MIN_RELIABLE_POWER_COVERAGE}
-                AND (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::numeric <= 1
+                (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::numeric >= (${MIN_RELIABLE_POWER_COVERAGE})::numeric
+                AND (metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage')::numeric <= 1::numeric
               )
               WHEN jsonb_typeof(metadata::jsonb) = 'object'
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality') = 'object'
                AND jsonb_typeof(metadata::jsonb -> 'datasetQuality' -> 'powerCoverage') = 'string'
-               AND btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n') ~ '^[+-]?([0-9]{1,18}(\\.[0-9]{1,18})?|\\.[0-9]{1,18})([eE][+-]?[0-9]{1,2})?$'
+               AND char_length(regexp_replace(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', '^\\s+|\\s+$', '', 'g')) <= ${MEASURED_POWER_COVERAGE_SQL_MAX_LENGTH}
+               AND regexp_replace(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', '^\\s+|\\s+$', '', 'g') ~ ${MEASURED_POWER_COVERAGE_SQL_REGEX}
               THEN (
-                (btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n'))::double precision >= ${MIN_RELIABLE_POWER_COVERAGE}
-                AND (btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n'))::double precision <= 1
+                (regexp_replace(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', '^\\s+|\\s+$', '', 'g'))::numeric >= (${MIN_RELIABLE_POWER_COVERAGE})::numeric
+                AND (regexp_replace(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', '^\\s+|\\s+$', '', 'g'))::numeric <= 1::numeric
               )
               ELSE FALSE
             END
@@ -289,6 +292,7 @@ export async function loadCorroboratingHrPeakByActivity(
     };
   },
   activityIds: readonly number[],
+  batchSize = CORROBORATING_HR_PEAK_QUERY_BATCH_SIZE,
 ): Promise<Map<number, number>> {
   const uniqueIds = [...new Set(activityIds)].filter(
     (id) => Number.isSafeInteger(id) && id > 0,
@@ -299,20 +303,32 @@ export async function loadCorroboratingHrPeakByActivity(
   ) {
     return new Map();
   }
-  const rows = await prisma.activityPeakMetric.findMany({
-    where: {
-      activityId: { in: uniqueIds },
-      type: PeakType.hr,
-      scaleType: ScaleType.TIME,
-      scaleValue: { in: [...MAX_HR_CORROBORATING_WINDOW_SECONDS] },
-    },
-    select: {
-      activityId: true,
-      scaleValue: true,
-      value: true,
-    },
-  });
-  return computeCorroboratingHrPeakByActivity(rows);
+  const safeBatchSize = Math.max(1, Math.floor(batchSize));
+  const bestByActivity = new Map<number, number>();
+  for (let offset = 0; offset < uniqueIds.length; offset += safeBatchSize) {
+    const chunk = uniqueIds.slice(offset, offset + safeBatchSize);
+    const rows = await prisma.activityPeakMetric.findMany({
+      where: {
+        activityId: { in: chunk },
+        type: PeakType.hr,
+        scaleType: ScaleType.TIME,
+        scaleValue: { in: [...MAX_HR_CORROBORATING_WINDOW_SECONDS] },
+      },
+      select: {
+        activityId: true,
+        scaleValue: true,
+        value: true,
+      },
+    });
+    const chunkBest = computeCorroboratingHrPeakByActivity(rows);
+    for (const [activityId, peakValue] of chunkBest) {
+      const existing = bestByActivity.get(activityId);
+      if (existing === undefined || peakValue > existing) {
+        bestByActivity.set(activityId, peakValue);
+      }
+    }
+  }
+  return bestByActivity;
 }
 
 /**

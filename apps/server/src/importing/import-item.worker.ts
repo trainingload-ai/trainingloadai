@@ -952,8 +952,6 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
     let hydratedSourceObject = job.sourceObject;
     const needsRawPayload =
       job.sourceKind !== 'FILE' &&
-      job.sourceKind !== 'GARMIN_PERSONAL_API' &&
-      job.sourceKind !== 'COROS_MCP' &&
       hydratedSourceObject.rawPayload === undefined &&
       typeof this.importJobs.sourceObjects?.().findUnique === 'function';
     if (needsRawPayload) {
@@ -1042,7 +1040,7 @@ export class ImportItemWorkerService implements OnModuleInit, OnModuleDestroy {
           fileKey,
           rawStorageKey: fileKey,
           sourceChecksum: createHash('sha256').update(buffer).digest('hex'),
-          rawPayload: job.sourceObject.rawPayload ?? undefined,
+          rawPayload: hydratedSourceObject.rawPayload ?? undefined,
           metadata: asImportJsonRecordOrUndefined(job.sourceObject.metadata),
         },
       };

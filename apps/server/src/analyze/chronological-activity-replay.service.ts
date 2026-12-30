@@ -742,9 +742,20 @@ export class ChronologicalActivityReplayService {
       activity.startTime != null &&
       activity.startTime.getTime() < nextEffectiveFromMs;
     const pageActivityIds = activities.map((activity) => activity.id);
+    const earliestPageActivityStartTime = activities.reduce<Date | null>(
+      (earliest, activity) => {
+        if (!activity.startTime) return earliest;
+        if (!earliest || activity.startTime.getTime() < earliest.getTime()) {
+          return activity.startTime;
+        }
+        return earliest;
+      },
+      null,
+    );
     const pagePreload = await this.preloadPageContext({
       userId: request.userId,
       pageActivityIds,
+      earliestPageActivityStartTime,
       effectiveReplayTo,
       metricRows,
     });
@@ -1367,6 +1378,7 @@ export class ChronologicalActivityReplayService {
   private async preloadPageContext(args: {
     userId: string;
     pageActivityIds: readonly number[];
+    earliestPageActivityStartTime?: Date | null;
     effectiveReplayTo: Date;
     metricRows: readonly UserFitnessMetric[];
   }): Promise<{
@@ -1468,13 +1480,21 @@ export class ChronologicalActivityReplayService {
         : Promise.resolve(undefined),
     ]);
 
-    // Only read UserProfile when no historical analysis config version exists
-    // so fallback loadSources is preserved without adding a query in the
-    // common versioned path.
+    // Load UserProfile when no historical analysis config version covers the
+    // earliest page activity so pre-first-version activities inherit fallback
+    // `loadSources` and `preferredSports` identically to standalone `resolveAt`.
+    const earliestStartMs = args.earliestPageActivityStartTime?.getTime();
+    const hasVersionCoveringEarliest =
+      Array.isArray(analysisConfigVersions) &&
+      analysisConfigVersions.length > 0 &&
+      (earliestStartMs == null ||
+        analysisConfigVersions.some(
+          (version) => version.effectiveAt.getTime() <= earliestStartMs,
+        ));
     let baseProfile: ComposedProfileBase = null;
     if (
       analysisConfigVersions &&
-      analysisConfigVersions.length === 0 &&
+      !hasVersionCoveringEarliest &&
       typeof this.users?.getBaseProfileForReplay === 'function'
     ) {
       baseProfile = await this.users.getBaseProfileForReplay(args.userId);

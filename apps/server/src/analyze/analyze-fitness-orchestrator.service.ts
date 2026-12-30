@@ -952,55 +952,89 @@ export class AnalyzeFitnessOrchestratorService {
       .startOf('day')
       .toDate();
 
+    const MAX_HR_CANDIDATE_PAGE_SIZE = 25;
     const queryPlausiblePeak = async (requireExactSeconds: boolean) => {
-      const candidates = await this.prisma.activityPeakMetric.findMany({
-        where: {
-          type: PeakType.hr,
-          scaleType: ScaleType.TIME,
-          scaleValue: requireExactSeconds
-            ? requiredWindowSeconds
-            : { gte: requiredWindowSeconds },
-          value: valueWhere,
-          activity: readyOrScopedActivityWhere(
-            {
-              userId,
-              sportType: { in: [...MAX_HR_ENDURANCE_SPORTS] },
-              startTime: { gte: rollingWindowStart, lte: calculationDate },
-            },
-            scope.includeActivityIds,
-          ),
-        },
-        orderBy: requireExactSeconds
-          ? [{ value: 'desc' }, { activityId: 'asc' }]
-          : [{ value: 'desc' }, { scaleValue: 'desc' }],
-        select: {
-          activityId: true,
-          scaleValue: true,
-          value: true,
-          activity: {
-            select: {
-              hashId: true,
-              startTime: true,
-              endTime: true,
-              timerTime: true,
-              elapsedTime: true,
-              avgHeartRate: true,
+      const seenKeys = new Set<string>();
+      for (let page = 0; ; page += 1) {
+        const candidates = await this.prisma.activityPeakMetric.findMany({
+          where: {
+            type: PeakType.hr,
+            scaleType: ScaleType.TIME,
+            scaleValue: requireExactSeconds
+              ? requiredWindowSeconds
+              : { gte: requiredWindowSeconds },
+            value: valueWhere,
+            activity: readyOrScopedActivityWhere(
+              {
+                userId,
+                sportType: { in: [...MAX_HR_ENDURANCE_SPORTS] },
+                startTime: { gte: rollingWindowStart, lte: calculationDate },
+              },
+              scope.includeActivityIds,
+            ),
+          },
+          orderBy: requireExactSeconds
+            ? [{ value: 'desc' }, { id: 'desc' }]
+            : [{ value: 'desc' }, { scaleValue: 'desc' }, { id: 'desc' }],
+          skip: page * MAX_HR_CANDIDATE_PAGE_SIZE,
+          take: MAX_HR_CANDIDATE_PAGE_SIZE,
+          select: {
+            id: true,
+            activityId: true,
+            scaleValue: true,
+            value: true,
+            activity: {
+              select: {
+                hashId: true,
+                startTime: true,
+                endTime: true,
+                timerTime: true,
+                elapsedTime: true,
+                avgHeartRate: true,
+              },
             },
           },
-        },
-      });
-      if (candidates.length === 0) return undefined;
-      const corroboratingByActivity = await loadCorroboratingHrPeakByActivity(
-        this.prisma,
-        candidates.map((row) => row.activityId),
-      );
-      return candidates.find((row) =>
-        isPlausibleMaxHrPeak(
-          row.value,
-          row.activity?.avgHeartRate,
-          corroboratingByActivity.get(row.activityId) ?? null,
-        ),
-      );
+        });
+        if (candidates.length === 0) return undefined;
+
+        // Candidates are ordered by `value DESC`; if the highest value in this
+        // page cannot exceed `previous`, no later row can either.
+        const pageTopValue = Math.round(Number(candidates[0].value ?? 0));
+        if (previous && pageTopValue <= previous) {
+          return undefined;
+        }
+
+        const corroboratingByActivity = await loadCorroboratingHrPeakByActivity(
+          this.prisma,
+          candidates.map((row) => row.activityId),
+        );
+        let sawNewRow = false;
+        for (const row of candidates) {
+          const rowKey =
+            row.id != null
+              ? String(row.id)
+              : `${row.activityId}:${row.scaleValue}:${row.value}`;
+          if (!seenKeys.has(rowKey)) {
+            seenKeys.add(rowKey);
+            sawNewRow = true;
+          }
+          if (previous && Math.round(Number(row.value ?? 0)) <= previous) {
+            return undefined;
+          }
+          if (
+            isPlausibleMaxHrPeak(
+              row.value,
+              row.activity?.avgHeartRate,
+              corroboratingByActivity.get(row.activityId) ?? null,
+            )
+          ) {
+            return row;
+          }
+        }
+        if (candidates.length < MAX_HR_CANDIDATE_PAGE_SIZE || !sawNewRow) {
+          return undefined;
+        }
+      }
     };
 
     let peak = await queryPlausiblePeak(true);

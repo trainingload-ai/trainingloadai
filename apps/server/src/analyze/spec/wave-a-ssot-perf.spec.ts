@@ -8,12 +8,20 @@ import {
   UserFitnessMetricType,
 } from '@prisma/client';
 import {
+  CORROBORATING_HR_PEAK_QUERY_BATCH_SIZE,
   isEligibleAutoTpCandidate,
   isPlausibleMaxHrPeak,
+  loadCorroboratingHrPeakByActivity,
   loadMeasuredPowerAllowedByActivity,
   MAX_HR_CORROBORATING_WINDOW_SECONDS,
+  MEASURED_POWER_COVERAGE_SQL_MAX_LENGTH,
   MEASURED_POWER_COVERAGE_SQL_REGEX,
 } from '../fitness-observation-policy';
+import { ImportItemWorkerService } from '@/importing/import-item.worker';
+import { ImportBatchService } from '@/importing/import-batch.service';
+import { ImportingJobService } from '@/importing/importing-job.service';
+import { importingJobRepository } from '@/importing/spec/importing-job.fixture';
+import { ZoneType } from '@prisma/client';
 import { FitnessTimelineObservationService } from '../fitness-timeline-observation.service';
 import { AnalyzeFitnessOrchestratorService } from '../analyze-fitness-orchestrator.service';
 import { ActivityFitnessContextResolverService } from '../activity-fitness-context-resolver.service';
@@ -986,11 +994,11 @@ describe('Wave A SSOT & Replay N+1 Hardening', () => {
         expect(result.processedActivities).toBe(50);
         // Core assertion: total Prisma read queries for 50 activities strictly < 15 (not O(N) 500+)
         expect(queryLog.length).toBeLessThan(15);
-        // userZoneSettingVersion must explicitly select columns and exclude rawPayload
+        // userZoneSettingVersion explicitly selects columns including rawPayload for delete-tombstone checks (P1-4)
         expect(zoneSelectCalls).toHaveLength(1);
-        expect(
-          (zoneSelectCalls[0] as Record<string, unknown>).rawPayload,
-        ).toBeUndefined();
+        expect((zoneSelectCalls[0] as Record<string, unknown>).rawPayload).toBe(
+          true,
+        );
         // Exact equivalence with standalone non-preloaded resolver
         const replayedFirst = resolvedByActivity.get(1000)!;
         expect(replayedFirst.calculationFingerprint).toBe(
@@ -1403,35 +1411,52 @@ describe('Wave A SSOT & Replay N+1 Hardening', () => {
       expect(perfAug3).toBeLessThan(350);
     });
 
-    it('keeps Postgres SQL powerCoverage parsing and JS fallback consistent on "1e999", "\\t0.8\\n", and boolean true', async () => {
-      // 1. Inspect emitted SQL expression for whitespace btrim + bounded exponent regex
+    it('keeps Postgres SQL powerCoverage parsing (::numeric) and JS fallback consistent on overflow numbers, "1.", "8e-001", "\\f0.75\\v", and boolean true', async () => {
+      // 1. Inspect emitted SQL expression for ::numeric comparisons on BOTH
+      //    number and string branches, regexp_replace whitespace trim, and
+      //    bound MEASURED_POWER_COVERAGE_SQL_REGEX parameter (single definition).
       let capturedSql = '';
+      let capturedValues: unknown[] = [];
       await loadMeasuredPowerAllowedByActivity(
         {
-          $queryRaw: jest.fn(async (sql: { strings?: readonly string[] }) => {
-            capturedSql = Array.isArray(sql?.strings)
-              ? sql.strings.join('?')
-              : String(sql);
-            return [];
-          }) as never,
+          $queryRaw: jest.fn(
+            async (sql: {
+              strings?: readonly string[];
+              values?: unknown[];
+            }) => {
+              capturedSql = Array.isArray(sql?.strings)
+                ? sql.strings.join('?')
+                : String(sql);
+              capturedValues = Array.isArray(sql?.values) ? sql.values : [];
+              return [];
+            },
+          ) as never,
         },
         [201],
       );
+      expect(capturedSql).toContain('::numeric >= (?)::numeric');
+      expect(capturedSql).toContain('::numeric <= 1::numeric');
+      expect(capturedSql).not.toContain('::double precision');
       expect(capturedSql).toContain(
-        "btrim(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', E' \\t\\r\\n')",
+        "regexp_replace(metadata::jsonb -> 'datasetQuality' ->> 'powerCoverage', '^\\s+|\\s+$', '', 'g')",
       );
-      expect(capturedSql).toContain(MEASURED_POWER_COVERAGE_SQL_REGEX);
+      expect(capturedValues).toContain(MEASURED_POWER_COVERAGE_SQL_REGEX);
+      expect(capturedValues).toContain(MEASURED_POWER_COVERAGE_SQL_MAX_LENGTH);
 
-      // 2. Verify SQL regex guards against double-precision overflow ("1e999")
-      //    while accepting trimmed whitespace strings ("\t0.8\n") identically to JS.
+      // 2. Verify SQL regex + numeric model matches JS fallback across all edge cases.
       const sqlRegex = new RegExp(MEASURED_POWER_COVERAGE_SQL_REGEX);
       const evalSqlPredicate = (raw: unknown): boolean => {
         if (typeof raw === 'number') {
           return Number.isFinite(raw) && raw >= 0.5 && raw <= 1;
         }
         if (typeof raw === 'string') {
-          const trimmed = raw.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
-          if (!sqlRegex.test(trimmed)) return false;
+          const trimmed = raw.replace(/^\s+|\s+$/g, '');
+          if (
+            trimmed.length > MEASURED_POWER_COVERAGE_SQL_MAX_LENGTH ||
+            !sqlRegex.test(trimmed)
+          ) {
+            return false;
+          }
           const parsed = Number(trimmed);
           return Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 1;
         }
@@ -1450,14 +1475,18 @@ describe('Wave A SSOT & Replay N+1 Hardening', () => {
         { activityId: 305, powerCoverage: '1e-999', expected: false },
         { activityId: 306, powerCoverage: '8e-1', expected: true },
         { activityId: 307, powerCoverage: '   ', expected: false },
+        { activityId: 308, powerCoverage: '1.', expected: true },
+        { activityId: 309, powerCoverage: '8e-001', expected: true },
+        { activityId: 310, powerCoverage: '\f0.75\v', expected: true },
+        { activityId: 311, powerCoverage: Number('1e309'), expected: false },
+        { activityId: 312, powerCoverage: Number('1e999'), expected: false },
+        { activityId: 313, powerCoverage: Number('1e-999'), expected: false },
       ];
 
-      // Check SQL regex model matches expected for every case
       for (const tc of edgeCases) {
         expect(evalSqlPredicate(tc.powerCoverage)).toBe(tc.expected);
       }
 
-      // Check JS fallback path (without $queryRaw) produces identical results
       const jsFallbackResult = await loadMeasuredPowerAllowedByActivity(
         {
           activitySource: {
@@ -1818,6 +1847,665 @@ describe('Wave A SSOT & Replay N+1 Hardening', () => {
       );
       expect(act1EndCall?.profileLthr).toBe(160);
       expect(act2StartCall?.profileLthr).toBe(172);
+    });
+
+    it('P1-2: hydrates and passes rawPayload through buildNormalizeInput for GARMIN_PERSONAL_API and COROS_MCP', async () => {
+      for (const sourceKind of ['GARMIN_PERSONAL_API', 'COROS_MCP'] as const) {
+        const expectedPayload = {
+          activityName: `Run via ${sourceKind}`,
+          lapCount: 4,
+        };
+        const claimedJob = {
+          id: `item-${sourceKind}`,
+          sourceKind,
+          sourceUid: `uid-${sourceKind}`,
+          sourceRef: { fileKey: 'raw/test.fit' },
+          sourceObject: {
+            id: `src-${sourceKind}`,
+            provider:
+              sourceKind === 'GARMIN_PERSONAL_API'
+                ? 'garmin_personal'
+                : 'coros',
+            accountRef: 'acct-1',
+            externalId: 'ext-1',
+            fileKey: 'raw/test.fit',
+            fileName: 'test.fit',
+            metadata: { origin: sourceKind },
+            // rawPayload omitted by narrow worker claim select
+          },
+        };
+        const findUniqueSource = jest.fn(async () => ({
+          rawPayload: expectedPayload,
+        }));
+        const worker = Object.create(
+          ImportItemWorkerService.prototype,
+        ) as ImportItemWorkerService;
+        Object.assign(worker, {
+          importJobs: {
+            itemJobs: () => ({
+              findUnique: jest.fn(async () => claimedJob),
+            }),
+            sourceObjects: () => ({ findUnique: findUniqueSource }),
+          },
+          storage: {
+            getFileWithKey: jest.fn(async () => Buffer.from('fit-bytes')),
+          },
+        });
+
+        const built = await (
+          worker as unknown as {
+            buildNormalizeInput: (jobId: string) => Promise<{
+              input?: { rawPayload?: unknown };
+            }>;
+          }
+        ).buildNormalizeInput(claimedJob.id);
+
+        expect(findUniqueSource).toHaveBeenCalledWith({
+          where: { id: `src-${sourceKind}` },
+          select: { rawPayload: true },
+        });
+        expect(built.input?.rawPayload).toEqual(expectedPayload);
+      }
+    });
+
+    it('P1-3: enforces single active item and latest revision across same-batch duplicate sourceUid scenarios A, B, and C', async () => {
+      const makeBatchService = (initialState?: {
+        existingSources?: Array<{
+          id: string;
+          sourceUid: string;
+          importRevision: string | null;
+          completedImportRevision: string | null;
+          importRevokedAt: Date | null;
+        }>;
+        existingItems?: Array<{
+          id: string;
+          batchJobId: string;
+          sourceObjectId: string;
+          sourceUid: string;
+          status: string;
+          sourceRevision: string | null;
+          startedAt: Date | null;
+          batchJob: { id: string };
+        }>;
+      }) => {
+        const sources = new Map(
+          (initialState?.existingSources ?? []).map((s) => [s.sourceUid, s]),
+        );
+        const createdItems: Array<Record<string, unknown>> = [];
+        const updatedCalls: Array<{
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }> = [];
+        const dbItems = [...(initialState?.existingItems ?? [])];
+
+        const prisma = {
+          $queryRaw: jest.fn(async () => []),
+          $executeRaw: jest.fn(async () => 1),
+          $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb(prisma),
+          ),
+          t_user: {
+            findUnique: jest.fn(async () => ({
+              accountDeletionRequestedAt: null,
+            })),
+          },
+          importSourceObject: {
+            findUnique: jest.fn(
+              async ({
+                where,
+              }: {
+                where: {
+                  import_source_object_identity_unique: { sourceUid: string };
+                };
+              }) =>
+                sources.get(
+                  where.import_source_object_identity_unique.sourceUid,
+                ) ?? null,
+            ),
+            findMany: jest.fn(
+              async ({ where }: { where: { sourceUid: { in: string[] } } }) =>
+                [...sources.values()].filter((s) =>
+                  where.sourceUid.in.includes(s.sourceUid),
+                ),
+            ),
+            upsert: jest.fn(
+              async ({
+                create,
+                update,
+              }: {
+                create: { sourceUid: string; importRevision: string };
+                update: { importRevision: string };
+              }) => {
+                const existing = sources.get(create.sourceUid);
+                const row = existing
+                  ? { ...existing, importRevision: update.importRevision }
+                  : {
+                      id: `src-${create.sourceUid}`,
+                      sourceUid: create.sourceUid,
+                      importRevision: create.importRevision,
+                      completedImportRevision: null,
+                      importRevokedAt: null,
+                    };
+                sources.set(create.sourceUid, row);
+                return row;
+              },
+            ),
+          },
+          importBatchJob: {
+            create: jest.fn(async () => ({ id: 'batch-new' })),
+            update: jest.fn(
+              async ({ data }: { data: { totalCount: number } }) => ({
+                id: 'batch-new',
+                totalCount: data.totalCount,
+              }),
+            ),
+          },
+          importItemJob: {
+            findMany: jest.fn(
+              async ({
+                where,
+              }: {
+                where: { sourceObjectId: { in: string[] } };
+              }) =>
+                dbItems.filter((item) =>
+                  where.sourceObjectId.in.includes(item.sourceObjectId),
+                ),
+            ),
+            findFirst: jest.fn(
+              async ({ where }: { where: { sourceObjectId: string } }) =>
+                dbItems.find(
+                  (item) => item.sourceObjectId === where.sourceObjectId,
+                ) ?? null,
+            ),
+            createMany: jest.fn(
+              async ({ data }: { data: Array<Record<string, unknown>> }) => {
+                createdItems.push(...data);
+                return { count: data.length };
+              },
+            ),
+            updateMany: jest.fn(
+              async (args: {
+                where: Record<string, unknown>;
+                data: Record<string, unknown>;
+              }) => {
+                updatedCalls.push(args);
+                const match = dbItems.find((item) => item.id === args.where.id);
+                if (match) {
+                  if (typeof args.data.status === 'string') {
+                    match.status = args.data.status;
+                  }
+                  if (typeof args.data.sourceRevision === 'string') {
+                    match.sourceRevision = args.data.sourceRevision;
+                  }
+                  return { count: 1 };
+                }
+                return { count: 0 };
+              },
+            ),
+          },
+        };
+        const importingJobs = new ImportingJobService(
+          importingJobRepository(prisma as never),
+        );
+        jest
+          .spyOn(importingJobs, 'refreshBatchProgress')
+          .mockResolvedValue(undefined as never);
+        const service = new ImportBatchService(
+          prisma as never,
+          {} as never,
+          { t: (k: string) => k } as never,
+          importingJobs,
+          { users: () => prisma.t_user } as never,
+        );
+        return { service, createdItems, updatedCalls, dbItems };
+      };
+
+      // Scenario A: [A(rev1), A(rev2)] (uniqueSourceUids.length === 1)
+      const scA = makeBatchService();
+      await scA.service.createExternalProviderImportBatch({
+        userId: 'u1',
+        sourceKind: 'STRAVA',
+        provider: 'strava',
+        requestContext: { source: 'test' },
+        candidates: [
+          {
+            sourceUid: 'uid-A',
+            externalId: 'A',
+            objectType: 'activity',
+            inputRevision: 'rev1',
+            sourceRef: { tag: 'r1' },
+          },
+          {
+            sourceUid: 'uid-A',
+            externalId: 'A',
+            objectType: 'activity',
+            inputRevision: 'rev2',
+            sourceRef: { tag: 'r2' },
+          },
+        ],
+      });
+      expect(scA.createdItems).toHaveLength(1);
+      expect(scA.createdItems[0]).toMatchObject({
+        sourceUid: 'uid-A',
+        sourceRevision: 'rev2',
+        sourceRef: { tag: 'r2' },
+      });
+
+      // Scenario B: [A(rev1), B(rev1), A(rev2)] (batched multi-unique)
+      const scB = makeBatchService();
+      await scB.service.createExternalProviderImportBatch({
+        userId: 'u1',
+        sourceKind: 'STRAVA',
+        provider: 'strava',
+        requestContext: { source: 'test' },
+        candidates: [
+          {
+            sourceUid: 'uid-A',
+            externalId: 'A',
+            objectType: 'activity',
+            inputRevision: 'rev1',
+            sourceRef: { tag: 'a1' },
+          },
+          {
+            sourceUid: 'uid-B',
+            externalId: 'B',
+            objectType: 'activity',
+            inputRevision: 'rev1',
+            sourceRef: { tag: 'b1' },
+          },
+          {
+            sourceUid: 'uid-A',
+            externalId: 'A',
+            objectType: 'activity',
+            inputRevision: 'rev2',
+            sourceRef: { tag: 'a2' },
+          },
+        ],
+      });
+      expect(scB.createdItems).toHaveLength(2);
+      expect(scB.updatedCalls).toHaveLength(0);
+      expect(
+        scB.createdItems.find((i) => i.sourceUid === 'uid-A'),
+      ).toMatchObject({ sourceRevision: 'rev2', sourceRef: { tag: 'a2' } });
+      expect(
+        scB.createdItems.find((i) => i.sourceUid === 'uid-B'),
+      ).toMatchObject({ sourceRevision: 'rev1', sourceRef: { tag: 'b1' } });
+
+      // Scenario C: existing DB FAILED item (null sourceRevision -> in-place refresh)
+      // facing [A(rev2), B(rev1), A(rev3)] in batched mode -> updated to rev3 in place.
+      const scC = makeBatchService({
+        existingSources: [
+          {
+            id: 'src-uid-A',
+            sourceUid: 'uid-A',
+            importRevision: 'rev1',
+            completedImportRevision: null,
+            importRevokedAt: null,
+          },
+        ],
+        existingItems: [
+          {
+            id: 'db-failed-A',
+            batchJobId: 'batch-old',
+            sourceObjectId: 'src-uid-A',
+            sourceUid: 'uid-A',
+            status: 'FAILED',
+            sourceRevision: null,
+            startedAt: null,
+            batchJob: { id: 'batch-old' },
+          },
+        ],
+      });
+      await scC.service.createExternalProviderImportBatch({
+        userId: 'u1',
+        sourceKind: 'STRAVA',
+        provider: 'strava',
+        requestContext: { source: 'test' },
+        candidates: [
+          {
+            sourceUid: 'uid-A',
+            externalId: 'A',
+            objectType: 'activity',
+            inputRevision: 'rev2',
+            sourceRef: { tag: 'a2' },
+          },
+          {
+            sourceUid: 'uid-B',
+            externalId: 'B',
+            objectType: 'activity',
+            inputRevision: 'rev1',
+            sourceRef: { tag: 'b1' },
+          },
+          {
+            sourceUid: 'uid-A',
+            externalId: 'A',
+            objectType: 'activity',
+            inputRevision: 'rev3',
+            sourceRef: { tag: 'a3' },
+          },
+        ],
+      });
+      // Only B was newly created; A was refreshed in-place to rev2 then rev3
+      expect(scC.createdItems).toHaveLength(1);
+      expect(scC.createdItems[0].sourceUid).toBe('uid-B');
+      expect(scC.dbItems[0]).toMatchObject({
+        id: 'db-failed-A',
+        status: 'QUEUED',
+        sourceRevision: 'rev3',
+      });
+    });
+
+    it('P1-4: filters deleted zone version tombstones with non-empty zones in both preloaded and standalone paths', async () => {
+      const tombstoneRow = {
+        id: 'z-del',
+        sportType: SportType.RUN,
+        zoneType: ZoneType.HEART_RATE,
+        benchmark: 'MHR',
+        zones: [{ order: 1, name: 'Z1', min: 100, max: 130 }],
+        rawPayload: { action: 'delete' },
+        createdAt: new Date('2026-05-10T00:00:00.000Z'),
+        changeSource: 'USER_MANUAL',
+        originProvider: null,
+        originExternalId: null,
+      };
+      const liveFallbackRow = {
+        id: 'z-live',
+        sportType: SportType.UNKNOWN,
+        zoneType: ZoneType.HEART_RATE,
+        benchmark: 'MHR',
+        zones: [{ order: 1, name: 'Z1', min: 95, max: 125 }],
+        rawPayload: { action: 'save' },
+        createdAt: new Date('2026-05-01T00:00:00.000Z'),
+        changeSource: 'USER_MANUAL',
+        originProvider: null,
+        originExternalId: null,
+      };
+      const findManyZones = jest.fn(async () => [
+        tombstoneRow,
+        liveFallbackRow,
+      ]);
+      const resolver = new ActivityFitnessContextResolverService(
+        {
+          userZoneSettingVersion: { findMany: findManyZones },
+        } as never,
+        {} as never,
+        new ActivityDependencyFingerprintService(),
+        {} as never,
+        {} as never,
+      );
+      const resolveZones = (
+        resolver as unknown as {
+          resolveZones: (
+            userId: string,
+            sport: SportType,
+            at: Date,
+            profile: Record<string, unknown>,
+            preloaded?: unknown[],
+          ) => Promise<Array<{ zoneType: ZoneType; versionId: string | null }>>;
+        }
+      ).resolveZones.bind(resolver);
+
+      const at = new Date('2026-06-01T00:00:00.000Z');
+      const hrProfile = {
+        maxHeartRate: 190,
+        restingHeartRate: 60,
+        lthr: 170,
+        heartRateZoneModel: 'MHR',
+      };
+      const preloadedZones = await resolveZones(
+        'u-zone',
+        SportType.RUN,
+        at,
+        hrProfile,
+        [tombstoneRow, liveFallbackRow],
+      );
+      const standaloneZones = await resolveZones(
+        'u-zone',
+        SportType.RUN,
+        at,
+        hrProfile,
+      );
+      const preloadedHr = preloadedZones.find(
+        (z) => z.zoneType === ZoneType.HEART_RATE,
+      );
+      const standaloneHr = standaloneZones.find(
+        (z) => z.zoneType === ZoneType.HEART_RATE,
+      );
+      expect(preloadedHr?.versionId).toBe('z-live');
+      expect(standaloneHr?.versionId).toBe('z-live');
+      expect(findManyZones).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: expect.objectContaining({ rawPayload: true }),
+        }),
+      );
+    });
+
+    it('P2-3: preloadPageContext loads baseProfile when earliest page activity predates the first analysis config version', async () => {
+      const firstVersionAt = new Date('2026-06-01T00:00:00.000Z');
+      const preVersionStart = new Date('2026-03-01T06:00:00.000Z');
+      const postVersionStart = new Date('2026-06-15T06:00:00.000Z');
+
+      const configVersions = [
+        {
+          id: 'cfg-v1',
+          userId: 'u-pre',
+          version: 1,
+          effectiveAt: firstVersionAt,
+          createdAt: firstVersionAt,
+          loadSources: 'POWER,HEART_RATE',
+          altitudeOptimizationModel: 'THRESHOLDMETHOD',
+          altitudeThreshold: null,
+          defaultVdotSource: 'FACTOR',
+          vo2maxCorrectionFactor: 1,
+          heartRateZoneModel: 'MHR',
+          paceZoneModel: 'DANIELS',
+          powerZoneModel: 'FRIEL',
+        },
+      ];
+      const getBaseProfileForReplay = jest.fn(async () => ({
+        preferredSports: ['RUN'],
+        loadSources: 'PACE,HEART_RATE',
+        altitudeOptimizationModel: 'THRESHOLDMETHOD',
+        altitudeThreshold: null,
+        defaultVdotSource: 'FACTOR',
+        vo2maxCorrectionFactor: 1,
+        heartRateZoneModel: 'MHR',
+        paceZoneModel: 'DANIELS',
+        powerZoneModel: 'FRIEL',
+      }));
+      const prisma = {
+        userAnalysisConfigVersion: {
+          findMany: jest.fn(async () => configVersions),
+          findFirst: jest.fn(
+            async ({ where }: { where: { effectiveAt: { lte: Date } } }) =>
+              configVersions.find(
+                (v) =>
+                  v.effectiveAt.getTime() <= where.effectiveAt.lte.getTime(),
+              ) ?? null,
+          ),
+        },
+        userZoneSettingVersion: { findMany: jest.fn(async () => []) },
+        activityFitnessMetricsSnapshot: { findMany: jest.fn(async () => []) },
+        activityParquetFile: { findMany: jest.fn(async () => []) },
+        activityLap: { findMany: jest.fn(async () => []) },
+        activitySource: { findMany: jest.fn(async () => []) },
+      };
+      const userQueries = {
+        profiles: () => ({
+          findUnique: jest.fn(async () => ({
+            loadSources: 'PACE,HEART_RATE',
+          })),
+        }),
+      };
+      const analysisConfigs = new UserAnalysisConfigService(
+        prisma as never,
+        userQueries as never,
+      );
+      const replay = new ChronologicalActivityReplayService(
+        prisma as never,
+        {
+          listBodyMetricEvidenceAt: jest.fn(async () => []),
+          getBaseProfileForReplay,
+        } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        analysisConfigs,
+        {} as never,
+        {} as never,
+      );
+
+      const preload = await (
+        replay as unknown as {
+          preloadPageContext: (args: {
+            userId: string;
+            pageActivityIds: number[];
+            earliestPageActivityStartTime: Date;
+            effectiveReplayTo: Date;
+            metricRows: unknown[];
+          }) => Promise<{
+            baseProfile?: { loadSources?: string | null } | null;
+            analysisConfigVersions?: typeof configVersions;
+          }>;
+        }
+      ).preloadPageContext({
+        userId: 'u-pre',
+        pageActivityIds: [1, 2],
+        earliestPageActivityStartTime: preVersionStart,
+        effectiveReplayTo: postVersionStart,
+        metricRows: [],
+      });
+
+      expect(getBaseProfileForReplay).toHaveBeenCalledTimes(1);
+      const preloadedPre = analysisConfigs.resolveFromVersionsOrDefault(
+        preload.analysisConfigVersions!,
+        preVersionStart,
+        preload.baseProfile?.loadSources ?? null,
+      );
+      const standalonePre = await analysisConfigs.resolveAt(
+        'u-pre',
+        preVersionStart,
+      );
+      expect(preloadedPre.loadSources).toEqual(standalonePre.loadSources);
+      expect(preloadedPre.loadSources).toEqual(['PACE', 'HEART_RATE']);
+    });
+
+    it('P2-7: paginates MAX_HR candidate scan in small batches with early short-circuit and chunks loadCorroboratingHrPeakByActivity', async () => {
+      // 1. Chunking check on loadCorroboratingHrPeakByActivity
+      const chunkCalls: number[][] = [];
+      const corrMap = await loadCorroboratingHrPeakByActivity(
+        {
+          activityPeakMetric: {
+            findMany: jest.fn(
+              async ({
+                where,
+              }: {
+                where: { activityId: { in: number[] } };
+              }) => {
+                chunkCalls.push(where.activityId.in);
+                return where.activityId.in.map((id) => ({
+                  activityId: id,
+                  scaleValue: 20,
+                  value: 170 + (id % 5),
+                }));
+              },
+            ),
+          },
+        },
+        [1, 2, 3, 4, 5],
+        2,
+      );
+      expect(CORROBORATING_HR_PEAK_QUERY_BATCH_SIZE).toBe(5_000);
+      expect(chunkCalls).toEqual([[1, 2], [3, 4], [5]]);
+      expect(corrMap.size).toBe(5);
+
+      // 2. Paginated MAX_HR scan: 25 uncorroborated spikes on page 0 -> fetches page 1
+      //    and short-circuits on the plausible 188 bpm peak without fetching page 2.
+      const page0Spikes = Array.from({ length: 25 }, (_, i) => ({
+        id: 1000 + i,
+        activityId: 2000 + i,
+        scaleValue: 5,
+        value: 215 - i * 0.1,
+        activity: {
+          hashId: `h-${i}`,
+          startTime: new Date('2026-07-01T06:00:00Z'),
+          endTime: new Date('2026-07-01T07:00:00Z'),
+          timerTime: 3600,
+          elapsedTime: 3600,
+          avgHeartRate: 130,
+        },
+      }));
+      const page1Rows = [
+        {
+          id: 2001,
+          activityId: 3001,
+          scaleValue: 5,
+          value: 188,
+          activity: {
+            hashId: 'h-valid',
+            startTime: new Date('2026-07-02T06:00:00Z'),
+            endTime: new Date('2026-07-02T07:00:00Z'),
+            timerTime: 3600,
+            elapsedTime: 3600,
+            avgHeartRate: 162,
+          },
+        },
+      ];
+      const peakFindMany = jest.fn(
+        async (args: {
+          skip?: number;
+          take?: number;
+          where: { scaleValue?: unknown };
+        }) => {
+          // Corroborating 20s/30s lookup
+          if (
+            typeof args.where.scaleValue === 'object' &&
+            args.where.scaleValue !== null &&
+            'in' in args.where.scaleValue
+          ) {
+            return [{ activityId: 3001, scaleValue: 20, value: 184 }];
+          }
+          if (args.skip === 0) return page0Spikes;
+          if (args.skip === 25) return page1Rows;
+          return [];
+        },
+      );
+      const upsertFitnessMetric = jest.fn(async () => ({}));
+      const orchestrator = new AnalyzeFitnessOrchestratorService(
+        { activityPeakMetric: { findMany: peakFindMany } } as never,
+        {
+          checkAutoUpdatePermission: jest.fn(async () => true),
+          getEffectiveUserFitnessMetric: jest.fn(async () => ({ value: 180 })),
+          upsertFitnessMetric,
+        } as never,
+        {} as never,
+        {} as never,
+      );
+
+      await orchestrator.observeMaxHrFromActivitiesAndUpdate(
+        'u-maxhr-page',
+        new Date('2026-07-10T00:00:00Z'),
+      );
+      expect(upsertFitnessMetric).toHaveBeenCalledWith(
+        'u-maxhr-page',
+        UserFitnessMetricType.MAX_HR,
+        188,
+        SportType.UNKNOWN,
+        undefined,
+        'AUTO',
+        expect.any(Date),
+        expect.objectContaining({
+          originPayload: expect.objectContaining({ activityId: 3001 }),
+        }),
+      );
+      // Verify paginated `take: 25` was applied on candidate queries
+      const candidateQueries = peakFindMany.mock.calls.filter(
+        ([a]) => a.take === 25,
+      );
+      expect(candidateQueries.length).toBe(2);
     });
   });
 });

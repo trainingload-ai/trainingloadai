@@ -1125,17 +1125,23 @@ export class ImportBatchService {
         }
 
         const pendingNewItems: Prisma.ImportItemJobCreateManyInput[] = [];
+        const pendingItemBySourceObjectId = new Map<
+          string,
+          Prisma.ImportItemJobCreateManyInput
+        >();
         for (const candidate of args.candidates) {
           const identity = {
             userId: args.userId,
             sourceKind: args.sourceKind,
             sourceUid: candidate.sourceUid,
           };
-          const previous = canBatchPreloadSources
-            ? (previousBySourceUid.get(candidate.sourceUid) ?? null)
-            : await sourceObjectsRepo.findUnique({
-                where: { import_source_object_identity_unique: identity },
-              });
+          const previous =
+            canBatchPreloadSources ||
+            previousBySourceUid.has(candidate.sourceUid)
+              ? (previousBySourceUid.get(candidate.sourceUid) ?? null)
+              : await sourceObjectsRepo.findUnique({
+                  where: { import_source_object_identity_unique: identity },
+                });
           const revision =
             candidate.inputRevision ||
             webhookContentChecksum({
@@ -1199,6 +1205,15 @@ export class ImportBatchService {
             completedImportRevision: source.completedImportRevision ?? null,
             importRevokedAt: source.importRevokedAt ?? null,
           });
+          // Same-batch duplicate for an item already buffered for creation:
+          // update its revision and ref in place so the single-active-item
+          // invariant holds without pushing a duplicate QUEUED row.
+          const existingPending = pendingItemBySourceObjectId.get(source.id);
+          if (existingPending) {
+            existingPending.sourceRevision = revision;
+            existingPending.sourceRef = sourceRef;
+            continue;
+          }
           const running = canBatchPreloadItems
             ? (runningBySourceObjectId.get(source.id) ?? null)
             : await itemJobsRepo.findFirst({
@@ -1265,6 +1280,17 @@ export class ImportBatchService {
                   lastErrorCode: null,
                 },
               });
+              if (canBatchPreloadItems) {
+                runningBySourceObjectId.set(source.id, {
+                  ...running,
+                  status: 'QUEUED',
+                  sourceRevision: revision,
+                  sourceRef,
+                  attempts: 0,
+                  lastError: null,
+                  lastErrorCode: null,
+                } as RunningItemWithBatch);
+              }
             }
             continue;
           }
@@ -1286,7 +1312,7 @@ export class ImportBatchService {
               ) as Prisma.InputJsonValue,
             },
           });
-          pendingNewItems.push({
+          const newItem: Prisma.ImportItemJobCreateManyInput = {
             ...identity,
             batchJobId: batch.id,
             sourceObjectId: source.id,
@@ -1294,16 +1320,9 @@ export class ImportBatchService {
             position: queuedCount++,
             status: 'QUEUED',
             sourceRef,
-          });
-          runningBySourceObjectId.set(source.id, {
-            id: `queued:${source.id}`,
-            batchJobId: batch.id,
-            sourceUid: source.sourceUid,
-            sourceRevision: revision,
-            status: 'QUEUED',
-            startedAt: null,
-            batchJob: batch,
-          } as unknown as RunningItemWithBatch);
+          };
+          pendingNewItems.push(newItem);
+          pendingItemBySourceObjectId.set(source.id, newItem);
         }
         if (pendingNewItems.length > 0) {
           if (typeof itemJobsRepo.createMany === 'function') {

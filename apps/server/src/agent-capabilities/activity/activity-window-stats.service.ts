@@ -3,7 +3,10 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { SensorDataService } from '@/sensor/sensor-data.service';
 import { resampleObservedPower } from '@/algorithm/coggan';
 import { computeNormalizedRollingValue } from '@/algorithm/time-series-metrics';
-import { computeAerobicDecoupling } from '@/algorithm/AerobicDecoupling';
+import {
+  computeAerobicDecoupling,
+  computeWindowEfficiencyFactor,
+} from '@/algorithm/AerobicDecoupling';
 import type { SensorData } from '@/analyze/analyze.interface';
 
 export type ActivityStreamSample = {
@@ -96,7 +99,7 @@ export function computeNormalizedPower(
         ? s.powerWatts
         : null,
   }));
-  if (timedPowerSamples.length < 30) return null;
+  if (timedPowerSamples.length === 0) return null;
 
   const timeline = resampleObservedPower(timedPowerSamples);
   if (timeline.coveredSeconds < 30) return null;
@@ -284,26 +287,31 @@ function computeDriftBetween(
     slices.firstSlice.length >= 2 &&
     slices.lastSlice.length >= 2
   ) {
-    const firstSeries = toDecouplingSensorData(slices.firstSlice, 0);
-    const firstDurationMs = Math.max(
-      1000,
-      firstSeries[firstSeries.length - 1].tMs - firstSeries[0].tMs,
-    );
-    const lastSeries = toDecouplingSensorData(
-      slices.lastSlice,
-      firstDurationMs + 1000,
-    );
-    const decoupling = computeAerobicDecoupling(
-      [...firstSeries, ...lastSeries],
+    // Evaluate each window independently with the same time-weighted EF rules
+    // as `computeAerobicDecoupling` so unequal-length windows never bleed into
+    // each other across a concatenated midpoint.
+    const efOptions = {
+      minHr: 1,
+      minMetric: metricKey === 'power' ? 1 : 0.1,
+      minCoveredSeconds: 1,
+    };
+    const firstEf = computeWindowEfficiencyFactor(
+      toDecouplingSensorData(slices.firstSlice),
       metricKey,
-      {
-        warmUpSeconds: 0,
-        minHalfCoveredSeconds: 1,
-        minMetric: metricKey === 'power' ? 1 : 0.1,
-      },
+      efOptions,
     );
-    if (typeof decoupling === 'number' && Number.isFinite(decoupling)) {
-      aerobicDecouplingPercent = round(decoupling, 1);
+    const lastEf = computeWindowEfficiencyFactor(
+      toDecouplingSensorData(slices.lastSlice),
+      metricKey,
+      efOptions,
+    );
+    if (
+      typeof firstEf === 'number' &&
+      firstEf > 0 &&
+      typeof lastEf === 'number' &&
+      lastEf > 0
+    ) {
+      aerobicDecouplingPercent = round(((firstEf - lastEf) / firstEf) * 100, 1);
     }
   }
 
@@ -608,8 +616,14 @@ export class ActivityWindowStatsService {
     }
     const spec = windows[0];
     if (spec.startSec > 0) return null;
+    // Persisted tables do not store 1st-half vs 2nd-half `powerFadePercent`,
+    // `paceFadePercent`, or `heartRateDriftPercent`. Short-circuit BEFORE
+    // issuing a DB join whenever single-window fade/drift is required.
     const requireFadeAndDrift =
       options.includeSingleWindowFadeAndDrift !== false;
+    if (requireFadeAndDrift) {
+      return null;
+    }
     const row = await this.prisma.activity
       ?.findUnique({
         where: { id: activityId },
@@ -651,20 +665,16 @@ export class ActivityWindowStatsService {
       return null;
     }
 
-    // Persisted tables do not store 1st-half vs 2nd-half `powerFadePercent`,
-    // `paceFadePercent`, or `heartRateDriftPercent`. When the caller expects
-    // single-window fade/drift metrics and enough samples exist to compute them
-    // (`pointCount >= 4`), fall back to the shared SensorDataService stream.
-    if (requireFadeAndDrift && pointCount >= 4) {
-      return null;
-    }
-
     const avgSpeed =
       typeof row.avgSpeed === 'number' &&
       Number.isFinite(row.avgSpeed) &&
       row.avgSpeed > 0
         ? row.avgSpeed
         : null;
+    const validCoveragePercent = round(
+      Math.min(100, Math.max(0, (pointCount / fullSpanSec) * 100)),
+      1,
+    );
     const label = spec.label ?? `W1 (${spec.startSec}-${spec.endSec}s)`;
     return {
       totalSamples: pointCount,
@@ -681,24 +691,28 @@ export class ActivityWindowStatsService {
           start: spec.startSec,
           end: spec.endSec,
           sampleCount: pointCount,
-          validCoveragePercent: 100,
+          validCoveragePercent,
           durationSec: round(fullSpanSec, 1),
           distanceMeters:
             typeof row.distance === 'number' && Number.isFinite(row.distance)
               ? round(row.distance, 1)
               : null,
           avgPowerWatts:
-            typeof row.avgPower === 'number' && Number.isFinite(row.avgPower)
+            typeof row.avgPower === 'number' &&
+            Number.isFinite(row.avgPower) &&
+            row.avgPower > 0
               ? round(row.avgPower, 1)
               : null,
           normalizedPowerWatts:
             typeof row.coggan?.isopower === 'number' &&
-            Number.isFinite(row.coggan.isopower)
+            Number.isFinite(row.coggan.isopower) &&
+            row.coggan.isopower > 0
               ? round(row.coggan.isopower, 1)
               : null,
           avgHeartRateBpm:
             typeof row.avgHeartRate === 'number' &&
-            Number.isFinite(row.avgHeartRate)
+            Number.isFinite(row.avgHeartRate) &&
+            row.avgHeartRate > 0
               ? round(row.avgHeartRate, 1)
               : null,
           avgSpeedMetersPerSecond: avgSpeed != null ? round(avgSpeed, 3) : null,
@@ -708,7 +722,8 @@ export class ActivityWindowStatsService {
               : null,
           avgCadence:
             typeof row.avgCadence === 'number' &&
-            Number.isFinite(row.avgCadence)
+            Number.isFinite(row.avgCadence) &&
+            row.avgCadence > 0
               ? round(row.avgCadence, 1)
               : null,
         },

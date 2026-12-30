@@ -817,4 +817,386 @@ describe('Wave A Module 4: Algorithms, Memory/Cache, MCP & Query Hardening', () 
     expect(streamOutput.drift?.heartRateDriftPercent).not.toBeNull();
     expect(streamOutput.drift?.aerobicDecouplingPercent).not.toBeNull();
   });
+
+  it('P1-1: protects active parquet-cache leases across concurrent/multi-file batches and re-downloads on utimes ENOENT', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'parquet-lease-'));
+    const validParquet = Buffer.concat([
+      Buffer.from('PAR1'),
+      Buffer.alloc(32, 7),
+      Buffer.from('PAR1'),
+    ]);
+    try {
+      let fetchCount = 0;
+      const storageService = {
+        getFileWithKey: jest.fn(async () => {
+          fetchCount += 1;
+          return validParquet;
+        }),
+      };
+      const service = Object.create(
+        SensorDataService.prototype,
+      ) as SensorDataService;
+      Object.assign(service, {
+        storageService,
+        logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
+        localParquetFilePromises: new Map(),
+        activeParquetCachePaths: new Map(),
+        parquetCacheEvictionDeferred: false,
+        parquetCacheMaxBytes: 10 * 1024 * 1024,
+        parquetCacheMaxFiles: 2,
+      });
+
+      // 1. Batch exceeding maxFiles (4 files > maxFiles=2): none of the earlier
+      //    files in the batch may be evicted while work() is running.
+      let insideBatchPaths: string[] = [];
+      await service.withLocalParquetFiles(
+        ['k1.parquet', 'k2.parquet', 'k3.parquet', 'k4.parquet'],
+        async (paths) => {
+          insideBatchPaths = paths;
+          for (const p of paths) {
+            await expect(fsp.stat(p)).resolves.toBeDefined();
+          }
+          // Even an explicit concurrent eviction respecting protectedPaths skips them
+          const activeSet = (
+            service as unknown as {
+              getProtectedParquetCachePaths: () => ReadonlySet<string>;
+            }
+          ).getProtectedParquetCachePaths();
+          const midEvict = await evictParquetCache(dir, {
+            maxFiles: 2,
+            protectedPaths: activeSet,
+          });
+          expect(midEvict.evictedCount).toBe(0);
+          expect(midEvict.skippedProtected).toBe(true);
+        },
+        dir,
+      );
+      expect(insideBatchPaths).toHaveLength(4);
+      // After lease release, deferred eviction trims directory back down to maxFiles=2.
+      const remainingAfterRelease = (await fsp.readdir(dir)).filter(
+        (n) => !n.endsWith('.tmp'),
+      );
+      expect(remainingAfterRelease.length).toBeLessThanOrEqual(2);
+
+      // 2. Concurrent reader lease protects a file while another batch finishes.
+      let releaseReader!: () => void;
+      const readerEntered = new Promise<void>((resolve) => {
+        // resolved inside reader work
+        void service.withLocalParquetFiles(
+          ['held.parquet'],
+          async ([heldPath]) => {
+            resolve();
+            await new Promise<void>((r) => {
+              releaseReader = r;
+            });
+            await expect(fsp.stat(heldPath)).resolves.toBeDefined();
+          },
+          dir,
+        );
+      });
+      await readerEntered;
+      await service.withLocalParquetFiles(
+        ['other-a.parquet', 'other-b.parquet', 'other-c.parquet'],
+        async () => undefined,
+        dir,
+      );
+      releaseReader();
+
+      // 3. Cache hit where utimes throws ENOENT must be treated as cache miss and re-fetched.
+      const beforeRefetch = fetchCount;
+      let existingPath = '';
+      await service.withLocalParquetFiles(
+        ['race-key.parquet'],
+        async ([p]) => {
+          existingPath = p;
+        },
+        dir,
+      );
+      await fsp.writeFile(existingPath, validParquet);
+      const utimesSpy = jest
+        .spyOn(fsp, 'utimes')
+        .mockRejectedValueOnce(
+          Object.assign(new Error('ENOENT: vanished'), { code: 'ENOENT' }),
+        );
+      try {
+        await service.withLocalParquetFiles(
+          ['race-key.parquet'],
+          async ([p]) => {
+            await expect(fsp.stat(p)).resolves.toBeDefined();
+          },
+          dir,
+        );
+        expect(fetchCount).toBeGreaterThan(beforeRefetch);
+      } finally {
+        utimesSpy.mockRestore();
+      }
+    } finally {
+      await fsp.rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('P1-6: computes independent per-window EF decoupling for unequal-length windows (25.0% exact)', () => {
+    // Window 1: 1000s @ 250W / 150bpm -> EF1 = 250/150 = 1.6667
+    // Window 2: 800s  @ 200W / 160bpm -> EF2 = 200/160 = 1.25
+    // Exact decoupling = ((1.6667 - 1.25) / 1.6667) * 100 = 25.0%
+    const samples: ActivityStreamSample[] = [];
+    for (let s = 0; s <= 1000; s += 1) {
+      samples.push({
+        elapsedSec: s,
+        distanceMeters: s * 8,
+        powerWatts: 250,
+        heartRateBpm: 150,
+        speedMps: 8,
+        cadence: 90,
+      });
+    }
+    for (let s = 1001; s <= 1800; s += 1) {
+      samples.push({
+        elapsedSec: s,
+        distanceMeters: s * 8,
+        powerWatts: 200,
+        heartRateBpm: 160,
+        speedMps: 8,
+        cadence: 90,
+      });
+    }
+    const stats = computeActivityWindowStats(samples, [
+      { label: 'W1', startSec: 0, endSec: 1000 },
+      { label: 'W2', startSec: 1000, endSec: 1800 },
+    ]);
+    expect(stats.drift?.aerobicDecouplingPercent).toBe(25);
+  });
+
+  it('P2-2: guards NaN qualityWeight and calibrates 50/50 floating-point ties in selectLthrEstimate', () => {
+    const at = new Date('2026-08-01T12:00:00Z');
+    const fourDaysAgo = new Date(at.getTime() - 4 * 86_400_000);
+    // Prefix lower-bpm rows ensure `left > 0` for the 160/170/173 cluster.
+    const tieObs: LthrObservationForAggregation[] = [
+      {
+        id: 'low-1',
+        activityId: 1,
+        candidateBpm: 140,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 0.9,
+      },
+      {
+        id: 'low-2',
+        activityId: 2,
+        candidateBpm: 145,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 0.7,
+      },
+      {
+        id: 'low-3',
+        activityId: 3,
+        candidateBpm: 150,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 0.83,
+      },
+      {
+        id: 'c-1',
+        activityId: 4,
+        candidateBpm: 168,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 1,
+      },
+      {
+        id: 'c-2',
+        activityId: 5,
+        candidateBpm: 170,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 1,
+      },
+      {
+        id: 'c-3',
+        activityId: 6,
+        candidateBpm: 173,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 1,
+      },
+    ];
+    const actualTie = selectLthrEstimate(tieObs, at);
+    const refTie = referenceSelectLthr(tieObs, at);
+    expect(actualTie?.value).toBe(170);
+    expect(actualTie).toMatchObject(refTie!);
+
+    // NaN qualityWeight must fall back to default weight 1 instead of poisoning prefix sums.
+    const nanObs: LthrObservationForAggregation[] = [
+      {
+        id: 'n-1',
+        activityId: 11,
+        candidateBpm: 165,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: Number.NaN,
+      },
+      {
+        id: 'n-2',
+        activityId: 12,
+        candidateBpm: 167,
+        observedAt: fourDaysAgo,
+        protocol: 'OBSERVED',
+        qualityWeight: 1,
+      },
+    ];
+    const nanResult = selectLthrEstimate(nanObs, at);
+    expect(nanResult).not.toBeNull();
+    expect(nanResult?.value).toBe(165);
+  });
+
+  it('P2-4: ensureThumbsBestEffort enqueues cached polylines too and isolates outer errors', async () => {
+    const enqueueBestEffort = jest.fn();
+    const warn = jest.fn();
+    const mapService = Object.create(
+      ActivityMapDerivationService.prototype,
+    ) as ActivityMapDerivationService;
+    Object.assign(mapService, {
+      prisma: {
+        activity: {
+          findMany: jest.fn(async () => [
+            { id: 10, userId: 'u1', hashId: 'h-cached' },
+            { id: 11, userId: 'u1', hashId: 'h-miss' },
+          ]),
+        },
+      },
+      getActivitiesLayersBatch: jest.fn(async () => [
+        { hashId: 'h-cached', polyline: 'poly_cached' },
+        { hashId: 'h-miss', polyline: 'poly_miss' },
+      ]),
+      enqueueBestEffort,
+      logger: { warn, log: jest.fn(), debug: jest.fn() },
+    });
+
+    await mapService.ensureThumbsBestEffort([10, 11], 'u1');
+    expect(enqueueBestEffort).toHaveBeenCalledTimes(2);
+    expect(enqueueBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({
+        activityId: 10,
+        hashId: 'h-cached',
+        polylines: ['poly_cached'],
+      }),
+    );
+    expect(enqueueBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({
+        activityId: 11,
+        hashId: 'h-miss',
+        polylines: ['poly_miss'],
+      }),
+    );
+
+    // Outer best-effort catch must swallow DB failures without throwing.
+    Object.assign(mapService, {
+      prisma: {
+        activity: {
+          findMany: jest.fn(async () => {
+            throw new Error('DB_UNAVAILABLE');
+          }),
+        },
+      },
+    });
+    await expect(
+      mapService.ensureThumbsBestEffort([10], 'u1'),
+    ).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('P2-5: supports smart-recording NP (4s x 15 pts = 60s), short-circuits DB join when fade/drift required, and filters zero persisted metrics', async () => {
+    // 1. 4-second smart recording: 15 points spanning 56s (>= 30s covered) -> finite NP
+    const smartSamples: ActivityStreamSample[] = Array.from(
+      { length: 15 },
+      (_, i) => ({
+        elapsedSec: i * 4,
+        distanceMeters: i * 32,
+        powerWatts: 250,
+        heartRateBpm: 150,
+        speedMps: 8,
+        cadence: 90,
+      }),
+    );
+    expect(computeNormalizedPower(smartSamples)).toBe(250);
+
+    // 2. Default includeSingleWindowFadeAndDrift=true short-circuits BEFORE querying DB
+    const findUnique = jest.fn();
+    const svc = new ActivityWindowStatsService(
+      { activity: { findUnique } } as never,
+      {} as never,
+    );
+    await expect(
+      svc.tryReadPersistedWindowStats(701, [{ startSec: 0, endSec: 3600 }]),
+    ).resolves.toBeNull();
+    expect(findUnique).not.toHaveBeenCalled();
+
+    // 3. When includeSingleWindowFadeAndDrift=false, zero metrics map to null and coverage reflects pointCount/fullSpanSec
+    const findUniqueZero = jest.fn(async () => ({
+      timerTime: 1000,
+      elapsedTime: 1000,
+      distance: 5000,
+      avgPower: 0,
+      avgHeartRate: 0,
+      avgSpeed: 5,
+      avgCadence: 0,
+      coggan: { isopower: 0 },
+      parquetFiles: [{ pointCount: 500 }],
+    }));
+    const svcZero = new ActivityWindowStatsService(
+      { activity: { findUnique: findUniqueZero } } as never,
+      {} as never,
+    );
+    const res = await svcZero.tryReadPersistedWindowStats(
+      702,
+      [{ startSec: 0, endSec: 1000 }],
+      { includeSingleWindowFadeAndDrift: false },
+    );
+    expect(res).not.toBeNull();
+    expect(res?.windows[0].avgPowerWatts).toBeNull();
+    expect(res?.windows[0].normalizedPowerWatts).toBeNull();
+    expect(res?.windows[0].avgHeartRateBpm).toBeNull();
+    expect(res?.windows[0].avgCadence).toBeNull();
+    expect(res?.windows[0].validCoveragePercent).toBe(50);
+  });
+
+  it('P2-6: SensorDataService.onModuleDestroy awaits in-flight init, clears handles, and isolates disconnectSync errors', async () => {
+    const disconnectSync = jest.fn(() => {
+      throw new Error('disconnect failed');
+    });
+    const closeSync = jest.fn();
+    let resolveInit!: () => void;
+    const initPromise = new Promise<void>((resolve) => {
+      resolveInit = resolve;
+    });
+
+    const service = Object.create(
+      SensorDataService.prototype,
+    ) as SensorDataService;
+    Object.assign(service, {
+      logger: { log: jest.fn(), error: jest.fn() },
+      duckDBInitialization: initPromise.then(() => {
+        Object.assign(service, {
+          connection: { disconnectSync },
+          duckDB: { closeSync },
+        });
+      }),
+    });
+
+    const destroyPromise = service.onModuleDestroy();
+    resolveInit();
+    await destroyPromise;
+
+    expect(disconnectSync).toHaveBeenCalledTimes(1);
+    expect(closeSync).toHaveBeenCalledTimes(1);
+    expect(
+      (service as unknown as { connection?: unknown }).connection,
+    ).toBeUndefined();
+    expect((service as unknown as { duckDB?: unknown }).duckDB).toBeUndefined();
+    expect(
+      (service as unknown as { duckDBInitialization?: unknown })
+        .duckDBInitialization,
+    ).toBeUndefined();
+  });
 });

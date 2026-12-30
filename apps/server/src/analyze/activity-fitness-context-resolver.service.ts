@@ -80,6 +80,7 @@ export const REPLAY_ZONE_SETTING_VERSION_SELECT =
     zoneType: true,
     benchmark: true,
     zones: true,
+    rawPayload: true,
     createdAt: true,
     changeSource: true,
     originProvider: true,
@@ -89,7 +90,7 @@ export const REPLAY_ZONE_SETTING_VERSION_SELECT =
 export type PreloadedZoneSettingVersionRow =
   Prisma.UserZoneSettingVersionGetPayload<{
     select: typeof REPLAY_ZONE_SETTING_VERSION_SELECT;
-  }> & { rawPayload?: unknown };
+  }>;
 
 export type PreloadedBodyMetricRow = {
   id: string;
