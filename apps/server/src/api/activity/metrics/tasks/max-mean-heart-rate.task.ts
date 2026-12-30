@@ -9,6 +9,7 @@ import {
   observedHeartRateSamples,
   primaryTimelineStartMs,
 } from '@/algorithm/time-series-metrics';
+import { sanitizeHeartRateSeries } from '@/algorithm/sensor-signal-sanitization';
 import { toPeakIntervalObservation } from '../shared/peak-window.util';
 
 /**
@@ -23,8 +24,9 @@ export class MaxMeanHeartRateTask implements MetricsTask {
   }
   async exec(ctx: MetricsContext) {
     const activity = ctx.inputs.activity;
-    const records = ctx.inputs.canonicalRecords;
-    if (!activity || !records || records.length < 2) return ctx;
+    const rawRecords = ctx.inputs.canonicalRecords;
+    if (!activity || !rawRecords || rawRecords.length < 2) return ctx;
+    const records = sanitizeHeartRateSeries(rawRecords);
     const rawWindows = computeMaxMeanObservedWindows(
       observedHeartRateSamples(records),
       STANDARD_PEAK_DURATIONS,

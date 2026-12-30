@@ -140,17 +140,30 @@ export function suppressIsolatedPowerSpikes<T extends { power: number | null }>(
   samples: readonly T[],
 ): Array<Omit<T, 'power'> & { power: number | null }> {
   const discharge = dischargeBurstMask(samples);
+  const prefilteredPower = samples.map((sample, index) => {
+    if (discharge[index]) return null;
+    const power = sample.power;
+    if (
+      typeof power !== 'number' ||
+      !Number.isFinite(power) ||
+      power < 0 ||
+      power > MAX_PLAUSIBLE_POWER_SAMPLE_WATTS
+    ) {
+      return null;
+    }
+    return power;
+  });
   return samples.map((sample, index) => {
     if (discharge[index]) return { ...sample, power: null };
     const power = sample.power;
     if (typeof power !== 'number' || !Number.isFinite(power)) return sample;
-    if (power > MAX_PLAUSIBLE_POWER_SAMPLE_WATTS) {
+    if (power < 0 || power > MAX_PLAUSIBLE_POWER_SAMPLE_WATTS) {
       return { ...sample, power: null };
     }
     if (power < ISOLATED_SAMPLE_SPIKE_WATTS) return sample;
     const neighbors = [
-      samples[index - 1]?.power,
-      samples[index + 1]?.power,
+      prefilteredPower[index - 1],
+      prefilteredPower[index + 1],
     ].filter(
       (value): value is number =>
         typeof value === 'number' && Number.isFinite(value) && value >= 0,

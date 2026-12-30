@@ -273,6 +273,7 @@ export type MetricsContext = {
     heartRateZones?: Pick<HeartRateAnalysisResult, 'zone'>;
     powerBase?: {
       avgPower: number;
+      maxPower?: number;
       efficiencyIndexPower: number;
       re: number;
       ei: number;

@@ -1,4 +1,5 @@
 import { $Enums } from '@prisma/client';
+import { normalizeRecordedCadenceSample } from './sensor-signal-sanitization';
 
 export const ACTIVITY_STATISTICS_ALGORITHM_VERSION = 1;
 export const ACTIVITY_STATISTICS_MAX_GAP_SECONDS = 10;
@@ -200,7 +201,6 @@ export function computeActivityStatistics(
     (ordered[ordered.length - 1].tMs - ordered[0].tMs) / 1000;
   if (!(activitySeconds > 0)) return { distributions: [], terrain: null };
 
-  const cadenceMultiplier = sportType === $Enums.SportType.RUN ? 2 : 1;
   const cadenceActiveMinimum =
     sportType === $Enums.SportType.CYCLING
       ? 30
@@ -251,10 +251,8 @@ export function computeActivityStatistics(
       metric: 'CADENCE',
       source: 'RECORDED',
       unit: sportType === $Enums.SportType.RUN ? 'spm' : 'rpm',
-      value: (record) => {
-        const cadence = nonNegative(record.cadence);
-        return cadence == null ? null : cadence * cadenceMultiplier;
-      },
+      value: (record) =>
+        normalizeRecordedCadenceSample(record.cadence, sportType),
       activeMinimum: cadenceActiveMinimum,
       parameters: {
         cadenceConvention:
@@ -325,8 +323,7 @@ export function computeActivityStatistics(
       bucket.speedSum += speed * seconds;
       bucket.speedSeconds += seconds;
     }
-    const rawCadence = nonNegative(current.cadence);
-    const cadence = rawCadence == null ? null : rawCadence * cadenceMultiplier;
+    const cadence = normalizeRecordedCadenceSample(current.cadence, sportType);
     if (cadence != null) {
       bucket.cadenceSum += cadence * seconds;
       bucket.cadenceSeconds += seconds;

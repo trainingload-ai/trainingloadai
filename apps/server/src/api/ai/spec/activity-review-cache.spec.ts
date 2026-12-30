@@ -17,7 +17,15 @@ jest.mock('@/oauth/oauth-hybrid-auth.guard', () => ({
 }));
 
 async function setup() {
-  const activity = { id: 7, sportType: 'RUN', avgCadence: 71 };
+  const activity = {
+    id: 7,
+    sportType: 'RUN',
+    avgCadence: 164,
+    maxCadence: 184,
+    metricDistributions: [
+      { metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 160, max: 184 },
+    ],
+  };
   const read = jest.fn(async () => ({ avgValue: 82, maxValue: 92 }));
   const row = {
     id: 'review',
@@ -95,6 +103,7 @@ async function setup() {
     service,
     probe,
     row,
+    activity,
     read,
     load,
     prisma,
@@ -137,7 +146,7 @@ describe('Activity review cache admission', () => {
     ).resolves.toEqual({ kind: 'USER_GENERATE' });
   });
 
-  it('serves a sensor-based review without opening a paid operation', async () => {
+  it('serves a persisted DB-evidence review without opening a paid operation or touching DuckDB', async () => {
     const { service, row, read, prisma } = await setup();
     const { stream, operations } = streamFor(service);
     await expect(firstValueFrom(await stream)).resolves.toMatchObject({
@@ -145,8 +154,7 @@ describe('Activity review cache admission', () => {
     });
     expect(operations.begin).not.toHaveBeenCalled();
     expect(prisma.activity.findFirst).toHaveBeenCalledTimes(1);
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(read).toHaveBeenCalledWith(7, 'cadence');
+    expect(read).toHaveBeenCalledTimes(0);
   });
 
   it.each([
@@ -183,20 +191,23 @@ describe('Activity review cache admission', () => {
   );
 
   it('keeps language repairs free only while the evidence matches', async () => {
-    const { row, read, probe } = await setup();
+    const { row, activity, read, probe } = await setup();
     row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
     await expect(probe()).resolves.toEqual({
       kind: 'PLATFORM_LANGUAGE_REPAIR',
       languageRepair: { reviewId: row.id, evidenceHash: row.evidenceHash },
     });
-    read.mockResolvedValue({ avgValue: 90, maxValue: 95 });
+    activity.metricDistributions = [
+      { metric: 'CADENCE', unit: 'spm', activeAverage: 180, average: 178, max: 190 },
+    ];
     await expect(probe()).resolves.toEqual({ kind: 'USER_GENERATE' });
+    expect(read).not.toHaveBeenCalled();
   });
 
   it.each(['evidence', 'replacement'])(
     'blocks a language repair after a change in %s before subscription',
     async (change) => {
-      const { service, row, read, reviews } = await setup();
+      const { service, row, activity, read, reviews } = await setup();
       row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
       const claim = jest
         .spyOn(reviews, 'beginManualReview')
@@ -206,12 +217,16 @@ describe('Activity review cache admission', () => {
       const { stream, operations } = streamFor(service);
       const admitted = await stream;
       if (change === 'replacement') row.id = 'replacement';
-      else read.mockResolvedValue({ avgValue: 90, maxValue: 95 });
+      else
+        activity.metricDistributions = [
+          { metric: 'CADENCE', unit: 'spm', activeAverage: 180, average: 178, max: 190 },
+        ];
       await expect(firstValueFrom(admitted)).rejects.toThrow(
         'ACTIVITY_REVIEW_CHANGED',
       );
       expect(operations.begin).not.toHaveBeenCalled();
       expect(claim).not.toHaveBeenCalled();
+      expect(read).not.toHaveBeenCalled();
     },
   );
 
@@ -238,14 +253,18 @@ describe('Activity review cache admission', () => {
   it.each(['platform', 'user'])(
     'restores history if changed evidence invalidates %s funding after the inline claim',
     async (funding) => {
-      const { service, row, read, onClaim, updateMany } = await setup();
+      const { service, row, activity, read, onClaim, updateMany } = await setup();
       row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
-      const changed = { avgValue: 90, maxValue: 95 };
-      if (funding === 'user') read.mockResolvedValue(changed);
+      const baselineDist = [
+        { metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 160, max: 184 },
+      ];
+      const changedDist = [
+        { metric: 'CADENCE', unit: 'spm', activeAverage: 180, average: 178, max: 190 },
+      ];
+      if (funding === 'user') activity.metricDistributions = changedDist;
       onClaim.mockImplementationOnce(() => {
-        read.mockResolvedValue(
-          funding === 'user' ? { avgValue: 82, maxValue: 92 } : changed,
-        );
+        activity.metricDistributions =
+          funding === 'user' ? baselineDist : changedDist;
       });
       const run = jest
         .spyOn(service, 'runBackgroundCoachTask')
@@ -262,6 +281,7 @@ describe('Activity review cache admission', () => {
         );
       }
       expect(run).not.toHaveBeenCalled();
+      expect(read).not.toHaveBeenCalled();
       expect(updateMany).toHaveBeenCalledWith({
         where: { id: row.id, status: 'RUNNING', lockedAt: expect.any(Date) },
         data: expect.objectContaining({
@@ -358,7 +378,7 @@ describe('Activity review cache admission', () => {
   });
 
   it('switches to USER_GENERATE after lease expiry when underlying evidence changed (BC03)', async () => {
-    const { row, reviews, prisma, read, probe } = await setup();
+    const { row, activity, reviews, prisma, read, probe } = await setup();
     row.content = '本次训练节奏稳定，后半程仍能保持相近的配速。';
     const originalHash = row.evidenceHash;
     Object.assign(reviews, {
@@ -381,9 +401,12 @@ describe('Activity review cache admission', () => {
     });
     Object.assign(row, { lockedAt: new Date(Date.now() - 16 * 60_000) });
 
-    // Sensor data changed -> evidence hash no longer matches prior delivered snapshot.
-    read.mockResolvedValue({ avgValue: 95, maxValue: 102 });
+    // Persisted DB cadence evidence changed -> evidence hash no longer matches prior delivered snapshot.
+    activity.metricDistributions = [
+      { metric: 'CADENCE', unit: 'spm', activeAverage: 190, average: 186, max: 204 },
+    ];
     await expect(probe()).resolves.toEqual({ kind: 'USER_GENERATE' });
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('keeps Public Demo activity-reviews SSE strictly read-only for seeded, fallback (lang=de), and uncached activities with 0 LLM calls and 0 DB writes', async () => {

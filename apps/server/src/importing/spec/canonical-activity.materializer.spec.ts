@@ -1772,4 +1772,179 @@ describe('CanonicalActivityMaterializer provider identity reuse', () => {
       );
     },
   );
+
+  it('crops a contaminated vehicle tail during materialize() and synchronizes summary distance, duration, speeds, and laps', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-10T07:00:00.000Z');
+    // 120s real run at 3.2 m/s (384m) + 30s car ride at 16 m/s (480m) with cadence=0
+    const records = Array.from({ length: 151 }, (_, sec) => {
+      const inCar = sec > 120;
+      const dist = inCar ? 120 * 3.2 + (sec - 120) * 16 : sec * 3.2;
+      return {
+        index: sec,
+        lapIndex: inCar ? 1 : 0,
+        timestamp: new Date(startMs + sec * 1_000).toISOString(),
+        distance: dist,
+        speed: inCar ? 16 : 3.2,
+        cadence: inCar ? 0 : 86,
+        heartRate: inCar ? 110 : 152,
+        positionLat: inCar ? 31.3 : 31.23,
+        positionLong: inCar ? 121.6 : 121.47,
+      };
+    });
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:car-tail-run',
+        fileName: 'car-tail.fit',
+      },
+      identity: {
+        sourceUid: 'file:car-tail-run',
+        dedupeKey: 'dedupe-car-tail-run',
+        datasetChecksum: 'checksum-car-tail-run',
+      },
+      summary: {
+        name: 'Morning Run',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 150_000).toISOString(),
+        timezone: 'UTC',
+        distance: 864,
+        elapsedTime: 150,
+        timerTime: 150,
+        avgSpeed: 864 / 150,
+        maxSpeed: 16,
+        avgCadence: 69,
+        maxCadence: 86,
+        avgHeartRate: 143,
+        maxHeartRate: 152,
+        endLat: 31.3,
+        endLng: 121.6,
+        numLaps: 2,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 120_000).toISOString(),
+          elapsedTime: 120,
+          timerTime: 120,
+          distance: 384,
+          avgSpeed: 3.2,
+          maxSpeed: 3.2,
+        },
+        {
+          index: 1,
+          startTime: new Date(startMs + 121_000).toISOString(),
+          endTime: new Date(startMs + 150_000).toISOString(),
+          elapsedTime: 29,
+          timerTime: 29,
+          distance: 480,
+          avgSpeed: 16,
+          maxSpeed: 16,
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-car-tail',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.distance).toBeCloseTo(384, 1);
+    expect(createdData.elapsedTime).toBe(120);
+    expect(createdData.timerTime).toBe(120);
+    expect(createdData.maxSpeed).toBeCloseTo(3.2, 2);
+    expect(createdData.avgSpeed).toBeCloseTo(3.2, 2);
+    expect(createdData.endLat).toBe(31.23);
+    expect(createdData.endLng).toBe(121.47);
+    expect(createdData.avgCadence).toBe(172);
+    expect(createdData.numLaps).toBe(1);
+
+    const createdLaps = prisma.activityLap.createMany.mock.calls[0]?.[0]
+      ?.data as Array<Record<string, unknown>>;
+    expect(createdLaps).toHaveLength(1);
+    expect(createdLaps[0].index).toBe(0);
+  });
+
+  it('does not crop a clean run without a vehicle tail during materialize()', async () => {
+    const { prisma, materializer } = createMaterializerPrisma();
+    prisma.activity.findFirst.mockResolvedValue(null);
+
+    const startMs = Date.parse('2026-10-11T07:00:00.000Z');
+    const records = Array.from({ length: 121 }, (_, sec) => ({
+      index: sec,
+      lapIndex: 0,
+      timestamp: new Date(startMs + sec * 1_000).toISOString(),
+      distance: sec * 3.5,
+      speed: 3.5,
+      cadence: 88,
+      heartRate: 155,
+    }));
+
+    const payload: CanonicalActivityPayload = {
+      source: {
+        kind: 'FILE',
+        sourceUid: 'file:clean-run',
+        fileName: 'clean.fit',
+      },
+      identity: {
+        sourceUid: 'file:clean-run',
+        dedupeKey: 'dedupe-clean-run',
+        datasetChecksum: 'checksum-clean-run',
+      },
+      summary: {
+        name: 'Clean Run',
+        sportType: 'RUN' as any,
+        startTime: new Date(startMs).toISOString(),
+        endTime: new Date(startMs + 120_000).toISOString(),
+        timezone: 'UTC',
+        distance: 420,
+        elapsedTime: 120,
+        timerTime: 120,
+        avgSpeed: 3.5,
+        maxSpeed: 3.5,
+        avgCadence: 88,
+        maxCadence: 92,
+      },
+      laps: [
+        {
+          index: 0,
+          startTime: new Date(startMs).toISOString(),
+          endTime: new Date(startMs + 120_000).toISOString(),
+          elapsedTime: 120,
+          timerTime: 120,
+          distance: 420,
+          avgSpeed: 3.5,
+          maxSpeed: 3.5,
+        },
+      ],
+      records,
+      lengths: [],
+      metadata: {},
+    } as never;
+
+    await materializer.materialize({
+      itemJobId: 'item-clean-run',
+      userId: 'user-1',
+      payload,
+    });
+
+    const createdData = prisma.activity.create.mock.calls[0]?.[0]
+      ?.data as Record<string, unknown>;
+    expect(createdData.distance).toBe(420);
+    expect(createdData.elapsedTime).toBe(120);
+    expect(createdData.maxSpeed).toBe(3.5);
+    expect(createdData.avgCadence).toBe(176);
+    expect(createdData.maxCadence).toBe(184);
+  });
 });

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { round } from 'lodash';
 import { PrismaService } from '@/prisma/prisma.service';
 import { computeActivityStatistics } from '@/algorithm/activity-statistics';
 import type { MetricsContext } from '../context';
@@ -62,6 +63,39 @@ export class ActivityStatisticsTask implements MetricsTask {
             parameters: item.parameters as Prisma.InputJsonValue,
           })),
         });
+      }
+
+      const cadenceDistribution = result.distributions.find(
+        (item) => item.metric === 'CADENCE',
+      );
+      if (cadenceDistribution && typeof tx.activity?.update === 'function') {
+        const normalizedAvg =
+          cadenceDistribution.activeAverage != null &&
+          Number.isFinite(cadenceDistribution.activeAverage) &&
+          cadenceDistribution.activeAverage > 0
+            ? round(cadenceDistribution.activeAverage, 2)
+            : Number.isFinite(cadenceDistribution.average) &&
+                cadenceDistribution.average > 0
+              ? round(cadenceDistribution.average, 2)
+              : undefined;
+        const normalizedMax =
+          Number.isFinite(cadenceDistribution.max) &&
+          cadenceDistribution.max > 0
+            ? round(cadenceDistribution.max, 2)
+            : undefined;
+        if (normalizedAvg !== undefined || normalizedMax !== undefined) {
+          await tx.activity.update({
+            where: { id: activityId },
+            data: {
+              ...(normalizedAvg !== undefined
+                ? { avgCadence: normalizedAvg }
+                : {}),
+              ...(normalizedMax !== undefined
+                ? { maxCadence: normalizedMax }
+                : {}),
+            },
+          });
+        }
       }
 
       if (!result.terrain) {

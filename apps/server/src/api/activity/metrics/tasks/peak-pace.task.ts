@@ -9,6 +9,7 @@ import {
   findBestDistanceWindowForTime,
   findBestTimeWindowForDistance,
 } from '@/algorithm/window-analysis.util';
+import { sanitizeActivityRecordDistances } from '@/algorithm/sensor-signal-sanitization';
 import { ActivityPeakMetricWriterService } from '../shared/peak-metric-writer.service';
 import { ActivityPerformanceTTWriterService } from '../shared/performance-tt-writer.service';
 import type { PeakIntervalObservation } from '../context';
@@ -128,7 +129,11 @@ export class PeakPaceTask implements MetricsTask {
         }
       }
     } else if (canonicalRecords !== undefined) {
-      raw = canonicalRecords.map((r) => ({
+      const sanitizedCanonical = sanitizeActivityRecordDistances(
+        canonicalRecords,
+        sport,
+      );
+      raw = sanitizedCanonical.map((r) => ({
         time: r.time,
         distance: r.distance ?? '',
       }));

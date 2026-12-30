@@ -144,4 +144,29 @@ describe('activity series evidence', () => {
       'grade',
     ]);
   });
+
+  it('reads cadence stats directly from Postgres via ActivityReadService without touching DuckDB', async () => {
+    const activities = {
+      findCadenceStats: jest.fn(async () => ({
+        avgValue: 174,
+        maxValue: 192,
+      })),
+    };
+    const sensors = {
+      getRecordSeriesStats: jest.fn(async () => {
+        throw new Error('DuckDB must not be called for cadence stats');
+      }),
+    };
+    const service = new ActivitySeriesQueryService(
+      activities as never,
+      sensors as never,
+    );
+
+    await expect(service.readCadenceStats(42)).resolves.toEqual({
+      avgValue: 174,
+      maxValue: 192,
+    });
+    expect(activities.findCadenceStats).toHaveBeenCalledWith(42);
+    expect(sensors.getRecordSeriesStats).not.toHaveBeenCalled();
+  });
 });

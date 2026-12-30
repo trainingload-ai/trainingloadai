@@ -11,6 +11,10 @@ import {
   observedHeartRateSamples,
 } from '@/algorithm/time-series-metrics';
 import { calculateMaxHrDrop } from '@/algorithm/heart-rate';
+import {
+  isPlausibleHeartRateBpm,
+  sanitizeHeartRateSeries,
+} from '@/algorithm/sensor-signal-sanitization';
 import { AnalyzePersistenceService } from '@/analyze/analyze-persistence.service';
 import { UserService } from '@/api/user/user.service';
 
@@ -91,21 +95,22 @@ export class HeartRateBaseTask implements MetricsTask {
   }
 
   async exec(ctx: MetricsContext) {
-    const rows = ctx.inputs.canonicalRecords ?? [];
-    if (!rows.length) return ctx;
+    const rawRows = ctx.inputs.canonicalRecords ?? [];
+    if (!rawRows.length) return ctx;
+    const rows = sanitizeHeartRateSeries(rawRows);
 
     const sensorData = rows.map((r) => ({
       time: r.time,
-      tMs: new Date(r.time).getTime(),
+      tMs: Number.isFinite(r.tMs) ? r.tMs : new Date(r.time).getTime(),
       distance: r.distance == null ? '' : String(r.distance),
-      heartRate: r.heartRate,
+      heartRate: isPlausibleHeartRateBpm(r.heartRate) ? r.heartRate : undefined,
       power: r.power,
       speed: r.enhancedSpeed ?? r.speed,
       enhancedSpeed: r.enhancedSpeed,
     }));
     const hrRecords = sensorData
       .map((r) => r.heartRate)
-      .filter((v): v is number => v !== undefined && v !== null && v > 0);
+      .filter((v): v is number => isPlausibleHeartRateBpm(v));
 
     if (!sensorData.length || hrRecords.length < 2) return ctx;
 

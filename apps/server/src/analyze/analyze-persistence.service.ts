@@ -42,6 +42,7 @@ export class AnalyzePersistenceService {
     activityId: number,
     data: {
       avgPower?: number;
+      maxPower?: number;
       efficiencyIndexPower?: number;
       re?: number;
       ei?: number;
@@ -54,6 +55,7 @@ export class AnalyzePersistenceService {
         where: { id: activityId },
         data: {
           avgPower: data.avgPower ?? undefined,
+          maxPower: data.maxPower ?? undefined,
           aePower: data.efficiencyIndexPower ?? undefined,
           re: data.re ?? undefined,
           ei: data.ei ?? undefined,

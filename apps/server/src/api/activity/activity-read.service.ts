@@ -140,7 +140,10 @@ export class ActivityReadService {
       );
       if (!allowed.has(effective)) continue;
       const sport = effective as SportType;
-      countsBySport.set(sport, (countsBySport.get(sport) ?? 0) + row._count._all);
+      countsBySport.set(
+        sport,
+        (countsBySport.get(sport) ?? 0) + row._count._all,
+      );
     }
     return [...countsBySport.entries()].map(([sportType, count]) => ({
       sportType,
@@ -243,5 +246,51 @@ export class ActivityReadService {
    */
   zones(tx?: PrismaClientSlice<'activityZone'>) {
     return prismaModel(this.prisma, tx).activityZone;
+  }
+
+  /**
+   * Read persisted cadence statistics directly from Postgres
+   * (`t_activity_metric_distribution` with fallback to `t_activity`),
+   * avoiding Parquet downloads and DuckDB queries.
+   */
+  async findCadenceStats(activityId: number): Promise<{
+    avgValue?: number;
+    maxValue?: number;
+  }> {
+    const [distribution, activity] = await Promise.all([
+      typeof this.prisma.activityMetricDistribution?.findFirst === 'function'
+        ? this.prisma.activityMetricDistribution.findFirst({
+            where: { activityId, metric: 'CADENCE' },
+            select: { average: true, activeAverage: true, max: true },
+          })
+        : Promise.resolve(null),
+      typeof this.prisma.activity?.findUnique === 'function'
+        ? this.prisma.activity.findUnique({
+            where: { id: activityId },
+            select: { avgCadence: true, maxCadence: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    const avgValue =
+      (distribution?.activeAverage != null && distribution.activeAverage > 0
+        ? distribution.activeAverage
+        : undefined) ??
+      (distribution?.average != null && distribution.average > 0
+        ? distribution.average
+        : undefined) ??
+      (activity?.avgCadence != null && activity.avgCadence > 0
+        ? activity.avgCadence
+        : undefined);
+    const maxValue =
+      (distribution?.max != null && distribution.max > 0
+        ? distribution.max
+        : undefined) ??
+      (activity?.maxCadence != null && activity.maxCadence > 0
+        ? activity.maxCadence
+        : undefined);
+    return {
+      ...(avgValue != null && Number.isFinite(avgValue) ? { avgValue } : {}),
+      ...(maxValue != null && Number.isFinite(maxValue) ? { maxValue } : {}),
+    };
   }
 }

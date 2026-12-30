@@ -68,23 +68,54 @@ describe('resolveActivityCoachSportContext', () => {
 
 describe('buildUnifiedActivityAnalysisInput', () => {
   it.each([
-    { sportType: SportType.RUN, saved: null, stats: { avgValue: 82, maxValue: 92 }, expected: { avg: 164, max: 184, unit: 'spm' } },
-    { sportType: SportType.RUN, saved: 71, stats: { avgValue: 164, maxValue: 185 }, expected: { avg: 164, max: 185, unit: 'spm' } },
-    { sportType: SportType.CYCLING, saved: null, stats: { avgValue: 82, maxValue: 92 }, expected: { avg: 82, max: 92, unit: 'rpm' } },
-    { sportType: SportType.RUN, saved: 81, stats: {}, expected: { avg: 162, unit: 'spm' } },
-    { sportType: SportType.RUN, saved: null, stats: { avgValue: 0, maxValue: 0 }, expected: {} },
-  ])('uses chart cadence statistics for $sportType with session cadence $saved', async ({ sportType, saved, stats, expected }) => {
-    const readCadenceStats = jest.fn(async () => stats);
-    const input = await buildUnifiedActivityAnalysisInput(
-      { sportType, avgCadence: saved } as never,
-      undefined,
-      undefined,
-      undefined,
-      readCadenceStats,
-    );
-    expect(readCadenceStats).toHaveBeenCalledTimes(1);
-    expect(input.cadence).toEqual(expected);
-  });
+    {
+      sportType: SportType.RUN,
+      saved: null,
+      metricDistributions: [{ metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 158, max: 184 }],
+      expected: { avg: 164, max: 184, unit: 'spm' },
+    },
+    {
+      sportType: SportType.RUN,
+      saved: 71,
+      metricDistributions: [{ metric: 'CADENCE', unit: 'spm', activeAverage: 164, average: 160, max: 185 }],
+      expected: { avg: 164, max: 185, unit: 'spm' },
+    },
+    {
+      sportType: SportType.CYCLING,
+      saved: null,
+      metricDistributions: [{ metric: 'CADENCE', unit: 'rpm', activeAverage: 82, average: 76, max: 92 }],
+      expected: { avg: 82, max: 92, unit: 'rpm' },
+    },
+    {
+      // Legacy historical running activity with single-foot avgCadence and no metricDistributions yet
+      sportType: SportType.RUN,
+      saved: 81,
+      metricDistributions: undefined,
+      expected: { avg: 162, unit: 'spm' },
+    },
+    {
+      sportType: SportType.RUN,
+      saved: null,
+      metricDistributions: [{ metric: 'CADENCE', unit: 'spm', activeAverage: null, average: 0, max: 0 }],
+      expected: {},
+    },
+  ])(
+    'reads cadence from Postgres metricDistributions / t_activity for $sportType (saved=$saved) without DuckDB reads',
+    async ({ sportType, saved, metricDistributions, expected }) => {
+      const readCadenceStats = jest.fn(async () => ({}));
+      const input = await buildUnifiedActivityAnalysisInput(
+        { sportType, avgCadence: saved, metricDistributions } as never,
+        undefined,
+        undefined,
+        undefined,
+        readCadenceStats,
+      );
+      if (Object.keys(expected).length > 0) {
+        expect(readCadenceStats).not.toHaveBeenCalled();
+      }
+      expect(input.cadence).toEqual(expected);
+    },
+  );
 
   it('reports distance/time pace and actual pace load without inventing heart-rate evidence', async () => {
     const input = await buildUnifiedActivityAnalysisInput({

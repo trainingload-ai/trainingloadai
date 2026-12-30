@@ -286,6 +286,16 @@ export class ActivityAiReviewService {
         coggan: true,
         bikeScore: true,
         fitnessMetricsSnapshot: true,
+        metricDistributions: {
+          where: { metric: 'CADENCE' },
+          select: {
+            metric: true,
+            unit: true,
+            average: true,
+            activeAverage: true,
+            max: true,
+          },
+        },
         activitySources: {
           where: { isActive: true },
           orderBy: [{ isPrimary: 'desc' }, { lastImportedAt: 'desc' }],
@@ -335,13 +345,12 @@ export class ActivityAiReviewService {
       args.userId,
       activity.sportType,
     );
-    // 最后构建教练证据包
+    // 最后构建教练证据包（直接复用 Postgres 已查出的 metricDistributions / t_activity，零 DuckDB 读取）
     const unifiedInput = await buildUnifiedActivityAnalysisInput(
       activity,
       args.userId,
       profile,
       this.pmcService,
-      () => this.sensors.getRecordSeriesStats(activity.id, 'cadence'),
     );
     // 计算教练证据包哈希
     const evidenceHash = await hashActivityCoachDedupe({

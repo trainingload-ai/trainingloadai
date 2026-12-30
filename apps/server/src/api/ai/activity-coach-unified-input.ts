@@ -43,6 +43,7 @@ import {
   readPrimaryActivityFitContext,
   toCoachActivityFitContext,
 } from '@/importing/canonical-activity.types';
+import { MAX_PLAUSIBLE_CADENCE_VALUE } from '@/algorithm/sensor-signal-sanitization';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -105,6 +106,13 @@ export type ActivityForCoachUnifiedInput = Activity & {
   activityZones?: ActivityZone[];
   vo2max?: ActivityVO2Max | null;
   fitnessMetricsSnapshot?: ActivityFitnessMetricsSnapshot | null;
+  metricDistributions?: Array<{
+    metric: string;
+    unit?: string | null;
+    average?: number | null;
+    activeAverage?: number | null;
+    max?: number | null;
+  }>;
   activitySources?: Array<{
     isPrimary?: boolean | null;
     metadata?: unknown;
@@ -273,20 +281,36 @@ export async function buildUnifiedActivityAnalysisInput(
   const sportContext = resolveActivityCoachSportContext(activity);
   const cadence: UnifiedActivityAnalysisInput['cadence'] = {};
   if (activityCoachAllows(sportContext, 'cadence')) {
-    const recorded = await readCadenceStats?.();
+    const cadenceDistribution = activity.metricDistributions?.find(
+      (item) => item.metric === 'CADENCE',
+    );
     const running = activity.sportType === SportType.RUN;
     const cycling = activity.sportType === SportType.CYCLING;
     const normalize = (value: number | null | undefined) => {
-      if (value == null || !Number.isFinite(value) || value <= 0)
+      if (
+        value == null ||
+        !Number.isFinite(value) ||
+        value <= 0 ||
+        value > MAX_PLAUSIBLE_CADENCE_VALUE
+      ) {
         return undefined;
-      // The detail chart rounds the raw recording before converting running strides to steps.
+      }
+      // Preserve compatibility with legacy single-foot running cadence rows (< 130).
       const raw = round(value, 2);
       return round(running && raw < 130 ? raw * 2 : raw);
     };
-    cadence.avg =
-      normalize(recorded?.avgValue) ?? normalize(activity.avgCadence);
-    cadence.max =
-      normalize(recorded?.maxValue) ?? normalize(activity.maxCadence);
+    const dbAvg =
+      normalize(cadenceDistribution?.activeAverage) ??
+      normalize(cadenceDistribution?.average) ??
+      normalize(activity.avgCadence);
+    const dbMax =
+      normalize(cadenceDistribution?.max) ?? normalize(activity.maxCadence);
+    const fallbackStats =
+      dbAvg === undefined && dbMax === undefined
+        ? await readCadenceStats?.()
+        : undefined;
+    cadence.avg = dbAvg ?? normalize(fallbackStats?.avgValue);
+    cadence.max = dbMax ?? normalize(fallbackStats?.maxValue);
     if (cadence.avg !== undefined || cadence.max !== undefined) {
       cadence.unit = running ? 'spm' : cycling ? 'rpm' : undefined;
     }
