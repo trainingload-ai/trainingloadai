@@ -7762,22 +7762,23 @@
       "allDay": "All day"
     },
     "impact": {
-      "title": "Impact on training",
+      "title": "Trainingload.ai Coach Assessment",
       "description": "Evaluate whether this event affects training, for how long, and which safeguards apply.",
       "automatic": "Personalized assessment",
-      "loading": "Reading the latest training impact…",
-      "unavailable": "No training impact conclusion is available yet.",
+      "loading": "Preparing coach assessment…",
+      "unavailable": "No coach assessment is available yet.",
       "evaluate": "Evaluate",
       "refresh": "Re-evaluate",
       "confidence": "{percent}% confidence",
       "fallback": "Showing a conservative safety assessment while personalized evaluation is unavailable.",
       "fallbackLabel": "Conservative rules",
-      "fallbackSummary": "A personalized assessment is temporarily unavailable. Conservative training safeguards are being applied based on event importance, sport, distance, and timing.",
-      "fallbackNotRelevant": "The event timing does not currently require changes to this training range.",
-      "notRelevant": "This event does not currently require a training adjustment.",
+      "fallbackSummary": "Build your aerobic base steadily now, shift into race-specific work in the final weeks, taper before race day, and leave room to recover afterward.",
+      "fallbackNotRelevant": "This race is still far enough out that you can keep training normally for now.",
+      "notRelevant": "This race is still far enough out that you can keep training normally for now.",
       "currentLevel": "Current impact",
-      "window": "Impact period",
-      "confidenceLabel": "Confidence"
+      "window": "Prep & recovery window",
+      "confidenceLabel": "Confidence",
+      "prepRecoveryRange": "Prep & recovery window: {start} – {end}"
     },
     "planImpact": {
       "loading": "Loading competition impact…",

@@ -8484,5 +8484,17 @@
         "saveFailed": "Impossible d'enregistrer le port local."
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Évaluation du coach Trainingload.ai",
+      "loading": "Préparation de l’évaluation du coach…",
+      "unavailable": "Aucune évaluation du coach n’est disponible pour le moment.",
+      "fallbackSummary": "Construis d’abord une base aérobie régulière, introduis un travail spécifique à l’approche de l’échéance, allège le volume avant le jour J et prévois une vraie récupération ensuite.",
+      "fallbackNotRelevant": "Cette course est encore suffisamment éloignée pour poursuivre ton entraînement habituel pour le moment.",
+      "notRelevant": "Cette course est encore suffisamment éloignée pour poursuivre ton entraînement habituel pour le moment.",
+      "window": "Période de préparation et récupération",
+      "prepRecoveryRange": "Période de préparation et récupération : {start} – {end}"
+    }
   }
 }

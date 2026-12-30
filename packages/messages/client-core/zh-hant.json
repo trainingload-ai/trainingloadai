@@ -8581,5 +8581,17 @@
         "saveFailed": "儲存本機連接埠失敗。"
       }
     }
+  },
+  "CompetitionEvents": {
+    "impact": {
+      "title": "Trainingload.ai 教練評估",
+      "loading": "正在生成教練評估…",
+      "unavailable": "暫時還沒有教練評估。",
+      "fallbackSummary": "現階段先穩步打好有氧基礎、逐步拉長單次耐力，接近賽前幾週再加強專項配速並做好賽前減量，賽後預留恢復時間。",
+      "fallbackNotRelevant": "這場比賽距離現在還比較遠，眼下按日常節奏穩步打好有氧基礎即可。",
+      "notRelevant": "這場比賽距離現在還比較遠，眼下按日常節奏穩步打好有氧基礎即可。",
+      "window": "備賽與恢復週期",
+      "prepRecoveryRange": "備賽與恢復週期：{start} – {end}"
+    }
   }
 }
