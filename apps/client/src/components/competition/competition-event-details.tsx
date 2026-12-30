@@ -47,6 +47,16 @@ function DetailItem({
   );
 }
 
+function supportsLocalizedFallbackSummary(locale: string): boolean {
+  const normalized = locale.trim().toLowerCase().replace("_", "-");
+  return (
+    normalized === "en" ||
+    normalized.startsWith("en-") ||
+    normalized === "zh" ||
+    normalized.startsWith("zh-")
+  );
+}
+
 function CompetitionImpactSummary({
   className,
   eventImpact,
@@ -71,12 +81,19 @@ function CompetitionImpactSummary({
     const date = parseLocalYmd(value);
     return date ? dateFormatter.format(date) : value;
   };
-  const summary =
-    eventImpact?.reasoningSummary ||
-    (eventImpact?.relevant === false
-      ? t(isFallback ? "impact.fallbackNotRelevant" : "impact.notRelevant")
-      : impactResponse?.result.combinedImpact.strategySummary ||
-        t(isFallback ? "impact.fallbackSummary" : "impact.unavailable"));
+  const preferLocalizedFallback =
+    isFallback && !supportsLocalizedFallbackSummary(locale);
+  const summary = preferLocalizedFallback
+    ? t(
+        eventImpact?.relevant === false
+          ? "impact.fallbackNotRelevant"
+          : "impact.fallbackSummary",
+      )
+    : eventImpact?.reasoningSummary ||
+      (eventImpact?.relevant === false
+        ? t(isFallback ? "impact.fallbackNotRelevant" : "impact.notRelevant")
+        : impactResponse?.result.combinedImpact.strategySummary ||
+          t(isFallback ? "impact.fallbackSummary" : "impact.unavailable"));
 
   return (
     <section aria-labelledby={headingId} className={cn("pt-4", className)}>

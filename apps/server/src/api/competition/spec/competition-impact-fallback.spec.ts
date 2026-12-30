@@ -348,4 +348,265 @@ describe('CompetitionImpactFallback', () => {
       }
     },
   );
+
+  it('never duplicates 赛前/賽前 across all importance x horizon combinations in zh and zh-hant', () => {
+    const locales = ['zh', 'zh-hant'] as const;
+    const importances = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
+    const offsets = [3, 10, 21, 35, 60, 120] as const;
+
+    for (const locale of locales) {
+      for (const importance of importances) {
+        for (const offsetDays of offsets) {
+          const eventDate = new Date(Date.UTC(2026, 6, 1 + offsetDays))
+            .toISOString()
+            .slice(0, 10);
+          const scenario = makeInput({
+            locale,
+            scope: {
+              type: 'CALENDAR_RANGE',
+              startDate: eventDate,
+              endDate: eventDate,
+            },
+            events: [
+              {
+                ...makeInput().events[0],
+                startDate: eventDate,
+                importance,
+              },
+            ],
+          });
+          const result = new CompetitionImpactFallback().build(scenario);
+          expect(() => validator.validate(result, scenario)).not.toThrow();
+          expect(result.eventAssessments[0].reasoningSummary).not.toMatch(
+            /赛前\s*赛前|賽前\s*賽前/,
+          );
+          expect(result.eventAssessments[0].reasoningSummary).not.toMatch(
+            FORBIDDEN_SYSTEM_JARGON_RE,
+          );
+        }
+      }
+    }
+  });
+
+  it.each([
+    {
+      locale: 'zh' as const,
+      offsetDays: -3,
+      expectMatch: /结束\s*3\s*天|恢复/,
+    },
+    {
+      locale: 'zh' as const,
+      offsetDays: -1,
+      expectMatch: /结束\s*1\s*天|恢复/,
+    },
+    {
+      locale: 'zh-hant' as const,
+      offsetDays: -3,
+      expectMatch: /結束\s*3\s*天|恢復/,
+    },
+    { locale: 'en' as const, offsetDays: -3, expectMatch: /3 days ago/i },
+    { locale: 'en' as const, offsetDays: -1, expectMatch: /1 day ago/i },
+  ])(
+    'uses dedicated post-race recovery copy when daysUntil < 0 ($locale, offset=$offsetDays)',
+    ({ locale, offsetDays, expectMatch }) => {
+      const eventDate = new Date(Date.UTC(2026, 6, 1 + offsetDays))
+        .toISOString()
+        .slice(0, 10);
+      const scenario = makeInput({
+        locale,
+        scope: {
+          type: 'CALENDAR_RANGE',
+          startDate: eventDate,
+          endDate: eventDate,
+        },
+        events: [
+          {
+            ...makeInput().events[0],
+            startDate: eventDate,
+            importance: 'HIGH',
+          },
+        ],
+      });
+      const result = new CompetitionImpactFallback().build(scenario);
+      expect(() => validator.validate(result, scenario)).not.toThrow();
+      const summary = result.eventAssessments[0].reasoningSummary;
+      expect(summary).toMatch(expectMatch);
+      expect(summary).not.toMatch(
+        /站上起点|站上起點|就在眼前|start line|around the corner|\b1\s+(days|weeks)\b/i,
+      );
+      expect(summary).not.toMatch(FORBIDDEN_SYSTEM_JARGON_RE);
+    },
+  );
+
+  it.each(['zh', 'zh-hant', 'en'] as const)(
+    'uses race-day copy when daysUntil === 0 (%s)',
+    (locale) => {
+      const scenario = makeInput({
+        locale,
+        scope: {
+          type: 'CALENDAR_RANGE',
+          startDate: '2026-07-01',
+          endDate: '2026-07-01',
+        },
+        events: [
+          {
+            ...makeInput().events[0],
+            startDate: '2026-07-01',
+            importance: 'HIGH',
+          },
+        ],
+      });
+      const result = new CompetitionImpactFallback().build(scenario);
+      expect(() => validator.validate(result, scenario)).not.toThrow();
+      const summary = result.eventAssessments[0].reasoningSummary;
+      expect(summary).not.toMatch(
+        /站上起点|站上起點|就在眼前|around the corner/i,
+      );
+      expect(summary).not.toMatch(FORBIDDEN_SYSTEM_JARGON_RE);
+    },
+  );
+
+  it('uses singular English units when daysUntil === 1 and avoids 1 days/weeks anywhere', () => {
+    const scenario = makeInput({
+      locale: 'en',
+      scope: {
+        type: 'CALENDAR_RANGE',
+        startDate: '2026-07-02',
+        endDate: '2026-07-02',
+      },
+      events: [
+        {
+          ...makeInput().events[0],
+          startDate: '2026-07-02',
+          importance: 'MEDIUM',
+        },
+      ],
+      athlete: {
+        ...makeInput().athlete,
+        averageWeek: {
+          ...makeInput().athlete.averageWeek,
+          activityCount: 1,
+        },
+      },
+    });
+    const result = new CompetitionImpactFallback().build(scenario);
+    expect(() => validator.validate(result, scenario)).not.toThrow();
+    const summary = result.eventAssessments[0].reasoningSummary;
+    expect(summary).toMatch(/\b1 day\b/);
+    expect(summary).not.toMatch(/\b1\s+(days|weeks|sessions)\b/i);
+  });
+
+  it('never labels non-RUN 42.195km cycling as marathon and avoids redundant marathon+running phrasing for RUN', () => {
+    for (const locale of ['zh', 'zh-hant', 'en'] as const) {
+      const cycling = makeInput({
+        locale,
+        events: [
+          {
+            ...makeInput().events[0],
+            sportType: 'CYCLING',
+            distanceMeters: 42_195,
+          },
+        ],
+      });
+      const cyclingRes = new CompetitionImpactFallback().build(cycling);
+      expect(() => validator.validate(cyclingRes, cycling)).not.toThrow();
+      expect(cyclingRes.eventAssessments[0].reasoningSummary).not.toMatch(
+        /马拉松|馬拉松|marathon/i,
+      );
+
+      for (const distanceMeters of [21_097, 42_195]) {
+        const run = makeInput({
+          locale,
+          events: [
+            {
+              ...makeInput().events[0],
+              sportType: 'RUN',
+              distanceMeters,
+            },
+          ],
+        });
+        const runRes = new CompetitionImpactFallback().build(run);
+        expect(() => validator.validate(runRes, run)).not.toThrow();
+        const runSummary = runRes.eventAssessments[0].reasoningSummary;
+        expect(runSummary).toMatch(/马拉松|馬拉松|marathon/i);
+        expect(runSummary).not.toMatch(
+          /马拉松跑步比赛|馬拉松跑步賽事|marathon\s+race/i,
+        );
+      }
+    }
+  });
+
+  it('never leaks running-specific wording (跑量/跑稳) for non-RUN sports across horizons and baselines', () => {
+    const sports = ['CYCLING', 'SWIM', 'STRENGTH'] as const;
+    for (const sportType of sports) {
+      for (const locale of ['zh', 'zh-hant'] as const) {
+        // Mid horizon with no baseline (previously emitted 跑稳)
+        const midNoData = makeInput({
+          locale,
+          scope: {
+            type: 'CALENDAR_RANGE',
+            startDate: '2026-08-05',
+            endDate: '2026-08-05',
+          },
+          events: [
+            {
+              ...makeInput().events[0],
+              sportType,
+              startDate: '2026-08-05',
+              distanceMeters: 40_000,
+            },
+          ],
+          athlete: {
+            personalizationReadiness: 'none',
+            averageWeek: {
+              activityCount: 0,
+              activeDays: 0,
+              totalDurationMin: 0,
+              totalDistanceKm: 0,
+              totalLoad: 0,
+            },
+            longestSession: null,
+            recentLoad: {
+              ctl: null,
+              atl: null,
+              tsb: null,
+              dailyLoadLast7d: [],
+            },
+            dataFreshness: { latestActivityAt: null, latestPmcDate: null },
+          },
+        });
+        const midRes = new CompetitionImpactFallback().build(midNoData);
+        expect(() => validator.validate(midRes, midNoData)).not.toThrow();
+        expect(midRes.eventAssessments[0].reasoningSummary).not.toMatch(
+          /跑量|跑稳|跑穩/,
+        );
+
+        // Far horizon with strong baseline (previously emitted 有氧跑量)
+        const farStrong = makeInput({
+          locale,
+          events: [
+            {
+              ...makeInput().events[0],
+              sportType,
+              distanceMeters: 40_000,
+            },
+          ],
+          athlete: {
+            ...makeInput().athlete,
+            longestSession: {
+              sportType,
+              durationMin: 180,
+              distanceKm: 60,
+              date: '2026-06-28',
+            },
+          },
+        });
+        const farRes = new CompetitionImpactFallback().build(farStrong);
+        expect(() => validator.validate(farRes, farStrong)).not.toThrow();
+        expect(farRes.eventAssessments[0].reasoningSummary).not.toMatch(
+          /跑量|跑稳|跑穩/,
+        );
+      }
+    }
+  });
 });

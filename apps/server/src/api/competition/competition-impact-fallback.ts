@@ -33,37 +33,41 @@ function formatNumber(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-function formatDistanceLabel(
-  distanceMeters: number | null,
-  lang: FallbackLanguage,
-): string | null {
-  if (!distanceMeters || distanceMeters <= 0) return null;
-  const km = distanceMeters / 1000;
-  if (km >= 42 && km <= 42.5) {
-    return lang === 'zh'
-      ? '全程马拉松'
-      : lang === 'zh-hant'
-        ? '全程馬拉松'
-        : 'marathon';
-  }
-  if (km >= 21 && km <= 21.3) {
-    return lang === 'zh'
-      ? '半程马拉松'
-      : lang === 'zh-hant'
-        ? '半程馬拉松'
-        : 'half marathon';
-  }
-  const formattedKm = formatNumber(km);
-  return lang === 'zh' || lang === 'zh-hant'
-    ? `${formattedKm} 公里`
-    : `${formattedKm} km`;
+function formatEnglishCount(count: number, singular: string): string {
+  return `${count} ${count === 1 ? singular : `${singular}s`}`;
 }
 
 function formatEventLabel(
   event: CompetitionImpactInputEvent,
   lang: FallbackLanguage,
 ): string {
-  const distanceLabel = formatDistanceLabel(event.distanceMeters, lang);
+  const distanceMeters = event.distanceMeters;
+  const hasDistance = typeof distanceMeters === 'number' && distanceMeters > 0;
+  const km = hasDistance ? distanceMeters / 1000 : 0;
+
+  if (event.sportType === 'RUN' && hasDistance) {
+    if (km >= 42 && km <= 42.5) {
+      return lang === 'zh'
+        ? '全程马拉松'
+        : lang === 'zh-hant'
+          ? '全程馬拉松'
+          : 'marathon';
+    }
+    if (km >= 21 && km <= 21.3) {
+      return lang === 'zh'
+        ? '半程马拉松'
+        : lang === 'zh-hant'
+          ? '半程馬拉松'
+          : 'half marathon';
+    }
+  }
+
+  const distanceLabel = hasDistance
+    ? lang === 'zh' || lang === 'zh-hant'
+      ? `${formatNumber(km)} 公里`
+      : `${formatNumber(km)} km`
+    : null;
+
   if (lang === 'zh') {
     const sport =
       event.sportType === 'RUN'
@@ -121,9 +125,10 @@ function buildBaselineDescription(
       ? `週均約 ${weeklyLabel} 次、最長單次 ${longestLabel} 分鐘`
       : `週均約 ${weeklyLabel} 次`;
   }
+  const sessionWord = weeklyLabel === '1' ? 'session' : 'sessions';
   return longestLabel > 0
-    ? `~${weeklyLabel} sessions a week and a ${longestLabel}-minute longest session`
-    : `~${weeklyLabel} sessions a week`;
+    ? `~${weeklyLabel} ${sessionWord} a week and a ${longestLabel}-minute longest session`
+    : `~${weeklyLabel} ${sessionWord} a week`;
 }
 
 function needsEnduranceBuild(
@@ -153,26 +158,25 @@ function buildCoachReasoningSummary(
   const lang = resolveFallbackLanguage(input.locale);
   const anchorDate = parseCompetitionYmd(input.anchorDate, 'anchorDate');
   const eventDate = parseCompetitionYmd(event.startDate, 'event.startDate');
+  const eventEndDate = event.endDate
+    ? parseCompetitionYmd(event.endDate, 'event.endDate')
+    : eventDate;
   const daysUntil = differenceInCompetitionDays(eventDate, anchorDate);
+  const daysAfterEnd = differenceInCompetitionDays(anchorDate, eventEndDate);
   const weeksUntil = Math.max(1, Math.round(daysUntil / 7));
   const eventLabel = formatEventLabel(event, lang);
   const baseline = buildBaselineDescription(input, lang);
   const enduranceGap = needsEnduranceBuild(input, event);
-  const taperWeeksLabel =
-    taperDays >= 10
-      ? lang === 'en'
-        ? '1–2 weeks'
-        : '1–2 周'
-      : lang === 'en'
-        ? 'a few days'
-        : '赛前几天';
-  const taperWeeksHant = taperDays >= 10 ? '1–2 週' : '賽前幾天';
+  const isRun = event.sportType === 'RUN';
+  const taperPhraseZh = taperDays >= 10 ? '赛前 1–2 周' : '赛前几天';
+  const taperPhraseHant = taperDays >= 10 ? '賽前 1–2 週' : '賽前幾天';
+  const taperPhraseEn = taperDays >= 10 ? '1–2 week' : 'short';
   const recoveryLabel =
     lang === 'zh'
       ? `${postWeeks} 周轻松恢复`
       : lang === 'zh-hant'
         ? `${postWeeks} 週輕鬆恢復`
-        : `${postWeeks} week${postWeeks > 1 ? 's' : ''} of easy recovery`;
+        : `${formatEnglishCount(postWeeks, 'week')} of easy recovery`;
 
   if (!relevant) {
     if (lang === 'zh') {
@@ -184,14 +188,24 @@ function buildCoachReasoningSummary(
     return `This ${eventLabel} is still far enough away that you do not need to reshape this week's routine around it yet. Keep your focus on steady weekly consistency and relaxed aerobic endurance for now. Closer to race season, you will shift into race-specific work, a brief pre-race taper, race day, and ${recoveryLabel}.`;
   }
 
-  if (daysUntil <= 0) {
+  if (daysUntil < 0 && daysAfterEnd > 0) {
     if (lang === 'zh') {
-      return `这场${eventLabel}就在眼前，现在不需要再额外加练，重点是带着轻松新鲜的体感站上起点。当下保持简短轻松的活动唤醒状态即可，避免临阵补课带来多余疲劳。顺利完赛后安排 ${recoveryLabel}，再逐步回到常规训练节奏。`;
+      return `这场${eventLabel}刚结束 ${daysAfterEnd} 天，身体正处在赛后修复期，当下最重要的是让肌肉与神经系统充分恢复。未来几天以充足睡眠、放松拉伸和轻松恢复活动为主，暂时避开高强度和长距离训练。等赛后 ${recoveryLabel}结束后，再按体感循序回到常规训练节奏。`;
     }
     if (lang === 'zh-hant') {
-      return `這場${eventLabel}就在眼前，現在不需要額外加練，重點是帶著輕鬆新鮮的狀態站上起點。當下維持簡短輕鬆的活動喚醒身體即可，避免臨時補課累積疲勞。順利完賽後安排 ${recoveryLabel}，再循序回到日常訓練節奏。`;
+      return `這場${eventLabel}剛結束 ${daysAfterEnd} 天，身體正處於賽後修復期，當下最重要的是讓肌肉與神經系統充分恢復。未來幾天以充足睡眠、放鬆伸展與輕鬆恢復活動為主，暫時避開高強度與長距離訓練。等賽後 ${recoveryLabel}結束後，再依體感循序回到常規訓練節奏。`;
     }
-    return `This ${eventLabel} is right around the corner, so the goal now is arriving fresh rather than trying to cram in extra fitness. Keep movement short and easy to stay sharp while avoiding any last-minute make-up sessions. After race day, take ${recoveryLabel} before ramping normal training back up.`;
+    return `This ${eventLabel} wrapped up ${formatEnglishCount(daysAfterEnd, 'day')} ago, so your body is still in its post-race repair phase and recovery comes first. Keep the next few days focused on sleep, gentle movement, and easy recovery rather than jumping back into hard or long workouts. Once ${recoveryLabel} is behind you, ease back into your regular training rhythm based on how your body feels.`;
+  }
+
+  if (daysUntil <= 0) {
+    if (lang === 'zh') {
+      return `今天就是这场${eventLabel}的比赛日，体能储备已经就位，带着轻松平稳的心态执行自己的节奏即可。赛前做好简短热身与补给，避免临时改变策略或额外加练。顺利完赛后安排 ${recoveryLabel}，再逐步回到常规训练节奏。`;
+    }
+    if (lang === 'zh-hant') {
+      return `今天就是這場${eventLabel}的比賽日，體能儲備已經就位，帶著輕鬆平穩的心態執行自己的節奏即可。賽前做好簡短熱身與補給，避免臨時改變策略或額外加練。順利完賽後安排 ${recoveryLabel}，再循序回到常規訓練節奏。`;
+    }
+    return `Race day is here for this ${eventLabel}, and the work is already done—stay calm and execute your own pacing. Keep your warm-up and fueling simple without making last-minute changes or adding extra effort. Afterward, protect ${recoveryLabel} before ramping regular training back up.`;
   }
 
   if (daysUntil <= 14) {
@@ -213,9 +227,10 @@ function buildCoachReasoningSummary(
       const sentence3 = `這 ${daysUntil} 天順著賽前減量平穩過渡到比賽日，完賽後安排 ${recoveryLabel} 讓身體充分恢復。`;
       return `${sentence1}${sentence2}${sentence3}`;
     }
+    const daysText = formatEnglishCount(daysUntil, 'day');
     const sentence1 = baseline
-      ? `With your recent base of ${baseline} and only ${daysUntil} days until this ${eventLabel}, your fitness is already built and showing up fresh matters far more than chasing extra volume.`
-      : `With only ${daysUntil} days until this ${eventLabel}, managing fatigue and arriving fresh is the priority for a smooth race day.`;
+      ? `With your recent base of ${baseline} and only ${daysText} until this ${eventLabel}, your fitness is already built and showing up fresh matters far more than chasing extra volume.`
+      : `With only ${daysText} until this ${eventLabel}, managing fatigue and arriving fresh is the priority for a smooth race day.`;
     const sentence2 =
       'Trim overall training volume now, keep a few short race-pace touches to stay crisp, and skip any late make-up workouts.';
     const sentence3 = `Ease through this final taper into race day, then protect ${recoveryLabel} afterward so your body rebounds cleanly.`;
@@ -233,8 +248,10 @@ function buildCoachReasoningSummary(
         ? enduranceGap
           ? '接下来几周先把每周一次的稍长耐力课稳稳拉长，同时穿插一次贴近比赛节奏的专项练习，避免突然堆量。'
           : '接下来以贴近比赛目标的节奏和配速练习为主，保持每周核心课次间距，不要把高强度课堆在一起。'
-        : '眼下先把每周 3 次左右的轻松有氧和一次循序拉长的耐力课跑稳，让身体尽快适应持续运动负荷。';
-      const sentence3 = `整体安排上，前几周做好专项强化与耐力巩固，赛前 ${taperWeeksLabel} 开始减量蓄力，比赛日稳健执行，赛后留出 ${recoveryLabel}。`;
+        : isRun
+          ? '眼下先把每周 3 次左右的轻松有氧和一次循序拉长的耐力课跑稳，让身体尽快适应持续运动负荷。'
+          : '眼下先把每周 3 次左右的轻松有氧和一次循序拉长的耐力课练稳，让身体尽快适应持续运动负荷。';
+      const sentence3 = `整体安排上，前几周做好专项强化与耐力巩固，${taperPhraseZh}开始减量蓄力，比赛日稳健执行，赛后留出 ${recoveryLabel}。`;
       return `${sentence1}${sentence2}${sentence3}`;
     }
     if (lang === 'zh-hant') {
@@ -248,20 +265,21 @@ function buildCoachReasoningSummary(
           ? '接下來幾週先把每週一次的長耐力課循序拉長，搭配一次貼近比賽節奏的專項練習，避免突然堆量。'
           : '接下來以貼近比賽目標的配速與節奏訓練為主，拉開關鍵課次間距，別把高強度堆在一起。'
         : '眼下先把每週規律的輕鬆有氧與一次漸進拉長的耐力課穩住，讓身體平順適應負荷。';
-      const sentence3 = `整體節奏上，前幾週專注專項強化與耐力鞏固，賽前 ${taperWeeksHant} 開始減量蓄力，比賽日穩健發揮，賽後保留 ${recoveryLabel}。`;
+      const sentence3 = `整體節奏上，前幾週專注專項強化與耐力鞏固，${taperPhraseHant}開始減量蓄力，比賽日穩健發揮，賽後保留 ${recoveryLabel}。`;
       return `${sentence1}${sentence2}${sentence3}`;
     }
+    const weeksText = formatEnglishCount(weeksUntil, 'week');
     const sentence1 = baseline
       ? enduranceGap
-        ? `With your recent base of ${baseline} and ${weeksUntil} weeks until this ${eventLabel}, finishing well is realistic, and your main limiter right now is single-session endurance.`
-        : `With your recent base of ${baseline} and ${weeksUntil} weeks until this ${eventLabel}, your foundation is in a good place to sharpen for a strong effort.`
-      : `Even without recent logged sessions yet, you have ${weeksUntil} weeks until this ${eventLabel}, which is enough time to build a steady baseline for a controlled finish if you start right away.`;
+        ? `With your recent base of ${baseline} and ${weeksText} until this ${eventLabel}, finishing well is realistic, and your main limiter right now is single-session endurance.`
+        : `With your recent base of ${baseline} and ${weeksText} until this ${eventLabel}, your foundation is in a good place to sharpen for a strong effort.`
+      : `Even without recent logged sessions yet, you have ${weeksText} until this ${eventLabel}, which is enough time to build a steady baseline for a controlled finish if you start right away.`;
     const sentence2 = baseline
       ? enduranceGap
         ? 'Focus the next few weeks on steadily extending your weekly long session and adding controlled race-pace efforts without jumping volume too fast.'
         : 'Focus on race-specific pacing and tempo work while spacing key sessions cleanly so fatigue never piles up.'
       : 'Start immediately with consistent easy aerobic sessions each week and gradually extend one longer outing to build durable stamina.';
-    const sentence3 = `Plan for targeted race-specific work over the next few weeks, shift into a ${taperWeeksLabel} taper before race day, execute calmly on the day, and follow up with ${recoveryLabel}.`;
+    const sentence3 = `Plan for targeted race-specific work over the next few weeks, shift into a ${taperPhraseEn} taper before race day, execute calmly on the day, and follow up with ${recoveryLabel}.`;
     return `${sentence1} ${sentence2} ${sentence3}`;
   }
 
@@ -275,9 +293,11 @@ function buildCoachReasoningSummary(
     const sentence2 = baseline
       ? enduranceGap
         ? '现阶段重点是把每周训练频次稳住，并循序拉长每周最长单次有氧时长，先把耐力底盘垫厚再补专项配速。'
-        : '现阶段继续巩固每周有氧跑量与训练连续性，随着状态提升逐步加入贴近目标配速的专项节奏课。'
+        : isRun
+          ? '现阶段继续巩固每周有氧跑量与训练连续性，随着状态提升逐步加入贴近目标配速的专项节奏课。'
+          : '现阶段继续巩固每周有氧训练量与训练连续性，随着状态提升逐步加入贴近目标配速的专项节奏课。'
       : '眼下先把每周 2–3 次轻松有氧的固定习惯建立起来，等身体适应后再循序拉长单次耐力时长和专项节奏。';
-    const sentence3 = `大致节奏可以按“现在打牢有氧基础 → 赛前几周专项强化 → 赛前 ${taperWeeksLabel} 减量（Taper） → 比赛日 → 赛后 ${recoveryLabel}”稳步推进。`;
+    const sentence3 = `大致节奏可以按“现在打牢有氧基础 → 赛前几周专项强化 → ${taperPhraseZh}减量（Taper） → 比赛日 → 赛后 ${recoveryLabel}”稳步推进。`;
     return `${sentence1}${sentence2}${sentence3}`;
   }
   if (lang === 'zh-hant') {
@@ -291,20 +311,21 @@ function buildCoachReasoningSummary(
         ? '現階段重點是穩住每週訓練頻次，並循序拉長每週最長單次有氧時間，先把耐力底盤打厚再補專項配速。'
         : '現階段持續鞏固有氧基礎與訓練連續性，隨著狀態提升逐步加入貼近比賽目標的專項節奏課。'
       : '眼下先把每週 2–3 次輕鬆有氧的固定節奏建起來，等身體適應後再循序拉長單次耐力與專項配速。';
-    const sentence3 = `整體節奏可按「現在打牢有氧基礎 → 賽前幾週專項強化 → 賽前 ${taperWeeksHant} 減量（Taper） → 比賽日 → 賽後 ${recoveryLabel}」循序推進。`;
+    const sentence3 = `整體節奏可按「現在打牢有氧基礎 → 賽前幾週專項強化 → ${taperPhraseHant}減量（Taper） → 比賽日 → 賽後 ${recoveryLabel}」循序推進。`;
     return `${sentence1}${sentence2}${sentence3}`;
   }
+  const weeksText = formatEnglishCount(weeksUntil, 'week');
   const sentence1 = baseline
     ? enduranceGap
-      ? `With your current base of ${baseline} and ${weeksUntil} weeks until this ${eventLabel}, finishing comfortably is well within reach, and your main limiter right now is single-session endurance.`
-      : `With your current base of ${baseline} and ${weeksUntil} weeks until this ${eventLabel}, you have plenty of runway to build steadily toward a strong race day.`
-    : `There are no recent sessions logged yet, but with ${weeksUntil} weeks until this ${eventLabel}, you have a comfortable runway to build from scratch and prepare steadily.`;
+      ? `With your current base of ${baseline} and ${weeksText} until this ${eventLabel}, finishing comfortably is well within reach, and your main limiter right now is single-session endurance.`
+      : `With your current base of ${baseline} and ${weeksText} until this ${eventLabel}, you have plenty of runway to build steadily toward a strong race day.`
+    : `There are no recent sessions logged yet, but with ${weeksText} until this ${eventLabel}, you have a comfortable runway to build from scratch and prepare steadily.`;
   const sentence2 = baseline
     ? enduranceGap
       ? 'Focus right now on keeping weekly consistency steady and gradually extending your longest aerobic session before layering in race-specific pace work.'
       : 'Keep building consistent aerobic volume now and gradually introduce race-specific pacing and tempo efforts as your base deepens.'
     : 'Start by locking in a steady habit of 2–3 easy aerobic sessions a week, then gradually extend your longest session and add race-specific pacing.';
-  const sentence3 = `Follow a clear progression from base building now, into race-specific sharpening in the final weeks, a ${taperWeeksLabel} pre-race taper, race day, and ${recoveryLabel}.`;
+  const sentence3 = `Follow a clear progression from base building now, into race-specific sharpening in the final weeks, a ${taperPhraseEn} pre-race taper, race day, and ${recoveryLabel}.`;
   return `${sentence1} ${sentence2} ${sentence3}`;
 }
 
@@ -325,7 +346,7 @@ function buildConflictSummary(gapDays: number, lang: FallbackLanguage): string {
   if (lang === 'zh-hant') {
     return `兩場核心目標賽之間只隔了 ${gapDays} 天，很難兩場都調整到巔峰，建議明確主次並在兩場之間留出恢復緩衝。`;
   }
-  return `Two primary target races are only ${gapDays} days apart, which is too tight to peak fully for both—pick one main goal and protect recovery in between.`;
+  return `Two primary target races are only ${formatEnglishCount(gapDays, 'day')} apart, which is too tight to peak fully for both—pick one main goal and protect recovery in between.`;
 }
 
 function buildCombinedStrategySummary(
